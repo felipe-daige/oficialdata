@@ -12,6 +12,17 @@ class FonteRegistry
     /** @var array<string, Fonte> sub-atributo de consultas_incluidas => Fonte que o fornece */
     private array $porAtributo = [];
 
+    /**
+     * Memo de {@see self::insumoGratuito()} — `indisponivel()` roda em laço por atributo, e a
+     * resposta depende de `custoCreditos()`, que em fonte de repasse consulta tabela de preço.
+     *
+     * ⚠️ Vale pelo PROCESSO. Preço que saia de R$ 0 (ou chegue nele) só é relido depois do
+     * `queue:restart` do worker — o que muda é a sujeição ao breaker, nunca a cobrança.
+     *
+     * @var array<string, bool>
+     */
+    private array $insumoGratuito = [];
+
     /** @param Fonte[] $fontes */
     public function __construct(array $fontes = [])
     {
@@ -180,10 +191,59 @@ class FonteRegistry
      * fonte fora daquela hierarquia (ex.: `AnaliseFiscalFonte`) escapar do kill-switch em silêncio.
      *
      * `degradado` (instável) NÃO bloqueia: a fonte continua vendendo, só com aviso.
+     *
+     * 🔴 E o INSUMO GRATUITO atravessa o breaker — ver {@see self::insumoGratuito()}.
      */
     public function indisponivel(string $chave): bool
     {
-        return $this->pausada($chave) || ! app(Saude\FonteSaudeService::class)->disponivel($chave);
+        if ($this->pausada($chave)) {
+            return true;
+        }
+
+        if ($this->insumoGratuito($chave)) {
+            return false;
+        }
+
+        return ! app(Saude\FonteSaudeService::class)->disponivel($chave);
+    }
+
+    /**
+     * Fonte que não custa nada a ninguém: provedor gratuito E R$ 0 para o cliente.
+     *
+     * 🔴 Só ela atravessa o BREAKER, e o motivo é o que o breaker existe para proteger. Ele é um
+     * disjuntor de DINHEIRO — não queimar chamada paga numa origem morta. Onde não há chamada paga,
+     * o custo de tentar é o tempo de uma requisição (~600 ms medidos na minhareceita) e o custo de
+     * NÃO tentar é uma entrega perdida.
+     *
+     * Perdida por tabela, ainda por cima: o `cadastro` não é produto, é o que traz UF, município e
+     * data de início para as ~41 fontes PJ que decidem `aplicavelPara()` por esses campos. Derrubá-lo
+     * derruba com ele a CND Municipal, a CEAT e o Valores a Receber, que caem em `nao_aplicavel` por
+     * falta de um dado que estava de graça a uma requisição de distância. Medido nos lotes #653 e
+     * #658 (2026-09-15), com o breaker do `cadastro` aberto desde 09-14 04:00 por três respostas
+     * `400` e só reaberto em 09-15 19:30 — a origem respondia normalmente no dia seguinte.
+     *
+     * ⚠️ **A PAUSA por env continua valendo** (ver `indisponivel()`): breaker é suspeita automática,
+     * feita para ser desmentida por uma chamada; pausa é um humano mandando não chamar. Isentar as
+     * duas faria o kill-switch deixar de desligar.
+     *
+     * ⚠️ E o critério é o CUSTO, não o provedor. `participacao_societaria` sai do nosso dump da RFB
+     * (provedor gratuito) e mesmo assim custa R$ 1,00 ao cliente: com dinheiro em jogo, o breaker
+     * volta a mandar. O provedor é conferido primeiro só por ser o teste barato — `custoCreditos()`
+     * de fonte de repasse consulta tabela de preço, e `indisponivel()` roda em laço.
+     */
+    private function insumoGratuito(string $chave): bool
+    {
+        if (array_key_exists($chave, $this->insumoGratuito)) {
+            return $this->insumoGratuito[$chave];
+        }
+
+        $fonte = $this->fontes[$chave] ?? null;
+
+        $gratuito = $fonte !== null
+            && in_array($fonte->provider(), (array) config('consultas.providers_gratuitos', []), true)
+            && $fonte->custoCreditos() <= 0.0;
+
+        return $this->insumoGratuito[$chave] = $gratuito;
     }
 
     /**

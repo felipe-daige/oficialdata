@@ -40,6 +40,33 @@ return [
         'ridigital' => 'RI Digital (ONR)',
         'minhareceita' => 'Minha Receita (grátis)',
         'rpa_onr' => 'RI Digital — RPA',
+        'skynet' => 'Bot do Telegram (Skynet)',
+    ],
+
+    /*
+    | Provedor cobrado por ASSINATURA, não por chamada.
+    |
+    | 🔴 É outro eixo de caixa, e ignorá-lo custou o lote 629 (2026-09-13): o saldo pré-pago acima
+    | responde "quanto ainda temos"; aqui a pergunta é "até quando podemos consultar". O bot do
+    | Telegram não tem saldo nenhum — tem MENSALIDADE, e no dia em que ela vence ele responde um
+    | aviso de texto no lugar da ficha. Sem esta tabela, a plataforma seguia vendendo as cinco
+    | fontes dele e estornando uma a uma, sem que ninguém soubesse que a única ação possível era
+    | pagar.
+    |
+    | `dias` é a validade contada do PAGAMENTO, e não do dia 1º: o fornecedor conta 30 dias
+    | corridos a partir de quando o dinheiro entra.
+    |
+    | ⚠️ O vencimento por DATA avisa; quem TRAVA é o aviso do próprio bot. O plano de lá pode durar
+    | algumas horas a mais, e travar por calendário tiraria da venda uma origem que ainda responde.
+    */
+    'mensalidades' => [
+        'skynet' => [
+            'rotulo' => 'Bot do Telegram (Skynet)',
+            'valor_reais' => (float) env('PROVEDOR_MENSALIDADE_SKYNET', 40),
+            'dias' => 30,
+            // A partir de quantos dias do vencimento o lembrete começa a tocar.
+            'avisar_dias_antes' => 5,
+        ],
     ],
 
     /*

@@ -478,59 +478,45 @@ class AppServiceProvider extends ServiceProvider
 
             /*
              * TRF6 pelo eproc — 2026-09-02. NÃO é tribunal novo: é o MESMO tribunal, lido no
-             * acervo certo. A fonte `trf6_pje_processos` continua registrada e devolve
-             * `nao_encontrado` para processo nativo do TRF6 (0 de 3 no censo, contra 2 de 2 nos
-             * herdados do TRF1), enquanto 232 de 250 publicações do DJEN saem pelo eproc.
+             * acervo certo. No censo o eproc achou o processo que a leitura pelo PJe não achava
+             * (0 de 3 para processo nativo do TRF6, contra 2 de 2 nos herdados do TRF1), e 232 de
+             * 250 publicações do DJEN saem por ele.
              *
-             * 🔴 **Registrada ANTES da `Trf6PjeProcessosFonte` de propósito, e a ordem é o
-             * roteamento.** `TribunalRouter::fonteDoDestino()` devolve a PRIMEIRA fonte `pronta()`
-             * do tribunal, e as duas atendem `4.06` no grau 1 — então quem vem antes vence. O
-             * eproc vence porque no censo ele achou o processo que a PJe não achou, e porque
-             * entrega 79 movimentações contra 15.
-             *
-             * ⚠️ A PJe fica registrada logo atrás como QUEDA: se o eproc sair do ar (captcha,
-             * WAF, solver), `pronta()` volta `false` e o roteador cai nela sozinho. É queda
-             * estática, decidida aqui — o roteador não tenta duas em runtime.
+             * ⚠️ É a ÚNICA fonte do tribunal desde 2026-09-14, quando as cinco leituras pelo PJe
+             * foram retiradas do projeto (decisão do Felipe: não vendemos e não usamos). Não há
+             * mais queda estática atrás dela — se o eproc sair do ar, o TRF6 fica sem cobertura
+             * até voltar, e isso é o desfecho pretendido.
              *
              * ⚠️ Esta é a única fonte processual com CUSTO por chamada (~R$ 0,015 de 2Captcha).
-             * As e-SAJ e as PJe custam R$ 0,00.
+             * As e-SAJ custam R$ 0,00.
              */
             new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocProcessosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\TjmsEsajPrimeiroGrauFonte,
 
             /*
-             * PJe pelo container de RPA — 2026-09-02.
+             * TJMG pelo eproc, 1º e 2º grau — 2026-09-14. Provado do IP de produção, sem proxy:
+             * 1.000 processos por CNPJ em cada grau (teto declarado pelo portal), trilha inteira
+             * nas fichas (64 e 135 eventos) e o prazo escrito no evento.
              *
-             * 🔴 **CORRIGIDO em 2026-09-03.** Este bloco afirmava que no TJMG o `tjmg_processos`
-             * pago e este PJe eram "sistemas diferentes e um não enxerga o outro, como `/processo`
-             * e `/processo-eproc` no TJRJ". **Era falso, e nunca tinha sido medido:**
-             * `pje.tjmg.jus.br/pje/ConsultaPublica` REDIRECIONA para
-             * `pje-consulta-publica.tjmg.jus.br` — mesma página, mesmos 49.305 bytes, mesmo portal.
-             * O duelo na mesma parte deu interseção 25 de 25, divergência ZERO.
-             *
-             * A analogia com o TJRJ segue valendo LÁ (`/processo` e `/processo-eproc` são mesmo
-             * dois acervos) — o erro foi estendê-la a Minas sem medir. Por causa dessa frase a
-             * fonte gratuita ficou fora da prateleira, e o cliente comprou por R$ 0,20 do nosso
-             * caixa uma resposta com 1 ficha onde esta entrega 25.
-             *
-             * ⚠️ Só DOIS tribunais, e não os 8 que tinham os campos na tela: TJBA/TRF1/TRF6 estão
-             * com reCAPTCHA LIGADO e TJRR/TRF5 numa versão sem `executarReCaptcha()`. Medido na
-             * busca real — presença de campo no HTML não é smoke.
-             *
-             * 🔴 As duas foram INSTANCIADAS e exercidas antes de entrar aqui. O aviso no topo desta
-             * lista é literal: em 2026-09-02 estas classes entraram sem `normalizar()` e
-             * `colunasComprovante()` implementados e derrubaram a aplicação inteira em 500 — o
-             * `php -l` passa, porque método abstrato faltando só estoura na instanciação.
+             * ⚠️ É a ÚNICA porta de Minas: o PJe saiu do projeto no mesmo dia, e a paga
+             * `tjmg_processos` lê aquele mesmo PJe. Se o eproc cair, o TJMG fica sem cobertura até
+             * voltar. Custo: um captcha por consulta, como o TRF6.
              */
-            new \App\Services\Consultas\Fontes\Advocacia\TjmgPjeProcessosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\TjmaPjeProcessosFonte,
-            // Segunda leva do PJe, 2026-09-02: os três que a primeira medição reprovou por engano.
-            // TJPE e TRF1/TRF6 estavam com o captcha DESLIGADO o tempo todo — só que via `hcaptcha`
-            // e não `grecaptcha`, família que o guard não conhecia. TRF1 sozinho cobre 13 estados
-            // mais o DF. Instanciadas e exercidas antes de entrar aqui.
-            new \App\Services\Consultas\Fontes\Advocacia\TjpePjeProcessosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeProcessosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\Trf6PjeProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocSegundoGrauFonte,
+
+            /*
+             * TJRJ pelo eproc, 1º grau — 2026-09-17. Provado do IP de produção, sem proxy: 1.000
+             * processos por CNPJ (teto declarado), trilha inteira na ficha e o prazo no evento.
+             *
+             * ⚠️ As duas pagas do TJRJ (`tjrj_processos`, `tjrj_eproc_processos`) seguem
+             * registradas mais abaixo, fora de venda. Esta ganha delas no `TribunalRouter` por
+             * ser a única vendável — a preferência é por venda, não por ordem de registro.
+             * Custo: um Turnstile por consulta. O 2º grau sai pelo host de consulta pública
+             * (`eproc2g-cp`) e exige a saída RESIDENCIAL — o balanceador recusa o datacenter.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsEsajPrimeiroGrauFonte,
 
             /*
              * DataJud do CNJ — o HISTÓRICO por número, que fecha a janela de 15 movimentos da

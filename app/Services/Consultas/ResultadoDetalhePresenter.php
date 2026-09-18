@@ -285,12 +285,9 @@ class ResultadoDetalhePresenter
         // registrada, e chave registrada fora daqui é resultado invisível no dia em que ligarem.
         'tjms_esaj_primeiro_grau',
         'tjms_esaj_segundo_grau',
-        // PJe pelo container de RPA — acervo eletrônico, distinto do que as fontes clássicas leem.
-        'tjmg_pje_processos',
-        'tjma_pje_processos',
-        'tjpe_pje_processos',
-        'trf1_pje_processos',
-        'trf6_pje_processos',
+        // ⛔ As cinco leituras pelo PJe saíram do PROJETO em 2026-09-14 (classes, provider e rota
+        // do RPA). Chave na ORDEM sem fonte registrada é linha morta — `TodaFonteRenderizavelTest`
+        // é quem cobra isso.
         // As 44 do TRT pelo `pjekz` — 22 regiões × 2 graus. Entram na ORDEM ainda desligadas na
         // vitrine: fora dela a fonte roda, cobra e o card NÃO aparece, e a família nasceu grande
         // demais para descobrir isso na primeira venda ([[project-fonte-dado-sem-veredito]]).
@@ -340,6 +337,12 @@ class ResultadoDetalhePresenter
         'trt24_pje_consulta_api_segundo_grau',
         // TRF6 pelo eproc — acervo DIFERENTE do que a PJe do mesmo tribunal lê, não duplicata.
         'trf6_eproc_processos',
+        // TJMG pelo eproc, os dois graus (2026-09-14) — mesma relação por parte das e-SAJ.
+        'tjmg_eproc_primeiro_grau',
+        'tjmg_eproc_segundo_grau',
+        // TJRJ pelo eproc, os dois graus (2026-09-17).
+        'tjrj_eproc_primeiro_grau',
+        'tjrj_eproc_segundo_grau',
         // Histórico do CNJ: mesmo bloco das processuais — é relação de movimentos de UM processo.
         'datajud_historico',
         // Trabalhista: drill de UM processo pelo número, não relação por parte — por isso é fonte
@@ -585,11 +588,6 @@ class ResultadoDetalhePresenter
         'tjac_esaj_primeiro_grau' => 'TJAC-1',
         'tjam_esaj_primeiro_grau' => 'TJAM-1',
         // O sufixo PJE separa do acervo clássico do MESMO tribunal: em Minas as duas convivem.
-        'tjmg_pje_processos' => 'TJMG-PJE',
-        'tjma_pje_processos' => 'TJMA-PJE',
-        'tjpe_pje_processos' => 'TJPE-PJE',
-        'trf1_pje_processos' => 'TRF1-PJE',
-        'trf6_pje_processos' => 'TRF6-PJE',
         // TRT pelo `pjekz`: 22 regiões × 2 graus. `TRT<n>-<grau>`, como o eSAJ.
         'trt1_pje_consulta_api_primeiro_grau' => 'TRT1-1',
         'trt1_pje_consulta_api_segundo_grau' => 'TRT1-2',
@@ -638,6 +636,10 @@ class ResultadoDetalhePresenter
         // O sufixo diz o SISTEMA de propósito: os dois são TRF6 e leem acervos distintos, e a
         // fita precisa mostrar por qual porta a resposta veio.
         'trf6_eproc_processos' => 'TRF6-EPR',
+        'tjmg_eproc_primeiro_grau' => 'TJMG-1',
+        'tjmg_eproc_segundo_grau' => 'TJMG-2',
+        'tjrj_eproc_primeiro_grau' => 'TJRJ-1',
+        'tjrj_eproc_segundo_grau' => 'TJRJ-2',
         'datajud_historico' => 'CNJ-HIST',
         'tjsp_segundo_grau' => 'TJSP-2',
         'tjrj_processos' => 'TJRJ-PROC',
@@ -824,12 +826,7 @@ class ResultadoDetalhePresenter
         'tjce_esaj_primeiro_grau' => 'O Tribunal de Justiça do Ceará (TJCE)',
         'tjac_esaj_primeiro_grau' => 'O Tribunal de Justiça do Acre (TJAC)',
         'tjam_esaj_primeiro_grau' => 'O Tribunal de Justiça do Amazonas (TJAM)',
-        'tjmg_pje_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG — acervo PJe)',
-        'tjma_pje_processos' => 'O Tribunal de Justiça do Maranhão (TJMA — acervo PJe)',
-        'tjpe_pje_processos' => 'O Tribunal de Justiça de Pernambuco (TJPE — acervo PJe)',
         // As federais dizem o ALCANCE: "TRF1" não diz a um advogado de Goiás que ele está incluído.
-        'trf1_pje_processos' => 'O Tribunal Regional Federal da 1ª Região (13 estados e o DF)',
-        'trf6_pje_processos' => 'O Tribunal Regional Federal da 6ª Região (Minas Gerais)',
         // TRT pelo `pjekz`: a região por extenso já diz o ALCANCE (a sigla sozinha não diz).
         'trt1_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
         'trt1_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
@@ -1618,11 +1615,6 @@ class ResultadoDetalhePresenter
                 'tjce_esaj_primeiro_grau',
                 'tjac_esaj_primeiro_grau',
                 'tjam_esaj_primeiro_grau',
-                'tjmg_pje_processos',
-                'tjma_pje_processos',
-                'tjpe_pje_processos',
-                'trf1_pje_processos',
-                'trf6_pje_processos',
                 // TRT pelo `pjekz` — mesmo shape de lista de processos das demais PJe.
                 'trt1_pje_consulta_api_primeiro_grau',
                 'trt1_pje_consulta_api_segundo_grau',

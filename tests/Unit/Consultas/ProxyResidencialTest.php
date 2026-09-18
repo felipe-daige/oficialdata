@@ -162,21 +162,37 @@ it('desiste com ORIGEM_INALCANCAVEL depois de esgotar as voltas', function () {
 });
 
 /**
- * A tabela de quem vai direto e quem vai pelo proxy é MEDIDA (2026-09-06, do IP de São Paulo).
- * Este teste não prova a medição — prova que ninguém a alterou sem querer. Trocar de servidor
- * invalida a medida inteira: refazer, e só então mexer aqui.
+ * A tabela de quem vai direto e quem vai pelo proxy é MEDIDA. Este teste não prova a medição —
+ * prova que ninguém a alterou sem querer. Trocar de servidor invalida a medida inteira: refazer,
+ * e só então mexer aqui.
+ *
+ * Levantada em 2026-09-06 com número INEXISTENTE (a origem devolve `400`/`204` e nada é cobrado) e
+ * **remedida em 2026-09-14 com processo REAL de cada TRT**, tirado do DJEN do dia: 19 dos 22
+ * entregaram a ficha. Sondar com número que não existe prova que a PORTA abre; só o processo real
+ * prova que ela entrega — e foi a diferença entre as duas rodadas que moveu o TRT15.
+ *
+ * 🔴 **TRT15 saiu da lista dos diretos.** Em 3 processos e nos 2 graus, direto ele responde em
+ * 0,1 s com "o PJe não entregou o código de confirmação" — não serve o desafio do captcha; pelo
+ * proxy, o mesmo processo devolve 48 movimentações até o dia. Ele estava aqui desde a rodada de
+ * número inexistente, que não exercita o captcha.
+ *
+ * ⚠️ O TRT23 continua declarado DIRETO e isso está certo — o que mudou nele foi outra coisa: a
+ * origem pôs o desafio anti-robô do Anubis na frente da API, e as duas fontes dele saíram da
+ * venda (`advocacia.fontes_em_manutencao`). Rota de saída e decisão comercial são eixos
+ * diferentes, e misturá-los aqui esconderia a volta dele.
  */
 it('o gate de proxy do PJe reflete a medicao por tribunal', function () {
     $portais = config('consultas.providers.pje_consulta_api.portais');
 
-    foreach ([6, 8, 9, 10, 11, 15, 16, 18, 20, 23, 24] as $t) {
+    foreach ([6, 8, 9, 10, 11, 16, 18, 20, 23, 24] as $t) {
         expect($portais["trt{$t}"]['via_proxy_residencial'] ?? true)
             ->toBeFalse("TRT{$t} foi medido acessível DIRETO — não deveria pagar proxy");
     }
 
-    // 403 direto na API (2,4,5,7,13,14,17,21,22) + ambíguos (1 = 202, 19 = 405).
+    // 403 direto na API (2,4,5,7,13,14,17,21,22) + ambíguos (1 = 202, 19 = 405) + o 15, que
+    // responde direto mas não serve o captcha (remedido em 2026-09-14).
     // Ausência da chave é o default `true`, que é o lado seguro.
-    foreach ([1, 2, 4, 5, 7, 13, 14, 17, 19, 21, 22] as $t) {
+    foreach ([1, 2, 4, 5, 7, 13, 14, 15, 17, 19, 21, 22] as $t) {
         expect($portais["trt{$t}"]['via_proxy_residencial'] ?? true)
             ->toBeTrue("TRT{$t} não foi provado direto — tem de continuar no proxy");
     }

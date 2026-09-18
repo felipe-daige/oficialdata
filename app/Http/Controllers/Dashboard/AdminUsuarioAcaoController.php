@@ -100,6 +100,37 @@ class AdminUsuarioAcaoController extends Controller
         );
     }
 
+    /**
+     * As fontes SENSÍVEIS liberadas para esta conta (`App\Support\FonteSensivel`).
+     *
+     * O formulário envia o estado FINAL das caixas, não um delta: caixa desmarcada revoga no mesmo
+     * ato. Por isso `fontes` é `nullable` — o navegador não envia checkbox desmarcado, e uma lista
+     * ausente significa "nenhuma", que é a revogação total.
+     *
+     * ⚠️ Não confundir com o preço: quem negocia cobrança por fonte é o acordo personalizado. Aqui
+     * é só acesso, e ele não depende de plano nenhum.
+     */
+    public function fontesSensiveis(Request $request, int $id)
+    {
+        $dados = $request->validate([
+            'motivo' => ['required', 'string', 'min:3', 'max:500'],
+            'fontes' => ['nullable', 'array'],
+            'fontes.*' => ['string', 'max:100'],
+        ]);
+        $alvo = User::findOrFail($id);
+
+        try {
+            $this->acoes->definirFontesSensiveis($request->user(), $alvo, $dados['fontes'] ?? [], $dados['motivo']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['motivo' => $e->getMessage()]);
+        }
+
+        return redirect("/app/admin/usuarios/{$id}")->with(
+            'status',
+            'Fontes sensíveis atualizadas para esta conta.',
+        );
+    }
+
     public function assinatura(Request $request, int $id)
     {
         $alvo = User::with('subscription')->findOrFail($id);

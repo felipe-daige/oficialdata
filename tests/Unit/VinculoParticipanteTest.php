@@ -9,7 +9,15 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 
 it('expõe os três vínculos na ordem em que as telas devem exibir', function () {
     expect(VinculoParticipante::valores())
-        ->toBe(['propria', 'cliente', 'novo_cliente']);
+        ->toBe(['novo_cliente', 'propria', 'cliente']);
+});
+
+it('as opções seguem a mesma ordem dos valores, com o padrão em primeiro', function () {
+    // Decisão de produto (2026-09-17): em TODA tela que pergunta o vínculo, "Salvar como Cliente"
+    // vem primeiro e já marcado. Ordem e padrão moram aqui para nenhuma tela divergir.
+    expect(array_column(VinculoParticipante::opcoes(), 'valor'))->toBe(VinculoParticipante::valores())
+        ->and(VinculoParticipante::padrao())->toBe('novo_cliente')
+        ->and(VinculoParticipante::opcoes()[0]['valor'])->toBe(VinculoParticipante::padrao());
 });
 
 it('cada opção tem título e ajuda preenchidos — tela sem texto vira caixa muda', function () {
@@ -26,7 +34,7 @@ it('cada opção tem título e ajuda preenchidos — tela sem texto vira caixa m
 
 it('a regra de validação aceita exatamente os três vínculos', function () {
     expect(VinculoParticipante::regraValidacao())
-        ->toBe('in:propria,cliente,novo_cliente');
+        ->toBe('in:novo_cliente,propria,cliente');
 });
 
 it('o dono padrão é a empresa própria do usuário', function () {

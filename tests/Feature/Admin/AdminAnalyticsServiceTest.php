@@ -72,3 +72,24 @@ it('entrega contrato compacto sem séries destinadas aos gráficos removidos', f
         ->and($r['receita'])->not->toHaveKey('serie_receita')
         ->and($r['creditos'])->not->toHaveKey('consumo_por_tipo');
 });
+
+it('o MRR do card exclui conta interna e vencida, delegando a regra à auditoria', function () {
+    config()->set('app.url', 'https://oficialdata.com.br');
+
+    $cliente = User::factory()->create(['email' => 'pagante@empresa.com.br']);
+    assinarPlanoTeste($cliente, 'enterprise');
+
+    $admin = User::factory()->create(['email' => 'op@gmail.com', 'is_admin' => true]);
+    assinarPlanoTeste($admin, 'enterprise');
+
+    $vencida = User::factory()->create(['email' => 'vencida@empresa.com.br']);
+    assinarPlanoTeste($vencida, 'escritorio');
+    $vencida->subscription()->update(['renova_em' => now()->subDay()]);
+
+    $r = app(AdminAnalyticsService::class)->resumo();
+
+    // O card mostrava a soma das 3 (R$ 6.799) e chamava tudo de assinatura ativa.
+    expect($r['receita']['mrr'])->toBe(3000.00)
+        ->and($r['receita']['mrr_contagem'])->toBe(1)
+        ->and($r['receita']['assinaturas_ativas'])->toBe(3);
+});

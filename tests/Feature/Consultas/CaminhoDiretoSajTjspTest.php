@@ -31,6 +31,8 @@ beforeEach(function () {
     config()->set('consultas.providers.saj_certidoes.protocolo_direto', false);
     config()->set('services.capsolver.key', 'chave-teste');
     config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_falencias', 'certidao_tjsp_falencias_direta']);
+    // A config de produção já libera PF nas 5 (2026-09-12). Cada teste diz o gate que quer.
+    config()->set('advocacia.fontes_pf_liberadas', []);
 });
 
 function sajPedidoDaRevenda(): array
@@ -91,7 +93,7 @@ it('protocola pela vendida enquanto o protocolo direto está desligado, mesmo co
     expect(app(CaminhoDiretoResolver::class)->efetiva($vendida, $alvoPj)->chave())->toBe('certidao_tjsp_falencias');
 });
 
-it('protocolo direto ligado: PJ sai pelo SAJ nosso, PF continua na vendida', function () use ($alvoPj) {
+it('protocolo direto ligado, gate de PF fechado: PJ sai pelo SAJ nosso e PF continua na vendida', function () use ($alvoPj) {
     config()->set('consultas.providers.saj_certidoes.protocolo_direto', true);
     $vendida = app(FonteRegistry::class)->get('certidao_tjsp_falencias');
     $resolver = app(CaminhoDiretoResolver::class);

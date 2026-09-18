@@ -553,7 +553,7 @@ class RetryConsultaService
      * `matriz_filial`/`municipio` de `resolverAlvo`. Duplicar isso num handler paralelo foi
      * exatamente o defeito pego na revisão da F4.
      */
-    public function montarJob(ConsultaLote $lote, string $tipo, int $id, array $fontes, int $alvoIndice = 1, int $totalAlvos = 1, ?array $precosVenda = null, bool $sondarForaDoAr = false): ProcessarConsultaJob
+    public function montarJob(ConsultaLote $lote, string $tipo, int $id, array $fontes, int $alvoIndice = 1, int $totalAlvos = 1, ?array $precosVenda = null, bool $sondarForaDoAr = false, bool $retesteDePendencia = false): ProcessarConsultaJob
     {
         // Lote à la carte (plano null + fontes_selecionadas) deriva do catálogo; legado usa o plano.
         // `somenteFontes` restringe o que roda de fato — consultasIncluidas/etapas são só o envelope.
@@ -596,6 +596,11 @@ class RetryConsultaService
             // Repassado só pela SONDA do motor de pendências: autoriza chamar a origem com o
             // breaker aberto. Ver `ProcessarConsultaJob::$sondarForaDoAr`.
             sondarForaDoAr: $sondarForaDoAr,
+            // Quem chama daqui pode ser o reteste da PENDÊNCIA ou a reconsulta MANUAL, e só o
+            // primeiro suprime o carimbo de INDISPONÍVEL — a reconsulta manual cobra na hora e
+            // precisa do estorno. O default `false` é o da reconsulta manual, que de todo modo já
+            // reprova fonte fora do ar na elegibilidade e não chega aqui com uma.
+            retesteDePendencia: $retesteDePendencia,
         );
     }
 

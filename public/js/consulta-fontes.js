@@ -155,7 +155,8 @@
         // A janela NÃO tem formulário próprio: `renderSelecionados` move para dentro dela o card
         // deste alvo e o devolve à lista ao fechar. `alvoNoModal` é a única chave de estado.
         var mAlvoDados = document.getElementById('modal-alvo-dados');
-        var mAlvoDadosBackdrop = document.getElementById('alvo-dados-backdrop');
+        var mAlvoDadosFontes = document.getElementById('alvo-dados-fontes');
+        var mAlvoDadosDoc = document.getElementById('alvo-dados-doc');
         var mAlvoDadosCorpo = document.getElementById('alvo-dados-corpo');
         var mAlvoDadosTitulo = document.getElementById('alvo-dados-titulo');
         var mAlvoDadosTipo = document.getElementById('alvo-dados-tipo');
@@ -1350,43 +1351,6 @@
             }
         }
 
-        // Antecedentes criminais exige o nome EXATO da base da PF: nome divergente = 608 billable.
-        // Quando o antecedentes está marcado e algum alvo PF ainda não teve o nome oficial (RFB)
-        // resolvido, marca junto o `cadastro_pf` (verificação do nome, +1 consulta) — visível, o
-        // preview recalcula sozinho. Resolvido 1× por CPF: quando todos os alvos já têm o nome
-        // oficial, a verificação é reutilizada de graça e o cadastro_pf auto-marcado é desmarcado.
-        // Nunca mexe num cadastro_pf que o usuário marcou à mão.
-        // `cadastroPfAutoMarcado`: nós marcamos (não o usuário). `cadastroPfOptOut`: o usuário
-        // desmarcou de propósito — não re-marcar (aceita o risco do 608). Só a interação humana
-        // dispara 'change' no checkbox (a marcação programática abaixo não), então o opt-out é
-        // registrado num listener dedicado do cadastro_pf.
-        var cadastroPfAutoMarcado = false;
-        var cadastroPfOptOut = false;
-        function sincronizarPreflightNomeOficial() {
-            var antecedentes = container.querySelector('input[name="fontes[]"][value="antecedentes_pf"]');
-            var cadastroPf = container.querySelector('input[name="fontes[]"][value="cadastro_pf"]');
-            if (!antecedentes || !cadastroPf || cadastroPf.disabled) return;
-
-            // Antecedentes desmarcado zera o opt-out: próxima vez volta a oferecer a verificação.
-            if (!antecedentes.checked) cadastroPfOptOut = false;
-
-            var alvosPf = Object.keys(alvos).map(function (k) { return alvos[k]; })
-                .filter(function (a) { return a.tipoPessoa === 'PF'; });
-            var faltaOficial = alvosPf.some(function (a) { return a.nomeOficialConhecido !== true; });
-            var precisa = antecedentes.checked && alvosPf.length > 0 && faltaOficial && !cadastroPfOptOut;
-
-            if (precisa && !cadastroPf.checked) {
-                cadastroPf.checked = true;
-                cadastroPfAutoMarcado = true;
-            } else if (!precisa && cadastroPfAutoMarcado && cadastroPf.checked) {
-                cadastroPf.checked = false;
-                cadastroPfAutoMarcado = false;
-            }
-
-            var dica = document.getElementById('fontes-preflight-nome');
-            if (dica) dica.classList.toggle('hidden', !(precisa && cadastroPfAutoMarcado));
-        }
-
         // Tipo de documento que o automatismo abaixo pôs no filtro da lista (null = nenhum).
         var tipoFiltradoPelasFontes = null;
 
@@ -1655,7 +1619,6 @@
                 alvosAntesDaMudanca = null;
                 janelaPulada = {};
             }
-            sincronizarPreflightNomeOficial();
             atualizarCompatibilidade();
             sincronizarFiltroTipoPorFontes();
             aplicarFiltrosConsultas();
@@ -1800,7 +1763,14 @@
                 }
             }
 
-            var exemplos = document.getElementById('fontes-sensivel-exemplos');
+            montarExemplosFinalidade(document.getElementById('fontes-sensivel-exemplos'), ta, atualizarResumo);
+            marcarExemploAtivo();
+        }
+
+        // Chips "Comece por:" de uma caixa de finalidade. UMA peça para as duas caixas do painel
+        // (card de fonte sensível e modal de alvo PF): o usuário aprende o gesto num lugar e ele
+        // funciona igual no outro. Idempotente — só monta se o contêiner ainda está vazio.
+        function montarExemplosFinalidade(exemplos, ta, aoEscolher) {
             if (exemplos && !exemplos.children.length && ta) {
                 EXEMPLOS_FINALIDADE.forEach(function (ex) {
                     var b = document.createElement('button');
@@ -1827,27 +1797,28 @@
                         if (atual === '' || doModelo) ta.value = ex.texto;
                         ta.focus();
                         ta.setSelectionRange(ta.value.length, ta.value.length);
-                        atualizarResumo();
+                        if (aoEscolher) aoEscolher();
                     });
                     exemplos.appendChild(b);
                 });
             }
-            marcarExemploAtivo();
         }
 
         // Chip do exemplo que está escrito na caixa fica marcado — sem isso, quem clicou não vê
         // efeito nenhum no botão e clica de novo achando que não pegou.
-        function marcarExemploAtivo() {
-            var ta = document.getElementById('fontes-sensivel-finalidade');
-            var exemplos = document.getElementById('fontes-sensivel-exemplos');
+        function marcarExemploAtivo(ta, exemplos) {
+            ta = ta || document.getElementById('fontes-sensivel-finalidade');
+            exemplos = exemplos || document.getElementById('fontes-sensivel-exemplos');
             if (!ta || !exemplos) return;
             var atual = ta.value.trim();
             exemplos.querySelectorAll('.exemplo-finalidade').forEach(function (b) {
                 var ativo = atual !== '' && atual === (b.dataset.texto || '').trim();
-                b.classList.toggle('border-gray-900', ativo);
-                b.classList.toggle('text-gray-900', ativo);
+                // Borda e texto por token: `border-gray-900` não tem par no dark mode e o chip
+                // marcado ficava idêntico aos outros sobre o fundo escuro.
+                b.style.borderColor = ativo ? 'var(--ui-action)' : '';
+                b.style.color = ativo ? 'var(--ui-action)' : '';
                 b.classList.toggle('bg-gray-50', ativo);
-                b.classList.toggle('border-gray-200', !ativo);
+                b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
             });
         }
 
@@ -3596,14 +3567,26 @@
 
                         var toggleOpcionais = document.createElement('button');
                         toggleOpcionais.type = 'button';
-                        toggleOpcionais.className = 'alvo-toggle mt-2 inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-900';
-                        // Margem INLINE: `mr-3` não existe no CSS buildado (só as classes já usadas
-                        // no projeto existem, sem `npm run build`). Ele e o "CPF incorreto?" são dois
-                        // inline-flex irmãos: no card estreito da lista a quebra de linha os separava,
-                        // e na janela, mais larga, couberam lado a lado e as frases encostaram.
-                        toggleOpcionais.style.marginRight = '0.75rem';
-                        toggleOpcionais.textContent = (a.opcionaisAbertos ? 'Ocultar' : 'Preencher')
-                            + ' outros dados da pessoa (' + opcionais.length + ', opcional)';
+                        // LINHA de contorno com chevron, não texto em negrito: colapsado precisa de
+                        // affordance — em `text-sm font-semibold` solto ele lia como legenda e ficava
+                        // indistinguível do "CPF incorreto?" logo abaixo. Ocupa a largura, então os
+                        // dois empilham sozinhos e a margem lateral inline saiu junto.
+                        toggleOpcionais.className = 'alvo-toggle mt-3 flex w-full items-center justify-between gap-2 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50';
+                        toggleOpcionais.style.cursor = 'pointer';
+                        toggleOpcionais.setAttribute('aria-expanded', a.opcionaisAbertos ? 'true' : 'false');
+                        var rotuloOpcionais = document.createElement('span');
+                        rotuloOpcionais.className = 'min-w-0 text-left';
+                        rotuloOpcionais.textContent = 'Outros dados da pessoa';
+                        var contagemOpcionais = document.createElement('span');
+                        contagemOpcionais.className = 'ml-1.5 font-normal text-gray-500';
+                        contagemOpcionais.textContent = opcionais.length + ' campos, opcional';
+                        rotuloOpcionais.appendChild(contagemOpcionais);
+                        var chevron = document.createElement('span');
+                        chevron.className = 'flex-shrink-0 text-gray-500';
+                        chevron.setAttribute('aria-hidden', 'true');
+                        chevron.textContent = a.opcionaisAbertos ? '▴' : '▾';
+                        toggleOpcionais.appendChild(rotuloOpcionais);
+                        toggleOpcionais.appendChild(chevron);
                         toggleOpcionais.addEventListener('click', function () {
                             // Estado no alvo, não no DOM: renderSelecionados() recria o chip a cada
                             // sincronizar() e o bloco fecharia sozinho no meio da digitação.
@@ -3708,14 +3691,26 @@
             return fila.length ? fila[0] : null;
         }
 
+        // Abre/fecha pelo esqueleto: ele alterna `hidden`/`flex` (a caixa precisa do `display:flex`
+        // para centralizar) e devolve o scroll do corpo só quando nenhum outro painel continua aberto.
+        function painelDadosAlvo(abrir) {
+            if (!mAlvoDados) return;
+            if (typeof window.modalPainel === 'function') {
+                window.modalPainel('modal-alvo-dados', abrir);
+            } else {
+                mAlvoDados.classList.toggle('hidden', !abrir);
+                mAlvoDados.classList.toggle('flex', abrir);
+                document.body.style.overflow = abrir ? 'hidden' : '';
+            }
+        }
+
         function abrirDadosAlvo(chave) {
             if (!mAlvoDados || !mAlvoDadosCorpo || !alvos[chave]) return;
             // Abrir de propósito desfaz o "pulei este": senão o botão do card e o da faixa abririam
             // a janela e o `sincronizar` seguinte a fecharia de novo.
             delete janelaPulada[chave];
             alvoNoModal = chave;
-            mAlvoDados.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
+            painelDadosAlvo(true);
             renderSelecionados();
 
             // Foco no primeiro campo VAZIO, que é o motivo de a janela ter aberto. Cair no primeiro
@@ -3736,8 +3731,7 @@
             // acontece mais é a janela voltar sozinha por cima de quem acabou de dispensá-la.
             if (alvoNoModal && pendenciasDoAlvo(alvoNoModal).length > 0) janelaPulada[alvoNoModal] = true;
             alvoNoModal = null;
-            mAlvoDados.classList.add('hidden');
-            document.body.style.overflow = '';
+            painelDadosAlvo(false);
             // Devolve o card à lista. Os valores já estão no alvo (cada tecla escreve em
             // `a.dadosPf`), então não há nada a salvar aqui — fechar nunca perde digitação.
             renderSelecionados();
@@ -3784,9 +3778,35 @@
             var a = alvos[alvoNoModal];
             if (!a) return;
 
-            mAlvoDadosTitulo.textContent = a.label;
+            // Nome no título, documento no chip: `a.label` traz os dois e a linha de 24px quebrava
+            // em duas alturas com qualquer nome comum.
+            mAlvoDadosTitulo.textContent = a.nome || a.label;
+            if (mAlvoDadosDoc) mAlvoDadosDoc.textContent = a.documento ? formatarDoc(a.documento) : '';
             mAlvoDadosTipo.textContent = a.tipoPessoa;
-            mAlvoDadosTipo.style.backgroundColor = a.tipoPessoa === 'PF' ? '#6b7280' : '#374151';
+
+            // Quem PEDIU o dado. A janela cobrava um campo sem dizer qual consulta o exige — e é a
+            // resposta que decide se vale preencher ou desmarcar a consulta. Só as marcadas que
+            // rodam NESTE alvo e que declaram requisito (mesmo recorte de `requisitosDoAlvo`).
+            if (mAlvoDadosFontes) {
+                var pedem = fontesMarcadas().filter(function (cb) {
+                    if (jsonData(cb, 'tiposPessoa', []).indexOf(a.tipoPessoa) === -1) return false;
+                    var exige = jsonData(cb, 'requisitosAlvo', []).length > 0
+                        || (a.tipoPessoa === 'PF' && jsonData(cb, 'requisitosPf', []).length > 0);
+
+                    return exige;
+                }).map(function (cb) { return cb.dataset.nome || cb.value; });
+
+                mAlvoDadosFontes.textContent = '';
+                if (pedem.length) {
+                    mAlvoDadosFontes.appendChild(document.createTextNode(
+                        pedem.length === 1 ? 'Pedido por ' : 'Pedido por ' + pedem.length + ' consultas: '
+                    ));
+                    var nomes = document.createElement('strong');
+                    nomes.textContent = pedem.join(' · ');
+                    mAlvoDadosFontes.appendChild(nomes);
+                }
+                mAlvoDadosFontes.classList.toggle('hidden', pedem.length === 0);
+            }
 
             var chaves = Object.keys(alvos);
             var pendentes = alvosPendentes();
@@ -3831,9 +3851,12 @@
         }
         if (mAlvoDadosPular) mAlvoDadosPular.addEventListener('click', fecharDadosAlvo);
         if (mAlvoDadosFechar) mAlvoDadosFechar.addEventListener('click', fecharDadosAlvo);
-        if (mAlvoDadosBackdrop) {
-            mAlvoDadosBackdrop.addEventListener('click', function (e) {
-                if (e.target === mAlvoDadosBackdrop) fecharDadosAlvo();
+        // Clique no FUNDO fecha (= pulou). O esqueleto `<x-modal-painel>` nasce com `:fundo=false`
+        // porque o `modalPainel(id,false)` dele não devolveria o card à lista — quem fecha tem de ser
+        // o `fecharDadosAlvo`, que marca o pulo e chama `renderSelecionados`.
+        if (mAlvoDados) {
+            mAlvoDados.addEventListener('click', function (e) {
+                if (e.target === mAlvoDados) fecharDadosAlvo();
             });
         }
         if (btnPendentes) {
@@ -4514,8 +4537,7 @@
                 nome: data.nome || '',
                 uf: String(data.uf || '').toUpperCase(),
                 municipio: String(data.municipio || ''),
-                dadosPf: dadosPf,
-                nomeOficialConhecido: data.tipo_pessoa === 'PF' && !!data.nome_oficial_conhecido
+                dadosPf: dadosPf
             };
             return true;
         }
@@ -4676,9 +4698,6 @@
                     Object.keys(data.dados_pf).forEach(function (k) {
                         if (String(alvo.dadosPf[k] || '').trim() === '') alvo.dadosPf[k] = data.dados_pf[k];
                     });
-                    // Flag do nome oficial (RFB) já resolvido: decide se o antecedentes precisa da
-                    // verificação paga (cadastro_pf) ou reutiliza de graça.
-                    alvo.nomeOficialConhecido = !!data.nome_oficial_conhecido;
                     renderSelecionados();
                     sincronizar();
                 })
@@ -4802,7 +4821,6 @@
                     alvo.label = (res.data.nome || alvo.nome || formatarDoc(alvo.documento))
                         + ' · ' + formatarDoc(alvo.documento);
                     alvo.dadosPf = { nome: res.data.nome || alvo.nome || '' };
-                    alvo.nomeOficialConhecido = false;
 
                     fecharCorrecaoCpfModal();
                     renderSelecionados();
@@ -4835,6 +4853,7 @@
         var mAssocPromoverNota = document.getElementById('alvo-assoc-promover-nota');
         var mAssocFinalidadeBloco = document.getElementById('alvo-assoc-finalidade-bloco');
         var mAssocFinalidade = document.getElementById('alvo-assoc-finalidade');
+        var mAssocFinalidadeExemplos = document.getElementById('alvo-assoc-finalidade-exemplos');
         var mAssocPrefillStatus = document.getElementById('alvo-assoc-prefill-status');
         var mAssocPrefillSpinner = document.getElementById('alvo-assoc-prefill-spinner');
         var mAssocPrefillTexto = document.getElementById('alvo-assoc-prefill-texto');
@@ -4843,6 +4862,7 @@
         var mAssocDescobrirCpfBtn = document.getElementById('alvo-assoc-descobrir-cpf-btn');
         var mAssocFechar = document.getElementById('alvo-assoc-fechar');
         var mAssocCancelar = document.getElementById('alvo-assoc-cancelar');
+        var mAssocResumo = document.getElementById('alvo-assoc-resumo');
         var assocDoc = null;
         var assocTipoPessoa = 'PJ';
         var assocPromover = false;
@@ -4869,8 +4889,9 @@
             botao.textContent = '';
             var spinner = document.createElement('span');
             spinner.className = 'mr-2 inline-block h-4 w-4 align-[-0.2em] animate-spin rounded-full border-2';
-            spinner.style.borderColor = 'rgba(255,255,255,.45)';
-            spinner.style.borderTopColor = '#ffffff';
+            // `currentColor`: serve ao botão sólido (texto branco) e ao de contorno (texto navy).
+            spinner.style.borderColor = 'currentColor';
+            spinner.style.borderTopColor = 'transparent';
             spinner.setAttribute('aria-hidden', 'true');
             botao.appendChild(spinner);
             botao.appendChild(document.createTextNode(texto));
@@ -4901,11 +4922,18 @@
             mAssocTipo.textContent = assocTipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
             mAssocNome.value = '';
             if (mAssocFinalidade) mAssocFinalidade.value = '';
+            montarExemplosFinalidade(mAssocFinalidadeExemplos, mAssocFinalidade, function () {
+                marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
+                assocValidar();
+            });
+            marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
             mAssocErro.classList.add('hidden');
             if (mAssocPrefillStatus) mAssocPrefillStatus.classList.add('hidden');
             if (mAssocDescobrirCpf) mAssocDescobrirCpf.classList.add('hidden');
             mAssocConfirmar.disabled = true;
-            Array.prototype.forEach.call(mAssoc.querySelectorAll('input[name="alvo-assoc"]'), function (r) { r.checked = false; });
+            // Volta à opção PADRÃO a cada abertura. Quem é o padrão decide `VinculoParticipante::padrao()`
+            // no blade (`checked`); aqui só se lê `defaultChecked`, para a regra não morar em dois lugares.
+            Array.prototype.forEach.call(mAssoc.querySelectorAll('input[name="alvo-assoc"]'), function (r) { r.checked = r.defaultChecked; });
             if (mAssocClienteSel) mAssocClienteSel.classList.add('hidden');
             // Finalidade (LGPD) só na CRIAÇÃO de PF nova; promover participante existente dispensa.
             if (mAssocFinalidadeBloco) mAssocFinalidadeBloco.classList.toggle('hidden', assocTipoPessoa !== 'PF' || assocPromover);
@@ -4916,19 +4944,21 @@
                 if (mAssocOpcoes) mAssocOpcoes.classList.add('hidden');
                 // Bloco instrutivo é HTML estático no blade — só mostra (não sobrescreve o conteúdo).
                 if (mAssocPromoverNota) mAssocPromoverNota.classList.remove('hidden');
-                if (mAssocTitulo) mAssocTitulo.textContent = 'Cadastrar como Cliente';
+                if (mAssocTitulo) mAssocTitulo.textContent = 'Salvar como Cliente';
                 if (mAssocSubtitulo) mAssocSubtitulo.textContent = 'Reclassificar este participante como Cliente da sua carteira.';
-                mAssocConfirmar.textContent = 'Cadastrar cliente';
+                mAssocConfirmar.textContent = 'Salvar como Cliente';
+                if (mAssocResumo) mAssocResumo.textContent = 'O documento passa a aparecer em Clientes. Nada é apagado.';
             } else {
                 if (mAssocOpcoes) mAssocOpcoes.classList.remove('hidden');
                 if (mAssocPromoverNota) mAssocPromoverNota.classList.add('hidden');
                 if (mAssocTitulo) mAssocTitulo.textContent = 'Novo alvo de consulta';
-                if (mAssocSubtitulo) mAssocSubtitulo.textContent = 'Este documento ainda não está na sua base. Escolha como guardá-lo.';
+                if (mAssocSubtitulo) mAssocSubtitulo.textContent = 'Este documento ainda não está na sua base. Diga como quer guardá-lo.';
                 mAssocConfirmar.textContent = 'Adicionar alvo';
+                if (mAssocResumo) mAssocResumo.textContent = 'Depois de salvar, o alvo já entra selecionado na sua consulta.';
                 carregarClientesAssoc();
             }
 
-            mAssoc.classList.remove('hidden');
+            painelAssoc(true);
             atualizarTravaAssoc();
             if (!assocPromover && assocTipoPessoa === 'PF' && preconsultasCpfDaAba[doc]) {
                 var preconsulta = preconsultasCpfDaAba[doc];
@@ -4944,6 +4974,19 @@
                 carregarPrefillAssoc(doc, assocTipoPessoa);
             }
         }
+        // Abre/fecha pelo esqueleto `<x-modal-painel>`: ele alterna `hidden`/`flex`, trava o scroll
+        // do corpo e centraliza sobre a área de conteúdo. Mexer só na classe deixava a caixa sem
+        // `display:flex` (sem centralizar) e a página rolando atrás.
+        function painelAssoc(abrir) {
+            if (!mAssoc) return;
+            if (typeof window.modalPainel === 'function') {
+                window.modalPainel('modal-alvo-assoc', abrir);
+            } else {
+                mAssoc.classList.toggle('hidden', !abrir);
+                mAssoc.classList.toggle('flex', abrir);
+            }
+        }
+
         function fecharAssocModal() {
             if (assocCpfEmVoo || assocSalvando) {
                 assocStatus(
@@ -4956,7 +4999,7 @@
                 return;
             }
             assocPrefillSeq++;
-            if (mAssoc) mAssoc.classList.add('hidden');
+            painelAssoc(false);
             assocDoc = null;
             assocPromover = false;
             assocDadosPf = {};
@@ -4967,10 +5010,14 @@
             if (!mAssocPrefillStatus) return;
             if (mAssocPrefillTexto) mAssocPrefillTexto.textContent = texto || '';
             else mAssocPrefillStatus.textContent = texto || '';
-            mAssocPrefillStatus.style.color = tom === 'sucesso' ? '#047857'
-                : (tom === 'erro' ? '#b45309' : '#6b7280');
+            // Tokens, não hex: `#047857` sobre o fundo escuro do dark mode ficava ilegível.
+            mAssocPrefillStatus.style.color = tom === 'sucesso' ? 'var(--ui-tint-green-text)'
+                : (tom === 'erro' ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)');
             mAssocPrefillStatus.setAttribute('aria-busy', processando ? 'true' : 'false');
-            if (mAssocPrefillSpinner) mAssocPrefillSpinner.classList.toggle('hidden', !processando);
+            // `style.display`, nunca a classe `hidden`: qualquer utilitária de display no elemento
+            // vence `.hidden` no CSS buildado, e o spinner girava em TODO estado (inclusive
+            // "Informe o nome…", que não espera nada).
+            if (mAssocPrefillSpinner) mAssocPrefillSpinner.style.display = processando ? 'inline-block' : 'none';
             mAssocPrefillStatus.classList.toggle('hidden', !texto);
         }
 
@@ -5014,11 +5061,13 @@
                         var oferta = res.data.consulta_cpf || {};
                         if (oferta.disponivel && mAssocDescobrirCpf) {
                             var preco = Number(oferta.preco_reais || 0);
-                            var rotulo = oferta.incluso_no_plano ? 'Incluído no seu plano' : brl(preco);
-                            mAssocDescobrirCpfAjuda.textContent = 'Podemos consultar a identidade pelo CPF por ' + rotulo + '.';
+                            // O preço vai no BOTÃO (onde o compromisso acontece) e só nele: repetido na
+                            // ajuda, o rótulo longo quebrava "R$" de "1,00" em duas linhas na coluna.
+                            mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF'
+                                + (oferta.incluso_no_plano ? ', sem custo no seu plano.' : '.');
                             mAssocDescobrirCpfBtn.textContent = oferta.incluso_no_plano
-                                ? 'Buscar nome e dados básicos · incluído'
-                                : 'Buscar nome e dados básicos · ' + brl(preco);
+                                ? 'Buscar pelo CPF · incluído'
+                                : 'Buscar pelo CPF · ' + brl(preco);
                             mAssocDescobrirCpf.classList.remove('hidden');
                             assocStatus('Informe o nome ou use a busca opcional abaixo.');
                         } else {
@@ -5093,7 +5142,21 @@
                 assocNomeEditado = true;
                 assocValidar();
             });
-            if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', assocValidar);
+            if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', function () {
+                marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
+                assocValidar();
+            });
+            // Esc passa pelo `fecharAssocModal`, que recusa enquanto há chamada PAGA em voo — por
+            // isso o esqueleto foi montado com `:esc-externo`. Listener em `document` sobrevive à
+            // re-navegação do SPA: a guarda `isConnected` aposenta o de uma visita anterior.
+            (function (caixa) {
+                document.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Escape' || !caixa.isConnected || caixa.classList.contains('hidden')) return;
+                    var corrigir = document.getElementById('modal-corrigir-cpf');
+                    if (corrigir && !corrigir.classList.contains('hidden')) return; // o de cima fecha primeiro
+                    fecharAssocModal();
+                });
+            })(mAssoc);
             if (mAssocDescobrirCpfBtn) mAssocDescobrirCpfBtn.addEventListener('click', function () {
                 if (!assocDoc || assocTipoPessoa !== 'PF') return;
                 if (!assocFinalidadeOk()) {
@@ -5236,24 +5299,8 @@
         }
 
         container.querySelectorAll('input[name="fontes[]"]').forEach(function (cb) {
-            // O cadastro_pf tem listener próprio (registra a intenção do usuário ANTES do
-            // sincronizar) — não duplicar o handler genérico nele.
-            if (cb.value === 'cadastro_pf') return;
             cb.addEventListener('change', sincronizar);
         });
-
-        // Intenção do usuário sobre o cadastro_pf (verificação do nome oficial): desmarcar à mão =
-        // opt-out (não re-marcamos, aceita o risco do 608); marcar à mão = escolha própria. Ajusta
-        // os flags e SÓ ENTÃO sincroniza. Só clique humano dispara 'change' (a marcação
-        // programática do preflight não dispara).
-        var cadastroPfCb = container.querySelector('input[name="fontes[]"][value="cadastro_pf"]');
-        if (cadastroPfCb) {
-            cadastroPfCb.addEventListener('change', function () {
-                if (!cadastroPfCb.checked) { cadastroPfOptOut = true; cadastroPfAutoMarcado = false; }
-                else { cadastroPfAutoMarcado = false; cadastroPfOptOut = false; }
-                sincronizar();
-            });
-        }
 
         // Digitar a finalidade re-habilita o botão (a declaração LGPD entra no gate do submit).
         var finalidadeSensivel = document.getElementById('fontes-sensivel-finalidade');

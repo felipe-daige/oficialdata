@@ -135,6 +135,12 @@ it('CND Estadual em UF sem cobertura: não chama o provedor e marca INDISPONIVEL
 });
 
 it('usa a UF autoritativa do cadastro p/ liberar a CND Estadual (alvo sem UF)', function () {
+    // 🔴 Relógio fixo em horário de expediente. `CndEstadualFonte::aplicavelPara()` também gateia
+    // pela JANELA do portal — a SEFAZ-SP atende seg a sex, 6h às 21h —, então sem isto o teste
+    // passava de dia e falhava de madrugada, carimbando INDISPONIVEL no lugar da certidão. Uma
+    // quarta-feira, para não cair no fim de semana.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-16 10:00:00', 'America/Sao_Paulo'));
+
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
     config()->set('consultas.cnd_estadual.ufs_cobertas', ['SP']);
     config()->set('consultas.infosimples_ativo', true);
@@ -359,6 +365,44 @@ it('progresso multi-alvo é global e NÃO reseta entre empresas (empresa 2 não 
     expect($ultimoPayload)->toHaveKey('fonte_nome');
     expect($ultimoPayload['fonte_total'])->toBe(3);
     expect($ultimoPayload['fonte_indice'])->toBeGreaterThanOrEqual(1);
+});
+
+it('cada emissão de progresso NOMEIA a fonte em curso pela chave, não só pela posição', function () {
+    // 🔴 A posição do job não serve de endereço na tela: a lista dele não é a que a strip desenha.
+    // A strip da busca lista `fontes_selecionadas`; o job antepõe o `cadastro` grátis em PJ,
+    // reordena por etapa e filtra o que está fora do ar. Com índice, o tribunal cuja chamada ainda
+    // estava no ar aparecia ✓ consultado. `fonte_chave` é o que casa os dois lados.
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'tok');
+
+    Http::fake([
+        'minhareceita.org/*' => Http::response([
+            'razao_social' => 'X', 'descricao_situacao_cadastral' => 'ATIVA', 'situacao_cadastral' => 2,
+            'uf' => 'SP', 'qsa' => [], 'cnaes_secundarios' => [],
+        ], 200),
+        'api.infosimples.com/*' => Http::response(['code' => 200, 'data' => [['tipo' => 'Negativa']]], 200),
+    ]);
+
+    $chaves = [];
+    Event::listen(KeyWritten::class, function (KeyWritten $e) use (&$chaves, $userId) {
+        if ($e->key === "progresso:{$userId}:tab-chave" && is_array($e->value) && isset($e->value['fonte_nome'])) {
+            $chaves[] = $e->value['fonte_chave'] ?? null;
+        }
+    });
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId, tabId: 'tab-chave',
+        consultasIncluidas: ['situacao_cadastral', 'cnd_federal'], alvo: ['cnpj' => '19131243000197'],
+        etapas: ['Preparando consulta', 'Dados cadastrais', 'Certidões Federais'],
+    );
+
+    // Toda emissão que nomeia uma fonte carrega a chave dela — nenhuma sai só com o nome.
+    expect($chaves)->not->toBeEmpty();
+    expect(array_filter($chaves, fn ($c) => $c === null))->toBeEmpty();
+    // E a chave é a do catálogo, a mesma que `fontes_selecionadas` guarda.
+    expect($chaves)->toContain('cadastro');
+    expect($chaves)->toContain('cnd_federal');
 });
 
 it('processa escopo cliente gravando cliente_id', function () {

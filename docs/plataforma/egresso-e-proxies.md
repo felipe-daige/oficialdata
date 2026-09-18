@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-09-17
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -93,6 +93,17 @@ trava a tabela para ninguém a mudar sem medir.
 `www2.tjal`, `esaj.tjce`, `esaj.tjac`, `consultasaj.tjam`, `esaj.tjms`, `esaj.tjsp`, `eproc1g.trf6`
 e `eproc2g.trf6` responderam `200` **direto** no caminho de consulta. Eles ainda carregam
 `via_proxy => true` na config por medição antiga; **não foram alterados**.
+
+🔴 **`eproc1g.tjrj.jus.br` (2026-09-17): `403` que parece de egresso e é de NÓ.** Direto e pelo
+proxy residencial a resposta alternava `200`/`403` na mesma proporção. Testando cada IP do DNS com
+`curl --resolve`, dois nós do balanceador dão `403` de 199 bytes sempre e um dá `200` sempre. Trocar
+de saída não resolve nada; o `EprocProvider` fixa o nó que atende (`fixar_no`). Antes de concluir
+"o IP está bloqueado", teste os IPs do host um a um.
+
+🔴 **E no MESMO tribunal a trava se inverte por host.** `eproc2g-cp.tjrj.jus.br` (a consulta pública
+do 2º grau) devolve `403` de 520 b do balanceador ao nosso datacenter e `200` pela saída
+RESIDENCIAL — o contrário do 1º grau, que responde direto. Host de login e host de consulta pública
+são endereços diferentes, com regras diferentes.
 
 ✅ **Promovido de candidato a FATO em 2026-09-10.** O que faltava era exercer o fluxo real, e ele
 foi exercido — `cpopg/search.do` e `cposg5/search.do` por `DOCPARTE`, pelo próprio `EsajProvider`,

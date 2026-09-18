@@ -133,6 +133,20 @@ class ExecutarConsultaController extends Controller
             ], $request);
         }
 
+        // 🔴 Segunda porta da liberação POR CONTA (`App\Support\FonteSensivel`). A primeira é o
+        // catálogo, e ela não cobre este caminho: o escopo sensível É emissível de propósito
+        // (`EscoposApi::emissiveis()`), então um `Bearer` válido chegaria ao motor sem passar por
+        // `chavesDisponiveis()`. Recusa ANTES de resolver o alvo, que é o primeiro efeito — o
+        // participante nasceria gravado numa consulta que não podia acontecer.
+        //
+        // Lê o DONO da conta do token, não um ator: em rota de API não há pessoa na requisição.
+        if (! \App\Support\FonteSensivel::liberadaPara($dono, (string) $chaveFonte)) {
+            return RespostaApi::erroTransporte(403, 'Fonte não liberada para esta conta.', [
+                "A consulta `{$slug}` devolve dado pessoal de terceiro e é habilitada conta a conta pela nossa operação.",
+                'Fale com o suporte para entrar na fila — a assinatura e o escopo do token já estão em dia.',
+            ], $request);
+        }
+
         $clienteId = $this->clienteDoAlvo($dono, $validado['cliente_id'] ?? null);
 
         if (! $jaCadastrado && $clienteId === null) {

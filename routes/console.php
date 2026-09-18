@@ -24,6 +24,11 @@ Schedule::command('trial:expirar-saldo')->dailyAt('01:00');
 // aviso engolido pela trava. Quem precisa de reação imediata é o saldo ESGOTADO, e esse já avisa
 // no ato pelo `FilaCreditoService`.
 Schedule::command('provedores:verificar-saldo')->twiceDaily(9, 16);
+// Assinatura de provedor (bot do Telegram): UMA vez por dia, de manhã. O corte é por DATA e
+// alcança todas as fontes do provedor de uma vez — mas o aviso começa dias antes, e repetir de
+// hora em hora só produziria o mesmo lembrete engolido pela trava diária. Quem trava a venda é a
+// resposta da origem, não este comando.
+Schedule::command('provedores:verificar-mensalidades')->dailyAt('09:05');
 Schedule::command('importacao:expirar-travadas')->everyMinute();
 // 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
 // driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
@@ -67,6 +72,12 @@ Schedule::command('consulta:reconciliar-cartorio')->everyThirtyMinutes()->withou
 Schedule::command('trilha:podar')->dailyAt('02:20');
 // Trilha de saúde ganha 1 linha por falha de origem — sem poda a tabela só cresce.
 Schedule::command('saude:podar-eventos')->dailyAt('02:40');
+// Solta fonte presa em INDISPONÍVEL com evidência vencida. Sem isto ela fica presa para SEMPRE:
+// quem reabre é o primeiro sucesso, mas estando `fora` o gate impede a chamada, e o único reteste
+// existente anda em `consulta_pendencias` — fonte derrubada sem pendência nunca mais volta
+// (`cadastro`, 31 h a partir de 2026-09-14 04:00). De 15 em 15 min basta: o prazo é de 120 min, e
+// a precisão do minuto não muda nada para quem já esperou 2 h.
+Schedule::command('saude:expirar-evidencia')->everyFifteenMinutes()->withoutOverlapping(10);
 // Trilha e-mail das certidões de 2 etapas: lê a caixa de sistema (IMAP) e ingere os PDFs. No-op
 // enquanto o reader não estiver disponível (sem ext-imap ou sem creds) — barato. everyFiveMinutes
 // basta (o tribunal entrega em ~6h). docs/verticais/advocacia/certidoes.md.

@@ -46,6 +46,25 @@ class RespostaProvider
          * @var list<array<string, mixed>>
          */
         public readonly array $paginas = [],
+        /**
+         * A ORIGEM respondeu — dito pelo provider, não deduzido.
+         *
+         * 🔴 Existe porque `billable` só sabe responder isso para quem COMPRA a chamada. Robô
+         * nosso não compra nada: `billable` é `false` em todo desfecho, inclusive quando a origem
+         * atendeu na hora e recusou o ALVO ("O CNPJ / CPF informado é inválido"). O breaker lia
+         * esse `false` como "a origem caiu" e tirava a fonte da venda para a base inteira porque
+         * três documentos tinham dígito verificador ruim — foi o incidente da CNDT em 2026-09-14,
+         * com 3 alvos derrubando a fonte em 3 segundos e a sonda mantendo-a fora o dia todo.
+         *
+         * `true` = alguém do outro lado falou, seja qual for o veredito ⇒ **não vota no breaker**.
+         * `null` (default) = o provider não se pronuncia e vale a regra de sempre (`status` de
+         * origem viva ou `billable`), para nenhum provider existente afrouxar sozinho.
+         *
+         * ⚠️ Só marque `true` quem tem PROVA de resposta da origem: um HTTP de erro do servidor,
+         * um `504` do proxy ou um timeout não são resposta — são justamente a queda que o breaker
+         * precisa enxergar.
+         */
+        public readonly ?bool $origemRespondeu = null,
     ) {}
 
     /**

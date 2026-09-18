@@ -19,6 +19,10 @@ uses(RefreshDatabase::class);
  */
 beforeEach(function () {
     $this->user = User::factory()->create();
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
     $this->fonte = new TjspPrimeiroGrauFonte;
     $this->persistencia = app(PersistenciaProcessos::class);
     $this->vinculos = app(VinculosProcesso::class);
@@ -468,9 +472,10 @@ test('monitorar o APENSO cria assinatura propria e cobra o unitario da faixa', f
 
     $this->user->forceFill(['credits' => 500])->saveQuietly();
 
+    $pasta = donoTeste($this->user->id);
     $principal = processoComExtras($this->user->id, '00139313020008260565', [
         'apensos' => [['numero' => '0008923-57.2009.8.26.0565', 'apensamento' => '24/02/2025']],
-    ], ['monitorado' => true, 'monitorado_desde' => now()]);
+    ], ['monitorado' => true, 'monitorado_desde' => now(), 'cliente_id' => $pasta]);
     $this->vinculos->sincronizar($principal);
 
     // O apenso é assinatura PRÓPRIA: um processo = uma linha = uma cobrança. Vir "de graça junto"
@@ -485,6 +490,11 @@ test('monitorar o APENSO cria assinatura propria e cobra o unitario da faixa', f
 
     expect($apenso->monitorado)->toBeTrue()
         ->and($apenso->id)->not->toBe($principal->id)
+        // 🔴 Regressão do bug de produção (2026-09-10): o botão "Monitorar também" manda só o
+        // número, e os três apensos do user 1 nasceram SEM pasta — cada um virando uma chamada
+        // paga própria. O apenso herda a pasta do principal (`ParteDoProcesso`, degrau 3).
+        ->and($apenso->cliente_id)->toBe($pasta)
+        ->and($apenso->cliente_id)->toBe($principal->cliente_id)
         // Dois monitorados ⇒ dois na conta da carteira, cada um pelo mesmo preço por verificação.
         ->and(Processo::where('user_id', $this->user->id)->where('monitorado', true)->count())->toBe(2);
 

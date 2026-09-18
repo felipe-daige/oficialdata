@@ -116,11 +116,19 @@ test('o roteador so oferece o TJRJ quando a fonte esta liberada', function () {
 
     expect(app(TribunalRouter::class)->cobre('3029472-36.2024.8.19.0038'))->toBeFalse();
 
+    // A revenda liberada sozinha NÃO devolve a cobertura: está fora de venda desde 2026-09-12
+    // (`TjrjEprocForaDeVendaTest`), e o gate de lançamento não passa por cima disso.
     config()->set('advocacia.fontes_publicas_liberadas', ['tjrj_eproc_processos']);
+
+    expect(app(TribunalRouter::class)->cobre('3029472-36.2024.8.19.0038'))->toBeFalse();
+
+    // Desde 2026-09-17 quem atende o Rio é o eproc lido por nós (`EprocTjrjTest`), pelo número e
+    // pelo documento da parte.
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjrj_eproc_primeiro_grau']);
 
     $fonte = app(TribunalRouter::class)->resolver('3029472-36.2024.8.19.0038');
 
-    expect($fonte->chave())->toBe('tjrj_eproc_processos')
+    expect($fonte->chave())->toBe('tjrj_eproc_primeiro_grau')
         ->and($fonte->aceitaNumeroProcesso())->toBeTrue()
         ->and($fonte->aceitaBuscaPorDocumento())->toBeTrue();
 });

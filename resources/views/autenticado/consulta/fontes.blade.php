@@ -274,18 +274,11 @@
                     </div>
                 </div>
 
-            {{-- Gates de ENTRADA da seleção que dependem do alvo escolhido (preflight do nome
-                 oficial, escopo geográfico) moram aqui, e não na revisão: descobri-los só no passo
-                 final significa voltar. Sem cartão em volta: os dois nascem `hidden`, e uma moldura
-                 fixa deixaria um retângulo branco vazio na maioria das seleções. A declaração LGPD
-                 subiu para o TOPO da etapa — ver o bloco vermelho na abertura da seção. --}}
-                        {{-- Preflight do nome oficial: o antecedentes criminais exige o nome EXATO da
-                             base da PF; incluímos a verificação do nome (Receita Federal) para não
-                             tomar recusa cobrada por divergência. Reutilizada nas próximas consultas
-                             deste CPF, sem re-cobrar. --}}
-                        <p id="fontes-preflight-nome" class="hidden text-sm rounded px-2 py-1.5 mt-3 leading-snug" style="background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);">
-                            Incluímos a <strong>verificação do nome oficial (Receita Federal, +1 consulta)</strong> junto do antecedentes criminais: ele exige o nome exato da base da Polícia Federal e a divergência gera recusa cobrada. O nome fica guardado e é reutilizado nas próximas consultas deste CPF, sem nova cobrança.
-                        </p>
+            {{-- Gates de ENTRADA da seleção que dependem do alvo escolhido (escopo geográfico)
+                 moram aqui, e não na revisão: descobri-los só no passo final significa voltar. Sem
+                 cartão em volta: nasce `hidden`, e uma moldura fixa deixaria um retângulo branco
+                 vazio na maioria das seleções. A declaração LGPD subiu para o TOPO da etapa — ver
+                 o bloco vermelho na abertura da seção. --}}
                         {{-- Alvo fora do escopo geográfico da fonte. Aviso, não trava: dívida inscrita
                              em SP, processo no TRF5 e inquérito no MP-SP existem contra empresa de
                              qualquer UF — quem bloqueia por domicílio produz falso negativo. As
@@ -560,119 +553,9 @@
 
     {{-- ============ MODAL: associar alvo digitado na hora (CPF/CNPJ novo) ============ --}}
     {{-- Aberto quando o usuário consulta um documento que ainda não está na base. Escolha de
-         associação obrigatória (própria | cliente | novo cliente) antes de criar. F1/F2 de
-         docs/plataforma/camada-consultas/criar-alvo-avulso.md. --}}
-    <div id="modal-alvo-assoc" class="fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50 overflow-y-auto">
-            <div class="flex min-h-full items-start sm:items-center justify-center p-0 sm:p-4">
-                <div class="relative w-full max-w-md bg-white sm:rounded-lg shadow-2xl flex flex-col" style="max-height: 88vh">
-                    <div class="flex items-start justify-between px-5 py-3.5 border-b border-gray-200 flex-shrink-0">
-                        <div>
-                            <h3 id="alvo-assoc-titulo" class="text-sm font-bold text-gray-900">Novo alvo de consulta</h3>
-                            <p id="alvo-assoc-subtitulo" class="text-sm text-gray-500 mt-0.5">Este documento ainda não está na sua base. Escolha como guardá-lo.</p>
-                        </div>
-                        <button type="button" id="alvo-assoc-fechar" aria-label="Fechar" class="text-gray-500 hover:text-gray-700 text-2xl leading-none -mt-1 disabled:opacity-40">&times;</button>
-                    </div>
-
-                    <div class="overflow-y-auto px-5 py-4 space-y-4 flex-1">
-                        <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2">
-                            <span id="alvo-assoc-doc" class="font-mono text-sm text-gray-900"></span>
-                            <span id="alvo-assoc-tipo" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151"></span>
-                        </div>
-
-                        {{-- F4: explica o que a promoção faz (consolida sem nota / convive com movimento). --}}
-                        <div id="alvo-assoc-promover-nota" class="hidden space-y-2.5 rounded-lg border p-3" style="border-color:var(--ui-tint-purple-border);background-color:var(--ui-tint-purple-bg);">
-                            <p class="text-sm font-bold" style="color:var(--ui-tint-purple-text);">O que muda ao cadastrar como Cliente</p>
-                            <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);">
-                                Hoje este documento é um <strong>participante</strong> — uma contraparte que aparece nas suas
-                                consultas e notas. Como <strong>Cliente</strong>, ele vira uma empresa/pessoa que você
-                                <strong>gerencia</strong>: aparece na aba Clientes, entra na sua carteira e pode ter dashboard
-                                e monitoramento próprios.
-                            </p>
-                            <div class="space-y-1.5 border-t pt-2" style="border-color:var(--ui-tint-purple-border);">
-                                <p class="text-sm font-semibold" style="color:#6366f1;">O sistema decide o caso sozinho:</p>
-                                <div class="flex gap-2 items-start">
-                                    <span class="mt-px flex-shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color:#047857;">Sem notas</span>
-                                    <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);">O participante <strong>vira</strong> o cliente (consolidado) e deixa de aparecer como contraparte.</p>
-                                </div>
-                                <div class="flex gap-2 items-start">
-                                    <span class="mt-px flex-shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color:#b45309;">Com notas</span>
-                                    <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);">O participante <strong>é mantido</strong> (o movimento das notas sobrevive) e ganha <strong>também</strong> o vínculo de cliente.</p>
-                                </div>
-                            </div>
-                            <p class="text-sm leading-snug" style="color:#6366f1;">Nada é apagado, e a consulta em si não muda — isto é só como o documento fica organizado na sua conta.</p>
-                        </div>
-
-                        <div id="alvo-assoc-nome-bloco">
-                            {{-- 🔴 Obrigatório desde 2026-08-20. Era opcional porque a razão social do
-                                 PJ chega de graça na 1ª consulta — mas só quando a consulta INCLUI a
-                                 fonte cadastro, e na à la carte ela pode nem ser comprada. O alvo
-                                 nascia anônimo e assim ficava: "Sem razão social" na lista do lote,
-                                 no PDF e no e-mail de alerta. O guard de verdade é no servidor
-                                 (`ConsultaController::resolverAlvo`); aqui é só a tela. --}}
-                            <label class="block text-sm font-semibold text-gray-600 mb-1" for="alvo-assoc-nome">Nome / razão social <span class="text-red-600 font-normal">*</span></label>
-                            <input type="text" id="alvo-assoc-nome" maxlength="200" autocomplete="off" required placeholder="Como identificar este alvo"
-                                   class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
-                            <p id="alvo-assoc-prefill-status" role="status" aria-live="polite" aria-busy="false"
-                               class="hidden mt-1.5 text-sm leading-snug text-gray-500">
-                                <span id="alvo-assoc-prefill-spinner" class="hidden mr-1.5 inline-block h-4 w-4 align-[-0.2em] animate-spin rounded-full border-2" style="border-color:#cbd5e1;border-top-color:#1e4679;" aria-hidden="true"></span>
-                                <span id="alvo-assoc-prefill-texto"></span>
-                            </p>
-
-                            <div id="alvo-assoc-descobrir-cpf" class="hidden mt-2.5 rounded-lg border border-gray-200 p-3" style="background-color:#f8fafc;">
-                                <div class="flex items-start justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <p class="text-sm font-semibold text-gray-900">Não sabe o nome?</p>
-                                        <p id="alvo-assoc-descobrir-cpf-ajuda" class="mt-0.5 text-sm leading-snug text-gray-600"></p>
-                                    </div>
-                                    <span class="flex-shrink-0 rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color:#1e4679;">Opcional</span>
-                                </div>
-                                <button type="button" id="alvo-assoc-descobrir-cpf-btn" aria-busy="false"
-                                        class="mt-2.5 w-full rounded px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" style="background-color:#1e4679;">
-                                    Buscar nome e dados básicos
-                                </button>
-                                <p class="mt-2 text-sm leading-snug text-gray-500">Base agregada privada. Serve para descoberta e pode estar desatualizada; não possui fé pública.</p>
-                            </div>
-                        </div>
-
-                        <div id="alvo-assoc-opcoes" class="space-y-2">
-                            <p class="text-sm font-semibold text-gray-600">{{ \App\Support\VinculoParticipante::tituloCampo() }}</p>
-
-                            @foreach(\App\Support\VinculoParticipante::opcoes() as $opcao)
-                                <label class="flex items-start gap-2.5 rounded border border-gray-300 p-2.5 cursor-pointer hover:bg-gray-50">
-                                    <input type="radio" name="alvo-assoc" value="{{ $opcao['valor'] }}" class="mt-0.5">
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block text-sm font-semibold text-gray-900">{{ $opcao['titulo'] }}</span>
-                                        <span class="block text-sm text-gray-500">{{ $opcao['ajuda'] }}</span>
-                                        @if($opcao['valor'] === \App\Support\VinculoParticipante::CLIENTE)
-                                            <select id="alvo-assoc-cliente" class="mt-2 hidden w-full border border-gray-300 rounded text-sm px-2 py-1.5 focus:ring-1 focus:ring-gray-400 focus:outline-none">
-                                                <option value="">Selecione o cliente…</option>
-                                            </select>
-                                        @endif
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
-
-                        {{-- F5: pessoa física é dado pessoal (LGPD) — finalidade obrigatória ao criar alvo PF. --}}
-                        <div id="alvo-assoc-finalidade-bloco" class="hidden">
-                            <label class="block text-sm font-semibold text-gray-600 mb-1">Finalidade da consulta <span class="text-red-600">*</span></label>
-                            <textarea id="alvo-assoc-finalidade" rows="2" maxlength="2000" placeholder="Ex.: análise de contraparte para contrato; diligência do processo nº …"
-                                      class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none"></textarea>
-                            <p class="mt-1 text-sm text-gray-500">Pessoa física é dado pessoal (LGPD) — declare a finalidade do tratamento (mín. 10 caracteres).</p>
-                        </div>
-
-                        <p id="alvo-assoc-erro" class="hidden rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);"></p>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-200 flex-shrink-0">
-                        <button type="button" id="alvo-assoc-cancelar" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40">Cancelar</button>
-                        <button type="button" id="alvo-assoc-confirmar" aria-busy="false" class="rounded bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50" disabled>Adicionar alvo</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+         associação obrigatória antes de criar. F1/F2 de docs/plataforma/camada-consultas/criar-alvo-avulso.md.
+         O markup vive no partial (fonte única) — até 2026-09-17 havia uma cópia inline aqui. --}}
+    @include('autenticado.consulta.partials._modal-alvo-assoc')
 
     {{-- ============ MODAL: corrigir CPF de alvo recém-criado ============ --}}
     {{-- Documento é identidade, não campo comum. O servidor só aceita a troca quando o alvo nasceu
@@ -739,39 +622,69 @@
 
          Pular está sempre disponível: no lote, prender o usuário na janela do alvo 1 de 30 é pior
          que o campo em branco, que a faixa amarela da lista continua cobrando. --}}
-    <div id="modal-alvo-dados" class="fixed inset-0 hidden" style="z-index:55">
-        <div class="absolute inset-0 bg-black/50 overflow-y-auto" id="alvo-dados-backdrop">
-            {{-- Folha colada embaixo no celular (`items-end`, canto arredondado só em cima) e cartão
-                 centrado a partir de sm: em 390px o teclado sobe e come metade da tela, e um cartão
-                 centrado empurra os campos para trás dele. --}}
-            <div class="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-4">
-                <div class="relative flex w-full flex-col bg-white shadow-2xl sm:max-w-lg sm:rounded-lg"
-                     style="max-height:92vh;border-top-left-radius:0.5rem;border-top-right-radius:0.5rem">
-                    <div class="flex flex-shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-5">
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-gray-500">Dados que estas consultas pedem</p>
-                            <div class="mt-0.5 flex items-center gap-2">
-                                <strong id="alvo-dados-titulo" class="min-w-0 truncate text-sm font-bold text-gray-900">—</strong>
-                                <span id="alvo-dados-tipo" class="flex-shrink-0 rounded px-1.5 py-0.5 text-sm font-bold text-white" style="background-color:#374151">PJ</span>
-                            </div>
-                            <p id="alvo-dados-progresso" class="mt-0.5 text-sm text-gray-500"></p>
-                        </div>
-                        <button type="button" id="alvo-dados-fechar" class="-mt-1 flex-shrink-0 text-2xl leading-none text-gray-500 hover:text-gray-700" aria-label="Fechar">&times;</button>
-                    </div>
+    <x-estilo-modal />
+    <style>
+        /* Corpo da janela: o card MOVIDO da lista não tem caixa própria, então a moldura é daqui. */
+        /* Texto, não caixa: com borda e fundo próprio a linha lia como campo desabilitado, logo
+           acima de um campo de verdade. O peso vai no NOME da consulta, em negrito. */
+        #alvo-dados-fontes strong { font-weight: 600; color: var(--ui-text); }
+        #alvo-dados-pular, #alvo-dados-proximo { cursor: pointer; }
+        #alvo-dados-proximo { background-color: var(--ui-action-solido) !important; }
+        @media (max-width: 767px) { .modal-linha-botoes > #alvo-dados-proximo { flex: 1; } }
+    </style>
+    <x-modal-painel id="modal-alvo-dados" data-modal-linha largura="560px" :z="55"
+                    fechar-id="alvo-dados-fechar" :fundo="false" :esc-externo="true">
+        {{-- O ASSUNTO da janela é a pessoa, não a categoria: o nome era `text-sm font-bold` abaixo de
+             um rótulo cinza que pesava igual. O propósito desceu para o subtítulo, junto do progresso
+             que o `pintarChromeModalAlvo` escreve. --}}
+        <x-slot:titulo><span id="alvo-dados-titulo">—</span></x-slot:titulo>
+        {{-- Documento no CHIP, não no título: junto do nome ele empurrava a linha de 24px para duas
+             alturas em qualquer nome comum. --}}
+        <x-slot:chip>
+            <span class="ml-2 inline-flex items-center gap-1.5 rounded px-2 py-0.5 align-middle" style="background-color:#ffffff">
+                <span id="alvo-dados-doc" class="font-mono text-sm font-semibold" style="color:var(--ui-action-solido)"></span>
+                <span id="alvo-dados-tipo" class="text-sm font-semibold" style="color:#5b7fa8">PF</span>
+            </span>
+        </x-slot:chip>
+        <x-slot:subtitulo>
+            Dados que estas consultas pedem · <span id="alvo-dados-progresso"></span>
+        </x-slot:subtitulo>
 
-                    <div id="alvo-dados-corpo" class="flex-1 overflow-y-auto px-4 py-3 sm:px-5"></div>
+        <x-slot:corpo>
+            <div class="px-4 py-4 sm:px-5">
+                {{-- Responde "por que estou preenchendo isto?" nomeando as consultas marcadas que
+                     exigem o campo. Sem isto, a janela pede um dado sem dizer quem o pediu.
+                     Escrito pelo `pintarChromeModalAlvo`; fica FORA de `#alvo-dados-corpo`, que é
+                     limpo e repovoado a cada `renderSelecionados`. --}}
+                <p id="alvo-dados-fontes" class="hidden mb-3 text-sm leading-relaxed text-gray-600"></p>
 
-                    <div class="flex-shrink-0 border-t border-gray-200">
-                        <p id="alvo-dados-motivo" class="hidden px-4 py-2 text-sm leading-snug sm:px-5" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
-                        <div class="flex items-center justify-end gap-2 px-4 py-3 sm:px-5">
-                            <button type="button" id="alvo-dados-pular" class="rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:py-2">Pular por enquanto</button>
-                            <button type="button" id="alvo-dados-proximo" class="rounded px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 sm:py-2" style="background-color:var(--ui-action)">Concluir</button>
-                        </div>
-                    </div>
+                {{-- 🔴 NÃO é um segundo formulário: `renderSelecionados` MOVE para cá o mesmo card da
+                     lista (mesmos inputs, mesmo painel de municípios do ONR, mesma cotação de
+                     emolumento) e o devolve ao fechar. Um formulário clonado duplicaria também o
+                     gate do Executar, e as duas listas divergindo é o beco sem saída de sempre. --}}
+                <div id="alvo-dados-corpo"></div>
+            </div>
+        </x-slot:corpo>
+
+        <x-slot:rodape>
+            {{-- Nomeia os campos que faltam, colado no botão que eles travam. --}}
+            <p id="alvo-dados-motivo" class="hidden mb-3 rounded px-3 py-2.5 text-sm leading-relaxed"
+               style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
+            <div class="modal-linha-acoes">
+                {{-- Pular está SEMPRE disponível: no lote, prender o usuário na janela do alvo 1 de 30
+                     é pior que o campo em branco, que a faixa amarela da lista continua cobrando. --}}
+                <p class="text-sm leading-relaxed text-gray-500">Pode preencher depois — a lista continua cobrando o que falta.</p>
+                <div class="modal-linha-botoes">
+                    <button type="button" id="alvo-dados-pular"
+                            class="shrink-0 inline-flex items-center justify-center rounded border border-gray-300 bg-white px-4 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                            style="min-height:2.75rem">Pular por enquanto</button>
+                    <button type="button" id="alvo-dados-proximo"
+                            class="inline-flex items-center justify-center rounded px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                            style="min-height:2.75rem">Concluir</button>
                 </div>
             </div>
-        </div>
-    </div>
+        </x-slot:rodape>
+    </x-modal-painel>
 
     {{-- ===== Confirmação de exclusão de plano (sobre o modal de consultas, z maior) ===== --}}
     <div id="modal-excluir-plano" class="fixed inset-0 z-[60] hidden">

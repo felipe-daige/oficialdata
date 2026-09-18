@@ -261,6 +261,53 @@ it('as duas telas mostram o mesmo rótulo para o mesmo vínculo', function () {
     $this->actingAs($user)->get('/app/processos')->assertOk()->assertSee($titulo);
 });
 
+it('/app/consultas nasce com "Salvar como Cliente" primeiro e já marcado', function () {
+    [$user] = usuarioComEmpresaPropria();
+
+    // /app/consultas: radios. O primeiro `name="alvo-assoc"` é o padrão, e é o único marcado.
+    $consultas = $this->actingAs($user)->get('/app/consultas')->assertOk()->getContent();
+    preg_match_all('/<input[^>]*name="alvo-assoc"[^>]*>/', $consultas, $radios);
+    expect($radios[0])->toHaveCount(3)
+        ->and($radios[0][0])->toContain('value="novo_cliente"')->toContain('checked')
+        ->and($radios[0][1])->not->toContain('checked')
+        ->and($radios[0][2])->not->toContain('checked');
+
+});
+
+it('/app/processos nasce com "Salvar como Cliente" primeiro e selecionado, sem "Selecione…"', function () {
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'test-token');
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
+
+    [$user] = usuarioComEmpresaPropria();
+
+    $processos = $this->actingAs($user)->get('/app/processos')->assertOk()->getContent();
+
+    // O modal só existe com ao menos uma fonte processual vendável (`@if(count($fontesBusca) > 0)`).
+    // Pular DIZENDO o motivo, nunca passar calado: um `expect` sobre string vazia daria verde falso.
+    if (! str_contains($processos, 'id="select-associacao-busca"')) {
+        $this->markTestSkipped('modal de busca por documento não renderiza: nenhuma fonte processual vendável neste ambiente');
+    }
+
+    preg_match('/<select id="select-associacao-busca".*?<\/select>/s', $processos, $select);
+    preg_match_all('/<option[^>]*>/', $select[0], $opcoes);
+    expect($opcoes[0])->toHaveCount(3)
+        ->and($opcoes[0][0])->toContain('value="novo_cliente"')->toContain('selected');
+});
+
+it('o spinner do nome não carrega classe de display — senão a classe hidden para de esconder', function () {
+    // No CSS buildado `.inline-block` vem DEPOIS de `.hidden`: com as duas no elemento ele girava
+    // em todo estado, inclusive "Informe o nome ou use a busca opcional abaixo.".
+    [$user] = usuarioComEmpresaPropria();
+
+    $html = $this->actingAs($user)->get('/app/consultas')->assertOk()->getContent();
+    preg_match('/<span id="alvo-assoc-prefill-spinner"[^>]*>/', $html, $spinner);
+
+    expect($spinner[0] ?? '')->not->toBe('')
+        ->and($spinner[0])->not->toMatch('/class="[^"]*\b(inline-block|inline-flex|block|flex)\b/')
+        ->and($spinner[0])->toContain('display:none');
+});
+
 it('o formulário não oferece mais a opção de não associar', function () {
     [$user] = usuarioComEmpresaPropria();
 

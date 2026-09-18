@@ -27,6 +27,9 @@ class MonitorarProcessoService
         // worker pega o job deixaria o primeiro segundo depois do pagamento sem estado nenhum —
         // que é exatamente o spinner cego que esta feature veio remover.
         private ProgressoVarredura $progresso,
+        // Quem decide a pasta do processo. Processo sem parte vira chamada paga por processo em
+        // vez de por parte, e some das pastas do acervo — ver `ParteDoProcesso`.
+        private ParteDoProcesso $partes,
     ) {}
 
     /**
@@ -43,6 +46,7 @@ class MonitorarProcessoService
         ?int $participanteId = null,
         mixed $periodo = null,
         bool $despacharVarredura = true,
+        bool $parteJaResolvida = false,
     ): array {
         $numeroCnj = Processo::normalizarNumero($numero);
 
@@ -51,6 +55,26 @@ class MonitorarProcessoService
         // indistinguível de "nada aconteceu".
         if (($motivo = $this->router->motivoNaoCobre($numeroCnj)) !== null) {
             return ['ok' => false, 'processo' => null, 'erro' => $motivo, 'abatido' => 0.0];
+        }
+
+        // A PASTA vem antes de qualquer escrita: processo sem parte é cobrado por processo em vez
+        // de por parte e some das pastas do acervo. Depois do guard de cobertura de propósito —
+        // "este tribunal não é atendido" é a resposta mais útil e não pode perder a vez para
+        // "escolha um cliente". Ver `ParteDoProcesso`.
+        if (! $parteJaResolvida) {
+            $parte = $this->partes->resolver($user, $participanteId, $clienteId, $numeroCnj);
+
+            if (! $parte['ok']) {
+                return [
+                    'ok' => false,
+                    'processo' => null,
+                    'erro' => $parte['erro'],
+                    'codigo' => $parte['codigo'],
+                    'abatido' => 0.0,
+                ];
+            }
+
+            [$participanteId, $clienteId] = [$parte['participante_id'], $parte['cliente_id']];
         }
 
         // `comArquivados()`: o dormente existe para a unique `(user_id, numero_cnj)` mesmo
@@ -232,13 +256,24 @@ class MonitorarProcessoService
             ] + $vazio;
         }
 
+        // Pasta resolvida UMA vez para o lote inteiro, não por número. Resolver dentro do laço
+        // transformaria um erro único de configuração em 25 falhas individuais e, pior, poderia
+        // herdar pastas diferentes por processo — metade do lote num cliente, metade em outro.
+        $parte = $this->partes->resolver($user, $participanteId, $clienteId);
+
+        if (! $parte['ok']) {
+            return ['ok' => false, 'erro' => $parte['erro'], 'codigo' => $parte['codigo']] + $vazio;
+        }
+
+        [$participanteId, $clienteId] = [$parte['participante_id'], $parte['cliente_id']];
+
         $ativados = 0;
         $abatido = 0.0;
         $falhas = [];
         $ativadosIds = [];
 
         foreach ($aLigar as $numero) {
-            $r = $this->ativar($user, $numero, $clienteId, $participanteId, $periodo, false);
+            $r = $this->ativar($user, $numero, $clienteId, $participanteId, $periodo, false, true);
 
             if ($r['ok']) {
                 $ativados++;

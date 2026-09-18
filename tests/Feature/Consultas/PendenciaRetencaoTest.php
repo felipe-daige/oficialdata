@@ -23,7 +23,25 @@ function resultado(string $status, ?bool $billable, ?int $codigo): ResultadoFont
 
 it('falha NÃO faturada por origem é pendurável', function () {
     expect(resultado('retry', false, 615)->ehPenduravel())->toBeTrue();
-    expect(resultado('fatal', false, 604)->ehPenduravel())->toBeTrue();
+    expect(resultado('retry', false, 605)->ehPenduravel())->toBeTrue();
+    expect(resultado('retry', false, 613)->ehPenduravel())->toBeTrue();
+});
+
+it('nenhum código FATAL é pendurável — a classe inteira exige mão humana', function () {
+    // 🔴 Revisto em 2026-09-14. A versão anterior deste teste afirmava que `fatal` + 604 PENDURA,
+    // por usar `billable=false` como sinônimo de "culpa da origem". Não é: `billable` só separa
+    // quem PAGOU a chamada. Conferido um a um contra a tabela de docs/provedores/infosimples/README.md
+    // — 601 credencial, 602 slug, 603 autorização, 604 integração, 606/607 param nosso, 617
+    // escalar ao prestador, 621 comprovante, 622 loop —, a coluna "Tratamento" de TODOS diz
+    // "corrigir X" ou "não repetir". Nenhum vira `200` porque o relógio andou.
+    //
+    // Pendurar isso segurava o dinheiro do cliente por 63 h e, pior, dava à sonda um alvo eterno:
+    // na CNDT (2026-09-14) foram 5 documentos de DV inválido rodiziando o dia inteiro, cada volta
+    // derrubando a fonte para a base toda. Estornar na hora é o desfecho honesto.
+    foreach ([601, 602, 603, 604, 606, 607, 617, 621, 622] as $codigo) {
+        expect(resultado('fatal', false, $codigo)->ehPenduravel())
+            ->toBeFalse("fatal {$codigo} não pode pendurar");
+    }
 });
 
 it('falha FATURADA não é pendurável — a origem respondeu, o problema é do alvo', function () {

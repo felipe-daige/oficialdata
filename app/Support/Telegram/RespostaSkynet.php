@@ -54,6 +54,33 @@ final class RespostaSkynet
     ];
 
     /**
+     * A MENSALIDADE do bot venceu — o aviso que o próprio bot manda no lugar da ficha.
+     *
+     * Ele responde em texto de chat, então este aviso tem exatamente a mesma cara de um resultado
+     * e nenhuma cara de erro. Ver {@see \App\Services\Provedores\MensalidadeProvedorService}, que é
+     * quem tira as fontes do ar e avisa a operação.
+     */
+    public static function planoExpirado(string $texto): bool
+    {
+        // Medido no lote 629 (2026-09-13), com a mensalidade do bot vencida:
+        // "Seu plano expirou. Por favor, renove o seu plano para continuar utilizando os nossos serviços."
+        //
+        // 🔴 É o aviso mais caro que este bot dá, e ele não vem como erro: vem como texto de chat,
+        // igual a qualquer ficha. Sem reconhecê-lo, TODA busca do bot caía em "fora do formato" —
+        // estornada uma a uma, com a tela dizendo "tente de novo em alguns minutos" sobre algo que
+        // só volta quando alguém PAGA. Ninguém era avisado, e a plataforma seguia oferecendo as
+        // cinco fontes.
+        //
+        // Sem acento também, pelo mesmo motivo do `naoEncontrado()`: o bot já trocou grafia entre
+        // medições, e a diferença entre `EXPIROU` e `EXPIROU` acentuado não pode decidir se a
+        // operação fica sabendo que a origem parou.
+        return (bool) preg_match(
+            '/(plano\s+(expirou|venceu|est(?:á|a)\s+(expirado|vencido))|renov(?:e|ar)\s+(o\s+)?seu\s+plano|assinatura\s+(expirou|venceu))/ui',
+            $texto,
+        );
+    }
+
+    /**
      * A origem respondeu, e a resposta é o "não achei" DELA.
      *
      * 🔴 O ramo negativo do `/email` nunca havia sido medido, e a falta dele custava duas vezes:

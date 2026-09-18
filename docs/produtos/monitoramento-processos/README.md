@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-09-17
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -12,6 +12,21 @@ tags: [produtos, monitoramento-processos]
 > **Backlog:** adicionar entrada em `docs/backlog.md`
 
 ## Ajustes recentes de interface
+
+- [x] 2026-09-17 — **Cobertura estadual foi de 7 para 8 tribunais: TJRJ entrou pelo eproc, nos DOIS graus** (o 2º pelo host de consulta pública `eproc2g-cp`, só pela saída residencial). Busca por número e por CPF/CNPJ, trilha completa e prazo declarado no evento. A instalação exigiu três chaves novas no `EprocProvider` — Turnstile, fixar o único nó do balanceador que atende e sessão com captcha para abrir ficha — e as duas revendas do TJRJ saíram da prateleira. E2E real: R$ 0,01 por busca ([eproc direto](eproc-direto.md#tjrj--a-instalação-que-mudou-três-regras-da-família-2026-09-17)).
+
+- [x] 2026-09-16 — 🔴 **Processo não nasce mais sem pasta.** `App\Services\Monitoramento\ParteDoProcesso`
+  virou a decisão única de cliente/participante na criação: parte escolhida (id de outra conta agora
+  é **422**, não mais zerado em silêncio) → pasta do processo **principal** quando é apenso →
+  empresa própria → recusa. O que motivou: 3 dos 5 processos monitorados de uma conta estavam sem
+  pasta, todos apensos do mesmo pai, e sem pasta cada um vira uma chamada paga própria
+  (`chaveDeVarredura()` → `avulso{id}`). O modal perdeu a opção "Sem vínculo"; o grupo "Sem vínculo"
+  do acervo sobrevive como **balde de conserto**, com a ação `Vincular` em cada linha órfã e
+  sugestão pronta. Sem backfill automático, de propósito — ver
+  [acervo por cliente](acervo-por-cliente.md#sem-vínculo-virou-balde-de-conserto-2026-09-16) e
+  [apensos](../../verticais/advocacia/feats/apensos-e-processos-ligados.md).
+
+- [x] 2026-09-15 — **Cobertura estadual foi de 6 para 7 tribunais: TJMG entrou pelo eproc**, 1º e 2º grau, com busca por parte e trilha completa. No mesmo dia as 5 leituras pelo PJe saíram do projeto, e com elas TJMA, TJPE e TRF1 ficaram sem cobertura — a família e-SAJ/eproc não os atende. A agenda de prazos passou a funcionar fora do e-SAJ: o eproc declara a data inicial no próprio evento ([eproc direto](eproc-direto.md), [lacunas §1](lacunas-cobertura.md)).
 
 - [x] 2026-09-10 — Atualização após “Monitorar também” identifica o resultado da consulta, permitindo novas atualizações do mesmo processo na mesma aba sem loop de recarga; 6 testes JavaScript passaram, incluindo marca antiga de sessão.
 
@@ -58,6 +73,7 @@ tags: [produtos, monitoramento-processos]
 |---|---|---|
 | ✅ `concluido` | [`acervo-por-cliente.md`](acervo-por-cliente.md) | Acervo em tela própria + leitura por cliente |
 | ✅ `concluido` | [`busca-por-documento.md`](busca-por-documento.md) | Busca de processos por CPF/CNPJ |
+| ✅ `concluido` | [`eproc-direto.md`](eproc-direto.md) | eproc lido direto — TRF6, TJMG (1º e 2º grau) e TJRJ (1º grau) |
 | ✅ `concluido` | [`espera-fora-do-modal.md`](espera-fora-do-modal.md) | A espera sai do modal |
 | ✅ `concluido` | [`linha-do-tempo.md`](linha-do-tempo.md) | Linha do tempo do processo (`/app/processos/{id}`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |

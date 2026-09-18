@@ -465,6 +465,13 @@ originais em `assets-privados/backups/2026-08-18-rebaixa-clientes-alvo.json`.
 > mesmo nível das outras duas opções, e é a única que não pede nada além do clique — as outras
 > exigem empresa própria ou escolher um cliente no select. Alvo de diligência entra na carteira
 > pelo caminho de menor atrito. Task em `docs/backlog.md`.
+>
+> 🔴 **Direção revertida por decisão de produto (2026-09-17, Felipe):** em vez de rebaixar a
+> opção, TODA tela que pergunta o vínculo passou a mostrá-la **primeiro e já marcada**
+> (`VinculoParticipante::padrao()` = `novo_cliente`; consultas, `/app/processos` e o "Guardar" do
+> resultado). O atrito para virar Cliente agora é zero cliques — o risco medido em 2026-08-18 fica
+> **aceito, não resolvido**. A rede de segurança é o F3 (rebaixar Cliente → Participante), hoje só
+> por CLI; a tela com preview passa a ser a única mitigação pendente.
 
 ---
 

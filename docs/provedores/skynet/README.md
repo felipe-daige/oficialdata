@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-27
+atualizado: 2026-09-14
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -48,6 +48,49 @@ as travas anti-flood da ponte vivem em [`../../plataforma/telegram.md`](../../pl
 Não existe schema versionado pelo fornecedor. O normalizador é testado contra fixtures
 sanitizadas em `tests/Fixtures/Skynet/`; mudança de texto deve falhar visivelmente, nunca produzir
 uma ficha parcial silenciosa.
+
+## Mensalidade — o provedor é cobrado por MÊS (2026-09-14)
+
+**R$ 40,00 a cada 30 dias, contados do pagamento.** Não há saldo pré-pago, não há custo por chamada
+e por isso este provedor não aparece no bloco de caixa do painel: a pergunta dele não é *quanto
+ainda temos*, é *até quando podemos consultar*.
+
+🔴 **Vencida, a origem responde um AVISO DE TEXTO no lugar da ficha** — com a mesma cara de um
+resultado e nenhuma cara de erro:
+
+```
+Seu plano expirou. Por favor, renove o seu plano para continuar utilizando os nossos serviços.
+```
+
+Foi o **lote 629 (2026-09-13)**, e o custo de não reconhecer esse texto era invisível: ele caía no
+portão de formato (`RespostaSkynet::reconhecida()` → `retry`, não faturada), o cliente era estornado
+um a um, as **cinco** fontes seguiam na vitrine e **ninguém era avisado**. Cada tentativa seguinte
+gastava mensagem na conta do Telegram — que é onde padrão de uso ruim custa a CONTA, não a mensagem —
+e a tela dizia *"tente de novo em alguns minutos"* sobre algo que só volta quando a fatura é paga.
+
+| Peça | Papel |
+|---|---|
+| `RespostaSkynet::planoExpirado()` | reconhece o aviso; vem ANTES de `naoEncontrado()` e do portão de formato |
+| `MensalidadeProvedorService` | trava, avisa e destrava. Fontes derivadas do registry (`provider() === 'skynet'`), nunca de lista à mão |
+| `FonteSaudeService::marcarMensalidadeVencida()` / `reabrirSeDerrubadaPelaMensalidade()` | tira e devolve à venda com prefixo próprio no motivo |
+| `MensalidadeProvedorAdmin` | e-mail + Telegram de plantão (Bot API, caminho independente da ponte vencida) |
+| `provedores:verificar-mensalidades` | lembrete diário (09:05), a partir de 5 dias do vencimento |
+| `/app/admin/provedores` | registra o pagamento — é o registro que DESTRAVA as fontes |
+
+Invariantes que não devem ser desfeitas:
+
+- **Quem TRAVA é a resposta do bot, não o calendário.** A validade é estimativa nossa (pagamento +
+  30 dias) e o plano de lá pode durar horas a mais; travar por data tiraria da venda uma origem que
+  ainda responde. A data **avisa**, a resposta **trava**.
+- **`fatal`, não `retry`.** Repetir manda a mesma pergunta para ouvir o mesmo aviso; não entra na
+  fila de reteste. `billable: false` → o cliente é estornado.
+- **O bloqueio vale nos DOIS caminhos.** A vitrine passa pelo `SkynetProvider`; o canvas da
+  investigação chama o `SkynetService` direto. Sem a trava nos dois, metade da plataforma continuava
+  mandando pergunta.
+- **Um aviso por bloqueio.** `registrarExpiracao()` devolve `false` quando já estava travado — senão
+  um lote de 5 fontes mandaria 5 e-mails iguais.
+- **O cliente recebe uma SAÍDA**, não um "tente mais tarde": o card mostra que nada foi cobrado e o
+  botão *Falar com o administrador* (WhatsApp do suporte técnico).
 
 ## Privacidade e produto
 

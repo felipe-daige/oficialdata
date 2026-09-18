@@ -127,10 +127,15 @@
     /**
      * Backspace em cima de separador precisa comer o DÍGITO anterior. Sem isto o reformatador
      * recoloca o separador na hora e a tecla parece morta.
+     *
+     * `quando` é o gate opcional de quem tem campo HÍBRIDO: o da busca por parte aceita nome
+     * OU documento, e com nome no campo esta regra apagava a letra anterior e ainda reformatava
+     * o resto pelos dígitos — digitar "VIVO SA" e corrigir uma letra destruía a palavra.
      */
-    function ligarBackspaceDeMascara(campo, formatador) {
+    function ligarBackspaceDeMascara(campo, formatador, quando) {
         campo.addEventListener('keydown', function (e) {
             if (e.key !== 'Backspace') return;
+            if (quando && !quando()) return;
 
             var pos = campo.selectionStart;
             if (pos === null || pos !== campo.selectionEnd || pos === 0) return;
@@ -287,6 +292,16 @@
         });
 
         confirmar?.addEventListener('click', function () {
+            // A pasta é obrigatória desde 2026-09-16: sem ela o processo nasceria órfão e cada
+            // verificação viraria uma chamada paga só dele. O backend recusa de qualquer jeito —
+            // isto é só para o usuário não gastar o clique.
+            if (selectCliente && !selectCliente.value) {
+                feedback.textContent = 'Escolha a pasta do processo.';
+                feedback.style.color = 'var(--ui-tint-amber-text)';
+                selectCliente.focus();
+                return;
+            }
+
             // Rótulo de progresso no próprio botão: a requisição cobra saldo, e um botão que só
             // apaga deixa dúvida se o clique pegou — dúvida que leva a clicar de novo. O texto
             // original volta em caso de erro.
@@ -341,12 +356,20 @@
 
         var iniciarMonitoramento = ligarConfirmacaoMonitoramento(page);
         var pararMonitoramento = ligarPararMonitoramento();
+        var vincularParte = ligarVincularParte();
         ligarChaveEproc();
 
         page.addEventListener('click', function (e) {
             var parar = e.target.closest('[data-desmonitorar]');
             if (parar) {
                 pararMonitoramento(parar.dataset.desmonitorar);
+                return;
+            }
+
+            var vincular = e.target.closest('[data-vincular-parte]');
+            if (vincular) {
+                e.preventDefault();
+                vincularParte(vincular.dataset.vincularParte);
                 return;
             }
 
@@ -405,9 +428,9 @@
             if (el) el.textContent = valor;
         }
 
-        function mostrar(previa, numero) {
+        function mostrar(previa, numero, parte) {
             if (!confirmar) throw new Error('Não foi possível abrir a confirmação. Recarregue a página.');
-            pendente = { numero: numero, preco: previa.preco_verificacao };
+            pendente = { numero: numero, preco: previa.preco_verificacao, parte: parte };
             texto('confirmar-monitoramento-numero', previa.numero_formatado);
             texto('confirmar-monitoramento-inicial', brl(previa.preco_inicial));
             texto('confirmar-monitoramento-preco', brl(previa.preco_verificacao));
@@ -421,10 +444,22 @@
             cancelar?.focus();
         }
 
-        async function ativar(numero, preco) {
-            var resposta = await post('/app/processos/monitorar', { numero: numero, preco_confirmado: preco });
+        async function ativar(numero, preco, parte) {
+            var corpo = { numero: numero, preco_confirmado: preco };
+            // A pasta da LINHA quando ela existe. Sem isso o servidor ainda resolve (herda do
+            // processo principal, ou cai na empresa própria), mas mandar o que a tela já sabe
+            // evita depender da dedução no caso comum.
+            if (parte && parte.tipo && parte.id) corpo[parte.tipo + '_id'] = parte.id;
+
+            var resposta = await post('/app/processos/monitorar', corpo);
             var dados = await resposta.json();
-            if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível monitorar este processo.');
+            if (!resposta.ok) {
+                if (dados.codigo === 'sem_parte') {
+                    throw new Error((dados.erro || 'Escolha a pasta do processo.')
+                        + ' Cadastre um cliente em Cadastros › Clientes.');
+                }
+                throw new Error(dados.erro || 'Não foi possível monitorar este processo.');
+            }
             if (dados.abatido > 0) {
                 guardarAviso({
                     titulo: 'Devolvemos ' + brl(dados.abatido) + ' da busca ao seu saldo.',
@@ -445,7 +480,7 @@
             confirmar.disabled = true;
             confirmar.textContent = 'Ativando…';
             try {
-                await ativar(pendente.numero, pendente.preco);
+                await ativar(pendente.numero, pendente.preco, pendente.parte);
             } catch (e) {
                 erro.textContent = e.message || 'Não foi possível confirmar. Tente novamente.';
             } finally {
@@ -476,7 +511,14 @@
                     botao.textContent = 'Ativando grátis…';
                     await ativar(botao.dataset.monitorar, 0);
                 } else {
-                    mostrar(previa, botao.dataset.monitorar);
+                    // A parte mora no checkbox da MESMA linha (`_linha-processo.blade.php`).
+                    // No card de apensos não há checkbox: ali o servidor herda a pasta do
+                    // processo principal, que é de onde o botão "Monitorar também" nasce.
+                    var caixa = botao.closest('article')?.querySelector('[data-parte-tipo]');
+                    mostrar(previa, botao.dataset.monitorar, caixa ? {
+                        tipo: caixa.dataset.parteTipo,
+                        id: caixa.dataset.parteId,
+                    } : null);
                 }
             } catch (e) {
                 banner('Monitoramento não ativado.', e.message || 'Tente novamente.',
@@ -500,6 +542,150 @@
      * volta no HTML vaza para cache de navegador e para quem olhar a tela por cima do ombro. A
      * tela diz que existe uma chave; qual é, só o banco sabe.
      */
+    /**
+     * Vincular um processo órfão a uma pasta.
+     *
+     * Órfão é legado: a porta que os criava fechou em 2026-09-16 (`ParteDoProcesso` no servidor).
+     * O que resta é o conserto, e ele é do humano — a sugestão vem pronta, mas o clique é dele.
+     *
+     * @returns {(id: string) => void} abre o modal para um processo
+     */
+    function ligarVincularParte() {
+        var modal = document.getElementById('modal-vincular-parte');
+        if (!modal) return function () {};
+
+        var numero = document.getElementById('vincular-numero');
+        var sugestaoCaixa = document.getElementById('vincular-sugestao');
+        var sugestaoNumero = document.getElementById('vincular-sugestao-numero');
+        var sugestaoNome = document.getElementById('vincular-sugestao-nome');
+        var btnSugestao = document.getElementById('btn-vincular-sugestao');
+        var seletor = document.getElementById('vincular-cliente');
+        var polo = document.getElementById('vincular-criar-polo');
+        var criarNome = document.getElementById('vincular-criar-nome');
+        var criarDoc = document.getElementById('vincular-criar-documento');
+        var erro = document.getElementById('vincular-erro');
+        var confirmar = document.getElementById('btn-confirmar-vincular');
+        var cancelar = document.getElementById('btn-cancelar-vincular');
+        var alvo = null;
+        var sugestao = null;
+        var enviando = false;
+
+        function fechar() {
+            painel('modal-vincular-parte', false);
+        }
+
+        function enviar(corpo) {
+            if (!alvo || enviando) return;
+            enviando = true;
+            confirmar.disabled = true;
+            erro.textContent = '';
+
+            post('/app/processos/' + alvo + '/vincular-parte', corpo)
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (!res.ok) {
+                        erro.textContent = res.d.erro || 'Não foi possível vincular.';
+                        return;
+                    }
+
+                    guardarAviso({
+                        titulo: 'Processo vinculado a ' + res.d.parte.nome + '.',
+                        detalhe: res.d.agrupado_com > 0
+                            ? 'Passa a ser consultado junto com outros ' + res.d.agrupado_com
+                              + ' processo(s) desta parte, numa cobrança só.'
+                            : 'Agora ele aparece na pasta dessa parte no acervo.',
+                    });
+                    fechar();
+                    irPara(window.location.pathname + window.location.search);
+                })
+                .catch(function () {
+                    erro.textContent = 'Não foi possível vincular agora. Tente de novo.';
+                })
+                .finally(function () {
+                    enviando = false;
+                    confirmar.disabled = false;
+                });
+        }
+
+        btnSugestao?.addEventListener('click', function () {
+            if (!sugestao) return;
+            var corpo = {};
+            corpo[sugestao.tipo + '_id'] = sugestao.id;
+            enviar(corpo);
+        });
+
+        // O nome escolhido entre os polos preenche o campo, mas não o substitui: o usuário pode
+        // aparar "Ltda Me" ou corrigir grafia antes de gravar.
+        polo?.addEventListener('change', function () {
+            if (polo.value) criarNome.value = polo.value;
+        });
+
+        confirmar?.addEventListener('click', function () {
+            if (seletor.value) {
+                enviar({ cliente_id: seletor.value });
+                return;
+            }
+            if (criarDoc.value.trim()) {
+                enviar({ criar_nome: criarNome.value, criar_documento: criarDoc.value });
+                return;
+            }
+            erro.textContent = 'Escolha uma pasta ou cadastre o cliente deste processo.';
+        });
+
+        cancelar?.addEventListener('click', fechar);
+
+        return function (id) {
+            alvo = id;
+            sugestao = null;
+            erro.textContent = '';
+            numero.textContent = '…';
+            sugestaoCaixa.hidden = true;
+            seletor.innerHTML = '<option value="" disabled selected>Selecione o cliente</option>';
+            polo.innerHTML = '<option value="">Usar um nome do processo…</option>';
+            criarNome.value = '';
+            criarDoc.value = '';
+            painel('modal-vincular-parte', true);
+
+            fetch('/app/processos/' + id + '/vincular-parte', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    numero.textContent = d.numero_formatado;
+
+                    if (d.ja_tem_pasta) {
+                        erro.textContent = 'Este processo já está em uma pasta.';
+                        confirmar.disabled = true;
+                        return;
+                    }
+
+                    if (d.sugestao) {
+                        sugestao = d.sugestao;
+                        sugestaoNumero.textContent = d.sugestao.de_numero;
+                        sugestaoNome.textContent = d.sugestao.nome;
+                        sugestaoCaixa.hidden = false;
+                    }
+
+                    (d.clientes || []).forEach(function (c) {
+                        var op = document.createElement('option');
+                        op.value = c.id;
+                        op.textContent = c.propria ? c.nome + ' (minha empresa)' : c.nome;
+                        seletor.appendChild(op);
+                    });
+
+                    (d.polos || []).forEach(function (nome) {
+                        var op = document.createElement('option');
+                        op.value = nome;
+                        op.textContent = nome;
+                        polo.appendChild(op);
+                    });
+                })
+                .catch(function () {
+                    erro.textContent = 'Não foi possível carregar as pastas. Recarregue a página.';
+                });
+        };
+    }
+
     function ligarChaveEproc() {
         var modal = document.getElementById('modal-chave-eproc');
         if (!modal) return;
@@ -1003,10 +1189,23 @@
      * fileiras de texto quase idêntico, mais altas que o resto do card, com o tribunal da vez
      * indistinguível dos outros. O nome completo continua no `title`/`aria-label`.
      *
-     * @param  {Array}   itens  [{nome, curto?}] na ordem
+     * 🔴 **Quem está em curso é a CHAVE, não a posição.** A strip lista `fontes_selecionadas` (o
+     * que foi cobrado) e o job conta a lista DELE, que não é a mesma: em alvo PJ o `cadastro`
+     * grátis entra na frente (`CatalogoFontesAvulsas::fontesExecutaveisPara`), a lista é
+     * reordenada por etapa e o que está fora do ar é filtrado antes do laço. Enquanto a posição
+     * mandava, o job emitindo "2 de 3" (o 1º tribunal, com a chamada ainda no ar) pintava esse
+     * mesmo tribunal de ✓ **consultado** e acendia o seguinte — a strip anunciava como entregue
+     * uma chamada PAGA que nem tinha respondido. `opcoes.chave` vem de `fonte_chave`, e sem ela
+     * (cache escrito por worker anterior a este contrato) o índice segue valendo.
+     *
+     * Chave que não está na strip — o `cadastro` injetado — não acende chip nenhum: nenhum
+     * tribunal começou, e dizer o contrário seria a mesma mentira, um item adiantada.
+     *
+     * @param  {Array}   itens  [{chave?, nome, curto?}] na ordem
      * @param  {number}  atual  posição 1-based em curso (0 = nada começou)
      * @param  {number}  pct    barra; null cai na fração de itens concluídos
-     * @param  {Object}  opcoes `decorrido` (segundos, medidos no SERVIDOR) para estimar o que falta
+     * @param  {Object}  opcoes `decorrido` (segundos, medidos no SERVIDOR) para estimar o que
+     *                          falta; `chave` da fonte em curso, quando o job a nomeia
      */
     function renderStrip(itens, atual, pct, opcoes) {
         var c = bannerCartao();
@@ -1019,6 +1218,14 @@
             c.atualizar({ unidades: null, contador: null });
 
             return;
+        }
+
+        if (opcoes.chave) {
+            var posicao = 0;
+            for (var k = 0; k < itens.length; k++) {
+                if (itens[k].chave && itens[k].chave === opcoes.chave) { posicao = k + 1; break; }
+            }
+            atual = posicao;
         }
 
         var unidades = itens.map(function (f, i) {
@@ -1049,14 +1256,14 @@
         });
     }
 
-    /** Chips da busca: um por tribunal cobrado, com o índice que o job emitiu. */
+    /** Chips da busca: um por tribunal cobrado, marcado pela CHAVE que o job emitiu. */
     function renderEtapasBusca(fontes, p, decorrido) {
         p = p || {};
         renderStrip(
             fontes,
             p.fonte_indice,
             p.pct === null || p.pct === undefined ? null : p.pct,
-            { decorrido: decorrido },
+            { decorrido: decorrido, chave: p.fonte_chave || null },
         );
     }
 
@@ -1616,6 +1823,7 @@
         var identNome = document.getElementById('identidade-nome');
         var identOrigem = document.getElementById('identidade-origem');
         var identSelo = document.getElementById('identidade-selo');
+        var caixaAlvos = document.getElementById('alvos-busca');
 
         // Enquanto false, a seleção padrão (todos os tribunais) se reimpõe a cada filtro por tipo
         // de pessoa. Vira true no primeiro clique em checkbox de fonte (ou no "todos"), e também
@@ -1817,7 +2025,9 @@
             }
 
             // Estado sempre visível: sem isto, o botão desabilitado não explica o que falta.
-            if (!digitos().length) {
+            // Campo com NOME escrito não conta dígitos: "Loja 24" diria "faltam 9 dígitos" para
+            // quem está usando a lista e não digitou documento nenhum.
+            if (!digitos().length || !pareceDocumento(campo.value)) {
                 feedback.textContent = 'O tribunal devolve os processos em que esse documento figura como parte.';
                 feedback.style.color = 'var(--ui-text-muted)';
             } else if (!documentoCompleto()) {
@@ -1992,11 +2202,357 @@
             identTimer = setTimeout(function () { identificar(doc); }, 350);
         }
 
+        // ─────────────────────────────────────────────────────────────────────────────────────
+        // Seletor de alvos da base (passo 1).
+        //
+        // A busca nasceu como campo CEGO: 14 dígitos e nada mais. Só que o caso comum não é um
+        // CNPJ solto — é "os processos do meu cliente", e para endereçá-lo o usuário tinha de sair
+        // daqui, abrir /app/clientes e copiar o documento de alguém que já está cadastrado nesta
+        // conta. O campo passou a aceitar NOME e a filtrar a base enquanto se digita; o caminho do
+        // documento de fora segue idêntico, inclusive o bloco de arquivamento e a finalidade LGPD.
+        //
+        // 🔴 Os dados vêm dos endpoints do PAINEL DE CONSULTA, não de uma rota nova — mesma razão
+        // pela qual a busca paga reusa `alvo/resolver` + `fontes/executar`: uma segunda listagem
+        // de alvos divergiria da primeira no dia em que uma das duas ganhasse um filtro. O
+        // acoplamento está trancado por `tests/Feature/Monitoramento/BuscaAlvosDaBaseTest.php`,
+        // porque um gate novo naquele grupo de rotas deixaria esta lista vazia SEM erro visível.
+        // ─────────────────────────────────────────────────────────────────────────────────────
+
+        var ALVOS_MAX = 30;
+        var alvosTimer = null;
+        var alvosSeq = 0;
+        var alvosAberto = false;
+        var alvosLinhas = [];
+        var alvosMarcado = -1;
+        // Primeira página (sem termo), para a lista abrir no foco sem ir à rede de novo. Zerado a
+        // cada abertura do modal: a carteira pode ter crescido desde a busca anterior.
+        var alvosBase = null;
+
+        function get(url) {
+            return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; });
+        }
+
+        /** O que está escrito é documento (dígitos e pontuação de máscara) ou nome? */
+        function pareceDocumento(texto) {
+            return /^[\d.\-/\s]*$/.test(texto || '');
+        }
+
+        /** Monoespaçada só para documento: razão social em mono fica larga demais para os 300px
+         *  da coluna e quebra em três linhas. */
+        function aplicarFonteDoCampo() {
+            var doc = pareceDocumento(campo.value) && /\d/.test(campo.value);
+
+            campo.classList.toggle('font-mono', doc);
+            campo.classList.toggle('tracking-wide', doc);
+        }
+
+        // Minúsculas SEM acento preservando o COMPRIMENTO (1 char vira 1 char): o realce marca
+        // posições da string original, então normalizar encurtando desalinharia as marcas.
+        function dobrarTexto(v) {
+            return String(v == null ? '' : v).toLowerCase()
+                .replace(/[áàâãäå]/g, 'a').replace(/[éèêë]/g, 'e').replace(/[íìîï]/g, 'i')
+                .replace(/[óòôõö]/g, 'o').replace(/[úùûü]/g, 'u')
+                .replace(/[ç]/g, 'c').replace(/[ñ]/g, 'n');
+        }
+
+        /**
+         * Escreve `texto` em `destino` marcando o que casa com `termo`.
+         *
+         * Por nós de DOM, nunca por innerHTML: razão social é conteúdo que o próprio usuário
+         * cadastrou (ou que veio de nota fiscal de terceiro) e não passa por escape em lugar
+         * nenhum deste caminho.
+         */
+        function escreverComRealce(destino, texto, termo) {
+            destino.textContent = '';
+
+            var original = String(texto || '');
+            var termos = String(termo || '').trim().split(/[\s,;]+/)
+                .filter(function (t) { return t.length >= 2; });
+
+            if (!original) return;
+
+            if (!termos.length) {
+                destino.textContent = original;
+                return;
+            }
+
+            var base = dobrarTexto(original);
+            var faixas = [];
+
+            termos.forEach(function (t) {
+                var alvo = dobrarTexto(t);
+                var de = base.indexOf(alvo);
+
+                while (de !== -1) {
+                    faixas.push([de, de + alvo.length]);
+                    de = base.indexOf(alvo, de + alvo.length);
+                }
+            });
+
+            if (!faixas.length) {
+                destino.textContent = original;
+                return;
+            }
+
+            faixas.sort(function (a, b) { return a[0] - b[0]; });
+
+            var unidas = [faixas[0]];
+
+            faixas.slice(1).forEach(function (f) {
+                var ultima = unidas[unidas.length - 1];
+
+                if (f[0] <= ultima[1]) ultima[1] = Math.max(ultima[1], f[1]);
+                else unidas.push(f);
+            });
+
+            var cursor = 0;
+
+            unidas.forEach(function (f) {
+                if (f[0] > cursor) destino.appendChild(document.createTextNode(original.slice(cursor, f[0])));
+
+                var marca = document.createElement('mark');
+
+                marca.textContent = original.slice(f[0], f[1]);
+                destino.appendChild(marca);
+                cursor = f[1];
+            });
+
+            if (cursor < original.length) destino.appendChild(document.createTextNode(original.slice(cursor)));
+        }
+
+        /** As duas respostas viram UMA lista. Ordem: empresa própria, clientes, participantes. */
+        function normalizarAlvos(clientes, participantes) {
+            var linhasCliente = (clientes || []).map(function (c) {
+                return {
+                    tipo: 'cliente',
+                    propria: c.is_empresa_propria === true,
+                    nome: c.razao_social || c.nome || c.nome_fantasia || '',
+                    documento: String(c.documento || '').replace(/\D/g, ''),
+                    // A empresa própria É o dono da conta (mesmo `user_id`, cadastro separado só
+                    // para carregar CNPJ/IE): chamá-la de "Cliente" faz o usuário procurar quem
+                    // seria esse cliente. Mesmo rótulo do seletor de /app/consultas.
+                    rotulo: c.is_empresa_propria ? 'Sua empresa' : 'Cliente',
+                    vinculo: '',
+                    vinculoPropria: false,
+                };
+            });
+
+            // O endpoint ordena por razão social, então a empresa própria cairia no meio do
+            // alfabeto — e ela é o alvo mais provável de quem busca processo do próprio escritório.
+            linhasCliente.sort(function (a, b) { return (b.propria ? 1 : 0) - (a.propria ? 1 : 0); });
+
+            var linhasParticipante = (participantes || []).map(function (pa) {
+                return {
+                    tipo: 'participante',
+                    propria: false,
+                    nome: pa.razao_social || pa.nome_fantasia || '',
+                    documento: String(pa.documento || '').replace(/\D/g, ''),
+                    rotulo: 'Participante',
+                    // A quem ele pertence: numa carteira inteira pendurada na própria empresa, dois
+                    // "COMERCIO DE PECAS LTDA" de clientes diferentes são indistinguíveis sem isto.
+                    vinculo: (pa.cliente && (pa.cliente.label || pa.cliente.razao_social)) || '',
+                    vinculoPropria: !!(pa.cliente && pa.cliente.is_empresa_propria),
+                };
+            });
+
+            // Documento repetido entre as duas listas (o mesmo CNPJ cadastrado como cliente E como
+            // participante) vira UMA linha: são dois cadastros, mas uma parte só — e a busca é
+            // endereçada pelo DOCUMENTO, então a segunda linha dispararia a consulta paga idêntica.
+            // O cliente vence porque é o cadastro mais forte (e é o que `identificar` vai achar).
+            var vistos = {};
+
+            return linhasCliente.concat(linhasParticipante).filter(function (a) {
+                if (!a.documento || vistos[a.documento]) return false;
+
+                vistos[a.documento] = true;
+
+                return true;
+            }).slice(0, ALVOS_MAX);
+        }
+
+        function fecharAlvos() {
+            if (!caixaAlvos) return;
+
+            alvosAberto = false;
+            alvosMarcado = -1;
+            alvosLinhas = [];
+            caixaAlvos.classList.add('hidden');
+            campo.setAttribute('aria-expanded', 'false');
+        }
+
+        function linhaDeAviso(texto) {
+            var p = document.createElement('p');
+
+            p.className = 'odf-alvos-vazio';
+            p.textContent = texto;
+
+            return p;
+        }
+
+        function mostrarAlvos(no) {
+            if (!caixaAlvos) return;
+
+            caixaAlvos.textContent = '';
+            caixaAlvos.appendChild(no);
+            caixaAlvos.classList.remove('hidden');
+            alvosAberto = true;
+            alvosLinhas = [];
+            alvosMarcado = -1;
+            campo.setAttribute('aria-expanded', 'true');
+        }
+
+        function pintarAlvos(lista, termo) {
+            if (!caixaAlvos) return;
+
+            if (!lista.length) {
+                // Documento completo fora da base NÃO é um beco: é o outro caminho do mesmo campo,
+                // e o bloco de arquivamento logo abaixo já está abrindo. Sem esta linha a lista
+                // vazia lê como "não achei, desista" — bem em cima do fluxo que continua.
+                mostrarAlvos(linhaDeAviso(
+                    documentoCompleto()
+                        ? 'Não está na sua base. Diga abaixo onde arquivar — a busca segue normalmente.'
+                        : (termo
+                            ? 'Nenhum cliente ou participante com esse nome.'
+                            : 'Sua base ainda não tem clientes nem participantes.')
+                ));
+
+                return;
+            }
+
+            caixaAlvos.textContent = '';
+            alvosLinhas = [];
+            alvosMarcado = -1;
+
+            lista.forEach(function (alvo) {
+                var linha = document.createElement('button');
+
+                linha.type = 'button';
+                linha.className = 'odf-alvo';
+                linha.setAttribute('role', 'option');
+                linha.setAttribute('aria-selected', 'false');
+
+                var nome = document.createElement('span');
+
+                nome.className = 'odf-alvo-nome';
+                escreverComRealce(nome, alvo.nome || mascaraDocumento(alvo.documento), termo);
+
+                // Linha enxuta, DUAS alturas: quem é, e o resto numa linha de apoio. O seletor de
+                // /app/consultas carrega risco, movimentação fiscal e selo de investigação porque
+                // lá a decisão é o que consultar; aqui a parte já está escolhida e o que se decide
+                // é o tribunal — os badges só disputariam espaço com o nome em 300px.
+                var meta = document.createElement('span');
+
+                meta.className = 'odf-alvo-meta';
+                meta.textContent = [
+                    mascaraDocumento(alvo.documento),
+                    alvo.rotulo,
+                    alvo.vinculo ? (alvo.vinculoPropria ? 'Sua empresa: ' : 'Cliente: ') + alvo.vinculo : '',
+                ].filter(Boolean).join(' · ');
+
+                linha.appendChild(nome);
+                linha.appendChild(meta);
+                linha.addEventListener('click', function () { escolherAlvo(alvo); });
+
+                caixaAlvos.appendChild(linha);
+                alvosLinhas.push(linha);
+            });
+
+            caixaAlvos.classList.remove('hidden');
+            alvosAberto = true;
+            campo.setAttribute('aria-expanded', 'true');
+        }
+
+        /** Escolher da lista é escrever o documento no campo — daí em diante o fluxo é o mesmo de
+         *  quem digitou, inclusive a identificação que pinta a ficha "Na sua base". */
+        function escolherAlvo(alvo) {
+            campo.value = mascaraDocumento(alvo.documento);
+            aplicarFonteDoCampo();
+            fecharAlvos();
+            atualizar();
+            agendarIdentificacao();
+            campo.focus();
+        }
+
+        function carregarAlvos(termo) {
+            var qs = termo ? 'busca=' + encodeURIComponent(termo) : '';
+
+            return Promise.all([
+                get('/app/consulta/nova/clientes' + (qs ? '?' + qs : '')),
+                get('/app/consulta/nova/participantes?per_page=20' + (qs ? '&' + qs : '')),
+            ]).then(function (res) {
+                return normalizarAlvos(
+                    (res[0] && res[0].data) || [],
+                    (res[1] && res[1].data) || []
+                );
+            });
+        }
+
+        function abrirAlvos() {
+            // Sem o painel na blade (view compilada velha), o campo degrada para o que era antes:
+            // só documento. Derrubar `ligarBuscaPorDocumento` aqui levaria junto a busca inteira.
+            if (!caixaAlvos) return;
+
+            var texto = campo.value.trim();
+            var ehDoc = pareceDocumento(texto);
+            // O cadastro guarda o documento SEM pontuação: mandar "02.558.157/0001-62" no filtro
+            // não casaria com nada e a lista diria que o cliente não existe.
+            var termo = ehDoc ? texto.replace(/\D/g, '') : texto;
+            var realce = ehDoc ? '' : texto;
+            var seq = ++alvosSeq;
+
+            if (!termo && alvosBase) {
+                pintarAlvos(alvosBase, '');
+
+                return;
+            }
+
+            mostrarAlvos(linhaDeAviso('Procurando na sua base…'));
+
+            carregarAlvos(termo).then(function (lista) {
+                // Resposta em voo de um termo antigo: o campo é digitado e a resposta do 3º
+                // caractere chega depois da do 5º.
+                if (seq !== alvosSeq) return;
+
+                if (!termo) alvosBase = lista;
+
+                pintarAlvos(lista, realce);
+            });
+        }
+
+        function agendarAlvos() {
+            if (!caixaAlvos) return;
+
+            clearTimeout(alvosTimer);
+            alvosTimer = setTimeout(abrirAlvos, 250);
+        }
+
+        /** Navegação por seta. O destaque é o MESMO do hover (`data-marcado`) — seta que move uma
+         *  seleção invisível é seta que não funciona. */
+        function marcarAlvo(delta) {
+            if (!alvosLinhas.length) return;
+
+            alvosMarcado = (alvosMarcado + delta + alvosLinhas.length) % alvosLinhas.length;
+
+            alvosLinhas.forEach(function (linha, i) {
+                var ativo = i === alvosMarcado;
+
+                linha.dataset.marcado = ativo ? '1' : '0';
+                linha.setAttribute('aria-selected', ativo ? 'true' : 'false');
+
+                if (ativo) linha.scrollIntoView({ block: 'nearest' });
+            });
+        }
+
         function abrirModal() {
             painel('modal-busca-documento', true);
             campo.value = '';
             blocoAssoc.classList.add('hidden');
             selCliente.classList.add('hidden');
+            // Vínculo volta ao PADRÃO a cada abertura (a opção que o blade marcou `selected`, vinda
+            // de `VinculoParticipante::padrao()`), não à escolha da busca anterior.
+            Array.prototype.forEach.call(selAssoc.options, function (o) { o.selected = o.defaultSelected; });
             inputNome.value = '';
             inputFinalidade.value = '';
             enviando = false;
@@ -2021,24 +2577,81 @@
             identDoc = null;
             ficha(null);
             statusNome('');
+
+            // A base pode ter crescido desde a busca anterior (cliente cadastrado no meio do
+            // caminho): a primeira página é relida, nunca reaproveitada entre aberturas.
+            clearTimeout(alvosTimer);
+            alvosSeq++;
+            alvosBase = null;
+            fecharAlvos();
+            aplicarFonteDoCampo();
+
             atualizar();
+            // O foco abre a lista (§ `abrirAlvos`): o modal nasce mostrando a carteira, que é de
+            // onde sai a parte na maioria das buscas.
             campo.focus();
         }
 
         function fecharModal() {
+            clearTimeout(alvosTimer);
+            alvosSeq++;
+            fecharAlvos();
             painel('modal-busca-documento', false);
         }
 
         abrir?.addEventListener('click', abrirModal);
         document.getElementById('btn-cancelar-busca')?.addEventListener('click', fecharModal);
         document.getElementById('btn-fechar-busca')?.addEventListener('click', fecharModal);
-        modal.addEventListener('click', function (e) { if (e.target === modal) fecharModal(); });
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) {
+                fecharModal();
 
-        ligarBackspaceDeMascara(campo, mascaraDocumento);
+                return;
+            }
+
+            // A lista flutua POR CIMA da coluna dos tribunais: deixá-la aberta enquanto o usuário
+            // marca fonte esconderia justamente as primeiras linhas que ele quer ver.
+            if (alvosAberto && e.target !== campo && !caixaAlvos.contains(e.target)) fecharAlvos();
+        });
+
+        ligarBackspaceDeMascara(campo, mascaraDocumento, function () { return pareceDocumento(campo.value); });
         campo.addEventListener('input', function () {
-            aplicarMascara(campo, mascaraDocumento);
+            // Máscara só quando é documento: `aplicarMascara` reformata a partir dos DÍGITOS do
+            // campo, então rodá-la sobre um nome digitado apagaria as letras.
+            if (pareceDocumento(campo.value)) aplicarMascara(campo, mascaraDocumento);
+
+            aplicarFonteDoCampo();
             atualizar();
             agendarIdentificacao();
+            agendarAlvos();
+        });
+
+        campo.addEventListener('focus', abrirAlvos);
+
+        campo.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+
+                if (!alvosAberto) abrirAlvos();
+                else marcarAlvo(e.key === 'ArrowDown' ? 1 : -1);
+
+                return;
+            }
+
+            if (e.key === 'Enter' && alvosAberto && alvosMarcado >= 0) {
+                e.preventDefault();
+                alvosLinhas[alvosMarcado].click();
+
+                return;
+            }
+
+            // Esc com a lista aberta fecha SÓ a lista. O listener mora no campo (descendente do
+            // modal), então `stopPropagation` impede os handlers de `document` — o desta tela e o
+            // do `x-modal-painel` — de fecharem o modal inteiro e jogarem fora o que foi digitado.
+            if (e.key === 'Escape' && alvosAberto) {
+                e.stopPropagation();
+                fecharAlvos();
+            }
         });
 
         modal.addEventListener('change', function (e) {
@@ -2095,10 +2708,10 @@
         }
 
         confirmar?.addEventListener('click', function () {
-            // Select sem opção vazia pré-seleciona a primeira — que hoje é "propria". Com a opção
-            // vazia à frente (obrigatória), um clique sem escolher chega aqui com `value === ''`;
-            // recusar ANTES da chamada evita arquivar documento pago na associação errada por
-            // omissão silenciosa. O backend (`resolverAlvo`) também recusa — defesa em profundidade.
+            // Desde 2026-09-17 o select NÃO tem opção vazia: por decisão de produto toda tela que
+            // pergunta o vínculo nasce com "Salvar como Cliente" marcado (`VinculoParticipante::padrao()`).
+            // A guarda fica para o caso de o DOM chegar sem opção escolhida; o backend
+            // (`resolverAlvo`) também recusa vazio — defesa em profundidade.
             if (!blocoAssoc.classList.contains('hidden') && !selAssoc.value) {
                 erro('Escolha onde arquivar este documento.');
                 return;

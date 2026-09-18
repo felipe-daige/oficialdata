@@ -142,14 +142,51 @@ class PolosProcesso
                 continue;
             }
 
-            $texto = trim((string) $parte);
+            // `|` separa LITISCONSORTES na mesma célula — é como a ficha do eproc empilha os três
+            // autores de um polo. Sem o corte, o card de Partes mostrava "A | B | C" como se fosse
+            // o nome de UMA parte, e a comparação de partes tratava o trio como um nome só.
+            foreach (explode('|', (string) $parte) as $texto) {
+                $texto = trim($texto);
 
-            if ($texto !== '') {
-                $linhas[] = $texto;
+                if ($texto !== '') {
+                    $linhas[] = $texto;
+                }
             }
         }
 
         return $linhas;
+    }
+
+    /**
+     * Os NOMES das partes, comparáveis, sem rótulo e sem advogado.
+     *
+     * 🔴 É o que separa "mudou a parte" de "mudou a leitura". A linha da relação chama todo mundo
+     * de `autor`/`reu`; a ficha do mesmo processo nomeia o polo pela classe (`exequente`,
+     * `requerido`, `embargante`) e ainda lista perito e litisconsorte. Comparando ROTULADO, a
+     * mesma gente em vocabulário diferente virava alteração de partes — 1.145 numa noite, na
+     * reconsulta da CEMIG em 2026-09-16.
+     *
+     * Vive aqui, e não na persistência, porque quem sabe ler polo é esta classe: o card de Partes,
+     * o prefill do cálculo e o diff precisam concordar sobre quem é parte (memory
+     * `feedback-fonte-unica-entre-features`).
+     *
+     * @return list<string>
+     */
+    public function nomesComparaveis(mixed $polos): array
+    {
+        $nomes = [];
+
+        foreach ((array) $polos as $valor) {
+            foreach ($this->normalizarValor($valor) as $texto) {
+                $nome = $this->comparavel($this->semAdvogados($texto) ?? '');
+
+                if ($nome !== '') {
+                    $nomes[$nome] = true;
+                }
+            }
+        }
+
+        return array_keys($nomes);
     }
 
     /**

@@ -143,6 +143,22 @@ class ResultadoFonte
             return false;
         }
 
+        // 🔴 `fatal` NUNCA pendura — é a classe do que NÃO se cura sozinho.
+        //
+        // O critério da pendura é "retestar tem chance real de virar 200", e por construção `fatal`
+        // não tem: contrato da origem mudou, documento recusado, trava de ato fechada. O que a
+        // pendura cobre é `retry`, a instabilidade transitória.
+        //
+        // Medido na CNDT em 2026-09-14: 5 CNPJs de dígito verificador inválido viraram pendência e
+        // a sonda passou o dia batendo numa porta que jamais abriria — segurando R$ 0,40 de cada
+        // cliente por 63 h antes de estornar, e derrubando a fonte a cada volta. Estornar na hora é
+        // o desfecho honesto: o cliente recebe o dinheiro agora e a mensagem do que corrigir.
+        //
+        // Mesma razão pela qual o código permanente (602/603) já ficava de fora, logo abaixo.
+        if ($this->status === 'fatal') {
+            return false;
+        }
+
         // Autorização pendente NÃO se cura por sonda: só o titular do login resolve, no portal do
         // órgão. Pendurar queimaria R$ 0,28 por rodada para sempre — estorna e acabou.
         if (! $this->ehFalhaEstornavel() || $this->billable === true || $this->autorizacaoPendente()) {

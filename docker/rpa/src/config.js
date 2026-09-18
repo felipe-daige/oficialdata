@@ -274,144 +274,26 @@ export const config = {
   },
 
   /**
-   * PJe — consulta pública processual por CPF/CNPJ da parte. Contrato e medições:
-   * docs/plataforma/rpa/pje-consulta-publica.md
+   * DUC — Prefeitura de SP, bloco imobiliário. Contrato e decisões:
+   * docs/superpowers/specs/2026-09-14-duc-imobiliario-design.md
    *
-   * 🔴 **NÃO tem trava de ato, e é de propósito.** ONR, TJMG e CNDT têm porque PROTOCOLAM: criam
-   * solicitação real, gastam emolumento ou põem servidor público a trabalhar. Aqui é LEITURA de
-   * uma tela pública — a mesma natureza do e-SAJ direto, que também não tem trava. Inventar uma
-   * só faria a fonte nascer desligada sem nada a proteger.
-   *
-   * 🔴 **Por que passa pelo container e não por HTTP**, ao contrário do e-SAJ: o botão de busca faz
-   * `A4J.AJAX.Submit` SEM `reRender`, então o RichFaces devolve só o painel de mensagens e a tabela
-   * de resultados nunca volta. Pior, um POST sem `AJAXREQUEST` renderiza a listagem PADRÃO (18,5
-   * milhões de linhas no TJMG) — parece filtro ignorado, e é a ação de busca que não rodou.
-   *
-   * ⚠️ **Captcha DESLIGADO no TJMG** (`if (false) { grecaptcha... }`, sem `data-sitekey`), medido em
-   * 2026-09-02. O módulo confere por tribunal e recusa com CAPTCHA_VISIVEL se algum ligar — vender
-   * como R$ 0,00 o que passou a custar CapSolver seria mentira de preço.
+   * A sessão entra por CERTIFICADO no gov.br (mTLS), como o JUCER — mas sem o desafio de
+   * hCaptcha: o portal delega a autenticação inteira ao gov.br/Login Único, e os hosts dele já
+   * estão na política `AutoSelectCertificateForUrls` da imagem (Dockerfile).
    */
-  pje: {
-    /*
-     * Portais MEDIDOS em 2026-09-02, via proxy BR: `documentoParte` e `searchProcessos` presentes
-     * na tela. Só entra tribunal com smoke próprio — host configurado sem medição é exatamente
-     * como se vende cobertura falsa.
-     *
-     * ⛔ FORA, com motivo: TJPI/TJAP/TJRN/TJDFT `404` · TJPA `200` de 1,6 KB e TJES `300` (redirect)
-     * · TJPB `429` rate-limit (REMEDIR, pode entrar) · TJMT `200` de 60 KB sem `documentoParte`
-     * (layout diferente) · TJPR é Projudi · TJSP/TJRJ/TJRS/TJSC/TJGO/TJMS/TJAL/TJSE/TJRO/TJTO
-     * rodam e-SAJ, eproc ou Projudi.
-     *
-     * ⚠️ Os 24 TRTs NÃO estão aqui: responderam `202`/`403`/`405` ou `200` com ~1,8 KB (casca de
-     * SPA) em `pje.trtN.jus.br/consultaprocessual/…`. A Justiça do Trabalho migrou de tela.
-     */
-    /*
-     * 🔴 SÓ ENTRA TRIBUNAL COM SMOKE POSITIVO — e "o campo existe no HTML" NÃO é smoke.
-     *
-     * Em 2026-09-02 os 8 portais abaixo tinham `documentoParte` e `searchProcessos` na tela, e
-     * isso me fez contar 8 tribunais. Ao rodar a busca de verdade nos 8, sobraram DOIS: o estado
-     * do reCAPTCHA varia por tribunal e não se lê na presença dos campos.
-     *
-     * ✅ PROVADOS (busca real por CNPJ, 30 processos cada, captcha desligado):
-     */
-    /*
-     * 🔴 SÓ ENTRA TRIBUNAL COM SMOKE POSITIVO — "o campo existe no HTML" NÃO é smoke.
-     *
-     * Dos 8 portais que tinham `documentoParte` e `searchProcessos` na tela, CINCO passaram na
-     * busca real (30 processos cada, réu nacional). Os três que ficaram fora estão logo abaixo,
-     * com o motivo medido.
-     */
-    portais: {
-      tjmg: process.env.RPA_PJE_TJMG_URL ?? 'https://pje.tjmg.jus.br/pje/ConsultaPublica/listView.seam',
-      tjma: process.env.RPA_PJE_TJMA_URL ?? 'https://pje.tjma.jus.br/pje/ConsultaPublica/listView.seam',
-      // ⚠️ Pernambuco usa `/1g/`, não `/pje/`. E fica atrás de um balanceador com nós DESIGUAIS:
-      // ~1 em 3 respostas vem sem o formulário. O módulo recarrega uma vez antes de desistir.
-      tjpe: process.env.RPA_PJE_TJPE_URL ?? 'https://pje.tjpe.jus.br/1g/ConsultaPublica/listView.seam',
-      // 🔴 O maior ganho da família: a 1ª Região cobre 13 estados MAIS o Distrito Federal.
-      // ⚠️ Busca lenta (~25 s) — é o que forçou `esperaResultadoMs` de 20 s para 45 s.
-      trf1: process.env.RPA_PJE_TRF1_URL ?? 'https://pje1g.trf1.jus.br/pje/ConsultaPublica/listView.seam',
-      trf6: process.env.RPA_PJE_TRF6_URL ?? 'https://pje1g.trf6.jus.br/pje/ConsultaPublica/listView.seam',
-    },
-
-    /*
-     * ⛔ FORA, com o motivo MEDIDO na busca real de 2026-09-02.
-     *
-     *  - `tjba` → o portal responde e tem o formulário, mas NÃO devolve resultado: zero para
-     *    Bradesco, Banco do Brasil e Telefônica, e zero até para o nome "MARIA". Um estado inteiro
-     *    sem processo de banco é impossível — a busca não está sendo aplicada. Entra quando alguém
-     *    descobrir o que falta (campo obrigatório escondido?). Enquanto isso ficaria devolvendo
-     *    "nada consta" falso, que é o pior defeito possível deste produto.
-     *  - `tjrr` → serve uma tela SEM o formulário (60 KB, outro layout). Remedir.
-     *  - `trf5` → redireciona para `/pjeconsulta/`, outra aplicação, sem formulário. Remedir.
-     */
-    portaisPendentes: {
-      naoDevolveResultado: ['tjba'],
-      remedir: ['tjrr', 'trf5'],
-    },
-
-
-
-    /*
-     * ⛔ FORA, com o motivo MEDIDO na busca real de 2026-09-02. Não é lista morta: é o que precisa
-     * acontecer para cada um entrar.
-     *
-     * **reCAPTCHA LIGADO** (`CAPTCHA_VISIVEL`) — entram quando o provider passar a resolver com
-     * CapSolver (`resolverRecaptchaV2`), a ~R$ 0,01 por consulta, como no eproc do TJSP. Deixam de
-     * ser R$ 0,00, então a decisão é de PREÇO, não técnica:
-     *   tjba → https://pje.tjba.jus.br/pje/ConsultaPublica/listView.seam
-     *   trf1 → https://pje1g.trf1.jus.br/pje/ConsultaPublica/listView.seam   (13 estados + DF)
-     *   trf6 → https://pje1g.trf6.jus.br/pje/ConsultaPublica/listView.seam
-     *
-     * **`executarReCaptcha()` ausente** (`FORMA_INESPERADA`) — versão de PJe diferente; exige ler a
-     * tela e medir de novo antes de prometer cobertura:
-     *   tjrr → https://pje.tjrr.jus.br/pje/ConsultaPublica/listView.seam
-     *   trf5 → https://pje1g.trf5.jus.br/pje/ConsultaPublica/listView.seam
-     *
-     * **Responde, mas sem smoke POSITIVO** — devolveu `VAZIO` para um réu nacional (Telefônica),
-     * o que é suspeito: pode ser acervo mesmo, pode ser filtro que não pegou. Entra quando alguém
-     * confirmar com uma parte sabidamente presente no acervo:
-     *   tjpe → https://pje.tjpe.jus.br/1g/ConsultaPublica/listView.seam   (⚠️ caminho é `/1g/`)
-     */
-    portaisPendentes: {
-      captcha: ['tjba', 'trf1', 'trf6'],
-      remedir: ['tjrr', 'trf5'],
-      semSmokePositivo: ['tjpe'],
-    },
-
-
-    /*
-     * Quanto esperar o RichFaces trocar a tabela depois do clique. Não há evento observável de fim:
-     * o A4J troca o DOM em silêncio, então o módulo faz espera ATIVA pela tabela (ver `consulta.js`)
-     * e usa este valor como teto, não como sleep fixo — busca rápida devolve em ~9 s.
-     *
-     * 🔴 45 s e não 20 s: com 20 s o TRF1 dava TIMEOUT, e não era o portal — a busca dele leva
-     * ~25 s (13 estados de acervo) e devolve 30 processos normalmente. Teto curto declara morto
-     * um tribunal que funciona, que é o mesmo defeito de vender cobertura que não existe, ao
-     * contrário.
-     */
-    esperaResultadoMs: inteiro('RPA_PJE_ESPERA_RESULTADO_MS', 45_000),
-
-    /*
-     * Teto de FICHAS abertas por varredura de documento.
-     *
-     * 🔴 Uma parte grande devolve centenas de processos. Sem teto, uma varredura viraria centenas
-     * de navegações num servidor público gratuito — e é assim que se perde a porta. Espelha o
-     * `ESAJ_MAX_FICHAS`, pelo mesmo motivo e com o mesmo número.
-     */
-    maxFichas: inteiro('RPA_PJE_MAX_FICHAS', 25),
-
-    /*
-     * Teto de PÁGINAS do Datascroller por tabela da ficha (partes e movimentos).
-     *
-     * A ficha medida tinha 3 páginas de polo passivo; um processo antigo pode ter dezenas. Parar
-     * na primeira entrega ficha truncada — o defeito que o `cposg` do TJSP 2º grau já teve —, e não
-     * ter teto é como se perde a porta.
-     */
-    maxPaginasTabela: inteiro('RPA_PJE_MAX_PAGINAS_TABELA', 20),
-
-    // Pausa entre navegações, em milissegundos. Educação com origem pública gratuita — é o que
-    // mantém a porta aberta. Mesmo valor do e-SAJ.
-    pausaMs: inteiro('RPA_PJE_PAUSA_MS', 350),
+  duc: {
+    conta: (process.env.RPA_DUC_CONTA ?? 'principal').replace(/[^a-z0-9_-]/gi, '-').slice(0, 40),
+    sessaoTtlMinutos: inteiro('RPA_DUC_SESSAO_TTL_MIN', 120),
+    manterACadaMinutos: inteiro('RPA_DUC_MANTER_A_CADA_MIN', 45),
+    certTimeoutMs: inteiro('RPA_DUC_CERT_TIMEOUT_MS', 45_000),
+    // 🔴 Freio de ritmo: o WAF da Prodam-SP dispara por CADÊNCIA (medido 2026-09-14, ~6 logins em
+    // 20 min). E não há saída por proxy — `.gov.br` é categoria restrita no mercado inteiro.
+    // 20 s entre idas ao portal e 8 logins/dia; com jar de 2 h, 8 sobra para um dia de trabalho.
+    espacoMinimoMs: inteiro('RPA_DUC_ESPACO_MINIMO_MS', 20_000),
+    tetoLoginsDia: inteiro('RPA_DUC_TETO_LOGINS_DIA', 8),
+    // 🔴 A TRAVA. Emitir cria documento com fé pública em nome da F D D, e a TAXA é DESCONHECIDA
+    // (nenhuma tela mostrou cobrança, mas ninguém emitiu). Mesmo desenho de RPA_TJMG_PERMITIR_PROTOCOLO.
+    permitirEmissao: (process.env.RPA_DUC_PERMITIR_EMISSAO ?? 'false').toLowerCase() === 'true',
   },
 
   tjmg: {

@@ -221,7 +221,12 @@ const abrirNavegadorProprio = async () => {
     // ⚠️ A proibição antiga não era teimosia: ela dizia "não reintroduza variável que a medição de
     // 8/10 não tinha". O que a medição de hoje mostra é que a variável SEMPRE esteve lá, acesa —
     // então a flag não acrescenta nada ao experimento, ela conserta o que se acreditava já correto.
-    '--disable-blink-features=AutomationControlled',
+    // 🔬 A/B de 2026-09-12: `RPA_CND_HONESTO=1` REMOVE esta flag e devolve a receita exata que fez
+    // 8/10 em 2026-09-02 — aquela corrida rodava com `webdriver = true` e PASSOU, o que prova que a
+    // marca acesa não reprova neste alvo. Com a flag o valor vira `false` FORJADO, incoerente com um
+    // CDP anexado, e ambiente que mente é o que o hCaptcha pontua. O raciocínio de 09/09 ("a
+    // variável sempre esteve acesa, a flag só conserta") ignorou que o 8/10 aconteceu COM ela acesa.
+    ...((process.env.RPA_CND_HONESTO ?? '').trim() === '1' ? [] : ['--disable-blink-features=AutomationControlled']),
     // Sem estas três, `getContext('webgl')` devolve NULL sob Xvfb — e máquina de gente sempre tem
     // WebGL. Contexto ausente denuncia mais que renderizador por software.
     '--use-gl=angle',
@@ -267,6 +272,37 @@ const abrirNavegadorProprio = async () => {
   throw new FalhaRpa(CODIGO.NAVEGADOR, 'o chrome não abriu a porta de depuração', { recuperavel: true });
 };
 
+/**
+ * 🔴 INSTRUMENTO DA FRONTEIRA — ligado por `RPA_CND_DIAGNOSTICO=1`, desligado em produção.
+ *
+ * Existe por causa da regra de método que já custou 3 sessões neste alvo (*"instrumento ruim mede o
+ * instrumento"*): toda medição do `023` tem de olhar o `POST validar-contribuinte`, e até aqui só
+ * se olhava a RESPOSTA dele. O que nunca foi medido é o PEDIDO — se o token que a aba recebeu do
+ * widget é o mesmo que sai no `X-Captcha-Token`, e com que idade ele sai.
+ *
+ * Fica dentro do arquivo de produção, e não numa sonda à parte, de propósito: sonda que replica um
+ * passo mede a sonda. Com o env desligado o caminho é byte a byte o de produção.
+ */
+const DIAGNOSTICO = (process.env.RPA_CND_DIAGNOSTICO ?? '').trim() === '1';
+
+/**
+ * Miolo de um token de hCaptcha, sem verificar assinatura.
+ *
+ * O formato é `P<n>_<jwt>`: prefixo de versão e três segmentos base64url. Só o payload interessa —
+ * é dele que saem `exp` e `iat`, e com eles a IDADE do token na hora do envio. Token vencido é
+ * recusado com token bem formado, que é exatamente a cara do `023` (e o `024` é o malformado).
+ */
+const mioloDoToken = (tok) => {
+  const jwt = String(tok ?? '').replace(/^P\d+_/, '');
+  const partes = jwt.split('.');
+  if (partes.length < 2) return null;
+  try {
+    return JSON.parse(Buffer.from(partes[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  } catch {
+    return null;
+  }
+};
+
 /** `AAAA-MM-DD` (como o Laravel guarda) → `dd/mm/aaaa` (como a tela pede). */
 const nascimentoParaTela = (v) => {
   const iso = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -284,6 +320,11 @@ const tentarAbrirSessao = async (page, { ni, tipo, nascimento, afericao }) => {
   const rota = TIPOS[tipo].rota;
   let resposta = null;
 
+  // Relógio da volta: as idades que interessam são todas relativas ao começo dela.
+  const t0 = Date.now();
+  // O que o diagnóstico junta. Fora dele nada disto é preenchido nem observado.
+  const rastro = { pedido: null, hcaptcha: [], getcaptcha: [], enviadoEm: null };
+
   const ouvinte = async (r) => {
     if (!/api\/consulta\/validar-contribuinte/.test(r.url())) return;
     let corpo = '';
@@ -291,7 +332,54 @@ const tentarAbrirSessao = async (page, { ni, tipo, nascimento, afericao }) => {
     resposta = { status: r.status(), corpo };
   };
 
+  // Status e TAMANHO da resposta do `getcaptcha`, e nada além disso.
+  //
+  // ⚠️ Este ouvinte já foi vendido como "o oráculo que faltava", e não é. A pergunta que interessa
+  // — *o hCaptcha nos serviu desafio ou nos liberou?* — NÃO se responde daqui: ver o comentário
+  // dentro do `try`. O que ele entrega de útil é o relógio (quando cada rodada aconteceu, e quantas
+  // foram) e a confirmação de que a origem respondeu `200`. Quem dá o veredito é o `desafio` lido
+  // do DOM em `relatarFronteira`.
+  const ouvinteHcaptcha = async (r) => {
+    if (!DIAGNOSTICO) return;
+    if (!/hcaptcha\.com\/getcaptcha/.test(r.url())) return;
+    let bytes = null;
+    try {
+      const t = await r.text();
+      bytes = t.length;
+      // 🔴 NÃO tente ler o veredito daqui. Medido em 2026-09-12: com `enc_get_req: true` este corpo
+      // é BINÁRIO CIFRADO de ponta a ponta — não é JSON com miolo cifrado. Um `grep` por
+      // `requester_question` devolve `false` SEMPRE, inclusive quando há desafio, e isso é um
+      // oráculo que mede a si mesmo (a armadilha que já custou 3 sessões neste alvo). Sobra o
+      // tamanho, que é sinal fraco. Quem responde "houve desafio?" é o DOM, em `relatarFronteira`.
+    } catch { /* corpo indisponível: o status e a contagem de voltas ainda valem */ }
+    rastro.getcaptcha.push({ status: r.status(), bytes, ms: Date.now() - t0 });
+  };
+
+  // 🔴 O lado que faltava. Usa a MESMA porta de eventos que o ouvinte de resposta acima já abre
+  // (o domínio `Network` do CDP já está ligado), então não acrescenta superfície observável nenhuma
+  // à aba — o instrumento não muda o que está sendo medido.
+  const ouvinteDoPedido = (r) => {
+    if (!DIAGNOSTICO) return;
+    const u = r.url();
+    if (/hcaptcha\.com\/(getcaptcha|checksiteconfig|checkcaptcha|siteverify)/.test(u)) {
+      rastro.hcaptcha.push({ url: u.replace(/\?.*$/, ''), ms: Date.now() - t0 });
+      return;
+    }
+    if (!/api\/consulta\/validar-contribuinte/.test(u)) return;
+    const h = r.headers();
+    rastro.enviadoEm = Date.now() - t0;
+    rastro.pedido = {
+      corpo: r.postData() ?? null,
+      // O token vai INTEIRO para o log: é o objeto do exame, e é de uso único e já gasto.
+      token: h['x-captcha-token'] ?? null,
+      // Cabeçalhos que a origem lê e que nunca foram conferidos um a um (H-D).
+      cabecalhos: Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-captcha-token$/.test(k))),
+    };
+  };
+
   page.on('response', ouvinte);
+  page.on('response', ouvinteHcaptcha);
+  page.on('request', ouvinteDoPedido);
 
   try {
     // 🔴 `networkidle2` NUNCA satisfaz aqui: o widget do hCaptcha mantém conexão aberta e a rede não
@@ -377,9 +465,89 @@ const tentarAbrirSessao = async (page, { ni, tipo, nascimento, afericao }) => {
     }
   } finally {
     page.off('response', ouvinte);
+    page.off('response', ouvinteHcaptcha);
+    page.off('request', ouvinteDoPedido);
+    if (DIAGNOSTICO) await relatarFronteira({ page, rastro, resposta });
   }
 
   return resposta;
+};
+
+/**
+ * Imprime, numa linha só, os dois lados da fronteira do `validar-contribuinte`.
+ *
+ * 🔴 O campo que decide: `igual`. Se o token que saiu no cabeçalho é o mesmo que o widget deixou no
+ * `h-captcha-response`, então a aba entregou íntegro o que recebeu, e o `023` é veredito do
+ * hCaptcha sobre o AMBIENTE. Se for diferente (ou vazio, ou vencido), o defeito é nosso e tem
+ * conserto.
+ */
+const relatarFronteira = async ({ page, rastro, resposta }) => {
+  // Leitura pura do DOM, DEPOIS do envio: não injeta nada na página antes do carregamento.
+  const doWidget = await page.evaluate(() => {
+    const ta = document.querySelector('textarea[name="h-captcha-response"], textarea#h-captcha-response');
+    return ta ? ta.value : null;
+  }).catch(() => null);
+
+  // ⚠️ Os nomes destes campos NÃO podem conter `token`, `hash`, `senha` nem `cookie`: o `redigir()`
+  // do `log.js` troca por `***` QUALQUER chave que case com isso (`log.js:34`), e foi assim que a
+  // primeira corrida instrumentada voltou com os dois comprimentos mascarados. O valor inteiro
+  // continua fora do log de propósito — o que o exame precisa é tamanho, prefixo e igualdade.
+  const recorte = (v) => (typeof v === 'string' ? v.slice(0, 28) : null);
+
+  // 🔴 O oráculo VÁLIDO de "o widget nos reprovou?": o iframe de desafio do hCaptcha no DOM.
+  //
+  // É indicador já provado nesta mesma família — na página do e-CAC, `hcaptcha.execute()` deixa o
+  // iframe de challenge ABERTO por 60 s (§"O gate do e-CAC é DEBUGÁVEL"). Desafio servido = o
+  // hCaptcha nos pontuou mal do lado do cliente. Nenhum desafio + token emitido = o widget nos
+  // liberou, e quem recusou foi a verificação do lado do SERVIDOR da Receita. São dois problemas
+  // diferentes e só este campo os separa.
+  const desafio = await page.evaluate(() => {
+    const frames = [...document.querySelectorAll('iframe')].filter((f) => /hcaptcha\.com/.test(f.src || ''));
+    const visivel = (el) => {
+      const r = el.getBoundingClientRect();
+      const e = getComputedStyle(el);
+      return r.width > 40 && r.height > 40 && e.visibility !== 'hidden' && e.display !== 'none' && Number(e.opacity) > 0.1;
+    };
+    return {
+      iframes: frames.length,
+      // O hCaptcha marca o papel do iframe na própria URL (`#frame=challenge` × `#frame=checkbox`).
+      challenge: frames.filter((f) => /frame=challenge/.test(f.src)).length,
+      challengeVisivel: frames.filter((f) => /frame=challenge/.test(f.src) && visivel(f)).length,
+    };
+  }).catch(() => null);
+
+  const enviado = rastro.pedido?.token ?? null;
+  const miolo = mioloDoToken(enviado);
+  const agora = Math.floor(Date.now() / 1000);
+
+  log.info('cnd-federal: fronteira do validar-contribuinte', {
+    // --- o pedido saiu?
+    chamou: rastro.pedido !== null,
+    enviadoEmMs: rastro.enviadoEm,
+    corpo: rastro.pedido?.corpo ?? null,
+    // --- o token
+    enviadoLen: enviado?.length ?? 0,
+    enviadoPrefixo: recorte(enviado),
+    // `null` = a textarea do widget nem existe na página; `''` = existe e está vazia. São
+    // diagnósticos diferentes, e colapsar os dois em "0" esconde qual dos dois aconteceu.
+    widgetPresente: doWidget !== null,
+    widgetLen: doWidget?.length ?? 0,
+    widgetPrefixo: recorte(doWidget),
+    igual: enviado !== null && doWidget !== null && enviado === doWidget,
+    // `exp`/`iat` do próprio token: idade e validade na hora em que a origem o recebeu.
+    exp: miolo?.exp ?? null,
+    iat: miolo?.iat ?? null,
+    idadeS: miolo?.iat ? agora - miolo.iat : null,
+    venceEmS: miolo?.exp ? miolo.exp - agora : null,
+    // --- o que o widget conversou com a hCaptcha, e quando
+    hcaptcha: rastro.hcaptcha,
+    getcaptcha: rastro.getcaptcha,
+    desafio,
+    // --- e o veredito, que é o que torna isto uma medição (regra de método)
+    http: resposta?.status ?? null,
+    codigo: (resposta?.corpo?.match(/"codigo":"(\d+)"/) ?? [])[1] ?? null,
+    cabecalhos: rastro.pedido?.cabecalhos ?? null,
+  });
 };
 
 /**

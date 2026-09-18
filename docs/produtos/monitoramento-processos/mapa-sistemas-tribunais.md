@@ -1,6 +1,6 @@
 ---
 status: levantamento
-atualizado: 2026-09-02
+atualizado: 2026-09-17
 owner: OficialData
 tags: [monitoramento-processos, cobertura, eproc, pje, projudi, esaj, expansao]
 ---
@@ -68,8 +68,8 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 |---|---|---|
 | **TJAC** 1g e 2g | `eproc1g/2g.tjac.jus.br/eproc` | construir |
 | **TJSC** 1g | `eprocwebcon.tjsc.jus.br/consulta1g` | construir |
-| **TJMG** 1g | `eproc-consulta-publica-1g.tjmg.jus.br/eproc` | construir |
-| **TJRJ** 1g | `eproc1g.tjrj.jus.br/eproc` | construir |
+| ~~**TJMG** 1g~~ | `eproc-consulta-publica-1g.tjmg.jus.br/eproc` | ✅ **NO AR 2026-09-14, nos DOIS graus** (ver abaixo) |
+| ~~**TJRJ** 1g e 2g~~ | `eproc1g.tjrj.jus.br/eproc` · `eproc2g-cp.tjrj.jus.br/eproc` | ✅ **NO AR 2026-09-17, nos DOIS graus** — Turnstile; 1º grau direto (1 de 3 nós atende), 2º grau no host `-cp` e só pela saída residencial ([eproc direto](eproc-direto.md)) |
 | **TRF6** 1g e 2g | `eproc1g/2g.trf6.jus.br/eproc` | 🔴 já entregamos TRF6 por **PJe** |
 | **STM** | `eproc1g.stm.jus.br/eproc_1g_prod` | construir |
 | **TJMMG** | `eproc.tjmmg.jus.br/eproc1g` | construir |
@@ -86,6 +86,10 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 Errado. O `bobcmn`/`TSPD` aparece na RAIZ do host; o caminho `/consulta1g/...` serve o formulário
 completo (52 KB, `txtCpfCnpj`, `txtStrOAB`, `txtInfraCaptcha`). Mais um caso de veto tirado do
 lugar errado do mesmo host.
+
+🔴 **E o HOST também muda: o de login não é o da consulta pública.** No TJRJ, `eproc2g` (login) dá
+`403` à consulta pública e `eproc2g-cp` a serve. Medir o host errado produz a mesma resposta de uma
+origem fechada — foi assim que o 2º grau do Rio quase ficou de fora.
 
 ⚠️ **O prefixo do app muda por instalação, e o permalink do DJEN entrega qual é:** `/eproc`,
 `/eproc1g`, `/eprocV2`, `/eproc_1g_prod`, `/eprocV2_prod_1grau`, `/consulta1g`. Testar só `/eproc`
@@ -146,9 +150,20 @@ nosso e-SAJ devolve 8 processos para um réu que tem 1.857 no 2º grau.
 
 ## Ordem sugerida, por retorno medido
 
+0. ~~**eproc no TJMG**~~ — ✅ **FEITO em 2026-09-14**, 1º e 2º grau. Do IP de produção, SEM proxy
+   (0,13 s no formulário): 1.000 processos por CNPJ em cada grau — e o 1.000 é TETO, que o portal
+   escreve na página; 824 dos 1.000 são de 2023-2025, ao contrário dos "30 mais antigos" do PJe.
+   Fichas com a trilha inteira (64 e 135 eventos, do 1 ao último) e o **prazo declarado no evento**,
+   que fechou o §1 de [`lacunas-cobertura.md`](lacunas-cobertura.md). O 2º grau entrou com acervo
+   MEDIDO, não com "portal que responde".
+
+   No mesmo dia saíram do projeto as cinco leituras pelo PJe (TJMG, TJMA, TJPE, TRF1, TRF6) — a
+   decisão é "só fonte oficial rica: e-SAJ e eproc". **TJMA, TJPE e TRF1 ficaram sem cobertura
+   nenhuma**, e é onde esta lista deve recomeçar: os três rodam PJe, e o eproc não os atende.
+
 1. **A segunda porta do eproc em TJAL, TJMS e TJCE.** Não é tribunal novo: é tapar a fuga do que já
    vendemos. O TJSP já tem o padrão pronto para copiar.
-2. **eproc em TJMG, TJRJ e TJAC** — os três que respondem `200` com formulário completo. Trazem
+2. **eproc em ~~TJMG~~, ~~TJRJ~~ e TJAC** — TJMG no ar em 2026-09-14 e TJRJ (1º grau) em 2026-09-17; resta o TJAC. Os três respondem `200` com formulário completo. Trazem
    trilha, ficha, **e descoberta por OAB**, que hoje não existe em nenhuma fonte nossa.
 3. **PJe nos 10 que faltam da família** (TJAP, TJDFT, TJES, TJMT, TJPA, TJPB, TJPI, TJRN, TJRO,
    TJBA). O motor existe e roda em 5; cada novo é config + família de captcha. ⚠️ Herda o corte em

@@ -505,6 +505,44 @@
                                 <button @disabled(! ($contaApi ?? null)) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:{{ $apiLiberada ? '#b45309' : '#047857' }}">{{ $apiLiberada ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
                             </form>
 
+                            @php
+                                // As caixas saem do EIXO (`fontes_liberacao_por_conta`), não de
+                                // `fontes_sensiveis`: só faz sentido oferecer o que tem gate por
+                                // conta. Fonte sensível de provedor com contrato já roda para
+                                // todos — mostrar uma caixa que não destrava nada seria mentira.
+                                $sensiveisDisponiveis = \App\Support\FonteSensivel::chavesDoEixo();
+                                $sensiveisLiberadas = (array) (($contaApi ?? null)?->fontes_sensiveis_liberadas ?? []);
+                            @endphp
+                            <form method="POST" action="{{ route('app.admin.usuarios.fontes-sensiveis', $usuario->id) }}" class="space-y-2" onsubmit="return confirm('Confirmar as fontes sensíveis liberadas para esta conta? O que ficar desmarcado é revogado.');">
+                                @csrf
+                                <label class="block text-sm font-semibold text-gray-600">Fontes sensíveis</label>
+                                <p class="text-sm text-gray-500">
+                                    @if(! ($contaApi ?? null))
+                                        Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.
+                                    @else
+                                        Dado pessoal de terceiro. O que ficar desmarcado é revogado no mesmo ato; membros da conta herdam.
+                                    @endif
+                                </p>
+                                <div class="space-y-1 max-h-56 overflow-y-auto border border-gray-200 rounded p-2">
+                                    @forelse($sensiveisDisponiveis as $chaveSensivel)
+                                        @php $liberacao = $sensiveisLiberadas[$chaveSensivel] ?? null; @endphp
+                                        <label class="flex items-start gap-2 text-sm text-gray-700">
+                                            <input type="checkbox" name="fontes[]" value="{{ $chaveSensivel }}" class="mt-0.5" @checked($liberacao) @disabled(! ($contaApi ?? null))>
+                                            <span>
+                                                <span class="font-mono text-[12px]">{{ $chaveSensivel }}</span>
+                                                @if($liberacao)
+                                                    <span class="block text-[11px] text-gray-500">Liberada em {{ \App\Support\HoraBr::de($liberacao['em'] ?? null) }}</span>
+                                                @endif
+                                            </span>
+                                        </label>
+                                    @empty
+                                        <p class="text-sm text-gray-500">Nenhuma fonte sensível ligada no ambiente.</p>
+                                    @endforelse
+                                </div>
+                                <input type="text" name="motivo" placeholder="Motivo obrigatório (termo assinado, contrato, caso)" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>
+                                <button @disabled(! ($contaApi ?? null)) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:#7c3aed">Salvar fontes sensíveis</button>
+                            </form>
+
                             @if($podeImpersonar)
                                 <form method="POST" action="{{ route('app.admin.usuarios.impersonar', $usuario->id) }}" class="space-y-2" onsubmit="return confirm('Entrar como este usuário em modo de leitura?');">
                                     @csrf

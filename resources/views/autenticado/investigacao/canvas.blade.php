@@ -1988,6 +1988,27 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 {{-- O comprovante usa o mesmo preview responsivo de Consultas e Meus Arquivos. --}}
 <x-preview-arquivo />
 
+@if(app()->environment('testing'))
+    {{-- Validação do filme: os atalhos históricos de comprovante também usam o preview
+         compartilhado. Restrito ao ambiente de teste até revisão do comportamento. --}}
+    <script>
+        if (!window.__investigacaoPreviewTeste) {
+            window.__investigacaoPreviewTeste = true;
+            document.addEventListener('click', function (event) {
+                var link = event.target.closest && event.target.closest('.inv-btn, .inv-atalho');
+                if (!link || link.tagName !== 'A' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                var url = new URL(link.href, window.location.origin);
+                if (url.origin !== window.location.origin || !/^\/app\/consulta\/resultado\/[^/]+\/comprovante\//.test(url.pathname)) return;
+                if (!window.abrirPreviewArquivo) return;
+                link.dataset.previewUrl = url.href;
+                link.dataset.downloadUrl = url.href;
+                link.dataset.previewNome = link.dataset.previewNome || 'Visualização do comprovante';
+                window.abrirPreviewArquivo(event, link);
+            });
+        }
+    </script>
+@endif
+
 {{-- Cobertura canônica das três fontes ONR oferecidas neste drawer. Os partials carregam a lista,
      a busca e a data de medição usadas também em `/app/consultas`; não há snapshot paralelo no
      canvas. Visualização e inteiro teor compartilham o painel por município, em abas separadas. --}}

@@ -22,6 +22,10 @@ beforeEach(function () {
     Bus::fake([VarrerProcessosJob::class]);
 
     $this->user = User::factory()->create();
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
 });
 
 test('a listagem exige login', function () {
@@ -214,7 +218,10 @@ test('monitorar ativa e desmonitorar desliga sem apagar o historico', function (
         ->and(Processo::find($r['processo_id'])->monitorado)->toBeFalse();
 });
 
-test('cliente_id de outra conta nao vira vinculo', function () {
+test('cliente_id de outra conta e recusado, nao descartado em silencio', function () {
+    // Até 2026-09-16 o controller ZERAVA o id alheio e seguia: o processo nascia órfão e ninguém
+    // ficava sabendo. Órfão custa uma chamada paga por processo (`Processo::chaveDeVarredura`) e
+    // some das pastas do acervo — recusar é a resposta honesta.
     app(SaldoService::class)->add($this->user, 100, 'manual_add');
     $outro = User::factory()->create();
     $clienteAlheio = \App\Models\Cliente::create([
@@ -222,15 +229,15 @@ test('cliente_id de outra conta nao vira vinculo', function () {
         'documento' => '02558157000162', 'nome' => 'Alheio',
     ]);
 
-    $r = $this->actingAs($this->user)
+    $this->actingAs($this->user)
         ->postJson('/app/processos/monitorar', [
             'numero' => '0041913-62.2006.8.26.0224',
             'cliente_id' => $clienteAlheio->id,
         ])
-        ->assertOk()
-        ->json();
+        ->assertStatus(422)
+        ->assertJsonPath('codigo', 'parte_de_outra_conta');
 
-    expect(Processo::find($r['processo_id'])->cliente_id)->toBeNull();
+    expect(Processo::count())->toBe(0);
 });
 
 test('o modal de cobertura lista os tribunais atendidos e nao promete o que nao cobre', function () {
@@ -400,7 +407,9 @@ test('seletores de clientes mostram PF, PJ e cadastros incompletos sem expor out
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$trecho[0]);
         $xpath = new DOMXPath($dom);
         $opcoes = [];
-        foreach ($xpath->query('//select[@id="'.$seletor.'"]/option[@value!=""]') as $opcao) {
+        // `//option`, não `/option`: desde 2026-09-16 o seletor de pasta agrupa as opções em
+        // `<optgroup>` (Minha empresa / Clientes), e o filho direto do `<select>` é o grupo.
+        foreach ($xpath->query('//select[@id="'.$seletor.'"]//option[@value!=""]') as $opcao) {
             $opcoes[$opcao->getAttribute('value')] = trim($opcao->textContent);
         }
         foreach ($esperados as $id => $rotulo) {

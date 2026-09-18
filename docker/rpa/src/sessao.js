@@ -18,11 +18,16 @@ import { log } from './log.js';
  */
 const VERSAO = 1;
 
-const caminho = (contaId) => join(config.estado.diretorio, 'onr', `${contaId}.json`);
+/**
+ * `familia` tem default 'onr' porque o jar nasceu para o ONR e os chamadores dele não passam nada.
+ * O DUC (SenhaWeb da Prefeitura de SP) é o segundo morador: mesma máquina, pasta separada — jar de
+ * um portal jamais pode ser lido como sessão de outro.
+ */
+const caminho = (contaId, familia = 'onr') => join(config.estado.diretorio, familia, `${contaId}.json`);
 
-export const carregarSessao = async (contaId) => {
+export const carregarSessao = async (contaId, familia = 'onr') => {
   try {
-    const bruto = await readFile(caminho(contaId), 'utf8');
+    const bruto = await readFile(caminho(contaId, familia), 'utf8');
     const dados = JSON.parse(bruto);
     if (dados?.versao !== VERSAO || !Array.isArray(dados.cookies)) return null;
     return dados;
@@ -39,7 +44,7 @@ export const carregarSessao = async (contaId) => {
  * o palpite de quando ninguém disse nada; usar o palpite tendo o número real fazia o container
  * re-logar de hora em hora sem necessidade, e cada login é uma chance de captcha.
  */
-export const gravarSessao = async (contaId, cookies, expiraEmDeclarado = null) => {
+export const gravarSessao = async (contaId, cookies, expiraEmDeclarado = null, familia = 'onr', ttlMinutos = null) => {
   const agora = new Date();
   const declarado = expiraEmDeclarado ? Date.parse(expiraEmDeclarado) : NaN;
   const dados = {
@@ -49,22 +54,22 @@ export const gravarSessao = async (contaId, cookies, expiraEmDeclarado = null) =
     renovadaEm: agora.toISOString(),
     expiraEm: Number.isFinite(declarado)
       ? new Date(declarado).toISOString()
-      : new Date(agora.getTime() + config.onr.sessaoTtlMinutos * 60_000).toISOString(),
+      : new Date(agora.getTime() + (ttlMinutos ?? config.onr.sessaoTtlMinutos) * 60_000).toISOString(),
     origemDaValidade: Number.isFinite(declarado) ? 'portal' : 'palpite-de-config',
   };
 
-  const arquivo = caminho(contaId);
+  const arquivo = caminho(contaId, familia);
   await mkdir(dirname(arquivo), { recursive: true });
   // 0600: o jar É a credencial depois do login. Quem lê o cookie entra sem senha.
   await writeFile(arquivo, JSON.stringify(dados), { mode: 0o600 });
-  log.info('sessão gravada', { contaId, cookies: cookies.length, expiraEm: dados.expiraEm });
+  log.info('sessão gravada', { familia, contaId, cookies: cookies.length, expiraEm: dados.expiraEm });
 
   return dados;
 };
 
-export const descartarSessao = async (contaId) => {
+export const descartarSessao = async (contaId, familia = 'onr') => {
   try {
-    await writeFile(caminho(contaId), JSON.stringify({ versao: VERSAO, contaId, cookies: [] }), { mode: 0o600 });
+    await writeFile(caminho(contaId, familia), JSON.stringify({ versao: VERSAO, contaId, cookies: [] }), { mode: 0o600 });
   } catch (e) {
     log.aviso('não deu para descartar a sessão', { contaId, erro: e.message });
   }

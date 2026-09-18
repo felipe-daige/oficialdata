@@ -286,3 +286,38 @@ it('gravar() não apaga _fontes_erro de fonte que só produziu bloco de tela', f
         // O bloco continua na tela: o conserto separa visibilidade de contabilidade, não some com o card.
         ->and($dados['cnd_federal']['status'])->toBe('INDETERMINADO');
 });
+
+it('reteste que volta FATAL encerra a pendência na hora — não reagenda até expirar', function () {
+    // A pendência nasce de `615` (origem fora, transitório). Depois a origem volta e passa a
+    // responder `fatal`: parâmetro nosso errado, credencial vencida, documento recusado. Nenhum
+    // desses vira `200` por insistência — o `entregou()` diz "não entregou" e o comando reagendava,
+    // então o dinheiro do cliente ficava preso 63 h e a sonda batia naquela porta a cada ciclo.
+    // Foi assim que 5 CNPJs de DV inválido mantiveram a CNDT fora da venda o dia 2026-09-14 inteiro.
+    providerFake(new RespostaProvider('fatal', 604, [], 'consulta não validada', billable: false));
+
+    $saldoAntes = app(SaldoService::class)->getBalance($this->user);
+
+    $p = pendenciaDe($this->user, $this->lote, $this->participante);
+    $p->update(['proximo_reteste_em' => now()->subMinute()]);
+
+    $this->artisan('consultas:reprocessar-pendencias')->assertSuccessful();
+
+    $p = $p->fresh();
+
+    expect($p->status)->toBe(ConsultaPendencia::STATUS_ESTORNADA)
+        ->and($p->encerrada_em)->not->toBeNull();
+
+    expect(app(SaldoService::class)->getBalance($this->user->fresh()))
+        ->toBe($saldoAntes + 3.00);
+});
+
+it('reteste que volta RETRY segue reagendando — instabilidade merece a escada inteira', function () {
+    providerFake(new RespostaProvider('retry', 615, [], 'ainda fora', billable: false));
+
+    $p = pendenciaDe($this->user, $this->lote, $this->participante);
+    $p->update(['proximo_reteste_em' => now()->subMinute()]);
+
+    $this->artisan('consultas:reprocessar-pendencias')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(ConsultaPendencia::STATUS_AGUARDANDO);
+});

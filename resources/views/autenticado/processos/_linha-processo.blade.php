@@ -124,7 +124,17 @@
                     </div>
                 </div>
 
-                <div class="shrink-0">
+                <div class="shrink-0 flex items-center gap-2">
+
+                    {{-- Órfão (legado): o conserto fica na linha, ao lado da ação de compra, que é
+                         onde o usuário já está olhando quando percorre o grupo "Sem vínculo". --}}
+                    @if($p->participante_id === null && $p->cliente_id === null)
+                        <button type="button" data-vincular-parte="{{ $p->id }}"
+                                class="shrink-0 inline-flex items-center rounded border bg-white px-2 py-0.5 text-sm font-semibold"
+                                style="border-color: var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+                            Vincular
+                        </button>
+                    @endif
 
                     @if(! $p->monitorado)
                         <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" />

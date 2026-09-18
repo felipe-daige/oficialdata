@@ -301,7 +301,7 @@
     <x-sidebar.section title="DIREITO" :collapsible="true"
                        :open="! $__direitoColapsado || $__emRotaDireito"
                        :auto-open="$__direitoColapsado && $__emRotaDireito"
-                       hint="Processos · Vigilância · Prazos · Cálculos"
+                       hint="Processos · Acervo · Vigilância · Prazos"
                        data-visao-secao="direito">
         <x-sidebar.item href="/app/processos">
             <x-slot:icon>
@@ -312,11 +312,22 @@
             Monitoramento processual
         </x-sidebar.item>
 
-        {{-- Vigilância vem COLADA no monitoramento porque os dois só se entendem em par: um
-             acompanha processo que você já conhece, o outro descobre o que você não conhece — que
-             é, por definição, o que o monitoramento não vê. Estava enterrada dentro de
-             "Ferramentas jurídicas" (grupo `<details>`, fechado por padrão): um produto que vende
-             assinatura mensal atrás de dois cliques e de um rótulo que diz "ferramenta". --}}
+        <x-sidebar.item href="/app/processos/acervo">
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
+                </svg>
+            </x-slot:icon>
+            Acervo de processos
+        </x-sidebar.item>
+
+        {{-- Vigilância fica DEPOIS do acervo (2026-09-16). Ela já esteve colada no monitoramento,
+             pela ideia de que os dois se leem em par — um acompanha o processo que você conhece, o
+             outro descobre o que você não conhece. Só que a ordem da seção segue o percurso de
+             quem trabalha, não a simetria dos conceitos: monitorar e consultar o acervo é o que se
+             faz todo dia, e a vigilância é a assinatura que se liga uma vez e roda sozinha. Ela
+             continua rasa e visível — o que a enterrava era o `<details>` "Ferramentas jurídicas",
+             extinto em 2026-09-01, não a posição na lista. --}}
         <x-sidebar.item href="/app/vigilancia">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -325,15 +336,6 @@
                 </svg>
             </x-slot:icon>
             Vigilância de partes
-        </x-sidebar.item>
-
-        <x-sidebar.item href="/app/processos/acervo">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
-                </svg>
-            </x-slot:icon>
-            Acervo de processos
         </x-sidebar.item>
 
         <x-sidebar.item href="/app/prazos">

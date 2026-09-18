@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\Log;
  */
 class SkynetService
 {
+    /** O identificador do provedor no ledger e no catálogo de mensalidades. */
+    private const PROVEDOR = 'skynet';
+
     public function __construct(private readonly PonteClient $ponte) {}
 
     /**
@@ -56,6 +59,15 @@ class SkynetService
 
         $this->exigirFinalidade($comando, $finalidade);
 
+        // 🔴 Assinatura vencida trava ANTES do envio. Este caminho (canvas da investigação) não
+        // passa pelo `SkynetProvider`, então sem a trava aqui o bloqueio valeria só metade: a
+        // vitrine parava e o canvas seguia mandando pergunta para ouvir o aviso de plano.
+        $mensalidades = app(\App\Services\Provedores\MensalidadeProvedorService::class);
+
+        if ($mensalidades->bloqueado(self::PROVEDOR)) {
+            throw new PonteIndisponivel('PLANO_EXPIRADO', $mensalidades->mensagemAoCliente(self::PROVEDOR));
+        }
+
         $r = $this->ponte->perguntar("{$comando->comando()} {$limpo}", null, $timeout);
 
         // Trilha: quem buscou o quê e por quê. Vale para o comando pessoal tanto quanto o registro
@@ -69,11 +81,26 @@ class SkynetService
             'respondeu' => $r['respondeu'] ?? false,
         ]);
 
+        $texto = $this->textoDasRespostas($r['respostas'] ?? []);
+
+        // O bot responde o vencimento da NOSSA assinatura com a mesma cara de uma ficha. Quem
+        // descobre primeiro trava para todos — inclusive para as consultas da vitrine, que passam
+        // pelo `SkynetProvider` e leem o mesmo flag.
+        if ($texto !== '' && \App\Support\Telegram\RespostaSkynet::planoExpirado($texto)) {
+            app(\App\Services\Provedores\MensalidadeProvedorService::class)
+                ->registrarExpiracao(self::PROVEDOR, mb_substr($texto, 0, 300));
+
+            throw new PonteIndisponivel(
+                'PLANO_EXPIRADO',
+                app(\App\Services\Provedores\MensalidadeProvedorService::class)->mensagemAoCliente(self::PROVEDOR),
+            );
+        }
+
         return [
             'comando' => $comando->value,
             'argumento' => $limpo,
             'respondeu' => (bool) ($r['respondeu'] ?? false),
-            'texto' => $this->textoDasRespostas($r['respostas'] ?? []),
+            'texto' => $texto,
             'respostas' => $r['respostas'] ?? [],
         ];
     }

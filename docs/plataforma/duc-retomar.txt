@@ -1,0 +1,29 @@
+Vamos atacar a integração de TODAS as consultas e certidões do DUC da Prefeitura de SP.
+
+LEIA PRIMEIRO, nesta ordem, antes de qualquer coisa:
+  1. docs/plataforma/HANDOFF-2026-09-14-duc-prefeitura-sp.md   <- estado, o que está provado, o que falta
+  2. docs/plataforma/rpa/duc-prefeitura-sp.md                  <- recon técnico: telas, nomes dos controles, campos
+  3. docs/verticais/imobiliaria/planilha-imovel-urbano-sp.md   <- checklist do cliente, com o que temos e não temos
+
+Material bruto do recon: docs/verticais/imobiliaria/recon-duc/
+(o HTML salvo das telas logadas é o INSTRUMENTO; os .png são só ilustração)
+
+ESTADO EM UMA LINHA: inventário fechado (11 consultas + 2 transversais); a trava de acesso caiu
+— o login do DUC é identificação, não titularidade, e SQL de terceiro passa. Nada foi emitido ainda.
+
+NÃO REFAÇA:
+  - o recon do portal (está fechado, veja o handoff §4)
+  - o teste de "precisa da credencial do cliente" (já caiu, §2)
+
+PENDÊNCIAS QUE DEPENDEM DE MIM (me peça quando precisar):
+  - 2 cliques para decidir a linha A26 (SAIBA MAIS da Imobiliária Informativa + Certidão de Dados Cadastrais)
+  - emitir 1 certidão de verdade para provar a ponta a ponta (hoje é "porta confirmada", não "emissão provada")
+
+DECISÃO QUE EU PRECISO TOMAR, e é o próximo passo:
+  um spec por bloco (imobiliário primeiro: itens 1-5) ou tratar as 13 superfícies como projeto único?
+  Me apresente o trade-off e espere minha resposta antes de escrever spec ou código.
+
+REGRAS DA CASA:
+  - árvore git compartilhada entre sessões: nunca `git add -A`, e não commite sem me perguntar
+  - sem Co-Authored-By nos commits
+  - nada de sonda/medição sem imprimir o resultado do passo que interessa

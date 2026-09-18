@@ -168,9 +168,21 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
 
     $fora = [];
     foreach ($registry->todas() as $chave => $fonte) {
-        if (! isset($emGrupo[$chave]) && $fonte->pronta()) {
-            $fora[] = $chave;
+        if (isset($emGrupo[$chave]) || ! $fonte->pronta()) {
+            continue;
         }
+
+        // 🔴 Fonte que NÃO busca por documento não precisa de card, e isso é DERIVADO — não uma
+        // lista à mão. A vitrine vende por CPF/CNPJ: quem só aceita número de processo (as 44 da
+        // Justiça do Trabalho, medido — sem login a origem devolve `400 SJT-004`) serve o
+        // monitoramento de processo já conhecido, não a prospecção. Enquanto isso era lista fixa,
+        // eram 44 linhas que ninguém conseguia manter e que escondiam as exceções de verdade.
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteProcessual
+            && ! $fonte->aceitaBuscaPorDocumento()) {
+            continue;
+        }
+
+        $fora[] = $chave;
     }
 
     // As exceções são deliberadas e documentadas: duas são CAMINHOS de execução de outra fonte
@@ -187,11 +199,18 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
     // registry (5 lotes e 3 kits a carregam) e fora da prateleira.
     expect(array_values(array_diff($fora, [
         'cnd_municipal_direta', 'cnd_estadual_direta_mg', 'jucesp_ficha', 'trt_processos',
-        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjal_esaj_primeiro_grau',
         'analise_fiscal',
-        // Caminhos de execução das certidões de distribuição pelo SAJ lido por nós (2026-09-11). O
-        // cliente compra a vendida; publicar a direta daria duas linhas da MESMA certidão na tela.
+        // Caminhos de execução de outra fonte: o cliente compra a VENDIDA e o
+        // `CaminhoDiretoResolver` troca a instância por baixo. Card próprio desenharia duas linhas
+        // do MESMO produto, indistinguíveis para quem olha.
+        'jucesp_nire_socio_direta',
         'certidao_tjsp_falencias_direta', 'certidao_tjsp_inventarios_direta', 'certidao_tjsp_civel_direta',
         'certidao_tjsp_criminal_direta', 'certidao_tjsp_execucao_penal_direta', 'certidao_tjms_direta',
+        // Complemento por número: o DataJud confere UM processo, não descobre acervo de parte.
+        'datajud_historico',
+        // Ficou fora da vitrine quando o TRF6 ainda tinha card pela leitura do PJe (dois cards
+        // "TRF6" fariam o cliente escolher entre sistemas que não sabe distinguir). Aquela saiu do
+        // projeto em 2026-09-14; este é hoje a única cobertura do tribunal.
+        'trf6_eproc_processos',
     ])))->toBe([]);
 });

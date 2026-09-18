@@ -96,6 +96,58 @@ class AdminAcaoService
         });
     }
 
+    /**
+     * As fontes SENSÍVEIS que esta conta pode consultar — lista inteira, não delta.
+     *
+     * 🔴 Escreve em `accounts`, nunca em `account_subscriptions.acordo_personalizado`: aquele JSON
+     * é anulado em todo plano que não seja `personalizado` (ver `assinatura()` acima), então
+     * guardar a liberação lá obrigaria a trocar o plano do cliente para lhe dar acesso a uma fonte.
+     * Acesso não é decisão comercial. Gate lido por `App\Support\FonteSensivel`.
+     *
+     * A lista chega COMPLETA de propósito: o formulário mostra as caixas marcadas, e o que ele
+     * envia é o estado final. Fonte que sai da lista é revogada no mesmo ato — um caminho só para
+     * conceder e retirar, com o mesmo motivo obrigatório na trilha.
+     *
+     * ⚠️ A data de `em` é PRESERVADA quando a fonte já estava liberada. Reescrever o mapa inteiro a
+     * cada salvamento apagaria a data original, que é justamente o registro de quando aquela conta
+     * foi habilitada — a prova que se mostra quando alguém pergunta desde quando.
+     *
+     * @param  list<string>  $chaves
+     */
+    public function definirFontesSensiveis(User $admin, User $alvo, array $chaves, string $motivo): AdminActionLog
+    {
+        $conta = $alvo->ownedAccount()->first();
+
+        if (! $conta instanceof Account) {
+            throw new \InvalidArgumentException('Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.');
+        }
+
+        $chaves = array_values(array_unique(array_filter(array_map('strval', $chaves))));
+
+        foreach ($chaves as $chave) {
+            if (! \App\Support\FonteSensivel::exigeLiberacao($chave)) {
+                throw new \InvalidArgumentException("A fonte {$chave} não é sensível — nada a liberar.");
+            }
+        }
+
+        return DB::transaction(function () use ($admin, $alvo, $conta, $chaves, $motivo) {
+            $antes = (array) ($conta->fontes_sensiveis_liberadas ?? []);
+            $depois = [];
+
+            foreach ($chaves as $chave) {
+                $depois[$chave] = $antes[$chave] ?? ['em' => now()->toIso8601String(), 'por' => $admin->id];
+            }
+
+            $conta->forceFill(['fontes_sensiveis_liberadas' => $depois])->save();
+
+            return $this->registrar($admin, $alvo, 'fontes_sensiveis_definir', $motivo, [
+                'account_id' => $conta->id,
+                'antes' => array_keys($antes),
+                'depois' => array_keys($depois),
+            ]);
+        });
+    }
+
     public function bloquear(User $admin, User $alvo, string $motivo): AdminActionLog
     {
         $this->proibirAutoAlvo($admin, $alvo, 'bloquear a própria conta');

@@ -111,11 +111,270 @@ já poderia ser 96 %** — e sem nenhum sintoma: a fonte continua entregando, s�
 | Nosso datacenter **consegue** passar | uma aprovação real: `200 {"status":"Sucesso","idConsulta":"56dff…"}` |
 | A origem **autoriza robô por escrito** | 500 req/s da mesma origem, 08:00–00:00 (texto no login do e-CAC) |
 | O `618` da InfoSimples nesta fonte | é a tradução do mesmo `023` — o provedor bate na mesma parede e repete até passar |
+| 🔴 **O hCaptcha NÃO nos barra** | 2026-09-12: `getcaptcha` devolve `200`, **nenhum desafio visível** (`challengeVisivel:0`) e um token `P1_` de 2.280–2.330 chars. Quem recusa é a verificação do lado do servidor da Receita — ver §"A FRONTEIRA MEDIDA" |
+| O pedido que sai é **impecável** | corpo `{"ni":"…","tipoContribuinte":"PJ"}`, `referer` da SPA, `sec-ch-ua` Chrome 153 coerente, token com 8–150 ms de idade |
+
+## 🔬 A FRONTEIRA MEDIDA (2026-09-12) — o encanamento é inocente, o corte é a NOTA
+
+Era a **H-B** do handoff, e nunca tinha sido feita: em 23 sessões só se leu a **resposta** do
+`validar-contribuinte`. O **pedido** — token, corpo, cabeçalhos — nunca foi aberto. Agora foi.
+
+**Instrumento:** dentro do `emissao.js` de produção, atrás de `RPA_CND_DIAGNOSTICO=1` (inerte sem o
+env — conferido: mesma corrida, mesmo `023`, e nenhuma linha `fronteira` no log). Fica no arquivo de
+produção de propósito: sonda que replica um passo mede a sonda.
+
+```bash
+docker create --name rpa-diag -p 127.0.0.1:3002:3000 --shm-size 536870912 \
+  -e RPA_TOKEN=diag-vps -e RPA_PORTA=3000 -e RPA_CND_DIAGNOSTICO=1 \
+  -e RPA_CHROMIUM=/usr/bin/google-chrome  felipedaige/oficialdata:rpa-20260909-jucesp-amd64
+docker cp docker/rpa/src/cnd-federal/emissao.js rpa-diag:/app/src/cnd-federal/emissao.js
+docker start rpa-diag        # create → cp → start: o módulo é lido no boot do servidor
+docker logs rpa-diag | grep fronteira
+```
+
+### O que o pedido leva — 6 corridas, dois nós, sempre `023`
+
+| O que se perguntou | O que saiu |
+|---|---|
+| O corpo está certo? | `{"ni":"60746948000112","tipoContribuinte":"PJ"}` — **exato**, é o contrato |
+| O token é real? | **`P1_` + JWT, 2.280–2.330 caracteres** nas seis corridas |
+| O token está vencido? | ❌ **morta**: sai **8–150 ms** depois de a resposta do `getcaptcha` chegar |
+| Os cabeçalhos denunciam? | `sec-ch-ua` Chrome 153 coerente, `referer` da própria SPA, `accept: application/json` — nada fora do lugar |
+| O `getcaptcha` reprovou? | `200` em todas, corpo de **2.940–2.989 B** |
+| Houve desafio de imagem? | ❌ **não**: `iframes:4, challenge:2, challengeVisivel:0` |
+
+🔴 **A leitura, e ela reposiciona o alvo inteiro:** o hCaptcha **não nos barra**. Ele roda passivo,
+não abre desafio nenhum, e **entrega um token bem formado**. Nós o repassamos íntegro, fresco e com
+cabeçalhos honestos. Quem recusa é a **verificação do lado do servidor da Receita** — que no
+hCaptcha Enterprise recebe uma **nota de risco** junto do token e corta por limiar.
+
+**Consequência prática:** ~150 tentativas de 23 sessões miraram em "vencer o widget". O widget nunca
+foi o portão. O portão é um **número que não temos como ler** — `siteverify` exige o segredo da
+Receita. Sem oráculo de nota, mexer no ambiente é tiro no escuro com 1 bit de retorno a cada 10 s.
+
+⚠️ **Ressalva honesta:** o `challengeVisivel` é lido DEPOIS do POST. Um desafio que abrisse e
+fechasse antes da leitura escaparia. Mas o token saiu 129 ms depois do `getcaptcha` — não há janela
+para desafio resolvido. As duas evidências apontam para o mesmo lado.
+
+### A máquina estrangulada NÃO é o sinal — A/B fechado
+
+Levantou-se em 2026-09-12 que o nó da Oracle estava com **2 vCPU, 956 MB, load 3,1 e o contêiner
+pedindo 573 % de CPU** — e que a página levava 80 s até o POST. Parecia a explicação. **Não é.**
+
+| | Oracle (2 vCPU, 85 MB livres) | VPS (4 vCPU, 8,7 GB livres) |
+|---|---|---|
+| até o POST | **69–96 s** | **8,3–10,4 s** |
+| `checksiteconfig` | 20–32 s | 2,3–2,5 s |
+| rodadas de `getcaptcha` | **2** | **1** |
+| desfecho | `023` | **`023`** |
+
+**8× mais rápido, uma rodada só, token fresco — e o mesmo `023`.** Velocidade, contenção de CPU e
+o número de rodadas do widget saem da lista. *(E some junto a leitura de que "2 rodadas de
+`getcaptcha` = reprovação": com 1 rodada o desfecho é idêntico.)*
+
+### 🔴 O oráculo que eu inventei era falso — e quase entrou aqui como achado
+
+A primeira versão do instrumento dizia `temDesafio: false` procurando `requester_question` no corpo
+do `getcaptcha`. Parecia prova de aprovação passiva. **Não era:** com `enc_get_req: true` aquele
+corpo é **binário cifrado de ponta a ponta**, não JSON com miolo cifrado — o `grep` devolveria
+`false` inclusive com desafio na tela. Só apareceu porque o instrumento foi mandado imprimir uma
+amostra crua do que estava lendo:
+
+```
+AMOSTRA (220 primeiros bytes, como chegam): $?c?s??"?S{$?atI?:84dW?J??,???s??6O?9????sT??J??<vj?#?/??S7??H=G
+```
+
+Trocado pelo **iframe de desafio no DOM**, que é indicador já provado nesta família (na página do
+e-CAC o `execute()` deixa o challenge aberto por 60 s).
+
+🔴 **A regra de método ganha um segundo andar.** Não basta "toda sonda imprime o status do
+`validar-contribuinte`". Agora também: **todo oráculo novo tem de provar que enxerga o que diz
+medir** — imprima uma amostra crua da fonte antes de acreditar no veredito dela. Um `false`
+constante e um `false` verdadeiro são indistinguíveis sem isso.
+
+### Armadilha de instrumento, para não repetir
+
+- **`log.js:34` troca por `***` qualquer chave que case com `/senha|password|pwd|token|cookie|hash/i`.**
+  A primeira corrida voltou com os dois comprimentos de token mascarados e ilegíveis. Campo de
+  diagnóstico não pode ter `token` no nome.
+- **A `textarea[name=h-captcha-response]` está VAZIA depois do envio** (`widgetPresente:true,
+  widgetLen:0`). Comparar "token enviado × token do widget" depois do POST **não** conclui nada —
+  o campo `igual:false` do log é artefato da hora da leitura, não evidência.
+
+## 🟢🟢 A PORTA OFICIAL EXISTE, CONSULTA TERCEIROS, E JÁ TEMOS A CREDENCIAL (2026-09-12)
+
+🔴 **Este é o achado que encerra a caçada ao captcha** — e ele estava listado neste doc desde
+2026-09-01 como item #5 (*"não é plano B, é trilho paralelo… faça em paralelo, independe de tudo
+acima"*). **Ninguém fez.** Onze dias e ~150 tentativas de fingerprint depois, a resposta era uma
+consulta de dez minutos.
+
+### API Consulta CND (SERPRO) — REST, sem captcha, sem pontuação de risco
+
+| | |
+|---|---|
+| O que é | HTTP REST: sistema consulta CND federal (RFB + PGFN) direto no sistema de CND |
+| Cobertura | **PJ, PF e imóvel rural (NIRF)** |
+| 🔴 **Terceiros** | **INDICADO, não confirmado em contrato** — ver o bloco abaixo. É a pergunta que vai por escrito ao SERPRO |
+| Autenticação | validação do chamador por **chave pública** (Consumer Key/Secret); contratação exige **e-CNPJ** |
+| Contratação | Loja SERPRO, assinatura digital, liberação imediata; aceita *"empresas de qualquer porte"* |
+| Preço | **faixas por volume mensal, preço unitário decrescente — NÃO é público.** Exige cotação |
+
+#### ⚠️ O quanto o "consulta terceiros" está mesmo provado
+
+Três fontes oficiais, e elas NÃO dizem a mesma coisa:
+
+| Fonte | O que diz sobre titularidade |
+|---|---|
+| Catálogo **gov.br Conecta** | 🟢 explícito: consulta *"qualquer CNPJ, CPF ou NIRF válido, **não restrito aos documentos do próprio solicitante**"* |
+| Doc técnica do **SERPRO** | ⚪ silente — não afirma nem nega |
+| Página de serviço **gov.br** | ⚪ silente — sem menção a procuração, autorização do consultado ou termo |
+
+🔴 **Uma fonte afirma, duas se calam.** Não é o mesmo que confirmado, e a conta do produto inteiro
+depende disso — então **vai por escrito na cotação**, antes de qualquer linha de código.
+
+**O que sustenta o "sim" por raciocínio, e é forte:** a própria SPA de certidões da Receita é
+**pública e sem login** — qualquer um digita qualquer CNPJ e recebe a certidão. CND federal é dado
+público por desenho, e seria estranho a API oficial restringir o que o portal aberto entrega. Some-se
+que o **Integra Contador**, quando o dado é sigiloso, exige `Integra-Procurações`
+(*"envio de XML assinado digitalmente pelo procurador para receber um TOKEN de autorização"*) — e a
+Consulta CND **não tem** serviço de procuração equivalente, o que é coerente com dado público.
+
+⚠️ Mas isso é inferência, não contrato. **Confirmar antes de prometer.**
+
+🔴 **O "terceiros: SIM" é o que muda tudo.** Era exatamente o limite que matava a Rota C (e-CAC só
+entrega o titular ou quem deu procuração). A porta oficial não tem esse limite — ela serve o
+**produto inteiro**, não só a CND da F D D.
+
+🟢 **E a credencial já está no servidor:** `fdd-moderno.pfx`, e-CNPJ A1 de
+`F D D SERVICOS LTDA:63112970000107`, válido até **2027-08-24**. É o mesmo certificado que a Rota C
+ia usar.
+
+### 🔴 A API do SERPRO **NÃO** resolve a CND de OBRA (A52) — confirmado na doc oficial
+
+Os identificadores aceitos são, literalmente:
+
+```
+CNPJ - 14 posições · CPF - 11 posições · NIRF - 8 posições
+```
+
+**CNO não está na lista.** E `NIRF` é imóvel **RURAL** — não confundir com obra. Os tipos de
+contribuinte da API são Pessoa Jurídica, Pessoa Física e Imóvel Rural, e os campos de retorno
+(`TipoContribuinte`, `ContribuinteCertidao`, `CodigoControle`, `TipoCertidao`, `DataEmissao`,
+`DataValidade`, `DocumentoPdf`) não têm nada de obra.
+
+⚠️ **Então a A52 continua bloqueada**, e a porta oficial que destrava PJ/PF **não a acompanha**.
+
+**Pistas verificadas e FECHADAS (2026-09-12):**
+
+| Porta | Veredito |
+|---|---|
+| **Integra Contador** | ❌ catálogo completo lido: **119 serviços em 12 soluções**, e **nenhum** de CND, obra ou CNO |
+| **Sero** (Aferição de Obras) | ❌ é sistema **do portal e-CAC**; as integrações citadas (CNO, DCTFWeb, eSocial) são **internas ao governo**, não API pública |
+| Página de serviço gov.br da Consulta CND | ❌ cita *"certidão de regularidade fiscal de obra"* como **serviço SEPARADO, fora do escopo desta API** |
+
+🔴 **Não existe porta oficial automatizada para a CND de obra.** Os únicos canais são o portal e-CAC
+e a SPA de certidões — os dois atrás do captcha. A A52 não tem caminho de fonte hoje.
+
+### 🔴 E o bloqueio MAIOR da A52 não é a fonte — é a ENTRADA
+
+Mesmo com fonte perfeita, a certidão de obra exige um **número de CNO** como entrada. E:
+
+- não temos nenhum CNO real nem para teste (é o item 2 da lista do Felipe no handoff);
+- a consulta pública de CNO da Receita exige **gov.br Prata/Ouro e só mostra a obra ao dono**;
+- **no due diligence imobiliário o cliente parte de uma matrícula/endereço, não de um CNO** — e não
+  há caminho conhecido de matrícula → CNO.
+
+⚠️ **Isto decide se a A52 é viável, e é anterior a qualquer discussão de captcha ou de API.** Enquanto
+não houver origem para o CNO, a linha não vende mesmo com a fonte no ar. Medir isso custa uma
+pergunta ao escritório ("de onde vocês tiram o CNO hoje?"), não uma sonda.
+
+### Integra Contador — a mesma família, bem maior
+
+Plataforma do SERPRO com **44 serviços**, autenticação por **e-CNPJ ICP-Brasil**, que dá acesso
+programático ao que antes só existia como consulta individual no e-CAC. Ou seja: **é a versão
+oficial e sancionada de tudo que a Rota C tentava montar à mão**, sem captcha e sem OIDC forjado.
+
+### O que falta — e é uma pergunta comercial, não técnica
+
+1. **Cotar.** A tabela de faixas não é pública; a loja é SPA e pede login. Uma cotação resolve.
+2. Comparar com os **R$ 0,30** da InfoSimples. Abaixo disso, troca-se e ainda se ganha canal oficial.
+3. Ver se o **Integra Contador** cobre outras fontes do catálogo — se cobrir, a economia não é só da
+   CND.
+
+### 🔴 A lição de método desta sessão inteira
+
+A investigação passou 23 sessões perguntando *"como fazer nosso robô parecer humano?"* diante de um
+portal cujo próprio login **autoriza robô por escrito** (500 req/s). A pergunta certa era *"como um
+robô se apresenta como autorizado aqui?"* — e ela tinha resposta publicada, em catálogo do governo.
+
+**Quando o alvo declara que aceita automação, procure o canal declarado ANTES de estudar o detector.**
+
+## 🎯 2026-09-12, fim do dia: sobrou UMA diferença, e ela é o CDP
+
+🟢 **O Felipe confirmou: a tela PASSA para humano hoje** (Chrome dele, CNPJ da F D D, lista de
+certidões aparece). Isso mata a leitura *"a Receita fechou a porta pública"* — **a porta está
+aberta, e o defeito é nosso.** É a leitura (ii) que o doc vinha carregando em aberto desde 01/09.
+
+### O retrato de hoje × o retrato que fez 8/10
+
+Medido na PRÓPRIA página da Receita, nas duas versões de Chrome que temos:
+
+| Campo | 8/10 (02/09) | hoje, Chrome 153 | hoje, Chrome 152 |
+|---|---|---|---|
+| `architecture` | `x86` | `x86` ✅ | `x86` ✅ |
+| `widevine` | PRESENTE | **PRESENTE** ✅ | **PRESENTE** ✅ |
+| `gl` | ANGLE/SwiftShader (Subzero) | **idêntico** ✅ | **idêntico** ✅ |
+| `brands` | Chromium/152, Not?A_Brand/24, Google Chrome/152 | mesma forma, /153 ✅ | **idêntico** ✅ |
+| `plugins` / `langs` / `screen` | 5 / pt-BR / 1920×1080 | iguais ✅ | iguais ✅ |
+| 🔴 **`webdriver`** | **`false`** | **`true`** | **`true`** |
+
+**Bate em tudo menos um campo.** E não é a versão do Chrome: o 152 dá `true` igual ao 153.
+
+### De onde vem o `true` — provado, não suposto
+
+```
+google-chrome --headless=new --dump-dom file:///tmp/wd.html   →  webdriver=false
+mesma imagem, mesmo binário, com puppeteer.connect anexado    →  webdriver=true
+```
+
+🔴 **É ANEXAR O CDP que acende a marca** — e o CDP é exatamente como o robô dirige o navegador hoje.
+
+### E forjar o `false` não resolve (medido, 3/3)
+
+`--disable-blink-features=AutomationControlled` põe `webdriver = false` mantendo o CDP anexado.
+Resultado: **`023` nas três voltas**, no nó rápido, com o instrumento ligado.
+
+**Leitura:** o hCaptcha não está lendo só o `navigator.webdriver` — ele enxerga o CDP por outros
+canais. Mentir no campo não adianta; o que precisa sair é o **protocolo**.
+
+### 🔴 A hipótese que sobrou, e o que falta para provar
+
+> **O robô precisa dirigir o navegador SEM CDP.**
+
+É a única diferença medida entre nós e o navegador que passa. E o cemitério mostra que isso foi
+tentado **uma vez** e abandonado por motivo MECÂNICO, não por medição:
+
+| Hipótese | Como "caiu" |
+|---|---|
+| `xdotool` sem CDP | ❌ *"barra sem gerenciador de janelas"* |
+
+⚠️ **Isso não é uma hipótese morta — é uma hipótese NÃO TESTADA.** Faltou um window manager no
+contêiner (`openbox`/`fluxbox` no Xvfb), não faltou mérito. Enquanto essa linha ficar no cemitério
+como se tivesse sido medida, a investigação continua andando em círculo.
+
+**O que o caminho sem CDP custa:** dirigir é fácil (`xdotool` no Xvfb); o caro é LER de volta sem o
+protocolo — sem `page.on('response')` não há como ver o `validar-contribuinte`. Saídas: proxy local
+registrando o tráfego, ou ler o PDF que cai no disco. **Sem isso, a regra de método deste alvo não é
+satisfeita** (toda sonda tem de imprimir o status do `validar-contribuinte`).
 
 ## O que está MORTO (cada linha custou uma corrida — não refaça)
 
 | Hipótese | Como foi testada | Resultado |
 |---|---|---|
+| **Token vencido / trocado no caminho** | 2026-09-12, instrumento na fronteira | ❌ sai 8–150 ms depois de nascer, `P1_`+JWT íntegro |
+| **Máquina estrangulada (CPU/RAM)** | 2026-09-12, A/B Oracle 2 vCPU × VPS 4 vCPU | ❌ 8× mais rápido (80 s → 8,3 s), **`023` igual** |
+| **2 rodadas de `getcaptcha` = reprovação** | 2026-09-12, nó rápido faz 1 rodada só | ❌ `023` igual com uma rodada |
+| **Cabeçalhos/`Sec-Fetch` denunciarem (parte da H-D)** | 2026-09-12, pedido capturado inteiro | ❌ nada fora do lugar no que sai |
 | Origem fora do ar | InfoSimples emitiu o mesmo CNPJ **22 s** depois do nosso `023` | ❌ |
 | Reputação de IP residencial | túnel SOCKS reverso pela máquina do Felipe | ❌ `023` × 3 — **mas ver a ressalva abaixo** |
 | Proxy BR de datacenter | Oracle SP | ❌ |
@@ -565,10 +824,87 @@ scopes                 openid profile email phone govbr_empresa govbr_confiabili
                        govbr_recupera_certificadox509
 ```
 
-Falta o par `client_id` + `redirect_uri` do e-CAC — eles não estão no bundle nem no HTML, e o
-`redirect_uri` tem de bater exato. Portas para descobrir: capturar um login humano real (o Felipe
-logando no e-CAC com o `devtools` aberto entrega os dois em um print da aba Network), ou o
-`govbr_empresa`/`x509` documentado no Conecta.
+### 🟢🟢 O PAR APARECEU (2026-09-12) — a Rota C não tem mais peça faltando
+
+Capturado pelo Felipe na aba Network (`Preserve log` + clique em "Acesso Gov BR"), e **validado por
+`curl` montando o `authorize` à mão**: devolveu `302` → `login?client_id=…&authorization_id=…`,
+exatamente o mesmo formato do fluxo real. Se o `redirect_uri` não batesse, o `authorize` recusaria.
+
+```
+client_id     cav.receita.fazenda.gov.br
+redirect_uri  https://cav.receita.fazenda.gov.br/autenticacao/login/govbrsso
+response_type code
+scope         openid govbr_recupera_certificadox509
+state         <aleatório por tentativa>
+```
+
+URL inteira, pronta para uso:
+
+```
+https://sso.acesso.gov.br/authorize?response_type=code&client_id=cav.receita.fazenda.gov.br
+  &scope=openid+govbr_recupera_certificadox509
+  &redirect_uri=https%3A%2F%2Fcav.receita.fazenda.gov.br%2Fautenticacao%2Flogin%2Fgovbrsso
+  &state=<aleatório>
+```
+
+🔴 **O `scope` é a confirmação de que esta é a porta certa:** `govbr_recupera_certificadox509` é
+exatamente o escopo de autenticação por certificado. E a página que o `authorize` entrega é a
+`gov.br - Acesse sua conta`, que traz `certificado.sso` — o caminho do A1, **sem passar pelo
+`IndexGovBr`** e portanto sem o hCaptcha do e-CAC e sem a checagem de "atributos automatizados" que
+travava a Rota C.
+
+⚠️ **A tela do e-CAC MUDOU e o doc acima está desatualizado nesse ponto** (conferido 2026-09-12): o
+`frmLoginCert` continua no HTML com `action=/autenticacao/Login/IndexGovBr`, sitekey
+`903db64c-…` e callback `submitGovBr` — mas **não existe mais botão separado de certificado**. O
+único botão é o "Acesso Gov BR" (`gov-br.png`). O certificado agora autentica **dentro do gov.br**,
+não no e-CAC. Isso não quebra a Rota C: é justamente o desenho que esta seção já propunha.
+
+⚠️ `client_id`, `redirect_uri`, `authorize` e `sso.acesso` seguem com **0 ocorrências no HTML** do
+e-CAC — eles nascem no `302` do `POST IndexGovBr`. Por isso a captura tinha de ser na aba Network e
+não por `grep`, e por isso a barra de endereço não serve (o `authorize` redireciona para
+`login?authorization_id=…`, que não carrega os parâmetros).
+
+### 🔴 MEDIDO (2026-09-12): o certificado NÃO basta — a Rota C paga o captcha do Login Único
+
+Três sondas no `rpa-diag`, com o A1 já dentro do banco NSS (`certificado A1 importado`,
+`certificadoA1: true`) e a política `AutoSelectCertificateForUrls` cobrindo o host — o emissor do
+nosso A1 é `CN = Autoridade Certificadora SERPRORFBv5`, que bate **letra por letra** com o filtro.
+
+| Passo | Resultado |
+|---|---|
+| `authorize` montado à mão, em navegador real | 🟢 `302` → tela do Login Único carregada |
+| Botão `#login-certificate` | 🟢 **presente** |
+| **Clicar** no botão | 🔴 **não acontece nada** — o handler arma o hCaptcha e não submete |
+| **Submeter direto** pela função da própria página, `h-captcha-response` VAZIO | 🔴 `POST certificado.sso.acesso.gov.br` → `302` de volta ao login + **`ERL0033600`** |
+
+🔴 **Logo o host de mTLS valida o captcha ANTES de olhar o certificado.** A medição antiga de que
+"o certificado autentica no gov.br SEM captcha" (`302 → servicos.acesso.gov.br`) vale para
+autenticação AVULSA, com `curl` direto no host — **não vale dentro do fluxo OIDC** com
+`authorization_id`, que é o que o e-CAC exige. As duas coisas parecem a mesma e não são.
+
+**O contrato do formulário, capturado:**
+
+```
+form#loginData  →  formaction do botão:
+  https://certificado.sso.acesso.gov.br/login?client_id=cav.receita.fazenda.gov.br&authorization_id=<efêmero>
+campos: _csrf · operation-field · provider-id-field · flow-token-field · h-captcha-response
+envio:  submitOperationForm('loginData','login-certificate',<formaction>)
+```
+
+⚠️ O gov.br também roda **F5 Shape** por baixo (`/TSPD/…` na trilha), além do hCaptcha.
+
+### 🟢 O caminho que sobra é conhecido e JÁ RODA EM PRODUÇÃO
+
+Não é beco: é exatamente o que o **JUCER** faz hoje. `jucer/login.js` + `jucer/desafio.js` vencem
+este mesmo Login Único, com a sitekey `93b08d40-d46c-400a-ba07-6f91cda815b9` que já está em
+`config.jucer.govbrSitekey`, e o doc já registrava que *"o solucionador do JUCER funcionou no e-CAC
+sem uma linha de adaptação"*.
+
+**Custo:** ~R$ 0,015 de 2Captcha **por login** (não por certidão — um login abre sessão de e-CAC que
+serve várias). Contra R$ 0,30/consulta da InfoSimples.
+
+🔴 **E o limite de escopo não mudou:** o e-CAC entrega o **TITULAR** do certificado (ou procuração).
+Serve para a CND da própria F D D — **não serve para terceiros**, que é a maior parte do produto.
 
 ### O que falta construir
 

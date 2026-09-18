@@ -554,6 +554,9 @@ class CatalogoFontesAvulsas
                     'requisitos_alvo' => (array) config("advocacia.requisitos_alvo.{$chave}", []),
                     'sensivel' => in_array($chave, $this->chavesSensiveis(), true),
                     'especificidades' => $this->especificidades($chave, $fonte),
+                    // Selo "Receita" do cabeçalho do card. Null na maioria das fontes — quem o
+                    // recebe é medido, não opinado (ver `seloDadosReceita`).
+                    'dados_receita' => $this->seloDadosReceita($chave, $fonte),
                     // Esfera do órgão emissor: o filtro que fica ACIMA das categorias. Categoria
                     // diz "que assunto?", esfera diz "quem manda nisso?" — e é por esfera que uma
                     // due diligence é montada (federal, estadual e municipal são certidões
@@ -1044,6 +1047,65 @@ class CatalogoFontesAvulsas
         }
 
         return $out;
+    }
+
+    /**
+     * O selo "Receita" deste card — ou `null` quando a consulta não depende do cadastro.
+     *
+     * 🔴 **Existe porque a busca extra é invisível e o usuário paga a conta do que ela não achar.**
+     * Uma consulta que precisa do município da sede não pergunta nada na tela: se o cadastro do
+     * alvo estiver vazio, o motor busca de graça na Receita antes de rodar; se nem lá houver, a
+     * fonte sai INDISPONÍVEL e o usuário descobre depois de esperar o lote. Foi o desfecho dos
+     * lotes #653 e #658 (2026-09-15) — `cnd_municipal` e `ceat_trt` em `nao_aplicavel` por falta de
+     * município. O selo antecipa o que decide a compra: de que dado esta consulta depende.
+     *
+     * A lista vive em `config/dados_receita.php` e é MEDIDA pelo `DadosDaReceitaCoberturaTest`,
+     * que remove cada grupo do alvo e pergunta `aplicavelPara()`. Fonte nova que passe a depender e
+     * não seja declarada quebra o teste — não sai vendida sem aviso.
+     *
+     * ⚠️ **"Para CNPJ" abre a frase quando a fonte também aceita CPF.** O Valores a Receber é as
+     * duas coisas, e no CPF o dado equivalente é a data de NASCIMENTO, que não vem da Receita:
+     * sem o recorte, o selo prometeria à consulta de CPF uma busca que não acontece ali.
+     *
+     * @return array{rotulo:string,texto:string}|null
+     */
+    public function seloDadosReceita(string $chave, ?\App\Services\Consultas\Contracts\Fonte $fonte = null): ?array
+    {
+        $grupos = (array) config("dados_receita.fontes.{$chave}", []);
+
+        if ($grupos === []) {
+            return null;
+        }
+
+        // `endereco` ABSORVE `municipio`: quem precisa do logradouro precisa da cidade, e listar os
+        // dois sai "o município e a UF da sede e o endereço da sede (município, logradouro e
+        // número)" — a mesma palavra duas vezes na mesma frase.
+        if (in_array('endereco', $grupos, true)) {
+            $grupos = array_values(array_diff($grupos, ['municipio']));
+        }
+
+        $frases = (array) config('dados_receita.grupos', []);
+        $lista = implode(' e ', array_values(array_filter(array_map(
+            static fn (string $grupo): string => (string) ($frases[$grupo] ?? ''),
+            $grupos,
+        ))));
+
+        if ($lista === '') {
+            return null;
+        }
+
+        $fonte ??= $this->registry->get($chave);
+        $aceitaPf = $fonte !== null
+            && in_array('PF', array_map('strtoupper', $fonte->aceitaPessoa()), true);
+
+        return [
+            // Curto porque divide a linha do cabeçalho com a tarja de documentos aceitos
+            // ("CNPJ e CPF"). O órgão é o recado; o campo exato fica no tooltip.
+            'rotulo' => 'Receita',
+            'texto' => ($aceitaPf ? 'Para CNPJ, esta' : 'Esta')
+                ." consulta depende {$lista}. Se o cadastro do alvo não tiver, buscamos na "
+                .'Receita Federal antes — sem consumir saldo.',
+        ];
     }
 
     /** Chaves de fonte marcadas como sensíveis (dado pessoal sensível LGPD art. 11). */

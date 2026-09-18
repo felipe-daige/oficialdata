@@ -28,6 +28,10 @@ beforeEach(function () {
     // job chamam `handle()` diretamente para não fazer uma consulta paga em todo teste de tela.
     Bus::fake([VarrerVigilanciasParteJob::class]);
     $this->user = User::factory()->create();
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
     $this->polos = app(PolosProcesso::class);
 });
 
@@ -1502,19 +1506,23 @@ test('tribunal de robo proprio tem tabela propria e o pago segue na de sempre', 
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
     ligarFontesProcessuais();
 
-    // ⚠️ O destino PAGO desta comparação é o TJRJ desde 2026-09-06. Era o TJSP 2º grau, que saiu
-    // da InfoSimples para o robô próprio: os DOIS graus do TJSP custam R$ 0,00 hoje e o tribunal
-    // deixou de ter um lado caro para contrastar. O TJRJ não está entre as fontes liberadas por
-    // padrão, então entra aqui.
-    config(['advocacia.fontes_publicas_liberadas' => array_unique(array_merge(
-        (array) config('advocacia.fontes_publicas_liberadas', []),
-        ['tjrj_processos'],
-    ))]);
-
     $vigilancias = app(VigilanciaPartes::class);
 
+    // Desde 2026-09-17 o TJRJ também é lido por nós (`tjrj_eproc_primeiro_grau`), e entra na tabela
+    // do robô próprio junto com o TJSP.
+    expect($vigilancias->precos(null, '8.19', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50]);
+
+    // ⚠️ O destino PAGO desta comparação é o TJRJ SÓ COM A REVENDA. Era o TJSP 2º grau até
+    // 2026-09-06 e o TJRJ de verdade até 2026-09-17 — os dois passaram a ser lidos por nós, e não
+    // sobrou tribunal estadual pago para contrastar. Tirar a fonte própria da liberação reproduz o
+    // caso que a regra existe para proteger: tribunal cuja única porta sai pela InfoSimples.
+    config(['advocacia.fontes_publicas_liberadas' => array_values(array_unique(array_merge(
+        array_diff((array) config('advocacia.fontes_publicas_liberadas', []), ['tjrj_eproc_primeiro_grau']),
+        ['tjrj_processos'],
+    )))]);
+
     // No TJSP os dois graus são o e-SAJ que lemos direto (custo R$ 0,00) e dividem a tabela do
-    // robô próprio; o TJRJ sai pela InfoSimples (R$ 0,24 por chamada) e fica na tabela paga.
+    // robô próprio; o TJRJ pela InfoSimples (R$ 0,24 por chamada) fica na tabela paga.
     expect($vigilancias->precos(null, '8.26', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50])
         ->and($vigilancias->precos(null, '8.26', 2))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50])
         ->and($vigilancias->precos(null, '8.19', 1))->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00])
@@ -1536,13 +1544,13 @@ test('no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca', function
         'ciclo' => 'mensal',
     ]);
 
-    // ⚠️ O lado PAGO é o TJRJ desde 2026-09-06, e não mais o TJSP 2º grau: ele saiu da InfoSimples
-    // para o robô próprio, então os dois graus do TJSP custam R$ 0,00 e nenhum deles serve de
-    // contraste com o grátis. O TJRJ não vem liberado por padrão.
-    config(['advocacia.fontes_publicas_liberadas' => array_unique(array_merge(
-        (array) config('advocacia.fontes_publicas_liberadas', []),
+    // ⚠️ O lado PAGO é o TJRJ SÓ COM A REVENDA. O TJSP 2º grau saiu da InfoSimples em 2026-09-06 e o
+    // TJRJ passou a ser lido por nós em 2026-09-17 (`tjrj_eproc_primeiro_grau`); sem a fonte própria
+    // na liberação, o Rio volta a ser o tribunal cuja única porta é paga — o caso deste teste.
+    config(['advocacia.fontes_publicas_liberadas' => array_values(array_unique(array_merge(
+        array_diff((array) config('advocacia.fontes_publicas_liberadas', []), ['tjrj_eproc_primeiro_grau']),
         ['tjrj_processos'],
-    ))]);
+    )))]);
 
     $parte = parteVigiavel($this->user->id);
 
@@ -1661,9 +1669,10 @@ test('nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo', fun
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
     $fixo = app(App\Services\Entitlements\EntitlementService::class)->precoAvulsaInfosimples($this->user->fresh());
 
-    // As de custo ZERO não podem cobrar nada: PJe e DataJud não gastam do nosso caixa, e cobrar
-    // R$ 0,40 por eles era o mesmo furo do e-SAJ antes de ter escada.
-    foreach (['tjmg_pje_processos', 'tjma_pje_processos', 'datajud_historico', 'analise_fiscal'] as $chave) {
+    // As de custo ZERO não podem cobrar nada: DataJud não gasta do nosso caixa, e cobrar R$ 0,40
+    // por ele era o mesmo furo do e-SAJ antes de ter escada. (As duas PJe que abriam esta lista
+    // saíram do projeto em 2026-09-14.)
+    foreach (['datajud_historico', 'analise_fiscal'] as $chave) {
         expect($catalogo->precoDe($chave, [], $this->user->id))->toBe(0.0, $chave);
     }
 

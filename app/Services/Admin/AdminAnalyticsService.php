@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
  */
 class AdminAnalyticsService
 {
+    public function __construct(private AuditoriaReceitaService $auditoria = new AuditoriaReceitaService) {}
+
     /**
      * @param  array{periodo?:string}  $filtros
      */
@@ -19,11 +21,11 @@ class AdminAnalyticsService
         $desde = $periodo === 'tudo' ? null : now()->subDays((int) $periodo)->toDateTimeString();
         $ativosDesde = now()->subDays(30)->timestamp;
 
-        $mrrCentavos = DB::table('account_subscriptions as s')
-            ->join('subscription_plans as p', 'p.id', '=', 's.subscription_plan_id')
-            ->where('s.status', 'ativa')
-            ->selectRaw("coalesce(sum(case when s.ciclo = 'anual' then p.preco_anual_centavos / 12.0 else p.preco_mensal_centavos end), 0) as mrr")
-            ->value('mrr');
+        // 🔴 A regra do MRR mora SÓ no AuditoriaReceitaService: o card e o modal de detalhe leem a
+        // mesma estrutura, então não existe como o número grande divergir da lista que o explica.
+        // Somar aqui "toda assinatura ativa × preço de tabela" fazia o card contar as contas de
+        // operador, a conta de demonstração e a assinatura vencida como receita de cliente.
+        $mrr = $this->auditoria->mrr();
 
         $trialsUsados = DB::table('users')->where('trial_used', true)->count();
         $trialsConvertidos = DB::table('users')->where('trial_used', true)
@@ -34,6 +36,10 @@ class AdminAnalyticsService
 
         return [
             'periodo' => $periodo,
+            // O recorte já resolvido, para quem precisa aplicar o MESMO período a um detalhamento
+            // (o modal de auditoria da receita aprovada). Sem isso o card e o modal calculariam
+            // "desde quando" cada um por sua conta, e divergiriam no dia em que a regra mudasse.
+            'desde' => $desde,
             'crescimento' => [
                 'total_usuarios' => DB::table('users')->count(),
                 'novos' => DB::table('users')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count(),
@@ -51,7 +57,8 @@ class AdminAnalyticsService
                 'aprovada_periodo' => (float) DB::table('mercado_pago_payments')->where('status', 'approved')
                     ->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->sum('valor'),
                 'assinaturas_ativas' => DB::table('account_subscriptions')->where('status', 'ativa')->count(),
-                'mrr' => round((float) $mrrCentavos / 100, 2),
+                'mrr' => $mrr['total'],
+                'mrr_contagem' => $mrr['contagem'],
                 'recargas_ativas' => DB::table('recarga_automaticas')->where('status', 'ativa')->count(),
                 'ultima_compra_em' => DB::table('mercado_pago_payments')->where('status', 'approved')->max('created_at'),
             ],

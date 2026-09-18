@@ -195,7 +195,7 @@ class FichaParser
     /**
      * Um polo → linhas de texto, uma por participante.
      *
-     * LINHA e não objeto, pelo mesmo motivo que `PjeProcessosFonteBase::chavesExtras()` registra:
+     * LINHA e não objeto, pelo mesmo motivo que o PJe legado (retirado em 2026-09-14) registrava:
      * é o que a tela publica, e quebrar em campos exigiria um parser de nome de parte que erra em
      * razão social com vírgula. A diferença aqui é que o DOCUMENTO vem estruturado da origem, e
      * ele viaja junto — é por ele que a vigilância casa a parte com o cliente.

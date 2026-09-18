@@ -331,3 +331,69 @@ test('o rotulo nunca passa do teto e sempre corta em palavra inteira', function 
         // tipo pararem em pontos diferentes e gerarem chaves distintas.
         ->and(str_ends_with($rotulo, ' '))->toBeFalse();
 });
+
+/**
+ * ──────────────────────────────────────────────────────────────────────────────
+ * O prazo DECLARADO pelo eproc — 2026-09-14.
+ *
+ * `lacunas-cobertura.md` §1 registra o defeito mais grave do produto: a detecção de prazo só
+ * funcionava no vocabulário do e-SAJ, então nos demais tribunais a agenda ficava VAZIA — o produto
+ * avisava que o processo andou, mas não que começou a correr prazo.
+ *
+ * No eproc não é preciso inferir: o evento da intimação eletrônica ESCREVE a data inicial. Os
+ * textos abaixo são reais, colhidos no TJMG (`1000088-72.2024.8.13.0024` e
+ * `2000028-23.2025.8.13.0000`) no mesmo dia.
+ */
+test('le a data inicial que o eproc declara no proprio evento', function () {
+    $r = $this->c->classificar(
+        'Expedida/certificada a intimação eletrônica Refer. ao Evento 62 (EMBARGADO - MUNICIPIO DE '
+        .'BELO HORIZONTE) Prazo: 10 dias Status:ABERTO Data inicial da contagem do prazo: '
+        .'09/09/2026 00:00:00 Data final: 22/09/2026 23:59:59'
+    );
+
+    // 🔴 `DataBr::parse`, não `Carbon::parse`: dd/mm/aaaa lido como m/d/Y poria 09/09 em outro mês
+    // — e num campo que vira compromisso na agenda do advogado.
+    expect($r['prazo_inicio_em'])->toBe('2026-09-09')
+        // Invariante do tier: movimentação da qual saiu prazo é crítica por construção.
+        ->and($r['tier'])->toBe(\App\Models\ProcessoMovimentacao::TIER_CRITICO);
+});
+
+test('FERIADO que altera prazo NAO vira inicio de prazo, mesmo carregando data', function () {
+    // 🔴 A armadilha desta origem: o texto tem "prazo" e tem data, e a data é de um FERIADO. Quem
+    // pegasse "a primeira data perto da palavra prazo" poria 14/08 na agenda como começo de prazo.
+    $r = $this->c->classificar(
+        'Juntada de certidão - alteração do prazo - Motivo: FERIADO JUSTIÇA ESTADUAL em 14/08/2025'
+    );
+
+    expect($r['prazo_inicio_em'])->toBeNull();
+});
+
+test('prazo DECORRIDO nao inicia prazo nenhum', function () {
+    // Mesma regra que o `Decurso de Prazo` já tinha no e-SAJ: aqui o prazo TERMINOU.
+    $r = $this->c->classificar('Decorrido prazo - Refer. aos Eventos: 99, 100, 101, 102 e 114');
+
+    expect($r['prazo_inicio_em'])->toBeNull();
+});
+
+test('a data declarada vale mesmo com o prazo ja fechado', function () {
+    // `prazo_inicio_em` é quando o prazo COMEÇOU — fato do passado. Quem decide o que ainda
+    // importa é a `AgendaPrazos`, que filtra por janela de data.
+    $r = $this->c->classificar(
+        'Expedida/certificada a intimação eletrônica - Audiência Refer. ao Evento 66 (MINISTÉRIO '
+        .'PÚBLICO) Prazo: 10 dias Status:FECHADO Data inicial da contagem do prazo: 28/08/2025 '
+        .'00:00:00 Data final: 10/09/2025 23:59:59'
+    );
+
+    expect($r['prazo_inicio_em'])->toBe('2025-08-28');
+});
+
+test('o e-SAJ continua mandando quando as duas formas aparecem', function () {
+    // `Data da Publicação` é FUTURA em relação à movimentação e é a que inicia o prazo no e-SAJ —
+    // por isso ela é consultada primeiro, e a ordem tem de ficar travada.
+    $r = $this->c->classificar(
+        'Remetido ao DJE Relação: 0084/2026 Data da Publicação: 25/02/2026 '
+        .'Data inicial da contagem do prazo: 01/01/2026 00:00:00'
+    );
+
+    expect($r['prazo_inicio_em'])->toBe('2026-02-25');
+});

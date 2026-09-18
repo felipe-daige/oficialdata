@@ -33,7 +33,8 @@ return new class extends Migration
             // O valor CONFERIDO na origem no instante do marco — recarga ou conferência manual.
             $table->decimal('saldo_reais', 10, 2);
 
-            // `recarga` (depositei) | `conferencia` (fui ver quanto tinha) | `ajuste` (correção).
+            // `recarga` (depositei) | `conferencia` (fui ver quanto tinha) | `ajuste` (correção)
+            // | `mensalidade` (paguei a assinatura do mês).
             // A distinção importa: uma conferência que bate com a estimativa valida o ledger; uma
             // que diverge é sinal de gasto não contabilizado — chamada por fora, ou preço real
             // diferente do que a resposta declarou.
@@ -42,6 +43,11 @@ return new class extends Migration
             // Diferença entre o estimado e o conferido no momento do marco. É o termômetro da
             // confiança no ledger; guardado para não se perder no recálculo.
             $table->decimal('divergencia_reais', 10, 2)->nullable();
+
+            // Até quando o pagamento cobre — só a linha de `mensalidade` preenche. Provedor
+            // cobrado por assinatura não tem saldo a derivar: a pergunta dele não é "quanto
+            // ainda temos", é "até quando podemos consultar" (lote 629, 2026-09-13).
+            $table->timestamp('valido_ate')->nullable();
 
             $table->foreignId('registrado_por_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->text('observacao')->nullable();

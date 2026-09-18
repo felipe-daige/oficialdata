@@ -30,23 +30,20 @@ test('tjrj_eproc_processos esta em manutencao comercial', function () {
     expect(CatalogoFontesAvulsas::emManutencao('tjrj_eproc_processos'))->toBeTrue();
 });
 
-test('o card diz o motivo VERDADEIRO — cobertura, nao origem fora do ar', function () {
+test('o card saiu da prateleira: o TJRJ passou a ser lido pelo eproc direto', function () {
+    // Até 2026-09-17 este teste exigia o card VISÍVEL e "em manutenção", como o do PJe. Naquele dia
+    // entrou `tjrj_eproc_primeiro_grau` — a mesma origem lida por nós, com ficha e movimentação —
+    // e o card morto deixou de ter o que anunciar. É o desfecho da `tjmg_processos` em Minas.
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjrj_eproc_processos']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjrj_eproc_processos', 'tjrj_eproc_primeiro_grau']);
 
     $itens = collect(app(CatalogoFontesAvulsas::class)->grupos())
         ->flatMap(fn (array $grupo) => $grupo['fontes'])
         ->keyBy('chave');
 
-    expect($itens->has('tjrj_eproc_processos'))->toBeTrue('o card continua visível, como no PJe');
-
-    $card = $itens['tjrj_eproc_processos'];
-    expect($card['em_manutencao'])->toBeTrue()
-        ->and($card['selecionavel'])->toBeFalse()
-        // A recusa não pode mentir sobre a origem: ela responde. Quem decidiu não vender fomos nós.
-        ->and($card['motivo_manutencao'])->toContain('Fora de venda')
-        ->and($card['motivo_manutencao'])->not->toContain('indisponível');
+    expect($itens->has('tjrj_eproc_processos'))->toBeFalse()
+        ->and($itens->has('tjrj_eproc_primeiro_grau'))->toBeTrue();
 });
 
 test('segue pronta para o roteador e para o kit de conferencia', function () {

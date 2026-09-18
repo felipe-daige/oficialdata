@@ -3196,3 +3196,10 @@ tem nome — os três últimos sem tocar no saldo).
   `cadastro`; ela espalha `qsa`, `razao_social`, `situacao_cadastral` e `endereco` na **raiz** de
   `resultado_dados` (0 de 21 fichas tinham a chave `cadastro`). Procurar pelo bloco aninhado abria o
   canvas sem nenhum sócio, calado.
+
+
+### Produção do filme de lançamento — 2026-09-12 (em andamento)
+
+Master e spots em `/var/www/html/video-demo`; spots aguardam aprovação do master. Paleta escura, Instrument Sans e assets originais aprovados. A revisão V2 preserva V1 e altera transições, copy e locução, incluindo telefone, e-mail e endereço no desdobramento do CNPJ. Nove locuções medidas com ffprobe; montagem de 82s. `InvestigacaoVideoSeeder` corrigido para o schema atual e limitado a local/testing. Exportação do grafo para captura bloqueia enriquecimento público no processo de teste.
+
+Em `testing`, atalhos de comprovantes do canvas podem abrir o componente de preview existente. Playwright verificou abertura na mesma aba com documento integral sintético e cinco seções. Essa adaptação não foi habilitada em produção. Os cards e a busca usam recortes do sistema; o contador e o painel de varredura são uma representação animada demonstrativa, não uma gravação de consulta real aos cartórios. O documento é inteiramente fictício. Foram revisados 15 timestamps em ambos os formatos e renderizado o trecho de 26s da busca prévia/matrícula. A trilha opcional `public/audio/track.mp3` não foi encontrada. Ainda não há master aprovado.

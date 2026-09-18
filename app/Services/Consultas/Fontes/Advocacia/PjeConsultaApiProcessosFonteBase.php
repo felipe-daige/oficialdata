@@ -40,8 +40,8 @@ use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
  * | partes | — | os dois polos com advogados e o CPF/CNPJ da parte |
  * | prazo | — | `expedientes[]` com `dataCriacao` **e** `dataCiencia` |
  *
- * 🔴 **Não corta em 15 movimentos.** O teto que `PjeProcessosFonteBase` documenta é do PJe
- * LEGADO, lido por navegador. Este é outro software e outra porta.
+ * 🔴 **Não corta em 15 movimentos.** O teto de 15 era do PJe LEGADO, lido por navegador
+ * e retirado do projeto em 2026-09-14. Este é outro software e outra porta.
  *
  * ## O custo, e por que ele não é R$ 0,00
  *
@@ -352,7 +352,7 @@ abstract class PjeConsultaApiProcessosFonteBase implements Fonte, FonteAutoDescr
                 ? ''
                 : $ultima['data'].' — '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
             /*
-             * Número seco, SEM o "de N" que `PjeProcessosFonteBase` precisa imprimir.
+             * Número seco, SEM o "de N" que o PJe legado imprimia.
              *
              * 🔴 Lá a origem corta em 15 e declara o total; aqui ela entrega a trilha inteira, e
              * escrever "215 de 215" sugeriria um corte que não existe. A convenção do produto é a

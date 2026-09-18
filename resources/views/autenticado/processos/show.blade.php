@@ -538,15 +538,35 @@
                     <span class="text-base font-semibold" style="color: var(--ui-action)">Onde tramita</span>
                 </div>
                 <dl class="divide-y divide-gray-100">
-                    @foreach([
-                        'Foro' => $processo->foro,
-                        'Vara' => $processo->vara,
-                        'Juiz' => $processo->juiz,
-                        'Grau' => $processo->grau ? $processo->grau.'º grau' : null,
+                    @php
+                        // Os quatro primeiros aparecem SEMPRE, com "—" quando faltam: vazio ali é
+                        // informação (a origem devia publicar e não publicou).
+                        //
+                        // 🔴 Os dois últimos só aparecem quando existem, porque são campos de UMA
+                        // família de origem. `Controle` é do e-SAJ e o eproc não tem; `Colegiado` é
+                        // do 2º grau do eproc e o e-SAJ não tem. Desenhar os dois sempre enchia a
+                        // ficha de traços que o tribunal nunca vai preencher — e o usuário lê isso
+                        // como dado faltando por nossa causa.
+                        $ondeTramita = [
+                            'Foro' => $processo->foro,
+                            'Vara' => $processo->vara,
+                            'Juiz' => $processo->juiz,
+                            'Grau' => $processo->grau ? $processo->grau.'º grau' : null,
+                        ];
+
+                        // Nome legível da câmara no 2º grau ("19ª CÂMARA CÍVEL"), ao lado do órgão
+                        // em código de pauta ("19ª CACIV - Assento 5") que vem em `vara`.
+                        if (($colegiado = $processo->extras['colegiado'] ?? null)) {
+                            $ondeTramita['Colegiado'] = $colegiado;
+                        }
+
                         // Protocolo do distribuidor: é por ele que o usuário casa a tela com o
                         // papel/ofício na mão.
-                        'Controle' => $processo->extras['controle'] ?? null,
-                    ] as $rotulo => $valor)
+                        if (($controle = $processo->extras['controle'] ?? null)) {
+                            $ondeTramita['Controle'] = $controle;
+                        }
+                    @endphp
+                    @foreach($ondeTramita as $rotulo => $valor)
                         <div class="px-4 py-2.5">
                             <dt class="text-sm text-gray-600 font-semibold">{{ $rotulo }}</dt>
                             <dd class="text-sm text-gray-800 mt-0.5 leading-snug break-words">{{ $valor ?: '—' }}</dd>
@@ -635,6 +655,29 @@
                         </p>
                     </div>
                 </div>
+            @else
+                {{-- Processo sem pasta é legado: a porta que os criava fechou em 2026-09-16. O que
+                     sobra é o conserto, e ele custa dinheiro enquanto não é feito — sem parte, a
+                     `Processo::chaveDeVarredura()` manda o processo para `avulso{id}` e ele é
+                     consultado sozinho, numa cobrança só dele. --}}
+                <div class="bg-white rounded border overflow-hidden"
+                     style="border-color: var(--ui-tint-amber-border)">
+                    <div class="px-4 py-2 border-b"
+                         style="background-color: var(--ui-tint-amber-bg); border-color: var(--ui-tint-amber-border)">
+                        <span class="text-base font-semibold" style="color: var(--ui-tint-amber-text)">Sem pasta</span>
+                    </div>
+                    <div class="px-4 py-2.5">
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Este processo não está em nenhuma pasta, então é consultado sozinho —
+                            uma cobrança só dele.
+                        </p>
+                        <button type="button" data-vincular-parte="{{ $processo->id }}"
+                                class="mt-2 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-3 transition-opacity hover:opacity-90"
+                                style="background-color: var(--ui-action); min-height: 2.25rem">
+                            Vincular a uma pasta
+                        </button>
+                    </div>
+                </div>
             @endif
 
             <p class="text-sm text-gray-500 leading-relaxed">
@@ -650,6 +693,9 @@
      partial próprio, sem dependência de variável. --}}
 @include('autenticado.processos._modal-parar-monitoramento')
 @include('autenticado.processos._modal-confirmar-monitoramento')
+
+{{-- Também sem dependência de variável: carrega as pastas por fetch. --}}
+@include('autenticado.processos._modal-vincular-parte')
 
 {{-- Chave de acesso do eproc — só existe nesta tela: é ajuste POR PROCESSO, não do acervo. --}}
 @include('autenticado.processos._modal-chave-eproc')

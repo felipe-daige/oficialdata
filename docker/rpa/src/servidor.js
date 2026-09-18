@@ -17,12 +17,13 @@ import {
   varrerSessoesJucer,
 } from './jucer/login.js';
 import { empresasDoSocio, responderCaptchaBusca, sessoesJucespEstado, varrerSessoesJucesp } from './jucesp/busca.js';
+import { debitosImovel as ducDebitosImovel } from './duc/imovel.js';
+import { contaDuc, garantirSessao as ducGarantirSessao, manterSessao as ducManterSessao, situacaoSessao as ducSituacaoSessao } from './duc/login.js';
 import { config, contaOnr, credencialOnr, seletores } from './config.js';
 import { CODIGO, ESTADO, FalhaRpa, comoFalha } from './erros.js';
 import { emFila, filaEstado } from './fila.js';
 import { log } from './log.js';
 import { abrirContextoSolto, comPagina, fecharNavegador, navegadorEstado, reciclarSeOcioso } from './navegador.js';
-import { porDocumento as pjePorDocumento, porNumero as pjePorNumero, portais as pjePortais } from './pje/consulta.js';
 import { canario } from './onr/canario.js';
 import {
   api,
@@ -518,53 +519,6 @@ const rotas = {
     );
   },
 
-  /*
-   * PJe — consulta pública processual. LEITURA PURA: não protocola, não emite, não gasta
-   * emolumento. Por isso não há trava de ato aqui, ao contrário de ONR/TJMG/CNDT.
-   *
-   * Contrato e medições: docs/plataforma/rpa/pje-consulta-publica.md
-   *
-   * A fila é por TRIBUNAL, não global: uma varredura demorada no TRF1 não pode segurar uma consulta
-   * ao TJMG, e são servidores públicos distintos — serializar entre eles só desperdiça janela.
-   */
-
-  /** Relação de processos de uma parte por CPF/CNPJ. `fichas: true` abre cada processo (caro). */
-  'POST /pje/processos': async (corpo) => {
-    const tribunal = String(corpo.tribunal ?? '').trim().toLowerCase();
-    const documento = String(corpo.documento ?? '').trim();
-
-    if (tribunal === '' || documento === '') {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'tribunal e documento são obrigatórios');
-    }
-
-    return emFila(`pje:${tribunal}`, 'pje-processos', () =>
-      comPagina((page) => pjePorDocumento(page, { tribunal, documento, abrirFichas: corpo.fichas === true })),
-    );
-  },
-
-  /** UM processo pelo número CNJ — o caminho do monitoramento de movimentações. */
-  'POST /pje/processo': async (corpo) => {
-    const tribunal = String(corpo.tribunal ?? '').trim().toLowerCase();
-    const numero = String(corpo.numero ?? '').trim();
-
-    if (tribunal === '' || numero === '') {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'tribunal e numero são obrigatórios');
-    }
-
-    return emFila(`pje:${tribunal}`, 'pje-processo', () =>
-      comPagina((page) => pjePorNumero(page, { tribunal, numero })),
-    );
-  },
-
-  /*
-   * Tribunais que ESTE container sabe consultar.
-   *
-   * 🔴 Existe para o Laravel não prometer cobertura que o container não tem. Sem isto, ligar uma
-   * fonte nova exigiria manter a lista nos dois lados — e listas paralelas divergem, que é
-   * exatamente como se vende monitoramento de tribunal que nunca é consultado.
-   */
-  'POST /pje/portais': async () => ({ estado: ESTADO.SUCESSO, portais: pjePortais() }),
-
   /**
    * Login na JUCER, etapa 1: abre a tela do Login Único e devolve a URL exata.
    *
@@ -693,6 +647,21 @@ const rotas = {
     // a tela PÚBLICA mesmo com sessão viva — sem ele, viraria alarme falso diário.
     return emFila(conta, 'canario', () => comPagina((page) => canario(page, { conta })));
   },
+
+  /**
+   * DUC — Prefeitura de SP, bloco imobiliário. Fundação da sessão (Tarefa 1 do spec).
+   *
+   * Leitura pura: nenhuma rota aqui emite, solicita ou gasta taxa. `GET /duc/sessao` nem abre
+   * navegador — só reporta se o certificado está pronto no container.
+   */
+  'GET /duc/sessao': async () => ducSituacaoSessao(),
+  'POST /duc/sessao': async ({ forcar = false }) =>
+    emFila(contaDuc(), 'duc-sessao', () => comPagina((page) => ducGarantirSessao(page, { forcar }))),
+  'POST /duc/imovel/debitos': async ({ sql }) =>
+    emFila(contaDuc(), 'duc-debitos', () => comPagina((page) => ducDebitosImovel(page, { sql }))),
+
+  'POST /duc/sessao/manter': async () =>
+    emFila(contaDuc(), 'duc-manter', () => comPagina((page) => ducManterSessao(page))),
 };
 
 const servidor = createServer(async (req, res) => {

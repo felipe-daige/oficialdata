@@ -6,6 +6,7 @@
      * de cor para `oklch()` e ela não renderiza em todo browser.
      */
     $provedores = $provedores ?? [];
+    $mensalidades = $mensalidades ?? [];
     $margens = $margens ?? [];
     $gastoPorDia = $gastoPorDia ?? [];
     $maioresGastos = $maioresGastos ?? [];
@@ -143,6 +144,94 @@
                 </div>
             @endforeach
         </div>
+
+        {{-- Assinaturas: outro eixo de caixa.
+             O bloco acima responde "quanto ainda temos"; aqui a pergunta é "até quando podemos
+             consultar". O bot do Telegram não tem saldo — tem mensalidade, e no dia em que ela
+             vence ele responde um aviso de texto no lugar da ficha (lote 629, 2026-09-13). --}}
+        @if ($mensalidades !== [])
+            <div class="grid gap-3 sm:gap-4 md:grid-cols-2 mb-4 sm:mb-6">
+                @foreach ($mensalidades as $m)
+                    @php
+                        $corBorda = match ($m['estado']) {
+                            'vencida' => '#fca5a5',
+                            'vencendo' => '#fcd34d',
+                            'sem_registro' => '#d1d5db',
+                            default => '#d1d5db',
+                        };
+                        [$selo, $seloFundo, $seloCor] = match ($m['estado']) {
+                            'vencida' => ['vencida', 'var(--ui-tint-red-bg)', 'var(--ui-tint-red-text)'],
+                            'vencendo' => ['vence em '.max(0, (int) $m['dias_restantes']).' dia(s)', 'var(--ui-tint-amber-bg)', 'var(--ui-tint-amber-text)'],
+                            'sem_registro' => ['sem registro', 'var(--ui-canvas)', 'var(--ui-text-soft)'],
+                            default => ['em dia', 'var(--ui-tint-green-bg)', 'var(--ui-tint-green-text)'],
+                        };
+                    @endphp
+                    <div class="bg-white border rounded" style="border-color: {{ $corBorda }};">
+                        <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-2">
+                            <div>
+                                <h2 class="text-sm font-bold text-gray-900">{{ $m['rotulo'] }}</h2>
+                                <p class="text-sm text-gray-500 mt-0.5">Assinatura mensal · {{ count($m['fontes']) }} fonte(s)</p>
+                            </div>
+                            <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
+                                  style="color: {{ $seloCor }}; background-color: {{ $seloFundo }};">{{ $selo }}</span>
+                        </div>
+
+                        <div class="p-3 sm:p-4">
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-2xl font-bold" style="color: {{ $m['bloqueado'] ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
+                                    {{ $m['valido_ate'] ? $m['valido_ate']->format('d/m/Y') : '—' }}
+                                </span>
+                                <span class="text-sm text-gray-500">{{ $brl($m['valor_reais']) }}/mês</span>
+                            </div>
+
+                            @if ($m['bloqueado'])
+                                {{-- Quem trava é a RESPOSTA do bot, não o calendário: o plano de lá pode
+                                     durar algumas horas a mais que a nossa estimativa. --}}
+                                <p class="text-sm mt-1 font-semibold" style="color: var(--ui-tint-red-text);">
+                                    🔴 A origem recusou a consulta dizendo que o plano expirou.
+                                    {{ $m['fontes_fora'] }} fonte(s) fora da venda até o pagamento ser registrado aqui.
+                                </p>
+                            @elseif ($m['estado'] === 'sem_registro')
+                                <p class="text-sm text-gray-500 mt-1">
+                                    Nenhum pagamento registrado. Sem isso não há como avisar antes do corte — e o corte
+                                    para todas as fontes deste provedor de uma vez.
+                                </p>
+                            @elseif ($m['estado'] === 'vencida')
+                                <p class="text-sm mt-1" style="color: var(--ui-tint-amber-text);">
+                                    ⚠️ A data passou. As fontes continuam à venda enquanto a origem responder — ela é
+                                    quem trava, não o calendário.
+                                </p>
+                            @else
+                                <p class="text-sm text-gray-500 mt-1">
+                                    Pago em {{ $m['pago_em']?->format('d/m/Y') ?? '—' }}, cobre {{ (int) config("provedores.mensalidades.{$m['provedor']}.dias", 30) }} dias.
+                                </p>
+                            @endif
+
+                            <div class="mt-3 pt-3 border-t border-gray-100">
+                                <form method="POST" action="{{ route('app.admin.provedores.mensalidade') }}" class="flex flex-wrap items-end gap-2">
+                                    @csrf
+                                    <input type="hidden" name="provedor" value="{{ $m['provedor'] }}">
+                                    <div>
+                                        <label class="block text-base font-semibold text-gray-600 mb-0.5">Valor pago</label>
+                                        <input type="number" step="0.01" min="0" name="valor_reais" required
+                                               value="{{ number_format((float) $m['valor_reais'], 2, '.', '') }}"
+                                               class="w-28 text-sm border border-gray-300 rounded px-2 py-1.5">
+                                    </div>
+                                    <div>
+                                        <label class="block text-base font-semibold text-gray-600 mb-0.5">Pago em</label>
+                                        <input type="date" name="pago_em" required max="{{ now()->toDateString() }}"
+                                               value="{{ now()->toDateString() }}"
+                                               class="text-sm border border-gray-300 rounded px-2 py-1.5">
+                                    </div>
+                                    <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
+                                            style="background-color: var(--ui-action);">Registrar pagamento</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
 
         {{-- Resumo do período --}}
         <div class="grid grid-cols-3 divide-x divide-gray-200 border border-gray-300 rounded bg-white mb-4 sm:mb-6">

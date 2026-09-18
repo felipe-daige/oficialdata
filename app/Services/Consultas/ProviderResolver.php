@@ -16,7 +16,6 @@ use App\Services\Consultas\Providers\InfoSimplesProvider;
 use App\Services\Consultas\Providers\JucespProvider;
 use App\Services\Consultas\Providers\MinhaReceitaProvider;
 use App\Services\Consultas\Providers\PjeConsultaApiProvider;
-use App\Services\Consultas\Providers\PjeProvider;
 use App\Services\Consultas\Providers\PortalTransparenciaProvider;
 use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
@@ -96,15 +95,11 @@ class ProviderResolver
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
             // aqui está o contrato comum, com captcha de imagem e a trilha inteira.
             'eproc' => app(EprocProvider::class),
-            // A API pública do `pjekz` da Justiça do Trabalho. Irmã do `pje` em nome e nada
-            // mais: aquele dirige um NAVEGADOR porque o PJe legado não entrega a tabela a `curl`;
-            // este é REST, e os hosts do legado (`pje1g.trf1`, `pje1g.trf3`) devolvem `404` em
-            // `/pje-consulta-api/`. São dois softwares, e um não substitui o outro.
+            // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
+            // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um
+            // navegador e parava em 30 processos; este é REST, e os hosts do legado devolvem `404`
+            // em `/pje-consulta-api/`. São dois softwares, e um não substitui o outro.
             'pje_consulta_api' => app(PjeConsultaApiProvider::class),
-            // PJe pelo container de RPA. Irmão do `esaj` em natureza (processual, público, R$ 0,00)
-            // e oposto em caminho: o e-SAJ devolve HTML a `curl`, o PJe só entrega a tabela a um
-            // navegador — o botão faz `A4J.AJAX.Submit` sem `reRender`. Ver `PjeProvider`.
-            'pje' => app(PjeProvider::class),
             // DataJud do CNJ — a trilha COMPLETA por número, onde a consulta pública do PJe
             // entrega só os 15 movimentos mais recentes. Grátis, sem captcha e sem proxy; em troca,
             // 2 a 4 semanas de atraso, então é fonte de HISTÓRICO e nunca de alerta.

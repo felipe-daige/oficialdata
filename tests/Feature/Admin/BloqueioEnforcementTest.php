@@ -46,7 +46,11 @@ it('login ajax de usuário bloqueado retorna instrução de suporte por WhatsApp
             'support' => true,
             'support_label' => 'Falar no WhatsApp',
         ])
-        ->assertJsonPath('support_url', config('support.whatsapp_url'));
+        // 🔴 É o canal COMERCIAL, não o técnico. Conta suspensa é cobrança/acesso — e a regra do
+        // `config/support.php` é explícita: só DEFEITO da plataforma vai para `whatsapp_url`, que
+        // toca o celular pessoal do suporte. Este teste pedia o técnico desde antes da separação
+        // dos dois canais.
+        ->assertJsonPath('support_url', config('support.comercial_whatsapp_url'));
 
     expect(auth()->check())->toBeFalse();
 });

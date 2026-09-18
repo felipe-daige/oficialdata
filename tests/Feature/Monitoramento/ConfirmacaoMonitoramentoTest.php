@@ -18,6 +18,10 @@ beforeEach(function () {
     Bus::fake([VarrerProcessosJob::class]);
     Http::preventStrayRequests();
     $this->user = User::factory()->create(['credits' => 0]);
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
     $this->actingAs($this->user);
     $this->numero = '00419136220068260224';
     $this->precos = Mockery::mock(PrecoMonitoramento::class)->makePartial();

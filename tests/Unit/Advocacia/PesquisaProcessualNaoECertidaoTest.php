@@ -93,7 +93,7 @@ test('toda fonte do grupo processual carrega o chip "Nao e certidao"', function 
 
     expect($semAviso)->toBe([]);
 
-    // 🔴 E ganha o PRIMEIRO slot do rodapé do card. O card mostra 1 ou 2 chips e joga o resto num
+    // 🔴 E ganha o PRIMEIRO slot do rodapé do card. O card mostra UM chip e joga o resto num
     // "+N" que é `span` e não abre nada: com peso empatado, `CPF indisponível` (declarado antes)
     // roubava a vaga e o aviso sumia — medido no card do TJRJ/eproc em 2026-08-19.
     $perdeuAVaga = [];
@@ -157,8 +157,8 @@ test('pesquisa e certidao custam o mesmo — a distincao e a TELA, nao o preco',
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     expect($catalogo->precoDe('tjsp_esaj_primeiro_grau'))->toBe(1.00)
-        ->and($catalogo->precoDe('certidao_mpf'))->toBe(1.00)
-        ->and($catalogo->precoDe('certidao_tjsp'))->toBe(2.00);
+        ->and($catalogo->precoDe('certidao_mpf'))->toBe(1.50)
+        ->and($catalogo->precoDe('certidao_tjsp'))->toBe(1.50);
 });
 
 test('certidao_tjsp declara esfera assim que o mapa de esferas existir', function () {

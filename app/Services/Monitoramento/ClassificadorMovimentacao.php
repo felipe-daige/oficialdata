@@ -357,7 +357,41 @@ class ClassificadorMovimentacao
             return $publicacao;
         }
 
+        if (($declarada = $this->contagemDeclarada($texto)) !== null) {
+            return $declarada;
+        }
+
         return $this->decursoDaLeitura($texto, $referencia);
+    }
+
+    /**
+     * `Data inicial da contagem do prazo: dd/mm/aaaa hh:mm:ss` — o eproc DECLARA o início.
+     *
+     * 🔴 As duas vias acima são do vocabulário do e-SAJ, e por isso `lacunas-cobertura.md` §1
+     * registrava que fora dele a agenda de prazos ficava VAZIA. No eproc não é preciso inferir
+     * nada: o evento da intimação eletrônica escreve a data inicial, o prazo em dias e a data
+     * final. Medido em 2026-09-14 no TJMG — 20 movimentações num processo de 1º grau e 69 num de
+     * 2º grau trazem a frase.
+     *
+     * ⚠️ Ancorado na frase INTEIRA, e isso é o que evita o falso prazo: o mesmo processo tem
+     * `Juntada de certidão - alteração do prazo - Motivo: FERIADO JUSTIÇA ESTADUAL em 14/08/2025`,
+     * que carrega uma data e não inicia prazo nenhum — é feriado. Pegar "a primeira data perto da
+     * palavra prazo" poria 14/08 na agenda do cliente como começo de prazo.
+     *
+     * ⚠️ `Decorrido prazo - Refer. aos Eventos: …` também não casa, pelo mesmo motivo que
+     * `Decurso de Prazo` não casa no e-SAJ: ali o prazo TERMINOU.
+     *
+     * A data é registrada mesmo com `Status:FECHADO`, como no e-SAJ: `prazo_inicio_em` é quando o
+     * prazo COMEÇOU, um fato do passado, e quem decide o que ainda importa é a agenda — que já
+     * filtra por janela de data.
+     */
+    private function contagemDeclarada(string $texto): ?string
+    {
+        if (! preg_match('/data\s+inicial\s+da\s+contagem\s+do\s+prazo\s*:?\s*(\d{2}\/\d{2}\/\d{4})/ui', $texto, $m)) {
+            return null;
+        }
+
+        return DataBr::parse($m[1])?->toDateString();
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-09-17
 owner: OficialData
 tags: [produtos, monitoramento-processos, espera-fora-do-modal]
 ---
@@ -174,6 +174,10 @@ além de não ser DANFE. Vira linha do banner, que persiste na página.
   (`FonteAutoDescrita::siglaCurta()`, com o nome por extenso no `title`), contador + estimativa na
   tarja (`decorrido_segundos` medido no servidor), barra de 6px com trilho visível, rodapé com
   `+N encontrados até agora`. Corrige o desfecho de ERRO, que pintava os 17 tribunais de ✓ verde.
+- [x] **F11 — o chip em curso é a CHAVE, não a posição** (2026-09-17). `ProcessarConsultaJob`
+  passou a emitir `fonte_chave` no `progresso:{user}:{tab}`, `statusBusca` repassa e o
+  `renderStrip` acende o chip pela chave. Corrige o tribunal que aparecia ✓ **consultado** com a
+  chamada dele ainda no ar — ver [§ A posição não era endereço](#a-posição-não-era-endereço-2026-09-17).
 - [x] **F10 — a busca ganha tela reservada** (2026-09-06). `GET /app/processos/busca/{lote}` é a
   TELA (`ProcessosController::busca` + `processos/busca.blade.php`) e o poll mudou para
   `.../status`. O acervo deixa de hospedar a espera e redireciona `?lote=` antigo.
@@ -207,6 +211,12 @@ cinza aguardando).
 
 - **A lista de badges vem do LOTE, não da tela.** `fontes_selecionadas` é o que foi de fato cobrado;
   listar o que o frontend achou que marcou faria a strip prometer consulta que ninguém pagou.
+- 🔴 **Quem está em curso é a `fonte_chave`, nunca o `fonte_indice`.** As duas listas não são a
+  mesma, e por construção: a strip desenha `fontes_selecionadas` e o job percorre a lista DELE, com
+  o `cadastro` grátis injetado na frente em alvo PJ (`CatalogoFontesAvulsas::fontesExecutaveisPara`),
+  reordenada por etapa (`usort` no `ProcessarConsultaJob`) e sem o que `fontesDe()` cortou por pausa
+  ou breaker. O índice só coincide por acaso. Cache sem o campo (worker anterior ao contrato) cai de
+  volta no índice; chave que não está na strip — o `cadastro` — não acende chip nenhum.
 - **O `tab_id` viaja na URL** (`&tab=`), como o lote. Sem ele, uma recarga no meio da busca deixaria
   a tela sem saber em que tribunal a consulta está — e a espera voltaria a ser cega.
 - **O tab não é chave de leitura livre.** A chave de cache é `progresso:{user_id}:{tab}` com o
@@ -479,6 +489,40 @@ Resultado do desfecho fatal: dezessete chips verdes e barra cheia logo abaixo de
 mentir"*) valia só para a linha de base; a busca a violava desde que a strip nasceu, e sobre chamada
 PAGA. Agora a strip **para onde parou** (âmbar, no índice que o cache tinha) e some quando não há
 progresso registrado.
+
+### A posição não era endereço (2026-09-17)
+
+A F9 deixou a strip legível, mas ela continuava dizendo a coisa errada: **o tribunal cuja chamada
+estava no ar aparecia ✓ consultado, e o seguinte aparecia em curso.** Reportado pelo usuário
+durante uma busca em tribunais.
+
+A strip desenha um chip por item de `fontes_selecionadas` e marcava o estado por POSIÇÃO, com o
+`fonte_indice` do job. Só que **o job não percorre essa lista**:
+
+| | a strip | o job |
+|---|---|---|
+| origem | `fontes_selecionadas` (o que foi cobrado) | `fontesDe($consultasIncluidas)` |
+| `cadastro` grátis | não está (ninguém o compra) | está, **na frente** — `fontesExecutaveisPara` faz `array_unshift` em alvo PJ |
+| ordem | a da compra | reordenada por etapa (`usort`, cadastrais primeiro) |
+| fora do ar | continua listado | cortado antes do laço |
+
+Em alvo PJ com dois tribunais — o caso do lote 682 (`tjmg_eproc_primeiro_grau`,
+`tjmg_eproc_segundo_grau`) — o job roda `[cadastro, tjmg 1g, tjmg 2g]` e emite `2 de 3` enquanto
+consulta o **primeiro** tribunal. A strip lia "2" na lista de dois e pintava o 1º de ✓ e o 2º de
+"em curso". No último tribunal ela marcava os dois ✓ com a chamada ainda aberta — dando por
+entregue uma consulta PAGA que não tinha respondido, que é exatamente o que a F9 corrigira no
+desfecho de erro.
+
+**Correção: o job diz QUAL fonte, não onde ela está.** `progresso()` passou a emitir `fonte_chave`,
+`statusBusca` repassa e `renderStrip` procura a chave na lista antes de decidir o estado. As duas
+listas deixam de precisar concordar em ordem ou tamanho. Chave ausente do payload (worker com
+código anterior ao deploy) cai de volta no índice — a estreia exige `queue:restart`, sem o qual o
+comportamento é o antigo, não um erro novo. Chave que não está na strip (`cadastro`) não acende
+chip nenhum: nenhum tribunal começou, e mentir um item adiantado é o mesmo defeito.
+
+Testes: `tests/Frontend/processos-progresso.test.mjs` (4 casos — chip em curso, `cadastro`
+injetado, cache sem chave, desfecho tudo-✓), `EsperaForaDoModalTest` (o repasse do campo) e
+`ProcessarConsultaJobTest` (toda emissão que nomeia fonte carrega a chave dela).
 
 ### Verificação visual
 

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-13
+atualizado: 2026-09-17
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -394,3 +394,11 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
   dois botões de download viraram um `Exportar` único com modal de formato, agora com PDF. A tela
   de Atividade ganhou o `← Equipe e acessos` que a ficha da pessoa já tinha: quem chega na trilha
   vem de lá e procura a volta no canto de sempre, não na faixa de abas.
+- 2026-09-17 — Trilha legível no celular. A linha de evento era uma faixa de quatro colunas em que
+  só a do texto encolhia (`min-w-0 flex-1` + `break-words`): as três fixas somavam ~297px e num
+  390px sobravam **27,1px** para o objeto, que saía com duas letras por linha (medido em Chrome
+  headless; o selo `Emitiu token de API` sozinho ocupa 154px). Abaixo de `sm` a linha agora quebra
+  em cabeçalho (quando · selo · valor) + objeto com a largura inteira — 324px a 390px, sem
+  `scrollWidth` estourado; no desktop a linha continua idêntica (`sm:flex-nowrap` + `sm:order-last`
+  no valor). Vale para os três consumidores de `_trilha.blade.php`: Equipe, Atividade e ficha da
+  pessoa.

@@ -25,6 +25,7 @@ class AdminProvedoresController extends Controller
     public function __construct(
         private SaldoProvedorService $saldos,
         private MargemFonteService $margens,
+        private \App\Services\Provedores\MensalidadeProvedorService $mensalidades,
     ) {}
 
     public function index(Request $request)
@@ -44,6 +45,9 @@ class AdminProvedoresController extends Controller
 
         return view('autenticado.admin.provedores.index', [
             'provedores' => $provedores,
+            // Outro eixo de caixa: provedor cobrado por mês não tem saldo a derivar — tem data de
+            // corte. Ver `MensalidadeProvedorService`.
+            'mensalidades' => $this->mensalidades->situacoes(),
             'margens' => $this->margens->porFonte($de, $ate),
             'gastoPorDia' => $this->gastoPorDia($de, $ate),
             'maioresGastos' => $this->maioresGastos($de, $ate),
@@ -82,6 +86,36 @@ class AdminProvedoresController extends Controller
             : 'Saldo registrado.';
 
         return redirect()->route('app.admin.provedores')->with('status', $aviso);
+    }
+
+    /**
+     * Registra o pagamento da assinatura do mês — e é o que devolve as fontes à venda.
+     *
+     * 🔴 O provedor vem de uma lista FECHADA (`config('provedores.mensalidades')`), não do POST:
+     * aceitar qualquer string criaria uma linha de mensalidade para um provedor que não é cobrado
+     * assim, e ela ficaria pendurada no banco dizendo que algo vence.
+     */
+    public function registrarMensalidade(Request $request)
+    {
+        $dados = $request->validate([
+            'provedor' => ['required', 'string', 'in:'.implode(',', $this->mensalidades->provedores())],
+            'valor_reais' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'pago_em' => ['required', 'date', 'before_or_equal:today'],
+            'observacao' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $linha = $this->mensalidades->registrarPagamento(
+            $dados['provedor'],
+            (float) $dados['valor_reais'],
+            \Illuminate\Support\Carbon::parse($dados['pago_em']),
+            (int) Auth::id(),
+            $dados['observacao'] ?? null,
+        );
+
+        return redirect()->route('app.admin.provedores')->with('status', sprintf(
+            'Mensalidade registrada. As fontes deste provedor voltaram à venda e o próximo vencimento é %s.',
+            $linha->valido_ate?->format('d/m/Y') ?? '—',
+        ));
     }
 
     /** Lê o saldo real no portal. Só aqui, e só por clique: é uma corrida de browser. */

@@ -150,6 +150,7 @@ it('reteste escopado não grava INDISPONIVEL: a pendência é dona do valor e da
         etapas: ['Preparando consulta'],
         precosVenda: ['cndt' => 1.0],
         somenteFontes: ['cndt'],
+        retesteDePendencia: true,
     );
 
     $r = ConsultaResultado::where('consulta_lote_id', $loteId)->first();
@@ -229,6 +230,7 @@ it('sem a flag, o reteste escopado continua sem chamar a origem fora do ar', fun
         etapas: ['Preparando consulta'],
         precosVenda: ['cndt' => 1.0],
         somenteFontes: ['cndt'],
+        retesteDePendencia: true,
     );
 
     $r = ConsultaResultado::where('consulta_lote_id', $loteId)->first();
@@ -255,8 +257,47 @@ it('a sonda NÃO atravessa a pausa por env — kill-switch é decisão humana', 
         precosVenda: ['cndt' => 1.0],
         somenteFontes: ['cndt'],
         sondarForaDoAr: true,
+        retesteDePendencia: true,
     );
 
     $r = ConsultaResultado::where('consulta_lote_id', $loteId)->first();
     expect($r?->resultado_dados['_fontes_meta'] ?? [])->not->toHaveKey('cndt');
+});
+
+/**
+ * 🔴 O GUARD DO RETESTE ESTAVA PEGANDO O LOTE AVULSO JUNTO.
+ *
+ * O teste acima trava o carimbo quando `somenteFontes` vem preenchido, porque numa pendência quem
+ * manda é ela. Só que `somenteFontes` NÃO significa reteste: desde a matriz de aplicabilidade
+ * (2026-08-17) todo lote à la carte o preenche com a LINHA daquele alvo. O efeito foi o mesmo furo
+ * silencioso que este arquivo inteiro existe para fechar, de volta pela porta dos fundos — e desta
+ * vez no fluxo em que o cliente já pagou tudo adiantado.
+ *
+ * Medido nos lotes #653 e #658 (2026-09-15): o breaker do `cadastro` abriu 04:00 do dia 14 e só
+ * fechou 19:30 do dia 15. Os dois lotes rodaram no meio da janela e a fonte sumiu sem bloco, sem
+ * `_fontes_meta` e sem estorno. Quem é dono do valor é a PENDÊNCIA, não o recorte — então o guard
+ * passou a perguntar isso de forma explícita.
+ */
+it('lote avulso com recorte por alvo ainda carimba INDISPONIVEL e estorna', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    config()->set('consultas.fontes_pausadas', ['cndt']);
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId,
+        alvoTipo: 'participante',
+        alvoId: $participanteId,
+        userId: $userId,
+        tabId: 'tab-test',
+        consultasIncluidas: ['cndt'],
+        alvo: ['cnpj' => '19131243000197', 'tipo_pessoa' => 'PJ'],
+        etapas: ['Preparando consulta'],
+        precosVenda: ['cndt' => 1.0],
+        // A linha da matriz daquele alvo — não é reteste de pendência.
+        somenteFontes: ['cndt'],
+    );
+
+    $r = ConsultaResultado::where('consulta_lote_id', $loteId)->first();
+
+    expect($r?->resultado_dados['cndt']['status'] ?? null)->toBe('INDISPONIVEL');
+    expect((float) Cache::get("consulta_estorno:{$loteId}:participante:{$participanteId}"))->toBe(1.0);
 });

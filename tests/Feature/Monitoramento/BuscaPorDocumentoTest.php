@@ -33,6 +33,10 @@ beforeEach(function () {
     Bus::fake([VarrerProcessosJob::class]);
 
     $this->user = User::factory()->create();
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
     $this->service = app(MonitorarProcessoService::class);
 });
 
@@ -290,7 +294,7 @@ test('a tela promete o abatimento no ponto da decisao', function () {
         ->assertSee('abatida do primeiro processo que você monitorar');
 });
 
-test('a rota de lote respeita o escopo do dono nos vinculos', function () {
+test('a rota de lote recusa o vinculo de outra conta em vez de descartar', function () {
     app(SaldoService::class)->add($this->user, 100, 'manual_add');
 
     $outro = User::factory()->create();
@@ -304,12 +308,15 @@ test('a rota de lote respeita o escopo do dono nos vinculos', function () {
             'numeros' => ['0041913-62.2006.8.26.0224'],
             'cliente_id' => $clienteAlheio->id,
         ])
-        ->assertOk()
-        ->assertJson(['ok' => true, 'ativados' => 1]);
+        ->assertStatus(422)
+        ->assertJsonPath('codigo', 'parte_de_outra_conta')
+        ->assertJsonPath('ativados', 0);
 
-    // O vínculo de outra conta é DESCARTADO, não aceito: ele decidiria com qual documento a
-    // varredura consulta este processo.
-    expect(Processo::where('user_id', $this->user->id)->first()->cliente_id)->toBeNull();
+    // O vínculo de outra conta decidiria com qual documento a varredura consulta o processo, então
+    // não pode ser aceito — mas desde 2026-09-16 também não é DESCARTADO em silêncio: descartar
+    // fazia o processo nascer sem pasta, custando uma chamada paga por processo em vez de por
+    // parte. O lote inteiro é recusado, e nada é gravado.
+    expect(Processo::where('user_id', $this->user->id)->count())->toBe(0);
 });
 
 test('a rota de lote devolve 422 quando o saldo nao cobre o total', function () {
@@ -452,14 +459,14 @@ test('a lista de tribunais segue a ordem do catalogo, com o TJSP na frente', fun
     // Ordem alfabética punha o TJRJ na primeira linha. A ordem é decisão de produto (TJSP é o
     // acervo mais procurado) e mora no catálogo — este teste é o que impede o alfabeto de voltar.
     config()->set('advocacia.fontes_publicas_liberadas', [
-        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjrj_eproc_processos',
+        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjrj_eproc_primeiro_grau',
     ]);
 
     $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
 
     preg_match_all('/data-fonte-busca="([a-z0-9_]+)"/', $html, $m);
 
-    expect($m[1])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjrj_eproc_processos']);
+    expect($m[1])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjrj_eproc_primeiro_grau']);
 });
 
 test('o status da busca so responde ao dono do lote', function () {

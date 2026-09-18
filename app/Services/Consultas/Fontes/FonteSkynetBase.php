@@ -101,11 +101,16 @@ abstract class FonteSkynetBase implements Fonte
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
         if ($status === 'indisponivel' || isset($raw['_motivo'])) {
-            return $this->bloco([
+            return $this->bloco(array_filter([
                 'status' => 'INDISPONIVEL',
                 'status_consulta' => 'INDISPONIVEL',
                 'mensagem' => $raw['_motivo'] ?? 'Não consultado.',
-            ]);
+                // 🔴 Falha que o cliente não resolve sozinho (assinatura nossa vencida, origem
+                // fora) acende o botão de falar com o administrador no card. Sem ele o cliente
+                // lê a explicação e não tem para onde ir — foi o lote 629: a tela mandava tentar
+                // de novo em alguns minutos sobre algo que só voltava com um pagamento nosso.
+                'contato_suporte' => ! empty($raw['contato_suporte']),
+            ]));
         }
 
         // Alvo sem ficha é RESPOSTA, não falha: apagar isso faria o usuário pagar de novo pela

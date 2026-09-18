@@ -83,6 +83,22 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // RPA contra o portal do tribunal.
         'certidao_tjmg_civel',
         'certidao_tjmg_criminal',
+        // TJMS — a certidão cível do estado, liberada em 2026-09-11 junto com o caminho direto. A
+        // VENDIDA estava construída e nunca havia sido liberada (nenhuma chamada, nenhum pedido,
+        // R$ 0,00 de histórico), então o par ABRE venda nova em vez de trocar o custo de algo que já
+        // vendia. Provado ponta a ponta pelo caminho próprio: pedido 10678723 → certidão 596652,
+        // NEGATIVA, PDF aberto e conferido.
+        'certidao_tjms',
+        'certidao_tjms_direta',
+        // TJAL, 2026-09-12 — as 3 primeiras certidões de tribunal que nascem SEM revenda por baixo:
+        // não existe slug `tribunal/tjal/*` no catálogo da InfoSimples, então não há paga a
+        // substituir. Estão nesta lista porque `pronta()` da base SAJ a exige para a fonte sequer
+        // executar; quem SEGURA A VENDA é `advocacia.fontes_janela_admin`, onde as três também
+        // estão até o primeiro PDF ser aberto e conferido. É o mesmo par de listas de
+        // `certidao_tjsp_criminal_eproc`, e pela mesma razão: sem emitir não se sabe o que vem.
+        'certidao_tjal_civel',
+        'certidao_tjal_criminal',
+        'certidao_tjal_falencia',
         // TJRS, 2026-09-14 — cível e falência pelo portal público, sem captcha e sem revenda.
         // À VENDA no mesmo dia: os dois desfechos foram exercidos contra a origem (certidão
         // negativa com código de controle, e a recusa devolvida sem cobrar), e as duas ressalvas
@@ -136,6 +152,18 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjsp_civel',
         'certidao_tjsp_criminal',
         'certidao_tjsp_execucao_penal',
+        // Os caminhos DIRETOS das mesmas 5 — o SAJ lido por nós —, liberados em 2026-09-11 para a
+        // CONFERÊNCIA: o motor baixa por `realizarDownload.do` o pedido já protocolado, venha ele da
+        // revenda ou do nosso protocolo. Critério de publicação cumprido pelo lado forte: o PDF das
+        // 5 naturezas foi aberto e conferido, e o pedido #30 fechou ponta a ponta EM PRODUÇÃO —
+        // certidão 4593223, md5 idêntico ao mesmo arquivo baixado por `curl`.
+        // ⚠️ O PROTOCOLO não entra por aqui: tem chave própria
+        // (`consultas.providers.saj_certidoes.protocolo_direto`). Esta lista abre só o DOWNLOAD.
+        'certidao_tjsp_falencias_direta',
+        'certidao_tjsp_inventarios_direta',
+        'certidao_tjsp_civel_direta',
+        'certidao_tjsp_criminal_direta',
+        'certidao_tjsp_execucao_penal_direta',
         // 2026-09-08 — o 2º GRAU cível, que as 5 acima não cobrem: o formulário público do TJSP
         // (`sco/abrirCadastro.do`) tem 6 modelos e nenhum campo de instância. Sai pela família
         // ANTIGA (`pedido-civel` + `instancia=2`), que voltou a ser possível quando
@@ -288,30 +316,50 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         /*
          * TRF6 pelo EPROC (2026-09-02) — mesmo tribunal, acervo CERTO.
          *
-         * 🔴 A gêmea `trf6_pje_processos` segue registrada e devolve `nao_encontrado` para
-         * processo NATIVO do TRF6: 0 de 3 no censo, contra 2 de 2 nos herdados do TRF1, zero
-         * exceção nas duas direções. O DJEN mostra 232 de 250 publicações saindo pelo eproc.
+         * 🔴 A leitura pelo PJe do mesmo tribunal devolvia `nao_encontrado` para processo NATIVO do
+         * TRF6 (0 de 3 no censo, contra 2 de 2 nos herdados do TRF1, zero exceção nas duas
+         * direções), e o DJEN mostra 232 de 250 publicações saindo pelo eproc. Ela foi retirada do
+         * projeto em 2026-09-14, então hoje esta é a ÚNICA cobertura do TRF6.
          *
          * Medido: 79 movimentações (evento 1 ao 79) contra as 15 da janela do PJe, mais juiz,
          * assuntos com código CNJ, 10 documentos públicos e o prazo escrito no texto do evento.
          *
-         * ⚠️ ÚNICA fonte processual com custo por chamada: ~R$ 0,015 de 2Captcha.
+         * ⚠️ Custo por chamada: ~R$ 0,015 de 2Captcha.
          */
         'trf6_eproc_processos',
         /*
-         * PJe pelo container de RPA — 2026-09-02. Outra FAMÍLIA e outro caminho: o e-SAJ é lido por
-         * HTTP direto do `app-1`; o PJe só entrega a tabela a um navegador, porque o botão faz
-         * `A4J.AJAX.Submit` sem `reRender`. Ver docs/plataforma/rpa/pje-consulta-publica.md.
+         * TJMG pelo EPROC, os DOIS graus (2026-09-14) — a porta que devolveu o card a Minas no
+         * mesmo dia em que as cinco leituras pelo PJe saíram do projeto.
          *
-         * Busca real por CNPJ nos dois: 30 processos cada. Ficha do TJMG com 3 no polo ativo,
-         * **23 no polo passivo** (três páginas do Datascroller percorridas) e 15 movimentos.
+         * Provado do IP de produção, SEM proxy, com o CNPJ da CEMIG (`06981180000116`): 1.000
+         * processos em cada grau — e o 1.000 é o TETO, que o portal escreve na página ("Serão
+         * listados apenas os 1000 primeiros registros"). Não são os mais antigos, ao contrário do
+         * PJe: 824 dos 1.000 foram distribuídos entre 2023 e 2025.
          *
-         * ⚠️ Só DOIS, e não os 8 que tinham os campos na tela: TJBA/TRF1/TRF6 com reCAPTCHA LIGADO,
-         * TJRR/TRF5 numa versão sem `executarReCaptcha()`. Campo presente no HTML NÃO é smoke — foi
-         * o que fez a contagem inicial dizer 8.
+         * Fichas com a trilha INTEIRA: 64 eventos (1º grau, `1000088-72.2024.8.13.0024`) e 135
+         * (2º grau, `2000028-23.2025.8.13.0000`), do evento 1 ao último, sem buraco.
+         *
+         * 🔴 O 2º grau entra com acervo MEDIDO, não com portal que responde — foi essa confusão
+         * que deixou o `eproc2g` do TRF6 de fora e cinco acervos do e-SAJ parados por meses.
+         *
+         * ⚠️ Mesmo custo do TRF6: ~R$ 0,015 de 2Captcha por consulta.
          */
-        'tjmg_pje_processos',
-        'tjma_pje_processos',
+        'tjmg_eproc_primeiro_grau',
+        'tjmg_eproc_segundo_grau',
+        /*
+         * TJRJ pelo EPROC, os dois graus (2026-09-17). Provado do IP de produção, SEM proxy, com o
+         * CNPJ da Light (`60444437000146`): 1.000 processos — o teto que o portal escreve —, 989 de
+         * 2025. Ficha do `3029472-36.2024.8.19.0038` com a trilha inteira (14 eventos, do 1 ao 14)
+         * e o prazo escrito no evento.
+         *
+         * 🔴 O 2º grau entrou no MESMO dia, depois de corrigir a medição: o `403` era do host de
+         * LOGIN (`eproc2g`), e a consulta pública mora no `-cp` (`eproc2g-cp`), que responde `200`
+         * pela saída RESIDENCIAL — 1.000 processos da Light, com ficha e relatora.
+         *
+         * ⚠️ Captcha Turnstile (~R$ 0,01 por consulta), não o de imagem da família.
+         */
+        'tjrj_eproc_primeiro_grau',
+        'tjrj_eproc_segundo_grau',
         /*
          * GeoSampa — melhoramento viário por SQL do imóvel (2026-09-08). Primeira fonte de uma
          * família: o WFS ABERTO do município de São Paulo (478 camadas, R$ 0, sem token), fora do
@@ -349,19 +397,6 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'geosampa_imovel_notificado',
         'geosampa_vegetacao_significativa',
         'geosampa_tca',
-        /*
-         * Segunda leva do PJe, 2026-09-02 — os três que a PRIMEIRA medição reprovou por engano.
-         *
-         * 🔴 O guard de captcha comparava o literal `if (false) { grecaptcha` e estes portais usam
-         * `hcaptcha`: a função estava lá, com o `if (false)`, e mesmo assim eles foram declarados
-         * "reCAPTCHA LIGADO". Três tribunais GRATUITOS contados como pagos por uma família de
-         * captcha que o guard não conhecia.
-         *
-         * TRF1 é o maior ganho isolado da família: 13 estados MAIS o Distrito Federal.
-         */
-        'tjpe_pje_processos',
-        'trf1_pje_processos',
-        'trf6_pje_processos',
         /*
          * DataJud/CNJ — o HISTÓRICO por número, que fecha a janela de 15 movimentos do PJe: 699
          * movimentos no processo medido, unindo as 17 peças, contra 15 exibidos pelo tribunal.
@@ -506,11 +541,23 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // `CaminhoDiretoResolver` troca a INSTÂNCIA por esta, que lê o mesmo portal a R$ 0,00.
         // Card próprio duplicaria o produto — quem escolhe o caminho é o motor, não o cliente.
         'jucesp_nire_socio_direta',
+        // Mesmo critério, agora nas certidões de distribuição: os 6 caminhos DIRETOS pelo SAJ
+        // lido por nós (2026-09-11). O cliente compra a certidão; publicar a direta desenharia
+        // DOIS cards da mesma certidão, indistinguíveis para quem olha. Quem troca a instância é
+        // o `CaminhoDiretoResolver`, por baixo — e é ele que faz o R$ 0,00 acontecer sem mexer no
+        // preço do produto.
+        'certidao_tjsp_falencias_direta',
+        'certidao_tjsp_inventarios_direta',
+        'certidao_tjsp_civel_direta',
+        'certidao_tjsp_criminal_direta',
+        'certidao_tjsp_execucao_penal_direta',
+        'certidao_tjms_direta',
         /*
-         * TRF6 pelo eproc: MESMO critério do `tjmg_pje_processos` acima — o TRF6 já tem card
-         * (`trf6_pje_processos`), e dois cards "TRF6" fariam o cliente escolher entre sistemas
-         * que ele não tem como distinguir. Quem escolhe é o `TribunalRouter`, por baixo, e ele
-         * já prefere o eproc (registrado antes no `AppServiceProvider`).
+         * TRF6 pelo eproc: ficou fora da vitrine em 2026-09-02 porque o tribunal já tinha card
+         * pela leitura do PJe, e dois cards "TRF6" fariam o cliente escolher entre sistemas que
+         * ele não tem como distinguir. Aquela leitura saiu do projeto em 2026-09-14, então o
+         * motivo original caducou — hoje o eproc é a única cobertura do TRF6 e fica fora da
+         * vitrine apenas pela pendência descrita abaixo.
          *
          * 🔴 **PENDÊNCIA CONHECIDA, não esquecimento:** o card da vitrine consulta pela fonte que
          * ele nomeia, e a nomeada é a PJe — que devolve `nao_encontrado` para processo nativo do
@@ -572,6 +619,28 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
     ];
 
     foreach (array_diff($liberadas, $liberadasForaDaVitrine) as $chave) {
+        // 🔴 LIBERADA (gate de lançamento) não é o mesmo que VENDÁVEL (decisão comercial), e esta
+        // lista é a primeira. Quem está em `fontes_em_manutencao` — os 5 do PJe desde 2026-09-11,
+        // o `tjrj_eproc_processos` desde 2026-09-12 — ou em janela de admin CONTINUA liberada de
+        // propósito: é o `pronta()` que o roteador e o kit de conferência precisam. O que muda é
+        // o checkbox. Exigir `selecionavel` aqui obrigaria a tirar do gate tudo o que sai da
+        // venda, e aí o kit ficaria cego junto.
+        // As duas condições são DERIVADAS do catálogo — nunca uma lista à mão que envelhece.
+        //
+        // ⚠️ E elas não se afirmam do mesmo jeito. `fontes_em_manutencao` é decisão nossa e vale
+        // para TODO mundo, então o checkbox morto é asserção. Janela de admin lê o ATOR — o admin
+        // marca, o cliente não —, e este teste não tem ator: afirmar qualquer um dos dois lados
+        // aqui seria travar o comportamento errado.
+        if (\App\Support\JanelaFonte::emJanelaFechada($chave)) {
+            continue;
+        }
+
+        if (CatalogoFontesAvulsas::emManutencao($chave)) {
+            expect($itens[$chave]['selecionavel'])->toBeFalse("Fonte {$chave} está fora de venda: o checkbox tem de estar morto.");
+
+            continue;
+        }
+
         expect($itens[$chave]['selecionavel'])->toBeTrue("Fonte {$chave} deveria estar liberada.")
             ->and($itens[$chave]['em_manutencao'])->toBeFalse();
     }

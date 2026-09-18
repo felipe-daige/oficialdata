@@ -144,7 +144,7 @@ test('o preco de VENDA tem linha propria — o default de R$ 1,00 nao cobre 2 et
     // `advocacia.precos` ([[feedback-preco-venda-nao-e-chave-de-execucao]]). Sem a linha, a fonte
     // declarava R$ 2,00 e ANUNCIAVA R$ 1,00 — metade, sobre um ciclo que custa R$ 0,46 no provedor.
     expect((array) config('advocacia.precos'))->toHaveKey('certidao_tjsp_criminal_eproc')
-        ->and(config('advocacia.precos.certidao_tjsp_criminal_eproc'))->toBe(2.00)
+        ->and(config('advocacia.precos.certidao_tjsp_criminal_eproc'))->toBe(1.50)
         // O mesmo número da irmã cível do eproc: mesmo portal, mesmo par pedido→obter, mesmo custo.
         ->and(config('advocacia.precos.certidao_tjsp_criminal_eproc'))
         ->toBe(config('advocacia.precos.certidao_tjsp'));

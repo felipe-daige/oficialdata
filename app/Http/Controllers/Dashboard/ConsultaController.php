@@ -2443,7 +2443,7 @@ class ConsultaController extends Controller
                 'requer_associacao' => true,
                 'documento' => $documento,
                 'tipo_pessoa' => $tipoPessoa,
-                'opcoes' => ['propria', 'cliente', 'novo_cliente'],
+                'opcoes' => VinculoParticipante::valores(),
             ]);
         }
 

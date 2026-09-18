@@ -439,3 +439,29 @@ it('disjuntor: contrato quebrado abre na 1ª e a consulta seguinte nem toca a or
         ->and($segunda->billable)->toBeFalse();
     Http::assertNothingSent();
 });
+
+it('422 afirma que a ORIGEM RESPONDEU — o breaker genérico não pode contar recusa de alvo', function () {
+    Http::fake([
+        'cndt-certidao.tst.jus.br/api/captcha' => Http::response(['token' => 'tok', 'imagem' => 'AQID']),
+        'capsolver.test/createTask' => Http::response(['errorId' => 0, 'solution' => ['text' => 'abcd']]),
+        'cndt-certidao.tst.jus.br/api/certidao' => Http::response(['erro' => 'O CNPJ / CPF informado é inválido.'], 422),
+    ]);
+
+    $resp = (new RpaCndtProvider)->consultar('tribunal/tst/cndt', ['cnpj' => '11111111111111']);
+
+    // O `CndtDisponibilidade` já ignorava este código; o `FonteSaudeService` genérico não sabia
+    // disso e contava o voto assim mesmo, porque robô próprio nunca é `billable`. Quem sabe que a
+    // origem falou é o provider — então é ele que declara.
+    expect($resp->origemRespondeu)->toBeTrue()
+        ->and($resp->status)->toBe('fatal');
+});
+
+it('origem inalcançável NÃO afirma que respondeu — transporte caído continua votando', function () {
+    Http::fake([
+        'cndt-certidao.tst.jus.br/api/captcha' => Http::response('', 504),
+    ]);
+
+    $resp = (new RpaCndtProvider)->consultar('tribunal/tst/cndt', ['cnpj' => '11111111111111']);
+
+    expect($resp->origemRespondeu)->not->toBeTrue();
+});

@@ -36,6 +36,9 @@ class PonteIndisponivel extends RuntimeException
             ...PonteClient::CODIGOS_HUMANOS,
             'PEER_AUSENTE',
             'PONTE_DESLIGADA',
+            // Assinatura vencida do provedor: não melhora com tentativa, melhora com pagamento.
+            // Retentar aqui mandaria a mesma pergunta para ouvir o mesmo aviso de plano.
+            'PLANO_EXPIRADO',
         ], true);
     }
 

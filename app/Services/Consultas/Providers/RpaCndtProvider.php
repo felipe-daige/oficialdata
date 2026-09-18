@@ -279,6 +279,15 @@ class RpaCndtProvider implements ConsultaProvider
             $mensagem,
             billable: false,
             price: 0.0,
+            // 🔴 O par da linha acima, para o breaker GENÉRICO. Excluir o `DOCUMENTO_RECUSADO` só
+            // do disjuntor próprio não bastava: `FonteSaudeService` observa toda resposta e, como
+            // robô nosso nunca é `billable`, lia a recusa do alvo como queda da origem. Em
+            // 2026-09-14 três CNPJs com DV ruim tiraram a CNDT da venda para a base inteira em 3
+            // segundos. O `422` é a origem ATENDENDO — ela valida o documento antes até do captcha.
+            // `null` (não `false`) nos demais: o provider só se pronuncia sobre o que PROVA.
+            // Dizer "a origem não respondeu" num `OCR_ESGOTADO` seria mentira — ela serviu o
+            // captcha; quem falhou fomos nós. Sem pronúncia, vale a regra de sempre.
+            origemRespondeu: $codigo === 'DOCUMENTO_RECUSADO' ? true : null,
         );
     }
 }

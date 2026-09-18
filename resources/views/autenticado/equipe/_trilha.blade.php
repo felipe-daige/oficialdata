@@ -12,7 +12,6 @@
     $mostrarPessoa = $mostrarPessoa ?? true;
     $vazio = $vazio ?? 'Nenhum registro nesta janela.';
 @endphp
-
 @if($eventos->isEmpty())
     <div class="px-4 py-10 text-center">
         <p class="text-sm text-gray-500">{{ $vazio }}</p>
@@ -30,16 +29,36 @@
                 $negado = $evento->acao === \App\Support\TrilhaConta::NEGADO
                     || $evento->acao === \App\Support\TrilhaConta::COTA_ESTOUROU;
             @endphp
-            <li class="px-4 py-2.5 flex items-start gap-3 hover:bg-gray-50">
-                <div class="w-[86px] shrink-0 pt-0.5">
+            {{-- Quatro colunas numa linha só a partir de `sm`; no celular vira cabeçalho
+                 (quando · o quê · quanto) + o objeto embaixo, com a linha inteira para ele.
+                 Enquanto foi uma linha só em toda largura, as três colunas fixas somavam ~297px
+                 e num 390px sobravam 27px para o texto — que, com `break-words`, saía com duas
+                 letras por linha. Medido: `objeto` 27.1px × 222px de altura. --}}
+            <li class="px-4 py-2.5 flex flex-wrap items-start gap-x-3 gap-y-1.5 sm:flex-nowrap sm:gap-3 hover:bg-gray-50">
+                <div class="shrink-0 flex items-baseline gap-1.5 sm:block sm:w-[86px] sm:pt-0.5">
                     <p class="text-sm font-semibold text-gray-700 tabular-nums">{{ $evento->created_at?->format('d/m H:i') }}</p>
                     <p class="text-sm text-gray-500">{{ $evento->created_at?->locale('pt_BR')->diffForHumans(['short' => true]) }}</p>
                 </div>
 
-                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap"
+                {{-- `whitespace-nowrap` só no desktop: verbo longo ("Emitiu token de API", 154px)
+                     no celular tem de poder quebrar, senão come a linha inteira do cabeçalho. --}}
+                <span class="shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white sm:mt-0.5 sm:whitespace-nowrap"
                       style="background-color:{{ $negado ? '#b91c1c' : $hex }}">{{ $verbo }}</span>
 
-                <div class="min-w-0 flex-1">
+                @if($valor !== null)
+                    {{-- No celular fecha o cabeçalho pela direita (`ml-auto`); no desktop volta à
+                         ponta da linha, depois do objeto (`sm:order-last`) — daí vir antes no DOM. --}}
+                    <div class="shrink-0 ml-auto text-right sm:order-last">
+                        <p class="text-sm font-bold tabular-nums"
+                           style="color:{{ $evento->acao === \App\Support\TrilhaConta::CREDITO ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-amber-text)' }}">
+                            {{ $evento->acao === \App\Support\TrilhaConta::CREDITO ? '+' : '−' }} R$ {{ number_format($valor, 2, ',', '.') }}
+                        </p>
+                    </div>
+                @endif
+
+                {{-- `w-full` é o que força a quebra no celular: sem ele o objeto disputa a mesma
+                     linha das colunas fixas e volta a ser uma coluna de uma letra. --}}
+                <div class="w-full min-w-0 sm:w-auto sm:flex-1">
                     @if($href)
                         {{-- Sem `data-link`: o destino pode ter virado outra coisa desde a visita,
                              e o SPA trocaria o #app por um erro. Abrir em aba nova preserva a
@@ -59,15 +78,6 @@
                         @if(data_get($evento->detalhes, 'status')) · HTTP {{ data_get($evento->detalhes, 'status') }} @endif
                     </p>
                 </div>
-
-                @if($valor !== null)
-                    <div class="shrink-0 text-right">
-                        <p class="text-sm font-bold tabular-nums"
-                           style="color:{{ $evento->acao === \App\Support\TrilhaConta::CREDITO ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-amber-text)' }}">
-                            {{ $evento->acao === \App\Support\TrilhaConta::CREDITO ? '+' : '−' }} R$ {{ number_format($valor, 2, ',', '.') }}
-                        </p>
-                    </div>
-                @endif
             </li>
         @endforeach
     </ul>

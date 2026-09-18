@@ -14,6 +14,15 @@
     // com a cor dos pontos abaixo dele, senão vira decoração.
     $temBloqueio = $filasAbertas->where('bloqueante', true)->isNotEmpty() || $disco['status'] !== 'saudavel';
     $corAlerta = $totalAlertas === 0 ? '#047857' : ($temBloqueio ? '#b91c1c' : '#b45309');
+    // Subtítulo do card de MRR: diz quantos pagam E quanto ficou de fora, para o número menor não
+    // parecer queda de receita. O que saiu continua visível — no modal, com nome e motivo.
+    $mrrFora = $auditoria['mrr']['total_geral'] - $auditoria['mrr']['total'];
+    $auditoriaResumoMrr = $auditoria['mrr']['contagem_pagante'] === $auditoria['mrr']['contagem']
+        ? $fmtN($auditoria['mrr']['contagem']).' cliente(s) com mensalidade'
+        // Cliente em cortesia administrativa conta como cliente e não como mensalidade: dizer
+        // "3 pagantes" com dois a R$ 0 é o mesmo vício do número antigo, de escala menor.
+        : $fmtN($auditoria['mrr']['contagem_pagante']).' de '.$fmtN($auditoria['mrr']['contagem']).' cliente(s) com mensalidade';
+    $auditoriaResumoMrr .= $mrrFora > 0 ? ' · '.$fmtR($mrrFora).' interno/vencido fora' : '';
     $ultimaCompra = $m['receita']['ultima_compra_em']
         ? \Carbon\Carbon::parse($m['receita']['ultima_compra_em'])->format('d/m/Y H:i')
         : 'nenhuma compra aprovada';
@@ -52,24 +61,45 @@
                 <h2 id="resumo-negocio-titulo" class="text-lg font-semibold text-gray-900">Resumo do negócio</h2>
                 <span class="text-sm text-gray-500">{{ $periodoLabel }}</span>
             </div>
+            {{-- Os dois cards de dinheiro abrem auditoria (4º item da tupla = id do modal). O número
+                 grande de um KPI comercial precisa dizer de ONDE veio: o MRR já foi confundido com
+                 receita real porque somava concessão de admin e conta de demonstração como cliente
+                 pagante. Abre por `onclick` inline — regra dura do DS, nada de listener em JS-file,
+                 que o nginx serve com 1h de cache. --}}
             <div class="grid grid-cols-2 lg:grid-cols-4">
                 @foreach([
-                    ['Usuários', $fmtN($m['crescimento']['total_usuarios']), $fmtN($m['crescimento']['novos']).' novos no período · '.$fmtN($m['crescimento']['ativos']).' ativos em 30d'],
-                    ['Receita aprovada', $fmtR($m['receita']['aprovada_periodo']), $fmtR($m['receita']['aprovada_total']).' acumulados'],
-                    ['MRR estimado', $fmtR($m['receita']['mrr']), $fmtN($m['receita']['assinaturas_ativas']).' assinatura(s) ativa(s)'],
-                    ['Saldo dos usuários', $fmtR($saldoUsuarios), $fmtR($saldoVendido).' vendidos · '.$fmtR($saldoConsumido).' consumidos'],
-                ] as [$rotulo, $valor, $detalhe])
-                    <div @class([
-                        'p-3 sm:p-4 min-w-0',
-                        'border-l border-gray-200' => $loop->index % 2 === 1,
-                        'border-t border-gray-200' => $loop->index >= 2,
-                        'lg:border-l lg:border-gray-200' => ! $loop->first,
-                        'lg:border-t-0' => $loop->index >= 2,
-                    ])>
-                        <p class="text-sm font-semibold text-gray-600">{{ $rotulo }}</p>
+                    ['Usuários', $fmtN($m['crescimento']['total_usuarios']), $fmtN($m['crescimento']['novos']).' novos no período · '.$fmtN($m['crescimento']['ativos']).' ativos em 30d', null],
+                    ['Receita aprovada', $fmtR($m['receita']['aprovada_periodo']), $fmtR($m['receita']['aprovada_total']).' acumulados', 'modal-auditoria-receita'],
+                    ['MRR de clientes', $fmtR($m['receita']['mrr']), $auditoriaResumoMrr, 'modal-auditoria-mrr'],
+                    ['Saldo dos usuários', $fmtR($saldoUsuarios), $fmtR($saldoVendido).' vendidos · '.$fmtR($saldoConsumido).' consumidos', null],
+                ] as [$rotulo, $valor, $detalhe, $modalId])
+                    <{{ $modalId ? 'button' : 'div' }}
+                        @if($modalId)
+                            type="button" onclick="window.modalPainel('{{ $modalId }}', true)"
+                            aria-haspopup="dialog" title="Ver de onde vem este número"
+                        @endif
+                        @class([
+                            'p-3 sm:p-4 min-w-0',
+                            'text-left w-full transition-colors hover:bg-gray-50' => $modalId,
+                            'border-l border-gray-200' => $loop->index % 2 === 1,
+                            'border-t border-gray-200' => $loop->index >= 2,
+                            'lg:border-l lg:border-gray-200' => ! $loop->first,
+                            'lg:border-t-0' => $loop->index >= 2,
+                        ])>
+                        <p class="text-sm font-semibold text-gray-600">
+                            {{ $rotulo }}
+                            @if($modalId)
+                                {{-- Affordance explícita: sem ela o card não se anuncia clicável. --}}
+                                {{-- Alinhamento por estilo inline: `-mt-0.5` não está no CSS compilado, e classe Tailwind
+                                     ausente falha em silêncio (o ícone ficaria desalinhado sem erro nenhum). --}}
+                                <svg class="inline-block w-3.5 h-3.5 text-gray-400" style="vertical-align: -2px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 16v-4M12 8.5h.01"/>
+                                </svg>
+                            @endif
+                        </p>
                         <p class="text-lg sm:text-xl font-bold text-gray-900 mt-0.5 truncate">{{ $valor }}</p>
                         <p class="text-sm text-gray-500 mt-0.5 leading-snug">{{ $detalhe }}</p>
-                    </div>
+                    </{{ $modalId ? 'button' : 'div' }}>
                 @endforeach
             </div>
         </section>
@@ -224,3 +254,9 @@
         </div>
     </div>
 </div>
+
+{{-- Auditoria dos dois cards de dinheiro. Renderizada na própria página (sem rota, sem fetch):
+     são poucas linhas, e assim a explicação do número chega junto com o número — não depende de
+     uma segunda requisição nem de JS-file, que o nginx serve com 1h de cache. --}}
+@include('autenticado.admin.partials.auditoria-mrr', ['mrr' => $auditoria['mrr'], 'fmtR' => $fmtR])
+@include('autenticado.admin.partials.auditoria-receita', ['receita' => $auditoria['receita'], 'fmtR' => $fmtR])

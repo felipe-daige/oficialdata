@@ -128,11 +128,15 @@ it('TJMG entrega processos, e é declarada como NÃO certidão', function () {
     expect($fonte->documentoComVigencia())->toBeFalse();
 
     // O grupo `processual` é o que carrega o chip "Não é certidão" por toda a trilha de compra.
-    // 🔴 Quem está NA PRATELEIRA de Minas é a gratuita `tjmg_pje_processos` — a paga
-    // `tjmg_processos` saiu em 2026-09-03 (mesmo dado, menos conteúdo, e custava R$ 0,20) e segue
-    // registrada só como queda. O grupo lista o que se VENDE, então é a substituta que tem de estar
-    // aqui; afirmar a paga cobraria do catálogo uma fonte que a trilha de compra não oferece mais.
-    expect(config('advocacia.grupos.processual.fontes'))->toContain('tjmg_pje_processos');
+    // 🔴 Minas ficou SEM card processual por algumas horas em 2026-09-14: as cinco leituras pelo PJe
+    // saíram do projeto e a paga `tjmg_processos` já estava fora da prateleira desde 2026-09-03. No
+    // mesmo dia o eproc do TJMG entrou nos dois graus (`EprocTjmgTest`), e é ele o card de Minas.
+    // A paga continua fora: ela lê o PJe, a porta que parava em 30 processos.
+    expect(config('advocacia.grupos.processual.fontes'))
+        ->toContain('tjmg_eproc_primeiro_grau')
+        ->toContain('tjmg_eproc_segundo_grau')
+        ->not->toContain('tjmg_processos')
+        ->not->toContain('tjmg_pje_processos');
 });
 
 it('TJMG não se declara ao monitoramento, porque não consegue alimentá-lo', function () {

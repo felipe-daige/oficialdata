@@ -322,6 +322,23 @@ $fontesPublicasValidadas = [
      */
     'trf6_eproc_processos',
     /*
+     * TJMG pelo EPROC, os dois graus — 2026-09-14. Provado do IP de produção, sem proxy: 1.000
+     * processos por CNPJ em cada grau (teto declarado pelo portal), fichas com a trilha inteira
+     * (64 e 135 eventos) e o prazo escrito no evento. Mesmo custo do TRF6: um captcha por consulta.
+     */
+    'tjmg_eproc_primeiro_grau',
+    'tjmg_eproc_segundo_grau',
+    /*
+     * TJRJ pelo EPROC, os dois graus — 2026-09-17. Provado do IP de produção: 1.000 processos por
+     * CNPJ em cada grau (teto declarado pelo portal), ficha com a trilha inteira e o prazo escrito
+     * no evento. Custo: um Turnstile por consulta.
+     *
+     * ⚠️ O 2º grau sai pelo host de consulta pública (`eproc2g-cp`) e SÓ pela saída residencial —
+     * o balanceador da AWS recusa o nosso datacenter. Sem proxy residencial ligado ele não nasce.
+     */
+    'tjrj_eproc_primeiro_grau',
+    'tjrj_eproc_segundo_grau',
+    /*
      * Justiça do Trabalho pela API pública do `pjekz` — 2026-09-02. 22 TRTs × 2 graus = 44 fontes.
      *
      * 🔴 Antes disto a Justiça do Trabalho inteira era UM tribunal (TRT2) por uma fonte PAGA
@@ -383,12 +400,10 @@ $fontesPublicasValidadas = [
     'trt23_pje_consulta_api_segundo_grau',
     'trt24_pje_consulta_api_primeiro_grau',
     'trt24_pje_consulta_api_segundo_grau',
-    // PJe pelo container (2026-09-02). Os dois com busca real provada: 30 processos cada.
-    'tjmg_pje_processos',
-    'tjma_pje_processos',
-    'tjpe_pje_processos',
-    'trf1_pje_processos',
-    'trf6_pje_processos',
+    // ⛔ As CINCO leituras pelo PJe (TJMG, TJMA, TJPE, TRF1, TRF6) saíram do PROJETO em 2026-09-14
+    // — classes, provider e rota do RPA. A consulta pública do PJe entrega no máximo 30 processos
+    // por documento, os mais ANTIGOS, sem paginar e sem avisar que cortou. Liberar chave sem classe
+    // registrada publica card órfão: o cliente escolhe e a consulta não roda.
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -680,14 +695,25 @@ $fontesPesquisaProcessual = [
      * ⛔ `tjmg_processos` sai da prateleira: mesmo dado, mesmo preço ao cliente, menos conteúdo e
      * R$ 0,20 do nosso caixa. Continua REGISTRADA como queda — se o PJe cair, ela volta por
      * configuração, sem código.
+     *
+     * ⛔ **E as cinco saíram do PROJETO em 2026-09-14** — classes, provider e rota do RPA. O bloco
+     * acima fica como a medição que sustentou a entrada delas; o que as tirou foi outro número: a
+     * consulta pública do PJe não passa de 30 processos por documento, entrega os mais ANTIGOS e
+     * não pagina. TJMA, TJPE e TRF1 ficaram sem cobertura nenhuma; TJMG ganhou o eproc no mesmo
+     * dia e o TRF6 já preferia o dele.
      */
-    'tjma_pje_processos',
-    'tjmg_pje_processos',
-    // Os três da segunda leva ABREM cobertura e nenhum divide tribunal com fonte paga: Pernambuco
-    // não existe no catálogo, e as federais 1ª e 6ª Região não têm pesquisa processual paga (o
-    // `certidao_trf6_*` é CERTIDÃO, produto diferente). Todos entram na prateleira.
-    'tjpe_pje_processos', 'trf1_pje_processos', 'trf6_pje_processos',
-    'tjrj_processos', 'tjrj_eproc_processos',
+    // ✅ TJMG pelo eproc, 1º e 2º grau (2026-09-14) — a porta que devolveu o card a Minas no mesmo
+    // dia em que o PJe saiu. Ver `TjmgEprocPrimeiroGrauFonte`.
+    'tjmg_eproc_primeiro_grau',
+    'tjmg_eproc_segundo_grau',
+    // ✅ TJRJ pelo eproc, 1º e 2º grau (2026-09-17) — os primeiros cards processuais do Rio que
+    // entregam movimentação. Ver `TjrjEprocPrimeiroGrauFonte` e `TjrjEprocSegundoGrauFonte`.
+    'tjrj_eproc_primeiro_grau',
+    'tjrj_eproc_segundo_grau',
+    // ⛔ `tjrj_processos` e `tjrj_eproc_processos` SAÍRAM da prateleira em 2026-09-17, substituídas
+    // pelas duas acima — o mesmo desfecho da `tjmg_processos`. Estavam aqui como dois cards "em
+    // manutenção": o legado travado no `600` e o eproc revendido que não trazia movimentação. As
+    // classes seguem registradas, fora de venda.
     // `trt_processos` NÃO entra: a consulta unificada da Justiça do Trabalho só aceita
     // `grau` + `numero_processo`, então não há como comprá-la informando um CPF/CNPJ,
     // que é a chave desta vitrine. Ela existe para o monitoramento, que endereça pelo
@@ -1434,6 +1460,10 @@ return [
         'tjam_esaj_segundo_grau' => 'estadual',
         'tjms_esaj_primeiro_grau' => 'estadual',
         'tjms_esaj_segundo_grau' => 'estadual',
+        'tjmg_eproc_primeiro_grau' => 'estadual',
+        'tjmg_eproc_segundo_grau' => 'estadual',
+        'tjrj_eproc_primeiro_grau' => 'estadual',
+        'tjrj_eproc_segundo_grau' => 'estadual',
         // Federal, não estadual: é TRF, e o grupo alimenta o rótulo da vitrine e do detalhe.
         'trf6_eproc_processos' => 'federal',
         // Justiça do Trabalho é ramo da Justiça FEDERAL — mesma leitura das certidões do TST.
@@ -4767,11 +4797,27 @@ return [
         // Quem cobra é `precoPara()`, e UF sem emolumento conhecido não é vendida.
         'pesquisa_previa_bens' => 12.19,
 
-        // Fonte de 2 ETAPAS custa ≥2 chamadas pagas (pedido + N conferências ~R$0,24 cada), então
-        // não cabe no R$ 1,00 das single-call — a R$ 1,00 a margem virava negativa no pior caso.
-        // Reverter é 1 linha se a decisão comercial for outra.
-        'certidao_tjms' => 2.00,
-        'certidao_tjal_civel' => 2.00,
+        /*
+         * 🔴 **PREÇO ÚNICO de R$ 1,00 em TODA certidão de tribunal** — decisão do Felipe em
+         * 2026-09-18: *"padroniza tudo um real"*, para o catálogo ficar consistente.
+         *
+         * Estas linhas eram R$ 2,00, e a justificativa tinha VALIDADE: *"fonte de 2 etapas custa ≥2
+         * chamadas pagas (pedido + N conferências ~R$ 0,24), não cabe no R$ 1,00 das single-call"*.
+         * Ela caiu por dois motivos medidos:
+         *
+         *  1. **A conferência saiu da revenda** (pendência #38, 2026-09-18): o `obter-cert-1grau` de
+         *     R$ 0,24 deixou de ser chamado e o ciclo do TJSP caiu de R$ 0,52 para R$ 0,28 — menos
+         *     que a metade do que justificava o dobro do preço;
+         *  2. **as `*_direta` nunca foram revenda**: são robô nosso, custo ~R$ 0,00, e cobravam o
+         *     mesmo que a revenda paga enquanto as irmãs (TJBA, TJRJ, TJDFT) cobravam R$ 1,00.
+         *
+         * ⚠️ **A margem menor é conhecida e aceita**: a `certidao_tjsc` custa R$ 0,66 de ciclo (a
+         * que mais confere antes de liberar) e passa a 34% de margem — a pior do catálogo, e ainda
+         * positiva. Medido antes da decisão; o SC continua sendo o candidato a virar fonte própria,
+         * e aí a margem sobe sozinha (pedir exige gov.br OURO/PRATA — ver a pendência de admin).
+         */
+        'certidao_tjms' => 1.00,
+        'certidao_tjal_civel' => 1.00,
         // R$ 1,00: origem gratuita, sem captcha — o ciclo do TJRS custa R$ 0,00.
         'certidao_tjrs_civel' => 1.00,
         'certidao_tjrs_falencia' => 1.00,
@@ -4797,9 +4843,9 @@ return [
         'certidao_tjrj_falencia' => 1.00,
         'certidao_tjrj_criminal' => 1.00,
         'certidao_tjrj_fazendaria' => 1.00,
-        'certidao_tjal_criminal' => 2.00,
-        'certidao_tjal_falencia' => 2.00,
-        'certidao_tjsp' => 2.00, // idem: pedido + N conferências
+        'certidao_tjal_criminal' => 1.00,
+        'certidao_tjal_falencia' => 1.00,
+        'certidao_tjsp' => 1.00, // idem: pedido + N conferências
         /*
          * ✅ A gêmea de 2º GRAU — ausente até 2026-09-14 (pendência #20), e estava VENDENDO a
          * R$ 1,00, metade da irmã IDÊNTICA logo acima, contra um ciclo que custa R$ 0,52.
@@ -4812,19 +4858,19 @@ return [
          * `consultas.fontes.*`, que alimenta `custoCreditos()` ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
          * A ausência aqui não dava erro nenhum: caía no default de R$ 1,00, em silêncio.
          */
-        'certidao_tjsp_civel_2grau' => 2.00,
+        'certidao_tjsp_civel_2grau' => 1.00,
         // A irmã criminal do eproc faz a MESMA conta: `pedido-criminal` R$ 0,28 + N conferências.
         // 🔴 Esta linha é o PREÇO DE VENDA e não é a mesma coisa que `consultas.fontes.*`, que
         // alimenta `custoCreditos()`: sem ela o card caía no default de R$ 1,00 e anunciava metade
         // do preço que a fonte declara ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
-        'certidao_tjsp_criminal_eproc' => 2.00,
-        'certidao_tjsc' => 2.00,
+        'certidao_tjsp_criminal_eproc' => 1.00,
+        'certidao_tjsc' => 1.00,
         // Distribuição do TJSP: mesma conta de 2 etapas (pedido + N conferências de R$ 0,20).
-        'certidao_tjsp_falencias' => 2.00,
-        'certidao_tjsp_inventarios' => 2.00,
-        'certidao_tjsp_civel' => 2.00,
-        'certidao_tjsp_criminal' => 2.00,
-        'certidao_tjsp_execucao_penal' => 2.00,
+        'certidao_tjsp_falencias' => 1.00,
+        'certidao_tjsp_inventarios' => 1.00,
+        'certidao_tjsp_civel' => 1.00,
+        'certidao_tjsp_criminal' => 1.00,
+        'certidao_tjsp_execucao_penal' => 1.00,
 
         // CGU CNC: 1 chamada só, mas entrega DOCUMENTO (código de controle + validade + comprovante)
         // no lugar do print de consulta que `ceis`/`cnep` devolvem. Preço próprio porque é produto
@@ -5406,6 +5452,40 @@ return [
             'profissional' => 0.50, // Pro (R$ 299)
             'essencial' => 0.60,    // Essencial (R$ 99)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJMG pelo eproc (2026-09-14) — a escada do TRF6, pelo mesmo motivo escrito acima: mesmo
+        // captcha por consulta, e cobrar diferente do resto da família faria o cliente pagar mais
+        // pelo tribunal onde a consulta é melhor.
+        'tjmg_eproc_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+        ],
+        'tjmg_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        // TJRJ pelo eproc (2026-09-17) — a mesma escada, pelo mesmo motivo: um captcha por consulta
+        // (aqui Turnstile, ~R$ 0,01), e a família cobra igual em todo tribunal. O 2º grau ainda
+        // gasta banda do proxy residencial, que é custo de infra, não de chamada.
+        'tjrj_eproc_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjrj_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
         ],
         /*
          * Justiça do Trabalho pelo `pjekz` — mesma escada da família, e é decisão consciente.
@@ -6420,8 +6500,10 @@ return [
         'tjsp_esaj_primeiro_grau' => 'processo judicial esaj acao tribunal de justica sao paulo',
         'tjsp_esaj_segundo_grau' => 'processo judicial recurso apelacao esaj sao paulo segunda instancia',
         'tjmg_pje_processos' => 'processo judicial acao tribunal de justica minas gerais',
-        'tjrj_processos' => 'processo judicial acao tribunal de justica rio de janeiro',
-        'tjrj_eproc_processos' => 'processo judicial eproc acao tribunal de justica rio de janeiro',
+        'tjrj_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica rio de janeiro primeira instancia',
+        'tjrj_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica rio de janeiro segunda instancia',
+        'tjmg_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica minas gerais primeira instancia',
+        'tjmg_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica minas gerais segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
         'trf5_processos' => 'processo judicial justica federal acao nordeste',
         'tse_processos' => 'processo eleitoral justica eleitoral acao tse',
@@ -6461,8 +6543,10 @@ return [
         'certidao_tjsp_execucao_penal' => 'sp sao paulo execucao penal pena crime',
         'tjsp_esaj_primeiro_grau' => 'sp sao paulo processo judicial esaj acao tribunal de justica',
         'tjsp_esaj_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
-        'tjrj_processos' => 'rj rio de janeiro processo judicial acao',
-        'tjrj_eproc_processos' => 'rj rio de janeiro processo judicial eproc acao',
+        'tjrj_eproc_primeiro_grau' => 'rj rio de janeiro processo judicial eproc acao',
+        'tjrj_eproc_segundo_grau' => 'rj rio de janeiro processo judicial recurso apelacao agravo eproc segunda instancia',
+        'tjmg_eproc_primeiro_grau' => 'mg minas gerais belo horizonte processo judicial eproc acao',
+        'tjmg_eproc_segundo_grau' => 'mg minas gerais processo judicial recurso apelacao agravo eproc segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
         'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',

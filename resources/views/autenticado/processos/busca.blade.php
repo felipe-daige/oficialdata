@@ -65,12 +65,15 @@
 
             {{-- Comprovante e retry moram na tela de lote, e é para lá que este link vai — o que a
                  spec de 2026-08-01 já dizia: o que a tela de consulta tem de exclusivo vira LINK,
-                 não código portado. --}}
-            <a href="{{ route('app.consulta.lote.show', $lote->id) }}" data-link
-               class="shrink-0 inline-flex items-center rounded border text-sm font-semibold px-4 py-2 hover:opacity-90"
-               style="border-color: #7fa3cf; color: #e8f0f9">
-                Comprovante da consulta
-            </a>
+                 não código portado. Só aparece com $concluido: antes disso não há comprovante
+                 nenhum na tela de destino, e o botão sugeria uma ação que ainda não existe. --}}
+            @if($concluido)
+                <a href="{{ route('app.consulta.lote.show', $lote->id) }}" data-link
+                   class="shrink-0 inline-flex items-center rounded border text-sm font-semibold px-4 py-2 hover:opacity-90"
+                   style="border-color: #7fa3cf; color: #e8f0f9">
+                    Comprovante da consulta
+                </a>
+            @endif
         </div>
     </div>
 

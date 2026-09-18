@@ -1,6 +1,6 @@
 ---
 status: levantamento
-atualizado: 2026-09-02
+atualizado: 2026-09-17
 owner: OficialData
 tags: [produtos, monitoramento-processos, lacunas, cobertura, risco]
 ---
@@ -10,22 +10,32 @@ tags: [produtos, monitoramento-processos, lacunas, cobertura, risco]
 > Levantado em 2026-09-02, medindo o que está no ar. Existe para que ninguém venda como completo o
 > que está medido como incompleto. Cada item tem o número que o sustenta.
 
-## 🔴 1. Prazos só são detectados no e-SAJ
+## 🟡 1. Prazos: resolvido no e-SAJ e no eproc, aberto no DataJud
 
-**O defeito mais grave da lista.** `ClassificadorMovimentacao` deriva `prazo_inicio_em` de padrões que
-só existem no texto do e-SAJ: `Data da Publicação: 25/02/2026`, `Relação: 0084/2026`,
-`contagem de prazo do ato`. Medido:
+> ✅ **Encolheu em 2026-09-14.** Era "o defeito mais grave da lista", e valia enquanto o
+> `ClassificadorMovimentacao` só conhecia o vocabulário do e-SAJ (`Data da Publicação:`,
+> `Relação: 0084/2026`, `contagem de prazo do ato`). Os 5 tribunais PJe que o item citava **saíram
+> do projeto** no mesmo dia, e o eproc, que ficou no lugar, DECLARA o prazo.
 
 | fonte | texto real | prazo detectado |
 |---|---|---|
 | e-SAJ | `Remetido ao DJE Relação: 0084/2026 … Data da Publicação: 25/02/2026` | ✅ 2026-02-25 |
-| PJe | `Decorrido prazo de MARIO MARTINS em 27/07/2026 23:59.` | ❌ nenhum |
+| **eproc** | `… Prazo: 10 dias Status:ABERTO Data inicial da contagem do prazo: 09/09/2026 …` | ✅ **2026-09-09** |
 | DataJud | `Intimação` · `Publicação` | ❌ nenhum |
 
-**Consequência:** nos 5 tribunais PJe a agenda de prazos fica VAZIA. O produto avisa que o processo
-andou, mas não diz que começou a correr prazo — e prazo perdido é o erro que um escritório não
-perdoa. O DJEN é o caminho provável (traz `data_disponibilizacao` e o tipo `Intimação`), mas não
-está ligado ao classificador.
+O eproc é o caso fácil: a origem escreve data inicial, prazo em dias e data final no próprio evento
+— não há o que inferir. Medido no TJMG em 2026-09-14, pela pilha real: **14 prazos datados em 64
+movimentações** (1º grau) e **55 em 135** (2º grau), onde antes eram zero.
+
+🔴 **A armadilha que o padrão evita** está no mesmo processo:
+`Juntada de certidão - alteração do prazo - Motivo: FERIADO JUSTIÇA ESTADUAL em 14/08/2025` tem a
+palavra "prazo" e tem data — e é FERIADO. Por isso o casamento é com a frase inteira
+(`Data inicial da contagem do prazo:`), nunca com "a primeira data perto de prazo". Travado em
+`ClassificadorMovimentacaoTest`.
+
+**O que continua aberto:** o DataJud, que só publica o tipo do ato (`Intimação`, `Publicação`) sem
+data de contagem. Ele é fonte de HISTÓRICO e nunca de alerta, então a agenda não depende dele —
+mas quem ler esta seção procurando cobertura total precisa saber que ali não há prazo a extrair.
 
 ## 🟡 2. 2ª instância — encolheu de oito tribunais para quatro (2026-09-02)
 
@@ -41,6 +51,10 @@ faz. Descoberta em grau recursal não existia em lugar nenhum do produto.
 
 **Ainda só no 1º grau — quatro tribunais, todos PJe:** TJMA, TJMG, TJPE e TJRJ.
 As fontes PJe seguem com `grausAtendidos() === [1]`.
+
+> ⚠️ **Atualização 2026-09-17:** o parágrafo acima é de antes da saída do PJe. TJMG tem 1º e 2º grau
+> pelo eproc desde 2026-09-14, e o **TJRJ entrou nos dois graus** — o 2º pelo host `-cp`, só pela
+> saída residencial. TJMA e TJPE seguem sem cobertura nenhuma ([eproc direto](eproc-direto.md)).
 
 ⚠️ E há dois acervos recursais MEDIDOS e não construídos:
 - **`cposgcr` do TJSP: 491 processos**, indexado por documento. Colégio Recursal / Turma de

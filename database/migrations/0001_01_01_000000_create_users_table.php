@@ -131,6 +131,19 @@ return new class extends Migration
             // ver a fonte entregar de verdade — e a data aqui é a prova de quando isso ocorreu.
             $table->timestamp('api_liberada_em')->nullable();
             $table->foreignId('api_liberada_por')->nullable()->constrained('users')->nullOnDelete();
+            // Fontes SENSÍVEIS liberadas para esta conta (2026-09-12). Mapa
+            // `chave => ['em' => ISO8601, 'por' => user_id]`, um registro por fonte.
+            //
+            // 🔴 Não mora em `account_subscriptions.acordo_personalizado` de propósito. Aquele JSON
+            // é ANULADO em todo plano que não seja `personalizado` (`AdminAcaoService::assinatura`),
+            // então guardar a liberação ali obrigaria a trocar o plano do cliente para lhe dar
+            // acesso a uma fonte — acesso viraria decisão comercial. Aqui é o mesmo lugar e a mesma
+            // natureza de `api_liberada_em`: gate operacional da CONTA, escrito só pelo admin.
+            //
+            // Mapa (e não boolean) porque a liberação é POR FONTE: o cliente que assinou o termo
+            // para a ficha de CPF não ganha junto a localização por telefone. Cada entrada carrega
+            // quem liberou e quando, que é o que se mostra quando alguém pergunta.
+            $table->jsonb('fontes_sensiveis_liberadas')->nullable();
             $table->timestamps();
         });
 

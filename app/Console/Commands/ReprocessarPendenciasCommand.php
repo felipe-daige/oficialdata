@@ -106,6 +106,25 @@ class ReprocessarPendenciasCommand extends Command
             return true;
         }
 
+        // 🔴 Falha CONCLUSIVA encerra agora — "não entregou" tinha um desfecho só, e era reagendar.
+        // A classe `fatal` precisa de mão humana (param nosso errado, credencial vencida, documento
+        // recusado): insistir não muda a resposta. Reagendar prendia o dinheiro do cliente pela
+        // escada inteira (~63 h) e, a cada ciclo, entregava à sonda um alvo que nunca responderia —
+        // foi o que manteve a CNDT fora da venda o dia 2026-09-14 todo, com 5 CNPJs de DV inválido.
+        //
+        // A tranca de origem é `ResultadoFonte::ehPenduravel()`, que não deixa mais `fatal` virar
+        // pendência. Esta aqui cobre a pendência que NASCEU de `retry` e só depois passou a receber
+        // `fatal` — a origem voltou, e voltou recusando.
+        if ($this->falhouDeVez($pendencia)) {
+            $servico->estornar(
+                $pendencia,
+                'A consulta não pode ser concluída sem correção — o valor foi devolvido ao seu saldo.',
+            );
+            $this->warn("Falha conclusiva, estornada: #{$pendencia->id} ({$pendencia->fonte})");
+
+            return false;
+        }
+
         $servico->reagendar($pendencia, $pendencia->ultimo_codigo, $pendencia->ultima_mensagem);
 
         return false;
@@ -128,17 +147,35 @@ class ReprocessarPendenciasCommand extends Command
      */
     private function entregou(ConsultaPendencia $pendencia): bool
     {
+        $dados = $this->dadosDoAlvo($pendencia);
+
+        return $dados !== null && EntregaPendencia::entregou($dados, $pendencia->fonte);
+    }
+
+    /**
+     * O reteste voltou `fatal`? Regra em {@see EntregaPendencia::falhouDeVez} — aqui só a leitura.
+     *
+     * Resultado ausente NÃO é falha conclusiva: significa que o job não chegou a gravar (fonte
+     * cortada por breaker, alvo sem linha ainda). Encerrar aí devolveria o dinheiro sem nem ter
+     * tentado, e a pendura existe justamente para tentar.
+     */
+    private function falhouDeVez(ConsultaPendencia $pendencia): bool
+    {
+        $dados = $this->dadosDoAlvo($pendencia);
+
+        return $dados !== null && EntregaPendencia::falhouDeVez($dados, $pendencia->fonte);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function dadosDoAlvo(ConsultaPendencia $pendencia): ?array
+    {
         $coluna = $pendencia->alvo_tipo === 'cliente' ? 'cliente_id' : 'participante_id';
 
         $resultado = ConsultaResultado::where('consulta_lote_id', $pendencia->referencia_id)
             ->where($coluna, $pendencia->alvo_id)
             ->first();
 
-        if ($resultado === null) {
-            return false;
-        }
-
-        return EntregaPendencia::entregou((array) $resultado->resultado_dados, $pendencia->fonte);
+        return $resultado === null ? null : (array) $resultado->resultado_dados;
     }
 
     /**

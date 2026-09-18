@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-13
+atualizado: 2026-09-12
 owner: Codex
 tags: [produtos, admin, dashboard-visao-geral]
 ---
@@ -53,6 +53,7 @@ como está o negócio, se há algo quebrado e quanto o produto está sendo usado
 - 2026-07-13 — quatro gráficos e o carregamento do ApexCharts removidos; a visão geral
   passou a exibir quatro KPIs executivos, saúde operacional acionável e resumos
   compactos de conversão e uso do produto.
+- 2026-09-12 — os dois cards de dinheiro passaram a abrir auditoria linha por linha, e o MRR deixou de contar conta interna e assinatura vencida como receita de cliente. Regra em `AuditoriaReceitaService`; detalhe na seção "Auditoria dos cards de dinheiro" do [`README.md`](README.md).
 - 2026-07-13 — contrato de analytics simplificado e ampliado com conversão de trial,
   última compra e indicadores de disco, pendências vencidas e integrações degradadas.
 - 2026-07-13 — 14 testes focados passaram (75 asserções), incluindo autorização,

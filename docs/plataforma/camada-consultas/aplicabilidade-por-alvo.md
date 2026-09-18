@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-06
+atualizado: 2026-09-17
 owner: Felipe / Claude
 tags: [consultas, aplicabilidade, matriz, preco, pf-pj]
 ---
@@ -113,10 +113,22 @@ digita. Quem recusa a venda é o `executarFontes`, com a entrada já final e o d
 
 - **`somenteFontes` por alvo.** O canal já existia no `ProcessarConsultaJob` (nasceu para o retry
   escopado), então executar por célula não pediu estrutura nova.
+  🔴 **E reusar o canal custou um furo (corrigido em 2026-09-16).** O job usava `somenteFontes !== null`
+  como procuração para "isto é um reteste de pendência" e, por isso, deixava de carimbar INDISPONÍVEL
+  nas fontes fora do ar. Quando o recorte por alvo passou a preencher o mesmo campo, o lote AVULSO —
+  pago adiantado — herdou o silêncio: a fonte sumia sem bloco, sem `_fontes_meta` e sem estorno
+  (lotes #653/#658). Quem responde isso agora é `ProcessarConsultaJob::$retesteDePendencia`, passada
+  só pelo `ConsultaCnpjPendenciaHandler`. **Campo reusado precisa de pergunta própria** — o canal é o
+  mesmo, a intenção não é.
 - ⚠️ **`cadastro` sobrevive ao recorte.** O cadastral grátis é auto-injetado em PJ por
   `atributosDe()` e **nunca está na seleção do usuário**; `CatalogoFontesAvulsas::fontesExecutaveisPara()`
   o recoloca. Sem isso o recorte matava a consulta que traz razão social, UF e data de início para
   as fontes seguintes do mesmo alvo.
+  ⚠️ **E sobrevive ao BREAKER desde 2026-09-16**, pelo mesmo motivo: ele é insumo, não produto.
+  Derrubá-lo derruba com ele as ~41 fontes PJ que decidem `aplicavelPara()` por UF, município ou data
+  de início — medido nos lotes #653/#658, onde `bcb_valores_receber`, `ceat_trt` e `cnd_municipal`
+  saíram `nao_aplicavel` por falta de dado que a minhareceita entrega de graça. Regra e limites em
+  [`saude-fontes.md`](saude-fontes.md).
 - **Preço = soma das células.** `precificar($matriz->fontesDe($alvo), …)` por alvo. Efeito aceito:
   `kitPara()` exige match EXATO do conjunto, então alvo que perdeu uma fonte **perde o desconto do
   kit** e paga a soma cheia do que sobrou — mesma regra já aplicada aos kits do monitoramento.
@@ -230,6 +242,54 @@ servidor (`Matriz::INCOMPATIVEL_TIPO` — a célula não roda e não é cobrada)
 outra ao mexer aqui é o risco que `tests/Feature/Advocacia/TravaTipoDocumentoVitrineTest.php`
 vigia no último caso.
 
+## O selo "Receita" no card (2026-09-17)
+
+A consulta que depende do cadastro do CNPJ **não pergunta nada na tela**. Se o cadastro do alvo
+estiver vazio, o motor busca de graça na minhareceita antes de rodar; se nem lá houver o dado, a
+fonte sai INDISPONÍVEL e o usuário só descobre depois de esperar o lote — foi o desfecho dos lotes
+#653 e #658. O selo antecipa isso no cabeçalho do card, ao lado da tarja de documentos aceitos:
+
+```
+┌──────────────────────────────────────────┐
+│ ┌──────┐                  ( Disponível ) │
+│ │ CEAT │      [🏛 Receita] [CPF e CNPJ]  │
+│ └──────┘                                 │
+```
+
+- **A lista é MEDIDA, não opinada.** `config/dados_receita.php` mapeia `chave => grupos`
+  (`municipio` · `endereco` · `abertura`), e o `DadosDaReceitaCoberturaTest` remove cada grupo do
+  alvo e pergunta `aplicavelPara()`. Fonte nova que passe a depender e não seja declarada **quebra
+  o teste** — mesmo contrato de `config/orgaos.php` com o `MarcaOrgaoCoberturaTest`. São 24 hoje,
+  e a guarda já se provou: as duas do caminho direto do TJRJ (`certidao_tjrj_civel` e `_falencia`) nasceram horas depois da lista e o teste as apanhou
+  antes de irem à vitrine sem selo.
+- **Razão social fica de fora de propósito.** Outras ~19 fontes dependem só dela (certidões do
+  TJSP, TJAL, MPSP, TRF3, IBAMA, OFAC, ONU), mas o alvo quase sempre já a tem — digitada ou
+  importada do XML/EFD. Ali a busca raramente acontece, e um selo em metade da vitrine deixa de ser
+  lido. Por isso o `nome` está presente em todas as sondas do teste: quem só depende dele não entra.
+- ⚠️ **A sonda usa `comarca` VAZIA**, que é como ela chega na prática. Com comarca preenchida as
+  certidões do TJMG se satisfazem com ela e a dependência do município sumiria da medição — ficaria
+  sem selo justamente o card de quem não preencheu.
+- **No cabeçalho, não no rodapé.** O rodapé mostra UM chip por peso (2026-09-17), e um aviso informativo
+  cairia no `+N` justamente nas fontes mais carregadas (certificado, LGPD, preço de repasse). O
+  cabeçalho já é a zona do que ENTRA na consulta.
+- **Cor em TOKEN, nunca em hex** — é o que faz o selo seguir o tema sem uma segunda regra em
+  `dark-theme.css`. A primeira versão usava `surface-muted`/`border-soft` e media **1,05:1**
+  (claro) e **1,09:1** (escuro) contra o fundo do card: o texto era legível, mas o chip não tinha
+  FORMA e lia como texto solto ao lado da tarja sólida de documentos. Um degrau acima
+  (`--ui-surface-strong` + `--ui-border`) leva a 1,24:1 e 1,35:1, com o texto em 8,3:1 e 8,7:1.
+- **O card subiu para 256px de altura mínima** (2026-09-17) — e o número precisa ficar acima do
+  CONTEÚDO, não só do piso antigo. 🔴 A primeira tentativa foi 216px → 232px e **ninguém viu
+  diferença**: medido em 158 cards, o conteúdo já deixava 146 deles com 227–229px, então o piso
+  quase não mandava e 232 somou 3 a 5px. Com 256 o card fica ~30px mais alto de verdade e a grade
+  sai **uniforme nos quatro viewports** (256-256 em 1440/1280/1024/390, contra 216-229 e 216-248
+  antes). O espaço extra cai entre a descrição e o rodapé, que é `mt-auto`, e é ele que paga os 2px
+  da borda do selo.
+- Medido em chromium headless nos quatro viewports (1440/1280/1024/390) e nos DOIS temas: **zero
+  truncamento** do rótulo de documentos, com card de até 194px.
+- 🔴 **Arquivo de config NOVO exige `php artisan config:cache`** em produção. O `bootstrap/cache/`
+  não é montado, então enquanto o cache não for refeito `config('dados_receita.fontes')` volta
+  VAZIO e o selo não aparece em card nenhum — sem erro, sem log.
+
 ## "Consultar novamente" (F0.6)
 
 `reconsultaTudoPorFontes` era o quarto lugar a responder a pergunta por conta própria, e respondia
@@ -257,6 +317,22 @@ Agora monta a matriz em `Modo::OFERTA` sobre o `_alvo_contexto` persistido de ca
   não foi unificado: se um dia ele também passar a ler a matriz, o vocabulário fecha.
 
 ## Log
+
+- **2026-09-17** — **Selo revisto para os dois temas, e card ~30px mais alto.** O selo media 1,05:1
+  contra o card — legível, mas sem forma de chip. Subiu para `surface-strong`+`border` (1,24:1
+  claro, 1,35:1 escuro) e recuperou o contorno. A altura mínima foi a **256px** depois que 232px
+  se mostrou invisível: o conteúdo já dava 227–229px, e piso abaixo dele não muda a tela.
+
+- **2026-09-17** — **Selo "Receita" no cabeçalho do card** (seção acima): as 24 consultas que
+  dependem de município/UF, endereço ou data de abertura passam a dizê-lo ANTES da compra. Lista
+  medida e guardada por teste; 13 asserções novas mais a conferência em chromium headless
+  (truncamento e altura A/B). Continuação direta dos lotes #653/#658.
+
+- **2026-09-16** — **O recorte por alvo deixou de calar a fonte fora do ar.** `somenteFontes` servia de
+  procuração para "reteste de pendência" no `ProcessarConsultaJob`; desde a F0.2 ele também é a linha
+  da matriz, e o lote avulso perdeu carimbo e estorno junto. Pergunta agora explícita
+  (`$retesteDePendencia`). No mesmo passo, o `cadastro` passou a atravessar o breaker por ser insumo
+  gratuito. Ver as duas notas em "Efeitos no fluxo de execução".
 
 - **2026-09-06** — **Trava por tipo de documento na etapa 1** (seção acima). A regra ganhou a
   segunda direção: seleção de um tipo só apaga e desabilita os cards (consulta e kit) do outro, com

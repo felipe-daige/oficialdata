@@ -478,7 +478,7 @@ para um perfil por vez.
 ```text
 PAINEL       Dashboard · Meus Arquivos · Status
 CONSULTAS    Consulta avulsa · Monitoramento de CNPJ
-DIREITO      Monitoramento processual · Vigilância de partes · Acervo · Prazos · Cálculos judiciais
+DIREITO      Monitoramento processual · Acervo · Vigilância de partes · Prazos · Cálculos judiciais
 FISCAL       Notas · Importação · Clearance · Inteligência Fiscal
 CADASTROS    Empresa · Clientes · Participantes
 API          APIs (última seção, sozinha)
@@ -498,13 +498,20 @@ API          APIs (última seção, sozinha)
 - `DIREITO` é seção irmã de `FISCAL`. O wrapper genérico `Processos` deixa de existir. Monitoramento,
   acervo e prazos ficam diretos; Vigilância, Cálculos e Tribunais dividem o grupo compacto
   `Ferramentas jurídicas`, reduzindo a seção aberta de seis para quatro linhas visíveis.
-- **`Vigilância de partes` saiu de `Ferramentas jurídicas` e virou item de 1º nível (2026-09-01),
-  logo abaixo de `Monitoramento processual`.** Pedido do usuário. Era o único item do menu que
-  **vende assinatura mensal** e estava atrás de dois cliques, dentro de um `<details>` fechado por
-  padrão, sob um rótulo que a chama de "ferramenta". Fica colada ao monitoramento porque os dois só
-  se entendem em par: um acompanha processo que o usuário já conhece, o outro descobre o que ele
-  não conhece — que é, por definição, o que o monitoramento não vê. DIREITO passou de 3 para 4
-  itens rasos.
+- **`Vigilância de partes` saiu de `Ferramentas jurídicas` e virou item de 1º nível (2026-09-01).**
+  Pedido do usuário. Era o único item do menu que **vende assinatura mensal** e estava atrás de dois
+  cliques, dentro de um `<details>` fechado por padrão, sob um rótulo que a chama de "ferramenta".
+  DIREITO passou de 3 para 4 itens rasos.
+- **Ela desceu para DEPOIS de `Acervo de processos` (2026-09-16), também a pedido do usuário.**
+  Entre 2026-09-01 e essa data ficava colada ao `Monitoramento processual`, pelo argumento de que
+  os dois se leem em par — um acompanha processo que o usuário já conhece, o outro descobre o que
+  ele não conhece. O argumento continua verdadeiro e deixou de decidir a ordem: a seção segue o
+  percurso de trabalho, e monitorar + abrir o acervo é diário, enquanto a vigilância é a assinatura
+  que se liga uma vez e roda sozinha. O que a enterrava era o `<details>`, extinto em 2026-09-01 —
+  não a posição na lista; ela segue rasa, visível e no mesmo `href` (`/app/vigilancia`).
+  ⚠️ O `hint` da seção (lido no rail fechado e na seção colapsada) acompanha a ordem:
+  `Processos · Acervo · Vigilância · Prazos`. O `PaletteRegistry` já listava acervo antes de
+  vigilância — nada a mudar ali.
 - **`Ferramentas jurídicas` deixou de existir (2026-09-01).** `Cálculos judiciais` subiu para o 1º
   nível e `Tribunais atendidos` deixou de ser tela: virou modal em `/app/processos` (via
   `_modais.blade.php`, que o painel e o acervo já incluem) e em `/app/vigilancia`. Com um item só,

@@ -17,9 +17,19 @@ class ProvedorSaldo extends Model
 
     public const TIPO_AJUSTE = 'ajuste';
 
+    /**
+     * Pagamento de ASSINATURA do provedor — outro eixo, não um marco de saldo.
+     *
+     * 🔴 Linha de mensalidade NÃO é ponto de partida de cálculo de saldo: `saldo_reais` aqui é o
+     * VALOR PAGO (R$ 40,00 do bot do Telegram), não o que sobrou na conta de lá. Lida como marco,
+     * ela diria que o caixa do provedor foi conferido em R$ 40 no dia do pagamento — por isso
+     * {@see ultimoDe()} a exclui.
+     */
+    public const TIPO_MENSALIDADE = 'mensalidade';
+
     protected $fillable = [
         'provedor', 'saldo_reais', 'tipo', 'divergencia_reais',
-        'registrado_por_user_id', 'observacao', 'referencia_em',
+        'registrado_por_user_id', 'observacao', 'referencia_em', 'valido_ate',
     ];
 
     protected function casts(): array
@@ -28,6 +38,7 @@ class ProvedorSaldo extends Model
             'saldo_reais' => 'decimal:2',
             'divergencia_reais' => 'decimal:2',
             'referencia_em' => 'datetime',
+            'valido_ate' => 'datetime',
         ];
     }
 
@@ -36,9 +47,27 @@ class ProvedorSaldo extends Model
         return $this->belongsTo(User::class, 'registrado_por_user_id');
     }
 
-    /** O marco mais recente de um provedor — o ponto de partida do cálculo. */
+    /**
+     * O marco mais recente de um provedor — o ponto de partida do cálculo.
+     *
+     * 🔴 Mensalidade fica FORA: ela não é saldo. Sem este filtro, registrar o pagamento de R$ 40
+     * do bot zeraria o marco de qualquer provedor que também tenha saldo pré-pago, e a tela
+     * passaria a estimar o caixa a partir do valor de uma fatura.
+     */
     public static function ultimoDe(string $provedor): ?self
     {
-        return static::where('provedor', $provedor)->latest('referencia_em')->first();
+        return static::where('provedor', $provedor)
+            ->where('tipo', '!=', self::TIPO_MENSALIDADE)
+            ->latest('referencia_em')
+            ->first();
+    }
+
+    /** O último pagamento de assinatura registrado para o provedor. */
+    public static function ultimaMensalidadeDe(string $provedor): ?self
+    {
+        return static::where('provedor', $provedor)
+            ->where('tipo', self::TIPO_MENSALIDADE)
+            ->latest('referencia_em')
+            ->first();
     }
 }

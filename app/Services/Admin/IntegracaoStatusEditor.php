@@ -75,6 +75,12 @@ class IntegracaoStatusEditor
 
         $this->saude->zerarVotos($integracao->chave);
 
+        // Quem reabriu à mão já sabe que a fonte voltou — o e-mail de retorno seria a notícia
+        // chegando depois do fato para a pessoa que causou o fato. Largar a marca aqui também
+        // impede que ela fique pendurada e dispare o "voltou" numa recuperação futura que não tem
+        // relação nenhuma com esta.
+        \Illuminate\Support\Facades\Cache::forget($this->saude->chaveAlertado($integracao->chave));
+
         FonteSaudeEvento::create([
             'chave' => $integracao->chave,
             'tipo' => FonteSaudeEvento::TIPO_TRANSICAO,

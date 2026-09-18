@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-08
+atualizado: 2026-09-16
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -77,6 +77,8 @@ movimentações travadas; o badge âmbar informa “1.246 processos sem monitora
 | `GET /app/processos/acervo?modo=lista` | Lista plana, 25 processos por página |
 | `GET /app/processos/acervo?alvo=cliente:5` | Recorte de uma parte, em lista plana |
 | `GET /app/processos/grupo` | Leitura paginada dos processos de uma parte, HTML |
+| `GET /app/processos/{id}/vincular-parte` | Pastas possíveis + sugestão, para o órfão legado |
+| `POST /app/processos/{id}/vincular-parte` | Aplica a pasta escolhida. 409 se já houver uma |
 
 A paginação externa conta **partes** no modo agrupado e **processos** no modo lista.
 Os filtros de área, instância, tribunal e ordenação sobrevivem aos links de navegação.
@@ -85,6 +87,28 @@ O grupo herda o recorte global e permite refinar busca, instância, situação e
 A identidade continua com precedência participante > cliente. Sem vínculo tem sentinela
 `grupo=sem-vinculo`; alvo ausente/alheio devolve 404. Nome PF usa a identidade canônica
 `Cliente::nomeExibicao()`, e os polos usam `PolosProcesso`.
+
+### "Sem vínculo" virou balde de conserto (2026-09-16)
+
+Processo **novo** não nasce mais sem pasta: `App\Services\Monitoramento\ParteDoProcesso` decide
+por escada — parte escolhida (recusa id de outra conta com **422**, em vez de zerar em silêncio) →
+pasta do processo **principal**, quando é apenso → **empresa própria** → recusa com `sem_parte`.
+Passam por ele `MonitorarProcessoService::ativar/ativarVarios` e, só para processo novo,
+`PersistenciaProcessos::gravarUm`.
+
+O grupo continua existindo porque o legado existe e porque vínculo apontando para cadastro apagado
+cai nele. O que mudou é o papel: ele agora **oferece a saída**. Cada linha órfã tem
+`data-vincular-parte`, e o modal `_modal-vincular-parte.blade.php` abre com a **sugestão pronta**
+(a pasta do processo principal) antes da lista de clientes.
+
+🔴 **Não existe backfill automático, e é de propósito.** Um script que adotasse órfão pela empresa
+própria arquivaria processo de terceiro na pasta do escritório. Por isso `vincularParte()` recusa
+o POST sem id — ali o resolver entra só como juiz de posse, sem a escada.
+
+Motivo medido (produção, 2026-09-10): 3 dos 5 processos monitorados de uma conta estavam sem pasta.
+Eram apensos do mesmo processo pai, que já estava na pasta de um participante — e sem pasta cada um
+virava uma chamada paga própria (`Processo::chaveDeVarredura()` → `avulso{id}`) em vez de entrar na
+chamada da parte.
 
 Selecionar em lote se refere aos não monitorados **desta página**. Trocar página, filtro ou
 cliente limpa a seleção e atualiza a barra de preço; o usuário confirma o monitoramento

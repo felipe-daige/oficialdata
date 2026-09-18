@@ -426,7 +426,14 @@
                          a 783px e aparecia como uma fatia de 100px no rodapé. Quem chega quer VER
                          as consultas; quem vai filtrar sabe que veio filtrar e paga um clique.
                          O botão conta os filtros ativos, então nada fica escondido em silêncio. --}}
-                    <div class="flex items-center gap-2">
+                    {{-- `items-stretch`, e não `items-center`: os botões passam a herdar a altura
+                         da LINHA, que é a do campo de busca. Medido em 2026-09-15 — no celular o
+                         botão do catálogo ficava com 32px contra 38px dos vizinhos, porque ali o
+                         rótulo some e sobra o ícone de 14px, que é menor que a linha de texto de
+                         20px. Fixar `h-[38px]` resolveria hoje e quebraria no dia em que o input
+                         mudar de corpo ou de padding; esticar mantém os três amarrados sozinhos.
+                         O campo não muda de tamanho: a altura natural da label já é a do input. --}}
+                    <div class="flex items-stretch gap-2">
                         <label class="relative block min-w-0 flex-1">
                             <span class="sr-only">Buscar consulta</span>
                             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 110-14 7 7 0 010 14z"/></svg>
@@ -434,6 +441,35 @@
                                    placeholder="Buscar por nome ou finalidade…"
                                    class="catalogo-busca w-full rounded border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400">
                         </label>
+                        {{-- O catálogo inteiro em PDF, ao lado dos filtros.
+
+                             Sem gate: o arquivo traz preço de TABELA e nome de fonte, o mesmo que
+                             esta tela já mostra a todo usuário. Quem pede "manda a lista do que
+                             vocês consultam" costuma ser o próprio cliente, e até aqui a resposta
+                             exigia shell no servidor.
+
+                             SEM `data-link`, que é o que o interceptor do SPA escuta: com ele, o
+                             `#app` seria trocado pelo corpo do PDF. É rota de ARQUIVO, não tela.
+                             `target="_blank"` porque a vitrine costuma estar com uma seleção em
+                             curso — abrir o download na mesma aba descartaria o carrinho de quem
+                             só queria a lista.
+
+                             No celular fica só o ícone: a linha divide 400px com a busca, e o
+                             rótulo empurraria o campo para baixo de 120px.
+
+                             O `@if` consulta a MESMA fonte que a rota usa para achar o arquivo:
+                             numa instalação que nunca rodou `catalogo:pdf` o botão não aparece, em
+                             vez de prometer um download que devolveria 404. --}}
+                        @if(\App\Support\CatalogoComercialArquivo::existe())
+                        <a href="{{ route('app.consulta.catalogo-pdf') }}" id="catalogo-baixar-pdf"
+                           target="_blank" rel="noopener"
+                           title="Baixar o catálogo completo em PDF"
+                           class="inline-flex flex-shrink-0 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                            <span class="hidden sm:inline">Catálogo</span>
+                            <span class="sr-only">Baixar o catálogo completo em PDF</span>
+                        </a>
+                        @endif
                         <button type="button" id="catalogo-filtros-toggle" aria-expanded="false" aria-controls="catalogo-eixos"
                                 class="inline-flex flex-shrink-0 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50">
                             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M10 18h4"/></svg>
@@ -603,21 +639,9 @@
                                             // Chips do card (linha única): manutenção por tipo + especificidades em
                                             // rótulo CURTO. Texto corrido dentro do card serrilhava a grade — a frase
                                             // inteira vive no `title` e no resultado. Ordem por PESO (não por ordem de
-                                            // montagem): com dois slots, aparece o que muda a decisão de compra —
+                                            // montagem): com UM slot, aparece o que muda a decisão de compra —
                                             // ação exigida > requisito de entrada > entrega não imediata > nota.
                                             $chips = [];
-                                            if ($selecionavel && $tiposEmManutencao !== []) {
-                                                $tiposLabel = implode(' e ', array_map(fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ', $tiposEmManutencao));
-                                                // `info`, não `atencao`: o âmbar é para o que EXIGE ação do usuário
-                                                // (certificado, declaração LGPD). Aqui não há o que fazer — e a tarja
-                                                // de documentos aceitos já diz, ao lado do nome, quais tipos entram.
-                                                $chips[] = [
-                                                    'nivel' => 'info',
-                                                    'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
-                                                    'rotulo' => $tiposLabel.' indisponível',
-                                                    'texto' => 'Consulta indisponível para '.$tiposLabel.' no momento.',
-                                                ];
-                                            }
                                             foreach ($fonte['especificidades'] ?? [] as $esp) {
                                                 $chips[] = [
                                                     'nivel' => $esp['nivel'] ?? 'info',
@@ -629,24 +653,30 @@
                                                     'modal' => $esp['modal'] ?? '',
                                                 ];
                                             }
+                                            // Manutenção por tipo entra DEPOIS das especificidades: no empate de peso
+                                            // (a ordem é estável) perde o slot para o requisito declarado da fonte.
+                                            // A tarja de documentos do cabeçalho já mostra só os tipos que entram, e
+                                            // "CPF indisponível" roubava a vaga de "Só MS, cível" e "Exige CIB".
+                                            if ($selecionavel && $tiposEmManutencao !== []) {
+                                                $tiposLabel = implode(' e ', array_map(fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ', $tiposEmManutencao));
+                                                // `info`, não `atencao`: o âmbar é para o que EXIGE ação do usuário
+                                                // (certificado, declaração LGPD). Aqui não há o que fazer.
+                                                $chips[] = [
+                                                    'nivel' => 'info',
+                                                    'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
+                                                    'rotulo' => $tiposLabel.' indisponível',
+                                                    'texto' => 'Consulta indisponível para '.$tiposLabel.' no momento.',
+                                                ];
+                                            }
                                             // sortByDesc é estável (PHP 8): peso igual mantém a ordem declarada.
                                             $chips = collect($chips)->sortByDesc('peso')->values();
-                                            // Quantos chips CABEM depende do que ocupa a esquerda do rodapé: o preço
-                                            // ("R$ 1,00 por alvo") é bem mais estreito que a tarja de estado
-                                            // ("EM MANUTENÇÃO") ou o preço de repasse ("a partir de R$ 31,00"). Com
-                                            // qualquer um dos dois, o segundo chip só entra encolhido a ponto de virar
-                                            // reticências — ilegível. Um chip inteiro + "+N" informa mais. Por isso a
-                                            // ordem por peso importa: o slot é escasso.
-                                            $maxChips = $selecionavel && empty($fonte['preco_a_partir_de']) ? 2 : 1;
-                                            // 🔴 `Não é certidão` NUNCA divide o slot. Medido no print de
-                                            // 2026-08-19: com dois chips os dois truncam ("Não é certid…" +
-                                            // "Só a 1ª pági…") e o aviso que existe para impedir a compra
-                                            // errada vira reticências. Sozinho ele cabe inteiro. O segundo
-                                            // chip não some — cai no "+N", como já acontece nas fontes de
-                                            // repasse, onde o preço estimado também derruba o teto para 1.
-                                            if (($chaveGrupo ?? null) === 'processual') {
-                                                $maxChips = 1;
-                                            }
+                                            // 🔴 UM chip por card, sempre, e o resto no "+N" (2026-09-17). Com teto de
+                                            // dois, os dois dividiam a linha com o preço e truncavam juntos
+                                            // ("Complementa a cív…" + "Sem eproc e 2º g…" + "+1"): nenhum se lia. Já
+                                            // tinha sido assim com `Não é certidão` (2026-08-19) e com o preço de
+                                            // repasse — a exceção virou a regra. O slot é escasso, então quem decide o
+                                            // que aparece é o PESO declarado no config, não a ordem de montagem.
+                                            $maxChips = 1;
                                             // Chip que abre PAINEL não disputa o slot: é o único item do rodapé que
                                             // responde de verdade (botão pesquisável, não tooltip), e nas fontes de
                                             // repasse — onde "a partir de R$ 31,00" derruba o teto para um chip só —
@@ -674,6 +704,11 @@
                                                 $selecionavel ? null : ($fonte['motivo_manutencao'] ?? null),
                                             ])->filter()->implode(' — ');
                                         @endphp
+                                        {{-- 🔴 `min-height` 256px, e o número não é enfeite: o CONTEÚDO já deixa o card com
+                                             227–229px em 1440 (medido em 158 cards). Piso abaixo disso não muda nada na tela —
+                                             232px somou 3 a 5px em 146 deles e ninguém viu diferença (2026-09-17). Para o card
+                                             ficar mais alto de verdade o piso tem de passar da altura do conteúdo com folga;
+                                             o espaço extra cai entre a descrição e o rodapé, que é `mt-auto`. --}}
                                         {{-- Card do catálogo. Altura mínima com crescimento pelo conteúdo.
                                              A categoria não encolhe; a grade alinha os vizinhos.
                                              Nome e descrição mantêm o limite de duas linhas.
@@ -696,7 +731,7 @@
                                         @endphp
                                         <label data-tip="{{ $tooltipNome }}" data-tip-delay="500"
                                                class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : 'border-gray-200 cursor-not-allowed bg-gray-50' }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
-                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};min-height:216px"
+                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};min-height:256px"
                                                data-grupo="{{ $chaveGrupo }}"
                                                {{-- O índice é DOIS, não um. `data-busca` é o que IDENTIFICA a fonte — nome,
                                                     chave, órgão por extenso, UF de escopo e os sinônimos de
@@ -750,6 +785,35 @@
                                                     <span class="flex-shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold"
                                                           style="background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:14px;line-height:1.4">{{ $fonte['estado_label'] ?? 'Em manutenção' }}</span>
                                                     <span class="flex items-center gap-1.5">
+                                                        {{-- Selo "Receita": esta consulta depende de um dado do cadastro
+                                                             do CNPJ (município da sede, endereço, data de abertura) que o
+                                                             motor busca de graça antes de rodar. Fica AQUI, na linha que já
+                                                             fala do que ENTRA na consulta (documentos aceitos), e não no
+                                                             rodapé: lá cabe UM chip por peso, e um aviso informativo
+                                                             cairia no "+N" justamente nas fontes mais carregadas.
+                                                             Conteúdo e lista: CatalogoFontesAvulsas::seloDadosReceita +
+                                                             config/dados_receita.php (medido, não opinado). --}}
+                                                        @if(!empty($fonte['dados_receita']))
+                                                            <span data-tip-titulo="Usa dados da Receita" data-tip="{{ $fonte['dados_receita']['texto'] }}"
+                                                                  {{-- 🔴 Um degrau ACIMA do `surface-muted`/`border-soft` que
+                                                                       esta caixa usava: medido nos dois temas, aquele par
+                                                                       dava 1,05:1 (claro) e 1,09:1 (escuro) contra o fundo do
+                                                                       card — o texto era legível, mas o chip não tinha FORMA e
+                                                                       lia como texto solto ao lado da tarja sólida de
+                                                                       documentos. `surface-strong` + `border` sobem para
+                                                                       1,19:1 e 1,51:1, com o texto em 8,0:1 e 8,9:1.
+                                                                       Tudo em token, nunca em hex: é o que faz o selo seguir
+                                                                       o tema sem uma segunda regra em `dark-theme.css`. --}}
+                                                                  class="flex flex-shrink-0 cursor-default items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 font-semibold"
+                                                                  style="background-color:var(--ui-surface-strong);color:var(--ui-text-soft);border-color:var(--ui-border);font-size:14px;line-height:1.4">
+                                                                {{-- Prédio INSTITUCIONAL (frontão + colunas), não uma casa:
+                                                                     o selo diz de qual ÓRGÃO vem o dado, e o telhado de duas
+                                                                     águas do ícone anterior lia como "endereço". Traço em
+                                                                     `currentColor` para acompanhar a cor do texto do selo. --}}
+                                                                <svg class="h-3 w-3 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 5H3l9-5zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"></path></svg>
+                                                                {{ $fonte['dados_receita']['rotulo'] }}
+                                                            </span>
+                                                        @endif
                                                         <span data-tip-titulo="Documentos aceitos" data-tip="{{ $documentosLabel }}"
                                                               class="block flex-shrink cursor-default truncate rounded px-1.5 py-0.5 font-semibold text-white"
                                                               style="background-color:{{ $documentosHex }};font-size:14px;line-height:1.4">{{ $documentosLabel }}</span>

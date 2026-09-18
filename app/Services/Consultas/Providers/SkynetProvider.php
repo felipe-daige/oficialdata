@@ -27,7 +27,22 @@ use Illuminate\Support\Facades\Log;
  */
 class SkynetProvider implements ConsultaProvider
 {
-    public function __construct(private readonly PonteClient $ponte) {}
+    public function __construct(
+        private readonly PonteClient $ponte,
+        private readonly ?\App\Services\Provedores\MensalidadeProvedorService $mensalidades = null,
+    ) {}
+
+    /**
+     * A assinatura do bot é cobrada por MÊS, e quem sabe disso é o serviço de mensalidade.
+     *
+     * Opcional no construtor de propósito: o provider é instanciado à mão em teste e em comando
+     * (`new SkynetProvider(new PonteClient)`), e um parâmetro obrigatório quebraria esses pontos
+     * sem ganho — a resolução tardia entrega a mesma instância do container.
+     */
+    private function mensalidades(): \App\Services\Provedores\MensalidadeProvedorService
+    {
+        return $this->mensalidades ?? app(\App\Services\Provedores\MensalidadeProvedorService::class);
+    }
 
     public function nome(): string
     {
@@ -46,6 +61,13 @@ class SkynetProvider implements ConsultaProvider
             return new RespostaProvider('fatal', 0, [], 'Argumento vazio.', billable: false);
         }
 
+        // 🔴 Assinatura vencida: não sai mensagem nenhuma. Enquanto a fatura não é paga, toda
+        // pergunta volta com o mesmo aviso de plano — e cada tentativa gasta mensagem na conta do
+        // Telegram, que é justamente onde padrão de uso ruim custa a CONTA, não a mensagem.
+        if ($this->mensalidades()->bloqueado($this->nome())) {
+            return $this->planoVencido('bloqueio já registrado: a assinatura do provedor está vencida.');
+        }
+
         try {
             $r = $this->ponte->perguntar(
                 "{$slug} {$argumento}",
@@ -55,10 +77,14 @@ class SkynetProvider implements ConsultaProvider
         } catch (PonteIndisponivel $e) {
             // Recusa no portão: nada saiu. `billable: false` faz o motor estornar e o breaker
             // contar como indisponibilidade da origem — que é exatamente o que é.
+            //
+            // 🔴 `_motivo` viaja junto com o código. Sem ele o `normalizar()` da fonte caía no
+            // ramo genérico e o card dizia "A consulta não pôde ser concluída" — a frase que o
+            // cliente do lote 629 leu no lugar de "a origem está fora e ninguém foi cobrado".
             return new RespostaProvider(
                 $e->retentavel() ? 'retry' : 'fatal',
                 0,
-                ['erro' => $e->codigo],
+                ['erro' => $e->codigo, '_motivo' => $e->getMessage()],
                 $e->getMessage(),
                 billable: false,
             );
@@ -82,6 +108,16 @@ class SkynetProvider implements ConsultaProvider
             }
         }
         $texto = trim(implode("\n\n", $partes));
+
+        // 🔴 ANTES de qualquer outra leitura: é a única resposta deste bot que não fala do ALVO —
+        // fala da NOSSA conta. Até 2026-09-14 ela caía no portão de formato (`retry` estornado),
+        // com a fonte seguindo à venda e a operação sem saber que o plano tinha vencido: foi o
+        // lote 629. Ver `MensalidadeProvedorService`.
+        if (RespostaSkynet::planoExpirado($texto)) {
+            $this->mensalidades()->registrarExpiracao($this->nome(), mb_substr($texto, 0, 300));
+
+            return $this->planoVencido(mb_substr($texto, 0, 300));
+        }
 
         // 🔴 O bot respondeu — mas respondeu O QUÊ? Sem esta pergunta, aviso de limite do plano,
         // sessão recusada e mudança de formato viravam `nao_encontrado`: cobrado, não estornável e
@@ -123,6 +159,26 @@ class SkynetProvider implements ConsultaProvider
             200,
             ['texto' => $texto, 'estruturado' => $estruturado],
             billable: true,
+        );
+    }
+
+    /**
+     * Desfecho de toda consulta que esbarra na assinatura vencida.
+     *
+     * `fatal`, não `retry`: repetir sozinho só mandaria a mesma pergunta para ouvir o mesmo aviso,
+     * e o motor não deve pendurar na fila de reteste algo que só um pagamento resolve.
+     * `billable: false` porque a origem não consultou nada — o cliente é estornado.
+     */
+    private function planoVencido(string $evidencia): RespostaProvider
+    {
+        $mensagem = $this->mensalidades()->mensagemAoCliente($this->nome());
+
+        return new RespostaProvider(
+            'fatal',
+            0,
+            ['erro' => 'PLANO_EXPIRADO', '_motivo' => $mensagem, 'contato_suporte' => true, 'evidencia' => $evidencia],
+            $mensagem,
+            billable: false,
         );
     }
 

@@ -2,13 +2,17 @@
 
 namespace App\Services\Consultas\Persistencia;
 
+use App\Jobs\CompletarFichasProcessuaisJob;
 use App\Models\Processo;
 use App\Models\ProcessoAlteracao;
 use App\Models\ProcessoMovimentacao;
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteFichaCompletavel;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Monitoramento\ClassificadorMovimentacao;
 use App\Services\Monitoramento\NotificadorAlteracoes;
 use App\Services\Monitoramento\NotificadorMovimentacoes;
+use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Services\Monitoramento\VinculosProcesso;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +36,7 @@ class PersistenciaProcessos
         private NotificadorAlteracoes $notificadorAlteracoes,
         private VinculosProcesso $vinculos,
         private PolosProcesso $polos,
+        private ParteDoProcesso $partes,
     ) {}
 
     /**
@@ -44,7 +49,7 @@ class PersistenciaProcessos
      *                                     do próprio registro VAZIO — a origem só o preenche
      *                                     quando a busca é por documento. Sem o fallback, o guard
      *                                     de número vazio abaixo descartava dado real e pago.
-     * @return array{processos: int, novos: int, movimentacoes_novas: int, notificadas: int, alteracoes_notificadas: int, lacunas: list<string>}
+     * @return array{processos: int, novos: int, movimentacoes_novas: int, notificadas: int, alteracoes_notificadas: int, lacunas: list<string>, aguardando_ficha: int}
      */
     public function gravar(
         FonteProcessual $fonte,
@@ -65,6 +70,9 @@ class PersistenciaProcessos
             'notificadas' => 0, 'alteracoes_notificadas' => 0, 'lacunas' => [],
         ];
 
+        /** @var list<int> $aguardandoFicha */
+        $aguardandoFicha = [];
+
         foreach ($registros as $registro) {
             if (! is_array($registro)) {
                 continue;
@@ -81,6 +89,12 @@ class PersistenciaProcessos
             }
 
             $r = DB::transaction(fn () => $this->gravarUm($fonte, $registro, $numero, $userId, $participanteId, $clienteId));
+
+            // Linha sem ficha e sem nenhuma movimentação conhecida: o processo está no acervo, mas
+            // ainda não foi LIDO. Fica na fila de completação (ver `CompletarFichasProcessuaisJob`).
+            if ($r['aguarda_ficha']) {
+                $aguardandoFicha[] = $r['processo']->id;
+            }
 
             $resumo['processos']++;
             $resumo['novos'] += $r['novo'] ? 1 : 0;
@@ -153,7 +167,46 @@ class PersistenciaProcessos
             }
         }
 
+        $resumo['aguardando_ficha'] = count($aguardandoFicha);
+
+        $this->completarFichas($fonte, $userId, $aguardandoFicha);
+
         return $resumo;
+    }
+
+    /**
+     * Agenda a leitura das fichas que a busca não abriu.
+     *
+     * 🔴 Aqui e não em cada chamador. Quem grava relação processual são TRÊS caminhos (consulta
+     * avulsa, varredura do monitoramento e vigilância da parte), e um processo lido pela metade é
+     * o mesmo defeito nos três: "0 movimentações" sem ninguém ter olhado. Repetir o agendamento em
+     * cada um deles seria a terceira cópia da mesma regra a divergir.
+     *
+     * O gate é o CONTRATO (`FonteFichaCompletavel`), não o nome da fonte: quem não guarda endereço
+     * de ficha não tem o que completar e não passa daqui. `completar_max` é o freio do caso
+     * patológico — ele corta a fila, nunca o acervo já gravado.
+     *
+     * @param  list<int>  $ids
+     */
+    private function completarFichas(FonteProcessual $fonte, int $userId, array $ids): void
+    {
+        if ($ids === [] || ! $fonte instanceof FonteFichaCompletavel
+            || ! (bool) config('consultas.providers.eproc.completar_fichas', true)) {
+            return;
+        }
+
+        $teto = max(0, (int) config('consultas.providers.eproc.completar_max', 2000));
+
+        try {
+            CompletarFichasProcessuaisJob::dispatch(
+                $fonte instanceof Fonte ? $fonte->chave() : '',
+                $userId,
+                array_slice($ids, 0, $teto),
+            );
+        } catch (\Throwable $e) {
+            // Agendamento é acabamento: falhar nele não pode desfazer uma captura já gravada.
+            report($e);
+        }
     }
 
     /**
@@ -186,7 +239,7 @@ class PersistenciaProcessos
 
     /**
      * @param  array<string,mixed>  $registro
-     * @return array{novo: bool, movimentacoes_novas: int, alteracoes: int, lacuna: bool, linha_de_base: bool, processo: Processo}
+     * @return array{novo: bool, aguarda_ficha: bool, movimentacoes_novas: int, alteracoes: int, lacuna: bool, linha_de_base: bool, processo: Processo}
      */
     private function gravarUm(
         FonteProcessual $fonte,
@@ -232,15 +285,80 @@ class PersistenciaProcessos
             ? null
             : ProcessoMovimentacao::where('processo_id', $processo->id)->min('data');
 
-        $processo->fill($fonte->dadosProcessoDe($registro));
+        $dados = $this->naMedidaDaColuna($fonte->dadosProcessoDe($registro));
+
+        // 🔴 LEITURA RASA só preenche o que falta. É a linha de uma relação que não abriu a ficha
+        // (a fonte a marca com `leitura_rasa`): número e dois nomes, sem advogado e com o polo
+        // rotulado `autor`/`reu` qualquer que seja a classe. Por cima de uma ficha ela não é
+        // notícia, é perda — e o diff abaixo a anunciava como "Partes mudou". E2E de 2026-09-16:
+        // a busca da CEMIG no TJMG abre 25 fichas e lê 1.802 linhas; toda busca seguinte regravaria
+        // as linhas por cima das fichas. Grau e fonte também ficam: a linha não prova instância.
+        $rasaAgora = ($registro['leitura_rasa'] ?? false) === true;
+        $rasa = ! $novo && $rasaAgora;
+
+        if ($rasa) {
+            // ⚠️ `extras` é a exceção, e por chave: é ali que mora o ENDEREÇO da ficha
+            // (`ficha_url`), o dado que permite completar depois sem captcha. Tratando a coluna
+            // inteira como "já preenchida", o endereço nunca chegava ao processo que já tinha
+            // qualquer outro extra — medido: 58 de 1.827 na busca da CEMIG.
+            $extras = (array) ($dados['extras'] ?? []);
+
+            $dados = array_filter(
+                $dados,
+                fn ($valor, string $campo) => blank($processo->getAttribute($campo)),
+                ARRAY_FILTER_USE_BOTH,
+            );
+
+            if ($extras !== []) {
+                // O que já estava vence; o que a linha trouxe de novo entra.
+                $dados['extras'] = ((array) $processo->extras) + $extras;
+            }
+        }
+
+        // Outra INSTÂNCIA não é outro estado do processo. O recurso mantém o número, e no 2º grau
+        // quem recorre aparece como "autor": a CEMIG, ré na ação, vira autora. Comparar a leitura
+        // do 2º grau com a do 1º acusava "Partes mudou" em 78 processos na primeira busca.
+        $outraInstancia = ! $novo
+            && isset($dados['grau'], $processo->grau)
+            && (int) $dados['grau'] !== (int) $processo->grau;
+
+        $processo->fill($dados);
+
+        // 🔴 A MARCA de "esta ficha já foi lida" — e a razão de ela existir.
+        //
+        // Sem ela, "o processo está completo?" era adivinhado por "tem movimentação?", e isso
+        // errava nos dois sentidos: processo lido por ficha que não tem evento nenhum parecia
+        // incompleto para sempre, e processo cuja ficha nunca abriu parecia pronto assim que uma
+        // varredura por número trouxe trilha. Com a marca, a fila de completação (`aguarda_ficha`)
+        // e o job perguntam a mesma coisa, ao acervo: esta ficha já foi aberta alguma vez?
+        //
+        // É gravada só na leitura COMPLETA, e só por fonte que tem ficha a completar.
+        if (! $rasaAgora && $fonte instanceof FonteFichaCompletavel) {
+            $processo->extras = ((array) $processo->extras) + ['ficha_lida_em' => now()->toDateString()];
+        }
+
         $processo->numero_formatado = Processo::formatarNumero($numero);
         $processo->tribunal = Processo::tribunalDoNumero($numero);
-        $processo->fonte_chave = method_exists($fonte, 'chave') ? $fonte->chave() : null;
+
+        if (! $rasa || blank($processo->fonte_chave)) {
+            $processo->fonte_chave = method_exists($fonte, 'chave') ? $fonte->chave() : null;
+        }
         $processo->ultima_vez_visto_em = now();
         $processo->ultima_verificacao_em = now();
 
         if ($novo) {
             $processo->primeira_vez_em = now();
+        }
+
+        // Processo NOVO nunca nasce sem pasta: sem parte ele vira `avulso{id}` na chave de
+        // varredura, ou seja uma chamada paga só para ele, e some das pastas do acervo.
+        //
+        // 🔴 O gate `$novo` é deliberado. Órfão que JÁ existe não é adotado aqui: a varredura dele
+        // passa por este mesmo caminho com os dois ids nulos, e sem o gate ela arquivaria sozinha,
+        // na empresa própria, processo que o usuário ainda vai classificar à mão. Quem conserta
+        // legado é `ProcessosController::vincularParte()`, com humano decidindo.
+        if ($novo && $participanteId === null && $clienteId === null) {
+            [$participanteId, $clienteId] = $this->partes->paraPersistencia($userId, $numero);
         }
 
         // Vínculo com a parte: só PREENCHE, nunca sobrescreve. O mesmo processo pode ser
@@ -253,7 +371,15 @@ class PersistenciaProcessos
         // Diff cadastral ANTES do save — depois do UPDATE o valor antigo não existe mais em lugar
         // nenhum. É o que permite a linha do tempo mostrar "mudou de vara" / "valor retificado",
         // fato processual que o e-SAJ costuma NÃO publicar como movimentação.
-        $alteracoes = $novo ? [] : $this->diffCadastral($processo);
+        // Sem nenhuma movimentação conhecida, esta é a PRIMEIRA leitura de verdade do processo — o
+        // que mudou em relação ao índice é a leitura terminando, não fato do tribunal. É a mesma
+        // régua da `linha_de_base` que já silencia o alerta de movimentação; aqui ela evita que o
+        // registro nasça na trilha, em vez de nascer e ser silenciado.
+        $primeiraLeitura = $conhecidos === [];
+
+        $alteracoes = ($novo || $rasa || $outraInstancia || $primeiraLeitura)
+            ? []
+            : $this->diffCadastral($processo);
 
         // `area` e as numerações alternativas são promovidas de `extras` para coluna: a primeira
         // porque é filtro do acervo, as segundas porque são BUSCA — e buscar dentro de jsonb com
@@ -377,6 +503,12 @@ class PersistenciaProcessos
 
         return [
             'novo' => $novo,
+            // Linha de relação de um processo cuja ficha NUNCA foi aberta: está no acervo sem ter
+            // sido lido. É o insumo de `completarFichas()`.
+            'aguarda_ficha' => $rasaAgora
+                && $fonte instanceof FonteFichaCompletavel
+                && ! isset(((array) $processo->extras)['ficha_lida_em'])
+                && $fonte->enderecoDaFicha((array) $processo->extras) !== null,
             'movimentacoes_novas' => $novas,
             // Atos antigos que a janela mais funda trouxe e que NÃO viram alerta. Sai no retorno
             // para a varredura poder registrar o enriquecimento sem confundi-lo com novidade.
@@ -419,10 +551,80 @@ class PersistenciaProcessos
                 continue;
             }
 
+            if ($campo === 'polos' && ! $this->alguemSaiuDoPolo($processo)) {
+                continue;
+            }
+
             $mudancas[] = ['campo' => $campo, 'de' => $de, 'para' => $para];
         }
 
         return $mudancas;
+    }
+
+    /**
+     * Alguém que estava no polo SUMIU nesta captura?
+     *
+     * 🔴 É a pergunta que o alerta de partes promete responder — "quem processa quem mudou" — e
+     * não era a que o diff fazia. Ele comparava o texto ROTULADO, então a ficha rerrotulando os
+     * mesmos nomes (`autor` → `exequente`) ou listando um perito que a linha não tinha virava
+     * "Partes mudou": 1.145 numa noite, na reconsulta da CEMIG em 2026-09-16.
+     *
+     * Por isso a decisão é por CONJUNTO DE NOMES: parte que entra é leitura completando (ou
+     * litisconsorte novo, que o card mostra na hora); parte que SAI é fato, e continua alertando.
+     *
+     * ⚠️ O preço é conhecido e aceito: um litisconsorte genuinamente novo não gera mais alerta
+     * próprio. Entre perder esse aviso e mandar mil alarmes falsos sobre processo que não mudou,
+     * o alarme falso é o defeito pior — ele ensina o cliente a ignorar o alerta que um dia importa.
+     */
+    private function alguemSaiuDoPolo(Processo $processo): bool
+    {
+        $antes = $this->polos->nomesComparaveis($this->polosComoArray($processo->getOriginal('polos')));
+        $agora = $this->polos->nomesComparaveis($this->polosComoArray($processo->getAttribute('polos')));
+
+        return array_diff($antes, $agora) !== [];
+    }
+
+    /** O jsonb chega ora como array (atributo convertido), ora como string (original do banco). */
+    private function polosComoArray(mixed $valor): array
+    {
+        if (is_array($valor)) {
+            return $valor;
+        }
+
+        $decodificado = json_decode((string) $valor, true);
+
+        return is_array($decodificado) ? $decodificado : [];
+    }
+
+    /**
+     * Corta o texto da origem no tamanho da COLUNA — e é gravação inteira que isso salva.
+     *
+     * 🔴 Medido em 2026-09-17, no 5253996-89.2024.8.13.0024: o eproc empilha a taxonomia inteira do
+     * assunto (*"Apuração de Irregularidade no Serviço Público, Processo Administrativo Disciplinar
+     * ou Sindicância, Servidor Público Civil, DIREITO ADMINISTRATIVO…"*, 190 caracteres) e
+     * `assunto` é `varchar(180)`. O `QueryException` derruba a TRANSAÇÃO: não se perde o assunto, se
+     * perde o processo — classe, partes, valor e as 80 movimentações que vieram na mesma leitura.
+     *
+     * E some em silêncio: quem chama trata falha de ficha como incidente isolado, então o processo
+     * simplesmente ficava eternamente "sem conteúdo", indistinguível dos que a origem não publica.
+     *
+     * ⚠️ Cortar é escolha consciente contra alargar a coluna: o campo é rótulo de tela e de filtro,
+     * não texto de peça; 180 caracteres cobrem o assunto de todas as origens medidas, e o eproc é a
+     * única que concatena a hierarquia inteira. Se um dia isso virar perda real, o lugar de guardar
+     * a cauda é `extras`, não a coluna.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    private function naMedidaDaColuna(array $dados): array
+    {
+        foreach (['classe' => 180, 'assunto' => 180, 'foro' => 180, 'vara' => 180, 'juiz' => 180, 'area' => 60] as $campo => $limite) {
+            if (is_string($dados[$campo] ?? null) && mb_strlen($dados[$campo]) > $limite) {
+                $dados[$campo] = rtrim(mb_substr($dados[$campo], 0, $limite - 1)).'…';
+            }
+        }
+
+        return $dados;
     }
 
     /** Texto limpo ou null. `-` é o "vazio" do e-SAJ e não é conteúdo. */
@@ -494,6 +696,23 @@ class PersistenciaProcessos
             $partes = [];
             foreach ($polos as $chave => $polo) {
                 $texto = $this->poloEmTexto($polo);
+
+                // 🔴 "e outros" é a origem DECLARANDO que o polo está incompleto — e polo
+                // incompleto não se compara, do mesmo jeito que `null` não se compara.
+                //
+                // A linha da relação do eproc escreve `LUCIMARA DE OLIVEIRA FARINA e outros`; a
+                // ficha do mesmo processo lista os três autores. Comparar os dois textos acusava
+                // "Partes mudou" quando o que houve foi a leitura sendo COMPLETADA — medido em
+                // 2026-09-17 no processo 5163912-81.2020.8.13.0024. No processo monitorado isso
+                // vira e-mail de mudança de parte, o alerta mais alarmante que o produto emite,
+                // sobre um fato que não aconteceu.
+                //
+                // O preço é conhecido: enquanto o polo só for conhecido pela linha, troca de parte
+                // ali não vira alerta. Provar mudança com dado declarado incompleto é impossível —
+                // e errar para o lado do alarme falso é o pior dos dois.
+                if (preg_match('/\be\s+outros\b/ui', $texto) === 1) {
+                    return null;
+                }
 
                 if ($texto !== '') {
                     $partes[] = $chave.': '.$texto;

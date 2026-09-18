@@ -600,6 +600,21 @@ return [
         'tentativas_captcha' => (int) env('RPA_JUCESP_TENTATIVAS_CAPTCHA', 3),
     ],
 
+    /**
+     * DUC — Prefeitura de SP, bloco imobiliário. Contrato e decisões:
+     * docs/superpowers/specs/2026-09-14-duc-imobiliario-design.md
+     *
+     * Sessão por CERTIFICADO no gov.br (e-CNPJ da F D D, sem fallback — decisão D2). Fase 1 é
+     * fundação de sessão + leitura; nenhuma rota do container emite documento.
+     */
+    'duc' => [
+        // 🔴🔴 A TRAVA. Não é só dinheiro — é ATO: emitir gera documento com fé pública em nome da
+        // F D D no município. E a TAXA é DESCONHECIDA: nenhuma tela mostrou cobrança, mas ninguém
+        // emitiu ainda (handoff §3). Espelhada no container (`RPA_DUC_PERMITIR_EMISSAO`).
+        'permitir_emissao' => (bool) env('RPA_DUC_PERMITIR_EMISSAO', false),
+        'sessao_ttl_min' => (int) env('RPA_DUC_SESSAO_TTL_MIN', 120),
+    ],
+
     'mpsp' => [
         // Três telas mais um desafio de borda que às vezes pede recarga. O padrão de 180 s cobre;
         // fica explícito para poder encurtar sem mexer no resto do RPA.

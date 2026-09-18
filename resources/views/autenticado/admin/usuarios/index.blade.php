@@ -138,6 +138,16 @@
                             @elseif($u->assinatura_status && $u->assinatura_status !== 'ativa')
                                 <span class="block text-sm text-gray-500 mt-0.5">{{ $u->assinatura_status }}</span>
                             @endif
+                            {{-- Fontes sensíveis liberadas para a CONTA (`App\Support\FonteSensivel`).
+                                 Linha de texto, não chip: o chip disputaria com o do plano, que é o
+                                 que se lê nesta coluna. Admin não recebe selo — ele passa pelo gate
+                                 por ser admin, e um "liberado" aqui viraria uma concessão que ninguém
+                                 escreveu. Quais fontes são, a ficha diz. --}}
+                            @unless($u->is_admin)
+                                <span class="block text-sm mt-0.5 {{ ($u->sensiveis_liberadas ?? 0) > 0 ? 'text-emerald-700' : 'text-gray-400' }}">
+                                    Sensíveis {{ ($u->sensiveis_liberadas ?? 0) > 0 ? $u->sensiveis_liberadas : '—' }}
+                                </span>
+                            @endunless
                         </td>
                         {{-- Saldo: assento não tem carteira, gasta o caixa do dono --}}
                         <td class="admin-user-card__balance px-3 py-2.5 text-right" data-label="Saldo">

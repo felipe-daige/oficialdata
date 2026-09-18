@@ -91,6 +91,13 @@
                     </div>
                     @if($g['chave'] !== '')
                         <a href="{{ route('app.processos.acervo', $filtrosDoGrupo) }}" data-link class="acervo-botao">Abrir só esta parte ↗</a>
+                    @else
+                        {{-- O balde de conserto. Este grupo não abre como parte porque não É uma
+                             parte — é a ausência dela. O que ele oferece é a saída: cada processo
+                             daqui é consultado sozinho, numa cobrança própria, até ganhar pasta. --}}
+                        <p class="text-sm" style="color: var(--ui-tint-amber-text)">
+                            Sem pasta, cada um é consultado sozinho — use <strong>Vincular</strong> na linha.
+                        </p>
                     @endif
                 </div>
 

@@ -42,6 +42,11 @@ class AdminUsuariosService
              (select s.status from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_status,
              (select s.ciclo from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_ciclo,
              (select s.creditos_inclusos_saldo from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_bucket,
+             -- Quantas fontes SENSÍVEIS a conta deste assento tem liberadas (`App\Support\FonteSensivel`).
+             -- Conta, não lista: a lista tem 20 linhas e o operador só precisa saber se está aberto
+             -- ou fechado — quais são, a ficha diz. `jsonb_object_keys` numa coluna nula devolve
+             -- zero linhas, então conta sem liberação cai em 0 sem precisar de COALESCE por fora.
+             (select count(*) from jsonb_object_keys(coalesce(ac.fontes_sensiveis_liberadas, \'{}\'::jsonb))) as sensiveis_liberadas,
              am.papel as conta_papel,
              am.cota_reais as conta_cota_teto,
              ac.owner_user_id as conta_owner_id,

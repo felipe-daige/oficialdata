@@ -16,10 +16,11 @@ use Illuminate\Support\Str;
  *
  * Contrato, censo e armadilhas: `docs/produtos/monitoramento-processos/proxy-residencial-e-os-24-trts.md`.
  *
- * ## Por que não é mais um caminho do `PjeProvider`
+ * ## Por que não é o PJe legado
  *
- * O `PjeProvider` dirige um NAVEGADOR no contêiner de RPA porque o PJe legado (TRF1, TRF3, TRF5,
- * TJMG, TJMA, TJPE) faz `A4J.AJAX.Submit` sem `reRender` e a tabela nunca chega ao `curl`. Isto
+ * O PJe legado (TRF1, TRF3, TRF5, TJMG, TJMA, TJPE) exigia um NAVEGADOR no contêiner de RPA, porque
+ * faz `A4J.AJAX.Submit` sem `reRender` e a tabela nunca chega ao `curl` — e parava em 30 processos,
+ * os mais antigos. Foi retirado do projeto em 2026-09-14. Isto
  * aqui é outro software: `pjekz`, Angular, com REST público atrás. Medido em 2026-09-02 —
  * `pje1g.trf1.jus.br` e `pje1g.trf3.jus.br` devolvem `404` em `/pje-consulta-api/`, então as duas
  * famílias não se encontram e uma não substitui a outra.

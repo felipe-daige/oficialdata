@@ -498,3 +498,199 @@ test('lacuna REAL continua sendo detectada com a janela funda', function () {
 
     expect($resumo['lacunas'])->not->toBe([]);
 });
+
+// ── Leituras que não são mudança ────────────────────────────────────────────────
+//
+// E2E de 2026-09-16 (CEMIG no TJMG): 78 dos 1.827 processos nasceram com "Dados alterados" na
+// PRIMEIRA busca. Nada tinha mudado — eram duas leituras do mesmo processo que não se comparam.
+
+function eprocTjmg(array $registro): array
+{
+    return ['data' => [['pagina_atual' => 1, 'paginas' => 1, 'processos' => [$registro]]]];
+}
+
+test('o mesmo numero lido no 1º e no 2º grau NAO vira alteracao de partes', function () {
+    // O recurso mantém o número. No 2º grau quem recorre aparece como "autor" — a CEMIG, ré na
+    // ação —, e a busca dos dois graus roda junta: a segunda achava o processo que a primeira
+    // acabara de gravar e registrava a inversão como "Partes mudou".
+    $numero = '5279244-57.2024.8.13.0024';
+
+    $this->persistencia->gravar(new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte, eprocTjmg([
+        'processo' => $numero, 'autor' => 'ACRF SERVICOS DE INFORMATICA LTDA', 'reu' => 'CEMIG DISTRIBUICAO S.A',
+        'partes_rotulos' => ['autor', 'reu'],
+    ]), $this->user->id);
+
+    $this->persistencia->gravar(new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocSegundoGrauFonte, eprocTjmg([
+        'processo' => $numero, 'autor' => 'CEMIG DISTRIBUICAO S.A', 'reu' => 'ACRF SERVICOS DE INFORMATICA LTDA',
+        'partes_rotulos' => ['autor', 'reu'],
+    ]), $this->user->id);
+
+    expect(\App\Models\ProcessoAlteracao::count())->toBe(0);
+});
+
+test('leitura rasa da relacao NAO sobrescreve o que a ficha trouxe, nem acusa mudanca', function () {
+    // A ficha nomeia o polo pela classe (`embargante`) e traz advogado; a linha da relação diz
+    // `autor`/`reu` para tudo. Numa parte grande só as primeiras linhas ganham ficha: toda nova
+    // busca regravaria a linha por cima da ficha e mandaria "Partes mudou" do processo monitorado.
+    $numero = '1000088-72.2024.8.13.0024';
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'classe' => 'EMBARGOS À EXECUÇÃO FISCAL',
+        'embargante' => 'CEMIG DISTRIBUICAO S.A Advogado: LOYANNA DE ANDRADE MIRANDA MENEZES MG111202',
+        'embargado' => 'MUNICIPIO DE BELO HORIZONTE',
+        'partes_rotulos' => ['embargante', 'embargado'],
+        'ultimas_movimentacoes' => [['data' => '10/09/2026', 'movimento' => 'Conclusos para decisão']],
+    ]), $this->user->id);
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'autor' => 'CEMIG DISTRIBUICAO S.A',
+        'reu' => 'MUNICIPIO DE BELO HORIZONTE',
+        'partes_rotulos' => ['autor', 'reu'],
+        'leitura_rasa' => true,
+    ]), $this->user->id);
+
+    $p = Processo::where('numero_cnj', '10000887220248130024')->firstOrFail();
+
+    expect(\App\Models\ProcessoAlteracao::count())->toBe(0)
+        ->and($p->polos)->toHaveKey('embargante')
+        ->and($p->polos)->not->toHaveKey('autor')
+        ->and($p->classe)->toBe('EMBARGOS À EXECUÇÃO FISCAL');
+});
+
+test('leitura rasa PREENCHE o processo que ainda nao tinha nada', function () {
+    // Rasa não é descartável: no processo que só existe pela linha, ela é tudo o que há.
+    $numero = '1000433-04.2025.8.13.0024';
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg(['processo' => $numero, 'leitura_rasa' => true]), $this->user->id);
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero, 'autor' => 'CENTURY TELECOM LTDA', 'reu' => 'CEMIG DISTRIBUICAO S.A',
+        'partes_rotulos' => ['autor', 'reu'], 'leitura_rasa' => true,
+    ]), $this->user->id);
+
+    $p = Processo::where('numero_cnj', '10004330420258130024')->firstOrFail();
+
+    expect($p->polos)->toEqualCanonicalizing(['autor' => 'CENTURY TELECOM LTDA', 'reu' => 'CEMIG DISTRIBUICAO S.A'])
+        ->and(\App\Models\ProcessoAlteracao::count())->toBe(0);
+});
+
+test('"e outros" da linha virando a lista completa da ficha NAO e mudanca de partes', function () {
+    // A linha da relação escreve `LUCIMARA DE OLIVEIRA FARINA e outros`; a ficha do mesmo processo
+    // lista os três autores. É a leitura sendo completada — medido no 5163912-81.2020.8.13.0024.
+    $numero = '5163912-81.2020.8.13.0024';
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'autor' => 'LUCIMARA DE OLIVEIRA FARINA e outros',
+        'reu' => 'COMPANHIA ENERGETICA DE MINAS GERAIS-CEMIG e outros',
+        'partes_rotulos' => ['autor', 'reu'],
+    ]), $this->user->id);
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'autor' => 'DANIELA DE OLIVEIRA FARINA | FABIANA DE OLIVEIRA FARINA | LUCIMARA DE OLIVEIRA FARINA',
+        'reu' => 'CEMIG DISTRIBUICAO S.A | CEMIG GERACAO E TRANSMISSAO S.A',
+        'partes_rotulos' => ['autor', 'reu'],
+        'ultimas_movimentacoes' => [['data' => '10/09/2026', 'movimento' => 'Conclusos para decisão']],
+    ]), $this->user->id);
+
+    expect(\App\Models\ProcessoAlteracao::where('campo', 'polos')->count())->toBe(0)
+        ->and(Processo::firstOrFail()->polos['autor'])->toContain('FABIANA');
+});
+
+test('a ficha RERROTULANDO os mesmos nomes nao e mudanca de partes', function () {
+    // Medido na reconsulta da CEMIG (2026-09-16): 1.145 "Dados alterados" numa noite. A linha da
+    // relação chama todo mundo de `autor`/`reu`; a ficha nomeia o polo pela classe processual
+    // (`exequente`/`executado`, `requerente`/`requerido`). As MESMAS pessoas, outro vocabulário.
+    $numero = '6081518-73.2015.8.13.0024';
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'autor' => 'CEMIG DISTRIBUICAO S.A',
+        'reu' => 'CLETO ALBERTO DOS SANTOS',
+        'partes_rotulos' => ['autor', 'reu'],
+        'ultimas_movimentacoes' => [['data' => '01/09/2026', 'movimento' => 'Distribuído']],
+    ]), $this->user->id);
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'exequente' => 'CEMIG DISTRIBUICAO S.A Advogado: FULANO MG1',
+        'executado' => 'CLETO ALBERTO DOS SANTOS',
+        // Perito é gente que a ficha lista e a linha não tinha como listar.
+        'perito' => 'JOAO FABRINO BAIAO FILHO',
+        'partes_rotulos' => ['exequente', 'executado', 'perito'],
+        'ultimas_movimentacoes' => [['data' => '02/09/2026', 'movimento' => 'Conclusos']],
+    ]), $this->user->id);
+
+    expect(\App\Models\ProcessoAlteracao::where('campo', 'polos')->count())->toBe(0);
+});
+
+test('parte que SAI continua virando alteracao — é o que o alerta promete', function () {
+    $numero = '5122332-71.2020.8.13.0024';
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'autor' => 'PORTO SEGURO COMPANHIA DE SEGUROS GERAIS',
+        'reu' => 'CEMIG DISTRIBUICAO S.A',
+        'partes_rotulos' => ['autor', 'reu'],
+        'ultimas_movimentacoes' => [['data' => '01/09/2026', 'movimento' => 'Distribuído']],
+    ]), $this->user->id);
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'autor' => 'OUTRA SEGURADORA S/A',
+        'reu' => 'CEMIG DISTRIBUICAO S.A',
+        'partes_rotulos' => ['autor', 'reu'],
+        'ultimas_movimentacoes' => [['data' => '02/09/2026', 'movimento' => 'Conclusos']],
+    ]), $this->user->id);
+
+    expect(\App\Models\ProcessoAlteracao::where('campo', 'polos')->count())->toBe(1);
+});
+
+test('a PRIMEIRA leitura com trilha nao gera alteracao cadastral — é linha de base, nao noticia', function () {
+    // O processo entrou pelo índice (sem movimentação nenhuma) e a ficha chegou depois. Diferença
+    // entre o índice e a ficha é a leitura terminando, não fato novo do tribunal.
+    $numero = '5168102-53.2021.8.13.0024';
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero, 'classe' => 'PROCEDIMENTO COMUM', 'vara' => '1ª Vara',
+    ]), $this->user->id);
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => $numero,
+        'classe' => 'CUMPRIMENTO DE SENTENÇA',
+        'vara' => '2ª Vara da Fazenda Pública',
+        'ultimas_movimentacoes' => [['data' => '02/09/2026', 'movimento' => 'Conclusos']],
+    ]), $this->user->id);
+
+    expect(\App\Models\ProcessoAlteracao::count())->toBe(0)
+        ->and(Processo::firstOrFail()->classe)->toBe('CUMPRIMENTO DE SENTENÇA');
+});
+
+test('assunto gigante do eproc nao derruba a gravacao inteira do processo', function () {
+    // 🔴 Medido no 5253996-89.2024.8.13.0024: o eproc empilha a taxonomia inteira (190 caracteres)
+    // e `assunto` é varchar(180). O QueryException abortava a transação — perdia-se o processo,
+    // não o assunto: classe, partes, valor e as 80 movimentações da mesma leitura.
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte;
+
+    $this->persistencia->gravar($fonte, eprocTjmg([
+        'processo' => '5253996-89.2024.8.13.0024',
+        'classe' => 'PROCEDIMENTO COMUM CÍVEL',
+        'assunto' => str_repeat('Apuração de Irregularidade no Serviço Público, ', 6),
+        'ultimas_movimentacoes' => [['data' => '08/09/2026', 'movimento' => 'Conclusos para decisão']],
+    ]), $this->user->id);
+
+    $p = Processo::where('numero_cnj', '52539968920248130024')->firstOrFail();
+
+    expect(mb_strlen($p->assunto))->toBeLessThanOrEqual(180)
+        ->and($p->assunto)->toEndWith('…')
+        ->and($p->classe)->toBe('PROCEDIMENTO COMUM CÍVEL')
+        ->and($p->movimentacoes()->count())->toBe(1);
+});

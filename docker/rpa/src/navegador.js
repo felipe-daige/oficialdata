@@ -3,6 +3,7 @@ import { addExtra } from 'puppeteer-extra';
 import Stealth from 'puppeteer-extra-plugin-stealth';
 
 import { config } from './config.js';
+import { garantirProxyLocal } from './proxy-local.js';
 import { CODIGO, FalhaRpa } from './erros.js';
 import { laneCndtEmUso, serialEmUso } from './fila.js';
 import { log } from './log.js';
@@ -63,12 +64,17 @@ const FLAGS = [
  * `--proxy-bypass-list` mantém o localhost fora do túnel, senão a sonda de saúde do próprio
  * container sai para o Brasil e volta.
  */
-const flagsDeLancamento = () => {
+const flagsDeLancamento = (proxyLocal = null) => {
   const f = [...FLAGS];
 
   if (config.proxy.ativo && config.proxy.servidor) {
-    f.push(`--proxy-server=${config.proxy.servidor}`);
-    f.push('--proxy-bypass-list=<-loopback>');
+    // 🔴 Quando o proxy de cima exige autenticação, o Chrome NÃO fala com ele direto: fala com a
+    // ponte local de `proxy-local.js`, que injeta a credencial já no primeiro CONNECT. Medido em
+    // 2026-09-14: sem a ponte, o IPRoyal derruba o CONNECT anônimo e a navegação morre em
+    // ERR_TUNNEL_CONNECTION_FAILED, sem o `407` que faria o Chrome tentar de novo com senha.
+    f.push(`--proxy-server=${proxyLocal ?? config.proxy.servidor}`);
+    // Com a ponte em 127.0.0.1, o bypass de loopback teria excluído a PRÓPRIA ponte do túnel.
+    if (!proxyLocal) f.push('--proxy-bypass-list=<-loopback>');
   }
 
   return f;
@@ -144,6 +150,9 @@ export const reciclarSeOcioso = async (motivo = 'varredura') => {
 const abrir = async () => {
   if (browser?.connected) return browser;
 
+  // Sobe antes do chromium: a flag `--proxy-server` é lida no lançamento e não muda depois.
+  const proxyLocal = await garantirProxyLocal();
+
   try {
     browser = await puppeteer.launch({
       executablePath: config.navegador.executavel,
@@ -155,7 +164,7 @@ const abrir = async () => {
       // puppeteer impõe por padrão. Sem isto, `innerHeight` sai igual à tela inteira — um Chrome
       // sem barra de abas nem barra de endereço, que é outra coisa que não existe.
       defaultViewport: null,
-      args: flagsDeLancamento(),
+      args: flagsDeLancamento(proxyLocal),
       protocolTimeout: config.navegador.timeoutMs * 2,
     });
   } catch (e) {

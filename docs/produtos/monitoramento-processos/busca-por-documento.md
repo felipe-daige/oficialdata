@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-05
+atualizado: 2026-09-16
 owner: OficialData
 tags: [produtos, monitoramento-processos, busca-por-documento]
 ---
@@ -201,7 +201,64 @@ prateleira** quando o 1º grau do TJSP virou RPA nosso (`tjsp_esaj_primeiro_grau
 morta, o TJSP simplesmente não renderizava e duas asserções do modal batiam num HTML sem ele.
 Corrigido junto.
 
+## A parte sai da BASE, não da memória do usuário — 2026-09-16
+
+O passo 1 era um campo cego de 14 dígitos. Mas o caso comum da busca não é um CNPJ solto: é **"os
+processos do meu cliente"** — e para endereçá-lo o usuário tinha de sair do modal, abrir
+`/app/clientes` e copiar o documento de alguém que já está cadastrado nesta mesma conta.
+
+O campo virou **combobox**: aceita nome OU documento, e lista a base enquanto se digita —
+**empresa própria primeiro, depois clientes, depois participantes**. Escolher uma linha escreve o
+documento no campo, e daí em diante o fluxo é exatamente o de quem digitou (identificação, ficha
+"Na sua base", cobrança). Quem digita um CPF/CNPJ que **não** está cadastrado cai no mesmo bloco de
+arquivamento de sempre, finalidade LGPD incluída — a lista só diz isso em uma linha, porque lista
+vazia em cima de um fluxo que continua lê como "não achei, desista".
+
+🔴 **A lista vem dos endpoints do painel de consulta** (`GET /app/consulta/nova/clientes` e
+`/nova/participantes`), não de rota nova — a mesma razão pela qual a busca paga reusa
+`alvo/resolver` + `fontes/executar`: uma segunda listagem de alvos divergiria da primeira no dia em
+que uma das duas ganhasse um filtro. O acoplamento é trancado por
+`tests/Feature/Monitoramento/BuscaAlvosDaBaseTest.php`, porque um gate novo naquele grupo de rotas
+deixaria o seletor vazio **sem erro visível**: a lista simplesmente não abriria, e o usuário
+concluiria que a carteira dele sumiu.
+
+### O que a linha mostra, e o que ela não mostra
+
+Duas alturas: **nome** (com realce do trecho digitado) e uma linha de apoio com
+`documento · rótulo · vínculo`. O rótulo da empresa própria é **"Sua empresa"**, nunca "Cliente" —
+ela É o dono da conta, e chamá-la de cliente faz o usuário procurar quem seria esse cliente
+(mesma decisão do seletor de `/app/consultas`).
+
+Fica **de fora** o que o seletor de `/app/consultas` carrega: badge de risco, resumo de movimentação
+fiscal, selo de investigação, "tornar cliente". Lá a decisão é *o que consultar*; aqui a parte já
+está escolhida e o que se decide é *em qual tribunal* — os badges só disputariam espaço com o nome
+nos 300px da coluna.
+
+### Detalhes que já quebraram alguma coisa
+
+- **Documento repetido entre as duas listas vira UMA linha.** O mesmo CNPJ cadastrado como cliente
+  *e* como participante são dois cadastros, mas uma parte só — e a busca é endereçada pelo
+  documento, então a segunda linha dispararia a consulta paga idêntica. O cliente vence.
+- **A máscara só roda quando o campo parece documento.** `aplicarMascara` reformata a partir dos
+  dígitos do campo: rodá-la sobre um nome apagaria as letras. Pelo mesmo motivo
+  `ligarBackspaceDeMascara` ganhou um gate opcional (`quando`) — sem ele, corrigir uma letra de
+  "VIVO SA" comia o caractere anterior e reformatava o resto.
+- **Sem `inputmode="numeric"`.** O teclado numérico do celular não tem letras, e procurar por nome
+  virou o caminho principal. `font-mono` também saiu do HTML: o JS a liga só quando o conteúdo é
+  documento, porque razão social em monoespaçada quebra em três linhas na coluna de 300px.
+- **Esc com a lista aberta fecha só a lista.** O listener mora no campo (descendente do modal) e usa
+  `stopPropagation`, senão os handlers de `document` — o desta tela e o do `x-modal-painel` —
+  fechariam o modal inteiro e jogariam fora o documento já digitado.
+- **A primeira página não sobrevive entre aberturas.** A carteira pode ter crescido desde a busca
+  anterior; o cache só vale enquanto o modal está aberto.
+
 ## Testes
+
+`tests/Feature/Monitoramento/BuscaAlvosDaBaseTest.php` — 5 casos do seletor de alvos: as duas
+listas respondem ao usuário do monitoramento, a empresa própria vem marcada no endpoint de clientes
+(e ausente no de participantes), o participante traz o vínculo com o cliente, o termo filtra as
+duas, alvo de outra conta nunca vaza, e o modal renderiza os dois ids de que o `processos.js`
+depende (`input-documento-busca`, `alvos-busca`) — ele desiste em silêncio se faltarem.
 
 `tests/Feature/Monitoramento/BuscaPorDocumentoTest.php` — 24 casos (2026-09-05: + comando de
 marcar/desmarcar todos, + ficha de identificação da parte). Os 19 originais: saldo total, faixa resultante,

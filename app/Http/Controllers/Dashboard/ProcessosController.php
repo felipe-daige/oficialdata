@@ -12,6 +12,7 @@ use App\Services\Correcao\PreviaValorDoProcesso;
 use App\Services\Monitoramento\AcervoAgrupado;
 use App\Services\Monitoramento\LinhaDoTempoProcesso;
 use App\Services\Monitoramento\MonitorarProcessoService;
+use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
@@ -982,7 +983,10 @@ class ProcessosController extends Controller
                     ->count(),
             ],
             'clientes' => Cliente::where('user_id', $userId)
-                ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento'])
+                // `is_empresa_propria` vem junto porque o modal separa "Minha empresa" dos demais:
+                // a pasta virou obrigatória e a própria é o default honesto para processo do
+                // escritório. Ver `ParteDoProcesso`.
+                ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'is_empresa_propria'])
                 ->sortBy(fn (Cliente $cliente) => mb_strtolower($cliente->nomeExibicao() ?: ($cliente->documento_formatado ?: 'Cliente #'.$cliente->id)))
                 ->values(),
             // Lote da busca por documento em andamento. A espera saiu do modal e virou estado da
@@ -1411,27 +1415,26 @@ class ProcessosController extends Controller
             }
         }
 
-        // Escopo do dono: id de outra conta não pode virar vínculo.
-        $clienteId = $validado['cliente_id'] ?? null;
-        if ($clienteId && ! Cliente::where('user_id', Auth::id())->whereKey($clienteId)->exists()) {
-            $clienteId = null;
-        }
-
-        $participanteId = $validado['participante_id'] ?? null;
-        if ($participanteId && ! Participante::where('user_id', Auth::id())->whereKey($participanteId)->exists()) {
-            $participanteId = null;
-        }
-
+        // Escopo do dono e escolha da pasta moram em `ParteDoProcesso`, chamado lá dentro pelo
+        // `MonitorarProcessoService`. Até 2026-09-16 este trecho ZERAVA em silêncio o id que não
+        // fosse do usuário: o vínculo sumia, o processo nascia órfão e ninguém ficava sabendo.
+        // Agora id alheio é 422 — descartar dado é pior que recusar.
         $r = $this->monitorar->ativar(
             Auth::user(),
             $validado['numero'],
-            $clienteId,
-            $participanteId,
+            $validado['cliente_id'] ?? null,
+            $validado['participante_id'] ?? null,
             $validado['periodo'] ?? null,
         );
 
         if (! $r['ok']) {
-            return response()->json(['ok' => false, 'erro' => $r['erro']], 422);
+            // `codigo` é o que deixa a tela reagir: `sem_parte` abre o caminho de cadastro em vez
+            // de mostrar um erro sem saída.
+            return response()->json([
+                'ok' => false,
+                'erro' => $r['erro'],
+                'codigo' => $r['codigo'] ?? null,
+            ], 422);
         }
 
         return response()->json([
@@ -1464,21 +1467,13 @@ class ProcessosController extends Controller
             'periodo' => ['nullable', 'integer'],
         ]);
 
-        $clienteId = $validado['cliente_id'] ?? null;
-        if ($clienteId && ! Cliente::where('user_id', Auth::id())->whereKey($clienteId)->exists()) {
-            $clienteId = null;
-        }
-
-        $participanteId = $validado['participante_id'] ?? null;
-        if ($participanteId && ! Participante::where('user_id', Auth::id())->whereKey($participanteId)->exists()) {
-            $participanteId = null;
-        }
-
+        // Mesma regra do `monitorar()`: a posse é julgada por `ParteDoProcesso`, e id alheio
+        // recusa o lote inteiro em vez de virar 25 processos órfãos.
         $r = $this->monitorar->ativarVarios(
             Auth::user(),
             $validado['numeros'],
-            $clienteId,
-            $participanteId,
+            $validado['cliente_id'] ?? null,
+            $validado['participante_id'] ?? null,
             $validado['periodo'] ?? null,
         );
 
@@ -1573,6 +1568,12 @@ class ProcessosController extends Controller
 
         return [
             'fonte_nome' => $p['fonte_nome'] ?? null,
+            // QUAL fonte, não só a posição: a strip lista `fontes_selecionadas` e o job conta a
+            // lista dele (com o `cadastro` grátis à frente em PJ, reordenada por etapa e sem o que
+            // está fora do ar). É a chave que casa os dois lados — ver `renderStrip` em
+            // `public/js/processos.js`. Ausente em cache escrito por worker anterior ao contrato:
+            // o front cai de volta no índice.
+            'fonte_chave' => $p['fonte_chave'] ?? null,
             'fonte_indice' => $p['fonte_indice'] ?? null,
             'fonte_total' => $p['fonte_total'] ?? null,
             'pct' => $p['progresso'] ?? null,
@@ -1950,6 +1951,216 @@ class ProcessosController extends Controller
             ->first();
 
         return $vigilancia?->nomeDaParte();
+    }
+
+    /**
+     * Opções para dar uma PASTA a um processo que ficou sem parte.
+     *
+     * Leitura pura de banco — vincular não consulta nem cobra. Devolve a sugestão antes da lista
+     * porque na maioria dos casos ela já é a resposta: o órfão típico é um apenso, e o processo
+     * principal dele já está numa pasta.
+     */
+    public function opcoesVinculo(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        // `comArquivados()`: processo dormente também precisa de pasta, e o endereço dele não é 404.
+        $processo = Processo::comArquivados()->where('user_id', Auth::id())->findOrFail($id);
+
+        return response()->json([
+            'numero_formatado' => $processo->numero_formatado ?: $processo->numero_cnj,
+            'ja_tem_pasta' => $processo->participante_id !== null || $processo->cliente_id !== null,
+            'sugestao' => $this->sugestaoDePasta($processo),
+            'clientes' => Cliente::where('user_id', Auth::id())
+                ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'is_empresa_propria'])
+                ->map(fn (Cliente $c) => [
+                    'id' => $c->id,
+                    'nome' => $c->nomeExibicao() ?: ($c->documento_formatado ?: 'Cliente #'.$c->id),
+                    'propria' => (bool) $c->is_empresa_propria,
+                ])
+                ->sortBy(fn ($c) => [$c['propria'] ? 0 : 1, mb_strtolower($c['nome'])])
+                ->values(),
+            // Os nomes que a origem devolveu: é deles que sai o cadastro novo, sem redigitação.
+            'polos' => collect($this->polos->legiveis($processo))
+                ->pluck('nome')
+                ->filter()
+                ->unique()
+                ->values(),
+        ]);
+    }
+
+    /**
+     * Põe o processo numa pasta — cliente existente, ou um criado na hora a partir dos polos.
+     *
+     * 🔴 Só conserta ÓRFÃO. Processo que já tem pasta devolve 409: a associação é "quem achou
+     * primeiro" (`PersistenciaProcessos::gravarUm`), e trocá-la moveria o processo de dono na tela
+     * de quem não pediu isso. Mudar de pasta é outra feature, com outra conversa.
+     */
+    public function vincularParte(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'cliente_id' => ['nullable', 'integer'],
+            'participante_id' => ['nullable', 'integer'],
+            'criar_nome' => ['nullable', 'string', 'max:200'],
+            'criar_documento' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $processo = Processo::comArquivados()->where('user_id', Auth::id())->findOrFail($id);
+
+        if ($processo->participante_id !== null || $processo->cliente_id !== null) {
+            return response()->json([
+                'ok' => false,
+                'erro' => 'Este processo já está em uma pasta.',
+                'codigo' => 'ja_tem_pasta',
+            ], 409);
+        }
+
+        $clienteId = $validado['cliente_id'] ?? null;
+        $participanteId = $validado['participante_id'] ?? null;
+
+        // Cadastro na hora: passa pelo chokepoint do cap do plano, nunca por `Cliente::create`
+        // direto — senão o teto do tier viraria sugestão.
+        if ($clienteId === null && $participanteId === null && ! empty($validado['criar_documento'])) {
+            $documento = preg_replace('/\D/', '', (string) $validado['criar_documento']);
+
+            if (! in_array(strlen((string) $documento), [11, 14], true)) {
+                return response()->json([
+                    'ok' => false,
+                    'erro' => 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).',
+                    'codigo' => 'documento_invalido',
+                ], 422);
+            }
+
+            $pj = strlen($documento) === 14;
+            $novo = app(\App\Services\Entitlements\EntitlementService::class)
+                ->firstOrCreateClienteComCap((int) Auth::id(), $documento, [
+                    'tipo_pessoa' => $pj ? 'PJ' : 'PF',
+                    'nome' => $validado['criar_nome'] ?? null,
+                    'razao_social' => $pj ? ($validado['criar_nome'] ?? null) : null,
+                    'ativo' => true,
+                ]);
+
+            if ($novo === null) {
+                return response()->json([
+                    'ok' => false,
+                    'erro' => 'Seu plano atingiu o limite de clientes. Escolha um cliente existente.',
+                    'codigo' => 'cap_clientes',
+                ], 422);
+            }
+
+            $clienteId = $novo->id;
+        }
+
+        // 🔴 Aqui a escolha é HUMANA e tem de continuar sendo. O resolver entra só como juiz de
+        // posse: chamá-lo sem id nenhum acionaria a escada (herdar do principal, cair na empresa
+        // própria) e arquivaria processo de terceiro na pasta do escritório sem ninguém decidir —
+        // que é exatamente o motivo de não existir script de backfill para isto.
+        if ($participanteId === null && $clienteId === null) {
+            return response()->json([
+                'ok' => false,
+                'erro' => 'Escolha a pasta do processo.',
+                'codigo' => ParteDoProcesso::ERRO_SEM_PARTE,
+            ], 422);
+        }
+
+        $parte = app(ParteDoProcesso::class)->resolver(Auth::user(), $participanteId, $clienteId);
+
+        if (! $parte['ok']) {
+            return response()->json([
+                'ok' => false,
+                'erro' => $parte['erro'],
+                'codigo' => $parte['codigo'],
+            ], 422);
+        }
+
+        $processo->participante_id = $parte['participante_id'];
+        $processo->cliente_id = $parte['cliente_id'];
+        $this->alinharVarreduraAoGrupo($processo);
+        $processo->save();
+
+        return response()->json([
+            'ok' => true,
+            'parte' => [
+                'tipo' => $parte['participante_id'] !== null ? 'participante' : 'cliente',
+                'id' => $parte['participante_id'] ?? $parte['cliente_id'],
+                'nome' => $processo->fresh()->nomeDaParte(),
+            ],
+            // Quantos processos passam a ser cobertos pela MESMA chamada. É o que o vínculo compra.
+            'agrupado_com' => Processo::comArquivados()
+                ->where('user_id', $processo->user_id)
+                ->where('id', '!=', $processo->id)
+                ->where('monitorado', true)
+                ->get(['id', 'user_id', 'participante_id', 'cliente_id', 'tribunal', 'grau'])
+                ->filter(fn (Processo $p) => $p->chaveDeVarredura() === $processo->chaveDeVarredura())
+                ->count(),
+        ]);
+    }
+
+    /**
+     * Pasta do processo ao qual ESTE está apensado — a resposta pronta para o órfão típico.
+     *
+     * @return array{tipo: string, id: int, nome: string, de_numero: string}|null
+     */
+    private function sugestaoDePasta(Processo $processo): ?array
+    {
+        if ($processo->participante_id !== null || $processo->cliente_id !== null) {
+            return null;
+        }
+
+        $principal = \App\Models\ProcessoVinculo::query()
+            ->where('numero_cnj', $processo->numero_cnj)
+            ->whereHas('processo', fn ($q) => $q->where('user_id', $processo->user_id))
+            ->with('processo')
+            ->get()
+            ->pluck('processo')
+            ->first(fn ($p) => $p?->participante_id !== null || $p?->cliente_id !== null);
+
+        if ($principal === null) {
+            return null;
+        }
+
+        return [
+            'tipo' => $principal->participante_id !== null ? 'participante' : 'cliente',
+            'id' => (int) ($principal->participante_id ?? $principal->cliente_id),
+            'nome' => (string) $principal->nomeDaParte(),
+            'de_numero' => (string) ($principal->numero_formatado ?: $principal->numero_cnj),
+        ];
+    }
+
+    /**
+     * Encaixa o processo recém-vinculado no ritmo do grupo em que ele acabou de entrar.
+     *
+     * Sem isto o vínculo não se paga: a chave de varredura passa a ser a da parte, mas o processo
+     * continua disparando em outro horário e a origem é consultada duas vezes — exatamente o custo
+     * que o vínculo existe para eliminar.
+     *
+     * 🔴 Nunca `now()`. Antecipar a varredura compraria uma verificação que o usuário não pediu,
+     * numa ação que é de arrumação de cadastro.
+     */
+    private function alinharVarreduraAoGrupo(Processo $processo): void
+    {
+        if (! $processo->monitorado) {
+            return;
+        }
+
+        $irmao = Processo::comArquivados()
+            ->where('user_id', $processo->user_id)
+            ->where('id', '!=', $processo->id)
+            ->where('monitorado', true)
+            ->whereNotNull('proxima_varredura_em')
+            ->get(['id', 'user_id', 'participante_id', 'cliente_id', 'tribunal', 'grau', 'proxima_varredura_em'])
+            ->filter(fn (Processo $p) => $p->chaveDeVarredura() === $processo->chaveDeVarredura())
+            ->min('proxima_varredura_em');
+
+        if ($irmao !== null) {
+            $processo->proxima_varredura_em = $irmao;
+        }
     }
 
     public function desmonitorar(Request $request, int $id)

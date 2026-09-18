@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\IntegracaoStatus;
 use App\Services\Admin\AdminAnalyticsService;
 use App\Services\Admin\AdminArmazenamentoService;
+use App\Services\Admin\AuditoriaReceitaService;
 use App\Services\Admin\FilaOperacionalService;
 use Illuminate\Http\Request;
 
@@ -25,13 +26,22 @@ class AdminAnalyticsController extends Controller
         private AdminArmazenamentoService $armazenamento,
         private \App\Services\Mapas\ConsumoMapasService $mapas,
         private FilaOperacionalService $fila,
+        private AuditoriaReceitaService $auditoria,
     ) {}
 
     public function index(Request $request)
     {
         $view = 'autenticado.admin.dashboard';
+        $m = $this->analytics->resumo(['periodo' => $request->input('periodo', '30')]);
         $data = [
-            'm' => $this->analytics->resumo(['periodo' => $request->input('periodo', '30')]),
+            'm' => $m,
+            // Os dois cards de dinheiro abrem o detalhamento que os explica linha por linha. Vão
+            // renderizados NA PÁGINA (sem rota nem fetch): são poucas linhas, e assim a auditoria
+            // não depende de JS-file cacheado nem de rota nova pra sobreviver ao deploy.
+            'auditoria' => [
+                'mrr' => $this->auditoria->mrr(),
+                'receita' => $this->auditoria->receitaAprovada($m['desde']),
+            ],
             // A Visão Geral mostrava três cards que só linkavam para outras abas. O operador
             // descobria dinheiro retido ou fonte vendendo fora do ar clicando aba por aba — agora
             // a fila inteira abre aqui, na mesma ordem de custo de deixar parado.

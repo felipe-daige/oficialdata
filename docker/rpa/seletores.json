@@ -1,5 +1,5 @@
 {
-  "versao": "2026-09-01.1",
+  "versao": "2026-09-14.1",
   "medidoEm": "2026-08-18",
   "origem": "HTML público de https://ridigital.org.br/Acesso.aspx (destino de ServicosOnline.aspx) — R$ 0, sem login, sem pedido",
   "nota": "A versão 2026-08-18.1 media LoginGeral.aspx/DefaultPO.aspx. Errado: lá o formulário de e-mail+senha vive dentro de `.item--login.d-none`, invisível, e o botão que a página oferece é `#AcessoSaec` (\"FAZER O LOGIN\"), que leva a ServicosOnline.aspx -> Acesso.aspx. Os atributos das duas páginas DIVERGEM — maxlength da senha é 10 na velha e 30 na real.",
@@ -72,6 +72,80 @@
           "css": "a[href*='EncerrarSessaoSAEC'], a[href*='EncerrarSessao']",
           "critico": false,
           "descricao": "MEDIDO em 2026-08-18: link Sair. Segundo marcador positivo, e a saída limpa quando a sessão precisar ser encerrada de propósito"
+        }
+      }
+    },
+    "duc": {
+      "urls": {
+        "home": "https://duc.prefeitura.sp.gov.br/portal/forms/frm01_Inicio.aspx?ac=HOME",
+        "entrar": "https://duc.prefeitura.sp.gov.br/portal/forms/frm01_Inicio.aspx?ac=ENTRAR",
+        "debitosImovel": "https://duc.prefeitura.sp.gov.br/portal/forms/frm014_ConsultaSQL.aspx?doc=",
+        "centralCertidoes": "https://duc.prefeitura.sp.gov.br/portal/forms/frm017_CentralCertidao.aspx",
+        "acompanhamento": "https://duc.prefeitura.sp.gov.br/portal/forms/frm019_CertidaoSolicitacao.aspx",
+        "autenticidade": "https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaAutenticacao.aspx"
+      },
+      "prefixoControles": "ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$",
+      "sessao": {
+        "revalidar": {
+          "css": "#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_Button2",
+          "critico": false,
+          "descricao": "botão 'Revalidar Sessão' da Home. Presença = sessão perto de expirar."
+        },
+        "marcaLogado": {
+          "css": "#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnCentralCertidoes",
+          "critico": true,
+          "descricao": "PROVA de sessão viva. Medido em 2026-09-14: existe na Home logada (duc-home.html) e NÃO existe na tela de login do SenhaWeb. Substitui o teste por substring de URL, que dava falso verde porque o ReturnUrl do redirect contém 'duc.prefeitura.sp.gov.br'."
+        }
+      },
+      "imovel": {
+        "campoSql": {
+          "css": "#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL",
+          "critico": true,
+          "descricao": "SQL de 11 dígitos na Central de Certidões. 10 ocorrências no HTML de 2026-09-14."
+        },
+        "okSql": {
+          "css": "#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnOkSQL",
+          "critico": true,
+          "descricao": "carrega o imóvel. É o postback que FAZ NASCER os botões do bloco imobiliário."
+        }
+      },
+      "nota": "Emitir/Solicitar do bloco imobiliário NÃO estão aqui: nascem do postback do okSql e são medidos na Tarefa 2. O login NÃO é no gov.br: o DUC redireciona para o SenhaWeb STS, que oferece certificado direto, gov.br ou senha+captcha.",
+      "versaoMedidaEm": "2026-09-14",
+      "login": {
+        "host": "senhawebsts.prefeitura.sp.gov.br",
+        "marcaTelaLogin": {
+          "css": "#formBody_formBody_txtUser",
+          "critico": true,
+          "descricao": "PROVA de que estamos na tela de login (e não logados). Campo de usuário do SenhaWeb."
+        },
+        "certificado": {
+          "css": "#formBody_formBody_Button2",
+          "critico": true,
+          "descricao": "'Entrar com Certificado Digital' — porta DIRETA, sem passar pelo gov.br (decisão D2, e-CNPJ da F D D). 🔴 CLICAR NÃO FUNCIONA em headless: o elemento existe (<input type=button class=btn-certificado>) mas o puppeteer recusa com 'Node is either not clickable or not an Element'. O onclick dele É __doPostBack, então disparamos o postback direto pelo campo `postback` — que é o idioma do próprio portal. ATENCAO: o id 'Button2' aqui NAO é o mesmo 'Button2' da Home, que é 'Revalidar Sessão'.",
+          "postback": "ctl00$ctl00$formBody$formBody$Button2"
+        },
+        "govbr": {
+          "css": "#formBody_formBody_btnGovbr",
+          "critico": false,
+          "descricao": "'Entrar com gov.br'. Alternativa medida, NÃO usada: mais saltos e depende de terceiro."
+        },
+        "captcha": {
+          "css": "#txtValidacao",
+          "critico": false,
+          "descricao": "O caminho de SENHA tem captcha (txtValidacao + lnkNovoCaptcha + lnkTocarSom). Motivo a mais para o certificado: não resolvemos captcha."
+        },
+        "confirmarCertificado": {
+          "css": "#formBody_btnProceed",
+          "critico": true,
+          "url": "ValidaCertificadoDigital.aspx",
+          "descricao": "'Prosseguir' na 2ª TELA do login por certificado. Medido em 2026-09-14: depois do postback do botão de certificado, o SenhaWeb NÃO loga direto — abre ValidaCertificadoDigital.aspx exibindo CNPJ, razão social e titular lidos do A1, e espera confirmação. Sem este passo a sessão nunca nasce."
+        },
+        "camposCertificadoLido": {
+          "cnpj": "#formBody_lblEmpCertificado",
+          "razaoSocial": "#formBody_lblRazaoSocial",
+          "cpfTitular": "#formBody_lblCPFTitular",
+          "nomeTitular": "#formBody_lblNomeTitular",
+          "descricao": "O que a origem diz ter lido do nosso certificado. Serve de prova de que o A1 certo foi apresentado."
         }
       }
     },
@@ -298,37 +372,6 @@
           "critico": true,
           "descricao": "o submit de verdade desta tela"
         }
-      }
-    },
-    "pje": {
-      "medidoEm": "2026-09-02",
-      "versaoSistema": "PJe 2.2.0.4.45_P000PP (TJMG, lido em 2026-09-02)",
-      "origem": "Tela pública ConsultaPublica/listView.seam, dirigida com chromium. HTTP puro NÃO serve: o botão faz A4J.AJAX.Submit sem reRender e a tabela de resultados nunca volta. Contrato: docs/plataforma/rpa/pje-consulta-publica.md",
-      "busca": {
-        "_nota": "Os dois radios de tipoMascaraDocumento NÃO têm value: são só trocadores de máscara no cliente. Índice 0 = CPF, 1 = CNPJ. O documento é digitado SEM máscara — a página aplica sozinha.",
-        "radiosTipoDocumento": "input[name=\"tipoMascaraDocumento\"]",
-        "campoDocumento": "[id=\"fPP:dpDec:documentoParte\"]",
-        "campoNumeroProcesso": "[id=\"fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso\"]",
-        "campoNomeParte": "[id=\"fPP:dnp:nomeParte\"]",
-        "botaoPesquisar": "[id=\"fPP:searchProcessos\"]",
-        "tabelaResultados": "[id$=\"processosTable\"]",
-        "painelMensagens": "[id$=\"j_id265\"]",
-        "regexTotal": "([\\d.]+)\\s*resultados? encontrados",
-        "regexLinkFicha": "(/[^']*DetalheProcessoConsultaPublica[^']*ca=[a-f0-9]+)",
-        "_notaLink": "O caminho da ficha varia por portal e NÃO é sempre `/pje/`: o TRF1 serve em `/consultapublica/`, o TJPE em `/1g/`. Cravar `/pje/` filtrava todos os itens fora e devolvia VAZIO num tribunal com 30 processos — o pior desfecho possível, porque 'nada consta' é uma AFIRMAÇÃO."
-      },
-      "ficha": {
-        "_nota": "Tabelas paginadas por Richfaces.Datascroller. Parar na primeira página entrega ficha TRUNCADA — mesmo defeito que o cposg do TJSP 2º grau já teve.",
-        "poloAtivo": "[id$=\"processoPartesPoloAtivoResumidoList\"]",
-        "poloPassivo": "[id$=\"processoPartesPoloPassivoResumidoList\"]",
-        "movimentos": "[id$=\"processoEvento\"]",
-        "documentos": "[id$=\"processoDocumentoGridTab\"]",
-        "proximaPagina": "td.rich-datascr-button[onclick*=\"next\"], .rich-datascr-button:not(.rich-datascr-button-dsbld)"
-      },
-      "captcha": {
-        "_nota": "O PJe embute a função de captcha SEMPRE, e o que decide é o `if`. Em 2026-09-02, todos os portais medidos tinham `if (false)` — DESLIGADO. ⚠️ A família varia por tribunal: TJMG e TJMA usam `grecaptcha` (reCAPTCHA), TJBA/TRF1/TRF6 usam `hcaptcha`. Cravar uma delas reprova portais gratuitos da outra — foi o que fez a primeira medição contar 3 tribunais a menos.",
-        "sitekey": "[data-sitekey]",
-        "regexDesligado": "if \\(false\\) \\{ *(grecaptcha|hcaptcha|turnstile)"
       }
     }
   }

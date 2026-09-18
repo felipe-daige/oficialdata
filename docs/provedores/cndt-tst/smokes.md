@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-05
+atualizado: 2026-09-14
 owner: OficialData
 tags: [provedor, cndt, tst, smokes, ledger]
 ---
@@ -9,6 +9,37 @@ tags: [provedor, cndt, tst, smokes, ledger]
 
 > Append-only. Toda emissão REAL (dirige robô no sistema do TST + gasta OCR) entra aqui: data,
 > alvo, classe, OCR, latência, custo. Origem gratuita — o custo é OCR nosso.
+
+## 2026-09-14 — prova de vida durante o falso alarme de fonte caída
+
+**Contexto:** o e-mail "CNDT fora do ar" disparou às 11:41 com evidência `3 alvos distintos falharam
+em 10 min (códigos 0/0/0)`. A origem estava **intacta** — quem derrubou a fonte foi o breaker lendo
+recusa-de-alvo como queda (três CNPJs de demonstração com DV inválido). Estes smokes são a prova de
+vida que fechou o diagnóstico, e de quebra renderam as **duas classes que faltavam no ledger**.
+
+**Instrumento:** `php artisan cndt:smoke <cnpj>` (OCR 2Captcha, caminho `rpa_cndt`).
+
+| Alvo | Razão social | Classe | Regular | Certidão nº | Acerto 1ª | Total |
+|---|---|---|---|---|---|---|
+| `00.000.000/0001-91` | BANCO DO BRASIL SA | **POSITIVA** | não | 76293534/2026 | sim (1/1) | **15,4 s** |
+| `47.960.950/0001-21` | MAGAZINE LUIZA S/A | **POSITIVA** | não | 76293937/2026 | sim | ~10 s |
+| `07.526.557/0001-00` | AMBEV S.A. | **POSITIVA_COM_EFEITO_NEGATIVA** | **sim** | 76294034/2026 | sim | ~10 s |
+
+Antes dos três, checagem de alcance a R$ 0: `GET /api/captcha` pelo proxy residencial BR deu `200`
+**3/3** (3,1 s / 6,0 s / 2,8 s), saída `191.177.145.54`. Direto do host e do contêiner: `000` em
+20 s — esperado, o TST bloqueia o IP do datacenter desde a migração.
+
+**Custo:** 3 solves 2Captcha (~R$ 0,045). Origem: **R$ 0,00**. Nenhum lote, nada cobrado de cliente.
+
+### Achados
+
+- 🔴 **`códigos 0/0/0` no e-mail do breaker é robô próprio**, não "código zero da origem": o código
+  real (`DOCUMENTO_RECUSADO`) vive em `_codigo` no payload e nunca chegava ao breaker. Foi o que mais
+  atrasou o diagnóstico — o operador procura um código HTTP que não existe nesse caminho.
+- As duas classes pendentes no ledger desde 2026-09-01 **foram medidas aqui**. Alvo garantido para
+  reproduzir: BB/Magalu → `POSITIVA`; Ambev → `POSITIVA_COM_EFEITO_NEGATIVA`.
+- Correções que saíram deste episódio: `docs/plataforma/camada-consultas/saude-fontes.md` (log
+  2026-09-14).
 
 ## 2026-09-05 — reemissão pelo caminho HTTP (o TST trocou de stack)
 
@@ -105,8 +136,9 @@ Nada cobrado do cliente, nenhum lote criado.
 
 ### Pendente
 
-- [ ] Fixtures das classes `POSITIVA_COM_EFEITO_NEGATIVA` e `POSITIVA` (quando houver alvo com
-      débito trabalhista garantido/suspenso e exigível).
+- [ ] Fixtures das classes `POSITIVA_COM_EFEITO_NEGATIVA` e `POSITIVA` — **classes já MEDIDAS em
+      2026-09-14** (Ambev e BB/Magalu, ver a entrada daquele dia); falta só salvar os PDFs como
+      fixture com `--fixtures`.
 - [x] F3: `CONSULTAS_CNDT_PROVIDER=rpa_cndt` em produção; `CndtFonte::pronta()` segue o gate do
       provider ativo. Canário pós-flip 14/14 e saúde inicial operacional em 2026-09-01.
 - [x] F4: contrato tipado (`CndtResultadoV1`) + `manifesto()` + card de API própria

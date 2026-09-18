@@ -107,22 +107,58 @@
             </details>
         </div>
 
+        {{-- 🔴 A pasta deixou de ser opcional em 2026-09-16. Enquanto havia "Sem vínculo" aqui,
+             processo podia nascer sem dono — e processo sem dono cai em `avulso{id}` na
+             `Processo::chaveDeVarredura()`, ou seja UMA CHAMADA PAGA SÓ PARA ELE em vez de
+             entrar na chamada da parte. Em produção foram 3 de 5 processos monitorados de uma
+             conta. Quem decide a pasta agora é `ParteDoProcesso`, e o backend recusa sem ela. --}}
+        @php
+            $empresaPropria = $clientes->firstWhere('is_empresa_propria', true);
+            $outrosClientes = $clientes->filter(fn ($c) => ! $c->is_empresa_propria)->values();
+        @endphp
         <div>
             <label for="select-cliente-processo"
                    class="block text-base font-semibold text-gray-900 mb-1.5">
-                Cliente <span class="normal-case font-normal text-gray-500">(opcional)</span>
+                Pasta do processo
             </label>
-            <select id="select-cliente-processo"
-                    class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                <option value="">Sem vínculo</option>
-                @foreach($clientes as $c)
-                    <option value="{{ $c->id }}">{{ $c->nomeExibicao() ?: ($c->documento_formatado ?: 'Cliente #'.$c->id) }}</option>
-                @endforeach
-            </select>
-            <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-                Processos do mesmo CNPJ são consultados juntos — vincular deixa a verificação
-                mais barata para você.
-            </p>
+
+            @if($clientes->isEmpty())
+                {{-- Sem nenhum cadastro não há o que escolher, e o backend recusaria com um erro
+                     sem saída. A tela oferece a saída antes de o usuário gastar o clique. --}}
+                <div class="rounded border p-3 text-sm leading-relaxed"
+                     style="background-color: #FEF3C7; border-color: #FCD34D; color: #92400E">
+                    Cadastre um cliente antes de monitorar — é a pasta onde o processo vai ficar.
+                    <a href="{{ route('app.cliente.novo') }}" data-link
+                       class="font-semibold underline">Cadastrar cliente</a>
+                </div>
+                <input type="hidden" id="select-cliente-processo" value="">
+            @else
+                <select id="select-cliente-processo"
+                        class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    @if($empresaPropria)
+                        {{-- Pré-selecionada, e VISÍVEL: o usuário vê onde o processo vai antes de
+                             confirmar. Default escondido seria vínculo surpresa. --}}
+                        <optgroup label="Minha empresa">
+                            <option value="{{ $empresaPropria->id }}" selected>
+                                {{ $empresaPropria->nomeExibicao() ?: ($empresaPropria->documento_formatado ?: 'Minha empresa') }}
+                            </option>
+                        </optgroup>
+                    @else
+                        <option value="" disabled selected>Selecione o cliente</option>
+                    @endif
+                    @if($outrosClientes->isNotEmpty())
+                        <optgroup label="Clientes">
+                            @foreach($outrosClientes as $c)
+                                <option value="{{ $c->id }}">{{ $c->nomeExibicao() ?: ($c->documento_formatado ?: 'Cliente #'.$c->id) }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                </select>
+                <p class="text-sm text-gray-500 mt-1 leading-relaxed">
+                    A pasta define onde o processo aparece no acervo — e processos da mesma parte
+                    são consultados juntos, numa cobrança só.
+                </p>
+            @endif
         </div>
     </div>
 
@@ -207,6 +243,14 @@
        associação aberto sobram 3 linhas de 17 na tela —, então o rótulo do botão é o último lugar
        onde o tamanho do que se compra ainda é visível.
 
+     Revisado em 2026-09-16:
+
+     - **O seletor da base virou lista INLINE.** Ele era um painel flutuante de 380px dentro de
+       uma coluna de 300px e abria no `focus` do campo — ou seja, o modal nascia com a carteira
+       de clientes tapando o passo 2 inteiro. Escolher a parte escondia os tribunais, que são o
+       que se está comprando. Agora a lista empurra a coluna em vez de cobrir a vizinha; o
+       porquê e os limites estão no bloco `.odf-alvos` do `<style>` abaixo.
+
      ⚠️ Contrato com `public/js/processos.js` (`ligarBuscaPorDocumento`): todos os `id`
      (inclusive `#check-todas-fontes`, `#contagem-fontes`, `#resumo-fontes-busca`,
      `#identidade-busca` + `#identidade-marca`/`-nome`/`-origem`/`-selo` e `#status-nome-busca`) e
@@ -249,6 +293,40 @@
     #resumo-fontes-busca { grid-column: 1; }
     @media (pointer: coarse) { .odf-parte input, .odf-parte select { min-height: 44px; } }
     #btn-confirmar-busca { background-color: var(--ui-action-solido) !important; }
+
+    /* ── Seletor de alvos da base (passo 1) ──────────────────────────────────────────────
+       INLINE na coluna, não flutuando sobre ela (2026-09-16). Até aqui o painel era
+       `position: absolute` com 380px fixos dentro de uma coluna de 300px, de propósito: a
+       linha do alvo queria nome + documento + rótulo sem quebrar em três alturas. O preço
+       disso era o modal INTEIRO: a lista abre no `focus` do campo (`processos.js`,
+       `abrirAlvos`), então o modal NASCIA com um painel opaco de 380×264 em cima do passo 2 —
+       os tribunais, que são o que o usuário veio escolher e o que ele está pagando. Escolher
+       a parte tapava onde procurar.
+
+       Agora a lista EMPURRA em vez de cobrir: ocupa a largura da coluna e o que vem abaixo
+       dela (ficha da parte, bloco de arquivamento, card de custo) desce enquanto ela está
+       aberta. Quem rola é o corpo do modal (`x-modal-painel`, a única área rolável).
+
+       Consequências que sustentam esta caixa — mexer numa delas volta a atropelar a outra:
+       - **Largura é a da coluna**, ~252px úteis. Não devolver `width` fixa aqui: qualquer
+         valor acima da coluna volta a invadir `.odf-catalogo`, porque o corpo do modal não
+         clipa na horizontal. Quem absorve nome longo é o `overflow-wrap: anywhere` de
+         `.odf-alvo-nome`/`-meta`, que já eram `display: block` (duas alturas, nunca três).
+       - **`max-height` continua curta** (240px): a coluna cresce dentro de um corpo de 92dvh,
+         e lista sem teto empurraria o card de custo para fora em telas baixas.
+       - **Sem sombra e sem `z-index`**: é bloco da coluna, não camada sobre ela. Sombra aqui
+         voltaria a anunciar "flutuo em cima de alguma coisa". */
+    .odf-alvos { width: 100%; margin-top: 6px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
+    .odf-alvo { display: block; width: 100%; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--ui-border-soft); }
+    .odf-alvo:last-child { border-bottom: 0; }
+    /* `data-marcado` é a navegação por seta: o teclado precisa do MESMO destaque do mouse,
+       senão a seta move uma seleção invisível. */
+    .odf-alvo:hover, .odf-alvo[data-marcado="1"] { background: var(--ui-tint-action-bg); }
+    .odf-alvo-nome { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ui-text); overflow-wrap: anywhere; }
+    .odf-alvo-meta { display: block; margin-top: 1px; font-size: 13px; line-height: 1.35; color: var(--ui-text-muted); overflow-wrap: anywhere; }
+    .odf-alvo mark { background-color: #fef08a; color: inherit; padding: 0 1px; border-radius: 2px; }
+    .odf-alvos-vazio { padding: 10px 12px; font-size: 13px; line-height: 1.45; color: var(--ui-text-muted); }
+    @media (pointer: coarse) { .odf-alvo { padding-top: 11px; padding-bottom: 11px; } }
     @media (max-width: 899px) { .odf-layout { grid-template-columns: 280px minmax(0, 1fr); } .odf-fontes-lista { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 639px) {
         #modal-busca-documento > div > div:first-child { padding: 16px; }
@@ -274,13 +352,39 @@
         <div>
             <label for="input-documento-busca" class="flex items-center gap-2 mb-1.5">
                 <span class="odf-passo">1</span>
-                <span class="text-base font-semibold text-gray-900">CPF ou CNPJ</span>
+                <span class="text-base font-semibold text-gray-900">Quem é a parte</span>
             </label>
-            {{-- ⚠️ `text-base` (16px) obrigatório: com fonte menor o Safari do iPhone dá zoom ao
-                 focar o campo e não desfaz — o modal termina fora do enquadramento. --}}
-            <input type="text" id="input-documento-busca" placeholder="00.000.000/0000-00"
-                   inputmode="numeric" maxlength="18" autocomplete="off"
-                   class="w-full text-base font-mono tracking-wide border border-gray-300 rounded py-3 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+            {{-- Campo ÚNICO para os dois caminhos: escolher alguém que JÁ está na base (o
+                 comum — escritório busca o processo do próprio cliente) ou digitar um CPF/CNPJ
+                 de fora. O seletor abaixo filtra a base pelo que está escrito aqui; digitar os
+                 11/14 dígitos de quem não está cadastrado cai no fluxo de arquivamento de
+                 sempre, logo abaixo.
+
+                 ⚠️ `text-base` (16px) obrigatório: com fonte menor o Safari do iPhone dá zoom ao
+                 focar o campo e não desfaz — o modal termina fora do enquadramento.
+
+                 ⚠️ Sem `inputmode="numeric"`: o teclado numérico do celular não tem letras, e o
+                 caminho principal do campo passou a ser procurar por NOME. `font-mono` também
+                 saiu daqui — o JS a liga só quando o que está escrito é documento, porque razão
+                 social em monoespaçada fica ilegivelmente larga em 300px. --}}
+            {{-- Agrupa campo + lista porque são UM controle (`combobox` + `listbox`): a lista é
+                 irmã do input, logo abaixo, e empurra o resto da coluna quando abre. Não tem
+                 mais `position: relative` — ela deixou de flutuar em 2026-09-16, ver o CSS. --}}
+            <div>
+                <input type="text" id="input-documento-busca" placeholder="Nome, CPF ou CNPJ"
+                       maxlength="120" autocomplete="off"
+                       role="combobox" aria-expanded="false" aria-autocomplete="list"
+                       aria-controls="alvos-busca"
+                       class="w-full text-base border border-gray-300 rounded py-3 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+
+                {{-- Lista da base do usuário. Vem dos MESMOS endpoints do painel de consulta
+                     (`/app/consulta/nova/clientes` + `/nova/participantes`), pela mesma razão que
+                     a busca paga reusa `alvo/resolver` + `fontes/executar`: uma segunda listagem
+                     de alvos divergiria da primeira no dia em que uma delas ganhasse um filtro.
+                     Preenchida pelo `processos.js`. --}}
+                <div id="alvos-busca" class="odf-alvos hidden" role="listbox"
+                     aria-label="Clientes e participantes da sua base"></div>
+            </div>
 
             {{-- Ficha da parte, preenchida sozinha assim que o documento fecha os 11/14 dígitos —
                  o mesmo prefill de `/app/consultas` (`/app/consulta/nova/alvo/prefill`, razão
@@ -320,9 +424,10 @@
                     </label>
                     <select id="select-associacao-busca" required
                             class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="">Selecione…</option>
+                        {{-- Sem "Selecione…": a opção padrão nasce escolhida, na mesma ordem de toda
+                             tela que faz esta pergunta (`VinculoParticipante::opcoes()`/`padrao()`). --}}
                         @foreach(\App\Support\VinculoParticipante::opcoes() as $opcao)
-                            <option value="{{ $opcao['valor'] }}">{{ $opcao['titulo'] }}</option>
+                            <option value="{{ $opcao['valor'] }}" @selected($opcao['valor'] === \App\Support\VinculoParticipante::padrao())>{{ $opcao['titulo'] }}</option>
                         @endforeach
                     </select>
                 </div>

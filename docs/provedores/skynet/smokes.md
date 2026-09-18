@@ -13,6 +13,7 @@ e-mail retornado; as fixtures de parser são sintéticas.
 | 2026-08-27 | `/telefone` | celular do próprio operador | **registro ÚNICO** (sem `RESULTADO`): titular + `CPF/CNPJ` + endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP). Único comando da ponte que devolve endereço | 1 consulta do plano do bot |
 | 2026-08-27 | `/email` | e-mail do próprio operador | 1 resultado. ⚠️ **O titular devolvido NÃO é o dono do endereço** — ver a nota de confiabilidade abaixo | 1 consulta do plano do bot |
 | 2026-08-27 | `/email` | segundo e-mail autorizado pelo operador | 2 resultados (`RESULTADO: 1`, `RESULTADO: 2`) — caminho múltiplo confirmado, mesma forma do `/nome` | 1 consulta do plano do bot |
+| 2026-09-13 | `/nome` e `/cpf3` | alvo do lote **629** | **MENSALIDADE VENCIDA**: nas duas chamadas o bot respondeu *"Seu plano expirou. Por favor, renove o seu plano para continuar utilizando os nossos serviços."* em vez da ficha. Evidência do texto exato que o `RespostaSkynet::planoExpirado()` passou a reconhecer | 2 mensagens gastas, 0 consulta entregue |
 
 ## Nota de confiabilidade do `/email` (medida, não presumida)
 

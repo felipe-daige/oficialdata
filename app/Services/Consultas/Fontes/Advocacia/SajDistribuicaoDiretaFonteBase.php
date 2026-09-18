@@ -116,9 +116,14 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
         return 'saj-certidoes/'.$this->tribunal().'/obter';
     }
 
+    /**
+     * ⚠️ Default R$ 1,00 desde 2026-09-18: é o preço ÚNICO de toda certidão de tribunal. Era 2.00,
+     * e um default silencioso cobrava o dobro da vitrine em quem não tivesse linha em
+     * `consultas.fontes` — foi o que aconteceu com as três do TJAL.
+     */
     public function custoCreditos(): float
     {
-        return (float) config('consultas.fontes.'.$this->chave(), 2.00);
+        return (float) config('consultas.fontes.'.$this->chave(), 1.00);
     }
 
     /**

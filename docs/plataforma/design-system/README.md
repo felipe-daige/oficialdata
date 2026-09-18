@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-09
+atualizado: 2026-09-17
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -392,6 +392,24 @@ HTML5.
 ⚠️ **Botão do rodapé esconde por `style.display`, não pela classe `hidden`.** `x-botao-modal`
 declara `inline-flex`, e no CSS buildado o `.inline-flex` vem DEPOIS do `.hidden` — a classe sozinha
 não esconde nada, e falha em silêncio.
+Vale para **qualquer** elemento com utilitária de display, não só botão: o spinner do
+`#modal-alvo-assoc` tinha `hidden inline-block` e girou em todo estado até 2026-09-17
+(`.inline-block` também vem depois de `.hidden`). Travado em `PortasDeEntradaTest`.
+
+**A linha aprovada tem componente: `x-estilo-modal` (2026-09-17).** A faixa navy de título grande,
+o X de 44px, a ausência de rolagem interna, a fileira do rodapé e o passo numerado são regras de UM
+arquivo (`resources/views/components/estilo-modal.blade.php`), ligadas pelo atributo
+`data-modal-linha` no painel. Os modais de `/app/processos` ainda repetem essas regras por `id` —
+migrar quando um deles for mexido. ⚠️ **Tag de componente não se escreve com `<` `>` em comentário
+nenhum** (Blade OU CSS): o compilador casa a tag por regex antes do comentário, abre um componente
+sem fechamento e a view inteira morre em "unexpected end of file" — custou uma tela de erro em
+produção nesta mesma sessão.
+
+**Modal de formulário não rola por dentro (2026-09-17, pedido do Felipe).** Quando o conteúdo cabe
+em duas colunas, cabe na altura — e quando não cabe (celular, notebook baixo) quem rola é o FUNDO,
+com o card inteiro descendo junto: `#modal-x { overflow-y: auto }` + caixa com `max-height: none` e
+`margin: auto` (centraliza quando cabe, encosta no topo quando não). Referência:
+`consulta/partials/_modal-alvo-assoc.blade.php`.
 
 ### Selo de estado sobre fundo escuro (2026-09-02)
 

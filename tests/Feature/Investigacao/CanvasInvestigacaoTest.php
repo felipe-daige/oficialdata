@@ -2833,7 +2833,7 @@ it('não usa no canvas o modal de associação do painel de consultas', function
         ->get('/app/investigacao/'.$investigacao->id)
         ->assertOk()
         ->assertDontSee('id="modal-alvo-assoc"', false)
-        ->assertDontSee('Cadastrar como Cliente', false)
+        ->assertDontSee('Novo alvo de consulta', false)
         ->assertDontSee('Adicionar alvo', false);
 });
 

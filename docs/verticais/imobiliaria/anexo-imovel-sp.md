@@ -42,6 +42,106 @@ pode gerar débito. Contar como entregue antes do smoke é o erro que este doc j
 como "11 de 18" somando matrícula e inteiro teor às linhas de certidão — misturando duas seções da
 planilha. Contar as seções separadamente continua sendo a regra.
 
+## 🟢🟢 O BLOCO DO DUC CAIU (2026-09-13) — e era falso bloqueio
+
+**Medido pelo dono do produto, logado com o próprio CPF, contra imóvel de TERCEIRO.**
+
+O DUC é o **Demonstrativo Unificado do Contribuinte**, da Secretaria Municipal da Fazenda. Exige
+login gov.br — mas o login é **identificação, não titularidade**:
+
+> *"selecione um dos imóveis vinculados ao seu CPF / CNPJ **ou informe o nº do SQL (código do
+> contribuinte) na caixa de texto abaixo**"* — texto da própria Central de Certidões
+
+🔴 **Prova, não indício:** com o CPF `084.***.***-78` logado, o SQL `00904606074`
+(**AV PAULISTA, 1111** — sem nenhum vínculo com o consulente) devolveu o detalhamento completo.
+
+### A porta, e ela é barata
+
+```
+GET https://duc.prefeitura.sp.gov.br/portal/forms/frm014_ConsultaSQL.aspx?doc=<SQL de 11 dígitos>
+```
+
+🔴 **O SQL vai na QUERY STRING de um GET.** Uma sessão autenticada + um GET por imóvel — não há
+formulário, POST, nem captcha no caminho. É o alvo de automação mais barato desta vertical inteira.
+
+O `frm014` devolve, numa página só:
+
+| Bloco | Serve a |
+|---|---|
+| SQL, endereço e CEP | conferência |
+| **Situação Cadastral do imóvel** (ex.: *"SQL cancelado"*) + **SQL ascendente** | 🟢 achado fora da planilha — diz que o lote foi unificado/desmembrado |
+| **IPTU** — débitos, com "Detalhar" por parcela | **A29 / A30** |
+| Contribuição de Melhoria | A29/A30 |
+| **Autos de Infração do ISS da Construção Civil** | 🟢 fora da planilha |
+| **Notificação de Lançamento do ISS da Construção Civil** | 🟢 fora da planilha |
+
+### O que a Central de Certidões oferece
+
+| Certidão | Chave | Linha |
+|---|---|---|
+| Conjunta de Débitos de Tributos **Mobiliários** | CPF/CNPJ raiz | — |
+| **Certidões informativas e tributárias imobiliárias** | **SQL** | **A26 · A29** |
+| Imobiliária de **Rol Nominal** (todos os imóveis do CPF/CNPJ) | CPF/CNPJ | 🟢 fora da planilha |
+| **Recolhimento de ITBI** | **SQL** | 🟢 fora da planilha — *o vendedor pagou o ITBI da aquisição dele?* |
+
+### 🟢 O CARDÁPIO COMPLETO da Central de Certidões (prints de 2026-09-13)
+
+Com um **SQL de terceiro** digitado (`009.047.0166-2`, AV PAULISTA 1106, ATIVO), a Central abre
+**quatro blocos**, todos operáveis:
+
+| Bloco | Chave | Botões | Linha da planilha |
+|---|---|---|---|
+| **Certidão Conjunta de Débitos de Tributos Imobiliários** — *inscritos e não inscritos em Dívida Ativa* | **SQL** | `Emitir Certidão` · `Solicitar Certidão` | 🎯 **A29** |
+| **Certidão Imobiliária Informativa** — *"informações contidas no Cadastro Imobiliário Fiscal… não abrange débitos"*, com link **"Certidão de Dados Cadastrais do Imóvel"** | **SQL** | `Emitir certidão informativa` | 🎯 **A27** (e candidata a A26) |
+| **Certidão Imobiliária de Rol Nominal** — *"todos os imóveis cadastrados na Prefeitura, relacionados ao CPF ou CNPJ, por responsabilidade tributária"* | CPF/CNPJ | `Certidão de Rol Nominal` | 🟢 fora da planilha |
+| **Certidão de Recolhimento ITBI** — *"certifica o recolhimento do ITBI para os imóveis negociados"* | **SQL** (campo próprio) | `Emitir Certidão` | 🟢 fora da planilha |
+
+Estado do imóvel de terceiro: **"Situação regular para emissão da certidão tributária imobiliária"**.
+
+🔴 **`Emitir` × `Solicitar` é síncrono × assíncrono.** Imóvel regular emite na hora; com pendência
+vai para **análise**, que tem protocolo e acompanhamento (a Central fala em *"solicitações de análise
+de pendências… validade, status dos pedidos"*). As duas metades já têm máquina nossa: fonte síncrona
+comum e o relógio de expediente + painel das fontes assíncronas.
+
+#### 🎯 A27 estava resolvida e ninguém tinha lido a própria planilha
+
+O texto-modelo da linha A27 (e da A28) diz, com todas as letras:
+
+> *"R$ [X] (exercício [AAAA]), conforme **Certidão de Dados Cadastrais** / Folha de Rosto IPTU ou
+> Notificação de Lançamento - IPTU, emitida em [-] pela Prefeitura de [-]."*
+
+E a **Certidão de Dados Cadastrais do Imóvel** é exatamente o que o bloco *Imobiliária Informativa*
+emite, por SQL, para terceiros. **O cliente nomeou o documento na planilha, e a gente marcou a linha
+como "❌ DUC com login" sem procurar.**
+
+⚠️ **A26 (Histórico de Contribuinte) continua NÃO confirmada.** A Informativa certifica *cadastro*,
+não *histórico*. É a única linha do bloco que ainda precisa de um clique para decidir.
+
+⚠️ **Rol Nominal parece ser a exceção titularidade:** não tem campo de CPF/CNPJ na tela — usa o do
+logado. Se for isso, ele serve ao **Anexo III** (patrimônio do antecessor) só com procuração. **Não
+testado.**
+
+### 🔴 DUAS CORREÇÕES neste doc, e a segunda é grande
+
+**1. A50 e A51 NUNCA foram do DUC.** Este doc dizia *"documento é do DUC (login)"* para Histórico de
+Edificação e Habite-se. **Errado:** o DUC é da **Fazenda**, e aqueles são documentos de **obra e
+urbanismo** (SMUL). Eles não aparecem em lugar nenhum do portal. A50/A51 — e A53, que deriva delas —
+continuam sem caminho, mas por outro motivo, e o portal certo **ainda não foi mapeado**.
+
+**2. A29/A30 ganharam uma SEGUNDA ROTA.** Estavam 🟡 porque o portal `iptu.prefeitura.sp.gov.br`
+*"não responde a ninguém"*. O DUC entrega a mesma informação por outro caminho, atrás de login.
+⚠️ Não confundir os dois portais — o bloqueio medido era de um, e a saída é pelo outro.
+
+### O que muda no placar
+
+| | Antes | Depois |
+|---|---|---|
+| ❌/🟡 por "credencial do DUC" | A26, A27, A50, A51, A53 (**5**) | **A26/A27 destravam**; A50/A51/A53 saem para outra frente |
+| A29/A30 | 🟡 origem morta | 🟡 **rota alternativa achada** |
+
+**Pendente de um clique:** entrar com um SQL na Central de Certidões e listar QUAIS certidões
+aparecem — é isso que confirma A26 e diz onde está o valor venal (A27).
+
 ## O quadro
 
 | # | O que a planilha pede | Estado | Fonte / motivo |

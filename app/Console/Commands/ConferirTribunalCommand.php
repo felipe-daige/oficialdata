@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\File;
  * texto de vazio e paginação próprios.
  *
  *   php artisan consulta:conferir-tribunal tjal_esaj_segundo_grau --cnpj=60701190000104
- *   php artisan consulta:conferir-tribunal tjmg_pje_processos --cnpj=02558157000162 --salvar
+ *   php artisan consulta:conferir-tribunal trf6_eproc_processos --cnpj=02558157000162 --salvar
  *
  * ## O que ele imprime, e por que cada parte existe
  *

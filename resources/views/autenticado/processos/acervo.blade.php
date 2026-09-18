@@ -485,6 +485,7 @@
      "OK/Cancelar" na primeira vez que alguém reintroduzisse o botão. --}}
 @include('autenticado.processos._modal-parar-monitoramento')
 @include('autenticado.processos._modal-confirmar-monitoramento')
+@include('autenticado.processos._modal-vincular-parte')
 
 {{-- Motor da compra de páginas restantes (modal de confirmação + funções globais). O acervo por
      cliente oferece a mesma compra do detalhe da consulta, e usa exatamente o mesmo caminho. --}}

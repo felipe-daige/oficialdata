@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-09-17
 owner: OficialData
 tags: [verticais, advocacia]
 ---
@@ -28,9 +28,13 @@ fontes são plugadas, ligadas e desligadas, e o que quebra quando se erra.
 
 | Status | Doc | Assunto |
 |---|---|---|
-| ✅ `concluido` | [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) | **NO AR desde 2026-08-30.** 🟢 **Desde 2026-09-11 a conferência sai pelo SAJ lido por nós (R$ 0,00)**; o protocolo segue na revenda. O TJMS está construído pelo mesmo SAJ e não liberado. As 5 certidões de distribuição do TJSP (falências · inventários · cível · criminal · execução penal) por uma família de endpoints que **não exige GOV.BR** e cuja etapa 2 funciona — as 5 protocoladas e baixadas na primeira conferência, com o PDF de cada uma conferido contra o modelo pedido. ⚠️ **A `certidao_tjsp` VOLTOU à vitrine em 2026-09-10** — esta
+| ✅ `concluido` | [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) | **NO AR desde 2026-08-30, e 100% NOSSA desde 2026-09-12.** 🟢 Protocolo E conferência saem pelo SAJ lido por nós — PJ e **PF** —, com ~R$ 0,01 de captcha no pedido e **R$ 0,00** por conferência (a revenda cobrava R$ 0,24 + R$ 0,20). O TJMS foi liberado e vende pela primeira vez, pelo mesmo SAJ. As 5 certidões de distribuição do TJSP (falências · inventários · cível · criminal · execução penal) por uma família de endpoints que **não exige GOV.BR** e cuja etapa 2 funciona — as 5 protocoladas e baixadas na primeira conferência, com o PDF de cada uma conferido contra o modelo pedido. ⚠️ **A `certidao_tjsp` VOLTOU à vitrine em 2026-09-10** — esta
 linha dizia que ela tinha saído, e isso deixou de valer: as duas famílias vendem lado a lado porque
 respondem por acervos diferentes (SAJ × eproc), e o tribunal manda somar. O smoke (~R$ 2,92) desmentiu 3 declarações do painel sobre params de PF e expôs um bug nosso que fazia toda fonte de 2 etapas de pessoa física falhar depois de paga |
+| ⏳ `pendente` | [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md) | **Cobertura das 27 UFs** — demanda Brasil Salomão. Levantamento de 2026-09-14 com evidência datada por afirmação, as 6 famílias de origem, o nível B (veredito sem documento) e a ordem de construção pelas praças do cliente (RJ → DF → BA) |
+| ✅ `concluido` | [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) | **AL vendendo desde 2026-09-12** — as 3 primeiras certidões que nascem sem revenda a substituir (cível, criminal, falência), sobre a base e-SAJ que já estava de pé. 3 PDFs reais com fé pública no mesmo dia, e as 4 grafias do TJAL que silenciavam campos do parser |
+| ⏳ `pendente` | [`certidoes-distribuicao-tjpr.md`](certidoes-distribuicao-tjpr.md) | **SPEC, nada construído.** O PR tem DUAS origens: 2º grau é do TJPR e é estadual (só cível × criminal); 1º grau é do **Ofício do Distribuidor de cada comarca** — e é lá que moram falência, inventário e família. **As duas cobram**, e a guia aceita PIX. Fecha o gap "PR — 1º grau não verificado" do levantamento nacional |
+| ⏳ `pendente` | [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md) | **Handoff, 2026-09-12.** As 4 certidões que sobraram atrás do GOV.BR **prata/ouro**: as 3 do eproc do TJSP (`certidao_tjsp`, `_civel_2grau`, `_criminal_eproc`) e o TJSC inteiro. Medido de graça que `certidoes.tjsp.jus.br` e `certidoes.tjsc.jus.br` são o **mesmo sistema** — resolver o GOV.BR uma vez abre as 4. A primeira tarefa não é código: é decidir **de quem é a conta**, porque a credencial é de PESSOA e a certidão imprime quem pediu |
 | ✅ `concluido` | [`backlog-cobertura-vitrine.md`](backlog-cobertura-vitrine.md) | Cobertura declarada antes do pagamento. **Zerado em 2026-08-27**: o último item (`protestos`/IEPTB) foi ao ar pela Direct Data, e lá a cobertura vem auto-declarada por UF na própria resposta |
 | ⏳ `pendente` | [`certidao-tjmg-rupe.md`](certidao-tjmg-rupe.md) | **SDD** da certidão cível/criminal do TJMG pelo portal RUPE — o único caminho conhecido para a estadual de MG, que não existe em fornecedor nenhum. **F0 decidida e F1–F3 entregues em 2026-08-27** (rol das 298 comarcas, reCAPTCHA v3, 3 rotas de RPA com trava dupla). A fonte ainda não existe, e o gate da F3 — 1 pedido real protocolado — segue aberto |
 | ⏳ `pendente` | [`backlog-fontes-assincronas.md`](backlog-fontes-assincronas.md) | Levar o relógio de expediente às demais fontes assíncronas. Feito só em `registradores_certidao` |
@@ -304,7 +308,8 @@ do vertical acrescentam `&& $this->validadaParaPublico()`.
 | `CONSULTAS_INFOSIMPLES_ATIVO` + `INFOSIMPLES_TOKEN` | `.env` | mestre da camada inteira |
 | `advocacia.fontes_publicas_liberadas` | `$fontesPublicasValidadas` (baked em `config/advocacia.php`) **+** CSV `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` | libera a fonte na vitrine (PJ) |
 | `advocacia.fontes_pf_liberadas` | CSV `ADVOCACIA_FONTES_PF_LIBERADAS` | libera **CPF** naquela fonte, via `tiposPessoaComPfValidado()` |
-| `advocacia.fontes_sensiveis` | flags próprias por fonte | dado criminal — ver LGPD abaixo |
+| `advocacia.fontes_sensiveis` | flags próprias por fonte | exige **finalidade** declarada a cada consulta — ver LGPD abaixo |
+| `advocacia.fontes_liberacao_por_conta` | CSV `ADVOCACIA_FONTES_LIBERACAO_POR_CONTA` (default: as 5 do Telegram) | 🔴 eixo **separado** do de cima: só roda na CONTA habilitada pelo admin (`App\Support\FonteSensivel`). Critério é a **origem** do dado, não a natureza — fonte de agregador sem contrato/DPA entra; certidão criminal da InfoSimples não, porque tem contrato e já exige finalidade |
 | `consultas.fontes_pausadas` | CSV `CONSULTAS_FONTES_PAUSADAS` | InfoSimples pausou o endpoint na origem; some da tela sem mexer em código |
 | `consultas.ceat.trts_indisponiveis` | CSV `CONSULTA_CEAT_TRTS_INDISPONIVEIS` | TRT fora do ar → a UF fica INDISPONÍVEL **sem cobrar** (≠ `SEM_CEAT`, que é ausência permanente de endpoint) |
 | `consultas.cnd_municipal.slugs_indisponiveis` | CSV `CONSULTA_CND_MUNICIPAL_INDISPONIVEIS` | município mapeado mas fora do ar → some da vitrine de cobertura e não cobra |
@@ -474,6 +479,13 @@ php artisan alertas:recalcular            # inclui o detector de certidão vence
 
 ## Log de progresso
 
+- **2026-09-17:** **rodapé do card da vitrine mostra UM chip, sempre** — o resto vai para o `+N`.
+  Com teto de 2 os dois truncavam juntos ("Complementa a cív…" + "Sem eproc e 2º g…" + "+1", card de
+  falências do TJAL). Auditoria dos 58 cards com 2+ chips: o vencedor é o maior `peso`, e cinco
+  ganhavam errado — `peso` 4 em "Sem eproc e 2º grau" (3 TJAL), "Só condenação final" (TJAL
+  criminal), "Complementa a do SAJ" (`certidao_tjsp`, caía em `PESO_NOTA`) e "Não é a certidão"
+  (`obito_registro`); `CPF indisponível` passou a perder o empate para o requisito declarado.
+  Travado em `tests/Unit/Advocacia/ChipUnicoVitrineTest.php` (render).
 - **2026-09-01:** catálogo de consultas e superfícies da Investigação passaram a compartilhar a
   apresentação do preço do plano: tabela riscada + preço efetivo quando houver redução, e
   **Incluso** quando o preço efetivo for zero.

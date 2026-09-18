@@ -809,6 +809,16 @@ Route::middleware([
     Route::post('app/processos/{id}/periodo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'alterarPeriodo'])
         ->whereNumber('id')->name('app.processos.periodo');
 
+    // Pasta de um processo que ficou SEM parte (legado do tempo em que "Sem vínculo" era opção).
+    // Órfão custa uma chamada paga por processo em vez de por parte e some das telas que agrupam
+    // por cliente — mas quem escolhe a pasta é o humano, nunca um script. O GET traz a sugestão
+    // (pasta do processo principal, quando o órfão é apenso) e as opções; o POST aplica.
+    // Leitura pura de banco nos dois: vincular nunca consulta nem cobra.
+    Route::get('app/processos/{id}/vincular-parte', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'opcoesVinculo'])
+        ->whereNumber('id')->name('app.processos.opcoes-vinculo');
+    Route::post('app/processos/{id}/vincular-parte', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'vincularParte'])
+        ->whereNumber('id')->name('app.processos.vincular-parte');
+
     // Chave de acesso do eproc: o cliente autoriza a leitura do feito INTEIRO. Ver
     // docs/produtos/monitoramento-processos/esaj-direto.md §chave.
     Route::post('app/processos/{id}/chave-eproc', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'salvarChaveEproc'])
@@ -1069,6 +1079,7 @@ Route::middleware([
             Route::post('/usuarios/{id}/marketing', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'marketing'])->name('usuarios.marketing')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/assinatura', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'assinatura'])->name('usuarios.assinatura')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/acesso-api', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'acessoApi'])->name('usuarios.acesso-api')->where('id', '[0-9]+');
+            Route::post('/usuarios/{id}/fontes-sensiveis', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'fontesSensiveis'])->name('usuarios.fontes-sensiveis')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/trial', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'trial'])->name('usuarios.trial')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/impersonar', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'impersonar'])->name('usuarios.impersonar')->where('id', '[0-9]+');
             Route::get('/auditoria', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'auditoria'])->name('auditoria');
@@ -1211,6 +1222,10 @@ Route::middleware([
             // prefetch de navegador bastaria para disparar sozinho.
             Route::post('/ler-saldo', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'lerSaldo'])
                 ->name('.ler-saldo');
+            // Provedor cobrado por ASSINATURA (bot do Telegram): registrar o pagamento é o que
+            // DESTRAVA as fontes dele — ver `MensalidadeProvedorService`.
+            Route::post('/mensalidade', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'registrarMensalidade'])
+                ->name('.mensalidade');
         });
 
     // Painel admin — pedidos represados por falta de crédito NOSSO em provedor pré-pago (RI Digital
@@ -1280,6 +1295,13 @@ Route::middleware([
     // de refs app.consulta.nova.*), URI é o endereço público. Os endpoints AJAX continuam sob
     // /app/consulta/nova/*. `index` (nova.blade) fica legado até a limpeza F6.
     Route::get('app/consultas', [ConsultaController::class, 'fontesIndex'])->name('app.consulta.nova');
+
+    // O catálogo comercial em PDF, servido ao lado dos filtros da vitrine. Sem gate de plano: o
+    // arquivo traz preço de TABELA e nome de fonte, a mesma informação que a tela já mostra a todo
+    // usuário. A URI termina em `.pdf` porque é o que o navegador e o cliente de e-mail esperam ver
+    // ao salvar o link.
+    Route::get('app/consultas/catalogo.pdf', \App\Http\Controllers\Dashboard\CatalogoComercialController::class)
+        ->name('app.consulta.catalogo-pdf');
 
     // CONSULTA (estrutura unificada)
     Route::prefix('app/consulta')->name('app.consulta.')->group(function () {

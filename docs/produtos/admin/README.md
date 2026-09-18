@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-12
+atualizado: 2026-09-14
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -50,6 +50,53 @@ por domínio nem novo saldo automático. Acordo ao custo usa a cotação para em
 usa tabela. Cortesia total sem exceção cobrada inclui os demais produtos; nos outros modos, serviços
 fora do catálogo mantêm sua tabela. Testes: `AcordoComercialTest`, `PlanoPersonalizadoTest`,
 `AcordoCortesiaRepasseTest` e `AdminAcordosTest`.
+
+### Fontes sensíveis liberadas por conta (2026-09-12)
+
+Na ficha `/app/admin/usuarios/{id}`, o bloco **Fontes sensíveis** habilita, conta a conta, as fontes
+cuja ORIGEM não se consegue nomear — hoje as cinco do agregador do Telegram. Caixa por fonte, motivo
+obrigatório, e o formulário envia o estado FINAL: o que fica desmarcado é revogado no mesmo ato.
+Membros herdam do dono. A lista `/app/admin/usuarios` mostra `Sensíveis N` (verde) ou `Sensíveis —`
+(cinza); admin não recebe selo, porque passa pelo gate por ser admin e não por concessão escrita.
+
+🔴 **São DOIS eixos, e confundi-los apaga um controle de LGPD.**
+
+| Config | Pergunta | Quem entra |
+|---|---|---|
+| `advocacia.fontes_sensiveis` | exige **finalidade** declarada a cada consulta? | todo dado pessoal de terceiro, inclusive criminal de tribunal e da PF |
+| `advocacia.fontes_liberacao_por_conta` | só roda na conta **habilitada**? | só as fontes sem contrato/DPA (as 5 do Telegram) |
+
+O critério do segundo é a **origem**, não a natureza do dado: `certidao_tjmg_criminal`,
+`antecedentes_pf` e `mandado_prisao` são tão sensíveis quanto, seguem exigindo finalidade e
+continuam abertos a todos — vêm da InfoSimples, com contrato, e não há a quem identificar além de
+quem já declara a finalidade. A primeira versão usou uma lista só, e tirar uma fonte do gate
+apagava junto a exigência de finalidade dela.
+
+Dado em `accounts.fontes_sensiveis_liberadas`, **não** no `acordo_personalizado` — aquele JSON é
+anulado fora do plano Personalizado (`AdminAcaoService::assinatura`), e liberar uma fonte não pode
+obrigar a trocar o plano do cliente. Escrita única em `AdminAcaoService::definirFontesSensiveis`;
+gate lido por `App\Support\FonteSensivel` em duas portas — o catálogo (`chavesDisponiveis()`) e
+`ExecutarConsultaController` (403 antes de resolver o alvo, porque o escopo sensível É emissível).
+Sem ator resolvível o gate NÃO barra: job de lote já cobrado nunca pode ser recusado.
+Testes: `LiberacaoFonteSensivelTest`, `EixoLiberacaoPorContaTest`, `FontesSensiveisAdminTest`,
+`FontesSensiveisListaTest`, `FonteSensivelLiberacaoApiTest`.
+
+### Assinatura de provedor no painel de caixa (2026-09-14)
+
+`/app/admin/provedores` ganhou um segundo eixo, acima do resumo do período: **provedor cobrado por
+MÊS**. O bloco de cima responde "quanto ainda temos" (saldo pré-pago da InfoSimples e do ONR); este
+responde "até quando podemos consultar" — hoje só o bot do Telegram (R$ 40 / 30 dias).
+
+O cartão mostra a data de corte, o selo (`em dia` · `vence em N dia(s)` · `vencida` · `sem registro`)
+e o formulário de **Registrar pagamento**, que é o que **destrava as fontes**: `valor`, `pago em`
+(nunca no futuro) e nada mais. O provedor vem de lista fechada (`config('provedores.mensalidades')`)
+e não do POST — aceitar string livre criaria mensalidade para quem não é cobrado assim.
+
+🔴 **A data avisa; quem TRAVA é a resposta da origem.** Ver
+[`docs/provedores/skynet/README.md`](../../provedores/skynet/README.md) § Mensalidade: o vencimento
+chega como texto de chat (*"Seu plano expirou"*), e foi ele que derrubou o lote 629 em silêncio.
+Lembrete diário pelo `provedores:verificar-mensalidades` (09:05, a 5 dias do corte), aviso de
+bloqueio por e-mail + Telegram de plantão. Teste: `MensalidadeSkynetTest`.
 
 ### Trilha de consultas por usuário
 
@@ -107,7 +154,6 @@ não há adivinhação de lote; o que precisa de trava é o tempo, porque abrir 
 hora depois é leitura, não autoria. Cinco segundos é o redirect do `executar` e nada mais — em
 produção recuperou 31 lotes, nenhum com dois atores.
 
-
 A tela identifica a conta responsável e os executores, com o mesmo recorte nos lotes, fontes, resumo e pedidos em andamento. Consultas novas registram autoria mesmo sem débito; histórico antigo só identifica executor quando existe evidência persistida. Testes em `AdminTrilhaConsultasTest` cobrem autoria compartilhada, contagem sem duplicação e saída da equipe.
 
 🔴 **A perna do ledger esteve MORTA até 2026-09-12, e o filtro não listava assento nenhum.** O débito
@@ -121,6 +167,43 @@ ampliar a trilha: **teste que monta a linha do ledger na mão não prova nada aq
 que deixou o defeito passar. Exercitar o serviço que cobra (`ExecutarLoteAvulsoService`,
 `ClearanceLoteService`) é o que pega.
 
+### Auditoria dos cards de dinheiro (2026-09-12)
+
+`MRR de clientes` e `Receita aprovada` são clicáveis e abrem um `x-modal-painel` que lista, linha por
+linha, de onde vem cada real. Autoridade única: **`App\Services\Admin\AuditoriaReceitaService`** —
+`AdminAnalyticsService` delega o MRR a ela, então o número grande e a lista que o explica não têm como
+divergir. Os dois modais vão **renderizados na própria página** (sem rota nem `fetch`): são poucas
+linhas, e assim a auditoria não depende de JS-file, que o nginx serve com 1h de cache.
+
+**O MRR antigo somava `toda assinatura ativa × preço de tabela`** e chamava isso de receita. Em
+2026-09-12, das 6 assinaturas ativas em produção, o card mostrava R$ 9.799 — dos quais R$ 6.000 eram
+as duas contas de operador e R$ 799 a conta de demonstração do `VideoDemoSeeder`. Nenhuma das 6 tinha
+`mp_preapproval_id`: o valor inteiro era concessão de admin, sem cobrança recorrente por trás.
+
+Regra atual, na ordem (a **primeira** que casar ganha, para nada ser contado duas vezes):
+
+| Classe | Entra no card? | Critério |
+|---|---|---|
+| `interna` | não | `is_admin`, ou e-mail no domínio próprio (`Marca::dominio()`) |
+| `vencida` | não | `renova_em` no passado; no plano `personalizado`, `acordo_personalizado.termina_em` no passado |
+| `cliente` | **sim** | o resto |
+
+- **Ciclo anual entra dividido por 12**; plano `personalizado` usa `acordo_personalizado.mensalidade_centavos`,
+  porque a linha do catálogo custa R$ 0 e um cliente negociado desapareceria do MRR.
+- 🔴 **Add-on NUNCA soma.** Assento extra e pacote de espaço são debitados do saldo pré-pago em R$,
+  não do preapproval (ver docblock do `AddonService`): o dinheiro deles já entrou no painel como
+  recarga aprovada, e somar aqui contaria o mesmo real duas vezes na mesma tela.
+- **Nada rebaixa plano pago sozinho** — `assinatura:expirar-personalizados` só alcança o
+  `personalizado`. Por isso o grupo `vencida` existe: ele é a fila de "cancelar ou renovar", e sem
+  esse corte a assinatura vencida somaria no MRR para sempre.
+- `contagem` conta clientes; `contagem_pagante` conta só quem tem mensalidade > 0 — cliente em
+  cortesia administrativa é cliente, mas chamá-lo de pagante repetiria o vício do número antigo.
+- Sinais por linha não afetam soma alguma: `Sem cobrança recorrente no Mercado Pago`,
+  `Mensalidade não informada no acordo`, `Acordo sem mensalidade (cortesia administrativa)` e os add-ons.
+
+O MRR é **fotografia de agora** e ignora o filtro de período da página, de propósito. A receita
+aprovada respeita o filtro e mostra o acumulado ao lado, com o `mp_payment_id` de cada pagamento —
+é ele, não o id local, que fecha a conferência com o extrato do Mercado Pago.
 
 ## Kanban de desenvolvimento
 `/app/admin/pendencias` organiza tarefas compartilhadas em Backlog (`aberta`),
@@ -165,6 +248,10 @@ Visão geral: validar filtros de período, KPIs, saúde de disco, pendências e 
 além dos links para as telas responsáveis. Testes focados em
 `tests/Feature/Admin/AdminAnalyticsServiceTest.php` e `tests/Feature/Admin/AdminConsoleHttpTest.php`.
 
+Auditoria de MRR e receita: 14 testes / 53 asserções em `tests/Feature/Admin/AuditoriaReceitaTest.php`
+cobrem exclusão de conta interna e vencida, precedência entre as duas, anual ÷ 12, mensalidade do
+acordo, cortesia a R$ 0, add-on fora da soma, recorte de período da receita e os dois modais no HTML.
+
 ## Decisoes ja tomadas
 - 2026-09-11 - A trilha DIZ quando uma fonte foi re-executada (`consultas:backfill-fonte`), com a hora, o status que ela tinha antes e o motivo, e soma as chamadas pagas da mesma fonte no pedido ("R$ 0,48 · 2 chamadas"). Medido no lote 622: sem isso a linha da CEAT se apresentava como uma consulta que deu certo as 23:55, escondendo o `607` de R$ 0,24 das 13:34, o estorno ao cliente e a segunda chamada paga por nos. O sinal sai de `_fontes_meta.<fonte>.backfill`, que o comando ja gravava e ninguem lia. A coluna Codigo mostra a SEQUENCIA das chamadas (`607 → 200`, em ambar): vem do ledger, agregada na ordem do relogio, e do `backfill.codigo_anterior`, que o comando le ANTES de apagar `_fontes_erro` — senao o codigo que falhou morria exatamente quando a pergunta nasce.
 - 2026-08-16 - O container padrao das views admin autenticadas e `w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8` (era `max-w-7xl mx-auto ...` desde 2026-07-08): com a sidebar retratil, o espaco que o rail devolve tem que virar conteudo. O que `/app/admin/comercial` fazia sozinho desde 2026-07-15 virou a regra. **Exceção:** formulario de coluna unica continua centrado — `planos-editar` (`4xl`; a barra fixa de salvar é `position: fixed`, logo centrada na viewport — fica ~32px à esquerda do form, desalinhamento conhecido e pré-existente), `usuarios/edit` (`5xl`), `usuarios/create` (`7xl`), `kits-editar` (`3xl`).
@@ -180,6 +267,9 @@ além dos links para as telas responsáveis. Testes focados em
 Nenhuma.
 
 ## Log de progresso
+
+- 2026-09-14 — Assinatura de provedor entrou no painel de caixa: bot do Telegram (R$ 40/30 dias) com data de corte, lembrete diário e registro de pagamento que destrava as fontes. O aviso de "plano expirado" da origem passou a travar a venda e avisar, em vez de estornar em silêncio (lote 629).
+- 2026-09-12 — MRR auditável: regra movida para `AuditoriaReceitaService`, conta interna/vencida fora do card (R$ 9.799 → R$ 3.000 em produção) e modal de detalhamento em cada card de dinheiro.
 - 2026-09-11 — Console `/app/admin/acordos` (lista, concessão e nome próprio do acordo) e cortesia
   que para no emolumento de cartório. Plano `personalizado` seedado em produção pela primeira vez.
 - 2026-09-10 — Gestão de acordos comerciais por conta com preço de custo, cortesia, preço fixo, benefícios e vigência auditada.

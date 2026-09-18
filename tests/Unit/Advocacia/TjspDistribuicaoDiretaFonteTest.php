@@ -23,6 +23,9 @@ beforeEach(function () {
     config()->set('consultas.providers.saj_certidoes.protocolo_direto', false);
     config()->set('services.capsolver.key', 'chave-teste');
     config()->set('advocacia.fontes_publicas_liberadas', []);
+    // Estado de PARTIDA explícito: desde 2026-09-12 a config de produção JÁ traz as 5 chaves em
+    // `fontes_pf_liberadas` (ver `$fontesPfValidadas`). Quem testa o gate fechado precisa fechá-lo.
+    config()->set('advocacia.fontes_pf_liberadas', []);
 });
 
 $pj = fn () => ['tipo_pessoa' => 'PJ', 'documento' => '63112970000107', 'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA'];
@@ -176,7 +179,7 @@ test('liberar a direta liga a CONFERÊNCIA; o protocolo tem chave própria e nas
     expect($fonte->protocoloPronto())->toBeFalse();
 });
 
-test('o protocolo direto aceita só PJ, e o de inventários (modelo só de PF) não protocola', function () use ($pj, $pf) {
+test('com o gate de PF fechado o protocolo direto aceita só PJ, e o de inventários não protocola', function () use ($pj, $pf) {
     $falencias = new TjspFalenciasDiretaFonte;
 
     expect($falencias->aplicavelPara($pj()))->toBeTrue()
@@ -345,4 +348,21 @@ test('o motivo de indisponibilidade nomeia o tribunal de quem recusa', function 
     expect((new TjspFalenciasDiretaFonte)->motivoIndisponivel($semNome))->toContain('TJSP')
         ->and((new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte)->motivoIndisponivel($semNome))
         ->toContain('TJMS')->not->toContain('TJSP');
+});
+
+/**
+ * 🔴 O que está LIGADO em produção, pinado. As 5 entraram em `$fontesPfValidadas` (config, não env)
+ * em 2026-09-12, depois dos pedidos 100309713 e 100309714 e das certidões 4624598 e 4624600.
+ * Se alguém as tirar, o CPF volta em silêncio para a revenda paga — e é este teste que grita.
+ */
+test('as 5 diretas do TJSP nascem liberadas para PF na config versionada', function () {
+    $config = require base_path('config/advocacia.php');
+
+    expect($config['fontes_pf_liberadas'])->toContain(
+        'certidao_tjsp_falencias_direta',
+        'certidao_tjsp_inventarios_direta',
+        'certidao_tjsp_civel_direta',
+        'certidao_tjsp_criminal_direta',
+        'certidao_tjsp_execucao_penal_direta',
+    );
 });

@@ -693,6 +693,47 @@ return [
             // Um token de 2Captcha por consulta. É o ÚNICO custo desta família, e é declarado na
             // resposta mesmo quando não se acha nada — o token foi comprado do mesmo jeito.
             'custo_captcha' => (float) env('EPROC_CUSTO_CAPTCHA', 0.015),
+            /*
+             * Quantas FICHAS a busca por documento abre. A relação é só o índice — número, autor e
+             * réu; a trilha mora na ficha, e sem este drill a consulta entregava uma lista e nada
+             * mais (achado no e2e do TJMG em 2026-09-15).
+             *
+             * 🔴 25, o mesmo do e-SAJ, e o teto é o ponto: uma parte grande tem 1.000 processos no
+             * TJMG, e abrir todas viraria mil requisições a um servidor público gratuito. O que
+             * ficou de fora é DECLARADO em `fichas_truncadas`, nunca some em silêncio.
+             */
+            'max_fichas' => (int) env('EPROC_MAX_FICHAS', 25),
+            // Fôlego entre fichas, em milissegundos. Mesmo valor do e-SAJ.
+            'pausa_ms' => (int) env('EPROC_PAUSA_MS', 350),
+
+            /*
+             * ═══ Completação das fichas que a busca não abriu (`CompletarFichasProcessuaisJob`) ═══
+             *
+             * 🔴 O teto acima protege a origem, mas deixava 1.777 processos da CEMIG no acervo com
+             * "0 movimentações" — indistinguível de processo sem andamento. Como o `hash` da linha
+             * abre a ficha FORA da sessão (medido 2026-09-16), o que falta é lido depois, de graça,
+             * por um job em ritmo lento.
+             *
+             * Desligar (`EPROC_COMPLETAR_FICHAS=false`) volta ao comportamento antigo sem deploy —
+             * é o freio se um dia o tribunal reclamar do volume.
+             */
+            'completar_fichas' => filter_var(env('EPROC_COMPLETAR_FICHAS', true), FILTER_VALIDATE_BOOL),
+            // 1 ficha por segundo: mais devagar que a busca (350 ms) porque aqui ninguém espera.
+            'completar_pausa_ms' => (int) env('EPROC_COMPLETAR_PAUSA_MS', 1000),
+            // Fatia por execução. ~3,5 min no ritmo acima; o worker mata em 600 s.
+            'completar_por_execucao' => (int) env('EPROC_COMPLETAR_POR_EXECUCAO', 200),
+            /*
+             * 🔴 O TETO QUE VALE, porque o worker mata por TEMPO e não por contagem (600 s no
+             * `docker-compose.yml`). Medido em 2026-09-17: ficha do TJMG custa ~1,7 s (direto) e
+             * cabe em 200; a do 2º grau do TJRJ custa ~6 s (proxy residencial) e a mesma fatia
+             * pediria 20 minutos. O job passa a parar em 420 s e re-despachar o resto.
+             *
+             * ⚠️ `0` desliga o orçamento e volta ao comportamento antigo — que é o que deixou
+             * 2.190 processos do Rio com "0 movimentações".
+             */
+            'completar_tempo_max_s' => (float) env('EPROC_COMPLETAR_TEMPO_MAX_S', 420),
+            // Freio do caso patológico: mais que isto numa busca só não vira fila.
+            'completar_max' => (int) env('EPROC_COMPLETAR_MAX', 2000),
             'portais' => [
                 /*
                  * ✅ TRF6 — PROVADO 2026-09-02, via proxy BR.
@@ -717,6 +758,77 @@ return [
                         'url' => env('EPROC_TRF6_2G_URL', 'https://eproc2g.trf6.jus.br'),
                         'app' => 'eproc',
                         'via_proxy' => true,
+                    ],
+                ],
+                /*
+                 * ✅ TJMG — PROVADO 2026-09-14, do IP de produção (Hostinger/SP), SEM proxy: 0,13 s
+                 * no formulário, ~10 s na busca com captcha.
+                 *
+                 * Os dois graus em hosts próprios, com o formulário padrão da família (`txtCpfCnpj`,
+                 * `txtStrOAB`, `txtNumProcesso`, `txtInfraCaptcha`). CNPJ da CEMIG: 1.000 processos
+                 * em CADA grau. Fichas: 64 eventos (1º) e 135 (2º), trilha inteira nos dois.
+                 *
+                 * 🔴 `teto_relacao` é MEDIDO e o portal o declara no HTML: "A pesquisa encontrou
+                 * muitos processos. Serão listados apenas os 1000 primeiros registros." Sem
+                 * paginação acima disso — é corte, não acervo.
+                 */
+                'tjmg' => [
+                    'primeiro-grau' => [
+                        'url' => env('EPROC_TJMG_1G_URL', 'https://eproc-consulta-publica-1g.tjmg.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy' => false,
+                        'teto_relacao' => 1000,
+                    ],
+                    'segundo-grau' => [
+                        'url' => env('EPROC_TJMG_2G_URL', 'https://eproc-consulta-publica-2g.tjmg.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy' => false,
+                        'teto_relacao' => 1000,
+                    ],
+                ],
+                /*
+                 * ✅ TJRJ — PROVADO 2026-09-17, do IP de produção.
+                 *
+                 * CNPJ da Light: 1.000 processos por grau (teto declarado, 989 de 2025). Ficha do
+                 * `3029472-36.2024.8.19.0038`: 14 eventos, do 1 ao 14, com prazo no evento; no 2º
+                 * grau, `3000533-29.2025.8.19.0000` com câmara, relatora e 47 eventos.
+                 *
+                 * 🔴 **Os dois graus moram em hosts com travas OPOSTAS, e o `-cp` é o que importa.**
+                 * `eproc1g`/`eproc2g` são os hosts de LOGIN; quem serve a consulta pública é o
+                 * `-cp` (`eproc1g-cp`, `eproc2g-cp`), que é o endereço publicado pela InfoSimples.
+                 * O 1º grau responde nos DOIS (o de login, direto, no nó que atende); o 2º grau só
+                 * no `-cp`, e só pela saída RESIDENCIAL — o balanceador da AWS recusa o nosso
+                 * datacenter com `403` de 520 bytes (`Server: awselb/2.0`).
+                 *
+                 * ⚠️ Em 2026-09-17 o 2º grau foi dado como inexistente por medição no host de
+                 * login. Ele existe: 1.000 processos por CNPJ, com ficha e relatora.
+                 */
+                'tjrj' => [
+                    // 1º grau DIRETO: sem proxy (banda e latência de graça) e ~5× mais rápido que
+                    // pelo residencial na medição. O `-cp` fica como caminho alternativo escrito na
+                    // doc, caso o tribunal feche a consulta no host de login.
+                    'primeiro-grau' => [
+                        'url' => env('EPROC_TJRJ_1G_URL', 'https://eproc1g.tjrj.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy' => false,
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TJRJ_CUSTO_CAPTCHA', 0.01),
+                        'fixar_no' => true,
+                        'ficha_exige_sessao' => true,
+                        'teto_relacao' => 1000,
+                    ],
+                    'segundo-grau' => [
+                        'url' => env('EPROC_TJRJ_2G_URL', 'https://eproc2g-cp.tjrj.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy' => false,
+                        // 🔴 Obrigatório, e medido: daqui o balanceador só devolve `403`.
+                        'via_proxy_residencial' => true,
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TJRJ_CUSTO_CAPTCHA', 0.01),
+                        // Sem `fixar_no`: pela saída residencial o nó é escolhido do outro lado, e
+                        // o `403` de nó do 1º grau não apareceu aqui.
+                        'ficha_exige_sessao' => true,
+                        'teto_relacao' => 1000,
                     ],
                 ],
             ],
@@ -1408,6 +1520,14 @@ return [
         'ibama_autuacoes' => 'o site do IBAMA está lento/instável e pode levar até ~1 minuto',
         'ibama_debitos' => 'o site do IBAMA responde devagar (~25s)',
         'ibama_embargos' => 'o site do IBAMA responde devagar (~30s)',
+        // eproc: a busca por parte abre até 25 FICHAS, uma a uma e com fôlego entre elas — é o
+        // preço de entregar movimentação em vez de uma lista de números. Medido em 2026-09-15 no
+        // TJMG com o CNPJ da CEMIG: 1m08s ponta a ponta.
+        'tjmg_eproc_primeiro_grau' => 'a consulta do TJMG abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjmg_eproc_segundo_grau' => 'a consulta do TJMG abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjrj_eproc_primeiro_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjrj_eproc_segundo_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'trf6_eproc_processos' => 'a consulta do TRF6 abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'sigef_parcelas' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'sigef_detalhes_parcela' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'cenprot_sp_protestos' => 'a central de protestos de SP pode levar 1–3 minutos',
@@ -1911,6 +2031,13 @@ return [
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
         'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',
+        // Mesmo molde das e-SAJ: o cliente escolhe tribunal e grau, não sistema. Minas e Rio têm
+        // uma porta só desde que as revendas saíram da prateleira, então "eproc" no rótulo não
+        // distinguiria nada.
+        'tjmg_eproc_primeiro_grau' => 'TJMG — Processos do 1º grau (Minas Gerais)',
+        'tjmg_eproc_segundo_grau' => 'TJMG — Processos do 2º grau (Minas Gerais)',
+        'tjrj_eproc_primeiro_grau' => 'TJRJ — Processos do 1º grau (Rio de Janeiro)',
+        'tjrj_eproc_segundo_grau' => 'TJRJ — Processos do 2º grau (Rio de Janeiro)',
         // Justiça do Trabalho pela API pública do `pjekz` — 22 TRTs, os dois graus. O rótulo diz
         // o GRAU porque as duas fontes do mesmo tribunal leem acervos distintos (Vara × Gabinete).
         'trt1_pje_consulta_api_primeiro_grau' => 'TRT1/PJe — Processos trabalhistas, 1º grau (Rio de Janeiro)',
@@ -2434,6 +2561,12 @@ return [
         'certidao_tjrj_fazendaria' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_FAZENDARIA', 1.00),
         // TJBA: R$ 0,00 de provedor (sem custas, sem captcha, sem RPA). O preço é do PRODUTO,
         // não do caminho — mesma doutrina da CND Federal por robô próprio.
+        // TJAL: sem linha aqui as três caíam no default 2.00 de `SajDistribuicaoDiretaFonteBase`
+        // e COBRAVAM o dobro do que a vitrine anunciava — a vitrine lê `advocacia.precos`, que já
+        // dizia R$ 1,00 ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
+        'certidao_tjal_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJAL_CIVEL', 1.00),
+        'certidao_tjal_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJAL_CRIMINAL', 1.00),
+        'certidao_tjal_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJAL_FALENCIA', 1.00),
         'certidao_tjba_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CIVEL', 1.00),
         'certidao_tjba_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_FALENCIA', 1.00),
         'certidao_tjba_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CRIMINAL', 1.00),
@@ -2443,8 +2576,8 @@ return [
         'certidao_tjba_interdicao' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_INTERDICAO', 1.00),
         'certidao_tjba_eleitoral_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_ELEITORAL_2G', 1.00),
         'certidao_tjba_juizado_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_JUIZADO_CRIMINAL', 1.00),
-        'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
-        'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),
+        'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 1.00),
+        'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 1.00),
         // 🔴 R$ 1,00, e NÃO os R$ 2,00 das irmãs: aquele preço paga as N conferências pagas da
         // etapa 2 na InfoSimples. Aqui a origem não cobra custas e não há chamada a provedor
         // nenhum — o que se vende é requerer, acompanhar por 5 dias úteis e arquivar.
@@ -2452,27 +2585,27 @@ return [
         // 2 etapas na InfoSimples (pedido ~R$ 0,26 + N conferências a R$ 0,24), como a irmã cível
         // do eproc — por isso R$ 2,00 e não o R$ 1,00 da criminal de 2º grau, que sai por
         // requerimento gratuito ao DEPRO e não tem custo de provedor.
-        'certidao_tjsp_criminal_eproc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_EPROC', 2.00),
+        'certidao_tjsp_criminal_eproc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_EPROC', 1.00),
         // Distribuição do TJSP: 2 etapas (pedido R$ 0,04 adicional + N conferências de R$ 0,20),
         // mesma conta que já pôs TJMS/TJRJ/TJSP/TJSC em R$ 2,00 — a R$ 1,00 a margem vira negativa
         // no pior caso de polling.
-        'certidao_tjsp_falencias' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_FALENCIAS', 2.00),
-        'certidao_tjsp_inventarios' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_INVENTARIOS', 2.00),
-        'certidao_tjsp_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 2.00),
-        'certidao_tjsp_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 2.00),
-        'certidao_tjsp_execucao_penal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 2.00),
+        'certidao_tjsp_falencias' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_FALENCIAS', 1.00),
+        'certidao_tjsp_inventarios' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_INVENTARIOS', 1.00),
+        'certidao_tjsp_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 1.00),
+        'certidao_tjsp_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 1.00),
+        'certidao_tjsp_execucao_penal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 1.00),
         // 🔴 Os caminhos diretos leem a MESMA env da vendida: o preço é do PRODUTO. Zero aqui daria
         // a certidão de graça a todo plano quando o caminho direto fosse ligado.
         // 🔴 Cada direta lê a env da VENDIDA: preço é do produto, não do caminho.
-        'certidao_tjsp_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
-        'certidao_tjsp_civel_2grau_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL_2GRAU', 2.00),
-        'certidao_tjsp_criminal_eproc_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_EPROC', 2.00),
-        'certidao_tjsp_falencias_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_FALENCIAS', 2.00),
-        'certidao_tjsp_inventarios_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_INVENTARIOS', 2.00),
-        'certidao_tjsp_civel_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 2.00),
-        'certidao_tjsp_criminal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 2.00),
-        'certidao_tjsp_execucao_penal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 2.00),
-        'certidao_tjsc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSC', 2.00),
+        'certidao_tjsp_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 1.00),
+        'certidao_tjsp_civel_2grau_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL_2GRAU', 1.00),
+        'certidao_tjsp_criminal_eproc_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_EPROC', 1.00),
+        'certidao_tjsp_falencias_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_FALENCIAS', 1.00),
+        'certidao_tjsp_inventarios_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_INVENTARIOS', 1.00),
+        'certidao_tjsp_civel_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 1.00),
+        'certidao_tjsp_criminal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 1.00),
+        'certidao_tjsp_execucao_penal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 1.00),
+        'certidao_tjsc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSC', 1.00),
         'certidao_trf3' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF3', 1.00),
         // `tipo_certidao` é escalar na origem: cível e criminal são DUAS chamadas pagas
         // (R$ 0,24 cada), logo dois itens comerciais. Preço unitário igual ao das demais.

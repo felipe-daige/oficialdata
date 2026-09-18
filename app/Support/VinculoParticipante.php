@@ -31,7 +31,8 @@ final class VinculoParticipante
      */
     public static function valores(): array
     {
-        return [self::PROPRIA, self::CLIENTE, self::NOVO_CLIENTE];
+        // Mesma ordem de `opcoes()` — a das telas, com `padrao()` à frente.
+        return [self::NOVO_CLIENTE, self::PROPRIA, self::CLIENTE];
     }
 
     public static function tituloCampo(): string
@@ -40,25 +41,48 @@ final class VinculoParticipante
     }
 
     /**
+     * Opção que já nasce marcada em TODA superfície que faz esta pergunta.
+     *
+     * 🔴 A ordem de `opcoes()` e esta escolha andam juntas: quem chega a este campo veio digitar um
+     * documento para consultar, e o desfecho normal é passar a acompanhar esse documento — não
+     * arquivá-lo como contraparte de outra pessoa. Deixar a pergunta em branco empurrava a decisão
+     * para quem ainda não tem vocabulário para ela, e travava o botão de confirmar sem dizer por quê.
+     *
+     * Não confundir com o select de QUAL cliente é o dono (`monitoramento/novo-participante`), que
+     * segue deliberadamente sem pré-seleção: ali errar arquiva dado pago no lugar errado, e a lista
+     * é do usuário, não um vocabulário fechado de três itens.
+     */
+    public static function padrao(): string
+    {
+        return self::NOVO_CLIENTE;
+    }
+
+    /**
+     * As três opções, na ORDEM em que toda tela deve mostrá-las — `padrao()` primeiro.
+     *
+     * Os títulos começam com o verbo ("Salvar como…") de propósito: a pergunta é o que FAZER com o
+     * documento, e o rótulo antigo ("Parte relacionada à minha empresa") descrevia um conceito do
+     * nosso modelo de dados, que o usuário não tem obrigação de conhecer.
+     *
      * @return array<int, array{valor: string, titulo: string, ajuda: string}>
      */
     public static function opcoes(): array
     {
         return [
             [
+                'valor' => self::NOVO_CLIENTE,
+                'titulo' => 'Salvar como Cliente',
+                'ajuda' => 'Você passa a gerenciar essa empresa ou pessoa: ela entra na sua carteira e ganha ficha, dashboard e monitoramento próprios.',
+            ],
+            [
                 'valor' => self::PROPRIA,
-                'titulo' => 'Parte relacionada à minha empresa',
-                'ajuda' => 'Fornecedor, cliente ou contraparte da sua própria empresa.',
+                'titulo' => 'Salvar como parte relacionada à minha empresa',
+                'ajuda' => 'Fornecedor, cliente ou contraparte da sua própria empresa. Fica guardado sob ela, sem virar cliente da carteira.',
             ],
             [
                 'valor' => self::CLIENTE,
-                'titulo' => 'Parte relacionada a um cliente meu',
-                'ajuda' => 'Arquiva sob um cliente que você gerencia.',
-            ],
-            [
-                'valor' => self::NOVO_CLIENTE,
-                'titulo' => 'Cadastrar como Cliente',
-                'ajuda' => 'Empresa ou pessoa que você passa a gerenciar na carteira.',
+                'titulo' => 'Salvar como parte relacionada a um cliente meu',
+                'ajuda' => 'Fica guardado sob um cliente que você já gerencia — escolha qual logo abaixo.',
             ],
         ];
     }

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-09-16
 owner: Felipe
 tags: [verticais, advocacia, feats, apensos-e-processos-ligados]
 ---
@@ -176,6 +176,19 @@ Amostra real do acervo (execução da pena com 4 apensos, embargos apensados à 
   Personalidade Jurídica**, e o card da consulta não citava nenhum — o parser lia, `linha()`
   descartava. Os três vínculos passam a sair na linha e no comprovante. 3 testes novos em
   `tests/Unit/Advocacia/EsajProcessosFonteTest.php`. Ficou registrado acima o gap de `incidentes`.
+
+- 2026-09-16 — 🔴 **O botão `Monitorar também` criava o apenso SEM PASTA — e era a única porta que
+  ainda fazia isso.** Ele reusa o `data-monitorar` (F4, acima), cujo POST manda só `numero` e
+  `preco_confirmado`; o backend aceitava `cliente_id`/`participante_id` nulos e gravava com `??=`.
+  Medido em produção no dia 10/09: **3 dos 5 processos monitorados** de uma conta ficaram órfãos, e
+  os três eram apensos do MESMO pai, que estava na pasta do participante 6225. Sem pasta,
+  `Processo::chaveDeVarredura()` manda o processo para `avulso{id}` — quatro chamadas pagas por
+  ciclo onde uma bastava, e os três sumidos de toda tela que agrupa por cliente.
+  Conserto: `App\Services\Monitoramento\ParteDoProcesso` **herda a pasta do processo principal**
+  quando o número consultado é apenso de algo que já está no acervo (o `processo_id` do vínculo,
+  com escopo do dono). O card de apensos não precisou de uma linha de front — a dedução é do
+  servidor. Regressão fixada em `VinculosENumerosTest` ("monitorar o APENSO…") e em
+  `tests/Feature/Monitoramento/ParteObrigatoriaTest.php`.
 
 - 2026-08-03 — 🔴 **Bug encontrado ao fechar a cobertura de teste: monitorar o apenso não fechava o
   aviso.** `apensosDescobertos()` olha `ligado?->monitorado`, e o `ligado` só existe depois que

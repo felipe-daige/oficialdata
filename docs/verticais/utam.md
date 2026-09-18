@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-09-15
 owner: OficialData
 tags: [verticais, utam, expansao-fontes, rpa, cliente]
 ---
@@ -70,13 +70,14 @@ federal e a CNDT. A medição está em F0.
 | 3 | Municipal · **Piumhi/MG** | ✅ **NO AR 2026-08-27** — `cnd_municipal_direta`, emitida direto no **WebCidadão** (sistema da prefeitura), R$ 0 de provedor. Sai o PDF oficial com número de controle, chave de autenticidade e QR. O site da prefeitura bloqueia nosso IP; o sistema tributário mora em outro domínio, achado pelo Wayback. Contrato em [`../plataforma/camada-consultas/webcidadao.md`](../plataforma/camada-consultas/webcidadao.md) | ✅ mesmo caminho |
 | 4 | CETESB · licenciamento | ✅ **no ar 2026-08-24** | ❌ **não existe, e a vitrine parou de prometer (2026-08-31)** — o formulário da CETESB só busca por CNPJ, razão social, endereço, CEP ou nº de solicitação. Sem campo de CPF (medido no HTML, 2026-08-24). O catálogo declarava PF como *planejado*, então o card mostrava a quem consultava CPF o chip "CPF indisponível **no momento**" — prometendo, com data implícita, o que a origem não tem. Hoje a fonte simplesmente não aparece no catálogo de CPF |
 | 4 | CETESB · passivo ambiental | ✅ **vendendo** — `cetesb_areas_contaminadas` (`DataGeoProvider`, WFS aberto do **DataGEO da SIMA/SP**, 7.271 áreas, R$ 0 de provedor). No ar em 2026-08-26, smoke real de acerto, negativa e filtro por município. ⚠️ a base **não tem CNPJ**: casa por razão social + município, então o resultado é INDÍCIO, não certidão — contrato em [`../plataforma/rpa/cetesb-areas-contaminadas.md`](../plataforma/rpa/cetesb-areas-contaminadas.md) | ✅ **PF pelo mesmo caminho que PJ** — sem documento na origem, não há o que discriminar |
+| 4 | CETESB · **certidão de débitos** | ✅ **VENDENDO desde 2026-09-09** — `cetesb_cnd`, a Certidão Negativa de Débitos Financeiros (multa ambiental estadual em aberto), serviço **ASSISTIDO**: a emissão sai do SIGAM, exige cadastro de pessoa física e emolumento de **4 UFESP**, então quem protocola é nossa equipe. Preço **R$ 192,10**. 🔴 É a única das três CETESB que é CERTIDÃO — licenciamento e áreas contaminadas são fontes de DADO, sem autenticidade nem validade, e não substituem o documento do checklist. ⚠️ busca pelo CNPJ **base**: o positivo traz matriz e filiais juntas | ✅ PF e PJ |
 | 5 | IEF / SEMAD (MG) · **processos no SIAM** | ✅ **vendendo** — `siam_processos` (`SiamProvider`, sem RPA, R$ 0 de provedor). No ar desde 2026-08-24 e **validado pela tela** no dia 24 às 22:49 (lote 372: 54 processos e comprovante emitido) | ✅ **PF provado com CPF real** — 8 processos; o índice tem 2.158 cadastros de 11 dígitos |
 | 5 | IEF / SEMAD (MG) · **certidão de regularidade florestal** | ✅ **VENDENDO desde 2026-08-31 para alvo de QUALQUER UF** (o escopo é a atividade em MG, não a sede), como serviço ASSISTIDO — a origem só emite por requerimento no SEI (30 dias, análise humana), então a etapa 1 é nossa equipe e o cliente não percebe diferença. Preço **R$ 79,80** (DAE de R$ 39,80 + margem), com a DAE lida no art. 11 da Portaria IEF 114/2017 — ver F6b | ✅ idem (PF e PJ) |
 | 6 | Cartão CNPJ (PDF com QR) | ❌ sem caminho pelo provedor | — |
 | 7 | Junta Comercial · SP | ✅ `jucesp_completa` (ficha + histórico de atos). A `jucesp_ficha` **saiu do catálogo em 2026-07-30** — a completa a contém | — |
 | 7 | Junta Comercial · MG/ES/RO | 🔴 **SEM PREVISÃO — não prometer.** Não existem no provedor, e o caminho próprio foi construído e travou (2026-08-29): o RPA vence o hCaptcha do gov.br na própria aba, mas a origem recusa o token; testar a hipótese do IP exige proxy residencial, e todo provedor bloqueia `.gov.br` (KYC ou US$ 500). ES nem abre a tela sem saída de rede no Brasil. **As três dependem de um terceiro dizer sim** — ver F4 e [`../plataforma/rpa/junta-comercial-ro.md`](../plataforma/rpa/junta-comercial-ro.md) | — |
 | 8 | Trabalhista · CNDT (débito) | ✅ | ✅ |
-| 8 | Trabalhista · CEAT/TRT (ações) | ✅ | ✅ |
+| 8 | Trabalhista · CEAT/TRT (ações) | ✅ — e são **duas**: `ceat_trt` (TRT da sede) e `ceat_trt_digital` (ações eletrônicas no PJe, pegada de raiz do CNPJ) | ✅ idem |
 
 **Eventuais:**
 

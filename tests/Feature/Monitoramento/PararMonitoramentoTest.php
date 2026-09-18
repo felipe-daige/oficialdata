@@ -26,6 +26,10 @@ beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
 
     $this->user = User::factory()->create();
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
 });
 
 /** Processo monitorado, com ciclo pago e uma movimentação no histórico. */

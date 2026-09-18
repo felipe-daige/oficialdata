@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-05
+atualizado: 2026-09-17
 owner: Felipe / Claude
 tags: [plataforma, camada-consultas, criar-alvo-avulso]
 ---
@@ -208,6 +208,22 @@ Ignora criação, carrega a entidade, exibe dados atuais, vai direto pra seleç�
 - Pivot participante↔cliente (multi-arquivamento) — só se aparecer demanda real; refactor transversal.
 
 ## Log de progresso
+- 2026-09-17 — **Janela "Dados que estas consultas pedem" na mesma linha.** `#modal-alvo-dados`
+  também virou `x-modal-painel` + `x-estilo-modal`: o ASSUNTO passou a ser a pessoa (nome no título
+  de 24px, documento e PF/PJ no chip da faixa), o propósito e o progresso foram para o subtítulo, e
+  o rodapé virou a fileira canônica com o "Falta preencher" colado no botão. Duas coisas novas no
+  corpo: a linha **"Pedido por &lt;consulta&gt;"** (a janela cobrava um campo sem dizer qual consulta
+  o exige) e affordance de verdade no "Outros dados da pessoa" — era texto em negrito, virou linha de
+  contorno com chevron e `aria-expanded`. O corpo continua sendo o card MOVIDO da lista.
+- 2026-09-17 — **Modal redesenhado + vínculo com padrão.** `#modal-alvo-assoc` virou partial único
+  (`consulta/partials/_modal-alvo-assoc.blade.php`; a cópia inline do `fontes.blade.php` saiu) no
+  esqueleto `<x-modal-painel>`, na linha dos modais de `/app/processos`: duas colunas (1 Quem é ·
+  2 Como guardar · 3 Finalidade PF com os chips `EXEMPLOS_FINALIDADE`), **sem rolagem interna** (rola
+  o fundo) e por token no dark mode. Spinner do prefill girava em todo estado — `.inline-block` vence
+  `.hidden` no CSS buildado; agora `style.display`. **Decisão do Felipe:** em toda tela o vínculo
+  nasce com "Salvar como Cliente" primeiro e marcado (`VinculoParticipante::padrao()`), rótulos
+  reescritos com verbo. ⚠️ Contraria a task "Alvo de consulta não pode virar Cliente por atrito"
+  (`docs/backlog.md`): risco aceito, ver `plataforma/identidade/README.md`.
 - 2026-09-05 — **F9 entregue:** modal preenche a razão social do CNPJ gratuitamente, relê nome de
   CPF já conhecido e oferece a descoberta privada com preço por plano. Resposta paga é
   reaproveitada no lote por token opaco, sem segunda cobrança/chamada; token cru nunca vira dado

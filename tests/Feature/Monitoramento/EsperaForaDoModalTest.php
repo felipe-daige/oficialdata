@@ -28,6 +28,10 @@ beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
 
     $this->user = User::factory()->create();
+    // A pasta virou obrigatória: processo não nasce sem cliente/participante
+    // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
+    // vínculo passa o id explícito.
+    donoTeste($this->user->id);
     $this->service = app(MonitorarProcessoService::class);
     app(SaldoService::class)->add($this->user, 500, 'manual_add');
 });
@@ -398,6 +402,33 @@ test('statusBusca devolve o progresso vivo do MESMO cache da tela de consulta', 
         ->assertJsonPath('progresso.fonte_indice', 1)
         ->assertJsonPath('progresso.pct', 40)
         ->assertJsonPath('progresso.mensagem', 'Consultando TJSP 1º Grau (1 de 2)');
+});
+
+test('statusBusca diz QUAL fonte está em curso, não só a posição dela', function () {
+    // 🔴 A posição do job não endereça a strip: ela lista `fontes_selecionadas` e o job conta a
+    // lista dele — com o `cadastro` grátis injetado na frente em PJ, reordenada por etapa e sem o
+    // que está fora do ar. Enquanto a posição mandava, o job em "2 de 3" (o 1º tribunal, chamada
+    // ainda no ar) pintava esse tribunal de ✓ consultado e acendia o seguinte.
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $this->user->id,
+        'status' => 'processando',
+        'total_participantes' => 1,
+        'creditos_cobrados' => 1,
+        'fontes_selecionadas' => ['tjsp_primeiro_grau', 'tjsp_segundo_grau'],
+    ]);
+
+    cache()->put("progresso:{$this->user->id}:proc-chave", [
+        'fonte_nome' => 'TJSP 1º Grau',
+        'fonte_chave' => 'tjsp_primeiro_grau',
+        'fonte_indice' => 2,
+        'fonte_total' => 3,
+        'progresso' => 40,
+    ], 600);
+
+    $this->actingAs($this->user)
+        ->getJson("/app/processos/busca/{$lote->id}/status?tab=proc-chave")
+        ->assertOk()
+        ->assertJsonPath('progresso.fonte_chave', 'tjsp_primeiro_grau');
 });
 
 test('progresso de OUTRO usuario nao vaza pelo tab', function () {

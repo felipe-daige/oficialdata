@@ -29,8 +29,16 @@ class Account extends Model
      * API (ver `App\Support\AcessoApi`), e um `fill()` de formulário de conta não pode
      * atravessá-lo por engano: quem libera é `AdminAcaoService::definirAcessoApi`, que escreve
      * pelo `forceFill` e deixa motivo na trilha administrativa.
+     *
+     * 🔴 `fontes_sensiveis_liberadas` fica fora pelo MESMO motivo, e o risco é maior: é o gate que
+     * decide se esta conta pode consultar dado pessoal de terceiro (ver `App\Support\FonteSensivel`).
+     * Quem escreve é `AdminAcaoService::definirFontesSensiveis`, também por `forceFill` e com
+     * motivo na trilha.
      */
-    protected $casts = ['api_liberada_em' => 'datetime'];
+    protected $casts = [
+        'api_liberada_em' => 'datetime',
+        'fontes_sensiveis_liberadas' => 'array',
+    ];
 
     /**
      * 🔴 O segredo do webhook NUNCA sai numa serialização automática. Ele é gravado em claro (é com
