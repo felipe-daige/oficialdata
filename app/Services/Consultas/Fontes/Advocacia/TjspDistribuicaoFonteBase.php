@@ -94,6 +94,17 @@ abstract class TjspDistribuicaoFonteBase extends FonteCertidaoInfoSimples implem
             return false;
         }
 
+        // 🔴 O que a FONTE declara aceitar manda aqui também, não só na vitrine. A base respondia
+        // `true` para PJ sem olhar `aceitaPessoa()`, e a de inventários (modelo 54) é PF-only na
+        // ORIGEM — o TJSP publica `tpPessoa: "F"` em `consultarCamposPorModeloSelecionado.do`, e
+        // sucessão não existe para empresa. A vitrine já barrava (o catálogo declara `['PF']`), mas
+        // qualquer caminho que não passe por ela — lote antigo, retry, API — protocolaria um pedido
+        // que o tribunal não emite, e o `606` da origem é BILLABLE. Defesa no predicado que o job
+        // consulta, que é o último antes do dinheiro sair.
+        if (! in_array($this->ehPf($alvo) ? 'PF' : 'PJ', $this->aceitaPessoa(), true)) {
+            return false;
+        }
+
         if ($this->nomeDe($alvo) === '') {
             return false;
         }

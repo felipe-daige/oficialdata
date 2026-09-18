@@ -286,3 +286,20 @@ test('a vitrine de PJ vende as duas certidoes criminais do TJSP', function () {
         ->and($fontes)->toHaveKey('certidao_tjsp_execucao_penal')
         ->and($fontes['certidao_tjsp_execucao_penal'])->toBeTrue();
 });
+
+test('🔴 o que a fonte NÃO aceita é barrado no predicado, não só na vitrine', function () use ($pj, $pf) {
+    // A base respondia `true` para PJ sem olhar `aceitaPessoa()`. A de inventários é PF-only na
+    // ORIGEM — o TJSP publica `tpPessoa: "F"` para o modelo 54 em
+    // `consultarCamposPorModeloSelecionado.do`, e sucessão não existe para empresa. A vitrine já
+    // barrava (o catálogo declara `['PF']`), mas quem não passa por ela — lote antigo, retry, API —
+    // protocolaria um pedido que o tribunal não emite, e o `606` da origem é BILLABLE.
+    expect((new TjspInventariosFonte)->aplicavelPara($pj()))->toBeFalse()
+        ->and((new TjspInventariosFonte)->aplicavelPara($pf()))->toBeTrue();
+
+    // As outras quatro aceitam PJ e seguem aceitando — a trava é por fonte, não geral.
+    // (Em PF cada uma tem as SUAS exigências de identidade, que `faltandoPf()` cobra e outros
+    // testes deste arquivo já guardam; aqui o que está sob prova é só o tipo de pessoa.)
+    foreach ([new TjspFalenciasFonte, new TjspCivelDistribuicaoFonte, new TjspCriminalFonte, new TjspExecucaoPenalFonte] as $fonte) {
+        expect($fonte->aplicavelPara($pj()))->toBeTrue($fonte->chave());
+    }
+});

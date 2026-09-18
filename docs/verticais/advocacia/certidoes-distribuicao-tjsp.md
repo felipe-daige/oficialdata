@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-11
+atualizado: 2026-09-18
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, infosimples, duas-etapas, sp, caminho-direto]
 ---
@@ -25,6 +25,29 @@ tags: [advocacia, certidoes, tjsp, infosimples, duas-etapas, sp, caminho-direto]
 > InfoSimples protocolou. O PROTOCOLO segue na revenda até o smoke do caminho direto. Ver §5.
 
 ## 0. Por que isto existe
+
+> 📌 **QUADRO DO TJSP, reconferido em 2026-09-18** (`CaminhoDiretoResolver::efetiva()` com alvo real
+> — não pela leitura do config):
+>
+> | Certidão | Caminho hoje | Custo de provedor |
+> |---|---|---|
+> | falências · cível · criminal · execução penal | **NOSSA** (`saj_certidoes`), em PJ **e** PF | R$ 0,00 |
+> | inventários | **NOSSA** em PF — e PF é tudo que existe: o TJSP publica `tpPessoa: "F"` no modelo 54 | R$ 0,00 |
+> | `certidao_tjsp` (1º grau **eproc**) · `certidao_tjsp_civel_2grau` · `certidao_tjsp_criminal_eproc` | revenda InfoSimples | R$ 0,52 por ciclo |
+>
+> 🟢 **As 5 certidões de distribuição do SAJ são NOSSAS ponta a ponta** — protocolo e conferência —,
+> desde 2026-09-11. O TJSP **não depende da InfoSimples** para elas.
+>
+> 🔴 **As 3 que restam não são a mesma porta com outro nome: são o EPROC**, o outro sistema do
+> tribunal, e as três exigem `login_cpf` + `login_senha` do **gov.br** a cada pedido. Internalizá-las
+> é construir acesso ao eproc autenticado — a mesma barreira de SC, TO e AC —, não acender uma
+> chave. O **2º grau** é a 2ª prioridade do Brasil Salomão, e por isso é o candidato natural quando
+> essa perna for construída.
+>
+> ⚠️ **`certidao_tjsp_inventarios` é PF-only por decisão da ORIGEM**, não nossa. A vitrine já
+> declarava `['PF']`; em 2026-09-18 a trava passou também para `aplicavelPara()` na
+> `TjspDistribuicaoFonteBase`, porque quem não passa pela vitrine (lote antigo, retry, API)
+> protocolaria um pedido que o tribunal não emite — e o `606` da origem é BILLABLE.
 
 > 🔴 **ESTA SEÇÃO ESTAVA DESATUALIZADA e foi corrigida em 2026-09-11 — o que ela afirmava era
 > verdade em agosto e deixou de ser.** Ela dizia que a `certidao_tjsp` estava desligada e que
