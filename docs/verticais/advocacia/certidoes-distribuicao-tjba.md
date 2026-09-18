@@ -13,15 +13,16 @@ tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
 
 ## 0. Onde parou, e como retomar (2026-09-18)
 
-**Construído, provado e COM DOCUMENTO; falta só a decisão comercial.** As 9 fontes estão em
-`advocacia.fontes_janela_admin`: só admin as vê. O que faltava para vender — o PDF oficial — foi
-entregue em 2026-09-18 (§5.2).
+🟢 **À VENDA desde 2026-09-18.** As 9 fontes saíram da janela de admin e aparecem na vitrine para
+qualquer cliente (5 para PJ e PF, 4 só para PF). Entregam o veredito **e o PDF oficial do
+tribunal** — provado em produção nos dois tipos de pessoa, incluindo uma positiva.
+
+**O que ainda não foi exercido:**
 
 | Falta | O que fazer | Onde |
 |---|---|---|
 | ~~O DOCUMENTO (PDF)~~ | ✅ **ENTREGUE em 2026-09-18.** O PDF do tribunal sai JUNTO do veredito (7,6 s medidos) ou pelo `BaixarDocumentoTjbaJob`, com o botão opaco "a caminho" enquanto isso. 9/9 provadas em produção, PJ e PF | §5.2 |
 | ~~Ressalvas de leitura que o PDF revelou~~ | ✅ **NOS CARDS em 2026-09-18**, peso 4: criminais só acusam condenação TRANSITADA; cível só lista processos ATIVOS | §5.2 |
-| Tirar da janela de admin | Decisão comercial do Felipe, depois do PDF | `config/advocacia.php` → `fontes_janela_admin` |
 | Degradação de polo nunca rodou de verdade | O `504` é intermitente; quem o vir disparar confere se o card traz o aviso de "só polo passivo" | §3.1, §5.1 |
 | PF provado só em alvo LIMPO | Conferir numa pessoa COM processo na BA quando aparecer uma | §3.7 |
 | 2 defeitos da origem | Retestar em **16/10/2026** — pendências de admin **#35** e **#36**, com a receita na nota | §3.2, §3.3 |
@@ -438,6 +439,11 @@ tela (nem chama o robô); "positiva" de 2º grau é encaminhamento ao SECOMGE, n
 as tentativas, o botão aponta o portal.
 
 ## 6. Log de progresso
+
+- **2026-09-18 (3)** — 🟢 **À VENDA.** As 9 saíram da janela de admin, depois de conferido em
+  produção que entregam veredito + PDF nos dois tipos de pessoa (PF 9/9, PJ 5/5 e as 4 de PF
+  recusando empresa), com uma POSITIVA entre elas. 84 testes do TJBA verdes; as 22 falhas da suíte
+  de advocacia são de `eproc`/`pje`, de outra frente — conferido chave a chave antes de abrir.
 
 - **2026-09-18 (2)** — 🟢 **O DOCUMENTO OFICIAL ENTREGUE** (§5.2), junto do veredito ou pelo botão
   que acende sozinho. Cai o único bloqueio de venda: o que falta agora é decisão comercial. Os cards
