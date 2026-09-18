@@ -328,7 +328,8 @@ mas quem a vir disparar deve conferir se o card realmente traz o aviso.
   para PJ), ambas com lembrete em **16/10/2026** e com o passo-a-passo do reteste na nota. 🔴 Ao
   criar a primeira, descobriu-se que `admin_pendencias` **divergiu da migration** em produção —
   faltam `chave` e `dados`, e `criado_por` é NOT NULL. O `PagamentoAssistido` grava exatamente as
-  duas que faltam: ver `docs/plataforma/pagamento-de-custas.md` §4.2.
+  duas que faltam: ver `docs/plataforma/pagamento-de-custas.md` §4.2. ✅ **ALTER aplicado no mesmo dia**, a
+  pedido do Felipe, e provado contra o banco de produção com rollback.
 
 - **2026-09-17 (4)** — **PF entra**, a pedido do Felipe ("quero todas de PF e PJ"). Medido com o CPF
   do dono: 9 de 10 caminhos funcionam, e o rol de PF **não é subconjunto** do de PJ (§3.7). Quatro

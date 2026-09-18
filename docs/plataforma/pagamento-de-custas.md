@@ -121,7 +121,7 @@ Achado em 2026-09-17, durante a medição do TJBA. **Não morde ninguém hoje** 
 trilho ainda), e por isso não foi corrigido junto: a correção pede a fila do operador na mesma
 passada. Registrado em `docs/backlog.md`.
 
-## 4.2 🔴 Bug vivo #2: a tabela da fila NÃO tem as colunas que o código grava
+## 4.2 ✅ ~~Bug vivo #2~~: a tabela da fila NÃO tinha as colunas que o código grava — CORRIGIDO
 
 Achado em 2026-09-18, ao registrar uma pendência de admin pela primeira vez.
 `PagamentoAssistido::pagar()` grava `chave` e `dados` em `admin_pendencias`, e **produção não tem
@@ -141,9 +141,15 @@ ALTER TABLE admin_pendencias ADD COLUMN dados jsonb NULL;
 ALTER TABLE admin_pendencias ALTER COLUMN criado_por DROP NOT NULL;
 ```
 
-⚠️ **Não aplicado.** É DDL em produção e não foi pedido — fica registrado aqui e no backlog para
-sair junto com o primeiro consumidor do trilho. Sem ele, `chave` (a trava anti-duplicata que impede
-pagar a mesma guia duas vezes, §4) simplesmente não existe, o que é pior do que o bug da §4.1.
+✅ **APLICADO em 2026-09-18**, a pedido do Felipe, numa transação única, depois de backup da
+tabela (23 linhas, conferidas contra o dump) fora do git. As 23 linhas sobreviveram.
+
+**Provado contra o banco de produção, dentro de transação com ROLLBACK** (para não deixar pendência
+falsa na fila do operador): duas chamadas a `pagar()` com a mesma guia criam **uma** linha só — a
+trava anti-duplicata existe agora —, e depois de o operador marcar `resolvido_em` a terceira chamada
+devolve o `ComprovantePagamento`. Antes do ALTER, a primeira chamada morreria em `Undefined column`.
+
+⚠️ A §4.1 (linha digitável fora da fila) **continua aberta** — esta correção é de schema, não dela.
 
 ## 5. Gaps
 
