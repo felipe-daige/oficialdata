@@ -221,6 +221,70 @@ vazio. Ler antes de qualquer automação, pelo precedente do CRC.
 etapa 1 humana (`FonteAtendimentoAssistido`) ou sessão longa aberta à mão continua de pé — e passa
 a ser o caminho mais provável desta frente.
 
+## 3.2 🔴 O PROTOCOLO: três hipóteses mortas em 2026-09-18, e o token é genuíno
+
+> Medido do IP de produção, 4 corridas, **R$ 0,40** de classificação de grade. Saídas em
+> `assets-privados/smokes/2026-09-18-govbr-login/`.
+
+A tela de login do gov.br do TJSP **abre normalmente** no nosso Chrome (campo de CPF, botão,
+hCaptcha carregado, chamadas `/TSPD/` do F5 Shape passando). O solucionador in-tab da JUCER
+(`TwoCaptcha::classificarGrade` + `jucer/desafio.js`) **funciona ali sem adaptação**: abre o
+desafio, responde as rodadas e o widget emite token.
+
+🔴 **E o gov.br recusa o token assim mesmo — `ERL0000900`, "Captcha inválido".** O espião do POST
+mede o que foi enviado, e é o que fecha a questão:
+
+```
+->POST .../login?client_id=p-certidoes.tjsp.jus.br
+     accountId(14) _csrf(36) operation(16) h-captcha-response(1535)
+<- 400   →  "Captcha inválido. Tente novamente. (ERL0000900)"
+```
+
+O token **nasceu na nossa aba** (1487–1535 chars), viajou no formulário do PRÓPRIO gov.br, com o
+`_csrf` e o `operation` que ele montou. Não é token de farm, não é campo vazio, não é envio forjado.
+
+### O que isso ELIMINA
+
+A memória [[project-jucer-hcaptcha-solucionador]] concluiu em 2026-08-29 que *"sobrou o IP de
+datacenter"*. **A conclusão não se sustenta** — três variáveis mudaram desde então e o desfecho é
+idêntico:
+
+| Hipótese | Em 2026-08-29 | Em 2026-09-18 | Desfecho |
+|---|---|---|---|
+| **Binário** | chromium **arm64** (Hetzner) | Google **Chrome 153 amd64** | `ERL0000900` igual |
+| **Egresso** | IP **alemão** via proxy BR | IP **BR nativo**, proxy desligado | `ERL0000900` igual |
+| **Perfil** | disfarce (stealth + `perfil-humano`) | **navegador honesto** (`spawn`+`connect`, zero stealth, `webdriver=true`) | `ERL0000900` igual |
+
+A terceira linha é a que mais informa: foi exatamente a receita do navegador honesto que virou o
+jogo na CND Federal (8/10 contra 0/120 do caminho disfarçado, ver
+[`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md)). **Aqui ela não muda
+nada** — então o gov.br não está lendo as mesmas bandeiras que a Receita lia.
+
+### O que sobra
+
+🔴 **A hipótese viva é a PONTUAÇÃO do hCaptcha, não a forma do token.** O widget emite token para
+quem acerta as rodadas — foi o que aconteceu —, mas o `siteverify` devolve ao gov.br um score de
+risco junto do "passou". Token que passa e score que reprova chegam ao usuário como a MESMA
+mensagem, e é isso que faz a hipótese do IP parecer plausível por tanto tempo.
+
+Se for score, o que o move não está no nosso código: está no conjunto sessão + egresso + histórico
+do navegador, e um datacenter não compra reputação de residência. As saídas honestas:
+
+- **egresso residencial/móvel para o navegador E o solucionador juntos** — esbarra em
+  [[project-proxy-residencial-bloqueia-gov]] (`.gov.br` é categoria restrita no mercado inteiro);
+- **sessão aberta à mão por humano** e persistida (`sessao.js`, família `govbr`), que é a decisão
+  de 2026-09-13 do §5.1 e continua de pé — agora com mais razão, porque o login automático está
+  medido como fechado;
+- **`FonteAtendimentoAssistido`**, com a etapa 1 humana. É resposta legítima, não fracasso.
+
+⚠️ **Não repetir estas 4 corridas.** Trocar máquina, IP ou disfarce já foi medido e não move o
+desfecho. O que ainda NÃO foi medido é quanto dura uma sessão aberta por humano — e é só isso que
+decide se o modelo se paga.
+
+⚠️ **O Termo de Uso continua sem ser lido** (o link da tela é SPA). Pelo precedente do CRC
+([[project-termo-de-uso-veda-robo-crc]]), ele vem ANTES de qualquer automação de login — inclusive
+da sessão longa.
+
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
 O GOV.BR é OIDC padrão e bem documentado. Duas rotas:
