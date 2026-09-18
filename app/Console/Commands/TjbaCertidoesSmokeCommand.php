@@ -26,20 +26,30 @@ class TjbaCertidoesSmokeCommand extends Command
 {
     protected $signature = 'tjba:smoke
         {chave : certidao_tjba_civel|_falencia|_criminal|_criminal_2g|_juizado_civel (ou "todas")}
-        {documento : CNPJ, só números}
-        {razao_social : razão social como deve sair impressa no documento}
+        {documento : CNPJ (14) ou CPF (11), só números}
+        {razao_social : razão social ou nome, como deve sair impresso no documento}
         {--municipio=SALVADOR : município do alvo (a origem exige endereço)}
-        {--uf=BA : UF do alvo}';
+        {--uf=BA : UF do alvo}
+        {--rg= : PF — número do RG}
+        {--orgao= : PF — órgão expedidor (máx. 10 caracteres na origem)}
+        {--nacionalidade=BRASILEIRO : PF}
+        {--estado-civil=Solteiro : PF — vira CÓDIGO no provider}
+        {--mae= : PF — nome da mãe}
+        {--pai= : PF — nome do pai (a origem não exige)}';
 
     protected $description = 'Recon gratuito: roda params→provider→normalizar do TJBA sem cobrar saldo nem persistir. EMITE certidão real.';
 
-    /** As cinco que o catálogo publica — a criminal de juizado NÃO está aqui, de propósito. */
+    /** As nove que o catálogo publica. A criminal de juizado é só PF — ver o docblock dela. */
     private const TODAS = [
         'certidao_tjba_civel',
         'certidao_tjba_falencia',
         'certidao_tjba_criminal',
         'certidao_tjba_criminal_2g',
         'certidao_tjba_juizado_civel',
+        'certidao_tjba_inventario',
+        'certidao_tjba_interdicao',
+        'certidao_tjba_eleitoral_2g',
+        'certidao_tjba_juizado_criminal',
     ];
 
     public function handle(): int
@@ -48,11 +58,13 @@ class TjbaCertidoesSmokeCommand extends Command
 
         $documento = preg_replace('/[^A-Za-z0-9]/', '', (string) $this->argument('documento'));
 
-        if (strlen($documento) !== 14) {
-            $this->error('documento deve ter 14 caracteres (CNPJ). Esta família só atende PJ.');
+        if (! in_array(strlen($documento), [11, 14], true)) {
+            $this->error('documento deve ter 11 (CPF) ou 14 (CNPJ) caracteres.');
 
             return self::FAILURE;
         }
+
+        $pf = strlen($documento) === 11;
 
         $pedida = (string) $this->argument('chave');
         $chaves = $pedida === 'todas' ? self::TODAS : [$pedida];
@@ -67,11 +79,19 @@ class TjbaCertidoesSmokeCommand extends Command
 
         $alvo = [
             'documento' => strtoupper($documento),
-            'cnpj' => strtoupper($documento),
-            'tipo_pessoa' => 'PJ',
+            'cnpj' => $pf ? null : strtoupper($documento),
+            'cpf' => $pf ? $documento : null,
+            'tipo_pessoa' => $pf ? 'PF' : 'PJ',
+            'nome' => (string) $this->argument('razao_social'),
             'razao_social' => (string) $this->argument('razao_social'),
             'municipio' => (string) $this->option('municipio'),
             'uf' => strtoupper((string) $this->option('uf')),
+            'rg' => (string) $this->option('rg'),
+            'orgao_expedidor' => (string) $this->option('orgao'),
+            'nacionalidade' => (string) $this->option('nacionalidade'),
+            'estado_civil' => (string) $this->option('estado-civil'),
+            'nome_mae' => (string) $this->option('mae'),
+            'nome_pai' => (string) $this->option('pai'),
         ];
 
         $falhou = false;

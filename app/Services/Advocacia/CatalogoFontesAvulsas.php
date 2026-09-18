@@ -922,6 +922,8 @@ class CatalogoFontesAvulsas
         'birthdate' => 'data de nascimento',
         'nome' => 'nome completo',
         'nome_mae' => 'nome da mãe',
+        'rg' => 'RG',
+        'orgao_expedidor' => 'órgão expedidor',
         'nome_pai' => 'nome do pai',
         'uf_nascimento' => 'UF de nascimento',
         'nacionalidade' => 'nacionalidade',

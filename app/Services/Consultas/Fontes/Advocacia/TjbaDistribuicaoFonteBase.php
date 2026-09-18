@@ -47,8 +47,21 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
     /** O documento declara 30 dias a partir da emissão (`texto7` do template da origem). */
     private const VALIDADE_DIAS = 30;
 
-    /** `modeloCertidao` da API — `1` cível, `2` criminal, `4` falência/recuperação/concordata. */
+    /** `modeloCertidao` da API para PJ — `1` cível, `2` criminal, `4` falência/recuperação. */
     abstract protected function modelo(): string;
+
+    /**
+     * O modelo para PF, quando difere, ou `null` quando esta certidão não existe para pessoa física.
+     *
+     * 🔴 O rol de modelos MUDA com o tipo de pessoa, e não é só um subconjunto: a falência de PJ
+     * (`4`) não existe para PF, que tem `5` insolvência no lugar — é o mesmo produto ("a empresa
+     * quebrou" / "a pessoa é insolvente") com número diferente. Já inventário (`3`) e
+     * interdição (`10`) só existem para PF, e eleitoral (`3` no 2º grau) idem.
+     */
+    protected function modeloPf(): ?string
+    {
+        return $this->modelo();
+    }
 
     /**
      * Qual acervo do portal — `primeiro_grau`, `segundo_grau` ou `juizado`.
@@ -88,9 +101,16 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         return (float) config('consultas.fontes.'.$this->chave(), 1.00);
     }
 
+    /**
+     * Deriva do que a ORIGEM oferece, não de lista à mão: quem não tem modelo de PF não atende PF,
+     * e quem não tem modelo de PJ (inventário, interdição, eleitoral) não aparece para empresa.
+     */
     public function aceitaPessoa(): array
     {
-        return ['PJ'];
+        return array_values(array_filter([
+            $this->modelo() !== '' ? 'PJ' : null,
+            $this->modeloPf() !== null ? 'PF' : null,
+        ]));
     }
 
     public function pronta(): bool
@@ -101,26 +121,61 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
 
     public function aplicavelPara(array $alvo): bool
     {
-        return ! $this->ehPf($alvo)
-            && $this->documento($alvo) !== ''
-            && $this->razaoSocial($alvo) !== ''
-            && $this->endereco($alvo) !== '';
+        if ($this->documento($alvo) === '' || $this->nome($alvo) === '' || $this->endereco($alvo) === '') {
+            return false;
+        }
+
+        return $this->ehPf($alvo)
+            ? $this->modeloPf() !== null && $this->faltandoPf($alvo) === []
+            : $this->modelo() !== '';
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        if ($this->ehPf($alvo)) {
-            return 'A certidão do TJBA ainda não foi provada para pessoa física — o tribunal atende CPF, '
-                .'com modelos próprios, mas o fluxo não foi exercido aqui.';
+        $pf = $this->ehPf($alvo);
+
+        if ($pf && $this->modeloPf() === null) {
+            return 'O TJBA não emite esta certidão para pessoa física — o modelo não existe no portal.';
+        }
+
+        if (! $pf && $this->modelo() === '') {
+            return 'O TJBA não emite esta certidão para pessoa jurídica — o modelo é exclusivo de PF.';
         }
 
         if ($this->documento($alvo) === '') {
-            return 'O TJBA identifica o consultado pelo CNPJ — indisponível neste alvo.';
+            return 'O TJBA identifica o consultado pelo CPF/CNPJ — indisponível neste alvo.';
         }
 
-        return 'O TJBA imprime a razão social e o endereço exatamente como os recebe, sem conferir na '
-            .'Receita. Sem esses dados no cadastro do alvo, a certidão sairia identificando outra pessoa — '
-            .'por isso ela não é oferecida aqui. Complete o cadastro e a fonte volta.';
+        $faltando = $pf ? $this->faltandoPf($alvo) : [];
+
+        if ($faltando !== []) {
+            return 'O TJBA exige, para pessoa física, dados que não estão no cadastro do alvo: '
+                .implode(', ', $faltando).'. Eles vão IMPRESSOS na certidão e o tribunal não os confere '
+                .'contra base nenhuma — por isso a fonte não é oferecida sem eles. Complete o cadastro e ela volta.';
+        }
+
+        return 'O TJBA imprime o nome e o endereço exatamente como os recebe, sem conferir na Receita. '
+            .'Sem esses dados no cadastro do alvo, a certidão sairia identificando outra pessoa — por isso '
+            .'ela não é oferecida aqui. Complete o cadastro e a fonte volta.';
+    }
+
+    /**
+     * O que falta no cadastro para pedir a certidão de PF, em português.
+     *
+     * 🔴 São SETE campos contra três de PJ, e todos entram no documento. Descobrir isso pelo `400`
+     * do tribunal é impossível: o erro dele é `JpaSystemException: could not execute statement`,
+     * que não nomeia o campo — dez requisições se perderam nisso na medição.
+     *
+     * @return list<string>
+     */
+    private function faltandoPf(array $alvo): array
+    {
+        return array_values(array_keys(array_filter([
+            'RG' => trim((string) ($alvo['rg'] ?? '')) === '',
+            'órgão expedidor' => trim((string) ($alvo['orgao_expedidor'] ?? '')) === '',
+            'nacionalidade' => trim((string) ($alvo['nacionalidade'] ?? '')) === '',
+            'nome da mãe' => trim((string) ($alvo['nome_mae'] ?? '')) === '',
+        ])));
     }
 
     public function foraDeCobertura(array $alvo): ?string
@@ -130,15 +185,24 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
 
     public function params(array $alvo): array
     {
+        $pf = $this->ehPf($alvo);
+
         return [
             'instancia' => $this->instancia(),
-            'modelo' => $this->modelo(),
+            'tipo_pessoa' => $pf ? 'PF' : 'PJ',
+            'modelo' => $pf ? (string) $this->modeloPf() : $this->modelo(),
+            'rg' => trim((string) ($alvo['rg'] ?? '')),
+            'orgao_expedidor' => trim((string) ($alvo['orgao_expedidor'] ?? '')),
+            'nacionalidade' => trim((string) ($alvo['nacionalidade'] ?? '')),
+            'estado_civil' => trim((string) ($alvo['estado_civil'] ?? '')),
+            'nome_mae' => trim((string) ($alvo['nome_mae'] ?? '')),
+            'nome_pai' => trim((string) ($alvo['nome_pai'] ?? '')),
             // Os dois polos: é o que diferencia esta praça do DF. A degradação para só-passivo
             // acontece no provider, quando a origem estoura, e o resultado a declara.
             // ⚠️ O 2º grau NÃO tem o parâmetro; mandá-lo lá é inofensivo, mas o provider o descarta.
             'tipo_participacao' => '3',
             'documento' => $this->documento($alvo),
-            'razao_social' => $this->razaoSocial($alvo),
+            'razao_social' => $this->nome($alvo),
             'endereco' => $this->endereco($alvo),
         ];
     }
@@ -287,9 +351,14 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         return Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? ''));
     }
 
-    private function razaoSocial(array $alvo): string
+    /** O que vai IMPRESSO: razão social da empresa ou nome da pessoa. */
+    private function nome(array $alvo): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', (string) ($alvo['razao_social'] ?? '')));
+        $bruto = $this->ehPf($alvo)
+            ? ($alvo['nome'] ?? $alvo['razao_social'] ?? '')
+            : ($alvo['razao_social'] ?? $alvo['nome'] ?? '');
+
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $bruto));
     }
 
     /**

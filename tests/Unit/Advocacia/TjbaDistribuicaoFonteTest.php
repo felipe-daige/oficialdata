@@ -3,16 +3,22 @@
 use App\Services\Consultas\Fontes\Advocacia\TjbaCivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaCriminalFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaCriminalSegundoGrauFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjbaEleitoralSegundoGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaFalenciaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjbaInterdicaoFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjbaInventarioFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaJuizadoCivelFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjbaJuizadoCriminalFonte;
 use App\Services\Consultas\Providers\TjbaCertidoesProvider;
+use App\Support\EstadoCivilTjba;
 
 beforeEach(function () {
     // O `.env` de produção é montado no app-test e a env real vence o Dotenv: o teste declara o
     // mundo que descreve — [[project-teste-dispara-rpa-producao]].
     config()->set('advocacia.fontes_publicas_liberadas', [
         'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g',
-        'certidao_tjba_juizado_civel',
+        'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao',
+        'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal',
     ]);
     config()->set('consultas.providers.tjba_certidoes.url', 'https://portalcertidoesws.tjba.jus.br');
 });
@@ -67,18 +73,19 @@ it('declara o modelo e o ACERVO que a API do TJBA publica para cada certidão', 
         ->toMatchArray(['modelo' => '1', 'instancia' => 'juizado']);
 });
 
-it('🔴 NÃO registra certidão criminal de juizado — a origem ignora o modelo ali', function () {
-    // Medido em 2026-09-17: no endpoint do juizado, `modeloCertidao` 1 e 2 devolveram os MESMOS
-    // 5.310 processos, todos cíveis, no mesmo alvo e no mesmo polo. Vender isso como "certidão
-    // criminal" listaria ações de consumo como criminais. O controle prova que não é do portal
-    // inteiro: no 1º grau o modelo 2 devolve a relação criminal corretamente.
-    $chaves = array_merge(
-        (array) config('advocacia.fontes_publicas_liberadas', []),
-        array_keys((array) config('consultas.fontes', [])),
-    );
+it('🔴 a criminal de juizado NUNCA atende PJ — lá a origem ignora o modelo', function () {
+    // Medido em 2026-09-17: no ramo de PESSOA JURÍDICA do juizado, `modeloCertidao` 1 e 2
+    // devolveram os MESMOS 5.310 processos, todos cíveis, no mesmo alvo e polo. Vender aquilo
+    // como certidão criminal acusaria de crime quem só tem ação de consumo.
+    //
+    // 🟢 Em PF o defeito não aparece: cível e criminal miram campos distintos
+    // (`viewCertidaoCivelList` x `viewCertidaoCriminalList`). Por isso a fonte EXISTE, e existe
+    // só para PF. Este teste trava a metade que não pode voltar.
+    $fonte = new TjbaJuizadoCriminalFonte;
 
-    expect(collect($chaves)->filter(fn ($c) => str_contains((string) $c, 'juizado'))->unique()->values()->all())
-        ->toBe(['certidao_tjba_juizado_civel']);
+    expect($fonte->aceitaPessoa())->toBe(['PF'])
+        ->and($fonte->aceitaPessoa())->not->toContain('PJ')
+        ->and($fonte->aplicavelPara(alvoTjba()))->toBeFalse();
 });
 
 it('pede os DOIS polos, que é o que diferencia esta praça do Distrito Federal', function () {
@@ -106,12 +113,84 @@ it('fica INDISPONÍVEL sem município, porque o endereço é obrigatório na ori
     expect((new TjbaCivelFonte)->aplicavelPara($alvo))->toBeFalse();
 });
 
-it('não atende pessoa física — recorte NOSSO, e declarado antes do débito', function () {
-    $alvo = alvoTjba(['cnpj' => null, 'documento' => '52998224725', 'tipo_pessoa' => 'PF']);
+function alvoTjbaPf(array $extra = []): array
+{
+    return $extra + [
+        'documento' => '08403652178',
+        'cpf' => '08403652178',
+        'tipo_pessoa' => 'PF',
+        'nome' => 'FELIPE DEVECCHI DAIGE',
+        'municipio' => 'CAMPO GRANDE',
+        'uf' => 'MS',
+        'rg' => '2410267',
+        'orgao_expedidor' => 'SEJUSP/MS',
+        'nacionalidade' => 'BRASILEIRO',
+        'estado_civil' => 'Solteiro',
+        'nome_mae' => 'SAMIRA DEVECCHI DAIGE',
+    ];
+}
 
-    expect((new TjbaCivelFonte)->aceitaPessoa())->toBe(['PJ'])
-        ->and((new TjbaCivelFonte)->aplicavelPara($alvo))->toBeFalse()
-        ->and((new TjbaCivelFonte)->foraDeCobertura($alvo))->toContain('pessoa física');
+it('aceitaPessoa DERIVA do que a origem oferece, não de lista à mão', function () {
+    // As 4 de PF não têm modelo de PJ; a criminal de juizado é PF por DEFEITO do ramo PJ (§3.3).
+    expect((new TjbaCivelFonte)->aceitaPessoa())->toBe(['PJ', 'PF'])
+        ->and((new TjbaInventarioFonte)->aceitaPessoa())->toBe(['PF'])
+        ->and((new TjbaInterdicaoFonte)->aceitaPessoa())->toBe(['PF'])
+        ->and((new TjbaEleitoralSegundoGrauFonte)->aceitaPessoa())->toBe(['PF'])
+        ->and((new TjbaJuizadoCriminalFonte)->aceitaPessoa())->toBe(['PF']);
+});
+
+it('🔴 a falência troca de MODELO conforme o tipo de pessoa', function () {
+    // PJ "quebra" (modelo 4); pessoa fica "insolvente" (modelo 5). Mesma pergunta, número diferente
+    // — o `4` não existe no rol de PF. Medido em 2026-09-17.
+    expect((new TjbaFalenciaFonte)->params(alvoTjba())['modelo'])->toBe('4')
+        ->and((new TjbaFalenciaFonte)->params(alvoTjbaPf())['modelo'])->toBe('5');
+});
+
+it('estado civil vira CÓDIGO, inclusive na flexão de gênero do cadastro', function () {
+    // 🔴 Mandar a palavra derruba o INSERT do tribunal com erro de banco que não nomeia o campo.
+    expect(EstadoCivilTjba::codigo('Solteiro'))->toBe('4')
+        ->and(EstadoCivilTjba::codigo('solteira'))->toBe('4')
+        ->and(EstadoCivilTjba::codigo('União Estável'))->toBe('5')
+        ->and(EstadoCivilTjba::codigo('Viúva'))->toBe('6')
+        ->and(EstadoCivilTjba::codigo(null))->toBe('7');
+});
+
+it('PF fica INDISPONÍVEL sem RG, órgão, nacionalidade ou nome da mãe — e DIZ qual falta', function () {
+    // 🔴 Tudo isso vai IMPRESSO e o tribunal não confere nada. Sem o dado, não se emite.
+    foreach (['rg' => 'RG', 'orgao_expedidor' => 'órgão expedidor',
+        'nacionalidade' => 'nacionalidade', 'nome_mae' => 'nome da mãe'] as $campo => $rotulo) {
+        $alvo = alvoTjbaPf([$campo => '']);
+
+        expect((new TjbaCivelFonte)->aplicavelPara($alvo))->toBeFalse()
+            ->and((new TjbaCivelFonte)->foraDeCobertura($alvo))->toContain($rotulo);
+    }
+});
+
+it('PF manda nome, CPF e os campos do documento; PJ manda razão social e CNPJ', function () {
+    $pf = (new TjbaCivelFonte)->params(alvoTjbaPf());
+
+    expect($pf)->toMatchArray([
+        'tipo_pessoa' => 'PF',
+        'documento' => '08403652178',
+        'razao_social' => 'FELIPE DEVECCHI DAIGE',
+        'rg' => '2410267',
+        'orgao_expedidor' => 'SEJUSP/MS',
+        'nome_mae' => 'SAMIRA DEVECCHI DAIGE',
+    ]);
+
+    expect((new TjbaCivelFonte)->params(alvoTjba()))->toMatchArray([
+        'tipo_pessoa' => 'PJ',
+        'documento' => '15139629000194',
+        'razao_social' => 'COMPANHIA DE ELETRICIDADE DO ESTADO DA BAHIA COELBA',
+    ]);
+});
+
+it('as 4 de PF recusam pessoa jurídica, dizendo que o modelo é exclusivo', function () {
+    foreach ([new TjbaInventarioFonte, new TjbaInterdicaoFonte,
+        new TjbaEleitoralSegundoGrauFonte, new TjbaJuizadoCriminalFonte] as $fonte) {
+        expect($fonte->aplicavelPara(alvoTjba()))->toBeFalse()
+            ->and($fonte->foraDeCobertura(alvoTjba()))->toContain('exclusivo de PF');
+    }
 });
 
 it('atende CNPJ alfanumérico, que a API aceita e só o formulário destruía', function () {
@@ -203,10 +282,11 @@ it('sai da venda sem deploy quando a URL da origem é esvaziada', function () {
     expect((new TjbaCivelFonte)->pronta())->toBeFalse();
 });
 
-it('as cinco fontes são gratuitas de provedor e custam R$ 1,00 de produto', function () {
+it('as nove fontes são gratuitas de provedor e custam R$ 1,00 de produto', function () {
     foreach ([
         'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal',
-        'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel',
+        'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario',
+        'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal',
     ] as $chave) {
         expect(config('advocacia.custo_provedor_ciclo.'.$chave))->toBe(0.00)
             ->and(config('consultas.fontes.'.$chave))->toBe(1.00);

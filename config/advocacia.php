@@ -175,6 +175,10 @@ $fontesPublicasValidadas = [
     'certidao_tjba_criminal',
     'certidao_tjba_criminal_2g',
     'certidao_tjba_juizado_civel',
+    'certidao_tjba_inventario',
+    'certidao_tjba_interdicao',
+    'certidao_tjba_eleitoral_2g',
+    'certidao_tjba_juizado_criminal',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1018,6 +1022,23 @@ return [
     // Campos adicionais do alvo exigidos antes de cobrar uma fonte PF. O controller valida de
     // novo; o JS usa o mesmo mapa renderizado nos data-attributes para habilitar o submit.
     'requisitos_pf' => [
+        // TJBA — MEDIDO em 2026-09-17. PF pede SETE campos onde PJ pede três, e todos vão
+        // IMPRESSOS no documento: o tribunal declara que não confere o nome contra base nenhuma.
+        // ⚠️ `estado_civil` vira CÓDIGO no provider (`EstadoCivilTjba`) — mandar a palavra derruba
+        // o INSERT do tribunal com erro de banco que não nomeia o campo.
+        'certidao_tjba_civel' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_falencia' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_criminal_2g' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_juizado_civel' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_inventario' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_interdicao' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_eleitoral_2g' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        'certidao_tjba_juizado_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        // TJAL — MEDIDO em 2026-09-12 pelas recusas de validação do próprio tribunal, que não
+        // protocolam nada. Duas formas, como no TJSP: a mínima (cível 38, falência 40) e a
+        // completa (criminal 39), que soma mãe e nascimento. Provadas com certidão na mão —
+        // a cível 004944186 imprime "FELIPE DEVECCHI DAIGE, brasileira, solteiro, …".
         // TJAL — MEDIDO em 2026-09-12 pelas recusas de validação do próprio tribunal, que não
         // protocolam nada. Duas formas, como no TJSP: a mínima (cível 38, falência 40) e a
         // completa (criminal 39), que soma mãe e nascimento. Provadas com certidão na mão —
@@ -1135,6 +1156,10 @@ return [
             'certidao_tjba_criminal',
             'certidao_tjba_criminal_2g',
             'certidao_tjba_juizado_civel',
+            'certidao_tjba_inventario',
+            'certidao_tjba_interdicao',
+            'certidao_tjba_eleitoral_2g',
+            'certidao_tjba_juizado_criminal',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1352,6 +1377,10 @@ return [
         'certidao_tjba_criminal' => 'estadual',
         'certidao_tjba_criminal_2g' => 'estadual',
         'certidao_tjba_juizado_civel' => 'estadual',
+        'certidao_tjba_inventario' => 'estadual',
+        'certidao_tjba_interdicao' => 'estadual',
+        'certidao_tjba_eleitoral_2g' => 'estadual',
+        'certidao_tjba_juizado_criminal' => 'estadual',
         'certidao_tjrj_falencia' => 'estadual',
         'certidao_tjrj_criminal' => 'estadual',
         'certidao_tjrj_fazendaria' => 'estadual',
@@ -3443,8 +3472,12 @@ return [
                 .'tribunal, cobrindo toda a Bahia em 1º grau, nos dois polos, com validade de 30 dias e sem custas.',
             'uf_escopo' => ['BA'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
                 'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
@@ -3468,8 +3501,12 @@ return [
                 .'Lei 14.133/2021 exige em licitação.',
             'uf_escopo' => ['BA'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
                 'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
@@ -3488,8 +3525,12 @@ return [
                 .'Certidões, cobrindo toda a Bahia. Inclui os processos de Execuções Penais e de Auditoria Militar.',
             'uf_escopo' => ['BA'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
                 'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
@@ -3508,8 +3549,12 @@ return [
                 .'Certidões — o acervo do tribunal, não o das comarcas.',
             'uf_escopo' => ['BA'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
                 'rotulo' => 'Não escolhe polo',
                 'peso' => 3,
                 'texto' => '⚠️ O formulário de 2º grau não oferece a escolha de polo que a certidão de 1º grau tem. O que exatamente o documento cobre nesse ponto não foi medido, e por isso este card não promete recorte de polo nenhum.',
@@ -3533,8 +3578,12 @@ return [
                 .'de quem atende consumidor em massa.',
             'uf_escopo' => ['BA'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
                 'rotulo' => 'Acervo separado',
                 'peso' => 4,
                 'texto' => '🟢 Os Juizados Especiais têm acervo PRÓPRIO: os processos daqui NÃO aparecem na Certidão de Distribuição Cível comum, e vice-versa. Medido num alvo real: 15.423 processos na cível de 1º grau e outros 5.310 aqui. Quem atende consumidor em massa costuma ter aqui o maior volume.',
@@ -3546,6 +3595,94 @@ return [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
                 'texto' => '🟢 O portal emite também a certidão POSITIVA, com os processos listados um a um — vara, comarca, tipo de ação, assunto e data de distribuição.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+            ]],
+        ],
+        'certidao_tjba_inventario' => [
+            'descricao' => 'Certidão de Inventário e Arrolamento do TJBA, emitida na hora pelo Portal de '
+                .'Certidões, cobrindo toda a Bahia em 1º grau.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+            ], [
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+            ]],
+        ],
+        'certidao_tjba_interdicao' => [
+            'descricao' => 'Certidão de Interdição e Curatela do TJBA, emitida na hora pelo Portal de '
+                .'Certidões. Responde sobre a capacidade civil da pessoa — o que interessa antes de um '
+                .'negócio que ela assina.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+            ], [
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+            ]],
+        ],
+        'certidao_tjba_eleitoral_2g' => [
+            'descricao' => 'Certidão Eleitoral de 2º grau do TJBA, emitida na hora pelo Portal de Certidões.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+            ], [
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+            ], [
+                'rotulo' => 'Positiva não detalha',
+                'peso' => 4,
+                'texto' => '⚠️ Como toda certidão de 2º grau do TJBA, esta AFIRMA que consta sem dizer o quê: a origem não publica a relação de processos neste acervo.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+            ]],
+        ],
+        'certidao_tjba_juizado_criminal' => [
+            'descricao' => 'Certidão Criminal dos Juizados Especiais do TJBA, emitida na hora pelo Portal de '
+                .'Certidões. Acervo próprio, que não aparece na certidão criminal comum.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+            ], [
+                'rotulo' => 'PJ fica de fora',
+                'peso' => 4,
+                'texto' => '🔴 Esta certidão existe no portal também para empresa, mas ali a origem IGNORA o modelo pedido e devolve o acervo CÍVEL — medido. Vender aquilo acusaria de crime quem só tem ação de consumo, então para pessoa jurídica esta consulta não é oferecida.',
+            ], [
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 4,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ], [
                 'rotulo' => 'Documento no portal',
                 'peso' => 4,
@@ -4657,6 +4794,10 @@ return [
         'certidao_tjba_criminal' => 1.00,
         'certidao_tjba_criminal_2g' => 1.00,
         'certidao_tjba_juizado_civel' => 1.00,
+        'certidao_tjba_inventario' => 1.00,
+        'certidao_tjba_interdicao' => 1.00,
+        'certidao_tjba_eleitoral_2g' => 1.00,
+        'certidao_tjba_juizado_criminal' => 1.00,
         // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJDFT custa R$ 0,00.
         'certidao_tjdft_civel' => 1.00,
         'certidao_tjdft_falencia' => 1.00,
@@ -4959,6 +5100,10 @@ return [
         'certidao_tjba_criminal' => 0.00,
         'certidao_tjba_criminal_2g' => 0.00,
         'certidao_tjba_juizado_civel' => 0.00,
+        'certidao_tjba_inventario' => 0.00,
+        'certidao_tjba_interdicao' => 0.00,
+        'certidao_tjba_eleitoral_2g' => 0.00,
+        'certidao_tjba_juizado_criminal' => 0.00,
         // Medido em 2026-09-15: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjdft_civel' => 0.00,
         'certidao_tjdft_falencia' => 0.00,
@@ -6342,6 +6487,10 @@ return [
         'certidao_tjba_criminal' => 'ba bahia salvador processo criminal execucao penal certidao distribuicao tjba',
         'certidao_tjba_criminal_2g' => 'ba bahia salvador processo criminal segundo grau certidao distribuicao tjba',
         'certidao_tjba_juizado_civel' => 'ba bahia salvador juizado especial civel consumidor jec certidao distribuicao tjba',
+        'certidao_tjba_inventario' => 'ba bahia salvador inventario arrolamento espolio certidao distribuicao tjba',
+        'certidao_tjba_interdicao' => 'ba bahia salvador interdicao curatela capacidade civil certidao tjba',
+        'certidao_tjba_eleitoral_2g' => 'ba bahia salvador eleitoral segundo grau certidao distribuicao tjba',
+        'certidao_tjba_juizado_criminal' => 'ba bahia salvador juizado especial criminal jecrim certidao tjba',
         'certidao_tjrj_falencia' => 'rj rio de janeiro capital falencia concordata recuperacao judicial certidao distribuicao cje licitacao',
         'certidao_tjrj_criminal' => 'rj rio de janeiro capital criminal crime juri violencia domestica certidao distribuicao cje antecedentes',
         'certidao_tjrj_fazendaria' => 'rj rio de janeiro capital fazendaria fazenda publica divida ativa execucao fiscal certidao distribuicao cje',
@@ -6378,7 +6527,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

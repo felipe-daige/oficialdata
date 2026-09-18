@@ -399,6 +399,12 @@ class AppServiceProvider extends ServiceProvider
             // mesmo alvo e polo). 🔴 A criminal do juizado NÃO entra — a origem ignora o modelo e
             // devolve o acervo CÍVEL; ver o docblock de `TjbaJuizadoCivelFonte`.
             new \App\Services\Consultas\Fontes\Advocacia\TjbaJuizadoCivelFonte,
+            // PF abre 4 que PJ não tem: inventário e interdição (1º grau), eleitoral (2º grau) e
+            // a criminal do juizado — esta última só para PF, porque o ramo de PJ ignora o modelo.
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaInventarioFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaInterdicaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaEleitoralSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaJuizadoCriminalFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

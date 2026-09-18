@@ -24,6 +24,16 @@ class TjbaFalenciaFonte extends TjbaDistribuicaoFonteBase
         return '4';
     }
 
+    /**
+     * Para PF o produto é o mesmo e o modelo é outro: `5` (Insolvência). O portal separa assim
+     * porque empresa "quebra" e pessoa fica "insolvente" — a pergunta do comprador é a mesma.
+     * Medido em 2026-09-17: `4` não existe no rol de PF, e `5` responde na lista cível.
+     */
+    protected function modeloPf(): ?string
+    {
+        return '5';
+    }
+
     protected function instancia(): string
     {
         return 'primeiro_grau';

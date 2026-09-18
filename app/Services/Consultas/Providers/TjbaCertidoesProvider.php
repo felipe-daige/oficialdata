@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Support\Documento;
+use App\Support\EstadoCivilTjba;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -83,9 +84,16 @@ class TjbaCertidoesProvider implements ConsultaProvider
     private const JUIZADO = 'juizado';
 
     private const ENDPOINTS = [
-        self::PRIMEIRO_GRAU => 'api/pessoaJuridicaPrimeiroGrau/',
-        self::SEGUNDO_GRAU => 'api/pessoaJuridica/',
-        self::JUIZADO => 'api/pessoaJuridicaJuizado/',
+        'PJ' => [
+            self::PRIMEIRO_GRAU => 'api/pessoaJuridicaPrimeiroGrau/',
+            self::SEGUNDO_GRAU => 'api/pessoaJuridica/',
+            self::JUIZADO => 'api/pessoaJuridicaJuizado/',
+        ],
+        'PF' => [
+            self::PRIMEIRO_GRAU => 'api/pessoaFisicaPrimeiroGrau/',
+            self::SEGUNDO_GRAU => 'api/pessoaFisica/',
+            self::JUIZADO => 'api/pessoaFisicaJuizado/',
+        ],
     ];
 
     /**
@@ -112,6 +120,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
         $endereco = trim((string) ($params['endereco'] ?? ''));
         $modelo = (string) ($params['modelo'] ?? '');
         $instancia = (string) ($params['instancia'] ?? self::PRIMEIRO_GRAU);
+        $pf = strtoupper((string) ($params['tipo_pessoa'] ?? 'PJ')) === 'PF';
 
         if ($documento === '' || $modelo === '') {
             return $this->resposta('fatal', 'Pedido ao TJBA sem documento ou sem modelo de certidão.');
@@ -119,6 +128,27 @@ class TjbaCertidoesProvider implements ConsultaProvider
 
         // Ver o docblock: a origem imprime o que mandamos e não confere nada. Sem nome do cadastro,
         // não se emite — um documento com fé pública em nome inventado é pior que fonte ausente.
+        // PF pede SETE campos onde PJ pede três, e todos entram no documento. O que falta é dito
+        // aqui, não descoberto pelo `400` do tribunal — o erro dele é de banco e não nomeia campo.
+        if ($pf) {
+            $faltando = array_keys(array_filter([
+                'nome' => $razao === '',
+                'RG' => trim((string) ($params['rg'] ?? '')) === '',
+                'órgão expedidor' => trim((string) ($params['orgao_expedidor'] ?? '')) === '',
+                'nacionalidade' => trim((string) ($params['nacionalidade'] ?? '')) === '',
+                'nome da mãe' => trim((string) ($params['nome_mae'] ?? '')) === '',
+                'endereço' => $endereco === '',
+            ]));
+
+            if ($faltando !== []) {
+                return $this->resposta(
+                    'fatal',
+                    'O TJBA exige, para pessoa física, dados que não estão no cadastro do alvo: '
+                        .implode(', ', $faltando).'. A certidão não foi pedida, e nada foi cobrado.',
+                );
+            }
+        }
+
         if ($razao === '' || $endereco === '') {
             return $this->resposta(
                 'fatal',
@@ -132,7 +162,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             ? (string) ($params['tipo_participacao'] ?? self::AMBAS)
             : null;
 
-        $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, $participacao);
+        $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, $participacao, $pf, $params);
 
         // 🔴 A degradação de polo: `Ambas` varre os dois polos e é o que o produto promete, mas é
         // ela que estoura em alvo grande. `Passiva` responde à pergunta mais importante ("é ré?")
@@ -141,7 +171,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
         $degradou = false;
 
         if ($envio === null && $participacao === self::AMBAS) {
-            $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, self::PASSIVA);
+            $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, self::PASSIVA, $pf, $params);
             $degradou = $envio !== null;
         }
 
@@ -175,9 +205,9 @@ class TjbaCertidoesProvider implements ConsultaProvider
             'certidao_numero' => $numero,
             'situacao' => $situacao,
             'emissao_data' => trim((string) ($dados['dataCriacaoString'] ?? $dados['dataCriacao'] ?? '')),
-            'documento_certidao' => Documento::normalizar((string) ($dados['cnpj'] ?? '')),
+            'documento_certidao' => Documento::normalizar((string) ($dados['cnpj'] ?? $dados['cpf'] ?? '')),
             'documento_consultado' => $documento,
-            'razao_social_certidao' => trim((string) ($dados['razaoSocial'] ?? '')),
+            'razao_social_certidao' => trim((string) ($dados['razaoSocial'] ?? $dados['nome'] ?? '')),
             'instancia' => $instancia,
             'modelo' => $modelo,
             // Qual polo a resposta realmente cobre — é o que a ressalva de leitura vai dizer.
@@ -187,7 +217,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             'processos' => $processos,
             // O QR vem da própria origem, em PNG base64 — é a âncora de conferência do documento.
             'qrcode_base64' => $this->qrcode($dados),
-            'verificacao_url' => $this->verificacao($instancia, $dados['cnpj'] ?? $documento, $numero),
+            'verificacao_url' => $this->verificacao($instancia, $dados['cnpj'] ?? $dados['cpf'] ?? $documento, $numero, $pf),
         ], origemRespondeu: true);
     }
 
@@ -202,8 +232,24 @@ class TjbaCertidoesProvider implements ConsultaProvider
         string $razao,
         string $endereco,
         ?string $participacao,
+        bool $pf,
+        array $params,
     ): ?Response {
-        $corpo = array_filter([
+        $corpo = array_filter($pf ? [
+            'processoList' => [],
+            'modeloCertidao' => $modelo,
+            'tipoParticipacao' => $participacao,
+            'nome' => $razao,
+            'cpf' => $documento,
+            'rg' => trim((string) ($params['rg'] ?? '')),
+            'orgaoExpedidor' => trim((string) ($params['orgao_expedidor'] ?? '')),
+            'nacionalidade' => trim((string) ($params['nacionalidade'] ?? '')),
+            // 🔴 CÓDIGO, não a palavra — ver `EstadoCivilTjba`.
+            'estadoCivil' => EstadoCivilTjba::codigo($params['estado_civil'] ?? null),
+            'endereco' => $endereco,
+            'filiacao1' => trim((string) ($params['nome_mae'] ?? '')),
+            'filiacao2' => trim((string) ($params['nome_pai'] ?? '')),
+        ] : [
             'processoList' => [],
             'modeloCertidao' => $modelo,
             'tipoParticipacao' => $participacao,
@@ -222,7 +268,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             ])
                 ->timeout((int) config('consultas.providers.tjba_certidoes.timeout', 120))
                 ->asJson()
-                ->post($this->url($instancia), $corpo);
+                ->post($this->url($instancia, $pf), $corpo);
         } catch (\Throwable) {
             return null;
         }
@@ -231,11 +277,12 @@ class TjbaCertidoesProvider implements ConsultaProvider
         return $resposta->status() === 504 ? null : $resposta;
     }
 
-    private function url(string $instancia): string
+    private function url(string $instancia, bool $pf): string
     {
         $base = rtrim((string) config('consultas.providers.tjba_certidoes.url', 'https://portalcertidoesws.tjba.jus.br'), '/');
+        $mapa = self::ENDPOINTS[$pf ? 'PF' : 'PJ'];
 
-        return $base.'/'.(self::ENDPOINTS[$instancia] ?? self::ENDPOINTS[self::PRIMEIRO_GRAU]);
+        return $base.'/'.($mapa[$instancia] ?? $mapa[self::PRIMEIRO_GRAU]);
     }
 
     /**
@@ -322,13 +369,13 @@ class TjbaCertidoesProvider implements ConsultaProvider
     }
 
     /** A página de conferência do PRÓPRIO tribunal — a procedência do documento. */
-    private function verificacao(string $instancia, string $documento, string $numero): string
+    private function verificacao(string $instancia, string $documento, string $numero, bool $pf): string
     {
         $doc = Documento::normalizar($documento);
 
         $prefixo = match ($instancia) {
-            self::PRIMEIRO_GRAU => 'primeiroGrauPj/',
-            self::JUIZADO => 'juizadoPj/',
+            self::PRIMEIRO_GRAU => $pf ? 'primeiroGrauPf/' : 'primeiroGrauPj/',
+            self::JUIZADO => $pf ? 'juizadoPf/' : 'juizadoPj/',
             default => '',
         };
 

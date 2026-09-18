@@ -8,7 +8,7 @@ tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
 # Certidões de distribuição — TJBA (Bahia)
 
 > 📋 **Ficha de medição + registro do que foi construído.** Medido e construído em 2026-09-17.
-> Cinco fontes no ar em janela de admin; a cível de 2º grau **não existe** porque a origem está
+> Nove fontes no ar em janela de admin (PJ e PF); a cível de 2º grau **não existe** porque a origem está
 > quebrada. Contexto nacional: [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md).
 
 ## 1. O que a medição derrubou
@@ -224,15 +224,51 @@ ela certifica que um ADVOGADO atuou perante o TJBA num intervalo, para concurso 
 responde nada sobre um CNPJ, e por isso não entra na due diligence. Fica registrada aqui para a
 próxima varredura não gastar tempo com ela.
 
-## 4. As 5 fontes construídas
+### 3.7 PF: o rol é OUTRO, e o custo é de DADO
 
-| Chave | Modelo | Acervo | Preço |
+Medido em 2026-09-17 com o CPF do dono, como no TJAL e no TJRJ. **9 de 10 caminhos funcionam.**
+
+🔴 **PF pede SETE campos onde PJ pede três**, e todos vão impressos: `nome`, `rg`,
+`orgaoExpedidor`, `nacionalidade`, `estadoCivil`, `endereco`, `filiacao1` (mãe) — mais
+`filiacao2` (pai), que a origem não exige. É o mecanismo `requisitos_pf`, o mesmo do TJAL.
+
+🔴 **`estadoCivil` é CÓDIGO, não palavra** (`4` = Solteiro). Mandar "Solteiro" derruba o INSERT com
+`JpaSystemException: could not execute statement` — erro de BANCO, que não nomeia o campo. **Dez
+requisições se perderam nisso** antes de o `<select>` ser lido no DOM. Mapa em
+`App\Support\EstadoCivilTjba`, que trata a flexão de gênero do cadastro ("solteira" → `4`).
+
+**O rol de modelos de PF não é subconjunto do de PJ:**
+
+| Modelo | PJ | PF |
+|---|---|---|
+| `1` cível · `2` criminal | ✅ | ✅ |
+| `4` falência/recuperação | ✅ | ❌ **não existe** |
+| `5` insolvência | = ao `4` (§3.6) | ✅ **é o equivalente da falência** |
+| `3` inventário · `10` interdição (1º grau) | ❌ | ✅ |
+| `3` eleitoral (2º grau) | ❌ | ✅ |
+| criminal do juizado (`2`) | ❌ **ignora o modelo** (§3.3) | ✅ **campos distintos, modelo honrado** |
+| cível de 2º grau (`1`) | ❌ quebrada | ❌ quebrada **também** |
+
+Por isso `certidao_tjba_falencia` troca de modelo conforme o tipo de pessoa (`4` para empresa, `5`
+para pessoa), e `aceitaPessoa()` **deriva** do que a origem oferece em vez de repetir uma lista.
+
+⚠️ **O que NÃO está provado em PF:** o alvo era limpo (todas as relações vazias), então o que se
+mediu é que cada modelo mira a SUA relação — não que popule certo um alvo com processos. Vale
+sobretudo para a criminal do juizado, cujo gêmeo de PJ é defeituoso.
+
+## 4. As 9 fontes construídas
+
+| Chave | Modelo | Acervo | Atende |
 |---|---|---|---|
 | `certidao_tjba_civel` | `1` | 1º | R$ 1,00 · R$ 0,00 de provedor |
-| `certidao_tjba_falencia` | `4` | 1º | R$ 1,00 · R$ 0,00 |
-| `certidao_tjba_criminal` | `2` | 1º | R$ 1,00 · R$ 0,00 |
-| `certidao_tjba_criminal_2g` | `2` | 2º | R$ 1,00 · R$ 0,00 |
-| `certidao_tjba_juizado_civel` | `1` | Juizado | R$ 1,00 · R$ 0,00 |
+| `certidao_tjba_falencia` | `4` PJ / `5` PF | 1º grau | PJ · PF |
+| `certidao_tjba_criminal` | `2` | 1º grau | PJ · PF |
+| `certidao_tjba_criminal_2g` | `2` | 2º grau | PJ · PF |
+| `certidao_tjba_juizado_civel` | `1` | Juizado | PJ · PF |
+| `certidao_tjba_inventario` | `3` | 1º grau | **só PF** |
+| `certidao_tjba_interdicao` | `10` | 1º grau | **só PF** |
+| `certidao_tjba_eleitoral_2g` | `3` | 2º grau | **só PF** |
+| `certidao_tjba_juizado_criminal` | `2` | Juizado | **só PF** (§3.3) |
 
 **Insolvência (`5`) ficou de fora de propósito.** Medida no mesmo alvo, ela devolveu exatamente a
 mesma ocorrência do modelo `4` (processo `80008796320228050201`, Recuperação Judicial, Porto Seguro).
@@ -280,6 +316,13 @@ execução real.** Ela está coberta por teste de unidade e é o caminho conserv
 mas quem a vir disparar deve conferir se o card realmente traz o aviso.
 
 ## 6. Log de progresso
+
+- **2026-09-17 (4)** — **PF entra**, a pedido do Felipe ("quero todas de PF e PJ"). Medido com o CPF
+  do dono: 9 de 10 caminhos funcionam, e o rol de PF **não é subconjunto** do de PJ (§3.7). Quatro
+  fontes novas, todas exclusivas de PF; a falência passa a trocar de modelo por tipo de pessoa. O
+  custo de PF é de DADO: sete campos que vão impressos, atrás de `requisitos_pf`. `estadoCivil` é
+  código, e descobrir isso custou dez requisições. Smoke ponta a ponta nos dois tipos: 9/9 em PF,
+  5/5 em PJ e as 4 de PF recusando empresa com o motivo certo.
 
 - **2026-09-17 (3)** — **Smoke ponta a ponta rodado** nas 5 fontes e nos 2 alvos (§5.1). Ele pegou
   um defeito que a medição de API não pegou: a trava "positiva sem processos" quebrava TODA positiva

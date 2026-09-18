@@ -106,6 +106,10 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjba_criminal',
         'certidao_tjba_criminal_2g',
         'certidao_tjba_juizado_civel',
+        'certidao_tjba_inventario',
+        'certidao_tjba_interdicao',
+        'certidao_tjba_eleitoral_2g',
+        'certidao_tjba_juizado_criminal',
         'certidao_tjdft_civel',
         'certidao_tjdft_falencia',
         // As outras DUAS naturezas que a MESMA API emite, construídas em 2026-09-16 a pedido do
