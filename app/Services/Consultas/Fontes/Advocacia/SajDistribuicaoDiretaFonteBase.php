@@ -191,9 +191,34 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
     public function aplicavelPara(array $alvo): bool
     {
         return filled(config('advocacia.email_solicitante'))
+            && $this->dentroDoEscopoDeUf($alvo)
             && in_array($this->ehPf($alvo) ? 'PF' : 'PJ', $this->aceitaPessoa(), true)
             && $this->nomeDe($alvo) !== ''
             && ($this->ehPf($alvo) ? $this->faltandoPf($alvo) === [] : true);
+    }
+
+    /**
+     * O alvo é de um estado que este tribunal distribui?
+     *
+     * 🔴 Lê o CATÁLOGO (`uf_escopo` + `uf_escopo_bloqueia`), nunca um `if` por fonte. Até
+     * 2026-09-18 as quatro do SAJ direto (TJAL × 3, TJMS) declaravam o bloqueio na vitrine e
+     * nenhuma o exercia: a tela prometia "não roda para eles, e não é cobrada" e a consulta saía
+     * assim mesmo — chamada billable por uma certidão que não cobre o alvo, porque o tribunal só
+     * distribui no próprio estado. A JUCESP tinha o gate escrito à mão, e foi a única a cumprir.
+     *
+     * ⚠️ **UF ausente também recusa.** Sem saber o estado não há como prometer cobertura, e
+     * chutar erra justamente no caso caro: o pedido de 2 etapas cobra antes de o erro aparecer.
+     * Quem não declara `uf_escopo_bloqueia` segue sem gate — o escopo vira só aviso na tela.
+     */
+    protected function dentroDoEscopoDeUf(array $alvo): bool
+    {
+        $meta = (array) config('advocacia.catalogo_fontes.'.$this->chave(), []);
+
+        if (empty($meta['uf_escopo_bloqueia'])) {
+            return true;
+        }
+
+        return in_array(strtoupper(trim((string) ($alvo['uf'] ?? ''))), (array) ($meta['uf_escopo'] ?? []), true);
     }
 
     /**
@@ -229,6 +254,15 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
     public function motivoIndisponivel(array $alvo): string
     {
         $sigla = strtoupper($this->tribunal());
+
+        if (! $this->dentroDoEscopoDeUf($alvo)) {
+            $ufs = implode('/', (array) config('advocacia.catalogo_fontes.'.$this->chave().'.uf_escopo', []));
+            $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
+
+            return $uf === ''
+                ? "O {$sigla} só distribui processo em {$ufs}, e a UF da sede não veio no cadastro deste alvo. Nada foi cobrado."
+                : "O {$sigla} só distribui processo em {$ufs}, e este alvo é de {$uf} — a certidão não cobriria os processos dele. Nada foi cobrado.";
+        }
 
         if (! $this->ehPf($alvo)) {
             return $this->modeloAceitaPj()

@@ -72,3 +72,28 @@ it('a ficha da JUCESP recusa fora de SP e também quando a UF não veio', functi
         ->and($fonte->motivoIndisponivel($base + ['uf' => 'MS']))->toContain('MS')
         ->and($fonte->motivoIndisponivel($base))->toContain('não veio no cadastro');
 });
+
+it('o bloqueio por UF sai do CATÁLOGO, e não de um if por fonte', function () {
+    // 🔴 Achado em 2026-09-18: as 4 do SAJ direto (TJAL × 3, TJMS) declaravam
+    // `uf_escopo_bloqueia => true` no catálogo e a classe NUNCA lia isso — só a JUCESP tinha o
+    // gate, escrito à mão. A vitrine prometia "não roda para eles, e não é cobrada" e a consulta
+    // saía assim mesmo: chamada billable para um alvo que a certidão não cobre, porque o tribunal
+    // só distribui no próprio estado.
+    //
+    // O gate lê o catálogo, então fonte nova que declare o bloqueio nasce coberta — a promessa da
+    // tela e o comportamento passam a ter UMA fonte só.
+    $fonte = app(FonteRegistry::class)->get('certidao_tjal_civel');
+
+    $base = [
+        'cnpj' => '19131243000197',
+        'razao_social' => 'EMPRESA DE FORA LTDA',
+        'nome' => 'EMPRESA DE FORA LTDA',
+    ];
+
+    expect($fonte->aplicavelPara($base + ['uf' => 'AC']))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($base + ['uf' => 'AC']))->toContain('AL')
+        // UF ausente também recusa: sem saber o estado não dá para prometer cobertura.
+        ->and($fonte->aplicavelPara($base))->toBeFalse()
+        // E o alvo do estado certo continua passando.
+        ->and($fonte->aplicavelPara($base + ['uf' => 'AL']))->toBeTrue();
+});
