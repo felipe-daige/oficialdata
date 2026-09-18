@@ -233,7 +233,9 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
             'ramo' => $comarca?->ramo,
             'comarca' => $comarca?->comarca,
             'comarca_id' => $comarca?->id,
-            'finalidade' => $comarca?->ramo === ComarcaCje::RAMO_CAPITAL
+            // 🔴 Quem decide a lista é a COMARCA, não o ramo: Niterói e Campos entram pela porta
+            // própria e usam as finalidades do INTERIOR (ver `ComarcaCje::usaFinalidadeDaCapital()`).
+            'finalidade' => $comarca?->usaFinalidadeDaCapital()
                 ? $this->finalidadeCapital()
                 : $this->finalidadeInterior(),
             // ⚠️ Texto simples: a origem recusou "art. 69 II Lei 14.133/2021" (volta à tela sem

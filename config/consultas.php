@@ -631,6 +631,10 @@ return [
             // O que UM token de hCaptcha custa no 2Captcha (~US$ 0,003). Vai para `provedor_custos`
             // como custo de origem — é gasto real nosso, ainda que a certidão seja gratuita.
             'custo_captcha' => (float) env('TJRJ_CERTIDOES_CUSTO_CAPTCHA', 0.03),
+            // Teto de espera do hCaptcha, acima dos 180 s padrão do 2Captcha: medido em 2026-09-17,
+            // este sitekey resolve entre 68 s e mais de 3 min, e o estouro derrubava 2 de 3 pedidos.
+            // Falhar aqui não cobra nada — o caro é o cliente ter de repetir a compra.
+            'espera_captcha_s' => (int) env('TJRJ_CERTIDOES_ESPERA_CAPTCHA_S', 420),
             // 🔴 Liga o proxy BR para o navegador E para o captcha, juntos — token de hCaptcha
             // nasce amarrado ao IP. Desligado porque a produção já sai de São Paulo e o CJE
             // responde a ela em 0,1 s (medido 2026-09-17); existe para o dia em que não responder.
@@ -1446,7 +1450,6 @@ return [
         'certidao_tjba_interdicao' => 'certidoes_judiciais',
         'certidao_tjba_eleitoral_2g' => 'certidoes_judiciais',
         'certidao_tjba_juizado_criminal' => 'certidoes_judiciais',
-        'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
         'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
         'certidao_tjsp_criminal_2grau' => 'certidoes_judiciais',
@@ -1685,7 +1688,6 @@ return [
         'certidao_tjba_interdicao' => 'Certidão de Interdição e Curatela (TJBA)',
         'certidao_tjba_eleitoral_2g' => 'Certidão Eleitoral de 2º grau (TJBA)',
         'certidao_tjba_juizado_criminal' => 'Certidão Criminal dos Juizados Especiais (TJBA)',
-        'certidao_tjrj' => 'Certidão Cível TJRJ',
         // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
         // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
         // precisa das DUAS (o TJSP manda complementar uma com a outra). Enquanto se chamou
@@ -2396,7 +2398,6 @@ return [
         'certidao_tjba_interdicao' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_INTERDICAO', 1.00),
         'certidao_tjba_eleitoral_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_ELEITORAL_2G', 1.00),
         'certidao_tjba_juizado_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_JUIZADO_CRIMINAL', 1.00),
-        'certidao_tjrj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
         'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),
         // 🔴 R$ 1,00, e NÃO os R$ 2,00 das irmãs: aquele preço paga as N conferências pagas da

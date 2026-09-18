@@ -182,7 +182,7 @@ it('TODA fonte de 2 etapas pesquisada por conferência tem a regra — não só 
     // falho, encerrando um pedido pago e estornando o cliente com o ato da origem já cobrado.
     $registry = app(\App\Services\Consultas\FonteRegistry::class);
 
-    foreach (['registradores_matricula', 'registradores_certidao', 'certidao_tjsp', 'certidao_tjrj', 'certidao_tjsc', 'certidao_tjms'] as $chave) {
+    foreach (['registradores_matricula', 'registradores_certidao', 'certidao_tjsp', 'certidao_tjsc', 'certidao_tjms'] as $chave) {
         expect($registry->get($chave))
             ->toBeInstanceOf(\App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria::class, $chave);
     }

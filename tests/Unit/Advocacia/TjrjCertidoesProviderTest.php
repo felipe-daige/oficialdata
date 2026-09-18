@@ -31,9 +31,9 @@ function captchaTjrj(?string $token = 'token-hcaptcha'): TwoCaptcha
 
         public function __construct(private ?string $resposta) {}
 
-        public function resolverHCaptcha(string $siteKey, string $pageUrl, array $proxy = [], bool $invisivel = true, ?string $userAgent = null): ?string
+        public function resolverHCaptcha(string $siteKey, string $pageUrl, array $proxy = [], bool $invisivel = true, ?string $userAgent = null, ?int $tetoSegundos = null): ?string
         {
-            $this->pedidos[] = compact('siteKey', 'pageUrl', 'proxy', 'invisivel', 'userAgent');
+            $this->pedidos[] = compact('siteKey', 'pageUrl', 'proxy', 'invisivel', 'userAgent', 'tetoSegundos');
 
             return $this->resposta;
         }
@@ -183,7 +183,11 @@ it('pede o hCaptcha como INVISÍVEL, com o sitekey lido da página e o nosso Use
     expect($captcha->pedidos)->toHaveCount(1)
         ->and($captcha->pedidos[0]['siteKey'])->toBe('62febbd2-c2ac-4156-b9d9-e37347e954b5')
         ->and($captcha->pedidos[0]['invisivel'])->toBeTrue()
-        ->and($captcha->pedidos[0]['userAgent'])->toContain('Chrome/153');
+        ->and($captcha->pedidos[0]['userAgent'])->toContain('Chrome/153')
+        // 🔴 Espera MAIOR que os 180 s padrão: medido em 2026-09-17/18, este sitekey resolve entre
+        // 68 s e mais de 3 min, e o estouro derrubava 2 de 3 pedidos — sem cobrar, mas obrigando o
+        // cliente a repetir a compra. Aqui falhar custa só tempo.
+        ->and($captcha->pedidos[0]['tetoSegundos'])->toBe(420);
 });
 
 it('🔴 não protocola NADA quando o captcha não resolve — e não cobra', function () {
@@ -318,6 +322,30 @@ it('marcada como pronta mas sem PDF é retry — não vira veredito', function (
     expect((new TjrjCertidoesProvider(captchaTjrj()))->consultar('tjrj-certidoes/obter', [
         'numero_requerimento' => '2026.6932155.102-1', 'documento' => '63112970000107',
     ])->status)->toBe('retry');
+});
+
+it('🔴 "Pré Análise" é situação da ORIGEM, não erro — o pedido segue vivo', function () {
+    // Foi o que aconteceu com a primeira criminal real (`2026.6936764.950-1`, 2026-09-17): triagem
+    // HUMANA do tribunal, liberada horas depois e colhida pelo sweep sem intervenção. Tratar como
+    // falha encerraria um pedido que ia virar certidão — e conferir aqui é grátis.
+    Http::fake([
+        'www3.tjrj.jus.br/CJE/certidao/judicial/visualizar' => Http::response(
+            '<html><body><table><tr><td>2026.6936764.950-1</td><td>Auditoria</td>'
+            .'<td>Pré Análise</td><td>Comarca da Capital</td></tr></table></body></html>', 200),
+        'www3.tjrj.jus.br/*' => Http::response('<html><body>ok</body></html>', 200),
+    ]);
+
+    $r = (new TjrjCertidoesProvider(captchaTjrj()))->consultar('tjrj-certidoes/obter', [
+        'numero_requerimento' => '2026.6936764.950-1', 'documento' => '63112970000107',
+    ]);
+
+    expect($r->status)->toBe('erro_participante')
+        ->and($r->mensagem)->toContain('Pré Análise')
+        // A fonte lê isso como "ainda processando" e reagenda, em vez de falhar o pedido.
+        ->and((new App\Services\Consultas\Fontes\Advocacia\TjrjCriminalDiretaFonte)
+            ->etapa2AindaProcessando(['errors' => [$r->mensagem]]))->toBeTrue();
+
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'fazerdownload'));
 });
 
 it('recusa slug desconhecido sem sair da máquina', function () {

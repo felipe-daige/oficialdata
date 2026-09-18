@@ -9,7 +9,6 @@ use App\Services\Consultas\CertidaoPedidoService;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\TjmsPedidoFonte;
-use App\Services\Consultas\Fontes\Advocacia\TjrjPedidoFonte;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -97,28 +96,6 @@ test('TjmsPedidoFonte: contrato de 2 etapas (params, correlacao, obter)', functi
 test('certidao_tjms esta registrada como fonte de 2 etapas', function () {
     $fonte = app(FonteRegistry::class)->get('certidao_tjms');
     expect($fonte)->toBeInstanceOf(FonteDuasEtapas::class);
-});
-
-test('TjrjPedidoFonte resolve finalidade POR COMARCA (Capital≠Petrópolis)', function () {
-    // Smoke pago 2026-07-25: a lista de finalidades é específica por comarca+tipo. Capital cível
-    // aceita "Cadastro" (não "Outros (Acao Civel)"); Petrópolis é o inverso — não há string única.
-    $fonte = new TjrjPedidoFonte;
-
-    $capital = $fonte->params(['cnpj' => '33.000.167/0001-01', 'uf' => 'RJ', 'razao_social' => 'PETROBRAS', 'municipio' => 'RIO DE JANEIRO']);
-    expect($capital['comarca'])->toBe('Capital')
-        ->and($capital['finalidade'])->toBe('Cadastro')
-        ->and($capital['tipo_certidao'])->toBe('civel')
-        ->and($capital['cnpj'])->toBe('33000167000101');
-
-    $petropolis = $fonte->params(['cnpj' => '16691059000456', 'uf' => 'RJ', 'razao_social' => 'FAMART', 'municipio' => 'PETROPOLIS']);
-    expect($petropolis['comarca'])->toBe('Petrópolis')
-        ->and($petropolis['finalidade'])->toBe('Outros (Acao Civel)');
-
-    // Comarca fora do mapa → best-effort Title-case do município + finalidade global (não validada;
-    // pode dar 608 se a grafia/finalidade não bater — mapear a comarca quando surgir demanda).
-    $foraMapa = $fonte->params(['cnpj' => '16691059000456', 'uf' => 'RJ', 'razao_social' => 'X', 'municipio' => 'ANGRA DOS REIS']);
-    expect($foraMapa['comarca'])->toBe('Angra Dos Reis')
-        ->and($foraMapa['finalidade'])->toBe('Cadastro'); // fallback global
 });
 
 test('criar(): etapa 1 vira CertidaoPedido solicitada; o sweep (nao criar) despacha o follow-up', function () {
@@ -495,46 +472,6 @@ test('CertidaoProntaNotification sem lote cai pro download em Meus Arquivos (fal
         ->and($arr['actionUrl'])->toContain('/download');
 });
 
-test('TjrjPedidoFonte: 2 etapas RJ-only, correlação por numero_requerimento (array), obter emite', function () {
-    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjrj']);
-    config()->set('advocacia.email_solicitante', 'contato@oficialdata.com.br');
-    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjrjPedidoFonte;
-    $alvo = ['cnpj' => '19.131.243/0001-97', 'uf' => 'RJ', 'razao_social' => 'ACME RJ', 'municipio' => 'RIO DE JANEIRO'];
-
-    expect($fonte)->toBeInstanceOf(\App\Services\Consultas\Contracts\FonteDuasEtapas::class)
-        ->and($fonte->pronta())->toBeTrue()
-        ->and($fonte->aplicavelPara($alvo))->toBeTrue()
-        ->and($fonte->aplicavelPara(['uf' => 'SP', 'razao_social' => 'X', 'municipio' => 'SP']))->toBeFalse();
-
-    // Etapa 1: nome + email + tipo_certidao + comarca ("Capital" p/ a capital) + finalidade + cnpj.
-    expect($fonte->params($alvo))->toBe([
-        'cnpj' => '19131243000197',
-        'nome' => 'ACME RJ',
-        'email' => 'contato@oficialdata.com.br',
-        'tipo_certidao' => 'civel',
-        'comarca' => 'Capital',
-        'finalidade' => 'Cadastro',
-    ]);
-
-    // Correlação: numero_requerimento vem como ARRAY — pega o 1º.
-    expect($fonte->extrairCorrelacao(['numero_requerimento' => ['REQ-1', 'REQ-2']]))
-        ->toBe(['numero_requerimento' => 'REQ-1'])
-        ->and($fonte->extrairCorrelacao(['numero_requerimento' => []]))->toBe([]);
-
-    // Etapa 1 marca pendente; etapa 2 sem emissão repete; com emissão finaliza.
-    expect($fonte->normalizar(['data' => [[]]], 'sucesso')['certidao_tjrj']['status'])->toBe(\App\Support\CertidaoBadge::STATUS_EM_ANDAMENTO)
-        ->and($fonte->mapearObter([])['pronta'])->toBeFalse();
-
-    $ok = $fonte->mapearObter([
-        'conseguiu_emitir_certidao_negativa' => true, 'numero_certidao' => 'CERT-9',
-        'data_validade' => '31/12/2026', 'site_receipt' => 'https://x/tjrj.pdf', 'situacao' => 'Download efetuado',
-    ]);
-    expect($ok['pronta'])->toBeTrue()
-        ->and($ok['bloco']['status'])->toBe('Negativa')
-        ->and($ok['bloco']['certidao_codigo'])->toBe('CERT-9')
-        ->and($ok['bloco']['comprovante'])->toBe('https://x/tjrj.pdf');
-});
-
 test('CertidaoTrf3Fonte: single-call (resolve na etapa 1), veredito por nada_consta', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['certidao_trf3']);
     $fonte = new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte;
@@ -562,36 +499,6 @@ test('CertidaoTrf3Fonte: single-call (resolve na etapa 1), veredito por nada_con
 
     $pos = $fonte->normalizar(['data' => [['nada_consta' => false, 'numero_certidao' => 'TRF3-2']]], 'sucesso')['certidao_trf3'];
     expect($pos['status'])->toBe('Positiva');
-});
-
-test('TJRJ dedup 30 dias vira bloco reembolsável (estornável), não 620 silencioso', function () {
-    $fonte = new TjrjPedidoFonte;
-
-    $dedup = ['errors' => ['Não é possível solicitar novas certidões cujo requerido (nome pesquisado) e modelo/finalidade já tenham sido solicitados a menos de 30 dias na mesma Comarca. Número da Certidão solicitada recentemente nesta Comarca: 2026.6660701.502-1. Nome pesquisado: X. Por favor, aguarde 30 dia(s) para solicitar nova certidão.']];
-
-    $bloco = $fonte->blocoDedupReembolsavel($dedup);
-    expect($bloco)->not->toBeNull()
-        ->and($bloco['certidao_tjrj']['status'])->toBe('INDISPONIVEL')
-        ->and($bloco['certidao_tjrj']['mensagem'])->toContain('2026.6660701.502-1')
-        ->and($bloco['certidao_tjrj']['mensagem'])->not->toContain('502-1.') // sem ponto final grudado
-        ->and($bloco['certidao_tjrj']['mensagem'])->toContain('estornado');
-
-    // 620 comum (GOV.BR autorização) NÃO é dedup — segue a política padrão (não estorna).
-    expect($fonte->blocoDedupReembolsavel(['errors' => ['Autorize o acesso no GOV.BR e tente novamente.']]))->toBeNull()
-        ->and($fonte->blocoDedupReembolsavel([]))->toBeNull();
-});
-
-test('TJRJ obter "Pré Análise" é ainda-processando (reagenda), não falha terminal', function () {
-    $fonte = new TjrjPedidoFonte;
-    // Assinatura real do obter enquanto o requerimento não emitiu (smoke 2026-07-25).
-    expect($fonte->etapa2AindaProcessando(['errors' => ['O site ou aplicativo de origem emitiu um erro... Pré Análise']]))->toBeTrue()
-        ->and($fonte->etapa2AindaProcessando(['errors' => ['Pré-Análise']]))->toBeTrue()
-        // Erro determinístico de verdade NÃO é "processando" → segue pra falha terminal.
-        ->and($fonte->etapa2AindaProcessando(['errors' => ['Requerimento inválido ou inexistente.']]))->toBeFalse()
-        ->and($fonte->etapa2AindaProcessando([]))->toBeFalse();
-
-    // Default da base (fontes sem esse comportamento) é false.
-    expect((new TjmsPedidoFonte)->etapa2AindaProcessando(['errors' => ['Pré Análise']]))->toBeFalse();
 });
 
 test('TJSP distribuição: o endereço do pedido é GRAVADO na etapa 1 e nunca recalculado', function () {

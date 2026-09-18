@@ -185,8 +185,10 @@ test('especificidades explicitam entrega assincrona, autenticacao e LGPD', funct
 
     // Entrega por e-mail (FonteEntregaEmail): anuncia que NÃO sai na hora.
     expect($txt('certidao_trf'))->toContain('por e-mail')->toContain('Não sai na hora');
-    // 2 etapas (FonteDuasEtapas) + nota livre RJ-only do config.
-    expect($txt('certidao_tjrj'))->toContain('2 etapas')->toContain('Rio de Janeiro');
+    // 2 etapas (FonteDuasEtapas) + nota livre do config. Era o TJRJ da revenda, removido em
+    // 2026-09-18 quando o robô próprio passou a cobrir as 4 competências do CJE; o TJMS é a mesma
+    // família (FonteCertidaoInfoSimples + FonteDuasEtapas) e mantém o caso de pé.
+    expect($txt('certidao_tjms'))->toContain('2 etapas')->toContain('Mato Grosso do Sul');
 
     // O produto NÃO retém credencial GOV.BR de usuário: a custódia é de certificado digital, e a
     // vitrine não pode sugerir um login que nunca será pedido.

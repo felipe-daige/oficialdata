@@ -721,10 +721,16 @@ $fontesPfValidadas = [
 
     // TJRJ/CJE — PF medido em 2026-09-17 no CPF do dono, mesmo critério do TJAL. O CJE aceita pessoa
     // física só com NOME e CPF: nascimento e filiação são opcionais nos dois ramos (medido sem
-    // protocolar), e vão quando o cadastro os tem. ✅ Certidão de PF na mão: requerimento
-    // **2026.6932211.659-1**, CIC `CADQ66232-FRP`, Comarca da Capital, NEGATIVA, o CPF impresso
-    // conferido contra o pedido. 🔴 Só a CÍVEL: a de falência nunca foi pedida para CPF.
+    // protocolar), e vão quando o cadastro os tem.
+    //
+    // ✅ **As QUATRO com certidão de PF na mão**, todas NEGATIVAS, com o CPF impresso conferido
+    // contra o pedido: cível `2026.6932211.659-1` (`CADQ66232-FRP`) · criminal `2026.6937737.948-1`
+    // (`CADQ68565-BJN`) · falência `2026.6937743.594-1` (`CADQ68568-MNE`) · fazendária
+    // `2026.6937756.877-1` (`CADQ68578-NOP`). Todas na Comarca da Capital.
     'certidao_tjrj_civel',
+    'certidao_tjrj_criminal',
+    'certidao_tjrj_falencia',
+    'certidao_tjrj_fazendaria',
 
     'certidao_tjsp_falencias_direta',
     'certidao_tjsp_inventarios_direta',
@@ -1472,7 +1478,6 @@ return [
         'pref_sp_multas_unai' => 'municipal',
         'certidao_mpsp_civel' => 'estadual',
         'certidao_mpsp_criminal' => 'estadual',
-        'certidao_tjrj' => 'estadual',
         'certidao_tjsp' => 'estadual',
         'certidao_tjsp_civel_2grau' => 'estadual',
         'certidao_tjsp_criminal_2grau' => 'estadual',
@@ -1603,7 +1608,6 @@ return [
         'ceat_trt_digital',
         'certidao_mpt',
         'certidao_tjms',
-        'certidao_tjrj',
         // O CJE emite POR COMARCA e só para comarcas do RJ: a UF decide se roda, e o município
         // decide a comarca (`ComarcaCje`). Para CPF é o ÚNICO jeito de a certidão rodar — não há
         // cadastral grátis que devolva o domicílio de pessoa física.
@@ -1646,7 +1650,6 @@ return [
         'ceat_trt',
         'ceat_trt_digital',
         'certidao_tjms',
-        'certidao_tjrj',
         'certidao_tjrj_civel',
         'certidao_tjrj_falencia',
         'certidao_tjrj_criminal',
@@ -3797,8 +3800,8 @@ return [
                 .'Responde pelas Varas Empresariais — falências, concordatas e recuperações judiciais e '
                 .'extrajudiciais. É a certidão que o art. 69, II da Lei 14.133/2021 exige em licitação.',
             'uf_escopo' => ['RJ'],
-            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige que a empresa tenha sede no estado.',
-            'tipos_pessoa' => ['PJ'],
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
                 'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
@@ -3841,7 +3844,7 @@ return [
                 .'Violência Doméstica —, com validade de 90 dias.',
             'uf_escopo' => ['RJ'],
             'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
                 'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
@@ -3885,7 +3888,7 @@ return [
                 .'contra a parte — o que a certidão cível e a de falências não cobrem.',
             'uf_escopo' => ['RJ'],
             'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
                 'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
@@ -4020,16 +4023,6 @@ return [
                     .'antecedentes nem certidão criminal: processo em curso, condenação já cumprida '
                     .'e inquérito não aparecem — só o mandado vigente registrado pelo tribunal.',
             ]],
-        ],
-        'certidao_tjrj' => [
-            'descricao' => 'Certidão cível do TJRJ. O pedido é protocolado na hora e a certidão sai em até 8 '
-                .'dias úteis.',
-            'uf_escopo' => ['RJ'],
-            'uf_escopo_bloqueia' => true,
-            'tipos_pessoa' => ['PJ'],
-            'especificidades' => [
-                ['rotulo' => 'Só RJ', 'peso' => 3, 'texto' => 'Disponível apenas para empresas do Rio de Janeiro (RJ); a comarca é definida pelo município da sede.'],
-            ],
         ],
         // O 2º GRAU cível — o único produto da família antiga que a nova não tem. A vitrine
         // precisa dizer as duas coisas que decidem a compra: que ela NÃO substitui a certidão de
@@ -4812,7 +4805,6 @@ return [
         'certidao_tjrj_fazendaria' => 1.00,
         'certidao_tjal_criminal' => 2.00,
         'certidao_tjal_falencia' => 2.00,
-        'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
         'certidao_tjsp' => 2.00, // idem: pedido + N conferências
         /*
          * ✅ A gêmea de 2º GRAU — ausente até 2026-09-14 (pendência #20), e estava VENDENDO a
@@ -5084,7 +5076,6 @@ return [
         'certidao_tjsp_falencias' => 0.44,
         'certidao_tjsp_inventarios' => 0.44,
         'certidao_tjsp_execucao_penal' => 0.44,
-        'certidao_tjrj' => 0.46,  // R$ 0,26 + 1
         'certidao_tjsc' => 0.66,  // R$ 0,26 + **2**: é a que mais confere antes de liberar
         'certidao_tjms' => 0.44,  // R$ 0,24 + 1
         // TJAL: não há provedor no meio. O ciclo custa o token do CapSolver no protocolo
@@ -6470,7 +6461,6 @@ return [
         'certidao_tjsp_execucao_penal' => 'sp sao paulo execucao penal pena crime',
         'tjsp_esaj_primeiro_grau' => 'sp sao paulo processo judicial esaj acao tribunal de justica',
         'tjsp_esaj_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
-        'certidao_tjrj' => 'rj rio de janeiro processo civel certidao',
         'tjrj_processos' => 'rj rio de janeiro processo judicial acao',
         'tjrj_eproc_processos' => 'rj rio de janeiro processo judicial eproc acao',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
@@ -6527,7 +6517,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

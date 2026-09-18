@@ -800,12 +800,12 @@ it('renderiza as certidões judiciais TJRJ/TRF3 no detalhe (não some por ORDEM 
     // cadastro grátis, escondendo a certidão paga. Toda certidão liberada tem que aparecer.
     $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
         'razao_social' => 'ACME',
-        'certidao_tjrj' => ['status' => 'Em andamento', 'mensagem' => 'Solicitada ao TJRJ.'],
+        'certidao_tjms' => ['status' => 'Em andamento', 'mensagem' => 'Solicitada ao TJRJ.'],
         'certidao_trf3' => ['status' => 'Negativa', 'nada_consta' => true],
     ]));
 
-    expect(bloco($blocos, 'certidao_tjrj'))->not->toBeNull()
-        ->and(bloco($blocos, 'certidao_tjrj')['badge']['label'])->toBe('Em andamento')
+    expect(bloco($blocos, 'certidao_tjms'))->not->toBeNull()
+        ->and(bloco($blocos, 'certidao_tjms')['badge']['label'])->toBe('Em andamento')
         ->and(bloco($blocos, 'certidao_trf3'))->not->toBeNull();
 });
 

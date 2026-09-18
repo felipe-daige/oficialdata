@@ -12,10 +12,10 @@ namespace App\Services\Consultas\Tjrj;
  *
  * 🔴 **E o portal tem DOIS ramos, com contratos diferentes** (medido no mesmo dia):
  *
- * | Ramo | Porta | Comarca |
- * |---|---|---|
- * | {@see self::RAMO_CAPITAL} | `solicitarCapital?comarca=Capital\|Niteroi\|Campos` | já escolhida pela porta |
- * | {@see self::RAMO_INTERIOR} | `solicitar` → `acoes` | 78 comarcas num `<select>`, por id numérico |
+ * | Ramo | Endereço | Comarca | Finalidades |
+ * |---|---|---|---|
+ * | {@see self::RAMO_CAPITAL} | `solicitarCapital?comarca=Capital\|Niteroi\|Campos` | já escolhida pela porta | lista GRANDE só na Capital — ver {@see self::usaFinalidadeDaCapital()} |
+ * | {@see self::RAMO_INTERIOR} | `solicitar` → `acoes` | 78 comarcas num `<select>`, por id numérico | lista do interior |
  *
  * Entrar direto em `/solicitar` cai no ramo do INTERIOR, e é por isso que a Capital parecia não
  * existir — ela não está no select. As três grafias (`Capital`, `Niteroi`, `Campos`, sem acento)
@@ -67,6 +67,24 @@ final class ComarcaCje
         /** Como a comarca se escreve para o cliente, com acento. */
         public readonly string $rotulo,
     ) {}
+
+    /**
+     * Esta comarca usa a lista GRANDE de finalidades (67 itens, com "Auditoria")?
+     *
+     * 🔴 **Só a Capital propriamente dita.** Niterói e Campos entram pela MESMA porta própria e
+     * caem na mesma tela (`/finalidadePessoa`), mas o seletor delas traz a lista do INTERIOR — 7 na
+     * cível, 43 na criminal, 13 na fazendária. Medido em 2026-09-18, depois de a primeira certidão
+     * de Niterói falhar com *"Favor selecionar a finalidade para iniciar o requerimento"*: o id
+     * `172` (Auditoria) não existe lá.
+     *
+     * Ou seja, **porta e lista de finalidade são coisas independentes** — o ramo diz só que a
+     * comarca já vem escolhida no endereço. Tratar as três como "Capital" quebrava a cível, a
+     * criminal e a fazendária de Niterói e Campos, em silêncio e sem cobrar.
+     */
+    public function usaFinalidadeDaCapital(): bool
+    {
+        return $this->ramo === self::RAMO_CAPITAL && $this->comarca === 'Capital';
+    }
 
     /** O destino do alvo, ou `null` quando o município não resolve numa comarca do TJRJ. */
     public static function de(array $alvo): ?self

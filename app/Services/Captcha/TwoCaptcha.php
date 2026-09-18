@@ -49,6 +49,12 @@ class TwoCaptcha
      * `$invisivel` espelha o `render=explicit` da origem: o widget do gov.br só aparece no submit,
      * e marcar errado muda o desafio que o serviço resolve.
      *
+     * ⚠️ **`$tetoSegundos` existe porque o serviço VARIA muito.** O padrão são 180 s
+     * (`services.twocaptcha.espera_maxima_segundos`), e no hCaptcha do TJRJ isso derrubou 2 de 3
+     * tentativas em 2026-09-17 — sempre por estouro de espera, nunca por recusa (o mesmo sitekey
+     * havia resolvido em 68 s horas antes). Quem chama sabe se vale esperar mais: onde falhar só
+     * custa TEMPO (o protocolo não cobra e a conferência é grátis), esperar é melhor que desistir.
+     *
      * 🔴 **`$userAgent` não é enfeite.** O token do hCaptcha carrega o UA de quem resolveu: se o
      * navegador que ENVIA anuncia outro, a origem responde "Captcha inválido" com o token perfeito
      * na mão (`ERL0033800` no gov.br, medido em 2026-08-29). Quem chama passa o MESMO UA que o
@@ -62,6 +68,7 @@ class TwoCaptcha
         array $proxy = [],
         bool $invisivel = true,
         ?string $userAgent = null,
+        ?int $tetoSegundos = null,
     ): ?string {
         $host = trim((string) ($proxy['host'] ?? ''));
         $porta = (int) ($proxy['porta'] ?? 0);
@@ -86,7 +93,7 @@ class TwoCaptcha
             $task['proxyPassword'] = (string) ($proxy['senha'] ?? '');
         }
 
-        return $this->resolver($task, $pageUrl);
+        return $this->resolver($task, $pageUrl, tetoSegundos: $tetoSegundos);
     }
 
     /**

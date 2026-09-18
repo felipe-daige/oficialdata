@@ -502,6 +502,11 @@ class TjrjCertidoesProvider implements ConsultaProvider
             proxy: $this->proxy(),
             invisivel: true,
             userAgent: self::UA,
+            // Espera MAIOR que o padrão de 180 s: medido em 2026-09-17, este sitekey resolve entre
+            // 68 s e mais de 3 min, e 2 de 3 pedidos morriam por estouro de espera — não por
+            // recusa. Aqui falhar custa só tempo (nada é protocolado, nada é cobrado), enquanto
+            // desistir cedo obriga o cliente a repetir a compra.
+            tetoSegundos: (int) config('consultas.providers.tjrj_certidoes.espera_captcha_s', 420),
         );
 
         return filled($token) ? $token : null;

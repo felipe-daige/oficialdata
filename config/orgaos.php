@@ -523,7 +523,6 @@ return [
         // Commons e agora é ativo local, como qualquer outro.
         'cetesb_licenciamento' => 'cetesb',
         'cetesb_areas_contaminadas' => 'cetesb',
-        'certidao_tjrj' => 'tjrj',
 
         // Minas: TRF6 é a porta federal do estado e o TJMG a estadual.
         'certidao_trf6_civel' => 'trf6',

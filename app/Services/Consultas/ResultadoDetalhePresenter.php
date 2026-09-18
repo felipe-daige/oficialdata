@@ -133,7 +133,6 @@ class ResultadoDetalhePresenter
         'certidao_tjrj_falencia',
         'certidao_tjrj_criminal',
         'certidao_tjrj_fazendaria',
-        'certidao_tjrj',
         'certidao_tjsp',
         'certidao_tjsp_civel_2grau',
         'certidao_tjsp_criminal_2grau',
@@ -648,7 +647,6 @@ class ResultadoDetalhePresenter
         // dormentes atrás do gate — `certidao_tjrj` está liberada mas PAUSADA na origem
         // (`CONSULTAS_FONTES_PAUSADAS`), então nenhuma chegou a cobrar invisível. Guard novo em
         // `TodaFonteRenderizavelTest` impede a próxima.
-        'certidao_tjrj' => 'TJRJ',
         'certidao_trf3' => 'TRF3',
         'trf2_processos' => 'TRF2-PROC',
         'trf5_processos' => 'TRF5-PROC',

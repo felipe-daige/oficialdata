@@ -242,7 +242,6 @@ class AppServiceProvider extends ServiceProvider
             // Certidão de 2 etapas (fase 4). Registrada p/ o follow-up job resolvê-la; fica oculta
             // da tela via `consultas.fontes_pausadas` até o smoke validar comarca/modelo.
             new \App\Services\Consultas\Fontes\Advocacia\TjmsPedidoFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\TjrjPedidoFonte,
             // TJSP: etapa 1 exige credencial do solicitante (GOV.BR/A1); a etapa 2 não. Gated
             // em advocacia.fontes_publicas_liberadas até o smoke confirmar `pais`/`finalidade`.
             new \App\Services\Consultas\Fontes\Advocacia\TjspPedidoCertidaoFonte,
@@ -384,6 +383,8 @@ class AppServiceProvider extends ServiceProvider
             // foi protocolado ainda.
             new \App\Services\Consultas\Fontes\Advocacia\TjrjCivelDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjFalenciaDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjCriminalDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjFazendariaDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjCriminalDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjFazendariaDiretaFonte,
             // TJBA pelo Portal de Certidões (2026-09-17). API pública, síncrona e gratuita, nos

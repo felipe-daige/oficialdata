@@ -303,6 +303,25 @@ it('a criminal e a fazendária recusam documento de outra natureza', function ()
         ->and($fazendaria->mapearObter(obterTjrj(['natureza' => 'Cível']))['bloco']['status'])->toBe('INDETERMINADO');
 });
 
+it('🔴 Niterói e Campos levam a finalidade do INTERIOR, apesar da porta própria', function () {
+    // O bug que a primeira certidão de Niterói pegou: com o id da Capital (172), o assistente volta
+    // à tela dizendo "Favor selecionar a finalidade" e o requerimento morre — sem cobrar, mas sem
+    // entregar. Vale para cível, criminal e fazendária; a falência usa 233 em todo lugar.
+    foreach (['NITEROI', 'CAMPOS DOS GOYTACAZES'] as $municipio) {
+        $alvo = alvoTjrj(['municipio' => $municipio]);
+
+        expect((new TjrjCivelDiretaFonte)->params($alvo)['finalidade'])->toBe('100')
+            ->and((new TjrjCriminalDiretaFonte)->params($alvo)['finalidade'])->toBe('27')
+            ->and((new TjrjFazendariaDiretaFonte)->params($alvo)['finalidade'])->toBe('16')
+            // ...e continuam entrando pela porta própria, sem id de comarca.
+            ->and((new TjrjCivelDiretaFonte)->params($alvo)['ramo'])->toBe(ComarcaCje::RAMO_CAPITAL)
+            ->and((new TjrjCivelDiretaFonte)->params($alvo)['comarca_id'])->toBeNull();
+    }
+
+    // A Capital de verdade segue com a lista grande.
+    expect((new TjrjCivelDiretaFonte)->params(alvoTjrj())['finalidade'])->toBe('172');
+});
+
 it('a criminal aceita o modelo dela e recusa os outros três', function () {
     // Os quatro modelos medidos em certidões reais: Cível · Falência e Concordata · Criminal ·
     // Fazendário. Receber um pelo outro é o que este guard pega.

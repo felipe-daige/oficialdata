@@ -76,3 +76,17 @@ it('ignora acento, caixa e espaço duplo do cadastro', function () {
     expect(ComarcaCje::porMunicipio('  petrópolis  ', 'rj')?->id)->toBe(398)
         ->and(ComarcaCje::porMunicipio('Nova  Iguaçu', 'RJ')?->id)->toBe(396);
 });
+
+it('🔴 só a CAPITAL usa a lista grande de finalidades — Niterói e Campos usam a do interior', function () {
+    // As três entram pela MESMA porta própria e caem na mesma tela (`/finalidadePessoa`), mas o
+    // seletor de Niterói e Campos traz a lista do INTERIOR. Medido em 2026-09-18 depois de a
+    // primeira certidão de Niterói falhar com "Favor selecionar a finalidade para iniciar o
+    // requerimento": o id 172 (Auditoria) não existe lá. Porta e lista são coisas independentes.
+    expect(ComarcaCje::porMunicipio('RIO DE JANEIRO', 'RJ')?->usaFinalidadeDaCapital())->toBeTrue()
+        ->and(ComarcaCje::porMunicipio('NITEROI', 'RJ')?->usaFinalidadeDaCapital())->toBeFalse()
+        ->and(ComarcaCje::porMunicipio('CAMPOS DOS GOYTACAZES', 'RJ')?->usaFinalidadeDaCapital())->toBeFalse()
+        ->and(ComarcaCje::porMunicipio('PETROPOLIS', 'RJ')?->usaFinalidadeDaCapital())->toBeFalse()
+        // ...mas as três seguem no ramo da porta própria, sem id de select.
+        ->and(ComarcaCje::porMunicipio('NITEROI', 'RJ')?->ramo)->toBe(ComarcaCje::RAMO_CAPITAL)
+        ->and(ComarcaCje::porMunicipio('NITEROI', 'RJ')?->id)->toBeNull();
+});
