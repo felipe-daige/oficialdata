@@ -35,4 +35,10 @@ class TjbaEleitoralSegundoGrauFonte extends TjbaDistribuicaoFonteBase
     {
         return 'matéria eleitoral em 2º grau';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/PARA FINS ELEITORAIS/u';
+    }
 }

@@ -1759,7 +1759,7 @@ class ResultadoDetalhePresenter
             }
         }
 
-        return array_map(fn (array $bloco) => $this->comLapide($bloco, $dados), $blocos);
+        return array_map(fn (array $bloco) => $this->comDocumentoOficial($this->comLapide($bloco, $dados), $dados), $blocos);
     }
 
     /**
@@ -1805,6 +1805,47 @@ class ResultadoDetalhePresenter
             'nao_e_certidao' => $processual,
             'preco' => is_numeric($preco) ? (float) $preco : null,
         ];
+    }
+
+    /**
+     * O documento OFICIAL que ainda não chegou, ou que não vai chegar — o card diz qual dos dois.
+     *
+     * 🔴 Existe para o TJBA, onde o PDF é gerado pelo portal do tribunal e pode sair DEPOIS do
+     * veredito (`BaixarDocumentoTjbaJob`). Pedido do dono do produto (2026-09-18): *"o botão de
+     * comprovante fica ali opaco sem poder clicar até chegar o pdf"*. Por isso `comprovante_pendente`
+     * desenha o botão desabilitado, e a tela o troca sozinha quando o arquivo chega. Mora aqui, e não
+     * no construtor de bloco da fonte, pela mesma razão da lápide: é a mesma pergunta em qualquer card.
+     *
+     * Documento que já chegou vence o "a caminho" — `comprovante_arquivo` preenchido encerra a espera
+     * mesmo que uma flag velha tenha ficado para trás.
+     */
+    private function comDocumentoOficial(array $bloco, array $dados): array
+    {
+        $fonte = $dados[$bloco['chave'] ?? ''] ?? null;
+
+        if (! is_array($fonte) || ! empty($fonte['comprovante_excluido_em'])) {
+            return $bloco;
+        }
+
+        // Alvo estável para a tela trocar o botão quando o PDF chegar: o NÚMERO da certidão é o mesmo
+        // antes e depois, e é único — a chave da fonte sozinha não é (a partial se repete por alvo).
+        if (! empty($fonte['comprovante_do_tribunal']) && filled($fonte['certidao_codigo'] ?? null)) {
+            $bloco['comprovante_slot'] = ($bloco['chave'] ?? '').':'.$fonte['certidao_codigo'];
+        }
+
+        if (! empty($fonte['comprovante_pendente']) && empty($fonte['comprovante_arquivo'])) {
+            $bloco['comprovante_url'] = null;
+            $bloco['comprovante_pendente'] = true;
+
+            return $bloco;
+        }
+
+        if (filled($fonte['comprovante_indisponivel'] ?? null) && empty($fonte['comprovante_arquivo'])) {
+            $bloco['comprovante_url'] = null;
+            $bloco['comprovante_indisponivel'] = (string) $fonte['comprovante_indisponivel'];
+        }
+
+        return $bloco;
     }
 
     /**

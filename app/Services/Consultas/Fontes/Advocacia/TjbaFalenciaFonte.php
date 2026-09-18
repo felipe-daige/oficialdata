@@ -43,4 +43,10 @@ class TjbaFalenciaFonte extends TjbaDistribuicaoFonteBase
     {
         return 'recuperação judicial, falência e concordata';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return $pf ? '/INSOLV.NCIA CIVIL/u' : '/CONCORDATA, FAL.NCIA/u';
+    }
 }

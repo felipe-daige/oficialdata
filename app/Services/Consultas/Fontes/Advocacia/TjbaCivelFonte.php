@@ -33,4 +33,10 @@ class TjbaCivelFonte extends TjbaDistribuicaoFonteBase
     {
         return 'ações cíveis';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/A..ES C.VEIS\s*.\s*1. GRAU/u';
+    }
 }

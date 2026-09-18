@@ -76,6 +76,16 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
     /** Como o card fala do que esta certidão pesquisa, em português. */
     abstract protected function objeto(): string;
 
+    /**
+     * Regex do TÍTULO que o PDF oficial tem de trazer — lido do documento real, por modelo.
+     *
+     * 🔴 É a trava contra a origem que responde outra coisa: o juizado de PJ devolve o acervo cível
+     * quando se pede o criminal (`TjbaJuizadoCriminalFonte`), e sem esta conferência o PDF errado
+     * seria anexado como se fosse o certo. Recebe `$pf` porque a falência troca de modelo — e de
+     * título — conforme o tipo de pessoa.
+     */
+    abstract protected function naturezaDocumento(bool $pf): string;
+
     public function fornece(): array
     {
         return [$this->chave()];
@@ -204,6 +214,7 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
             'documento' => $this->documento($alvo),
             'razao_social' => $this->nome($alvo),
             'endereco' => $this->endereco($alvo),
+            'natureza' => $this->naturezaDocumento($pf),
         ];
     }
 
@@ -239,8 +250,41 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         $situacao = (string) ($dados['situacao'] ?? '');
         $processos = (array) ($dados['processos'] ?? []);
         $emissao = trim((string) ($dados['emissao_data'] ?? ''));
+        $documento = $this->documentoOficial($dados);
 
-        return $this->bloco([
+        // O PDF oficial contradiz a API: nenhum dos dois é apresentado como veredito.
+        if (($dados['documento_estado'] ?? null) === 'divergente') {
+            return $this->bloco([
+                'status' => 'INDETERMINADO',
+                'status_consulta' => 'INDETERMINADO',
+                'certidao_codigo' => $dados['certidao_numero'] ?? null,
+                'mensagem' => 'O TJBA emitiu a certidão, mas o documento oficial não confere com a resposta do '
+                    .'tribunal: '.($dados['documento_divergencia'] ?? 'divergência não descrita').' Por isso o '
+                    .'resultado não é apresentado como veredito.',
+            ] + $documento);
+        }
+
+        // 🔴 A "positiva" de 2º grau NÃO é positiva. Lida no PDF real (2026-09-18): "FORAM APONTADOS
+        // possíveis recursos e ou ação penal originária […] Favor comparecer ao Tribunal de Justiça
+        // setor SECOMGE, prédio anexo, térreo, para análise." É um ENCAMINHAMENTO para triagem
+        // presencial, não um atestado de que há processo — carimbá-la de Positiva, em vermelho,
+        // acusaria alguém de uma coisa que o próprio tribunal não afirma.
+        if ($situacao === TjbaCertidoesProvider::POSITIVA && $this->instancia() === 'segundo_grau') {
+            return $this->bloco([
+                'status' => 'INDETERMINADO',
+                'status_consulta' => 'INDETERMINADO',
+                'certidao_codigo' => $dados['certidao_numero'] ?? null,
+                'certidao_url_verificacao' => $dados['verificacao_url'] ?? null,
+                'emissao_data' => $emissao !== '' ? $emissao : null,
+                'data_validade' => $this->validade($emissao),
+                'mensagem' => 'O TJBA APONTOU possíveis registros de '.$this->objeto().' em nome da parte, mas '
+                    .'não os confirma: a certidão manda comparecer ao tribunal (setor SECOMGE) para análise '
+                    .'presencial. Isso NÃO afirma que existam processos — pode ser homônimo. O documento oficial '
+                    .'traz o mesmo teor.',
+            ] + $documento);
+        }
+
+        return $this->bloco($documento + [
             'status' => $situacao === TjbaCertidoesProvider::POSITIVA ? 'Positiva' : 'Negativa',
             'nada_consta' => $situacao === TjbaCertidoesProvider::NEGATIVA,
             'certidao_codigo' => $dados['certidao_numero'] ?? null,
@@ -252,6 +296,48 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
             'comprovante' => null,
             'mensagem' => $this->mensagem($situacao, $dados, count($processos)),
         ]);
+    }
+
+    /**
+     * Onde o robô deixou o PDF oficial, relativo a `storage/app`. O `ProcessarConsultaJob` ADOTA o
+     * arquivo e o espelha em `comprovante_arquivo` — mesmo contrato da CNDT e do TJMG.
+     */
+    public function arquivoDoRpa(array $bloco): ?string
+    {
+        return $bloco['arquivo_rpa'] ?? null;
+    }
+
+    /**
+     * Os campos do bloco que dizem ao motor e à tela o que fazer com o documento oficial.
+     *
+     * 🔴 `comprovante_do_tribunal` vai SEMPRE: é o que impede o motor de gerar a evidência
+     * sintética de "nada consta" (documento NOSSO) no lugar do PDF do tribunal — com ela, o botão
+     * nasceria ativo mostrando o papel errado, e o "a caminho" nunca apareceria.
+     *
+     * @return array<string, mixed>
+     */
+    private function documentoOficial(array $dados): array
+    {
+        $estado = (string) ($dados['documento_estado'] ?? '');
+        $bloco = ['comprovante_do_tribunal' => true];
+
+        if ($estado === 'pronto') {
+            $bloco['arquivo_rpa'] = (string) ($dados['arquivo_rpa'] ?? '');
+        } elseif ($estado === 'pendente') {
+            $bloco['comprovante_pendente'] = true;
+            $bloco['documento_tribunal'] = (array) ($dados['documento_tribunal'] ?? []);
+        } elseif ($estado === 'grande_demais') {
+            $quantos = number_format(count((array) ($dados['processos'] ?? [])), 0, ',', '.');
+            $bloco['comprovante_indisponivel'] = "Esta certidão tem {$quantos} processos, e o portal do TJBA não "
+                .'consegue gerar o PDF de um documento desse tamanho — nem para quem acessa pelo site. A '
+                .'certidão existe e vale: o número e a relação completa de processos estão acima, e a '
+                .'autenticidade se confere no portal do tribunal.';
+        } elseif ($estado === 'divergente') {
+            $bloco['comprovante_indisponivel'] = 'O documento oficial não conferiu com a resposta do tribunal e não '
+                .'foi anexado.';
+        }
+
+        return $bloco;
     }
 
     public function documentoComVigencia(): bool
@@ -275,7 +361,7 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
                 .'sem detalhar o quê. O documento no portal do tribunal traz o mesmo teor.';
 
         $texto = $situacao === TjbaCertidoesProvider::POSITIVA
-            ? 'O TJBA certificou que CONSTAR possíveis ações de '.$this->objeto().' em nome da parte.'.$detalha
+            ? 'O TJBA certificou que CONSTAM, em nome da parte, possíveis registros de '.$this->objeto().'.'.$detalha
             : 'O TJBA certificou NADA CONSTAR de distribuição de '.$this->objeto().' em nome da parte, '
                 .'em toda a Bahia.';
 

@@ -39,4 +39,10 @@ class TjbaCriminalSegundoGrauFonte extends TjbaDistribuicaoFonteBase
     {
         return 'ações criminais em 2º grau';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/2. GRAU\s+A..ES CRIMINAIS/u';
+    }
 }

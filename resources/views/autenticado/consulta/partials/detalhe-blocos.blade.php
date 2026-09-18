@@ -907,6 +907,12 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         ])
                                     @endif
 
+                                    {{-- Invólucro que a tela troca quando o PDF oficial chega depois do
+                                         veredito (TJBA). `display:contents` para não mexer no layout
+                                         do card; só existe onde há slot — ver comDocumentoOficial(). --}}
+                                    @if(!empty($bloco['comprovante_slot']))
+                                        <div data-comprovante-slot="{{ $bloco['comprovante_slot'] }}" style="display:contents">
+                                    @endif
                                     @if(!empty($bloco['comprovante_excluido']))
                                         {{-- Lápide: o arquivo foi apagado na central de arquivos.
                                              Fica no lugar do botão porque a pergunta que ele
@@ -917,6 +923,31 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0l1 12h6l1-12m-6 0V4h4v3"/>
                                             </svg>
                                             {{ $bloco['comprovante_excluido'] }}
+                                        </p>
+                                    @elseif(!empty($bloco['comprovante_pendente']))
+                                        {{-- O veredito já saiu; o PDF é gerado pelo portal do TRIBUNAL e
+                                             chega pelo BaixarDocumentoTjbaJob. Pedido do dono do produto:
+                                             o botão fica ali, OPACO e sem clique, até o arquivo chegar —
+                                             e esta tela o troca sozinha (script no fim da partial). --}}
+                                        <span data-comprovante-pendente aria-disabled="true"
+                                              title="O tribunal ainda está gerando o documento. Esta tela se atualiza sozinha."
+                                              class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white sm:w-auto"
+                                              style="background-color:var(--ui-action);opacity:.45;cursor:not-allowed">
+                                            <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"/>
+                                                <path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" opacity=".9"/>
+                                            </svg>
+                                            Documento do tribunal a caminho…
+                                        </span>
+                                    @elseif(!empty($bloco['comprovante_indisponivel']))
+                                        {{-- O PDF oficial não vai chegar: grande demais para o portal
+                                             montar, não conferiu com a API, ou esgotou as tentativas. O
+                                             veredito e o número ficam; o texto diz por quê. --}}
+                                        <p class="flex items-start gap-1.5 text-sm text-gray-500">
+                                            <svg class="mt-0.5 w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span>{{ $bloco['comprovante_indisponivel'] }}</span>
                                         </p>
                                     @elseif(!empty($bloco['comprovante_url']) && !($ocultarComprovantes ?? false))
                                         {{-- Comprovante arquivado localmente (rota app.consulta.comprovante):
@@ -974,6 +1005,9 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                             </a>
                                         @endif
                                     @endif
+                                    @if(!empty($bloco['comprovante_slot']))
+                                        </div>
+                                    @endif
                             </x-card-retratil>
                         </div>
                     @endforeach
@@ -983,6 +1017,52 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
     @endif
 @endif
 
+
+{{-- Documento oficial "a caminho" (TJBA): a tela se atualiza sozinha quando o PDF chega.
+     Relê a PRÓPRIA página por AJAX (a mesma URL devolve o fragmento — ver o SPA) e troca só o
+     invólucro `[data-comprovante-slot]` cujo botão deixou de estar pendente. Nada de rota nova:
+     quem decide o que o card mostra continua sendo o presenter, numa fonte só.
+     ⚠️ Timer GLOBAL e limpo a cada execução: o SPA re-executa este script a cada render, e sem
+     isso cada navegação deixaria uma sondagem viva batendo numa página que já saiu da tela. --}}
+@once
+<script>
+(function () {
+    clearInterval(window.__comprovanteATempo);
+    if (!document.querySelector('[data-comprovante-slot] [data-comprovante-pendente]')) return;
+
+    var voltas = 0;
+    var MAX_VOLTAS = 60; // 5 min a cada 5 s — o job insiste por horas; a tela não precisa.
+
+    window.__comprovanteATempo = setInterval(function () {
+        var pendentes = document.querySelectorAll('[data-comprovante-slot] [data-comprovante-pendente]');
+        if (!pendentes.length || ++voltas > MAX_VOLTAS) {
+            clearInterval(window.__comprovanteATempo);
+            if (pendentes.length) {
+                pendentes.forEach(function (el) { el.lastChild.textContent = ' Documento ainda a caminho — recarregue a página mais tarde'; });
+            }
+            return;
+        }
+
+        fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) {
+                if (!html) return;
+                var novo = new DOMParser().parseFromString(html, 'text/html');
+                pendentes.forEach(function (el) {
+                    var slot = el.closest('[data-comprovante-slot]');
+                    var chave = slot && slot.getAttribute('data-comprovante-slot');
+                    if (!chave) return;
+                    var fresco = novo.querySelector('[data-comprovante-slot="' + CSS.escape(chave) + '"]');
+                    if (fresco && !fresco.querySelector('[data-comprovante-pendente]')) {
+                        slot.innerHTML = fresco.innerHTML;
+                    }
+                });
+            })
+            .catch(function () { /* a próxima volta tenta de novo */ });
+    }, 5000);
+})();
+</script>
+@endonce
 
 {{-- Visualizador do comprovante — peça única, compartilhada com /app/arquivos.
      No desktop abre em modal; no celular o próprio `<a target="_blank"` do gatilho leva

@@ -43,4 +43,10 @@ class TjbaJuizadoCivelFonte extends TjbaDistribuicaoFonteBase
     {
         return 'ações nos Juizados Especiais Cíveis';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/A..ES C.VEIS\s*.\s*JUIZADOS ESPECIAIS/u';
+    }
 }

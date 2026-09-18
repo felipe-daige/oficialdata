@@ -215,7 +215,7 @@ it('lê o veredito de `situacao`, nunca do tamanho das relações', function () 
     expect($positiva['status'])->toBe('Positiva')
         ->and($positiva['nada_consta'])->toBeFalse()
         ->and($positiva['quantidade_processos'])->toBe(1)
-        ->and($positiva['mensagem'])->toContain('CONSTAR');
+        ->and($positiva['mensagem'])->toContain('CONSTAM, em nome da parte, possíveis registros de ações cíveis');
 });
 
 it('não acusa ninguém quando a positiva não mostra o que consta', function () {
@@ -227,10 +227,10 @@ it('não acusa ninguém quando a positiva não mostra o que consta', function ()
         ->and($bloco['mensagem'])->toContain('não listou nenhum processo');
 });
 
-it('🔴 no 2º grau, positiva SEM relação é veredito — ali a ausência é o contrato', function () {
-    // Medido em 2026-09-17, e pego pelo primeiro smoke ponta a ponta: o endpoint de 2º grau devolve
-    // `processoList` nulo no POST e `[]` na recuperação, mesmo com `situacao = 1`. A trava do 1º
-    // grau aplicada ali transformava TODA positiva de 2º grau em INDETERMINADO.
+it('🔴 a "positiva" de 2º grau é ENCAMINHAMENTO, não atestado — sai INDETERMINADO', function () {
+    // Lido no PDF real (2026-09-18): "FORAM APONTADOS possíveis recursos […] Favor comparecer ao
+    // Tribunal de Justiça setor SECOMGE […] para análise". Carimbar isso de Positiva, em vermelho,
+    // acusaria alguém do que o próprio tribunal não afirma.
     $bloco = (new TjbaCriminalSegundoGrauFonte)->normalizar(
         ['data' => [dadosTjba([
             'instancia' => 'segundo_grau',
@@ -239,10 +239,66 @@ it('🔴 no 2º grau, positiva SEM relação é veredito — ali a ausência é 
         ])]],
     )['certidao_tjba_criminal_2g'];
 
+    expect($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco)->not->toHaveKey('nada_consta')
+        ->and($bloco['mensagem'])->toContain('SECOMGE')
+        ->and($bloco['mensagem'])->toContain('pode ser homônimo');
+});
+
+it('PDF que veio junto e conferiu é entregue ao motor para ADOÇÃO', function () {
+    $bloco = normalizarTjba(dadosTjba(['documento_estado' => 'pronto', 'arquivo_rpa' => 'rpa/tjba/x.pdf']));
+
+    expect($bloco['arquivo_rpa'])->toBe('rpa/tjba/x.pdf')
+        ->and((new TjbaCivelFonte)->arquivoDoRpa($bloco))->toBe('rpa/tjba/x.pdf')
+        ->and($bloco)->not->toHaveKey('comprovante_pendente');
+});
+
+it('PDF que não veio no prazo deixa o botão PENDENTE e guarda o que o job precisa', function () {
+    $esperado = ['instancia' => 'primeiro_grau', 'tipo_pessoa' => 'PJ', 'documento' => '15139629000194',
+        'numero' => '01384761E', 'situacao' => '0', 'natureza' => '/x/u'];
+    $bloco = normalizarTjba(dadosTjba(['documento_estado' => 'pendente', 'documento_tribunal' => $esperado]));
+
+    expect($bloco['comprovante_pendente'])->toBeTrue()
+        ->and($bloco['documento_tribunal'])->toBe($esperado)
+        ->and($bloco['status'])->toBe('Negativa');
+});
+
+it('certidão grande demais para o portal diz POR QUE não há PDF, com a contagem', function () {
+    $processos = array_fill(0, 7000, ['processo' => '1', 'classe' => 'x']);
+    $bloco = normalizarTjba(dadosTjba([
+        'situacao' => TjbaCertidoesProvider::POSITIVA,
+        'processos' => $processos,
+        'documento_estado' => 'grande_demais',
+    ]));
+
     expect($bloco['status'])->toBe('Positiva')
-        ->and($bloco['nada_consta'])->toBeFalse()
-        // …e o card DIZ que a origem não detalha, senão o cliente procura uma lista inexistente.
-        ->and($bloco['mensagem'])->toContain('não publica a relação de processos');
+        ->and($bloco['comprovante_indisponivel'])->toContain('7.000 processos')
+        ->and($bloco['comprovante_indisponivel'])->toContain('nem para quem acessa pelo site');
+});
+
+it('🔴 PDF que contradiz a API derruba o veredito para INDETERMINADO', function () {
+    $bloco = normalizarTjba(dadosTjba([
+        'documento_estado' => 'divergente',
+        'documento_divergencia' => 'A API do TJBA disse que NADA CONSTA, e o PDF oficial não diz o mesmo.',
+    ]));
+
+    expect($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco)->not->toHaveKey('nada_consta')
+        ->and($bloco['mensagem'])->toContain('não confere');
+});
+
+it('🔴 toda saída de sucesso marca o documento como do TRIBUNAL — o motor não gera sintético', function () {
+    // Sem esta flag o motor gerava a evidência NOSSA de "nada consta" e o botão nascia ativo.
+    foreach (['pronto', 'pendente', 'grande_demais', 'divergente', null] as $estado) {
+        expect(normalizarTjba(dadosTjba(['documento_estado' => $estado]))['comprovante_do_tribunal'])->toBeTrue();
+    }
+});
+
+it('a natureza do PDF troca com o tipo de pessoa na falência', function () {
+    // PJ: "CONCORDATA, FALÊNCIA, RECUPERAÇÃO…"; PF: "INSOLVÊNCIA CIVIL PESSOA FÍSICA" — os dois lidos
+    // em PDF real. O modelo também troca (4 / 5).
+    expect((new TjbaFalenciaFonte)->params(alvoTjba())['natureza'])->toContain('CONCORDATA')
+        ->and((new TjbaFalenciaFonte)->params(alvoTjbaPf())['natureza'])->toContain('INSOLV');
 });
 
 it('recusa certidão emitida em nome de outro documento', function () {

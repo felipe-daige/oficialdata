@@ -30,4 +30,18 @@ class TjbaCriminalFonte extends TjbaDistribuicaoFonteBase
     {
         return 'ações criminais e execuções penais';
     }
+
+    /**
+     * Título do PDF oficial, lido no documento real em 2026-09-18.
+     *
+     * ⚠️ **O tribunal escreve o título no PLURAL para empresa e no SINGULAR para pessoa**:
+     * "CRIMINAIS - 1º GRAU" contra "CRIMINAL - 1º GRAU". Pego em produção pelo primeiro smoke com
+     * o documento ligado: a certidão de PF saía DIVERGENTE — documento bom, recusado por uma regex
+     * que só conhecia metade da origem. `AIS?` cobre as duas, e nenhuma outra natureza do TJBA
+     * começa por "CRIMINA" no cabeçalho de 1º grau.
+     */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/CRIMINA(?:IS|L)\s*.\s*1. GRAU/u';
+    }
 }

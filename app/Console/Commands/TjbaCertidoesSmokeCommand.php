@@ -141,6 +141,13 @@ class TjbaCertidoesSmokeCommand extends Command
             $this->line('mensagem: '.$resp->mensagem);
         }
 
+        $bruto = (array) ($resp->raw['data'][0] ?? []);
+        if (($bruto['documento_estado'] ?? null) !== null) {
+            $this->line('documento oficial: '.$bruto['documento_estado']
+                .(filled($bruto['arquivo_rpa'] ?? null) ? ' → '.$bruto['arquivo_rpa'] : '')
+                .(filled($bruto['documento_divergencia'] ?? null) ? ' — '.$bruto['documento_divergencia'] : ''));
+        }
+
         $bloco = $fonte->normalizar($resp->raw, $resp->status)[$chave] ?? [];
 
         $this->line('normalizado: status='.($bloco['status'] ?? '—')
@@ -148,6 +155,14 @@ class TjbaCertidoesSmokeCommand extends Command
             .' certidao='.($bloco['certidao_codigo'] ?? '—')
             .' processos='.($bloco['quantidade_processos'] ?? '—')
             .' validade='.($bloco['data_validade'] ?? '—'));
+
+        if (! empty($bloco['comprovante_pendente'])) {
+            $this->warn('PDF a caminho — no motor, o BaixarDocumentoTjbaJob o busca (este smoke não despacha job).');
+        }
+
+        if (filled($bloco['comprovante_indisponivel'] ?? null)) {
+            $this->warn('sem PDF: '.$bloco['comprovante_indisponivel']);
+        }
 
         if (($bloco['certidao_url_verificacao'] ?? null) !== null) {
             $this->line('conferir em: '.$bloco['certidao_url_verificacao']);

@@ -3494,9 +3494,10 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
-                'rotulo' => 'Pede RG e filiação',
+                'rotulo' => 'Só processos ativos',
+                'leitura' => 'Só processos ativos: ações cíveis arquivadas não aparecem nesta certidão.',
                 'peso' => 4,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '🔴 O próprio documento diz que "informa exclusivamente processos ativos em nome da pessoa pesquisada". Processo ARQUIVADO não aparece: uma negativa aqui quer dizer "nenhuma ação cível em andamento", não "nunca teve processo".',
             ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
@@ -3510,9 +3511,9 @@ return [
                 'peso' => 3,
                 'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 3,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_falencia' => [
@@ -3523,9 +3524,10 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
-                'rotulo' => 'Pede RG e filiação',
+                'rotulo' => 'Só processos ativos',
+                'leitura' => 'Só processos ativos: falências e recuperações encerradas não aparecem nesta certidão.',
                 'peso' => 4,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '🔴 O documento de empresa diz que "abrange as ações ativas de falência e recuperação judicial e extrajudicial". Processo encerrado não aparece: uma negativa quer dizer "nenhuma em andamento".',
             ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
@@ -3535,9 +3537,9 @@ return [
                 'peso' => 3,
                 'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 3,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_criminal' => [
@@ -3547,9 +3549,10 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
-                'rotulo' => 'Pede RG e filiação',
+                'rotulo' => 'Só condenação final',
+                'leitura' => 'Só condenação final: inquérito e ação penal em andamento não aparecem nesta certidão.',
                 'peso' => 4,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '🔴 O próprio documento diz que "informa exclusivamente processos em que a pessoa pesquisada figure no pólo passivo de processos criminais registrados em sistemas, com sentença condenatória transitada em julgado e processos ativos de execução de pena". Inquérito e ação penal em ANDAMENTO não aparecem: uma negativa aqui não quer dizer "sem processo criminal".',
             ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
@@ -3559,9 +3562,9 @@ return [
                 'peso' => 3,
                 'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 3,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_criminal_2g' => [
@@ -3571,25 +3574,23 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
-                'rotulo' => 'Pede RG e filiação',
+                'rotulo' => 'Aponta, não afirma',
+                'leitura' => 'Apontamento, não atestado: o tribunal manda analisar presencialmente, e pode ser homônimo.',
                 'peso' => 4,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Quando o tribunal encontra algo em 2º grau, ele não emite uma positiva com a lista: o documento diz que "FORAM APONTADOS possíveis recursos e ou ação penal" e manda comparecer ao setor SECOMGE para análise presencial. Isso NÃO afirma que exista processo — pode ser homônimo —, e por isso o resultado sai como indeterminado, não como positivo.',
             ], [
-                'rotulo' => 'Não escolhe polo',
-                'peso' => 3,
-                'texto' => '⚠️ O formulário de 2º grau não oferece a escolha de polo que a certidão de 1º grau tem. O que exatamente o documento cobre nesse ponto não foi medido, e por isso este card não promete recorte de polo nenhum.',
+                'rotulo' => 'Só condenação final',
+                'leitura' => 'Só condenação final: ação criminal em andamento no 2º grau não torna esta certidão positiva.',
+                'peso' => 4,
+                'texto' => '🔴 O documento cita a resolução 121/2010 do CNJ, "que impede emissão de certidão positiva quando constar a distribuição de termo circunstanciado, inquérito ou processo em tramitação sem sentença condenatória transitada em julgado". Uma negativa aqui não quer dizer "sem processo criminal em 2º grau".',
             ], [
                 'rotulo' => 'Sem cível de 2º grau',
                 'peso' => 4,
                 'texto' => '🔴 Esta é a ÚNICA certidão de 2º grau que o TJBA entrega hoje para pessoa jurídica. A CÍVEL de 2º grau está quebrada na origem: o portal do tribunal falha ao gravar o pedido para qualquer empresa, e um humano no site leva o mesmo erro. Não é limitação nossa, e não há como contorná-la — quem precisa da cível tem a de 1º grau.',
             ], [
-                'rotulo' => 'Positiva não detalha',
-                'peso' => 4,
-                'texto' => '⚠️ Diferente das certidões de 1º grau, a de 2º grau AFIRMA que consta sem dizer o quê: a origem não publica a relação de processos neste acervo — medido numa positiva real. Você recebe o veredito e o documento do tribunal, não a lista. Para saber quais processos são, a certidão de 1º grau é a que itemiza.',
-            ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 3,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_juizado_civel' => [
@@ -3600,25 +3601,21 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
-                'rotulo' => 'Pede RG e filiação',
-                'peso' => 4,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
-            ], [
                 'rotulo' => 'Acervo separado',
                 'peso' => 4,
                 'texto' => '🟢 Os Juizados Especiais têm acervo PRÓPRIO: os processos daqui NÃO aparecem na Certidão de Distribuição Cível comum, e vice-versa. Medido num alvo real: 15.423 processos na cível de 1º grau e outros 5.310 aqui. Quem atende consumidor em massa costuma ter aqui o maior volume.',
             ], [
                 'rotulo' => 'Cobre os dois polos',
                 'peso' => 3,
-                'texto' => '🟢 A certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora — o tribunal deixa escolher o polo, e este produto pede os dois.',
+                'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 O portal emite também a certidão POSITIVA, com os processos listados um a um — vara, comarca, tipo de ação, assunto e data de distribuição.',
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 3,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_inventario' => [
@@ -3633,12 +3630,8 @@ return [
                 'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
-                'peso' => 4,
+                'peso' => 3,
                 'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
-            ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
             ]],
         ],
         'certidao_tjba_interdicao' => [
@@ -3654,12 +3647,8 @@ return [
                 'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
-                'peso' => 4,
+                'peso' => 3,
                 'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
-            ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
             ]],
         ],
         'certidao_tjba_eleitoral_2g' => [
@@ -3668,21 +3657,17 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
+                'rotulo' => 'Escopo Ficha Limpa',
+                'peso' => 3,
+                'texto' => 'O documento é o de "fins eleitorais" (Lei da Ficha Limpa) e abrange, no 2º grau, ações penais, crimes ambientais, ações civis públicas de improbidade, ações populares originárias do tribunal e apelações criminais. Não é uma certidão cível ou criminal geral.',
+            ], [
                 'rotulo' => 'Só pessoa física',
                 'peso' => 3,
                 'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
-                'peso' => 4,
+                'peso' => 3,
                 'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
-            ], [
-                'rotulo' => 'Positiva não detalha',
-                'peso' => 4,
-                'texto' => '⚠️ Como toda certidão de 2º grau do TJBA, esta AFIRMA que consta sem dizer o quê: a origem não publica a relação de processos neste acervo.',
-            ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
             ]],
         ],
         'certidao_tjba_juizado_criminal' => [
@@ -3692,21 +3677,17 @@ return [
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
-                'rotulo' => 'Só pessoa física',
-                'peso' => 3,
-                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
-            ], [
                 'rotulo' => 'PJ fica de fora',
                 'peso' => 4,
                 'texto' => '🔴 Esta certidão existe no portal também para empresa, mas ali a origem IGNORA o modelo pedido e devolve o acervo CÍVEL — medido. Vender aquilo acusaria de crime quem só tem ação de consumo, então para pessoa jurídica esta consulta não é oferecida.',
             ], [
-                'rotulo' => 'Pede RG e filiação',
-                'peso' => 4,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
-                'rotulo' => 'Documento no portal',
-                'peso' => 4,
-                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+                'rotulo' => 'Pede RG e filiação',
+                'peso' => 3,
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjdft_civel' => [

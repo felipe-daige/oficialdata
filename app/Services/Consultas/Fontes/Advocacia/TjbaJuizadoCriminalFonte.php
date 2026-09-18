@@ -41,4 +41,10 @@ class TjbaJuizadoCriminalFonte extends TjbaDistribuicaoFonteBase
     {
         return 'ações criminais nos Juizados Especiais';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/A..ES CRIMINAIS\s*.\s*JUIZADOS ESPECIAIS/u';
+    }
 }

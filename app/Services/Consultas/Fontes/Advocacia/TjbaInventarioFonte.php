@@ -38,4 +38,10 @@ class TjbaInventarioFonte extends TjbaDistribuicaoFonteBase
     {
         return 'inventário e arrolamento';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/INVENT.RIO\s*.\s*ARROLAMENTO/u';
+    }
 }

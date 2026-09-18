@@ -4,6 +4,8 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Tjba\ConferenciaDocumentoTjba;
+use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 use App\Support\EstadoCivilTjba;
 use Illuminate\Http\Client\Response;
@@ -104,6 +106,11 @@ class TjbaCertidoesProvider implements ConsultaProvider
      */
     private const COM_PARTICIPACAO = [self::PRIMEIRO_GRAU, self::JUIZADO];
 
+    public function __construct(
+        private RpaClient $rpa = new RpaClient,
+        private ConferenciaDocumentoTjba $conferencia = new ConferenciaDocumentoTjba,
+    ) {}
+
     public function nome(): string
     {
         return 'tjba_certidoes';
@@ -201,7 +208,9 @@ class TjbaCertidoesProvider implements ConsultaProvider
 
         $processos = $this->processos($dados);
 
-        return $this->resposta('sucesso', null, [
+        $documentoOficial = $this->documentoOficial($instancia, $pf, $documento, $numero, $situacao, $params, count($processos));
+
+        return $this->resposta('sucesso', null, $documentoOficial + [
             'certidao_numero' => $numero,
             'situacao' => $situacao,
             'emissao_data' => trim((string) ($dados['dataCriacaoString'] ?? $dados['dataCriacao'] ?? '')),
@@ -219,6 +228,64 @@ class TjbaCertidoesProvider implements ConsultaProvider
             'qrcode_base64' => $this->qrcode($dados),
             'verificacao_url' => $this->verificacao($instancia, $dados['cnpj'] ?? $dados['cpf'] ?? $documento, $numero, $pf),
         ], origemRespondeu: true);
+    }
+
+    /**
+     * O PDF OFICIAL, junto da emissão quando dá — e o motivo quando não dá.
+     *
+     * 🔴 **O documento é do TRIBUNAL, não nosso.** O robô abre o portal, consulta pelo número e clica
+     * "Imprimir": o PDF é o que o `pdfMake` do TJBA gera. Aqui só se decide QUANDO, e se ele confere.
+     *
+     * Quatro desfechos, e cada um diz ao motor o que fazer:
+     *  - `pronto`: veio no prazo e conferiu — `arquivo_rpa` é adotado junto do veredito;
+     *  - `pendente`: não veio no prazo (ou o robô falhou) — o motor despacha o job que insiste;
+     *  - `grande_demais`: acima do teto de processos o próprio portal não monta a tela (medido: a
+     *    cível da COELBA, 18.880 processos, não renderiza em 2 min nem sem limite de memória);
+     *  - `divergente`: o PDF contradiz a API — nenhum dos dois é apresentado como veredito.
+     *
+     * ⚠️ O texto do PDF (até 500 KB numa positiva grande) é usado AQUI e descartado: não vai no
+     * `raw`, que o motor persiste.
+     *
+     * @return array<string, mixed>
+     */
+    private function documentoOficial(
+        string $instancia,
+        bool $pf,
+        string $documento,
+        string $numero,
+        string $situacao,
+        array $params,
+        int $quantidadeProcessos,
+    ): array {
+        $esperado = [
+            'instancia' => $instancia,
+            'tipo_pessoa' => $pf ? 'PF' : 'PJ',
+            'documento' => $documento,
+            'numero' => $numero,
+            'situacao' => $situacao,
+            'natureza' => (string) ($params['natureza'] ?? ''),
+        ];
+
+        $limite = (int) config('consultas.providers.tjba_certidoes.documento_limite_processos', 6000);
+
+        if ($quantidadeProcessos > $limite) {
+            return ['documento_estado' => 'grande_demais', 'documento_tribunal' => $esperado];
+        }
+
+        $prazo = (int) config('consultas.providers.tjba_certidoes.documento_prazo_s', 20);
+        $r = $prazo > 0 ? $this->rpa->tjbaDocumento($instancia, $documento, $numero, $prazo) : ['estado' => 'FALHA'];
+
+        if (($r['estado'] ?? null) !== 'SUCESSO' || blank($r['arquivo'] ?? null)) {
+            return ['documento_estado' => 'pendente', 'documento_tribunal' => $esperado];
+        }
+
+        $motivo = $this->conferencia->conferir($r['texto'] ?? null, $esperado);
+
+        if ($motivo !== null) {
+            return ['documento_estado' => 'divergente', 'documento_divergencia' => $motivo, 'documento_tribunal' => $esperado];
+        }
+
+        return ['documento_estado' => 'pronto', 'arquivo_rpa' => (string) $r['arquivo'], 'documento_tribunal' => $esperado];
     }
 
     /**

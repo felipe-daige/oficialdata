@@ -603,6 +603,16 @@ return [
         'tjba_certidoes' => [
             'url' => env('TJBA_CERTIDOES_URL', 'https://portalcertidoesws.tjba.jus.br'),
             'timeout' => (int) env('TJBA_CERTIDOES_TIMEOUT', 120),
+            // O PDF OFICIAL, pelo robô (`/tjba/documento`). Medido em 2026-09-18: 5–7 s numa
+            // certidão comum, 18 s na positiva de 5.326 processos. Até `documento_prazo_s` ele sai
+            // JUNTO do veredito; passou disso, vai para o `BaixarDocumentoTjbaJob` e o card mostra
+            // o botão "a caminho". `0` desliga o caminho junto (tudo vai pelo job).
+            'documento_prazo_s' => (int) env('TJBA_DOCUMENTO_PRAZO_S', 20),
+            'documento_prazo_job_s' => (int) env('TJBA_DOCUMENTO_PRAZO_JOB_S', 200),
+            // Acima disto nem o portal monta a tela: a cível da COELBA (18.880 processos) não
+            // renderizou em 2 min, e o contêiner do robô bateu 831 MB de 1 GB tentando. 5.326 é o
+            // maior PROVADO; 6.000 dá folga sem entrar no território que travou.
+            'documento_limite_processos' => (int) env('TJBA_DOCUMENTO_LIMITE_PROCESSOS', 6000),
         ],
 
         'tjdft_certidoes' => [

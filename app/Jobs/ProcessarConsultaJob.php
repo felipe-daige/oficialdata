@@ -991,7 +991,12 @@ class ProcessarConsultaJob implements ShouldQueue
                 // Sem comprovante da origem, mas a fonte respondeu "nada consta" (612 billable):
                 // gera a evidência sintética para não deixar o usuário sem documento de arquivo de
                 // uma consulta que foi cobrada (CEIS/CNEP/PGFN/INPI/mandado — lote 263/264).
-                if ($arquivo === null && empty($bloco['comprovante']) && ! empty($bloco['nada_consta'])) {
+                //
+                // 🔴 …exceto quando o documento é do TRIBUNAL (`comprovante_do_tribunal`, TJBA): ele
+                // vem junto ou chega pelo `BaixarDocumentoTjbaJob`, e o card mostra "a caminho"
+                // enquanto isso. Um sintético aqui nasceria como botão ATIVO com o papel NOSSO.
+                if ($arquivo === null && empty($bloco['comprovante']) && ! empty($bloco['nada_consta'])
+                    && empty($bloco['comprovante_do_tribunal'])) {
                     $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
                         $this->userId,
                         $fonte->chave(),
@@ -1317,6 +1322,15 @@ class ProcessarConsultaJob implements ShouldQueue
                         report($e);
                     }
                 }
+            }
+
+            // O PDF OFICIAL não veio junto do veredito (TJBA): o job insiste fora do caminho crítico,
+            // e o card mostra o botão "a caminho" até ele chegar. Mesmo molde do comprovante oficial
+            // da Pesquisa Prévia — ler o docblock de `BaixarDocumentoTjbaJob`.
+            if ($statusFonte === 'sucesso' && ! empty($dados[$fonte->chave()]['comprovante_pendente'])) {
+                \App\Jobs\BaixarDocumentoTjbaJob::dispatch(
+                    $this->loteId, $this->alvoTipo, $this->alvoId, $this->userId, $fonte->chave(),
+                )->onQueue('rpa');
             }
 
             $resultado = new ResultadoFonte(

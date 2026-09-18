@@ -34,4 +34,10 @@ class TjbaInterdicaoFonte extends TjbaDistribuicaoFonteBase
     {
         return 'interdição e curatela';
     }
+
+    /** Título do PDF oficial, lido no documento real em 2026-09-18. */
+    protected function naturezaDocumento(bool $pf): string
+    {
+        return '/INTERDI..O\s*\/\s*CURATELA/u';
+    }
 }

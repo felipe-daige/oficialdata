@@ -212,6 +212,27 @@ class RpaClient
     }
 
     /**
+     * TJBA — o PDF OFICIAL de uma certidão JÁ EMITIDA, pelo fluxo "Consultar Certidão" do portal.
+     *
+     * Não emite nada: a emissão é HTTP direto na API (`TjbaCertidoesProvider`). O robô abre o portal,
+     * consulta pelo número e clica "Imprimir" — o PDF é o que o `pdfMake` do TRIBUNAL gera. Devolve
+     * `{estado, arquivo (relativo a storage/app), bytes, sha256, texto}`; o `texto` é o que o
+     * Laravel confere contra o veredito antes de adotar o arquivo.
+     *
+     * `$timeout` é o orçamento de QUEM chama: 20 s no caminho junto da emissão, folga no job.
+     *
+     * @return array<string, mixed>
+     */
+    public function tjbaDocumento(string $instancia, string $documento, string $numero, int $timeout): array
+    {
+        return $this->chamar('post', '/tjba/documento', [
+            'instancia' => $instancia,
+            'documento' => $documento,
+            'numero' => $numero,
+        ], $timeout);
+    }
+
+    /**
      * JUCESP — busca REVERSA: em quais empresas paulistas o documento consta como sócio.
      *
      * Gêmea gratuita da `jucesp_nire_socio` (InfoSimples, R$ 0,28): mesma origem, mesmo dado, sem
