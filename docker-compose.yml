@@ -427,8 +427,11 @@ services:
   # exige `RPA_TOKEN`.
   #
   # As travas abaixo não são chute:
-  #   mem_limit 1g  — a VPS tem 7,7 GB com 3 workers + app + postgres + evolution; 4,3 GB livres
-  #                   medidos em 2026-08-18. Chromium sem teto já derrubou esta máquina.
+  #   mem_limit 2g  — era 1g, dimensionado para a VPS ANTIGA (7,7 GB, 4,3 GB livres em 2026-08-18).
+  #                   A atual tem 16 GB com ~10 GB disponíveis (medido 2026-09-18). Subiu porque o
+  #                   PDF oficial do TJBA sobe um Chrome PRÓPRIO (`tjba/documento.js`), e uma positiva
+  #                   de 5.326 processos levou o contêiner a 1.004 MB de 1.024 — um OOM mataria ONR,
+  #                   TJMG e CND juntos. Continua TETO: Chromium sem limite já derrubou uma máquina.
   #   shm_size 512m — o padrão do Docker é 64 MB e o chromium QUEBRA nele. É teto de tmpfs, não
   #                   reserva: só consome o que for escrito.
   #   1 browser / serial para alvos COM sessão (ONR, TJMG, JUCER) — a sessão ASPX é única por conta
@@ -513,10 +516,10 @@ services:
     #
     # Hash é o que a imagem de 2026-09-06 (`19c6615`) já usava, e ele identifica sem sugerir
     # escopo: dá para achar o código exato com `git show ed9f337`.
-    image: felipedaige/oficialdata:rpa-20260909-ed9f337-amd64
+    image: felipedaige/oficialdata:rpa-20260918-tjba-amd64
     restart: unless-stopped
     init: true
-    mem_limit: 1g
+    mem_limit: 2g
     shm_size: 512m
     networks:
       - postgres-internal
