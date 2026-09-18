@@ -1,0 +1,193 @@
+<?php
+
+use App\Services\Advocacia\CatalogoPecaComercial;
+
+/**
+ * A peça comercial é um RECORTE do catálogo de venda, não uma segunda lista.
+ *
+ * O risco que estes testes guardam é o de sempre que existem duas portas para o mesmo dado: a
+ * peça impressa anunciar preço, estado ou cobertura que a vitrine não pratica. Por isso tudo aqui
+ * confere o builder CONTRA `CatalogoFontesAvulsas::grupos()`, nunca contra número fixo — fonte
+ * nova entra no catálogo e a peça acompanha sem editar teste.
+ */
+it('só publica fonte que está vendável agora', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+
+    $vendaveis = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos())
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->where('estado', 'disponivel')
+        // Vendável e divulgável são coisas diferentes: as do bot do Telegram vendem e não saem
+        // em peça. Ver o teste dedicado abaixo.
+        ->reject(fn ($f) => $registry->get($f['chave'])?->provider() === 'skynet')
+        ->pluck('chave')
+        ->sort()
+        ->values();
+
+    $publicadas = collect($peca['grupos'])
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->pluck('chave')
+        ->sort()
+        ->values();
+
+    expect($publicadas->all())->toBe($vendaveis->all())
+        ->and($peca['total'])->toBe($vendaveis->count());
+});
+
+it('não publica nenhuma fonte do bot do Telegram', function () {
+    // 🔴 Decisão do Felipe, 2026-09-14: revenda de dado pessoal de terceiro (CPF por nome, titular
+    // de telefone e de e-mail, ficha investigativa, veicular) não entra em peça que circula fora da
+    // plataforma. Elas SEGUEM vendáveis na tela — o corte é de divulgação, não de venda, e é por
+    // isso que este teste olha a peça e não o catálogo.
+    //
+    // O corte é por PROVEDOR para que fonte nova do mesmo bot nasça de fora sem ninguém lembrar de
+    // editar lista nenhuma; é justamente isso que esta asserção trava.
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    $publicadas = collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes'])->pluck('chave');
+
+    $vazadas = $publicadas->filter(
+        fn (string $chave) => $registry->get($chave)?->provider() === 'skynet'
+    );
+
+    expect($vazadas->values()->all())->toBe([], 'fonte do bot na peça: '.$vazadas->implode(', '));
+
+    // E o corte precisa ter de fato mordido: se um dia o catálogo não tiver mais fonte `skynet`,
+    // o teste acima passaria sozinho e pararia de provar qualquer coisa.
+    $noCatalogo = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos())
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->filter(fn ($f) => $registry->get($f['chave'])?->provider() === 'skynet');
+
+    expect($noCatalogo)->not->toBeEmpty('não há fonte `skynet` no catálogo — o teste virou tautologia');
+});
+
+it('não publica grupo vazio', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    // Desde que as fontes a caminho entraram na lista, um grupo pode existir só com elas — o que
+    // não pode é existir sem nenhuma das duas.
+    foreach ($peca['grupos'] as $grupo) {
+        expect(count($grupo['fontes']) + count($grupo['em_breve']))->toBeGreaterThan(0)
+            ->and($grupo['label'])->not->toBeEmpty();
+    }
+});
+
+it('lista as fontes a caminho sem somá-las em nenhuma contagem', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    $disponiveis = collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes']);
+    $aCaminho = collect($peca['grupos'])->flatMap(fn ($g) => $g['em_breve']);
+
+    // Decisão do Felipe, 2026-09-14: "põe as que estão em manutenção na lista, inclusas elas".
+    expect($aCaminho)->not->toBeEmpty('nenhuma fonte a caminho — o teste deixou de provar algo')
+        ->and($peca['total_em_breve'])->toBe($aCaminho->count());
+
+    // 🔴 Nenhuma delas pode estar à venda, e nenhuma pode vazar para o que a capa conta: "97 das
+    // 148" incluiria no argumento comercial o que ainda não entrega.
+    expect($aCaminho->pluck('estado')->unique()->values()->all())->not->toContain('disponivel')
+        ->and($peca['total'])->toBe($disponiveis->count())
+        ->and(collect($peca['esferas'])->sum('total'))->toBe($disponiveis->count())
+        ->and(collect($peca['faixas'])->sum('total'))->toBe($disponiveis->count());
+
+    // O corte do bot do Telegram vale também para a promessa.
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+    expect($aCaminho->filter(fn ($f) => $registry->get($f['chave'])?->provider() === 'skynet'))->toBeEmpty();
+});
+
+it('reparte o total inteiro entre as esferas', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    expect(collect($peca['esferas'])->sum('total'))->toBe($peca['total']);
+
+    // Ordem decrescente: a capa desenha barra proporcional e uma barra fora de ordem
+    // faria a maior aparecer no meio.
+    $totais = collect($peca['esferas'])->pluck('total')->all();
+    expect($totais)->toBe(collect($totais)->sortDesc()->values()->all());
+});
+
+it('elege como preço de manchete o valor mais frequente do catálogo', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    $contagem = collect($peca['grupos'])
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->reject(fn ($f) => $f['a_partir_de'])
+        ->countBy(fn ($f) => number_format($f['preco'], 2, '.', ''));
+
+    expect($peca['manchete']['total'])->toBe($contagem->max())
+        ->and((string) number_format($peca['manchete']['preco'], 2, '.', ''))
+        ->toBe((string) $contagem->search($contagem->max()));
+});
+
+it('marca como "a partir de" toda fonte de repasse, e só ela', function () {
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    foreach (collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes']) as $fonte) {
+        $instancia = $registry->get($fonte['chave']);
+        $repasse = $instancia instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico;
+
+        expect($fonte['a_partir_de'])->toBe($repasse, "fonte {$fonte['chave']}");
+    }
+});
+
+it('entrega toda fonte com nome e preço utilizáveis pela peça', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    foreach (collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes']) as $fonte) {
+        expect($fonte['nome'])->not->toBeEmpty("fonte {$fonte['chave']} sem nome")
+            ->and($fonte['preco'])->toBeGreaterThanOrEqual(0)
+            // Sem marca a linha cai no monograma, e ele precisa de letra para desenhar.
+            ->and($fonte['monograma'])->not->toBeEmpty();
+    }
+});
+
+it('usa preço de TABELA — a peça não conhece comprador', function () {
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    foreach (collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes'])->take(25) as $fonte) {
+        expect($fonte['preco'])->toBe($catalogo->precoDe($fonte['chave']), "fonte {$fonte['chave']}");
+    }
+});
+
+it('reparte o total inteiro entre as faixas de preço', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    // Mesma disciplina das esferas: a folha do índice afirma "121 fontes" no topo e soma os três
+    // degraus embaixo. Se os números não fecharem, o leitor pega a peça mentindo sozinha.
+    expect(collect($peca['faixas'])->sum('total'))->toBe($peca['total']);
+
+    // Os dois primeiros degraus saem dos MENORES preços distintos do catálogo, nesta ordem.
+    $fixos = collect($peca['grupos'])
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->reject(fn ($f) => $f['a_partir_de'])
+        ->pluck('preco')
+        ->unique()
+        ->sort()
+        ->values();
+
+    expect($peca['faixas'][0]['label'])->toBe('R$ '.number_format($fixos[0], 2, ',', '.'))
+        ->and($peca['faixas'][1]['label'])->toBe('R$ '.number_format($fixos[1], 2, ',', '.'));
+
+    // Fonte de repasse nunca vira degrau fechado: o emolumento varia por UF, e anunciá-lo como
+    // preço cravado é a promessa que o cartório do Rio desmente.
+    $repasse = collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes'])->where('a_partir_de', true);
+    expect($repasse)->not->toBeEmpty()
+        ->and($peca['faixas'][2]['total'])->toBeGreaterThanOrEqual($repasse->count());
+});
+
+it('lê a oferta do CTA da config do trial, nunca de texto escrito no desenho', function () {
+    config()->set('trial.saldo_reais', 37.0);
+    config()->set('trial.validade_dias', 11);
+
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    // O CTA circula por e-mail muito depois de a peça ser gerada. Número escrito no Blade vira
+    // promessa vencida no dia em que o trial mudar — é o mesmo princípio da manchete.
+    expect($peca['oferta']['saldo'])->toBe(37.0)
+        ->and($peca['oferta']['dias'])->toBe(11)
+        // Sem planos semeados a peça ainda precisa ser gerável: o nome comercial cai no literal.
+        ->and($peca['oferta']['plano'])->not->toBeEmpty();
+});
