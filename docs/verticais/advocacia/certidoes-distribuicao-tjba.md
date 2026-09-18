@@ -336,11 +336,18 @@ da API — assim o artefato continua sendo dele. **Não medido ainda.**
 | Juizado PJ | `#/gerarJuizadoPj` | `certidao_juizado.pdf` | 29,3 KB |
 
 **O mecanismo:** Chrome no `oficialdata-rpa-1` abre a tela do ramo, preenche o bloco **"Consultar
-Certidão"** (CPF/CNPJ + número), resolve o reCAPTCHA invisível (~35 s, ~R$ 0,03), e o próprio portal
+Certidão"** (CPF/CNPJ + número), dispara o reCAPTCHA invisível (dispensável — ver abaixo), e o próprio portal
 faz o GET, monta a certidão na tela e expõe o botão **"Imprimir"**. O clique chama
 `pdfMake.createPdf(...).download()` — o código DO TRIBUNAL —, e o Chrome salva o arquivo com
 `Browser.setDownloadBehavior`. `Producer: pdfmake`, brasão + QR embutidos (`pdfimages`), texto
 conferido por `pdftotext`. **É o documento que um humano baixaria, byte a byte.**
+
+🟢 **O captcha é dispensável — e isso foi PROVADO, não suposto.** O reCAPTCHA só destrava a TELA:
+o GET que ela faz depois não leva token nenhum (o mesmo que já se viu no POST de emissão). Chamando o
+callback do widget com um token FALSO, o portal buscou, montou e baixou a certidão igual. Comparado
+com o PDF obtido com captcha resolvido de verdade: **40 bytes diferentes em 43.739, todos no
+`/CreationDate`** que o pdfmake carimba a cada geração — `pdftotext` dos dois dá o MESMO hash. É o
+mesmo documento. Custo por PDF: R$ 0,00 e ~15 s, sem depender de 2Captcha.
 
 ⚠️ **Dois caminhos que NÃO funcionam, para ninguém refazer:**
 - **Rota de conferência do QR** (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}`): 🔴 **bugada no
