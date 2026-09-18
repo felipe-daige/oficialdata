@@ -28,6 +28,24 @@ function falhaDeOrigem(int $codigo = 600): RespostaProvider
     return new RespostaProvider('retry', $codigo, [], 'origem instável', billable: false);
 }
 
+/**
+ * Empurra os votos de ALVO para fora da janela de 10 min, mantendo o streak consecutivo.
+ * É o estado real de uma fonte já `fora` cuja sonda volta a falhar minutos depois.
+ */
+function envelhecerVotos(string $fonte): void
+{
+    $chave = "fonte_saude:votos:{$fonte}";
+    $votos = (array) Cache::get($chave, []);
+
+    foreach ($votos as $k => $voto) {
+        if (! str_starts_with((string) $k, '_')) {
+            $votos[$k]['em'] = time() - 3000;
+        }
+    }
+
+    Cache::put($chave, $votos, 3600);
+}
+
 function statusDa(string $fonte = 'cnd_federal'): string
 {
     return IntegracaoStatus::where('chave', $fonte)->value('status');
@@ -401,4 +419,321 @@ it('falha no aviso ao admin não derruba a consulta paga', function () {
             $saude->registrar('cnd_federal', falhaDeOrigem(615), $cnpj);
         }
     })->not->toThrow(\Throwable::class);
+});
+
+/*
+|--------------------------------------------------------------------------
+| A origem respondeu — dito pelo provider, não deduzido do `billable`
+|--------------------------------------------------------------------------
+*/
+
+it('IGNORA falha em que o PROVIDER afirma que a origem respondeu (robô próprio nunca é billable)', function () {
+    $saude = app(FonteSaudeService::class);
+
+    // `billable` é o sinal de "alguém respondeu" só para quem COMPRA a chamada. Robô nosso não
+    // compra nada: `billable` é sempre `false`, então toda recusa por-alvo virava voto de queda.
+    // Foi o incidente da CNDT em 2026-09-14 — 3 CNPJs com DV inválido tiraram a fonte da venda
+    // para a base inteira em 3 segundos.
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', new RespostaProvider(
+            'fatal', 0, [], 'O CNPJ / CPF informado é inválido.',
+            billable: false, origemRespondeu: true,
+        ), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+});
+
+it('segue votando quando o provider NÃO afirma nada — o default não afrouxa o breaker', function () {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Falha nunca MELHORA o status publicado
+|--------------------------------------------------------------------------
+*/
+
+it('falha NUNCA melhora o status publicado — fonte fora não volta para degradado', function () {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+
+    // Janela de "alvos distintos" já vazia (os votos envelheceram além dos 10 min), mas o streak
+    // consecutivo segue de pé: `avaliar()` devolvia `degradado` e a fonte SUBIA de fora para
+    // degradado por causa de uma FALHA. Cada volta disso rearmava o e-mail "fonte fora do ar" —
+    // foram 4 avisos da CNDT em 2026-09-14. Só sucesso melhora status.
+    envelhecerVotos('cnd_federal');
+
+    $saude->registrar('cnd_federal', falhaDeOrigem(), '44444444000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('a sonda da pendência não ressuscita o e-mail — fonte fora segue fora sem nova transição', function () {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    $transicoes = fn () => App\Models\FonteSaudeEvento::where('chave', 'cnd_federal')
+        ->where('tipo', App\Models\FonteSaudeEvento::TIPO_TRANSICAO)->count();
+
+    $antes = $transicoes();
+
+    // `PendenciaService::sondas()` só roda em fonte `fora` e rodizia um alvo por ciclo. Sem esta
+    // trava, as sondas reabriam o breaker a cada volta e a fonte nunca voltava: reabrir exige
+    // sucesso, e o único que tenta é justamente quem está sendo contado como queda.
+    foreach (['55555555000191', '66666666000191', '77777777000191'] as $cnpj) {
+        envelhecerVotos('cnd_federal');
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA)
+        ->and($transicoes())->toBe($antes);
+});
+
+it('origem que respondeu recusando o ALVO não REABRE fonte fora — não é prova de entrega', function () {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+
+    // O desfecho é NEUTRO nos dois sentidos. Se contasse como sucesso, a sonda rodiziando
+    // documentos ruins devolveria à venda uma origem que está de pé e mesmo assim não emite nada —
+    // e quem descobriria seria o cliente pagante. Quem reabre é entrega de verdade.
+    $saude->registrar('cnd_federal', new RespostaProvider(
+        'fatal', 0, [], 'O CNPJ / CPF informado é inválido.',
+        billable: false, origemRespondeu: true,
+    ), '44444444000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('sucesso de verdade continua reabrindo a fonte', function () {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    $saude->registrar('cnd_federal', new RespostaProvider('sucesso', 200, ['ok' => true]), '44444444000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Alvo ruim não derruba fonte (2026-09-15)
+//
+// `cadastro` (minhareceita) ficou 31 h fora da venda porque 4 documentos inválidos voltaram `400`
+// às 04:00 de 14/09. O caminho neutro já existia, mas dependia de o PROVIDER declarar
+// `origemRespondeu` — e só 1 dos 9 providers que emitem `erro_participante` declarava.
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('NÃO derruba a fonte quando o provider recusa o ALVO sem faturar', function () {
+    $saude = app(FonteSaudeService::class);
+
+    // Provider gratuito: `billable` é sempre false e `origemRespondeu` não é declarado. O status
+    // já diz tudo — o defeito é do dado do alvo, não da origem.
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar(
+            'cnd_federal',
+            new RespostaProvider('erro_participante', 400, [], 'CNPJ inválido', billable: false),
+            $cnpj,
+        );
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+});
+
+it('recusa de ALVO também não REABRE uma fonte já fora', function () {
+    $saude = app(FonteSaudeService::class);
+    IntegracaoStatus::where('chave', 'cnd_federal')->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    Cache::forget(IntegracaoStatus::CACHE_KEY_ESTADOS);
+    FonteSaudeService::esquecerMemo();
+
+    $saude->registrar(
+        'cnd_federal',
+        new RespostaProvider('erro_participante', 400, [], 'CNPJ inválido', billable: false),
+        '11111111000191',
+    );
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Confirmar antes de alarmar
+//
+// Medido em 2026-09-15 sobre os 7 episódios de `fora` já fechados: 18 s, depois 19 min, 2,5 h, 3 h,
+// 3,8 h, 4 h e 13 h. Nada nunca se curou entre 18 s e 19 min — o atraso de confirmação cai dentro
+// de um buraco de 3 ordens de grandeza e separa "piscou" de "quebrou" sem ambiguidade.
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('não avisa o admin no INSTANTE da queda — agenda a confirmação', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    \Illuminate\Support\Facades\Queue::fake();
+    \App\Models\User::factory()->create(['is_admin' => true]);
+
+    $saude = app(FonteSaudeService::class);
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(615), $cnpj);
+    }
+
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+    \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\ConfirmarFonteForaJob::class);
+});
+
+it('avisa quando a confirmação encontra a fonte AINDA fora', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+    IntegracaoStatus::where('chave', 'cnd_federal')->update([
+        'status' => IntegracaoStatus::STATUS_FORA,
+        'motivo_auto' => '3 alvos distintos falharam em 10 min (códigos 615/615/615).',
+    ]);
+
+    (new \App\Jobs\ConfirmarFonteForaJob('cnd_federal', '3 alvos distintos falharam em 10 min (códigos 615/615/615).'))
+        ->handle(app(FonteSaudeService::class));
+
+    \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\FonteIndisponivelAdmin::class);
+});
+
+it('CALA quando a fonte voltou antes da confirmação — foi só uma piscada', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    \App\Models\User::factory()->create(['is_admin' => true]);
+
+    // A linha está operacional: a fonte caiu e voltou dentro do atraso (o caso do `bcb_valores_receber`,
+    // 18 s no ar de novo, que gerou e-mail sem nada a fazer).
+    (new \App\Jobs\ConfirmarFonteForaJob('cnd_federal', '3 alvos distintos falharam em 10 min.'))
+        ->handle(app(FonteSaudeService::class));
+
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
+it('avisa NA HORA quando o código é permanente — não se cura por espera', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+    app(FonteSaudeService::class)->registrar(
+        'cnd_federal',
+        new RespostaProvider('fatal', 603, [], 'não habilitado', billable: false),
+        '11111111000191',
+    );
+
+    \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\FonteIndisponivelAdmin::class);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fechar o ciclo
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('avisa que a fonte VOLTOU, se a saída chegou a ser anunciada', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+    IntegracaoStatus::where('chave', 'cnd_federal')->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    Cache::forget(IntegracaoStatus::CACHE_KEY_ESTADOS);
+    FonteSaudeService::esquecerMemo();
+    Cache::put('fonte_saude:alertado:cnd_federal', now()->subHours(3)->toIso8601String(), 86400);
+
+    app(FonteSaudeService::class)->registrar('cnd_federal', new RespostaProvider('sucesso', 200, [], null, billable: true), '11111111000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\FonteVoltouAdmin::class);
+});
+
+it('NÃO avisa o retorno de uma queda que nunca foi anunciada', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    \App\Models\User::factory()->create(['is_admin' => true]);
+
+    IntegracaoStatus::where('chave', 'cnd_federal')->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    Cache::forget(IntegracaoStatus::CACHE_KEY_ESTADOS);
+    FonteSaudeService::esquecerMemo();
+
+    app(FonteSaudeService::class)->registrar('cnd_federal', new RespostaProvider('sucesso', 200, [], null, billable: true), '11111111000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    \Illuminate\Support\Facades\Notification::assertNotSentTo(
+        \App\Models\User::where('is_admin', true)->get(),
+        \App\Notifications\FonteVoltouAdmin::class,
+    );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Evidência expira — fonte não fica presa em `fora` para sempre
+//
+// `cadastro` provou o buraco: quem reabre é o primeiro sucesso, mas estando `fora` ninguém chama.
+// Sem pendência a retestar, a fonte ficava presa indefinidamente (31 h, e contando).
+// ─────────────────────────────────────────────────────────────────────────────
+
+function derrubarPorVoto(string $fonte = 'cnd_federal', ?string $motivo = null, int $minutosAtras = 600): void
+{
+    IntegracaoStatus::where('chave', $fonte)->update([
+        'status' => IntegracaoStatus::STATUS_FORA,
+        'origem' => IntegracaoStatus::ORIGEM_AUTO,
+        'motivo_auto' => $motivo ?? '3 alvos distintos falharam em 10 min (códigos 400/400/400).',
+        'detectado_em' => now()->subMinutes($minutosAtras),
+    ]);
+
+    Cache::forget(IntegracaoStatus::CACHE_KEY_ESTADOS);
+    FonteSaudeService::esquecerMemo();
+}
+
+it('devolve à venda a fonte fora sem sinal novo além da janela', function () {
+    derrubarPorVoto();
+
+    expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(1);
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_DEGRADADO);
+});
+
+it('não expira fonte cuja evidência ainda é recente', function () {
+    derrubarPorVoto(minutosAtras: 5);
+
+    expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(0);
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('NUNCA expira queda por código permanente — ela é verdadeira', function () {
+    derrubarPorVoto(motivo: 'Código 603 (permanente): endpoint indisponível na conta do provedor.');
+
+    expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(0);
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('NUNCA expira queda declarada pelo canário — forma quebrada não melhora sozinha', function () {
+    derrubarPorVoto(motivo: FonteSaudeService::MOTIVO_CANARIO.'FORMA_INESPERADA');
+
+    expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(0);
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('NUNCA expira queda por mensalidade vencida — o plano não se paga sozinho', function () {
+    derrubarPorVoto(motivo: FonteSaudeService::MOTIVO_MENSALIDADE.'plano expirou');
+
+    expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(0);
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('não toca em linha sob decisão do admin', function () {
+    derrubarPorVoto();
+    IntegracaoStatus::where('chave', 'cnd_federal')->update(['origem' => IntegracaoStatus::ORIGEM_MANUAL]);
+    Cache::forget(IntegracaoStatus::CACHE_KEY_ESTADOS);
+    FonteSaudeService::esquecerMemo();
+
+    expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(0);
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
 });

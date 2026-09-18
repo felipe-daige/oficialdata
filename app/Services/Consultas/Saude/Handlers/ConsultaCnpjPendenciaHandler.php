@@ -51,6 +51,10 @@ class ConsultaCnpjPendenciaHandler implements PendenciaHandler
             // degrau da escada por ciclo até estornar, e o breaker nunca reabre porque reabrir
             // depende de um sucesso que nunca é tentado. Medido na `cnd_federal` em 2026-09-03.
             sondarForaDoAr: $sonda,
+            // Esta execução é o reteste da pendência: ela já retém o valor e tem escada própria,
+            // então a fonte fora do ar NÃO recebe carimbo aqui. Ver
+            // `ProcessarConsultaJob::$retesteDePendencia`.
+            retesteDePendencia: true,
         );
 
         // Síncrono de propósito: o comando do scheduler precisa do desfecho para decidir entre

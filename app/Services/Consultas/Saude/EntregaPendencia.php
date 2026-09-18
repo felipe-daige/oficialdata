@@ -56,6 +56,44 @@ class EntregaPendencia
     }
 
     /**
+     * O reteste voltou com falha CONCLUSIVA — a que não vira entrega por insistir?
+     *
+     * 🔴 O par de `entregou()`, e existe porque "não entregou" tinha UM desfecho só: reagendar.
+     * A classe `fatal` é, por definição, o que exige mão humana — parâmetro nosso errado,
+     * credencial vencida, slug fora do catálogo, documento recusado pela origem. A tabela de
+     * códigos de `docs/provedores/infosimples/README.md` escreve "corrigir X" ou "não repetir" em
+     * TODOS eles; nenhum vira `200` porque o relógio andou.
+     *
+     * Sem esta pergunta, a pendência queimava a escada inteira (~63 h) segurando o dinheiro do
+     * cliente, e a cada ciclo dava à sonda um alvo que jamais responderia — na CNDT, em
+     * 2026-09-14, cinco CNPJs de dígito verificador inválido mantiveram a fonte fora da venda o
+     * dia todo por esse caminho.
+     *
+     * `retry` fica de fora de propósito: instabilidade da origem é exatamente o que a pendura
+     * existe para cobrir, e essa merece a escada inteira.
+     *
+     * @param  array<string, mixed>  $dados  o `resultado_dados` do alvo
+     */
+    public static function falhouDeVez(array $dados, string $fonte): bool
+    {
+        // Entrega por qualquer porta manda, como em `entregou()`: o par pode trocar de caminho
+        // entre tentativas, e encerrar como falha o que a irmã já emitiu seria o erro caro.
+        if (self::entregou($dados, $fonte)) {
+            return false;
+        }
+
+        $meta = (array) ($dados['_fontes_meta'] ?? []);
+
+        foreach (self::chavesDoPar($fonte) as $chave) {
+            if ((((array) ($meta[$chave] ?? []))['status'] ?? null) === 'fatal') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param  array<string, mixed>  $dados  o `resultado_dados` do alvo
      */
     public static function entregou(array $dados, string $fonte): bool

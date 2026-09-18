@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-08
+atualizado: 2026-09-16
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -98,6 +98,73 @@ Isso está alinhado com `docs/infosimples/README.md`: *"nunca inferir cobrança 
 observar `header.billable`"*. O código só é usado como **peso**, nunca como veredito.
 
 `612` (nada consta) e `611` (indeterminado) são resultado entregue — nem falha são.
+
+### 🔴 O companheiro do `billable`: `origemRespondeu` (2026-09-14)
+
+**`billable` só sabe responder "alguém atendeu?" para quem COMPRA a chamada.** Robô próprio não
+compra nada: `RpaCndtProvider`, `RfbCertidoesProvider` e as demais origens diretas devolvem
+`billable=false` em TODO desfecho — inclusive quando a origem atendeu em 2 s e recusou o **alvo**
+("O CNPJ / CPF informado é inválido"). O breaker lia esse `false` como queda.
+
+Em **2026-09-14** isso tirou a CNDT da venda para a base inteira: três CNPJs de demonstração com
+dígito verificador inválido bateram no TST às 04:00:26–28, o breaker abriu em **3 segundos**, e às
+04:00:35 três participantes REAIS do mesmo lote levaram `Fonte fora do ar no momento da execução`.
+
+O sinal que faltava é `RespostaProvider::$origemRespondeu` — **o provider declara**, não se deduz:
+
+| Valor | Quem usa | Efeito no breaker |
+|---|---|---|
+| `true` | quem tem PROVA de que a origem falou (o `422` do TST sai antes até do captcha) | **NEUTRO**: não vota **e não reabre** |
+| `null` (default) | todo mundo que não se pronuncia | regra de sempre (`billable` + status de origem viva) |
+
+#### 🔴 Corrigido em 2026-09-15: o gatilho passou a ser o STATUS, não a declaração
+
+A tabela acima descreve o mecanismo, mas ele nasceu **opt-in** — e quase ninguém optou. Dos **9
+providers que emitem `erro_participante`** (`MinhaReceita`, `RfbCertidoes`, `RfbDump`, `Esaj`,
+`SajCertidoes`, `RpaOnr`, `DirectData`, `CnjImprobidade`, `GeoSampa`), **um** declarava
+`origemRespondeu`: o `RpaCndtProvider`, justamente o que motivou a regra. A correção da CNDT valeu
+para a CNDT.
+
+O preço veio 8 dias depois, na `cadastro` (minhareceita): 4 documentos inválidos voltaram `400` às
+**04:00 de 14/09** — `erro_participante`, `billable=false`, `origemRespondeu` não declarado — e a
+fonte cadastral base saiu da venda. Ficou **39 h 30** presa (ver "Evidência vence", abaixo, para o
+segundo defeito que essa queda revelou).
+
+Hoje o neutro dispara pelo **status**: `erro_participante` não vota nem reabre, venha de quem vier.
+A justificativa é que ele é neutro nos dois mundos possíveis — ou a origem julgou o alvo (e então
+está viva), ou nós recusamos antes de chamar (e então não se mediu nada). Nenhum dos dois é
+evidência de queda. `origemRespondeu` continua valendo para o que o status sozinho não expressa,
+como o `DOCUMENTO_RECUSADO` do `RpaCndtProvider`.
+
+**Regra para provider novo:** não precisa lembrar de nada. Emitiu `erro_participante`, está coberto.
+
+🔴 **Neutro nos dois sentidos, e isso é a parte não-óbvia.** Não vota porque três documentos ruins
+não são prova de queda. Mas também **não conta como sucesso**: reabrir exige prova de ENTREGA, e a
+origem pode estar de pé sem emitir nada. Deixar "CPF inválido" fechar o breaker devolveria à venda
+uma fonte morta — e quem descobriria seria o cliente pagante.
+
+⚠️ `504` do proxy, timeout e HTTP de erro do servidor **não** são resposta: quem os marcar como
+`true` cega o breaker exatamente onde ele precisa enxergar. Por isso o default é `null`, nunca
+`false` — o provider só se pronuncia sobre o que prova.
+
+### 🔴 Falha nunca MELHORA o status publicado (2026-09-14)
+
+`avaliar()` pesa duas evidências independentes: alvos distintos na janela curta (10 min) e streak
+consecutivo na longa (60 min). Quando os votos de alvo envelhecem e só o streak sobra, ela devolve
+`degradado` — e a fonte que estava `fora` **subia de volta por causa de mais uma falha**.
+
+O estrago não é o rótulo. `degradado` continua vendendo, a falha seguinte publica `fora` de novo, e
+isso conta como "saiu da venda": **rearma o e-mail ao operador**. A CNDT fez esse ciclo 4 vezes num
+dia — mesma queda, quatro avisos, e o operador treinado a ignorar o canal.
+
+`FonteSaudeService::piora()` é a trava: falha só publica se o estado apurado for PIOR que o vigente
+(`operacional` < `degradado` < `fora`). Quem melhora status é sucesso, e só ele.
+
+**Efeito colateral de graça — a sonda parou de se auto-sabotar.** `PendenciaService::sondas()` só
+roda em fonte `status = fora` e rodizia um alvo por ciclo; com ≥3 pendências ela produzia "3 alvos
+distintos em 10 min" sozinha, reabrindo o breaker a cada volta. Era circular: reabrir exige sucesso,
+e o único que tentava era justamente quem estava sendo contado como queda. Sem plumbing novo: como a
+sonda só existe em fonte já `fora`, nenhum voto dela pode piorar nada.
 
 ### Piora progressiva do status
 
@@ -366,6 +433,28 @@ O cliente não fez nada e não perdeu dinheiro. O breaker nem entrou em cena.
 `608` billable → nada de breaker, nada de pendura. Estorno de hoje + mensagem dizendo o que corrigir
 + botão de retry manual pago, como já é.
 
+🔴 **E o mesmo vale sem `billable`** (2026-09-14): origem própria que recusa o alvo declara
+`origemRespondeu: true` e sai pela mesma porta — sem voto, sem pendura.
+
+### D — Falha CONCLUSIVA: estorna agora, não em 63 h (2026-09-14)
+
+**`fatal` nunca pendura.** O critério da pendura é *"retestar tem chance real de virar `200`"*, e a
+classe `fatal` é por definição o que não se cura sozinho. Conferido um a um contra a tabela de
+[`docs/provedores/infosimples/README.md`](../../provedores/infosimples/README.md) — 601 credencial,
+602 slug, 603 autorização, 604 integração, 606/607 param nosso, 617 escalar ao prestador, 621
+comprovante, 622 loop: a coluna *Tratamento* de **todos** diz "corrigir X" ou "não repetir".
+
+Pendurar isso segurava o dinheiro do cliente pela escada inteira (~63 h) e, a cada ciclo, dava à
+sonda um alvo que jamais responderia. Duas trancas, porque são dois momentos diferentes:
+
+| Tranca | Onde | Cobre |
+|---|---|---|
+| `ResultadoFonte::ehPenduravel()` | origem | `fatal` não vira pendência — cai no estorno do lote |
+| `EntregaPendencia::falhouDeVez()` | reteste | pendência que NASCEU de `retry` e depois passou a receber `fatal` (a origem voltou, e voltou recusando) |
+
+`retry` fica de fora das duas: instabilidade transitória é exatamente o que a pendura existe para
+cobrir, e essa merece a escada inteira.
+
 ## Gaps / Plano de fases
 
 As duas funcionalidades são independentes: F1+F2 (disponibilidade) e F3+F4 (reteste) poderiam ser
@@ -431,6 +520,13 @@ entregues em qualquer ordem. Disponibilidade vem primeiro porque não toca dinhe
 - Detecção mora no provider (plugável de graça); pendura precisa de handler por feature.
 - **Nenhum limiar hardcoded**: tudo em config + override editável na tela, como o preço por fonte já
   é. Precedência: override admin > env pausada > breaker automático.
+- 🔴 **O INSUMO GRATUITO atravessa o breaker (2026-09-16).** Fonte de provedor gratuito **e** R$ 0
+  para o cliente (`FonteRegistry::insumoGratuito()`) sai do corte de `fontesDe()`. O breaker é um
+  disjuntor de DINHEIRO — não queimar chamada paga numa origem morta —, e onde não há chamada paga o
+  custo de tentar é o tempo de uma requisição. O critério é o CUSTO, não o provedor:
+  `participacao_societaria` sai do nosso dump da RFB e mesmo assim custa R$ 1,00, então continua
+  sujeita. **A PAUSA por env segue valendo para todas**: breaker é suspeita automática feita para ser
+  desmentida por uma chamada, pausa é um humano mandando não chamar.
 - Console admin reusa `/app/admin/integracoes` (já existe, `EnsureAdmin`); fila ganha tela nova.
 - Toda UI nova segue DANFE Modernizado — badge com hex inline, âmbar `#b45309`, colapsado com
   affordance, `npm run build` para classe inédita, render conferido em headless antes de entregar.
@@ -593,11 +689,143 @@ Duas regras deliberadas:
 Código permanente (`602`/`603`) muda o tom e o assunto para `[AÇÃO]`: não se cura por sonda e exige
 mexer no painel da InfoSimples.
 
+### 🔴 O e-mail passou a responder "preciso agir?" (2026-09-15)
+
+O aviso avisava, mas não **classificava** — e era isso que o operador precisava. A queixa, nas
+palavras dele: *"chega um e-mail pra mim do nada às vezes e eu não sei se ainda funciona ou
+quebrou"*. Dois buracos somados:
+
+1. **Disparava na TRANSIÇÃO**, e nesse instante ninguém sabe — nem a máquina — se aquilo é uma
+   piscada ou um incidente.
+2. **Nunca fechava o ciclo.** O e-mail dizia que a fonte caiu e o assunto morria ali, então a caixa
+   guardava um alarme sem desfecho.
+
+**O tempo é o classificador, e o número veio de medição.** Nos 7 episódios de `fora` já fechados da
+base: **18 s**, depois **19 min · 2,5 h · 3 h · 3,8 h · 4 h · 13 h**. Nada nunca se curou entre 18 s
+e 19 min — o corte cai num buraco de 3 ordens de grandeza, e qualquer valor de 1 a 15 min dá o mesmo
+resultado. Default: **5 min** (`CONSULTAS_SAUDE_AVISO_ATRASO`).
+
+O que passou a existir:
+
+| Assunto | Quando sai | O operador faz |
+|---|---|---|
+| 🔴 `[AÇÃO] X saiu da venda` | **na hora**, sem esperar (`602`/`603`) | age: painel da InfoSimples |
+| 🟡 `[OficialData] X saiu da venda` | após o atraso, **se ainda estiver fora** | nada: a máquina retém e estorna |
+| 🟢 `[OficialData] X voltou` (`FonteVoltouAdmin`) | ao voltar a vender, com o tempo fora | nada: encerrado |
+| *(silêncio)* | piscada que se curou dentro do atraso | nada aconteceu |
+
+**A regra que isso compra: e-mail na caixa = fato confirmado. Silêncio = nada. Saída sem retorno =
+ainda fora.**
+
+Três detalhes que parecem invertidos e não são:
+
+- **`ConfirmarFonteForaJob` relê o STATUS PUBLICADO**, não o motivo que o agendou. O atraso existe
+  para medir o mundo depois, não para repetir o que já se sabia.
+- **O retorno dispara pela FLAG de "eu te avisei"** (`fonte_saude:alertado:{chave}`), nunca pelo
+  estado de origem. A fonte pode voltar por `degradado` (é o caminho da expiração de evidência), e
+  queda que nunca foi anunciada não pode gerar um "voltou" órfão.
+- **Dedupe do agendamento é separado do throttle de 6 h.** Se a piscada consumisse a janela do
+  throttle, uma queda real 10 min depois sairia calada — exatamente o aviso que se quer preservar.
+
+O caso que motivou: em **2026-09-15** o `bcb_valores_receber` saiu da venda às **14:59:04** e voltou
+às **14:59:22**. Os 3 alvos que o derrubaram vinham de **um único lote paralelo** e tomaram `609`
+(código de *retry*) antes de a escada do job ter chance; os 3 foram entregues segundos depois, com
+comprovante, sem cobrar nada — `609` é `billable=false`. Com a confirmação, aquele episódio não
+geraria e-mail nenhum.
+
+⚠️ **O breaker NÃO mudou, de propósito.** Tirar a fonte da venda em 18 s e devolvê-la é fail-safe
+barato e protege o cliente; quem estava errado era o alarme, não a proteção.
+
+### 🔴 Evidência vence — fonte não fica presa em `fora` para sempre (2026-09-15)
+
+A `cadastro` expôs um laço fechado sobre si mesmo: **quem reabre é o primeiro sucesso, mas estando
+`fora` o gate impede a chamada.** O único mecanismo que reabre é o reteste de `consulta_pendencias`
+— e uma fonte derrubada sem pendência (recusa de alvo não gera nenhuma) não tem o que retestar.
+Resultado medido: **39 h 30 presa**, e sem intervenção seria indefinidamente.
+
+A saída é coerência com o próprio breaker: ele **decide** com janelas de 10 e 60 min, então
+sustentar um veredito com prova de ontem contradiz o desenho. Vencido o prazo
+(`CONSULTAS_SAUDE_EVIDENCIA_EXPIRA`, default **120 min**), `saude:expirar-evidencia` devolve a linha
+para `degradado` — que **vende** — e o próximo tráfego real decide de novo.
+
+**Não existe sonda, e isso é escolha:** sondar fonte paga queima dinheiro para descobrir o que o
+primeiro cliente descobre de graça. O tráfego É a sonda.
+
+🔴 **Só expira queda decidida por VOTO ACUMULADO**, porque só ela tem evidência com validade. Ficam
+de fora, cada uma por um motivo próprio:
+
+| Não expira | Por quê |
+|---|---|
+| `permanente` (`602`/`603`) | o endpoint não existe na conta; devolver à venda é vender o que não se pode entregar |
+| `Canário: …` | forma quebrada não melhora com o tempo — quem reabre é o canário |
+| `Mensalidade: …` | o plano do provedor não se paga sozinho |
+| `origem = manual` | decisão humana; o breaker não a reverte |
+
+Agendado a cada 15 min (`routes/console.php`). Em produção soltou a `cadastro` às **19:30:09 UTC**
+de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`603`, fora desde
+10/09) seguiu fora — corretamente.
+
 ## Decisões em aberto
 
 - `degradado` mostra aviso no seletor antes do submit, ou só no resultado?
 
 ## Log de progresso
+
+- 2026-09-16 — **O `cadastro` deixou de ser derrubável pelo breaker, e o lote avulso recuperou o
+  carimbo.** Os dois defeitos foram achados a partir dos lotes #653 e #658 (2026-09-15), em que
+  `bcb_valores_receber`, `ceat_trt` e `cnd_municipal` saíram `nao_aplicavel` por falta de município e
+  data de abertura — dados gratuitos, a uma requisição de distância.
+  - **Breaker derrubando insumo grátis.** O expirador de 15/09 soltou a `cadastro` às 19:30, mas os
+    lotes rodaram 17:12 e 17:58, dentro da janela. E derrubar a `cadastro` não deixa de entregar só
+    ela: leva junto as ~41 fontes PJ que decidem `aplicavelPara()` por UF/município/início de
+    atividade. Isenção medida e registrada na seção de decisões acima.
+  - **O guard do reteste calava o lote avulso.** `ProcessarConsultaJob` perguntava
+    `somenteFontes === null` para decidir se carimbava INDISPONÍVEL — mas desde a matriz de
+    aplicabilidade (2026-08-17) todo lote à la carte preenche `somenteFontes` com a linha daquele
+    alvo. A fonte fora do ar sumia sem bloco, sem `_fontes_meta` e **sem estorno**, justamente no
+    fluxo em que o cliente paga tudo adiantado. A pergunta virou explícita:
+    `ProcessarConsultaJob::$retesteDePendencia`, passada só pelo `ConsultaCnpjPendenciaHandler`.
+  - Testes: `tests/Feature/Consultas/InsumoGratuitoAtravessaBreakerTest.php` (3, novo) +
+    `FonteForaDoArNaExecucaoTest.php` (1 caso novo, 3 casos de pendência agora declarando a flag).
+    13/13 verdes, mais 136 da vizinhança (saúde, pendências, retry, roteamento, caminho direto).
+
+- 2026-09-15 — **O alarme virou classificador, e a fonte deixou de poder ficar presa.** Três
+  defeitos, achados a partir de um e-mail que o operador não sabia interpretar:
+  - **Alvo ruim derrubava fonte, ainda.** O neutro de 14/09 nasceu opt-in e só 1 dos 9 providers que
+    emitem `erro_participante` declarava `origemRespondeu`. A `cadastro` (minhareceita) caiu por 4
+    documentos `400` às 04:00 de 14/09. Gatilho passou a ser o STATUS — cobre os 9 e os futuros.
+  - **Fonte presa para sempre.** Reabrir exige sucesso, mas `fora` impede a chamada, e sem pendência
+    não há reteste: 39 h 30 travada. Nasce `saude:expirar-evidencia` (120 min → `degradado`), que
+    NÃO toca permanente, canário, mensalidade nem decisão manual. Soltou a `cadastro` sozinho às
+    19:30:09 UTC.
+  - **E-mail não dizia se era pra agir.** Disparava na transição (quando ninguém sabe ainda) e nunca
+    fechava o ciclo. Agora: `[AÇÃO]` na hora · saída confirmada após 5 min · `FonteVoltouAdmin` com
+    o tempo fora · silêncio para piscada. Atraso medido, não escolhido: dos 7 episódios fechados,
+    um durou 18 s e os outros 19 min–13 h.
+  - Gatilho real: `bcb_valores_receber` fora das 14:59:04 às 14:59:22 (18 s). 3 alvos de UM lote
+    paralelo tomaram `609` antes da escada do job; os 3 entregues com comprovante, R$ 0 cobrado.
+  - 17 testes novos (49 no arquivo); Consultas+Rpa+Admin 1187✓ / 7 falhas pré-existentes de outra
+    frente (Skynet WIP e pricing), confirmadas rodando o HEAD sem estas mudanças.
+
+- 2026-09-14 — **Três CNPJs de demonstração tiraram a CNDT da venda, e a sonda a manteve fora o dia
+  todo.** Origem sempre de pé (medido: `GET /api/captcha` `200` 3/3 pelo proxy BR, 2,8–6,0 s; smoke
+  real emitiu certidão do BB e da Ambev). O que quebrou foram três regras da própria spec:
+  - **`billable` não cobre robô próprio.** Recusa de alvo (`DOCUMENTO_RECUSADO`, o `422` que o TST
+    dá antes do captcha) votava como queda. O `RpaCndtProvider` já a excluía do disjuntor PRÓPRIO —
+    o genérico não sabia. Nasce `RespostaProvider::$origemRespondeu`, declarado pelo provider e
+    **neutro** (não vota e não reabre).
+  - **Falha melhorava status.** `fora → degradado` a cada volta, e cada retorno a `fora` rearmava o
+    e-mail: 4 avisos para uma queda. `FonteSaudeService::piora()` trava — e, de quebra, neutraliza o
+    voto da sonda, que só existe em fonte já `fora`.
+  - **`fatal` pendurava.** 5 pendências × R$ 0,40 presas por 63 h batendo numa porta que nunca
+    abriria. `ehPenduravel()` (origem) + `EntregaPendencia::falhouDeVez()` (reteste) encerram agora.
+  - O teste `PendenciaRetencaoTest` afirmava que `fatal` + 604 PENDURA, usando `billable=false` como
+    sinônimo de "culpa da origem". Revisto contra a tabela de códigos: nenhum `fatal` se cura por
+    reteste.
+  - Produção: 5 pendências estornadas, votos zerados, CNDT reaberta. **Causa de fundo fora do
+    código** — a conta `demo.video@` tem 18 participantes e 10 clientes com CNPJ inventado, em
+    monitoramento diário contra origens reais; 10 já foram trocados por CNPJs reais e ativos.
+  - 10 testes novos; Consultas+Unit+Rpa 1311✓ (5 falhas pré-existentes, de outra frente).
 
 - 2026-09-04 — **A pendência é do PRODUTO, e a entrega diferida entrega mesmo.** O lote 573 mostrou
   os três defeitos do par de caminhos da CND Federal de uma vez:

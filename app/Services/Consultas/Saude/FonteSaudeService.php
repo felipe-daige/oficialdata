@@ -32,6 +32,13 @@ class FonteSaudeService
     public const MOTIVO_CANARIO = 'Canário: ';
 
     /**
+     * Prefixo do motivo escrito quando a MENSALIDADE do provedor venceu. Mesma função do prefixo
+     * do canário, e pelo mesmo motivo: pagar a fatura reabre só o que a fatura derrubou — uma
+     * fonte que já estava fora por falha real da origem continua fora.
+     */
+    public const MOTIVO_MENSALIDADE = 'Mensalidade: ';
+
+    /**
      * Mapa chave => ['status','origem'] memoizado NO PROCESSO, por cima do cache de 30 s.
      *
      * Estático de propósito: `FonteRegistry::indisponivel()` resolve o serviço com `app()` a cada
@@ -62,6 +69,31 @@ class FonteSaudeService
             return;
         }
 
+        // 🔴 NEUTRO, e de propósito nem voto nem sucesso: o provider PROVOU que a origem atendeu,
+        // mas recusando o ALVO — e isso não diz nada sobre a nossa capacidade de ENTREGAR.
+        //
+        // Não vota porque senão três documentos com dígito verificador ruim tiram a fonte da venda
+        // para a base inteira (CNDT, 2026-09-14: 3 alvos em 3 segundos, e a sonda rodiziando os
+        // mesmos 5 alvos manteve a fonte fora o dia todo).
+        //
+        // E não conta como sucesso porque reabrir exige prova de ENTREGA: deixar um "CPF inválido"
+        // fechar o breaker devolveria à venda uma origem que pode estar de pé e mesmo assim sem
+        // emitir nada. Quem reabre é o primeiro desfecho entregue de verdade.
+        //
+        // 🔴 O gatilho é o STATUS, não a declaração do provider — e essa é a correção de 2026-09-15.
+        // Enquanto dependeu de `origemRespondeu`, a regra valia só para quem se lembrasse de
+        // declarar: dos 9 providers que emitem `erro_participante`, UM declarava. `cadastro`
+        // (minhareceita) ficou 31 h fora da venda porque 4 documentos inválidos voltaram `400` às
+        // 04:00 de 14/09 e o breaker leu recusa de alvo como origem morta.
+        //
+        // `erro_participante` é neutro nos DOIS mundos possíveis: ou a origem julgou o alvo (e
+        // então está viva), ou nós recusamos antes de chamar (e então não se mediu nada). Nenhum
+        // dos dois é evidência de queda. `origemRespondeu` continua valendo para o que o status
+        // sozinho não expressa — ver `RpaCndtProvider::DOCUMENTO_RECUSADO`.
+        if ($resp->origemRespondeu === true || $resp->status === 'erro_participante') {
+            return;
+        }
+
         // BEST-EFFORT, sem exceção para cima. Este método roda DEPOIS da chamada paga ao provedor,
         // dentro do try do job: uma falha aqui (banco indisponível, lock, constraint) seria
         // capturada lá como erro 'interno', o resultado viraria null e `ehFalhaEstornavel()` nunca
@@ -88,6 +120,12 @@ class FonteSaudeService
      * A origem respondeu? Sucesso, "nada consta" (612) e "indeterminado" (611) são RESPOSTAS —
      * a origem está de pé. Falha faturada também prova que alguém respondeu (o provedor só fatura
      * o que entregou), e nesse caso o que não bate é o dado do alvo, não a disponibilidade.
+     *
+     * 🔴 E a palavra do PROVIDER vem antes das duas. `billable` só sabe responder isto para quem
+     * compra a chamada; robô próprio devolve `billable=false` mesmo quando a origem atendeu e
+     * recusou o ALVO, e o breaker lia esse `false` como queda. Em 2026-09-14 três CNPJs com dígito
+     * verificador ruim tiraram a CNDT da venda para a base inteira em 3 segundos. Quem tem a prova
+     * de que a origem falou é o provider — ver {@see RespostaProvider::$origemRespondeu}.
      */
     private function origemRespondeu(RespostaProvider $resp): bool
     {
@@ -128,9 +166,44 @@ class FonteSaudeService
 
         [$estado, $motivo] = $this->avaliar($fonte, $votos, $codigo);
 
-        if ($estado !== null) {
+        if ($estado !== null && $this->piora($fonte, $estado)) {
             $this->publicar($fonte, $estado, $motivo);
         }
+    }
+
+    /**
+     * Gravidade dos estados, para responder "isto é piora?". `operacional` fica de fora porque
+     * falha nenhuma leva a ele — só sucesso.
+     */
+    private const GRAVIDADE = [
+        IntegracaoStatus::STATUS_OPERACIONAL => 0,
+        IntegracaoStatus::STATUS_DEGRADADO => 1,
+        IntegracaoStatus::STATUS_FORA => 2,
+    ];
+
+    /**
+     * O estado que a falha apurou é PIOR que o publicado?
+     *
+     * 🔴 Falha só piora status, nunca melhora — e sem esta trava ela melhorava. `avaliar()` pesa
+     * duas evidências independentes (alvos distintos na janela curta, streak consecutivo na
+     * longa); quando os votos de alvo envelhecem além dos 10 min e só o streak sobra, ela devolve
+     * `degradado` — e a fonte que estava `fora` SUBIA de volta por causa de mais uma falha.
+     *
+     * O estrago não é o rótulo: `degradado` continua vendendo, e a falha seguinte publicava `fora`
+     * de novo, o que conta como "saiu da venda" e REARMA o e-mail ao operador. Em 2026-09-14 a
+     * CNDT fez esse ciclo 4 vezes num dia — mesma queda, quatro avisos, e o operador treinado a
+     * ignorar o canal. Quem melhora status é sucesso, e só ele.
+     */
+    private function piora(string $fonte, string $estado): bool
+    {
+        $atual = $this->linhasMemo()[$fonte]['status']
+            ?? IntegracaoStatus::where('chave', $fonte)->value('status');
+
+        if ($atual === null) {
+            return true;
+        }
+
+        return (self::GRAVIDADE[$estado] ?? 0) > (self::GRAVIDADE[$atual] ?? 0);
     }
 
     /**
@@ -400,32 +473,107 @@ class FonteSaudeService
         if ($estado === IntegracaoStatus::STATUS_FORA && $anterior !== IntegracaoStatus::STATUS_FORA) {
             $this->avisarAdmin($linha, (string) $motivo);
         }
+
+        // 🔴 O retorno fecha o ciclo, e o gatilho é a FLAG de "eu te avisei", nunca o estado de
+        // onde a linha veio. Duas razões: a fonte pode voltar por `degradado` (é o caminho da
+        // expiração de evidência), e queda que nunca foi anunciada não pode gerar um "voltou"
+        // órfão — o operador receberia a alta de uma internação que não soube que houve.
+        if ($estado === IntegracaoStatus::STATUS_OPERACIONAL) {
+            $this->avisarRetorno($linha);
+        }
     }
 
     /**
-     * Avisa o operador que a fonte saiu da venda. Best-effort e com THROTTLE por fonte: uma origem
-     * que oscila (cai, volta, cai) mandaria um e-mail a cada ciclo e o canal viraria ruído.
+     * A fonte saiu da venda — decide ENTRE ALARMAR AGORA e confirmar primeiro.
+     *
+     * 🔴 A transição sozinha não sabe dizer se houve incidente. Medido em 2026-09-15 sobre os 7
+     * episódios de `fora` já fechados da base: um durou 18 s e os outros seis duraram 19 min, 2,5 h,
+     * 3 h, 3,8 h, 4 h e 13 h. Nada nunca se curou entre 18 s e 19 min — logo, ESPERAR É O
+     * CLASSIFICADOR. No instante da queda ninguém sabe qual dos dois é; alguns minutos depois, o
+     * próprio estado da linha responde.
+     *
+     * O que motivou: o `bcb_valores_receber` caiu e voltou em 18 s (3 alvos de UM lote paralelo
+     * tomaram `609` — código de retry — antes de a escada do job ter chance), e o operador recebeu
+     * um e-mail de incidente sobre uma fonte que já estava vendendo quando ele abriu a caixa.
+     *
+     * Permanente (602/603) NÃO espera: não se cura por tempo nenhum e o e-mail é a ação.
      */
     private function avisarAdmin(IntegracaoStatus $linha, string $motivo): void
     {
-        $janela = (int) config('consultas.saude.aviso_admin_janela_minutos', 360);
-        $chaveThrottle = "fonte_saude:aviso:{$linha->chave}";
+        if (str_contains($motivo, 'permanente')) {
+            $this->enviarAvisoDeSaida($linha->chave, $motivo);
 
-        if ($janela > 0 && Cache::has($chaveThrottle)) {
             return;
         }
 
+        $atraso = (int) config('consultas.saude.aviso_admin_atraso_minutos', 5);
+
+        if ($atraso <= 0) {
+            $this->enviarAvisoDeSaida($linha->chave, $motivo);
+
+            return;
+        }
+
+        // Dedupe do AGENDAMENTO, separado do throttle do envio de propósito. Se a piscada
+        // consumisse a janela de 6 h do throttle, uma queda real 10 min depois sairia calada —
+        // exatamente o aviso que o mecanismo existe para preservar.
+        $chaveAgendado = "fonte_saude:aviso-agendado:{$linha->chave}";
+
+        if (Cache::has($chaveAgendado)) {
+            return;
+        }
+
+        Cache::put($chaveAgendado, true, ($atraso * 60) + 60);
+
+        \App\Jobs\ConfirmarFonteForaJob::dispatch($linha->chave, $motivo)
+            ->delay(now()->addMinutes($atraso));
+    }
+
+    /**
+     * Confirmação vencida: a fonte AINDA está fora? Só então o e-mail sai.
+     *
+     * Chamado pelo {@see \App\Jobs\ConfirmarFonteForaJob}. Devolve `true` quando avisou — é o que o
+     * job registra no log para a queda ficar auditável mesmo quando o desfecho é o silêncio.
+     */
+    public function confirmarSaida(string $fonte, string $motivo): bool
+    {
+        if ($this->estado($fonte) !== IntegracaoStatus::STATUS_FORA) {
+            return false; // Voltou sozinha dentro do atraso: não houve incidente a relatar.
+        }
+
+        return $this->enviarAvisoDeSaida($fonte, $motivo);
+    }
+
+    /**
+     * Envia o aviso de saída. Best-effort e com THROTTLE por fonte: uma origem que oscila (cai,
+     * volta, cai) mandaria um e-mail a cada ciclo e o canal viraria ruído.
+     */
+    private function enviarAvisoDeSaida(string $fonte, string $motivo): bool
+    {
+        $janela = (int) config('consultas.saude.aviso_admin_janela_minutos', 360);
+        $chaveThrottle = "fonte_saude:aviso:{$fonte}";
+
+        if ($janela > 0 && Cache::has($chaveThrottle)) {
+            return false;
+        }
+
         try {
+            $linha = IntegracaoStatus::where('chave', $fonte)->first();
+
+            if ($linha === null) {
+                return false;
+            }
+
             $admins = \App\Models\User::where('is_admin', true)->get();
             if ($admins->isEmpty()) {
-                return;
+                return false;
             }
 
             $permanente = str_contains($motivo, 'permanente');
-            $pendencias = \App\Models\ConsultaPendencia::aguardando()->where('fonte', $linha->chave);
+            $pendencias = \App\Models\ConsultaPendencia::aguardando()->where('fonte', $fonte);
 
             \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\FonteIndisponivelAdmin(
-                chave: $linha->chave,
+                chave: $fonte,
                 nome: $linha->nome,
                 motivo: $motivo,
                 permanente: $permanente,
@@ -436,13 +584,69 @@ class FonteSaudeService
             if ($janela > 0) {
                 Cache::put($chaveThrottle, true, $janela * 60);
             }
+
+            // Marca de "eu te avisei", com o INSTANTE da queda: é o que autoriza o "voltou" e o que
+            // permite dizer quanto tempo a fonte ficou fora. Guarda data, não booleano — o tempo
+            // fora é a informação que responde "isso foi grave?" sem abrir a tela.
+            Cache::put(
+                $this->chaveAlertado($fonte),
+                ($linha->detectado_em ?? now())->toIso8601String(),
+                (int) config('consultas.saude.alertado_ttl_dias', 30) * 86400,
+            );
+
+            return true;
         } catch (\Throwable $e) {
             // Mesmo motivo do try/catch de `registrar()`: isto roda depois de uma chamada paga.
             Log::warning('Falha ao avisar admin sobre fonte indisponível', [
+                'fonte' => $fonte,
+                'erro' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * A fonte voltou a vender e a saída dela chegou a ser anunciada: fecha o ciclo.
+     *
+     * Limpa o throttle junto, de propósito: ciclo fechado é assunto encerrado, e a PRÓXIMA queda
+     * merece ser anunciada na hora em vez de esbarrar no resto de uma janela de 6 h.
+     */
+    private function avisarRetorno(IntegracaoStatus $linha): void
+    {
+        $chaveAlertado = $this->chaveAlertado($linha->chave);
+        $desde = Cache::get($chaveAlertado);
+
+        if ($desde === null) {
+            return;
+        }
+
+        try {
+            Cache::forget($chaveAlertado);
+            Cache::forget("fonte_saude:aviso:{$linha->chave}");
+
+            $admins = \App\Models\User::where('is_admin', true)->get();
+            if ($admins->isEmpty()) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\FonteVoltouAdmin(
+                chave: $linha->chave,
+                nome: $linha->nome,
+                foraDesde: \Illuminate\Support\Carbon::parse($desde),
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao avisar admin sobre retorno da fonte', [
                 'fonte' => $linha->chave,
                 'erro' => $e->getMessage(),
             ]);
         }
+    }
+
+    /** Marca de "a saída desta fonte foi anunciada ao operador" — guarda o instante da queda. */
+    public function chaveAlertado(string $fonte): string
+    {
+        return "fonte_saude:alertado:{$fonte}";
     }
 
     /**
@@ -475,6 +679,44 @@ class FonteSaudeService
      * fonte que está `fora` por falha PAGA real (3 alvos distintos com `billable=false`) devolveria
      * à venda uma origem que está recusando chamada — e quem descobriria seria o cliente, pagando.
      */
+    /**
+     * A assinatura do provedor venceu: a fonte sai da venda na PRIMEIRA ocorrência.
+     *
+     * 🔴 Não passa por voto e não espera alvos distintos, porque não há o que medir: a origem
+     * respondeu, e respondeu que não vai atender mais ninguém até a fatura ser paga. Esperar três
+     * alvos distintos aqui seria cobrar mais duas pessoas para confirmar o que a primeira resposta
+     * já disse por extenso.
+     *
+     * O prefixo no motivo é o que permite {@see reabrirSeDerrubadaPelaMensalidade()} devolver à
+     * venda exatamente estas — e só estas.
+     */
+    public function marcarMensalidadeVencida(string $fonte, string $motivo): void
+    {
+        $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_MENSALIDADE.$motivo);
+    }
+
+    /**
+     * Mensalidade paga: reabre APENAS o que a mensalidade derrubou.
+     *
+     * Gêmeo de {@see reabrirSeDerrubadaPeloCanario()} — pagar a fatura prova que o plano voltou,
+     * nunca que uma origem que estava fora por falha própria voltou junto.
+     */
+    public function reabrirSeDerrubadaPelaMensalidade(string $fonte): void
+    {
+        $linha = IntegracaoStatus::where('chave', $fonte)->first();
+
+        if ($linha === null
+            || $linha->status !== IntegracaoStatus::STATUS_FORA
+            || ! str_starts_with((string) $linha->motivo_auto, self::MOTIVO_MENSALIDADE)) {
+            return;
+        }
+
+        // Os votos acumulados durante o bloqueio são do plano vencido, não da origem: sem zerar,
+        // a fonte reabriria e o breaker a fecharia de novo no primeiro tick com evidência velha.
+        $this->zerarVotos($fonte);
+        $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'Mensalidade do provedor renovada.');
+    }
+
     public function reabrirSeDerrubadaPeloCanario(string $fonte): void
     {
         $linha = IntegracaoStatus::where('chave', $fonte)->first();
@@ -486,6 +728,70 @@ class FonteSaudeService
         }
 
         $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'A forma da origem voltou a conferir.');
+    }
+
+    /**
+     * Devolve à venda toda fonte presa em `fora` com evidência VENCIDA. Retorna quantas soltou.
+     *
+     * 🔴 A fonte podia ficar presa PARA SEMPRE, e isso não era hipótese: `cadastro` (minhareceita)
+     * passou 31 h fora da venda a partir de 14/09 04:00. Quem reabre é o primeiro sucesso, mas
+     * estando `fora` o gate impede a chamada — e o único mecanismo que reabre é o reteste de
+     * `consulta_pendencias`, que estava vazio para ela. Sem tráfego não há prova, e sem prova não
+     * há reabertura: um laço fechado sobre si mesmo.
+     *
+     * A saída é coerência com o próprio breaker: ele DECIDE com janelas de 10 e 60 min, então
+     * sustentar um veredito com prova de ontem contradiz o desenho. Vencido o prazo, a linha volta
+     * para `degradado` — que VENDE, com aviso — e o próximo tráfego real decide de novo. Custa zero
+     * chamada agendada, e é por isso que não existe sonda: sondar fonte paga queima dinheiro para
+     * descobrir o que o primeiro cliente descobriria de graça.
+     *
+     * 🔴 Só expira queda decidida por VOTO ACUMULADO, porque só ela tem evidência com validade.
+     * Ficam de fora, e cada uma por um motivo próprio:
+     *  - `permanente` (602/603) — o endpoint não existe na conta; devolver à venda é vender o que
+     *    não se pode entregar (é o caso vivo do `tse_processos`, fora desde 10/09 com razão).
+     *  - {@see MOTIVO_CANARIO} — forma quebrada não melhora com o tempo; quem reabre é o canário.
+     *  - {@see MOTIVO_MENSALIDADE} — o plano do provedor não se paga sozinho.
+     */
+    public function expirarEvidencia(): int
+    {
+        $minutos = (int) config('consultas.saude.evidencia_expira_minutos', 120);
+
+        if ($minutos <= 0) {
+            return 0;
+        }
+
+        $linhas = IntegracaoStatus::query()
+            ->where('status', IntegracaoStatus::STATUS_FORA)
+            ->where('origem', IntegracaoStatus::ORIGEM_AUTO)
+            ->where('detectado_em', '<=', now()->subMinutes($minutos))
+            ->get();
+
+        $soltas = 0;
+
+        foreach ($linhas as $linha) {
+            $motivo = (string) $linha->motivo_auto;
+
+            if (str_contains($motivo, 'permanente')
+                || str_starts_with($motivo, self::MOTIVO_CANARIO)
+                || str_starts_with($motivo, self::MOTIVO_MENSALIDADE)) {
+                continue;
+            }
+
+            // Os votos que a derrubaram são da janela vencida. Sem zerar, a linha voltaria e o
+            // breaker a fecharia no próximo tick com a mesma prova velha — o operador brigando
+            // com a máquina, que é o defeito que `zerarVotos()` existe para evitar.
+            $this->zerarVotos($linha->chave);
+
+            $this->publicar(
+                $linha->chave,
+                IntegracaoStatus::STATUS_DEGRADADO,
+                "Evidência de {$minutos} min venceu sem sinal novo — devolvida à venda para o próximo tráfego decidir.",
+            );
+
+            $soltas++;
+        }
+
+        return $soltas;
     }
 
     public function disponivel(string $fonte): bool
