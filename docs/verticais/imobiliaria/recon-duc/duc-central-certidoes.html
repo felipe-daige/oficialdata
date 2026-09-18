@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<!-- saved from url=(0073)https://duc.prefeitura.sp.gov.br/portal/forms/frm017_CentralCertidao.aspx -->
+<html class=" js flexbox canvas canvastext webgl no-touch geolocation postmessage no-websqldatabase indexeddb hashchange history draganddrop websockets rgba hsla multiplebgs backgroundsize borderimage borderradius boxshadow textshadow opacity cssanimations csscolumns cssgradients cssreflections csstransforms csstransforms3d csstransitions fontface generatedcontent video audio localstorage sessionstorage webworkers no-applicationcache svg inlinesvg smil svgclippaths" lang="pt-BR" data-bry-content-script-bryweb="1"><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+<style type="text/css" id="notify-bootstrap">.notifyjs-bootstrap-base {
+	font-weight: bold;
+	padding: 8px 15px 8px 14px;
+	text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+	background-color: #fcf8e3;
+	border: 1px solid #fbeed5;
+	-webkit-border-radius: 4px;
+	-moz-border-radius: 4px;
+	border-radius: 4px;
+	white-space: nowrap;
+	padding-left: 25px;
+	background-repeat: no-repeat;
+	background-position: 3px 7px;
+}
+.notifyjs-bootstrap-error {
+	color: #B94A48;
+	background-color: #F2DEDE;
+	border-color: #EED3D7;
+	background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAtRJREFUeNqkVc1u00AQHq+dOD+0poIQfkIjalW0SEGqRMuRnHos3DjwAH0ArlyQeANOOSMeAA5VjyBxKBQhgSpVUKKQNGloFdw4cWw2jtfMOna6JOUArDTazXi/b3dm55socPqQhFka++aHBsI8GsopRJERNFlY88FCEk9Yiwf8RhgRyaHFQpPHCDmZG5oX2ui2yilkcTT1AcDsbYC1NMAyOi7zTX2Agx7A9luAl88BauiiQ/cJaZQfIpAlngDcvZZMrl8vFPK5+XktrWlx3/ehZ5r9+t6e+WVnp1pxnNIjgBe4/6dAysQc8dsmHwPcW9C0h3fW1hans1ltwJhy0GxK7XZbUlMp5Ww2eyan6+ft/f2FAqXGK4CvQk5HueFz7D6GOZtIrK+srupdx1GRBBqNBtzc2AiMr7nPplRdKhb1q6q6zjFhrklEFOUutoQ50xcX86ZlqaZpQrfbBdu2R6/G19zX6XSgh6RX5ubyHCM8nqSID6ICrGiZjGYYxojEsiw4PDwMSL5VKsC8Yf4VRYFzMzMaxwjlJSlCyAQ9l0CW44PBADzXhe7xMdi9HtTrdYjFYkDQL0cn4Xdq2/EAE+InCnvADTf2eah4Sx9vExQjkqXT6aAERICMewd/UAp/IeYANM2joxt+q5VI+ieq2i0Wg3l6DNzHwTERPgo1ko7XBXj3vdlsT2F+UuhIhYkp7u7CarkcrFOCtR3H5JiwbAIeImjT/YQKKBtGjRFCU5IUgFRe7fF4cCNVIPMYo3VKqxwjyNAXNepuopyqnld602qVsfRpEkkz+GFL1wPj6ySXBpJtWVa5xlhpcyhBNwpZHmtX8AGgfIExo0ZpzkWVTBGiXCSEaHh62/PoR0p/vHaczxXGnj4bSo+G78lELU80h1uogBwWLf5YlsPmgDEd4M236xjm+8nm4IuE/9u+/PH2JXZfbwz4zw1WbO+SQPpXfwG/BBgAhCNZiSb/pOQAAAAASUVORK5CYII=);
+}
+.notifyjs-bootstrap-success {
+	color: #468847;
+	background-color: #DFF0D8;
+	border-color: #D6E9C6;
+	background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAutJREFUeNq0lctPE0Ecx38zu/RFS1EryqtgJFA08YCiMZIAQQ4eRG8eDGdPJiYeTIwHTfwPiAcvXIwXLwoXPaDxkWgQ6islKlJLSQWLUraPLTv7Gme32zoF9KSTfLO7v53vZ3d/M7/fIth+IO6INt2jjoA7bjHCJoAlzCRw59YwHYjBnfMPqAKWQYKjGkfCJqAF0xwZjipQtA3MxeSG87VhOOYegVrUCy7UZM9S6TLIdAamySTclZdYhFhRHloGYg7mgZv1Zzztvgud7V1tbQ2twYA34LJmF4p5dXF1KTufnE+SxeJtuCZNsLDCQU0+RyKTF27Unw101l8e6hns3u0PBalORVVVkcaEKBJDgV3+cGM4tKKmI+ohlIGnygKX00rSBfszz/n2uXv81wd6+rt1orsZCHRdr1Imk2F2Kob3hutSxW8thsd8AXNaln9D7CTfA6O+0UgkMuwVvEFFUbbAcrkcTA8+AtOk8E6KiQiDmMFSDqZItAzEVQviRkdDdaFgPp8HSZKAEAL5Qh7Sq2lIJBJwv2scUqkUnKoZgNhcDKhKg5aH+1IkcouCAdFGAQsuWZYhOjwFHQ96oagWgRoUov1T9kRBEODAwxM2QtEUl+Wp+Ln9VRo6BcMw4ErHRYjH4/B26AlQoQQTRdHWwcd9AH57+UAXddvDD37DmrBBV34WfqiXPl61g+vr6xA9zsGeM9gOdsNXkgpEtTwVvwOklXLKm6+/p5ezwk4B+j6droBs2CsGa/gNs6RIxazl4Tc25mpTgw/apPR1LYlNRFAzgsOxkyXYLIM1V8NMwyAkJSctD1eGVKiq5wWjSPdjmeTkiKvVW4f2YPHWl3GAVq6ymcyCTgovM3FzyRiDe2TaKcEKsLpJvNHjZgPNqEtyi6mZIm4SRFyLMUsONSSdkPeFtY1n0mczoY3BHTLhwPRy9/lzcziCw9ACI+yql0VLzcGAZbYSM5CCSZg1/9oc/nn7+i8N9p/8An4JMADxhH+xHfuiKwAAAABJRU5ErkJggg==);
+}
+.notifyjs-bootstrap-info {
+	color: #3A87AD;
+	background-color: #D9EDF7;
+	border-color: #BCE8F1;
+	background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH3QYFAhkSsdes/QAAA8dJREFUOMvVlGtMW2UYx//POaWHXg6lLaW0ypAtw1UCgbniNOLcVOLmAjHZolOYlxmTGXVZdAnRfXQm+7SoU4mXaOaiZsEpC9FkiQs6Z6bdCnNYruM6KNBw6YWewzl9z+sHImEWv+vz7XmT95f/+3/+7wP814v+efDOV3/SoX3lHAA+6ODeUFfMfjOWMADgdk+eEKz0pF7aQdMAcOKLLjrcVMVX3xdWN29/GhYP7SvnP0cWfS8caSkfHZsPE9Fgnt02JNutQ0QYHB2dDz9/pKX8QjjuO9xUxd/66HdxTeCHZ3rojQObGQBcuNjfplkD3b19Y/6MrimSaKgSMmpGU5WevmE/swa6Oy73tQHA0Rdr2Mmv/6A1n9w9suQ7097Z9lM4FlTgTDrzZTu4StXVfpiI48rVcUDM5cmEksrFnHxfpTtU/3BFQzCQF/2bYVoNbH7zmItbSoMj40JSzmMyX5qDvriA7QdrIIpA+3cdsMpu0nXI8cV0MtKXCPZev+gCEM1S2NHPvWfP/hL+7FSr3+0p5RBEyhEN5JCKYr8XnASMT0xBNyzQGQeI8fjsGD39RMPk7se2bd5ZtTyoFYXftF6y37gx7NeUtJJOTFlAHDZLDuILU3j3+H5oOrD3yWbIztugaAzgnBKJuBLpGfQrS8wO4FZgV+c1IxaLgWVU0tMLEETCos4xMzEIv9cJXQcyagIwigDGwJgOAtHAwAhisQUjy0ORGERiELgG4iakkzo4MYAxcM5hAMi1WWG1yYCJIcMUaBkVRLdGeSU2995TLWzcUAzONJ7J6FBVBYIggMzmFbvdBV44Corg8vjhzC+EJEl8U1kJtgYrhCzgc/vvTwXKSib1paRFVRVORDAJAsw5FuTaJEhWM2SHB3mOAlhkNxwuLzeJsGwqWzf5TFNdKgtY5qHp6ZFf67Y/sAVadCaVY5YACDDb3Oi4NIjLnWMw2QthCBIsVhsUTU9tvXsjeq9+X1d75/KEs4LNOfcdf/+HthMnvwxOD0wmHaXr7ZItn2wuH2SnBzbZAbPJwpPx+VQuzcm7dgRCB57a1uBzUDRL4bfnI0RE0eaXd9W89mpjqHZnUI5Hh2l2dkZZUhOqpi2qSmpOmZ64Tuu9qlz/SEXo6MEHa3wOip46F1n7633eekV8ds8Wxjn37Wl63VVa+ej5oeEZ/82ZBETJjpJ1Rbij2D3Z/1trXUvLsblCK0XfOx0SX2kMsn9dX+d+7Kf6h8o4AIykuffjT8L20LU+w4AZd5VvEPY+XpWqLV327HR7DzXuDnD8r+ovkBehJ8i+y8YAAAAASUVORK5CYII=);
+}
+.notifyjs-bootstrap-warn {
+	color: #C09853;
+	background-color: #FCF8E3;
+	border-color: #FBEED5;
+	background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAMAAAC6V+0/AAABJlBMVEXr6eb/2oD/wi7/xjr/0mP/ykf/tQD/vBj/3o7/uQ//vyL/twebhgD/4pzX1K3z8e349vK6tHCilCWbiQymn0jGworr6dXQza3HxcKkn1vWvV/5uRfk4dXZ1bD18+/52YebiAmyr5S9mhCzrWq5t6ufjRH54aLs0oS+qD751XqPhAybhwXsujG3sm+Zk0PTwG6Shg+PhhObhwOPgQL4zV2nlyrf27uLfgCPhRHu7OmLgAafkyiWkD3l49ibiAfTs0C+lgCniwD4sgDJxqOilzDWowWFfAH08uebig6qpFHBvH/aw26FfQTQzsvy8OyEfz20r3jAvaKbhgG9q0nc2LbZxXanoUu/u5WSggCtp1anpJKdmFz/zlX/1nGJiYmuq5Dx7+sAAADoPUZSAAAAAXRSTlMAQObYZgAAAAFiS0dEAIgFHUgAAAAJcEhZcwAACxMAAAsTAQCanBgAAAAHdElNRQfdBgUBGhh4aah5AAAAlklEQVQY02NgoBIIE8EUcwn1FkIXM1Tj5dDUQhPU502Mi7XXQxGz5uVIjGOJUUUW81HnYEyMi2HVcUOICQZzMMYmxrEyMylJwgUt5BljWRLjmJm4pI1hYp5SQLGYxDgmLnZOVxuooClIDKgXKMbN5ggV1ACLJcaBxNgcoiGCBiZwdWxOETBDrTyEFey0jYJ4eHjMGWgEAIpRFRCUt08qAAAAAElFTkSuQmCC);
+}
+</style><style type="text/css" id="core-notify">.notifyjs-corner {
+	position: fixed;
+	margin: 5px;
+	z-index: 1050;
+}
+
+.notifyjs-corner .notifyjs-wrapper,
+.notifyjs-corner .notifyjs-container {
+	position: relative;
+	display: block;
+	height: inherit;
+	width: inherit;
+	margin: 3px;
+}
+
+.notifyjs-wrapper {
+	z-index: 1;
+	position: absolute;
+	display: inline-block;
+	height: 0;
+	width: 0;
+}
+
+.notifyjs-container {
+	display: none;
+	z-index: 1;
+	position: absolute;
+}
+
+.notifyjs-hidable {
+	cursor: pointer;
+}
+
+[data-notify-text],[data-notify-html] {
+	position: relative;
+}
+
+.notifyjs-arrow {
+	position: absolute;
+	z-index: 2;
+	width: 0;
+	height: 0;
+}</style></head><body><apm_do_not_touch>
+
+<script type="text/javascript">
+(function(){
+window.yXT=!!window.yXT;try{(function(){(function(){var O={decrypt:function(O){try{return JSON.parse(function(O){O=O.split("l");var Z="";for(var S=0;S<O.length;++S)Z+=String.fromCharCode(O[S]);return Z}(O))}catch(S){}}};return O={configuration:O.decrypt("123l34l97l99l116l105l118l101l34l58l34l110l111l34l44l34l100l101l98l117l103l103l105l110l103l34l58l34l110l111l34l44l34l109l111l100l117l108l101l49l34l58l34l101l110l97l98l108l101l100l34l44l34l109l111l100l117l108l101l50l34l58l34l101l110l97l98l108l101l100l34l44l34l109l111l100l117l108l101l51l34l58l34l101l110l97l98l108l101l100l34l44l34l109l111l100l117l108l101l52l34l58l34l101l110l97l98l108l101l100l34l125")}})();
+var sO=24;try{var iO,jO,LO=z(962)?0:1,is=z(21)?1:0,Is=z(313)?1:0,js=z(994)?0:1;for(var Oz=(z(137),0);Oz<jO;++Oz)LO+=(z(735),2),is+=z(568)?1:2,Is+=(z(238),2),js+=z(694)?2:3;iO=LO+is+Is+js;window.Oo===iO&&(window.Oo=++iO)}catch(sz){window.Oo=iO}var Sz=!0;function _(O){var Z=arguments.length,S=[];for(var J=1;J<Z;++J)S.push(arguments[J]-O);return String.fromCharCode.apply(String,S)}
+function jz(O){var Z=24;!O||document[s(Z,142,129,139,129,122,129,132,129,140,145,107,140,121,140,125)]&&document[_(Z,142,129,139,129,122,129,132,129,140,145,107,140,121,140,125)]!==_(Z,142,129,139,129,122,132,125)||(Sz=!1);return Sz}function I(O,Z){O+=Z;return O.toString(36)}function s(O){var Z=arguments.length,S=[],J=1;while(J<Z)S[J-1]=arguments[J++]-O;return String.fromCharCode.apply(String,S)}function Jz(){}jz(window[Jz[_(sO,134,121,133,125)]]===Jz);jz(typeof ie9rgb4!==I(1242178186175,sO));
+jz(RegExp("\x3c")[s(sO,140,125,139,140)](function(){return"\x3c"})&!RegExp(I(42865,sO))[I(1372181,sO)](function(){return"'x3'+'d';"}));
+var lz=window[_(sO,121,140,140,121,123,128,93,142,125,134,140)]||RegExp(s(sO,133,135,122,129,148,121,134,124,138,135,129,124),I(-6,sO))[I(1372181,sO)](window["\x6e\x61vi\x67a\x74\x6f\x72"]["\x75\x73e\x72A\x67\x65\x6et"]),OZ=+new Date+(z(167)?6E5:779269),zZ,SZ,_Z,iZ=window[s(sO,139,125,140,108,129,133,125,135,141,140)],IZ=lz?z(139)?3E4:26710:z(489)?6282:6E3;
+document[s(sO,121,124,124,93,142,125,134,140,100,129,139,140,125,134,125,138)]&&document[s(sO,121,124,124,93,142,125,134,140,100,129,139,140,125,134,125,138)](_(sO,142,129,139,129,122,129,132,129,140,145,123,128,121,134,127,125),function(O){var Z=43;document[_(Z,161,148,158,148,141,148,151,148,159,164,126,159,140,159,144)]&&(document[_(Z,161,148,158,148,141,148,151,148,159,164,126,159,140,159,144)]===I(1058781940,Z)&&O[_(Z,148,158,127,157,160,158,159,144,143)]?_Z=!0:document[_(Z,161,148,158,148,141,
+148,151,148,159,164,126,159,140,159,144)]===I(68616527623,Z)&&(zZ=+new Date,_Z=!1,jZ()))});function jZ(){if(!document[_(33,146,150,134,147,154,116,134,141,134,132,149,144,147)])return!0;var O=+new Date;if(O>OZ&&(z(813)?356349:6E5)>O-zZ)return jz(!1);var Z=jz(SZ&&!_Z&&zZ+IZ<O);zZ=O;SZ||(SZ=!0,iZ(function(){SZ=!1},z(219)?1:0));return Z}jZ();var oZ=[z(927)?10109360:17795081,z(582)?2147483647:27611931586,z(657)?1628507995:1558153217];
+function Os(O){var Z=48;O=typeof O===I(1743045628,Z)?O:O[_(Z,164,159,131,164,162,153,158,151)](z(103)?36:50);var S=window[O];if(!S||!S[_(Z,164,159,131,164,162,153,158,151)])return;var J=""+S;window[O]=function(O,Z){SZ=!1;return S(O,Z)};window[O][_(Z,164,159,131,164,162,153,158,151)]=function(){return J}}for(var Zs=(z(558),0);Zs<oZ[I(1294399181,sO)];++Zs)Os(oZ[Zs]);jz(!1!==window[_(sO,145,112,108)]);window.sL=window.sL||{};window.sL.OJj="08b0fa154b16e8007090db33573d031090ce542f80731ae0fd85fa25e406bd46fb33889a40a13034ade8a78a7e8c07e5d41c5825794a9ae2bdda77ab2de281fc0d85834b5df3c8b94333983872afee6b64eb865fd58dbc93fdaed7001ace99fe6a259696e1b687c8eac9f7d15f465e74335994b16f8fa36a23f72666035ed8462f9f94a26f088fb21b509955b861e4524a38cbb7e5401d08e2380d6ddf2dea1c18af75ce606703fdc664daf7db3b024c39a75fb1db90cbcdc4498dbaa2f1108e8da20da53d52fc9e031140c98ea69fabbd448358fc3e674debbf36c7b7785e5b36be8dd0d897221bd25ae87d02fbecf8";
+function Ss(O){var Z=+new Date,S;!document[s(87,200,204,188,201,208,170,188,195,188,186,203,198,201,152,195,195)]||Z>OZ&&(z(265)?6E5:345190)>Z-zZ?S=jz(!1):(S=jz(SZ&&!_Z&&zZ+IZ<Z),zZ=Z,SZ||(SZ=!0,iZ(function(){SZ=!1},z(178)?1:0)));return!(arguments[O]^S)}function z(O){return 359>O}(function Js(Z){Z&&"number"!==typeof Z||("number"!==typeof Z&&(Z=1E3),Z=Math.max(Z,1),setInterval(function(){Js(Z-10)},Z))})(!0);})();}catch(x){}finally{ie9rgb4=void(0);};function ie9rgb4(a,b){return a>>b>>0};
+
+})();
+
+</script>
+</apm_do_not_touch>
+
+<script type="text/javascript" src="./duc-central-certidoes_files/083a958c66ab20005a8e3d8b07ed1327b72732bfd97319b8b4dcda7b07ab48e7bfa308d054b40471"></script>
+
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <title>Prefeitura da Cidade de São Paulo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <noscript>
+        <link href="../css/noscript.css" rel="stylesheet" type="text/css" />
+    </noscript>
+
+    <!-- estilos personalizados entram aqui -->
+    <link href="./duc-central-certidoes_files/modal.css" rel="stylesheet" type="text/css">
+    <link href="./duc-central-certidoes_files/jquery-ui-1.12.1.css" rel="stylesheet" type="text/css">
+    <link href="./duc-central-certidoes_files/normalize.min.css" rel="stylesheet" type="text/css">
+    <link href="./duc-central-certidoes_files/bootstrap.min.css" rel="stylesheet" type="text/css">
+
+    <!--Javascripts personalizados -->
+    <script type="text/javascript" src="./duc-central-certidoes_files/jquery-1.12.4.min.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/jquery-ui-1.14.1.min.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/modernizr-2.8.3.min.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/bootstrap.min.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/bootstrap-select.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/jquery.mask.min.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/notify.min.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/load.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/main.js.download"></script>
+    <script type="text/javascript" src="./duc-central-certidoes_files/fixGrid.js.download"></script>
+    
+    
+    <style type="text/css">
+
+
+
+
+        select#ddlPaginacaoSQL {
+            text-align-last: center;
+        }
+
+        .grid .RodapeFooter td {
+            background: #F7F8FA !important;
+            border: none !important;
+            font-weight: normal !important;
+        }
+        .auto-style1 {
+            position: relative;
+            display: -webkit-box;
+            display: -webkit-flex;
+            display: -ms-flexbox;
+            display: flex;
+            -webkit-box-orient: vertical;
+            -webkit-box-direction: normal;
+            -webkit-flex-direction: column;
+            -ms-flex-direction: column;
+            flex-direction: column;
+            background-color: #fff;
+            border-radius: .25rem;
+            top: -155px;
+            left: 0px;
+            width: 1256px;
+        }
+    </style>
+
+
+    <script type="text/javascript" language="javascript">
+
+        function changeImgSrc(colapseID, acao) {
+            var sufixo = colapseID.replace("collapse", "");
+            var img = $("[id$='img_mais" + sufixo + "']");
+            if (acao == "abriu")
+                img.attr("src", "../img/menos.png");
+            else
+                img.attr("src", "../img/mais.png");
+        }
+
+        $(document).ready(function () {
+
+            setInterval(function () { if (document.getElementById('divProcessando')) { document.getElementById('divProcessando').style.display = 'none'; } }, 8000);
+
+            $('#accordion').on('hidden.bs.collapse', function (e) {
+                changeImgSrc(e.target.id, "fechou");
+            });
+
+            $('#accordion').on('shown.bs.collapse', function (e) {
+                changeImgSrc(e.target.id, "abriu");
+            });
+        });
+
+        function MensagemContribuinteSemDebito() {
+            alert('Não existem pendências para esse contribuinte.');
+            return false;
+        }
+
+        function copiaSQL(objA) {
+            $('#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL').val(objA.innerText);
+        }
+
+        function ConfirmExclusaoTerceiro() {
+            if (confirm("Confirma exclusão de SQL?")) {
+                return true;
+            }
+            return false;
+        }
+
+        function AcionaModalCertidaoITBI() {
+            if ($('[id*="hdnParmCertidao"]').val() != "") {
+                popCertidao($('[id*="hdnParmCertidao"]').val());
+                $('[id*="hdnParmCertidao"]').val('');
+            }
+        }
+
+
+        function AtualizaGridSQL(numeroPagina) {
+            $.ajax({
+                type: "POST",
+                url: "frm017_CentralCertidao.aspx/AtualizarPaginaGridSQL",
+                async: false,
+                data: "{ nro_pagina: " + numeroPagina + "}",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                timeout: 30000,
+                success: function (msg) {
+                    var json;
+                    json = msg.d;
+                    var retorno = json.Retorno;
+                    if (retorno != "") {
+                        $("#alertMsg").html(retorno);
+                        $('#alert').modal('show');
+                        //alert(retorno);
+                        limparTela(false);
+                        return false;
+                    } else {
+                        $("#alertMsg").html("Documento reativado com sucesso.");
+                        $('#alert').modal('show');
+                        limparTela(true);
+                        return true;
+                    }
+                },
+                error: function (xhr, status, error) {
+                    if (error.indexOf("timeout") > -1) {
+                        $("#alertMsg").html("WEB0001: Não foi possível concluir a operação: Tempo esgotado." + errorURL);
+                        $('#alert').modal('show');
+                    }
+                }
+            });
+        }
+    </script>
+
+
+    <link href="./duc-central-certidoes_files/main.css" type="text/css" rel="stylesheet">
+    <link href="./duc-central-certidoes_files/portalGestor.css" type="text/css" rel="stylesheet">
+    <link href="./duc-central-certidoes_files/extratoInteligente.css" type="text/css" rel="stylesheet">
+
+
+    <form name="aspnetForm" method="post" action="https://duc.prefeitura.sp.gov.br/portal/forms/frm017_CentralCertidao.aspx" onsubmit="javascript:return WebForm_OnSubmit();" id="aspnetForm" class="form-vertical">
+<div>
+<input type="hidden" name="PageProdamSPOnChange" id="PageProdamSPOnChange" value="">
+<input type="hidden" name="PageProdamSPPosicao" id="PageProdamSPPosicao" value="Form=0;0/">
+<input type="hidden" name="PageProdamSPFocado" id="PageProdamSPFocado" value="">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="">
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="">
+<input type="hidden" name="__VIEWSTATEFIELDCOUNT" id="__VIEWSTATEFIELDCOUNT" value="10">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="BdMiiQIJePXupDmaLpev1++fEyD6/itvjBo2SyjBE8DBJmcli+OHlA7veQmHy/cuUBN70ejdnoWtqt932fB8P3vsIB4j5244qVoO4Btb/IBkz/FcjtDabbpa0rWDq7vxBY/+Fbl5SLIZ6CMqpXjMT2JG74aaM5I2E24Ft26+Q9zd6kyaa5VgBfsHVktpMLRrtE/hIZNuirCqJrEAdT1VRA1eveT7Kh2aMkMjA339OQePqkJOSxrly2bMB56tcTlluVM2DZSMMldsa8AWk6XfqhWBAnyKStm5C76xhrpbuTWmhj5GYkWpLy9q/sgvvsfUeXDDJBhqcmpXbmMJbRgDo7/Hy0qevbq22y3KsyxZReoaetmVxYCK4eANN6V/W2Kf5HYYozK002kvXbOwaRapNzTcdW5JkF4FxdIV+j7UGUqZwg66gUOFUTX2teLplRC5l5trdCAoa4RniKBk4hN4CfqN/ScxjZ94q+ePMxmVgz/TtmjxVOZBjGSniPQbGn8YfhQyRbiGHJuT8IPRBABAc24exJu+oSSKKOUjnHCTWV7jafuZMaLw3Lwxfgb77938uue5hj5K88eaD9gH+w4BWdeX0i161d1e3tJ7tgx0Tixcgz23Vfb0vAkMWAO9icnw7G2x55uds8hh22t7sesU4t9SWEpm2uGMkunIe38OPr96veVGnL6x0o4mxVTJruHJnesp09bM5gN4ylAoCm9FazG5IjBNZSukS+mLWvgoh1MR6Vuj4tn7xEh7BSbsLIrHKyW9MF7QZWn5jtdEtn7cwMar6bl9MLuod9LPcZtzIvot6ts7a7oUAjHl2QuknNguYbvY5H9ZxEGod0j/4q+gawNT8JYDE2sJAmL8MUGQBgQlkyz+/z1fp/5ipdKmQvKpQ6Of4VMpEalYk6m3EBTnrCWQDMuqd0KdXEOGJfiCaHl60u/5gC5u6AplY6lb1vPe34OEw819RyKdrMB+MUSwmOVhlPIuZ++oCo6vgZZh4qmf/3bxx030WpbYuo9t15Pa">
+<input type="hidden" name="__VIEWSTATE1" id="__VIEWSTATE1" value="jkfQvp2ahojTiqQ3xNKFqSlXvNH3DNshwwFuzVGY7GMdXagN0QhgLyPxWAKRKVeSpGv7HBfpXTBdah3ow0nLF+ZDT7NyxbVRLUqnR8rMkv7jtlmKffbIsCIEPzDge7h+0Ho85vwxb/Ldpill2uYLuI9BhDCu+lQ27jXGk74/wU7Xc2eXELEn9mhZFmUZpOcVQ8wChJftIGMZN3YHpg0uKktZYqZGZ+VGyP0hJ5i6CiVRD3D3/Osrb8nKkquLtFKfyLP9SkmSw5tekBfsO9N2wACFk/nIohujSPj12LKS4fyXKaitrEmZ+UOCcYQ4swBEzBbsfiVQgOvaPzP6IJr+HeS7VSYcfiKVaONOXS2LFqOQnZTrwOVQ1d5yEP44pXhlyAFbXJ6JgeXhct/aLuzOaAk7MmeAqVTCdNBJWVcv3QqPLJufeJjRGBv8ft42aiqdNtpJKN2Onn+hi6oYtx6s8iLX4T4q8dUfwY7dm07IobGPAtdKd5tX4jG/fZXZFjhcUbHsn1SVKnCebHCz4T2x6FxkINTg/nFskUKIYy9hH2GzN5+yFy+WjqaPn+sd5DopomcJn3dtdGxI8W4uM6b6zqgIRBgp+eaKpB2B6SAc7ShL+kKk4h0dBCTHW7Q875p7ZMc6Ii6OS/UhR6TSTVjlawPj1MiOMUjJK+Uy7uB382pOhFMa1mccYdTTGeQVbm08rYK5bdUJqOgoIDqKxg7xR74A0n83D8FS44F978rCnc/aeRw+fbIsuupHr5CH3Vg1tRDAv52Tk2BTD34LbjmwylpzdtOj5CM2YXmbawfnpgHZa4d0beXPmWxQUchztZ7IDCixpG2E0ssgFysQXSv95cNtatnF3ZcTJ3ng8IPAZvd03K+JK3INOa/1cdKdiZ4L2hmyRkM9zhJuW99dZQKisNl3OFPOtscqSQSWkcLeNglnAdR44r7Mu3Yjs3GCwrNVqT7hsq0WmFDBGbRcutxekaMrhoVwUzV3X4X43uQxqlB/Zz1yoAt3+wnn8NTsw6GH">
+<input type="hidden" name="__VIEWSTATE2" id="__VIEWSTATE2" value="42zK9GSSz+E29GIixuzHgBcLXM1ISmxw2ZM8xAqmaFOiWV3RHwZGpVBokHWw9jHJlNS2OV+soapoUsj1NK68XdLVvOBf4YkC8VUwcYH0XmcNDMr0tp9j16j1qyLizZHKsL9kyTnWeyymGQXORHT43CuLwGdFfX4MkeqVYggPh27oT7rXx7vJi+WAj96HbBvyWTrqkHDbE5a7vngc6EH4hpn+gYyKwSUYRQftdXzpAtn43BfMI7e06pnCMEhO8rc7Fl6+nHZYVXvzGni9oo1+UZTKbcW/AG276/RQw84tVEMH4CmcMFC9PeyG8epUxVrIX9D7Kz3BVKRBAJS63XeIw1Got3Q7J2dWdL1n3W8EdLcMP25+TM/FYuv9UUw4aUMtKE3XeDDFteAtqF+ErSi72/4zHkuQGMlVeMGSe0FdP7nEojmRBfEW8+REiDXXinAE5+k5SsZTBt5YoyEFsAYt9Bv+AlfgsOKh6nogFox7aTUOyh1oABgJClcQofShxL+OQN82I0SwDO2LBbvrWwr6RQe0RAJG5fHvOM7xqNep+8ZVGASfjvHXWITtMyeH2qfApp5PNZiPGyy2Ovli98nr9tffxf6Rsnp0zk6nOMZerXJmKWWAQAgO1y8V3rHeAmZv7ZBYQ9N6YhLPvMW5wI18qDlzgr48st+gWwamYUfInr8f1O+MCQyeBxjsi4ARqq1Rav5my5Ebb8WMJU9VtwgnS8W6smmYUVXwxGg9W1m30L7C4cnNEkaXAGOJPy0JhZeHOb4EiQdISb2TQ1MPSXIs4gtUCmqcAHVjh3/Pxx14JfMQGJ9olKwCbzn/qwC6KJOn6IBQ5j6b7/8P+Kw8xl24BPtuET2O5dV1t9xJc8QikDxQK/uV8wlKu1xSCS/Btk3Ia5YnEDuQGzkkuE2ZMovrHy3Q0Bfv67sntdThShAUOI9oNLsr9uEBBoA2cx8LzWvxg9lgXuMIlaa4UBXlb+EzgGTpTrTLPz6FgOs1dsXdsI0iw/zwO2Mn96rmv8L54n3Z">
+<input type="hidden" name="__VIEWSTATE3" id="__VIEWSTATE3" value="hpurNibvLLOslCMFNmQ/kjTXjEB4yAsXo+rDVrJwpquFM4LrakNGCaweZU/VVpsIbm0SeXhI88yheiSOCB2I32qsjENhrkPSFivRd7rsZGvjpJztJQKC92p0herN1RQPuwk2unS9pXJM+oRvt6XB+jxT9HePrslawMOspzVAHP7apo4KxC3t52NHp004ceQMPy9d8xKDpeMozsZnaaIw7xrbOLmxF1rhUGwEIzt3xSOZK539hNktqru1oNmOgTjw9MgvLEOD1/1JjWwoB+kIaW/xfj4Sk5lWGtAZXwNNepFut5xUQ2tuAHuP8fGvNYO8dfrNexb2BSPqFg04TDpockbOnCJyd5JAtBIlq5QY7k2uMwUqKROyRYabgPbHGMU/8tYB5mASPGF5sFqTT0/qo90HaP0zjzg7o02Ou0etSoODVTkHTnYxGjw5iSiQ+VetsbXt3jA+R9QNchpGC+EEf3HWAAipW1bRK30R5nMZXrGv7p+/zQYtspTDLBD4e4Ic2yMzLE4UOBOcBBkegJGbz/WxnSdL4hpsJsqTFf7tcJVOLCr2gvHnaoOh7//+sWqaMpCy1suvrLpH1ANNNfOHYNQt3e8HNE99X2vf4f9rhw+2aFdfvImrnfsaqWkWqADKptjOHF+vpSkli/bUT56YE7LUb7mtbMgKWzYJQ8PHSZGG6KIOmWIAFPJLNhScvJJYEHNr7H50/ARze0D/K0q0g3UbwApAFnarujRpqekF1BZQ5lLHMhUoMi1hJCUc5TIY/qiR5zuO8eMrnqiHP3MDR0TUEs5wCy55lZWmaDL6JTB+UUZKHIHBNm2oVwvtoJoe1dH70EZeL4MSvcVBAcY020hS4YsxiQytpiIO6VR7qoeofXdw3RJqUWCA9M4pfVk+WtLAznObBH+AnWxwYQwFvvGZEKAbb7+jEyDaDFbthQyvJinQoS1O8CKLvjzBX9Au2pWYm3bnWMxHRnZN5lXqwOLDFL1u3dNzB7ZPZyQP3EbRAmM/kCWCqINvo/0PcKWn">
+<input type="hidden" name="__VIEWSTATE4" id="__VIEWSTATE4" value="Cmon0RDPbeiDabl6XyVCk6cH/dl1sk7MG7ju+lXo51ky71h91D0K9XCNqUcS/KEydPs5TRa3XpArRx0pSH2RyxDqz7IKVbP94rNcwW/Un6kquBA8dxtVLgQd7iRDDmkw9F6NWhPX6WkAfbay61Roc+oJIM+/eJgqd+4eGWjjT8Rem2t1SFjVd4J7bopdSKN6GXAnf10LIYpv6XdXwkZZeSCuPBbOPwSavxg0kibxYuz0/Fwmv9K4OM8RORJTHRNT6QQWW3tPpEr/QN4o+z8gTWPV8nRvqQElQmyoM7r1qW/hf+/UfUI8YPP2xKq1IURQhK+D0I5RfDzKnnJAn221vifl+UrcF/yys6/AHxkLGDr1OdmjmqzuhhFOPkUMwhXOzgyenD3ME8AKT7DodtMffKGq9qjVOOfgNcBR3jvB0XGjK0zHbGpcglAs4Q/HgRyv71Wo6Ov5088JaOEJursISbf1PeU03XE6IIGb74CYKwdAI/ep832VtHjPMGdZvzY8t7GUpXk97CjfnizbxqkY9N54NwUUk8f+Mw3x5acjBayDCQajr8MW1PvOICK8rovJT/05lysFuYnRT3fMBk5vqQdy/XPY8eJOI9z5IJjfV9OfAsh64ufUDYwKEWtieM86/uVMBKAhHyTXr8A/JfRiBgj4tg33XZ/MPc2jtI20aGeJAibeSf6TI6J9d2Neb6fUSoh8kBJ1RYkViYOO6ubtjgaqdHxgFiirDjEpHf70Vl+OiphJnHlKh7FqVtvg91Wo2Grm0cAFUBiydK5XUpgQoaKhk9dB+Yl0i/5fPNRXeEcX3O1i0O0h0p4z0Ozz6Y7UfWmSxoGqkWOcwgSDBH6s3iDrYCN9zA+CdFSVbakTcPGRKvMJlgZLWwJksjJAomaQIACEYGZFMOrQZgKBb0kkubqupIWa+EQG4zgYcuYbzWZa3/Y/VXmgZtaTi2BK7/SZYADXpKDgoIvnzA2eZPY2iVbHmXPCUUoystN4D/q5e5buw2DSxRryKOrZsB8ZqNS/">
+<input type="hidden" name="__VIEWSTATE5" id="__VIEWSTATE5" value="pWsnv1THobczxsLQDsjrIf8NkRKoeeVfi3gpBupOfphTkZK2W0hyQhaNrlMkBTuMX7ItPlU/YLZ+YHmfnXXtg98c5f9xxUo0R3V65ajHY3ohxTtFJJpAGoNJ8NQJBE/VslZYYr/rZtHvQOHUaVQ7GX7g2MkN5O98ne3/reMglbrtQMCUCrxorZ9/QuVY+VheXbqKPmG/dhbqtpO5Ag8/oGVimn/jjvYKy0lSxEGmOWKJdehPIKYbtg74xlauoORlTk9GKGK8WkcLIqe8jhNzZNayfMm/h3nLKlRxOStkujVnf3KXknGjsqNVxHSaUuuR/pxO9qKozJKdzDdCOzNWC6yhhU0bMexPhUe3kK4R2pdF9lmfOjJcisCu3yyRGWld53MEeTpC731vfMAirJh7daLc5bGL3fQOxIRatTexpQIwhlXfbNmYFfCj3c7YTdZ30rjlOs++KNYWGMeyiRYOM+sH8d+yMBOZ9g4dMOO0zpOvLPLFuUGAG+WqfrWuirlN+rZVAH+xo32tSvGjgvtXx6ySXYOAig6C75JCk/VCy5SSXUKN8R4bI0u5gy8/uJJgUFqVqzndd4ooS4hu3uhqNtJPK9b2mgCMUcev2tUBlyf8V61bbXY4uvL7/dbwDAkrsrjOZebmIu5IJvtG3WomfqN0qJ6okyOYN7ksJM5WvG5lwLzABYsXlnmVSEumtsGpFd1bripUVmQATkbWKhhr/jc5gx0afkog2cQutn1pv5pFiNNYZzfu830T0VEY0iKbMo9Wm6FkzYNtQgFSYdEzyVIWNj+Nv7UdU4NrLUzs9s9VOe+WfISmZbLqlInATUdSauKyVuWtSXxer3jif9nG5pEvZ9TSOCmuSb4yIggpMGgrjx8zuhEyXOGOWXM5SueWY5P/uD804qPNcZrXXMMS0t4Nnjea/mJo7xxKRM0bXQppzJP2rqU7nSVCILeRzirrftCUeD/OjrnJOQPffsEJ4oDdk0h+Oo15OufWljO63HPcgBFGyNuh66geP1Fo5SCP">
+<input type="hidden" name="__VIEWSTATE6" id="__VIEWSTATE6" value="Y52Tg/x+oepHjFICCwbpiG3X9n9NeeIZJMYsDsgREgA7bO+hUu/wjzKt9+KjZwJRFbfalAcZqf6XKQGFrBCacNc1PuRbpnfJGbI2yiEK9NyE1T8+nGMj9P8nQJAV8AJRgYIgKKJFy6MCSS1W0A98HzV/IjTIxYIO35qrqRFlrqDE7wsEs5GLWY+H7xbLJy8eH9Yj9A3aPvAhDG7m7pCRpaXzFEwrRwppPK/3DopywKKHOZOZXtlO+AtZBX+1TQtbyG5Nnz2Zt4yPAU6zQgRs2C2mTtnwwAfDrcQxIjeZ6fJa9wBC7AS7b0xaYoEqmylto+DfU5gtFWnStaF+18revyNLAUmJ+kaAt9Qr6vkZobmM8CokJamP2hxNfZ7KnBZZZuc5bB0eD2I2cL8j4fiIChfCD9kqy3eb+WoBYBgx2U4I+bT3nFtf0ZqCnVDhiZBnAq/0FgDNq/Y8lpM1s6DFjCNDixFugr4KTjPXLuMbE9VA8W6ffIseR+x2Lm0G9PIcAZ7SSRkaviLyZxk5GQPthC1dVTU6m9JXgl4/XsRKK0BQx6jOYfsRTbkQGihGVVOB+Jb2g4lCXXYK4HSAf2rDmnc4gRrpEznPJtcYHuP3orZp74Is5XGtiWpwGViCSLQ8NlGqlHkl8mydG+u8WtHematXG0yEDJRV9gVWq2/3tuX3Qprf4V/xHqDvX9xw2Jm8x8mwn3JiWxqDRYwTrvNS0m2sg0WMsKkqZQ1RhfZEDkg27jO/yqSRfxHE+x7+B57Ybu4R/1aNXHUn/efZyrm8LM+K5Sw9v4WLyhqp3TjIG+ix9t9mCQzAp//fCNfuq82jwssC1fzkZbbEr83/1ngnw3pifHY1UYSMi92Q60KFKA3z6OApKscexFRQUq+1pkt2DQ83dTANq+y+LpHQ8TVCUS2kdbB3oYRG5NxlkD2wfhvrZcm+JqFpYaNk5k+N18/Vu2LIHLM8mT11jbf0ec7MAjNBb1i15LO/hg4CoE9XBxiLCO4yN9PpttCxhtZInFbM">
+<input type="hidden" name="__VIEWSTATE7" id="__VIEWSTATE7" value="2uUnpn9TGm1IXuNVQ0gKeVHYcS/nLztV+QF4aZm7e546P7dMeT2rPVI/jy+SIbqOaO47TxL6rn49aIKyFGIGgjOYMbqq6SZkRs+eGiNJuhrTjv2YJRPeZlNFHydtK53X7SHcmsFytyV+TyBEf2p803/0PuCZKNOWjSOboX0Cc1tiFF/ifATAdEPvp6VZRunDwzKq6X2RKM7BIVdF31jodCBUPU0RzxKQM+xuGK/tFeoc9WdOMUCcFMM/xAwlBlGRk+lHCR2WrGyhQdTeWcGLibzB2VSo/e4kZ+PoN1kOeWqYPflh4ODoC+NNrdQ/nZ+tSz5SAzni7tzuSFybtQHgSszuT+vGZJCGZrfwlTo0WLj7QpiBwYIyW3FaFyQHjcHsBtXxOd5LX0JV1BAblzGIF0m1OfTOjnTVSlyD4n+DEf8EemSShi6SVzRlWFaPGXQXJvxp39o2tZ1PU5gF/4pKv6q+IQmxEnyU97ztEELTVxoX2NfL/G8JsnW869YbZ/UzrcPSFPNDtbLqvQN/hnU2E65Hi2mVtGOu/xTswJV06JKk0WjD0aVb+3aD5ymdyQvjgf5cR7CzYu7sdRO+XPIE7EEfx91FnPOVH7Gx24UtXNV40cM7XRy7+Cf1OrVfC4h8eo3t+RsrQPCe183KmnuYVbZzB1yTsrfvqV/oqWs43LKZc7/ceDlesmLCMu4I9bxBfbkPfuSGFEakzBINp5yPC+2UncFwUW1KfwYg2kBj8obbR0S6qsJSx8dtEL/xRYgVXAKyzha55rjc6Kl3rE4HrcUy6y1MCDfo+1FzDXbLTGlSPXmHkLuABGceFUJTrqg/N0UnHQKK7vnRxmON7WcfM0pKG5IvDUHj64qZrr3xc18OJJpgygikG8DNeyuadPLC5lJZbHUxdUl89fQfAEoIRMof0r/7RAv2f82CrRPvuH0UUPouiL66HTyHNKmdD34xTduJ6YjhSeDWl41LCikT6pvXPXIurAWLX409qRtoANFuqtpvfjPHIYkCYfja7whF">
+<input type="hidden" name="__VIEWSTATE8" id="__VIEWSTATE8" value="7Q1u/ZZRCgorIA/V/G5Qi5BJdwiFNsECdwDD++ubKoh4GF8qQQMWFWIzacsHSqYS6BR1BHn9sls+sL21F5ImIKEaoyIpvIz8xZ9NFxvtfUHTQuH+kJfVifNyb4E6qXBMdxoeROo/cQM+ARy1sZl2LXPZpCqOcYQIGZvcS3Sk6f7i/LlPRuXcGHU0jODQ3QKgbmrQzDiiVnYvWfnqx5fKNecMFW+egS0IweL86oIygnJ27C5WJ+X3Klid/9QSPIKa+QPd3Ub+lycE/xlEOf4Q7b7qSIJZadqqJtdZNpy1KX+1w1ZTzmwAmMwBXHMkNO/S1lyq9ZCvr9J85C445l4Pg3X1XTu/UJsReRqb/9osJpcY/wJFITT1xS2xrQif6NPb2JEQcWZ5HLcqoQkG/9tNIsSNyeWEfVDYZ8XnLE2ml4RzKqA5ln8BG3JchVYIWacMcBjfs0eh9lqvGIztIxgvOMZYCu70ahLrKng4k5v8LJ1nLhBwxQWESQHoI9WYGDBcwadH5Z87/QeGqC7AhkRa+zwaKvUibdysQPeN1zZnEDx8IIaTdtS83vSKIGvgxuf64tmdaeixlCTzJNABZMvIBtt29/HK6iE5Xx2hjo9tO21urL1wzYeioYBPFJUR019xlqmvzMOB37BtyegkZ3aEmnk4dsDArhbLsG7z1SCon7ggRv55fxnr+EAYyxW3/viU3/UjKfFpsUHE8+orRZxwTr5vDi2plBz0tOM6iDnzxCRVbME0dG22H2T9lAdyqZT3JeSXtp2z1smdeXF2MnGpX0TVpHKLmDUovCAAwBjrtZJxv+FgLBTV41lfzyJmKDlLLUMAipd6CMwcXpC5BO4tXKUrXigycT1t2rzvKuajiyrixqdSZFjKwCwMXAPzzf7eubnAIC80EL8ZqrwACbCy8KBV6oEsYCrds/tIq0gKFdn7Mf5JzJFfUpbPbw449XQCwqKAvqUg8IQ/W24PFU23dTl4iY/qEjUz1ryn3ilIIMb1MeeNnl4qBiyjK0kJyHue">
+<input type="hidden" name="__VIEWSTATE9" id="__VIEWSTATE9" value="0es8oEvwZ87ekFjUV4oD5RFnGcgru3QNLg/MN/BiABx6GebAO4nbe2CZvACuZ0Aq4wbUa60SDLlE97zgQC43/G6YNr/o2986Qh/rel72fmvbVfhQOWTdRrU4ntE8JLO2SwzxOw==">
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['aspnetForm'];
+if (!theForm) {
+    theForm = document.aspnetForm;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<script src="./duc-central-certidoes_files/WebResource.axd" type="text/javascript"></script>
+
+
+<script type="text/javascript">
+//<![CDATA[
+if(document.getElementById('divProcessando')) 
+document.getElementById('divProcessando').style.display = 'none';
+//]]>
+</script>
+<script type="text/javascript">function ValidaaspnetForm(SairFoco) {
+  MsgErroTela = '';
+  CtrlProblema = '';
+ try {if (!ValidaCombo(GetCtrl('ddlPaginacaoSQL'),SairFoco,GetProp('ddlPaginacaoSQL','Obrigatorio'),false) && CtrlProblema == '') CtrlProblema = 'ddlPaginacaoSQL'} catch (e){};
+ try {if (!ValidaSQL(GetCtrl('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL'),SairFoco,GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL','Obrigatorio'),GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL','EfetuaValidacao')) && CtrlProblema == '') CtrlProblema = 'ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL'} catch (e){};
+ try {if (!ValidaSQL(GetCtrl('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI'),SairFoco,GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI','Obrigatorio'),GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI','EfetuaValidacao')) && CtrlProblema == '') CtrlProblema = 'ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI'} catch (e){};
+ try {if (CtrlProblema != '') GetCtrl(CtrlProblema).focus()} catch (e){};
+  
+  // Verificações extras
+  if ((MsgErroTela == '') && !(FlagPrimeiraVez)) {
+    try { FlagaspnetFormValidoComplem = ValidaaspnetFormComplem(SairFoco); } catch (e){};
+  } else {
+    if (FlagPrimeiraVez == true) {MsgErroTela = ''};
+    FlagPrimeiraVez = false; 
+  } 
+} 
+</script> 
+<script type="text/javascript">
+  var MsgErroTela = '';
+  var FlagaspnetFormValidoComplem = true;
+  var FlagPrimeiraVez = true;
+</script> 
+<script type="text/javascript">
+function OnChangeAtribuiBKP(Controle) {
+  try { document.getElementById('PageProdamSPOnChange').value = Controle.value; } catch(e) {};
+}
+</script>
+<script type="text/javascript">
+function OnChangeVerifica(Controle) {
+  try {
+    if (document.getElementById('PageProdamSPOnChange').value != Controle.value) {
+       if (isMSIExplorer()) 
+          Controle.fireEvent('onchange')
+       else 
+          eval(Controle.getAttribute('onchange'));
+    }
+  } catch(e) {};
+}
+</script>
+
+<script src="./duc-central-certidoes_files/ScriptResource.axd" type="text/javascript"></script>
+<script src="./duc-central-certidoes_files/ScriptResource(1).axd" type="text/javascript"></script>
+<script type="text/javascript">
+//<![CDATA[
+function WebForm_OnSubmit() {
+if (typeof(ValidatorOnSubmit) == 'function' && ValidatorOnSubmit() == false) 
+return false; 
+if (VerificaSeaspnetFormValido() == true) {
+avisoAguarde(true);  
+return true; } 
+else 
+return false; 
+
+return true;
+}
+//]]>
+</script>
+
+<div>
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="E2A42467">
+	<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="">
+	<input type="hidden" name="__PREVIOUSPAGE" id="__PREVIOUSPAGE" value="TWrD7CGcXMNuY_R4-URdGVlfGBk_cl8bmKHAGo9xr3s4JgMpo6ZB5jTaAQ4Z8OB3YB2CSKeUORJSIpJmlPBfvwEpYba5t_7zX23AI9WJ0C34TuFP0">
+</div>
+    <header tabindex="1" aria-label="cabeçalho da página">
+        <div id="prefeituraBar" class="prefeitura-bar">
+            <a href="http://www.capital.sp.gov.br/" tabindex="1">
+                <img src="./duc-central-certidoes_files/logo_portal.gif" alt="Portal da Prefeitura de São Paulo" class="logo-prefeitura-left"></a>
+            <img src="./duc-central-certidoes_files/logo_prefeitura.gif" alt="Logo da Prefeitura de São Paulo" class="logo-prefeitura-rigth" tabindex="-1">
+        </div>
+        <div class="bar-secretaria">
+            <div class="container">
+                <h2 class="title text-secretaria" tabindex="1">
+                Secretaria Municipal da Fazenda
+                
+                    <small class="text-secretaria"> - Demonstrativo Unificado do Contribuinte - DUC</small>
+                
+                </h2>
+            </div>
+        </div>
+        
+        
+        <div id="menu_padrao" class="clear" tabindex="1" aria-label="barra de links úteis do sistema">
+            <nav class="navbar navbar-default header-container">
+                <div class="container">
+                    <div class="row">
+                        <div class="pull-left" style="width:40%">
+                            <ul class="nav navbar-nav">
+                                <li role="presentation">
+                                    <a id="ctl00_ctl00_HeadersEMenus_hlinkLogin" tabindex="1" href="https://duc.prefeitura.sp.gov.br/portal/forms/frm01_Inicio.aspx?ac=HOME">Home</a></li>
+                                <li role="presentation"><a href="http://www.prefeitura.sp.gov.br/cidade/secretarias/financas/legislacao/" tabindex="1">
+                                    Legislação</a></li>
+                                <li role="presentation"><a href="javascript:openJanela('../helps/portal/Sistema%20DUC%20%20%20%20%20%20%20%20%20Manual%20do%20Contribuinte.html', 'Manual do Sistema', null, null, null);" tabindex="1">Ajuda</a></li>
+                                <li role="presentation"><a href="javascript:openJanela('http://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/servicos/duc/index.php?p=7581', 'Prefeitura de São Paulo', null, null, null);" id="ctl00_ctl00_HeadersEMenus_linkPerguntasFrequentes2" tabindex="1">Perguntas Frequentes</a></li>
+                            </ul>
+                        </div>
+                        <div aria-label="Quadro com os dados do usuário autenticado, do contribuinte selecionado e opções relacionadas ao Senhaweb" tabindex="1">
+                          <span id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1"><div>
+	<div style="width:100%">    <div class="row">       <div class="clearfix pull-right">       <div class="pull-left" style="margin: 0 10px 0 10px">           <div class="row">               <div>                  <span id="lblUserFullName" runat="server" class="label label-default">084.036.521-78 - FELIPE DEVECCHI DAIGE</span>                </div>           </div>       </div>      <div class="pull-left"><input type="image" name="ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$SwebBtnRepresentacoes" id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_SwebBtnRepresentacoes" class="btn navbar-btn" data-toggle="tooltip" data-placement="bottom" data-original-title="Trocar representação" src="./duc-central-certidoes_files/1378336801_testimonials.png" onclick="$('#modalRepresentacao').modal('show'); return false;" style="border-width:0px;">         <div class="dropdown btn-toolbar btn">            <a href="https://duc.prefeitura.sp.gov.br/portal/forms/frm017_CentralCertidao.aspx#" class="dropdown-toggle" data-toggle="dropdown">                <img src="./duc-central-certidoes_files/1378252480_cog.png" alt="Meu perfil na PMSP" class="icon-bar">&nbsp;<b class="caret"></b></a>                  <ul class="text-left dropdown-menu dropdown-menu-right" role="menu">                       <li role="presentation" class="dropdown-header">Base de Pessoas</li>                       <li><a id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_9EAFAD8164D04D99962843211307B709" href="javascript:__doPostBack('ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$9EAFAD8164D04D99962843211307B709','')">Dados cadastrais</a>                       </li>                       <li class="divider"></li>                       <li role="presentation" class="dropdown-header">Senhaweb</li>                       <li><a id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_79864497B96F4F31B9F0AF22EBE2F847" href="javascript:__doPostBack('ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$79864497B96F4F31B9F0AF22EBE2F847','')">Restrição de acesso</a>                       </li>                       <li><a id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_DA1D11664FA44CB6BC3853EC12F728FE" href="javascript:__doPostBack('ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$DA1D11664FA44CB6BC3853EC12F728FE','')">Alteração de senha</a>                       </li>                       <li><a id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_2A1BD218C6184D0F955860DC311E4D47" href="javascript:__doPostBack('ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$2A1BD218C6184D0F955860DC311E4D47','')">Delegação de acesso</a>                       </li>                       <li><a id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_220ADB055CF144D58879EA9783B89ED0" href="javascript:__doPostBack('ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$220ADB055CF144D58879EA9783B89ED0','')">Permissão para delegação de acesso</a>                       </li>                       <li><a id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_B322BA88D41544E998B7D568B1A7FBF0" href="javascript:__doPostBack('ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$B322BA88D41544E998B7D568B1A7FBF0','')">Minhas permissões</a>                       </li>               </ul>            </div>                   <div class="btn-toolbar btn" role="toolbar"><input type="submit" name="ctl00$ctl00$HeadersEMenus$SenhaWebSquare1$SwebBtnSignOut" value="Sair" id="ctl00_ctl00_HeadersEMenus_SenhaWebSquare1_SwebBtnSignOut" class="btn btn-warning">                    </div>       </div>       </div>    </div></div><div class="modal fade in" tabindex="-1" role="dialog" id="modalRepresentacao">  <div class="modal-dialog" role="document">    <div class="modal-content">      <div class="modal-header">        <button id="SwebBtnCloseModal" type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">×</span></button>        <h4 class="modal-title">Representações</h4>      </div>      <div class="modal-body">        <p>O usuário não possui representação</p>      </div>      <div class="modal-footer">        <button id="SwebBtnOkModal" type="button" class="btn btn-primary" data-dismiss="modal">OK</button>      </div>    </div>  </div></div>
+</div></span>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </div>
+        
+    </header>
+    <div class="container" tabindex="1" aria-label="corpo da página">
+        
+        
+    <script type="text/javascript">
+//<![CDATA[
+Sys.WebForms.PageRequestManager._initialize('ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$ScriptManager1', 'aspnetForm', ['tctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$pnlSolicCertidoes','','tctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$pnlConsultaSQL','','tctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$updCertidaoITBI',''], [], [], 360000, 'ctl00$ctl00');
+//]]>
+</script>
+
+    <div style="background-color: #e8e6e6; border-top-left-radius: 5px; border-top-right-radius: 5px; padding: 10px 10px 10px 10px; color: Black; font-size: 16px; font-weight: bolder;" tabindex="1">
+        CENTRAL DE CERTIDÕES DO DUC
+    </div>
+    <fieldset style="margin-top: 0px">
+        <table width="100%" border="0">
+            <tbody><tr>
+                <td colspan="2" align="right">
+                    <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$btnHome" value="Home" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnHome" tabindex="1" class="btn btn-default" aria-label="Clique aqui para voltar à tela inicial" style="color:#3399FF;font-weight:bold;">
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <fieldset>
+                        <table width="100%" border="0" style="background-color: #FFFFFF;">
+                            <tbody><tr>
+                                <td width="100px">
+                                    <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lblCPFCNPJ" tabindex="1" class="TXTNegrito" style="display:inline-block;width:100px;">CPF: </span>
+                                </td>
+                                <td style="text-align: left">
+                                    <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lblCPFCNPJValor" tabindex="1" class="TXTTextoComum" style="color: Black;">084.036.521-78</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lblNome" tabindex="1" class="TXTNegrito">Nome: </span>
+                                </td>
+                                <td style="text-align: left">
+                                    <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lblNomeValor" tabindex="1" class="TXTTextoComum" style="color: Black;">FELIPE DEVECCHI DAIGE</span>
+                                </td>
+                            </tr>
+                        </tbody></table>
+                    </fieldset>
+                </td>
+            </tr>
+        </tbody></table>
+        <div id="accordion" role="tablist" aria-multiselectable="true">
+            
+            <div class="card">
+                <div class="card-header" role="tab" id="headingFour">
+                    <h5 class="mb-0">&nbsp;&nbsp;<b tabindex="1">Solicitações de Certidões e Certidões emitidas </b>
+                        <button class="btn btn-link" type="button" data-toggle="collapse" data-target="#collapseFour" aria-expanded="true" aria-controls="collapseFour" style="float: right; z-index: 0;" tabindex="1" aria-label="Clique para abrir ou fechar as opções da consulta de solicitações e certidões emitidas">
+                            <img id="img_maisFour" src="./duc-central-certidoes_files/menos.png" alt="abrir ou fechar">
+                        </button>
+                    </h5>
+                </div>
+                <div id="collapseFour" class="collapse in" role="tabpanel" aria-labelledby="headingFour">
+                    <div class="card-block">
+                        <div id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_pnlSolicCertidoes">
+	
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <p tabindex="1">
+                                            Abaixo está a lista contendo informações sobre as últimas solicitações criadas e
+                                            certidões geradas. É possível acessar os detalhes de uma solicitação ou fazer a
+                                            reimpressão de uma certidão pelo link no respectivo número.
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                
+                                
+                                <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lblMsgSolics" tabindex="1" class="MensagemdeErro">Não há certidões emitidas e solicitações de Certidões para este contribuinte nos últimos 15 dias. Acesse a consulta detalhada para visualizar todas.</span>
+                            
+</div>
+                    </div>
+                    <div class="card-block" tabindex="1">
+                        Na Consulta completa de certidões e solicitações de análise de pendências é possível
+                        consultar todas as certidões e solicitações de análise abertas, bem como verificar
+                        validade, status dos pedidos e acessar detalhes de cada registro.
+                        <br>
+                        Para verificar a autenticidade de uma certidão emitida pelo DUC, acesse a opção
+                        "Autenticidade de Certidões"
+                    </div>
+                    <div class="row" align="center">
+                        <div class="col-md-12">
+                            <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$btnConsultaCertidoesSolicitacoes" value="Consulta de Certidões e Solicitações" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnConsultaCertidoesSolicitacoes" tabindex="1" title="" class="btn btn-warning" data-toggle="tooltip" aria-label="Acesse a consulta completa de certidões emitidas e acompanhe as solicitações" data-original-title="Acesse a consulta de certidões emitidas e acompanhe as solicitações abertas">
+                            &nbsp; &nbsp; &nbsp; <a href="javascript:openJanela('https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaAutenticacao.aspx', 'autenticidade',null,null,null);" class="btn btn-warning" title="" aria-label="Acesse a verificação de autenticidade de certidões emitidas pelo DUC" tabindex="1" data-toggle="tooltip" data-original-title="Acesse a verificação de autenticidade de certidões emitidas pelo DUC">Autenticidade de Certidões</a>
+
+                        </div>
+                    </div>
+                    <div class="row">
+                        &nbsp;
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                &nbsp;
+            </div>
+            
+            <div class="card">
+                <div class="card-header" role="tab" id="headingOne">
+                    <h5 class="mb-0">&nbsp;&nbsp;<b tabindex="1">Certidão Conjunta de Débitos de Tributos Mobiliários</b>
+                        <button class="btn btn-link" type="button" data-toggle="collapse" data-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne" style="float: right; z-index: 0;" tabindex="1" aria-label="Clique para abrir ou fechar as opções de emissão de Certidão Conjunta de Débitos de Tributos Mobiliários">
+                            <img id="img_maisOne" src="./duc-central-certidoes_files/mais.png" alt="abrir ou fechar">
+                        </button>
+                    </h5>
+                </div>
+                <div id="collapseOne" class="collapse" role="tabpanel" aria-labelledby="headingOne">
+                    <div class="card-block">
+                        <span tabindex="1">É emitida apenas por CPF ou CNPJ raiz.
+                        <br>
+                            Abrange os débitos de Tributos Mobiliários inscritos e não inscritos na Dívida Ativa.<br>
+                        </span>
+                        <a onclick="window.open('http://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/servicos/certidoes/index.php?p=2394','_blank'); return false;" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lnkSaibaMaisOne" tabindex="1" class="link-bold-verm" aria-label="Clique aqui para acessara o portal da PMSP e saiba mais sobre as certidões conjuntas de tributos mobiliários" href="javascript:__doPostBack('ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$lnkSaibaMaisOne','')">SAIBA MAIS</a>
+                        <br>
+                        <br>
+                        <div class="panel panel-default">
+                            <div class="panel-body">
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <b tabindex="1">Sua situação:&nbsp;</b> <b>
+                                            <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lblSituacaoTribMob" tabindex="1" title="" data-toggle="tooltip" data-placement="right" class="label label-tipoVisao3" style="font-size: small" data-original-title="Clique no botão abaixo para emitir uma nova certidão. Caso exista uma certidão válida basta clicar em 'Emitir Certidão de Tributos Mobiliários' para a reimpressão.">Situação regular para emissão de certidão mobiliária</span></b>
+                                    </div>
+                                </div>
+                                <br>
+                                <div id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_divCCMPendenciasMob" class="row" style="display:none;">
+                                    <div class="col-sm-12">
+                                        <a id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lnkCCMOne" class="link-bold-verm" aria-label="Clique para consultar a lista de CCMs vinculados ao seu CPF/CNPJ e detalhar as pendências" href="javascript:__doPostBack('ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$lnkCCMOne','')">CLIQUE AQUI</a>&nbsp;<span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_Label2" style="font-size: small">para consultar a lista de CCMs vinculados ao seu CPF/CNPJ e detalhar as pendências de cada um deles.</span>
+                                        <br>
+                                        <a id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_LinkButton1" class="link-bold-verm" aria-label="Clique para consultar os débitos vinculados ao seu CPF/CNPJ, que independem de CCM" href="javascript:WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$LinkButton1&quot;, &quot;&quot;, false, &quot;&quot;, &quot;frm_DetalhesDebitos2.aspx&quot;, false, true))">CLIQUE AQUI</a>&nbsp;<span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_Label1" style="font-size: small">para consultar os débitos vinculados ao seu CPF/CNPJ, que independem de CCM.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-2">
+                                &nbsp;
+                            </div>
+                            <div class="col-md-2">
+                                
+                            </div>
+                            <div class="col-md-2">
+                                <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$btnEmitirCertidaoTributosMobiliarios" value="Emitir Certidão Mobiliária" onclick="javascript:popCertidao('a383a4d5eb6c643e41113d97356c149d649ddb1ba768ceed57edbf7da38c52ae1c5a9ff7fc44734b1a14f1bab3cd536e45513d74f1fb68ef758c302af64a0f0952d2f879146216cf450241df3591f91b1b85f808492e50d94d5043d21226da0f96194f1feaaeab60b319af4b07408fe1'); return false;" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnEmitirCertidaoTributosMobiliarios" tabindex="1" title="" class="btn btn-warning" data-toggle="tooltip" aria-label="Clique para emitir a Certiadão Tributária Mobiliária" style="width: 260px; white-space: normal;" data-original-title="Clique para emitir a Certiadão Tributária Mobiliária">
+                            </div>
+                            <div class="col-md-4" style="text-align: right;">
+                                <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$btnSolicitarCertidao" value="Solicitar Certidão" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnSolicitarCertidao" tabindex="1" title="" class="btn btn-warning" data-toggle="tooltip" aria-label="Clique pra acessar a solicitar uma Certidão Tributária Mobiliária" style="width: 180px; white-space: normal;" data-original-title="Clique pra acessar a solicitação de Certidão Tributária Mobiliária">
+                            </div>
+                        </div>
+                        <div class="row">
+                            &nbsp;
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                &nbsp;
+            </div>
+            
+            <div class="card">
+                <div class="card-header" role="tab" id="headingTwo">
+                    <h5 class="mb-0">&nbsp;&nbsp;<b tabindex="1">Certidões Relacionadas à Imóveis da Cidade de São Paulo</b>
+                        <button class="btn btn-link" type="button" data-toggle="collapse" data-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo" style="float: right; z-index: 0;" tabindex="1" aria-label="Clique para abrir ou fechar as opções de emissão de Certidão Conjunta de Débitos Imobiliários">
+                            <img id="img_maisTwo" src="./duc-central-certidoes_files/mais.png" alt="abrir ou fechar">
+                        </button>
+                    </h5>
+                </div>
+                <div id="collapseTwo" class="collapse" role="tabpanel" aria-labelledby="headingTwo">
+                    <div class="card-block">
+                        <fieldset>
+                            <legend><b tabindex="1">Certidões informativas e tributárias imobiliárias</b></legend>
+                            <div id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_pnlConsultaSQL">
+	
+                                    <div class="row">
+                                        <div class="col-sm-12" tabindex="1">
+                                            Para consultar a situação do imóvel e emitir as certidões disponíveis, selecione
+                                            um dos imóveis vinculados ao seu CPF / CNPJ ou informe o nº do SQL (código do contribuinte)
+                                            na caixa de texto abaixo:
+                                        </div>
+                                    </div>
+                                    <div class="row" align="center">
+                                        <div>
+
+	</div>
+                                        
+                                        
+                                    </div>
+                                    <div class="row">
+                                        &nbsp;
+                                    </div>
+                                    <div class="row">
+                                        <div class="form-group">
+                                            <div class="col-md-3">
+                                                Nº do contribuinte imobiliário (SQL):
+                                            </div>
+                                            <div class="col-md-2">
+                                                <input name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$txtSQL" type="text" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL" tabindex="1" title="Número do SQL" class="form-control" aria-label="Selecione na tabela ou informe o nº do SQL do imóvel para consultar a sua situação e exibir as opções de certidões" ondragenter="javascript: return false;" corbackgroundinicial="White" corbackgrounderro="#FFFFE7" descricaocampo="Nº. do SQL" obrigatorio="false" efetuavalidacao="true" exprregularvalidacao="" preencherzeroesquerda="false" oncontextmenu="javascript: return false;" onfocus="javascript: OnChangeAtribuiBKP(this); " onblur="javascript: ValidaSQL(this,true,GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL','Obrigatorio'),GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL','EfetuaValidacao'));  OnChangeVerifica(this);" style="text-align:left;" maxlength="14">
+                                            </div>
+                                            <div class="col-md-7 pull-left">
+                                                <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$btnOkSQL" value="OK" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnOkSQL" tabindex="1" title="" class="btn btn-warning" data-toggle="tooltip" aria-label="Clique para consultar o imóvel" data-original-title="Clique para consultar o imóvel, verificar sua situação e emitir certidões">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        &nbsp;
+                                    </div>
+                                    
+                                
+</div>
+                        </fieldset>
+                        <fieldset>
+                            <legend><b tabindex="1">Certidão Imobiliária de Rol Nominal</b></legend>
+                            <div class="panel-body">
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_Label3" tabindex="1" data-toggle="tooltip" data-placement="right" style="font-size: small" data-original-title="" title="">Certifica todos os imóveis cadastrados na Prefeitura de São Paulo, relacionados ao CPF ou CNPJ, por responsabilidade tributária.</span>
+                                        <br>
+                                        <a onclick="window.open('http://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/servicos/certidoes/index.php?p=2403','_blank'); return false;" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lnkSaibaMaisTwo" tabindex="1" class="link-bold-verm" aria-label="clique paa saber mais sobre Certidão Imobiliária de Rol Nominal" href="javascript:__doPostBack('ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$lnkSaibaMaisTwo','')">SAIBA MAIS</a>
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="row">
+                                    <div class="col-sm-4 pull-left">
+                                        &nbsp;
+                                    </div>
+                                    <div class="col-sm-5">
+                                        <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$btnEmitirCerdiaoImobiliariaRolNominal" value="Certidão de Rol Nominal" onclick="javascript:popCertidao('a383a4d5eb6c643e41113d97356c149d649ddb1ba768ceed57edbf7da38c52ae1137bc2a262c76e28aca51d9b17fea8c45513d74f1fb68ef758c302af64a0f097a321018d0a4f6f0e245d090e10191e21b85f808492e50d94d5043d21226da0f96194f1feaaeab60b319af4b07408fe1'); return false;" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnEmitirCerdiaoImobiliariaRolNominal" tabindex="1" title="" class="btn btn-warning" data-toggle="tooltip" aria-label="Clique para emitir a Certidão Imobiliária de Rol Nominal" data-original-title="Clique para emitir a Certidão Imobiliária de Rol Nominal">
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+                        <div class="row">
+                            &nbsp;
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                &nbsp;
+            </div>
+            
+            
+            
+
+            
+            <div class="card">
+                <div class="card-header" role="tab" id="headingfive">
+                    <h5 class="mb-0">&nbsp;&nbsp;<b tabindex="1">Certidão de Recolhimento ITBI</b>
+                        <button class="btn btn-link" type="button" data-toggle="collapse" data-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive" style="float: right; z-index: 0;" tabindex="1" aria-label="Clique para abrir ou fechar o painel de emissão de Certidão de Recolhimento de ITBI">
+                            <img id="img_maisFive" src="./duc-central-certidoes_files/mais.png" alt="abrir ou fechar">
+                        </button>
+                    </h5>
+                </div>
+                <div id="collapseFive" class="collapse" role="tabpanel" aria-labelledby="headingFive">
+                    <div id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_updCertidaoITBI">
+	
+                    <input name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$hdnParmCertidao" type="hidden" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_hdnParmCertidao">
+                    <div class="card-block">
+                        <span id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_Label5" tabindex="1" data-toggle="tooltip" data-placement="right" style="font-size: small" data-original-title="" title="">Certifica o recolhimento do tributo ITBI para os imóveis negociados na Cidade de São Paulo.</span>
+                        <br>
+                        <a id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_lnkCertITBI" tabindex="1" class="link-bold-verm" aria-label="clique paa saber mais sobre Certidão de Recolhimeto de ITBI" href="javascript:__doPostBack('ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$lnkCertITBI','')">SAIBA MAIS</a>
+                        <div class="row">
+                            &nbsp;
+                        </div>
+                        <div class="row">
+                            <div class="col-md-3">
+                                Nº do contribuinte imobiliário (SQL):
+                            </div>
+                            <div class="col-md-2">
+                                <input name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$txtSqlITBI" type="text" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI" tabindex="1" title="Número do SQL" class="form-control" aria-label=" informe o nº do SQL do imóvel" ondragenter="javascript: return false;" corbackgroundinicial="White" corbackgrounderro="#FFFFE7" descricaocampo="Nº. do SQL" obrigatorio="false" efetuavalidacao="true" exprregularvalidacao="" preencherzeroesquerda="false" oncontextmenu="javascript: return false;" onfocus="javascript: OnChangeAtribuiBKP(this); " onblur="javascript: ValidaSQL(this,true,GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI','Obrigatorio'),GetProp('ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI','EfetuaValidacao'));  OnChangeVerifica(this);" style="text-align:left;" maxlength="14">
+                            </div>
+                            <div class="col-md-7 pull-left">
+                            </div>
+                            <div class="col-md-7 pull-left">
+                                <input type="submit" name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$BtnValidaITBi" value="Emitir Certidão" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_BtnValidaITBi" tabindex="1" title="" class="btn btn-warning" data-toggle="tooltip" aria-label="Clique para gerar a Certidão de Recolhimento ITBI" data-original-title="Clique emitir Certidão de Recolhimento ITBI">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        &nbsp;
+                    </div>
+                    
+</div>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+    <input name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$hdnCpfCnpj" type="hidden" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_hdnCpfCnpj" value="08403652178">
+    <input name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$hdnCnpjCompleto" type="hidden" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_hdnCnpjCompleto" value="08403652178">
+    <input name="ctl00$ctl00$ConteudoPrincipal$ContentPlaceHolder1$hdnTipoDocumento" type="hidden" id="ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_hdnTipoDocumento" value="1">
+    
+<div id="dvPopUpCertidoes" style="display: none;" tabindex="1" aria-label="Janela de emissão de certidões">
+    <div class="row">
+        <div class="col-md-12 center-block text-center">
+            <span id="lblTituloModalCertidao" tabindex="1">Aguarde um instante. A certidão está sendo gerada...</span>
+            <br>
+            <br>
+        </div>
+    </div>
+    <div class="row">
+    <center>
+        <iframe id="jnlMsg" src="./duc-central-certidoes_files/saved_resource.html" style="border: 0 none; overflow: hidden;" tabindex="1"></iframe>
+    </center>
+    </div>
+    <div class="row" style="text-align:center;">
+         <img id="imgAguardeCertidao" src="./duc-central-certidoes_files/Aguarde.gif" alt="Aguarde...">
+         <input type="button" id="btnFecharModalCertidoes" class="btn btn-warning" title="Fechar esta janela" value="Fechar" style="display:none;" tabindex="1" aria-label="Fechar a janela de emissão de certidões e voltar a tela anterior">
+    </div>
+</div>
+<script type="text/javascript">
+    $("#btnFecharModalCertidoes").click(function () {
+        $('#dvPopUpCertidoes').dialog("close");
+    });
+</script>
+
+
+
+
+        <div id="dvPopMasterExtratoDisponivel" style="display:none;" tabindex="1" aria-label="Janela de emissão do extrato de débitos">
+            <div class="row" style="text-align: center;">
+                <div class="col-lg-12">
+                <b><span style="font-size:18px;" tabindex="1">Extrato disponível para download</span></b>
+                <br><br>
+                <div align="left">
+                    <input id="rbPDF" type="radio" value="PDF" name="optDownload" required="required" checked="checked" tabindex="1" aria-label="Opção: formato PDF"> Formato PDF
+                    <br>
+                    <input id="rbXLS" type="radio" value="XLS" name="optDownload" required="required" tabindex="1" aria-label="Opção: formato XLS (planilha)"> Formato XLS(Planilha Excel)
+                </div>
+                <br>
+                <center>
+                    <img id="imgAguardeExtrato" src="./duc-central-certidoes_files/Aguarde.gif" alt="Aguarde...">
+                    <span id="spanMsgFinalizado" tabindex="1"><small>Documento Gerado! Aguarde o navegador disponibilizar a opção de abertura do arquivo e depois feche esse aviso.</small></span>
+                    <iframe id="jnlEXT" src="./duc-central-certidoes_files/saved_resource(1).html" scrolling="no" style="border: 0 none; overflow: hidden; height:10px; width:80%;" tabindex="1"></iframe>
+                </center>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+    <input type="hidden" name="ctl00$ctl00$hdnUrlDefault" id="ctl00_ctl00_hdnUrlDefault" value="/portal/Default.aspx/VerificaJanejaSessao">
+
+    
+<script type="text/javascript"> 
+$(document).ready(function(){ 
+ $('#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSQL').mask('000.000.0000-0'); 
+ $('#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_txtSqlITBI').mask('000.000.0000-0'); 
+ }); 
+</script> 
+<script type="text/javascript">
+function VerificaSeaspnetFormValido() {
+  if ((MsgErroTela != '') || !FlagaspnetFormValidoComplem) {
+    if (FlagaspnetFormValidoComplem) alert('Existem inconsistências no formulário. Favor verifique.\n\n' + MsgErroTela); 
+    MsgErroTela = '';
+    FlagaspnetFormValidoComplem = true;
+    return false;
+  }
+  return true;
+}
+</script> 
+<script type="text/javascript">
+  ValidaaspnetForm(true);
+</script> 
+<script type="text/javascript">window.document.getElementsByName('PageProdamSPPosicao')[0].id='PageProdamSPPosicao';</script><script type="text/javascript">window.document.getElementsByName('PageProdamSPFocado')[0].id='PageProdamSPFocado';</script><script type="text/javascript">
+function PageProdamSPSalvaPosicao() {
+  document.getElementById('PageProdamSPPosicao').value = 'Form=' + (document.pageXOffSet == 'undefined' ? document.pageXOffSet : document.body.scrollLeft) + ';' + (document.pageYOffSet == 'undefined' ? document.pageYOffSet : document.body.scrollTop) + '/'; 
+  try { 
+      document.getElementById('PageProdamSPFocado').value = document.activeElement.id;
+  } 
+  catch (ex) { 
+      document.getElementById('PageProdamSPFocado').value = '';
+  } 
+  setTimeout('PageProdamSPSalvaPosicao()',10);
+}
+PageProdamSPSalvaPosicao();
+</script>
+<script type="text/javascript" src="./duc-central-certidoes_files/Generico.js.download"> </script>
+<script type="text/javascript" src="./duc-central-certidoes_files/ValidaSQL.js.download"> </script>
+</form>
+    <div class="footer-container">
+        <footer class="footer-secretaria" tabindex="1" aria-label="Rodapé da pagina">
+            <ul>
+                <li class="noappear"><span id="ctl00_ctl00_labelvers" style="color:Black;">20250221-PC-2-12082026102748</span></li>
+                <li class="appear" tabindex="1">Copyright Secretaria Municipal da Fazenda</li>
+                <li class="appear" tabindex="1"><a href="javascript:openJanela('http://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/atendimento/index.php?p=3207', 'Prefeitura de São Paulo', null, null, null);" id="ctl00_ctl00_linkExpediente">Expediente</a></li>
+                <li class="appear" tabindex="1"><a href="javascript:openJanela('http://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/atendimento/', 'Prefeitura de São Paulo', null, null, null);" id="ctl00_ctl00_linkFaleConosco">Fale Conosco</a></li>
+                <li class="appear" tabindex="1"><a href="javascript:openJanela('https://sp156.prefeitura.sp.gov.br/portal', 'Prefeitura de São Paulo', null, null, null);" id="ctl00_ctl00_linkSac">SAC</a></li>
+                <li class="appear" tabindex="1"><img src="./duc-central-certidoes_files/logoProdam.png" alt="Prodam" style="margin: -10px 0px 0px;" title="Hospedagem e desenvolvimento"></li>
+            </ul>
+        </footer>
+    </div>
+
+</body></html>
