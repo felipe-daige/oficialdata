@@ -121,6 +121,30 @@ Achado em 2026-09-17, durante a medição do TJBA. **Não morde ninguém hoje** 
 trilho ainda), e por isso não foi corrigido junto: a correção pede a fila do operador na mesma
 passada. Registrado em `docs/backlog.md`.
 
+## 4.2 🔴 Bug vivo #2: a tabela da fila NÃO tem as colunas que o código grava
+
+Achado em 2026-09-18, ao registrar uma pendência de admin pela primeira vez.
+`PagamentoAssistido::pagar()` grava `chave` e `dados` em `admin_pendencias`, e **produção não tem
+nenhuma das duas** — a migration `2026_06_30_000000_create_admin_pendencias_table.php` as declara,
+mas o ALTER nunca foi aplicado. O primeiro pagamento assistido real morreria em
+`SQLSTATE[42703]: Undefined column`.
+
+Há uma terceira divergência na mesma tabela: `criado_por` é **NOT NULL** em produção enquanto a
+migration o declara `nullable()` — e o `PagamentoAssistido` não o informa.
+
+**O ALTER que produção precisa:**
+
+```sql
+ALTER TABLE admin_pendencias ADD COLUMN chave varchar(120) NULL;
+ALTER TABLE admin_pendencias ADD CONSTRAINT admin_pendencias_chave_unique UNIQUE (chave);
+ALTER TABLE admin_pendencias ADD COLUMN dados jsonb NULL;
+ALTER TABLE admin_pendencias ALTER COLUMN criado_por DROP NOT NULL;
+```
+
+⚠️ **Não aplicado.** É DDL em produção e não foi pedido — fica registrado aqui e no backlog para
+sair junto com o primeiro consumidor do trilho. Sem ele, `chave` (a trava anti-duplicata que impede
+pagar a mesma guia duas vezes, §4) simplesmente não existe, o que é pior do que o bug da §4.1.
+
 ## 5. Gaps
 
 | # | Gap | Como se fecha |

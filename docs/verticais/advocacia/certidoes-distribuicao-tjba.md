@@ -124,7 +124,9 @@ pelo servidor em 15.976 bytes, mas o stack visível é do próprio tribunal:
 falhando no `onPreInsert` do BeanValidation do Hibernate.
 
 🔴 **É a prioridade #2 do Brasil Salomão** (cível de 2º grau) e **não há como contorná-la**: um
-humano no portal leva o mesmo erro. Registrado como pendência de admin. Quando a origem consertar, a
+humano no portal leva o mesmo erro. ✅ **RECONFERIDO em 2026-09-18** — segue `400` nos três alvos,
+e o controle (criminal de 2º grau, MESMO endpoint) responde `200` em 9s: o endpoint está de pé, o
+que quebra é o modelo. Virou **pendência de admin #35**, para retestar em 16/10/2026. Quando a origem consertar, a
 fonte nova é uma subclasse de três linhas — o provider já trata o desfecho.
 
 ### 3.3 🔴 O Juizado IGNORA o modelo — a criminal de lá não se vende
@@ -149,6 +151,10 @@ As linhas são inequivocamente cíveis — *"10ª VSJE DO CONSUMIDOR"*, *"Cumpri
 Indenização por Dano Moral"*. Uma "certidão criminal do juizado" listaria ações de consumo como se
 fossem criminais: o pior falso positivo que esta plataforma pode emitir. O controle prova que não é
 defeito do portal inteiro — no 1º grau o modelo é honrado.
+
+✅ **RECONFERIDO em 2026-09-18**: as duas relações seguem idênticas, agora com **5.313** processos
+(subiu de 5.310 — o dado é fresco, a consulta é que é a mesma). Virou **pendência de admin #36**,
+para retestar em 16/10/2026.
 
 **A cível do juizado ENTRA** (`certidao_tjba_juizado_civel`), porque devolve o que promete e é
 **acervo próprio**: 15.423 processos na cível de 1º grau contra 5.310 aqui, no mesmo alvo e polo,
@@ -316,6 +322,13 @@ execução real.** Ela está coberta por teste de unidade e é o caminho conserv
 mas quem a vir disparar deve conferir se o card realmente traz o aviso.
 
 ## 6. Log de progresso
+
+- **2026-09-18** — Os dois defeitos da origem **reconferidos e confirmados** um dia depois, e
+  registrados como pendências de admin **#35** (cível de 2º grau) e **#36** (criminal do juizado
+  para PJ), ambas com lembrete em **16/10/2026** e com o passo-a-passo do reteste na nota. 🔴 Ao
+  criar a primeira, descobriu-se que `admin_pendencias` **divergiu da migration** em produção —
+  faltam `chave` e `dados`, e `criado_por` é NOT NULL. O `PagamentoAssistido` grava exatamente as
+  duas que faltam: ver `docs/plataforma/pagamento-de-custas.md` §4.2.
 
 - **2026-09-17 (4)** — **PF entra**, a pedido do Felipe ("quero todas de PF e PJ"). Medido com o CPF
   do dono: 9 de 10 caminhos funcionam, e o rol de PF **não é subconjunto** do de PJ (§3.7). Quatro
