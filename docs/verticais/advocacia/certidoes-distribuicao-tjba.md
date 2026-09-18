@@ -11,6 +11,30 @@ tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
 > Nove fontes no ar em janela de admin (PJ e PF); a cível de 2º grau **não existe** porque a origem está
 > quebrada. Contexto nacional: [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md).
 
+## 0. Onde parou, e como retomar (2026-09-18)
+
+**Construído e provado; NÃO vende ainda.** As 9 fontes estão em `advocacia.fontes_janela_admin`:
+só admin as vê.
+
+| Falta | O que fazer | Onde |
+|---|---|---|
+| 🔴 **O DOCUMENTO (PDF)** — único bloqueio de venda | Medir se a página de conferência do próprio TJBA (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}` etc.) renderiza o PDF oficial; se sim, capturar por Chrome no `oficialdata-rpa-1` e arquivar. **Não remontar o PDF com os dados da API** — vira documento nosso | §5 |
+| Tirar da janela de admin | Decisão comercial do Felipe, depois do PDF | `config/advocacia.php` → `fontes_janela_admin` |
+| Degradação de polo nunca rodou de verdade | O `504` é intermitente; quem o vir disparar confere se o card traz o aviso de "só polo passivo" | §3.1, §5.1 |
+| PF provado só em alvo LIMPO | Conferir numa pessoa COM processo na BA quando aparecer uma | §3.7 |
+| 2 defeitos da origem | Retestar em **16/10/2026** — pendências de admin **#35** e **#36**, com a receita na nota | §3.2, §3.3 |
+
+**Smoke, sem cobrar e sem persistir (emite certidão real, R$ 0):**
+
+```bash
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tjba:smoke todas \
+  51093616000195 'DOM PUB PRODUCOES E ESTRUTURAS LTDA' --municipio=CANAPOLIS --uf=MG
+# PF: CPF + --rg= --orgao= --nacionalidade= --estado-civil= --mae=
+```
+
+Código: `TjbaCertidoesProvider` + `TjbaDistribuicaoFonteBase` e 9 subclasses + `EstadoCivilTjba` +
+`TjbaCertidoesSmokeCommand`. Testes: `tests/Unit/Advocacia/TjbaDistribuicaoFonteTest.php`.
+
 ## 1. O que a medição derrubou
 
 A BA era, na spec nacional, a praça **paga, por comarca e de esforço alto** — o consumidor natural
@@ -194,7 +218,7 @@ detalha"**, peso 4 — quem precisa saber QUAIS processos são tem a certidão d
 mostrou isso. A medição de API tinha visto o mesmo dado (`processoList: null`) e eu não tirei a
 conclusão — [[feedback-rodar-a-sonda-nao-e-conferir]].
 
-## 3.6 Inventário FECHADO — tudo que o TJBA emite, e por que cada coisa entra ou não
+### 3.6 Inventário FECHADO — tudo que o TJBA emite, e por que cada coisa entra ou não
 
 Varrido em 2026-09-17 depois de duas perguntas seguidas do Felipe ("certeza que não tem mais?").
 A primeira achou os Juizados; a segunda fechou o resto. **A página de certidões do portal tem
