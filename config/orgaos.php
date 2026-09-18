@@ -277,6 +277,16 @@ return [
             'logo' => 'images/orgaos/prefeitura-sp.png',
             'referencia_url' => 'https://prefeitura.sp.gov.br/documents/34276/25188012/logo_PrefSP_sem+fundo_horizontal_fundo+claro.png',
         ],
+        'registro_civil' => [
+            'nome' => 'Central de Informações do Registro Civil (CRC Nacional)',
+            'site' => 'https://registrocivil.org.br/',
+            // O símbolo das mãos é a marca do portal nacional do registro civil, que é a porta da
+            // CRC — a base dos próprios cartórios, de onde saem a busca do assento e a certidão de
+            // óbito. Fonte da arte: o ícone publicado pelo próprio portal, único formato em que
+            // ele aparece isolado do nome.
+            'logo' => 'images/orgaos/registro-civil.png',
+            'referencia_url' => 'https://registrocivil.org.br/favicon/apple-touch-icon.png',
+        ],
         'receita_federal' => [
             'nome' => 'Receita Federal do Brasil',
             'site' => 'https://www.gov.br/receitafederal/pt-br',
@@ -293,6 +303,15 @@ return [
             // `gov.br`, que é a que o portal deles de fato exibe.
             'logo' => 'images/orgaos/govbr.png',
             'referencia_url' => 'https://www.gov.br/gestao/logo.png',
+        ],
+        'sefaz_sp' => [
+            'nome' => 'Secretaria da Fazenda e Planejamento do Estado de São Paulo (SEFAZ-SP)',
+            'site' => 'https://portal.fazenda.sp.gov.br/',
+            // Brasão do estado, o mesmo arquivo de `pge_sp` e `ses_sp`: órgão estadual paulista
+            // sem marca própria em resolução usável leva a assinatura do Governo de SP, não uma
+            // arte inventada. Entrou pelo CADIN estadual, que é gerido pela SEFAZ.
+            'logo' => 'images/orgaos/governo-sp.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:SA%C3%9ADE_Governo_de_S%C3%A3o_Paulo.png',
         ],
         'sefaz_mg' => [
             'nome' => 'Secretaria de Estado de Fazenda de Minas Gerais (SEFAZ-MG)',
@@ -360,6 +379,43 @@ return [
             'site' => 'https://portal.tcu.gov.br/',
             'logo' => 'images/orgaos/tcu.png',
             'referencia_url' => 'https://logodownload.org/tcu-logo-tribunal-de-contas-da-uniao-logo/',
+        ],
+        'tjac' => [
+            'nome' => 'Tribunal de Justiça do Estado do Acre (TJAC)',
+            'site' => 'https://www.tjac.jus.br/',
+            // Símbolo oficial em placa vermelha, o ícone que o próprio portal publica em 192x192.
+            // O logo do cabeçalho é lockup horizontal (3:1, SVG) e sairia com o desenho abaixo de
+            // 14px no slot do card — mesma razão da CAIXA. A placa é a do TRF6, em outra cor.
+            'logo' => 'images/orgaos/tjac.png',
+            'referencia_url' => 'https://www.tjac.jus.br/wp-content/uploads/2025/01/cropped-favicon-192x192.png',
+        ],
+        'tjal' => [
+            'nome' => 'Tribunal de Justiça do Estado de Alagoas (TJAL)',
+            'site' => 'https://www.tjal.jus.br/',
+            // 🔴 Brasão do ESTADO, não do tribunal — e é escolha, mesma do TJMS. O portal do TJAL
+            // é SPA e só publica a marca BRANCA (`/img/tjal/tjal-logo.png` e o símbolo
+            // `logo_centraliz_brc.png`, 45x76), feita para o cabeçalho escuro: some no card
+            // claro, e o PDF não lê `logo_fundo`. Não há marca do tribunal no Commons. O brasão
+            // de armas do estado é o mais próximo honesto; inventar brasão de tribunal, não.
+            // Domínio público (Commons), 330px.
+            'logo' => 'images/orgaos/tjal.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_armas_do_Estado_de_Alagoas.png',
+        ],
+        'tjam' => [
+            'nome' => 'Tribunal de Justiça do Estado do Amazonas (TJAM)',
+            'site' => 'https://www.tjam.jus.br/',
+            // Brasão do tribunal, o `tjam-brasao-grande` que o próprio portal usa no cabeçalho.
+            'logo' => 'images/orgaos/tjam.png',
+            'referencia_url' => 'https://www.tjam.jus.br/images/2022/theme/tjam-brasao-grande-1.png',
+        ],
+        'tjce' => [
+            'nome' => 'Tribunal de Justiça do Estado do Ceará (TJCE)',
+            'site' => 'https://www.tjce.jus.br/',
+            // Símbolo das colunas, isolado, no ícone 192x192 que o portal publica. A marca do
+            // cabeçalho é o lockup "TJCE Tribunal de Justiça" em 301x98 — larga e em baixa demais
+            // para o slot.
+            'logo' => 'images/orgaos/tjce.png',
+            'referencia_url' => 'https://portal.tjce.jus.br/uploads/2024/03/cropped-ICOTJCE-192x192.png',
         ],
         'tjba' => [
             'nome' => 'Tribunal de Justiça do Estado da Bahia (TJBA)',
@@ -545,25 +601,6 @@ return [
 
         'certidao_tjms' => 'tjms',
         'certidao_tjms_direta' => 'tjms',
-        'certidao_tjrs_civel' => 'tjrs',
-        'certidao_tjrs_falencia' => 'tjrs',
-        'certidao_tjba_civel' => 'tjba',
-        'certidao_tjba_falencia' => 'tjba',
-        'certidao_tjba_criminal' => 'tjba',
-        'certidao_tjba_criminal_2g' => 'tjba',
-        'certidao_tjba_juizado_civel' => 'tjba',
-        'certidao_tjba_inventario' => 'tjba',
-        'certidao_tjba_interdicao' => 'tjba',
-        'certidao_tjba_eleitoral_2g' => 'tjba',
-        'certidao_tjba_juizado_criminal' => 'tjba',
-        'certidao_tjdft_civel' => 'tjdft',
-        'certidao_tjdft_falencia' => 'tjdft',
-        'certidao_tjdft_criminal' => 'tjdft',
-        'certidao_tjdft_especial' => 'tjdft',
-        'certidao_tjrj_civel' => 'tjrj',
-        'certidao_tjrj_falencia' => 'tjrj',
-        'certidao_tjrj_criminal' => 'tjrj',
-        'certidao_tjrj_fazendaria' => 'tjrj',
 
         // As duas saem do MTE: o cadastro de empregadores do trabalho escravo é da Secretaria de
         // Inspeção do Trabalho, órgão do ministério.
@@ -659,6 +696,83 @@ return [
         'cndt' => 'tst',
         'receita_situacao_fiscal' => 'receita_federal',
         'pref_sp_ccm' => 'prefeitura_sp',
+
+        /*
+         * 🔴 Varredura de 2026-09-14: fontes cujo órgão JÁ tinha marca aqui, e que saíam no card
+         * com a placa de sigla só porque a chave nunca entrou neste mapa. Mesmo defeito que as
+         * criminais do TJSP tiveram em 2026-09-10 — fonte nova nasce sem a linha. Achado
+         * imprimindo o catálogo comercial, onde 33 das 143 fontes apareciam sem brasão.
+         */
+        // GeoSampa é o mapa oficial da Prefeitura. As camadas "SVMA" e "PIDE" são de secretarias
+        // municipais: a assinatura é a mesma, a da Prefeitura.
+        'geosampa_melhoramento_viario' => 'prefeitura_sp',
+        'geosampa_tombamento' => 'prefeitura_sp',
+        'geosampa_areas_contaminadas' => 'prefeitura_sp',
+        'geosampa_geotecnico' => 'prefeitura_sp',
+        'geosampa_desapropriacao' => 'prefeitura_sp',
+        'geosampa_metro_cptm' => 'prefeitura_sp',
+        'geosampa_imovel_notificado' => 'prefeitura_sp',
+        'geosampa_tca' => 'prefeitura_sp',
+        'geosampa_vegetacao_significativa' => 'prefeitura_sp',
+        'pref_sp_multas_unai' => 'prefeitura_sp',
+        'cetesb_cnd' => 'cetesb',
+        'sefaz_sp_cadin' => 'sefaz_sp',
+        // CNO é cadastro da Receita; a certidão de obra sai do mesmo portal da CND federal.
+        'cnd_obra' => 'receita_federal',
+        // Mesmo órgão da `sigef_parcelas`, que já estava mapeada: é o aprofundamento dela.
+        'sigef_detalhes_parcela' => 'incra',
+        // Acervo eletrônico da mesma CEAT — quem emite continua sendo a Justiça do Trabalho.
+        'ceat_trt_digital' => 'tst',
+        'tjms_esaj_primeiro_grau' => 'tjms',
+        'tjms_esaj_segundo_grau' => 'tjms',
+        'tjmg_eproc_primeiro_grau' => 'tjmg',
+        'tjmg_eproc_segundo_grau' => 'tjmg',
+        'tjrj_eproc_primeiro_grau' => 'tjrj',
+        'tjrj_eproc_segundo_grau' => 'tjrj',
+
+        // Tribunais sem marca até 2026-09-14 — as marcas foram criadas junto destas linhas.
+        'certidao_tjal_civel' => 'tjal',
+        'certidao_tjrs_civel' => 'tjrs',
+        'certidao_tjrs_falencia' => 'tjrs',
+        'certidao_tjba_civel' => 'tjba',
+        'certidao_tjba_falencia' => 'tjba',
+        'certidao_tjba_criminal' => 'tjba',
+        'certidao_tjba_criminal_2g' => 'tjba',
+        'certidao_tjba_juizado_civel' => 'tjba',
+        'certidao_tjba_inventario' => 'tjba',
+        'certidao_tjba_interdicao' => 'tjba',
+        'certidao_tjba_eleitoral_2g' => 'tjba',
+        'certidao_tjba_juizado_criminal' => 'tjba',
+        'certidao_tjdft_civel' => 'tjdft',
+        'certidao_tjdft_falencia' => 'tjdft',
+        'certidao_tjdft_criminal' => 'tjdft',
+        'certidao_tjdft_especial' => 'tjdft',
+        'certidao_tjrj_civel' => 'tjrj',
+        'certidao_tjrj_falencia' => 'tjrj',
+        'certidao_tjrj_criminal' => 'tjrj',
+        'certidao_tjrj_fazendaria' => 'tjrj',
+        'certidao_tjal_criminal' => 'tjal',
+        'certidao_tjal_falencia' => 'tjal',
+        'tjal_esaj_primeiro_grau' => 'tjal',
+        'tjal_esaj_segundo_grau' => 'tjal',
+        'tjce_esaj_primeiro_grau' => 'tjce',
+        'tjce_esaj_segundo_grau' => 'tjce',
+        'tjac_esaj_primeiro_grau' => 'tjac',
+        'tjac_esaj_segundo_grau' => 'tjac',
+        'tjam_esaj_primeiro_grau' => 'tjam',
+        'tjam_esaj_segundo_grau' => 'tjam',
+        // As duas vêm da base nacional da CRC — a busca ACHA o assento, a certidão o EMITE.
+        'obito_registro' => 'registro_civil',
+        'certidao_obito' => 'registro_civil',
+
+        /*
+         * ⚠️ Ficam SEM marca, de propósito, e não por esquecimento:
+         *  - `cnd_estadual` (27 SEFAZ) e `cnd_municipal` (5.570 prefeituras): multi-origem não tem
+         *    brasão possível, e a marca da casa daria a mesma arte a CND Estadual, CND Municipal e
+         *    Análise Fiscal. Travado em `ConsultaAvulsaFontesTest`.
+         *  - `historico_veicular`: sai por agregador privado (Direct Data), não por órgão. Pôr ali
+         *    a marca de um DETRAN atribuiria ao órgão uma consulta que não passa por ele.
+         */
 
         'jucesp_completa' => 'jucesp',
         'jucesp_simplificada' => 'jucesp',
