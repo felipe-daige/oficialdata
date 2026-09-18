@@ -357,6 +357,14 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalDiretaFonte,
             // TJMS pelo mesmo SAJ: caminho de execução da `certidao_tjms` (cível, modelo 91).
             new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte,
+
+            // 🔴 Caminho direto das TRÊS certidões do EPROC do TJSP (2026-09-18). Elas CONFEREM por
+            // aqui e continuam PROTOCOLANDO pela revenda: baixar é HTTP público, pedir exige conta
+            // GOV.BR prata/ouro, que é outra frente. `protocoloPronto()` é `false` cravado, então o
+            // `CaminhoDiretoResolver` só troca o conferente da etapa 2.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCivelEprocDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCivelSegundoGrauEprocDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalEprocDiretaFonte,
             // TJAL pelo mesmo SAJ (2026-09-12). Produto NOVO: não há revenda para substituir,
             // então não entram em `CAMINHOS_DIRETOS` — são a própria chave vendida.
             new \App\Services\Consultas\Fontes\Advocacia\TjalCivelFonte,

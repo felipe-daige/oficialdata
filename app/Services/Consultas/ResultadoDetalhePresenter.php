@@ -151,6 +151,11 @@ class ResultadoDetalhePresenter
         'certidao_tjsp_civel_direta',
         'certidao_tjsp_criminal_direta',
         'certidao_tjsp_execucao_penal_direta',
+        // Caminhos DIRETOS das 3 do EPROC (2026-09-18). Ao lado das vendidas pelo mesmo motivo:
+        // é o mesmo produto, e sem a chave aqui a certidão CONFERIDA por nós sumiria do detalhe.
+        'certidao_tjsp_direta',
+        'certidao_tjsp_civel_2grau_direta',
+        'certidao_tjsp_criminal_eproc_direta',
         'certidao_tjsc',
         'certidao_tcu',
         'tcu_cnp',
@@ -507,6 +512,9 @@ class ResultadoDetalhePresenter
         'certidao_tjsp_criminal' => 'TJSP-CRIM',
         'certidao_tjsp_execucao_penal' => 'TJSP-EXEC',
         // Mesma sigla da vendida: para o cliente é a MESMA certidão.
+        'certidao_tjsp_direta' => 'TJSP-EPROC',
+        'certidao_tjsp_civel_2grau_direta' => 'TJSP-2G',
+        'certidao_tjsp_criminal_eproc_direta' => 'TJSP-CRE',
         'certidao_tjsp_falencias_direta' => 'TJSP-FAL',
         'certidao_tjsp_inventarios_direta' => 'TJSP-INV',
         'certidao_tjsp_civel_direta' => 'TJSP-CIV',
@@ -715,6 +723,9 @@ class ResultadoDetalhePresenter
         'certidao_tjsp_civel' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_criminal' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_execucao_penal' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_civel_2grau_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_criminal_eproc_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_falencias_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_inventarios_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_civel_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',

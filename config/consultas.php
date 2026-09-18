@@ -622,6 +622,29 @@ return [
         //
         // ⚠️ `url` é o gate de emergência: vazia, `pronta()` vira false e as duas certidões saem da
         // venda sem deploy.
+        // Certidões do EPROC — `certidoes.tjsp.jus.br`, o OUTRO sistema do TJSP (o SAJ é o
+        // `saj_certidoes` acima). Medido em 2026-09-18: a etapa 2 é `GET /certidao/download` e
+        // entrega `application/pdf` a quem tem número do pedido + documento do titular, SEM login
+        // e sem captcha efetivo — inclusive para os pedidos que a REVENDA protocolou.
+        //
+        // 🔴 O PROTOCOLO (etapa 1) NÃO está aqui: ele exige conta GOV.BR prata/ouro por pedido, e
+        // é frente própria (`docs/verticais/advocacia/certidoes-govbr-eproc.md`). Enquanto ela não
+        // existir, quem protocola é a fonte vendida e este provider só confere.
+        'eproc_certidoes' => [
+            'portais' => [
+                'tjsp' => env('EPROC_CERTIDOES_TJSP_URL', 'https://certidoes.tjsp.jus.br'),
+                // ⚠️ TJSC responde os MESMOS caminhos (medido em 2026-09-12: mesma página, mesma
+                // rota `/identificarSolicitante`), mas nada dele foi exercido — entra quando houver
+                // um pedido real para conferir.
+            ],
+            'timeout' => (int) env('EPROC_CERTIDOES_TIMEOUT', 45),
+            'pausa_ms' => (int) env('EPROC_CERTIDOES_PAUSA_MS', 400),
+            // O campo do Turnstile precisa EXISTIR no download; o portal não o valida ali (quem
+            // confere é um AJAX que só governa o submit no navegador). Vira env para que uma
+            // mudança da origem se responda sem deploy — ver o docblock do provider.
+            'turnstile_token' => (string) env('EPROC_CERTIDOES_TURNSTILE_TOKEN', 'nao-verificado'),
+        ],
+
         'tjrj_certidoes' => [
             'url' => env('TJRJ_CERTIDOES_URL', 'https://www3.tjrj.jus.br/CJE'),
             'timeout' => (int) env('TJRJ_CERTIDOES_TIMEOUT', 45),
@@ -1460,6 +1483,9 @@ return [
         'certidao_tjsp_civel' => 'certidoes_judiciais',
         'certidao_tjsp_criminal' => 'certidoes_judiciais',
         'certidao_tjsp_execucao_penal' => 'certidoes_judiciais',
+        'certidao_tjsp_direta' => 'certidoes_judiciais',
+        'certidao_tjsp_civel_2grau_direta' => 'certidoes_judiciais',
+        'certidao_tjsp_criminal_eproc_direta' => 'certidoes_judiciais',
         'certidao_tjsp_falencias_direta' => 'certidoes_judiciais',
         'certidao_tjsp_inventarios_direta' => 'certidoes_judiciais',
         'certidao_tjsp_civel_direta' => 'certidoes_judiciais',
@@ -1704,7 +1730,16 @@ return [
         'certidao_tjsp_civel' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
         'certidao_tjsp_criminal' => 'Certidão de Distribuição Criminal (TJSP)',
         'certidao_tjsp_execucao_penal' => 'Certidão de Execução Criminal (TJSP)',
+        // TJAL entrou sem rótulo e o `NomeFonte` humanizava o slug: "Certidão Tjal Civel", sem
+        // acento e com a sigla em caixa baixa, na vitrine, na investigação e no PDF. Mesmo padrão
+        // das do TJSP acima — o objeto da distribuição, não o "modelo 38/39/40" do portal.
+        'certidao_tjal_civel' => 'Certidão de Distribuição Cível (TJAL)',
+        'certidao_tjal_criminal' => 'Certidão de Distribuição Criminal (TJAL)',
+        'certidao_tjal_falencia' => 'Certidão de Falências e Recuperações (TJAL)',
         // Mesmo nome de PRODUTO dos caminhos diretos: a rota de execução é detalhe nosso.
+        'certidao_tjsp_direta' => 'Certidão Cível 1º Grau — eproc (TJSP)',
+        'certidao_tjsp_civel_2grau_direta' => 'Certidão Cível 2º Grau (TJSP)',
+        'certidao_tjsp_criminal_eproc_direta' => 'Certidão Criminal — eproc (TJSP)',
         'certidao_tjsp_falencias_direta' => 'Certidão de Falências e Recuperações (TJSP)',
         'certidao_tjsp_inventarios_direta' => 'Certidão de Inventários e Testamentos (TJSP)',
         'certidao_tjsp_civel_direta' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
@@ -2418,6 +2453,10 @@ return [
         'certidao_tjsp_execucao_penal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 2.00),
         // 🔴 Os caminhos diretos leem a MESMA env da vendida: o preço é do PRODUTO. Zero aqui daria
         // a certidão de graça a todo plano quando o caminho direto fosse ligado.
+        // 🔴 Cada direta lê a env da VENDIDA: preço é do produto, não do caminho.
+        'certidao_tjsp_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
+        'certidao_tjsp_civel_2grau_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL_2GRAU', 2.00),
+        'certidao_tjsp_criminal_eproc_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_EPROC', 2.00),
         'certidao_tjsp_falencias_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_FALENCIAS', 2.00),
         'certidao_tjsp_inventarios_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_INVENTARIOS', 2.00),
         'certidao_tjsp_civel_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 2.00),

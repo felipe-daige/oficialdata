@@ -55,7 +55,7 @@ test('🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaix
     $catalogo = app(CatalogoFontesAvulsas::class);
     $custo = CustoFonte::de('certidao_tjsp_civel_2grau');
 
-    expect($custo)->toBe(0.52)
+    expect($custo)->toBe(0.28)
         ->and($catalogo->precoDe('certidao_tjsp_civel_2grau', [], $user->fresh()->id))->toBe(0.0);
 
     // Esgota a franquia e o repasse volta.
@@ -70,7 +70,7 @@ test('🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaix
 
     $preco = app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsp_civel_2grau', [], $user->fresh()->id);
 
-    expect($preco)->toBe(0.52)
+    expect($preco)->toBe(0.28)
         ->and($preco)->toBeGreaterThanOrEqual($custo, 'o Corporativo voltou a vender abaixo do custo');
 });
 
@@ -80,16 +80,22 @@ test('sem comprador conhecido a vitrine mostra o preço CHEIO, igual ao da irmã
     // MESMAS duas chamadas pagas.
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect($catalogo->precoDe('certidao_tjsp_civel_2grau'))->toBe(2.00)
+    expect($catalogo->precoDe('certidao_tjsp_civel_2grau'))->toBe(1.50)
         ->and($catalogo->precoDe('certidao_tjsp_civel_2grau'))->toBe($catalogo->precoDe('certidao_tjsp'));
 });
 
 test('o ciclo do cível é o MESMO do criminal do eproc — os dois medidos, nenhum estimado', function () {
-    // `pedido-civel` R$ 0,28 = `pedido-criminal` R$ 0,28, e os dois fecham com `obter-cert-1grau`
-    // R$ 0,24. A assimetria antiga (0,46 × 0,52) vinha de estimativa, não de medição.
-    expect(CustoFonte::de('certidao_tjsp'))->toBe(0.52)
-        ->and(CustoFonte::de('certidao_tjsp_civel_2grau'))->toBe(0.52)
-        ->and(CustoFonte::de('certidao_tjsp_criminal_eproc'))->toBe(0.52);
+    // `pedido-civel` R$ 0,28 = `pedido-criminal` R$ 0,28. A assimetria antiga (0,46 × 0,52) vinha
+    // de estimativa, não de medição.
+    //
+    // 🟢 0,52 → 0,28 em 2026-09-18 (pendência #38): o `obter-cert-1grau` de R$ 0,24 saiu do ciclo
+    // porque a CONFERÊNCIA deixou de passar pela revenda — o PDF vem de
+    // `certidoes.tjsp.jus.br/certidao/download`, HTTP público e gratuito. Sobra só o `pedido-*`,
+    // que continua pago porque protocolar exige conta GOV.BR prata/ouro.
+    // ⚠️ Volta a 0,52 se as chaves `*_direta` saírem de `advocacia.fontes_publicas_liberadas`.
+    expect(CustoFonte::de('certidao_tjsp'))->toBe(0.28)
+        ->and(CustoFonte::de('certidao_tjsp_civel_2grau'))->toBe(0.28)
+        ->and(CustoFonte::de('certidao_tjsp_criminal_eproc'))->toBe(0.28);
 });
 
 /**

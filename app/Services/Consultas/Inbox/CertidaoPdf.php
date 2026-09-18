@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Inbox;
 
+use App\Services\Consultas\Pdf\TextoPdf;
+
 /**
  * Leitura do PDF da certidão que chega por e-mail — as chaves que o e-mail não dá.
  *
@@ -31,7 +33,16 @@ final class CertidaoPdf
 
     private function __construct(string $bytes)
     {
-        $this->texto = self::extrair($bytes);
+        $texto = self::extrair($bytes);
+
+        // 🔴 **Vazio aqui não é "PDF sem texto": quase sempre é `Identity-H`.** O extrator abaixo lê
+        // literais entre parênteses, e um PDF cujas fontes são `Type0` escreve cada caractere como
+        // GLIFO de 2 bytes em string hexadecimal — nada entre parênteses, nada extraído. O sintoma é
+        // mudo: quem consome recebe '' e devolve INDETERMINADO sobre uma certidão perfeitamente
+        // legível. Foi o que as certidões do eproc do TJSP fizeram em 2026-09-18 (0 char nos três
+        // PDFs reais) e o que o CJE do TJRJ já fazia. O caminho caro só roda quando o barato não
+        // achou NADA, então nenhum PDF que hoje é lido muda de resultado.
+        $this->texto = $texto !== '' ? $texto : trim((string) preg_replace('/\s+/u', ' ', TextoPdf::identityH($bytes)));
     }
 
     public static function de(string $bytes): self
@@ -114,8 +125,18 @@ final class CertidaoPdf
             $pos = $fim + 9;
 
             $inflado = @gzuncompress(substr($bruto, $ini, $fim - $ini));
+
             // Stream que não é texto (fonte, imagem, XML de metadado) não interessa.
-            if ($inflado === false || (! str_contains($inflado, 'Tj') && ! str_contains($inflado, 'TJ'))) {
+            //
+            // 🔴 **`BT` é o crivo, e `Tj` sozinho não era.** O programa da fonte embutida é um
+            // TrueType comprimido: ele infla, e os bytes dele contêm `Tj`/`TJ` e trechos entre
+            // parênteses por acaso. Nas certidões do eproc do TJSP isso devolvia 1.747 bytes de
+            // binário como se fossem o texto da certidão (medido em 2026-09-18) — e, pior que o
+            // lixo em si, aquilo NÃO era vazio, então o desvio para o leitor `Identity-H` abaixo
+            // nunca acontecia. Só o conteúdo de página abre bloco de texto com `BT`.
+            if ($inflado === false
+                || ! str_contains($inflado, 'BT')
+                || (! str_contains($inflado, 'Tj') && ! str_contains($inflado, 'TJ'))) {
                 continue;
             }
 

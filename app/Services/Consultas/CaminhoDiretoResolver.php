@@ -3,12 +3,12 @@
 namespace App\Services\Consultas;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte;
-use App\Services\Consultas\Fontes\Advocacia\SajDistribuicaoDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspPrimeiroGrauFonte;
@@ -76,6 +76,15 @@ class CaminhoDiretoResolver
         // TJMS (2026-09-11): o MESMO produto SAJ, com chave de captcha própria e modelos 91–95.
         // A vendida cobre só o cível, e é o que o caminho direto cobre.
         'certidao_tjms' => 'certidao_tjms_direta',
+        // TJSP, as 3 certidões do EPROC (2026-09-18, pendência #38). 🔴 Estas entram no mapa com
+        // uma assimetria que as anteriores não têm: a direta CONFERE e **não protocola**. Baixar em
+        // `certidoes.tjsp.jus.br` é HTTP público (provado nos pedidos 2502822, 2515707 e 2488753,
+        // que a revenda protocolou e que baixaram por aqui); pedir exige conta GOV.BR prata/ouro,
+        // que é frente própria. `protocoloPronto()` é `false` cravado nas três, então `efetiva()`
+        // nunca troca a instância do protocolo e só `conferenteDaEtapa2()` age.
+        'certidao_tjsp' => 'certidao_tjsp_direta',
+        'certidao_tjsp_civel_2grau' => 'certidao_tjsp_civel_2grau_direta',
+        'certidao_tjsp_criminal_eproc' => 'certidao_tjsp_criminal_eproc_direta',
     ];
 
     public function __construct(
@@ -160,9 +169,9 @@ class CaminhoDiretoResolver
         //    Liberar a direta liga a CONFERÊNCIA, que é leitura de pedido existente; protocolar é
         //    ato jurídico em nome do consultado, e tem chave própria desligada até o smoke com o
         //    PDF aberto. PF continua na vendida (`aplicavelPara`).
-        $saj = $this->diretaSaj($fonte);
-        if ($saj !== null && $saj->protocoloPronto() && $saj->aplicavelPara($alvo)) {
-            return $saj;
+        $direta = $this->direta($fonte);
+        if ($direta !== null && $direta->protocoloPronto() && $direta->aplicavelPara($alvo)) {
+            return $direta;
         }
 
         return $fonte;
@@ -178,19 +187,19 @@ class CaminhoDiretoResolver
      */
     public function conferenteDaEtapa2(FonteDuasEtapas $fonte): FonteDuasEtapas
     {
-        $saj = $this->diretaSaj($fonte);
+        $direta = $this->direta($fonte);
 
-        return $saj !== null && $saj->pronta() ? $saj : $fonte;
+        return $direta !== null && $direta->pronta() ? $direta : $fonte;
     }
 
-    /** O caminho direto de uma vendida da família SAJ do TJSP, quando registrado. */
-    private function diretaSaj(Fonte $fonte): ?SajDistribuicaoDiretaFonteBase
+    /** O caminho direto de certidão desta fonte vendida, quando registrado. */
+    private function direta(Fonte $fonte): ?FonteCertidaoDireta
     {
-        return self::diretaSajDe($fonte->chave());
+        return self::certidaoDiretaDe($fonte->chave());
     }
 
     /**
-     * A direta SAJ de uma chave VENDIDA, quando registrada — pela CHAVE, sem instanciar o resolver.
+     * O caminho direto de certidão de uma chave VENDIDA, quando registrado — pela CHAVE, sem instanciar o resolver.
      *
      * Estática porque `FonteCertidaoInfoSimples::pronta()` precisa da mesma resposta e roda no
      * caminho quente (a vitrine monta 153 cards): construir o resolver ali criaria meia dúzia de
@@ -199,13 +208,13 @@ class CaminhoDiretoResolver
      * torta"). O `FonteRegistry` é singleton e não chama `pronta()` ao construir, então não há
      * recursão por aqui.
      */
-    public static function diretaSajDe(string $chaveVendida): ?SajDistribuicaoDiretaFonteBase
+    public static function certidaoDiretaDe(string $chaveVendida): ?FonteCertidaoDireta
     {
         // Quem decide é o PAR declarado mais o tipo da direta: assim um tribunal novo entra pelo
         // mapa, sem um `instanceof` por família de fonte vendida.
         $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$chaveVendida] ?? '');
 
-        return $direta instanceof SajDistribuicaoDiretaFonteBase ? $direta : null;
+        return $direta instanceof FonteCertidaoDireta ? $direta : null;
     }
 
     /**
@@ -219,6 +228,6 @@ class CaminhoDiretoResolver
      */
     public static function diretaBastaSozinha(string $chaveVendida): bool
     {
-        return self::diretaSajDe($chaveVendida)?->protocoloPronto() === true;
+        return self::certidaoDiretaDe($chaveVendida)?->protocoloPronto() === true;
     }
 }

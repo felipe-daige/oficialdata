@@ -165,10 +165,15 @@ test('o custo do CICLO e o MEDIDO, nao o estimado por simetria', function () {
     // sai do LEDGER, nunca de simetria — só que a simetria errada, desta vez, era a do cível.
     $ciclo = (array) config('advocacia.custo_provedor_ciclo');
 
-    expect($ciclo['certidao_tjsp_criminal_eproc'])->toBe(0.52)
-        ->and($ciclo['certidao_tjsp'])->toBe(0.52)
-        // A gêmea de 2º grau faz as MESMAS duas chamadas (mesma classe, só `instancia=2`).
-        ->and($ciclo['certidao_tjsp_civel_2grau'])->toBe(0.52);
+    // 🟢 0,52 → 0,28 em 2026-09-18: a CONFERÊNCIA saiu da revenda (pendência #38). O
+    // `obter-cert-1grau` de R$ 0,24 deixou de ser chamado — o PDF vem de
+    // `certidoes.tjsp.jus.br/certidao/download`, HTTP público e gratuito, provado nos três pedidos
+    // 2502822/2515707/2488753. Sobra o `pedido-*` de R$ 0,28, ainda da revenda porque protocolar
+    // exige conta GOV.BR prata/ouro. O princípio do teste não mudou: o número sai do LEDGER.
+    expect($ciclo['certidao_tjsp_criminal_eproc'])->toBe(0.28)
+        ->and($ciclo['certidao_tjsp'])->toBe(0.28)
+        // A gêmea de 2º grau faz as MESMAS chamadas (mesma classe, só `instancia=2`).
+        ->and($ciclo['certidao_tjsp_civel_2grau'])->toBe(0.28);
 });
 
 test('a fonte SAIU da janela — a entrega foi provada ponta a ponta', function () {

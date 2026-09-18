@@ -8,6 +8,7 @@ use App\Services\Consultas\Providers\CnjImprobidadeProvider;
 use App\Services\Consultas\Providers\DataGeoProvider;
 use App\Services\Consultas\Providers\DataJudProvider;
 use App\Services\Consultas\Providers\DirectDataProvider;
+use App\Services\Consultas\Providers\EprocCertidoesProvider;
 use App\Services\Consultas\Providers\EprocProvider;
 use App\Services\Consultas\Providers\EsajProvider;
 use App\Services\Consultas\Providers\GeoSampaProvider;
@@ -74,6 +75,11 @@ class ProviderResolver
             // conferência é leitura sem captcha; o protocolo passa por reCAPTCHA v3 e pelo aviso
             // de duplicidade do tribunal antes de cada envio.
             'saj_certidoes' => app(SajCertidoesProvider::class),
+            // Certidões do EPROC do TJSP (`certidoes.tjsp.jus.br`) — o OUTRO sistema do tribunal.
+            // Só a CONFERÊNCIA sai por aqui, e ela é HTTP público: quem tem o número do pedido e o
+            // documento do titular recebe o PDF, R$ 0,00. O protocolo continua na revenda porque
+            // pedir ali exige conta GOV.BR prata/ouro por pedido.
+            'eproc_certidoes' => app(EprocCertidoesProvider::class),
             // Certidões judiciais do TJRS pelo portal público: três requisições, R$ 0,00, sem
             // captcha. A pesquisa é por NOME — ver o docblock do provider antes de mexer.
             'tjrs_certidoes' => app(TjrsCertidoesProvider::class),

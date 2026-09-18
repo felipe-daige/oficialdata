@@ -96,7 +96,7 @@ test('🔴 direta que só CONFERE não sustenta a venda — protocolar é o que 
     config()->set('consultas.providers.saj_certidoes.protocolo_direto', false);
 
     $registry = app(FonteRegistry::class);
-    $direta = CaminhoDiretoResolver::diretaSajDe('certidao_tjsp_civel');
+    $direta = CaminhoDiretoResolver::certidaoDiretaDe('certidao_tjsp_civel');
 
     expect($direta?->pronta())->toBeTrue('a conferência continua liberada')
         ->and($direta?->protocoloPronto())->toBeFalse()
@@ -119,11 +119,11 @@ test('a revenda segue como saída de emergência: desligar a direta devolve tudo
 });
 
 test('o par é lido do mapa canônico, nunca de uma cópia', function () {
-    // `diretaSajDe` existe para que `pronta()` não precise construir o resolver no caminho quente
+    // `certidaoDiretaDe` existe para que `pronta()` não precise construir o resolver no caminho quente
     // (a vitrine monta 153 cards) nem repetir o mapa — cada cópia dele envelheceu torta.
-    expect(CaminhoDiretoResolver::diretaSajDe('certidao_tjsp_civel')?->chave())
+    expect(CaminhoDiretoResolver::certidaoDiretaDe('certidao_tjsp_civel')?->chave())
         ->toBe(CaminhoDiretoResolver::CAMINHOS_DIRETOS['certidao_tjsp_civel'])
         // Chave sem par no mapa não inventa direta nenhuma.
-        ->and(CaminhoDiretoResolver::diretaSajDe('cnd_federal'))->toBeNull()
-        ->and(CaminhoDiretoResolver::diretaSajDe('nao_existe'))->toBeNull();
+        ->and(CaminhoDiretoResolver::certidaoDiretaDe('cnd_federal'))->toBeNull()
+        ->and(CaminhoDiretoResolver::certidaoDiretaDe('nao_existe'))->toBeNull();
 });

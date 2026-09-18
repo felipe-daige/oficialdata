@@ -3,9 +3,8 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Captcha\CapSolver;
-use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
-use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
 use App\Support\CertidaoBadge;
 use App\Support\DataBr;
@@ -60,7 +59,7 @@ use Illuminate\Support\Facades\Log;
  * 🔴 **Preço é do PRODUTO.** `custoCreditos()` lê a MESMA env da vendida. Zero aqui daria a certidão
  * de graça a todo plano, o de entrada inclusive. Gratuidade é decisão comercial e mora no plano.
  */
-abstract class SajDistribuicaoDiretaFonteBase implements Fonte, FonteDocumentoVigente, FonteDuasEtapas, FonteEtapa2Processando
+abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, FonteDocumentoVigente, FonteEtapa2Processando
 {
     /**
      * A expressão que o TJSP manda escrever no campo RG de quem só tem a CIN — publicada na

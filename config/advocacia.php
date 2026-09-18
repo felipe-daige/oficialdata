@@ -133,6 +133,20 @@ $fontesPublicasValidadas = [
     // caminho próprio: pedido 10678723 → certidão 596652, NEGATIVA, com o PDF aberto e conferido.
     'certidao_tjms',
     'certidao_tjms_direta',
+    // As 3 do EPROC do TJSP, liberadas em 2026-09-18 (pendência #38) — e SÓ para a CONFERÊNCIA.
+    //
+    // 🔴 A assimetria é o desenho: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem
+    // tem o número do pedido e o documento do titular, sem login e sem captcha efetivo — provado
+    // nos TRÊS pedidos que a REVENDA protocolou (2502822, 2515707 e 2488753), baixados por nós e
+    // lidos campo a campo. PROTOCOLAR, ali, exige conta GOV.BR prata/ouro por pedido, que é frente
+    // própria (`certidoes-govbr-eproc.md`) e não existe: `protocoloPronto()` é `false` cravado nas
+    // três, então a etapa 1 continua saindo pela revenda, intocada.
+    //
+    // Efeito no ciclo: R$ 0,52 → R$ 0,28 por certidão (some o `obter-cert-1grau` de R$ 0,24).
+    // Saída de emergência: tirar daqui + `config:cache` devolve a conferência à revenda, sem deploy.
+    'certidao_tjsp_direta',
+    'certidao_tjsp_civel_2grau_direta',
+    'certidao_tjsp_criminal_eproc_direta',
     // TJAL, 2026-09-12 — as 3 primeiras certidões de tribunal que nascem SEM revenda por
     // baixo: não existe slug `tribunal/tjal/*` no catálogo da InfoSimples. Estão aqui
     // porque `pronta()` da base SAJ exige esta lista para a fonte executar; quem SEGURA A
@@ -1393,6 +1407,9 @@ return [
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
+        'certidao_tjsp_direta' => 'estadual',
+        'certidao_tjsp_civel_2grau_direta' => 'estadual',
+        'certidao_tjsp_criminal_eproc_direta' => 'estadual',
         'certidao_trf3' => 'federal',
         // TRF6 é Justiça FEDERAL (6ª Região = Minas Gerais); TJMG e as duas da SEFAZ são estaduais.
         'certidao_trf6_civel' => 'federal',
@@ -5052,7 +5069,13 @@ return [
          * piso do Corporativo (R$ 0,40) já fica embaixo dos dois". A previsão estava certa — só que
          * o número errado não era o da criminal, era o desta linha, que ninguém remediu.
          */
-        'certidao_tjsp' => 0.52,
+        // 🟢 0,52 → 0,28 em 2026-09-18: a CONFERÊNCIA saiu da revenda (pendência #38). O
+        // `obter-cert-1grau` de R$ 0,24 deixou de ser chamado — o PDF vem de
+        // `certidoes.tjsp.jus.br/certidao/download`, HTTP público, R$ 0,00. Sobra só o
+        // `pedido-civel`/`pedido-criminal` de R$ 0,28, que ainda é da revenda porque protocolar
+        // exige conta GOV.BR prata/ouro. As três linhas abaixo caem pela MESMA razão.
+        // ⚠️ Volta a 0,52 se as chaves `*_direta` saírem de `fontes_publicas_liberadas`.
+        'certidao_tjsp' => 0.28,
         /*
          * ✅ A gêmea de 2º GRAU — ausente até 2026-09-14 (pendência #20), e estava VENDENDO.
          *
@@ -5065,11 +5088,11 @@ return [
          * fatura. ⚠️ Ela nunca rodou em produção (zero linhas no ledger), então o número vem da
          * medição da irmã, que faz as chamadas idênticas — não de estimativa.
          */
-        'certidao_tjsp_civel_2grau' => 0.52,
+        'certidao_tjsp_civel_2grau' => 0.28,
         // ✅ MEDIDO no ciclo completo de 2026-09-10 (ledger `provedor_custos` #978/#979): o
         // `pedido-criminal` custa R$ 0,28 — igual ao cível, conferido em 2026-09-14 — e o
         // `obter-cert-1grau` R$ 0,24. Estimar custo é o que este bloco proíbe.
-        'certidao_tjsp_criminal_eproc' => 0.52,
+        'certidao_tjsp_criminal_eproc' => 0.28,
         // Distribuição do TJSP: as 5 naturezas saem do mesmo `pedido-certidao` R$ 0,24 + 1.
         'certidao_tjsp_civel' => 0.44,
         'certidao_tjsp_criminal' => 0.44,

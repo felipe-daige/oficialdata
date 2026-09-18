@@ -430,6 +430,13 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'trt23_pje_consulta_api_segundo_grau',
         'trt24_pje_consulta_api_primeiro_grau',
         'trt24_pje_consulta_api_segundo_grau',
+        // Caminhos DIRETOS das 3 certidões do EPROC do TJSP (2026-09-18, pendência #38). Liberam
+        // só a CONFERÊNCIA: o PDF vem de `certidoes.tjsp.jus.br`, R$ 0,00, e o PROTOCOLO segue na
+        // revenda porque pedir ali exige conta GOV.BR prata/ouro. Não são cards — a vitrine
+        // continua com as três vendidas, e `CAMINHOS_DIRETOS` garante UM card por produto.
+        'certidao_tjsp_direta',
+        'certidao_tjsp_civel_2grau_direta',
+        'certidao_tjsp_criminal_eproc_direta',
     ];
 
     expect(config('advocacia.fontes_publicas_liberadas'))->toEqualCanonicalizing($liberadas);
@@ -464,9 +471,18 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
      * CPF/CNPJ, então o card voltaria vazio sempre.
      */
     $liberadasForaDaVitrine = [
+        // 🔴 Os 3 caminhos DIRETOS do EPROC do TJSP: são CAMINHO, não produto. O cliente compra
+        // `certidao_tjsp`, `certidao_tjsp_civel_2grau` e `certidao_tjsp_criminal_eproc`, que
+        // continuam na vitrine e continuam PROTOCOLANDO pela revenda; estas chaves só dizem quem
+        // baixa o PDF. Publicá-las poria dois cards indistinguíveis por produto — a mesma razão
+        // pela qual as 5 diretas do SAJ nunca estiveram na vitrine.
+        'certidao_tjsp_direta',
+        'certidao_tjsp_civel_2grau_direta',
+        'certidao_tjsp_criminal_eproc_direta',
         /*
-         * 🔴 `tjsp_esaj_primeiro_grau` e `tjmg_pje_processos` SAÍRAM desta lista em 2026-09-03 —
-         * as duas assumiram o card do próprio tribunal, e a paga é que saiu da prateleira.
+         * 🔴 `tjsp_esaj_primeiro_grau` e a leitura do TJMG pelo PJe SAÍRAM desta lista em
+         * 2026-09-03 — as duas assumiram o card do próprio tribunal, e a paga é que saiu da
+         * prateleira. (A do TJMG foi retirada do projeto em 2026-09-14 e Minas ficou sem card.)
          *
          * O critério "não duplicar card já vendido" continua valendo; o que estava errado era a
          * escolha de QUAL das duas fica. Medições que inverteram a decisão:

@@ -27,8 +27,8 @@ abstract class FonteCertidaoInfoSimples extends FonteInfoSimplesBase implements 
      * sobre uma direta que só confere seria um card à venda incapaz de PEDIR a certidão ao tribunal.
      *
      * ⚠️ **E o gate é por PAR declarado, não por "tem caminho direto".** Quem responde é
-     * `CaminhoDiretoResolver::diretaBastaSozinha()`, que só enxerga direta do tipo
-     * `SajDistribuicaoDiretaFonteBase`. As outras do mapa cobrem PARTE da cobertura da vendida —
+     * `CaminhoDiretoResolver::diretaBastaSozinha()`, que só enxerga direta que declare
+     * `FonteCertidaoDireta`. As outras do mapa cobrem PARTE da cobertura da vendida —
      * `cnd_municipal_direta` atende alguns municípios, `cnd_estadual_direta_mg` só MG — e para elas
      * a paga é o fallback de verdade, não um resto. Ligar esta porta para o mapa inteiro
      * prometeria, sem token, uma cobertura nacional que a direta não tem.
