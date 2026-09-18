@@ -18,7 +18,8 @@ só admin as vê.
 
 | Falta | O que fazer | Onde |
 |---|---|---|
-| 🔴 **O DOCUMENTO (PDF)** — único bloqueio de venda | Medir se a página de conferência do próprio TJBA (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}` etc.) renderiza o PDF oficial; se sim, capturar por Chrome no `oficialdata-rpa-1` e arquivar. **Não remontar o PDF com os dados da API** — vira documento nosso | §5 |
+| 🔴 **O DOCUMENTO (PDF)** — único bloqueio de venda | ✅ **Caminho PROVADO em 2026-09-18** nos 4 ramos (§5.0). Falta CONSTRUIR: capturar pelo fluxo "Consultar Certidão" do portal + botão "Imprimir", no `oficialdata-rpa-1` | §5.0 |
+| 🔴 Ressalvas de leitura que o PDF revelou | Criminais só acusam condenação TRANSITADA; cível só lista processos ATIVOS — chips peso 4 | §5.0 |
 | Tirar da janela de admin | Decisão comercial do Felipe, depois do PDF | `config/advocacia.php` → `fontes_janela_admin` |
 | Degradação de polo nunca rodou de verdade | O `504` é intermitente; quem o vir disparar confere se o card traz o aviso de "só polo passivo" | §3.1, §5.1 |
 | PF provado só em alvo LIMPO | Conferir numa pessoa COM processo na BA quando aparecer uma | §3.7 |
@@ -322,6 +323,52 @@ Remontar o PDF aqui produziria um documento **nosso**, não do tribunal: é exat
 [[project-comprovante-oficial-cgu-tcu]]. O caminho desenhado é capturar o PDF pela **página de
 conferência do próprio TJBA** (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}`), que re-renderiza a partir
 da API — assim o artefato continua sendo dele. **Não medido ainda.**
+
+### 5.0 ✅ SPIKE de 2026-09-18: o PDF oficial SAI — pelo fluxo humano do próprio portal
+
+**Provado nos quatro ramos**, sobre certidões já emitidas (nada novo foi pedido ao tribunal):
+
+| Ramo | Rota da tela | Arquivo que o portal baixa | Tamanho |
+|---|---|---|---|
+| 1º grau PJ | `#/gerarPrimeiroGrau` | `certidao_1_grau.pdf` | 43,7 KB |
+| 1º grau PF | `#/gerarPrimeiroGrau` | `certidao_1_grau.pdf` | 44,1 KB |
+| 2º grau PJ | `#/certidaoJuridica` | `certidao.pdf` | 30,7 KB |
+| Juizado PJ | `#/gerarJuizadoPj` | `certidao_juizado.pdf` | 29,3 KB |
+
+**O mecanismo:** Chrome no `oficialdata-rpa-1` abre a tela do ramo, preenche o bloco **"Consultar
+Certidão"** (CPF/CNPJ + número), resolve o reCAPTCHA invisível (~35 s, ~R$ 0,03), e o próprio portal
+faz o GET, monta a certidão na tela e expõe o botão **"Imprimir"**. O clique chama
+`pdfMake.createPdf(...).download()` — o código DO TRIBUNAL —, e o Chrome salva o arquivo com
+`Browser.setDownloadBehavior`. `Producer: pdfmake`, brasão + QR embutidos (`pdfimages`), texto
+conferido por `pdftotext`. **É o documento que um humano baixaria, byte a byte.**
+
+⚠️ **Dois caminhos que NÃO funcionam, para ninguém refazer:**
+- **Rota de conferência do QR** (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}`): 🔴 **bugada no
+  tribunal para PJ de 1º grau** — o componente exige número de **8** caracteres
+  (`8!==this.numeroCertidao.length`) e os de PJ 1º grau têm **9** (`01385492E`). **O QR impresso na
+  certidão de empresa leva a "Não existe certidão".** O próprio documento aponta outro caminho de
+  autenticação (o formulário do site), e esse funciona.
+- **Injetar o estado e navegar direto para o gerador:** o `localStorageService` do portal guarda em
+  memória do Angular, não em `window.localStorage`. Evitar — é engenharia reversa frágil, e o
+  fluxo humano custa só um captcha.
+
+🔴 **Remontar o PDF com os dados da API continua PROIBIDO** — seria documento nosso.
+
+**O que o TEXTO do documento revelou (lido no PDF, não em tooltip):**
+- 🔴 **As criminais só acusam CONDENAÇÃO TRANSITADA EM JULGADO.** 1º grau: *"informa
+  exclusivamente processos em que a pessoa pesquisada figure no pólo passivo de processos
+  criminais registrados em sistemas, com sentença condenatória transitada em julgado e processos
+  ativos de execução de pena"*. 2º grau: *"resolução 121/2010 do CNJ, que impede emissão de
+  certidão positiva quando constar a distribuição de termo circunstanciado, inquérito ou processo
+  em tramitação sem sentença condenatória transitada em julgado"*. **Negativa criminal ≠ "sem
+  processo criminal".** É a mesma armadilha do TJDFT, e precisa de chip peso 4.
+- 🔴 **A cível de 1º grau lista só processos ATIVOS** (*"informa exclusivamente processos ativos em
+  nome da pessoa pesquisada"*). Arquivado não aparece.
+- 🟢 A cível exclui por escrito *"processos… em curso nos Juizados Especiais"* — o próprio tribunal
+  confirma que o juizado é acervo separado (valida `certidao_tjba_juizado_civel`), e exclui
+  falência, insolvência, inventário e interdição (as certidões não se sobrepõem).
+- ⚠️ O `grep` de `CONSTAR` enganou uma vez: o PDF quebra *"NADA / CONSTAR"* em duas linhas. Ler o
+  texto inteiro, nunca filtrar por palavra.
 
 ### 5.1 Smoke ponta a ponta — `tjba:smoke`
 
