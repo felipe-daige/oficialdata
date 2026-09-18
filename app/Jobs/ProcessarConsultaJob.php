@@ -1835,7 +1835,18 @@ class ProcessarConsultaJob implements ShouldQueue
         }
 
         $throttle->aguardar($fonte->provider());
-        $resp = $provider->consultar($slug, $params);
+
+        // Quem gasta é ESTA fonte, e o slug não a identifica: as famílias de certidão compartilham
+        // endpoint (ver `RegistroCustoProvedor::$fonteChave`). Sem isto, o custo da família inteira
+        // era carimbado na primeira competência do registry.
+        $ledger = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+        $ledger->fonte($fonte->chave());
+
+        try {
+            $resp = $provider->consultar($slug, $params);
+        } finally {
+            $ledger->fonte(null);
+        }
 
         // A saúde da fonte é observada dentro do próprio provider (`ProviderObservado`, montado
         // pelo `ProviderResolver`), não aqui: só assim as OUTRAS 11 entradas do provedor

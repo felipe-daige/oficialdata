@@ -31,6 +31,22 @@ class RegistroCustoProvedor
     private ?float $precoCliente = null;
 
     /**
+     * Chave da fonte que está executando agora — quando quem chama sabe dizer.
+     *
+     * 🔴 Existe porque **slug não identifica fonte**: famílias inteiras compartilham um endpoint e
+     * se distinguem pelos PARAMS. As 4 competências do TJRJ postam em `tjrj-certidoes/pedido`, as 5
+     * do TJSP em `tribunal/tjsp/pedido-certidao`, as 3 do TJAL em `saj-certidoes/tjal/pedido`.
+     * `FonteRegistry::chavePorSlug()` devolve a PRIMEIRA, então todo o gasto da família era
+     * carimbado numa competência só: medido em 2026-09-18, R$ 2,40 de 10 pedidos do TJSP apareciam
+     * inteiros em `certidao_tjsp_falencias`, e os R$ 0,33 do TJRJ em `certidao_tjrj_civel`.
+     *
+     * ⚠️ O total do ledger sempre esteve certo — o que mentia era a ATRIBUIÇÃO, e é dela que sai a
+     * margem por produto (`MargemFonteService`). Quem não informa continua caindo no `chavePorSlug`,
+     * que é o comportamento de antes.
+     */
+    private ?string $fonteChave = null;
+
+    /**
      * Marca a origem das próximas gravações neste processo. Ver {@see esquecerContexto()}.
      *
      * 🔴 `$accountId` é explícito de propósito. {@see contaAtual()} lê o `AccountContext`, que só
@@ -56,16 +72,27 @@ class RegistroCustoProvedor
         $this->precoCliente = $preco;
     }
 
+    /** A fonte da próxima gravação. Ver {@see self::$fonteChave}; `null` devolve o comportamento antigo. */
+    public function fonte(?string $chave): void
+    {
+        $this->fonteChave = $chave;
+    }
+
     public function esquecerContexto(): void
     {
         $this->origem = null;
         $this->loteId = null;
         $this->accountId = null;
         $this->precoCliente = null;
+        $this->fonteChave = null;
     }
 
     public function registrar(string $provedor, string $slug, ?string $fonteChave, RespostaProvider $resposta): void
     {
+        // Quem executa a fonte sabe qual é; o slug, sozinho, não distingue família — ver
+        // {@see self::$fonteChave}. O parâmetro continua valendo quando ninguém informou.
+        $fonteChave = $this->fonteChave ?? $fonteChave;
+
         try {
             // 🔴 Nunca se INFERE cobrança pelo código de retorno — é o erro que a doc do InfoSimples
             // proíbe: 606/607/619/620 cobram apesar de parecerem falha, e um 200 de provedor gratuito

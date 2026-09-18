@@ -355,11 +355,21 @@ class CertidaoPedidoService
                 $ehPf ? 'cpf' : 'cnpj' => $pedido->alvo_documento,
             ];
             $this->throttle->aguardar($fonte->provider());
-            $resp = $this->providerResolver->resolver($fonte->provider())->consultar(
-                // O slug gravado é o do caminho que PROTOCOLOU; trocado o conferente, vale o dele.
-                $fonte === $vendida ? $pedido->slug_obter : $fonte->slugObter($alvo),
-                $fonte->paramsObter($alvo, $pedido->correlacao ?? []),
-            );
+
+            // A conferência também gasta (cada `obter` da revenda é chamada paga), e o slug não
+            // distingue a competência dentro da família — ver `RegistroCustoProvedor::$fonteChave`.
+            $ledger = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+            $ledger->fonte($fonte->chave());
+
+            try {
+                $resp = $this->providerResolver->resolver($fonte->provider())->consultar(
+                    // O slug gravado é o do caminho que PROTOCOLOU; trocado o conferente, vale o dele.
+                    $fonte === $vendida ? $pedido->slug_obter : $fonte->slugObter($alvo),
+                    $fonte->paramsObter($alvo, $pedido->correlacao ?? []),
+                );
+            } finally {
+                $ledger->fonte(null);
+            }
         } catch (\Throwable $e) {
             // Exceção do provider (DNS/TLS, resposta não-classificável) é transitória: trata como
             // retry técnico, não deixa o pedido órfão nem manda o job pra failed_jobs sem teto.
