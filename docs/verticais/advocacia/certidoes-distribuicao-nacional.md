@@ -103,9 +103,21 @@ assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (en
 > | cível **PF** | `2026.6932211.659-1` | Capital | `CADQ66232-FRP` |
 > | fazendária PJ | `2026.6936770.818-1` | Petrópolis | `CADF81935-HCX` |
 > | criminal PJ | `2026.6936764.950-1` | Capital | `CADQ68136-BVL` |
+> | criminal **PF** | `2026.6937737.948-1` | Capital | `CADQ68565-BJN` |
+> | falência **PF** | `2026.6937743.594-1` | Capital | `CADQ68568-MNE` |
+> | fazendária **PF** | `2026.6937756.877-1` | Capital | `CADQ68578-NOP` |
 >
-> Código: `TjrjCertidoesProvider` + `TjrjDistribuicaoFonteBase` (+4 filhas) + `ComarcaCje` +
-> `CertidaoTjrjDocumento`.
+> **As 4 vendem para CPF e CNPJ.** Código: `TjrjCertidoesProvider` + `TjrjDistribuicaoFonteBase`
+> (+4 filhas) + `ComarcaCje` + `CertidaoTjrjDocumento`.
+>
+> ⚠️ **Comarca ainda não provada com certidão real: Campos dos Goytacazes.** Niterói foi protocolada
+> em 2026-09-18 (`2026.6938152.847-1`) e está na fila do tribunal; as duas usam o mesmo caminho da
+> Capital e a mesma lista de finalidades do interior, então o risco é baixo — mas não é prova.
+>
+> 🔴 **A revenda `certidao_tjrj` foi REMOVIDA em 2026-09-18** (fonte, catálogo, preço e classe).
+> Estava fora do ar desde 2026-08-01 (`605`), aparecia na vitrine como "Indisponível" a R$ 2,00 e
+> nunca vendeu nada — zero pedidos, zero certidões, zero lotes. O robô próprio cobre as quatro
+> competências por R$ 1,00. Os testes que a usavam como exemplo de 2 etapas passaram para o TJMS.
 >
 > **PF:** o CJE aceita pessoa física só com **nome e CPF** — nascimento e filiação são opcionais nos
 > dois ramos (medido sem protocolar) e vão quando o cadastro os tem. Liberada só na **cível**: a de
@@ -163,6 +175,14 @@ PRÓPRIA de cada uma, e o id de outra competência leva o assistente de volta à
 | Criminal | `CR` | `CRCapital` | 43 no interior, todas nominais e **sem "Outros"** (`27` *Licitação* é a genérica) · 68 na Capital |
 | Fazendária | `AF` | 🔴 **`AFCapitalPessoa`** | 13 no interior (`16` *Concorrência e Licitação*) · 68 na Capital (`177`, de mesmo nome) |
 | ~~Para Fim Especial~~ | `FE` | `FECapital` | **nenhuma** — a tela existe e o seletor volta VAZIO nos dois ramos: não é pedível |
+
+🔴 **A lista de finalidade segue a COMARCA, não a porta.** Niterói e Campos entram pela porta
+própria (como a Capital) e caem na mesma tela — mas o seletor delas traz a lista do **INTERIOR**: 7
+na cível, 43 na criminal, 13 na fazendária. Só a Capital tem a de 67. Medido em 2026-09-18 depois de
+a primeira certidão de Niterói morrer com *"Favor selecionar a finalidade para iniciar o
+requerimento"*, porque o id `172` (Auditoria) não existe lá. Quem decide é
+`ComarcaCje::usaFinalidadeDaCapital()`; tratar as três como "Capital" quebrava cível, criminal e
+fazendária das duas comarcas, em silêncio e sem cobrar.
 
 🔴 **Na Capital, `AFCapital` é a certidão de IMÓVEIS, não a de pessoa.** É a única competência com
 `/SelecionarTipo` no caminho ("Pessoa Física / Jurídica" × "Imóveis"), e o portal aceita as duas até
@@ -518,6 +538,17 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-18** — **CPF nas 4, Niterói corrigida, revenda legada removida.** As quatro competências
+  passam a vender para **CPF e CNPJ**, cada uma provada com certidão real (criminal `CADQ68565-BJN`,
+  falência `CADQ68568-MNE`, fazendária `CADQ68578-NOP`). 🔴 **Testar Niterói achou um bug que a
+  Capital escondia:** as três comarcas de porta própria NÃO compartilham a lista de finalidades —
+  Niterói e Campos usam a do interior, e o id da Capital fazia o requerimento morrer sem recado.
+  Quebrava cível, criminal e fazendária das duas, sem cobrar. ⚠️ **Captcha com teto próprio de
+  420 s**: o padrão de 180 s derrubou 2 de 3 pedidos seguidos, sempre por estouro de espera (o mesmo
+  sitekey resolve entre 68 s e 3+ min) — falhar ali custa só tempo, e desistir cedo faz o cliente
+  repetir a compra. 🔴 **`certidao_tjrj` (revenda) saiu do produto**: fora do ar desde 2026-08-01,
+  "Indisponível" na vitrine a R$ 2,00, zero venda no histórico.
 
 - **2026-09-17 (5)** — 🟢 **RJ COMPLETO: as 4 competências do CJE vendendo.** A criminal fechou o
   ciclo sozinha: o pedido `2026.6936764.950-1` passou por *"Pré Análise"* (triagem humana), o
