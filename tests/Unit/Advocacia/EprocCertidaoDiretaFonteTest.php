@@ -1,0 +1,165 @@
+<?php
+
+use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\TjspCivelEprocDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjspCivelSegundoGrauEprocDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjspCriminalEprocDiretaFonte;
+
+/** A resposta que o `EprocCertidoesProvider` devolve para uma certidão negativa de 1º grau. */
+function respostaEproc(array $sobrescreve = []): array
+{
+    return ['data' => [array_merge([
+        'numero_pedido' => '2502822',
+        'certidao_codigo' => '2502822',
+        'emissao_data' => '10/09/2026',
+        'nada_consta' => true,
+        'registros' => 'AÇÕES CÍVEIS EM GERAL',
+        'instancia' => 'Comarcas e Turmas Recursais (Primeiro Grau)',
+        'documento_certidao' => '63112970',
+        'documento_consultado' => '63112970000107',
+        'documento_confere' => true,
+        'comprovante_bytes_base64' => base64_encode('%PDF-1.4 fake'),
+    ], $sobrescreve)]];
+}
+
+it('🔴 nunca protocola: a etapa 1 fica na fonte vendida', function () {
+    // O protocolo no eproc exige conta GOV.BR prata/ouro por pedido, que não existe. Um `true`
+    // aqui faria `efetiva()` trocar a instância no job e o pedido morreria sem chegar ao tribunal.
+    foreach ([new TjspCivelEprocDiretaFonte, new TjspCivelSegundoGrauEprocDiretaFonte, new TjspCriminalEprocDiretaFonte] as $fonte) {
+        expect($fonte->protocoloPronto())->toBeFalse()
+            ->and($fonte->aplicavelPara(['cnpj' => '63112970000107']))->toBeFalse()
+            ->and($fonte->provider())->toBe('eproc_certidoes')
+            ->and($fonte->slugObter([]))->toBe('eproc-certidoes/tjsp/obter');
+    }
+});
+
+it('🔴 confere o pedido que a REVENDA protocolou, com a correlação dela', function () {
+    // Os pedidos #23, #27 e #29 gravaram `{"numero_pedido": "…"}` — é o que o portal público pede,
+    // e é o que torna a troca de conferente possível sem tocar no que já foi vendido.
+    expect((new TjspCivelEprocDiretaFonte)->paramsObter(
+        ['cnpj' => '63112970000107'],
+        ['numero_pedido' => '2502822'],
+    ))->toBe(['numero_pedido' => '2502822', 'cnpj' => '63112970000107']);
+
+    expect((new TjspCriminalEprocDiretaFonte)->paramsObter(
+        ['cpf' => '08403652178'],
+        ['numero_pedido' => '2515707'],
+    ))->toBe(['numero_pedido' => '2515707', 'cpf' => '08403652178']);
+});
+
+it('lê a certidão negativa e entrega o PDF junto', function () {
+    $saida = (new TjspCivelEprocDiretaFonte)->mapearObter(respostaEproc()['data'][0]);
+
+    expect($saida['pronta'])->toBeTrue()
+        ->and($saida['bloco']['status'])->toBe('Negativa')
+        ->and($saida['bloco']['nada_consta'])->toBeTrue()
+        ->and($saida['bloco']['certidao_codigo'])->toBe('2502822')
+        ->and($saida['bloco']['comprovante_bytes_base64'])->not->toBeEmpty()
+        // 🔴 O eproc não declara vigência: os 90 dias que imprime são prazo de conferência.
+        ->and($saida['bloco']['data_validade'])->toBeNull();
+});
+
+it('🔴 recusa o veredito quando a INSTÂNCIA não é a pedida', function () {
+    // Os dois produtos cíveis são o mesmo endpoint com outro parâmetro, e o PDF é a única prova de
+    // qual voltou. Sem esta trava, o card de 2º grau exibiria uma certidão de 1º grau como sua.
+    $saida = (new TjspCivelSegundoGrauEprocDiretaFonte)->mapearObter(respostaEproc()['data'][0]);
+
+    expect($saida['bloco']['status'])->toBe('INDETERMINADO')
+        ->and($saida['bloco']['nada_consta'])->toBeNull()
+        ->and($saida['bloco']['mensagem'])->toContain('outra instância');
+});
+
+it('🔴 recusa o veredito quando a NATUREZA não é a pedida', function () {
+    // Foi o bug do TJMG em 2026-08-28: pedido criminal, certidão cível entregue, ninguém percebeu.
+    $saida = (new TjspCriminalEprocDiretaFonte)->mapearObter(respostaEproc()['data'][0]);
+
+    expect($saida['bloco']['status'])->toBe('INDETERMINADO')
+        ->and($saida['bloco']['mensagem'])->toContain('outra natureza');
+});
+
+it('aceita a criminal quando a natureza dela confere', function () {
+    $saida = (new TjspCriminalEprocDiretaFonte)->mapearObter(respostaEproc([
+        'registros' => 'AÇÕES CRIMINAIS',
+        'certidao_codigo' => '2515707',
+    ])['data'][0]);
+
+    expect($saida['bloco']['status'])->toBe('Negativa');
+});
+
+it('aceita o 2º grau, que não nomeia natureza nenhuma', function () {
+    // O documento de 2ª instância descreve as Seções em vez de nomear a natureza: `registros` vem
+    // nulo por construção, e exigir a frase faria toda certidão de lá voltar INDETERMINADA.
+    $saida = (new TjspCivelSegundoGrauEprocDiretaFonte)->mapearObter(respostaEproc([
+        'registros' => null,
+        'instancia' => 'Tribunal de Justiça (Segundo Grau)',
+        'certidao_codigo' => '2488753',
+    ])['data'][0]);
+
+    expect($saida['bloco']['status'])->toBe('Negativa')
+        ->and($saida['bloco']['nada_consta'])->toBeTrue();
+});
+
+it('🔴 recusa a certidão que fala de OUTRO documento', function () {
+    $saida = (new TjspCivelEprocDiretaFonte)->mapearObter(respostaEproc([
+        'documento_confere' => false,
+        'documento_certidao' => '11222333',
+    ])['data'][0]);
+
+    expect($saida['bloco']['status'])->toBe('INDETERMINADO')
+        ->and($saida['bloco']['mensagem'])->toContain('outro documento');
+});
+
+it('🔴 PDF ilegível vira INDETERMINADO, nunca uma acusação', function () {
+    $saida = (new TjspCivelEprocDiretaFonte)->mapearObter(respostaEproc(['nada_consta' => null])['data'][0]);
+
+    expect($saida['pronta'])->toBeTrue()
+        ->and($saida['bloco']['status'])->toBe('INDETERMINADO')
+        ->and($saida['bloco']['nada_consta'])->toBeNull();
+});
+
+it('sem PDF e sem veredito, a etapa 2 não está pronta — reconfere', function () {
+    $saida = (new TjspCivelEprocDiretaFonte)->mapearObter([
+        'numero_pedido' => '2502822', 'nada_consta' => null, 'comprovante_bytes_base64' => null,
+    ]);
+
+    expect($saida['pronta'])->toBeFalse()
+        ->and((new TjspCivelEprocDiretaFonte)->etapa2AindaProcessando(['errors' => ['ainda não emitida']]))->toBeTrue();
+});
+
+it('🔴 o resolver troca o CONFERENTE, e nunca o protocolo', function () {
+    $registry = app(FonteRegistry::class);
+    $resolver = app(CaminhoDiretoResolver::class);
+    $alvo = ['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA'];
+
+    config()->set('advocacia.fontes_publicas_liberadas', [
+        'certidao_tjsp_direta', 'certidao_tjsp_civel_2grau_direta', 'certidao_tjsp_criminal_eproc_direta',
+    ]);
+
+    foreach ([
+        'certidao_tjsp' => TjspCivelEprocDiretaFonte::class,
+        'certidao_tjsp_civel_2grau' => TjspCivelSegundoGrauEprocDiretaFonte::class,
+        'certidao_tjsp_criminal_eproc' => TjspCriminalEprocDiretaFonte::class,
+    ] as $vendidaChave => $diretaClasse) {
+        $vendida = $registry->get($vendidaChave);
+
+        expect($resolver->conferenteDaEtapa2($vendida))->toBeInstanceOf($diretaClasse)
+            // 🔴 protocolar continua na vendida: é o que garante que o pedido chegue ao tribunal.
+            ->and($resolver->efetiva($vendida, $alvo))->toBe($vendida);
+    }
+});
+
+it('a saída de emergência é a liberação: sem ela, a revenda confere de novo', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+
+    $vendida = app(FonteRegistry::class)->get('certidao_tjsp');
+
+    expect(app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($vendida))->toBe($vendida);
+});
+
+it('🔴 preço é do PRODUTO: a direta lê a mesma escada da vendida', function () {
+    // Zero aqui daria a certidão de graça a todo plano, o de entrada inclusive.
+    config()->set('consultas.fontes.certidao_tjsp_direta', 2.00);
+
+    expect((new TjspCivelEprocDiretaFonte)->custoCreditos())->toBe(2.00);
+});

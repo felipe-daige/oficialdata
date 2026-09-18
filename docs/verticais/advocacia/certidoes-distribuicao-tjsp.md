@@ -33,16 +33,17 @@ tags: [advocacia, certidoes, tjsp, infosimples, duas-etapas, sp, caminho-direto]
 > |---|---|---|
 > | falências · cível · criminal · execução penal | **NOSSA** (`saj_certidoes`), em PJ **e** PF | R$ 0,00 |
 > | inventários | **NOSSA** em PF — e PF é tudo que existe: o TJSP publica `tpPessoa: "F"` no modelo 54 | R$ 0,00 |
-> | `certidao_tjsp` (1º grau **eproc**) · `certidao_tjsp_civel_2grau` · `certidao_tjsp_criminal_eproc` | revenda InfoSimples | R$ 0,52 por ciclo |
+> | `certidao_tjsp` (1º grau **eproc**) · `certidao_tjsp_civel_2grau` · `certidao_tjsp_criminal_eproc` | **protocolo** na revenda · **conferência NOSSA** desde 2026-09-18 | R$ 0,28 por ciclo |
 >
 > 🟢 **As 5 certidões de distribuição do SAJ são NOSSAS ponta a ponta** — protocolo e conferência —,
 > desde 2026-09-11. O TJSP **não depende da InfoSimples** para elas.
 >
 > 🔴 **As 3 que restam não são a mesma porta com outro nome: são o EPROC**, o outro sistema do
-> tribunal, e as três exigem `login_cpf` + `login_senha` do **gov.br** a cada pedido. Internalizá-las
-> é construir acesso ao eproc autenticado — a mesma barreira de SC, TO e AC —, não acender uma
-> chave. O **2º grau** é a 2ª prioridade do Brasil Salomão, e por isso é o candidato natural quando
-> essa perna for construída.
+> tribunal. 🟢 **Em 2026-09-18 metade delas veio para casa** (pendência #38): a CONFERÊNCIA sai por
+> `certidoes.tjsp.jus.br/certidao/download`, HTTP público, R$ 0,00 — e o ciclo caiu de R$ 0,52 para
+> R$ 0,28. O que continua na revenda é só o PROTOCOLO, que exige conta **gov.br** prata/ouro a cada
+> pedido; internalizá-lo é a mesma barreira de SC, TO e AC. Handoff:
+> [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md) §2.1.
 >
 > ⚠️ **`certidao_tjsp_inventarios` é PF-only por decisão da ORIGEM**, não nossa. A vitrine já
 > declarava `['PF']`; em 2026-09-18 a trava passou também para `aplicavelPara()` na
@@ -314,7 +315,13 @@ Ver §5. Conferência e protocolo (PJ) NO AR em 2026-09-11; o ramo PF está cons
 - [x] `IntegracaoStatusSeeder` rodado — as **6** chaves `*_direta` conferidas em `integracao_statuses`
 - [x] PF pelo caminho direto CONSTRUÍDA e gated em `advocacia.fontes_pf_liberadas` — mapa por modelo
       (`camposPfDoModelo()`), RG recomposto de `rg`+`rg_digito`, CIN pela expressão do tribunal, 13 testes
-- [ ] PF: 1 protocolo real (exige CPF autorizado com RG; nos modelos 6/94, mãe e nascimento) e liberar a chave
+- [x] PF: 2 protocolos reais pelo motor (2026-09-12, CPF do dono) — **100309713** modelo 6 com o conjunto
+      COMPLETO e **100309714** modelo 52 com o MÍNIMO; `CertidaoPedido` #33 e #34
+- [x] PF: os 2 PDFs abertos e conferidos — certidões **4624598** (criminal) e **4624600** (cível),
+      Negativas, na 1ª conferência, no acervo como `certidoes` #204/#205
+- [x] **PF LIGADA nas 5** (2026-09-12, decisão do dono) — a lista validada passou a viver em CÓDIGO
+      (`$fontesPfValidadas` no `config/advocacia.php`), somada à env, com `config:cache` nos 5
+      contêineres e `queue:restart`
 - [x] TJMS: base comum `SajDistribuicaoDiretaFonteBase` e `certidao_tjms_direta` (cível, modelo 91) — download
       provado sem ato, 7 testes novos
 - [x] TJMS: 1º protocolo real pelo motor — pedido 10678723 (modelo 91, cível), `CertidaoPedido #32`
@@ -424,13 +431,74 @@ evidência em `assets-privados/smokes/2026-09-11-tjms-sco-direto/`.
   certidão entrou em `certidoes` com `valida_ate` 11/10/2026 e origem `resposta`. O TJSP não declara
   validade, e ali o campo continua nulo.
 
+### PF, provada em 2026-09-12 — e o que o próprio TJSP já tinha respondido de graça
+
+> Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`. Custo R$ 0,02 (dois tokens do
+> CapSolver), R$ 0 de provedor. Alvo: o CPF do dono — cada envio é ato em nome do consultado, mesmo
+> critério do "CNPJ da casa" dos smokes de PJ.
+
+🟢 **A certidão que já estava no acervo respondeu três perguntas antes de gastar um centavo.** A
+4276315 (pedido 99947821, modelo 6, 30/08/2026, protocolada pela REVENDA) imprime *"FELIPE DEVECCHI
+DAIGE, RG: 2410267, CPF: 084.036.521-78, nascido em 07/08/2002, filho de Samira Devecchi"* — ou seja,
+qual das três grafias do nome é a boa, e que **o TJSP ACEITA RG de fora de São Paulo**. Esta última
+importa: temos registrado que RG não-paulista é recusado, mas aquilo é do `antecedentes_sp`, onde a
+SSP-SP valida contra o registro DELA. Aqui o campo é texto livre de 25 posições — tanto que a via de
+quem não tem RG é escrever `DECLARA NÃO POSSUIR RG` dentro dele.
+
+| Pedido | Modelo | O que provou | Eco da tela de resultado |
+|---|---|---|---|
+| **100309713** (#33) | 6 · criminal | conjunto **completo** de PF | nome · CPF · **2410267** · Masculino · Samira Devecchi · 07/08/2002 |
+| **100309714** (#34) | 52 · cível | conjunto **mínimo** | nome · CPF · **2410267** · Masculino — **sem mãe e sem nascimento** |
+
+✅ **Os dois entregaram na PRIMEIRA conferência**, ~30 min depois do protocolo: certidão **4624598**
+(criminal) e **4624600** (cível), as duas **Negativas**, lidas pelo `CertidaoSajPdf` sem ajuste
+nenhum — `registros` bateu com a `natureza()` de cada fonte, `documento` bateu com o consultado, e
+`valida_ate` ficou nulo porque o TJSP não declara validade (o TJMS declara 30 dias). Entraram no
+acervo como `certidoes` #204 e #205, com PDF arquivado.
+
+🔎 **E o PDF mostrou a consequência de mandar só o que o modelo declara** — está na própria linha de
+qualificação:
+
+> **criminal:** *"verificou NADA CONSTAR **contra**: FELIPE DEVECCHI DAIGE, RG: 2410267, CPF:
+> 084.036.521-78, **nascido em 07/08/2002, filho de Samira Devecchi**"*
+>
+> **cível:** *"verificou NADA CONSTAR **como réu/requerido/interessado em nome de**: FELIPE DEVECCHI
+> DAIGE, RG: 2410267, CPF: 084.036.521-78"*
+
+A cível sai **menos qualificada**, e o próprio TJSP avisa no rodapé que feitos de pessoa "NÃO
+QUALIFICADA" podem se referir a HOMÔNIMOS. Não é defeito nosso nem coisa a corrigir: o modelo 52 não
+declara `nmMae`, e `dtNascimento` ali é justamente o campo que derruba quem nasceu antes de 1968.
+Quem qualifica é o tribunal, por modelo — vale saber ao ler o documento, não ao montar o pedido.
+
+O segundo é o que fecha a regra do §5: o modelo 52 não declara `dtNascimento`, então ele **não foi
+enviado**, e o tribunal aceitou. Fosse o hábito da revenda ("manda o que existe, em qualquer modelo"),
+aquele pedido teria levado a data — e todo alvo nascido antes de 01/01/1968 voltaria `500`.
+
+✅ **PF LIGADA nas 5, em 2026-09-12.** A lista validada passou a viver em CÓDIGO
+(`$fontesPfValidadas`, unida à env em `fontes_pf_liberadas`) — é prova, não configuração de
+ambiente, e quem lê a lista vê ao lado a certidão que a sustenta. Roteamento conferido em produção,
+nos três eixos que importam:
+
+| Vendida | PF com RG | PJ | PF **sem** RG |
+|---|---|---|---|
+| falências · cível · criminal · execução penal | → direta | → direta | **→ vendida** |
+| inventários | → direta | **→ vendida** (modelo 54 é PF-only) | **→ vendida** |
+
+A terceira coluna é a propriedade de segurança: o caminho direto **devolve** o alvo que não sabe
+servir, em vez de engoli-lo. A vendida então aplica a regra dela e diz o que falta, sem cobrar.
+
+⚠️ Só DUAS das cinco foram exercidas com pedido real (a forma completa pelo modelo 6, a mínima pelo
+52). As outras três herdam a forma da irmã — é um código só, parametrizado por `camposPfDoModelo()`.
+Se uma delas surpreender, o desfecho é `retry`/`fatal` sem veredito inventado, e a saída de
+emergência é tirar a chave de `$fontesPfValidadas`.
+
 ### Gates — dois, porque as etapas não estão igualmente provadas
 
 | Gate | Liga | Estado |
 |---|---|---|
 | chave `*_direta` em `advocacia.fontes_publicas_liberadas` (default do config) | **conferência** — `CertidaoPedidoService::verificar()` troca o conferente por `CaminhoDiretoResolver::conferenteDaEtapa2()` | ✅ no ar desde 2026-09-11, as 5 |
 | `consultas.providers.saj_certidoes.protocolo_direto` (`SAJ_CERTIDOES_PROTOCOLO_DIRETO`) | **protocolo** PJ — `CaminhoDiretoResolver::efetiva()` troca a instância no job | ⛔ desligado |
-| chave `*_direta` em `advocacia.fontes_pf_liberadas` (`ADVOCACIA_FONTES_PF_LIBERADAS`) | **protocolo de PF** — `aceitaPessoa()` passa a devolver `PF`. Mesmo gate do `pge_sp_divida_ativa`: ramo construído, nunca exercido | ⛔ desligado (2026-09-11) |
+| chave `*_direta` em `advocacia.fontes_pf_liberadas` (`$fontesPfValidadas` + `ADVOCACIA_FONTES_PF_LIBERADAS`) | **protocolo de PF** — `aceitaPessoa()` passa a devolver `PF` | ✅ ligado nas 5 (2026-09-12) |
 
 Saída de emergência da conferência: tirar as 5 `*_direta` do default e rodar `config:cache` em app, nos 3
 workers e no scheduler. Não há fallback pago por baixo (decisão de 2026-09-04).
@@ -445,7 +513,7 @@ workers e no scheduler. Não há fallback pago por baixo (decisão de 2026-09-04
 | Peça | Estado |
 |---|---|
 | Conferência das 5 do TJSP + TJMS pelo SAJ nosso | ✅ liberada (`advocacia.fontes_publicas_liberadas`, default do config) |
-| Protocolo direto, **só PJ** | ✅ `consultas.providers.saj_certidoes.protocolo_direto` = `true` (default do config) |
+| Protocolo direto, PJ **e PF** | ✅ `protocolo_direto` = `true`; PF liberada nas 5 por `$fontesPfValidadas` (2026-09-12) |
 | TJMS à venda | ✅ `certidao_tjms` + `certidao_tjms_direta` liberadas — antes disso o TJMS nunca vendeu |
 | Linhas de saúde (breaker) | ✅ `IntegracaoStatusSeeder` rodado: as 6 chaves `*_direta` existem em `integracao_statuses` |
 
@@ -485,7 +553,8 @@ e a saída de cada protocolo.
 2. **`certidao_tjsp_inventarios`** — o modelo 54 é PF-only no tribunal, e a direta dele já declara
    isso (`modeloAceitaPj() = false`). Com o gate de PF desligado, `aceitaPessoa()` fica VAZIA e a
    vendida segue protocolando. Fecha junto com o item 1.
-3. **TJSC** (`certidao_tjsc`, R$ 0,66 — a mais cara) — ❌ **não é caminho SAJ, e a medição de
+3. **TJSC** (`certidao_tjsc`, R$ 0,66 — a mais cara) — ➡️ migrou para
+   [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md). ❌ **não é caminho SAJ, e a medição de
    2026-09-11 fecha a dúvida.** `esaj.tjsc.jus.br` é **NXDOMAIN**: não é bloqueio do nosso egresso,
    o host não existe — o TJSC saiu do e-SAJ para o **eproc** (`eproc1g.tjsc.jus.br`, atrás de SSO
    Keycloak). As certidões dele vivem em `certidoes.tjsc.jus.br` (responde `200` do nosso IP), e a
@@ -494,10 +563,12 @@ e a saída de cada protocolo.
    item 5**, não a esta família: nenhuma linha do `SajCertidoesProvider` serve ali. Enquanto o GOV.BR
    não for resolvido, o TJSC só sai pela revenda.
 4. **TJRJ** (`certidao_tjrj`) — PAUSADA até na revenda: a origem não aceita pedido.
-5. **A frente GOV.BR** — eproc do TJSP (`certidao_tjsp`, `civel_2grau`, `criminal_eproc`, em
-   `certidoes.tjsp.jus.br`) e agora o TJSC do item 3. Os dois pedem conta GOV.BR **prata ou ouro**,
-   que é uma credencial de PESSOA, não de sistema. Fase seguinte da pendência #21, e é UMA fase só:
-   resolvido o GOV.BR, os dois tribunais abrem juntos.
+5. **A frente GOV.BR** — ➡️ **handoff próprio em
+   [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md)** (2026-09-12). As 3 do eproc do TJSP mais o
+   TJSC do item 3. Medido: os dois portais são **o mesmo sistema**, com a mesma rota
+   `/identificarSolicitante` — resolver o GOV.BR uma vez abre as 4. O TJSP fala OIDC direto com o
+   `sso.acesso.gov.br` (scope `govbr_confiabilidades`, que é onde mora o "prata ou ouro"); o TJSC tem
+   um Keycloak a mais. A primeira tarefa lá **não é código**: é decidir de quem é a conta.
 6. **Commit** — nada desta frente foi commitado, por decisão do dono do repo: o código depende de
    arquivos de OUTRA sessão que ainda não estão no git (`Inbox/CertidaoPdf.php` e a família JUCESP
    direta). A base para separar só este trabalho está em
@@ -515,14 +586,21 @@ e a saída de cada protocolo.
 - Validade sai do que o documento ESCREVE (`validadeDias()`): TJMS 30 dias, TJSP nada.
 - O TJMS devolve o formulário SEM recado quando não protocola — lá o sinal é só o `302`.
 - `checarAvisosEnvio.do` é a trava grátis contra ato duplicado; nunca enviar sem ela.
-- Vermelhos que NÃO são desta frente — medidos em 2026-09-11, `tests/Unit/Advocacia` +
-  `tests/Feature/Advocacia` + `tests/Feature/Consultas`: **10 falhas, 2564 verdes**, e nenhuma toca
-  uma chave `*_direta` do SAJ. São `FontesSpPublicacaoTest`, os dois de `BuscaCatalogoTest`,
-  `CertidaoInteiroTeorMotorTest`, `CertidaoPedido2EtapasTest > CertidaoTrf3Fonte`, `EsferaFonteTest`,
-  os dois de `ExportacaoFontesAvulsasTest`, `GruposImoveisTest` e `ParametrosNoResultadoTest` — listas
-  esperadas que envelheceram diante de fontes de OUTRAS sessões (`sigef_detalhes_parcela`,
-  `geosampa_*`, os PJe de TRT, `jucesp_nire_socio_direta`). Reproduzem iguais em duas corridas, então
-  não são o deadlock de `pest` concorrente.
+- Vermelhos que NÃO são desta frente — `tests/Unit/Advocacia` + `tests/Feature/Advocacia` +
+  `tests/Feature/Consultas`, medidos em 2026-09-11 e de novo em 2026-09-12: **10 falhas contra ~2.570
+  verdes**, e nenhuma toca uma chave `*_direta` do SAJ. Dois grupos, e a diferença importa:
+    - **Fixtures que envelheceram** (8, estáveis nas três corridas): `FontesSpPublicacaoTest`, os dois
+      de `BuscaCatalogoTest`, `CertidaoPedido2EtapasTest > CertidaoTrf3Fonte`, `EsferaFonteTest`, os
+      dois de `ExportacaoFontesAvulsasTest`, `GruposImoveisTest` e `ParametrosNoResultadoTest` — listas
+      à mão que não acompanharam fontes de OUTRAS sessões (`sigef_detalhes_parcela`, `geosampa_*`, os
+      PJe de TRT, `jucesp_nire_socio_direta`).
+    - **Flakes de RELÓGIO** (trocam entre si de uma corrida para outra): `CertidaoInteiroTeorMotorTest`
+      e `AtendimentoAssistidoFluxoTest`. O segundo falhou por UM dia (`05/10` × `06/10`) às 01:40 UTC —
+      que são 22:40 em São Paulo: a fixture nasceu no dia 11 e o `now()` do teste já era 12. É a
+      convenção da casa mordendo o teste (Laravel em UTC, operação em `America/Sao_Paulo`), não
+      regressão. Passa de novo no horário comercial.
+  ⚠️ A árvore de trabalho é COMPARTILHADA com outras sessões: a contagem total oscila entre corridas
+  porque testes aparecem e somem sem que esta frente encoste neles.
 
 ## 6. Log
 
@@ -538,6 +616,10 @@ e a saída de cada protocolo.
 | 2026-09-11 | **TJMS pelo mesmo SAJ.** Medido sem ato: mesmos endpoints, chave de captcha própria, download só com número e data, e envio recusado devolvido SEM recado. Base extraída para `SajDistribuicaoDiretaFonteBase`, `certidao_tjms_direta` criada e o provider passou a montar o download a partir do formulário — rebaixou a certidão 4593223 do TJSP e leu o "Pedido não encontrado" do TJMS. 7 testes novos. Nada liberado: falta o 1º protocolo real e decidir a venda. R$ 0,00 |
 | 2026-09-11 | **Protocolos reais pelo motor, com o token do CapSolver.** TJSP: token aceito sem ato (US$ 0) e pedido 100280308 (cível, #31), que o tribunal segue respondendo "Certidão em processamento". TJMS: pedido 10678723 (cível, #32), número lido da tela real, que declara prazo EM BRANCO — a mensagem do card era fixa "ao TJSP… 5 dias" e passou a ser por tribunal, com teste. Protocolo direto segue DESLIGADO até os PDFs. |
 | 2026-09-11 | **TJMS entregue ponta a ponta, e o PDF dele expôs um bug de leitura.** Certidão **596652** (pedido 10678723) emitida ~30 min após o protocolo, com NADA CONSTAR — mas o leitor devolveu INDETERMINADO, porque o TJMS certifica em 1ª pessoa e datou a pesquisa com outra preposição. Leitor corrigido com o PDF real como fixture, natureza do TJMS declarada, e a validade passou a sair do que o documento escreve (30 dias). A reconferência pelo sweep de produção fechou Negativa e gravou a certidão. R$ 0,00 |
+| 2026-09-12 | **TJSP fechado no que é nosso; o resto virou handoff.** 7 das 10 fontes do TJSP saem por caminho próprio (5 certidões de distribuição pelo SAJ + os 2 graus do processual pelo e-SAJ), com ~R$ 0,01 de captcha no protocolo e R$ 0 na conferência, contra R$ 0,24 + R$ 0,20 da revenda. As 3 que sobram são de OUTRO portal (eproc, GOV.BR prata/ouro) e ganharam doc próprio — medido no mesmo dia que `certidoes.tjsp.jus.br` e `certidoes.tjsc.jus.br` são o MESMO sistema, então são 4 fontes atrás de uma porta só. ⚠️ Fica um fio solto: as 5 vendidas ainda dependem do token da InfoSimples para o CARD aparecer (o motor não), então cancelar o contrato hoje as tiraria do ar com a máquina funcionando atrás |
+| 2026-09-12 | **PF LIGADA nas 5 do TJSP**, por decisão do dono. A lista de fontes com PF validada saiu de "só env" e passou a ter uma metade em CÓDIGO (`$fontesPfValidadas`), unida à env do jeito que `fontes_publicas_liberadas` já fazia: é prova, e prova se lê junto com a certidão que a sustenta. Roteamento conferido em produção — PF com RG vai pela direta nas 5, PJ vai em 4 (inventários é PF-only) e **PF sem RG volta para a vendida**, que é o que impede o caminho direto de engolir alvo que não sabe servir. `config:cache` nos 5 contêineres + `queue:restart`. Quatro testes caíram ao ligar, e estavam certos: codificavam "PF nasce desligada" — agora cada um declara o gate que quer, e um novo pina as 5 chaves na config versionada |
+| 2026-09-12 | **PF entregue ponta a ponta.** As duas certidões saíram na 1ª conferência, ~30 min depois do protocolo: **4624598** (criminal) e **4624600** (cível), Negativas, lidas pelo `CertidaoSajPdf` sem nenhum ajuste — ao contrário do TJMS, o TJSP de PF fala a MESMA língua do TJSP de PJ. Acervo gravado (`certidoes` #204/#205). O PDF ainda mostrou o efeito de mandar só o que o modelo declara: a criminal qualifica o alvo com nascimento e filiação, a cível qualifica só com RG e CPF — e é o tribunal que decide isso, por modelo. Falta só a decisão de ligar |
+| 2026-09-12 | **PF protocolada de verdade, nos dois extremos do contrato.** Antes de gastar, a certidão 4276315 que já estava no acervo (emitida pelo TJSP em 30/08) deu o nome canônico, o nascimento, a filiação — e provou que o tribunal aceita RG de MS, derrubando o medo herdado do `antecedentes_sp`. Então dois pedidos pelo motor, com o CPF do dono: **100309713** (modelo 6) levou o conjunto completo e **100309714** (modelo 52) levou o mínimo, sem mãe nem nascimento, porque o modelo não os declara — e o tribunal ecoou exatamente isso nas duas telas de resultado. R$ 0,02 de captcha, R$ 0 de provedor. PF segue DESLIGADA em produção até os PDFs |
 | 2026-09-11 | **TJSC medido e reclassificado, de graça.** O doc mandava "medir de novo antes de desenhar" o `esaj.tjsc.jus.br`; ele é **NXDOMAIN** — não era egresso bloqueado, o host não existe. O TJSC trocou o e-SAJ pelo eproc, e as certidões dele estão em `certidoes.tjsc.jus.br`, que responde `200` do nosso IP e exige GOV.BR **ouro ou prata**. O TJSC saiu da fila do SAJ e entrou na frente GOV.BR, junto do eproc do TJSP |
 | 2026-09-11 | **Ramo PF do protocolo direto construído, e o tribunal ensinou uma regra nova de graça.** `consultarCamposPorModeloSelecionado.do` já dizia o que cada modelo exige; `validarDataNascimento.do` mostrou o outro lado — mandar `dtNascimento` nos modelos 58/54/52, que não o declaram, faz o TJSP recusar `500` todo alvo nascido antes de 01/01/1968, enquanto os criminais 6 e 94 aceitam qualquer data. A direta passou a enviar **só o que o modelo declara** (`camposPfDoModelo()`), a exigir só o que ele obriga (a cível protocola PF sem gênero, que é exigência da REVENDA), a recompor o RG de `rg`+`rg_digito` e a usar `DECLARA NÃO POSSUIR RG` para quem só tem CIN — nunca o CPF, que o tribunal descarta. `motivoIndisponivel()` deixou de dizer "TJSP" no TJMS. PF nasce atrás de `advocacia.fontes_pf_liberadas`: nada mudou em produção. 13 testes novos, R$ 0,00 |
 | 2026-09-11 | **Protocolo direto LIGADO e TJMS liberado**, por decisão do dono do repo. PJ passa a protocolar pelo portal em 4 das 5 famílias do TJSP (inventários é modelo só de PF) e no TJMS; PF segue na revenda. `IntegracaoStatusSeeder` rodado para as 6 chaves novas. Os testes do motor pela revenda foram fixados fora das diretas, que é a saída de emergência. Handoff em §7 |

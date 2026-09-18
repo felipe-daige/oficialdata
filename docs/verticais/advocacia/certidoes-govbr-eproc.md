@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-09-12
+status: em-andamento
+atualizado: 2026-09-18
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
@@ -13,6 +13,21 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 > **Handoff escrito em 2026-09-12**, depois de o SAJ do TJSP fechar (7 de 10 fontes do TJSP passaram a
 > sair por caminho nosso — ver [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md)).
 > Nada aqui foi construído. O que existe é medição gratuita, e ela é boa notícia.
+
+> 🟢 **2026-09-18 — METADE DA FRENTE CAIU, e não era a metade que este doc esperava.** A **etapa 2
+> das 3 do TJSP é NOSSA**: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o
+> número do pedido e o documento do titular, **sem login, sem GOV.BR e R$ 0,00** — inclusive para os
+> pedidos que a REVENDA protocolou. Provado nos três que já existiam no banco: **2502822** (cível 1º
+> grau, pedido #27), **2515707** (criminal, #29) e **2488753** (cível 2º grau, #23), baixados,
+> lidos campo a campo e conferidos ponta a ponta pelo motor. Ver §2.1.
+>
+> **Efeito:** o ciclo caiu de **R$ 0,52 para R$ 0,28** nas três. O que resta da frente é só o
+> PROTOCOLO — e é ele que precisa do GOV.BR.
+>
+> ⚠️ **A pergunta do §3 ("de quem é a conta?") já estava respondida, impressa no rodapé de toda
+> certidão que entregamos:** *"Solicitado por: FELIPE DEVECCHI DAIGE - CPF: \*\*\*.036.521-\*\* Prata"* —
+> e `consultas.govbr.login_cpf` é esse mesmo CPF. A credencial "de sistema" da revenda **é a conta
+> pessoal do dono**. Internalizar o protocolo não troca o nome no documento: mantém.
 
 ## 1. As 4 fontes
 
@@ -72,6 +87,84 @@ https://sso.acesso.gov.br/authorize
 🔴 **`govbr_confiabilidades` é o scope que carrega o "prata ou ouro".** Não é o portal que decide o
 nível: ele PERGUNTA ao GOV.BR, e o GOV.BR responde os selos de confiabilidade da conta. Ou seja, a
 exigência não tem contorno técnico do lado do tribunal — ela mora na conta.
+
+## 2.1 🟢 A etapa 2 é PÚBLICA — medido em 2026-09-18, R$ 0,00, nenhum ato
+
+O portal tem duas portas, e só uma é murada. `/download` é aberta e não pede login:
+
+| Requisição | Resultado |
+|---|---|
+| `GET /download` | formulário com **Cloudflare Turnstile** (`0x4AAAAAABC6d18VlJWYmVkK`) |
+| `GET /certidao/download?numero=&cpfcnpj=` **sem** `cf-turnstile-response` | `302` de volta ao formulário |
+| idem **com token falso** (`0.AAAA….token-falso`) | **`200 application/pdf`** |
+| número inexistente, com token | `302` — a origem não distingue "ainda não emitida" de "não existe" |
+
+🔴 **O campo do Turnstile precisa EXISTIR, não ser válido.** Quem confere o token é um AJAX separado
+(`POST /verificar-recaptcha`) que só governa o `submit` do formulário no navegador; o `GET` do
+documento não o valida. É o mesmo desenho já encontrado no TJBA (commit `75fc619`), e a decisão é a
+mesma: não se compra token para atravessar um controle que a origem não aplica. Quem conhece o
+número do pedido e o documento do titular **já é o dono da certidão** — é o que a tela pública
+oferece a qualquer pessoa.
+
+- ✅ **A raiz do CNPJ também abre** — a tela diz isso (*"Raiz ou completo, conforme o pedido"*).
+- 🔴 **O PDF é REGENERADO a cada download, e isso difere do SAJ.** Duas baixas seguidas da mesma
+  certidão têm **tamanho idêntico e md5 diferente**: só o `CreationDate` do wkhtmltopdf muda
+  (`D:20260918071354` → `…71355`). O texto extraído é idêntico, byte a byte. **Não use md5 como
+  identidade nesta família** — no SAJ ele batia com o da revenda, aqui não bate nem consigo mesmo.
+
+### O que os três documentos ensinaram (e nenhum payload dizia)
+
+| | 1º grau cível e criminal | 2º grau |
+|---|---|---|
+| Fórmula do veredito | *"verificamos **NADA CONSTAR** em nome de"* | *"veriﬁcou-se que **NÃO CONSTA** processo em andamento neste Tribunal em nome de"* |
+| Natureza | nomeada (*"AÇÕES CÍVEIS EM GERAL"*, *"AÇÕES CRIMINAIS"*) | **não nomeada** — descreve as Seções |
+| Cabeçalho | *"Comarcas e Turmas Recursais (Primeiro Grau)"* | *"Tribunal de Justiça (Segundo Grau)"* |
+| Acervo | eproc só — manda complementar com o SAJ | **SAJ *e* eproc** (está escrito nele) |
+
+🔴 **Quatro armadilhas, cada uma capaz de matar a leitura inteira:**
+
+1. **As fontes são `Type0`/`Identity-H`** — o leitor da casa devolvia **0 caractere** nos três PDFs,
+   e vazio não é falha barulhenta: viraria INDETERMINADO em toda certidão limpa. A máquina de
+   `ToUnicode` que o CJE do TJRJ já tinha virou `App\Services\Consultas\Pdf\TextoPdf`, usada pelos
+   dois, e o `CertidaoPdf` cai nela quando o caminho barato não acha nada.
+2. **`bfrange` tem DUAS formas, e ler só uma corrompe o texto em silêncio.** O CJE usa
+   `<de> <ate> <base>` (corrida); o wkhtmltopdf usa `<de> <ate> [<d1> <d2> …]` (destino explícito
+   por código). O parser antigo tomava `0043` por base e devolvia `R S T Î Ï Í…` no lugar de
+   "CERTIDÃO" — não falha, **entrega outro texto**.
+3. **A ligadura `ﬁ` (U+FB01) não é `f` seguido de `i`.** O gerador a usa em *"veriﬁcou-se"*, que é
+   exatamente onde mora o veredito do 2º grau: `/verific/` NÃO casa. `CertidaoEprocDocumento`
+   desfaz as cinco ligaduras antes de qualquer padrão.
+4. **O PDF traz a RAIZ do CNPJ** (*"Raiz do CNPJ: 63.112.970"*), nunca o número inteiro, e a
+   certidão é emitida POR NOME — o próprio rodapé avisa que o tribunal não cruza NOME × CNPJ.
+   Comparar com o CNPJ do alvo acusaria divergência em TODA certidão de PJ; quem responde é
+   `confereCom()`, por raiz.
+
+⚠️ **Os 90 dias impressos NÃO são validade** — são o prazo de conferência de autenticidade, contado
+da emissão. O eproc não declara vigência, e `validadeDias()` é nulo de propósito.
+
+### O que ficou construído
+
+| Peça | Onde |
+|---|---|
+| Extrator `Identity-H` compartilhado | `App\Services\Consultas\Pdf\TextoPdf` (saiu de dentro do `CertidaoTjrjDocumento`) |
+| Leitor do documento | `App\Services\Consultas\EprocCertidoes\CertidaoEprocDocumento` |
+| Provider | `App\Services\Consultas\Providers\EprocCertidoesProvider` (`eproc_certidoes`) |
+| Base + 3 fontes | `EprocCertidaoDiretaFonteBase` + `TjspCivelEprocDiretaFonte` · `TjspCivelSegundoGrauEprocDiretaFonte` · `TjspCriminalEprocDiretaFonte` |
+| Contrato que generalizou o resolver | `Contracts\FonteCertidaoDireta` — `CaminhoDiretoResolver` deixou de perguntar pelo TIPO do SAJ |
+| Fixtures | `tests/Fixtures/EprocCertidoes/` (os 3 PDFs reais) |
+| Testes | `EprocCertidaoDocumentoTest` (9) + `EprocCertidaoDiretaFonteTest` (13) |
+
+🔴 **A assimetria é o desenho, não uma etapa faltando:** `protocoloPronto()` é `false` **cravado**
+nas três. `CaminhoDiretoResolver::efetiva()` nunca troca a instância do protocolo; só
+`conferenteDaEtapa2()` age. Um `true` ali faria o pedido do cliente morrer sem chegar ao tribunal.
+
+**Saída de emergência:** tirar as 3 chaves `*_direta` de `advocacia.fontes_publicas_liberadas` e
+rodar `config:cache` em app + 3 workers + scheduler devolve a conferência à revenda, sem deploy.
+
+⚠️ **Custou R$ 0,72 descobrir que o `config:cache` vem ANTES do E2E.** O primeiro E2E rodou com o
+`bootstrap/cache/config.php` de prod stale: o resolver não trocou, a conferência saiu pela revenda e
+foram 3 chamadas `billable` a R$ 0,24. A regra está no `CLAUDE.md` e vale para toda medição que
+dependa de config nova.
 
 ## 3. 🔴 A pergunta que decide a frente, e que NÃO é técnica
 
