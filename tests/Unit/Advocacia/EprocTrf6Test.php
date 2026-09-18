@@ -171,6 +171,199 @@ it('lê a relação por CNPJ com o número e o endereço da ficha', function () 
         ->and($r->raw['data'][0]['processos'][0]['processo'])->toMatch('/^\d{7}-\d{2}\.\d{4}\.4\.06\.\d{4}$/');
 });
 
+it('traz AUTOR e RÉU de cada linha, não só o número do processo', function () {
+    // 🔴 Até 2026-09-14 a relação saía com o número e mais nada: o card, a tabela do lote e o
+    // comprovante mostravam "—" em partes, classe e órgão. "Quem processa quem" é a pergunta que
+    // faz alguém comprar a pesquisa — e a tabela da origem publica as duas colunas.
+    eprocSequencia(['trf6_formulario', 'trf6_relacao_por_cnpj']);
+
+    $r = (new EprocProvider(solver: eprocSolver()))
+        ->consultar('eproc/trf6/primeiro-grau', ['documento' => '02558157000162']);
+
+    $primeiro = $r->raw['data'][0]['processos'][0];
+
+    expect($primeiro['autor'])->toBe('ANA MARIA DA SILVA')
+        ->and($primeiro['reu'])->toBe('TELEFONICA BRASIL S.A.')
+        // É o que `EsajProcessosFonteBase::partesDaLinha()` percorre para escrever a linha.
+        ->and($primeiro['partes_rotulos'])->toBe(['autor', 'reu']);
+
+    // E a fonte transforma isso na linha que o cliente lê.
+    $bloco = (new Trf6EprocProcessosFonte)->normalizar($r->raw)['trf6_eproc_processos'];
+
+    expect($bloco['registros'][0]['partes'])->toBe('Autor: ANA MARIA DA SILVA; Reu: TELEFONICA BRASIL S.A.');
+});
+
+it('abre as fichas da relacao e traz as MOVIMENTACOES, nao so a lista', function () {
+    // 🔴 O furo que o e2e do Felipe pegou em 2026-09-15: a busca por documento achava todos os
+    // processos e NENHUMA movimentação. A relação do eproc é só a lista — quem tem trilha é a
+    // ficha, e nós não abríamos nenhuma. A fonte e-SAJ ao lado abre até 25.
+    //
+    // A ficha reusa a MESMA sessão da relação: o captcha já foi resolvido e pago uma vez, então
+    // abrir fichas não custa token novo — só requisição.
+    config()->set('consultas.providers.eproc.max_fichas', 1);
+
+    eprocSequencia([
+        'trf6_formulario',
+        'trf6_relacao_por_cnpj',
+        'trf6_ficha_10_eventos',   // a ficha do 1º item
+        'trf6_ficha_completa',     // o salto do `eventos=true` dentro dela
+    ]);
+
+    $r = (new EprocProvider(solver: eprocSolver()))
+        ->consultar('eproc/trf6/primeiro-grau', ['documento' => '02558157000162']);
+
+    $data = $r->raw['data'][0];
+    $primeiro = $data['processos'][0];
+
+    expect($primeiro['ultimas_movimentacoes'])->toHaveCount(79)
+        // 🔴 A ficha é a AUTORIDADE das partes quando abre. A linha diz `autor`/`reu` para toda
+        // classe; a ficha diz `exequente`/`executado`. Somar as duas punha cada pessoa DUAS vezes
+        // no polo — e a leitura seguinte, só da linha, virava "Partes mudou" sem nada ter mudado.
+        ->and($primeiro['exequente'])->toBe('UNIÃO - FAZENDA NACIONAL Advogado: DANIELLE GUIMARAES DINIZ P1436779')
+        ->and($primeiro)->not->toHaveKey('autor')
+        ->and($primeiro)->not->toHaveKey('reu')
+        // Ficha aberta é leitura completa; a linha sem ficha se declara rasa.
+        ->and($primeiro)->not->toHaveKey('leitura_rasa')
+        ->and($data['processos'][1]['leitura_rasa'])->toBeTrue()
+        // A trilha começou no evento 1: é o processo inteiro, e a janela some — igual à consulta
+        // por número. Sem isto a linha do tempo desenhava horizonte em trilha completa.
+        ->and($primeiro)->not->toHaveKey('janela_movimentacoes')
+        // O teto é declarado, nunca silencioso — 61 achados, 1 ficha aberta.
+        ->and($data['total_encontrado'])->toBe(61)
+        ->and($data['fichas_truncadas'])->toBe(60);
+
+    // Um captcha só para a busca inteira.
+    expect($r->price)->toBe(0.015);
+});
+
+it('ficha que falha sozinha nao derruba a relacao', function () {
+    // O número, o autor e o réu já vieram da lista. Perder a relação inteira porque UMA ficha
+    // caiu trocaria um resultado parcial por nenhum.
+    config()->set('consultas.providers.eproc.max_fichas', 1);
+
+    Http::fakeSequence()
+        ->pushResponse(eprocResposta('trf6_formulario'))
+        ->pushResponse(eprocResposta('trf6_relacao_por_cnpj'))
+        ->pushResponse(Http::response('erro', 500));
+
+    $r = (new EprocProvider(solver: eprocSolver()))
+        ->consultar('eproc/trf6/primeiro-grau', ['documento' => '02558157000162']);
+
+    $primeiro = $r->raw['data'][0]['processos'][0];
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['total_encontrado'])->toBe(61)
+        ->and($primeiro['autor'])->toBe('ANA MARIA DA SILVA')
+        ->and($primeiro)->not->toHaveKey('ultimas_movimentacoes')
+        // Sem ficha, a linha não pode passar por leitura completa na gravação.
+        ->and($primeiro['leitura_rasa'])->toBeTrue();
+});
+
+it('célula com quebra de linha não cola as palavras', function () {
+    // Medido no TJMG: `ESTADO DE MINAS GERAIS<br>e outros` saía `GERAISe outros`.
+    $html = str_replace('ANA MARIA DA SILVA<br>', 'ANA MARIA DA SILVA<br>e outros<br>', eprocFixture('trf6_relacao_por_cnpj'));
+    Http::fakeSequence()
+        ->pushResponse(eprocResposta('trf6_formulario'))
+        ->pushResponse(Http::response($html, 200, ['Content-Type' => 'text/html; charset=ISO-8859-1']));
+
+    $r = (new EprocProvider(solver: eprocSolver()))
+        ->consultar('eproc/trf6/primeiro-grau', ['documento' => '02558157000162']);
+
+    expect($r->raw['data'][0]['processos'][0]['autor'])->toBe('ANA MARIA DA SILVA e outros');
+});
+
+it('a parte sai da ficha LIMPA: sem hífen, sem documento mascarado, advogado no formato do e-SAJ', function () {
+    // 🔴 O eproc empilha na célula `- NOME (01.4****)`, quebra, e `ADVOGADO  OAB`. Guardado cru, o
+    // polo virava `- CENTURY TELECOM LTDA (01.4****) GUSTAVO … MG128526`: nunca casava com o
+    // cadastro, e comparado à linha da relação (`CENTURY TELECOM LTDA`) acusava "Partes mudou".
+    $ficha = (new \App\Services\Consultas\Eproc\FichaParser)
+        ->ficha(mb_convert_encoding(eprocFixture('tjmg_ficha_1g'), 'UTF-8', 'ISO-8859-1'));
+
+    expect($ficha['autor'])->toBe('CENTURY TELECOM LTDA Advogado: GUSTAVO DE MELO FRANCO TÔRRES E GONÇALVES MG128526')
+        ->and($ficha['reu'])->toBe('CEMIG DISTRIBUICAO S.A Advogado: LOYANNA DE ANDRADE MIRANDA MENEZES MG111202')
+        // O que a comparação de partes enxerga é o MESMO texto da linha da relação.
+        ->and(app(\App\Services\Monitoramento\PolosProcesso::class)->semAdvogados($ficha['autor']))
+        ->toBe('CENTURY TELECOM LTDA');
+});
+
+it('perito numa segunda linha de cabeçalho não vira litisconsorte do exequente', function () {
+    // A tabela de partes abre um cabeçalho NOVO no meio (`PERITO`, colspan=2). Rotular pela
+    // primeira linha de cabeçalho punha o perito no polo ativo.
+    $ficha = (new \App\Services\Consultas\Eproc\FichaParser)
+        ->ficha(mb_convert_encoding(eprocFixture('trf6_ficha_10_eventos'), 'UTF-8', 'ISO-8859-1'));
+
+    expect($ficha['exequente'])->toBe('UNIÃO - FAZENDA NACIONAL Advogado: DANIELLE GUIMARAES DINIZ P1436779')
+        ->and($ficha['executado'])->toBe('ASA BOLSAS E ACESSORIOS EM COURO LTDA')
+        ->and($ficha['perito'])->toBe('THAIS COSTA BASTOS TEIXEIRA')
+        ->and($ficha['partes_rotulos'])->toBe(['exequente', 'executado', 'perito']);
+});
+
+it('lê o VALOR DA CAUSA nos dois layouts do eproc, não só no do TJSP', function () {
+    // 🔴 O padrão casava `Valor da Causa:</label></td><td><label>…` — o layout do `tjsp_unificada`.
+    // TRF6 e TJMG servem `<strong>Valor da Causa:</strong> <span>…</span>`, e o valor da ação saía
+    // VAZIO nas duas instalações. A origem publica; nós é que líamos uma forma só.
+    $parser = new \App\Services\Consultas\Eproc\FichaParser;
+
+    $trf6 = $parser->ficha(mb_convert_encoding(eprocFixture('trf6_ficha_10_eventos'), 'UTF-8', 'ISO-8859-1'));
+    $tjmg = $parser->ficha(mb_convert_encoding(eprocFixture('tjmg_ficha_1g'), 'UTF-8', 'ISO-8859-1'));
+    $tjsp = $parser->ficha(eprocFixture('tjsp_unificada_ficha'));
+
+    expect($trf6['valor_acao'])->toBe('R$ 551.757,84')
+        ->and($trf6['normalizado_valor_acao'])->toBe(551757.84)
+        ->and($tjmg['valor_acao'])->toBe('R$ 90.351,60')
+        // O layout antigo continua lido — é a mesma família, com telas diferentes.
+        ->and($tjsp['normalizado_valor_acao'])->toBe(73613.0);
+});
+
+it('a comarca sai do órgão julgador, que é onde o eproc a escreve', function () {
+    // O eproc não tem campo de foro: a capa é Nº, autuação, situação, órgão julgador, juiz e
+    // classe. A comarca vem DENTRO do órgão ("… da Comarca de Belo Horizonte"), e é dali que ela
+    // pode sair sem inventar nada. No TRF6 não há comarca nenhuma — e aí o campo fica vazio mesmo.
+    $parser = new \App\Services\Consultas\Eproc\FichaParser;
+
+    $tjmg = $parser->ficha(mb_convert_encoding(eprocFixture('tjmg_ficha_1g'), 'UTF-8', 'ISO-8859-1'));
+    $trf6 = $parser->ficha(mb_convert_encoding(eprocFixture('trf6_ficha_10_eventos'), 'UTF-8', 'ISO-8859-1'));
+
+    expect($tjmg['comarca'])->toBe('Belo Horizonte')
+        ->and($tjmg['vara'])->toContain('3ª Vara')
+        ->and($trf6)->not->toHaveKey('comarca');
+});
+
+it('abre a ficha pelo endereço da linha SEM formulário, SEM captcha e sem custo', function () {
+    // É o que torna a completação posterior viável: o `hash` da linha abre a ficha fora da sessão
+    // da busca (medido 2026-09-16 no TJMG), então nada é resolvido no 2Captcha.
+    $solver = Mockery::mock(TwoCaptcha::class);
+    $solver->shouldNotReceive('resolverImagem');
+
+    Http::fakeSequence()->pushResponse(eprocResposta('trf6_ficha_completa'));
+
+    $r = (new EprocProvider(solver: $solver))->consultar('eproc/trf6/primeiro-grau', [
+        'processo' => '6024237-62.2025.4.06.3800',
+        'ficha_url' => 'externo_controlador.php?acao=processo_seleciona_publica&hash=abc',
+    ]);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.0)
+        ->and($r->raw['data'][0]['processos'][0]['ultimas_movimentacoes'])->toHaveCount(79)
+        // Uma requisição só — a ficha. O formulário nem é pedido.
+        ->and(count(Http::recorded()))->toBe(1);
+});
+
+it('casa as colunas pelo RÓTULO do cabeçalho, nunca por posição fixa', function () {
+    // A família já ensinou no TRF2, que randomiza até o NOME dos campos: cravar índice quebra no
+    // primeiro portal que insere uma coluna. Aqui a coluna nova entra ANTES do Autor.
+    $html = eprocFixture('trf6_relacao_por_cnpj');
+    $html = str_replace('<th', '<th data-x', $html); // não muda rótulo nenhum
+    Http::fakeSequence()
+        ->pushResponse(eprocResposta('trf6_formulario'))
+        ->pushResponse(Http::response($html, 200, ['Content-Type' => 'text/html; charset=ISO-8859-1']));
+
+    $r = (new EprocProvider(solver: eprocSolver()))
+        ->consultar('eproc/trf6/primeiro-grau', ['documento' => '02558157000162']);
+
+    expect($r->raw['data'][0]['processos'][0]['autor'])->toBe('ANA MARIA DA SILVA');
+});
+
 it('manda CPF ou CNPJ conforme o tamanho do documento', function () {
     eprocSequencia(['trf6_formulario', 'trf6_relacao_por_cnpj']);
 

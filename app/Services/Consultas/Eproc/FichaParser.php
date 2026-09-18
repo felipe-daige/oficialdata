@@ -43,6 +43,10 @@ class FichaParser
         'distribuicao' => 'txtAutuacao',
         'situacao' => 'txtSituacao',
         'vara' => 'txtOrgaoJulgador',
+        // 2º grau: o órgão julgador vem em código de pauta ("19ª CACIV - Assento 5") e o nome que
+        // o advogado reconhece está noutro campo ("19ª CÂMARA CÍVEL"). Medido em 2026-09-17 —
+        // quem só lia o órgão mostrava a sigla interna do tribunal na ficha do cliente.
+        'colegiado' => 'txtOrgaoColegiado',
         'juiz' => 'txtMagistrado',
         'classe' => 'txtClasse',
     ];
@@ -112,6 +116,7 @@ class FichaParser
 
         $registro += $this->assunto($html);
         $registro += $this->valorDaCausa($html);
+        $registro += $this->comarca($registro['vara'] ?? null);
 
         $partes = $this->partes($html);
         $registro += $partes;
@@ -197,9 +202,17 @@ class FichaParser
     /**
      * Partes por POLO, com o cabeçalho da coluna virando a chave (`autor`, `reu`, `exequente`…).
      *
-     * O eproc põe um polo por COLUNA, e dentro da célula empilha a parte, o CPF mascarado e os
-     * advogados com OAB. Mantemos a célula inteira em uma string, como a InfoSimples faz no e-SAJ
-     * ("Fulano Advogado: Beltrano") — é o que faz `chavesPolo()` continuar reconhecendo os lados.
+     * O eproc põe um polo por COLUNA, e dentro da célula empilha `- NOME (documento mascarado)`,
+     * quebra de linha, e um `ADVOGADO  OAB` por linha. A saída é a convenção do e-SAJ
+     * (`NOME Advogado: FULANO OAB`), a que `PolosProcesso::semAdvogados()` sabe cortar.
+     *
+     * 🔴 Até 2026-09-16 a célula ia CRUA: `- CENTURY TELECOM LTDA (01.4****) GUSTAVO … MG128526`.
+     * Sem `Advogado:` o corte não acontecia, então a parte nunca casava com o cadastro, e a mesma
+     * parte lida pela linha da relação (`CENTURY TELECOM LTDA`) virava "Partes mudou".
+     *
+     * ⚠️ A tabela pode abrir um cabeçalho NOVO no meio (`PERITO`, `colspan=2`). O rótulo vale a
+     * partir da linha de cabeçalho que o declara — ler todos os `<th>` de uma vez punha o perito
+     * como litisconsorte do exequente.
      *
      * @return array<string, string>
      */
@@ -211,36 +224,121 @@ class FichaParser
             return [];
         }
 
-        preg_match_all('/<th[^>]*>(.*?)<\/th>/si', $tabela, $cabecalhos);
+        preg_match_all('/<tr[^>]*>(.*?)<\/tr>/si', $tabela, $linhas);
 
-        $rotulos = array_map(fn (string $t) => $this->chaveDoRotulo($this->texto($t)), $cabecalhos[1]);
-
+        $rotulos = [];
         $partes = [];
-        foreach ($this->linhas($tabela) as $celulas) {
-            foreach ($celulas as $i => $celula) {
-                $rotulo = $rotulos[$i] ?? '';
 
-                if ($rotulo === '' || $celula === '') {
+        foreach ($linhas[1] as $linha) {
+            if (preg_match_all('/<th[^>]*>(.*?)<\/th>/si', $linha, $cabecalhos)) {
+                $rotulos = array_map(fn (string $t) => $this->chaveDoRotulo($this->texto($t)), $cabecalhos[1]);
+
+                continue;
+            }
+
+            preg_match_all('/<td[^>]*>(.*?)<\/td>/si', $linha, $celulas);
+
+            foreach ($celulas[1] as $i => $celula) {
+                $rotulo = $rotulos[$i] ?? '';
+                $parte = $this->parte($celula);
+
+                if ($rotulo === '' || $parte === '') {
                     continue;
                 }
 
                 // Uma coluna pode trazer litisconsortes; empilhar em vez de sobrescrever, pela
                 // mesma razão do e-SAJ: perder o segundo réu é perder metade do polo.
-                $partes[$rotulo] = isset($partes[$rotulo]) ? $partes[$rotulo].' | '.$celula : $celula;
+                $partes[$rotulo] = isset($partes[$rotulo]) ? $partes[$rotulo].' | '.$parte : $parte;
             }
         }
 
         return $partes;
     }
 
-    /** "Valor da Causa: 73.613,00" — o número mora num `<label>` depois do rótulo. */
-    private function valorDaCausa(string $html): array
+    /**
+     * Uma célula de parte em `NOME Advogado: FULANO OAB`.
+     *
+     * A primeira linha é a parte; o documento mascarado (`(01.4****)`) sai, porque não identifica
+     * ninguém e a linha da relação não o traz. As linhas seguintes são advogados.
+     */
+    private function parte(string $celula): string
     {
-        if (! preg_match('/Valor da Causa:\s*<\/label>\s*<\/td>\s*<td[^>]*>\s*<label[^>]*>(.*?)<\/label>/si', $html, $m)) {
+        $linhas = array_values(array_filter(
+            array_map(fn (string $l) => $this->texto($l), preg_split('/<br\s*\/?>/i', $celula) ?: []),
+            fn (string $l) => $l !== '',
+        ));
+
+        if ($linhas === []) {
+            return '';
+        }
+
+        $nome = preg_replace('/^-\s*/u', '', array_shift($linhas)) ?? '';
+        $nome = trim(preg_replace('/\s*\([\d.\/-]*\*+\)\s*$/u', '', $nome) ?? '');
+
+        foreach ($linhas as $advogado) {
+            $nome .= ' Advogado: '.$advogado;
+        }
+
+        return trim($nome);
+    }
+
+    /**
+     * A comarca, extraída do ÓRGÃO JULGADOR — o único lugar onde o eproc a escreve.
+     *
+     * A capa da ficha tem seis campos (número, autuação, situação, órgão julgador, juiz, classe):
+     * não existe "foro" nem "comarca" em campo próprio, e por isso o acervo mostrava foro vazio em
+     * todo processo do TJMG. Mas o órgão vem como *"4ª Vara da Fazenda Pública e Autarquias da
+     * Comarca de Belo Horizonte"*, então a comarca é dado PUBLICADO — só estava dentro de outra
+     * frase.
+     *
+     * ⚠️ Nada é deduzido do número CNJ. O código de origem endereça a comarca numa tabela nossa, e
+     * usar isso aqui trocaria o que a origem diz por um palpite — errado exatamente nos casos que
+     * importam (processo redistribuído). Onde o órgão não nomeia comarca (TRF6 e demais federais,
+     * onde a divisão é por seção judiciária), o campo fica vazio mesmo.
+     *
+     * @return array{comarca?: string}
+     */
+    private function comarca(?string $orgao): array
+    {
+        if ($orgao === null || ! preg_match('/\bComarca de\s+(.+)$/ui', $orgao, $m)) {
             return [];
         }
 
-        $formatado = $this->texto($m[1]);
+        $comarca = trim($m[1]);
+
+        return $comarca === '' ? [] : ['comarca' => $comarca];
+    }
+
+    /** "Valor da Causa: 73.613,00" — o número mora num `<label>` ou num `<span>`, conforme a tela. */
+    private function valorDaCausa(string $html): array
+    {
+        // 🔴 DOIS layouts, e ler um só custou o valor da ação em duas instalações inteiras.
+        //
+        // A `consulta_unificada` do TJSP serve a tabela antiga (`<label>` em `<td>`); o TRF6 e o
+        // TJMG servem o bloco "Informações Adicionais" em Bootstrap
+        // (`<strong>Valor da Causa:</strong> <span>90.351,60</span>`). Como o padrão era o da
+        // tabela, a ficha do eproc saía SEM valor — e na tela isso é indistinguível de processo
+        // cujo valor a origem não publica. Medido em 2026-09-17 nas três fixturas.
+        $padroes = [
+            '/Valor da Causa:\s*<\/label>\s*<\/td>\s*<td[^>]*>\s*<label[^>]*>(.*?)<\/label>/si',
+            '/Valor da Causa:\s*<\/strong>\s*<span[^>]*>(.*?)<\/span>/si',
+        ];
+
+        $bruto = null;
+
+        foreach ($padroes as $padrao) {
+            if (preg_match($padrao, $html, $m)) {
+                $bruto = $m[1];
+
+                break;
+            }
+        }
+
+        if ($bruto === null) {
+            return [];
+        }
+
+        $formatado = $this->texto($bruto);
 
         if ($formatado === '') {
             return [];

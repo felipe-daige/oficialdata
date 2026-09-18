@@ -2,13 +2,16 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Services\Captcha\CapSolver;
 use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\FichaParser;
+use App\Support\ProxyResidencial;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * eproc lido direto da consulta pública, por HTTP — R$ 0,00 de origem, um captcha por consulta.
@@ -62,13 +65,49 @@ use Illuminate\Support\Facades\Http;
  * é `false`). Ler como UTF-8 não estoura: o `preg_replace('/\s+/u')` do parser devolve `null` e o
  * campo vira string vazia — some TODO evento com acento, em silêncio. Medido: 12 eventos de 79
  * sobrevivem sem a conversão. Por isso {@see self::corpo()} converte antes de qualquer parse.
+ *
+ * ## O que muda por instalação, medido no TJRJ (2026-09-17)
+ *
+ * Três chaves de `portais.{tribunal}.{caderno}`, todas desligadas por padrão — nenhum portal que já
+ * funciona muda de comportamento:
+ *
+ * - **`captcha: turnstile`** — o `divInfraCaptcha` traz Cloudflare Turnstile no lugar da imagem, e
+ *   o formulário não tem `txtInfraCaptcha`. O token vai em `cf-turnstile-response`, resolvido SEM
+ *   proxy (o do TJRJ não amarra o token ao IP, ao contrário do da unificada do TJSP).
+ * - **`fixar_no`** — o host resolve para vários nós do balanceador e nem todos atendem a consulta
+ *   pública. No TJRJ, dois de três respondem `403` de 199 bytes a TUDO, direto ou pelo proxy
+ *   residencial. O nó que serve o formulário é fixado para o POST e as fichas da mesma consulta.
+ * - **`ficha_exige_sessao`** — o `hash` da linha só abre numa sessão que já passou pelo captcha
+ *   (no TJMG abre sem cookie nenhum). Qualquer sessão serve, não só a da busca que o gerou: por
+ *   isso a sessão fica guardada NESTA instância e a completação paga um token, não um por ficha.
  */
 class EprocProvider implements ConsultaProvider
 {
+    /**
+     * Sessões que passaram pelo captcha, por portal — só dos que declaram `ficha_exige_sessao`.
+     *
+     * Vivem na instância, e não em cache: o pote de cookies é objeto da consulta, e quem precisa
+     * reusá-lo (`CompletarFichasProcessuaisJob`) usa o mesmo provider na fatia inteira.
+     *
+     * @var array<string, array{jar: CookieJar, portal: array<string, mixed>}>
+     */
+    private array $sessoes = [];
+
+    /**
+     * @param  (\Closure(string): list<string>)|null  $dns  os IPv4 de um host; injetável porque o teste não resolve DNS
+     */
     public function __construct(
         private readonly FichaParser $parser = new FichaParser,
         private ?TwoCaptcha $solver = null,
+        private ?CapSolver $capsolver = null,
+        private ?\Closure $dns = null,
     ) {}
+
+    /** O solver do Turnstile, resolvido tarde pelo mesmo motivo do de imagem. */
+    private function capsolver(): CapSolver
+    {
+        return $this->capsolver ??= app(CapSolver::class);
+    }
 
     /**
      * O solver, resolvido tarde para o teste poder injetar o dele.
@@ -99,24 +138,48 @@ class EprocProvider implements ConsultaProvider
             return $this->falha('Tribunal sem portal eproc configurado.');
         }
 
+        // Origem que só fala com a saída residencial: sem ela, toda requisição levaria `403` do
+        // balanceador. Recusar aqui poupa a requisição E o token de captcha que viria depois.
+        if ($portal['via_proxy_residencial'] && ProxyResidencial::url($portal['proxy_sessao']) === null) {
+            return $this->falha('A consulta a este tribunal exige a saída residencial, que está desligada.');
+        }
+
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
         $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
+
+        // ═══ Ficha endereçada: o caminho SEM captcha ═══
+        //
+        // A linha da relação traz um `hash` próprio, e ele abre a ficha FORA da sessão da busca
+        // (medido em 2026-09-16 no TJMG: hash de dois dias antes, sem cookie, `200` com a capa
+        // inteira em 0,7 s). É o que permite completar depois, de graça, o que o teto de fichas da
+        // busca deixou só com a linha — ver `CompletarFichasProcessuaisJob`.
+        if (($endereco = trim((string) ($params['ficha_url'] ?? ''))) !== '') {
+            return $portal['ficha_exige_sessao']
+                ? $this->fichaNaSessao($portal, $endereco, $numero)
+                : $this->fichaEnderecada($portal, $endereco);
+        }
 
         if ($numero === null && $documento === null) {
             return $this->falha('A consulta ao eproc precisa do número do processo ou do CPF/CNPJ da parte.');
         }
 
+        return $this->buscarNaOrigem($portal, $numero, $documento);
+    }
+
+    /** Formulário, captcha e POST — a consulta que gasta um token. */
+    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento): RespostaProvider
+    {
         // Um pote por consulta: o captcha é preso à sessão, e a ficha e o documento que vêm depois
         // só abrem dentro dela. Ver o cabeçalho da classe.
         $jar = new CookieJar;
 
-        $formulario = $this->pegar($portal, 'externo_controlador.php?acao=processo_consulta_publica', $jar);
+        [$portal, $formulario] = $this->formulario($portal, $jar);
 
         if ($formulario === null) {
             return $this->falha('O eproc não respondeu ao formulário de consulta.');
         }
 
-        $captcha = $this->resolverCaptcha($this->corpo($formulario));
+        $captcha = $this->resolverCaptcha($portal, $this->corpo($formulario));
 
         if ($captcha === null) {
             // Sem token não se chuta: postar em branco devolve o mesmo `200` de captcha errado, e
@@ -124,6 +187,7 @@ class EprocProvider implements ConsultaProvider
             return $this->falha('Não foi possível resolver o código de confirmação do eproc.');
         }
 
+        $custo = $this->custoCaptcha($portal);
         $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento);
 
         if ($resposta === null) {
@@ -135,26 +199,146 @@ class EprocProvider implements ConsultaProvider
         if (($erro = $this->erroDeValidacao($html)) !== null) {
             // `retry`, NUNCA `nao_encontrado`: o processo pode existir e nós é que não passamos na
             // porta. Chamar isto de "nada consta" apagaria acervo do cliente.
-            return $this->retry($erro);
+            return $this->retry($erro, $custo);
+        }
+
+        if ($portal['ficha_exige_sessao']) {
+            $this->sessoes[$portal['chave']] = ['jar' => $jar, 'portal' => $portal];
         }
 
         return $numero !== null
-            ? $this->umProcesso($portal, $jar, $html)
-            : $this->relacao($html);
+            ? $this->umProcesso($portal, $jar, $html, $custo)
+            : $this->relacao($portal, $jar, $html, $custo);
     }
 
     // ------------------------------------------------------------------ desfechos
 
-    /** A ficha de UM processo, com a trilha COMPLETA quando o portal a oferece. */
-    private function umProcesso(array $portal, CookieJar $jar, string $html): RespostaProvider
+    /**
+     * A ficha aberta pelo endereço que a relação já publicou — sem formulário e sem captcha.
+     *
+     * Custo zero de provedor: nada é resolvido no 2Captcha, então `price` fica em 0 e nenhum
+     * caminho de cobrança é acionado. Falhar aqui é inofensivo — o processo continua com a linha
+     * que já tinha, e a próxima tentativa (ou a varredura, se ele for monitorado) refaz.
+     */
+    private function fichaEnderecada(array $portal, string $endereco): RespostaProvider
     {
-        $html = $this->comTodosOsEventos($portal, $jar, $html);
+        return $this->fichaNoPote($portal, new CookieJar, $endereco)
+            ?? $this->retry('O eproc não respondeu à ficha do processo.', 0.0);
+    }
 
-        $ficha = $this->parser->ficha($html);
+    /**
+     * A ficha endereçada no portal que só a abre numa sessão que passou pelo captcha (TJRJ).
+     *
+     * Com sessão guardada, é a mesma leitura gratuita do TJMG. Sem ela — ou quando a origem
+     * devolve o FORMULÁRIO no lugar da ficha, que é a sessão expirando —, a ficha sai pela busca
+     * por número: um token, e a sessão nova fica para as próximas fichas da fatia.
+     *
+     * ⚠️ Sem o número não há como abrir sessão sem inventar uma busca, e a resposta é `retry` antes
+     * de qualquer requisição. O job sempre manda o número; quem não mandar não gasta nada.
+     */
+    private function fichaNaSessao(array $portal, string $endereco, ?string $numero): RespostaProvider
+    {
+        if (($sessao = $this->sessoes[$portal['chave']] ?? null) !== null) {
+            $resposta = $this->pegar($sessao['portal'], $endereco, $sessao['jar']);
+
+            if ($resposta === null) {
+                return $this->retry('O eproc não respondeu à ficha do processo.', 0.0);
+            }
+
+            if (! $this->pedeCaptcha($this->corpo($resposta))) {
+                return $this->fichaNoPote($sessao['portal'], $sessao['jar'], $endereco, $resposta)
+                    ?? $this->retry('O eproc não respondeu num formato reconhecido.', 0.0);
+            }
+
+            unset($this->sessoes[$portal['chave']]);
+        }
+
+        if ($numero === null) {
+            return $this->retry('A ficha deste tribunal só abre numa sessão que passou pelo captcha, e o número do processo não veio.', 0.0);
+        }
+
+        $resposta = $this->buscarNaOrigem($portal, $numero, null);
+
+        if ($resposta->status !== 'sucesso') {
+            return $resposta;
+        }
+
+        $data = $resposta->raw['data'][0];
+        $data['processos'][0] += ['ficha_url' => $endereco];
+
+        return $this->sucesso($data, (float) $resposta->price);
+    }
+
+    /**
+     * Lê a ficha num pote de cookies já decidido. `null` quando a origem não entregou ficha.
+     *
+     * O endereço volta no registro para o acervo NÃO o perder: a ficha não o traz, e sem ele aqui a
+     * gravação sobrescreveria o `extras` com uma versão sem `ficha_url` — a próxima leitura desta
+     * ficha voltaria a custar um captcha.
+     */
+    private function fichaNoPote(array $portal, CookieJar $jar, string $endereco, ?Response $resposta = null): ?RespostaProvider
+    {
+        $resposta ??= $this->pegar($portal, $endereco, $jar);
+
+        if ($resposta === null) {
+            return null;
+        }
+
+        $html = $this->corpo($resposta);
+
+        if (($erro = $this->erroDeValidacao($html)) !== null) {
+            return $this->retry($erro, 0.0);
+        }
+
+        $ficha = $this->fichaDe($portal, $jar, $html);
 
         if ($ficha === []) {
-            return $this->retry('O eproc não respondeu num formato reconhecido.');
+            return $this->retry('O eproc não respondeu num formato reconhecido.', 0.0);
         }
+
+        return $this->sucesso([
+            'pagina_atual' => 1,
+            'paginas' => 1,
+            'total_encontrado' => 1,
+            'processos' => [$ficha + ['ficha_url' => $endereco]],
+        ], 0.0);
+    }
+
+    /** A página que a origem devolve é o formulário do captcha, não o que foi pedido? */
+    private function pedeCaptcha(string $html): bool
+    {
+        return str_contains($html, 'divInfraCaptcha');
+    }
+
+    /** A ficha de UM processo, com a trilha COMPLETA quando o portal a oferece. */
+    private function umProcesso(array $portal, CookieJar $jar, string $html, float $custo): RespostaProvider
+    {
+        $ficha = $this->fichaDe($portal, $jar, $html);
+
+        if ($ficha === []) {
+            return $this->retry('O eproc não respondeu num formato reconhecido.', $custo);
+        }
+
+        return $this->sucesso([
+            'pagina_atual' => 1,
+            'paginas' => 1,
+            'total_encontrado' => 1,
+            'processos' => [$ficha],
+        ], $custo);
+    }
+
+    /**
+     * A ficha lida, com a trilha completa quando o portal a oferece.
+     *
+     * Um lugar só para a consulta por número e para as fichas da relação: a relação abria a ficha
+     * sem apagar a janela, e o mesmo processo saía "10 últimos eventos" por um caminho e completo
+     * pelo outro.
+     *
+     * @return array<string, mixed>
+     */
+    private function fichaDe(array $portal, CookieJar $jar, string $html): array
+    {
+        $ficha = $this->parser->ficha($this->comTodosOsEventos($portal, $jar, $html));
 
         // 🔴 O `FichaParser` rotula toda captura como `ultimos_10_eventos_publicos` — verdade na
         // porta do TJSP, que ele foi escrito para ler, e MENTIRA aqui quando o segundo salto
@@ -171,35 +355,121 @@ class EprocProvider implements ConsultaProvider
             unset($ficha['janela_movimentacoes']);
         }
 
-        return $this->sucesso([
-            'pagina_atual' => 1,
-            'paginas' => 1,
-            'total_encontrado' => 1,
-            'processos' => [$ficha],
-        ]);
+        return $ficha;
     }
 
     /**
      * A relação por documento da parte.
      *
-     * Devolve o que a LISTA traz (número e partes), sem abrir ficha por ficha: cada ficha custaria
-     * um captcha novo, e uma parte com 61 processos viraria R$ 0,90 numa consulta só. Quem quiser
-     * a trilha de um deles endereça pelo número, que é o caminho do monitoramento.
+     * A lista traz só número, autor e réu — no TJMG as colunas `Assunto` e `Último Evento` vêm
+     * vazias da origem (conferido no HTML de 2026-09-14). Classe, órgão e trilha moram na ficha, e
+     * as primeiras `max_fichas` são abertas aqui mesmo (ver `comFichas()`).
      */
-    private function relacao(string $html): RespostaProvider
+    private function relacao(array $portal, CookieJar $jar, string $html, float $custo): RespostaProvider
     {
         $itens = $this->itensDaRelacao($html);
 
         if ($itens === []) {
-            return $this->vazio('Nenhum processo deste documento consta neste tribunal.');
+            return $this->vazio('Nenhum processo deste documento consta neste tribunal.', $custo);
         }
+
+        $teto = max(1, (int) config('consultas.providers.eproc.max_fichas', 25));
 
         return $this->sucesso([
             'pagina_atual' => 1,
+            // A relação do eproc não pagina: a origem devolve tudo até o teto dela (1.000 no TJMG)
+            // numa tela só. Quem declara o corte é a fonte, por `FonteTetoDeRelacao`.
             'paginas' => 1,
             'total_encontrado' => count($itens),
-            'processos' => $itens,
-        ]);
+            // Quantas ficaram só com o que a LINHA trouxe. Nunca some em silêncio — é o que separa
+            // "este processo não tem movimentação" de "não abrimos a ficha dele".
+            'fichas_truncadas' => max(0, count($itens) - $teto),
+            'processos' => $this->comFichas($portal, $jar, $itens, $teto),
+        ], $custo);
+    }
+
+    /**
+     * Abre a ficha dos primeiros `$teto` processos e devolve a trilha de cada um.
+     *
+     * 🔴 Existe porque sem ela a busca por documento entrega uma LISTA e nada mais. Achado no e2e
+     * de 2026-09-15, no TJMG: "encontrou todos os processos, mas não achou nenhuma das
+     * movimentações". A relação do eproc é índice; a história do processo mora na ficha, e a fonte
+     * e-SAJ que fica ao lado na vitrine abre até 25 — dois cards vizinhos entregando coisas
+     * diferentes sob o mesmo rótulo de "pesquisa processual".
+     *
+     * ⚠️ **Reusa o MESMO pote de cookies da relação** — é o caminho que foi medido pago uma vez só.
+     * Medido depois, em 2026-09-16 no TJMG: o link da ficha abre também FORA da sessão (`hash` de
+     * dois dias antes, sem cookie nenhum: `200` com a capa inteira, 0,7 s). O `hash` preso à
+     * sessão é o dos DOCUMENTOS do evento (ver `FichaParser::eventos()`), não o da ficha.
+     *
+     * 🔴 **O drill é TETADO.** Uma parte grande tem 1.000 processos no TJMG: sem teto, uma consulta
+     * viraria mil requisições a um servidor público gratuito — a forma mais rápida de ganhar um WAF
+     * e perder a fonte para todos os clientes.
+     *
+     * Ficha que falha sozinha não derruba a relação: o número, o autor e o réu já vieram da linha,
+     * e a próxima varredura tenta de novo. Trocar um resultado parcial por nenhum seria pior.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @return list<array<string, mixed>>
+     */
+    private function comFichas(array $portal, CookieJar $jar, array $itens, int $teto): array
+    {
+        $processos = [];
+
+        foreach ($itens as $i => $item) {
+            $url = (string) ($item['ficha_url'] ?? '');
+
+            if ($i >= $teto || $url === '') {
+                $processos[] = $this->rasa($item);
+
+                continue;
+            }
+
+            // Fôlego entre fichas, como no e-SAJ: a origem é pública e gratuita, e rajada é o que
+            // faz um portal ganhar defesa.
+            $this->respirar();
+
+            $resposta = $this->pegar($portal, $url, $jar);
+            $ficha = $resposta === null ? [] : $this->fichaDe($portal, $jar, $this->corpo($resposta));
+
+            if ($ficha === []) {
+                $processos[] = $this->rasa($item);
+
+                continue;
+            }
+
+            // 🔴 Quando a ficha traz partes, ELA é a autoridade: a linha diz `autor`/`reu` para
+            // toda classe, a ficha diz `embargante`/`exequente`. Somar as duas punha cada pessoa
+            // duas vezes no polo. O resto da linha (número, `ficha_url`) continua valendo.
+            if (($ficha['partes_rotulos'] ?? []) !== []) {
+                unset($item['autor'], $item['reu'], $item['partes_rotulos']);
+            }
+
+            $processos[] = $ficha + $item;
+        }
+
+        return $processos;
+    }
+
+    /**
+     * Linha que ficou sem ficha: declara-se RASA para a gravação.
+     *
+     * A linha não é um retrato do processo — é um índice com dois nomes. Sem a marca, a gravação a
+     * trataria como leitura completa e ela sobrescreveria, com `autor`/`reu` sem advogado, as
+     * partes que uma ficha trouxe antes: "Partes mudou" a cada busca, em processo monitorado.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private function rasa(array $item): array
+    {
+        return $item + ['leitura_rasa' => true];
+    }
+
+    /** Pausa entre fichas. Educação com origem pública — é o que mantém a porta aberta. */
+    private function respirar(): void
+    {
+        usleep(max(0, (int) config('consultas.providers.eproc.pausa_ms', 350)) * 1000);
     }
 
     // ------------------------------------------------------------------ trilha completa
@@ -241,12 +511,18 @@ class EprocProvider implements ConsultaProvider
     // ------------------------------------------------------------------ captcha
 
     /**
-     * Extrai a imagem embutida e devolve o texto, ou `null`.
+     * Resolve o captcha do formulário e devolve os CAMPOS que o POST precisa levar, ou `null`.
      *
-     * O `data:` fica dentro do `divInfraCaptcha`; buscar o primeiro `data:image` da página inteira
-     * traria o ícone do áudio, que é outra imagem e não tem letra nenhuma.
+     * Devolve campos, e não um texto, porque as duas famílias de captcha postam coisas diferentes:
+     * a imagem vai em `txtInfraCaptcha`; o Turnstile vai em `cf-turnstile-response`, com
+     * `hdnInfraCaptcha=1` (o que o JavaScript da página faz ao validar) e o prefixo de cookie.
+     *
+     * O `data:` e o sitekey ficam dentro do `divInfraCaptcha`; buscar o primeiro `data:image` da
+     * página inteira traria o ícone do áudio, que é outra imagem e não tem letra nenhuma.
+     *
+     * @return array<string, int|string>|null
      */
-    private function resolverCaptcha(string $html): ?string
+    private function resolverCaptcha(array $portal, string $html): ?array
     {
         $inicio = strpos($html, 'divInfraCaptcha');
 
@@ -254,11 +530,38 @@ class EprocProvider implements ConsultaProvider
             return null;
         }
 
-        if (! preg_match('/data:image\/png;base64,([A-Za-z0-9+\/=]+)/', substr($html, $inicio), $m)) {
+        $bloco = substr($html, $inicio);
+
+        if ($portal['captcha'] === 'turnstile') {
+            if (! preg_match('/data-sitekey="([^"]+)"/', $bloco, $m)) {
+                return null;
+            }
+
+            $token = $this->capsolver()->resolverTurnstileSemProxy(
+                $m[1],
+                $this->url($portal, 'externo_controlador.php?acao=processo_consulta_publica'),
+            );
+
+            if ($token === null) {
+                return null;
+            }
+
+            $campos = ['cf-turnstile-response' => $token, 'hdnInfraCaptcha' => 1];
+
+            if (preg_match('/name="hdnInfraPrefixoCookie"[^>]*value="([^"]*)"/i', $html, $p) && $p[1] !== '') {
+                $campos['hdnInfraPrefixoCookie'] = $p[1];
+            }
+
+            return $campos;
+        }
+
+        if (! preg_match('/data:image\/png;base64,([A-Za-z0-9+\/=]+)/', $bloco, $m)) {
             return null;
         }
 
-        return $this->solver()->resolverImagem($m[1], ['case' => true]);
+        $texto = $this->solver()->resolverImagem($m[1], ['case' => true]);
+
+        return $texto === null ? null : ['txtInfraCaptcha' => $texto, 'hdnInfraCaptcha' => 0];
     }
 
     /**
@@ -280,7 +583,8 @@ class EprocProvider implements ConsultaProvider
 
     // ------------------------------------------------------------------ HTTP
 
-    private function buscar(array $portal, CookieJar $jar, string $captcha, ?string $numero, ?string $documento): ?Response
+    /** @param  array<string, int|string>  $captcha  os campos que {@see self::resolverCaptcha()} devolveu */
+    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento): ?Response
     {
         $campos = [
             'hdnInfraTipoPagina' => 1,
@@ -291,11 +595,9 @@ class EprocProvider implements ConsultaProvider
             'chkFonetica' => 'N',
             'txtCpfCnpj' => $documento ?? '',
             'txtStrOAB' => '',
-            'txtInfraCaptcha' => $captcha,
-            'hdnInfraCaptcha' => 0,
             'hdnInfraSelecoes' => 'Infra',
             'sbmNovo' => 'Consultar',
-        ];
+        ] + $captcha;
 
         if ($documento !== null) {
             // 11 dígitos é CPF, 14 é CNPJ. O rádio é obrigatório: sem ele a origem devolve a
@@ -327,9 +629,73 @@ class EprocProvider implements ConsultaProvider
         return $resposta->successful() ? $resposta : null;
     }
 
+    /**
+     * O formulário de consulta, e o portal com o nó que o serviu fixado quando a instalação pede.
+     *
+     * 🔴 **O `403` do TJRJ é do NÓ, não do IP.** `eproc1g.tjrj.jus.br` resolve para três IPs de um
+     * balanceador da AWS; medido em 2026-09-17, dois respondem `403` de 199 bytes a toda
+     * requisição — direto e pelo proxy residencial — e um responde `200`, sempre os mesmos. Sem
+     * fixar, metade das consultas morria no formulário e o POST podia cair noutro nó. Nó é
+     * DESCOBERTO a cada consulta, não cravado na config: se o tribunal consertar os outros ou
+     * quebrar este, a consulta segue sem deploy.
+     *
+     * DNS que não responde não bloqueia: sem nós conhecidos, o cliente resolve como sempre.
+     *
+     * @return array{0: array<string, mixed>, 1: ?Response}
+     */
+    private function formulario(array $portal, CookieJar $jar): array
+    {
+        $caminho = 'externo_controlador.php?acao=processo_consulta_publica';
+        $nos = $portal['fixar_no'] ? $this->nosDe($portal['base']) : [];
+
+        if ($nos === []) {
+            return [$portal, $this->pegar($portal, $caminho, $jar)];
+        }
+
+        foreach ($nos as $no) {
+            $fixado = array_merge($portal, ['no' => $no]);
+            $resposta = $this->pegar($fixado, $caminho, $jar);
+
+            if ($resposta !== null && $this->pedeCaptcha($resposta->body())) {
+                return [$fixado, $resposta];
+            }
+        }
+
+        return [$portal, null];
+    }
+
+    /** @return list<string> */
+    private function nosDe(string $base): array
+    {
+        $host = (string) parse_url($base, PHP_URL_HOST);
+        $resolver = $this->dns ?? fn (string $h): array => gethostbynamel($h) ?: [];
+
+        return $host === '' ? [] : array_values(array_unique($resolver($host)));
+    }
+
     private function cliente(array $portal, CookieJar $jar)
     {
-        $http = Http::withOptions(['cookies' => $jar, 'allow_redirects' => true])
+        $opcoes = ['cookies' => $jar, 'allow_redirects' => true];
+
+        if (($no = $portal['no'] ?? null) !== null) {
+            $host = (string) parse_url($portal['base'], PHP_URL_HOST);
+            $porta = (int) (parse_url($portal['base'], PHP_URL_PORT)
+                ?: (parse_url($portal['base'], PHP_URL_SCHEME) === 'http' ? 80 : 443));
+
+            $opcoes['curl'] = [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$no}"]];
+        }
+
+        if ($portal['via_proxy_residencial']) {
+            // A montagem (sufixos de senha, país, sessão) vive num lugar só desde 2026-09-06 —
+            // sufixo mandado como querystring não dá erro, dá saída em outro país.
+            $opcoes['proxy'] = ProxyResidencial::url($portal['proxy_sessao']);
+
+            return Http::withOptions($opcoes)
+                ->timeout((int) config('consultas.providers.eproc.timeout', 40))
+                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')]);
+        }
+
+        $http = Http::withOptions($opcoes)
             ->timeout((int) config('consultas.providers.eproc.timeout', 40))
             // User-Agent de navegador: a origem fica atrás de balanceador, e requisição sem
             // identificação é a primeira coisa que uma regra de borda recusa.
@@ -405,21 +771,117 @@ class EprocProvider implements ConsultaProvider
             PREG_SET_ORDER,
         );
 
+        $colunas = $this->colunasDaRelacao($html);
         $itens = [];
 
-        foreach ($achados as $a) {
+        foreach ($achados as $i => $a) {
             $itens[] = [
                 'processo' => trim($a[2]),
                 'ficha_url' => html_entity_decode($a[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-            ];
+            ] + ($colunas[$i] ?? []);
         }
 
         return $itens;
     }
 
+    /**
+     * As demais COLUNAS de cada linha da relação, casadas pelo RÓTULO do cabeçalho.
+     *
+     * 🔴 Existe porque sem ela a pesquisa processual entregava uma lista de NÚMEROS e mais nada:
+     * classe, órgão e partes saíam vazios no card, na tabela do lote e no comprovante. Medido em
+     * 2026-09-14 no TJMG e conferido na fixture do TRF6 — a tabela publica
+     * `Nº Processo · Autor · Réu · Assunto · Último Evento`, e nós líamos só a primeira. "Quem
+     * processa quem" é a pergunta que faz alguém comprar a pesquisa (ver
+     * `EsajProcessosFonteBase::linha()`), e ela estava sem resposta nas duas fontes eproc.
+     *
+     * ⚠️ Casado pelo RÓTULO, nunca por índice fixo: o eproc é a mesma aplicação em instalações
+     * diferentes, e a família já ensinou (TRF2 randomiza até o NOME dos campos) que cravar posição
+     * quebra no primeiro portal que insere uma coluna.
+     *
+     * ⚠️ `Assunto` e `Último Evento` vêm VAZIOS nos dois portais medidos — ficam mapeados assim
+     * mesmo, porque a chave só entra quando tem conteúdo e o dia em que a origem preencher nós
+     * passamos a mostrar sem release.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function colunasDaRelacao(string $html): array
+    {
+        if (! preg_match('/<table[^>]*class="[^"]*infraTable[^"]*"[^>]*>(.*?)<\/table>/is', $html, $tabela)) {
+            return [];
+        }
+
+        preg_match_all('/<th[^>]*>(.*?)<\/th>/is', $tabela[1], $cabecalhos);
+
+        $mapa = [];
+
+        foreach ($cabecalhos[1] ?? [] as $i => $rotulo) {
+            $chave = match (mb_strtolower($this->texto($rotulo))) {
+                'autor' => 'autor',
+                'réu', 'reu' => 'reu',
+                'assunto' => 'assunto',
+                'último evento', 'ultimo evento' => 'ultima_movimentacao',
+                default => null,
+            };
+
+            if ($chave !== null) {
+                $mapa[$i] = $chave;
+            }
+        }
+
+        if ($mapa === []) {
+            return [];
+        }
+
+        preg_match_all('/<tr[^>]*class="[^"]*infraTr[^"]*"[^>]*>(.*?)<\/tr>/is', $tabela[1], $linhas);
+
+        $saida = [];
+
+        foreach ($linhas[1] ?? [] as $linha) {
+            preg_match_all('/<td[^>]*>(.*?)<\/td>/is', $linha, $celulas);
+
+            $registro = [];
+            $polos = [];
+
+            foreach ($mapa as $i => $chave) {
+                $valor = $this->texto($celulas[1][$i] ?? '');
+
+                if ($valor === '') {
+                    continue;
+                }
+
+                $registro[$chave] = $valor;
+
+                // `partes_rotulos` é o que `EsajProcessosFonteBase::partesDaLinha()` percorre para
+                // montar "Autor: X; Réu: Y" — sem ele os dois nomes ficariam no registro e não
+                // apareceriam na linha.
+                if (in_array($chave, ['autor', 'reu'], true)) {
+                    $polos[] = $chave;
+                }
+            }
+
+            if ($polos !== []) {
+                $registro['partes_rotulos'] = $polos;
+            }
+
+            $saida[] = $registro;
+        }
+
+        return $saida;
+    }
+
+    /** Texto limpo de uma célula: sem marcação, sem entidade e sem espaço duplicado. */
+    private function texto(string $html): string
+    {
+        // `<br>` vira espaço antes de tirar as tags: `ESTADO DE MINAS GERAIS<br>e outros` saía
+        // `GERAISe outros`.
+        $texto = html_entity_decode(strip_tags((string) preg_replace('/<br\s*\/?>/i', ' ', $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim((string) preg_replace('/\s+/u', ' ', $texto));
+    }
+
     // ------------------------------------------------------------------ config
 
-    /** @return array{base: string, app: string, via_proxy: bool, grau_slug: string}|null */
+    /** @return array{base: string, app: string, via_proxy: bool, grau_slug: string, chave: string, captcha: string, custo_captcha: ?float, fixar_no: bool, ficha_exige_sessao: bool, no: ?string}|null */
     private function portalDe(string $slug): ?array
     {
         $partes = explode('/', trim($slug, '/'));
@@ -443,18 +905,36 @@ class EprocProvider implements ConsultaProvider
             'base' => rtrim($base, '/'),
             'app' => preg_match('/^[a-z0-9_]+$/i', $app) === 1 ? $app : 'eproc',
             'via_proxy' => (bool) ($portal['via_proxy'] ?? false),
+            // Saída RESIDENCIAL, que não é o proxy BR acima: o `-cp` do TJRJ recusa o datacenter no
+            // balanceador da AWS (`403` de 520 b) e responde `200` pelo IPRoyal. Sessão pegajosa,
+            // porque a sessão do captcha e as fichas que vêm depois têm de sair do mesmo endereço.
+            'via_proxy_residencial' => (bool) ($portal['via_proxy_residencial'] ?? false),
+            'proxy_sessao' => Str::random(10),
             'grau_slug' => $partes[2],
+            'chave' => $partes[1].'/'.$partes[2],
+            // As três abaixo são medidas por instalação e nascem desligadas: portal que não as
+            // declara segue o contrato do TRF6. Ver o cabeçalho da classe.
+            'captcha' => ($portal['captcha'] ?? 'imagem') === 'turnstile' ? 'turnstile' : 'imagem',
+            'custo_captcha' => isset($portal['custo_captcha']) ? (float) $portal['custo_captcha'] : null,
+            'fixar_no' => (bool) ($portal['fixar_no'] ?? false),
+            'ficha_exige_sessao' => (bool) ($portal['ficha_exige_sessao'] ?? false),
+            'no' => null,
         ];
     }
 
     // ------------------------------------------------------------------ respostas
 
-    private function sucesso(array $data): RespostaProvider
+    /**
+     * 🔴 O custo é passado por quem responde, nunca presumido aqui. A ficha endereçada não compra
+     * captcha nenhum, e declarar o token num caminho que não o gastou inventa gasto no ledger de
+     * `provedor_custos`.
+     */
+    private function sucesso(array $data, float $custo): RespostaProvider
     {
-        return new RespostaProvider('sucesso', 200, ['data' => [$data]], billable: false, price: $this->custoCaptcha());
+        return new RespostaProvider('sucesso', 200, ['data' => [$data]], billable: false, price: $custo);
     }
 
-    private function vazio(string $mensagem): RespostaProvider
+    private function vazio(string $mensagem, float $custo): RespostaProvider
     {
         return new RespostaProvider(
             'nao_encontrado',
@@ -462,13 +942,13 @@ class EprocProvider implements ConsultaProvider
             ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => 0]]],
             $mensagem,
             billable: false,
-            price: $this->custoCaptcha(),
+            price: $custo,
         );
     }
 
-    private function retry(string $mensagem): RespostaProvider
+    private function retry(string $mensagem, float $custo): RespostaProvider
     {
-        return new RespostaProvider('retry', 200, [], $mensagem, billable: false, price: $this->custoCaptcha());
+        return new RespostaProvider('retry', 200, [], $mensagem, billable: false, price: $custo);
     }
 
     private function falha(string $mensagem): RespostaProvider
@@ -481,9 +961,12 @@ class EprocProvider implements ConsultaProvider
      *
      * Declarado mesmo quando a consulta não acha nada — o token foi comprado do mesmo jeito, e
      * esconder isso faria a fonte parecer mais barata do que é.
+     *
+     * O portal que declara o próprio custo vence o da família: o Turnstile do TJRJ não custa o
+     * mesmo que o captcha de imagem do 2Captcha.
      */
-    private function custoCaptcha(): float
+    private function custoCaptcha(array $portal): float
     {
-        return (float) config('consultas.providers.eproc.custo_captcha', 0.015);
+        return $portal['custo_captcha'] ?? (float) config('consultas.providers.eproc.custo_captcha', 0.015);
     }
 }

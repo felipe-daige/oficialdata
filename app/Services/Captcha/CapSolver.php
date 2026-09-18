@@ -305,6 +305,29 @@ class CapSolver
     }
 
     /**
+     * Turnstile SEM proxy, para a origem que NÃO amarra o token ao IP que o resolveu.
+     *
+     * ⚠️ Não é o caso geral: o docblock de {@see self::resolverTurnstile()} registra que o TJSP
+     * recusa em silêncio o token resolvido assim. Medido em 2026-09-17 no eproc do TJRJ (sitekey
+     * `0x4AAAAAABrT2I820M7cd07z`): token do CapSolver, POST do nosso IP, relação de 1.000
+     * processos. Usar só em portal que tenha essa medição — a escolha mora na config do portal.
+     */
+    public function resolverTurnstileSemProxy(string $siteKey, string $pageUrl, ?string $action = null): ?string
+    {
+        $task = [
+            'type' => 'AntiTurnstileTaskProxyLess',
+            'websiteURL' => $pageUrl,
+            'websiteKey' => $siteKey,
+        ];
+
+        if ($action !== null && $action !== '') {
+            $task['metadata'] = ['action' => $action];
+        }
+
+        return $this->resolver($task, $pageUrl, 'token');
+    }
+
+    /**
      * Devolve o valor do cookie `aws-waf-token` do AWS WAF, ou `null` se não resolveu.
      *
      * 🔴 **Não é token de formulário: é COOKIE.** Quem consome não põe num campo — põe no
