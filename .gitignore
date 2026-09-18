@@ -92,3 +92,11 @@ yarn-error.log
 # O golden test do motor L1 pula sozinho quando o arquivo esta ausente.
 /tests/Fixtures/sped/
 /storage/tmp-pint-check
+
+# Gravação da demo em vídeo: 1,8 GB com node_modules e renders. Binário nunca entra no git —
+# o lugar dele é /var/www/html/assets-privados/ (ver CLAUDE.md §docs).
+/video-demo/
+/remotion-demo/
+
+# Planilhas-modelo do vertical imobiliária (binário; idem acima).
+/*.xlsx
