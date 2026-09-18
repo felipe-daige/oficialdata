@@ -905,7 +905,10 @@ return [
                 'trt11' => ['url' => env('PJE_CONSULTA_API_TRT11_URL', 'https://pje.trt11.jus.br'), 'via_proxy_residencial' => false],  // Amazonas e Roraima
                 'trt13' => ['url' => env('PJE_CONSULTA_API_TRT13_URL', 'https://pje.trt13.jus.br')],  // Paraíba
                 'trt14' => ['url' => env('PJE_CONSULTA_API_TRT14_URL', 'https://pje.trt14.jus.br')],  // Rondônia e Acre
-                'trt15' => ['url' => env('PJE_CONSULTA_API_TRT15_URL', 'https://pje.trt15.jus.br'), 'via_proxy_residencial' => false],  // São Paulo — Campinas e interior
+                // 🔴 SAIU dos diretos em 2026-09-14, na remedição com processo REAL: direto ele
+                // responde em 0,1 s com "o PJe não entregou o código de confirmação" — não serve o
+                // desafio do captcha; pelo proxy o mesmo processo devolve 48 movimentações.
+                'trt15' => ['url' => env('PJE_CONSULTA_API_TRT15_URL', 'https://pje.trt15.jus.br'), 'via_proxy_residencial' => true],  // São Paulo — Campinas e interior
                 'trt16' => ['url' => env('PJE_CONSULTA_API_TRT16_URL', 'https://pje.trt16.jus.br'), 'via_proxy_residencial' => false],  // Maranhão
                 'trt17' => ['url' => env('PJE_CONSULTA_API_TRT17_URL', 'https://pje.trt17.jus.br')],  // Espírito Santo
                 'trt18' => ['url' => env('PJE_CONSULTA_API_TRT18_URL', 'https://pje.trt18.jus.br'), 'via_proxy_residencial' => false],  // Goiás

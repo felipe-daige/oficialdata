@@ -1783,11 +1783,23 @@ return [
         // rodando e processo já monitorado não fica órfão (ver `TribunalRouter::vendavel()`, que
         // barra a VENDA e não a varredura). TJMG, TJMA, TJPE e TRF1 só têm o PJe e saem inteiros;
         // o TRF6 passa ao eproc, que já estava à venda e NÃO entrou nesta decisão.
-        'tjmg_pje_processos',
-        'tjma_pje_processos',
-        'tjpe_pje_processos',
-        'trf1_pje_processos',
-        'trf6_pje_processos',
+        /*
+         * 🔴 TRT23 (Mato Grosso), 2026-09-14 — a origem pôs um muro anti-robô NOVO na frente da API.
+         *
+         * `pje.trt23.jus.br/pje-consulta-api/api/processos/dadosbasicos/{numero}` passou a devolver
+         * `200` de 7,5 KB em HTML — *"Making sure you're not a bot!"*, desafio de prova de trabalho
+         * do Anubis — no lugar do JSON. Medido em 4 processos reais do DJEN, direto E pelo proxy
+         * residencial: 8 de 8 falharam. No mesmo minuto, os outros 21 TRTs responderam JSON.
+         *
+         * Vendia monitoramento do Mato Grosso que nunca consultaria nada — o breaker não pegava
+         * porque a família não tinha tráfego. Os dois graus saem juntos: é o mesmo host. Seguem
+         * `pronta()` de propósito (processo já monitorado não fica órfão, e o kit de conferência
+         * continua rodando). Voltam quando alguém resolver o Anubis na porta, ou a origem tirá-lo.
+         */
+        'trt23_pje_consulta_api_primeiro_grau',
+        'trt23_pje_consulta_api_segundo_grau',
+        // ⛔ As cinco do PJe saíram do PROJETO em 2026-09-14 — classe apagada não precisa de
+        // manutenção comercial, e chave morta aqui é lista que envelhece sozinha.
         /*
          * 🔴 Auditoria de cobertura, 2026-09-12 — mesmo princípio do PJe acima, outra origem.
          *
@@ -1829,21 +1841,13 @@ return [
     // campos nunca liberam execução: a autoridade operacional continua sendo FonteRegistry +
     // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
     'catalogo_fontes' => [
-        // PJe — fora de venda desde 2026-09-11 (ver `fontes_em_manutencao`).
-        'tjmg_pje_processos' => [
-            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        // TRT23 — fora de venda desde 2026-09-14 (ver `fontes_em_manutencao`). O texto diz a
+        // REGIÃO, e não "o PJe": o cliente escolhe tribunal, e os outros 21 seguem vendendo.
+        'trt23_pje_consulta_api_primeiro_grau' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública da 23ª Região (Mato Grosso) passou a exigir uma verificação anti-robô que ainda não atravessamos. Os demais tribunais do trabalho seguem disponíveis.',
         ],
-        'tjma_pje_processos' => [
-            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
-        ],
-        'tjpe_pje_processos' => [
-            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
-        ],
-        'trf1_pje_processos' => [
-            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
-        ],
-        'trf6_pje_processos' => [
-            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        'trt23_pje_consulta_api_segundo_grau' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública da 23ª Região (Mato Grosso) passou a exigir uma verificação anti-robô que ainda não atravessamos. Os demais tribunais do trabalho seguem disponíveis.',
         ],
         'investigativa_cpf' => [
             'tipos_pessoa' => ['PF'],
