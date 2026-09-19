@@ -262,8 +262,9 @@ nada** — então o gov.br não está lendo as mesmas bandeiras que a Receita li
 
 ### O que sobra
 
-🔴 **A hipótese viva é a PONTUAÇÃO do hCaptcha, não a forma do token.** ⚠️ **E a §3.3 abaixo
-explica POR QUE a pontuação reprova — não é reputação, é que erramos as rodadas. Ler as duas juntas.** O widget emite token para
+🔴 **A hipótese viva é a PONTUAÇÃO do hCaptcha, não a forma do token.** ✅ **CONFIRMADA na §3.3**, por
+um caminho que ela não previa: respondendo as rodadas CERTO, por consenso unânime, o token é
+recusado do mesmo jeito. O widget emite token para
 quem acerta as rodadas — foi o que aconteceu —, mas o `siteverify` devolve ao gov.br um score de
 risco junto do "passou". Token que passa e score que reprova chegam ao usuário como a MESMA
 mensagem, e é isso que faz a hipótese do IP parecer plausível por tanto tempo.
@@ -286,14 +287,20 @@ decide se o modelo se paga.
 ([[project-termo-de-uso-veda-robo-crc]]), ele vem ANTES de qualquer automação de login — inclusive
 da sessão longa.
 
-## 3.3 🔴 O MISTÉRIO DESVENDADO: não é reputação, é ACURÁCIA do classificador
+## 3.3 🔴 O classificador CHUTA — e consertar isso NÃO destrava. A porta é o score.
 
 > Medido em 2026-09-18/19, ~R$ 0,73 de classificação. Evidência (as grades reais, com a resposta
 > dada em cada uma): `assets-privados/smokes/2026-09-18-govbr-login/acuracia-classificador/`.
 
-🔴 **O diagnóstico de três semanas estava errado, e a §3.2 acima também.** Ela concluiu "sobra a
-pontuação do hCaptcha". Sobra, mas por uma razão banal: **nós erramos as rodadas**, e errar é o que
-derruba a pontuação. O `ERL0000900` é o desfecho honesto de quem não passou no teste.
+> ⚠️ **Esta seção foi escrita duas vezes no mesmo dia, e a primeira versão estava errada.** Ela
+> dizia que a causa raiz era a acurácia do classificador e que a §3.2 estava revogada. **Não
+> estava.** O teste de consenso (abaixo) corrigiu o rumo: o classificador de fato chuta às vezes —
+> isso é real e medido —, mas **consertar o chute não destrava o login**. Fica aqui inteira, com a
+> correção no lugar, porque o erro é instrutivo: auditar uma amostra pequena e generalizar foi o que
+> produziu a conclusão errada.
+
+🔴 **O classificador erra, e isso é medido.** Mas é uma causa SECUNDÁRIA: com as respostas certas e
+unânimes, o `ERL0000900` continua vindo (ver "O que o consenso provou", no fim da seção).
 
 ### Como apareceu
 
@@ -342,10 +349,39 @@ adulteradas**, o que é a assinatura do ataque funcionando.
 
 | Caminho | Situação |
 |---|---|
-| **Classificador melhor** | `HCaptchaClassification` do CapSolver: **"under maintenance"** (medido). Sem substituto contratado hoje |
+| **Classificador melhor** | ❌ **descartado por medição**: o consenso já entrega resposta certa e unânime, e o login falha igual. (O `HCaptchaClassification` do CapSolver está *"under maintenance"*, mas isso deixou de importar) |
 | **Repetir rodadas até acertar** | o hCaptcha endurece a cada erro e o `authorization_id` é efêmero — não escala |
 | **Sessão longa aberta à mão** | 🟢 **continua a melhor aposta**, e agora por um motivo mais forte: não depende de vencer captcha nenhum |
 | **`FonteAtendimentoAssistido`** | etapa 1 humana; resposta legítima |
+
+### 🔴 O que o CONSENSO provou — e é o que fecha a frente
+
+Se o classificador chuta e chutes são aleatórios, perguntar N vezes e ficar com a maioria separa o
+que ele sabe do que inventa. Implementado (3 votos em paralelo, consenso ≥ 2, sem consenso a rodada
+é RECARREGADA em vez de respondida) e medido em 2 corridas, 2026-09-19:
+
+| Corrida | Rodada | Enunciado | Consenso | Conferido a olho |
+|---|---|---|---|---|
+| 1 | 1 | *itens que custam mais que o valor mostrado* (ref.: **smartphone**) | `4,7,9` unânime | ✅ os 3 **aviões** |
+| 1 | 2 | idem | `1,7,9` unânime | ✅ os 3 **aviões** |
+| 2 | 1 | *aplique o produto indicado nos objetos…* | `3,5,6,7` unânime | — |
+| 2 | 2 | idem | `2,5,7` unânime | — |
+
+**Quatro rodadas, quatro unanimidades, as conferíveis todas CERTAS.** Token emitido nas duas corridas
+(1518 e 1536 chars). Desfecho: **`ERL0000900` nas duas.**
+
+🔴 **Logo: responder certo não basta.** O hCaptcha EMITE o token para quem acerta as rodadas e ainda
+assim entrega ao gov.br um veredito que o reprova. É exatamente o padrão que a CND Federal
+documentou no §8 dela — *"o hCaptcha aprova; quem reprova é a RFB"* — e que a §3.2 aqui já tinha
+lido certo.
+
+**Conclusão, agora sustentada pelos dois lados:** o eixo do ambiente está morto (7 hipóteses) e o
+eixo da resposta está morto (consenso unânime e correto). Sobra o que não controlamos — o score que
+o hCaptcha atribui à sessão. **Não há caminho automatizado por captcha neste alvo.**
+
+🟢 **O consenso não foi desperdício:** é técnica válida e barata (R$ 0,10/rodada contra R$ 0,033) que
+eleva a qualidade da resposta em QUALQUER alvo de grade. Vale guardar para a JUCER e para o que
+vier — só não resolve este.
 
 ⚠️ **O que NÃO fazer:** voltar a mexer em IP, proxy, binário, perfil, UA ou stealth. Sete hipóteses
 desse eixo estão medidas e mortas entre este doc, o da JUCER §0.1 e o da CND Federal §8.
