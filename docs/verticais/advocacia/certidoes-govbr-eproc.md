@@ -29,6 +29,15 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 > e `consultas.govbr.login_cpf` é esse mesmo CPF. A credencial "de sistema" da revenda **é a conta
 > pessoal do dono**. Internalizar o protocolo não troca o nome no documento: mantém.
 
+> 🟢 **2026-09-19 — O MURO DO §3 CAIU: a sessão do gov.br se sustenta por toque, mecanismo 100%
+> entendido.** Login humano real via VNC no `rpa-1`, cookie extraído e medido: funciona por `fetch`
+> puro sem browser, e o próprio servidor declara o prazo — sessão Laravel rolante de **1 h**
+> (`Max-Age=3600`). Toque a cada ≤60 min sustenta sem limite conhecido (30 batidas/10 h sem falha);
+> sem toque, morre em ~1 h — medido, não suposto (matou às 19:04 uma sessão que expirava às 18:59).
+> Não precisa de convênio nem de cliente OIDC (§4): é o mesmo padrão do `rpa:sessao-manter` do ONR,
+> só que 4× mais frequente. Ainda não construído — falta portar de `/app` (solto, não versionado)
+> pra `docker/rpa/src/` + comando `tjsp-eproc:sessao-manter`. Ver §3.4.
+
 ## 1. As 4 fontes
 
 | Chave | Tribunal | Preço hoje | Slug da revenda |
@@ -480,17 +489,57 @@ Batida via `fetch` puro (sem browser nenhum) do próprio `rpa-1`, com o cookie e
 funciona fora do Chrome que a abriu, e **renovou** (`Set-Cookie` de `certidao_session` na primeira
 batida).
 
-**Passo 3 em andamento:** sonda rodando em background no `rpa-1` (`node medir-sessao.mjs sondar`,
-`INTERVALO_MIN=20`), gravando em `/estado/tjsp-sessao-diario.txt` (dentro do volume `rpa_estado`,
-sobrevive a restart) até a sessão morrer ou até alguém checar amanhã. Quem pegar esta sessão depois:
+### 🟢 Passo 3 fechado no mesmo dia — o TTL é 1 h, ROLANTE, e o header já diz isso
 
-```bash
-docker exec oficialdata-rpa-1 tail -30 /estado/tjsp-sessao-diario.txt
+**Não precisou esperar "o dia seguinte":** o próprio servidor declara o prazo, sem precisar
+adivinhar por tentativa. Header cru de uma batida (`fetch`, sem browser):
+
+```
+set-cookie: certidao_session=…; expires=Sat, 19 Sep 2026 21:59:35 GMT; Max-Age=3600; …
+set-cookie: XSRF-TOKEN=…;       expires=Sat, 19 Sep 2026 21:59:35 GMT; Max-Age=3600; …
 ```
 
-Se amanhã ainda disser `viva=true`, a frente está destravada — próximo passo é decidir onde este
-mecanismo mora de verdade (hoje é um script solto em `/app`, não em `docker/rpa/src/` versionado) e
-herdar os padrões do §5.
+É sessão Laravel padrão (`X-Powered-By: PHP/8.3.33`) com `SESSION_LIFETIME` de **60 min, ROLANTE**
+— cada request reemite `Max-Age=3600` a partir de agora. Estrutura idêntica ao PNB do ONR (lá a
+janela é de 4 h); só o número muda.
+
+**Sonda de 30 batidas / 20 em 20 min / 10 h contínuas, ZERO falha:** todo toque dentro da janela de
+1 h renova. Depois, teste inverso — parar de tocar de propósito e medir o relógio andando sozinho:
+
+| Evento | Quando (horário local SP) |
+|---|---|
+| Última renovação (sonda parada logo depois) | 18:00:52 |
+| Expiração que o próprio cookie prometeu | 18:59:35 |
+| Checagem única, sem nenhum toque no meio | 19:04:41 |
+| Resultado | `pedeLogin=true` — 🔴 **morreu**, ~64 min sem toque |
+
+**A janela do doc está fechada: o mecanismo é 100% entendido.**
+
+- Sessão **não depende de browser** (funciona por `fetch` puro) nem, aparentemente, do fingerprint
+  do Chrome que abriu — só do cookie.
+- Sessão **é 100% dependente de toque periódico** — sem ele, morre em ~1 h, sempre. Não existe
+  "guardar e usar depois de dias" sem manutenção ativa.
+- Toque a cada ≤60 min (medido seguro a cada 20 min, 10 h sem falha) **sustenta indefinidamente por
+  construção** — é sessão rolante padrão, não teto absoluto conhecido. Igual ao `rpa:sessao-manter`
+  do ONR, só que aqui o intervalo tem de ser bem mais curto (60 min de janela contra 4 h do PNB).
+- A conta do InfoSimples valer **1 ano** (corrigido acima) só fecha com um `sessao-manter` deles
+  rodando o tempo todo — não é cookie de vida longa, é manutenção ativa disfarçada de "conectar uma
+  vez".
+
+**O que falta para produção (não é mais medição, é construção — fora do escopo desta sessão):**
+
+1. Portar `extrair-cookies.mjs` (hoje solto em `/app`, não versionado) pra `docker/rpa/src/` no
+   molde do `onr/login.js` + rota `POST /tjsp-eproc/sessao/importar` no `servidor.js`, reusando
+   `sessao.js` (`familia = 'tjsp-eproc'`, já genérico).
+2. `tjsp-eproc:sessao-manter` (comando artisan, espelho do `RpaSessaoManterCommand`) agendado a cada
+   **20–30 min** (não 90 min como o ONR — a janela aqui é 4× mais curta).
+3. O login continua sendo **humano, uma vez** (VNC/depuração remota) — não há caminho de
+   automatizar o gov.br sem esbarrar no captcha do §3.3.
+4. Cookies capturados hoje (`/estado/tjsp-eproc/felipe-cookies.json`, `felipe.cookie`) já estão
+   MORTOS — não reusar; servem só de referência de formato.
+
+Herdar os padrões do §5 (dois gates, abrir PDF real, preço do produto) quando essa construção
+começar.
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
