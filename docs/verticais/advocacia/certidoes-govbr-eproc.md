@@ -12,7 +12,8 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 >
 > **Handoff escrito em 2026-09-12**, depois de o SAJ do TJSP fechar (7 de 10 fontes do TJSP passaram a
 > sair por caminho nosso — ver [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md)).
-> Nada aqui foi construído. O que existe é medição gratuita, e ela é boa notícia.
+> A conferência do TJSP já foi entregue (§2.1). A sessão persistida está sendo construída (§3.4);
+> o protocolo próprio continua pendente.
 
 > 🟢 **2026-09-18 — METADE DA FRENTE CAIU, e não era a metade que este doc esperava.** A **etapa 2
 > das 3 do TJSP é NOSSA**: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o
@@ -35,8 +36,8 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 > (`Max-Age=3600`). Toque a cada ≤60 min sustenta sem limite conhecido (30 batidas/10 h sem falha);
 > sem toque, morre em ~1 h — medido, não suposto (matou às 19:04 uma sessão que expirava às 18:59).
 > Não precisa de convênio nem de cliente OIDC (§4): é o mesmo padrão do `rpa:sessao-manter` do ONR,
-> só que 4× mais frequente. Ainda não construído — falta portar de `/app` (solto, não versionado)
-> pra `docker/rpa/src/` + comando `tjsp-eproc:sessao-manter`. Ver §3.4.
+> só que 4× mais frequente. Extrator e rotas versionados em `docker/rpa/src/tjsp-eproc/`;
+> integração Laravel em andamento. Ver §3.4.
 
 ## 1. As 4 fontes
 
@@ -526,20 +527,36 @@ janela é de 4 h); só o número muda.
   rodando o tempo todo — não é cookie de vida longa, é manutenção ativa disfarçada de "conectar uma
   vez".
 
-**O que falta para produção (não é mais medição, é construção — fora do escopo desta sessão):**
+**Construção da sessão persistida (2026-09-19):**
 
-1. Portar `extrair-cookies.mjs` (hoje solto em `/app`, não versionado) pra `docker/rpa/src/` no
-   molde do `onr/login.js` + rota `POST /tjsp-eproc/sessao/importar` no `servidor.js`, reusando
-   `sessao.js` (`familia = 'tjsp-eproc'`, já genérico).
-2. `tjsp-eproc:sessao-manter` (comando artisan, espelho do `RpaSessaoManterCommand`) agendado a cada
-   **20–30 min** (não 90 min como o ONR — a janela aqui é 4× mais curta).
-3. O login continua sendo **humano, uma vez** (VNC/depuração remota) — não há caminho de
+- [x] `docker/rpa/src/tjsp-eproc/login.js` e `extrair-cookies.mjs`, com rotas
+  `POST /tjsp-eproc/sessao/importar` e `POST /tjsp-eproc/sessao/manter`. Reutilizam `sessao.js`
+  com `familia = 'tjsp-eproc'`. Importam `cookies` (array Puppeteer/CDP) OU `porta` CDP local;
+  `tribunal` aceita `tjsp` (padrão) ou `tjsc`. O extrator original foi portado; os arquivos
+  antigos da medição não são consumidos automaticamente.
+- [ ] Comandos Laravel de importação/manutenção, batida **a cada 20 minutos**. O ONR está
+  efetivamente agendado de hora em hora em `routes/console.php`, não a cada 90 minutos.
+- O login continua sendo **humano, uma vez** (VNC/depuração remota) — não há caminho de
    automatizar o gov.br sem esbarrar no captcha do §3.3.
-4. Cookies capturados hoje (`/estado/tjsp-eproc/felipe-cookies.json`, `felipe.cookie`) já estão
+- Cookies capturados hoje (`/estado/tjsp-eproc/felipe-cookies.json`, `felipe.cookie`) já estão
    MORTOS — não reusar; servem só de referência de formato.
 
-Herdar os padrões do §5 (dois gates, abrir PDF real, preço do produto) quando essa construção
-começar.
+**Contrato do módulo:** valida a sessão por GET na raiz do portal antes de salvar (link de pedido
+`/pedidoCertidao` presente e login ausente), atualiza todos os `Set-Cookie` e usa `Max-Age`, ou
+`Expires` na ausência dele, para a validade de `certidao_session`. Sem validade declarada, falha.
+HTTP não segue redirects para o SSO. Importação/manutenção são serializadas por tribunal, fora
+da fila de navegador. Erro de rede/layout preserva o jar; sessão expirada exige novo login humano.
+O jar fica em `/estado/tjsp-eproc/tjsp.json` ou `tjsc.json`, modo `0600`; valores não saem na resposta.
+
+**TJSC tem sessão própria:** mesmo sistema não significa cookie compartilhado. É preciso chegar
+autenticado ao portal catarinense pelo fluxo humano e importar os cookies dele. O código suporta os
+dois hosts, mas login/renovação autenticada do TJSC ainda não foram provados ao vivo. A medição de
+30 batidas é do TJSP. O protocolo próprio das quatro fontes permanece fora desta entrega.
+
+**Testes:** `docker/rpa/testes/tjsp-eproc-sessao.test.js`, oito cenários no Node 22 do container,
+sem rede nem cookie real: TTL, rotação, isolamento, falhas, concorrência e expiração.
+
+Herdar os padrões do §5 (dois gates, abrir PDF real, preço do produto) ao construir o protocolo.
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
@@ -607,8 +624,12 @@ existe.
 
 ## 6. Estado para quem pega
 
-Nada construído. Rastreado na **pendência #21** do kanban do admin (`/app/admin/pendencias`), junto da frente de
-venda nova — a certidão de TJAL, TJCE, TJAC e TJAM, que não existe nem como revenda.
+Conferência própria do TJSP entregue (§2.1); medição da sessão encerrada e módulo de persistência
+construído (§3.4). A conta é a pessoal do dono, já usada na revenda. Falta integrar a manutenção
+ao Laravel, importar login humano novo e construir o protocolo próprio. O TJSC exige validação
+autenticada separada. As quatro continuam protocolando pela InfoSimples.
 
-As 4 seguem vendendo pela InfoSimples, normalmente, e **não há urgência técnica** —
-o que existe é margem na mesa e um documento incompleto (§1). A primeira tarefa não é código: é o §3.
+## Log de progresso
+
+- 2026-09-19 — Passo 1: sessão persistida, extrator CDP e rotas HTTP versionados; oito testes sem
+  rede no Node 22. Nenhum cookie expirado reutilizado, login automatizado ou pedido protocolado.

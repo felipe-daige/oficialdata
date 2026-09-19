@@ -40,6 +40,7 @@ import {
   sondarStatus,
 } from './onr/pnb.js';
 import { conferirSessao, garantirSessao, importarSessao, manterSessao, situacaoSessao } from './onr/login.js';
+import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao } from './tjsp-eproc/login.js';
 import {
   confirmarSolicitacao,
   consultarAndamento,
@@ -177,6 +178,10 @@ const rotas = {
   // é trabalho curto de navegador e não pode esperar atrás de um pedido de cartório de minutos.
   // O token do reCAPTCHA vem PRONTO no corpo — quem resolve é a corrida de solvers do Laravel.
   'POST /mpsp/certidao': async (corpo) => emFila('captura', 'mpsp-certidao', () => pedirCertidaoMpsp(corpo)),
+
+  // Login gov.br exclusivamente humano; manutenção HTTP com trava própria por tribunal.
+  'POST /tjsp-eproc/sessao/importar': async (corpo) => eprocImportarSessao(corpo),
+  'POST /tjsp-eproc/sessao/manter': async (corpo) => eprocManterSessao(corpo),
 
   'GET /onr/sessao': async () => ({ estado: ESTADO.SUCESSO, sessao: await situacaoSessao() }),
 

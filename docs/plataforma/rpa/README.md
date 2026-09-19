@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-12
+atualizado: 2026-09-19
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -520,6 +520,11 @@ Detalhe de cada um, com URL e campos medidos, em [`onr-ridigital.md`](onr-ridigi
 
 ## Gaps / Plano de fases
 
+- [x] **Sessão eproc — armazenamento e rotas.** Importação de login humano por CDP/jar e
+      renovação HTTP em `tjsp-eproc/login.js`, com jars TJSP/TJSC separados. Contrato e estado
+      operacional em [govbr-eproc §3.4](../../verticais/advocacia/certidoes-govbr-eproc.md).
+- [ ] **Sessão eproc — manutenção agendada.** Comandos Laravel e batida a cada 20 minutos.
+
 - [x] **F1 — Fundação.** ✅ 2026-08-18. Container `oficialdata-rpa`, contrato/DTO, sessão persistida,
       mutex por conta, canário, comprovante. Nenhuma regra de negócio.
       ✅ **Provada de ponta a ponta:** login real, sessão reusada do jar, marcador positivo
@@ -707,6 +712,10 @@ tocar a sessão: `rpa:sessao-importar` recebe a sessão do navegador e `rpa:sess
 de hora em hora) a mantém viva **sem gastar login** — e login é onde o captcha mora.
 
 ## Log de progresso
+
+- **2026-09-19 — eproc, passo 1:** extrator versionado, rotas internas de importação/manutenção,
+  validade do `Set-Cookie`, mutex por tribunal e oito testes sem rede no Node 22. Login continua humano;
+  cookies da medição expirada não foram importados.
 
 - **2026-09-10 (o nó separado da CND Federal deixou de existir)** — a migração de 2026-09-06 levou a
   produção para `x86_64` (Hostinger/São Paulo), e o `oficialdata-rpa-1` passou a trazer

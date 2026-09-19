@@ -1,0 +1,161 @@
+import { carregarSessao, estadoSessao, gravarSessao } from '../sessao.js';
+import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
+
+// Sessão de aplicação: cada tribunal tem seu próprio cookie e jar.
+// Contrato: docs/verticais/advocacia/certidoes-govbr-eproc.md §3.4.
+const FAMILIA = 'tjsp-eproc';
+const PORTAIS = Object.freeze({ tjsp: 'certidoes.tjsp.jus.br', tjsc: 'certidoes.tjsc.jus.br' });
+const filas = new Map();
+
+export const portalDe = (tribunal = 'tjsp') => {
+  if (!Object.hasOwn(PORTAIS, tribunal)) {
+    throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'tribunal deve ser tjsp ou tjsc');
+  }
+  return PORTAIS[tribunal];
+};
+
+// Só HTTP: não espera a fila global de navegador e seus captchas de vários minutos.
+// Importação e renovação da mesma sessão jamais se atropelam.
+const exclusivo = (tribunal, tarefa) => {
+  portalDe(tribunal);
+  const resultado = (filas.get(tribunal) ?? Promise.resolve()).then(tarefa);
+  filas.set(tribunal, resultado.catch(() => undefined));
+  return resultado;
+};
+
+const dominioConfere = (host, dominio) => host === dominio.replace(/^\./, '')
+  || (dominio.startsWith('.') && host.endsWith(dominio));
+
+const cookiesValidos = (cookies, host) => {
+  if (!Array.isArray(cookies) || cookies.length === 0 || cookies.length > 300) {
+    throw new FalhaRpa(CODIGO.CREDENCIAL_AUSENTE, 'informe um jar JSON com cookies do login humano');
+  }
+  return cookies.filter((c) => {
+    if (!c || typeof c.domain !== 'string') return false;
+    // Preserva dispositivo confiável/SSO, mas não credenciais de outras abas.
+    if (![host, 'sso.acesso.gov.br', 'sso.tjsc.jus.br'].some((h) => dominioConfere(h, c.domain))) return false;
+    if (typeof c.name !== 'string' || !/^[!#$%&'*+.^_`|~\w-]+$/.test(c.name)
+      || typeof c.value !== 'string' || /[\x00-\x20\x7f;,]/.test(c.value)
+      || typeof c.path !== 'string' || !c.path.startsWith('/') || !Number.isFinite(c.expires)) {
+      throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'cookie fora do formato Puppeteer/CDP');
+    }
+    return true;
+  });
+};
+
+/** Chrome local aberto pelo humano via VNC. Nunca abre navegador ou faz login. */
+export const capturarCookies = async (porta) => {
+  if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) {
+    throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'porta CDP local inválida');
+  }
+  const { default: puppeteer } = await import('puppeteer-core');
+  let browser;
+  let client;
+  try {
+    browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 15000 });
+    client = await browser.target().createCDPSession();
+    // Inclui SSO fora do domínio da aba atual, assim como Network.getAllCookies do extrator original.
+    return (await client.send('Storage.getCookies')).cookies;
+  } catch {
+    throw new FalhaRpa(CODIGO.CREDENCIAL_AUSENTE, 'não foi possível ler o Chrome local; confira a porta CDP do login humano');
+  } finally {
+    await client?.detach().catch(() => undefined);
+    await browser?.disconnect();
+  }
+};
+
+/** Set-Cookie separado pelo runtime; não dividir em vírgula (Expires contém vírgula). */
+const renovarCookies = (cookies, headers, host, agora) => {
+  const novos = [...cookies];
+  let expiraEm = null;
+  for (const linha of headers.getSetCookie()) {
+    const [par, ...partes] = linha.split(';');
+    const igual = par.indexOf('=');
+    if (igual < 1) continue;
+    const atributos = Object.fromEntries(partes.map((p) => {
+      const i = p.indexOf('=');
+      return i < 0 ? [p.trim().toLowerCase(), true] : [p.slice(0, i).trim().toLowerCase(), p.slice(i + 1).trim()];
+    }));
+    const domain = atributos.domain ?? host;
+    if (typeof domain !== 'string' || !dominioConfere(host, domain)) continue;
+    const maxAge = /^-?\d+$/.test(atributos['max-age'] ?? '') ? Number(atributos['max-age']) : NaN;
+    const validade = Number.isFinite(maxAge) ? agora + maxAge * 1000 : Date.parse(atributos.expires ?? '');
+    const cookie = {
+      name: par.slice(0, igual), value: par.slice(igual + 1), domain,
+      path: atributos.path ?? '/', expires: Number.isFinite(validade) ? validade / 1000 : -1,
+      httpOnly: atributos.httponly === true, secure: atributos.secure === true,
+    };
+    const indice = novos.findIndex((c) => c.name === cookie.name
+      && c.domain.replace(/^\./, '') === domain.replace(/^\./, '') && c.path === cookie.path);
+    if (indice >= 0) novos.splice(indice, 1);
+    if (!Number.isFinite(validade) || validade > agora) novos.push(cookie);
+    if (cookie.name === 'certidao_session' && cookie.path === '/' && validade > agora) {
+      expiraEm = new Date(validade).toISOString();
+    }
+  }
+  if (!expiraEm) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'portal não declarou uma nova validade para certidao_session');
+  }
+  return { cookies: cookiesValidos(novos, host), expiraEm };
+};
+
+const conferirERenovar = async (tribunal, recebidos, fetchImpl) => {
+  const host = portalDe(tribunal);
+  const cookies = cookiesValidos(recebidos, host);
+  const agora = Date.now();
+  const enviados = cookies.filter((c) => dominioConfere(host, c.domain) && c.path === '/'
+    && (c.expires === -1 || c.expires * 1000 > agora));
+  if (!enviados.some((c) => c.name === 'certidao_session' && c.value !== '')) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'não há certidao_session vigente deste tribunal; refaça o login humano');
+  }
+
+  let resposta;
+  let html;
+  try {
+    resposta = await fetchImpl(`https://${host}/`, {
+      headers: { cookie: enviados.map((c) => `${c.name}=${c.value}`).join('; '), 'accept-language': 'pt-BR,pt;q=0.9' },
+      redirect: 'manual', signal: AbortSignal.timeout(20000),
+    });
+    html = await resposta.text();
+  } catch {
+    // Não propagar erros do cliente HTTP: podem carregar headers/credenciais.
+    throw new FalhaRpa(CODIGO.TIMEOUT, 'portal de certidões não respondeu; jar preservado', { recuperavel: true });
+  }
+  const texto = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  const pedeLogin = /credenc|entrar com|identifique-se/i.test(texto)
+    || /href\s*=\s*["'][^"']*\/identificarSolicitante(?:[?"'])/i.test(html);
+  const destino = resposta.headers.get('location') ?? '';
+  if ([401, 419].includes(resposta.status) || (resposta.status === 200 && pedeLogin)
+    || (resposta.status >= 300 && resposta.status < 400 && /identificarSolicitante|sso\.|\/login(?:[/?]|$)/i.test(destino))) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'portal exige novo login humano via VNC');
+  }
+  if (resposta.status !== 200) {
+    throw new FalhaRpa(CODIGO.FONTE_EM_MANUTENCAO, `portal respondeu HTTP ${resposta.status}; jar preservado`, { recuperavel: true });
+  }
+  // Ausência de login também descreve tela vazia/erro. Exige o serviço medido no portal.
+  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc)\.jus\.br)?\/pedidoCertidao(?:[?"'])/i.test(html)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'página sem marcador positivo do serviço; jar preservado');
+  }
+  const dataServidor = Date.parse(resposta.headers.get('date') ?? '');
+  const renovados = renovarCookies(cookies, resposta.headers, host, Number.isFinite(dataServidor) ? dataServidor : agora);
+  const jar = await gravarSessao(tribunal, renovados.cookies, renovados.expiraEm, FAMILIA);
+  return { estado: ESTADO.SUCESSO, tribunal, autenticado: true, sessao: estadoSessao(jar) };
+};
+
+export const importarSessao = ({ tribunal = 'tjsp', cookies, porta } = {}, fetchImpl = fetch) => exclusivo(tribunal, async () => {
+  if (porta !== undefined && cookies !== undefined) {
+    throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'informe cookies OU porta CDP');
+  }
+  const recebidos = porta === undefined ? cookies : await capturarCookies(porta);
+  return { ...(await conferirERenovar(tribunal, recebidos, fetchImpl)), importada: true };
+});
+
+export const manterSessao = ({ tribunal = 'tjsp' } = {}, fetchImpl = fetch) => exclusivo(tribunal, async () => {
+  const jar = await carregarSessao(tribunal, FAMILIA);
+  const sessao = estadoSessao(jar);
+  if (!sessao.existe) return { estado: ESTADO.SUCESSO, tribunal, semSessao: true, sessao };
+  if (!sessao.viva) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'janela da sessão venceu; refaça o login humano via VNC');
+  }
+  return conferirERenovar(tribunal, jar.cookies, fetchImpl);
+});

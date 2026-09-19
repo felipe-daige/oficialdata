@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { after, beforeEach, test } from 'node:test';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Estado descartável, nunca /estado de produção. Nenhuma chamada à origem.
+const diretorio = await mkdtemp(join(tmpdir(), 'eproc-sessao-'));
+process.env.RPA_ESTADO_DIR = diretorio;
+const { importarSessao, manterSessao, portalDe, capturarCookies } = await import('../src/tjsp-eproc/login.js');
+const { carregarSessao, gravarSessao } = await import('../src/sessao.js');
+after(() => rm(diretorio, { recursive: true, force: true }));
+beforeEach(() => rm(join(diretorio, 'tjsp-eproc'), { recursive: true, force: true }));
+
+const cookie = (tribunal = 'tjsp', extras = {}) => ({
+  name: 'certidao_session', value: 'antigo', domain: `certidoes.${tribunal}.jus.br`,
+  path: '/', expires: Date.now() / 1000 + 3600, httpOnly: true, secure: true, ...extras,
+});
+const pagina = '<a href="/pedidoCertidao">Solicitar certidão</a>';
+const resposta = (valor = 'novo', { html = pagina, status = 200, headers = {}, renovacao = true } = {}) => {
+  const h = new Headers(headers);
+  h.set('date', new Date().toUTCString());
+  if (renovacao) {
+    h.append('set-cookie', `certidao_session=${valor}; Max-Age=3600; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Secure; HttpOnly`);
+    h.append('set-cookie', 'XSRF-TOKEN=csrf-novo; Max-Age=3600; Path=/; Secure');
+  }
+  return new Response(html, { status, headers: h });
+};
+const jar = () => carregarSessao('tjsp', 'tjsp-eproc');
+
+test('importa só após conferir, grava 0600 e usa validade do portal, sem expor cookies', async () => {
+  const r = await importarSessao({ cookies: [cookie()] }, async () => resposta());
+  const salvo = await jar();
+  assert.equal(r.autenticado, true);
+  assert.equal(salvo.origemDaValidade, 'portal');
+  assert.ok(Date.parse(salvo.expiraEm) - Date.now() > 3598000);
+  assert.ok(Date.parse(salvo.expiraEm) - Date.now() <= 3600000);
+  assert.equal((await stat(join(diretorio, 'tjsp-eproc/tjsp.json'))).mode & 0o777, 0o600);
+  assert.equal(salvo.cookies.find((c) => c.name === 'certidao_session').value, 'novo');
+  assert.equal(JSON.stringify(r).includes('antigo'), false);
+  assert.equal(JSON.stringify(r).includes('csrf-novo'), false);
+});
+
+test('mantém após recarregar do disco e envia o cookie rotacionado, sem vazamento entre domínios', async () => {
+  await importarSessao({ cookies: [cookie(), cookie('tjsc'), cookie('tjsp', {
+    domain: '.sso.acesso.gov.br', name: 'Govbrid', value: 'dispositivo', expires: -1,
+  })] }, async () => resposta('rotacao-1'));
+  await manterSessao({}, async (url, opcoes) => {
+    assert.equal(url, 'https://certidoes.tjsp.jus.br/');
+    assert.equal(opcoes.redirect, 'manual');
+    assert.equal(opcoes.headers.cookie, 'certidao_session=rotacao-1; XSRF-TOKEN=csrf-novo');
+    return resposta('rotacao-2');
+  });
+  const salvo = await jar();
+  assert.equal(salvo.cookies.find((c) => c.name === 'certidao_session').value, 'rotacao-2');
+  assert.equal(salvo.cookies.find((c) => c.name === 'Govbrid').value, 'dispositivo');
+  assert.equal(salvo.cookies.some((c) => c.domain.includes('certidoes.tjsc')), false);
+});
+
+test('cookie TJSP não autentica TJSC; jar SC é separado', async () => {
+  const nunca = () => assert.fail('não deveria chamar origem');
+  await assert.rejects(importarSessao({ tribunal: 'tjsc', cookies: [cookie()] }, nunca), { codigo: 'SESSAO_EXPIRADA' });
+  await importarSessao({ tribunal: 'tjsc', cookies: [cookie('tjsc')] }, async (url) => {
+    assert.equal(url, 'https://certidoes.tjsc.jus.br/');
+    return resposta();
+  });
+  assert.equal(await jar(), null);
+  assert.equal((await carregarSessao('tjsc', 'tjsp-eproc')).contaId, 'tjsc');
+});
+
+test('jar ausente é no-op; jar expirado não faz rede nem reimporta as medições antigas', async () => {
+  const nunca = () => assert.fail('não deveria chamar origem');
+  assert.equal((await manterSessao({}, nunca)).semSessao, true);
+  await gravarSessao('tjsp', [cookie()], new Date(Date.now() - 1000).toISOString(), 'tjsp-eproc');
+  await assert.rejects(manterSessao({}, nunca), { codigo: 'SESSAO_EXPIRADA' });
+  await assert.rejects(importarSessao({ cookies: [cookie('tjsp', { expires: 1 })] }, nunca), { codigo: 'SESSAO_EXPIRADA' });
+});
+
+test('login, redirect SSO, erro e falta de renovação nunca sobrescrevem jar bom', async () => {
+  await importarSessao({ cookies: [cookie()] }, async () => resposta('bom'));
+  const arquivo = join(diretorio, 'tjsp-eproc/tjsp.json');
+  const antes = await readFile(arquivo, 'utf8');
+  for (const [opcoes, codigo] of [
+    [{ html: 'Entrar com gov.br Requisição Certidão' }, 'SESSAO_EXPIRADA'],
+    [{ html: '<a href="/identificarSolicitante">Realizar pedido da certidão</a>' }, 'SESSAO_EXPIRADA'],
+    [{ status: 302, headers: { location: 'https://sso.acesso.gov.br/authorize' } }, 'SESSAO_EXPIRADA'],
+    [{ status: 401 }, 'SESSAO_EXPIRADA'],
+    [{ status: 503 }, 'FONTE_EM_MANUTENCAO'],
+    [{ html: 'Requisição Certidão — portal em manutenção' }, 'FORMA_INESPERADA'],
+    [{ html: '' }, 'FORMA_INESPERADA'],
+    [{ renovacao: false }, 'FORMA_INESPERADA'],
+  ]) {
+    await assert.rejects(importarSessao({ cookies: [cookie()] }, async () => resposta('ruim', opcoes)), { codigo });
+    assert.equal(await readFile(arquivo, 'utf8'), antes);
+  }
+  await assert.rejects(manterSessao({}, async () => { throw new Error('segredo'); }), (e) => e.codigo === 'TIMEOUT' && !e.message.includes('segredo'));
+  assert.equal(await readFile(arquivo, 'utf8'), antes);
+});
+
+test('Expires é usado quando Max-Age não existe e cookies removidos somem do jar', async () => {
+  const expira = new Date(Math.floor(Date.now() / 1000) * 1000 + 1800000);
+  const h = new Headers();
+  h.append('set-cookie', `certidao_session=novo; Expires=${expira.toUTCString()}; Path=/`);
+  h.append('set-cookie', 'velho=; Max-Age=0; Path=/');
+  await importarSessao({ cookies: [cookie(), cookie('tjsp', { name: 'velho' })] }, async () => new Response(pagina, { headers: h }));
+  assert.equal((await jar()).expiraEm, expira.toISOString());
+  assert.equal((await jar()).cookies.some((c) => c.name === 'velho'), false);
+});
+
+test('importação e manutenção concorrentes serializam a rotação de cookies', async () => {
+  let liberar;
+  let entrou;
+  const inicio = new Promise((resolve) => { entrou = resolve; });
+  const espera = new Promise((resolve) => { liberar = resolve; });
+  const importar = importarSessao({ cookies: [cookie()] }, async () => {
+    entrou(); await espera; return resposta('primeiro');
+  });
+  await inicio;
+  const manter = manterSessao({}, async (_, opcoes) => {
+    assert.ok(opcoes.headers.cookie.includes('certidao_session=primeiro'));
+    return resposta('segundo');
+  });
+  liberar();
+  await Promise.all([importar, manter]);
+  assert.equal((await jar()).cookies.find((c) => c.name === 'certidao_session').value, 'segundo');
+});
+
+test('recusa path traversal, CDP remoto e cookies injetados antes da rede', async () => {
+  assert.throws(() => portalDe('../onr'), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
+  await assert.rejects(capturarCookies('https://externo'), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
+  await assert.rejects(importarSessao({ cookies: [cookie('tjsp', { value: 'valor\r\nheader: segredo' })] }), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
+  await assert.rejects(importarSessao({ cookies: [cookie()], porta: 1234 }), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
+});
