@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-17
+atualizado: 2026-09-19
 owner: OficialData
 tags: [verticais, advocacia]
 ---
@@ -34,7 +34,7 @@ respondem por acervos diferentes (SAJ × eproc), e o tribunal manda somar. O smo
 | ⏳ `pendente` | [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md) | **Cobertura das 27 UFs** — demanda Brasil Salomão. Levantamento de 2026-09-14 com evidência datada por afirmação, as 6 famílias de origem, o nível B (veredito sem documento) e a ordem de construção pelas praças do cliente (RJ → DF → BA) |
 | ✅ `concluido` | [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) | **AL vendendo desde 2026-09-12** — as 3 primeiras certidões que nascem sem revenda a substituir (cível, criminal, falência), sobre a base e-SAJ que já estava de pé. 3 PDFs reais com fé pública no mesmo dia, e as 4 grafias do TJAL que silenciavam campos do parser |
 | ⏳ `pendente` | [`certidoes-distribuicao-tjpr.md`](certidoes-distribuicao-tjpr.md) | **SPEC, nada construído.** O PR tem DUAS origens: 2º grau é do TJPR e é estadual (só cível × criminal); 1º grau é do **Ofício do Distribuidor de cada comarca** — e é lá que moram falência, inventário e família. **As duas cobram**, e a guia aceita PIX. Fecha o gap "PR — 1º grau não verificado" do levantamento nacional |
-| ⏳ `pendente` | [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md) | **Handoff, 2026-09-12.** As 4 certidões que sobraram atrás do GOV.BR **prata/ouro**: as 3 do eproc do TJSP (`certidao_tjsp`, `_civel_2grau`, `_criminal_eproc`) e o TJSC inteiro. Medido de graça que `certidoes.tjsp.jus.br` e `certidoes.tjsc.jus.br` são o **mesmo sistema** — resolver o GOV.BR uma vez abre as 4. A primeira tarefa não é código: é decidir **de quem é a conta**, porque a credencial é de PESSOA e a certidão imprime quem pediu |
+| ⏳ `em-andamento` | [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md) | **2026-09-19: sessão persistida construída e instalada.** Login humano via VNC, importação CDP/jar e manutenção a cada 20 minutos; jars separados por tribunal. A medição do TJSP fechou (1 h rolante); falta importar sessão NOVA e validar TJSC autenticado. A conta já é a pessoal do dono na revenda. Conferência TJSP própria entregue; protocolo das quatro continua pela InfoSimples |
 | ✅ `concluido` | [`backlog-cobertura-vitrine.md`](backlog-cobertura-vitrine.md) | Cobertura declarada antes do pagamento. **Zerado em 2026-08-27**: o último item (`protestos`/IEPTB) foi ao ar pela Direct Data, e lá a cobertura vem auto-declarada por UF na própria resposta |
 | ⏳ `pendente` | [`certidao-tjmg-rupe.md`](certidao-tjmg-rupe.md) | **SDD** da certidão cível/criminal do TJMG pelo portal RUPE — o único caminho conhecido para a estadual de MG, que não existe em fornecedor nenhum. **F0 decidida e F1–F3 entregues em 2026-08-27** (rol das 298 comarcas, reCAPTCHA v3, 3 rotas de RPA com trava dupla). A fonte ainda não existe, e o gate da F3 — 1 pedido real protocolado — segue aberto |
 | ⏳ `pendente` | [`backlog-fontes-assincronas.md`](backlog-fontes-assincronas.md) | Levar o relógio de expediente às demais fontes assíncronas. Feito só em `registradores_certidao` |
@@ -478,6 +478,9 @@ php artisan alertas:recalcular            # inclui o detector de certidão vence
 ```
 
 ## Log de progresso
+
+- **2026-09-19:** sessão humana eproc persistida e manutenção de 20 minutos instaladas; ativação
+  depende de login novo. As quatro fontes continuam protocolando pela revenda; runbook no doc do alvo.
 
 - **2026-09-17:** **rodapé do card da vitrine mostra UM chip, sempre** — o resto vai para o `+N`.
   Com teto de 2 os dois truncavam juntos ("Complementa a cív…" + "Sem eproc e 2º g…" + "+1", card de

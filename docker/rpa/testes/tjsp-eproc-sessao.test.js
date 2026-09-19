@@ -131,3 +131,22 @@ test('recusa path traversal, CDP remoto e cookies injetados antes da rede', asyn
   await assert.rejects(importarSessao({ cookies: [cookie('tjsp', { value: 'valor\r\nheader: segredo' })] }), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
   await assert.rejects(importarSessao({ cookies: [cookie()], porta: 1234 }), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
 });
+
+test('CDP captura cookies da aplicação e do SSO e apenas desconecta do Chrome humano', async () => {
+  const { default: puppeteer } = await import('puppeteer-core');
+  const browser = await puppeteer.launch({
+    executablePath: process.env.RPA_CHROMIUM ?? '/usr/bin/google-chrome', headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'],
+  });
+  try {
+    const page = await browser.newPage();
+    await page.setCookie(cookie(), cookie('tjsp', { name: 'Govbrid', domain: '.sso.acesso.gov.br', value: 'teste-dispositivo' }));
+    const porta = Number(new URL(browser.wsEndpoint()).port);
+    const cookies = await capturarCookies(porta);
+    assert.ok(cookies.some((c) => c.name === 'certidao_session' && c.value === 'antigo'));
+    assert.ok(cookies.some((c) => c.name === 'Govbrid' && c.value === 'teste-dispositivo'));
+    assert.equal(await page.evaluate(() => 1 + 1), 2);
+  } finally {
+    await browser.close();
+  }
+});

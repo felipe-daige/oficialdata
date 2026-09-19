@@ -516,7 +516,9 @@ services:
     #
     # Hash é o que a imagem de 2026-09-06 (`19c6615`) já usava, e ele identifica sem sugerir
     # escopo: dá para achar o código exato com `git show ed9f337`.
-    image: felipedaige/oficialdata:rpa-20260918-tjba-amd64
+    # Atualização incremental eproc sobre a imagem anterior; divergência do checkout registrada
+    # em docs/verticais/advocacia/certidoes-govbr-eproc.md (Instalação de 2026-09-19).
+    image: felipedaige/oficialdata:rpa-20260919-1cbf966-amd64
     restart: unless-stopped
     init: true
     mem_limit: 2g

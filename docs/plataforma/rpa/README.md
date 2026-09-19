@@ -525,6 +525,8 @@ Detalhe de cada um, com URL e campos medidos, em [`onr-ridigital.md`](onr-ridigi
       operacional em [govbr-eproc §3.4](../../verticais/advocacia/certidoes-govbr-eproc.md).
 - [x] **Sessão eproc — manutenção agendada.** `tjsp-eproc:sessao-importar` e
       `tjsp-eproc:sessao-manter`, com batida a cada 20 minutos e lock de cinco minutos.
+- [x] **Sessão eproc — instalada.** Imagem incremental `rpa-20260919-1cbf966-amd64`, preservando
+      as rotas da imagem anterior; detalhes da divergência de fontes e rebuild no doc do alvo.
 - [ ] **Sessão eproc — ativação autenticada.** Novo login humano e primeira renovação real;
       cookies da medição já venceram. TJSC precisa de login no seu próprio portal.
 
@@ -715,6 +717,10 @@ tocar a sessão: `rpa:sessao-importar` recebe a sessão do navegador e `rpa:sess
 de hora em hora) a mantém viva **sem gastar login** — e login é onde o captcha mora.
 
 ## Log de progresso
+
+- **2026-09-19 — eproc, passo 3:** instalado com 25 testes Node (9 eproc + 16 fundação), smoke
+  HTTP isolado e verificação Artisan/scheduler em produção. Sem sessão ativa: login humano novo
+  ainda necessário. Atualização incremental preservou TJBA/PJe ausentes do servidor no checkout.
 
 - **2026-09-19 — eproc, passo 2:** comandos Laravel, cron de 20 minutos e 49 testes passando
   (17 novos + 32 do cliente RPA). Falha técnica não vira ausência de sessão nem pedido de login.

@@ -595,6 +595,36 @@ config nova, senha gov.br ou chamada InfoSimples neste mecanismo.
 - [ ] Importar login humano novo e provar a primeira renovação pelo código versionado.
 - [ ] Provar login/renovação autenticada no TJSC (medição de TTL disponível é a do TJSP).
 
+### Instalação de 2026-09-19
+
+- [x] Imagem `felipedaige/oficialdata:rpa-20260919-1cbf966-amd64` construída localmente e instalada
+  no `oficialdata-rpa-1`; tag atualizada no compose. Não enviada ao registry.
+- [x] 25 testes Node (9 eproc + 16 fundação), 49 testes Laravel e Pint. Teste CDP usa cookies
+  sintéticos em Chrome isolado e confirma que desconectar o extrator não fecha o navegador humano.
+- [x] Smoke HTTP em container sem rede: token obrigatório, dois no-ops, jar inválido/expirado
+  recusado, rotas ONR/PJe preservadas. Em produção: `/saude` 200, PJe 200, rota TJBA preservada,
+  `artisan tjsp-eproc:sessao-manter` devolveu no-op para ambos, `schedule:list` mostrou `*/20`.
+
+**Divergência anterior encontrada na Fase 1 de instalação:** a imagem em execução
+(`rpa-20260918-tjba-amd64`) tinha TJBA/PJe no servidor, ausentes no `docker/rpa/src/servidor.js`
+do checkout. Já o checkout tinha ONR/DUC e `sessao.js` com parâmetro `familia`, ainda ausentes na
+imagem. Rebuild integral do checkout retiraria rotas em uso. Por isso esta release foi incremental:
+base anterior + `sessao.js` genérico do repositório + `tjsp-eproc/` + duas rotas/import no servidor
+da base + teste eproc. Demais módulos da base preservados; não instala as alterações ONR/DUC.
+
+O contexto exato de build está em `assets-privados/rpa/releases/20260919-eproc/` (Dockerfile e
+fontes, sem cookies ou segredos). Reproduzir localmente:
+
+```bash
+docker build -t felipedaige/oficialdata:rpa-20260919-1cbf966-amd64 assets-privados/rpa/releases/20260919-eproc
+docker compose up -d --no-deps --no-build --pull never rpa
+```
+
+**Antes de um futuro `docker compose build rpa`, reconciliar o checkout com a imagem instalada**,
+especialmente TJBA/PJe e as mudanças ONR/DUC. Os arquivos temporários `/app/extrair-cookies.mjs`
+e `/app/medir-sessao.mjs` não fazem parte da release; o extrator suportado agora é o versionado
+em `src/tjsp-eproc/`. Os jars antigos no volume foram preservados como referência e não usados.
+
 Herdar os padrões do §5 (dois gates, abrir PDF real, preço do produto) ao construir o protocolo.
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
@@ -667,6 +697,8 @@ autenticada separada. As quatro continuam protocolando pela InfoSimples.
 
 ## Log de progresso
 
+- 2026-09-19 — Passo 3: imagem incremental instalada, 25 testes Node e smoke HTTP/Artisan/scheduler
+  aprovados. Divergência imagem × checkout registrada; preservadas as rotas TJBA/PJe em uso.
 - 2026-09-19 — Passo 2: importação Laravel por CDP/arquivo/STDIN, manutenção dos dois tribunais a
   cada 20 minutos e 49 testes Laravel verdes. Runbook de ativação incluído; requer sessão NOVA.
 - 2026-09-19 — Passo 1: sessão persistida, extrator CDP e rotas HTTP versionados; oito testes sem
