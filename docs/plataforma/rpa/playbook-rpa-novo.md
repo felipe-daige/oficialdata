@@ -119,6 +119,65 @@ de captcha.
 - **Plugue de credencial isolado na camada de sessão.** Hoje é cookie colado por humano; amanhã é
   certificado A1. Trocar não pode tocar o cliente da API.
 
+### 1.1 🟢 GOV.BR: login humano UMA VEZ destrava qualquer alvo atrás da MESMA porta
+
+**Medido em 2026-09-19 no eproc do TJSP** (`docs/verticais/advocacia/certidoes-govbr-eproc.md`
+§3.4) e generalizável — é o mesmo truque que a InfoSimples usa (o cliente "conecta a conta GOV.BR
+UMA vez" e isso vale por ~1 ano; a conta é sempre pessoal e humana, nunca "de sistema").
+
+**O insight:** o captcha do gov.br mora no LOGIN (estabelecer a sessão SSO), não necessariamente em
+cada request seguinte. Se o alvo só exige "ter uma sessão gov.br válida" (nível Prata/Ouro), então:
+
+1. Humano loga UMA VEZ, de verdade, pelo Chrome do `rpa-1` — nunca automatizar o login em si, é
+   exatamente aí que mora o hCaptcha. Ver receita de acesso em §1.1.1 abaixo.
+2. Extrai os cookies via CDP (não precisa de browser depois disso — testado: `fetch` puro reproduz
+   a sessão, o cookie não prende no fingerprint do Chrome que abriu).
+3. Persiste em `/estado/<familia>/` pelo `sessao.js` **genérico** já existente (`familia` é
+   parâmetro — não precisa de mecanismo novo por alvo, só uma pasta nova).
+4. Mantém viva com um `<familia>:sessao-manter` batendo a **intervalo dentro do TTL que o PRÓPRIO
+   servidor declara** — nunca chutar. O TTL sai do header `Set-Cookie` (`Max-Age`/`expires`) ou de
+   um campo explícito na resposta (o PNB do ONR devolve `expiration` em `verify_token`). Medido no
+   TJSP: sessão Laravel padrão, `Max-Age=3600` (1 h), ROLANTE — cada toque reemite. Sem toque, morre
+   exatamente no prazo declarado (confirmado empiricamente, não só suposto pelo header).
+
+**🔴 Isto NÃO generaliza sozinho — verificar antes de investir a sessão de VNC:** existe alvo onde
+estar autenticado no gov.br **não afrouxa nada**, porque o captcha é da APLICAÇÃO por trás do SSO,
+não do login em si. `servicos.receitafederal.gov.br` (CND Federal) é esse caso — medido: "sessão
+gov.br válida + nosso token → `023` igual" (`cnd-federal.md`). Antes de montar VNC e keep-alive,
+testar rápido e barato: bater autenticado × anônimo no MESMO endpoint e comparar o comportamento do
+captcha. Se não mudar nada, o alvo não é candidato a este padrão — o problema está noutro lugar
+(perfil do navegador, ver topo deste doc).
+
+**Candidatos a avaliar** (nenhum confirmado ainda, cada um exige o teste acima antes de começar):
+qualquer fonte hoje presa atrás de GOV.BR prata/ouro onde a barreira é só "estar logado" — TJSC
+(mesmo sistema do TJSP), e outras que forem aparecendo. Registrar o resultado do teste (positivo OU
+negativo) no doc do alvo, mesmo que a resposta seja "não serve aqui" — evita repetir a pergunta.
+
+#### 1.1.1 Como logar UMA vez sem automatizar nada
+
+Login humano de verdade, olho no olho com o captcha, mas dentro do `rpa-1` (importa que o cookie
+nasça no MESMO ambiente/IP que vai reusá-lo depois — não testado se cookie exportado de fora
+funciona igual, e é mais barato garantir do que medir):
+
+1. `Xvfb` num display ISOLADO do de produção (`:98` se produção usa `:99`) — zero risco a job
+   automatizado rodando ao mesmo tempo.
+2. Chrome HONESTO no display isolado: `spawn` do binário puro (nunca `puppeteer.launch`, que injeta
+   `--enable-automation`), porta de depuração efêmera, `--disable-blink-features=AutomationControlled`
+   — mesma receita do `cnd-federal/emissao.js` §Fase 2 deste playbook.
+3. Acesso remoto pro humano ver e clicar: **túnel SSH `-L` é o padrão, mas pode falhar de forma
+   sistemática e nada óbvia** no Windows do operador (medido 2026-09-19: 3 portas diferentes, com e
+   sem admin, não era exclusão de porta do Hyper-V — causa não identificada). Fallback que funcionou
+   de primeira: DNAT temporário no host, escopado ao IP do operador, direto pro `IP_DO_CONTAINER:porta`
+   — sem túnel nenhum. Fechar a regra assim que o cookie for extraído.
+4. `x11vnc` no display isolado é como o humano enxerga a tela. **Ação de rede (abrir porta, VNC ou
+   DNAT) costuma ser bloqueada pelo classificador de permissão do Claude Code** ("Expose Local
+   Services"/"External Ingress Tunnel") — rodar os comandos manualmente (o operador com shell no
+   host) é o caminho, não vale tentar contornar.
+5. Depois do login: extrair cookies via CDP (`Network.getAllCookies` na sessão do CDP, não só
+   `page.cookies()` — pega os domínios todos, inclusive os de SSO fora do domínio alvo) e persistir.
+6. Derrubar tudo (VNC, Xvfb isolado, Chrome, regra de firewall) — a superfície temporária não fica
+   de pé depois de extrair o cookie.
+
 ### 🔴 Contexto de browser ISOLADO, sempre
 
 O contexto padrão guarda cookies entre execuções, e aí **as verificações passam pelo motivo errado**:

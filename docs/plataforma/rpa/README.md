@@ -458,6 +458,12 @@ serial é trava de recurso, o mutex é trava de correção) e `src/sessao.js` (j
 modo `0600`, renovação aos 70 % do TTL). O identificador da conta é um hash: o e-mail nunca vira
 nome de arquivo nem chave de log.
 
+**GOV.BR especificamente:** login humano UMA vez (nunca automatizado — é lá que mora o hCaptcha),
+sessão persistida e mantida viva por toque periódico dentro do TTL que o próprio servidor declara.
+Generaliza para qualquer alvo onde a barreira é só "estar logado" (não vale para alvo com captcha
+PRÓPRIO da aplicação, independente do gov.br — testar antes). Receita completa + caso medido no
+TJSP: [`playbook-rpa-novo.md`](playbook-rpa-novo.md) §1.1.
+
 O login é **e-mail + senha** — as mesmas `CONSULTAS_REGISTRADORES_LOGIN`/`SENHA` que a
 `registradores_matricula` já usa via InfoSimples (conferidas preenchidas no `.env` em 2026-08-18).
 O reCAPTCHA do formulário é servido oculto (`hideShowDiv(false)` emitido pelo servidor no
