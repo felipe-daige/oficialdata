@@ -559,12 +559,12 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          * motivo original caducou — hoje o eproc é a única cobertura do TRF6 e fica fora da
          * vitrine apenas pela pendência descrita abaixo.
          *
-         * 🔴 **PENDÊNCIA CONHECIDA, não esquecimento:** o card da vitrine consulta pela fonte que
-         * ele nomeia, e a nomeada é a PJe — que devolve `nao_encontrado` para processo nativo do
-         * TRF6. O monitoramento já sai pelo eproc; a CONSULTA AVULSA do card, não. Trocar o card
-         * é decisão de vitrine e está registrada em `mapa-sistemas-tribunais.md`.
+         * ✅ **PENDÊNCIA FECHADA em 2026-09-19, e quem a fechou foi uma remoção.** O card do
+         * tribunal nomeava a `trf6_pje_processos` — que devolve `nao_encontrado` para processo
+         * NATIVO do TRF6 —, então o monitoramento saía pelo eproc e a consulta avulsa, não. Com o
+         * PJe fora do PROJETO (2026-09-14) não há duas fontes disputando o tribunal, e o eproc
+         * passou a ter card. Ele SAIU desta lista: agora aparece na vitrine como as demais.
          */
-        'trf6_eproc_processos',
         /*
          * Os 44 pares da Justiça do Trabalho: fora da vitrine pelo MESMO motivo do
          * `datajud_historico` e do `trt_processos` — endereçam por NÚMERO, não por parte.

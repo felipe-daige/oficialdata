@@ -702,6 +702,19 @@ $fontesPesquisaProcessual = [
      * não pagina. TJMA, TJPE e TRF1 ficaram sem cobertura nenhuma; TJMG ganhou o eproc no mesmo
      * dia e o TRF6 já preferia o dele.
      */
+    /*
+     * ✅ TRF6 pelo eproc — o card VOLTOU em 2026-09-19, e o que o destravou foi uma remoção.
+     *
+     * A fonte ficou fora da vitrine desde que nasceu por uma razão real: o card do tribunal
+     * nomeava a `trf6_pje_processos`, e ela devolve `nao_encontrado` para processo NATIVO do TRF6
+     * (0 de 3 no censo, contra 2 de 2 nos herdados do TRF1). O monitoramento já saía pelo eproc; a
+     * consulta avulsa do card, não — e trocar o card era decisão de vitrine, registrada como
+     * pendência.
+     *
+     * Com o PJe fora do PROJETO (2026-09-14) não há duas fontes disputando o tribunal: quem
+     * responde pela Justiça Federal de Minas é o eproc, que busca por PARTE — a chave da vitrine.
+     */
+    'trf6_eproc_processos',
     // ✅ TJMG pelo eproc, 1º e 2º grau (2026-09-14) — a porta que devolveu o card a Minas no mesmo
     // dia em que o PJe saiu. Ver `TjmgEprocPrimeiroGrauFonte`.
     'tjmg_eproc_primeiro_grau',

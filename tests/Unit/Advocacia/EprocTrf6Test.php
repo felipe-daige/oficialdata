@@ -414,3 +414,22 @@ it('a fonte declara custo e roteia o TRF6 pelo eproc, com a PJe atrás', functio
     expect(app(\App\Services\Monitoramento\TribunalRouter::class)->fonteDoDestino('4.06', 1)?->chave())
         ->toBe('trf6_eproc_processos');
 });
+
+it('o TRF6 volta à prateleira: o card que o bloqueava não existe mais', function () {
+    // 🔴 A fonte ficou FORA da vitrine desde que nasceu, e por um motivo real: o card do tribunal
+    // nomeava a `trf6_pje_processos`, que devolve `nao_encontrado` para processo NATIVO do TRF6
+    // (0 de 3 no censo, contra 2 de 2 nos herdados do TRF1). O monitoramento já saía pelo eproc; a
+    // consulta AVULSA do card, não. Trocar o card era decisão de vitrine, e ficou registrada como
+    // pendência.
+    //
+    // Em 2026-09-14 a PJe saiu do PROJETO — classe, provider e rota do RPA. Com ela fora, não há
+    // mais duas fontes disputando o tribunal, e a pendência se resolve sozinha: quem responde pela
+    // Justiça Federal de Minas é o eproc, e ele passa a ter card.
+    $prateleira = (array) config('advocacia.grupos.processual.fontes');
+
+    expect($prateleira)->toContain('trf6_eproc_processos')
+        ->and($prateleira)->not->toContain('trf6_pje_processos')
+        // O card só é honesto porque a fonte busca por PARTE — é a chave da vitrine.
+        ->and((new Trf6EprocProcessosFonte)->aceitaBuscaPorDocumento())->toBeTrue()
+        ->and(config('consultas.fonte_nome.trf6_eproc_processos'))->not->toBeNull();
+});
