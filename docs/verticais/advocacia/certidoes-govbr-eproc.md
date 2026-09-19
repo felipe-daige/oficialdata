@@ -438,6 +438,20 @@ humano tem de acontecer NO nosso Chrome (depuração remota por túnel, ou VNC t
 
 Nada disso toca o hCaptcha, protocola pedido ou gasta com provedor.
 
+**Estado operacional (2026-09-19, sessão em curso):** passo 1 preparado, login ainda NÃO feito.
+
+- `Xvfb :98` sobe ISOLADO do `:99` de produção (nenhum job automatizado é tocado) e o Chrome
+  HONESTO (binário puro, sem `puppeteer.launch` — mesma receita do `cnd-federal/emissao.js`:
+  `spawn` + porta de depuração efêmera + `--disable-blink-features=AutomationControlled`) já está
+  aberto nele em `certidoes.tjsp.jus.br`, perfil `/tmp/govbr-login-*` dentro do `rpa-1`.
+- `x11vnc` foi instalado no container (efêmero — some no próximo recreate) mas **iniciar o
+  listener foi bloqueado pelo classificador de permissão do Claude Code** ("Expose Local
+  Services"). Falta só isto: alguém com shell no host rodar o `x11vnc` (comando pronto, ver
+  handoff da sessão) e abrir um túnel SSH `-L` até `172.18.0.6:5901` para logar via VNC.
+- Depois do login: extrair cookies via CDP na porta de depuração do perfil (`DevToolsActivePort`)
+  e gravar com `sessao.js` (`familia = 'tjsp-eproc'`) — mecanismo genérico, não precisa de rota
+  Laravel nova pra esta medição.
+
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
 O GOV.BR é OIDC padrão e bem documentado. Duas rotas:
