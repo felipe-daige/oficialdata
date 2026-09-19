@@ -197,3 +197,89 @@ it('o gate de proxy do PJe reflete a medicao por tribunal', function () {
             ->toBeTrue("TRT{$t} não foi provado direto — tem de continuar no proxy");
     }
 });
+
+/**
+ * 🔴 O 402 do IPRoyal é a NOSSA conta, não a origem — e as duas ações são opostas: uma é recarregar
+ * tráfego, a outra é esperar o portal voltar. Enquanto não havia como distinguir, 19 h de saída
+ * morta apareceram como `ORIGEM_INALCANCAVEL`, mandando o operador conferir um TST intacto
+ * (2026-09-18). O cabeçalho `X-Response-Origin: proxy-server` é quem assina a recusa.
+ */
+it('reconhece o 402 do proprio proxy como falta de saldo', function () {
+    $resposta = new Illuminate\Http\Client\Response(
+        new GuzzleHttp\Psr7\Response(402, ['X-Response-Origin' => 'proxy-server'])
+    );
+
+    expect(ProxyResidencial::recusaPropria($resposta))->toBe('EGRESSO_SEM_SALDO');
+});
+
+/**
+ * 🔴 O caminho REAL é este. A CNDT fala HTTPS, o proxy recusa o `CONNECT`, e o Laravel entrega
+ * `RequestException` — NÃO `ConnectionException`. Medido em 2026-09-18: por isso o laço de retry
+ * do `CndtOrigem::get()`, que só pega `ConnectionException`, nunca viu esta falha.
+ */
+it('reconhece a recusa do proxy quando ela chega como RequestException do CONNECT', function () {
+    $excecao = new Illuminate\Http\Client\RequestException(
+        new Illuminate\Http\Client\Response(
+            new GuzzleHttp\Psr7\Response(402, ['X-Response-Origin' => 'proxy-server'])
+        )
+    );
+
+    expect(ProxyResidencial::recusaPropria($excecao))->toBe('EGRESSO_SEM_SALDO');
+});
+
+/**
+ * 🔴 A trava que impede o tiro no pé: um `402` da ORIGEM não é a nossa conta. Sem esta checagem,
+ * uma origem que responda 402 tiraria CNDT, TRT15 e TJRJ-2G da venda de uma vez — o corte conjunto
+ * só é seguro porque a assinatura do proxy é exigida.
+ */
+it('nao confunde um 402 vindo da origem com recusa do proxy', function () {
+    $daOrigem = new Illuminate\Http\Client\Response(new GuzzleHttp\Psr7\Response(402));
+
+    expect(ProxyResidencial::recusaPropria($daOrigem))->toBeNull();
+});
+
+/**
+ * 🔴 A lista dos afetados é DERIVADA do config, nunca escrita à mão. O flag `via_proxy_residencial`
+ * já existe por tribunal/portal e é medido caso a caso; uma segunda lista divergiria no primeiro
+ * tribunal que mudasse de lado, e o corte conjunto pararia de cobrir exatamente quem depende.
+ */
+it('deriva do config quais fontes dependem da saida residencial', function () {
+    config([
+        'rpa.cndt.via_proxy_residencial' => true,
+        'consultas.providers.pje_consulta_api.portais' => [
+            'trt15' => ['url' => 'https://pje.trt15.jus.br', 'via_proxy_residencial' => true],
+            'trt9' => ['url' => 'https://pje.trt9.jus.br', 'via_proxy_residencial' => false],
+        ],
+        'consultas.providers.eproc.portais' => [
+            'tjrj' => [
+                'primeiro-grau' => ['via_proxy_residencial' => false],
+                'segundo-grau' => ['via_proxy_residencial' => true],
+            ],
+        ],
+    ]);
+
+    expect(ProxyResidencial::fontesDependentes())->toBe([
+        'cndt',
+        'tjrj_eproc_segundo_grau',
+        'trt15_pje_consulta_api_primeiro_grau',
+        'trt15_pje_consulta_api_segundo_grau',
+    ]);
+});
+
+/**
+ * 🔴 A trava contra deriva: chave derivada que não existe no registry cortaria o nada, em silêncio.
+ * Este teste roda contra o config REAL — portal novo marcado `via_proxy_residencial` sem fonte
+ * correspondente quebra a suíte em vez de virar corte inócuo em produção.
+ */
+it('toda fonte derivada existe mesmo no registry', function () {
+    // 🔴 `todas()`, nunca `fontesDe()`: este último filtra por `pronta()`, então mediria
+    // PRONTIDÃO em vez de EXISTÊNCIA — e bastava um disjuntor aberto no cache por um teste
+    // anterior para a trava acusar "fonte inexistente" sobre uma fonte que existe.
+    $existentes = collect(app(App\Services\Consultas\FonteRegistry::class)->todas())
+        ->map(fn ($f) => $f->chave())
+        ->all();
+
+    foreach (ProxyResidencial::fontesDependentes() as $chave) {
+        expect($existentes)->toContain($chave);
+    }
+});

@@ -7,6 +7,7 @@ use App\Services\Consultas\Cndt\CndtOrigem;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\RpaDisponibilidade;
 use App\Support\Mail\Blocos;
+use App\Support\ProxyResidencial;
 use App\Support\Telegram\Mensagem;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -115,6 +116,17 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
         $cndt = str_contains($alvo, 'CNDT');
 
         [$acao, $porque] = match (true) {
+            // 🔴 Vem ANTES do ramo de acesso porque se parece com ele e não é: ninguém respondeu,
+            // mas quem recusou foi a NOSSA saída paga, não a origem. Em 2026-09-18 o texto de
+            // acesso mandou conferir o TST e o IP — os dois intactos — enquanto o que faltava era
+            // tráfego. Ação errada custa a manhã do operador.
+            $codigo === ProxyResidencial::RECUSA_SEM_SALDO => [
+                'Recarregar o tráfego do proxy residencial (IPRoyal).',
+                'A origem não foi consultada: a saída recusou antes, com `402 Payment Required`. '
+                    .'Nenhum nó, espera ou deploy muda isso — só a recarga. As fontes que dependem '
+                    .'dessa saída voltam sozinhas na primeira chamada que passar.',
+            ],
+
             // 🔴 Manutenção DECLARADA e portal mudo não são a mesma coisa, e pedem conferências
             // diferentes: uma se lê no aviso do órgão, a outra se mede na conexão. O texto único
             // mandava procurar aviso de manutenção diante de um simples `TIMEOUT`.

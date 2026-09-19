@@ -200,3 +200,87 @@ it('a mesma fonte saindo por OUTRA causa não abre uma segunda linha no kanban',
     expect(AdminPendencia::count())->toBe(1)
         ->and(AdminPendencia::sole()->nota)->toContain('FORMA_INESPERADA');
 });
+
+/**
+ * 🔴 A ação tem de ser a que RESOLVE. Em 2026-09-18 a saída ficou sem saldo e a pendência mandava
+ * "conferir se a origem está no ar e por qual IP estamos saindo" — o TST estava intacto, o IP
+ * estava certo, e o que faltava era recarregar tráfego. Ação errada custa a manhã do operador.
+ */
+it('a recusa da saida manda recarregar, nao conferir a origem', function () {
+    $acao = RpaCanarioQuebrouAdmin::acaoPara('CNDT', App\Support\ProxyResidencial::RECUSA_SEM_SALDO, curta: true);
+
+    expect($acao)->toContain('Recarregar')
+        ->and($acao)->not->toContain('origem está no ar');
+});
+
+/**
+ * 🔴 O corte é CONJUNTO. A saída é compartilhada: se a CNDT levou `402`, TRT15 e TJRJ-2G estão
+ * mortos pelo mesmo motivo. Em 2026-09-18 só a CNDT tinha canário, e as outras duas seguiram
+ * vendendo 19 h com a saída no chão.
+ */
+it('a recusa da saida tira da venda todas as fontes que dependem dela', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    config([
+        'rpa.cndt.via_proxy_residencial' => true,
+        'consultas.providers.pje_consulta_api.portais' => [
+            'trt15' => ['url' => 'https://pje.trt15.jus.br', 'via_proxy_residencial' => true],
+        ],
+        'consultas.providers.eproc.portais' => [],
+    ]);
+
+    // O seeder cria estas linhas em produção; com RefreshDatabase a tabela nasce vazia e
+    // `publicar()` sai cedo quando a fonte não tem linha.
+    foreach (App\Support\ProxyResidencial::fontesDependentes() as $i => $chave) {
+        App\Models\IntegracaoStatus::create([
+            'chave' => $chave,
+            'nome' => 'Fonte '.$chave,
+            'grupo' => 'consultas',
+            'ordem' => 900 + $i,
+            'status' => App\Models\IntegracaoStatus::STATUS_OPERACIONAL,
+            'origem' => App\Models\IntegracaoStatus::ORIGEM_AUTO,
+        ]);
+    }
+
+    Http::fake(function () {
+        throw new Illuminate\Http\Client\RequestException(
+            new Illuminate\Http\Client\Response(
+                new GuzzleHttp\Psr7\Response(402, ['X-Response-Origin' => 'proxy-server'])
+            )
+        );
+    });
+
+    $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(1);
+
+    foreach (App\Support\ProxyResidencial::fontesDependentes() as $chave) {
+        expect(App\Models\IntegracaoStatus::where('chave', $chave)->value('status'))
+            ->toBe(App\Models\IntegracaoStatus::STATUS_FORA, "fonte ainda vendendo: {$chave}");
+    }
+});
+
+/**
+ * 🔴 A banda é o recurso escasso desde 2026-09-06, e o canário é quem mais gasta. A vivacidade
+ * (`/api/captcha`) continua de 10 em 10 min; a forma, que muda raramente, passa a 1×/h. Sem isto
+ * são 144 corridas/dia × duas páginas HTML inteiras pela saída paga.
+ */
+it('confere a forma na primeira corrida da hora e so a vivacidade nas seguintes', function () {
+    $caminhos = [];
+    Http::fake(function ($request) use (&$caminhos) {
+        $caminhos[] = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        return Http::response(match ((string) parse_url($request->url(), PHP_URL_PATH)) {
+            '/gerarCertidao' => '<input id="cpfCnpj"><input id="captcha-resposta">'
+                .'<input id="captcha-token"><button id="botao-emitir">',
+            '/api/captcha' => ['token' => 'tok', 'imagem' => base64_encode("\xFF\xD8\xFFjpeg")],
+            default => '<a href="/gerarCertidao">Emitir certidão</a>',
+        });
+    });
+
+    $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(0);
+    expect($caminhos)->toBe(['/', '/gerarCertidao', '/api/captcha']);
+
+    $caminhos = [];
+    $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(0);
+
+    expect($caminhos)->toBe(['/api/captcha']);
+});

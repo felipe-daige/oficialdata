@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Saude;
 use App\Models\FonteSaudeEvento;
 use App\Models\IntegracaoStatus;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Support\ProxyResidencial;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -37,6 +38,13 @@ class FonteSaudeService
      * fonte que já estava fora por falha real da origem continua fora.
      */
     public const MOTIVO_MENSALIDADE = 'Mensalidade: ';
+
+    /**
+     * Prefixo do motivo escrito quando a SAÍDA RESIDENCIAL recusou por falta de saldo. Mesma
+     * função dos outros dois prefixos: recarregar reabre só o que a falta de saldo derrubou — uma
+     * fonte que já estava fora por forma quebrada continua fora.
+     */
+    public const MOTIVO_EGRESSO = 'Saída residencial: ';
 
     /**
      * Mapa chave => ['status','origem'] memoizado NO PROCESSO, por cima do cache de 30 s.
@@ -717,6 +725,72 @@ class FonteSaudeService
         $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'Mensalidade do provedor renovada.');
     }
 
+    /**
+     * A saída residencial recusou por falta de saldo: TODAS as fontes que dependem dela saem da
+     * venda, na PRIMEIRA ocorrência.
+     *
+     * 🔴 Não passa por voto e não espera alvos distintos, pelo mesmo motivo de
+     * {@see marcarMensalidadeVencida()}: não há o que medir. O `402` não é nó ruim nem azar de
+     * volta — todo nó devolve o mesmo, porque o que acabou é a nossa conta de tráfego. Esperar três
+     * alvos seria deixar mais duas pessoas baterem numa saída que já respondeu, por extenso, que
+     * não atende ninguém.
+     *
+     * 🔴 E derruba as IRMÃS, não só quem mediu. A saída é compartilhada: se a CNDT levou `402`, o
+     * TRT15 e o TJRJ-2G estão mortos pelo mesmo motivo — deduzir isso é seguro, e esperar cada uma
+     * tropeçar sozinha é cobrar ou pendurar consulta por uma causa já conhecida. Em 2026-09-18 só a
+     * CNDT tinha canário; as outras duas ficaram vendendo 19 h com a saída no chão.
+     */
+    public function marcarEgressoSemSaldo(string $motivo): void
+    {
+        $dependentes = ProxyResidencial::fontesDependentes();
+
+        foreach ($dependentes as $fonte) {
+            $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_EGRESSO.$motivo);
+        }
+
+        // 🔴 Fonte sem linha em `integracao_statuses` é INVISÍVEL ao breaker: `publicar()` devolve
+        // cedo e o corte não acontece — calado. Em 2026-09-19 eram 29 de 240 fontes nessa situação,
+        // e uma delas (`tjrj_eproc_segundo_grau`) depende justamente desta saída: o corte prometia
+        // quatro e entregava três. Consertar o cadastro não é trabalho deste método; fingir que
+        // cortou, também não.
+        $semLinha = array_values(array_diff(
+            $dependentes,
+            IntegracaoStatus::whereIn('chave', $dependentes)->pluck('chave')->all(),
+        ));
+
+        if ($semLinha !== []) {
+            Log::warning('Saída residencial sem saldo: fontes dependentes sem linha em integracao_statuses — continuam à venda', [
+                'fontes' => $semLinha,
+            ]);
+        }
+    }
+
+    /**
+     * A saída voltou a responder: reabre APENAS o que a falta de saldo derrubou.
+     *
+     * 🔴 A checagem do prefixo é a peça inteira, e ela se apoia numa propriedade do
+     * {@see publicar()}: uma fonte que JÁ estava `fora` por outro motivo não teve o motivo
+     * reescrito pelo corte da saída (o curto-circuito devolve antes). Então ela não carrega este
+     * prefixo, e a recarga não a devolve à venda — que é o desejado: o saldo voltou, a forma
+     * quebrada dela não.
+     */
+    public function reabrirSeDerrubadaPeloEgresso(): void
+    {
+        foreach (ProxyResidencial::fontesDependentes() as $fonte) {
+            $linha = IntegracaoStatus::where('chave', $fonte)->first();
+
+            if ($linha === null
+                || $linha->status !== IntegracaoStatus::STATUS_FORA
+                || ! str_starts_with((string) $linha->motivo_auto, self::MOTIVO_EGRESSO)) {
+                continue;
+            }
+
+            // Os votos acumulados durante o bloqueio são da saída morta, não da origem.
+            $this->zerarVotos($fonte);
+            $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'Saída residencial voltou a responder.');
+        }
+    }
+
     public function reabrirSeDerrubadaPeloCanario(string $fonte): void
     {
         $linha = IntegracaoStatus::where('chave', $fonte)->first();
@@ -773,7 +847,10 @@ class FonteSaudeService
 
             if (str_contains($motivo, 'permanente')
                 || str_starts_with($motivo, self::MOTIVO_CANARIO)
-                || str_starts_with($motivo, self::MOTIVO_MENSALIDADE)) {
+                || str_starts_with($motivo, self::MOTIVO_MENSALIDADE)
+                // 🔴 Tráfego pré-pago não se recarrega sozinho — devolver à venda em 120 min só
+                // faria o cliente descobrir o zero de novo, e a fonte piscaria a cada janela.
+                || str_starts_with($motivo, self::MOTIVO_EGRESSO)) {
                 continue;
             }
 

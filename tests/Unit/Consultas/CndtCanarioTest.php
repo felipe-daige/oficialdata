@@ -210,3 +210,74 @@ it('código que não é captcha, acesso nem forma não inventa diagnóstico', fu
         ->and($email)->not->toContain('forma do portal mudou')
         ->and($email)->not->toContain('não respondeu');
 });
+
+/**
+ * 🔴 A terceira causa. A §4.6 separou ACESSO de FORMA porque pediam ações opostas; o `402` do nosso
+ * próprio proxy é uma TERCEIRA, e enquanto ela se disfarçava de `ORIGEM_INALCANCAVEL` o operador
+ * era mandado conferir um TST intacto. Em 2026-09-18 foram 19 h assim, 113 aberturas do disjuntor.
+ */
+function proxySemSaldo(): never
+{
+    throw new Illuminate\Http\Client\RequestException(
+        new Illuminate\Http\Client\Response(
+            new GuzzleHttp\Psr7\Response(402, ['X-Response-Origin' => 'proxy-server'])
+        )
+    );
+}
+
+it('a recusa do proprio proxy vira EGRESSO_SEM_SALDO, nao ORIGEM_INALCANCAVEL', function () {
+    config(['rpa.cndt.via_proxy_residencial' => true]);
+    Http::fake(fn () => proxySemSaldo());
+
+    $desafio = (new CndtOrigem)->desafio();
+
+    expect($desafio['estado'])->toBe(EstadoLeitura::FALHA->value)
+        ->and($desafio['codigo'])->toBe('EGRESSO_SEM_SALDO');
+});
+
+it('o canario tambem acusa a recusa do proxy em vez de culpar a origem', function () {
+    config(['rpa.cndt.via_proxy_residencial' => true]);
+    Http::fake(fn () => proxySemSaldo());
+
+    $resultado = (new CndtOrigem)->canario();
+
+    expect($resultado['codigo'])->toBe('EGRESSO_SEM_SALDO')
+        ->and($resultado['quebradas'])->toBe([]);
+});
+
+/**
+ * 🔴 A corrida deixou de ser grátis em 2026-09-06 e ninguém revisitou a premissa. O comentário que
+ * justifica `everyTenMinutes` em `routes/console.php` diz "corrida grátis — não faz login, não
+ * emite, não gasta solve": verdade em OCR e em emissão, falsa em BANDA desde que a saída virou o
+ * proxy pago. São 144 corridas/dia baixando duas páginas HTML inteiras, e foi isso que consumiu o
+ * 1 GB comprado em 2026-08-29.
+ *
+ * O que prova a origem VIVA é o `/api/captcha`, que é leve. As duas páginas provam a FORMA, que
+ * muda raramente — e por isso passam a ter cadência própria.
+ */
+it('a corrida de vivacidade nao baixa as paginas HTML, so o desafio', function () {
+    $caminhos = [];
+    Http::fake(function ($request) use (&$caminhos) {
+        $caminhos[] = caminhoCndt($request);
+
+        return origemCndtDePe($request->url());
+    });
+
+    $resultado = (new CndtOrigem)->canario(conferirForma: false);
+
+    expect($caminhos)->toBe(['/api/captcha'])
+        ->and($resultado['estado'])->toBe(EstadoLeitura::SUCESSO->value);
+});
+
+it('a corrida completa continua conferindo a forma das duas paginas', function () {
+    $caminhos = [];
+    Http::fake(function ($request) use (&$caminhos) {
+        $caminhos[] = caminhoCndt($request);
+
+        return origemCndtDePe($request->url());
+    });
+
+    (new CndtOrigem)->canario();
+
+    expect($caminhos)->toBe(['/', '/gerarCertidao', '/api/captcha']);
+});

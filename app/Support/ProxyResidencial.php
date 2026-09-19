@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+
 /**
  * A saída residencial brasileira, montada num lugar só.
  *
@@ -21,6 +24,9 @@ namespace App\Support;
  */
 class ProxyResidencial
 {
+    /** A saída recusou porque o tráfego pré-pago acabou. Recarregar é a única ação que resolve. */
+    public const RECUSA_SEM_SALDO = 'EGRESSO_SEM_SALDO';
+
     /**
      * A URL de proxy pronta para `withOptions(['proxy' => ...])`, ou `null` quando a saída está
      * desligada ou sem credencial — o chamador então fala direto com a origem.
@@ -57,5 +63,77 @@ class ProxyResidencial
         $credencial = $usuario !== '' ? $usuario.':'.rawurlencode($senha).'@' : '';
 
         return sprintf('%s://%s%s:%d', config('rpa.proxy_residencial.tipo', 'http'), $credencial, $host, $porta);
+    }
+
+    /**
+     * A saída recusou por conta PRÓPRIA? Devolve o código da recusa, ou `null` quando quem
+     * respondeu foi a origem.
+     *
+     * 🔴 **Esta distinção é a diferença entre duas ações opostas.** Um `402` do IPRoyal é a NOSSA
+     * conta de tráfego no zero — se resolve recarregando, e nenhum nó, nenhuma espera e nenhum
+     * deploy muda isso. Um `402` vindo da ORIGEM seria dela. Enquanto as duas chegavam como
+     * `ORIGEM_INALCANCAVEL`, 19 h de saída morta (2026-09-18) apareceram como "o TST não responde",
+     * e o operador foi mandado conferir um portal intacto — ver `docs/plataforma/rpa/cndt-tst.md` §4.6.
+     *
+     * Quem assina a recusa é o cabeçalho `X-Response-Origin: proxy-server`, que o IPRoyal põe na
+     * resposta dele e a origem não tem como forjar do outro lado do túnel. Sem ele, o status é da
+     * origem e não se conclui nada sobre a nossa conta.
+     */
+    public static function recusaPropria(Response|RequestException|null $resposta): ?string
+    {
+        // 🔴 As duas formas são o MESMO evento. Em HTTP puro o proxy responde e vira `Response`; em
+        // HTTPS ele recusa o `CONNECT` e o Laravel embrulha em `RequestException` — que NÃO é
+        // `ConnectionException`, e por isso escapava do laço de retry do `CndtOrigem::get()`.
+        // Quem consome não deve precisar saber de qual lado do túnel a falha veio.
+        $resposta = $resposta instanceof RequestException ? $resposta->response : $resposta;
+
+        if ($resposta === null || $resposta->header('X-Response-Origin') !== 'proxy-server') {
+            return null;
+        }
+
+        return $resposta->status() === 402 ? self::RECUSA_SEM_SALDO : null;
+    }
+
+    /**
+     * As chaves de fonte que dependem desta saída, DERIVADAS do config.
+     *
+     * 🔴 **Derivado, nunca escrito à mão.** O flag `via_proxy_residencial` é medido por tribunal e
+     * por grau — o par TRIBUNAL × IP DE SAÍDA, como diz o comentário em `config/consultas.php` — e
+     * muda de lado sem aviso. Uma segunda lista divergiria no primeiro tribunal que mudasse, e o
+     * corte conjunto passaria a cobrir quem não precisa ou a deixar de fora quem precisa. Um teste
+     * confere cada chave derivada contra o `FonteRegistry`, então portal novo sem fonte
+     * correspondente quebra a suíte em vez de virar corte inócuo em produção.
+     *
+     * @return list<string> ordenada, para o corte e o log serem estáveis entre corridas
+     */
+    public static function fontesDependentes(): array
+    {
+        $fontes = [];
+
+        if (config('rpa.cndt.via_proxy_residencial')) {
+            $fontes[] = 'cndt';
+        }
+
+        foreach ((array) config('consultas.providers.eproc.portais', []) as $tribunal => $graus) {
+            foreach ((array) $graus as $grau => $portal) {
+                if (is_array($portal) && ($portal['via_proxy_residencial'] ?? false)) {
+                    $fontes[] = $tribunal.'_eproc_'.str_replace('-', '_', (string) $grau);
+                }
+            }
+        }
+
+        // O flag do PJe é por TRIBUNAL (a config não separa grau ali), e os dois graus saem pelo
+        // mesmo endereço — então os dois caem juntos.
+        foreach ((array) config('consultas.providers.pje_consulta_api.portais', []) as $trt => $portal) {
+            if (is_array($portal) && ($portal['via_proxy_residencial'] ?? false)) {
+                $fontes[] = $trt.'_pje_consulta_api_primeiro_grau';
+                $fontes[] = $trt.'_pje_consulta_api_segundo_grau';
+            }
+        }
+
+        $fontes = array_values(array_unique($fontes));
+        sort($fontes);
+
+        return $fontes;
     }
 }

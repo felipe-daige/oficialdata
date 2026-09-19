@@ -116,3 +116,21 @@ it('é independente do disjuntor do ONR', function () {
     expect((new CndtDisponibilidade)->degradada())->toBeTrue()
         ->and($onr->disponivel())->toBeTrue(); // o do ONR não foi tocado
 });
+
+/**
+ * 🔴 A saída sem saldo é CONCLUSIVA na primeira — não entra no streak de 3.
+ *
+ * O streak existe para o que pode ser azar da volta: nó ruim, timeout, um `504` do próprio proxy.
+ * O `402` não é nada disso — é a nossa conta de tráfego no zero, e as três voltas seguintes
+ * devolvem exatamente o mesmo. Contar streak aqui só atrasaria a saída da venda em duas consultas
+ * pagas que já nasceriam mortas.
+ */
+it('a recusa da saida por falta de saldo abre o disjuntor na PRIMEIRA', function () {
+    config(['rpa.cndt.falhas_para_abrir' => 3]);
+
+    $disjuntor = new App\Services\Rpa\CndtDisponibilidade;
+
+    expect($disjuntor->registrarFalha(App\Support\ProxyResidencial::RECUSA_SEM_SALDO))->toBeTrue()
+        ->and($disjuntor->degradada())->toBeTrue()
+        ->and($disjuntor->motivo())->toBe(App\Support\ProxyResidencial::RECUSA_SEM_SALDO);
+});

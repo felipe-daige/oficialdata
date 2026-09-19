@@ -3,6 +3,7 @@
 namespace App\Services\Rpa;
 
 use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Support\ProxyResidencial;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -106,7 +107,11 @@ class CndtDisponibilidade
      */
     public function registrarFalha(string $codigo): bool
     {
-        if (in_array($codigo, self::CODIGOS_LAYOUT, true)) {
+        // 🔴 Conclusivo na primeira, junto com a forma quebrada — mas por motivo OPOSTO. A forma
+        // não melhora sozinha porque exige mão humana no código; a saída sem saldo não melhora
+        // sozinha porque exige recarga. As duas têm em comum o que importa aqui: a volta seguinte
+        // devolve exatamente a mesma resposta, então streak só adiaria a saída da venda.
+        if (in_array($codigo, self::CODIGOS_LAYOUT, true) || $codigo === ProxyResidencial::RECUSA_SEM_SALDO) {
             return $this->abrir($codigo, 1);
         }
 

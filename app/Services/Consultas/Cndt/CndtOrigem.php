@@ -6,6 +6,7 @@ use App\Services\Rpa\EstadoLeitura;
 use App\Support\ProxyResidencial;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -58,6 +59,17 @@ class CndtOrigem
      * {@see \App\Notifications\RpaCanarioQuebrouAdmin} a leem daqui em vez de repetir strings.
      */
     public const CODIGOS_ACESSO = ['ORIGEM_INALCANCAVEL', 'ORIGEM_INDISPONIVEL'];
+
+    /**
+     * Códigos em que NÃO há forma a conferir, porque ninguém respondeu o conteúdo. É o que o
+     * canário usa para devolver cedo sem marcar checagem quebrada.
+     *
+     * 🔴 Inclui a recusa do nosso egresso, mas {@see CODIGOS_ACESSO} NÃO — e a diferença é de
+     * dinheiro. `CODIGOS_ACESSO` é spread dentro de `CndtDisponibilidade::CODIGOS_TRANSITORIOS`,
+     * onde o desfecho conta streak e só abre o disjuntor na 3ª. A saída sem saldo é CONCLUSIVA na
+     * primeira: não há nó para trocar nem azar de volta, todo nó devolve o mesmo `402`.
+     */
+    public const CODIGOS_SEM_RESPOSTA = [...self::CODIGOS_ACESSO, ProxyResidencial::RECUSA_SEM_SALDO];
 
     /**
      * Sessão pegajosa da saída residencial: nasce uma vez por instância, para o desafio e a emissão
@@ -133,7 +145,7 @@ class CndtOrigem
         try {
             $resposta = $this->get('/api/captcha', (int) config('rpa.cndt.timeout_desafio', 30));
         } catch (\Throwable $e) {
-            return $this->falha('ORIGEM_INALCANCAVEL', $e->getMessage());
+            return $this->falhaDeTransporte($e);
         }
 
         if (! $resposta->successful()) {
@@ -219,7 +231,7 @@ class CndtOrigem
                 'email' => null,
             ]);
         } catch (\Throwable $e) {
-            return $this->falha('ORIGEM_INALCANCAVEL', $e->getMessage());
+            return $this->falhaDeTransporte($e);
         }
 
         $corpo = $http->body();
@@ -275,7 +287,7 @@ class CndtOrigem
      *
      * @return array<string, mixed> no formato que o `rpa:canario` já sabe imprimir
      */
-    public function canario(): array
+    public function canario(bool $conferirForma = true): array
     {
         $checagens = [];
         $quebradas = [];
@@ -297,33 +309,42 @@ class CndtOrigem
         };
 
         try {
-            $landing = $this->get('/', 20);
+            // 🔴 A conferência de FORMA é a parte CARA, e desde 2026-09-06 ela é paga em banda: as
+            // duas páginas são HTML inteiro, saindo pelo proxy residencial. A 144 corridas/dia foi
+            // isto que consumiu o 1 GB e derrubou a fonte em 2026-09-18 — a premissa "corrida
+            // grátis" era de antes de a saída virar paga, e ninguém a revisitou.
+            //
+            // O que prova a origem VIVA é o desafio, que é leve e continua em toda corrida. A forma
+            // muda raramente e ganhou cadência própria, decidida por quem AGENDA.
+            if ($conferirForma) {
+                $landing = $this->get('/', 20);
 
-            if ($landing->status() !== 200) {
-                return $acesso($this->falha('ORIGEM_INDISPONIVEL',
-                    "GET / devolveu HTTP {$landing->status()}", $landing->status()));
-            }
+                if ($landing->status() !== 200) {
+                    return $acesso($this->falha('ORIGEM_INDISPONIVEL',
+                        "GET / devolveu HTTP {$landing->status()}", $landing->status()));
+                }
 
-            $html = $landing->body();
+                $html = $landing->body();
 
-            $reg('http.landing', true, '200', '200');
-            $reg('landing.emitir', str_contains($html, 'href="/gerarCertidao"'), 'href="/gerarCertidao"',
-                str_contains($html, 'href="/gerarCertidao"') ? 'presente' : 'AUSENTE');
+                $reg('http.landing', true, '200', '200');
+                $reg('landing.emitir', str_contains($html, 'href="/gerarCertidao"'), 'href="/gerarCertidao"',
+                    str_contains($html, 'href="/gerarCertidao"') ? 'presente' : 'AUSENTE');
 
-            $form = $this->get('/gerarCertidao', 20);
+                $form = $this->get('/gerarCertidao', 20);
 
-            if ($form->status() !== 200) {
-                return $acesso($this->falha('ORIGEM_INDISPONIVEL',
-                    "GET /gerarCertidao devolveu HTTP {$form->status()}", $form->status()));
-            }
+                if ($form->status() !== 200) {
+                    return $acesso($this->falha('ORIGEM_INDISPONIVEL',
+                        "GET /gerarCertidao devolveu HTTP {$form->status()}", $form->status()));
+                }
 
-            $formHtml = $form->body();
+                $formHtml = $form->body();
 
-            $reg('http.gerarCertidao', true, '200', '200');
+                $reg('http.gerarCertidao', true, '200', '200');
 
-            foreach (['id="cpfCnpj"', 'id="captcha-resposta"', 'id="captcha-token"', 'id="botao-emitir"'] as $campo) {
-                $reg('form.'.$campo, str_contains($formHtml, $campo), $campo,
-                    str_contains($formHtml, $campo) ? 'presente' : 'AUSENTE');
+                foreach (['id="cpfCnpj"', 'id="captcha-resposta"', 'id="captcha-token"', 'id="botao-emitir"'] as $campo) {
+                    $reg('form.'.$campo, str_contains($formHtml, $campo), $campo,
+                        str_contains($formHtml, $campo) ? 'presente' : 'AUSENTE');
+                }
             }
 
             $desafio = $this->desafio();
@@ -332,7 +353,7 @@ class CndtOrigem
 
             // O desafio não respondeu: devolve o código do ACESSO e não inventa checagem quebrada —
             // `api.captcha` não foi reprovada, foi deixada sem resposta.
-            if (! $ok && in_array($codigo, self::CODIGOS_ACESSO, true)) {
+            if (! $ok && in_array($codigo, self::CODIGOS_SEM_RESPOSTA, true)) {
                 return $acesso($desafio);
             }
 
@@ -347,13 +368,11 @@ class CndtOrigem
                 $reg('captcha.jpeg', $jpeg, 'JPEG (FFD8FF)', $jpeg ? 'JPEG '.strlen($bytes).'B' : 'NÃO é JPEG');
             }
         } catch (\Throwable $e) {
-            return [
-                'estado' => EstadoLeitura::FALHA->value,
-                'codigo' => 'ORIGEM_INALCANCAVEL',
-                'mensagem' => $e->getMessage(),
-                'checagens' => $checagens,
-                'quebradas' => $quebradas,
-            ];
+            // 🔴 Passa pelo `falhaDeTransporte()` por DOIS motivos, e o segundo custou 19 h: ele
+            // classifica a recusa do nosso próprio proxy, e ele LOGA. Enquanto este ramo montava o
+            // array à mão, a mensagem da exceção morria aqui — em 2026-09-18 a palavra "402" não
+            // apareceu uma única vez no log, com o canário reprovando de 10 em 10 min.
+            return $acesso($this->falhaDeTransporte($e));
         }
 
         return [
@@ -376,6 +395,24 @@ class CndtOrigem
         }
 
         return preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $d);
+    }
+
+    /**
+     * Transporte caiu — mas de qual lado? Se quem recusou foi a NOSSA saída paga, dizer
+     * "origem inalcançável" manda o operador para o lugar errado: o TST pode estar intacto (e em
+     * 2026-09-18 estava), e o que resolve é recarregar o tráfego, não esperar.
+     *
+     * @return array{estado:string, codigo:string, mensagem:string, http:int}
+     */
+    private function falhaDeTransporte(\Throwable $e): array
+    {
+        $recusa = ProxyResidencial::recusaPropria($e instanceof RequestException ? $e : null);
+
+        if ($recusa !== null) {
+            return $this->falha($recusa, 'a saída residencial recusou a chamada: '.$e->getMessage());
+        }
+
+        return $this->falha('ORIGEM_INALCANCAVEL', $e->getMessage());
     }
 
     /** @return array{estado:string, codigo:string, mensagem:string, http:int} */

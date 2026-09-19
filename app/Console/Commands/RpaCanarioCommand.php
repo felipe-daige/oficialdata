@@ -12,6 +12,7 @@ use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
 use App\Services\Rpa\RpaDisponibilidade;
 use App\Support\HoraBr;
+use App\Support\ProxyResidencial;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -112,6 +113,37 @@ class RpaCanarioCommand extends Command
      * vez de depender de o TTL vencer no instante exato. As 36 h cobrem o dia com folga e somem
      * sozinhas — marcador esquecido não cancela a corrida de amanhã.
      */
+    /**
+     * Prefixo do marcador "a forma deste alvo já foi conferida NESTA HORA".
+     *
+     * 🔴 Irmão do {@see CACHE_AFERIDA}, com granularidade diferente porque responde a outra
+     * pergunta. O diário existe para a forma não ficar 24 h sem vigilância; este existe porque a
+     * conferência de forma passou a custar BANDA PAGA em 2026-09-06, e o canário roda 144×/dia.
+     * A vivacidade continua em toda corrida — é ela que pega a origem caindo.
+     */
+    private const CACHE_FORMA_HORA = 'rpa:canario:forma-hora:';
+
+    /** A hora corrente no fuso do operador, que é como os slots são pensados. */
+    private static function horaCorrente(): string
+    {
+        return now()->timezone(HoraBr::FUSO)->format('Y-m-d-H');
+    }
+
+    /** Vale conferir a forma agora, ou já foi conferida nesta hora? */
+    private function conferirFormaAgora(string $alvo): bool
+    {
+        return Cache::get(self::CACHE_FORMA_HORA.$alvo) !== self::horaCorrente();
+    }
+
+    /**
+     * Só marca quem REALMENTE leu as páginas. Marcar numa corrida de vivacidade deixaria a forma
+     * sem conferência por uma hora inteira sem que ninguém a tivesse olhado.
+     */
+    private function marcarFormaDaHora(string $alvo): void
+    {
+        Cache::put(self::CACHE_FORMA_HORA.$alvo, self::horaCorrente(), now()->addHours(2));
+    }
+
     private function marcarFormaAferida(string $alvo): void
     {
         Cache::put(self::CACHE_AFERIDA.$alvo, self::hoje(), now()->addHours(36));
@@ -152,7 +184,13 @@ class RpaCanarioCommand extends Command
             // Sem isto, uma fonte que já estava fora abriria pendência a cada dez minutos.
             $vendiaAntes = ! $this->foraDoCatalogo($alvo);
 
-            $resultado = $alvo === 'cndt' ? (new CndtOrigem)->canario() : $rpa->canario();
+            // A forma é a parte cara (duas páginas HTML pela saída paga); a vivacidade é leve e
+            // continua em toda corrida. Só a CNDT tem esta separação — o ONR vai pelo contêiner.
+            $conferirForma = $alvo !== 'cndt' || $this->conferirFormaAgora($alvo);
+
+            $resultado = $alvo === 'cndt'
+                ? (new CndtOrigem)->canario(conferirForma: $conferirForma)
+                : $rpa->canario();
             $estado = EstadoLeitura::de($resultado['estado'] ?? null);
 
             if ($this->option('json')) {
@@ -164,6 +202,10 @@ class RpaCanarioCommand extends Command
             if ($estado === EstadoLeitura::SUCESSO) {
                 // A leitura do dia aconteceu: os slots de repescagem do agendamento se apagam.
                 $this->marcarFormaAferida($alvo);
+
+                if ($conferirForma) {
+                    $this->marcarFormaDaHora($alvo);
+                }
 
                 // 🔴 Corrida verde REAPROVA a fonte, e não só imprime bonito. O disjuntor vence em
                 // 10 min mas o streak dura 180: sem zerar aqui, a fonte voltava ao catálogo com 3
@@ -178,6 +220,10 @@ class RpaCanarioCommand extends Command
                 foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
                     app(FonteSaudeService::class)->reabrirSeDerrubadaPeloCanario($chave);
                 }
+
+                // A corrida passou, então a SAÍDA respondeu — e ela é compartilhada, não é por
+                // fonte. Fica fora do laço de propósito: dentro, rodaria uma vez por fonte do alvo.
+                app(FonteSaudeService::class)->reabrirSeDerrubadaPeloEgresso();
 
                 $this->info("Forma OK — seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0.");
 
@@ -198,6 +244,12 @@ class RpaCanarioCommand extends Command
             // repescagem repetiria o mesmo aviso sobre a mesma quebra.
             if (in_array($codigo, self::CODIGOS_COM_VEREDITO, true)) {
                 $this->marcarFormaAferida($alvo);
+
+                // E encerra a HORA pelo mesmo motivo: a página foi lida. Reler de 10 em 10 min enquanto a
+                // quebra não é consertada é pagar banda para receber o mesmo veredito.
+                if ($conferirForma) {
+                    $this->marcarFormaDaHora($alvo);
+                }
             }
 
             $this->error("Canário FALHOU ({$codigo}): ".(implode(', ', $quebradas) ?: ($resultado['mensagem'] ?? 'sem detalhe')));
@@ -221,6 +273,15 @@ class RpaCanarioCommand extends Command
                 foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
                     app(FonteSaudeService::class)->marcarFormaQuebrada($chave, $codigo.($quebradas === [] ? '' : ' — '.implode(', ', $quebradas)));
                 }
+            }
+
+            // 🔴 O corte é CONJUNTO e independe do alvo do canário: a saída residencial é
+            // compartilhada, então o `402` que a CNDT mediu vale igual para TRT15 e TJRJ-2G. Quem
+            // sabe a lista é o config (`ProxyResidencial::fontesDependentes()`), não este comando.
+            if ($codigo === ProxyResidencial::RECUSA_SEM_SALDO) {
+                app(FonteSaudeService::class)->marcarEgressoSemSaldo(
+                    (string) ($resultado['mensagem'] ?? 'a saída recusou por falta de saldo')
+                );
             }
 
             if ($alvo === 'cndt') {

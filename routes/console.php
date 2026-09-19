@@ -152,9 +152,17 @@ foreach (['09:20', '11:20', '13:20'] as $repescagem) {
 // dez horas antes, e a seguinte só viria catorze horas depois. No meio, quem descobriu foi o
 // LOTE #568 DE UM CLIENTE PAGANDO. O raciocínio do ONR acima (layout muda em deploy, e o horário
 // é escolhido para o operador estar acordado) não vale aqui: o TST publicou no meio da tarde e a
-// origem é a que mais muda. Corrida grátis — não faz login, não emite, não gasta solve — não tem
-// motivo para ser rara. O e-mail continua limitado a 1 por `rpa.canario.janela_aviso_minutos`
+// origem é a que mais muda. O e-mail continua limitado a 1 por `rpa.canario.janela_aviso_minutos`
 // (6 h) por alvo, então isto NÃO vira 144 avisos por dia.
+//
+// 🔴 **"Corrida grátis" era verdade até 2026-09-06, e a premissa não foi revisitada quando deixou
+// de ser.** A corrida não faz login, não emite e não gasta solve — mas desde que a saída virou o
+// proxy residencial PAGO, ela gasta BANDA: 144 corridas/dia × duas páginas HTML inteiras. Foi
+// isso que consumiu o 1 GB comprado em 2026-08-29 e derrubou a fonte por 19 h em 2026-09-18, com
+// `402 Payment Required` em todo nó. Desde então a corrida é PARTIDA: a vivacidade
+// (`GET /api/captcha`, leve) continua de 10 em 10 min e é ela que pega a origem caindo; a FORMA
+// (as duas páginas) é conferida 1×/h, pelo marcador `rpa:canario:forma-hora:`. Mexer na cadência
+// daqui sem olhar `CndtOrigem::canario($conferirForma)` volta a gastar o que não precisa.
 Schedule::command('rpa:canario --alvo=cndt')->everyTenMinutes()->withoutOverlapping();
 
 // 🔴 Canário de TRIBUNAL. Em 2026-09-12 o TJSP ficou dois dias sem entregar e nada soube — a última

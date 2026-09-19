@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-09-19
 owner: OficialData
 tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 ---
@@ -244,6 +244,59 @@ Sem saída residencial não há nó para trocar — repetir seria bater três ve
 receber a mesma resposta —, então o retry de status HTTP é gateado por `RPA_CNDT_VIA_PROXY_RESIDENCIAL`.
 Falha de transporte (timeout) repete de qualquer jeito: essa pode ser azar da própria volta. A
 EMISSÃO continua sem repetir nada — POST que pode ter emitido não se repete às cegas.
+
+### 4.7 A terceira causa — a saída PAGA recusa (2026-09-18)
+
+A §4.6 separou **acesso** de **forma** porque pediam ações opostas. Faltava uma terceira, e ela se
+disfarçava da primeira: **quem recusa pode ser a nossa própria saída**.
+
+Em 2026-09-18, das 04:00 às 23:00, a CNDT ficou fora do catálogo. O canário reprovou **113 vezes**,
+de 10 em 10 minutos, sempre com `ORIGEM_INALCANCAVEL` — e o TST esteve intacto o tempo todo. O que
+tinha acabado era o **tráfego pré-pago do IPRoyal** (1 GB comprado em 2026-08-29): o gateway deles
+respondia `402 Payment Required` a *todo* destino, `.jus.br` ou não.
+
+Medido no dia:
+
+| Caminho | Resultado |
+|---|---|
+| Direto da VPS | 3/3 timeouts (o bloqueio por ASN da §11, inalterado) |
+| Pelo IPRoyal | `HTTP/1.1 402 Payment Required` + `X-Response-Origin: proxy-server`, 0,37 s, 5/5 nós |
+| `ipinfo.io` pelo IPRoyal | o mesmo `402` — não é categoria `.gov`, é a conta |
+
+🔴 **`402` é do gateway, `403` é a categoria restrita.** Os dois trazem `X-Response-Origin:
+proxy-server` e os dois "não respondem", mas o primeiro se resolve recarregando e o segundo não se
+resolve de jeito nenhum (ver `reference-arsenal-rpa-integracao`). Confundi-los manda o operador
+caçar KYC quando falta saldo.
+
+**O que mudou:**
+
+| Antes | Agora |
+|---|---|
+| `402` do nosso proxy = `ORIGEM_INALCANCAVEL` | `EGRESSO_SEM_SALDO`, assinado pelo cabeçalho `X-Response-Origin: proxy-server` (`ProxyResidencial::recusaPropria()`) |
+| Chegava como `RequestException`, que o laço de `get()` (só `ConnectionException`) não via | Classificado em `CndtOrigem::falhaDeTransporte()`, nas três pernas: desafio, emissão e canário |
+| O `catch` do canário montava o array à mão e **não logava** | Passa por `falha()`, que loga — a palavra "402" não aparecia uma única vez em 19 h |
+| Ia para o streak de 3 | **Conclusivo na primeira**: não há nó para trocar, todo nó devolve o mesmo |
+| Só a `cndt` saía da venda | Saem **todas as fontes da saída**, derivadas do config: `cndt`, `trt15_pje_consulta_api_*`, `tjrj_eproc_segundo_grau` |
+| `integracao_statuses.cndt` dizia `operacional` com a fonte fora há 19 h | `MOTIVO_EGRESSO` publica `fora`, e `expirarEvidencia()` **não** a devolve em 120 min — saldo não se recarrega sozinho |
+| A ação dizia "conferir se a origem está no ar e por qual IP estamos saindo" | "Recarregar o tráfego do proxy residencial (IPRoyal)" |
+
+🔴 **A regra que fica: só FORMA vota no breaker — e a saída sem saldo vota também, por ser
+conclusiva.** É o mesmo raciocínio de `FonteSaudeService::marcarMensalidadeVencida()`: uma
+dependência paga que responde "não atendo até pagarem" não precisa de três alvos distintos para
+confirmar. O que a distingue do acesso caído é não haver nada a medir — e é por isso que ela NÃO
+entra em `CndtOrigem::CODIGOS_ACESSO` (que é spread dentro de `CODIGOS_TRANSITORIOS`, onde o
+desfecho conta streak), e sim em `CODIGOS_SEM_RESPOSTA`.
+
+🔴 **A conferência de forma deixou de ser grátis, e ninguém tinha revisitado a premissa.** O
+comentário que justificava `everyTenMinutes` em `routes/console.php` dizia "corrida grátis — não
+faz login, não emite, não gasta solve": verdade em OCR e emissão, **falsa em banda** desde que a
+saída virou paga (2026-09-06). São 144 corridas/dia × duas páginas HTML inteiras — a conta que
+consumiu o 1 GB. Agora a corrida é partida: `canario(conferirForma: false)` faz só
+`GET /api/captcha` (é ela que pega a origem caindo), e as duas páginas são conferidas **1×/h** pelo
+marcador `rpa:canario:forma-hora:`, irmão do `rpa:canario:forma-aferida:` da §4.5.
+
+⚠️ **Pendente:** não há aviso ANTES do zero. O `402` avisa *no* zero, com a fonte já caída. Ler o
+saldo restante exige token de API do IPRoyal — pedido ao Felipe em 2026-09-19, ainda sem resposta.
 
 ## 5. Viabilidade
 
@@ -577,6 +630,21 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
    (amostra 1) → `RPA_CNDT_OCR_PROVIDER=2captcha`. Áudio (WAV) fica de contingência, não entra agora.
 
 ## 11. Log de progresso
+
+- **2026-09-18/19 (a saída paga recusou, e a fonte culpou o TST por 19 h)** — o tráfego pré-pago do
+  IPRoyal acabou e o gateway passou a devolver `402` a todo destino. Como a rota direta está
+  bloqueada por ASN desde a migração, a CNDT ficou sem caminho: 113 aberturas do disjuntor, de 10
+  em 10 min, todas rotuladas `ORIGEM_INALCANCAVEL` — e o `integracao_statuses` seguiu dizendo
+  `operacional`, porque o disjuntor da CNDT só escreve em cache e "só forma vota". Detalhe, medições
+  e a tabela antes/depois na **§4.7**. Junto vieram: a recusa do próprio proxy virou código
+  (`EGRESSO_SEM_SALDO`, assinado por `X-Response-Origin`), o corte passou a ser CONJUNTO e derivado
+  do config (as 4 chaves que dependem da saída), o canário voltou a logar a mensagem da exceção, e a
+  conferência de forma saiu de 144×/dia para 1×/h — era ela que consumia a banda.
+  Testes: `ProxyResidencialTest` 11 → 16, `CndtCanarioTest` 22 → 26, `CndtDisponibilidadeTest`
+  11 → 12, `CndtCanarioComandoTest` 8 → 12, `EgressoSemSaldoTest` (2, novo).
+  Regressão `Feature/Rpa`+`Unit/Rpa`+`Unit/Consultas`: 624 verdes, 2 vermelhas **pré-existentes**
+  (`RpaClientTest > passa e não avisa…` e `PesoConsultaTest > certidão de distribuição…`, ambas
+  medidas falhando também com as mudanças revertidas).
 
 - **2026-09-08 (o disjuntor por FORMA virou genérico — vale para todo alvo, inclusive os futuros)** —
   a CNDT tinha desde 2026-09-03 o que o ONR não tinha: forma quebrada tirando a fonte da venda na
