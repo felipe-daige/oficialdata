@@ -262,7 +262,8 @@ nada** — então o gov.br não está lendo as mesmas bandeiras que a Receita li
 
 ### O que sobra
 
-🔴 **A hipótese viva é a PONTUAÇÃO do hCaptcha, não a forma do token.** O widget emite token para
+🔴 **A hipótese viva é a PONTUAÇÃO do hCaptcha, não a forma do token.** ⚠️ **E a §3.3 abaixo
+explica POR QUE a pontuação reprova — não é reputação, é que erramos as rodadas. Ler as duas juntas.** O widget emite token para
 quem acerta as rodadas — foi o que aconteceu —, mas o `siteverify` devolve ao gov.br um score de
 risco junto do "passou". Token que passa e score que reprova chegam ao usuário como a MESMA
 mensagem, e é isso que faz a hipótese do IP parecer plausível por tanto tempo.
@@ -284,6 +285,70 @@ decide se o modelo se paga.
 ⚠️ **O Termo de Uso continua sem ser lido** (o link da tela é SPA). Pelo precedente do CRC
 ([[project-termo-de-uso-veda-robo-crc]]), ele vem ANTES de qualquer automação de login — inclusive
 da sessão longa.
+
+## 3.3 🔴 O MISTÉRIO DESVENDADO: não é reputação, é ACURÁCIA do classificador
+
+> Medido em 2026-09-18/19, ~R$ 0,73 de classificação. Evidência (as grades reais, com a resposta
+> dada em cada uma): `assets-privados/smokes/2026-09-18-govbr-login/acuracia-classificador/`.
+
+🔴 **O diagnóstico de três semanas estava errado, e a §3.2 acima também.** Ela concluiu "sobra a
+pontuação do hCaptcha". Sobra, mas por uma razão banal: **nós erramos as rodadas**, e errar é o que
+derruba a pontuação. O `ERL0000900` é o desfecho honesto de quem não passou no teste.
+
+### Como apareceu
+
+O log sempre mostrou o MESMO enunciado repetindo entre rodadas — sinal clássico de resposta errada.
+Ninguém tinha auditado o que o classificador respondia, porque a grade e os cliques eram salvos em
+lugares diferentes e ninguém casava os dois.
+
+Casados, o quadro é este:
+
+| Grade | Gabarito (conferido a olho) | 2Captcha AO VIVO | 2Captcha OFFLINE, mesma imagem |
+|---|---|---|---|
+| 3 rosquinhas + 3 imagens com ruído roxo | `1,5,8` | 🔴 `3,6,7` (as três adulteradas) | ✅ `1,5,8` (2 de 2) |
+| 3 croissants + sofás e monitor | `4,6,8` | — | ✅ `4,6,8` (3 de 3) |
+
+### O experimento que fecha
+
+A MESMA grade, perguntada duas vezes ao 2Captcha com 30 s de diferença, ambas ao vivo:
+
+| Rodada | Enunciado | Resposta A | Resposta B | Leitura |
+|---|---|---|---|---|
+| 1 | *itens armazenados na geladeira* | `3,4,7` | `3,4,7` | estável |
+| 2 | *idem* (brócolis + 2 ovos em `4,5,6`) | ✅ `4,5,6` | 🔴 `1,2,7` — **três casas na neve** | **chute** |
+
+Nenhuma sobreposição entre A e B na mesma imagem. Isso não é modelo errando por pouco: é **chute**
+quando não reconhece. E basta um chute para o hCaptcha pedir outra rodada, endurecer as imagens e,
+depois de alguns, recusar o token.
+
+### Por que as três eliminações anteriores não adiantaram
+
+Trocar IP, binário e disfarce (§3.2) atacava a hipótese de reputação. **A reputação até piora — mas
+como CONSEQUÊNCIA de errar as rodadas, não como causa.** Por isso nada daquilo mudou o desfecho, e
+por isso a receita do navegador honesto, que resolveu a CND Federal, aqui não faz diferença: lá o
+obstáculo era o ambiente, aqui é a resposta.
+
+🔴 **Isto revoga a linha do IP em [[project-jucer-hcaptcha-solucionador]]** e explica por que o proxy
+residencial (comprado, testado, barrado) nunca teria resolvido.
+
+### O que o gov.br serve, e por que é difícil
+
+As grades trazem **ruído adversarial** — três dos nove ladrilhos aparecem com distorção roxa e texto
+sobreposto ("COFFEE", "CAR"). São imagens construídas para que um classificador automático as
+escolha e um humano não. Na grade das rosquinhas o 2Captcha marcou **exatamente as três
+adulteradas**, o que é a assinatura do ataque funcionando.
+
+### Saídas, agora que o alvo é outro
+
+| Caminho | Situação |
+|---|---|
+| **Classificador melhor** | `HCaptchaClassification` do CapSolver: **"under maintenance"** (medido). Sem substituto contratado hoje |
+| **Repetir rodadas até acertar** | o hCaptcha endurece a cada erro e o `authorization_id` é efêmero — não escala |
+| **Sessão longa aberta à mão** | 🟢 **continua a melhor aposta**, e agora por um motivo mais forte: não depende de vencer captcha nenhum |
+| **`FonteAtendimentoAssistido`** | etapa 1 humana; resposta legítima |
+
+⚠️ **O que NÃO fazer:** voltar a mexer em IP, proxy, binário, perfil, UA ou stealth. Sete hipóteses
+desse eixo estão medidas e mortas entre este doc, o da JUCER §0.1 e o da CND Federal §8.
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
