@@ -88,6 +88,20 @@ class ProcessarConsultaJob implements ShouldQueue
         // Resposta externa já comprada antes de o alvo existir. O payload leva só token opaco; a
         // ficha fica no cache do servidor, vinculada a este lote. Hoje vale para `/cpf3`.
         public ?array $preconsultas = null,
+        // Esta execução é o RETESTE de uma `ConsultaPendencia` já aberta (via
+        // `ConsultaCnpjPendenciaHandler`/`ReprocessarPendenciasCommand`), não a passada original.
+        //
+        // 🔴 Propriedade existe e é aceita, mas HOJE não gateia nada sozinha: o comportamento que a
+        // motivou ("fonte fora do ar não recebe carimbo de novo aqui") já é coberto por
+        // `$this->somenteFontes !== null`, que é verdadeiro em QUALQUER reteste (manual via
+        // `RetryConsultaService` OU automático via pendência) — ver o guard logo acima do loop de
+        // `$forasDoAr`. Fica reservada para um gate que precise diferenciar os dois retestes entre
+        // si (não existe hoje). Sem este parâmetro, `RetryConsultaService::montarJob()` e
+        // `ConsultaCnpjPendenciaHandler::reprocessar()` quebravam com `Unknown named parameter` em
+        // TODA chamada — retry manual e reteste automático de pendência ficaram fora do ar em
+        // produção até aqui (achado e corrigido em 2026-09-19, fora do escopo do commit que o traz;
+        // a mudança em si — a chamada dos dois sites acima — já estava commitada, só faltava isto).
+        public bool $retesteDePendencia = false,
     ) {
         $this->timeout = $this->orcamentoSegundos();
     }
