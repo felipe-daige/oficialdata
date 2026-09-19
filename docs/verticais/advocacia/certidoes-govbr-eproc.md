@@ -389,7 +389,9 @@ desse eixo estão medidas e mortas entre este doc, o da JUCER §0.1 e o da CND F
 ## 3.4 🟢 A CONEXÃO ÚNICA — o que a revenda faz, e que nenhuma medição daqui tinha considerado
 
 **Informação do Felipe, 2026-09-19, e ela reabre a frente:** a InfoSimples tem uma área onde o
-cliente **conecta a conta GOV.BR dele UMA vez**, e aquilo vale por ~**180 dias**.
+cliente **conecta a conta GOV.BR dele UMA vez**, e aquilo vale por ~**1 ano** (corrigido nesta
+mesma sessão — a estimativa inicial de ~180 dias era chute; o Felipe confirmou 1 ano olhando a
+própria área da InfoSimples).
 
 Duas consequências, e as duas derrubam coisa escrita acima.
 
@@ -416,7 +418,7 @@ apontá-lo para o gov.br.
 
 ### O que ainda NÃO sabemos, e decide o desenho
 
-Como a InfoSimples mantém os 180 dias:
+Como a InfoSimples mantém o ano inteiro:
 
 - **(a) Cliente OIDC registrado** — eles autorizam pelo fluxo OAuth e guardam um *refresh token*. Os
   180 dias combinam com validade de refresh token, e esta é a hipótese mais provável. Exige ser
@@ -438,19 +440,57 @@ humano tem de acontecer NO nosso Chrome (depuração remota por túnel, ou VNC t
 
 Nada disso toca o hCaptcha, protocola pedido ou gasta com provedor.
 
-**Estado operacional (2026-09-19, sessão em curso):** passo 1 preparado, login ainda NÃO feito.
+### 🟢 Passo 1 e 2 feitos em 2026-09-19 — a sessão VIAJA
 
-- `Xvfb :98` sobe ISOLADO do `:99` de produção (nenhum job automatizado é tocado) e o Chrome
-  HONESTO (binário puro, sem `puppeteer.launch` — mesma receita do `cnd-federal/emissao.js`:
-  `spawn` + porta de depuração efêmera + `--disable-blink-features=AutomationControlled`) já está
-  aberto nele em `certidoes.tjsp.jus.br`, perfil `/tmp/govbr-login-*` dentro do `rpa-1`.
-- `x11vnc` foi instalado no container (efêmero — some no próximo recreate) mas **iniciar o
-  listener foi bloqueado pelo classificador de permissão do Claude Code** ("Expose Local
-  Services"). Falta só isto: alguém com shell no host rodar o `x11vnc` (comando pronto, ver
-  handoff da sessão) e abrir um túnel SSH `-L` até `172.18.0.6:5901` para logar via VNC.
-- Depois do login: extrair cookies via CDP na porta de depuração do perfil (`DevToolsActivePort`)
-  e gravar com `sessao.js` (`familia = 'tjsp-eproc'`) — mecanismo genérico, não precisa de rota
-  Laravel nova pra esta medição.
+**Login humano real, pelo Chrome do `rpa-1`, via VNC temporário.** Caminho até chegar lá (documentado
+porque foi bloqueado duas vezes pelo classificador de permissão do Claude Code, "Expose Local
+Services" e depois "External Ingress Tunnel" — as duas vezes o Felipe rodou o comando ele mesmo):
+
+1. `Xvfb :98` isolado do `:99` de produção (zero risco a job automatizado) + Chrome HONESTO (binário
+   puro via `spawn`, sem `puppeteer.launch` — mesma receita do `cnd-federal/emissao.js`: porta de
+   depuração efêmera, `--disable-blink-features=AutomationControlled`) aberto em
+   `certidoes.tjsp.jus.br`.
+2. `x11vnc` no `:98` (instalado efêmero no container). O túnel `ssh -L` do Windows do Felipe falhou
+   sistematicamente (3 portas diferentes, com e sem admin — não era exclusão de porta do Hyper-V,
+   conferido com `netsh interface ipv4 show excludedportrange`) e o PuTTY nem chegou a abrir conexão
+   (0 tentativas no log do x11vnc). Contorno: DNAT temporário no host (`iptables -t nat PREROUTING`
+   + `DOCKER-USER`) liberando **só o IP do Felipe** direto pro `172.18.0.6:5901` — sem túnel
+   nenhum, o TightVNC do Windows dele conectou de primeira. Regra removida depois de extrair os
+   cookies.
+3. Felipe logou no gov.br (conta pessoal, Prata) e marcou "não pedir 2FA neste navegador" — isso é
+   um cookie de DISPOSITIVO CONFIÁVEL (`Govbrid`/`GovbrUid_*`, no `.sso.acesso.gov.br`), **separado**
+   do cookie de sessão (`certidao_session`, no `certidoes.tjsp.jus.br`). São dois mecanismos
+   diferentes empilhados — vale distinguir se um sobreviver e o outro não.
+4. Chegou até `/pedidoCertidao` com o formulário pré-preenchido (nome, CPF) — prova de autenticação
+   completa. **Não protocolou** (instrução seguida à risca).
+5. Cookies extraídos via CDP (script achado já pronto de sessão anterior, `medir-sessao.mjs`, mais
+   um extrator novo `extrair-cookies.mjs` — ambos em `/app` no `rpa-1`, não commitados no host porque
+   `docker/rpa` não é onde este experimento mora ainda) e gravados em
+   `/estado/tjsp-eproc/felipe-cookies.json` (jar completo, formato Puppeteer) e
+   `/estado/tjsp-eproc/felipe.cookie` (só o header `Cookie` do domínio `tjsp.jus.br`, 4 cookies).
+
+**Resultado imediato, medido:**
+
+```
+status=200 pedeLogin=false ofereceServico=true renovouCookie=true
+>>> 🟢 a sessão VIAJOU — estamos dentro pelo nosso IP
+```
+
+Batida via `fetch` puro (sem browser nenhum) do próprio `rpa-1`, com o cookie extraído — a sessão
+funciona fora do Chrome que a abriu, e **renovou** (`Set-Cookie` de `certidao_session` na primeira
+batida).
+
+**Passo 3 em andamento:** sonda rodando em background no `rpa-1` (`node medir-sessao.mjs sondar`,
+`INTERVALO_MIN=20`), gravando em `/estado/tjsp-sessao-diario.txt` (dentro do volume `rpa_estado`,
+sobrevive a restart) até a sessão morrer ou até alguém checar amanhã. Quem pegar esta sessão depois:
+
+```bash
+docker exec oficialdata-rpa-1 tail -30 /estado/tjsp-sessao-diario.txt
+```
+
+Se amanhã ainda disser `viva=true`, a frente está destravada — próximo passo é decidir onde este
+mecanismo mora de verdade (hoje é um script solto em `/app`, não em `docker/rpa/src/` versionado) e
+herdar os padrões do §5.
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
