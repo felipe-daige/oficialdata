@@ -225,6 +225,12 @@ class RpaCanarioCommand extends Command
                 // fonte. Fica fora do laço de propósito: dentro, rodaria uma vez por fonte do alvo.
                 app(FonteSaudeService::class)->reabrirSeDerrubadaPeloEgresso();
 
+                // A fonte voltou ao catálogo: a pendência que anunciou a saída não descreve mais
+                // nada. Só fecha o que ESTE alvo abriu, e só se ainda estiver aberta.
+                if (! $this->foraDoCatalogo($alvo)) {
+                    $this->resolverPendencia(self::ALVOS[$alvo]['rotulo']);
+                }
+
                 // 🔴 Só afirma o que ESTA corrida mediu. A de vivacidade não abriu as páginas:
                 // dizer "Forma OK" ali seria dar por boa uma conferência que não aconteceu.
                 $this->info($conferirForma
@@ -381,7 +387,7 @@ class RpaCanarioCommand extends Command
             // vira (alvo, código): a mesma fonte saindo hoje por `ORIGEM_INDISPONIVEL` e amanhã por
             // `FORMA_INESPERADA` abriria DUAS linhas para uma fonte só parada — que é exatamente o
             // acúmulo que esta dedup existe para impedir.
-            $titulo = "Canário: {$rotulo} saiu do catálogo";
+            $titulo = self::tituloPendencia($rotulo);
 
             $nota = implode("\n", array_filter([
                 'Detectado pelo `rpa:canario` em '.HoraBr::agora().". Código: {$codigo}. A fonte parou de vender.",
@@ -416,6 +422,53 @@ class RpaCanarioCommand extends Command
         } catch (\Throwable $e) {
             // Mesma regra do aviso: registrar a pendência nunca pode derrubar o canário.
             Log::warning('Falha ao abrir pendência do canário', ['erro' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * O título é a CHAVE de deduplicação da pendência — quem abre e quem fecha têm de calcular o
+     * mesmo. Enquanto a string estava escrita só no ramo que abre, fechar exigiria repeti-la, e a
+     * primeira mudança de rótulo deixaria linhas órfãs abertas para sempre.
+     */
+    private static function tituloPendencia(string $rotulo): string
+    {
+        return "Canário: {$rotulo} saiu do catálogo";
+    }
+
+    /**
+     * A fonte voltou a vender: a pendência que anunciou a saída não descreve mais nada.
+     *
+     * 🔴 Fechar é do canário porque a CAUSA se resolveu sozinha — origem que voltou, proxy
+     * recarregado. Para o que exige mão humana (forma quebrada) isto nunca dispara, porque a fonte
+     * não volta a vender sem o conserto: o gate é o estado REAL do catálogo, não o código da falha.
+     * Em 2026-09-19 a #32 seguia aberta dizendo "CNDT saiu do catálogo" com a CNDT vendendo havia
+     * horas — kanban com linha falsa perde o sinal, que é a doença do doc desatualizado.
+     *
+     * Idempotente de propósito: roda em toda corrida verde e só escreve quando há linha aberta.
+     * Assim uma transição perdida (deploy no meio, worker reciclado) se conserta na corrida seguinte
+     * em vez de deixar a linha para sempre.
+     */
+    private function resolverPendencia(string $rotulo): void
+    {
+        try {
+            $aberta = AdminPendencia::abertas()
+                ->where('titulo', self::tituloPendencia($rotulo))
+                ->first();
+
+            if ($aberta === null) {
+                return;
+            }
+
+            $aberta->update([
+                'status' => AdminPendencia::STATUS_RESOLVIDA,
+                'nota' => trim((string) $aberta->nota)
+                    ."\n\n[".HoraBr::agora().'] Resolvida pelo `rpa:canario`: a corrida passou e a fonte voltou ao catálogo.',
+            ]);
+
+            $this->comment('Pendência do admin resolvida — a fonte voltou a vender.');
+        } catch (\Throwable $e) {
+            // Mesma regra de sempre: o kanban nunca derruba o canário.
+            Log::warning('Falha ao resolver pendência do canário', ['erro' => $e->getMessage()]);
         }
     }
 

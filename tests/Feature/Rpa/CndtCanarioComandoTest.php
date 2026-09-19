@@ -306,3 +306,48 @@ it('a corrida de vivacidade nao afirma ter conferido a forma', function () {
         ->assertExitCode(0)
         ->doesntExpectOutputToContain('Forma OK');
 });
+
+/**
+ * 🔴 O canário abre pendência e nunca fechava. Para causa que exige mão humana isso é o desenho —
+ * o kanban é o que fica visível até alguém encostar. Mas causa que se RESOLVE SOZINHA (origem que
+ * volta, proxy recarregado) deixava linha morta: em 2026-09-19 a #32 seguia aberta dizendo "CNDT
+ * saiu do catálogo" com a CNDT vendendo havia horas. Kanban com linha falsa perde o sinal, que é a
+ * mesma doença do doc desatualizado.
+ */
+it('fecha a pendencia sozinho quando a fonte volta a vender', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+
+    // 🔴 UM fake só, com interruptor. Chamar `Http::fake()` de novo NÃO substitui o stub anterior
+    // — o primeiro que casa vence, e a segunda corrida continuaria recebendo o portal quebrado.
+    $quebrado = true;
+
+    Http::fake(function ($request) use (&$quebrado) {
+        if ($quebrado) {
+            return Http::response('<html>portal novo</html>', 200);
+        }
+
+        return Http::response(match ((string) parse_url($request->url(), PHP_URL_PATH)) {
+            '/gerarCertidao' => '<input id="cpfCnpj"><input id="captcha-resposta">'
+                .'<input id="captcha-token"><button id="botao-emitir">',
+            '/api/captcha' => ['token' => 'tok', 'imagem' => base64_encode("\xFF\xD8\xFFjpeg")],
+            default => '<a href="/gerarCertidao">Emitir certidão</a>',
+        });
+    });
+
+    // 1) Forma quebrada: a fonte sai do catálogo e a pendência nasce.
+    $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(1);
+
+    $titulo = 'Canário: CNDT / TST saiu do catálogo';
+    expect(AdminPendencia::abertas()->where('titulo', $titulo)->exists())->toBeTrue();
+
+    // 2) Origem de pé outra vez. Cache limpo força a conferência COMPLETA de forma.
+    $quebrado = false;
+    Cache::flush();
+
+    $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(0);
+
+    expect(AdminPendencia::abertas()->where('titulo', $titulo)->exists())->toBeFalse()
+        ->and(AdminPendencia::where('titulo', $titulo)->first()->status)
+        ->toBe(AdminPendencia::STATUS_RESOLVIDA);
+});

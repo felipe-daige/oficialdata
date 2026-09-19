@@ -314,6 +314,14 @@ Consumo do canário: de **~2,0 GB/mês** para **~0,34 GB/mês** (−83%).
 puxa ~460 KB para usar 7 KB. Em volume, é o emissor — não o canário — que vira o maior consumidor
 de banda. Não há param conhecido para pedir a resposta sem o áudio; medir isso é trabalho futuro.
 
+🔴 **A pendência do kanban agora FECHA sozinha** (2026-09-19). O canário sempre abriu linha e nunca
+fechou: em 2026-09-19 a #32 seguia aberta dizendo "CNDT saiu do catálogo" com a fonte vendendo havia
+horas. Kanban com linha falsa perde o sinal — é a doença do doc desatualizado, em forma de fila.
+O gate é o **estado real do catálogo** (`foraDoCatalogo()`), não o código da falha: causa que se
+resolve sozinha (origem que voltou, proxy recarregado) fecha, e forma quebrada não fecha porque a
+fonte não volta a vender sem o conserto. Idempotente — roda em toda corrida verde e só escreve
+quando há linha aberta, então transição perdida se conserta na corrida seguinte.
+
 ⚠️ **Pendente:** não há aviso ANTES do zero. O `402` avisa *no* zero, com a fonte já caída. Ler o
 saldo restante exige token de API do IPRoyal — pedido ao Felipe em 2026-09-19, ainda sem resposta.
 
@@ -658,6 +666,7 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
   e a tabela antes/depois na **§4.7**. Junto vieram: a recusa do próprio proxy virou código
   (`EGRESSO_SEM_SALDO`, assinado por `X-Response-Origin`), o corte passou a ser CONJUNTO e derivado
   do config (as 4 chaves que dependem da saída), o canário voltou a logar a mensagem da exceção, e a
+  pendência do kanban passou a FECHAR sozinha quando a fonte volta ao catálogo, e a
   corrida foi partida por CUSTO MEDIDO: landing (1,7 KB) em toda corrida, formulário + desafio
   (460 KB, dos quais 452 KB de `audio` descartado) 1×/h — de ~2,0 GB/mês para ~0,34 GB/mês.
   Testes: `ProxyResidencialTest` 11 → 16, `CndtCanarioTest` 22 → 26, `CndtDisponibilidadeTest`
