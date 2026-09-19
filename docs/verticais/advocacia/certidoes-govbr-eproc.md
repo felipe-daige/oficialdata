@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-18
+atualizado: 2026-09-19
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
@@ -385,6 +385,58 @@ vier — só não resolve este.
 
 ⚠️ **O que NÃO fazer:** voltar a mexer em IP, proxy, binário, perfil, UA ou stealth. Sete hipóteses
 desse eixo estão medidas e mortas entre este doc, o da JUCER §0.1 e o da CND Federal §8.
+
+## 3.4 🟢 A CONEXÃO ÚNICA — o que a revenda faz, e que nenhuma medição daqui tinha considerado
+
+**Informação do Felipe, 2026-09-19, e ela reabre a frente:** a InfoSimples tem uma área onde o
+cliente **conecta a conta GOV.BR dele UMA vez**, e aquilo vale por ~**180 dias**.
+
+Duas consequências, e as duas derrubam coisa escrita acima.
+
+🔴 **1. A premissa do §3 estava errada.** O `backlog.md` #21 dizia que a credencial da revenda é
+"de SISTEMA, prata, e isso sai impresso". Não é: o PDF da certidão **2515707**, aberto em
+2026-09-19, imprime *"Solicitado por: FELIPE DEVECCHI DAIGE - CPF: \*\*\*.036.521-\*\* Prata"*. É a
+conta PESSOAL do Felipe, delegada uma vez à InfoSimples. Logo a pergunta "trocar o caminho troca o
+nome impresso para o NOSSO?" **não existe** — o nome impresso JÁ é o nosso, hoje, via revenda. Sair
+da revenda não muda nada para o cliente; muda só quem recebe os R$ 2,00.
+
+🔴 **2. Todas as 7 hipóteses mortas atacavam o alvo errado.** Elas tentavam **automatizar o LOGIN** —
+e é o login que carrega o hCaptcha cujo score nos reprova. Se a sessão nasce de um login HUMANO,
+feito uma vez, e depois é reusada por meses, **o captcha nunca é automatizado**. O muro do §3.3
+continua de pé e deixa de estar no caminho.
+
+Não é hipótese nossa: a InfoSimples faz exatamente isso, em produção, e a certidão 2515707 é a
+prova de que funciona com a conta do Felipe.
+
+### A casa já sabe persistir sessão
+
+`/estado/onr/conta-*.json` (volume `rpa_estado`) guarda os cookies do ONR e é reusado em produção —
+o arquivo foi reescrito em 2026-09-19 04:00. O mecanismo existe, roda e está testado; o que falta é
+apontá-lo para o gov.br.
+
+### O que ainda NÃO sabemos, e decide o desenho
+
+Como a InfoSimples mantém os 180 dias:
+
+- **(a) Cliente OIDC registrado** — eles autorizam pelo fluxo OAuth e guardam um *refresh token*. Os
+  180 dias combinam com validade de refresh token, e esta é a hipótese mais provável. Exige ser
+  cliente cadastrado no gov.br — é a via do §4, e a que depende de convênio.
+- **(b) Sessão de navegador persistida** — login humano uma vez, cookies guardados e renovados. Não
+  exige cadastro nenhum, e é o que já fazemos no ONR.
+
+⚠️ **A armadilha de (b):** cookie de sessão do gov.br pode estar preso ao IP ou ao fingerprint de
+quem logou. Se for, exportar do navegador do Felipe e colar no contêiner não funciona — o login
+humano tem de acontecer NO nosso Chrome (depuração remota por túnel, ou VNC temporário). Medir isso
+é grátis e é o próximo passo.
+
+### O próximo passo, custo zero e sem protocolar nada
+
+1. Login humano no gov.br **pelo Chrome do `rpa-1`**, uma vez.
+2. Persistir os cookies em `/estado/tjsp-eproc/`, no molde do ONR.
+3. Reabrir a área logada do `certidoes.tjsp.jus.br` **no dia seguinte**, sem login, e ver se a
+   sessão sobrevive. Sobreviveu: a frente está destravada e o resto é o caminho de sempre.
+
+Nada disso toca o hCaptcha, protocola pedido ou gasta com provedor.
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
