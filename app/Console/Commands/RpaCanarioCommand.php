@@ -225,7 +225,11 @@ class RpaCanarioCommand extends Command
                 // fonte. Fica fora do laço de propósito: dentro, rodaria uma vez por fonte do alvo.
                 app(FonteSaudeService::class)->reabrirSeDerrubadaPeloEgresso();
 
-                $this->info("Forma OK — seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0.");
+                // 🔴 Só afirma o que ESTA corrida mediu. A de vivacidade não abriu as páginas:
+                // dizer "Forma OK" ali seria dar por boa uma conferência que não aconteceu.
+                $this->info($conferirForma
+                    ? "Forma OK — seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0."
+                    : 'Origem responde — vivacidade OK, custo R$ 0. (Forma já conferida nesta hora.)');
 
                 continue;
             }

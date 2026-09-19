@@ -284,3 +284,23 @@ it('confere a forma na primeira corrida da hora e so a vivacidade nas seguintes'
 
     expect($caminhos)->toBe(['/api/captcha']);
 });
+
+/**
+ * 🔴 A corrida de vivacidade não pode dizer "Forma OK": ela não abriu as páginas. Afirmar medição
+ * que não aconteceu é o mesmo defeito que o e-mail de 2026-09-06 tinha ao contrário — ali dizia que
+ * a forma mudou sem saber, aqui diria que está boa sem olhar.
+ */
+it('a corrida de vivacidade nao afirma ter conferido a forma', function () {
+    Http::fake(fn ($request) => Http::response(match ((string) parse_url($request->url(), PHP_URL_PATH)) {
+        '/gerarCertidao' => '<input id="cpfCnpj"><input id="captcha-resposta">'
+            .'<input id="captcha-token"><button id="botao-emitir">',
+        '/api/captcha' => ['token' => 'tok', 'imagem' => base64_encode("\xFF\xD8\xFFjpeg")],
+        default => '<a href="/gerarCertidao">Emitir certidão</a>',
+    }));
+
+    $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(0)->expectsOutputToContain('Forma OK');
+
+    $this->artisan('rpa:canario --alvo=cndt')
+        ->assertExitCode(0)
+        ->doesntExpectOutputToContain('Forma OK');
+});
