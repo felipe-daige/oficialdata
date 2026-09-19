@@ -100,6 +100,22 @@ class RpaClient
         return $this->chamar('post', '/onr/sessao/manter');
     }
 
+    /** Cookies de login humano, nunca senha gov.br. Porta CDP sempre local ao container RPA. */
+    public function importarSessaoEproc(string $tribunal, ?array $cookies = null, ?int $porta = null): array
+    {
+        return $this->chamar('post', '/tjsp-eproc/sessao/importar', array_filter([
+            'tribunal' => $tribunal,
+            'cookies' => $cookies,
+            'porta' => $porta,
+        ], fn ($valor) => $valor !== null), 45);
+    }
+
+    /** Toque HTTP sem login, protocolo ou cobrança. Janela rolante declarada pelo portal. */
+    public function manterSessaoEproc(string $tribunal): array
+    {
+        return $this->chamar('post', '/tjsp-eproc/sessao/manter', ['tribunal' => $tribunal], 30);
+    }
+
     /**
      * Canário: valida a FORMA do retorno, nunca o valor. R$ 0 por corrida — não loga, não protocola.
      *

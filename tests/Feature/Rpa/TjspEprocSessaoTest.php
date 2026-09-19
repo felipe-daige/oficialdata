@@ -1,0 +1,130 @@
+<?php
+
+use App\Services\Rpa\RpaClient;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+beforeEach(function () {
+    config(['rpa.token' => 'token-de-teste', 'rpa.base_url' => 'http://rpa:3000']);
+    Http::preventStrayRequests();
+});
+
+it('importa pelo CDP local sem enviar senha nem cookies em argumento', function () {
+    Http::fake(['rpa:3000/tjsp-eproc/sessao/importar' => Http::response([
+        'estado' => 'SUCESSO', 'sessao' => ['expiraEm' => '2026-09-20T01:00:00Z'],
+    ])]);
+
+    $this->artisan('tjsp-eproc:sessao-importar', ['--tribunal' => 'tjsc', '--porta' => '9222'])
+        ->expectsOutputToContain('Sessão importada e conferida: TJSC')->assertSuccessful();
+    Http::assertSent(fn ($r) => $r->url() === 'http://rpa:3000/tjsp-eproc/sessao/importar'
+        && $r->hasHeader('Authorization', 'Bearer token-de-teste')
+        && $r->data() === ['tribunal' => 'tjsc', 'porta' => 9222]);
+    Http::assertSentCount(1);
+});
+
+it('importa jar JSON de arquivo, sem imprimir o segredo', function (bool $envelope) {
+    $cookies = [['name' => 'certidao_session', 'value' => 'segredo-jar', 'domain' => 'certidoes.tjsp.jus.br', 'path' => '/', 'expires' => -1]];
+    $arquivo = tempnam(sys_get_temp_dir(), 'eproc-');
+    file_put_contents($arquivo, json_encode($envelope ? ['cookies' => $cookies] : $cookies));
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO'])]);
+    try {
+        $this->artisan('tjsp-eproc:sessao-importar', ['--arquivo' => $arquivo])
+            ->doesntExpectOutputToContain('segredo-jar')->assertSuccessful();
+        Http::assertSent(fn ($r) => $r->data() === ['tribunal' => 'tjsp', 'cookies' => $cookies]);
+    } finally {
+        unlink($arquivo);
+    }
+})->with([true, false]);
+
+it('recusa entrada inválida antes de chamar RPA', function (array $opcoes) {
+    Http::fake();
+    $this->artisan('tjsp-eproc:sessao-importar', $opcoes)->assertFailed();
+    Http::assertNothingSent();
+})->with([
+    [['--tribunal' => '../onr', '--porta' => '9222']],
+    [['--porta' => 'https://externo']],
+    [['--porta' => '65536']],
+    [['--porta' => '9222', '--arquivo' => '/tmp/irrelevante']],
+    [['--arquivo' => '/arquivo-que-nao-existe.json']],
+]);
+
+it('não aceita arquivo que não é jar JSON', function () {
+    $arquivo = tempnam(sys_get_temp_dir(), 'eproc-');
+    file_put_contents($arquivo, 'certidao_session=segredo');
+    Http::fake();
+    try {
+        $this->artisan('tjsp-eproc:sessao-importar', ['--arquivo' => $arquivo])->assertFailed();
+        Http::assertNothingSent();
+    } finally {
+        unlink($arquivo);
+    }
+});
+
+it('cookie recusado não aparece em saída e não dispara retry', function () {
+    Http::fake(['rpa:3000/*' => Http::response([
+        'estado' => 'FALHA', 'codigo' => 'SESSAO_EXPIRADA', 'mensagem' => 'segredo-na-origem',
+    ], 500)]);
+    $this->artisan('tjsp-eproc:sessao-importar', ['--porta' => '9222'])
+        ->expectsOutputToContain('SESSAO_EXPIRADA')->doesntExpectOutputToContain('segredo-na-origem')->assertFailed();
+    Http::assertSentCount(1);
+});
+
+it('mantém ambos os tribunais e aceita no-op sem jar', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'semSessao' => true])]);
+    $this->artisan('tjsp-eproc:sessao-manter')->expectsOutputToContain('TJSP: sem sessão')
+        ->expectsOutputToContain('TJSC: sem sessão')->assertSuccessful();
+    Http::assertSentCount(2);
+    foreach (['tjsp', 'tjsc'] as $tribunal) {
+        Http::assertSent(fn ($r) => $r->url() === 'http://rpa:3000/tjsp-eproc/sessao/manter'
+            && $r->data() === ['tribunal' => $tribunal]);
+    }
+});
+
+it('sessão expirada falha e orienta login humano mas ainda mantém o outro tribunal', function () {
+    Log::spy();
+    Http::fakeSequence()->push(['estado' => 'FALHA', 'codigo' => 'SESSAO_EXPIRADA'], 500)
+        ->push(['estado' => 'SUCESSO', 'semSessao' => true]);
+    $this->artisan('tjsp-eproc:sessao-manter')->expectsOutputToContain('Refaça o login humano')
+        ->expectsOutputToContain('TJSC: sem sessão')->assertFailed();
+    Http::assertSentCount(2);
+    Log::shouldHaveReceived('warning')->with('Falha ao manter sessão eproc', ['tribunal' => 'tjsp', 'codigo' => 'SESSAO_EXPIRADA']);
+});
+
+it('RPA indisponível falha explicitamente, sem disfarçar de sessão ausente', function () {
+    Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('recusou'));
+    $this->artisan('tjsp-eproc:sessao-manter', ['--tribunal' => 'tjsp'])
+        ->expectsOutputToContain('RPA_INALCANCAVEL')->doesntExpectOutputToContain('Refaça o login humano')->assertFailed();
+});
+
+it('mantém somente o tribunal selecionado', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'sessao' => ['expiraEm' => '2026-09-20T01:00:00Z']])]);
+    $this->artisan('tjsp-eproc:sessao-manter', ['--tribunal' => 'tjsc'])
+        ->expectsOutputToContain('TJSC: sessão mantida')->assertSuccessful();
+    Http::assertSentCount(1);
+});
+
+it('sem token manutenção é no-op e importação falha', function () {
+    config(['rpa.token' => null]);
+    Http::fake();
+    $this->artisan('tjsp-eproc:sessao-manter')->assertSuccessful();
+    $this->artisan('tjsp-eproc:sessao-importar', ['--porta' => '9222'])->assertFailed();
+    Http::assertNothingSent();
+});
+
+it('cliente de manutenção não envia corpo para ONR', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO'])]);
+    app(RpaClient::class)->manterSessaoEproc('tjsp');
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->url() === 'http://rpa:3000/tjsp-eproc/sessao/manter');
+});
+
+it('scheduler mantém intervalo de 20 minutos e lock menor que o intervalo', function () {
+    $eventos = collect(app(Schedule::class)->events())
+        ->filter(fn ($e) => str_contains($e->command ?? '', 'tjsp-eproc:sessao-manter'));
+    expect($eventos)->toHaveCount(1);
+    $evento = $eventos->first();
+    expect($evento->expression)->toBe('*/20 * * * *')
+        ->and($evento->withoutOverlapping)->toBeTrue()
+        ->and($evento->expiresAt)->toBe(5)
+        ->and($evento->runInBackground)->toBeTrue();
+});

@@ -37,7 +37,7 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 > sem toque, morre em ~1 h — medido, não suposto (matou às 19:04 uma sessão que expirava às 18:59).
 > Não precisa de convênio nem de cliente OIDC (§4): é o mesmo padrão do `rpa:sessao-manter` do ONR,
 > só que 4× mais frequente. Extrator e rotas versionados em `docker/rpa/src/tjsp-eproc/`;
-> integração Laravel em andamento. Ver §3.4.
+> comandos Laravel e agendamento de 20 minutos entregues. Ativação exige sessão humana nova. Ver §3.4.
 
 ## 1. As 4 fontes
 
@@ -534,7 +534,7 @@ janela é de 4 h); só o número muda.
   com `familia = 'tjsp-eproc'`. Importam `cookies` (array Puppeteer/CDP) OU `porta` CDP local;
   `tribunal` aceita `tjsp` (padrão) ou `tjsc`. O extrator original foi portado; os arquivos
   antigos da medição não são consumidos automaticamente.
-- [ ] Comandos Laravel de importação/manutenção, batida **a cada 20 minutos**. O ONR está
+- [x] Comandos Laravel de importação/manutenção, batida **a cada 20 minutos**. O ONR está
   efetivamente agendado de hora em hora em `routes/console.php`, não a cada 90 minutos.
 - O login continua sendo **humano, uma vez** (VNC/depuração remota) — não há caminho de
    automatizar o gov.br sem esbarrar no captcha do §3.3.
@@ -553,8 +553,47 @@ autenticado ao portal catarinense pelo fluxo humano e importar os cookies dele. 
 dois hosts, mas login/renovação autenticada do TJSC ainda não foram provados ao vivo. A medição de
 30 batidas é do TJSP. O protocolo próprio das quatro fontes permanece fora desta entrega.
 
-**Testes:** `docker/rpa/testes/tjsp-eproc-sessao.test.js`, oito cenários no Node 22 do container,
-sem rede nem cookie real: TTL, rotação, isolamento, falhas, concorrência e expiração.
+**Testes:** `docker/rpa/testes/tjsp-eproc-sessao.test.js`, cenários no Node 22 do container,
+sem rede externa nem cookie real: TTL, rotação, isolamento, falhas, concorrência, expiração e
+extração CDP em Chrome isolado. `tests/Feature/Rpa/TjspEprocSessaoTest.php` cobre comandos,
+transporte e scheduler; 49 testes Laravel passam junto com `RpaClientTest` (113 assertions).
+
+### Operação: importar uma sessão NOVA e manter
+
+1. Humano abre o portal do tribunal e conclui login via VNC no Chrome do `rpa-1`, em display
+   isolado. Receita em [playbook §1.1.1](../../plataforma/rpa/playbook-rpa-novo.md#111-como-logar-uma-vez-sem-automatizar-nada).
+   Não é preciso protocolar uma certidão. A porta CDP deve ouvir somente em loopback no container.
+2. Com a porta CDP local daquele Chrome (substitua `PORTA_CDP`), executar:
+
+```bash
+docker exec oficialdata-app-1 php artisan tjsp-eproc:sessao-importar --tribunal=tjsp --porta=PORTA_CDP
+# Alternativa inteiramente no RPA, usando a mesma rota e trava:
+docker exec oficialdata-rpa-1 node src/tjsp-eproc/extrair-cookies.mjs PORTA_CDP tjsp
+```
+
+O comando só confirma sucesso após conferir a sessão contra o portal e persistir os cookies
+renovados. Também aceita `--arquivo=/caminho/privado/jar.json` (caminho dentro do container Laravel)
+ou JSON via STDIN (`docker exec -i`): array Puppeteer/CDP ou objeto com `cookies`. Nunca passar
+valor de cookie como argumento. Arquivo privado, fora do repositório, com modo `0600`.
+
+3. Encerrar VNC, Chrome humano, display isolado e acesso de rede temporário. A manutenção passa a
+   ser HTTP; pode fechar o navegador. Para TJSC, repetir o fluxo humano no portal catarinense com
+   `--tribunal=tjsc` — cookie TJSP não é credencial TJSC.
+4. Conferir a batida manualmente:
+
+```bash
+docker exec oficialdata-app-1 php artisan tjsp-eproc:sessao-manter
+docker exec oficialdata-scheduler-1 php artisan schedule:list
+```
+
+O comando sem `--tribunal` mantém os dois jars; jar nunca importado é no-op. Jar expirado devolve
+falha e instrui novo login humano, sem apagá-lo ou relogar. Falha técnica preserva o jar e devolve
+exit code 1, com tribunal/código no log Laravel. Uma falha no TJSP não impede a batida do TJSC.
+`routes/console.php` agenda `*/20 * * * *`, em background, `withoutOverlapping(5)`; não há migration,
+config nova, senha gov.br ou chamada InfoSimples neste mecanismo.
+
+- [ ] Importar login humano novo e provar a primeira renovação pelo código versionado.
+- [ ] Provar login/renovação autenticada no TJSC (medição de TTL disponível é a do TJSP).
 
 Herdar os padrões do §5 (dois gates, abrir PDF real, preço do produto) ao construir o protocolo.
 
@@ -570,11 +609,10 @@ O GOV.BR é OIDC padrão e bem documentado. Duas rotas:
   do mesmo convênio do item 3 do §3.
 
 Medições que faltam, todas **gratuitas** (nenhuma protocola nada):
-- [ ] Fazer UM login manual no `certidoes.tjsp.jus.br` com conta prata/ouro e **gravar as páginas** —
-      é o que revela o formulário de pedido, os modelos e o que o portal exige além do GOV.BR.
-- [ ] Ver se a sessão sobrevive a cookie persistido (define se dá para renovar raramente).
-- [ ] Conferir se o download da certidão emitida é, como no SAJ, **HTTP puro sem captcha** — no SAJ a
-      etapa 2 era grátis e idempotente, e foi ela que pagou metade do ganho da frente.
+- [x] Login humano TJSP e acesso ao formulário `/pedidoCertidao` provados (§3.4). Contrato de
+      protocolo/modelos continua por construir.
+- [x] Sessão persistida funciona por HTTP; TTL rolante de 1 h, manutenção a cada 20 min (§3.4).
+- [x] Download TJSP entregue (§2.1), independente de login gov.br.
 - [ ] Repetir no TJSC, que tem o Keycloak a mais.
 
 ## 5. O que herdar do SAJ (não redescobrir)
@@ -597,6 +635,9 @@ A frente do SAJ deixou padrões que valem aqui inteiros — leia
 
 ## 5.1 Decisão de 2026-09-13: revenda por ora, sessão longa em teste
 
+> **Registro histórico, superado em 2026-09-19:** a medição fechou (§3.4). Horas de TTL não
+> inviabilizam a sessão: renovação ativa mantém a janela rolante. O estado atual está na §6.
+
 **Felipe decidiu:** manter as 4 na revenda InfoSimples (são R$ 0,84 de gasto histórico — a margem
 não paga furar a parede do §3.1) e **medir se a sessão do gov.br sobrevive**.
 
@@ -611,25 +652,22 @@ existe.
 
 **Medições, na ordem e todas grátis:**
 
-- [ ] Login humano em `certidoes.tjsp.jus.br` com certificado; capturar os cookies da sessão.
-- [ ] Guardar em `/estado/govbr/` pelo `sessao.js` e abrir o formulário de pedido pelo robô, **sem
-      protocolar** — prova que a sessão viaja.
-- [ ] Sondar de hora em hora até morrer: é isso que diz se o modelo se paga (horas = inviável;
-      dias = viável).
-- [ ] Ver se o portal declara expiração (como o PNB declara), para não re-logar à toa.
-- [ ] Só então: a etapa 2 (baixar) tem captcha? No SAJ não tinha, e foi ela que pagou metade do
-      ganho da frente.
+- [x] Login humano, captura e reuso HTTP provados no TJSP; estado em `/estado/tjsp-eproc/` (§3.4).
+- [x] TTL declarado e expiração sem toque conferidos; sessão rolante viável com manutenção ativa.
+- [x] Download TJSP entregue em 2026-09-18 (§2.1).
 
 ⚠️ Enquanto isso, **nada muda para o cliente**: as 4 seguem vendendo pela revenda, normalmente.
 
 ## 6. Estado para quem pega
 
 Conferência própria do TJSP entregue (§2.1); medição da sessão encerrada e módulo de persistência
-construído (§3.4). A conta é a pessoal do dono, já usada na revenda. Falta integrar a manutenção
-ao Laravel, importar login humano novo e construir o protocolo próprio. O TJSC exige validação
+construído (§3.4), com comandos Laravel e manutenção agendada. A conta é a pessoal do dono,
+já usada na revenda. Falta importar login humano novo e construir o protocolo próprio. O TJSC exige validação
 autenticada separada. As quatro continuam protocolando pela InfoSimples.
 
 ## Log de progresso
 
+- 2026-09-19 — Passo 2: importação Laravel por CDP/arquivo/STDIN, manutenção dos dois tribunais a
+  cada 20 minutos e 49 testes Laravel verdes. Runbook de ativação incluído; requer sessão NOVA.
 - 2026-09-19 — Passo 1: sessão persistida, extrator CDP e rotas HTTP versionados; oito testes sem
   rede no Node 22. Nenhum cookie expirado reutilizado, login automatizado ou pedido protocolado.

@@ -191,6 +191,10 @@ Schedule::command('rfb:estabelecimentos-sync')->monthlyOn(15, '04:00')->withoutO
 // por um tempo. É no-op barato quando não há sessão importada.
 Schedule::command('rpa:sessao-manter')->hourly()->withoutOverlapping(90);
 
+// eproc: janela TJSP de 1 h, rolante. Não herdar o intervalo/lock longo do ONR.
+// Background evita bloquear outros agendamentos; lock de 5 min libera a próxima batida após queda.
+Schedule::command('tjsp-eproc:sessao-manter')->cron('*/20 * * * *')->withoutOverlapping(5)->runInBackground();
+
 // Reconciliação da Pesquisa Prévia: confere na origem o que as nossas linhas dizem. Só LÊ — nunca
 // paga. Duas vezes ao dia porque o pendente do portal vence em 5 dias e o caso ruim (dinheiro fora
 // sem serviço) tem de aparecer no mesmo dia, não na semana seguinte.

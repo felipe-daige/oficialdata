@@ -523,7 +523,10 @@ Detalhe de cada um, com URL e campos medidos, em [`onr-ridigital.md`](onr-ridigi
 - [x] **Sessão eproc — armazenamento e rotas.** Importação de login humano por CDP/jar e
       renovação HTTP em `tjsp-eproc/login.js`, com jars TJSP/TJSC separados. Contrato e estado
       operacional em [govbr-eproc §3.4](../../verticais/advocacia/certidoes-govbr-eproc.md).
-- [ ] **Sessão eproc — manutenção agendada.** Comandos Laravel e batida a cada 20 minutos.
+- [x] **Sessão eproc — manutenção agendada.** `tjsp-eproc:sessao-importar` e
+      `tjsp-eproc:sessao-manter`, com batida a cada 20 minutos e lock de cinco minutos.
+- [ ] **Sessão eproc — ativação autenticada.** Novo login humano e primeira renovação real;
+      cookies da medição já venceram. TJSC precisa de login no seu próprio portal.
 
 - [x] **F1 — Fundação.** ✅ 2026-08-18. Container `oficialdata-rpa`, contrato/DTO, sessão persistida,
       mutex por conta, canário, comprovante. Nenhuma regra de negócio.
@@ -712,6 +715,9 @@ tocar a sessão: `rpa:sessao-importar` recebe a sessão do navegador e `rpa:sess
 de hora em hora) a mantém viva **sem gastar login** — e login é onde o captcha mora.
 
 ## Log de progresso
+
+- **2026-09-19 — eproc, passo 2:** comandos Laravel, cron de 20 minutos e 49 testes passando
+  (17 novos + 32 do cliente RPA). Falha técnica não vira ausência de sessão nem pedido de login.
 
 - **2026-09-19 — eproc, passo 1:** extrator versionado, rotas internas de importação/manutenção,
   validade do `Set-Cookie`, mutex por tribunal e oito testes sem rede no Node 22. Login continua humano;
