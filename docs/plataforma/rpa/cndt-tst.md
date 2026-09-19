@@ -287,13 +287,32 @@ confirmar. O que a distingue do acesso caído é não haver nada a medir — e �
 entra em `CndtOrigem::CODIGOS_ACESSO` (que é spread dentro de `CODIGOS_TRANSITORIOS`, onde o
 desfecho conta streak), e sim em `CODIGOS_SEM_RESPOSTA`.
 
-🔴 **A conferência de forma deixou de ser grátis, e ninguém tinha revisitado a premissa.** O
-comentário que justificava `everyTenMinutes` em `routes/console.php` dizia "corrida grátis — não
-faz login, não emite, não gasta solve": verdade em OCR e emissão, **falsa em banda** desde que a
-saída virou paga (2026-09-06). São 144 corridas/dia × duas páginas HTML inteiras — a conta que
-consumiu o 1 GB. Agora a corrida é partida: `canario(conferirForma: false)` faz só
-`GET /api/captcha` (é ela que pega a origem caindo), e as duas páginas são conferidas **1×/h** pelo
-marcador `rpa:canario:forma-hora:`, irmão do `rpa:canario:forma-aferida:` da §4.5.
+🔴 **A corrida deixou de ser grátis, e ninguém tinha revisitado a premissa.** O comentário que
+justificava `everyTenMinutes` em `routes/console.php` dizia "corrida grátis — não faz login, não
+emite, não gasta solve": verdade em OCR e emissão, **falsa em banda** desde que a saída virou paga
+(2026-09-06), a 144 corridas/dia.
+
+🔴 **E o que pesa é o DESAFIO, não as páginas — medido em 2026-09-19, contra a intuição.** A
+primeira tentativa de baratear a corrida errou o alvo justamente por não medir antes:
+
+| Rota | Tamanho | O que prova |
+|---|---|---|
+| `GET /` | **1,7 KB** | a origem está viva |
+| `GET /gerarCertidao` | 4,2 KB | os 4 campos do formulário |
+| `GET /api/captcha` | **460 KB** | o contrato do captcha |
+
+E dentro dos 460 KB: `token` 0,1 KB + `imagem` 7,1 KB + **`audio` 452,6 KB** — um WAV de
+acessibilidade que **nunca lemos**. São 98,5% de cada corrida, descartados.
+
+Por isso o corte é este, e não o contrário: a **landing** prova vivacidade por 1,7 KB e roda em
+toda corrida; **formulário + desafio** provam CONTRATO e ganharam cadência própria (**1×/h**, pelo
+marcador `rpa:canario:forma-hora:`, irmão do `rpa:canario:forma-aferida:` da §4.5).
+
+Consumo do canário: de **~2,0 GB/mês** para **~0,34 GB/mês** (−83%).
+
+⚠️ **O `audio` também é baixado em toda EMISSÃO real**, não só no canário: cada certidão emitida
+puxa ~460 KB para usar 7 KB. Em volume, é o emissor — não o canário — que vira o maior consumidor
+de banda. Não há param conhecido para pedir a resposta sem o áudio; medir isso é trabalho futuro.
 
 ⚠️ **Pendente:** não há aviso ANTES do zero. O `402` avisa *no* zero, com a fonte já caída. Ler o
 saldo restante exige token de API do IPRoyal — pedido ao Felipe em 2026-09-19, ainda sem resposta.
@@ -639,7 +658,8 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
   e a tabela antes/depois na **§4.7**. Junto vieram: a recusa do próprio proxy virou código
   (`EGRESSO_SEM_SALDO`, assinado por `X-Response-Origin`), o corte passou a ser CONJUNTO e derivado
   do config (as 4 chaves que dependem da saída), o canário voltou a logar a mensagem da exceção, e a
-  conferência de forma saiu de 144×/dia para 1×/h — era ela que consumia a banda.
+  corrida foi partida por CUSTO MEDIDO: landing (1,7 KB) em toda corrida, formulário + desafio
+  (460 KB, dos quais 452 KB de `audio` descartado) 1×/h — de ~2,0 GB/mês para ~0,34 GB/mês.
   Testes: `ProxyResidencialTest` 11 → 16, `CndtCanarioTest` 22 → 26, `CndtDisponibilidadeTest`
   11 → 12, `CndtCanarioComandoTest` 8 → 12, `EgressoSemSaldoTest` (2, novo).
   Regressão `Feature/Rpa`+`Unit/Rpa`+`Unit/Consultas`: 624 verdes, 2 vermelhas **pré-existentes**

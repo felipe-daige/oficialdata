@@ -259,9 +259,9 @@ it('a recusa da saida tira da venda todas as fontes que dependem dela', function
 });
 
 /**
- * 🔴 A banda é o recurso escasso desde 2026-09-06, e o canário é quem mais gasta. A vivacidade
- * (`/api/captcha`) continua de 10 em 10 min; a forma, que muda raramente, passa a 1×/h. Sem isto
- * são 144 corridas/dia × duas páginas HTML inteiras pela saída paga.
+ * 🔴 A banda é o recurso escasso desde 2026-09-06, e o canário é quem mais gasta. A vivacidade é a
+ * LANDING (1,7 KB) e continua de 10 em 10 min; o desafio — 460 KB, dos quais 452 KB de `audio` que
+ * descartamos — prova CONTRATO, não vivacidade, e passou a 1×/h. Medido em 2026-09-19.
  */
 it('confere a forma na primeira corrida da hora e so a vivacidade nas seguintes', function () {
     $caminhos = [];
@@ -282,7 +282,9 @@ it('confere a forma na primeira corrida da hora e so a vivacidade nas seguintes'
     $caminhos = [];
     $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(0);
 
-    expect($caminhos)->toBe(['/api/captcha']);
+    // Só a landing: 1,7 KB. O desafio (460 KB, 98,5% do custo) é conferência de CONTRATO e ficou
+    // na corrida completa — medido em 2026-09-19.
+    expect($caminhos)->toBe(['/']);
 });
 
 /**

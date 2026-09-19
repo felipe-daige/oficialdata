@@ -247,15 +247,18 @@ it('o canario tambem acusa a recusa do proxy em vez de culpar a origem', functio
 
 /**
  * 🔴 A corrida deixou de ser grátis em 2026-09-06 e ninguém revisitou a premissa. O comentário que
- * justifica `everyTenMinutes` em `routes/console.php` diz "corrida grátis — não faz login, não
- * emite, não gasta solve": verdade em OCR e em emissão, falsa em BANDA desde que a saída virou o
- * proxy pago. São 144 corridas/dia baixando duas páginas HTML inteiras, e foi isso que consumiu o
- * 1 GB comprado em 2026-08-29.
+ * justificava `everyTenMinutes` em `routes/console.php` dizia "corrida grátis — não faz login, não
+ * emite, não gasta solve": verdade em OCR e emissão, falsa em BANDA desde que a saída virou o
+ * proxy pago.
  *
- * O que prova a origem VIVA é o `/api/captcha`, que é leve. As duas páginas provam a FORMA, que
- * muda raramente — e por isso passam a ter cadência própria.
+ * 🔴 **E o que pesa é o DESAFIO, não as páginas** — medido em 2026-09-19, contra a intuição:
+ * `/` = 1,7 KB, `/gerarCertidao` = 4,2 KB, `/api/captcha` = **460 KB**, dos quais 452 KB são um
+ * `audio` (WAV de acessibilidade) que nunca lemos. 98,5% de cada corrida era isso.
+ *
+ * Por isso o corte é este: a LANDING prova a origem viva por 1,7 KB e roda sempre; o desafio prova
+ * o CONTRATO (token + imagem + JPEG), é conferência de forma e ganha cadência própria.
  */
-it('a corrida de vivacidade nao baixa as paginas HTML, so o desafio', function () {
+it('a corrida de vivacidade baixa so a landing, nao o desafio', function () {
     $caminhos = [];
     Http::fake(function ($request) use (&$caminhos) {
         $caminhos[] = caminhoCndt($request);
@@ -265,7 +268,7 @@ it('a corrida de vivacidade nao baixa as paginas HTML, so o desafio', function (
 
     $resultado = (new CndtOrigem)->canario(conferirForma: false);
 
-    expect($caminhos)->toBe(['/api/captcha'])
+    expect($caminhos)->toBe(['/'])
         ->and($resultado['estado'])->toBe(EstadoLeitura::SUCESSO->value);
 });
 

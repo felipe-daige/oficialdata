@@ -309,27 +309,28 @@ class CndtOrigem
         };
 
         try {
-            // 🔴 A conferência de FORMA é a parte CARA, e desde 2026-09-06 ela é paga em banda: as
-            // duas páginas são HTML inteiro, saindo pelo proxy residencial. A 144 corridas/dia foi
-            // isto que consumiu o 1 GB e derrubou a fonte em 2026-09-18 — a premissa "corrida
-            // grátis" era de antes de a saída virar paga, e ninguém a revisitou.
+            // 🔴 A LANDING é a corrida barata e roda SEMPRE: 1,7 KB que provam a origem viva.
             //
-            // O que prova a origem VIVA é o desafio, que é leve e continua em toda corrida. A forma
-            // muda raramente e ganhou cadência própria, decidida por quem AGENDA.
+            // Medido em 2026-09-19, contra a intuição: `/` = 1,7 KB, `/gerarCertidao` = 4,2 KB e
+            // `/api/captcha` = **460 KB**, dos quais 452 KB são um `audio` (WAV de acessibilidade)
+            // que nunca lemos. O desafio é 98,5% do custo de uma corrida — e não é ele que prova
+            // vivacidade, é ele que prova CONTRATO. Inverter isso foi o conserto de 2026-09-19;
+            // antes o caro rodava de 10 em 10 min e o barato 1×/h.
+            $landing = $this->get('/', 20);
+
+            if ($landing->status() !== 200) {
+                return $acesso($this->falha('ORIGEM_INDISPONIVEL',
+                    "GET / devolveu HTTP {$landing->status()}", $landing->status()));
+            }
+
+            $html = $landing->body();
+
+            $reg('http.landing', true, '200', '200');
+            $reg('landing.emitir', str_contains($html, 'href="/gerarCertidao"'), 'href="/gerarCertidao"',
+                str_contains($html, 'href="/gerarCertidao"') ? 'presente' : 'AUSENTE');
+
+            // Daqui para baixo é CONTRATO, e é o que custa banda: formulário e desafio.
             if ($conferirForma) {
-                $landing = $this->get('/', 20);
-
-                if ($landing->status() !== 200) {
-                    return $acesso($this->falha('ORIGEM_INDISPONIVEL',
-                        "GET / devolveu HTTP {$landing->status()}", $landing->status()));
-                }
-
-                $html = $landing->body();
-
-                $reg('http.landing', true, '200', '200');
-                $reg('landing.emitir', str_contains($html, 'href="/gerarCertidao"'), 'href="/gerarCertidao"',
-                    str_contains($html, 'href="/gerarCertidao"') ? 'presente' : 'AUSENTE');
-
                 $form = $this->get('/gerarCertidao', 20);
 
                 if ($form->status() !== 200) {
@@ -345,27 +346,30 @@ class CndtOrigem
                     $reg('form.'.$campo, str_contains($formHtml, $campo), $campo,
                         str_contains($formHtml, $campo) ? 'presente' : 'AUSENTE');
                 }
-            }
 
-            $desafio = $this->desafio();
-            $ok = ($desafio['estado'] ?? '') === EstadoLeitura::SUCESSO->value;
-            $codigo = (string) ($desafio['codigo'] ?? '');
+                // 🔴 O desafio é a peça CARA (460 KB, dos quais 452 KB de `audio` que descartamos)
+                // e fica aqui dentro de propósito: ele prova o CONTRATO do captcha, não que a
+                // origem está de pé — isso a landing já provou lá em cima por 1,7 KB.
+                $desafio = $this->desafio();
+                $ok = ($desafio['estado'] ?? '') === EstadoLeitura::SUCESSO->value;
+                $codigo = (string) ($desafio['codigo'] ?? '');
 
-            // O desafio não respondeu: devolve o código do ACESSO e não inventa checagem quebrada —
-            // `api.captcha` não foi reprovada, foi deixada sem resposta.
-            if (! $ok && in_array($codigo, self::CODIGOS_SEM_RESPOSTA, true)) {
-                return $acesso($desafio);
-            }
+                // O desafio não respondeu: devolve o código do ACESSO e não inventa checagem
+                // quebrada — `api.captcha` não foi reprovada, foi deixada sem resposta.
+                if (! $ok && in_array($codigo, self::CODIGOS_SEM_RESPOSTA, true)) {
+                    return $acesso($desafio);
+                }
 
-            $reg('api.captcha', $ok, '{token, imagem}', $ok ? 'presente' : ($codigo !== '' ? $codigo : 'FALHOU'));
+                $reg('api.captcha', $ok, '{token, imagem}', $ok ? 'presente' : ($codigo !== '' ? $codigo : 'FALHOU'));
 
-            if ($ok) {
-                // O JS da origem monta `data:image/jpeg;base64,…`; o header JPEG confirma que a
-                // imagem é imagem, e não uma página de erro embrulhada em base64.
-                $bytes = base64_decode((string) $desafio['imagemBase64'], true) ?: '';
-                $jpeg = str_starts_with($bytes, "\xFF\xD8\xFF");
+                if ($ok) {
+                    // O JS da origem monta `data:image/jpeg;base64,…`; o header JPEG confirma que a
+                    // imagem é imagem, e não uma página de erro embrulhada em base64.
+                    $bytes = base64_decode((string) $desafio['imagemBase64'], true) ?: '';
+                    $jpeg = str_starts_with($bytes, "\xFF\xD8\xFF");
 
-                $reg('captcha.jpeg', $jpeg, 'JPEG (FFD8FF)', $jpeg ? 'JPEG '.strlen($bytes).'B' : 'NÃO é JPEG');
+                    $reg('captcha.jpeg', $jpeg, 'JPEG (FFD8FF)', $jpeg ? 'JPEG '.strlen($bytes).'B' : 'NÃO é JPEG');
+                }
             }
         } catch (\Throwable $e) {
             // 🔴 Passa pelo `falhaDeTransporte()` por DOIS motivos, e o segundo custou 19 h: ele
