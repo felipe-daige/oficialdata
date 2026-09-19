@@ -319,6 +319,18 @@ return [
                             'https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=processo_consulta_publica_chave/consultar&acao_origem=processo_consulta_publica_chave/consultar&acao_retorno=',
                         ),
                     ],
+                    /*
+                     * A SEGUNDA PORTA do 2º grau — mesmo host, outro caderno. Colégio Recursal /
+                     * Turma de Uniformização: acervo separado das Câmaras (`cposg`), também
+                     * indexado por documento, com interseção ZERO na página 1 medida.
+                     *
+                     * ✅ PROVADO 2026-09-19, DIRETO (sem proxy): INSS `29979036000140` deu 495 no
+                     * `cposg` contra 2 no `cposgcr`; Itaú `60701190000104` deu 499; USP
+                     * `63025530000104` deu 90; Metrô SP `62070362000106` deu 8. Todo alvo com
+                     * volume tem os DOIS não-vazios — não é fallback do `cposg` vazio, é segunda
+                     * chamada sempre. Ver `EsajProvider::comColegioRecursal()`.
+                     */
+                    'colegio_recursal' => 'cposgcr',
                 ],
                 // ✅ PROVADO 2026-09-01, VIA PROXY: relação por CNPJ devolveu 2.000 processos e 25
                 // itens na página, com o MESMO parser do TJSP. Direto, a conexão estoura o tempo.

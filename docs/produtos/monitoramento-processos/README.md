@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-17
+atualizado: 2026-09-19
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -12,6 +12,13 @@ tags: [produtos, monitoramento-processos]
 > **Backlog:** adicionar entrada em `docs/backlog.md`
 
 ## Ajustes recentes de interface
+
+- [x] 2026-09-19 — **Colégio Recursal do TJSP (`cposgcr`) entrou como segunda porta do 2º grau
+  e-SAJ**, junto do `cposg` (Câmaras) — acervo separado, também indexado por documento, com
+  interseção zero medida (INSS: 495 × 2 processos). Roda sempre na página 1 da busca por
+  documento, não só quando a porta principal diz vazio. `TribunalRouter` segue com uma fonte por
+  tribunal+grau — `cposgcr` é chamada de dentro do `tjsp_esaj_segundo_grau`, não fonte nova.
+  Detalhe, gap de paginação e testes: [e-SAJ direto](esaj-direto.md#colégio-recursal-do-tjsp-cposgcr--segunda-porta-do-2º-grau-2026-09-19).
 
 - [x] 2026-09-17 — **Cobertura estadual foi de 7 para 8 tribunais: TJRJ entrou pelo eproc, nos DOIS graus** (o 2º pelo host de consulta pública `eproc2g-cp`, só pela saída residencial). Busca por número e por CPF/CNPJ, trilha completa e prazo declarado no evento. A instalação exigiu três chaves novas no `EprocProvider` — Turnstile, fixar o único nó do balanceador que atende e sessão com captcha para abrir ficha — e as duas revendas do TJRJ saíram da prateleira. E2E real: R$ 0,01 por busca ([eproc direto](eproc-direto.md#tjrj--a-instalação-que-mudou-três-regras-da-família-2026-09-17)).
 

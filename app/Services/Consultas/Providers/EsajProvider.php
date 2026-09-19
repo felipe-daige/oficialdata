@@ -693,8 +693,86 @@ class EsajProvider implements ConsultaProvider
 
     /**
      * Caminho 2 — a RELAÇÃO de processos de um CPF/CNPJ, e a ficha de cada um até o teto.
+     *
+     * Envelope fino sobre `porDocumentoEm()`: aqui só decide se a SEGUNDA porta do mesmo portal
+     * (`colegio_recursal`) entra na jogada. Ver `comColegioRecursal()`.
      */
     private function porDocumento(array $portal, string $documento, int $pagina): RespostaProvider
+    {
+        return $this->comColegioRecursal($portal, $documento, $pagina, $this->porDocumentoEm($portal, $documento, $pagina));
+    }
+
+    /**
+     * A SEGUNDA porta do 2º grau do TJSP — o Colégio Recursal / Turma de Uniformização
+     * (`cposgcr`), acervo separado das Câmaras (`cposg`) no MESMO host.
+     *
+     * ## Por que roda SEMPRE, não só quando o `cposg` diz "não existe"
+     *
+     * Diferente da porta do eproc (`porNumeroNoEproc`, que só é chamada depois de a porta
+     * principal admitir vazio), aqui a segunda porta precisa ser consultada mesmo com resultado
+     * farto na primeira. Medido em 2026-09-19, via DOCPARTE, mesmo CNPJ: INSS deu **495** no
+     * `cposg` e **2** no `cposgcr`, interseção zero na página 1. Gatear pela porta principal
+     * vazia perderia justamente os casos com MAIS volume nas Câmaras — que são a maioria dos
+     * alvos reais.
+     *
+     * ## O que fica de fora, de propósito (gap documentado)
+     *
+     * Só a PÁGINA 1 mescla o Colégio Recursal. Da página 2 em diante o retorno é só do `cposg`:
+     * as duas origens paginam de forma independente (25 em 25 cada), e reconciliar as duas
+     * sequências exigiria rastrear cursor por acervo — não medido, não construído. O acervo do
+     * Colégio Recursal inteiro (até o teto de `max_fichas`) já sai na página 1; o que se perde é
+     * só o excedente ACIMA do teto, igual a qualquer relação truncada.
+     *
+     * @param  array<string, mixed>  $portal
+     */
+    private function comColegioRecursal(array $portal, string $documento, int $pagina, RespostaProvider $principal): RespostaProvider
+    {
+        $caderno = $portal['colegio_recursal'] ?? null;
+
+        $dadosPrincipal = $principal->raw['data'][0] ?? null;
+
+        $elegivel = $caderno !== null
+            && $pagina === 1
+            && $dadosPrincipal !== null
+            && ! ($dadosPrincipal['documento_nao_indexado'] ?? false)
+            && in_array($principal->status, ['sucesso', 'nao_encontrado'], true);
+
+        if (! $elegivel) {
+            return $principal;
+        }
+
+        $portalColegio = ['caderno' => $caderno] + $portal;
+        $secundario = $this->porDocumentoEm($portalColegio, $documento, 1);
+
+        $itensSecundarios = $secundario->status === 'sucesso'
+            ? ($secundario->raw['data'][0]['processos'] ?? [])
+            : [];
+
+        if ($itensSecundarios === []) {
+            return $principal;
+        }
+
+        $mesclado = $dadosPrincipal;
+        $mesclado['processos'] = array_merge($dadosPrincipal['processos'] ?? [], $itensSecundarios);
+        $mesclado['total_encontrado'] = ($dadosPrincipal['total_encontrado'] ?? 0)
+            + ($secundario->raw['data'][0]['total_encontrado'] ?? count($itensSecundarios));
+        $mesclado['fichas_truncadas'] = ($dadosPrincipal['fichas_truncadas'] ?? 0)
+            + ($secundario->raw['data'][0]['fichas_truncadas'] ?? 0);
+
+        return new RespostaProvider(
+            'sucesso',
+            200,
+            ['data' => [$mesclado]],
+            billable: false,
+            price: $this->custoCaptcha,
+            paginas: $this->paginasColetadas(),
+        );
+    }
+
+    /**
+     * Caminho 2, de fato — a RELAÇÃO de processos de um CPF/CNPJ, e a ficha de cada um até o teto.
+     */
+    private function porDocumentoEm(array $portal, string $documento, int $pagina): RespostaProvider
     {
         $relacao = $this->buscarPorDocumento($portal, $documento, $pagina);
 
@@ -1087,6 +1165,8 @@ class EsajProvider implements ConsultaProvider
             'timeout' => is_array($portal) ? (int) ($portal['timeout'] ?? 0) : 0,
             // A segunda porta do tribunal (eproc), quando existe e quando ela cobre ESTE caderno.
             'unificada' => is_array($portal) ? ($portal['consulta_unificada'] ?? null) : null,
+            // A segunda porta do MESMO portal — outro caderno do mesmo host. Ver `comColegioRecursal()`.
+            'colegio_recursal' => is_array($portal) ? ($portal['colegio_recursal'] ?? null) : null,
             'grau_slug' => $partes[2],
             // Captcha é gasto NOSSO: viaja com o portal para `custoCaptcha` nascer declarado.
             'custo_captcha' => is_array($portal) ? (float) ($portal['custo_captcha'] ?? 0.0) : 0.0,

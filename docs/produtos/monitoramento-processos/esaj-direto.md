@@ -1,12 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-09-19
 owner: OficialData
 tags: [produtos, monitoramento-processos, esaj, custo, fonte-gratuita]
 ---
 
 # e-SAJ direto — a origem paga trocada por uma gratuita e melhor
 
+> ✅ **Colégio Recursal do TJSP (`cposgcr`) LIGADO em 2026-09-19**, como SEGUNDA PORTA do
+> `tjsp_esaj_segundo_grau` — não uma fonte nova (o `TribunalRouter` só admite uma por
+> tribunal+grau). `EsajProvider::comColegioRecursal()` consulta `cposgcr` SEMPRE na página 1 da
+> busca por documento, junto com o `cposg` (Câmaras), e mescla os dois: não é o padrão do eproc
+> (só roda quando a porta principal diz vazio) porque medição mostrou interseção zero mesmo com o
+> `cposg` farto — INSS deu 495 numa porta e 2 na outra, sem sobreposição. Ver §Colégio Recursal do
+> TJSP.
+>
 > ✅ **F2 — TJCE, TJAC e TJAM LIGADOS em 2026-09-02.** Três tribunais novos pelo MESMO motor, sem
 > uma linha de parser. Cobertura estadual do e-SAJ direto vai de 2 para 5 (SP, AL, CE, AC, AM).
 > Smoke real ponta a ponta (`esaj:smoke`) nos três: `200`, R$ 0,00, ficha completa com partes,
@@ -179,15 +187,48 @@ CNPJs diferentes devolveu **os mesmos 43.838 bytes**.
 `pronta()` exigindo `ESAJ_TJMS_1G_CAPTCHA_PRONTO`. O gesto natural de quem abre tribunais em série
 é adicionar a chave na lista — e isso sozinho não pode acender uma fonte que responde formulário.
 
+### Colégio Recursal do TJSP (`cposgcr`) — segunda porta do 2º grau (2026-09-19)
+
+`cposg` (Câmaras) e `cposgcr` (Colégio Recursal / Turma de Uniformização) são dois acervos
+SEPARADOS do mesmo host, os dois indexados por documento. Remedido em 2026-09-19, direto (produção
+em São Paulo desde 2026-09-06, sem proxy):
+
+| CNPJ | `cposg` | `cposgcr` | interseção pg.1 |
+|---|---|---|---|
+| INSS `29979036000140` | 495 | 2 | 0 |
+| Itaú `60701190000104` | — (não medido) | 499 | — |
+| USP `63025530000104` | 193 | 90 | — |
+| Metrô SP `62070362000106` | 355 | 8 | — |
+| Bradesco `02558157000162` | 0 (vazio) | 0 (vazio) | — |
+
+**Não é o padrão do eproc.** `porNumeroNoEproc` só roda depois de a porta principal dizer "não
+existe" — aqui isso perderia justamente os alvos com MAIS volume: INSS tem 495 processos nas
+Câmaras E 2 no Colégio Recursal, sem overlap. Gatear pela porta principal vazia teria escondido os
+2. Por isso `comColegioRecursal()` consulta `cposgcr` **sempre** que a página é 1, independente do
+que o `cposg` respondeu, e mescla os processos e o `total_encontrado` das duas.
+
+`TribunalRouter` continua devolvendo UMA fonte por tribunal+grau: `cposgcr` não é uma terceira
+fonte solta, é a segunda chamada de dentro do mesmo `tjsp_esaj_segundo_grau` — igual à porta do
+eproc, mas com gatilho diferente (sempre, não só no vazio). Config:
+`consultas.providers.esaj.portais.tjsp.colegio_recursal = 'cposgcr'`.
+
+🔴 **Gap documentado, não escondido:** só a página 1 mescla. Da página 2 em diante a listagem é só
+do `cposg` — as duas origens paginam 25 em 25 cada, de forma independente, e reconciliar os
+cursores das duas não foi medido nem construído. O acervo do Colégio Recursal inteiro (até o teto
+de `max_fichas`) já sai completo na página 1; o que falta é só o excedente acima do teto, igual a
+qualquer relação truncada.
+
+Testes: `tests/Unit/Advocacia/EsajColegioRecursalTest.php` (4, fixture real
+`tests/Fixtures/Esaj/tjsp_cposgcr_relacao_documento.html`, mesmo CNPJ INSS da fixture `cposg` já
+existente). Zero regressão: `tests/Unit/Advocacia` segue com as mesmas 9 falhas pré-existentes (as
+que esperam decisão de preço/texto, não relacionadas a isto).
+
 ### Pendente medido, não construído
 
 - **`www4.tjal.jus.br` é outro acervo.** Mesmo CNPJ, duas tentativas cada, estável: **749** contra
   **568** do `www2` que usamos (2º grau: 477 contra 456). Página 1 dos dois com **intersecção
   zero**. Não é superconjunto provado — trocar às cegas pode perder o que só o `www2` tem. Medir a
   união antes.
-- **`cposgcr` do TJSP: 491 processos**, e **indexa por documento** (o `cposg` não). É o Colégio
-  Recursal / Turma de Uniformização. Não construído porque o `TribunalRouter` devolve UMA fonte por
-  tribunal+grau: precisa virar segunda porta da fonte de 2º grau, no padrão da porta do eproc.
 
 ## Canonicidade: a fonte passou a responder por si
 

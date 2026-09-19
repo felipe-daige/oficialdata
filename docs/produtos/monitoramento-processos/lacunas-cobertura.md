@@ -56,9 +56,12 @@ As fontes PJe seguem com `grausAtendidos() === [1]`.
 > pelo eproc desde 2026-09-14, e o **TJRJ entrou nos dois graus** — o 2º pelo host `-cp`, só pela
 > saída residencial. TJMA e TJPE seguem sem cobertura nenhuma ([eproc direto](eproc-direto.md)).
 
-⚠️ E há dois acervos recursais MEDIDOS e não construídos:
-- **`cposgcr` do TJSP: 491 processos**, indexado por documento. Colégio Recursal / Turma de
-  Uniformização — acervo separado no nosso maior tribunal.
+> ✅ **Atualização 2026-09-19:** `cposgcr` do TJSP (Colégio Recursal / Turma de Uniformização, ~490
+> processos) entrou como SEGUNDA PORTA de `tjsp_esaj_segundo_grau` — mesclado com o `cposg` na
+> busca por documento, página 1. Detalhe e gap de paginação em
+> [`esaj-direto.md`](esaj-direto.md#colégio-recursal-do-tjsp-cposgcr--segunda-porta-do-2º-grau-2026-09-19).
+
+⚠️ E há um acervo recursal ainda sem cobertura de 2ª instância:
 - **TJCE é Turma Recursal, não Câmara.** Quem recorre de vara cível comum no Ceará continua sem
   cobertura de 2ª instância; a tela precisa dizer isso.
 
