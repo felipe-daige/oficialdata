@@ -12,8 +12,8 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 >
 > **Handoff escrito em 2026-09-12**, depois de o SAJ do TJSP fechar (7 de 10 fontes do TJSP passaram a
 > sair por caminho nosso — ver [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md)).
-> A conferência do TJSP já foi entregue (§2.1). A sessão persistida está sendo construída (§3.4);
-> o protocolo próprio continua pendente.
+> A conferência do TJSP já foi entregue (§2.1). A sessão persistida está ATIVA em produção (§3.4),
+> mantida sozinha a cada 20 min; o protocolo próprio continua pendente.
 
 > 🟢 **2026-09-18 — METADE DA FRENTE CAIU, e não era a metade que este doc esperava.** A **etapa 2
 > das 3 do TJSP é NOSSA**: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o
@@ -36,8 +36,22 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 > (`Max-Age=3600`). Toque a cada ≤60 min sustenta sem limite conhecido (30 batidas/10 h sem falha);
 > sem toque, morre em ~1 h — medido, não suposto (matou às 19:04 uma sessão que expirava às 18:59).
 > Não precisa de convênio nem de cliente OIDC (§4): é o mesmo padrão do `rpa:sessao-manter` do ONR,
-> só que 4× mais frequente. Extrator e rotas versionados em `docker/rpa/src/tjsp-eproc/`;
-> comandos Laravel e agendamento de 20 minutos entregues. Ativação exige sessão humana nova. Ver §3.4.
+> só que 4× mais frequente. Extrator e rotas versionados em `docker/rpa/src/tjsp-eproc/`; comandos
+> Laravel e agendamento de 20 minutos entregues.
+>
+> 🟢 **2026-09-19 (noite) — ATIVADO EM PRODUÇÃO.** `tjsp-eproc:sessao-importar --tribunal=tjsp`
+> rodado com sessão humana nova (2ª sessão de VNC do dia — a 1ª morreu no `--force-recreate` que
+> instalou o mecanismo); jar confere e renova, expira **2026-09-20T01:38:56Z**;
+> `tjsp-eproc:sessao-manter` testado manualmente e renovou. `Schedule::command('tjsp-eproc:sessao-manter')`
+> roda de 20 em 20 min sozinho a partir de agora — nenhuma ação humana adicional necessária até a
+> sessão cair de verdade (o que só acontece se o cron parar por >1h, ou se o gov.br revogar).
+> ⚠️ Achado no meio da importação: o `Storage.getCookies` do CDP traz um cookie residual com nome
+> **vazio** (mesmo artefato visto na medição de ontem) — o validador do `login.js` rejeita com
+> `CREDENCIAL_INCOMPATIVEL` (regex exige nome não-vazio). Contorno usado: capturar via CDP à parte,
+> filtrar esse cookie, importar por `--arquivo`/STDIN em vez de `--porta`. Se `tjsp-eproc:sessao-importar
+> --porta=N` voltar a falhar com esse código, é o mesmo cookie — vale considerar tolerar
+> nome vazio no filtro de `cookiesValidos()` (ele já ignora silenciosamente cookies fora de domínio;
+> hoje só esse caso vira exceção dura) em vez de repetir o contorno manual toda vez.
 
 ## 1. As 4 fontes
 
@@ -592,7 +606,11 @@ exit code 1, com tribunal/código no log Laravel. Uma falha no TJSP não impede 
 `routes/console.php` agenda `*/20 * * * *`, em background, `withoutOverlapping(5)`; não há migration,
 config nova, senha gov.br ou chamada InfoSimples neste mecanismo.
 
-- [ ] Importar login humano novo e provar a primeira renovação pelo código versionado.
+- [x] **Importar login humano novo e provar a primeira renovação pelo código versionado — feito
+  2026-09-19 à noite.** `tjsp-eproc:sessao-importar --tribunal=tjsp` (via `--arquivo`/STDIN, ver
+  achado do cookie sem nome no topo do doc) confirmou e persistiu; `tjsp-eproc:sessao-manter`
+  rodado manualmente renovou (expira `2026-09-20T01:39:05Z`). Agendamento de 20 min está ativo
+  desde então — próxima conferência é só olhar o log em algumas horas.
 - [ ] Provar login/renovação autenticada no TJSC (medição de TTL disponível é a do TJSP).
 
 ### Instalação de 2026-09-19
@@ -690,13 +708,32 @@ existe.
 
 ## 6. Estado para quem pega
 
-Conferência própria do TJSP entregue (§2.1); medição da sessão encerrada e módulo de persistência
-construído (§3.4), com comandos Laravel e manutenção agendada. A conta é a pessoal do dono,
-já usada na revenda. Falta importar login humano novo e construir o protocolo próprio. O TJSC exige validação
-autenticada separada. As quatro continuam protocolando pela InfoSimples.
+Conferência própria do TJSP entregue (§2.1); sessão persistida **ATIVA em produção** desde
+2026-09-19 à noite (§3.4) — jar TJSP importado, `tjsp-eproc:sessao-manter` renovando sozinho a
+cada 20 min via `Schedule`. A conta é a pessoal do dono, já usada na revenda. **O que resta desta
+frente é só o PROTOCOLO** (§4) — a sessão que o destrava já está de pé e se mantém sozinha. TJSC
+exige seu próprio login humano (jar separado, TTL ainda não medido). As quatro continuam
+protocolando pela InfoSimples até o protocolo próprio nascer — trocar o caminho não muda nada pro
+cliente, só quem recebe os R$ 2,00.
+
+**Se pegar este doc depois de um tempo, primeiro confira se a sessão ainda está viva** (o cron pode
+ter parado, ou o TJSP pode ter mudado algo):
+
+```bash
+docker exec oficialdata-app-1 php artisan tjsp-eproc:sessao-manter
+docker exec oficialdata-scheduler-1 php artisan schedule:list | grep tjsp-eproc
+```
+
+Se devolver `SESSAO_EXPIRADA`, é só repetir o §"Operação: importar uma sessão NOVA e manter" — a
+infra toda já existe, o login humano é a única parte que não se automatiza.
 
 ## Log de progresso
 
+- 2026-09-19 (noite) — **ATIVAÇÃO em produção:** 2ª sessão de VNC do dia (a 1ª morreu no
+  `--force-recreate` que instalou o mecanismo), jar TJSP importado via `--arquivo`/STDIN (achado:
+  `Storage.getCookies` do CDP traz 1 cookie residual com nome vazio, rejeitado pelo validador —
+  filtrado manualmente antes de importar), `sessao-manter` renovou manualmente. Agendamento de 20
+  min rodando desde então, sem ação humana adicional prevista até a sessão cair de verdade.
 - 2026-09-19 — Passo 3: imagem incremental instalada, 25 testes Node e smoke HTTP/Artisan/scheduler
   aprovados. Divergência imagem × checkout registrada; preservadas as rotas TJBA/PJe em uso.
 - 2026-09-19 — Passo 2: importação Laravel por CDP/arquivo/STDIN, manutenção dos dois tribunais a
