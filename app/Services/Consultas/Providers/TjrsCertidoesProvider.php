@@ -81,7 +81,17 @@ class TjrsCertidoesProvider implements ConsultaProvider
         $corpo = $this->texto($envio->body());
 
         if (str_contains($corpo, self::RECUSA)) {
-            return $this->resposta('fatal', $this->aviso($corpo));
+            // 🔴 Nos dois documentos de 2º GRAU (LC 135/2010) a recusa é RETENTÁVEL, e isso é
+            // medição, não otimismo: em 2026-09-21 o mesmo alvo, com os mesmos params e no mesmo
+            // minuto, emitiu em 2 de 3 tentativas. O desfecho ruim volta em ~10 s e o bom leva
+            // 17-30 s — o tribunal DESISTE da busca e devolve a mesma página de sempre. Como a
+            // origem é gratuita, retentar não custa nada além de latência, e o `retentarFontes`
+            // do job faz isso sozinho (a fonte é idempotente, então `retestavel` é true).
+            //
+            // ⚠️ No 1º grau ela continua `fatal`, de propósito: lá a recusa é ESTÁVEL por nome —
+            // o `F. D. D. SERVICOS LTDA` foi recusado nos 12 documentos ao longo de horas e de
+            // dias. Retentar aquilo só gastaria tempo para chegar no mesmo lugar.
+            return $this->resposta($this->ehSegundoGrau($tipo) ? 'retry' : 'fatal', $this->aviso($corpo), origemRespondeu: true);
         }
 
         $identificador = $this->identificador($envio->body());
@@ -109,7 +119,7 @@ class TjrsCertidoesProvider implements ConsultaProvider
 
         $doc = CertidaoTjrsDocumento::de($pdf->body());
 
-        return $this->resposta('sucesso', null, [
+        return $this->resposta('sucesso', null, origemRespondeu: true, dados: [
             'certidao_codigo' => $doc->codigo() ?? $identificador,
             'emissao_data' => $doc->emissao(),
             'validade_dias' => $doc->validadeDias(),
@@ -160,6 +170,12 @@ class TjrsCertidoesProvider implements ConsultaProvider
             'orgaoExpedidor' => mb_substr((string) ($params['orgao_expedidor'] ?? ''), 0, 3),
             'ufRg' => (string) ($params['uf_rg'] ?? ''),
         ], fn (string $v): bool => $v !== '');
+    }
+
+    /** Os dois da LC 135/2010 — `tipoDocumento` 1 (criminal) e 10 (cível). */
+    private function ehSegundoGrau(string $tipo): bool
+    {
+        return in_array($tipo, ['1', '10'], true);
     }
 
     /**
@@ -240,7 +256,16 @@ class TjrsCertidoesProvider implements ConsultaProvider
         usleep(max(0, (int) config('consultas.providers.tjrs_certidoes.pausa_ms', 500)) * 1000);
     }
 
-    private function resposta(string $status, ?string $mensagem, array $dados = []): RespostaProvider
+    /**
+     * @param  ?bool  $origemRespondeu  🔴 `true` quando o tribunal DEVOLVEU página — inclusive na
+     *                                  recusa. Sem isto o breaker lê `billable: false` como "a
+     *                                  origem caiu" e tira a fonte da venda para a base inteira por
+     *                                  causa de alvos legítimos: foi o incidente da CNDT em
+     *                                  2026-09-14, três documentos derrubando a fonte em 3 s.
+     *                                  `null` (default) = falha de transporte, que o breaker deve
+     *                                  mesmo contar.
+     */
+    private function resposta(string $status, ?string $mensagem, array $dados = [], ?bool $origemRespondeu = null): RespostaProvider
     {
         return new RespostaProvider(
             $status,
@@ -249,6 +274,7 @@ class TjrsCertidoesProvider implements ConsultaProvider
             $mensagem,
             billable: false,
             price: 0.0,
+            origemRespondeu: $origemRespondeu,
         );
     }
 }

@@ -223,10 +223,22 @@ Se fosse cadastro, o gêmeo falharia junto (mesma chave, mesmo RG). Se fossem pa
 emitido antes. Se fosse recusa por pessoa, não pegaria dois alvos ao mesmo tempo. O tipo 1 ainda
 aborta em ~10 s contra ~14 s do gêmeo: ele não completa a busca.
 
+**A intermitência é de SEGUNDOS, e por isso ela se resolve sozinha.** Três tentativas seguidas no
+mesmo alvo, no mesmo minuto: sucesso (29,9 s), recusa (10,1 s), sucesso (17,5 s) — **2 de 3**. O
+padrão do tempo é o diagnóstico: **o sucesso é LENTO e a falha é RÁPIDA**, ou seja o tribunal desiste
+da busca e devolve a página de sempre.
+
+🟢 **Por isso a recusa dos tipos 1 e 10 é `retry`, não `fatal`** (`TjrsCertidoesProvider::ehSegundoGrau`).
+A origem é gratuita, então retentar custa só latência, e o `retentarFontes` do `ProcessarConsultaJob`
+faz isso sozinho — a fonte é idempotente, logo `retestavel` é `true`. ⚠️ **No 1º grau ela continua
+`fatal`, de propósito:** lá a recusa é ESTÁVEL por nome (o `F. D. D. SERVICOS LTDA` foi recusado nos
+12 documentos ao longo de horas), e retentar só chegaria no mesmo lugar mais devagar.
+
 🔴 **Não ligar breaker nesta fonte.** A recusa por base fora do ar é IDÊNTICA à recusa por pessoa,
 então o breaker tiraria da venda uma fonte saudável por causa de dois alvos legítimos — foi o
-incidente da CNDT em 2026-09-14. O desfecho atual já é seguro: `fatal` → INDISPONÍVEL, sem cobrar,
-com a frase que impede a leitura errada. Reconsulta mais tarde tende a pegar a base no ar.
+incidente da CNDT em 2026-09-14. Pelo mesmo motivo o provider declara `origemRespondeu: true` em
+toda resposta com página na mão, inclusive na recusa: sem isso o `billable: false` de robô próprio
+seria lido como queda da origem.
 
 ## 6. O que falta
 
@@ -246,6 +258,9 @@ com a frase que impede a leitura errada. Reconsulta mais tarde tende a pegar a b
 - 2026-09-21 — Reconferido que a recusa tem DUAS causas (§2.2): o `F. D. D. SERVICOS LTDA` da
   medição de 14/09 é recusado nos 12, enquanto a outra empresa emite 7. O tipo 3 vira o CONTROLE de
   toda medição futura.
+- 2026-09-21 — Medido que a intermitência da criminal de 2º grau é de SEGUNDOS (2 de 3 no mesmo
+  minuto, sucesso lento × falha rápida): a recusa dos dois de 2º grau virou `retry` e o auto-retry
+  do job a absorve. O 1º grau segue `fatal` (§5.3).
 - 2026-09-21 — **Primeiro lote REAL (707)**: 10/11 Negativa. Ele achou os três elos quebrados
   entre a tela e a fonte (§5.2) — `orgao_expedidor`, `nacionalidade`/`estado_civil` e `uf_rg` —, que
   deixavam as 11 do TJRS e as 9 do TJBA INDISPONÍVEL para todo CPF, sempre com a recusa genérica do

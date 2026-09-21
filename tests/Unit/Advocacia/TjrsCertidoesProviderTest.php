@@ -72,6 +72,37 @@ it('lê a natureza dos 5 documentos novos nos PDFs reais que o tribunal emitiu',
     }
 });
 
+it('🔴 a recusa do 2º grau é RETENTÁVEL; a do 1º grau é definitiva', function () {
+    // Medido em 2026-09-21: o mesmo alvo, com os mesmos params e no mesmo minuto, emitiu em 2 de 3
+    // tentativas no tipo 1 — a falha volta em ~10 s e o sucesso leva 17-30 s, ou seja o tribunal
+    // desiste da busca. Como a origem é gratuita, `retry` custa só latência e o `retentarFontes`
+    // do job absorve. No 1º grau a recusa é ESTÁVEL por nome (um CNPJ recusado nos 12 ao longo de
+    // dias), então lá retentar só chegaria no mesmo lugar mais devagar.
+    Http::fake([
+        // ⚠️ O formulário, não a página de sucesso: `gerado.html` leva o `mostraAlvara(...)` e o
+        // fluxo desceria pelo caminho do PDF em vez de chegar na recusa.
+        'www.tjrs.jus.br/proc/alvara/' => Http::response('<form id="alvara" action="gera_alvara.php"></form>'),
+        'www.tjrs.jus.br/proc/alvara/gera_alvara.php' => Http::response(fixtureTjrs('recusa.html')),
+    ]);
+
+    $provider = new TjrsCertidoesProvider;
+    $params = ['tipo_pessoa' => 'PF', 'documento' => '08403652178', 'nome' => 'PARTE DE TESTE'];
+
+    foreach (['1', '10'] as $segundoGrau) {
+        $r = $provider->consultar('tjrs-certidoes/emitir', $params + ['tipo_documento' => $segundoGrau]);
+        expect($r->status)->toBe('retry', "tipo {$segundoGrau}")
+            // 🔴 E a origem RESPONDEU: sem isto o breaker leria a recusa como queda e tiraria a
+            // fonte da venda para a base inteira — o incidente da CNDT.
+            ->and($r->origemRespondeu)->toBeTrue();
+    }
+
+    foreach (['0', '2', '3', '7', '9'] as $primeiroGrau) {
+        $r = $provider->consultar('tjrs-certidoes/emitir', $params + ['tipo_documento' => $primeiroGrau]);
+        expect($r->status)->toBe('fatal', "tipo {$primeiroGrau}")
+            ->and($r->origemRespondeu)->toBeTrue();
+    }
+});
+
 it('lê as três fórmulas de negativa que NÃO são a das nove de 1º grau', function () {
     // 🔴 Texto sintético de propósito: as fórmulas são as dos PDFs reais emitidos em 2026-09-21,
     // mas os documentos de PF trazem RG, CPF, filiação e nascimento de uma pessoa — isso não entra
