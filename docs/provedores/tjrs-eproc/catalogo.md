@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-09-20
+status: congelado
+atualizado: 2026-09-21
 owner: OficialData
 tags: [provedor, tjrs, catalogo]
 ---

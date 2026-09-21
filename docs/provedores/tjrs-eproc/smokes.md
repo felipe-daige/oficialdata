@@ -44,3 +44,100 @@ de sessão para ela já está no ar (`docs/verticais/advocacia/certidoes-govbr-e
 uma vez por VNC, cookie sustentado por toque de 20 min). O próximo passo do TJRS é **importar
 sessão**, não vencer bloqueio. Falta provar que a conta Prata do titular abre a consulta do TJRS —
 pode exigir OAB.
+
+## 2026-09-21 (tarde) — o 403 é uma REGRA de borda na string da ação, e o caminho público está LACRADO por desenho
+
+Correção do achado da manhã. "Atrás do SSO do PDPJ" estava certo sobre o login, mas ERRADO sobre a
+causa do 403 — e a diferença muda o plano. Medido do IP de produção, só GET/redirect, R$ 0.
+
+**O 403 não é "a borda recusando quem não tem sessão". Sem sessão, o app responde 302.** As duas
+respostas são de camadas diferentes:
+
+| requisição | resposta | quem respondeu |
+|---|---|---|
+| `...?acao=processo_consulta_publica` | **403**, 9B, `text/plain` "Forbidden", **sem `X-Powered-By`** | **borda (Cloudflare)** — o PHP nunca viu |
+| `/eproc/` (sem sessão) | **302** → `acao=SSO/login` → `sso.cloud.pje.jus.br` | origem (`PHP/8.2.30`, seta `PHPSESSID`) |
+| `?acao=` inexistente (`xpto`) | **302** → `acao=SSO/login` | origem |
+| `?acao=processo_seleciona_publica` | **302** → `acao=processo_consulta_publica` | origem — **roteia a consulta pública SEM pedir login** |
+| `externo_controlador.php` (sem `acao`) | **403**, 4548B, interstício **"Sorry, you have been blocked"** do Cloudflare (revela egresso `179.199.144.223`) | borda |
+
+**É uma REGRA FIXA de WAF na URI, não reputação/score nem sessão:**
+- 100% determinística. Chrome UA, `PHPSESSID`, `Referer`, POST-como-query, variação de caixa, param
+  extra antes — **todos 403, 9B**. Nunca passa.
+- Quebrar a string passa a borda: `acao=processo_consulta_publica%00` → **302** (o PHP então trata
+  como ação desconhecida e manda pro SSO — não serve pra consultar, só prova que o gatilho é a
+  string exata).
+- Não é IP/TLS/navegador: Chrome real do IP de produção leva o mesmo 403 (medição da manhã),
+  porque a URI é idêntica.
+
+**O caminho público está lacrado de propósito.** A ÚNICA porta de consulta pública é
+`acao=processo_consulta_publica`, e é exatamente ela que a regra bloqueia. Toda outra ação (
+`processo_arvore_eventos`, `processo_partes_procuradores`, `..._pesquisar`, etc.) cai em `SSO/login`;
+`processo_seleciona_publica` só redireciona pra URL bloqueada. TJRS fecha na borda a única ação
+anônima para empurrar todo mundo ao login do PDPJ.
+
+**Consequências para o plano (corrigem o que o commit `ee19de2` deixou implícito):**
+
+1. 🔴 **O transporte HTTP/proxy da família eproc nunca alcança o TJRS.** `EprocProvider` bate em
+   `externo_controlador.php?acao=processo_consulta_publica` — a string bloqueada. `via_proxy_residencial`
+   para o TJRS não é "opcional/pouco útil": é o eixo ERRADO. Fica desligado; a próxima tentativa NÃO
+   pode reusar o fluxo de consulta pública.
+2. 🔴 **Importar sessão como no TJSP é necessário, mas NÃO está provado e não basta:**
+   - O SSO do TJRS é o **PDPJ** (`sso.cloud.pje.jus.br`, realm `pje`, `kc_idp_hint=tjrs`, client
+     `eproc-tjrs-1g`, scope `profile openid`) — realm TRANCADO (`private_key_jwt` + mTLS, 400 a todo
+     authorize fora de navegador). É **outro SSO** que o TJSP (gov.br direto, `p-certidoes.tjsp`,
+     scope com `govbr_confiabilidades`). O `tjrs` é um **broker** dentro do realm `pje`.
+   - **Risco real e não medido:** se a conta gov.br Prata do titular atravessa PDPJ → broker `tjrs`
+     → consulta do eproc, ou se exige OAB/conta PDPJ nativa. Só um login humano real (VNC) resolve.
+   - Usuário autenticado do eproc **não consulta por `processo_consulta_publica`** (essa é a ação
+     anônima) — usa ação pós-login. Então a fonte precisará do **fluxo autenticado**, não de um
+     cookie colado no fluxo público atual.
+
+**Gates seguem OFF.** Ligar agora = vender fonte que responde 403 em 100% → lote cobra sem entregar
+(regra do lote #423). Só ligar depois de um login humano provar a consulta ao vivo e a fonte migrar
+para a ação autenticada.
+
+## 2026-09-21 (fim de tarde) — o TJRS NÃO fala gov.br: a cadeia de SSO tem 3 Keycloaks e nenhum broker gov.br
+
+Pergunta do Felipe: a InfoSimples conecta o gov.br 1x e reusa em tudo — dá pra fazer 1 sessão só em
+vez de uma por tribunal? Medido do IP de produção, só GET/redirect com cookies preservados, R$ 0.
+
+**A cadeia real de login do eproc TJRS:**
+
+```
+eproc1g.tjrs.jus.br  →  acao=SSO/login
+  →  sso.cloud.pje.jus.br (PDPJ, realm `pje`)         [kc_idp_hint=tjrs, client eproc-tjrs-1g]
+    →  broker `tjrs`
+      →  keycloak-eks.tjrs.jus.br (realm `eproc`)     [client cnj.jus.br]
+        →  provedor de identidade NATIVO do TJRS (user store próprio)
+```
+
+**Sonda dos brokers (404 = não existe; 502/erro = existe):**
+
+| realm | broker `govbr` | brokers que EXISTEM |
+|---|---|---|
+| PDPJ `pje` (`sso.cloud.pje.jus.br`) | **404 "Identity provider not found"** | `tjrs`, `tjsp` (502) |
+| TJRS `eproc` (`keycloak-eks.tjrs.jus.br`) | **404** | **nenhum** (todos os aliases 404) |
+
+O realm `eproc` do TJRS **não tem IdP nenhum** — nem gov.br, nem certificado como broker. Autentica
+contra a base própria (`"...pedido de autenticação ao provedor de identidade"`, `acr_values:["0"]`,
+só `authorization_code`).
+
+🔴 **Consequência que decide a frente e responde a pergunta do Felipe:**
+
+- A tática "1 login gov.br reusado em tudo" da InfoSimples é REAL, mas vale **dentro da federação
+  gov.br**: portal que fala `sso.acesso.gov.br` DIRETO (TJSP certidões, `client_id=p-certidoes.tjsp`)
+  aceita, em silêncio, uma sessão gov.br já aberta — é SSO. Uma sessão gov.br só serve pra vários
+  desses de uma vez.
+- **O TJRS eproc está FORA dessa federação.** A porta dele não é gov.br — é conta **nativa do eproc
+  TJRS** (realm próprio, sem broker gov.br). Sessão gov.br, por mais bem reusada que seja, **não abre
+  o TJRS**. Corrige o que o commit `ee19de2` e o README diziam ("a MESMA porta GOV.BR do TJSP"): não
+  é.
+- Portanto o "login humano por VNC" do TJRS **não é um login gov.br** — exige uma **credencial de
+  usuário do eproc TJRS** (tipicamente advogado com OAB / usuário cadastrado). **Temos essa conta?**
+  Se não, o bloqueio da frente é de CREDENCIAL/convênio, não técnico — e é a mesma pergunta do §3 do
+  `certidoes-govbr-eproc.md`, agora respondida do lado errado: não há atalho por gov.br.
+
+**O que vale simplificar (a intuição do Felipe, no alvo certo):** UMA sessão gov.br compartilhada
+pela família **gov.br-direto** (TJSP certidões e afins), no molde do `tjsp-eproc` que já mantém a
+sessão por toque. Isso sim é 1 conexão pra vários — só que o TJRS não entra nessa lista.
