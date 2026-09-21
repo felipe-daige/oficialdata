@@ -70,9 +70,62 @@ final class CertidaoTjrsDocumento
      */
     public function natureza(): ?string
     {
-        return preg_match('/distribui[çc][ãa]o de\s*(.+?)\s*em\s*tramita[çc][ãa]o/iu', $this->texto, $m)
-            ? trim($m[1])
+        if (preg_match('/distribui[çc][ãa]o de\s*(.+?)\s*em\s*tramita[çc][ãa]o/iu', $this->texto, $m) === 1) {
+            return trim($m[1]);
+        }
+
+        // 🔴 A orfanológica NÃO fala em "distribuição": o corpo dela diz "por não constar feito
+        // orfanológico em tramitação". Medido em 2026-09-21 (código de controle
+        // `6fd094a6f362a2989fe8874a18148051`), quando os 12 documentos do formulário foram
+        // emitidos um a um. Este padrão é o FALLBACK de propósito: casasse primeiro, a cível
+        // passaria a devolver "distribuição de ação cível" e a conferência de natureza das duas
+        // fontes que já vendem quebraria em silêncio.
+        if (preg_match('/por n[ãa]o constar\s*(.+?)\s*em\s*tramita[çc][ãa]o/iu', $this->texto, $m) === 1) {
+            return trim($m[1]);
+        }
+
+        // Os criminais (alvará de folha corrida e certidão criminal) não falam em tramitação nem
+        // em distribuição: eles certificam "por não constar condenação criminal com trânsito em
+        // julgado [ou pena ativa] contra a seguinte parte". Medidos em 2026-09-21.
+        if (preg_match('/por n[ãa]o constar\s*(.+?)\s*contra a seguinte parte/iu', $this->texto, $m) === 1) {
+            return trim($m[1]);
+        }
+
+        // E os dois de 2º GRAU (LC 135/2010) falam uma terceira língua: "certifico que não foram
+        // localizados feitos criminais/cíveis relativamente à parte".
+        // ⚠️ `\S+` não serve aqui: o gerador cola a palavra seguinte ("feitos criminaisrelativamente
+        // à parte"), então as duas naturezas possíveis entram escritas.
+        return preg_match('/n[ãa]o foram localizados\s*feitos\s*(criminais|c[íi]veis)/iu', $this->texto, $m) === 1
+            ? 'feitos '.mb_strtolower($m[1])
             : null;
+    }
+
+    /**
+     * O RG impresso no documento — é o que identifica a parte nos dois de 2º GRAU (LC 135/2010).
+     *
+     * 🔴 Existe porque aqueles dois **não imprimem CPF**: a conferência de documento que protege as
+     * outras nove (`documento_certidao` × `documento_consultado`) não tem o que comparar lá. E eles
+     * precisam mais dela, não menos — o cível de 2º grau devolve o nome que o CADASTRO DO TRIBUNAL
+     * tem, não o que enviamos (medido: mandamos "FELIPE DEVECCHI DAIGE" e voltou "FELIPE DEVECCHI
+     * MOSER"), então o nome não serve de âncora e o RG é o que sobra.
+     */
+    public function rg(): ?string
+    {
+        if (preg_match('/\bRG\s*([0-9A-Za-z.\-]{4,20})/u', $this->texto, $m) !== 1) {
+            return null;
+        }
+
+        $rg = (string) preg_replace('/[^0-9A-Za-z]/', '', $m[1]);
+
+        // 🔴 Nos dois de 2º grau o RG é o ÚLTIMO campo da qualificação e o gerador cola a data de
+        // emissão nele: "RG 241026721 de setembro de 2026" é o RG 2410267 seguido do dia 21. Sem
+        // descolar, a conferência compararia o RG enviado com um número que não existe.
+        if (preg_match('/\bRG\s*[0-9A-Za-z.\-]*?(\d{1,2})\s*de\s*[a-zç]+\s*de\s*\d{4}/iu', $this->texto, $d) === 1
+            && str_ends_with($rg, $d[1])) {
+            $rg = mb_substr($rg, 0, -mb_strlen($d[1]));
+        }
+
+        return $rg !== '' ? $rg : null;
     }
 
     /** O documento impresso na certidão — 🔴 é o que MANDAMOS, não o que o tribunal validou. */
@@ -92,8 +145,22 @@ final class CertidaoTjrsDocumento
     /** `true` só com a frase de negativa; `null` quando ela não está lá. Nunca `false`. */
     public function nadaConsta(): ?bool
     {
-        return preg_match('/expedida a presente certid[ãa]o\s*por n[ãa]o constar/iu', $this->texto) === 1
-            ? true
-            : null;
+        $formulas = [
+            // As nove de 1º grau: "é expedida a presente certidão por não constar …".
+            '/expedida a presente certid[ãa]o\s*por n[ãa]o constar/iu',
+            // O alvará de folha corrida troca o sujeito: "é expedido o presente alvará … por não
+            // constar condenação criminal com trânsito em julgado ou pena ativa".
+            '/expedido o presente alvar[áa]\s*de folha corrida\s*por n[ãa]o constar/iu',
+            // Os dois de 2º grau (LC 135/2010): "certifico que não foram localizados feitos …".
+            '/certifico que n[ãa]o foram localizados feitos/iu',
+        ];
+
+        foreach ($formulas as $formula) {
+            if (preg_match($formula, $this->texto) === 1) {
+                return true;
+            }
+        }
+
+        return null;
     }
 }

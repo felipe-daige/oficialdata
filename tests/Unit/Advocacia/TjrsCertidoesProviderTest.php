@@ -52,6 +52,85 @@ it('lê a certidão cível negativa real do TJRS', function () {
         ->and($doc->natureza())->toContain('cível');
 });
 
+it('lê a natureza dos 5 documentos novos nos PDFs reais que o tribunal emitiu', function () {
+    // Emitidos em 2026-09-21 pelo `tjrs:smoke`, um por `tipoDocumento`. Cada frase é a que separa
+    // um documento do outro — o TÍTULO impresso nos sete é "CERTIDÃO JUDICIAL CÍVEL NEGATIVA".
+    $esperado = [
+        'familia_negativa.pdf' => 'família e sucess',
+        'insolvencia_negativa.pdf' => 'insolvência',
+        'execucao_patrimonial_negativa.pdf' => 'execução patrimonial',
+        'execucao_fiscal_negativa.pdf' => 'execução fiscal',
+    ];
+
+    foreach ($esperado as $arquivo => $frase) {
+        $doc = CertidaoTjrsDocumento::de(fixtureTjrs($arquivo));
+
+        expect($doc->natureza())->toContain($frase)
+            ->and($doc->nadaConsta())->toBeTrue()
+            ->and($doc->codigo())->toHaveLength(32)
+            ->and($doc->validadeDias())->toBe(90);
+    }
+});
+
+it('lê as três fórmulas de negativa que NÃO são a das nove de 1º grau', function () {
+    // 🔴 Texto sintético de propósito: as fórmulas são as dos PDFs reais emitidos em 2026-09-21,
+    // mas os documentos de PF trazem RG, CPF, filiação e nascimento de uma pessoa — isso não entra
+    // no git como fixture. O que o teste protege é a LEITURA, e ela mora no texto.
+    $alvara = new CertidaoTjrsDocumento(
+        'ALVARÁ DE FOLHA CORRIDA À vista dos registros … é expedido o presente alvará de folha '
+        .'corrida por não constar condenação criminal com trânsito em julgado ou pena ativa contra '
+        .'a seguinte parte interessada: PARTE DE TESTE, RG 1234567 / SSP - RS, CPF 08403652178.'
+    );
+    $criminal = new CertidaoTjrsDocumento(
+        'CERTIDÃO JUDICIAL CRIMINAL NEGATIVA … é expedida a presente certidão por não constar '
+        .'condenação criminal com trânsito em julgado contra a seguinte parte interessada: PARTE '
+        .'DE TESTE, RG 1234567 / SSP - RS.'
+    );
+    $lc135 = new CertidaoTjrsDocumento(
+        'CERTIDÃO JUDICIAL DE DISTRIBUIÇÃO CÍVEL DE 2º GRAU … certifico que não foram localizados '
+        .'feitos cíveisrelativamente à parte: PARTE DE TESTE, filho(a) de MAE DE TESTE, nascido(a) '
+        .'em 14/03/1980, RG 123456714 de março de 2026, às 10:00:00'
+    );
+
+    expect($alvara->nadaConsta())->toBeTrue()
+        ->and($criminal->nadaConsta())->toBeTrue()
+        ->and($lc135->nadaConsta())->toBeTrue();
+
+    // 🔴 A natureza do alvará CONTÉM a da criminal: só o "ou pena ativa" separa os dois.
+    expect($alvara->natureza())->toBe('condenação criminal com trânsito em julgado ou pena ativa')
+        ->and($criminal->natureza())->toBe('condenação criminal com trânsito em julgado')
+        // E a colagem do gerador não pode vazar para a natureza dos de 2º grau.
+        ->and($lc135->natureza())->toBe('feitos cíveis');
+});
+
+it('descola a data do RG nos documentos de 2º grau, que a imprimem colada', function () {
+    // "RG 123456714 de março de 2026" é o RG 1234567 seguido do dia 14. Sem descolar, a
+    // conferência compararia o RG enviado com um número que não existe.
+    $doc = new CertidaoTjrsDocumento(
+        'certifico que não foram localizados feitos criminais relativamente à parte: PARTE DE '
+        .'TESTE, nascido(a) em 14/03/1980, RG 123456714 de março de 2026, às 10:00:00'
+    );
+
+    expect($doc->rg())->toBe('1234567');
+
+    // No 1º grau o RG vem seguido do órgão, e ali não há o que descolar.
+    expect((new CertidaoTjrsDocumento('… PARTE DE TESTE, RG 1234567 / SSP - RS, CPF 08403652178.'))->rg())
+        ->toBe('1234567');
+});
+
+it('a orfanológica não fala em "distribuição", e mesmo assim declara a natureza', function () {
+    // 🔴 O corpo dela diz "por não constar feito orfanológico em tramitação" — é o único dos 12
+    // documentos sem a palavra "distribuição", e foi ele que obrigou o fallback de `natureza()`.
+    $doc = CertidaoTjrsDocumento::de(fixtureTjrs('orfanologica_negativa.pdf'));
+
+    expect($doc->natureza())->toContain('orfanológico')
+        ->and($doc->nadaConsta())->toBeTrue();
+
+    // E o fallback NÃO pode ter mudado o que a cível devolve: ela continua sem o "distribuição de".
+    expect(CertidaoTjrsDocumento::de(fixtureTjrs('civel_negativa.pdf'))->natureza())
+        ->toBe('ação cível');
+});
+
 it('separa a natureza cível da natureza falimentar — o título dos dois é o mesmo', function () {
     // Os dois PDFs se chamam "CERTIDÃO JUDICIAL CÍVEL NEGATIVA"; só o corpo diz o que foi
     // pesquisado. Sem isso, pedir falência e receber cível passaria despercebido.

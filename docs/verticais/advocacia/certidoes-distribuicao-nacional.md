@@ -7,13 +7,15 @@ tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, bra
 
 # Certidões de distribuição — cobertura nacional (27 UFs)
 
-> 📋 **Spec + registro do que já foi construído.** Hoje vendem **SP, MG, AL, MS, RS, DF e RJ** — das
+> 📋 **Spec + registro do que já foi construído.** Hoje vendem **SP, MG, AL, MS, RS (11 certidões,
+> PF e PJ), DF, RJ e BA** — das
 > praças do Brasil Salomão só falta a **BA**. O levantamento dos 27 é de 2026-09-14, com evidência
 > datada por afirmação — e a implementação já corrigiu parte dele, como o §2.3 registra.
 >
 > Rito e gates do vertical: [`README.md`](README.md) · Padrão das famílias já entregues:
-> [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) e
-> [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) · Contrato de fonte vendável:
+> [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md),
+> [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) e
+> [`certidoes-distribuicao-tjrs.md`](certidoes-distribuicao-tjrs.md) · Contrato de fonte vendável:
 > [`../../plataforma/rpa/contrato-fonte-comercial.md`](../../plataforma/rpa/contrato-fonte-comercial.md)
 
 ## 1. Contexto
@@ -688,6 +690,28 @@ Tudo registrado em **`admin_pendencias` #27**.
     e2e achou o que os testes não achariam: o aviso de reaproveitamento saía sobre certidão emitida
     no mesmo minuto. Medição completa em `assets-privados/recon-certidoes-27-ufs/DF.md` e na memory
     [[project-tjdft-nucer-api-publica]]. **Próximo: BA** (§7).
+
+- **2026-09-21 (tarde)** — 🟢 **TJRS: 7 → 11, com o ramo PF PROVADO.** Os quatro campos que a
+  origem cobra de pessoa física foram isolados em três rodadas (**RG, órgão expedidor, nome da mãe e
+  data de nascimento** — sem eles os 12 recusam), e com eles **11 dos 12 documentos emitiram**. As 7
+  de 1º grau passaram a aceitar CPF, e nasceram **+4 fontes só de PF**: alvará de folha corrida,
+  criminal de 1º grau e as duas de 2º grau da LC 135/2010. 🔴 **As quatro não são o que o nome
+  sugere** — as criminais certificam CONDENAÇÃO com trânsito em julgado (não distribuição), e as de
+  2º grau são de INELEGIBILIDADE (o PDF diz que "não atesta, necessariamente, a existência de
+  condenações"). Vendidas com nome honesto, por decisão do dono do produto. 🔴 **E o cível de 2º
+  grau identifica pelo RG, não pelo nome**: imprime o nome do cadastro DO TRIBUNAL (medido:
+  enviado "DAIGE", voltou "MOSER") e não imprime CPF — a conferência de identidade ali é por RG.
+  Ficha: [`certidoes-distribuicao-tjrs.md`](certidoes-distribuicao-tjrs.md).
+
+- **2026-09-21** — 🟢 **TJRS COMPLETO no que a origem dá para PJ: 2 → 7 certidões.** Os **12**
+  documentos do formulário foram emitidos um a um (`tjrs:smoke`, R$ 0) e o CNPJ emite em **sete** —
+  toda a família "Cível Negativa de 1º Grau". Entraram `certidao_tjrs_familia`,
+  `certidao_tjrs_orfanologica`, `certidao_tjrs_insolvencia`, `certidao_tjrs_execucao_patrimonial` e
+  `certidao_tjrs_execucao_fiscal`, PJ, R$ 1,00, custo R$ 0,00. 🔴 **O RS não tem cível de 2º grau
+  para PJ**: o único 2º grau online é o da LC 135/2010 e o formulário dele não publica campo de CNPJ
+  nem de endereço — ausência da origem, não gap nosso. Alvará (0) e criminal de 1º grau (2) também
+  recusaram para CNPJ. O ramo **PF** do provider foi construído e **não** foi provado: o POST mínimo
+  (sem RG/mãe/nascimento) recusou nos 12. Ficha: [`certidoes-distribuicao-tjrs.md`](certidoes-distribuicao-tjrs.md).
 
 - **2026-09-14 (noite)** — 🟢 **TJRS À VENDA**: `certidao_tjrs_civel` (tipo 3)
   e `certidao_tjrs_falencia` (tipo 7), PJ, R$ 1,00, **R$ 0,00 de custo** (3 requisições HTTP, sem

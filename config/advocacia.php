@@ -160,6 +160,15 @@ $fontesPublicasValidadas = [
     // duas ficam até o primeiro lote real ser conferido na tela.
     'certidao_tjrs_civel',
     'certidao_tjrs_falencia',
+    'certidao_tjrs_familia',
+    'certidao_tjrs_orfanologica',
+    'certidao_tjrs_insolvencia',
+    'certidao_tjrs_execucao_patrimonial',
+    'certidao_tjrs_execucao_fiscal',
+    'certidao_tjrs_folha_corrida',
+    'certidao_tjrs_criminal',
+    'certidao_tjrs_inelegibilidade_criminal',
+    'certidao_tjrs_inelegibilidade_civel',
     // TJDFT, 2026-09-15 — API pública do NUCER, síncrona, gratuita e sem captcha. Estão aqui
     // porque `pronta()` exige esta lista para a fonte executar; quem SEGURA A VENDA é
     // `fontes_janela_admin`, onde as duas ficam até a decisão comercial. Mesmo par de listas do TJRS.
@@ -1120,6 +1129,25 @@ return [
     // Campos adicionais do alvo exigidos antes de cobrar uma fonte PF. O controller valida de
     // novo; o JS usa o mesmo mapa renderizado nos data-attributes para habilitar o submit.
     'requisitos_pf' => [
+        // TJRS — MEDIDO em 2026-09-21, em três rodadas: nome+CPF+endereço recusou nos 12;
+        // somando sexo, nascimento, nacionalidade, estado civil e UF do RG recusou nos 12 de
+        // novo; com RG + órgão + mãe + nascimento, ONZE emitiram. 🔴 `rg` é o que destrava — e
+        // nos dois de 2º grau ele é também a ÚNICA âncora de identidade, porque eles não
+        // imprimem CPF e o cível devolve o nome do cadastro do TRIBUNAL, não o que enviamos.
+        // ⚠️ `nacionalidade` e `estado_civil` ficam de fora: a origem emite sem eles (medido) e
+        // o documento sai com a lacuna em branco — default ali seria afirmação falsa sobre a
+        // pessoa. Vão junto quando o cadastro os tiver.
+        'certidao_tjrs_civel' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_falencia' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_familia' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_orfanologica' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_insolvencia' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_execucao_patrimonial' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_execucao_fiscal' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_folha_corrida' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_inelegibilidade_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_inelegibilidade_civel' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
         // TJBA — MEDIDO em 2026-09-17. PF pede SETE campos onde PJ pede três, e todos vão
         // IMPRESSOS no documento: o tribunal declara que não confere o nome contra base nenhuma.
         // ⚠️ `estado_civil` vira CÓDIGO no provider (`EstadoCivilTjba`) — mandar a palavra derruba
@@ -1459,6 +1487,15 @@ return [
         'certidao_tjal_civel' => 'estadual',
         'certidao_tjrs_civel' => 'estadual',
         'certidao_tjrs_falencia' => 'estadual',
+        'certidao_tjrs_familia' => 'estadual',
+        'certidao_tjrs_orfanologica' => 'estadual',
+        'certidao_tjrs_insolvencia' => 'estadual',
+        'certidao_tjrs_execucao_patrimonial' => 'estadual',
+        'certidao_tjrs_execucao_fiscal' => 'estadual',
+        'certidao_tjrs_folha_corrida' => 'estadual',
+        'certidao_tjrs_criminal' => 'estadual',
+        'certidao_tjrs_inelegibilidade_criminal' => 'estadual',
+        'certidao_tjrs_inelegibilidade_civel' => 'estadual',
         // O DF não tem comarca: desde 19/09/2014 a emissão destas certidões é atribuição
         // EXCLUSIVA do TJDFT, e o documento cobre 1ª e 2ª instâncias num arquivo só.
         'certidao_tjdft_civel' => 'estadual',
@@ -3601,7 +3638,7 @@ return [
             'descricao' => 'Certidão judicial cível NEGATIVA de 1º grau do TJRS, emitida na hora pelo portal do tribunal, com código de controle e validade de 90 dias.',
             'uf_escopo' => ['RS'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
@@ -3629,7 +3666,7 @@ return [
             'descricao' => 'Certidão judicial NEGATIVA de falência, concordata e recuperação judicial e extrajudicial do TJRS, emitida na hora pelo portal do tribunal.',
             'uf_escopo' => ['RS'],
             'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
@@ -3652,6 +3689,259 @@ return [
                     .'extrajudicial, em todas as comarcas do Rio Grande do Sul. É documento separado da certidão '
                     .'cível do mesmo tribunal — o título impresso nos dois é o mesmo, e só o corpo diz o que foi '
                     .'pesquisado. Validade de 90 dias declarada no documento.',
+            ]],
+        ],
+        'certidao_tjrs_familia' => [
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de família e sucessões — inventário, '
+                .'arrolamento e partilha —, emitida na hora, com código de controle e validade de 90 dias.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
+                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
+                    .'Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                    .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
+                    .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
+                    .'Receita Federal.',
+            ], [
+                'rotulo' => 'Família e sucessões',
+                'peso' => 3,
+                'texto' => 'Documento próprio para o acervo de família e sucessões: inventário, arrolamento e partilha, em todas as '
+                    .'comarcas do Rio Grande do Sul. É separado da certidão cível do mesmo tribunal — o título impresso nos '
+                    .'dois é o mesmo, e só o corpo diz o que foi pesquisado.',
+            ]],
+        ],
+        'certidao_tjrs_orfanologica' => [
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para feitos orfanológicos — tutela, curatela e o '
+                .'patrimônio de órfão e de incapaz —, emitida na hora e válida por 90 dias.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
+                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
+                    .'Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                    .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
+                    .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
+                    .'Receita Federal.',
+            ], [
+                'rotulo' => 'Feito orfanológico',
+                'peso' => 3,
+                'texto' => 'Feito orfanológico é o que corre sobre o patrimônio de órfão e de incapaz: tutela, curatela e herança de '
+                    .'menor. É o acervo que nenhuma outra certidão do tribunal alcança, e sai em documento próprio, para todas '
+                    .'as comarcas do estado.',
+            ]],
+        ],
+        'certidao_tjrs_insolvencia' => [
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de insolvência civil, emitida na hora pelo '
+                .'portal do tribunal, com validade de 90 dias.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
+                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
+                    .'Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                    .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
+                    .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
+                    .'Receita Federal.',
+            ], [
+                'rotulo' => 'Não é a falência',
+                'leitura' => 'Insolvência civil é o devedor NÃO empresário — a falência tem certidão própria.',
+                'peso' => 3,
+                'texto' => '⚠️ Insolvência civil é o regime do devedor NÃO empresário. Falência, concordata e recuperação judicial '
+                    .'são do empresário e saem na certidão de falências do mesmo tribunal, em documento separado. Pedir uma no '
+                    .'lugar da outra deixa metade do risco sem resposta.',
+            ]],
+        ],
+        'certidao_tjrs_execucao_patrimonial' => [
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de execução patrimonial, emitida na hora pelo '
+                .'portal do tribunal, com validade de 90 dias.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
+                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
+                    .'Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                    .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
+                    .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
+                    .'Receita Federal.',
+            ], [
+                'rotulo' => 'Credor privado',
+                'peso' => 3,
+                'texto' => 'Responde o que a certidão cível genérica não responde: há execução correndo contra o patrimônio da '
+                    .'parte? É a cobrança do credor privado — a do Estado tem certidão própria, a de execuções fiscais do '
+                    .'mesmo tribunal.',
+            ]],
+        ],
+        'certidao_tjrs_execucao_fiscal' => [
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de execução fiscal, emitida na hora pelo portal '
+                .'do tribunal, com validade de 90 dias.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
+                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
+                    .'Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                    .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
+                    .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
+                    .'Receita Federal.',
+            ], [
+                'rotulo' => 'Ajuizada ≠ inscrita',
+                'leitura' => 'Diz o que o Fisco já levou a JUÍZO — a CND estadual diz o que ele inscreveu.',
+                'peso' => 3,
+                'texto' => '⚠️ Execução fiscal AJUIZADA não é a mesma coisa que dívida ativa. A certidão de débitos estaduais diz o '
+                    .'que o Fisco do RS inscreveu; esta diz o que ele já levou a juízo. Uma empresa pode estar em dia na '
+                    .'certidão de débitos e ter execução fiscal antiga correndo — e inscrição recente ainda não virou '
+                    .'processo.',
+            ]],
+        ],
+        'certidao_tjrs_folha_corrida' => [
+            'descricao' => 'Alvará de Folha Corrida do TJRS, emitido na hora pelo portal do tribunal, com código de controle e '
+                .'validade de 90 dias. Pessoa física.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'É de condenação',
+                'leitura' => 'Só acusa condenação TRANSITADA EM JULGADO ou pena ativa — processo em curso não aparece.',
+                'peso' => 4,
+                'texto' => '🔴 Este documento NÃO lista processos: ele certifica que não consta condenação criminal com trânsito em '
+                    .'julgado nem pena ativa. Ação criminal em CURSO contra a pessoa não aparece aqui — para isso o documento '
+                    .'é outro.',
+            ], [
+                'rotulo' => 'Exige RG e filiação',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS só emite este documento com RG, órgão expedidor, nome da mãe e data de nascimento — é o que ele '
+                    .'exige para identificar a pessoa, e sem isso recusa. Os dados vão impressos no documento.',
+            ], [
+                'rotulo' => 'Todo o RS, 90 dias',
+                'peso' => 2,
+                'texto' => 'Alvará que abrange, num documento só, todas as comarcas do Rio Grande do Sul. Sai na hora, com código de '
+                    .'controle conferível no site do tribunal, e declara validade de 90 dias.',
+            ]],
+        ],
+        'certidao_tjrs_criminal' => [
+            'descricao' => 'Certidão Judicial Criminal Negativa de 1º grau do TJRS, emitida na hora pelo portal do tribunal, com '
+                .'validade de 90 dias. Pessoa física.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'É de condenação',
+                'leitura' => 'Só acusa condenação TRANSITADA EM JULGADO — processo em curso não aparece.',
+                'peso' => 4,
+                'texto' => '🔴 Certifica que não consta condenação criminal com trânsito em julgado contra a parte. NÃO é certidão de '
+                    .'distribuição: ação criminal em curso não aparece. É o mesmo recorte das criminais do TJBA e do TJDFT.',
+            ], [
+                'rotulo' => 'Exige RG e filiação',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS só emite este documento com RG, órgão expedidor, nome da mãe e data de nascimento — é o que ele '
+                    .'exige para identificar a pessoa, e sem isso recusa. Os dados vão impressos no documento.',
+            ], [
+                'rotulo' => 'Todo o RS, 90 dias',
+                'peso' => 2,
+                'texto' => 'Cobre todas as comarcas do Rio Grande do Sul num documento só, com código de controle conferível no site '
+                    .'do tribunal e validade de 90 dias declarada.',
+            ]],
+        ],
+        'certidao_tjrs_inelegibilidade_criminal' => [
+            'descricao' => 'Certidão criminal de 2º grau do TJRS para verificação de enquadramento na Lei Complementar 135/2010 '
+                .'(Ficha Limpa). Pessoa física, emitida na hora.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'É a Ficha Limpa',
+                'leitura' => 'É o documento da Ficha Limpa: lista só o que EM TESE geraria inelegibilidade.',
+                'peso' => 4,
+                'texto' => '🔴 Este documento é da LEI DA FICHA LIMPA, não a certidão criminal de 2º grau genérica. O próprio PDF '
+                    .'declara que "não atesta, necessariamente, a existência de condenações criminais" e que lista apenas os '
+                    .'processos que, EM TESE, gerariam inelegibilidade por condenação de órgão colegiado — o enquadramento '
+                    .'fica com a Justiça Eleitoral. Serve para checar candidato e exposição política, não para due diligence '
+                    .'criminal ampla.',
+            ], [
+                'rotulo' => 'Exige RG',
+                'peso' => 4,
+                'texto' => '🔴 Sem RG e órgão expedidor o tribunal recusa a emissão — o RG é o que identifica a pessoa no cadastro do '
+                    .'2º grau. Nome da mãe e data de nascimento também são exigidos.',
+            ], [
+                'rotulo' => 'Até a véspera',
+                'peso' => 2,
+                'texto' => 'O documento declara que foram considerados os registros consolidados até a data ANTERIOR à geração — o '
+                    .'dia da emissão não entra. Validade de 90 dias.',
+            ]],
+        ],
+        'certidao_tjrs_inelegibilidade_civel' => [
+            'descricao' => 'Certidão cível de 2º grau do TJRS para verificação de enquadramento na Lei Complementar 135/2010 (Ficha '
+                .'Limpa). Pessoa física, emitida na hora.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'É a Ficha Limpa',
+                'leitura' => 'É o documento da Ficha Limpa: lista só o que EM TESE geraria inelegibilidade.',
+                'peso' => 4,
+                'texto' => '🔴 Este documento é da LEI DA FICHA LIMPA, não a certidão cível de 2º grau genérica — que o TJRS não '
+                    .'emite pela internet. O PDF declara que "não atesta, necessariamente, a existência de condenações '
+                    .'cíveis", que lista só o que EM TESE geraria inelegibilidade, e que a consulta "não considerou processos '
+                    .'de classes incidentais e as classes processuais das Vice-Presidências". O enquadramento fica com a '
+                    .'Justiça Eleitoral.',
+            ], [
+                'rotulo' => 'Nome vem do tribunal',
+                'leitura' => 'O nome impresso é o do cadastro do tribunal, e pode diferir do seu.',
+                'peso' => 4,
+                'texto' => '⚠️ Este documento identifica a pessoa pelo RG no cadastro do próprio tribunal e imprime o nome COMO ELE '
+                    .'ESTÁ LÁ — que pode diferir do nome do seu cadastro, inclusive na filiação. Medido: enviado um sobrenome, '
+                    .'o documento voltou com outro. Conferimos o RG antes de entregar; o nome não é âncora aqui.',
+            ], [
+                'rotulo' => 'Exige RG',
+                'peso' => 3,
+                'texto' => '🔴 Sem RG e órgão expedidor o tribunal recusa a emissão. Nome da mãe e data de nascimento também são '
+                    .'exigidos. Registros consolidados até a véspera; validade de 90 dias.',
             ]],
         ],
         'certidao_tjba_civel' => [
@@ -4970,6 +5260,15 @@ return [
         // R$ 1,00: origem gratuita, sem captcha — o ciclo do TJRS custa R$ 0,00.
         'certidao_tjrs_civel' => 1.00,
         'certidao_tjrs_falencia' => 1.00,
+        'certidao_tjrs_familia' => 1.00,
+        'certidao_tjrs_orfanologica' => 1.00,
+        'certidao_tjrs_insolvencia' => 1.00,
+        'certidao_tjrs_execucao_patrimonial' => 1.00,
+        'certidao_tjrs_execucao_fiscal' => 1.00,
+        'certidao_tjrs_folha_corrida' => 1.00,
+        'certidao_tjrs_criminal' => 1.00,
+        'certidao_tjrs_inelegibilidade_criminal' => 1.00,
+        'certidao_tjrs_inelegibilidade_civel' => 1.00,
         // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJBA custa R$ 0,00.
         'certidao_tjba_civel' => 1.00,
         'certidao_tjba_falencia' => 1.00,
@@ -5279,6 +5578,15 @@ return [
         // Medido em 2026-09-14: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjrs_civel' => 0.00,
         'certidao_tjrs_falencia' => 0.00,
+        'certidao_tjrs_familia' => 0.00,
+        'certidao_tjrs_orfanologica' => 0.00,
+        'certidao_tjrs_insolvencia' => 0.00,
+        'certidao_tjrs_execucao_patrimonial' => 0.00,
+        'certidao_tjrs_execucao_fiscal' => 0.00,
+        'certidao_tjrs_folha_corrida' => 0.00,
+        'certidao_tjrs_criminal' => 0.00,
+        'certidao_tjrs_inelegibilidade_criminal' => 0.00,
+        'certidao_tjrs_inelegibilidade_civel' => 0.00,
         // Medido em 2026-09-17: UMA requisição HTTP por certidão, nenhum captcha no contrato,
         // nenhum provedor pago e nenhuma custa judicial.
         'certidao_tjba_civel' => 0.00,
@@ -6801,6 +7109,15 @@ return [
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
         'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',
         'certidao_tjrs_falencia' => 'rs rio grande do sul porto alegre falencia concordata recuperacao judicial certidao',
+        'certidao_tjrs_familia' => 'rs rio grande do sul porto alegre familia sucessao inventario arrolamento partilha certidao',
+        'certidao_tjrs_orfanologica' => 'rs rio grande do sul porto alegre orfanologico tutela curatela incapaz orfao certidao',
+        'certidao_tjrs_insolvencia' => 'rs rio grande do sul porto alegre insolvencia civil devedor nao empresario certidao',
+        'certidao_tjrs_execucao_patrimonial' => 'rs rio grande do sul porto alegre execucao patrimonial penhora credor certidao',
+        'certidao_tjrs_execucao_fiscal' => 'rs rio grande do sul porto alegre execucao fiscal divida ativa estado fazenda certidao',
+        'certidao_tjrs_folha_corrida' => 'rs rio grande do sul porto alegre alvara folha corrida antecedentes criminais condenacao pf',
+        'certidao_tjrs_criminal' => 'rs rio grande do sul porto alegre criminal antecedentes condenacao transito em julgado certidao pf',
+        'certidao_tjrs_inelegibilidade_criminal' => 'rs rio grande do sul inelegibilidade ficha limpa lc 135 criminal segundo grau eleitoral candidato',
+        'certidao_tjrs_inelegibilidade_civel' => 'rs rio grande do sul inelegibilidade ficha limpa lc 135 civel segundo grau eleitoral candidato',
         'certidao_tjdft_civel' => 'df distrito federal brasilia processo civel certidao distribuicao nada consta nucer tjdft',
         'certidao_tjdft_falencia' => 'df distrito federal brasilia falencia recuperacao judicial concordata certidao nada consta nucer tjdft',
         'certidao_tjdft_criminal' => 'df distrito federal brasilia criminal antecedentes processo crime certidao nada consta nucer tjdft',
@@ -6851,7 +7168,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

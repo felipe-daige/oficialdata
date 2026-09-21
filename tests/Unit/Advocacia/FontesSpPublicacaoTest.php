@@ -105,7 +105,16 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // da medição — busca por NOME, recusa que não distingue processo de homônimo — estão
         // escritas no card com peso 4.
         'certidao_tjrs_civel',
+        'certidao_tjrs_criminal',
+        'certidao_tjrs_execucao_fiscal',
+        'certidao_tjrs_execucao_patrimonial',
         'certidao_tjrs_falencia',
+        'certidao_tjrs_familia',
+        'certidao_tjrs_folha_corrida',
+        'certidao_tjrs_inelegibilidade_civel',
+        'certidao_tjrs_inelegibilidade_criminal',
+        'certidao_tjrs_insolvencia',
+        'certidao_tjrs_orfanologica',
         // TJDFT, 2026-09-15 — cível e falência pela API pública do NUCER, síncronas, gratuitas,
         // sem captcha e sem login. Critério de publicação cumprido pelo lado forte: SEIS certidões
         // reais emitidas e abertas, incluindo os TRÊS vereditos que a origem tem (negativa,

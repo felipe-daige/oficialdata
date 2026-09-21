@@ -72,7 +72,7 @@ class TjrsCertidoesProvider implements ConsultaProvider
             'nome' => (string) ($params['nome'] ?? ''),
             ($pf ? 'cpf' : 'cnpj') => $documento,
             'endereco' => (string) ($params['endereco'] ?? ''),
-        ], $jar, $formulario);
+        ] + ($pf ? $this->camposPf($params) : []), $jar, $formulario);
 
         if ($envio === null || ! $envio->successful()) {
             return $this->resposta('retry', 'O TJRS não respondeu ao pedido de emissão.');
@@ -117,9 +117,49 @@ class TjrsCertidoesProvider implements ConsultaProvider
             'natureza' => $doc->natureza(),
             'documento_certidao' => $doc->documento(),
             'documento_consultado' => $documento,
+            // Âncora dos dois de 2º grau (LC 135/2010), que não imprimem CPF — ver `rg()`.
+            'rg_certidao' => $doc->rg(),
+            'rg_consultado' => preg_replace('/[^0-9A-Za-z]/', '', (string) ($params['rg'] ?? '')),
             // A origem serve o PDF na sessão: vão os bytes, e o motor os arquiva.
             'comprovante_bytes_base64' => base64_encode($pdf->body()),
         ]);
+    }
+
+    /**
+     * Os campos que o formulário do TJRS mostra SÓ para pessoa física.
+     *
+     * A tela marca `class="campo"` (obrigatório no JS dela) em sexo, nome da mãe, nascimento,
+     * nacionalidade, estado civil, RG e órgão expedidor; `nomePai` e `ufRg` não são obrigatórios.
+     * ⚠️ Essa obrigatoriedade é do JAVASCRIPT — quem manda é o servidor, e o que ele exige de
+     * verdade está medido em `docs/verticais/advocacia/certidoes-distribuicao-tjrs.md`.
+     *
+     * Armadilhas do formulário, medidas em 2026-09-21:
+     *   - o `<select name="sexo">` carrega `id="nacionalidade"` (erro do HTML do tribunal); quem
+     *     vale no POST é o NAME, então os dois campos viajam com os nomes certos;
+     *   - `orgaoExpedidor` tem `maxlength=3` — "SSP", não "SSP/RS";
+     *   - `nacionalidade` e `estadoCivil` são CÓDIGOS (1 = Brasileiro, 1 = Solteiro), não texto;
+     *   - `dataNascimento` é `dd/mm/aaaa`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, string>
+     */
+    private function camposPf(array $params): array
+    {
+        return array_filter([
+            'sexo' => strtoupper((string) ($params['sexo'] ?? '')) === 'F' ? 'F' : 'M',
+            'nomeMae' => (string) ($params['nome_mae'] ?? ''),
+            'nomePai' => (string) ($params['nome_pai'] ?? ''),
+            'dataNascimento' => (string) ($params['data_nascimento'] ?? ''),
+            // 🔴 Sem default: `1`/`1` imprime "Brasileiro, Solteiro" sobre uma pessoa real. Era o
+            // que o default da opção do smoke fazia, e o documento da segunda medição de PF saiu
+            // afirmando um estado civil que ninguém informou. Vazio sai como lacuna, que é honesto.
+            'nacionalidade' => (string) ($params['nacionalidade'] ?? ''),
+            'estadoCivil' => (string) ($params['estado_civil'] ?? ''),
+            'rg' => (string) ($params['rg'] ?? ''),
+            // maxlength=3 na origem: manda o que couber, sem inventar.
+            'orgaoExpedidor' => mb_substr((string) ($params['orgao_expedidor'] ?? ''), 0, 3),
+            'ufRg' => (string) ($params['uf_rg'] ?? ''),
+        ], fn (string $v): bool => $v !== '');
     }
 
     /**

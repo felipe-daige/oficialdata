@@ -1,12 +1,27 @@
 <?php
 
+use App\Services\Consultas\Fontes\Advocacia\TjrsAlvaraFolhaCorridaFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjrsCivelFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsCriminalFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsExecucaoFiscalFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsExecucaoPatrimonialFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjrsFalenciaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsFamiliaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsInelegibilidadeCivelFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsInelegibilidadeCriminalFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsInsolvenciaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrsOrfanologicaFonte;
 
 beforeEach(function () {
     // O `.env` de produção é montado no app-test e a env real vence o Dotenv: o teste declara o
     // mundo que descreve — [[project-teste-dispara-rpa-producao]].
-    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjrs_civel', 'certidao_tjrs_falencia']);
+    config()->set('advocacia.fontes_publicas_liberadas', [
+        'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia',
+        'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia',
+        'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal',
+        'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal',
+        'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel',
+    ]);
     config()->set('consultas.providers.tjrs_certidoes.url', 'https://www.tjrs.jus.br');
 });
 
@@ -26,10 +41,55 @@ function alvoTjrs(array $extra = []): array
 }
 
 it('declara o tipo de documento que o formulário do TJRS publica', function () {
-    // `value` do `<select id="tipoDocumento">`: 3 = "Certidão Judicial Cível Negativa de 1º Grau",
-    // 7 = a mesma "- Falência". Os outros 10 tipos do menu não são desta família.
+    // `value` do `<select id="tipoDocumento">`. São 12 documentos no menu e o CNPJ emite em 7
+    // deles — a família "Cível Negativa de 1º Grau", medida uma a uma em 2026-09-21. Alvará (0),
+    // criminal (1 e 2) e cível de 2º grau (10) recusaram para CNPJ; o 11 não é certidão de parte.
     expect((new TjrsCivelFonte)->params(alvoTjrs())['tipo_documento'])->toBe('3')
-        ->and((new TjrsFalenciaFonte)->params(alvoTjrs())['tipo_documento'])->toBe('7');
+        ->and((new TjrsFamiliaFonte)->params(alvoTjrs())['tipo_documento'])->toBe('4')
+        ->and((new TjrsOrfanologicaFonte)->params(alvoTjrs())['tipo_documento'])->toBe('5')
+        ->and((new TjrsInsolvenciaFonte)->params(alvoTjrs())['tipo_documento'])->toBe('6')
+        ->and((new TjrsFalenciaFonte)->params(alvoTjrs())['tipo_documento'])->toBe('7')
+        ->and((new TjrsExecucaoPatrimonialFonte)->params(alvoTjrs())['tipo_documento'])->toBe('8')
+        ->and((new TjrsExecucaoFiscalFonte)->params(alvoTjrs())['tipo_documento'])->toBe('9');
+});
+
+it('cada fonte aceita SÓ a natureza do seu documento — o título das 7 é o mesmo', function () {
+    // 🔴 O tribunal imprime "CERTIDÃO JUDICIAL CÍVEL NEGATIVA" em todas. Quem separa é a frase do
+    // corpo, e é esta conferência que impede entregar execução fiscal como se fosse falência.
+    // As naturezas são as dos PDFs reais emitidos em 2026-09-21 (o gerador cola as palavras).
+    $naturezas = [
+        'certidao_tjrs_civel' => ['ação cível', new TjrsCivelFonte],
+        'certidao_tjrs_familia' => ['ação defamília e sucessão', new TjrsFamiliaFonte],
+        'certidao_tjrs_orfanologica' => ['feito orfanológico', new TjrsOrfanologicaFonte],
+        'certidao_tjrs_insolvencia' => ['ação deinsolvência civil', new TjrsInsolvenciaFonte],
+        'certidao_tjrs_falencia' => ['açãofalimentar, concordatária, recuperação judicial e extrajudicial', new TjrsFalenciaFonte],
+        'certidao_tjrs_execucao_patrimonial' => ['ação deexecução patrimonial', new TjrsExecucaoPatrimonialFonte],
+        'certidao_tjrs_execucao_fiscal' => ['ação deexecução fiscal', new TjrsExecucaoFiscalFonte],
+        // Os 4 de PF: os dois criminais falam de CONDENAÇÃO e os dois da LC 135 de "feitos".
+        // 🔴 A natureza do alvará é a da criminal MAIS "ou pena ativa" — é prefixo, e por isso a
+        // conferência da criminal é ancorada nas duas pontas.
+        'certidao_tjrs_folha_corrida' => ['condenação criminal com trânsitoem julgado ou pena ativa', new TjrsAlvaraFolhaCorridaFonte],
+        'certidao_tjrs_criminal' => ['condenação criminal com trânsito em julgado', new TjrsCriminalFonte],
+        'certidao_tjrs_inelegibilidade_criminal' => ['feitos criminais', new TjrsInelegibilidadeCriminalFonte],
+        'certidao_tjrs_inelegibilidade_civel' => ['feitos cíveis', new TjrsInelegibilidadeCivelFonte],
+    ];
+
+    $comum = ['nada_consta' => true, 'documento_certidao' => '63112970000107', 'documento_consultado' => '63112970000107'];
+
+    foreach ($naturezas as $chave => [$propria, $fonte]) {
+        expect($fonte->normalizar(['data' => [$comum + ['natureza' => $propria]]])[$chave]['status'])
+            ->toBe('Negativa', "{$chave} recusou a própria natureza");
+
+        // E recusa a de TODAS as outras seis.
+        foreach ($naturezas as $outraChave => [$outra, $_]) {
+            if ($outraChave === $chave) {
+                continue;
+            }
+
+            expect($fonte->normalizar(['data' => [$comum + ['natureza' => $outra]]])[$chave]['status'])
+                ->toBe('INDETERMINADO', "{$chave} aceitou a natureza de {$outraChave}");
+        }
+    }
 });
 
 it('manda a razão social EXATA do cadastro — sanear trocaria a chave da busca', function () {
@@ -66,15 +126,95 @@ it('sem endereço não roda: o formulário do TJRS o exige', function () {
         ->and($fonte->motivoIndisponivel($alvo))->toContain('endereço');
 });
 
-it('não vende pessoa física enquanto o ramo não for exercido', function () {
-    // O formulário tem o ramo PF completo (sexo, mãe, pai, nascimento, nacionalidade, estado
-    // civil, RG/órgão/UF). Ele NÃO foi exercido — a recusa é nossa, não da origem.
-    expect((new TjrsCivelFonte)->aceitaPessoa())->toBe(['PJ']);
+function alvoTjrsPf(array $extra = []): array
+{
+    // ⚠️ `$extra` PRIMEIRO — o `+` de array não sobrescreve chave existente.
+    return $extra + [
+        'documento' => '08403652178',
+        'cpf' => '08403652178',
+        'tipo_pessoa' => 'PF',
+        'nome' => 'PARTE DE TESTE',
+        'rg' => '1234567',
+        'orgao_expedidor' => 'SSP',
+        'nome_mae' => 'MAE DE TESTE',
+        'birthdate' => '1980-03-14',
+        'genero' => 'M',
+        'logradouro' => 'RUA UM',
+        'numero_endereco' => '10',
+    ];
+}
 
-    $pf = ['documento' => '08403652178', 'cpf' => '08403652178', 'tipo_pessoa' => 'PF', 'nome' => 'FULANO'];
+it('vende pessoa física com os QUATRO campos que a origem cobra', function () {
+    // 🔴 Medido em 2026-09-21, em três rodadas: nome+CPF+endereço recusou nos 12 documentos;
+    // somando sexo, nascimento, nacionalidade, estado civil e UF do RG recusou de novo; com
+    // RG + órgão + mãe + nascimento, ONZE dos 12 emitiram.
+    $fonte = new TjrsCivelFonte;
 
-    expect((new TjrsCivelFonte)->aplicavelPara($pf))->toBeFalse()
-        ->and((new TjrsCivelFonte)->foraDeCobertura($pf))->toContain('pessoa física');
+    expect($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and($fonte->aplicavelPara(alvoTjrsPf()))->toBeTrue()
+        ->and($fonte->foraDeCobertura(alvoTjrsPf()))->toBeNull();
+
+    foreach (['rg', 'orgao_expedidor', 'nome_mae', 'birthdate'] as $campo) {
+        expect($fonte->aplicavelPara(alvoTjrsPf([$campo => ''])))->toBeFalse($campo);
+    }
+});
+
+it('a data de nascimento vai no formato do formulário, e o vazio é OMITIDO', function () {
+    // 🔴 Nada é preenchido por default: tudo aqui sai IMPRESSO no documento, e default é
+    // afirmação falsa sobre uma pessoa. O alvo sem nacionalidade não vira "Brasileiro".
+    $params = (new TjrsCivelFonte)->params(alvoTjrsPf());
+
+    expect($params['data_nascimento'])->toBe('14/03/1980')
+        ->and($params['tipo_pessoa'])->toBe('PF')
+        ->and($params)->not->toHaveKey('nacionalidade')
+        ->and($params)->not->toHaveKey('estado_civil');
+
+    $comExtras = (new TjrsCivelFonte)->params(alvoTjrsPf([
+        'nacionalidade' => 'Brasileira', 'estado_civil' => 'Casada',
+    ]));
+
+    // Códigos do formulário, e o feminino do cadastro é o mesmo estado civil.
+    expect($comExtras['nacionalidade'])->toBe('1')->and($comExtras['estado_civil'])->toBe('2');
+});
+
+it('os 4 documentos de PF recusam CNPJ, e dizem por quê antes de cobrar', function () {
+    // Medido: com nome, endereço e sessão idênticos, o CNPJ emitiu 7 e foi recusado nestes.
+    foreach ([new TjrsAlvaraFolhaCorridaFonte, new TjrsCriminalFonte,
+        new TjrsInelegibilidadeCriminalFonte, new TjrsInelegibilidadeCivelFonte] as $fonte) {
+        expect($fonte->aceitaPessoa())->toBe(['PF'])
+            ->and($fonte->aplicavelPara(alvoTjrs()))->toBeFalse()
+            ->and($fonte->foraDeCobertura(alvoTjrs()))->toContain('pessoa física');
+    }
+});
+
+it('endereço é exigido de PJ, nunca de PF — a origem não o cobra de pessoa física', function () {
+    // 🔴 Medido em 2026-09-21 no segundo alvo PF: os sete de 1º grau emitiram para um CPF SEM
+    // endereço nenhum, e o documento saiu com a lacuna. Exigi-lo de PF esconderia a fonte de quase
+    // todo CPF, porque endereço de pessoa física raramente está no cadastro.
+    $semEndereco = alvoTjrsPf(['logradouro' => '', 'numero_endereco' => '']);
+
+    foreach ([new TjrsCivelFonte, new TjrsCriminalFonte, new TjrsInelegibilidadeCivelFonte,
+        new TjrsInelegibilidadeCriminalFonte] as $fonte) {
+        expect($fonte->aplicavelPara($semEndereco))->toBeTrue($fonte->chave());
+    }
+
+    // Para PJ ele vem sempre da Receita, então continua exigido.
+    expect((new TjrsCivelFonte)->aplicavelPara(alvoTjrs(['logradouro' => '', 'numero_endereco' => ''])))
+        ->toBeFalse();
+});
+
+it('🔴 nos de 2º grau a âncora é o RG: certidão de outro RG não vira veredito', function () {
+    // Eles não imprimem CPF, e o cível devolve o NOME do cadastro do tribunal, não o que
+    // enviamos — medido em 2026-09-21. Sem esta trava, um documento de outra pessoa passaria.
+    $fonte = new TjrsInelegibilidadeCivelFonte;
+    $comum = ['nada_consta' => true, 'natureza' => 'feitos cíveis', 'rg_consultado' => '1234567'];
+
+    $ok = $fonte->normalizar(['data' => [$comum + ['rg_certidao' => '1234567']]])['certidao_tjrs_inelegibilidade_civel'];
+    $outro = $fonte->normalizar(['data' => [$comum + ['rg_certidao' => '7654321']]])['certidao_tjrs_inelegibilidade_civel'];
+
+    expect($ok['status'])->toBe('Negativa')
+        ->and($outro['status'])->toBe('INDETERMINADO')
+        ->and($outro['mensagem'])->toContain('outro RG');
 });
 
 it('lê a certidão negativa quando natureza e documento conferem', function () {
@@ -178,7 +318,13 @@ it('está à venda, precificada e com marca', function () {
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
     $registradas = collect(app(App\Services\Consultas\FonteRegistry::class)->todas())->map->chave()->all();
 
-    foreach (['certidao_tjrs_civel', 'certidao_tjrs_falencia'] as $chave) {
+    foreach ([
+        'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia',
+        'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia',
+        'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal',
+        'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal',
+        'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel',
+    ] as $chave) {
         expect($registradas)->toContain($chave)
             // Aberta em 2026-09-14, por decisão do dono do produto, com os dois desfechos
             // exercidos e as duas ressalvas da medição escritas no card.
@@ -186,7 +332,6 @@ it('está à venda, precificada e com marca', function () {
             ->and($catalogo->precoDe($chave))->toBe(1.00)
             ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
             ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['RS'])
-            ->and(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PJ'])
             ->and(config("orgaos.por_fonte.{$chave}"))->toBe('tjrs')
             ->and(App\Support\NomeFonte::de($chave))->not->toBe($chave);
 

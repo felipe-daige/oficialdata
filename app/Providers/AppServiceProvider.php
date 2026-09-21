@@ -375,6 +375,21 @@ class AppServiceProvider extends ServiceProvider
             // `TjrsDistribuicaoFonteBase` antes de mexer em `params()`.
             new \App\Services\Consultas\Fontes\Advocacia\TjrsCivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrsFalenciaFonte,
+            // As 5 restantes do mesmo formulário (2026-09-21): o `<select tipoDocumento>` tem 12
+            // documentos e o CNPJ emite em 7 deles — os 7 da família "cível de 1º grau". Alvará,
+            // criminal (1º e 2º grau) e cível de 2º grau recusaram para CNPJ na medição.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsFamiliaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsOrfanologicaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsInsolvenciaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsExecucaoPatrimonialFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsExecucaoFiscalFonte,
+            // E as 4 que SÓ saem para pessoa física (2026-09-21): alvará de folha corrida e
+            // criminal de 1º grau (ambos de CONDENAÇÃO, não de distribuição) e as duas de 2º grau
+            // da LC 135/2010 — que são de INELEGIBILIDADE, não a cível/criminal de 2º grau ampla.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsAlvaraFolhaCorridaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsInelegibilidadeCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsInelegibilidadeCivelFonte,
             // TJDFT/NUCER (2026-09-15). API pública, síncrona e gratuita; emite a POSITIVA com
             // os processos listados. 🔴 Cobre só o POLO PASSIVO — ver o docblock da
             // `TjdftDistribuicaoFonteBase` antes de mexer no card ou em `params()`.
