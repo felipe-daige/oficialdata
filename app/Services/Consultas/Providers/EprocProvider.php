@@ -7,6 +7,7 @@ use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\FichaParser;
+use App\Services\Consultas\Eproc\ParteConsultada;
 use App\Support\ProxyResidencial;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
@@ -98,6 +99,7 @@ class EprocProvider implements ConsultaProvider
      */
     public function __construct(
         private readonly FichaParser $parser = new FichaParser,
+        private readonly ParteConsultada $parteConsultada = new ParteConsultada,
         private ?TwoCaptcha $solver = null,
         private ?CapSolver $capsolver = null,
         private ?\Closure $dns = null,
@@ -130,7 +132,53 @@ class EprocProvider implements ConsultaProvider
      * @param  string  $slug  `eproc/{tribunal}/{caderno}` — ex.: `eproc/trf6/primeiro-grau`
      * @param  array{processo?: ?string, documento?: ?string}  $params
      */
+    /**
+     * Envelopa `executar()` só para carimbar a parte consultada.
+     *
+     * É wrapper, e não uma linha em cada `return`, porque `executar()` sai por sete caminhos
+     * diferentes (ficha endereçada, ficha na sessão, um processo, relação, fallback público…) e
+     * qualquer um esquecido devolveria a coluna vazia em silêncio — que é exatamente o defeito que
+     * isto conserta.
+     */
     public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $resposta = $this->executar($slug, $params);
+        $alvoNome = trim((string) ($params['alvo_nome'] ?? ''));
+
+        if ($alvoNome === '' || ! isset($resposta->raw['data'][0]['processos'])) {
+            return $resposta;
+        }
+
+        $raw = $resposta->raw;
+
+        foreach ($raw['data'][0]['processos'] as &$processo) {
+            if (! is_array($processo)) {
+                continue;
+            }
+
+            // Já veio da origem (não é o caso do eproc hoje)? A origem manda; não sobrescrever.
+            if (trim((string) ($processo['parte_consultada'] ?? '')) !== '') {
+                continue;
+            }
+
+            if (($achado = $this->parteConsultada->resolver($processo, $alvoNome)) !== null) {
+                [$processo['parte_consultada'], $processo['parte_consultada_polo']] = $achado;
+            }
+        }
+        unset($processo);
+
+        // 🔴 Reconstruir o DTO copia TODOS os campos, não só os quatro do começo: `paginas`
+        // alimenta a expansão paga do `FontePaginada` e `origemRespondeu` alimenta o breaker de
+        // saúde. Perder qualquer um dos dois aqui seria dano invisível — nada falharia, a página 2
+        // simplesmente deixaria de existir e a origem pareceria muda.
+        return new RespostaProvider(
+            $resposta->status, $resposta->httpCode, $raw, $resposta->mensagem,
+            billable: $resposta->billable, price: $resposta->price,
+            paginas: $resposta->paginas, origemRespondeu: $resposta->origemRespondeu,
+        );
+    }
+
+    private function executar(string $slug, array $params): RespostaProvider
     {
         $portal = $this->portalDe($slug);
 

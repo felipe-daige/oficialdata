@@ -282,3 +282,48 @@ escondido no textarea, colunas da relação, fichas da relação, parte limpa, p
 alteração) · `CompletarFichasTest.php` (fila, fatia, gate por env, trava por conta, um captcha por fatia no TJRJ) ·
 `tests/Feature/Monitoramento/ClassificadorMovimentacaoTest.php` (prazo declarado, feriado que não
 vira prazo, precedência do e-SAJ).
+
+## `parte_consultada` — a coluna que o eproc não estampa (2026-09-20)
+
+O e-SAJ ganha de graça: a relação dele **escreve** o documento consultado em cada linha
+(`Interessado: Instituto Nacional do Seguro Social - Inss`), e `Esaj\ProcessoParser` só copia para
+`parte_consultada` / `parte_consultada_polo`. O eproc publica os polos (`exequente`, `executado`,
+`autor`, `reu`…) e cala sobre qual deles foi procurado.
+
+Como `EprocProcessosFonteBase` herda do e-SAJ, `parteConsultadaDaLinha()` lia um campo que o
+pipeline eproc nunca produzia: **as cinco fontes em produção entregavam sem a coluna** que responde
+"meu cliente processa ou é processado?" — a pergunta que o docblock do e-SAJ chama de "a que faz
+alguém comprar a pesquisa". O relatório descarta coluna vazia, então nada aparecia quebrado.
+
+| peça | papel |
+|---|---|
+| `EprocProcessosFonteBase::params()` | acrescenta `alvo_nome` aos params do e-SAJ |
+| `Eproc\ParteConsultada` | decide QUAL polo é o alvo |
+| `EprocProvider::consultar()` | envelopa `executar()` e carimba o resultado no raw |
+
+O wrapper existe porque `executar()` sai por sete caminhos (ficha endereçada, ficha na sessão, um
+processo, relação, fallback público…): uma linha em cada `return` deixaria algum de fora, em
+silêncio, que é o próprio defeito sendo consertado. Do raw em diante nada muda — `linha()` já
+sabia ler os dois campos.
+
+🔴 **Casa por nome, e só aqui isso é seguro.** O documento das partes vem mascarado (`(01.4****)`),
+então não serve de chave. O que autoriza o nome é o que já se sabe: o alvo **é** parte por
+construção, porque foi o documento dele que trouxe a linha. A pergunta não é "quem é essa pessoa?",
+é "qual destes polos é o que eu já sei que está aqui?".
+
+🔴 **Lista de tokens, não prefixo de string.** `TRANSPORTES SILVA` é prefixo de
+`TRANSPORTES SILVEIRA`; em token o segundo elemento difere e a comparação morre ali. ⚠️ Tokens de
+uma letra seguidos são fundidos, senão `S.A.` não casaria com `SA` — e a sociedade anônima é a
+forma mais comum do lado que a Receita publica.
+
+🔴 **Empate não chuta.** Nome que casa em dois polos devolve vazio, como o `CnpjMascaradoResolver`
+degrada para "não identificado": dizer que o cliente é o autor quando é o réu inverte o sentido do
+processo. Ausência é recuperável; atribuição errada, não.
+
+⚠️ O rótulo do polo sai em title-case a partir da chave (`reu` → `Reu`) e **perde o acento**:
+`FichaParser::chaveDoRotulo()` já o removeu e o texto original não é guardado. Não há mapa
+`reu => Réu` de propósito — o rótulo vem da origem, e nenhuma lista fixa cobre as classes todas.
+
+**Medido** nos 2.000 registros do INSS no TJSC (2026-09-20): 1000/1000 no 1º grau (`Reu` 999,
+`Executado` 1) e 863/1000 no 2º (`Reu` 507, `Autor` 356). Os 137 vazios do 2º grau são exatamente
+as linhas em que o portal não nomeia o alvo. Testes: `tests/Unit/Advocacia/ParteConsultadaEprocTest.php`.

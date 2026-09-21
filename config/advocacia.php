@@ -3513,7 +3513,9 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só AL, cível',
-                'peso' => 3,
+                // PESO_NOTA: "Certidão de distribuição CÍVEL do TJAL" já está na descrição do card, então
+                // o chip não acrescenta nada à decisão. Em 3 empatava com "Sem eproc e 2º grau".
+                'peso' => 1,
                 'texto' => 'Certidão do Tribunal de Justiça de Alagoas, AÇÕES CÍVEIS em andamento nas unidades '
                     .'judiciárias do estado, incluídos os Juizados Especiais. O próprio documento ressalva '
                     .'que a pesquisa NÃO abrange execução fiscal, insolvência, falência, recuperação '
@@ -3563,7 +3565,11 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Complementa a cível',
-                'peso' => 3,
+                // PESO_NOTA, não REQUISITO: a descrição do card já diz que é a certidão de falência,
+                // insolvência e recuperação, então este chip repete o card. Em 3 empatava com
+                // "Sem eproc e 2º grau" e vencia só por estar declarado antes — e aquele é o único que
+                // revela uma lacuna que o comprador não tem como inferir.
+                'peso' => 1,
                 'texto' => 'Certidão do Tribunal de Justiça de Alagoas para AÇÕES DE FALÊNCIA, INSOLVÊNCIA, '
                     .'RECUPERAÇÃO JUDICIAL E EXTRAJUDICIAL E CONCORDATA nas unidades judiciárias do '
                     .'estado. É o complemento obrigatório da certidão cível, que exclui essas ações por '
@@ -4309,6 +4315,10 @@ return [
                     // complementar com a certidão de distribuição Cível em Geral – SAJ SGC."
                     // Conferido na certidão 2502822 (smoke pago de 2026-09-10).
                     'rotulo' => 'Complementa a do SAJ',
+                    // PESO_ACAO, e a intenção já estava escrita no comentário acima: sem peso explícito o chip
+                    // caía no default PESO_NOTA e o slot ia para "2 etapas" — justo no card cujo risco é o
+                    // comprador levar metade do acervo. A irmã já declarava 4.
+                    'peso' => 4,
                     'complemento' => 'certidao_tjsp_civel',
                     'leitura' => 'Só o acervo do eproc: o cível do SAJ exige a outra certidão do TJSP.',
                     'texto' => 'O acervo cível do TJSP está dividido em dois sistemas que não se '
@@ -4752,6 +4762,10 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'Não é a certidão',
+                    // PESO_ACAO: responde "é isto que você quer comprar?", a pergunta anterior a todas —
+                    // mesma régua do "Não é certidão" das pesquisas processuais. Sem peso explícito caía no
+                    // default PESO_NOTA e perdia o slot para o chip de prazo de entrega.
+                    'peso' => 4,
                     'texto' => 'Aqui sai a LOCALIZAÇÃO do registro, não um documento com fé pública. '
                         .'Inventário, seguro e baixa de sócio pedem a certidão — o card ao lado.',
                 ],

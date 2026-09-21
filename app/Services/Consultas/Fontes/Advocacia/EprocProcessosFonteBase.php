@@ -27,6 +27,23 @@ use App\Services\Consultas\Contracts\FonteFichaCompletavel;
  */
 abstract class EprocProcessosFonteBase extends EsajProcessosFonteBase implements FonteFichaCompletavel
 {
+    /**
+     * Os params do e-SAJ mais o NOME do alvo.
+     *
+     * O e-SAJ não precisa dele: a relação dele estampa o documento consultado em cada linha. O
+     * eproc não estampa, então quem descobre qual polo é o alvo é o `ParteConsultada`, e para isso
+     * precisa do nome — o documento das partes vem mascarado da origem e não serve de chave.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @return array<string, mixed>
+     */
+    public function params(array $alvo): array
+    {
+        $nome = trim((string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''));
+
+        return parent::params($alvo) + ($nome !== '' ? ['alvo_nome' => $nome] : []);
+    }
+
     public function provider(): string
     {
         return 'eproc';
