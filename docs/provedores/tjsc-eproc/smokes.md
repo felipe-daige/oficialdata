@@ -103,3 +103,18 @@ Método de [`docs/verticais/advocacia/conferencia-tribunais.md`](../../verticais
 ℹ️ `parte_consultada` não é preenchida — mas por lacuna da **família eproc inteira**, não do TJSC: `parteConsultadaDaLinha()` lê um campo que só `Esaj\ProcessoParser` produz, e o pipeline eproc nunca o gera. TRF6, TJMG 1º/2º e TJRJ 1º/2º, todas em produção, entregam igual. O relatório descarta coluna sem dado (`$colunasUsadas`), então nada é impresso em branco. TJSC está em paridade com as cinco vivas; fechar isso é tarefa da família, registrada no backlog.
 
 Varredura conferida por leitura: o laço extra de `VarreduraProcessos` percorre só os processos que o usuário já monitora, **não** a relação — alvo de 1.000 processos não provoca fan-out de 1.000 chamadas.
+
+## 2026-09-20 — Ativação verificada em produção
+
+Ordem executada: `.env` (append, inode 524683 preservado — save atômico quebraria o bind de arquivo) → `config:cache` em `app`, `worker-1/2/3` e `scheduler` → `queue:restart`. Os três workers reiniciaram (`StartedAt` 00:37 → 01:41 UTC).
+
+Verificação **dentro do worker novo**, que é onde o lote #423 falhou:
+
+| Fonte | No registry | `pronta()` |
+|---|---|---|
+| `tjsc_eproc_primeiro_grau` | 1 | ✅ true |
+| `tjsc_eproc_segundo_grau` | 1 | ✅ true |
+| `tjrs_eproc_primeiro_grau` | 1 | false — segue fora da venda |
+| `tjpr_scmpp_primeiro_grau` | 1 | false — segue fora da venda |
+
+Vitrine confirmada à parte do registry (registry não é vitrine): `CatalogoFontesAvulsas::grupos()` devolve os dois cards do TJSC. Nenhuma consulta cobrada nesta etapa.

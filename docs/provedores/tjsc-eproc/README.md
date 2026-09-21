@@ -26,7 +26,7 @@ Sem User-Agent de navegador, ambos os graus devolvem HTTP 200 com bloqueio; com 
 
 ## Operação e fases
 
-- `EPROC_TJSC_1G_HABILITADO`/`EPROC_TJSC_2G_HABILITADO`: `false`.
+- `EPROC_TJSC_1G_HABILITADO`/`EPROC_TJSC_2G_HABILITADO`: **`true` desde 2026-09-20** — ligados após a conferência. 🔴 Mexer nesses gates exige `config:cache` em app, os TRÊS workers e o scheduler, e depois `queue:restart`: o worker carrega o `FonteRegistry` na memória ao subir, e sem o restart `fontesDe()` devolve vazio, o batch fecha em 0s e o lote **cobra sem entregar** (foi o lote #423).
 - `EPROC_TJSC_1G_URL`/`EPROC_TJSC_2G_URL`: host público `https://eprocwebcon.tjsc.jus.br`, aplicações `consulta1g`/`consulta2g`. Configuração cacheada deve ser atualizada no deploy; não foi limpa nesta sessão.
 - `EPROC_TJSC_VIA_PROXY_RESIDENCIAL`: opcional; não necessário para abrir os formulários medidos. A comparação anterior sem User-Agent de navegador não isolava egresso e não fundamenta bloqueio de IP.
 - Portal assistido também disponível na prévia de cobertura, em nova aba.
@@ -58,3 +58,5 @@ Fixtures compartilhadas **não são respostas positivas do TJSC**. [Motor](../..
 - 2026-09-20 — CPF autorizado consultado: resposta vazia nos dois graus. Corrigido marcador de resultado vazio, replay real sem custo e 23 testes aprovados; gates mantidos desligados.
 
 - 2026-09-20 — Conferência aprovada nos três eixos, sem chamada nova à origem nem CAPTCHA novo. O falso negativo de fidelidade das auditorias anteriores era do instrumento (`<meta charset=iso-8859-1>` sobrevivente re-decodificando UTF-8), não da entrega. `parte_consultada` vazia é lacuna da família eproc — só o parser e-SAJ produz o campo —, não regressão do TJSC. Gates desligados aguardando decisão de ativação.
+
+- 2026-09-20 — 🟢 **NO AR.** Gates ligados após a conferência, na ordem `.env` → `config:cache` (app + worker 1/2/3 + scheduler) → `queue:restart`. Verificado dentro do worker recém-subido: `fontesDe()` devolve a fonte e `pronta()` é `true` nos dois graus; os dois cards aparecem em `CatalogoFontesAvulsas::grupos()`. TJRS e TJPR seguem registradas com `pronta() = false`, fora da venda.
