@@ -282,6 +282,16 @@
                             feedback.textContent = d.motivo;
                             feedback.style.color = 'var(--ui-tint-amber-text)';
                             confirmar.disabled = true;
+                            if (d.portal_oficial_url && /^https:\/\//.test(d.portal_oficial_url)) {
+                                var portal = document.createElement('a');
+                                portal.href = d.portal_oficial_url;
+                                portal.target = '_blank';
+                                portal.rel = 'noopener noreferrer';
+                                portal.className = 'underline';
+                                portal.textContent = 'Consultar no portal oficial';
+                                feedback.appendChild(document.createTextNode(' '));
+                                feedback.appendChild(portal);
+                            }
                         }
                     })
                     .catch(function () {

@@ -85,6 +85,8 @@ class LinhaDoTempoProcesso
      * detalhe que não se mediu.
      */
     private const JANELAS = [
+        'eventos_publicos_parciais' => 'A consulta pública retornou uma sequência parcial de eventos. '
+            .'Há números de eventos não apresentados pelo tribunal; o histórico exibido pode estar incompleto.',
         'ultimos_10_eventos_publicos' => 'A consulta pública do eproc mostra só os 10 eventos mais '
             .'recentes. O que veio antes existe, mas o tribunal só o entrega mediante login no '
             .'processo — não é ausência de movimentação.',

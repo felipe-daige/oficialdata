@@ -339,10 +339,19 @@ class ResultadoDetalhePresenter
         'trf6_eproc_processos',
         // TJMG pelo eproc, os dois graus (2026-09-14) — mesma relação por parte das e-SAJ.
         'tjmg_eproc_primeiro_grau',
+        'tjpr_scmpp_primeiro_grau',
+        'tjpr_scmpp_segundo_grau',
+        'tjrs_eproc_primeiro_grau',
+        'tjsc_eproc_primeiro_grau',
         'tjmg_eproc_segundo_grau',
+        'tjrs_eproc_segundo_grau',
+        'tjsc_eproc_segundo_grau',
         // TJRJ pelo eproc, os dois graus (2026-09-17).
         'tjrj_eproc_primeiro_grau',
         'tjrj_eproc_segundo_grau',
+        // TJDFT pelo PJe 2.x (2026-09-19) — mesma relação por parte, outra família de portal.
+        'tjdft_pje_primeiro_grau',
+        'tjdft_pje_segundo_grau',
         // Histórico do CNJ: mesmo bloco das processuais — é relação de movimentos de UM processo.
         'datajud_historico',
         // Trabalhista: drill de UM processo pelo número, não relação por parte — por isso é fonte
@@ -637,9 +646,17 @@ class ResultadoDetalhePresenter
         // fita precisa mostrar por qual porta a resposta veio.
         'trf6_eproc_processos' => 'TRF6-EPR',
         'tjmg_eproc_primeiro_grau' => 'TJMG-1',
+        'tjpr_scmpp_primeiro_grau' => 'TJPR-1',
+        'tjpr_scmpp_segundo_grau' => 'TJPR-2',
+        'tjrs_eproc_primeiro_grau' => 'TJRS-1',
+        'tjsc_eproc_primeiro_grau' => 'TJSC-1',
         'tjmg_eproc_segundo_grau' => 'TJMG-2',
+        'tjrs_eproc_segundo_grau' => 'TJRS-2',
+        'tjsc_eproc_segundo_grau' => 'TJSC-2',
         'tjrj_eproc_primeiro_grau' => 'TJRJ-1',
         'tjrj_eproc_segundo_grau' => 'TJRJ-2',
+        'tjdft_pje_primeiro_grau' => 'TJDFT-1',
+        'tjdft_pje_segundo_grau' => 'TJDFT-2',
         'datajud_historico' => 'CNJ-HIST',
         'tjsp_segundo_grau' => 'TJSP-2',
         'tjrj_processos' => 'TJRJ-PROC',

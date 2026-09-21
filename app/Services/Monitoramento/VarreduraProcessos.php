@@ -326,7 +326,9 @@ class VarreduraProcessos
      */
     private function documentoDoGrupo(Collection $grupo, FonteProcessual $fonte): ?string
     {
-        if (! $fonte->aceitaBuscaPorDocumento()) {
+        // A chave pertence a UM processo. Busca agrupada por parte não a utiliza e deixaria
+        // o histórico ampliado sem atualização, mesmo com a credencial guardada.
+        if (! $fonte->aceitaBuscaPorDocumento() || $grupo->contains(fn (Processo $p) => filled($p->eproc_chave))) {
             return null;
         }
 

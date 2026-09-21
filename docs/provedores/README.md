@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-26
+atualizado: 2026-09-20
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -13,6 +13,14 @@ tags: [provedor, integracao, pago, contrato]
 > mudar para plugar um.
 
 ## Provedores
+
+Ampliação processual de 2026-09-20, **implementada e ainda desligada**:
+
+| Origem | Contrato | Pendência para ativar |
+|---|---|---|
+| TJPR SCMPP/Projudi | [tjpr-scmpp](tjpr-scmpp/README.md) | Acesso anônimo previsto no §5º recusado nos endpoints; homologar dois graus |
+| TJRS eproc | [tjrs-eproc](tjrs-eproc/README.md) | Bloqueio HTTP 403; homologar consulta/CAPTCHA |
+| TJSC eproc | [tjsc-eproc](tjsc-eproc/README.md) | Número/CNPJ positivos com Turnstile e cookie corrigido; falta CPF/acompanhamento |
 
 Estado **medido no código em 2026-08-26**, não declarado.
 

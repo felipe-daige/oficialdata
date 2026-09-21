@@ -502,7 +502,13 @@ class AppServiceProvider extends ServiceProvider
              * voltar. Custo: um captcha por consulta, como o TRF6.
              */
             new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjprScmppPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjprScmppSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjscEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjscEprocSegundoGrauFonte,
 
             /*
              * TJRJ pelo eproc, 1º grau — 2026-09-17. Provado do IP de produção, sem proxy: 1.000
@@ -516,6 +522,21 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocSegundoGrauFonte,
+
+            /*
+             * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19, e é a TERCEIRA família de
+             * PJe, não mais uma instalação das outras duas: SPA Angular com API REST
+             * (`/v1/processos`), busca pública por CPF/CNPJ e paginação de verdade.
+             *
+             * Provado por `curl` do egresso de produção — sem navegador, sem captcha e sem proxy,
+             * a R$ 0,00 por consulta. Fecha a praça DF na pesquisa processual.
+             *
+             * ⚠️ O TRF3 roda a MESMA API e está configurado com `via_navegador`, o que o mantém
+             * `pronta() === false`: lá o Akamai mata o HTTP e o teto é de 30. Registrar a fonte
+             * dele agora prometeria cobertura que só saberia dar `retry`.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjdftPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjdftPjeSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmsEsajPrimeiroGrauFonte,
 
             /*

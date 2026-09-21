@@ -1,8 +1,8 @@
 ---
 status: concluido
-atualizado: 2026-09-11
+atualizado: 2026-09-19
 owner: OficialData
-tags: [rpa, pje, tribunais, consulta-processual, monitoramento]
+tags: [rpa, pje, tribunais, consulta-processual, monitoramento, tjba]
 ---
 
 # PJe — consulta pública por CPF/CNPJ da parte
@@ -21,6 +21,27 @@ tags: [rpa, pje, tribunais, consulta-processual, monitoramento]
 reprovava com `CAPTCHA_VISIVEL` os portais da família `hcaptcha` (TJBA, TRF1, TRF6): três tribunais
 GRATUITOS declarados como fechados por defeito nosso. Hoje a comparação é regex e aceita as três
 famílias. Fora mesmo seguem TJRR e TRF5, que rodam uma versão de PJe sem `executarReCaptcha()`.
+
+### 🔴 O TJBA: a causa era outra, e foi medida em 2026-09-19
+
+O `config.js` do RPA registra o TJBA em `portaisPendentes.naoDevolveResultado` com a hipótese
+*"campo obrigatório escondido?"* — zero resultados para Bradesco, Banco do Brasil, Telefônica e até
+para o nome "MARIA", medido em 2026-09-02. **A hipótese está errada.** Remedido com o Chrome honesto
+do `oficialdata-rpa-1`: o documento é digitado e mascarado corretamente
+(`02.558.157/0001-62`), o `searchProcessos` é clicado e a busca falha **porque a página serve
+Tencent TCaptcha** — `tcaptcha_iframe_dy` visível, 150 px de altura, de
+`https://ca.turing.captcha.qcloud.com/TCaptcha-global.js`. Não é reCAPTCHA nem hCaptcha: é um
+desafio de outra família, que o nosso solucionador não resolve hoje.
+
+⚠️ **E o veredito de 02/09 nasceu na MESMA corrida cujo outro veredito caiu** (o `CAPTCHA_VISIVEL`
+por defeito do guard, corrigido logo depois). Medição contaminada por bug nosso merece remedição
+antes de virar "este tribunal não dá" — foi o que devolveu a causa real aqui.
+
+⚠️ **`portaisPendentes` está declarado DUAS VEZES** no mesmo objeto de `config.js` (por volta das
+linhas 317 e 345). Em JS a segunda declaração vence em silêncio, então
+`naoDevolveResultado: ['tjba']` é descartado em tempo de execução. Ninguém consome a chave hoje, o
+que impede o bug de morder — mas o fato medido some do objeto. O fonte do RPA **não vive neste
+repositório** (vem da imagem `felipedaige/oficialdata:rpa-*`), então a correção é lá.
 
 ## O limite conhecido: não há comprovante da ORIGEM
 
@@ -62,8 +83,14 @@ Chromium em `/usr/bin/chromium` no `oficialdata-rpa-1`, via proxy BR:
 em cinco tribunais deram exatamente 30: Telefônica (TJMG, TRF1, TRF6), Bradesco (TJMA), Banco do
 Brasil e Telefônica (TJPE), INSS no TRF1 e Itaú no TJMG — o INSS é o réu mais processado da Justiça
 Federal. O `regexTotal` lê o texto `N resultados encontrados` da própria página, e o robô não
-percorre a relação além dela. Se o portal limita a busca em 30 ou pagina de 30 em 30 segue **em
-aberto**. A fonte afirmava "30 processo(s) localizado(s) na origem" como se fosse o acervo; hoje
+percorre a relação além dela. ~~Se o portal limita a busca em 30 ou pagina de 30 em 30 segue **em
+aberto**.~~ 🟢 **RESPONDIDO em 2026-09-19: ele PAGINA de 30 em 30, e o robô é que não paginava.**
+A prova veio do PJe **2.x**, que serve a mesma consulta por API REST e publica o que a 1.x esconde:
+`pageInfo {"current":1,"last":10,"size":30,"count":300}` no TJDFT. **`size: 30` é o tamanho da
+PÁGINA**, e `page=0,1,2` devolvem processos diferentes — nada ali é teto de acervo. O teto real é
+outro número, varia por instalação (300 no TJDFT, 30 no TRF3) e a origem o declara em `messages[]`.
+Ficha da família nova: [`pje-consulta-publica-v2.md`](pje-consulta-publica-v2.md).
+A fonte afirmava "30 processo(s) localizado(s) na origem" como se fosse o acervo; hoje
 `PjeProcessosFonteBase::LIMITE_DA_TELA` marca `relacao_limitada`, a mensagem diz que o número é o que
 a tela mostra e o chip do card sai `30+ processos`. Testes: `tests/Unit/Advocacia/PjeMensagemLimiteTelaTest.php`.
 

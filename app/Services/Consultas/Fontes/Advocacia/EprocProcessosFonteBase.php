@@ -63,6 +63,10 @@ abstract class EprocProcessosFonteBase extends EsajProcessosFonteBase implements
     {
         $portal = $this->portal();
 
+        if (($portal['habilitado'] ?? true) !== true) {
+            return false;
+        }
+
         // Portal que só responde pela saída residencial (o `-cp` do TJRJ recusa o nosso datacenter
         // no balanceador) não nasce sem ela: a fonte só saberia dar `retry`, e tribunal "coberto"
         // que nunca responde é pior que tribunal descoberto. Mesma trava das 44 do `pjekz`.

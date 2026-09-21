@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-09-19
+atualizado: 2026-09-20
 owner: OficialData
 tags: [backlog]
 ---
 
 # OficialData — Backlog
+
+- [ ] 2026-09-20 — RS/SC eproc e PR SCMPP implementados com gates desligados; TJSC número/CNPJ positivos e CPF vazio validado, falta CPF positivo/acompanhamento, RS segue 403 e SOAP PR recusa acesso anônimo previsto no §5º, sem PJe/DataJud/DJEN ([estado e validação](produtos/monitoramento-processos/README.md)).
 
 - [x] 2026-09-19 — 🟢 **DF ganha pesquisa processual: TJDFT pelo PJe 2.x, a fonte mais barata do vertical** — recon das 4 portas que faltavam nas praças do Brasil Salomão achou uma **terceira família de PJe**, que não é o RichFaces 1.x (fora de venda) nem o `pje-consulta-api` dos TRTs (só por número): SPA Angular com **API REST, busca pública por CPF/CNPJ e paginação de verdade**, respondendo a `curl` puro — sem navegador, sem captcha, sem proxy, **R$ 0,00**. 🔴 **Duas correções que a medição obrigou:** (1) os "30" do PJe 1.x eram o tamanho da PÁGINA, não teto de acervo — a pergunta aberta em 11/09 tem resposta; (2) os "300" do 2.x também não existiam: `size` chega a **2.000 por busca** (`size=5000` devolve os mesmos 2.000). 🔴 **E o corte é sempre no RECENTE**, porque a origem ordena do mais antigo e não aceita inversão — resolvido estreitando a janela de autuação até caber (24→12→6→3 meses). No Banco do Brasil isso levou a relação de **30 processos de 1991–2003 para 7.180 de 1991 a 2026**, com 2.816 de 2026, em 3,0 s e R$ 0,00. ⛔ TRF3 construído e desligado (Akamai mata o HTTP + teto de 30); **BA segue sem pesquisa processual**, barrada por **Tencent TCaptcha** no 1.x — e não por "campo obrigatório escondido", como o `config.js` do RPA supunha ([ficha](plataforma/rpa/pje-consulta-publica-v2.md)).
 - [x] 2026-09-19 — **Colégio Recursal do TJSP (`cposgcr`) construído como segunda porta do 2º grau
@@ -451,3 +453,4 @@ tags: [backlog]
 - [ ] 2026-09-13 — **BCB: ler o PDF da tela do SVR e pré-preencher os valores** (parte 2b). Anexo e digitação já estão no card ([estado atual](produtos/busca-de-bens/estado-atual.md)); falta amostra real do SVR logado.
 - **Pagamento assistido — linha digitável não chega à fila do operador.** `PagamentoAssistido::pagar()` grava só `pix_copia_cola`; guia de boleto puro (TJPR, CE) vira item impagável na tela. Não morde hoje (sem consumidor), pede a fila do operador junto. Ver `docs/plataforma/pagamento-de-custas.md` §4.1.
 - [x] 2026-09-18 — **`admin_pendencias` divergia da migration — CORRIGIDO.** Faltavam `chave` (trava anti-duplicata) e `dados`, e `criado_por` era NOT NULL. ALTER aplicado em transação única após backup, e o `PagamentoAssistido` provado contra produção com rollback. Ver `docs/plataforma/pagamento-de-custas.md` §4.2.
+- [ ] 2026-09-20 — **`parte_consultada` não existe na família eproc inteira.** `parteConsultadaDaLinha()` lê um campo que só `Esaj\ProcessoParser` produz, então TRF6, TJMG 1º/2º e TJRJ 1º/2º — todas em produção — entregam sem a coluna que responde "meu cliente processa ou é processado?", descrita no docblock do e-SAJ como a pergunta que faz alguém comprar a pesquisa. Medido no TJSC: no 2º grau o portal não nomeia o alvo em 135 de 1000 linhas (estampa a pessoa física e "OS MESMOS"), e sem o campo o cliente não sabe por que aquela linha veio. O relatório descarta coluna vazia, então não há dano visual — o dano é a informação ausente. Fechar na base eproc, não por tribunal. Ver `docs/provedores/tjsc-eproc/smokes.md`.

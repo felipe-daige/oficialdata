@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-09-17
+status: em-andamento
+atualizado: 2026-09-20
 owner: OficialData
 tags: [produtos, monitoramento-processos, eproc, tjmg, tjrj, trf6, cobertura]
 ---
@@ -102,6 +102,29 @@ Custo medido do e2e: busca por CNPJ R$ 0,01 (9,5 s, 2 fichas abertas), busca por
 (35 eventos). Escada de preço igual à do TJMG.
 
 ## Como nasce a próxima
+
+### RS e SC — implementados, não homologados (2026-09-20)
+
+As quatro fontes dos dois graus estão registradas. Gates `EPROC_TJRS_{1|2}G_HABILITADO` e
+`EPROC_TJSC_{1|2}G_HABILITADO` ficam **false**: RS respondeu 403 mesmo com User-Agent; SC entrega formulário com User-Agent
+de navegador e Turnstile. POST por número/CNPJ e ficha foram homologados nos dois graus
+após compatibilizar cookies `/consulta1g/` e `/consulta2g/`; falta CPF/acompanhamento. A sonda anterior sem esse
+perfil não demonstrava bloqueio de IP. Contratos: [TJRS](../../provedores/tjrs-eproc/README.md) e
+[TJSC](../../provedores/tjsc-eproc/README.md).
+
+- [x] HTTP + CAPTCHA, configuração por grau, chave opcional `txtNumChave` e fallback público.
+- [x] Chave recusada volta à consulta pública sem afirmar ampliação do histórico; custo soma
+  as soluções tentadas. Grupo com chave é consultado por número para utilizá-la.
+- [x] SC tem segunda porta HTTP `eprocwebcon/consulta{1|2}g`, sessão nova, sem repassar a chave.
+  Nos três estados há também link assistido ao portal na prévia de cobertura.
+- [x] Número retornado deve coincidir com o solicitado. HTML desconhecido não vira “nada consta”.
+  Remover marca de janela exige sequência completa de eventos, não apenas presença do evento 1.
+- [ ] Homologar captura real, limites, chave autorizada e acompanhamento antes de ligar.
+
+**PR é outra família:** [SCMPP/Projudi](../../provedores/tjpr-scmpp/README.md), oficial e por número
+CNJ, sem descoberta CPF/CNPJ. Nenhum DataJud, DJEN ou PJe nesta ampliação.
+
+### Adicionar outra instalação
 
 `EprocProcessosFonteBase` existe desde 2026-09-14, quando o TJMG virou a segunda instalação: até
 ali o TRF6 carregava sozinho as três regras da família (config por GRAU, custo de captcha, teto

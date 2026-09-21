@@ -726,7 +726,13 @@ return [
         'tjms_esaj_primeiro_grau' => 'tjms',
         'tjms_esaj_segundo_grau' => 'tjms',
         'tjmg_eproc_primeiro_grau' => 'tjmg',
+        'tjpr_scmpp_primeiro_grau' => 'tjpr',
+        'tjpr_scmpp_segundo_grau' => 'tjpr',
+        'tjrs_eproc_primeiro_grau' => 'tjrs',
+        'tjsc_eproc_primeiro_grau' => 'tjsc',
         'tjmg_eproc_segundo_grau' => 'tjmg',
+        'tjrs_eproc_segundo_grau' => 'tjrs',
+        'tjsc_eproc_segundo_grau' => 'tjsc',
         'tjrj_eproc_primeiro_grau' => 'tjrj',
         'tjrj_eproc_segundo_grau' => 'tjrj',
 
@@ -743,6 +749,11 @@ return [
         'certidao_tjba_interdicao' => 'tjba',
         'certidao_tjba_eleitoral_2g' => 'tjba',
         'certidao_tjba_juizado_criminal' => 'tjba',
+        // A pesquisa processual do DF usa a MESMA marca das quatro certidões abaixo: é o mesmo
+        // tribunal, e dois brasões para um órgão é o tipo de divergência que a memória
+        // [[project-marca-orgao-slot-44px]] existe para evitar.
+        'tjdft_pje_primeiro_grau' => 'tjdft',
+        'tjdft_pje_segundo_grau' => 'tjdft',
         'certidao_tjdft_civel' => 'tjdft',
         'certidao_tjdft_falencia' => 'tjdft',
         'certidao_tjdft_criminal' => 'tjdft',

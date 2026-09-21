@@ -71,4 +71,24 @@ it('o chip único é o que muda a decisão de compra', function (string $chave, 
     'TJSP eproc cível' => ['certidao_tjsp', 'Complementa a do SAJ', 4],
     // Mesma pergunta do "Não é certidão" da pesquisa processual: é isto que você quer comprar?
     'Registro de óbito' => ['obito_registro', 'Não é a certidão', 3],
+    // ⚠️ Nas PESQUISAS processuais o chip é sempre "Não é certidão" (PESO_ACAO), e está certo:
+    // ele responde "é isto que você quer comprar?", que é a pergunta anterior a todas. O gap de
+    // origem do TJDFT (sem valor da causa) vai para o "+N" — e é o teste abaixo que garante que
+    // ele está lá, com o texto inteiro no tooltip e no resultado.
+    'TJDFT processual 1º' => ['tjdft_pje_primeiro_grau', 'Não é certidão', 4],
+    'TJDFT processual 2º' => ['tjdft_pje_segundo_grau', 'Não é certidão', 2],
 ])->group('render');
+
+it('o gap de ORIGEM do TJDFT é declarado antes da compra, com o texto inteiro', function (string $chave) {
+    $html = $this->actingAs(User::factory()->create())->get('/app/consultas')->assertOk()->getContent();
+
+    // O card existe e o aviso viaja junto dele, mesmo fora do slot visível: o "+N" é `title`/tooltip
+    // com rótulo e frase, e o MESMO texto é reaproveitado no resultado pós-compra.
+    expect($html)->toContain('Sem valor da causa')
+        ->and($html)->toContain('O TJDFT NÃO publica o valor da causa');
+
+    $card = chipsDoRodapePorFonte($html)[$chave] ?? null;
+    expect($card)->not->toBeNull("card {$chave} fora da vitrine")
+        // 🔴 Nada de aviso mudo: o que não coube no slot tem de estar contado no "+N".
+        ->and($card['mais'])->toBeGreaterThan(0);
+})->with(['tjdft_pje_primeiro_grau', 'tjdft_pje_segundo_grau'])->group('render');

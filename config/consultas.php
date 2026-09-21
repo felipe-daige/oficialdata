@@ -686,6 +686,18 @@ return [
             'via_proxy' => (bool) env('TJRJ_CERTIDOES_VIA_PROXY', false),
         ],
 
+        // SCMPP/Projudi oficial — contrato em docs/provedores/tjpr-scmpp/README.md.
+        'tjpr_scmpp' => [
+            'habilitado' => (bool) env('TJPR_SCMPP_HABILITADO', false),
+            'id_consultante' => env('TJPR_SCMPP_ID_CONSULTANTE'),
+            'codigo' => env('TJPR_SCMPP_CODIGO'),
+            'timeout' => (int) env('TJPR_SCMPP_TIMEOUT', 40),
+            'endpoints' => [
+                1 => 'https://projudi.tjpr.jus.br/projudi_consulta/webservices/projudiIntercomunicacaoWebService222',
+                2 => 'https://projudi.tjpr.jus.br/projudi_consulta/webservices/projudiIntercomunicacaoWebService2G222',
+            ],
+        ],
+
         /*
          * ═══ eproc — consulta pública por HTTP, R$ 0,00 de origem, um captcha por consulta ═══
          *
@@ -747,6 +759,50 @@ return [
             // Freio do caso patológico: mais que isto numa busca só não vira fila.
             'completar_max' => (int) env('EPROC_COMPLETAR_MAX', 2000),
             'portais' => [
+                'tjrs' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJRS_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJRS_1G_URL', 'https://eproc1g.tjrs.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy_residencial' => (bool) env('EPROC_TJRS_VIA_PROXY_RESIDENCIAL', false),
+                        'chave_habilitada' => true,
+                        'fallback_publico' => ['url' => 'https://eproc1g.tjrs.jus.br', 'app' => 'eproc'],
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJRS_2G_HABILITADO', false),
+                        'url' => env('EPROC_TJRS_2G_URL', 'https://eproc2g.tjrs.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy_residencial' => (bool) env('EPROC_TJRS_VIA_PROXY_RESIDENCIAL', false),
+                        'chave_habilitada' => true,
+                        'fallback_publico' => ['url' => 'https://eproc2g.tjrs.jus.br', 'app' => 'eproc'],
+                    ],
+                ],
+                'tjsc' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJSC_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJSC_1G_URL', 'https://eprocwebcon.tjsc.jus.br'),
+                        'app' => 'consulta1g',
+                        'captcha' => 'turnstile',
+                        'teto_relacao' => 1000,
+                        'ficha_exige_sessao' => true,
+                        'custo_captcha' => (float) env('EPROC_TJSC_CUSTO_CAPTCHA', 0.01),
+                        'via_proxy_residencial' => (bool) env('EPROC_TJSC_VIA_PROXY_RESIDENCIAL', false),
+                        'chave_habilitada' => true,
+                        'fallback_publico' => ['url' => 'https://eprocwebcon.tjsc.jus.br', 'app' => 'consulta1g'],
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJSC_2G_HABILITADO', false),
+                        'url' => env('EPROC_TJSC_2G_URL', 'https://eprocwebcon.tjsc.jus.br'),
+                        'app' => 'consulta2g',
+                        'captcha' => 'turnstile',
+                        'teto_relacao' => 1000,
+                        'ficha_exige_sessao' => true,
+                        'custo_captcha' => (float) env('EPROC_TJSC_CUSTO_CAPTCHA', 0.01),
+                        'via_proxy_residencial' => (bool) env('EPROC_TJSC_VIA_PROXY_RESIDENCIAL', false),
+                        'chave_habilitada' => true,
+                        'fallback_publico' => ['url' => 'https://eprocwebcon.tjsc.jus.br', 'app' => 'consulta2g'],
+                    ],
+                ],
                 /*
                  * ✅ TRF6 — PROVADO 2026-09-02, via proxy BR.
                  *
@@ -841,6 +897,139 @@ return [
                         // o `403` de nó do 1º grau não apareceu aqui.
                         'ficha_exige_sessao' => true,
                         'teto_relacao' => 1000,
+                    ],
+                ],
+            ],
+        ],
+
+        /*
+         * ═══ pje_consulta_publica — a consulta pública do PJe **2.x**, por HTTP ═══
+         *
+         * A SPA Angular que substituiu o RichFaces em parte dos tribunais, e que traz o que a 1.x
+         * nunca teve: **API REST versionada, busca pública por CPF/CNPJ e paginação de verdade**.
+         *
+         * ```
+         * GET {url}/v1/processos?page={0-based}&documento={sem máscara}
+         * → {status, code, messages[], result[], pageInfo{current,last,size,count}}
+         * ```
+         *
+         * 🔴 **Não confundir com as outras duas famílias de PJe.** A 1.x (`src/pje/consulta.js` no
+         * RPA) mostra 30 numa tela sem paginação e está fora de venda desde 2026-09-11; o
+         * `pje_consulta_api` dos 22 TRTs (logo abaixo) só busca por NÚMERO. Esta é a terceira.
+         *
+         * ⚠️ **O teto é POR BUSCA e POR INSTALAÇÃO:** 2.000 no TJDFT contra 30 no TRF3. Por isso
+         * `teto_relacao` mora no grau, nunca na família — herdar o de Brasília chamaria de completa
+         * uma relação que o outro tribunal cortou.
+         *
+         * 🔴 **E o corte é sempre no RECENTE**, porque a origem ordena do mais antigo e não aceita
+         * inversão. Quem resolve é a escada de `janelas_recentes_meses`, não o teto.
+         *
+         * ⚠️ **`via_navegador` marca a instalação que HTTP não alcança.** O TRF3 roda a mesma API
+         * atrás do Akamai Bot Manager: `curl` morre e o Chrome honesto passa. Enquanto a marca
+         * estiver lá a fonte não nasce (`pronta() === false`) — cobertura que só sabe dar `retry`
+         * é pior que cobertura ausente.
+         *
+         * Contrato e medições: `docs/plataforma/rpa/pje-consulta-publica-v2.md`.
+         */
+        'pje_consulta_publica' => [
+            'timeout' => (int) env('PJE_CP_TIMEOUT', 45),
+            /*
+             * 🔴 Quantos registros pedir por busca — e 2.000 é o teto MEDIDO da origem.
+             *
+             * `size=5000` devolve exatamente os mesmos 2.000 (1.104.353 bytes, byte a byte), em
+             * ~1,4 s. O default da origem é 30, e foi ele que criou a lenda do "teto de 30" na
+             * família 1.x: com `size=30` o `count` para em 300 (10 páginas), com `size=500` vai a
+             * 500. Nada disso era acervo.
+             *
+             * ⚠️ Pedir alto não custa em alvo pequeno: `size` é limite, não enchimento — o CNPJ do
+             * Brasil Salomão devolve 2 registros com `size=2000`.
+             */
+            'tamanho_busca' => (int) env('PJE_CP_TAMANHO_BUSCA', 2000),
+            /*
+             * Janela da SEGUNDA busca, disparada só quando a primeira bate no teto.
+             *
+             * 🔴 Existe porque a origem ordena do mais ANTIGO para o mais novo e **não aceita
+             * inversão** (`sort`, `orderBy`, `ordenacao` e `direction` testados em 2026-09-19:
+             * todos ignorados em silêncio). Sem esta janela, réu de massa sai com 1991–2019 e o
+             * recém-distribuído — o que o advogado compra — não aparece.
+             *
+             * 🔴 **São VÁRIAS, da mais larga para a mais estreita, e para na primeira que couber.**
+             * Janela que estoura o teto sofre o MESMO corte pelo mais antigo, ou seja, volta a
+             * esconder o recente — a única razão de ela existir. Medido no Banco do Brasil (DF) em
+             * 2026-09-19: 24, 12 e 6 meses estouraram (2.000 cada, e a de 24 meses não trouxe
+             * NENHUM processo de 2026); só a de **3 meses** coube, com 1.320.
+             */
+            'janelas_recentes_meses' => [24, 12, 6, 3],
+            /*
+             * 🔴 Teto de FICHAS abertas por consulta — o MESMO 25 do e-SAJ e do eproc.
+             *
+             * A relação traz 6 campos e a ÚLTIMA movimentação; foro, vara, distribuição, partes com
+             * documento e a TRILHA só existem na ficha (`/dados`, `/movimentacoes`, `/poloAtivo`,
+             * `/poloPassivo`). Sem abrir ficha o processo grava com tudo nulo e 1 movimentação —
+             * medido em produção nos processos 11264/11265, cuja tela saiu vazia.
+             *
+             * ⚠️ São 4 chamadas por processo. Uma parte grande devolve milhares: sem teto, uma
+             * varredura viraria dezenas de milhares de requisições num servidor público gratuito,
+             * que é como se perde a porta.
+             */
+            'max_fichas' => (int) env('PJE_CP_MAX_FICHAS', 25),
+            /*
+             * 🔴 Teto por COLEÇÃO dentro da ficha — movimentações, partes e documentos.
+             *
+             * A origem pagina de 15 em 15 (partes, de 10 em 10), e pedir o default entrega uma
+             * fatia com cara de total: medido em 2026-09-19, um processo tem **132 movimentações**
+             * e **73 documentos**, e a ficha trazia 15 de cada — 11% da trilha, sem nada avisar.
+             *
+             * ⚠️ Pedir alto não multiplica requisição; evita as 9 idas que montariam a mesma trilha.
+             */
+            'tamanho_ficha' => (int) env('PJE_CP_TAMANHO_FICHA', 500),
+            'user_agent' => env('PJE_CP_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36'),
+            'portais' => [
+                /*
+                 * ✅ PROVADO 2026-09-19, por `curl` do egresso de produção: HTTP 200, JSON, 30 por
+                 * página, `page=0,1,2` com processos diferentes. **Sem navegador, sem captcha, sem
+                 * proxy.** Teto de 300 declarado pela origem em `messages[]`.
+                 *
+                 * ⚠️ A API mora em HOST PRÓPRIO aqui (`…-api.tjdft.jus.br`); no TRF3 ela responde
+                 * no mesmo host da SPA. Por isso a URL é do portal, não derivada por convenção.
+                 */
+                'tjdft' => [
+                    'primeiro-grau' => [
+                        'url' => env('PJE_CP_TJDFT_URL', 'https://pje-consultapublica-api.tjdft.jus.br'),
+                        // O teto é POR BUSCA e acompanha o `tamanho_busca` — 2.000, medido.
+                        'teto_relacao' => 2000,
+                    ],
+                    /*
+                     * 🔴 `pje2i` — "2ª instância", e NÃO `pje2g`. A varredura de DNS testou
+                     * `pje2g-consultapublica`, `pje-consultapublica-2g`, `pje2g`, `pjesg` e
+                     * `consultaunificada`: nenhum existe. O nome saiu da página `/pje` do próprio
+                     * tribunal. Convenção de host não se adivinha — se lê na origem.
+                     *
+                     * ✅ PROVADO 2026-09-19: 2.000 por busca, classes de recurso (Apelação Cível
+                     * 646, Recurso Especial 460, Agravo em REsp 334), `codigo-tribunal` = 8.07.
+                     */
+                    'segundo-grau' => [
+                        'url' => env('PJE_CP_TJDFT_2G_URL', 'https://pje2i-consultapublica-api.tjdft.jus.br'),
+                        'teto_relacao' => 2000,
+                    ],
+                ],
+                /*
+                 * ⛔ TRF3 — construído e DESLIGADO, com o motivo medido em 2026-09-19.
+                 *
+                 * Dois bloqueios, e cada um sozinho já basta: (1) **Akamai Bot Manager** — o `curl`
+                 * conecta TLS/HTTP2 e a resposta nunca vem, enquanto o Chrome honesto do
+                 * `oficialdata-rpa-1` passa; (2) teto de **30 com `last: 1`**, entregando os mais
+                 * antigos (o 1º processo da Telefônica é de 1973).
+                 *
+                 * Entra quando a onda 2 resolver os dois: sair pelo navegador e varrer por janela
+                 * de data (`dataAutuacaoInicio`/`dataAutuacaoFim`, ISO — medidos e funcionando).
+                 */
+                'trf3' => [
+                    'primeiro-grau' => [
+                        'url' => env('PJE_CP_TRF3_URL', 'https://pje1g-consultapublica.trf3.jus.br'),
+                        // ⚠️ Não medido com `size` alto: o Akamai não deixa o HTTP chegar lá.
+                        'teto_relacao' => 30,
+                        'via_navegador' => true,
                     ],
                 ],
             ],
@@ -1539,7 +1728,11 @@ return [
         // preço de entregar movimentação em vez de uma lista de números. Medido em 2026-09-15 no
         // TJMG com o CNPJ da CEMIG: 1m08s ponta a ponta.
         'tjmg_eproc_primeiro_grau' => 'a consulta do TJMG abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjrs_eproc_primeiro_grau' => 'a consulta do TJRS abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjsc_eproc_primeiro_grau' => 'a consulta do TJSC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjmg_eproc_segundo_grau' => 'a consulta do TJMG abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjrs_eproc_segundo_grau' => 'a consulta do TJRS abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjsc_eproc_segundo_grau' => 'a consulta do TJSC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_primeiro_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_segundo_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'trf6_eproc_processos' => 'a consulta do TRF6 abre a ficha de cada processo e pode levar cerca de 1 minuto',
@@ -2050,9 +2243,19 @@ return [
         // uma porta só desde que as revendas saíram da prateleira, então "eproc" no rótulo não
         // distinguiria nada.
         'tjmg_eproc_primeiro_grau' => 'TJMG — Processos do 1º grau (Minas Gerais)',
+        'tjpr_scmpp_primeiro_grau' => 'TJPR — Processo por número CNJ (1º grau)',
+        'tjpr_scmpp_segundo_grau' => 'TJPR — Processo por número CNJ (2º grau)',
+        'tjrs_eproc_primeiro_grau' => 'TJRS — Processos do 1º grau (Rio Grande do Sul)',
+        'tjsc_eproc_primeiro_grau' => 'TJSC — Processos do 1º grau (Santa Catarina)',
         'tjmg_eproc_segundo_grau' => 'TJMG — Processos do 2º grau (Minas Gerais)',
+        'tjrs_eproc_segundo_grau' => 'TJRS — Processos do 2º grau (Rio Grande do Sul)',
+        'tjsc_eproc_segundo_grau' => 'TJSC — Processos do 2º grau (Santa Catarina)',
         'tjrj_eproc_primeiro_grau' => 'TJRJ — Processos do 1º grau (Rio de Janeiro)',
         'tjrj_eproc_segundo_grau' => 'TJRJ — Processos do 2º grau (Rio de Janeiro)',
+        // ⚠️ O rótulo diz 1º grau porque é o que foi medido. O TJDFT não publica host de 2º grau e
+        // nenhuma origem `0000` apareceu nas 90 linhas lidas — ver `TjdftPjePrimeiroGrauFonte`.
+        'tjdft_pje_primeiro_grau' => 'TJDFT — Processos do 1º grau (Distrito Federal)',
+        'tjdft_pje_segundo_grau' => 'TJDFT — Processos do 2º grau (Distrito Federal)',
         // Justiça do Trabalho pela API pública do `pjekz` — 22 TRTs, os dois graus. O rótulo diz
         // o GRAU porque as duas fontes do mesmo tribunal leem acervos distintos (Vara × Gabinete).
         'trt1_pje_consulta_api_primeiro_grau' => 'TRT1/PJe — Processos trabalhistas, 1º grau (Rio de Janeiro)',

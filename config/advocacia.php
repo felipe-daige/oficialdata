@@ -327,7 +327,13 @@ $fontesPublicasValidadas = [
      * (64 e 135 eventos) e o prazo escrito no evento. Mesmo custo do TRF6: um captcha por consulta.
      */
     'tjmg_eproc_primeiro_grau',
+    'tjpr_scmpp_primeiro_grau',
+    'tjpr_scmpp_segundo_grau',
+    'tjrs_eproc_primeiro_grau',
+    'tjsc_eproc_primeiro_grau',
     'tjmg_eproc_segundo_grau',
+    'tjrs_eproc_segundo_grau',
+    'tjsc_eproc_segundo_grau',
     /*
      * TJRJ pelo EPROC, os dois graus — 2026-09-17. Provado do IP de produção: 1.000 processos por
      * CNPJ em cada grau (teto declarado pelo portal), ficha com a trilha inteira e o prazo escrito
@@ -338,6 +344,19 @@ $fontesPublicasValidadas = [
      */
     'tjrj_eproc_primeiro_grau',
     'tjrj_eproc_segundo_grau',
+    /*
+     * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19. Fecha a praça DF na pesquisa
+     * processual, que até aqui só tinha certidão de distribuição.
+     *
+     * Provado por `curl` do egresso de produção: HTTP 200, JSON, 30 por página, `page=0,1,2` com
+     * processos diferentes, teto de 300 declarado pela origem. **Sem navegador, sem captcha e sem
+     * proxy** — é a fonte processual mais barata do vertical, empatada com as e-SAJ em R$ 0,00 e
+     * abaixo da família eproc, que paga um captcha por consulta.
+     */
+    'tjdft_pje_primeiro_grau',
+    // ✅ E o 2º GRAU (2026-09-19), no host `pje2i` — acervo DIFERENTE, não cópia: Apelação Cível,
+    // Recurso Especial e Agravo de Instrumento, classes que não existem na relação do 1º grau.
+    'tjdft_pje_segundo_grau',
     /*
      * Justiça do Trabalho pela API pública do `pjekz` — 2026-09-02. 22 TRTs × 2 graus = 44 fontes.
      *
@@ -718,11 +737,21 @@ $fontesPesquisaProcessual = [
     // ✅ TJMG pelo eproc, 1º e 2º grau (2026-09-14) — a porta que devolveu o card a Minas no mesmo
     // dia em que o PJe saiu. Ver `TjmgEprocPrimeiroGrauFonte`.
     'tjmg_eproc_primeiro_grau',
+    'tjrs_eproc_primeiro_grau',
+    'tjsc_eproc_primeiro_grau',
     'tjmg_eproc_segundo_grau',
+    'tjrs_eproc_segundo_grau',
+    'tjsc_eproc_segundo_grau',
     // ✅ TJRJ pelo eproc, 1º e 2º grau (2026-09-17) — os primeiros cards processuais do Rio que
     // entregam movimentação. Ver `TjrjEprocPrimeiroGrauFonte` e `TjrjEprocSegundoGrauFonte`.
     'tjrj_eproc_primeiro_grau',
     'tjrj_eproc_segundo_grau',
+    // ✅ TJDFT pelo PJe 2.x (2026-09-19) — o primeiro card processual do Distrito Federal, e a
+    // quarta das cinco praças do Brasil Salomão a ganhar pesquisa processual (falta a BA, barrada
+    // por Tencent TCaptcha no PJe 1.x). Entra pelo critério de sempre: acervo que não existe no
+    // catálogo pago e que aceita busca por documento, a chave desta vitrine.
+    'tjdft_pje_primeiro_grau',
+    'tjdft_pje_segundo_grau',
     // ⛔ `tjrj_processos` e `tjrj_eproc_processos` SAÍRAM da prateleira em 2026-09-17, substituídas
     // pelas duas acima — o mesmo desfecho da `tjmg_processos`. Estavam aqui como dois cards "em
     // manutenção": o legado travado no `600` e o eproc revendido que não trazia movimentação. As
@@ -1474,9 +1503,19 @@ return [
         'tjms_esaj_primeiro_grau' => 'estadual',
         'tjms_esaj_segundo_grau' => 'estadual',
         'tjmg_eproc_primeiro_grau' => 'estadual',
+        'tjpr_scmpp_primeiro_grau' => 'estadual',
+        'tjpr_scmpp_segundo_grau' => 'estadual',
+        'tjrs_eproc_primeiro_grau' => 'estadual',
+        'tjsc_eproc_primeiro_grau' => 'estadual',
         'tjmg_eproc_segundo_grau' => 'estadual',
+        'tjrs_eproc_segundo_grau' => 'estadual',
+        'tjsc_eproc_segundo_grau' => 'estadual',
         'tjrj_eproc_primeiro_grau' => 'estadual',
         'tjrj_eproc_segundo_grau' => 'estadual',
+        // O TJDFT é Justiça ESTADUAL (segmento `8` do CNJ), apesar do nome e do orçamento federal
+        // — o `07` é o código dele na Justiça dos Estados, e a origem confirma: `8.07`.
+        'tjdft_pje_primeiro_grau' => 'estadual',
+        'tjdft_pje_segundo_grau' => 'estadual',
         // Federal, não estadual: é TRF, e o grupo alimenta o rótulo da vitrine e do detalhe.
         'trf6_eproc_processos' => 'federal',
         // Justiça do Trabalho é ramo da Justiça FEDERAL — mesma leitura das certidões do TST.
@@ -3228,6 +3267,73 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Não inclui 1º grau',
                 'texto' => 'O 2º grau é um acervo distinto do 1º: para cobertura completa, selecione as duas consultas.',
+            ]],
+        ],
+
+        /*
+         * TJDFT pelo PJe 2.x — 2026-09-19. As especificidades aqui declaram um GAP DE ORIGEM, e é
+         * de propósito que o de maior peso seja o que falta, não o que sobra: é ele que muda a
+         * decisão de compra, e o cliente tem de lê-lo ANTES de pagar.
+         *
+         * 🔴 O valor da causa foi caçado em QUATRO frentes e não existe: a ficha da origem publica
+         * 10 campos e nenhum é valor; e-SAJ e eproc não existem no DF (DNS vazio); 8 endpoints
+         * extras da API devolvem 404; o índice `api_publica_tjdft` do DataJud não tem `valorCausa`;
+         * e 167 movimentações reais não citam valor nenhum. Não é leitura incompleta nossa.
+         */
+        'tjdft_pje_primeiro_grau' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos de 1ª instância no TJDFT em que o CPF/CNPJ figura como parte.',
+            'especificidades' => [[
+                'rotulo' => 'Sem valor da causa',
+                'leitura' => 'Sem valor da causa: o TJDFT não publica esse dado em nenhum canal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJDFT NÃO publica o valor da causa na consulta pública — nem na ficha do '
+                    .'processo, nem no portal, nem na base do CNJ. Todos os demais campos vêm completos '
+                    .'(foro, vara, juiz, distribuição, partes, advogados e a trilha inteira), mas o valor '
+                    .'fica em branco por ausência na ORIGEM, e não por limite da consulta. Se o valor for '
+                    .'decisivo para o seu caso, ele só existe nos autos.',
+            ], [
+                'rotulo' => 'Trilha completa',
+                'peso' => 3,
+                'texto' => '🟢 A consulta abre a ficha de cada processo e traz a movimentação INTEIRA desde a '
+                    .'distribuição — não só as últimas. Nos processos medidos foram 124 e 43 atos, com data, '
+                    .'texto e o documento de cada um, além das peças públicas e dos advogados com OAB.',
+            ], [
+                'rotulo' => '2.000 por busca',
+                'peso' => 2,
+                'texto' => 'O tribunal devolve no máximo 2.000 processos por busca e começa pelos mais antigos. '
+                    .'Quando o alvo passa disso, a consulta refaz a busca filtrando as autuações recentes e '
+                    .'soma os conjuntos, para o que foi distribuído por último não ficar de fora — e a tela diz '
+                    .'quando isso aconteceu.',
+            ], [
+                'rotulo' => 'Só o 1º grau',
+                // Ressalva de LEITURA, não de compra: depois de pago, um "nada consta" aqui se lê
+                // como "não tem processo no DF" — e não é. Medido: as classes do 2º grau (Apelação,
+                // REsp, Agravo) não aparecem na relação de 1ª instância.
+                'leitura' => 'Só a 1ª instância: recursos e ações originárias do tribunal ficam no acervo de 2º grau.',
+                'peso' => 1,
+                'texto' => 'Acervo da 1ª instância. Os recursos correm em acervo próprio: para cobertura '
+                    .'completa no DF, selecione também a consulta de 2º grau.',
+            ]],
+        ],
+
+        'tjdft_pje_segundo_grau' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Recursos e ações originárias de 2ª instância no TJDFT em que o CPF/CNPJ figura como parte.',
+            'especificidades' => [[
+                'rotulo' => 'Sem valor da causa',
+                'leitura' => 'Sem valor da causa: o TJDFT não publica esse dado em nenhum canal.',
+                'peso' => 4,
+                'texto' => '🔴 O TJDFT NÃO publica o valor da causa na consulta pública — nem na ficha do '
+                    .'processo, nem no portal, nem na base do CNJ. Todos os demais campos vêm completos, mas o '
+                    .'valor fica em branco por ausência na ORIGEM, e não por limite da consulta.',
+            ], [
+                'rotulo' => 'Não inclui 1º grau',
+                'leitura' => 'Só a 2ª instância: o que corre em vara de 1º grau fica no acervo de 1ª instância.',
+                'peso' => 3,
+                'texto' => 'O 2º grau é acervo DISTINTO do 1º, e foi medido: num mesmo CNPJ, as classes daqui '
+                    .'são Apelação Cível, Recurso Especial e Agravo de Instrumento, que não aparecem na '
+                    .'relação de 1ª instância. Para cobertura completa, selecione as duas consultas.',
             ]],
         ],
 
@@ -5480,7 +5586,49 @@ return [
             'profissional' => 0.50, // Pro (R$ 299)
             'essencial' => 0.60,    // Essencial (R$ 99)
         ],
+        'tjpr_scmpp_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjpr_scmpp_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjrs_eproc_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+        ],
+        'tjsc_eproc_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+        ],
         'tjmg_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjrs_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjsc_eproc_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,
@@ -5498,6 +5646,26 @@ return [
             'essencial' => 0.60,
         ],
         'tjrj_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        // TJDFT pelo PJe 2.x (2026-09-19) — a MESMA escada das irmãs, e de propósito.
+        //
+        // O custo nosso aqui é R$ 0,00 (HTTP puro, sem captcha), então a margem é melhor que a da
+        // família eproc. Mesmo assim o preço não desce: o cliente compra "pesquisa processual no
+        // tribunal X" e cobrar por tribunal conforme o nosso custo faria o DF valer menos que
+        // Minas na conta dele — preço é do PRODUTO, não do caminho de execução.
+        'tjdft_pje_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+        ],
+        'tjdft_pje_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,
@@ -6520,7 +6688,11 @@ return [
         'tjrj_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica rio de janeiro primeira instancia',
         'tjrj_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica rio de janeiro segunda instancia',
         'tjmg_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica minas gerais primeira instancia',
+        'tjrs_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica rio grande do sul primeira instancia',
+        'tjsc_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica santa catarina primeira instancia',
         'tjmg_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica minas gerais segunda instancia',
+        'tjrs_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica rio grande do sul segunda instancia',
+        'tjsc_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica santa catarina segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
         'trf5_processos' => 'processo judicial justica federal acao nordeste',
         'tse_processos' => 'processo eleitoral justica eleitoral acao tse',
@@ -6562,8 +6734,23 @@ return [
         'tjsp_esaj_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
         'tjrj_eproc_primeiro_grau' => 'rj rio de janeiro processo judicial eproc acao',
         'tjrj_eproc_segundo_grau' => 'rj rio de janeiro processo judicial recurso apelacao agravo eproc segunda instancia',
+        // `tjdf` e `tjdft` juntos: o tribunal é citado das duas formas, e quem digita a sigla curta
+        // não pode ficar sem o card. `brasilia` entra porque é como o cliente chama a praça.
+        //
+        // ⚠️ UMA linha só, de propósito. Este array tem ~20 chaves DUPLICADAS (as irmãs do eproc
+        // inclusive): em PHP a última vence, então o primeiro texto some calado e metade dos
+        // sinônimos escritos nunca chegou à busca. Aqui os dois conjuntos vêm juntos na mesma
+        // string — mesmo defeito que o `portaisPendentes` do RPA, e a mesma correção.
+        'tjdft_pje_primeiro_grau' => 'df dft distrito federal brasilia tjdf tjdft processo judicial pje acao '
+            .'tribunal de justica distrito federal e territorios primeira instancia',
+        'tjdft_pje_segundo_grau' => 'df dft distrito federal brasilia tjdf tjdft processo judicial recurso apelacao '
+            .'agravo recurso especial pje segunda instancia camara turma',
         'tjmg_eproc_primeiro_grau' => 'mg minas gerais belo horizonte processo judicial eproc acao',
+        'tjrs_eproc_primeiro_grau' => 'rs rio grande do sul  processo judicial eproc acao',
+        'tjsc_eproc_primeiro_grau' => 'sc santa catarina  processo judicial eproc acao',
         'tjmg_eproc_segundo_grau' => 'mg minas gerais processo judicial recurso apelacao agravo eproc segunda instancia',
+        'tjrs_eproc_segundo_grau' => 'rs rio grande do sul processo judicial recurso apelacao agravo eproc segunda instancia',
+        'tjsc_eproc_segundo_grau' => 'sc santa catarina processo judicial recurso apelacao agravo eproc segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
         'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',

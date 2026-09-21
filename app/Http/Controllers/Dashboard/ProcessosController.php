@@ -1066,6 +1066,16 @@ class ProcessosController extends Controller
             // Partes com nome separado dos advogados e, quando o nome casa com EXATAMENTE um
             // cadastro do usuário, o link para a ficha. Ver docs/verticais/advocacia/feats/partes-do-processo.md
             'partes' => $this->partesDoProcesso($processo),
+            /*
+             * 🔴 O que o cliente precisa saber para LER esta ficha — não para comprá-la.
+             *
+             * A ressalva mora no chip da fonte (`especificidades[].leitura`) e já alimentava a
+             * vitrine, o resultado da consulta e o e-mail de entrega. **Esta tela ficava de fora**,
+             * e é justamente onde o processo é consultado depois: o TJDFT não publica valor da
+             * causa, então o KPI saía "—" com cara de defeito nosso. Achado pelo usuário em
+             * produção, no processo 11265 (2026-09-19).
+             */
+            'ressalvasFonte' => \App\Support\RessalvaDeLeitura::de((string) $processo->fonte_chave),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -1381,6 +1391,7 @@ class ProcessosController extends Controller
         return response()->json([
             'coberto' => $motivo === null,
             'motivo' => $motivo,
+            'portal_oficial_url' => \App\Support\Monitoramento\PortalProcessualOficial::url($numero, $processo?->grau ?? 1),
             'numero_formatado' => Processo::formatarNumero($numero),
             'tribunal' => Processo::tribunalDoNumero($numero),
             'preco_verificacao' => $preco,
@@ -1825,7 +1836,7 @@ class ProcessosController extends Controller
         $fonte = app(\App\Services\Monitoramento\TribunalRouter::class)
             ->resolver($processo->numero_cnj, $processo->grau);
 
-        if (! $fonte instanceof \App\Services\Consultas\Contracts\Fonte || $fonte->provider() !== 'esaj') {
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\Fonte || ! in_array($fonte->provider(), ['esaj', 'eproc'], true)) {
             return false;
         }
 
@@ -1833,7 +1844,7 @@ class ProcessosController extends Controller
 
         try {
             $resposta = app(\App\Services\Consultas\ProviderResolver::class)
-                ->resolver('esaj')
+                ->resolver($fonte->provider())
                 ->consultar($fonte->slugPara($alvo), $fonte->params($alvo));
         } catch (\Throwable $e) {
             report($e);
@@ -1844,6 +1855,11 @@ class ProcessosController extends Controller
         // Ficha SEM declaração de janela = veio pela chave (a porta pública sempre declara os 10).
         // É o único sinal que separa "a chave abriu" de "caiu para a consulta pública".
         $registro = $resposta->raw['data'][0]['processos'][0] ?? null;
+
+        if ($fonte->provider() === 'eproc') {
+            return $resposta->status === 'sucesso'
+                && ($resposta->raw['data'][0]['chave_ampliou_historico'] ?? false) === true;
+        }
 
         return $resposta->status === 'sucesso'
             && is_array($registro)

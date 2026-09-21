@@ -16,6 +16,7 @@ use App\Services\Consultas\Providers\InfoSimplesProvider;
 use App\Services\Consultas\Providers\JucespProvider;
 use App\Services\Consultas\Providers\MinhaReceitaProvider;
 use App\Services\Consultas\Providers\PjeConsultaApiProvider;
+use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\Consultas\Providers\PortalTransparenciaProvider;
 use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
@@ -70,6 +71,10 @@ class ProviderResolver
             // paga: entrega os mesmos campos do endpoint da InfoSimples, mais o histórico inteiro
             // de movimentações e o teor dos atos, por R$ 0,00.
             'esaj' => app(EsajProvider::class),
+            // Consulta pública do PJe **2.x** — a SPA Angular com API REST (`/v1/processos`), que
+            // não é o RichFaces 1.x do RPA nem o `pje-consulta-api` dos TRTs (só por número). Entra
+            // na mesma família do `esaj`: origem pública, HTTP direto, R$ 0,00.
+            'pje_consulta_publica' => app(PjeConsultaPublicaProvider::class),
             // Certidões de distribuição do MESMO SAJ, as duas etapas por HTTP (2026-09-11). A
             // conferência é leitura sem captcha; o protocolo passa por reCAPTCHA v3 e pelo aviso
             // de duplicidade do tribunal antes de cada envio.
@@ -95,6 +100,7 @@ class ProviderResolver
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
             // aqui está o contrato comum, com captcha de imagem e a trilha inteira.
             'eproc' => app(EprocProvider::class),
+            'tjpr_scmpp' => app(\App\Services\Consultas\Providers\TjprScmppProvider::class),
             // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
             // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um
             // navegador e parava em 30 processos; este é REST, e os hosts do legado devolvem `404`

@@ -147,6 +147,34 @@
             @endforeach
         </dl>
 
+        {{-- 🔴 O que a ORIGEM não publica, dito onde a falta aparece.
+             Sem isto o KPI "Valor da ação" sai "—" e se lê como defeito nosso — no TJDFT o tribunal
+             não publica esse dado em canal nenhum (medido em 4 frentes). A frase vem do MESMO chip
+             que a vitrine mostra antes da compra (`especificidades[].leitura`), então editar um
+             lugar corrige os dois. --}}
+        @if(!empty($ressalvasFonte))
+            <div class="px-4 py-3 border-t border-gray-200 space-y-1">
+                @foreach($ressalvasFonte as $ressalva)
+                    <p class="text-sm leading-relaxed flex items-start gap-1.5" style="color: #b45309">
+                        <span aria-hidden="true">⚠</span>
+                        <span class="min-w-0">{{ $ressalva }}</span>
+                    </p>
+                @endforeach
+            </div>
+        @endif
+
+        @if($portalOficial = \App\Support\Monitoramento\PortalProcessualOficial::url($processo->numero_cnj, $processo->grau ?? 1))
+            <div class="px-4 py-3 border-t border-gray-200 text-sm">
+                <a href="{{ $portalOficial }}" target="_blank" rel="noopener noreferrer"
+                   class="font-semibold underline" style="color: var(--ui-action)">Consultar no portal oficial</a>
+                <p class="text-gray-600 mt-1">Use o número do processo para conferir a origem, inclusive quando a atualização automática estiver indisponível.</p>
+            </div>
+        @endif
+
+        @if(!empty($processo->extras['ressalva_origem']))
+            <p class="px-4 py-3 border-t border-gray-200 text-sm text-gray-600">{{ $processo->extras['ressalva_origem'] }}</p>
+        @endif
+
         {{-- Quanto o valor da causa vale hoje. O advogado que lê "R$ 71.661,45 — distribuído em
              2019" quer esse número; sem ele, sai do produto para fazer a conta em outro lugar.
              Não persiste e não cobra (IPEADATA e BCB são gratuitos).
@@ -405,7 +433,7 @@
                  🔴 Só aparece onde RESOLVE algo: processo cuja origem declarou janela rasa. No
                  e-SAJ a captura já traz o processo inteiro, e oferecer a chave ali seria pedir uma
                  credencial para comprar nada. --}}
-            @if($processo->historicoTruncado())
+            @if($processo->historicoTruncado() && (str_contains($processo->fonte_chave ?? '', 'eproc') || str_contains($processo->fonte_chave ?? '', 'esaj')))
                 @php $contagemEventos = $processo->extras['eventos_janela'] ?? null; @endphp
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
@@ -424,7 +452,7 @@
                                      distribuição e o ato mais antigo visível. Ver `historicoTruncado()`. --}}
                                 Há atos anteriores ao mais antigo que a consulta pública mostra.
                             @endif
-                            Com a chave de acesso do eproc, passamos a ler o processo inteiro.
+                            A chave de acesso do eproc pode ampliar o histórico, conforme as permissões do tribunal.
                         </p>
                         <button type="button" data-chave-eproc="{{ $processo->id }}"
                                 data-numero="{{ $processo->numero_formatado }}"

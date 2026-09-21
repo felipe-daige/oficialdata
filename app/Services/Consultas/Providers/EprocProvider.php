@@ -137,6 +137,9 @@ class EprocProvider implements ConsultaProvider
         if ($portal === null) {
             return $this->falha('Tribunal sem portal eproc configurado.');
         }
+        if (! $portal['habilitado']) {
+            return $this->falha('A consulta deste grau ainda não está habilitada. Consulte o portal oficial.');
+        }
 
         // Origem que só fala com a saída residencial: sem ela, toda requisição levaria `403` do
         // balanceador. Recusar aqui poupa a requisição E o token de captcha que viria depois.
@@ -154,24 +157,87 @@ class EprocProvider implements ConsultaProvider
         // inteira em 0,7 s). É o que permite completar depois, de graça, o que o teto de fichas da
         // busca deixou só com a linha — ver `CompletarFichasProcessuaisJob`.
         if (($endereco = trim((string) ($params['ficha_url'] ?? ''))) !== '') {
-            return $portal['ficha_exige_sessao']
+            $original = $endereco;
+            if (preg_match('~^https?://~i', $endereco)) {
+                // Ficha descoberta na segunda porta precisa voltar ÀQUELA porta na completação.
+                // Só aceitamos hosts/caminhos já configurados: endereço persistido não é licença
+                // para a aplicação consultar um destino arbitrário.
+                $destinos = [$portal];
+                if ($portal['fallback_publico'] !== null) {
+                    $destinos[] = array_replace($portal, $portal['fallback_publico']);
+                }
+                $encontrado = false;
+                foreach ($destinos as $destino) {
+                    $prefixo = $this->url($destino, '');
+                    if (str_starts_with($endereco, $prefixo.'externo_controlador.php?acao=processo_seleciona_publica')) {
+                        $portal = $destino;
+                        $endereco = substr($endereco, strlen($prefixo));
+                        $encontrado = true;
+                        break;
+                    }
+                }
+                if (! $encontrado) {
+                    return $this->falha('Endereço de ficha fora dos portais oficiais configurados.');
+                }
+            }
+            $resposta = $portal['ficha_exige_sessao']
                 ? $this->fichaNaSessao($portal, $endereco, $numero)
                 : $this->fichaEnderecada($portal, $endereco);
+            if ($resposta->status !== 'sucesso') {
+                return $resposta;
+            }
+            $raw = $resposta->raw;
+            $registro = $raw['data'][0]['processos'][0] ?? [];
+            if ($numero !== null && preg_replace('/\D/', '', (string) ($registro['processo'] ?? '')) !== $numero) {
+                return $this->retry('A ficha não corresponde ao processo solicitado.', $resposta->price ?? 0.0);
+            }
+            $raw['data'][0]['processos'][0]['ficha_url'] = $original;
+
+            return new RespostaProvider('sucesso', $resposta->httpCode, $raw, billable: false, price: $resposta->price);
         }
 
         if ($numero === null && $documento === null) {
             return $this->falha('A consulta ao eproc precisa do número do processo ou do CPF/CNPJ da parte.');
         }
 
-        return $this->buscarNaOrigem($portal, $numero, $documento);
+        $chave = $numero !== null && $portal['chave_habilitada']
+            ? trim((string) ($params['eproc_chave'] ?? '')) : '';
+
+        $resposta = $this->buscarNaOrigem($portal, $numero, $documento, $chave);
+
+        // Outra porta OFICIAL, com sessão própria. Não tenta outra origem para um resultado
+        // válido (inclusive ausência), nem repassa a chave a um host diferente.
+        if ($resposta->status === 'retry' && $portal['fallback_publico'] !== null) {
+            $fallback = array_replace($portal, $portal['fallback_publico'], ['fallback_publico' => null]);
+            $alternativa = $this->buscarNaOrigem($fallback, $numero, $documento);
+            $raw = $alternativa->raw;
+            if (isset($raw['data'][0]['processos'])) {
+                foreach ($raw['data'][0]['processos'] as &$processo) {
+                    if (! empty($processo['ficha_url'])) {
+                        $processo['ficha_url'] = $this->url($fallback, $processo['ficha_url']);
+                    }
+                }
+                unset($processo);
+            }
+
+            return new RespostaProvider(
+                $alternativa->status, $alternativa->httpCode, $raw,
+                $alternativa->mensagem, billable: false,
+                price: ($resposta->price ?? 0) + ($alternativa->price ?? 0),
+            );
+        }
+
+        return $resposta;
     }
 
     /** Formulário, captcha e POST — a consulta que gasta um token. */
-    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento): RespostaProvider
+    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento, string $chave = ''): RespostaProvider
     {
         // Um pote por consulta: o captcha é preso à sessão, e a ficha e o documento que vêm depois
         // só abrem dentro dela. Ver o cabeçalho da classe.
-        $jar = new CookieJar;
+        $jar = parse_url($portal['base'], PHP_URL_HOST) === 'eprocwebcon.tjsc.jus.br'
+            ? new \App\Services\Consultas\Eproc\TjscCookieJar
+            : new CookieJar;
 
         [$portal, $formulario] = $this->formulario($portal, $jar);
 
@@ -188,15 +254,26 @@ class EprocProvider implements ConsultaProvider
         }
 
         $custo = $this->custoCaptcha($portal);
-        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento);
+        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave);
 
-        if ($resposta === null) {
-            return $this->falha('O eproc não respondeu à consulta.');
+        if ($resposta === null || ! $resposta->successful()) {
+            return $this->retry('O eproc não respondeu à consulta.', $custo);
         }
 
         $html = $this->corpo($resposta);
 
         if (($erro = $this->erroDeValidacao($html)) !== null) {
+            if ($chave !== '') {
+                // Chave opcional recusada não impede o acompanhamento público. Nunca expor a
+                // mensagem bruta desta tentativa: a origem pode repetir a credencial nela.
+                $publica = $this->buscarNaOrigem($portal, $numero, null);
+
+                return new RespostaProvider(
+                    $publica->status, $publica->httpCode, $publica->raw,
+                    $publica->mensagem, billable: false, price: $custo + ($publica->price ?? 0),
+                );
+            }
+
             // `retry`, NUNCA `nao_encontrado`: o processo pode existir e nós é que não passamos na
             // porta. Chamar isto de "nada consta" apagaria acervo do cliente.
             return $this->retry($erro, $custo);
@@ -206,9 +283,32 @@ class EprocProvider implements ConsultaProvider
             $this->sessoes[$portal['chave']] = ['jar' => $jar, 'portal' => $portal];
         }
 
-        return $numero !== null
+        $resultado = $numero !== null
             ? $this->umProcesso($portal, $jar, $html, $custo)
             : $this->relacao($portal, $jar, $html, $custo);
+
+        if ($numero !== null && $resultado->status === 'sucesso'
+            && preg_replace('/\D/', '', (string) ($resultado->raw['data'][0]['processos'][0]['processo'] ?? '')) !== $numero) {
+            $resultado = $this->retry('O eproc não confirmou o número do processo solicitado.', $custo);
+        }
+
+        if ($chave !== '' && $resultado->status !== 'sucesso') {
+            $publica = $this->buscarNaOrigem($portal, $numero, null);
+
+            return new RespostaProvider($publica->status, $publica->httpCode, $publica->raw,
+                $publica->mensagem, billable: false, price: $custo + ($publica->price ?? 0));
+        }
+
+        if ($chave !== '' && $resultado->status === 'sucesso') {
+            $raw = $resultado->raw;
+            $registro = $raw['data'][0]['processos'][0];
+            $raw['data'][0]['chave_ampliou_historico'] = ! isset($registro['janela_movimentacoes'])
+                && (int) ($registro['eventos_janela']['visiveis'] ?? 0) > 0;
+
+            return new RespostaProvider('sucesso', $resultado->httpCode, $raw, billable: false, price: $custo);
+        }
+
+        return $resultado;
     }
 
     // ------------------------------------------------------------------ desfechos
@@ -348,11 +448,15 @@ class EprocProvider implements ConsultaProvider
         // A convenção do produto é a AUSÊNCIA do campo (ver `Processo::extras` e o `unset` gêmeo
         // em `EsajProvider`), não um valor novo — quem consome já lê "sem declaração = completa".
         //
-        // O teste é `menor === 1`: o eproc numera de 1 em diante sem buraco, então uma lista que
-        // começa no evento 1 é o processo inteiro. Sem isso não se apaga o rótulo, e a janela
+        // A sequência precisa começar em 1 E conter todos os eventos até o maior. Só começar
+        // em 1 não prova integralidade: podem existir atos omitidos no meio. Sem isso, a janela
         // continua declarada — errar para o lado de declarar janela a mais é seguro; a menos, não.
-        if ((int) ($ficha['eventos_janela']['menor'] ?? 0) === 1) {
+        if ((int) ($ficha['eventos_janela']['menor'] ?? 0) === 1
+            && (int) ($ficha['eventos_janela']['visiveis'] ?? 0) === (int) ($ficha['eventos_janela']['maior'] ?? 0)) {
             unset($ficha['janela_movimentacoes']);
+        } elseif ((int) ($ficha['eventos_janela']['visiveis'] ?? 0) > 10
+            || (int) ($ficha['eventos_janela']['menor'] ?? 0) === 1) {
+            $ficha['janela_movimentacoes'] = 'eventos_publicos_parciais';
         }
 
         return $ficha;
@@ -370,7 +474,18 @@ class EprocProvider implements ConsultaProvider
         $itens = $this->itensDaRelacao($html);
 
         if ($itens === []) {
-            return $this->vazio('Nenhum processo deste documento consta neste tribunal.', $custo);
+            // Formulário, bloqueio e HTML desconhecido nunca certificam ausência de processos.
+            // TJSC: mensagem medida no POST por CPF nos dois graus. Exigir o marcador
+            // de resultado evita confundir texto de scripts ou instruções com uma busca vazia.
+            if (preg_match('/<label\b[^>]*class="infraLabelTabelaNenhumRegistro"[^>]*>\s*Nenhum registro encontrado\.\s*<\/label>/iu', $html)) {
+                return $this->vazio('Nenhum processo deste documento consta neste tribunal.', $custo);
+            }
+            $texto = Str::lower(Str::ascii($this->texto($html)));
+            if (preg_match('/(?:nenhum processo (?:encontrado|localizado)|nao (?:foi|foram) encontrad[oa]s? (?:processos|registros))/', $texto)) {
+                return $this->vazio('Nenhum processo deste documento consta neste tribunal.', $custo);
+            }
+
+            return $this->retry('O eproc não apresentou uma relação reconhecida de processos.', $custo);
         }
 
         $teto = max(1, (int) config('consultas.providers.eproc.max_fichas', 25));
@@ -584,12 +699,12 @@ class EprocProvider implements ConsultaProvider
     // ------------------------------------------------------------------ HTTP
 
     /** @param  array<string, int|string>  $captcha  os campos que {@see self::resolverCaptcha()} devolveu */
-    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento): ?Response
+    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = ''): ?Response
     {
         $campos = [
             'hdnInfraTipoPagina' => 1,
             'txtNumProcesso' => $numero ?? '',
-            'txtNumChave' => '',
+            'txtNumChave' => $chave,
             'txtNumChaveDocumento' => '',
             'txtStrParte' => '',
             'chkFonetica' => 'N',
@@ -901,8 +1016,19 @@ class EprocProvider implements ConsultaProvider
         // estão de pé. O permalink que o DJEN publica é quem entrega o prefixo certo.
         $app = trim((string) ($portal['app'] ?? 'eproc'), '/');
 
+        $fallback = $portal['fallback_publico'] ?? null;
+        $alternativa = is_array($fallback) && ! empty($fallback['url'])
+            ? ['base' => rtrim($fallback['url'], '/'), 'app' => trim($fallback['app'] ?? 'eproc', '/'), 'no' => null]
+            : null;
+        if ($alternativa !== null && $alternativa['base'] === rtrim($base, '/') && $alternativa['app'] === $app) {
+            $alternativa = null;
+        }
+
         return [
             'base' => rtrim($base, '/'),
+            'habilitado' => (bool) ($portal['habilitado'] ?? true),
+            'chave_habilitada' => (bool) ($portal['chave_habilitada'] ?? false),
+            'fallback_publico' => $alternativa,
             'app' => preg_match('/^[a-z0-9_]+$/i', $app) === 1 ? $app : 'eproc',
             'via_proxy' => (bool) ($portal['via_proxy'] ?? false),
             // Saída RESIDENCIAL, que não é o proxy BR acima: o `-cp` do TJRJ recusa o datacenter no

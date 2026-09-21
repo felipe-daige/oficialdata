@@ -189,6 +189,42 @@ test('processo avulso (so numero, sem parte) consulta pelo NUMERO', function () 
         ->and(ProcessoMovimentacao::where('processo_id', $processo->id)->count())->toBe(5);
 });
 
+test('chave eproc força leitura pelo número mesmo quando o processo pertence a uma parte', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjrs_eproc_primeiro_grau']);
+    config()->set('consultas.providers.eproc.portais.tjrs.primeiro-grau', [
+        'url' => 'https://eproc.test', 'app' => 'eproc', 'habilitado' => true,
+    ]);
+    $cliente = Cliente::create([
+        'user_id' => $this->user->id, 'tipo_pessoa' => 'PJ',
+        'documento' => '02558157000162', 'nome' => 'Parte de teste',
+    ]);
+    $numero = '50000000120258210001';
+    $processo = Processo::create([
+        'user_id' => $this->user->id, 'cliente_id' => $cliente->id,
+        'numero_cnj' => $numero, 'tribunal' => '8.21', 'grau' => 1,
+        'fonte_chave' => 'tjrs_eproc_primeiro_grau', 'eproc_chave' => 'chave-do-cliente',
+        'monitorado' => true, 'frequencia_dias' => 1, 'proxima_varredura_em' => now()->subHour(),
+    ]);
+    $provider = Mockery::mock(\App\Services\Consultas\Providers\EprocProvider::class);
+    $provider->shouldReceive('nome')->andReturn('eproc');
+    $provider->shouldReceive('consultar')->once()
+        ->with('eproc/tjrs/primeiro-grau', Mockery::on(fn ($p) => ($p['processo'] ?? '') === $numero && ($p['eproc_chave'] ?? '') === 'chave-do-cliente'
+            && empty($p['documento'])))
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [[
+            'processos' => [[
+                'processo' => $numero,
+                'ultimas_movimentacoes' => [['data' => '20/09/2026', 'movimento' => 'Juntada de documento']],
+            ]],
+        ]]], billable: false, price: 0.015));
+    app()->instance(\App\Services\Consultas\Providers\EprocProvider::class, $provider);
+
+    app(VarreduraProcessos::class)->executar(collect([$processo]));
+
+    expect(ProcessoMovimentacao::where('processo_id', $processo->id)->count())->toBe(1)
+        ->and($processo->fresh()->eproc_chave)->toBe('chave-do-cliente')
+        ->and($processo->getRawOriginal('eproc_chave'))->not->toBe('chave-do-cliente');
+});
+
 test('cadencia adaptativa afrouxa no processo seco e volta ao diario quando mexe', function () {
     $service = app(MonitorarProcessoService::class);
     $p = Processo::create([

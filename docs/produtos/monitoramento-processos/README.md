@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-19
+atualizado: 2026-09-20
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -12,6 +12,17 @@ tags: [produtos, monitoramento-processos]
 > **Backlog:** adicionar entrada em `docs/backlog.md`
 
 ## Ajustes recentes de interface
+
+- [x] 2026-09-20 — **Ampliação RS/SC/PR implementada com gates desligados:** quatro fontes eproc
+  nos dois graus de RS/SC e duas fontes SCMPP/Projudi por número no PR. Reutilizam roteamento,
+  persistência e varredura. Corrigidos uso da chave opcional no eproc, consulta por número quando
+  há chave no grupo, identificação do processo retornado e declaração de histórico incompleto.
+  Fallback HTTP alternativo no SC; portal assistido nos três estados. **Não está liberado para
+  produção:** RS segue em 403; SC tem número/CNPJ positivos com Turnstile e aguarda CPF/acompanhamento; PR recusa acesso anônimo previsto no §5º. Sem PJe,
+  DataJud ou DJEN na ampliação. [RS](../../provedores/tjrs-eproc/README.md),
+  [SC](../../provedores/tjsc-eproc/README.md), [PR](../../provedores/tjpr-scmpp/README.md).
+- [ ] Homologar RS/SC com respostas reais nos dois graus e PR após esclarecer acesso anônimo com SETI; só então
+  ativar a cobertura. Testes simulados não autorizam anunciar histórico integral ou cobertura real.
 
 - [x] 2026-09-19 — **Colégio Recursal do TJSP (`cposgcr`) entrou como segunda porta do 2º grau
   e-SAJ**, junto do `cposg` (Câmaras) — acervo separado, também indexado por documento, com
@@ -80,7 +91,7 @@ tags: [produtos, monitoramento-processos]
 |---|---|---|
 | ✅ `concluido` | [`acervo-por-cliente.md`](acervo-por-cliente.md) | Acervo em tela própria + leitura por cliente |
 | ✅ `concluido` | [`busca-por-documento.md`](busca-por-documento.md) | Busca de processos por CPF/CNPJ |
-| ✅ `concluido` | [`eproc-direto.md`](eproc-direto.md) | eproc lido direto — TRF6, TJMG (1º e 2º grau) e TJRJ (1º grau) |
+| ⏳ `em-andamento` | [`eproc-direto.md`](eproc-direto.md) | TRF6, TJMG e TJRJ operacionais; RS/SC implementados, aguardando homologação |
 | ✅ `concluido` | [`espera-fora-do-modal.md`](espera-fora-do-modal.md) | A espera sai do modal |
 | ✅ `concluido` | [`linha-do-tempo.md`](linha-do-tempo.md) | Linha do tempo do processo (`/app/processos/{id}`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |
@@ -1000,6 +1011,16 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-09-20 — Ampliação Sul implementada e não ativada: 99 testes (75 de fontes/motor e 24 de interface/varredura) passaram, Pint e sintaxe JavaScript conferidos; PR aguarda credencial, RS/SC aguardam desbloqueio/homologação, sem consultas pagas.
+
 - 2026-09-10 — Trava de recarga da trilha passou de marca permanente por processo para versão do resultado; conferidos os vínculos 2712/2713 do processo 2711, com consultas concluídas sem movimentações.
 
 - 2026-09-10 — Corrigida a espera no detalhe de processos ligados: conclusão sem movimentações atualiza a ficha automaticamente; abrir acervo pronto não consulta novamente.
+
+- 2026-09-20 — Contraprova Sul: corrigida sonda TJSC sem User-Agent, Turnstile identificado; RS 403 e autenticação exigida nos dois SOAP do PR reproduzidos. Ver ledgers dos provedores.
+
+- [x] 2026-09-20 — TJSC: POST Turnstile e sessão HTTP homologados por número/CNPJ nos dois graus; 1.000 registros por relação, fichas amostradas com 69/59 eventos, parcialidade preservada. Testes de cookie incluem domínio, caminho, HTTPS e renovação. Gates desligados até CPF/acompanhamento; evidências e estimativa de custo no ledger TJSC.
+
+- 2026-09-20 — Correção TJSC validada com 74 testes de regressão e Pint; nove soluções Turnstile na homologação (estimativa R$ 0,09, sem débito de cliente). SCMPP passa a descartar complementos conforme §6º.
+
+- 2026-09-20 — TJSC: CPF autorizado retornou nenhum registro nos dois graus; reconhecido marcador real de resposta vazia com 23 testes aprovados. Falta ocorrência positiva por CPF e acompanhamento recorrente; gates desligados.
