@@ -43,7 +43,11 @@ provider), e form+captcha+POST correm na MESMA sessão residencial pegajosa. Cap
 **Homologação ao vivo (via `php artisan projudi:smoke`, sem cobrar/persistir):** CNPJ da Copel,
 1º grau → 17 processos, `total=30467`; 2º grau → 17, `total=13826`; `parte_consultada` resolvida
 inclusive com os rótulos do 2º grau (Recorrente/Recorrido/Terceiro). Taxa ~2/3 por tentativa (variância
-de score — o auto-retry do job absorve). Testes: `tests/Unit/Advocacia/ProjudiPublicoParserTest.php`
+de score — o auto-retry do job absorve). ⚠️ **Os 3 retries que essa conta pressupõe só passaram a
+existir em 2026-09-21**: o teto do auto-retry era o GLOBAL de 2, e com ele o Projudi entregava
+~89%, não ~96%. Hoje as duas fontes têm teto próprio em `consultas.retry.auto.por_fonte` —
+mexer nisso exige ler [`../../plataforma/camada-consultas/auto-retry-e-dedup-intra-lote.md`](../../plataforma/camada-consultas/auto-retry-e-dedup-intra-lote.md)
+§"Teto por fonte", que explica por que subir o global seria desperdício. Testes: `tests/Unit/Advocacia/ProjudiPublicoParserTest.php`
 (fixtures reais 1g/2g) e `tests/Feature/Advocacia/ProjudiFonteTest.php` (trava do residencial). Ver
 [smokes](smokes.md).
 

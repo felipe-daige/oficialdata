@@ -3312,6 +3312,44 @@ return [
         'auto' => [
             'max_tentativas' => (int) env('CONSULTAS_AUTO_RETRY_TENTATIVAS', 2),
             'cooldown_segundos' => (int) env('CONSULTAS_AUTO_RETRY_COOLDOWN', 15),
+
+            /*
+             * Teto POR FONTE — o `max_tentativas` acima é só o default de quem não está aqui.
+             *
+             * 🔴 **Subir o teto GLOBAL é quase sempre desperdício, e isto foi MEDIDO** em 30 dias
+             * de produção (2026-09-21): das 60 falhas do período, 36 foram `fatal` e 10
+             * `erro_participante` — nenhuma entra no auto-retry, por contrato. Das 14 da classe
+             * `retry`, 8 eram da `cnd_federal_direta`, que retenta por dentro do próprio robô (o
+             * `105` de cadência). Sobraram **~6 eventos em 30 dias** que realmente esgotaram as 2
+             * tentativas, e a maioria era origem fora do ar — que 30 s depois continua fora.
+             * Subir o global adicionaria até +30 s de latência em TODA falha retentável da base
+             * para resgatar meia dúzia de consultas por mês, quase nenhuma resgatável.
+             *
+             * 🟢 **O 3º retry só paga onde a falha é ALEATÓRIA DE JANELA CURTA** — e aí paga
+             * muito: a 2/3 por tentativa, 2 tentativas entregam ~89% e 3 entregam ~96%. Duas
+             * fontes estão nesse caso, as duas com a taxa medida, não estimada:
+             *
+             *  - **TJRS 2º grau (LC 135/2010)**: o tribunal DESISTE da busca e devolve a mesma
+             *    página de recusa que usa para homonímia. O diagnóstico é o TEMPO — o sucesso é
+             *    lento (17-30 s) e a falha é rápida (~10 s). Medido 2 de 3 no mesmo alvo, com os
+             *    mesmos params e no mesmo minuto.
+             *    Ver `docs/verticais/advocacia/certidoes-distribuicao-tjrs.md` §5.3.
+             *  - **TJPR Projudi**: variância de score do reCAPTCHA Enterprise, ~2/3 por tentativa.
+             *    A doc do provedor já prometia ~96% "com os 3 retries do job" — que não existiam
+             *    enquanto o teto era o global de 2. Agora existem.
+             *
+             * ⚠️ **Fonte nova só entra aqui com a taxa MEDIDA**, nunca por precaução: teto alto em
+             * falha determinística (recusa por nome, alvo sem dado, slug morto) é só latência para
+             * chegar no mesmo lugar. No TJRS isso é literal — o 1º grau recusa de forma ESTÁVEL por
+             * nome e por isso a recusa dele nem chega a ser `retry` (é `fatal`), enquanto a do 2º
+             * grau é `retry` exatamente por ser aleatória.
+             */
+            'por_fonte' => [
+                'certidao_tjrs_inelegibilidade_criminal' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
+                'certidao_tjrs_inelegibilidade_civel' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
+                'tjpr_projudi_primeiro_grau' => (int) env('CONSULTAS_AUTO_RETRY_PROJUDI', 3),
+                'tjpr_projudi_segundo_grau' => (int) env('CONSULTAS_AUTO_RETRY_PROJUDI', 3),
+            ],
         ],
 
         // Códigos InfoSimples das classes reconsultáveis (`retry` + `erro_participante`)

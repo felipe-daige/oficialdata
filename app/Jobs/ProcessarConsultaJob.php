@@ -1919,14 +1919,36 @@ class ProcessarConsultaJob implements ShouldQueue
         int $totalFontes,
         int $totalEtapas,
     ): float {
-        $maxTentativas = (int) config('consultas.retry.auto.max_tentativas', 1);
+        $padrao = (int) config('consultas.retry.auto.max_tentativas', 1);
+        $porFonte = (array) config('consultas.retry.auto.por_fonte', []);
         $cooldown = (int) config('consultas.retry.auto.cooldown_segundos', 30);
+
+        // 🔴 O TETO É POR FONTE, e o do laço é só o MAIOR deles — quem decide se cada fonte segue
+        // é a própria linha dela em `consultas.retry.auto.por_fonte`. Ler o porquê antes de mexer:
+        // `docs/plataforma/camada-consultas/auto-retry-e-dedup-intra-lote.md` §"Teto por fonte".
+        //
+        // Em resumo: subir o teto GLOBAL é quase sempre desperdício. Medido em 30 dias de produção
+        // (2026-09-21) — só ~6 falhas esgotaram as 2 tentativas, e a maioria era origem fora do ar,
+        // que 30 s depois continua fora. O 3º retry só paga onde a falha é ALEATÓRIA DE JANELA
+        // CURTA, e aí paga muito: a 2/3 por tentativa, 2 tentativas entregam ~89% e 3 entregam
+        // ~96%. Fonte nova só entra no mapa com a taxa MEDIDA, nunca por precaução.
+        $tetoDe = fn (string $chave): int => max(0, (int) ($porFonte[$chave] ?? $padrao));
+        $maxTentativas = $retentaveis === []
+            ? 0
+            : max(array_map(fn (array $r): int => $tetoDe($r['fonte']->chave()), $retentaveis));
 
         for ($t = 1; $t <= $maxTentativas && $retentaveis; $t++) {
             $aindaFalhando = [];
             foreach ($retentaveis as $r) {
                 /** @var Fonte $fonte */
                 $fonte = $r['fonte'];
+
+                // Já gastou o teto DELA: sai da fila sem consumir a rodada das outras.
+                if ($t > $tetoDe($fonte->chave())) {
+                    $aindaFalhando[] = $r;
+
+                    continue;
+                }
 
                 // Backoff crescente: a espera-alvo cresce com o nº da tentativa (15s, 30s, ...);
                 // desconta o tempo já decorrido desde a falha (fontes seguintes já "gastaram" parte).
@@ -1941,7 +1963,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 $this->progresso(
                     etapa: $nEtapa, total: $totalEtapas, label: $lEtapa, status: 'processando',
                     progresso: $this->pctGlobal(max(0, $totalFontes - 1), $totalFontes),
-                    mensagem: $this->prefixoAlvo()."Nova tentativa: {$nomeFonte} ({$t} de {$maxTentativas})",
+                    mensagem: $this->prefixoAlvo()."Nova tentativa: {$nomeFonte} ({$t} de {$tetoDe($fonte->chave())})",
                     fonteNome: $nomeFonte, fonteIndice: $totalFontes, fonteTotal: $totalFontes,
                 );
 

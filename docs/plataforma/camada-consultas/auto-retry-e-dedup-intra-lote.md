@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-11
+atualizado: 2026-09-21
 owner: OficialData
 tags: [plataforma, camada-consultas, auto-retry-e-dedup-intra-lote]
 ---
@@ -8,6 +8,61 @@ tags: [plataforma, camada-consultas, auto-retry-e-dedup-intra-lote]
 # Auto-retry de fontes transitórias + dedup de chamadas intra-lote
 
 **Status:** ✅ implementado (2026-07-04) · **Origem:** investigação do lote #220 (2026-07-03)
+
+## Teto por fonte (2026-09-21)
+
+🔴 **Antes de mexer no `max_tentativas`, leia isto.** O teto do auto-retry é **por fonte**:
+`consultas.retry.auto.por_fonte` é o mapa, e `max_tentativas` é só o **default de quem não está
+nele**. O laço do `ProcessarConsultaJob::retentarFontes()` roda até o MAIOR teto da rodada e cada
+fonte sai quando gasta o dela.
+
+### Por que não subir o global
+
+Medido em **30 dias de produção** (2026-09-21), sobre `_fontes_erro`:
+
+| Classe da falha | Ocorrências | Entra no auto-retry? |
+|---|---|---|
+| `fatal` | 36 | ❌ não, por contrato |
+| `erro_participante` | 10 | ❌ não (re-falha determinística e/ou FATURA) |
+| **`retry`** | **14** | ✅ sim |
+
+Das 14, **8 eram da `cnd_federal_direta`**, que retenta por dentro do próprio robô (o `105` de
+cadência da Receita) e não depende deste laço. **Sobraram ~6 eventos em 30 dias** que realmente
+esgotaram as 2 tentativas — e a maioria era *origem fora do ar*, que 30 s depois continua fora.
+
+O backoff é linear (`cooldown * t` → 15 s, 30 s), então subir o global para 3 adicionaria **até
++30 s de latência em toda falha retentável da base** para resgatar meia dúzia de consultas por mês,
+quase nenhuma resgatável. **Não vale.**
+
+### Onde o 3º retry PAGA
+
+Só onde a falha é **aleatória de janela curta**. Aí paga muito: a 2/3 por tentativa, 2 tentativas
+entregam ~89% e 3 entregam ~96%. Duas famílias estão no mapa, as duas com taxa **medida**:
+
+| Fonte | Natureza da falha | Taxa medida |
+|---|---|---|
+| `certidao_tjrs_inelegibilidade_{criminal,civel}` | o tribunal DESISTE da busca e devolve a página de recusa genérica | 2 de 3 |
+| `tjpr_projudi_{primeiro,segundo}_grau` | variância de score do reCAPTCHA Enterprise | ~2 de 3 |
+
+🟢 **O diagnóstico do TJRS foi o TEMPO, não o texto**: o sucesso é lento (17-30 s) e a falha é
+rápida (~10 s). Como a origem devolve a MESMA página para homonímia, cadastro incompleto e base
+fora do ar, o texto não distingue nada — o relógio distinguiu.
+
+⚠️ **A doc do TJPR prometia ~96% "com os 3 retries do job" desde 2026-09-21 de manhã, e eles não
+existiam**: o teto era o global de 2, então o Projudi rodava a ~89%. O mapa corrigiu a promessa.
+
+### Regra para fonte nova
+
+**Só entra no mapa com a taxa MEDIDA, nunca por precaução.** Teto alto em falha determinística
+(recusa por nome, alvo sem o dado, slug morto) é só latência para chegar no mesmo lugar. O TJRS é o
+exemplo literal dos dois lados: a recusa do **1º grau** é ESTÁVEL por nome — o mesmo CNPJ foi
+recusado nos 12 documentos ao longo de dias — e por isso ela nem chega a ser `retry` (é `fatal`); a
+do **2º grau** é `retry` exatamente por ser aleatória. Ver
+[`../../verticais/advocacia/certidoes-distribuicao-tjrs.md`](../../verticais/advocacia/certidoes-distribuicao-tjrs.md) §5.3.
+
+Guarda-corpo: `tests/Unit/Advocacia/RetryAutoTetoPorFonteTest.php` — chave do mapa tem de existir no
+registry, teto tem de ser maior que o global, e o 1º grau do TJRS não pode entrar.
+
 
 ## Contexto
 

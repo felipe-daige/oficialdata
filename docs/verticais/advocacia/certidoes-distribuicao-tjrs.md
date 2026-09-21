@@ -230,7 +230,10 @@ da busca e devolve a página de sempre.
 
 🟢 **Por isso a recusa dos tipos 1 e 10 é `retry`, não `fatal`** (`TjrsCertidoesProvider::ehSegundoGrau`).
 A origem é gratuita, então retentar custa só latência, e o `retentarFontes` do `ProcessarConsultaJob`
-faz isso sozinho — a fonte é idempotente, logo `retestavel` é `true`. ⚠️ **No 1º grau ela continua
+faz isso sozinho — a fonte é idempotente, logo `retestavel` é `true`. 🟢 **E o teto delas é 3,
+não o global de 2** (`consultas.retry.auto.por_fonte`): a 2/3 por tentativa isso leva a entrega
+de ~89% para ~96%. O porquê de o teto ser por fonte, e não global, está em
+[`../../plataforma/camada-consultas/auto-retry-e-dedup-intra-lote.md`](../../plataforma/camada-consultas/auto-retry-e-dedup-intra-lote.md) §"Teto por fonte". ⚠️ **No 1º grau ela continua
 `fatal`, de propósito:** lá a recusa é ESTÁVEL por nome (o `F. D. D. SERVICOS LTDA` foi recusado nos
 12 documentos ao longo de horas), e retentar só chegaria no mesmo lugar mais devagar.
 
