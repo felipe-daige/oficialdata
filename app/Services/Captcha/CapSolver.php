@@ -160,6 +160,47 @@ class CapSolver
     }
 
     /**
+     * reCAPTCHA **Enterprise** (v2 invisível) resolvido por SAÍDA RESIDENCIAL.
+     *
+     * 🔴 Existe porque o proxyless NÃO passa aqui. Medido em 2026-09-21 no Projudi do TJPR
+     * (`enterprise.js?render=`, botão `g-recaptcha` invisível, `data-action`): do IP de datacenter,
+     * TODO token — v3, v3-enterprise, v2-enterprise — volta `"Verificação do Captcha inválida"`. É
+     * SCORE, não tipo de token: o `createAssessment` do tribunal reprova a reputação do egresso.
+     * Pela saída residencial o mesmo token é aceito e a busca por CPF/CNPJ retorna a relação. Por
+     * isso o proxy é OBRIGATÓRIO e a `pageAction` acompanha o `data-action` da página.
+     *
+     * @param  array{tipo?: string, host?: string, porta?: int, usuario?: string, senha?: string}  $proxy
+     */
+    public function resolverRecaptchaV2Enterprise(
+        string $siteKey,
+        string $pageUrl,
+        string $pageAction,
+        array $proxy,
+    ): ?string {
+        $host = trim((string) ($proxy['host'] ?? ''));
+        $porta = (int) ($proxy['porta'] ?? 0);
+
+        if ($host === '' || $porta <= 0) {
+            Log::warning('reCAPTCHA Enterprise exige saída residencial e nenhuma foi configurada', ['pagina' => $pageUrl]);
+
+            return null;
+        }
+
+        return $this->resolver([
+            'type' => 'ReCaptchaV2EnterpriseTask',
+            'websiteURL' => $pageUrl,
+            'websiteKey' => $siteKey,
+            'isInvisible' => true,
+            'pageAction' => $pageAction,
+            'proxyType' => $proxy['tipo'] ?? 'http',
+            'proxyAddress' => $host,
+            'proxyPort' => $porta,
+            'proxyLogin' => (string) ($proxy['usuario'] ?? ''),
+            'proxyPassword' => (string) ($proxy['senha'] ?? ''),
+        ], $pageUrl);
+    }
+
+    /**
      * OCR de um captcha texto-em-imagem. Devolve o texto lido, ou `null` se não resolveu.
      *
      * 🔴 **Só para captcha PRÓPRIO de imagem de origem pública e gratuita** — hoje a CNDT do TST

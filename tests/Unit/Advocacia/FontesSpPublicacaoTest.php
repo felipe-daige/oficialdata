@@ -379,6 +379,9 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          */
         'tjrj_eproc_primeiro_grau',
         'tjrj_eproc_segundo_grau',
+        // TJPR Projudi (2026-09-21) — elegível a vender; disponibilidade diária pelo canário/breaker.
+        'tjpr_projudi_primeiro_grau',
+        'tjpr_projudi_segundo_grau',
         /*
          * GeoSampa — melhoramento viário por SQL do imóvel (2026-09-08). Primeira fonte de uma
          * família: o WFS ABERTO do município de São Paulo (478 camadas, R$ 0, sem token), fora do

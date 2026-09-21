@@ -66,6 +66,49 @@ class ProxyResidencial
     }
 
     /**
+     * Os mesmos dados da saída, mas em CAMPOS separados — para quem não consome uma URL de proxy e
+     * sim `proxyAddress`/`proxyLogin`/`proxyPassword` (o CapSolver resolvendo captcha de score por
+     * IP residencial). A senha SAI JÁ com os sufixos (país, sessão, validade), pela mesma razão de
+     * a montagem viver aqui: sufixo esquecido é saída noutro país que a origem recusa em silêncio.
+     *
+     * @return array{tipo: string, host: string, porta: int, usuario: string, senha: string}|null
+     */
+    public static function campos(string $sessao = ''): ?array
+    {
+        if (! config('rpa.proxy_residencial.ativo')) {
+            return null;
+        }
+
+        $host = (string) config('rpa.proxy_residencial.host');
+        $porta = (int) config('rpa.proxy_residencial.porta');
+
+        if ($host === '' || $porta === 0) {
+            return null;
+        }
+
+        $senha = (string) config('rpa.proxy_residencial.senha');
+        $sessao = trim($sessao);
+
+        foreach ([
+            config('rpa.proxy_residencial.pais'),
+            $sessao !== '' ? 'session-'.$sessao : '',
+            config('rpa.proxy_residencial.sessao_ttl'),
+        ] as $sufixo) {
+            if (($sufixo = trim((string) $sufixo)) !== '') {
+                $senha .= '_'.$sufixo;
+            }
+        }
+
+        return [
+            'tipo' => (string) config('rpa.proxy_residencial.tipo', 'http'),
+            'host' => $host,
+            'porta' => $porta,
+            'usuario' => (string) config('rpa.proxy_residencial.usuario'),
+            'senha' => $senha,
+        ];
+    }
+
+    /**
      * A saída recusou por conta PRÓPRIA? Devolve o código da recusa, ou `null` quando quem
      * respondeu foi a origem.
      *

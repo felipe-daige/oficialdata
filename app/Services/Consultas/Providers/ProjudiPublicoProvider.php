@@ -1,0 +1,259 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Captcha\CapSolver;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Eproc\ParteConsultada;
+use App\Services\Consultas\Projudi\ProjudiResultadoParser;
+use App\Support\ProxyResidencial;
+use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+/**
+ * Consulta PÚBLICA do Projudi (TJPR), por CPF/CNPJ, nome ou número — a que DESCOBRE processos.
+ *
+ * ## Por que é um provider próprio, e não a família eproc
+ *
+ * O TJPR não roda eproc: roda Projudi. O portal é outro sistema (`consultaPublica.do`, frameset
+ * com `jsessionid` reescrito na URL, campo `cpfCnpj`, token em `g-recaptcha-response`, recusa
+ * `"Verificação do Captcha inválida"`). Nenhuma linha do `EprocProvider` (SEI, `txtInfraCaptcha`,
+ * `txaInfraValidacao`) serve aqui. O que se reaproveita é o CONTRATO acima do provider: o `raw`
+ * sai no shape `data[0].processos[]`, então `ProcessosDeRelacaoSimples`, a persistência, o teto e a
+ * cobrança/estorno funcionam sem mudança.
+ *
+ * ## O muro, medido em 2026-09-21 (ver docs/provedores/tjpr-scmpp/smokes.md)
+ *
+ * 🔴 reCAPTCHA **Enterprise por SCORE**. Do IP de datacenter, todo token é recusado — não é tipo de
+ * token, é a reputação do egresso que o `createAssessment` do tribunal reprova. Pela SAÍDA
+ * RESIDENCIAL o token passa e a relação volta. Por isso a saída residencial é OBRIGATÓRIA (a fonte
+ * não fica `pronta()` sem ela) e o form, o captcha e o POST correm na MESMA sessão pegajosa —
+ * token emitido num IP e gasto em outro é recusa na certa.
+ */
+class ProjudiPublicoProvider implements ConsultaProvider
+{
+    public function __construct(
+        private readonly ProjudiResultadoParser $parser = new ProjudiResultadoParser,
+        private ?ParteConsultada $parteConsultada = null,
+        private ?CapSolver $capsolver = null,
+    ) {}
+
+    public function nome(): string
+    {
+        return 'projudi';
+    }
+
+    private function parteConsultada(): ParteConsultada
+    {
+        return $this->parteConsultada ??= app(ParteConsultada::class);
+    }
+
+    private function capsolver(): CapSolver
+    {
+        return $this->capsolver ??= app(CapSolver::class);
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $resposta = $this->executar($slug, $params);
+        $alvoNome = trim((string) ($params['alvo_nome'] ?? ''));
+
+        if ($alvoNome === '' || ! isset($resposta->raw['data'][0]['processos'])) {
+            return $resposta;
+        }
+
+        $raw = $resposta->raw;
+        foreach ($raw['data'][0]['processos'] as &$processo) {
+            if (! is_array($processo) || trim((string) ($processo['parte_consultada'] ?? '')) !== '') {
+                continue;
+            }
+            if (($achado = $this->parteConsultada()->resolver($processo, $alvoNome)) !== null) {
+                [$processo['parte_consultada'], $processo['parte_consultada_polo']] = $achado;
+            }
+        }
+        unset($processo);
+
+        return new RespostaProvider(
+            $resposta->status, $resposta->httpCode, $raw, $resposta->mensagem,
+            billable: $resposta->billable, price: $resposta->price,
+            paginas: $resposta->paginas, origemRespondeu: $resposta->origemRespondeu,
+        );
+    }
+
+    private function executar(string $slug, array $params): RespostaProvider
+    {
+        $portal = $this->portalDe($slug);
+
+        if ($portal === null) {
+            return $this->falha('Grau do Projudi sem portal configurado.');
+        }
+        if (! $portal['habilitado']) {
+            return $this->falha('A consulta a este grau do TJPR ainda não está habilitada.');
+        }
+
+        // Saída residencial OBRIGATÓRIA: sem ela o reCAPTCHA Enterprise reprova por score e a
+        // consulta só saberia dar retry — recusar aqui poupa o token de captcha e a requisição.
+        $sessao = Str::random(10);
+        $proxyUrl = ProxyResidencial::url($sessao);
+        $proxyCampos = ProxyResidencial::campos($sessao);
+        if ($proxyUrl === null || $proxyCampos === null) {
+            return $this->falha('A consulta ao TJPR exige a saída residencial, que está desligada.');
+        }
+
+        $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
+        $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
+        $nome = trim((string) ($params['nome_parte'] ?? ''));
+
+        if ($numero === null && $documento === null && $nome === '') {
+            return $this->falha('A consulta ao Projudi precisa do número do processo, do CPF/CNPJ ou do nome da parte.');
+        }
+
+        $custo = (float) $portal['custo_captcha'];
+        $base = rtrim((string) $portal['url'], '/');
+        $jar = new CookieJar;
+
+        // 1) Home (frameset) → o frame da consulta carrega o jsessionid (reescrito na URL) e o _tj.
+        $home = $this->pegar($base.'/projudi_consulta/', $jar, $proxyUrl, $base.'/projudi_consulta/');
+        if ($home === null || ! preg_match('#/projudi_consulta/processo/consultaPublica\.do;jsessionid=[^"\']*#', str_replace("\r", '', $home), $mFrame)) {
+            return $this->retry('O portal do TJPR não respondeu a página inicial.', 0.0);
+        }
+        $frameUrl = $base.$mFrame[0];
+
+        // 2) Formulário → o _tj de SUBMIT (renovado por página) e o sitekey/ação do reCAPTCHA.
+        $form = $this->pegar($frameUrl, $jar, $proxyUrl, $base.'/projudi_consulta/');
+        if ($form === null) {
+            return $this->retry('O formulário de consulta do TJPR não respondeu.', 0.0);
+        }
+        $form = str_replace("\r", '', $form);
+        if (! preg_match("#action\\s*=\\s*'(/projudi_consulta/processo/consultaPublica\\.do\\?_tj=[a-f0-9]+)'#", $form, $mTj)) {
+            return $this->retry('O TJPR não devolveu o token de formulário esperado.', 0.0);
+        }
+        $postUrl = $base.$mTj[1];
+        $sitekey = preg_match('#enterprise\.js\?render=([A-Za-z0-9_-]+)#', $form, $mSk) ? $mSk[1] : (string) $portal['sitekey'];
+        $acao = preg_match('#data-action="([^"]+)"#', $form, $mAc) ? $mAc[1] : (string) $portal['acao_recaptcha'];
+
+        // 3) reCAPTCHA Enterprise POR RESIDENCIAL — a única saída que passa o score.
+        $token = $this->capsolver()->resolverRecaptchaV2Enterprise($sitekey, $frameUrl, $acao, $proxyCampos);
+        if ($token === null || $token === '') {
+            return $this->retry('Não foi possível resolver o reCAPTCHA do TJPR.', 0.0);
+        }
+
+        // 4) POST da busca no _tj URL (é onde a origem avalia o captcha — medido).
+        $campos = [
+            'processoPageSize' => '20',
+            'processoPageNumber' => (string) max(1, (int) ($params['pagina'] ?? 1)),
+            'processoSortColumn' => 'p.numeroUnico',
+            'processoSortOrder' => 'asc',
+            'codVaraEscolhida' => '',
+            'opcaoConsultaPublica' => $portal['opcao'],
+            'flagNumeroUnico' => 'true',
+            'numeroProcesso' => $numero ?? '',
+            'nomeParte' => $nome,
+            'cpfCnpj' => $documento ?? '',
+            'oab' => '', 'oabComplemento' => '', 'oabUF' => '', 'nomeAdvogado' => '', 'loginAdvogado' => '',
+            'codComarca' => '', 'codVara' => '', 'tipoCompetencia' => '', 'turma' => '', 'codTribunal' => '',
+            'g-recaptcha-response' => $token,
+        ];
+
+        try {
+            $resp = $this->cliente($jar, $proxyUrl)
+                ->asForm()
+                ->withHeaders(['Referer' => $frameUrl, 'Origin' => $base])
+                ->post($postUrl, $campos);
+        } catch (\Throwable) {
+            return $this->retry('Falha de transporte ao consultar o TJPR.', $custo);
+        }
+
+        $bruto = (string) $resp->body();
+        $html = mb_convert_encoding($bruto, 'UTF-8', 'ISO-8859-1');
+
+        // O token foi comprado: a partir daqui, todo desfecho carrega o custo do captcha.
+        if (stripos($html, 'Captcha inv') !== false) {
+            return $this->retry('O TJPR recusou o reCAPTCHA (score). Nova tentativa pela saída residencial.', $custo);
+        }
+
+        $temTabela = stripos($html, '>Partes<') !== false || stripos($html, 'processoBuscaForm') !== false && stripos($html, '<tbody>') !== false;
+        $vazio = stripos($html, 'nenhum') !== false || stripos($html, 'o foram encontrad') !== false || stripos($html, 'sem resultado') !== false;
+
+        $relacao = $this->parser->processos($html, $base, (int) $portal['opcao']);
+
+        if ($relacao['processos'] === [] && ! $vazio && ! $temTabela) {
+            return $this->retry('Resposta inesperada do TJPR (nem relação, nem "nada consta").', $custo);
+        }
+
+        $raw = ['data' => [array_filter([
+            'processos' => $relacao['processos'],
+            'total' => $relacao['total'],
+            'tem_mais_paginas' => $relacao['tem_mais_paginas'],
+        ], fn ($v) => $v !== null)]];
+
+        $paginas = [[
+            'url' => $postUrl,
+            'metodo' => 'POST',
+            'params' => array_merge($campos, ['g-recaptcha-response' => '[token]']),
+            'http' => $resp->status(),
+            'bytes' => strlen($bruto),
+            'sha256' => hash('sha256', $bruto),
+            'html' => $html,
+        ]];
+
+        return new RespostaProvider(
+            'sucesso', $resp->status(), $raw,
+            billable: false, price: $custo, paginas: $paginas, origemRespondeu: true,
+        );
+    }
+
+    /** @return array<string, mixed>|null */
+    private function portalDe(string $slug): ?array
+    {
+        // projudi/{tribunal}/{caderno}
+        $partes = explode('/', $slug);
+        if (count($partes) !== 3 || $partes[0] !== 'projudi') {
+            return null;
+        }
+        $portal = config("consultas.providers.projudi.portais.{$partes[1]}.{$partes[2]}");
+        if (! is_array($portal)) {
+            return null;
+        }
+
+        return [
+            'habilitado' => (bool) ($portal['habilitado'] ?? false),
+            'url' => (string) ($portal['url'] ?? ''),
+            'opcao' => (string) ($portal['opcao'] ?? '1'),
+            'sitekey' => (string) ($portal['sitekey'] ?? config('consultas.providers.projudi.sitekey', '')),
+            'acao_recaptcha' => (string) ($portal['acao_recaptcha'] ?? config('consultas.providers.projudi.acao_recaptcha', 'actre_consulta_publica')),
+            'custo_captcha' => (float) ($portal['custo_captcha'] ?? config('consultas.providers.projudi.custo_captcha', 0.03)),
+        ];
+    }
+
+    private function pegar(string $url, CookieJar $jar, string $proxyUrl, string $referer): ?string
+    {
+        try {
+            $r = $this->cliente($jar, $proxyUrl)->withHeaders(['Referer' => $referer])->get($url);
+
+            return $r->successful() ? (string) $r->body() : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function cliente(CookieJar $jar, string $proxyUrl)
+    {
+        return Http::withOptions(['cookies' => $jar, 'allow_redirects' => true, 'proxy' => $proxyUrl])
+            ->timeout((int) config('consultas.providers.projudi.timeout', 60))
+            ->withHeaders(['User-Agent' => (string) config('consultas.providers.projudi.user_agent',
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36')]);
+    }
+
+    private function retry(string $mensagem, float $custo): RespostaProvider
+    {
+        return new RespostaProvider('retry', 200, [], $mensagem, billable: false, price: $custo);
+    }
+
+    private function falha(string $mensagem): RespostaProvider
+    {
+        return new RespostaProvider('retry', 0, [], $mensagem, billable: false, price: 0.0);
+    }
+}

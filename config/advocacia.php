@@ -344,6 +344,15 @@ $fontesPublicasValidadas = [
     'tjrj_eproc_primeiro_grau',
     'tjrj_eproc_segundo_grau',
     /*
+     * TJPR pela consulta pública do Projudi — 2026-09-21. DESCOBRE por CPF/CNPJ nos dois graus.
+     * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
+     * 🔴 A disponibilidade DIÁRIA é do CANÁRIO (`consulta:canario-projudi`, breaker): a fonte só
+     * VENDE quando o canário confirma o pool BR saudável, e sai sozinha quando queima. Estar aqui
+     * é "elegível a vender", não "vendendo agora". Ver `docs/provedores/tjpr-scmpp/README.md`.
+     */
+    'tjpr_projudi_primeiro_grau',
+    'tjpr_projudi_segundo_grau',
+    /*
      * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19. Fecha a praça DF na pesquisa
      * processual, que até aqui só tinha certidão de distribuição.
      *
@@ -743,6 +752,10 @@ $fontesPesquisaProcessual = [
     // entregam movimentação. Ver `TjrjEprocPrimeiroGrauFonte` e `TjrjEprocSegundoGrauFonte`.
     'tjrj_eproc_primeiro_grau',
     'tjrj_eproc_segundo_grau',
+    // ✅ TJPR Projudi (2026-09-21) — descoberta por CPF/CNPJ nos dois graus; disponibilidade diária
+    // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
+    'tjpr_projudi_primeiro_grau',
+    'tjpr_projudi_segundo_grau',
     // ✅ TJDFT pelo PJe 2.x (2026-09-19) — o primeiro card processual do Distrito Federal, e a
     // quarta das cinco praças do Brasil Salomão a ganhar pesquisa processual (falta a BA, barrada
     // por Tencent TCaptcha no PJe 1.x). Entra pelo critério de sempre: acervo que não existe no
@@ -1507,6 +1520,8 @@ return [
         'tjmg_eproc_segundo_grau' => 'estadual',
         'tjrs_eproc_segundo_grau' => 'estadual',
         'tjsc_eproc_segundo_grau' => 'estadual',
+        'tjpr_projudi_primeiro_grau' => 'estadual',
+        'tjpr_projudi_segundo_grau' => 'estadual',
         'tjrj_eproc_primeiro_grau' => 'estadual',
         'tjrj_eproc_segundo_grau' => 'estadual',
         // O TJDFT é Justiça ESTADUAL (segmento `8` do CNJ), apesar do nome e do orçamento federal
@@ -5646,6 +5661,22 @@ return [
             'profissional' => 0.50,
             'essencial' => 0.60,
         ],
+        // TJPR pela consulta pública do Projudi (2026-09-21) — mesma escada da família: um token de
+        // reCAPTCHA Enterprise por consulta (via residencial), a família cobra igual em todo tribunal.
+        'tjpr_projudi_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjpr_projudi_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
         // TJRJ pelo eproc (2026-09-17) — a mesma escada, pelo mesmo motivo: um captcha por consulta
         // (aqui Turnstile, ~R$ 0,01), e a família cobra igual em todo tribunal. O 2º grau ainda
         // gasta banda do proxy residencial, que é custo de infra, não de chamada.
@@ -6704,6 +6735,8 @@ return [
         'tjmg_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica minas gerais segunda instancia',
         'tjrs_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica rio grande do sul segunda instancia',
         'tjsc_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica santa catarina segunda instancia',
+        'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',
+        'tjpr_projudi_segundo_grau' => 'processo judicial recurso apelacao agravo projudi tribunal de justica parana segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
         'trf5_processos' => 'processo judicial justica federal acao nordeste',
         'tse_processos' => 'processo eleitoral justica eleitoral acao tse',
@@ -6762,6 +6795,8 @@ return [
         'tjmg_eproc_segundo_grau' => 'mg minas gerais processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjrs_eproc_segundo_grau' => 'rs rio grande do sul processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjsc_eproc_segundo_grau' => 'sc santa catarina processo judicial recurso apelacao agravo eproc segunda instancia',
+        'tjpr_projudi_primeiro_grau' => 'pr parana curitiba processo judicial projudi acao',
+        'tjpr_projudi_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo projudi segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
         'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',

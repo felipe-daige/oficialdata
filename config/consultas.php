@@ -686,6 +686,33 @@ return [
             'via_proxy' => (bool) env('TJRJ_CERTIDOES_VIA_PROXY', false),
         ],
 
+        // Consulta PÚBLICA do Projudi (TJPR) por CPF/CNPJ — DESCOBRE processos, ao contrário do
+        // SCMPP (CNJ-only). reCAPTCHA Enterprise por SCORE: só passa pela saída residencial
+        // (medido 2026-09-21, docs/provedores/tjpr-scmpp/smokes.md). Provider: ProjudiPublicoProvider.
+        'projudi' => [
+            'timeout' => (int) env('PROJUDI_TIMEOUT', 60),
+            'user_agent' => env('PROJUDI_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            // Um token de reCAPTCHA Enterprise por consulta (via residencial). Único custo da família.
+            'custo_captcha' => (float) env('PROJUDI_CUSTO_CAPTCHA', 0.03),
+            // Lidos da página em runtime; ficam aqui só de fallback.
+            'sitekey' => env('PROJUDI_SITEKEY', '6Lel5ngsAAAAAGd7_7JAws7FlFzamPK7-2kS8b8V'),
+            'acao_recaptcha' => env('PROJUDI_ACAO_RECAPTCHA', 'actre_consulta_publica'),
+            'portais' => [
+                'tjpr' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('PROJUDI_TJPR_1G_HABILITADO', false),
+                        'url' => env('PROJUDI_TJPR_URL', 'https://consulta.tjpr.jus.br'),
+                        'opcao' => '1',
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('PROJUDI_TJPR_2G_HABILITADO', false),
+                        'url' => env('PROJUDI_TJPR_URL', 'https://consulta.tjpr.jus.br'),
+                        'opcao' => '2',
+                    ],
+                ],
+            ],
+        ],
+
         // SCMPP/Projudi oficial — contrato em docs/provedores/tjpr-scmpp/README.md.
         'tjpr_scmpp' => [
             'habilitado' => (bool) env('TJPR_SCMPP_HABILITADO', false),
@@ -2245,6 +2272,8 @@ return [
         'tjmg_eproc_primeiro_grau' => 'TJMG — Processos do 1º grau (Minas Gerais)',
         'tjpr_scmpp_primeiro_grau' => 'TJPR — Processo por número CNJ (1º grau)',
         'tjpr_scmpp_segundo_grau' => 'TJPR — Processo por número CNJ (2º grau)',
+        'tjpr_projudi_primeiro_grau' => 'TJPR — Processos do 1º grau (Paraná)',
+        'tjpr_projudi_segundo_grau' => 'TJPR — Processos do 2º grau (Paraná)',
         'tjrs_eproc_primeiro_grau' => 'TJRS — Processos do 1º grau (Rio Grande do Sul)',
         'tjsc_eproc_primeiro_grau' => 'TJSC — Processos do 1º grau (Santa Catarina)',
         'tjmg_eproc_segundo_grau' => 'TJMG — Processos do 2º grau (Minas Gerais)',
@@ -3115,6 +3144,18 @@ return [
      *
      * A agenda (TJSP de hora em hora, os demais a cada 6 h) mora em `routes/console.php`.
      */
+    // Canário do TJPR/Projudi: busca real de hora em hora que RELIGA a fonte sozinha quando o pool
+    // BR volta a passar o reCAPTCHA por score, e a mantém fora enquanto está queimado. Espelha os
+    // retries de produção (2 tentativas) para não piscar no ~2/3. Ver ConsultaCanarioProjudiCommand.
+    'canario_projudi' => [
+        'ativo' => (bool) env('CONSULTAS_CANARIO_PROJUDI_ATIVO', true),
+        // Tentativas por corrida (espelha o auto-retry). ≥1 sucesso = pool saudável → religa.
+        'tentativas' => (int) env('CONSULTAS_CANARIO_PROJUDI_TENTATIVAS', 2),
+        // Alvo com acervo MEDIDO (Copel), pelo 1º grau — o pool de egresso é o mesmo dos dois graus.
+        'alvo' => env('CONSULTAS_CANARIO_PROJUDI_ALVO', '76483817000120'),
+        'alvo_nome' => env('CONSULTAS_CANARIO_PROJUDI_ALVO_NOME', 'COMPANHIA PARANAENSE DE ENERGIA - COPEL'),
+    ],
+
     'canario_tribunal' => [
         'ativo' => (bool) env('CONSULTAS_CANARIO_TRIBUNAL_ATIVO', true),
 

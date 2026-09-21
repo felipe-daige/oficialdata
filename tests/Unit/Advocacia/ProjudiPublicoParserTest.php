@@ -1,0 +1,72 @@
+<?php
+
+use App\Services\Consultas\Eproc\ParteConsultada;
+use App\Services\Consultas\Projudi\ProjudiResultadoParser;
+
+/**
+ * Fixtures REAIS da consulta pública do Projudi (TJPR), capturadas em 2026-09-21 (CNPJ da Copel),
+ * já em UTF-8 como o provider entrega ao parser. Ver docs/provedores/tjpr-scmpp/smokes.md.
+ */
+function projudiFixture(string $grau): string
+{
+    return file_get_contents(base_path("tests/Fixtures/Consultas/tjpr_projudi_{$grau}.html"));
+}
+
+it('lê a relação do 1º grau: número, classe, assunto, distribuição, ficha e polos', function () {
+    $r = (new ProjudiResultadoParser)->processos(projudiFixture('1g'), 'https://consulta.tjpr.jus.br', 1);
+
+    expect($r['processos'])->not->toBeEmpty();
+    expect($r['total'])->toBeGreaterThan(1000);          // Copel tem dezenas de milhares
+    expect($r['tem_mais_paginas'])->toBeTrue();
+
+    $p = collect($r['processos'])->firstWhere('processo', '0000001-26.2011.8.16.0083');
+    expect($p)->not->toBeNull();
+    expect($p['classe'])->toContain('Juizado Especial');
+    expect($p['assunto'])->toBe('Indenização por Dano Moral');
+    expect($p['distribuicao'])->toBe('2011-01-02 23:03:33');
+    expect($p['ficha_url'])->toStartWith('https://consulta.tjpr.jus.br/projudi_consulta/processo/consultaPublica.do?_tj=');
+    expect($p['grau'])->toBe(1);
+    expect($p['polo_passivo'])->toContain('COMPANHIA PARANAENSE DE ENERGIA - COPEL');
+    expect($p['partes_rotulos'])->toContain('polo_ativo')->toContain('polo_passivo');
+});
+
+it('lê a relação do 2º grau com os rótulos próprios (Recorrente/Recorrido/Terceiro)', function () {
+    $r = (new ProjudiResultadoParser)->processos(projudiFixture('2g'), 'https://consulta.tjpr.jus.br', 2);
+
+    expect(count($r['processos']))->toBe(17);
+    $p = $r['processos'][0];
+    expect($p['grau'])->toBe(2);
+    expect($p['classe'])->toContain('Recurso Inominado');
+    // O 2º grau nomeia os polos de outro jeito — o parser é agnóstico ao rótulo.
+    expect($p['partes_rotulos'])->toContain('recorrente');
+    $chaves = array_keys(array_filter($p, fn ($v, $k) => in_array($k, $p['partes_rotulos'], true), ARRAY_FILTER_USE_BOTH));
+    expect($chaves)->not->toBeEmpty();
+});
+
+it('resolve a parte consultada pelo nome, sem chutar em empate', function () {
+    $r = (new ProjudiResultadoParser)->processos(projudiFixture('1g'), 'https://consulta.tjpr.jus.br', 1);
+    $resolver = new ParteConsultada;
+
+    $p = collect($r['processos'])->firstWhere('processo', '0000001-26.2011.8.16.0083');
+    $achado = $resolver->resolver($p, 'COMPANHIA PARANAENSE DE ENERGIA - COPEL');
+
+    expect($achado)->not->toBeNull();
+    expect($achado[0])->toBe('COMPANHIA PARANAENSE DE ENERGIA - COPEL');
+    expect($achado[1])->toBe('Polo_Passivo');
+});
+
+it('nunca grava polo vazio: cada rótulo aponta para nomes reais', function () {
+    foreach (['1g', '2g'] as $g) {
+        $r = (new ProjudiResultadoParser)->processos(projudiFixture($g), 'https://consulta.tjpr.jus.br', $g === '2g' ? 2 : 1);
+
+        foreach ($r['processos'] as $p) {
+            expect($p['processo'])->toMatch('/^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$/');
+            // Todo rótulo em partes_rotulos existe como chave e traz string não-vazia — o parser
+            // não inventa polo (a garantia que permite reusar `ParteConsultada` sem chutar).
+            foreach ($p['partes_rotulos'] ?? [] as $rotulo) {
+                expect($p)->toHaveKey($rotulo);
+                expect(trim((string) $p[$rotulo]))->not->toBe('');
+            }
+        }
+    }
+});

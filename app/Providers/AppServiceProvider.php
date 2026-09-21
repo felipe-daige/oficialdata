@@ -504,6 +504,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjprScmppPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjprScmppSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjprProjudiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjprProjudiSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrsEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjscEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocSegundoGrauFonte,

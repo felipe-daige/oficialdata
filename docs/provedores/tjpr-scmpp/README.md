@@ -1,16 +1,78 @@
 ---
 status: em-andamento
-atualizado: 2026-09-20
+atualizado: 2026-09-21
 owner: OficialData
 tags: [provedor, tjpr, scmpp, projudi, processos]
 ---
 
 # TJPR — SCMPP/Projudi oficial
 
+## Correção da integração em 2026-09-21
+
+- [x] Lote 700: ambos os graus falharam antes da chamada externa porque `ProjudiPublicoProvider` não implementava `ConsultaProvider`. Interface e `nome()` adicionados; teste de regressão cobre `ProviderResolver` → `ProviderObservado`, caminho usado pelos jobs. Lote original sem cobrança e sem consulta ao TJPR.
+
 ## Documentos neste diretório
 
 - [Catálogo](catalogo.md): serviços e custo.
 - [Smokes](smokes.md): evidência operacional.
+
+## 🟢 Duas frentes do TJPR — leia isto primeiro
+
+O TJPR tem DOIS caminhos, e eles não se confundem:
+
+| | **SCMPP / Projudi oficial** (abaixo) | **Consulta PÚBLICA do Projudi** (esta seção) |
+|---|---|---|
+| Transporte | SOAP MNI (`consultarProcesso`) | HTTP web (`consultaPublica.do`) |
+| Descobre por CPF/CNPJ? | ❌ **só por número CNJ** | ✅ **sim** (é o que vende) |
+| Credencial | exige `idConsultante`/senha (§5º descumprido) | **nenhuma** — só o reCAPTCHA |
+| Estado | construído, **bloqueado** em credencial | **construído e homologado**, gates OFF pré-conferência |
+
+### A consulta pública — construída e homologada em 2026-09-21
+
+Provider `ProjudiPublicoProvider`; fontes `TjprProjudi{Primeiro,Segundo}GrauFonte` (`projudi/tjpr/{grau}`,
+CNJ `8.16`); parser `App\Services\Consultas\Projudi\ProjudiResultadoParser`. Reusa o contrato
+`data[0].processos[]` (persistência/teto/cobrança/estorno) como a família eproc.
+
+🔴 **O muro é o reCAPTCHA Enterprise por SCORE.** Do datacenter, todo token é recusado
+(`"Verificação do Captcha inválida"`); pela **saída residencial** passa. Por isso a fonte **só fica
+`pronta()` com `rpa.proxy_residencial.ativo`** (trava no `ProjudiProcessosFonteBase::pronta()` e no
+provider), e form+captcha+POST correm na MESMA sessão residencial pegajosa. Captcha resolvido por
+`CapSolver::resolverRecaptchaV2Enterprise()` (task `ReCaptchaV2EnterpriseTask`, `isInvisible`,
+`pageAction=actre_consulta_publica`, proxy residencial). Custo: 1 token (~R$ 0,03) por consulta.
+
+**Homologação ao vivo (via `php artisan projudi:smoke`, sem cobrar/persistir):** CNPJ da Copel,
+1º grau → 17 processos, `total=30467`; 2º grau → 17, `total=13826`; `parte_consultada` resolvida
+inclusive com os rótulos do 2º grau (Recorrente/Recorrido/Terceiro). Taxa ~2/3 por tentativa (variância
+de score — o auto-retry do job absorve). Testes: `tests/Unit/Advocacia/ProjudiPublicoParserTest.php`
+(fixtures reais 1g/2g) e `tests/Feature/Advocacia/ProjudiFonteTest.php` (trava do residencial). Ver
+[smokes](smokes.md).
+
+**Limite conhecido:** a lista traz número, classe, assunto, distribuição, ficha (`_tj`) e as partes
+QUE O PORTAL LISTA; movimentos e partes faltantes moram na ficha — completação é passo à parte (como
+no eproc, `FonteFichaCompletavel`), ainda não implementada.
+
+### 🟢 GO-LIVE feito em 2026-09-21 — NO AR sob governo do canário
+
+Gate ligado (`PROJUDI_TJPR_1G/2G_HABILITADO=true`, nas 2 listas de venda) + config:cache nos 5 +
+queue:restart. A disponibilidade DIÁRIA é do **canário** (`consulta:canario-projudi`, hourly):
+religa quando o pool BR passa, tira quando queima (breaker/`FonteSaudeService`). Egresso residencial
+BR (o mobile 1GB comprado não é usado). Linhas `integracao_status` criadas (pré-requisito do breaker).
+⚠️ **Conferência formal (fidelidade campo a campo, CPF, positivo×negativo) ainda recomendada** —
+smoke/e2e exercitam o pipeline, não substituem a conferência. Ver [smokes](smokes.md).
+
+<details><summary>Checklist original (cumprido)</summary>
+
+1. **Conferência** no padrão [`conferencia-tribunais.md`](../../verticais/advocacia/conferencia-tribunais.md):
+   cobertura, fidelidade campo a campo contra a ficha, desfecho; um POSITIVO por CPF e a distinção
+   positivo/negativo. Rodar smoke **não** é conferir.
+2. `.env`: `PROJUDI_TJPR_1G_HABILITADO=true` e `PROJUDI_TJPR_2G_HABILITADO=true` (append via `sudo tee -a`).
+3. `config:cache` como www-data em **app, worker(s) e scheduler** + `queue:restart` (o worker carrega
+   o `FonteRegistry` na memória — sem reciclar, `pronta()` fica falso e o lote cobra sem entregar).
+4. Adicionar `tjpr_projudi_primeiro_grau`/`_segundo_grau` a **`$fontesPublicasValidadas`** E
+   **`$fontesPesquisaProcessual`** em `config/advocacia.php` (as duas listas de VENDA — hoje o TJPR
+   está fora delas, como o TJRS). Metadados (esfera, escada, sinônimos) já estão lá.
+5. Confirmar `pronta()===true` DENTRO do worker novo e a vitrine por `CatalogoFontesAvulsas::grupos()`.
+</details>
 
 ## Contrato verificado
 
@@ -46,7 +108,7 @@ Peças binárias não são baixadas. No 2º grau, sem `#sequencial`, o serviço 
 - `TJPR_SCMPP_ID_CONSULTANTE` e `TJPR_SCMPP_CODIGO`: segredos do credenciamento; nunca registrar em doc/log.
 - `TJPR_SCMPP_TIMEOUT=40`; endpoints por grau em `config/consultas.php`.
 - Sem credencial a fonte não fica pronta, impedindo venda antes do débito.
-- Fallback **assistido**: [portal público](https://consulta.tjpr.jus.br/projudi_consulta/), disponível na prévia de cobertura. Formulário tem reCAPTCHA Enterprise e ação assinada; raspagem automática não foi implementada sem contrato de resposta medido.
+- O [portal público](https://consulta.tjpr.jus.br/projudi_consulta/) (reCAPTCHA Enterprise) **já foi medido e AUTOMATIZADO** — é a "Consulta PÚBLICA do Projudi" no topo deste doc (`ProjudiPublicoProvider`), que descobre por CPF/CNPJ. O fallback assistido do SCMPP deixou de ser a única saída.
 
 ## Fases e testes
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-20
+atualizado: 2026-09-21
 owner: OficialData
 tags: [provedor, tjpr, smokes]
 ---
@@ -22,3 +22,117 @@ UA `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrom
 | Valores inventados de teste | 200/474 | false | Usuário não encontrado. |
 
 Confirma o relato recebido de Claude. Sem credenciais reais, dados processuais ou custo. A Resolução 532-OE §5º dispensa cadastro/login/senha, mas **estes dois endpoints recusaram acesso anônimo**. Isso não demonstra inexistência universal de outro endpoint. Os oito caminhos 404 citados por Claude não foram repetidos nesta sessão. Evidência temporária `/tmp/recheck-pr*.html` e `/tmp/recheck-sul-results.json`. Gates mantidos desligados.
+
+## 2026-09-21 — Reconferência: acesso anônimo (§5º) continua NÃO implementado
+
+`consultarProcesso` (SOAP 1.1) no `projudiIntercomunicacaoWebService222`, número público do manual
+`00155884420108160012`, **sem credenciais**, do IP de produção. SOAPAction correto é
+`http://www.cnj.jus.br/servico-intercomunicacao-2.2.2/consultarProcesso` (com SOAPAction ausente ou
+`""` o servidor aceita igual; com o nome curto dá `500 does not match an operation`).
+
+- HTTP 200, 494B, `<sucesso>false</sucesso>`, `<mensagem>Usuário web service ou login não informado.</mensagem>`
+
+Mesmo resultado de 2026-09-20. A Resolução 532-OE §5º segue descumprida no endpoint. Sem credencial,
+sem dado processual, R$ 0. Gates permanecem OFF. **Desbloqueio depende de ação externa** (e-mail à
+SETI cobrando o §5º, ou obtenção do credenciamento legado `idConsultante`/`codigo`) — não há o que
+construir no código até lá.
+
+## 2026-09-21 — Consulta PÚBLICA do Projudi TEM descoberta por CPF/CNPJ (contrato medido, R$ 0)
+
+O SCMPP é CNJ-only, mas a consulta pública web (`consulta.tjpr.jus.br/projudi_consulta/`) **busca por
+CPF/CNPJ** — é o caminho que vende. Contrato medido do IP de produção, só GET, sem captcha pago:
+
+- Entrada: home é frameset; o frame `mainFrame` é
+  `/projudi_consulta/processo/consultaPublica.do;jsessionid=<SID>?_tj=<TOKEN_ENTRADA>`. O `jsessionid`
+  vem **reescrito na URL** (Projudi); o `_tj` de entrada é estável (`8a6c53f8...16d3a6b758b3d398283`).
+- Form `processoBuscaForm` → `POST /projudi_consulta/processo/consultaPublica.do?actionType=pesquisar`.
+  No submit o JS reescreve o action com um `_tj` NOVO por página (ex.: `8a6c53f8...43293bdc`).
+- Campos de busca: **`cpfCnpj`**, `nomeParte`, `numeroProcesso`+`flagNumeroUnico`, `oab`/`oabUF`/
+  `oabComplemento`/`nomeAdvogado`, `codComarca`/`codVara`/`tipoCompetencia`/`turma`,
+  `opcaoConsultaPublica` (radio). Paginação: `processoPageNumber`, `processoPageSize=20`,
+  `processoSortColumn=p.numeroUnico`, `processoSortOrder=asc`.
+- 🟢 O próprio form declara: *"Consultas por 'Número do Processo', 'CPF' ou 'CNPJ' NÃO exigem
+  complementação de Comarca, Juízo, Tipo de Competência e Órgão Julgador"* — logo busca por documento
+  é de primeira classe e dispensa filtros.
+- 🔴 **reCAPTCHA Enterprise:** `enterprise.js?render=6Lel5ngsAAAAAGd7_7JAws7FlFzamPK7-2kS8b8V`,
+  botão `g-recaptcha` `data-sitekey="6Lel5ngsAAAAAGd7_7JAws7FlFzamPK7-2kS8b8V"`
+  `data-action="actre_consulta_publica"` `data-callback="onSubmit"`. Token vai no POST como
+  `g-recaptcha-response`. (Há um 2º sitekey `6LcPUCoU...` COMENTADO — ignorar.)
+- Keycloak `sso.tjpr.jus.br` (realm `production`, client `projudi-ui`) é para login de advogado —
+  a consulta pública **não** exige login, só o reCAPTCHA.
+
+**Viável e vale a pena** (ao contrário do SCMPP CNJ-only). Próximo passo: provar que um token do
+CapSolver (task reCAPTCHA Enterprise, esse sitekey+action) é ACEITO no POST — 1 smoke pago de
+captcha, saída salva. Só então construir provider+fonte no padrão da família.
+
+## 2026-09-21 — 🟢 PROVADO: consulta pública por CPF/CNPJ passa o reCAPTCHA por saída RESIDENCIAL
+
+Smoke pago (CapSolver + IPRoyal). Alvo público: CNPJ da Copel `76483817000120`, 1º grau.
+
+**O que reprovava:** o reCAPTCHA é **Enterprise SCORE-based** (`enterprise.js?render=`, botão
+`g-recaptcha` invisível, `data-action="actre_consulta_publica"`). Do IP de **datacenter** (proxyless),
+TODO token — v3, v3-enterprise, v2-enterprise-invisível — voltou `"Verificação do Captcha inválida"`.
+Não é tipo de token nem ação: é o **score** que o `createAssessment` do TJPR atribui à origem. Mesma
+classe de muro do gov.br (§3.3 de `certidoes-govbr-eproc.md`), mas em `.jus.br`.
+
+**O que passou:** CapSolver `ReCaptchaV2EnterpriseTask` (`isInvisible`, `pageAction=actre_consulta_publica`)
+**resolvido por proxy residencial IPRoyal**, com o form GET e o POST na **mesma sessão pegajosa**
+residencial. Resultado: `POST 200, 90.016 bytes, 20 processos` na página 1 (`processoPageSize=20`),
+números reais `0000001-26.2011.8.16.0083` etc. `.8.16.` = TJPR.
+
+**Recipe da fonte (a construir):**
+- Transporte HTTP, **via_proxy_residencial obrigatório** (sem ela é 100% `Captcha inválida` — a fonte
+  não fica `pronta()` sem o residencial, padrão do `-cp` do TJRJ).
+- Fluxo: GET home (frameset) → extrai frame `consultaPublica.do;jsessionid=…?_tj=<entrada>` → GET frame
+  → extrai `_tj` de submit do `onSubmit` → CapSolver v2-enterprise-invisível **por residencial** →
+  POST no `_tj` URL (NÃO `actionType=pesquisar`) com `cpfCnpj` + `g-recaptcha-response` + campos.
+- `opcaoConsultaPublica`: `1`=1º grau, `2`=2º grau. Busca por `cpfCnpj`, `nomeParte` ou
+  `numeroProcesso`+`flagNumeroUnico`. Paginação `processoPageNumber`/`processoPageSize`.
+- Custo: 1 token CapSolver + GB residencial por consulta → `custoCreditos()` reflete captcha.
+- CNJ `8.16`. Saída bruta salva em `/tmp/projudi_res_proxy.html` (container) durante o smoke.
+
+**Muda o veredito da frente:** ao contrário do SCMPP (CNJ-only, credenciado), a consulta pública
+**descobre por CPF/CNPJ nos dois graus** e é o caminho que vende. Frente REABERTA (era `congelado`
+o eproc/TJRS; este é o Projudi público do TJPR).
+
+## 2026-09-21 (noite) — navegador honesto NÃO resolve o Projudi; o muro é reputação de IP
+
+Depois que o score caiu a ~0/12 sob volume (residencial + CapSolver), testei se a receita do
+navegador HONESTO do CND Federal (Chrome real headful no rpa-1, `spawn`+`connect`, zero stealth)
+resolveria o reCAPTCHA do Projudi sem solver:
+
+| Egresso | Método | Desfecho |
+|---|---|---|
+| Datacenter (rpa-1) | Chrome honesto headful, clica Pesquisar | **DESAFIO_VISIVEL** (score baixo → puzzle) |
+| Residencial (IPRoyal) | Chrome honesto headful + `page.authenticate` | **CAPTCHA_INVALIDA** (token emitido, score reprova) |
+| Residencial | CapSolver `ReCaptchaV2EnterpriseTask` | **CAPTCHA_INVALIDA** (0/12 hoje; 2/3 de manhã) |
+
+🔴 **Conclusão:** ao contrário do hCaptcha da Receita (onde o navegador honesto passa 8/10), no
+reCAPTCHA Enterprise do Projudi **o navegador honesto NÃO adiciona nada** — quem manda é a
+**reputação do IP**. O residencial ajudou de manhã (2/3) e queimou ao longo do dia. Portar a RPA de
+navegador honesto **não vale** para esta fonte (medido, não suposto).
+
+**Caminho real de confiabilidade:** IP de **maior reputação** — proxy **móvel/4G** (o lever que o
+CapSolver/navegador não superam por conta própria) — ou **cooldown** do residencial (o score deve
+recuperar em horas) + rate-limit dos solves. Gate segue OFF até um desses provar ≥8/10.
+
+## 2026-09-21 (noite) — TJPR Projudi NO AR sob governo do canário (religa sozinho)
+
+Decidido não perseguir mobile (mede 2/3 igual ao residencial BR; o teto de ~1/3 é o solve do
+CapSolver, não o IP) nem navegador honesto (medido, não ajuda). Solução de confiabilidade:
+**os 3 retries do job (~96%) + auto-gate pelo canário.**
+
+- `consulta:canario-projudi` (agendado **de hora em hora**, `routes/console.php`): busca real num
+  alvo com acervo (Copel), até `consultas.canario_projudi.tentativas` (2) — espelha o auto-retry.
+  ≥1 sucesso → `FonteSaudeService::reabrirSeDerrubadaPeloCanario` (**religa**); 0/2 →
+  `marcarFormaQuebrada` (**tira da venda**). Só reabre o que o canário derrubou; manutenção manual vence.
+- Egresso: **residencial BR** (`ProxyResidencial`, `country-br`) — o **mobile 1GB do IPRoyal NÃO é
+  usado** por produção nem pelo canário (foi só teste manual; ~10MB gastos medindo).
+- Pré-requisito descoberto: a fonte precisa de linha em `integracao_status` (senão o breaker é no-op).
+  Criadas para os dois graus (derivam de `advocacia.grupos` → o `IntegracaoStatusSeeder` as cobre).
+- Gate ligado (`PROJUDI_TJPR_1G/2G_HABILITADO=true`, nas 2 listas de venda), mas a disponibilidade
+  DIÁRIA é do canário. Ligado com hold-down; **na 1ª corrida o pool estava saudável (procs=17) e o
+  canário religou** — o 0/12 de mais cedo era burn transitório, já recuperado.
+
+**Custo do canário:** ≤2 solves/hora (~R$1/dia) enquanto vigia; para de gastar nada extra quando
+saudável (1ª tentativa passa). Conferência formal (fidelidade campo a campo, CPF) ainda recomendada.
