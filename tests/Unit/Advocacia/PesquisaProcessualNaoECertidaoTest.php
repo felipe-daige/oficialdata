@@ -156,9 +156,11 @@ test('pesquisa e certidao custam o mesmo — a distincao e a TELA, nao o preco',
     // ninguém "conserte" a clareza mexendo na tabela de preços de novo.
     $catalogo = app(CatalogoFontesAvulsas::class);
 
+    // Desde 2026-09-20 a certidão de tribunal é R$ 1,00, o mesmo da pesquisa — o que torna a
+    // afirmação do título literal, e não mais aproximada.
     expect($catalogo->precoDe('tjsp_esaj_primeiro_grau'))->toBe(1.00)
-        ->and($catalogo->precoDe('certidao_mpf'))->toBe(1.50)
-        ->and($catalogo->precoDe('certidao_tjsp'))->toBe(1.50);
+        ->and($catalogo->precoDe('certidao_mpf'))->toBe(1.00)
+        ->and($catalogo->precoDe('certidao_tjsp'))->toBe(1.00);
 });
 
 test('certidao_tjsp declara esfera assim que o mapa de esferas existir', function () {

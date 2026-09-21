@@ -60,7 +60,7 @@ test('catalogo avulso expoe fontes operacionais e futuras agrupadas', function (
         ->and($fontes['car_imovel']['documentos_aceitos_label'])->toBe('CPF/CNPJ + CAR');
 
     $overrides = (array) config('advocacia.precos', []);
-    expect($overrides['certidao_tjms'] ?? null)->toBe(1.50); // preço único das certidões de tribunal (2026-09-18)
+    expect($overrides['certidao_tjms'] ?? null)->toBe(1.00); // preço único das certidões de tribunal (R$ 1,00 desde 2026-09-20)
 });
 
 test('fontes PF sensiveis ficam registradas mas desligadas por padrao', function () {

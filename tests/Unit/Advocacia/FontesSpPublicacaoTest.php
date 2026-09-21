@@ -347,6 +347,25 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'tjmg_eproc_primeiro_grau',
         'tjmg_eproc_segundo_grau',
         /*
+         * As quatro praças de 2026-09-20. Estar AQUI é liberação de fonte pública, não prontidão:
+         * quem decide se o card aparece é `pronta()`, e só o TJSC responde `true` hoje.
+         *
+         * ✅ **TJSC pelo eproc, os dois graus — NO AR.** O bloqueio que a segurava era User-Agent,
+         * não IP: sem UA de navegador o portal devolve página de bloqueio, com Chrome devolve o
+         * formulário. Conferida em cobertura, fidelidade e desfecho contra a ficha (1000 = 1000
+         * linhas, 0 divergência) e provada também por OAB (416 processos no 1º grau, 92 no 2º).
+         *
+         * ⏸️ **TJRS (`403` de borda) e TJPR (SCMPP ainda exige credencial) NÃO entram aqui** —
+         * estar nesta lista é estar vendendo, e o laço abaixo exige que toda liberada apareça
+         * selecionável na vitrine. Elas entram junto com o gate, quando `pronta()` virar `true`.
+         *
+         * ✅ **TJDFT pelo PJe 2.x:** a SPA com API REST e busca pública por documento.
+         */
+        'tjdft_pje_primeiro_grau',
+        'tjdft_pje_segundo_grau',
+        'tjsc_eproc_primeiro_grau',
+        'tjsc_eproc_segundo_grau',
+        /*
          * TJRJ pelo EPROC, os dois graus (2026-09-17). Provado do IP de produção, SEM proxy, com o
          * CNPJ da Light (`60444437000146`): 1.000 processos — o teto que o portal escreve —, 989 de
          * 2025. Ficha do `3029472-36.2024.8.19.0038` com a trilha inteira (14 eventos, do 1 ao 14)

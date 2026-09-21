@@ -327,12 +327,11 @@ $fontesPublicasValidadas = [
      * (64 e 135 eventos) e o prazo escrito no evento. Mesmo custo do TRF6: um captcha por consulta.
      */
     'tjmg_eproc_primeiro_grau',
-    'tjpr_scmpp_primeiro_grau',
-    'tjpr_scmpp_segundo_grau',
-    'tjrs_eproc_primeiro_grau',
+    // ⚠️ Estar nesta lista é estar VENDENDO, não "construída": o `FontesSpPublicacaoTest` exige
+    // que toda liberada apareça selecionável na vitrine. TJRS (`403` de borda) e TJPR (SCMPP ainda
+    // exige credencial) ficam de fora até `pronta()` virar `true` — entram junto com o gate.
     'tjsc_eproc_primeiro_grau',
     'tjmg_eproc_segundo_grau',
-    'tjrs_eproc_segundo_grau',
     'tjsc_eproc_segundo_grau',
     /*
      * TJRJ pelo EPROC, os dois graus — 2026-09-17. Provado do IP de produção: 1.000 processos por
@@ -737,10 +736,8 @@ $fontesPesquisaProcessual = [
     // ✅ TJMG pelo eproc, 1º e 2º grau (2026-09-14) — a porta que devolveu o card a Minas no mesmo
     // dia em que o PJe saiu. Ver `TjmgEprocPrimeiroGrauFonte`.
     'tjmg_eproc_primeiro_grau',
-    'tjrs_eproc_primeiro_grau',
     'tjsc_eproc_primeiro_grau',
     'tjmg_eproc_segundo_grau',
-    'tjrs_eproc_segundo_grau',
     'tjsc_eproc_segundo_grau',
     // ✅ TJRJ pelo eproc, 1º e 2º grau (2026-09-17) — os primeiros cards processuais do Rio que
     // entregam movimentação. Ver `TjrjEprocPrimeiroGrauFonte` e `TjrjEprocSegundoGrauFonte`.

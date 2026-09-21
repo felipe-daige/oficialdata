@@ -75,7 +75,7 @@ it('vende a R$ 2,00, fora da janela de admin, com o PF só onde há PDF conferid
     foreach (['certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia'] as $chave) {
         // Saíram da janela em 2026-09-12: PJ provado nas três, com os PDFs abertos.
         expect(JanelaFonte::emJanelaFechada($chave))->toBeFalse();
-        expect($catalogo->precoDe($chave))->toBe(2.00);
+        expect($catalogo->precoDe($chave))->toBe(1.00);
         expect(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PF', 'PJ']);
     }
 

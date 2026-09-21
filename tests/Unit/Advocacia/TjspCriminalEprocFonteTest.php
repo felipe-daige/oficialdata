@@ -132,19 +132,25 @@ test('sem credencial do solicitante a fonte fica INDISPONIVEL, nunca cobrando', 
         ->and($fonte->aplicavelPara($pj()))->toBeFalse();
 });
 
-test('o preco e o de 2 etapas, nao o da criminal de 2º grau', function () {
-    // A de 2º grau sai por requerimento GRATUITO ao DEPRO; esta paga pedido + conferências na
-    // InfoSimples. Copiar o preço de lá daria margem negativa.
-    expect((new TjspCriminalEprocFonte)->custoCreditos())->toBe(2.00);
+test('a fonte declara o preco da certidao de tribunal', function () {
+    // ⚠️ Este teste dizia "o preço é o de 2 etapas, não o da criminal de 2º grau" e travava
+    // R$ 2,00, porque a de 2º grau sai por requerimento GRATUITO ao DEPRO enquanto esta paga
+    // pedido + conferências na InfoSimples. Com a certidão de tribunal unificada em R$ 1,00
+    // (2026-09-20) os dois números convergiram e a distinção deixou de existir no preço — o que
+    // continua valendo é a fonte DECLARAR o seu, em vez de herdar default em silêncio.
+    expect((new TjspCriminalEprocFonte)->custoCreditos())->toBe(1.00);
 });
 
-test('o preco de VENDA tem linha propria — o default de R$ 1,00 nao cobre 2 etapas', function () {
+test('o preco de VENDA tem linha propria e acompanha a irma civel', function () {
     // 🔴 Este teste existe porque o defeito ACONTECEU nesta fonte, e só apareceu ao renderizar o
     // card: `consultas.fontes.*` alimenta `custoCreditos()`, mas quem o card lê é
     // `advocacia.precos` ([[feedback-preco-venda-nao-e-chave-de-execucao]]). Sem a linha, a fonte
     // declarava R$ 2,00 e ANUNCIAVA R$ 1,00 — metade, sobre um ciclo que custa R$ 0,46 no provedor.
+    // ⚠️ Hoje a linha vale o mesmo que o default (R$ 1,00 desde 2026-09-20), então ela não corrige
+    // mais nada sozinha — o que ela guarda é o PAR: se a cível mudar, esta tem de mudar junto, e a
+    // asserção abaixo é que impede as duas de divergirem em silêncio de novo.
     expect((array) config('advocacia.precos'))->toHaveKey('certidao_tjsp_criminal_eproc')
-        ->and(config('advocacia.precos.certidao_tjsp_criminal_eproc'))->toBe(1.50)
+        ->and(config('advocacia.precos.certidao_tjsp_criminal_eproc'))->toBe(1.00)
         // O mesmo número da irmã cível do eproc: mesmo portal, mesmo par pedido→obter, mesmo custo.
         ->and(config('advocacia.precos.certidao_tjsp_criminal_eproc'))
         ->toBe(config('advocacia.precos.certidao_tjsp'));
