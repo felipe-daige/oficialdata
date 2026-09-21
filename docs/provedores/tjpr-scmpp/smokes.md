@@ -122,7 +122,7 @@ Decidido não perseguir mobile (mede 2/3 igual ao residencial BR; o teto de ~1/3
 CapSolver, não o IP) nem navegador honesto (medido, não ajuda). Solução de confiabilidade:
 **os 3 retries do job (~96%) + auto-gate pelo canário.**
 
-- `consulta:canario-projudi` (agendado **de hora em hora**, `routes/console.php`): busca real num
+- `consulta:canario-projudi` (agendado **a cada 6h** e **só sonda quando a fonte está down** — economia de IP; no ar, o tráfego real + breaker cuidam): busca real num
   alvo com acervo (Copel), até `consultas.canario_projudi.tentativas` (2) — espelha o auto-retry.
   ≥1 sucesso → `FonteSaudeService::reabrirSeDerrubadaPeloCanario` (**religa**); 0/2 →
   `marcarFormaQuebrada` (**tira da venda**). Só reabre o que o canário derrubou; manutenção manual vence.

@@ -54,7 +54,7 @@ no eproc, `FonteFichaCompletavel`), ainda não implementada.
 ### 🟢 GO-LIVE feito em 2026-09-21 — NO AR sob governo do canário
 
 Gate ligado (`PROJUDI_TJPR_1G/2G_HABILITADO=true`, nas 2 listas de venda) + config:cache nos 5 +
-queue:restart. A disponibilidade DIÁRIA é do **canário** (`consulta:canario-projudi`, hourly):
+queue:restart. A disponibilidade DIÁRIA é do **canário** (`consulta:canario-projudi`, a cada 6h, só sonda quando down):
 religa quando o pool BR passa, tira quando queima (breaker/`FonteSaudeService`). Egresso residencial
 BR (o mobile 1GB comprado não é usado). Linhas `integracao_status` criadas (pré-requisito do breaker).
 ⚠️ **Conferência formal (fidelidade campo a campo, CPF, positivo×negativo) ainda recomendada** —
