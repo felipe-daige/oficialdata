@@ -26,9 +26,9 @@ Fallback **assistido** ao portal oficial na prévia de cobertura. Não há segun
 
 - `EPROC_TJRS_1G_HABILITADO`/`EPROC_TJRS_2G_HABILITADO`: `false`.
 - `EPROC_TJRS_1G_URL`/`EPROC_TJRS_2G_URL`: hosts oficiais por grau.
-- `EPROC_TJRS_VIA_PROXY_RESIDENCIAL`: opcional; exige proxy ativo. **Não resolveu o bloqueio medido nesta sessão.**
+- `EPROC_TJRS_VIA_PROXY_RESIDENCIAL`: opcional. 🔴 **Não serve, e a hipótese morreu em 2026-09-21:** o `403` não é egresso — Chrome real do IP de produção leva o mesmo `403`. O eproc do TJRS está atrás do SSO do PDPJ (`sso.cloud.pje.jus.br`, `client_id=eproc-tjrs-1g`), a MESMA porta GOV.BR do TJSP. Caminho é importar sessão, não trocar de saída. Ver [smokes](smokes.md).
 - [x] Fontes, catálogo, roteamento e testes do transporte compartilhado.
-- [ ] Destravar HTTP; validar CAPTCHA, ficha, CPF/CNPJ e ambos os graus.
+- [ ] Importar sessão GOV.BR (playbook do TJSP, já no ar) e confirmar que a conta Prata do titular abre a consulta do TJRS — pode exigir OAB. Só então CAPTCHA, ficha e os dois graus.
 - [ ] Homologar chave autorizada, completude e atualização antes de ativar.
 
 `ProcessosSulTest` e regressão `EprocTrf6Test`/`EprocTjmgTest`/`EprocTjrjTest`: fixtures compartilhadas **não homologam RS**. [Motor](../../produtos/monitoramento-processos/eproc-direto.md).
