@@ -37,7 +37,7 @@ abstract class TjrsInelegibilidadeFonteBase extends TjrsDistribuicaoFonteBase
     /** Sem sexo, nacionalidade e estado civil: a qualificação do 2º grau é mais curta. */
     protected function requisitosPf(): array
     {
-        return ['rg', 'orgao_expedidor', 'nome_mae', 'birthdate'];
+        return ['rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'];
     }
 
     protected function mensagemNegativa(): string

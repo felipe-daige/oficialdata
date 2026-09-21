@@ -3207,6 +3207,11 @@ class ConsultaController extends Controller
             // ver AntecedentesSpFonte::aplicavelPara().
             'dados_pf.*.genero' => 'nullable|string|in:MASCULINO,FEMININO',
             'dados_pf.*.rg' => 'nullable|string|max:20',
+            // 🔴 Sem esta linha o campo chegava e o `validate()` o DESCARTAVA em silêncio: as 11
+            // certidões do TJRS e as 9 do TJBA exigem `orgao_expedidor` e ficavam INDISPONÍVEL
+            // para todo CPF. A origem exige de verdade — medido: sem ele o TJRS recusa.
+            'dados_pf.*.orgao_expedidor' => 'nullable|string|max:20',
+            'dados_pf.*.uf_rg' => ['nullable', 'string', \App\Support\Uf::regra('UF do RG')],
             'dados_pf.*.rg_digito' => 'nullable|string|max:2',
             'dados_pf.*.rg_expedicao' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de expedição do RG')],
             'dados_pf.*.cin_expedicao' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de expedição da CIN')],
@@ -3431,11 +3436,25 @@ class ConsultaController extends Controller
                 'nome_pai' => trim($daIdentidade('nome_pai')),
                 'uf_nascimento' => strtoupper(trim($daIdentidade('uf_nascimento'))),
                 'titulo_eleitoral' => preg_replace('/\D/', '', $daIdentidade('titulo_eleitoral')),
+                // 🔴 Exigidos pelas nove do TJBA desde 2026-09-17 e nunca entregues ao alvo — as
+                // fontes ficavam INDISPONÍVEL para todo CPF. Vão pelo `daIdentidade` (o POST vence,
+                // o perfil durável preenche a lacuna) porque, ao contrário do RG, são atributos
+                // que o cadastro pode manter. No TJRS eles são opcionais: sem eles o documento sai
+                // com a lacuna, e é assim que tem de ser — default ali afirmaria algo falso.
+                'nacionalidade' => trim($daIdentidade('nacionalidade')),
+                'estado_civil' => trim($daIdentidade('estado_civil')),
                 // Documento de identidade do atestado da SSP-SP: é a única fonte PF que não parte
                 // do CPF. Fica no alvo do lote e NÃO no perfil durável do CPF — RG de terceiro
                 // guardado é exposição sem ganho (minimização, LGPD art. 6º III).
                 'genero' => strtoupper(trim((string) ($dadosPf['genero'] ?? ''))),
                 'rg' => preg_replace('/\D/', '', (string) ($dadosPf['rg'] ?? '')),
+                // 🔴 Acompanha o RG e faltava: as 11 certidões do TJRS e as 9 do TJBA exigem o
+                // órgão expedidor, e sem esta linha elas ficavam INDISPONÍVEL para TODO CPF — o
+                // campo nem existia na tela, nem na validação, nem aqui. A origem do TJRS exige de
+                // verdade (medido em 2026-09-21: sem ele, recusa nos dois graus). Fica no alvo do
+                // lote e não no perfil durável, pela mesma razão do RG (minimização).
+                'orgao_expedidor' => trim((string) ($dadosPf['orgao_expedidor'] ?? '')),
+                'uf_rg' => strtoupper(trim((string) ($dadosPf['uf_rg'] ?? ''))),
                 'rg_digito' => preg_replace('/\D/', '', (string) ($dadosPf['rg_digito'] ?? '')),
                 'rg_expedicao' => trim((string) ($dadosPf['rg_expedicao'] ?? '')),
                 'cin_expedicao' => trim((string) ($dadosPf['cin_expedicao'] ?? '')),

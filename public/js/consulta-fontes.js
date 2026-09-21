@@ -1856,6 +1856,8 @@
                     // Documento de identidade do atestado da SSP-SP (não persistidos no perfil).
                     genero: (a.dadosPf && a.dadosPf.genero) || '',
                     rg: (a.dadosPf && a.dadosPf.rg) || '',
+                    orgao_expedidor: (a.dadosPf && a.dadosPf.orgao_expedidor) || '',
+                    uf_rg: (a.dadosPf && a.dadosPf.uf_rg) || '',
                     rg_digito: (a.dadosPf && a.dadosPf.rg_digito) || '',
                     rg_expedicao: (a.dadosPf && a.dadosPf.rg_expedicao) || '',
                     cin_expedicao: (a.dadosPf && a.dadosPf.cin_expedicao) || ''

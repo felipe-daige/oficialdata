@@ -533,6 +533,15 @@
             { valor: 'Amasiado', label: 'Amasiado' }
         ] },
         { chave: 'rg', label: 'RG (sem dígito)', tipo: 'text', max: 20 },
+        // 🔴 Exigido por 20 certidões (11 do TJRS, 9 do TJBA) e é o campo que faltava: sem ele
+        // elas ficavam INDISPONÍVEL para todo CPF, porque não havia caminho da tela até o alvo.
+        // Curto de propósito — a origem do TJRS aceita 3 caracteres ("SSP"), e a fonte trunca.
+        { chave: 'orgao_expedidor', label: 'Órgão expedidor', tipo: 'text', max: 20 },
+        // 🔴 O formulário do TJRS NÃO marca a UF do RG como obrigatória, mas o servidor exige:
+        // medido em 2026-09-21 no mesmo alvo — sem ela recusa, com ela emite. Sem este campo a
+        // fonte devolvia a recusa genérica do tribunal, que o card traduz como "não significa
+        // que exista processo" — ou seja, um INDISPONÍVEL causado por falha NOSSA.
+        { chave: 'uf_rg', label: 'UF do RG', tipo: 'text', max: 2, mascara: 'uf', valida: 'uf' },
         { chave: 'rg_digito', label: 'Dígito do RG', tipo: 'text', max: 2, inputMode: 'numeric', mascara: 'digitos' },
         { chave: 'rg_expedicao', label: 'Expedição do RG', tipo: 'date' },
         { chave: 'cin_expedicao', label: 'Expedição da CIN', tipo: 'date' }

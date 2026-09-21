@@ -96,17 +96,23 @@ teste daquele tipo não vale.
 | Ramo | Campos |
 |---|---|
 | **PJ** | `nome`, `cnpj`, `endereco` |
-| **PF** (qualquer documento) | `nome` + os 4 obrigatórios — **sem endereço** |
+| **PF** (qualquer documento) | `nome` + os 5 obrigatórios — **sem endereço** |
 
 🔴 **Endereço NÃO é cobrado de pessoa física.** Medido no segundo alvo PF: os sete de 1º grau
 emitiram para um CPF sem endereço nenhum, e o documento sai com a lacuna (`"Endereço - ."`). Exigi-lo
 de PF esconderia a fonte de quase todo CPF, porque endereço de pessoa física raramente está no
 cadastro. De PJ segue exigido: ali ele vem sempre da Receita.
 
-🔴 **Os quatro que destravam PF: `rg`, `orgao_expedidor`, `nome_mae`, `birthdate`.** Custou três
-rodadas descobrir: nome + CPF + endereço recusou nos 12; somando sexo, nascimento, nacionalidade,
-estado civil e UF do RG recusou nos 12 de novo; com RG + órgão + mãe + nascimento, onze emitiram.
+🔴 **Os CINCO que destravam PF: `rg`, `orgao_expedidor`, `uf_rg`, `nome_mae`, `birthdate`.**
 Declarados em `advocacia.requisitos_pf`, que é o que faz a tela pedir antes de cobrar.
+
+⚠️ **`uf_rg` está na lista por MEDIÇÃO, não pelo formulário — e essa é a armadilha da fonte.** A
+tela do TJRS não marca a UF do RG como obrigatória (ela não tem a classe `campo`), mas o servidor
+recusa sem ela: medido em 2026-09-21 no mesmo alvo, no mesmo minuto — sem `ufRg` recusa, com `ufRg`
+emite. 🔴 **E recusa com a página GENÉRICA**, a mesma da homonímia. Ou seja: uma falha nossa saía
+vestida de "o tribunal não distingue processo de homônimo", o cliente lia "indisponível, nada
+cobrado" e ninguém descobria que o pedido ia incompleto. Foi o que fez o primeiro lote real (705)
+voltar com 9 INDISPONÍVEL.
 
 ⚠️ **`nacionalidade` e `estado_civil` ficam FORA dos requisitos de propósito.** A origem emite sem
 eles (medido) e o documento sai com a lacuna em branco — `"PARTE, , , RG 1234567"`. Preencher por
@@ -179,6 +185,49 @@ uma coisa nem outra. Corrigido nos dois lugares (opção do comando e default do
 agora é vazio, e a lacuna do documento é a resposta honesta. A `Fonte` nunca teve o defeito — ela já
 omitia campo vazio.
 
+## 5.2 O primeiro lote REAL — e os três elos que faltavam (2026-09-21)
+
+Até aqui tudo tinha sido provado até `normalizar()`. O primeiro lote de verdade (user 1, 11 fontes,
+um alvo PF) mostrou que o caminho **tela → controller → alvo → job** estava quebrado em três pontos
+que nenhum teste da fonte podia ver:
+
+| Elo | O que faltava | Quem sofria |
+|---|---|---|
+| `orgao_expedidor` | não existia: nem input, nem validação, nem montagem do alvo | **11 do TJRS + 9 do TJBA** |
+| `nacionalidade`, `estado_civil` | validados, mas nunca entregues ao alvo | **9 do TJBA**, exigidas desde 2026-09-17 |
+| `uf_rg` | idem, e a origem exige (§3) | **11 do TJRS** |
+
+🔴 **Os três produziam o MESMO sintoma**: INDISPONÍVEL com a recusa genérica do tribunal. Como essa
+recusa é legítima em muitos casos, o defeito não tinha como chamar atenção sozinho — a fonte
+parecia estar funcionando e "só" não achando ninguém.
+
+Lote de referência: **707**, 10 das 11 Negativa com código de controle e PDF arquivado.
+
+E o `RotulosCamposCompletosTest`, que o `config/advocacia.php` cita desde sempre, **não existia**.
+Escrito agora, achou de imediato que `orgao_expedidor`, `nacionalidade` e `estado_civil` não tinham
+rótulo — a mensagem de indisponibilidade mostrava a chave crua.
+
+## 5.3 A criminal de 2º grau é INTERMITENTE
+
+`certidao_tjrs_inelegibilidade_criminal` (tipo 1) recusa em janelas, e não é o alvo nem o pedido.
+Medido em 2026-09-21, tudo no mesmo minuto:
+
+| Observação | Resultado |
+|---|---|
+| Tipo 1, alvo A, params idênticos aos que emitiram de manhã | recusa |
+| Tipo 1, alvo B | recusa |
+| **Tipo 10** (o gêmeo cível de 2º grau), alvo A, mesmo segundo | **emite** |
+| Tipo 1, alvo A, às 12:53 — duas vezes | emitiu |
+
+Se fosse cadastro, o gêmeo falharia junto (mesma chave, mesmo RG). Se fossem params, não teria
+emitido antes. Se fosse recusa por pessoa, não pegaria dois alvos ao mesmo tempo. O tipo 1 ainda
+aborta em ~10 s contra ~14 s do gêmeo: ele não completa a busca.
+
+🔴 **Não ligar breaker nesta fonte.** A recusa por base fora do ar é IDÊNTICA à recusa por pessoa,
+então o breaker tiraria da venda uma fonte saudável por causa de dois alvos legítimos — foi o
+incidente da CNDT em 2026-09-14. O desfecho atual já é seguro: `fatal` → INDISPONÍVEL, sem cobrar,
+com a frase que impede a leitura errada. Reconsulta mais tarde tende a pegar a base no ar.
+
 ## 6. O que falta
 
 - [ ] Um **terceiro alvo PF**, se quiser medir a TAXA de recusa — os dois primeiros deram 11/12 e
@@ -197,6 +246,10 @@ omitia campo vazio.
 - 2026-09-21 — Reconferido que a recusa tem DUAS causas (§2.2): o `F. D. D. SERVICOS LTDA` da
   medição de 14/09 é recusado nos 12, enquanto a outra empresa emite 7. O tipo 3 vira o CONTROLE de
   toda medição futura.
+- 2026-09-21 — **Primeiro lote REAL (707)**: 10/11 Negativa. Ele achou os três elos quebrados
+  entre a tela e a fonte (§5.2) — `orgao_expedidor`, `nacionalidade`/`estado_civil` e `uf_rg` —, que
+  deixavam as 11 do TJRS e as 9 do TJBA INDISPONÍVEL para todo CPF, sempre com a recusa genérica do
+  tribunal no lugar do erro real. E mediu que a criminal de 2º grau é intermitente (§5.3).
 - 2026-09-21 — **Segundo alvo PF**: 10/12, endereço saiu dos requisitos de PF (a origem não o
   cobra), recusa por pessoa confirmada também em PF, e corrigido o default do smoke que afirmava
   "Brasileiro, Solteiro" em documento de pessoa real. Ver §5.1.

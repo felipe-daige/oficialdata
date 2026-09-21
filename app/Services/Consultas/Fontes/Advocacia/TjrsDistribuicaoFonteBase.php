@@ -104,7 +104,7 @@ abstract class TjrsDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
      */
     protected function requisitosPf(): array
     {
-        return ['rg', 'orgao_expedidor', 'nome_mae', 'birthdate'];
+        return ['rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'];
     }
 
     /** A frase do resultado quando a certidão volta negativa. */

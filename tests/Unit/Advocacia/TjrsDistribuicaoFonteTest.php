@@ -139,6 +139,7 @@ function alvoTjrsPf(array $extra = []): array
         'nome_mae' => 'MAE DE TESTE',
         'birthdate' => '1980-03-14',
         'genero' => 'M',
+        'uf_rg' => 'MS',
         'logradouro' => 'RUA UM',
         'numero_endereco' => '10',
     ];
@@ -154,7 +155,10 @@ it('vende pessoa física com os QUATRO campos que a origem cobra', function () {
         ->and($fonte->aplicavelPara(alvoTjrsPf()))->toBeTrue()
         ->and($fonte->foraDeCobertura(alvoTjrsPf()))->toBeNull();
 
-    foreach (['rg', 'orgao_expedidor', 'nome_mae', 'birthdate'] as $campo) {
+    // 🔴 `uf_rg` está aqui por medição, não pelo formulário: a tela do TJRS NÃO o marca
+    // obrigatório, e o servidor recusa sem ele. Foi o que fez o primeiro lote real voltar 9
+    // INDISPONÍVEL com a recusa genérica do tribunal — falha nossa vestida de homonímia.
+    foreach (['rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'] as $campo) {
         expect($fonte->aplicavelPara(alvoTjrsPf([$campo => ''])))->toBeFalse($campo);
     }
 });

@@ -1137,17 +1137,17 @@ return [
         // ⚠️ `nacionalidade` e `estado_civil` ficam de fora: a origem emite sem eles (medido) e
         // o documento sai com a lacuna em branco — default ali seria afirmação falsa sobre a
         // pessoa. Vão junto quando o cadastro os tiver.
-        'certidao_tjrs_civel' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_falencia' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_familia' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_orfanologica' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_insolvencia' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_execucao_patrimonial' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_execucao_fiscal' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_folha_corrida' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_inelegibilidade_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
-        'certidao_tjrs_inelegibilidade_civel' => ['nome', 'rg', 'orgao_expedidor', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_civel' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_falencia' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_familia' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_orfanologica' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_insolvencia' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_execucao_patrimonial' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_execucao_fiscal' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_folha_corrida' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_criminal' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_inelegibilidade_criminal' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
+        'certidao_tjrs_inelegibilidade_civel' => ['nome', 'rg', 'orgao_expedidor', 'uf_rg', 'nome_mae', 'birthdate'],
         // TJBA — MEDIDO em 2026-09-17. PF pede SETE campos onde PJ pede três, e todos vão
         // IMPRESSOS no documento: o tribunal declara que não confere o nome contra base nenhuma.
         // ⚠️ `estado_civil` vira CÓDIGO no provider (`EstadoCivilTjba`) — mandar a palavra derruba
@@ -1414,6 +1414,15 @@ return [
         'titulo_eleitoral' => 'Título eleitoral',
         'genero' => 'Gênero (documento)',
         'rg' => 'RG (sem dígito)',
+        // 🔴 Faltava, e a mensagem de indisponibilidade devolvia a CHAVE CRUA
+        // ("…RG (sem dígito), orgao_expedidor, Nome da mãe…") — nome que não aparece em tela
+        // nenhuma. Exigido pelas 11 do TJRS e pelas 9 do TJBA.
+        'orgao_expedidor' => 'Órgão expedidor',
+        'uf_rg' => 'UF do RG',
+        // Exigidos pelas nove do TJBA desde 2026-09-17, e sem rótulo desde então — o
+        // `RotulosCamposCompletosTest`, que o comentário acima já citava, não existia.
+        'nacionalidade' => 'Nacionalidade',
+        'estado_civil' => 'Estado civil',
         'rg_digito' => 'Dígito do RG',
         'rg_expedicao' => 'Expedição do RG',
         'cin_expedicao' => 'Expedição da CIN',
