@@ -28,7 +28,7 @@
     'variante' => 'padrao',
 ])
 @php
-    $cobertos = collect($tribunais);
+    $cobertos = collect($tribunais)->sort(fn ($a, $b) => strnatcasecmp($a['sigla'], $b['sigla']))->values();
     $denso = $variante === 'denso';
     $externo = (bool) $fechar;
     $fecharJs = $fechar ?: "coberturaModal('".$id."', false)";
@@ -139,13 +139,21 @@
     .cobertura-busca:focus-within { outline: 2px solid var(--ui-action); outline-offset: 2px; }
     .cobertura-busca input { width: 100%; min-width: 0; height: 46px; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--ui-text); font-size: 16px; }
     .cobertura-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 18px 0 12px; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
-    .cobertura-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .cobertura-tribunal { padding: 16px; border: 1px solid var(--ui-border); border-radius: 6px; }
+    .cobertura-lista { display: block; margin: 0; padding: 0; list-style: none; }
+    .cobertura-colunas, .cobertura-tribunal { display: grid; grid-template-columns: minmax(0, 1fr) 110px 130px; gap: 12px; align-items: center; }
+    .cobertura-colunas { padding: 10px 0; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; }
+    .cobertura-colunas span:last-child { text-align: right; }
+    .cobertura-instancias { font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
+    .cobertura-ordem { margin: 0 0 12px; font-size: 14px; color: var(--ui-text-soft); }
+    .cobertura-tribunal { padding: 12px 0; border-bottom: 1px solid var(--ui-border); }
+    .cobertura-tribunal > div { min-width: 0; }
     .cobertura-tribunal[hidden] { display: none; }
+    .cobertura-identidade { display: flex; align-items: center; gap: 8px; }
+    .cobertura-identidade > div { min-width: 0; }
     .cobertura-sigla { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
     .cobertura-sigla svg { color: var(--ui-action); flex-shrink: 0; }
-    .cobertura-descricao { font-size: 14px; color: var(--ui-text-soft); line-height: 1.5; margin-top: 8px; overflow-wrap: anywhere; }
-    .cobertura-preco { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ui-border); font-size: 14px; font-weight: 600; color: var(--ui-action); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .cobertura-descricao { font-size: 14px; color: var(--ui-text-soft); line-height: 1.5; margin-top: 2px; overflow-wrap: anywhere; }
+    .cobertura-preco { font-size: 14px; font-weight: 600; color: var(--ui-action); display: flex; flex-direction: column; gap: 4px; text-align: right; }
     .cobertura-rodape { flex-shrink: 0; border-top: 1px solid var(--ui-border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--ui-text-soft); }
     .cobertura-rodape button { padding: 10px 18px; border: 1px solid var(--ui-border); border-radius: 6px; color: var(--ui-text); font-weight: 600; }
     .cobertura-painel button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -154,6 +162,12 @@
         .cobertura-layout { grid-template-rows: minmax(0, 1fr); overflow: hidden; }
         .cobertura-contexto { overflow: visible; }
         .cobertura-catalogo { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+    }
+    @media (max-width: 899px) {
+        .cobertura-colunas { display: none; }
+        .cobertura-tribunal { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+        .cobertura-instancias { grid-column: 1; }
+        .cobertura-preco { grid-column: 2; grid-row: 1 / 3; max-width: 130px; }
     }
     @media (min-width: 640px) and (max-width: 899px) {
         .cobertura-layout { grid-template-columns: 240px minmax(0, 1fr); }
@@ -234,6 +248,8 @@
                     <span data-cobertura-resultados role="status" aria-live="polite">{{ $cobertos->count() }} {{ $cobertos->count() === 1 ? 'tribunal' : 'tribunais' }}</span>
                     @if($temPreco)<span>Por {{ $unidadePreco }}@if($plano) · Plano {{ $plano }}@endif</span>@endif
                 </div>
+                <p class="cobertura-ordem">Ordem por sigla · regiões em ordem numérica</p>
+                <div class="cobertura-colunas" aria-hidden="true"><span>Tribunal</span><span>Instâncias</span><span>{{ $temPreco ? 'Valor' : '' }}</span></div>
                 <ul class="cobertura-lista">
                     @foreach($cobertos as $item)
                         @php
@@ -242,11 +258,14 @@
                             $distintos = array_values(array_unique(array_map(fn ($p) => round((float) $p, 2), $precos)));
                         @endphp
                         <li class="cobertura-tribunal" data-tribunal="{{ $item['sigla'].' '.$item['descricao'] }}">
-                            <div class="cobertura-sigla">
-                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="m3 9 9-6 9 6H3Zm2 3v6m7-6v6m7-6v6M3 21h18"/></svg>
-                                {{ $item['sigla'] }}
+                            <div class="cobertura-identidade">
+                                <x-logo-tribunal :sigla="$item['sigla']" />
+                                <div>
+                                    <div class="cobertura-sigla">{{ $item['sigla'] }}</div>
+                                    <div class="cobertura-descricao">{{ $item['descricao'] }}</div>
+                                </div>
                             </div>
-                            <div class="cobertura-descricao">{{ $item['descricao'] }}@if($instancias !== '')<br>{{ $instancias }}@endif</div>
+                            <div class="cobertura-instancias">{{ $instancias }}</div>
                             @if($precos !== [])
                                 <div class="cobertura-preco">
                                     @if(count($distintos) === 1)
@@ -410,7 +429,7 @@
                                  num quadro de planilha. --}}
                             <li @class(['bg-white px-3 py-1.5' => ! $denso, 'py-3 border-b border-gray-100' => $denso])>
                                 <div class="flex items-baseline justify-between gap-2">
-                                    <span class="text-base text-gray-900 font-semibold shrink-0">{{ $item['sigla'] }}</span>
+                                    <span class="inline-flex items-center gap-2 text-base text-gray-900 font-semibold shrink-0"><x-logo-tribunal :sigla="$item['sigla']" />{{ $item['sigla'] }}</span>
                                     @if($precos !== [])
                                         {{-- Um preço por GRAU quando eles divergem, e não a média nem o
                                              menor: no mesmo tribunal um grau pode ser robô próprio (escada

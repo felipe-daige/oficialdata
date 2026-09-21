@@ -80,7 +80,8 @@
                 @foreach($coberturaCeat as $trt => $dados)
                     @php $e = $estiloCeat[$dados['estado']] ?? $estiloCeat['disponivel']; @endphp
                     <div class="cobertura-ceat-trt mb-3" data-trt="{{ $trt }}">
-                        <p class="mb-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                        <p class="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <x-logo-tribunal :sigla="'TRT'.$trt" />
                             <span class="text-sm font-bold" style="color:{{ $dados['coberta'] ? 'var(--ui-text-soft)' : $e['fg'] }}">{{ $dados['rotulo'] }}</span>
                             {{-- Contagem do grupo: onde há lista de municípios é ELA que informa (o TRT2
                                  tem 1 UF e 46 municípios — "1" ali não dizia nada). --}}

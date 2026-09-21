@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-20
+atualizado: 2026-09-21
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -12,6 +12,10 @@ tags: [produtos, monitoramento-processos]
 > **Backlog:** adicionar entrada em `docs/backlog.md`
 
 ## Ajustes recentes de interface
+
+- [x] 2026-09-21 — Logos locais nos modais de cobertura, busca por documento e seleção da vigilância, com componente compartilhado também nas coberturas TRF/CEAT. SVG ou imagens com resolução superior ao tamanho exibido; TRTs usam símbolo nacional da Justiça do Trabalho. TJAL/TJMS usam marcas oficiais no lugar de símbolos estaduais; procedência em `config/orgaos.php`.
+
+- [x] 2026-09-21 — Cobertura dos tribunais em lista compacta com instâncias e valores alinhados, siglas em ordem natural (regiões numéricas), busca preservada e linhas responsivas.
 
 - [x] 2026-09-20 — **Ampliação RS/SC/PR implementada com gates desligados:** quatro fontes eproc
   nos dois graus de RS/SC e duas fontes SCMPP/Projudi por número no PR. Reutilizam roteamento,
@@ -1010,6 +1014,10 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
   `route:cache` (memory `feedback-deploy-route-cache`).
 
 ## Log de progresso
+
+- 2026-09-21 — Identidade dos tribunais padronizada nos modais com logos locais e proporção preservada.
+
+- 2026-09-21 — Modal compartilhado de cobertura: cards substituídos por linhas e ordenação natural por sigla.
 
 - 2026-09-20 — Ampliação Sul implementada e não ativada: 99 testes (75 de fontes/motor e 24 de interface/varredura) passaram, Pint e sintaxe JavaScript conferidos; PR aguarda credencial, RS/SC aguardam desbloqueio/homologação, sem consultas pagas.
 

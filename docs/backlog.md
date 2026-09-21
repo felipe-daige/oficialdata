@@ -469,3 +469,5 @@ tags: [backlog]
 - [x] 2026-09-21 — Filtro de tribunal visível no acervo geral e por cliente, com opções da conta e seleção preservada na paginação e navegação local.
 
 - [x] 2026-09-21 — Cobertura dos tribunais em lista compacta e ordem natural por sigla ([monitoramento](produtos/monitoramento-processos/README.md)).
+
+- [x] 2026-09-21 — Logos dos tribunais nos modais de cobertura, busca, vigilância e TRF/CEAT ([monitoramento](produtos/monitoramento-processos/README.md)).

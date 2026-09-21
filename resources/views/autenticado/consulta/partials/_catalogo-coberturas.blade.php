@@ -64,7 +64,8 @@
             <div class="flex-1 overflow-y-auto px-4 py-3" style="min-height:0">
                 @foreach($coberturaTrf as $regiao => $dados)
                     <div class="cobertura-trf-regiao mb-3" data-regiao="{{ $regiao }}">
-                        <p class="mb-1.5 flex items-baseline gap-1.5">
+                        <p class="mb-1.5 flex items-center gap-1.5">
+                            <x-logo-tribunal :sigla="$regiao" />
                             <span class="text-sm font-bold {{ $dados['coberta'] ? 'text-gray-700' : 'text-amber-700' }}">{{ $regiao }}</span>
                             <span class="cobertura-trf-contagem text-sm text-gray-500">{{ count($dados['ufs']) }}</span>
                             @unless($dados['coberta'])

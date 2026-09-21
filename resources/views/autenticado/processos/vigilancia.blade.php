@@ -37,6 +37,7 @@
             $destinos[] = [
                 'chave' => $item['segmento'].'|'.$grau,
                 'rotulo' => $item['sigla'].' — '.$grau.'º grau',
+                'sigla' => $item['sigla'],
                 'descricao' => $item['descricao'],
             ];
         }
@@ -898,6 +899,7 @@
                                 <input type="checkbox" data-vigilancia-destino value="{{ $destino['chave'] }}"
                                        onchange="vigilanciaResumo()" @disabled(! $habilitada)
                                        class="shrink-0 rounded border-gray-300">
+                                <x-logo-tribunal :sigla="$destino['sigla']" />
                                 <span class="min-w-0 flex-1">
                                     <span class="vig-linha-nome block text-sm text-gray-900 leading-snug">{{ $destino['rotulo'] }}</span>
                                     <span class="block text-sm text-gray-500 leading-snug truncate">{{ $destino['descricao'] }}</span>

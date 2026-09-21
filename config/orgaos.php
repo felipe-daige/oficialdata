@@ -21,6 +21,33 @@ return [
     |   Interno. Nunca renderizado.
     |
     */
+    // Logos para os modais de tribunais. Assets locais; a referência documenta a origem.
+    // TRT usa o símbolo nacional da Justiça do Trabalho, com a região escrita ao lado.
+    'tribunais' => [
+        'justica_trabalho' => [
+            'logo' => 'images/orgaos/justica-trabalho.svg',
+            'referencia_url' => 'https://portal.trt3.jus.br/++theme++trt3.subthemes5.diazo/internet2019/assets/img/logo.svg?v=2',
+        ],
+        'tjpr' => [
+            'logo' => 'images/orgaos/tjpr.png',
+            'fundo' => '#193a60',
+            'referencia_url' => 'https://projudi.tjpr.jus.br/projudi/imagens/marcaTJPR-apenas-sigla-horizontal-branco.png',
+        ],
+        'tjsc' => [
+            'logo' => 'images/orgaos/tjsc.png',
+            'referencia_url' => 'https://www.tjsc.jus.br/',
+        ],
+        'tjal' => [
+            'logo' => 'images/orgaos/tjal-oficial.png',
+            'fundo' => '#193a60',
+            'referencia_url' => 'https://www.tjal.jus.br/img/tjal/tjal-logo.png',
+        ],
+        'tjms' => [
+            'logo' => 'images/orgaos/tjms-oficial.svg',
+            'referencia_url' => 'https://www.tjms.jus.br/img/logotjms.svg',
+        ],
+    ],
+
     'marcas' => [
         'anvisa' => [
             'nome' => 'Agência Nacional de Vigilância Sanitária (Anvisa)',

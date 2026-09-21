@@ -514,6 +514,7 @@
                         <input type="checkbox" class="shrink-0 cursor-pointer"
                                data-fonte-busca="{{ $f['chave'] }}"
                                data-preco="{{ $f['preco'] }}" checked>
+                        <x-logo-tribunal :chave="$f['chave']" />
                         <span class="min-w-0 flex-1 text-sm text-gray-900 leading-snug">{{ $f['nome'] }}</span>
                         {{-- "Incluído" e não "R$ 0,00": o plano do comprador pode zerar a fonte
                              (escada por plano), e uma coluna de zeros lê como preço faltando.
