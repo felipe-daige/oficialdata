@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ConsultaCanarioProjudiCommand extends Command
 {
-    protected $signature = 'consulta:canario-projudi {--tentativas=}';
+    protected $signature = 'consulta:canario-projudi {--tentativas=} {--forcar : Sonda mesmo com a fonte já disponível}';
 
     protected $description = 'Busca real no Projudi (TJPR): religa a fonte quando o pool BR volta, tira quando queima.';
 
@@ -71,6 +71,18 @@ class ConsultaCanarioProjudiCommand extends Command
 
                 return self::SUCCESS;
             }
+        }
+
+        // 🔴 SÓ SONDA QUANDO ESTÁ DOWN — economia de IP. Fonte no ar já é vigiada de graça pelo
+        // tráfego real (o breaker do `FonteSaudeService` a derruba se as consultas reais falharem);
+        // sondar de novo aqui só QUEIMARIA o pool do reCAPTCHA à toa. O canário existe para o que o
+        // tráfego real não consegue: RE-ABRIR uma fonte que está fora (ninguém a consulta parada).
+        // `--forcar` sonda mesmo assim (teste manual).
+        $algumFora = collect(self::FONTES)->contains(fn ($c) => $registry->indisponivel($c));
+        if (! $algumFora && ! $this->option('forcar')) {
+            $this->comment('Projudi já disponível — tráfego real + breaker cuidam; canário não gasta solve.');
+
+            return self::SUCCESS;
         }
 
         $tentativas = max(1, (int) ($this->option('tentativas') ?: config('consultas.canario_projudi.tentativas', 2)));

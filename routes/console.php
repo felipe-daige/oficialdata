@@ -176,9 +176,10 @@ Schedule::command('consulta:canario-tribunal --tribunal=tjsp')->hourly()->withou
 Schedule::command('consulta:canario-tribunal --exceto=tjsp')->everySixHours()->withoutOverlapping();
 
 // Canário do TJPR/Projudi (2026-09-21): religa a fonte sozinha quando o pool BR do reCAPTCHA
-// por score recupera, e a tira quando queima. De hora em hora (a recuperação leva horas). Ver
+// por score recupera, e a tira quando queima. A cada 6h e SÓ sonda quando está down (economia
+// de IP: fonte no ar é vigiada pelo tráfego real + breaker). Ver
 // ConsultaCanarioProjudiCommand.
-Schedule::command('consulta:canario-projudi')->hourly()->withoutOverlapping();
+Schedule::command('consulta:canario-projudi')->everySixHours()->withoutOverlapping();
 
 // Quadro societário da RFB (dados abertos do CNPJ). Mensal, dia 15: a RFB publica entre os dias 9 e
 // 12, e a carga inteira leva ~10 min. 03:00 porque o snapshot novo convive com o atual até a troca
