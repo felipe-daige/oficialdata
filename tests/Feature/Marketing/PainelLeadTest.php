@@ -18,7 +18,7 @@ beforeEach(function () {
         'perfil' => User::PERFIL_CLIENTE,
         'name' => 'Joana',
         'sobrenome' => 'Prado',
-        'telefone' => '67999844366',
+        'telefone' => '11987654321',
         'empresa' => 'Contabilidade Prado',
         'credits' => 250,
     ]);
@@ -46,7 +46,11 @@ it('a ficha leva para o painel de WhatsApp, não para o wa.me', function () {
     $resposta = actingAs($this->marketing)->get("/app/marketing/ficha/{$this->lead->id}");
 
     $resposta->assertOk()->assertSee("/app/whatsapp?lead={$this->lead->id}", false);
-    expect($resposta->getContent())->not->toContain('wa.me');
+
+    // Só o link de ABORDAGEM deste lead. `wa.me` solto não serve de asserção: o layout
+    // autenticado carrega o WhatsApp de SUPORTE da OficialData
+    // (`config('support.whatsapp_url')`) em toda página, e ele continua valendo.
+    expect($resposta->getContent())->not->toContain('wa.me/5511987654321');
 });
 
 it('a ficha não expõe saldo do lead', function () {
