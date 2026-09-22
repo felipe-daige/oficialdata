@@ -20,7 +20,7 @@ final class NomeFonte
 {
     /** Siglas que a humanização escreve em CAIXA ALTA — minúsculas soariam a erro de digitação. */
     private const SIGLAS = [
-        'tjsp', 'tjms', 'tjrj', 'tjsc', 'tjmg', 'trf', 'trf3', 'trf6', 'trt', 'tst', 'stj', 'tcu',
+        'tjsp', 'tjms', 'tjrj', 'tjsc', 'tjmg', 'tjmt', 'tjgo', 'trf', 'trf3', 'trf6', 'trt', 'tst', 'stj', 'tcu',
         'cnd', 'cndt', 'fgts', 'cpf', 'cnpj', 'pf', 'pj', 'mpf', 'mpt', 'cgu', 'cnc', 'cnj', 'rfb',
         'pgfn', 'sefaz', 'mg', 'sp', 'rj', 'ms', 'sc', 'ro', 'es', 'df', 'onr', 'incra', 'sigef',
         'inpi', 'ibama', 'car', 'spu', 'cvm', 'cade', 'bcb', 'ofac', 'icij', 'seeu', 'siam', 'rupe',

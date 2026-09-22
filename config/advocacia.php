@@ -371,6 +371,15 @@ $fontesPublicasValidadas = [
     'tjpr_projudi_primeiro_grau',
     'tjpr_projudi_segundo_grau',
     /*
+     * TJGO pela consulta pública do Projudi ("Pública processual") — 2026-09-22. DESCOBRE por
+     * CPF/CNPJ, busca ÚNICA para 1º e 2º grau (a origem não marca instância por linha). Turnstile
+     * via residencial — mesma trava do TJPR, sem canário/breaker próprio ainda: `pronta()` some
+     * sozinha se a residencial cair, mas não há disjuntor automático por taxa de recusa. Medido em
+     * produção: Banco do Brasil, 15 processos reais na página 1 de 1.945. Ver
+     * docs/provedores/tjgo-projudi/README.md.
+     */
+    'tjgo_projudi_processos',
+    /*
      * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19. Fecha a praça DF na pesquisa
      * processual, que até aqui só tinha certidão de distribuição.
      *
@@ -774,6 +783,10 @@ $fontesPesquisaProcessual = [
     // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
     'tjpr_projudi_primeiro_grau',
     'tjpr_projudi_segundo_grau',
+    // ✅ TJGO Projudi (2026-09-22) — descoberta por CPF/CNPJ, busca única pros dois graus (a
+    // origem não distingue instância por linha, por isso não há card separado de 2º grau aqui).
+    // Turnstile via residencial, sem canário próprio ainda. Ver TjgoProjudiProcessosFonte.
+    'tjgo_projudi_processos',
     // ✅ TJDFT pelo PJe 2.x (2026-09-19) — o primeiro card processual do Distrito Federal, e a
     // quarta das cinco praças do Brasil Salomão a ganhar pesquisa processual (falta a BA, barrada
     // por Tencent TCaptcha no PJe 1.x). Entra pelo critério de sempre: acervo que não existe no
@@ -795,6 +808,10 @@ $fontesPesquisaProcessual = [
     // Ver o duelo medido no bloco do PJe acima. Segue registrada como queda.
     'mp_sp_inquerito_civil', 'carf_processo', 'comprot_processo',
     'cade_processos', 'cvm_processo_administrativo', 'cnj_seeu_processos',
+    // ⛔ TJMT — card nasce DIRETO em manutenção (2026-09-22): PJe institucional fora do ar por
+    // incidente de segurança, sem e-SAJ/eproc alternativo e sem pesquisa processual paga no
+    // catálogo InfoSimples. Ver `catalogo_fontes.tjmt_processos`. Sem classe `Fonte` registrada.
+    'tjmt_processos',
 ];
 
 // Fontes cujo ramo PF foi EXERCIDO contra a origem, com pedido real e documento na mão. Vive em
@@ -1619,6 +1636,11 @@ return [
         'certidao_tjmg_civel' => 'estadual',
         'certidao_tjmg_criminal' => 'estadual',
         'tjmg_processos' => 'estadual',
+        // TJMT — cards em manutenção desde 2026-09-22 (ver `catalogo_fontes`): o portal
+        // institucional inteiro, PJe incluso, está fora do ar por incidente de segurança.
+        'certidao_tjmt_civel' => 'estadual',
+        'certidao_tjmt_criminal' => 'estadual',
+        'tjmt_processos' => 'estadual',
         // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
         'tjmg_pje_processos' => 'estadual',
         // As leituras diretas do e-SAJ. Mesma esfera das gêmeas pagas (`tjsp_primeiro_grau` já
@@ -1647,6 +1669,7 @@ return [
         'tjsc_eproc_segundo_grau' => 'estadual',
         'tjpr_projudi_primeiro_grau' => 'estadual',
         'tjpr_projudi_segundo_grau' => 'estadual',
+        'tjgo_projudi_processos' => 'estadual',
         'tjrj_eproc_primeiro_grau' => 'estadual',
         'tjrj_eproc_segundo_grau' => 'estadual',
         // O TJDFT é Justiça ESTADUAL (segmento `8` do CNJ), apesar do nome e do orçamento federal
@@ -3588,6 +3611,44 @@ return [
                     .'mas não gera documento com código de autenticidade. Para o documento, as '
                     .'certidões cível e criminal do TJMG são as outras consultas do catálogo.',
             ]],
+        ],
+        /*
+         * TJMT — os três cards abaixo (certidão cível, criminal e pesquisa processual) nascem
+         * DIRETO em manutenção, 2026-09-22. Sondado antes de construir qualquer coisa: `pje.tjmt.jus.br`
+         * redireciona para `consultaprocessual.tjmt.jus.br`, que devolve página de manutenção —
+         * "Como medida preventiva e de contenção, foram temporariamente indisponibilizados
+         * sistemas institucionais, incluindo o Processo Judicial Eletrônico (PJe), além da
+         * redefinição de credenciais de acesso [e] restrição de acessos sensíveis" — incidente de
+         * segurança no tribunal, não instabilidade pontual. Sem e-SAJ nem eproc no TJMT (DNS vazio
+         * em `esaj.`/`eproc*.tjmt.jus.br`); a InfoSimples só cobre a certidão de 1º grau
+         * (`tribunal/tjmt/primeiro-grau-pf`, ver `docs/provedores/infosimples/README.md`), sem
+         * pesquisa processual nenhuma. Nenhum smoke pago é possível enquanto durar — os três
+         * ficam sem classe `Fonte` registrada até o portal voltar e o contrato puder ser medido.
+         */
+        'certidao_tjmt_civel' => [
+            'descricao' => 'Certidão CÍVEL da Justiça ESTADUAL de Mato Grosso (TJMT), 1ª instância.',
+            'tipos_pessoa' => ['PF'],
+            'motivo_manutencao' => 'Fora de venda: o portal institucional do TJMT (PJe incluso) está fora '
+                .'do ar desde 2026-09-22 por incidente de segurança — o próprio tribunal fala em '
+                .'"medida preventiva e de contenção" e redefinição de credenciais. Sem como confirmar '
+                .'o contrato com um pedido pago enquanto o portal não voltar.',
+        ],
+        'certidao_tjmt_criminal' => [
+            'descricao' => 'Certidão CRIMINAL da Justiça ESTADUAL de Mato Grosso (TJMT), 1ª instância.',
+            'tipos_pessoa' => ['PF'],
+            'motivo_manutencao' => 'Fora de venda: o portal institucional do TJMT (PJe incluso) está fora '
+                .'do ar desde 2026-09-22 por incidente de segurança — o próprio tribunal fala em '
+                .'"medida preventiva e de contenção" e redefinição de credenciais. Sem como confirmar '
+                .'o contrato com um pedido pago enquanto o portal não voltar.',
+        ],
+        'tjmt_processos' => [
+            'descricao' => 'Processos em que o consultado é parte no TJMT.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MT'],
+            'motivo_manutencao' => 'Fora de venda: o PJe do TJMT está fora do ar desde 2026-09-22 por '
+                .'incidente de segurança, e o tribunal não tem e-SAJ nem eproc como alternativa. Sem '
+                .'fonte de pesquisa processual disponível para o TJMT hoje — nem paga (a InfoSimples '
+                .'só cataloga a certidão de 1º grau, não a relação de processos), nem própria.',
         ],
         'sefaz_mg_cadin' => [
             'descricao' => 'Pendências no Cadastro Informativo de Inadimplência (CADIN) do estado de Minas Gerais.',
@@ -6158,6 +6219,15 @@ return [
             'profissional' => 0.50,
             'essencial' => 0.60,
         ],
+        // TJGO Projudi (2026-09-22) — mesma escada da família Projudi/captcha-por-consulta
+        // (TJPR, TJRJ eproc): decisão do Felipe, "o mesmo preço dos demais".
+        'tjgo_projudi_processos' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
         // TJRJ pelo eproc (2026-09-17) — a mesma escada, pelo mesmo motivo: um captcha por consulta
         // (aqui Turnstile, ~R$ 0,01), e a família cobra igual em todo tribunal. O 2º grau ainda
         // gasta banda do proxy residencial, que é custo de infra, não de chamada.
@@ -7345,7 +7415,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

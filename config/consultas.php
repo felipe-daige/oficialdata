@@ -713,6 +713,24 @@ return [
             ],
         ],
 
+        // Consulta PÚBLICA do Projudi (TJGO) por CPF/CNPJ — "Pública processual", sem login.
+        // Projudi "de fábrica" (não o fork SCMPP do TJPR): outro form, outro captcha (Turnstile,
+        // não reCAPTCHA Enterprise), e a busca é ÚNICA para 1º e 2º grau — sem marcador de
+        // instância por linha. Medido em 2026-09-22 (residencial): sitekey e fluxo funcionaram
+        // de primeira. Provider: ProjudiTjgoProvider. Ver docs/provedores/tjgo-projudi/README.md.
+        'projudi_tjgo' => [
+            'habilitado' => (bool) env('PROJUDI_TJGO_HABILITADO', false),
+            'url' => env('PROJUDI_TJGO_URL', 'https://projudi.tjgo.jus.br'),
+            'timeout' => (int) env('PROJUDI_TJGO_TIMEOUT', 60),
+            'user_agent' => env('PROJUDI_TJGO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            // Um token de Turnstile por consulta (via residencial — medido, não presumido: o
+            // Turnstile do TJSP recusa em silêncio token resolvido sem proxy; ver
+            // `CapSolver::resolverTurnstile`). Único custo da família.
+            'custo_captcha' => (float) env('PROJUDI_TJGO_CUSTO_CAPTCHA', 0.03),
+            // Lido da página em runtime; fica aqui só de fallback.
+            'sitekey' => env('PROJUDI_TJGO_SITEKEY', '0x4AAAAAABeYdOewv6AT0dzB'),
+        ],
+
         // SCMPP/Projudi oficial — contrato em docs/provedores/tjpr-scmpp/README.md.
         'tjpr_scmpp' => [
             'habilitado' => (bool) env('TJPR_SCMPP_HABILITADO', false),
@@ -2292,6 +2310,9 @@ return [
         'tjpr_scmpp_segundo_grau' => 'TJPR — Processo por número CNJ (2º grau)',
         'tjpr_projudi_primeiro_grau' => 'TJPR — Processos do 1º grau (Paraná)',
         'tjpr_projudi_segundo_grau' => 'TJPR — Processos do 2º grau (Paraná)',
+        // Busca ÚNICA pros dois graus — a origem não marca instância por linha, então o rótulo
+        // não diz "1º grau" como os irmãos acima.
+        'tjgo_projudi_processos' => 'TJGO — Processos (Goiás)',
         'tjrs_eproc_primeiro_grau' => 'TJRS — Processos do 1º grau (Rio Grande do Sul)',
         'tjsc_eproc_primeiro_grau' => 'TJSC — Processos do 1º grau (Santa Catarina)',
         'tjmg_eproc_segundo_grau' => 'TJMG — Processos do 2º grau (Minas Gerais)',

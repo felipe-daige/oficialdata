@@ -103,6 +103,9 @@ class ProviderResolver
             'tjpr_scmpp' => app(\App\Services\Consultas\Providers\TjprScmppProvider::class),
             // Consulta pública do Projudi (TJPR) por CPF/CNPJ — reCAPTCHA Enterprise via residencial.
             'projudi' => app(\App\Services\Consultas\Providers\ProjudiPublicoProvider::class),
+            // Consulta pública do Projudi (TJGO), "Pública processual" — Turnstile via residencial.
+            // Provider próprio: o TJGO roda Projudi de fábrica, não o fork SCMPP do TJPR.
+            'projudi_tjgo' => app(\App\Services\Consultas\Providers\ProjudiTjgoProvider::class),
             // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
             // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um
             // navegador e parava em 30 processos; este é REST, e os hosts do legado devolvem `404`

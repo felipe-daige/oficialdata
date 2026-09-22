@@ -141,12 +141,20 @@ outro lugar. Não estava pronto; estava meio medido.
 
 | tribunal | landing | o que tem |
 |---|---|---|
-| TJGO | `200`, 110 KB | campo `nomeBusca`, **e login** |
+| TJGO | `200`, 110 KB | campo `nomeBusca`, **e login** — ⚠️ leitura incompleta, ver abaixo |
 | TJPR · TJBA · TJAM | `200`, 1,9–3,2 KB | frame montado por JS, **nenhum link em HTML** |
 
 Três dos quatro nem expõem o caminho da consulta no HTML. Confirma a posição de último da fila —
 mas TJPR e TJGO são acervos grandes, e TJAM é o único caminho para o 1º grau do Amazonas, onde
 nosso e-SAJ devolve 8 processos para um réu que tem 1.857 no 2º grau.
+
+🔴 **A linha do TJGO estava incompleta, não errada — corrigido em 2026-09-22.** A landing tem sim
+forms de login (`formLogin`, `LogOnCorporativo`, `LoginCertificado`), e a leitura de 2026-09-02
+parou aí. Mas ao lado deles há um link solto e público, sem passar por nenhum login:
+`./BuscaProcesso?PaginaAtual=4&TipoConsultaProcesso=24` ("Pública processual", título "Consultar
+Processos de 1º e 2º grau"). Contrato medido, fonte construída — ver
+[docs/provedores/tjgo-projudi/README.md](../../provedores/tjgo-projudi/README.md). TJPR e TJBA
+seguem com a leitura antiga (frame montado por JS): não foram resondados.
 
 ## Ordem sugerida, por retorno medido
 

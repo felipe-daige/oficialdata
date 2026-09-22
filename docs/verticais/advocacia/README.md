@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-19
+atualizado: 2026-09-22
 owner: OficialData
 tags: [verticais, advocacia]
 ---
@@ -33,6 +33,7 @@ linha dizia que ela tinha saído, e isso deixou de valer: as duas famílias vend
 respondem por acervos diferentes (SAJ × eproc), e o tribunal manda somar. O smoke (~R$ 2,92) desmentiu 3 declarações do painel sobre params de PF e expôs um bug nosso que fazia toda fonte de 2 etapas de pessoa física falhar depois de paga |
 | ⏳ `pendente` | [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md) | **Cobertura das 27 UFs** — demanda Brasil Salomão. Levantamento de 2026-09-14 com evidência datada por afirmação, as 6 famílias de origem, o nível B (veredito sem documento) e a ordem de construção pelas praças do cliente (RJ → DF → BA) |
 | ✅ `concluido` | [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) | **AL vendendo desde 2026-09-12** — as 3 primeiras certidões que nascem sem revenda a substituir (cível, criminal, falência), sobre a base e-SAJ que já estava de pé. 3 PDFs reais com fé pública no mesmo dia, e as 4 grafias do TJAL que silenciavam campos do parser |
+| ⏳ `em-andamento` | [`certidoes-distribuicao-tjms.md`](certidoes-distribuicao-tjms.md) | **Só o cível (modelo 91) vende** — revenda + caminho próprio, entregue ponta a ponta em 2026-09-11. Os outros 4 modelos (criminal, falências, crime militar, inventários) foram medidos por GET grátis em 2026-09-22 mas nunca protocolados; achado que o inventário do TJMS aceita CNPJ, ao contrário do gêmeo PF-only do TJSP |
 | ⏳ `pendente` | [`certidoes-distribuicao-tjpr.md`](certidoes-distribuicao-tjpr.md) | **SPEC, nada construído.** O PR tem DUAS origens: 2º grau é do TJPR e é estadual (só cível × criminal); 1º grau é do **Ofício do Distribuidor de cada comarca** — e é lá que moram falência, inventário e família. **As duas cobram**, e a guia aceita PIX. Fecha o gap "PR — 1º grau não verificado" do levantamento nacional |
 | ⏳ `em-andamento` | [`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md) | **2026-09-19: sessão persistida construída e instalada.** Login humano via VNC, importação CDP/jar e manutenção a cada 20 minutos; jars separados por tribunal. A medição do TJSP fechou (1 h rolante); falta importar sessão NOVA e validar TJSC autenticado. A conta já é a pessoal do dono na revenda. Conferência TJSP própria entregue; protocolo das quatro continua pela InfoSimples |
 | ✅ `concluido` | [`backlog-cobertura-vitrine.md`](backlog-cobertura-vitrine.md) | Cobertura declarada antes do pagamento. **Zerado em 2026-08-27**: o último item (`protestos`/IEPTB) foi ao ar pela Direct Data, e lá a cobertura vem auto-declarada por UF na própria resposta |
@@ -478,6 +479,52 @@ php artisan alertas:recalcular            # inclui o detector de certidão vence
 ```
 
 ## Log de progresso
+
+- **2026-09-22:** Vitrine ganhou o estado **`em_breve`** ("Em breve", selo índigo) para fonte sem
+  classe no `FonteRegistry` — antes caía em "Em manutenção", igual a fonte com integração pronta
+  esperando gate. Em `/app/consultas?roadmap=1` ("Ver o que vem por aí") elas abrem a grade, antes
+  das vendáveis. `StatusIntegracoesService` trata `em_breve` como `manutencao`/em desenvolvimento.
+
+- **2026-09-22:** 🟢 **TJGO Projudi — GO-LIVE.** `PROJUDI_TJGO_HABILITADO=true`, preço decidido
+  pelo Felipe ("o mesmo preço dos demais" — mesma escada de `tjpr_projudi_primeiro_grau`/eproc:
+  enterprise R$0, corporativo R$0,20, escritório R$0,30, profissional R$0,50, essencial R$0,60).
+  `config:cache` em app+3 workers+scheduler, containers recriados para pegar o `.env` novo
+  (bind-mount de arquivo prende o inode). Confirmado em produção: `pronta()=true`,
+  `selecionavel=true`, marca do TJGO no card. Segue sem canário próprio (gap documentado).
+
+- **2026-09-22:** **`MarcaOrgaoCoberturaTest` fechado.** 3 fontes de 21/09 sem marca por esquecimento
+  de wiring (`trf6_eproc_processos`, `tjpr_projudi_primeiro_grau`, `tjpr_projudi_segundo_grau` —
+  asset já existia, faltava a linha em `orgaos.por_fonte`/`orgaos.marcas.tjpr`) mais os 4 cards
+  novos de TJGO/TJMT desta sessão (sem asset nenhum). Corrigido: `tjpr` reusa
+  `images/orgaos/tjpr.png` (já servia o bucket `tribunais` do modal de cobertura, só faltava o
+  bucket `marcas` da vitrine); `tjgo`/`tjmt` ganharam brasão do ESTADO (não do tribunal — mesmo
+  critério do TJAL/TJMS), baixados do Wikimedia Commons e **verificados visualmente antes de
+  ligar** (lição do incidente CNJ/Consejo, 2026-09-03): `images/orgaos/tjgo.svg` (62 KB, vetorial)
+  e `images/orgaos/tjmt.png` (thumbnail 330px do arquivo original de 1 MB — a versão SVG do acervo
+  tinha traçado ruim, categoria própria no Commons para isso).
+
+- **2026-09-22:** **TJGO — fonte processual construída e medida em produção** (`tjgo_projudi_processos`,
+  CNJ `8.09`). O mapa de sistemas (2026-09-02) classificava o TJGO como "Projudi, pior alvo — login
+  na landing, nenhum link de busca". Leitura incompleta: ao lado dos 3 forms de login há um link
+  solto, público, `BuscaProcesso?TipoConsultaProcesso=24` ("Pública processual", 1º e 2º grau
+  juntos — a origem não marca instância por linha). `ProjudiTjgoProvider` +
+  `ProjudiTjgoResultadoParser`, TDD com fixtures reais (Banco do Brasil: 15 processos, página 1 de
+  1.945; CNPJ-teste sem processo: "Nenhum Processo foi localizado."), 4 smokes pagos (~R$ 0,12 em
+  Turnstile via CapSolver/residencial) confirmando a classe de produção ponta a ponta. Gap aberto:
+  busca por número de processo não confirmada (formato testado sem máscara falhou), ficha e página
+  2+ não implementadas, sem canário próprio. **Código liberado, deploy OFF**
+  (`PROJUDI_TJGO_HABILITADO=false` — falta preço por plano, decisão comercial). Ver
+  [docs/provedores/tjgo-projudi/README.md](../../provedores/tjgo-projudi/README.md).
+
+- **2026-09-22:** **TJMT — 3 cards nascem DIRETO em manutenção** (`certidao_tjmt_civel`,
+  `certidao_tjmt_criminal`, `tjmt_processos`), sem classe `Fonte`. Sondado antes de construir:
+  `pje.tjmt.jus.br` redireciona para `consultaprocessual.tjmt.jus.br`, que devolve página de
+  manutenção — incidente de segurança no tribunal ("medida preventiva e de contenção", credenciais
+  redefinidas), não instabilidade pontual. Sem e-SAJ nem eproc no TJMT (DNS vazio); a InfoSimples só
+  cataloga a certidão de 1º grau (`tribunal/tjmt/primeiro-grau-pf`, PF, criminal/cível por
+  `tipo_certidao`), sem pesquisa processual nenhuma. Nenhum smoke pago possível enquanto o portal
+  não voltar — os três ficam só como metadado de vitrine (`config/advocacia.php`
+  `catalogo_fontes`/`esferas`/grupos `judicial` e `processual`) até dar para medir o contrato.
 
 - **2026-09-19:** sessão humana eproc persistida e manutenção de 20 minutos instaladas; ativação
   depende de login novo. As quatro fontes continuam protocolando pela revenda; runbook no doc do alvo.

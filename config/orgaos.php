@@ -470,6 +470,15 @@ return [
             'logo' => 'images/orgaos/tjdft.jpg',
             'referencia_url' => 'https://www.tjdft.jus.br/logo2.jpg',
         ],
+        // Brasão de armas do ESTADO de Goiás, não do tribunal — mesma escolha do TJAL/TJMS: o
+        // tribunal não tem marca própria no Commons, e o brasão estadual é o mais próximo honesto.
+        // Domínio público, SVG vetorial (62 KB), verificado visualmente antes de entrar.
+        'tjgo' => [
+            'nome' => 'Tribunal de Justiça do Estado de Goiás (TJGO)',
+            'site' => 'https://www.tjgo.jus.br/',
+            'logo' => 'images/orgaos/tjgo.svg',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Goi%C3%A1s.svg',
+        ],
         'tjmg' => [
             'nome' => 'Tribunal de Justiça do Estado de Minas Gerais (TJMG)',
             'site' => 'https://www.tjmg.jus.br/',
@@ -477,6 +486,16 @@ return [
             // slot quadrado. O portal responde 403 a coleta direta.
             'logo' => 'images/orgaos/tjmg.png',
             'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Tribunaldejusti%C3%A7aMG.png',
+        ],
+        // Brasão de armas do ESTADO de Mato Grosso, não do tribunal — mesmo critério do TJGO
+        // acima. Domínio público, PNG 330px (thumbnail servido pela própria Commons a partir do
+        // arquivo de 1 MB — a versão em SVG do acervo está com traçado ruim, categoria "poorly
+        // traced elements", por isso o raster pequeno em vez do vetor). Verificado visualmente.
+        'tjmt' => [
+            'nome' => 'Tribunal de Justiça do Estado de Mato Grosso (TJMT)',
+            'site' => 'https://www.tjmt.jus.br/',
+            'logo' => 'images/orgaos/tjmt.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Mato_Grosso_-_2.png',
         ],
         'tjms' => [
             'nome' => 'Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
@@ -486,6 +505,16 @@ return [
             // Commons. Marca estadual é o mais próximo honesto — não inventa brasão de tribunal.
             'logo' => 'images/orgaos/tjms.svg',
             'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bandeira_de_Mato_Grosso_do_Sul.svg',
+        ],
+        // Reusa o ativo já validado no bucket `tribunais` (modal de cobertura) — mesmo arquivo,
+        // mesma procedência. Faltava só a entrada AQUI (vitrine/`por_fonte`): o Projudi do TJPR
+        // era a primeira fonte do tribunal a entrar no catálogo à la carte, então ninguém tinha
+        // precisado disto antes.
+        'tjpr' => [
+            'nome' => 'Tribunal de Justiça do Paraná (TJPR)',
+            'site' => 'https://www.tjpr.jus.br/',
+            'logo' => 'images/orgaos/tjpr.png',
+            'referencia_url' => 'https://projudi.tjpr.jus.br/projudi/imagens/marcaTJPR-apenas-sigla-horizontal-branco.png',
         ],
         'tjrj' => [
             'nome' => 'Tribunal de Justiça do Estado do Rio de Janeiro (TJRJ)',
@@ -626,10 +655,15 @@ return [
         // Minas: TRF6 é a porta federal do estado e o TJMG a estadual.
         'certidao_trf6_civel' => 'trf6',
         'certidao_trf6_criminal' => 'trf6',
+        'trf6_eproc_processos' => 'trf6',
         'tjmg_processos' => 'tjmg',
         // As duas certidões judiciais estaduais de MG (portal RUPE) usam a mesma marca do tribunal.
         'certidao_tjmg_civel' => 'tjmg',
         'certidao_tjmg_criminal' => 'tjmg',
+        'tjgo_projudi_processos' => 'tjgo',
+        'certidao_tjmt_civel' => 'tjmt',
+        'certidao_tjmt_criminal' => 'tjmt',
+        'tjmt_processos' => 'tjmt',
         'sefaz_mg_protesto' => 'sefaz_mg',
         // IEF é autarquia do SISEMA, o mesmo sistema do SIAM — a marca é a da SEMAD, como lá.
         'certidao_florestal_mg' => 'semad',
@@ -775,6 +809,8 @@ return [
         'tjmg_eproc_primeiro_grau' => 'tjmg',
         'tjpr_scmpp_primeiro_grau' => 'tjpr',
         'tjpr_scmpp_segundo_grau' => 'tjpr',
+        'tjpr_projudi_primeiro_grau' => 'tjpr',
+        'tjpr_projudi_segundo_grau' => 'tjpr',
         'tjrs_eproc_primeiro_grau' => 'tjrs',
         'tjsc_eproc_primeiro_grau' => 'tjsc',
         'tjmg_eproc_segundo_grau' => 'tjmg',

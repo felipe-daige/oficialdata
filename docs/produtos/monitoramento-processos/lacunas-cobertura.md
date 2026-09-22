@@ -73,6 +73,13 @@ REsp e RExt), mas com 2 a 4 semanas de atraso e sem servir para alerta.
 TJAP, TJBA, TJDFT, TJES, TJGO, TJMT, TJPA, TJPB, TJPR, TJPI, TJRN, TJRS, TJRO, TJRR, TJSC,
 TJSE, TJTO. (~~TJMS~~ entrou em 2026-09-02.)
 
+⚠️ **Lista de 2026-09-02, não reauditada.** Pelo menos ~~TJDFT~~ (PJe 2.x, 2026-09-19) e ~~TJPR~~
+(Projudi, 2026-09-21) já saíram dela — ver `docs/backlog.md`. **TJGO também: fonte construída e
+medida em 2026-09-22** (`tjgo_projudi_processos`, Projudi "Pública processual"), mas ainda
+`PROJUDI_TJGO_HABILITADO=false` — código pronto, gate de deploy desligado (falta preço por plano e
+canário próprio). Ver [docs/provedores/tjgo-projudi/README.md](../../provedores/tjgo-projudi/README.md).
+Não relido tribunal a tribunal; quem for mexer aqui, confira o código antes de confiar na lista.
+
 Entre eles **TJRS, TJPR, TJSC, TJGO, TJDFT e TJBA** — acervos grandes. O DataJud alcança quase
 todos, mas só para histórico.
 
