@@ -40,7 +40,7 @@ import {
   sondarStatus,
 } from './onr/pnb.js';
 import { conferirSessao, garantirSessao, importarSessao, manterSessao, situacaoSessao } from './onr/login.js';
-import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao } from './tjsp-eproc/login.js';
+import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao, protocolar as eprocProtocolar } from './tjsp-eproc/login.js';
 import {
   confirmarSolicitacao,
   consultarAndamento,
@@ -182,6 +182,9 @@ const rotas = {
   // Login gov.br exclusivamente humano; manutenção HTTP com trava própria por tribunal.
   'POST /tjsp-eproc/sessao/importar': async (corpo) => eprocImportarSessao(corpo),
   'POST /tjsp-eproc/sessao/manter': async (corpo) => eprocManterSessao(corpo),
+  // Ato jurídico em nome do consultado — protocolar() nunca inventa veredito de sucesso/erro, ver
+  // docblock em tjsp-eproc/login.js. Quem chama decide o que fazer com a resposta crua.
+  'POST /tjsp-eproc/protocolar': async (corpo) => eprocProtocolar(corpo),
 
   'GET /onr/sessao': async () => ({ estado: ESTADO.SUCESSO, sessao: await situacaoSessao() }),
 
@@ -719,6 +722,29 @@ setInterval(() => {
   // em voo (ou pelo caminho `abrirContextoSolto`, que não tem `finally`). Aqui a casa está ociosa.
   reciclarSeOcioso().catch((e) => log.aviso('reciclagem diferida do chromium falhou', { erro: e.message }));
 }, 30_000).unref();
+
+/**
+ * Manutenção PRÓPRIA da sessão eproc (TJSP/TJSC) — não depende do `scheduler` do Laravel.
+ *
+ * 🔴 Medido 2026-09-22: a janela é de 1h, e `Schedule::command()->cron('*\/20 * * * *')` só
+ * dispara o PRÓXIMO tick agendado. Um restart do `scheduler-1`/`app-1` — por QUALQUER deploy,
+ * nem precisa ser desta frente — pode deixar até 20 min de vácuo, e coincidindo mal (perto do
+ * fim da janela) a sessão morre sem ninguém tocar em nada do eproc. Rodou assim duas vezes no
+ * mesmo dia: `runInBackground()` engolindo falha (corrigido) e depois um restart alheio puro.
+ *
+ * Aqui dentro do `rpa-1` a corrida é interna ao processo — não depende de HTTP, do Laravel, nem
+ * do scheduler existir. Só quebra se o PRÓPRIO `rpa-1` cair, o que é raro (só acontece em deploy
+ * desta frente, não de qualquer feature do produto). É defesa em profundidade: o `scheduler`
+ * continua batendo também (com corrida de recuperação no próprio boot dele), os dois juntos
+ * cobrem os dois lados de quem pode reiniciar primeiro.
+ */
+const manterSessaoEprocPropria = () => {
+  for (const tribunal of ['tjsp', 'tjsc']) {
+    eprocManterSessao({ tribunal }).catch((e) => log.aviso('manutenção própria da sessão eproc falhou', { tribunal, erro: e.message }));
+  }
+};
+manterSessaoEprocPropria();
+setInterval(manterSessaoEprocPropria, 20 * 60_000).unref();
 
 servidor.listen(config.porta, '0.0.0.0', async () => {
   // O banco NSS é montado no boot, não na primeira corrida: importar certificado no meio de um

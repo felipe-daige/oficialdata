@@ -549,7 +549,13 @@ services:
     # `docker run --rm rpa-20260922-20084dc-amd64 cat /app/src/servidor.js`), testada isolada
     # (`docker run` solto + `node -e fetch(...)`) antes de entrar aqui. Rollback:
     # `rpa-20260922-20084dc-amd64` (linha acima) + `docker compose up -d --force-recreate rpa`.
-    image: felipedaige/oficialdata:rpa-20260922-b-555fa72-amd64
+    #
+    # 2026-09-22 (3ª) — corrida PRÓPRIA de manutenção da sessão eproc dentro do `rpa-1`
+    # (`servidor.js`, ver docblock de `manterSessaoEprocPropria`): roda uma vez no boot e depois
+    # a cada 20 min, sem depender do `scheduler`/`app-1` do Laravel — o mesmo dia já tinha as
+    # sessões mortas 2x por restart ALHEIO desses dois containers (deploy de outra frente). Mesmo
+    # patch cirúrgico de sempre (extraído + testado isolado antes de entrar aqui).
+    image: felipedaige/oficialdata:rpa-20260922-c-heartbeat-amd64
     restart: unless-stopped
     init: true
     mem_limit: 2g
