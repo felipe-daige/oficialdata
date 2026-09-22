@@ -450,11 +450,12 @@ class WhatsappController extends Controller
             // `@lid`. Só sobrescreve o vínculo quando encontra algo: apagar um vínculo manual
             // porque a busca não achou nada seria perder trabalho de quem classificou antes.
             if ($telefone !== null && $telefone !== $conversa->telefone_e164) {
-                [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+                [$clienteId, $participanteId, $leadUserId] = ResolvedorContato::porTelefone($telefone);
 
-                if ($clienteId !== null || $participanteId !== null) {
+                if ($clienteId !== null || $participanteId !== null || $leadUserId !== null) {
                     $atualizacao['cliente_id'] = $clienteId;
                     $atualizacao['participante_id'] = $participanteId;
+                    $atualizacao['lead_user_id'] = $leadUserId;
                 }
             }
         }
@@ -489,10 +490,11 @@ class WhatsappController extends Controller
 
         $dados = ['telefone_e164' => $telefone];
 
-        if (! $conversa->cliente_id && ! $conversa->participante_id) {
-            [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+        if (! $conversa->cliente_id && ! $conversa->participante_id && ! $conversa->lead_user_id) {
+            [$clienteId, $participanteId, $leadUserId] = ResolvedorContato::porTelefone($telefone);
             $dados['cliente_id'] = $clienteId;
             $dados['participante_id'] = $participanteId;
+            $dados['lead_user_id'] = $leadUserId;
         }
 
         $conversa->update($dados);

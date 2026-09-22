@@ -29,6 +29,10 @@ return new class extends Migration
 
             $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
             $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
+            // O LEAD do marketing (`users`), que é outro eixo: `clientes`/`participantes` são o
+            // cadastro que o cliente gerencia DENTRO do produto, e lead é quem se inscreveu no
+            // site e ainda está sendo trabalhado. A mesma pessoa pode ser os dois.
+            $table->foreignId('lead_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('atribuido_a')->nullable()->constrained('users')->nullOnDelete();
 
             $table->string('canal', 20)->default('comercial');
@@ -45,6 +49,7 @@ return new class extends Migration
             $table->index('status');
             $table->index('atribuido_a');
             $table->index('ultima_mensagem_em');
+            $table->index('lead_user_id');
         });
 
         Schema::create('whatsapp_mensagens', function (Blueprint $table) {

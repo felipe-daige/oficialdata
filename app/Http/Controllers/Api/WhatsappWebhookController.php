@@ -215,7 +215,7 @@ class WhatsappWebhookController extends Controller
             ]);
         }
 
-        [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+        [$clienteId, $participanteId, $leadUserId] = ResolvedorContato::porTelefone($telefone);
 
         return WhatsappConversa::create([
             'instance' => $instance,
@@ -225,6 +225,7 @@ class WhatsappWebhookController extends Controller
             'foto_perfil_url' => $fotoPerfilUrl,
             'cliente_id' => $clienteId,
             'participante_id' => $participanteId,
+            'lead_user_id' => $leadUserId,
             'canal' => 'comercial',
             'status' => 'aberta',
             // Explícito, e não pelo default do banco: sem isto o objeto recém-criado fica com

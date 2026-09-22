@@ -66,7 +66,7 @@ class ImportarHistoricoWhatsappCommand extends Command
             $conversa = WhatsappConversa::where('instance', $instance)->where('remote_jid', $remoteJid)->first();
 
             if (! $conversa) {
-                [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+                [$clienteId, $participanteId, $leadUserId] = ResolvedorContato::porTelefone($telefone);
 
                 $conversa = WhatsappConversa::create([
                     'instance' => $instance,
@@ -76,6 +76,7 @@ class ImportarHistoricoWhatsappCommand extends Command
                     'foto_perfil_url' => $fotos[$remoteJid] ?? null,
                     'cliente_id' => $clienteId,
                     'participante_id' => $participanteId,
+                    'lead_user_id' => $leadUserId,
                     'canal' => 'comercial',
                     'status' => 'aberta',
                 ]);
