@@ -811,11 +811,23 @@ TDD do início ao fim, todos os testes verdes, nenhum código sem teste falhando
 **O que falta, e não é código:** um envio real, autorizado explicitamente, pra aprender o
 contrato de resposta (sucesso/erro do formulário) e então destravar `protocoloPronto()` de
 verdade. Até lá a trava (`protocolo_direto`) fica desligada e as 3 fontes continuam protocolando
-pela revenda — nada muda pro cliente. Passos que faltam antes do primeiro envio:
-1. Rebuild + redeploy da imagem `rpa` (rota `/tjsp-eproc/protocolar` só existe no checkout, não
-   na imagem em produção ainda — mesmo processo incremental de sempre, ver §"Instalação").
-2. Autorização explícita do Felipe pro primeiro POST real (CPF/CNPJ de teste a combinar).
-3. Ler a resposta real, ensinar o classificador, então ligar `protocolo_direto`.
+pela revenda — nada muda pro cliente.
+
+✅ **Rota instalada em produção, 2026-09-22** (imagem `rpa-20260922-b-555fa72-amd64`) — com um
+tropeço no meio: a 1ª tentativa (`rpa-20260922-555fa72-amd64`, sem o `-b-`) copiou o `servidor.js`
+do checkout INTEIRO pro contexto de build incremental em vez de só as 2 linhas novas, e o checkout
+tinha módulos (`duc/imovel.js`) que a imagem base não tem — **produção caiu por ~1-2 min**,
+sessões TJSP/TJSC morreram (janela de 1h sem renovar durante o crash loop). Corrigido com patch
+cirúrgico (extrair o `servidor.js` REAL da imagem anterior, aplicar só as 2 linhas, testar em
+container isolado ANTES de tocar produção de novo — detalhe no `docker-compose.yml`). Nenhum
+outro job do RPA foi afetado. **Sessões TJSP e TJSC precisam de login humano novo** (mesma receita
+de sempre, `login-humano-vnc.sh`) antes de qualquer teste.
+
+Falta só:
+1. ~~Rebuild + redeploy da imagem~~ ✅ feito (com o tropeço acima).
+2. Relogar TJSP/TJSC (sessão caiu no deploy).
+3. Autorização explícita do Felipe pro primeiro POST real (CPF/CNPJ de teste a combinar).
+4. Ler a resposta real, ensinar o classificador, então ligar `protocolo_direto`.
 
 ## 5. O que herdar do SAJ (não redescobrir)
 
