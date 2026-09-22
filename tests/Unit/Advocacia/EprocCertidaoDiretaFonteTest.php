@@ -23,15 +23,67 @@ function respostaEproc(array $sobrescreve = []): array
     ], $sobrescreve)]];
 }
 
-it('🔴 nunca protocola: a etapa 1 fica na fonte vendida', function () {
-    // O protocolo no eproc exige conta GOV.BR prata/ouro por pedido, que não existe. Um `true`
-    // aqui faria `efetiva()` trocar a instância no job e o pedido morreria sem chegar ao tribunal.
+it('🔴 protocoloPronto exige a trava explícita ligada — falsa por padrão', function () {
+    // Mesmo padrão do RPA_ONR_PERMITIR_PROTOCOLO / RPA_TJMG_PERMITIR_PROTOCOLO: ato jurídico em
+    // nome do consultado nunca liga sozinho. Config nasce ausente == false.
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_direta']);
     foreach ([new TjspCivelEprocDiretaFonte, new TjspCivelSegundoGrauEprocDiretaFonte, new TjspCriminalEprocDiretaFonte] as $fonte) {
         expect($fonte->protocoloPronto())->toBeFalse()
-            ->and($fonte->aplicavelPara(['cnpj' => '63112970000107']))->toBeFalse()
             ->and($fonte->provider())->toBe('eproc_certidoes')
             ->and($fonte->slugObter([]))->toBe('eproc-certidoes/tjsp/obter');
     }
+
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
+    // Ainda falsa pras que não estão liberadas na vitrine — protocoloPronto() carrega pronta().
+    expect((new TjspCivelEprocDiretaFonte)->protocoloPronto())->toBeTrue()
+        ->and((new TjspCivelSegundoGrauEprocDiretaFonte)->protocoloPronto())->toBeFalse();
+});
+
+it('aplicavelPara exige nome e documento; PF exige aceite dos termos e finalidade', function () {
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_direta']);
+    $fonte = new TjspCivelEprocDiretaFonte;
+
+    expect($fonte->aplicavelPara([]))->toBeFalse()
+        ->and($fonte->aplicavelPara(['cnpj' => '63112970000107']))->toBeFalse('falta nome')
+        ->and($fonte->aplicavelPara(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA']))->toBeTrue();
+});
+
+it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, com aceite dos termos', function () {
+    $params = (new TjspCivelEprocDiretaFonte)->params([
+        'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA',
+    ]);
+
+    expect($params['tipo_pessoa'])->toBe('2')
+        ->and($params['cnpj'])->toBe('63112970000107')
+        ->and($params['nome'])->toBe('F. D. D. SERVICOS LTDA')
+        ->and($params['modelo'])->toBe(['1'])
+        ->and($params)->not->toHaveKey('instancia')
+        ->and($params['declaracaoLGPD'])->toBe('1')
+        ->and($params['declaracaoVeracidadeDados'])->toBe('1')
+        ->and($params['email'])->not->toBeEmpty();
+});
+
+it('params do 2º grau manda instancia=2; da criminal manda modelo Criminal', function () {
+    $alvo = ['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA'];
+
+    expect((new TjspCivelSegundoGrauEprocDiretaFonte)->params($alvo)['instancia'])->toBe('2')
+        ->and((new TjspCriminalEprocDiretaFonte)->params($alvo)['modelo'])->toBe(['2']);
+});
+
+it('params de PF declara "não tem" pros campos que o alvo não traz, nunca inventa dado', function () {
+    $params = (new TjspCivelEprocDiretaFonte)->params(['cpf' => '08403652178', 'nome' => 'Felipe Devecchi Daige']);
+
+    expect($params['tipo_pessoa'])->toBe('1')
+        ->and($params['cpf'])->toBe('08403652178')
+        ->and($params['rg_nao_tem'])->toBe('1')
+        ->and($params['nome_mae_nao_tem'])->toBe('1')
+        ->and($params['nome_pai_nao_tem'])->toBe('1')
+        ->and($params['data_nascimento_nao_tem'])->toBe('1')
+        ->and($params['estado_civil_nao_tem'])->toBe('1')
+        ->and($params['nacionalidade_nao_tem'])->toBe('1')
+        ->and($params['endereco_nao_tem'])->toBe('1')
+        ->and($params)->not->toHaveKey('rg');
 });
 
 it('🔴 confere o pedido que a REVENDA protocolou, com a correlação dela', function () {

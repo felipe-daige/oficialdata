@@ -29,4 +29,10 @@ class TjspCriminalEprocDiretaFonte extends EprocCertidaoDiretaFonteBase
     {
         return '/CRIMINA(?:IS|L)/iu';
     }
+
+    /** `modelo[]` do formulário: `2` Criminal (a base usa `1` Cível por padrão). */
+    protected function modeloFormulario(): string
+    {
+        return '2';
+    }
 }

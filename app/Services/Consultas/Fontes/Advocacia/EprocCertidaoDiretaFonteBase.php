@@ -111,36 +111,101 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
     }
 
     /**
-     * 🔴 `false` CRAVADO, e não por prudência: o protocolo no eproc exige conta GOV.BR prata/ouro
-     * por pedido, e nada disso está construído. Um `true` aqui faria `CaminhoDiretoResolver::efetiva()`
-     * trocar a instância no job e o pedido do cliente morreria sem chegar ao tribunal. Quando a
-     * frente do GOV.BR existir, este método passa a ter gate — e não antes.
+     * Modelo do formulário (`modelo[]`): `1` Cível, `2` Criminal, `3` Eleitoral. Cível por padrão
+     * — só a criminal sobrescreve. Ver campo real em §"Reconhecimento do protocolo" do doc.
      */
-    public function protocoloPronto(): bool
+    protected function modeloFormulario(): string
     {
-        return false;
+        return '1';
+    }
+
+    /** `instancia` do formulário deriva de {@see self::instanciaEsperada()} — sem duplicar estado. */
+    protected function instanciaFormulario(): ?string
+    {
+        return str_contains($this->instanciaEsperada(), 'Segundo') ? '2' : null;
     }
 
     /**
-     * Nunca aplicável para PROTOCOLAR — é o que mantém a etapa 1 na vendida.
+     * Trava explícita, igual `RPA_ONR_PERMITIR_PROTOCOLO`/`RPA_TJMG_PERMITIR_PROTOCOLO`: ato
+     * jurídico em nome do consultado nunca liga sozinho. Config nasce ausente == `false`.
+     *
+     * Também exige `pronta()`: sem o portal configurado e a chave liberada na vitrine, protocolar
+     * não faz sentido — `CaminhoDiretoResolver::efetiva()` só troca a instância quando os dois
+     * gates fecham juntos.
+     */
+    public function protocoloPronto(): bool
+    {
+        return $this->pronta() && (bool) config('consultas.providers.eproc_certidoes.protocolo_direto', false);
+    }
+
+    /**
+     * Nome e documento são o mínimo que qualquer pedido exige; o resto o formulário aceita como
+     * "declaro não conhecer" (ver {@see self::params()}). Sem e-mail do solicitante configurado,
+     * nem tenta — é o mesmo gate que a etapa 2 já usa.
      *
      * ⚠️ A conferência não passa por aqui: `CaminhoDiretoResolver::conferenteDaEtapa2()` troca o
      * conferente olhando só `pronta()`, porque ler um pedido que já existe não depende do alvo.
      */
     public function aplicavelPara(array $alvo): bool
     {
-        return false;
+        return filled(config('advocacia.email_solicitante'))
+            && $this->documentoDe($alvo) !== ''
+            && $this->nomeDe($alvo) !== '';
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return 'O pedido direto ao eproc do TJSP ainda não existe — esta certidão é solicitada pelo caminho pago.';
+        if (! $this->protocoloPronto()) {
+            return 'O pedido direto ao eproc do TJSP ainda não foi liberado — esta certidão é solicitada pelo caminho pago.';
+        }
+
+        return 'Falta nome ou documento do consultado para protocolar diretamente no eproc.';
     }
 
-    /** Etapa 1 não sai por aqui; o corpo vazio é a consequência de `aplicavelPara()` ser `false`. */
+    /**
+     * Campos do `POST /processaCertidao`, contrato medido em 2026-09-22 (reconhecimento, nenhum
+     * envio real) — `docs/verticais/advocacia/certidoes-govbr-eproc.md` §3.4/§4.
+     *
+     * 🔴 **PF nunca inventa dado que o alvo não tem.** RG, filiação, nascimento, estado civil e
+     * nacionalidade são OPCIONAIS no formulário (tela com "Declaro não conhecer" por campo) — a
+     * mesma lição do SAJ (`SajDistribuicaoDiretaFonteBase`): exigi-los faria a fonte sumir para
+     * quase todo CPF. Por padrão TODOS entram como "não tem"; quando o alvo trouxer o dado no
+     * futuro, é aqui que ele passa a viajar.
+     */
     public function params(array $alvo): array
     {
-        return [];
+        $documento = $this->documentoDe($alvo);
+        $ehPf = Documento::ehCpf($documento);
+
+        $params = [
+            'tipo_pessoa' => $ehPf ? '1' : '2',
+            ($ehPf ? 'cpf' : 'cnpj') => $documento,
+            'nome' => $this->nomeDe($alvo),
+            'modelo' => [$this->modeloFormulario()],
+            'finalidade' => (string) config('advocacia.eproc_certidoes.finalidade_padrao', 'Diligência'),
+            'email' => (string) config('advocacia.email_solicitante'),
+            'endereco_nao_tem' => '1',
+            'declaracaoLGPD' => '1',
+            'declaracaoVeracidadeDados' => '1',
+        ];
+
+        $instancia = $this->instanciaFormulario();
+        if ($instancia !== null) {
+            $params['instancia'] = $instancia;
+        }
+
+        if ($ehPf) {
+            $params += [
+                'rg_nao_tem' => '1',
+                'nacionalidade_nao_tem' => '1',
+                'estado_civil_nao_tem' => '1',
+                'nome_mae_nao_tem' => '1',
+                'nome_pai_nao_tem' => '1',
+                'data_nascimento_nao_tem' => '1',
+            ];
+        }
+
+        return $params;
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
@@ -325,6 +390,11 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
     private function documentoDe(array $alvo): string
     {
         return Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''));
+    }
+
+    private function nomeDe(array $alvo): string
+    {
+        return $this->texto($alvo['razao_social'] ?? $alvo['nome'] ?? null);
     }
 
     private function texto(mixed $valor): string
