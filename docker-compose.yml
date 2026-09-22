@@ -526,7 +526,22 @@ services:
     # incremental (`assets-privados/rpa/releases/20260919-eproc/`), só `tjsp-eproc/login.js`
     # trocado pela versão do commit `20084dc`. Rollback: `rpa-20260919-1cbf966-amd64` (linha
     # acima, intacta no host) e `docker compose up -d --force-recreate rpa`.
-    image: felipedaige/oficialdata:rpa-20260922-20084dc-amd64
+    #
+    # 2026-09-22 (2ª) — protocolo direto do eproc TJSP: `protocolar()` em login.js + rota
+    # `POST /tjsp-eproc/protocolar` em servidor.js (commit `555fa72`). NÃO ativo pra cliente
+    # nenhum — `consultas.providers.eproc_certidoes.protocolo_direto` (Laravel) nasce desligado,
+    # então a rota existe mas ninguém a chama até a trava ligar.
+    #
+    # 🔴 **`rpa-20260922-555fa72-amd64` (SEM o `-b-`) foi CONSTRUÍDA ERRADA e derrubou produção por
+    # ~1-2 min** (recreate + crash loop): o `servidor.js` foi copiado do checkout INTEIRO pro
+    # contexto de build incremental, em vez de só as duas linhas do protocolar — o checkout tem
+    # DUC/PJe (`duc/imovel.js` não existe na imagem base) e não tem TJBA, que a imagem base tem. A
+    # tag ficou no host como fóssil do erro; **nunca usar**. A correta tem o sufixo `-b-`: patch
+    # cirúrgico de 2 linhas sobre o `servidor.js` REAL da imagem anterior (extraído com
+    # `docker run --rm rpa-20260922-20084dc-amd64 cat /app/src/servidor.js`), testada isolada
+    # (`docker run` solto + `node -e fetch(...)`) antes de entrar aqui. Rollback:
+    # `rpa-20260922-20084dc-amd64` (linha acima) + `docker compose up -d --force-recreate rpa`.
+    image: felipedaige/oficialdata:rpa-20260922-b-555fa72-amd64
     restart: unless-stopped
     init: true
     mem_limit: 2g
