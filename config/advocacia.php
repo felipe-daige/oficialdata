@@ -155,6 +155,15 @@ $fontesPublicasValidadas = [
     'certidao_tjal_civel',
     'certidao_tjal_criminal',
     'certidao_tjal_falencia',
+    // TJMS, 2026-09-22 — os 4 modelos que faltavam (criminal, falência, crime militar,
+    // inventários), mesmo produto SAJ do cível já vendido, sem revenda por baixo. Estão aqui
+    // porque `pronta()` da base SAJ exige esta lista para a fonte executar; quem SEGURA A VENDA é
+    // `fontes_janela_admin`, onde os quatro também estão até o primeiro PDF de cada um ser aberto
+    // e conferido. Mesmo par de listas do TJAL.
+    'certidao_tjms_criminal',
+    'certidao_tjms_falencia',
+    'certidao_tjms_crime_militar',
+    'certidao_tjms_inventarios',
     // TJRS, 2026-09-14 — portal público, sem captcha e sem revenda. Estão aqui porque `pronta()`
     // exige esta lista para a fonte executar; quem SEGURA A VENDA é `fontes_janela_admin`, onde as
     // duas ficam até o primeiro lote real ser conferido na tela.
@@ -1171,6 +1180,16 @@ return [
         'certidao_tjal_civel' => ['nome', 'genero', 'nacionalidade', 'estado_civil'],
         'certidao_tjal_falencia' => ['nome', 'genero', 'nacionalidade', 'estado_civil'],
         'certidao_tjal_criminal' => ['nome', 'genero', 'nacionalidade', 'estado_civil', 'nome_mae', 'birthdate'],
+        // TJMS — MEDIDO em 2026-09-22 por `consultarCamposPorModeloSelecionado.do` (fonte real, não
+        // recusa de validação como no TJAL/TJBA): gênero é obrigatório nos 4; criminal e crime
+        // militar somam mãe, pai e nascimento. `rg` fica fora daqui pelo mesmo motivo do TJAL — é
+        // RG × CIN, o OU exclusivo de `requisitos_pf_alternativos`.
+        // Diferente do TJAL: o TJMS exige NOME DO PAI também (`nmPai` obrigatório no JSON dos
+        // modelos 92/94), não só mãe e nascimento.
+        'certidao_tjms_criminal' => ['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate'],
+        'certidao_tjms_falencia' => ['nome', 'genero'],
+        'certidao_tjms_crime_militar' => ['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate'],
+        'certidao_tjms_inventarios' => ['nome', 'genero'],
         'cadastro_pf' => ['birthdate'],
         'cnd_federal' => ['birthdate'],
         'bcb_valores_receber' => ['birthdate'],
@@ -1236,6 +1255,11 @@ return [
         'certidao_tjal_civel' => [['rg'], ['cin_expedicao']],
         'certidao_tjal_falencia' => [['rg'], ['cin_expedicao']],
         'certidao_tjal_criminal' => [['rg'], ['cin_expedicao']],
+        // TJMS herda o mesmo `identidade()` (RG × CIN) da base — mesmo motivo do TJAL.
+        'certidao_tjms_criminal' => [['rg'], ['cin_expedicao']],
+        'certidao_tjms_falencia' => [['rg'], ['cin_expedicao']],
+        'certidao_tjms_crime_militar' => [['rg'], ['cin_expedicao']],
+        'certidao_tjms_inventarios' => [['rg'], ['cin_expedicao']],
     ],
 
     // Campos exigidos de TODO alvo (PF ou PJ), além dos requisitos específicos de PF.
@@ -1319,6 +1343,16 @@ return [
             // tooltip: as CRIMINAIS só acusam condenação TRANSITADA EM JULGADO, a CÍVEL e a
             // FALÊNCIA só listam processos ATIVOS, e a "positiva" de 2º grau é ENCAMINHAMENTO ao
             // SECOMGE (sai INDETERMINADO, nunca Positiva em vermelho).
+        ],
+        [
+            // 🟡 2026-09-22: os 4 modelos do TJMS que faltavam (criminal, falência, crime militar,
+            // inventários), construídos sobre a mesma base do cível já vendido. Nenhum protocolo
+            // real ainda — entram aqui até o primeiro pedido de cada modelo sair e o PDF ser
+            // conferido (mesmo rito do TJAL/TJRS/TJDFT/TJRJ/TJBA acima).
+            'certidao_tjms_criminal',
+            'certidao_tjms_falencia',
+            'certidao_tjms_crime_militar',
+            'certidao_tjms_inventarios',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1568,6 +1602,10 @@ return [
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
+        'certidao_tjms_criminal' => 'estadual',
+        'certidao_tjms_falencia' => 'estadual',
+        'certidao_tjms_crime_militar' => 'estadual',
+        'certidao_tjms_inventarios' => 'estadual',
         'certidao_tjsp_direta' => 'estadual',
         'certidao_tjsp_civel_2grau_direta' => 'estadual',
         'certidao_tjsp_criminal_eproc_direta' => 'estadual',
@@ -4498,10 +4536,85 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, cível',
-                'peso' => 3,
+                // PESO_NOTA: já está na descrição do card, então o chip não acrescenta nada à
+                // decisão. Empataria em 3 com "Sem eproc" — mesmo ajuste que o TJAL fez.
+                'peso' => 1,
                 'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, 1º grau CÍVEL: '
                     .'cobre as comarcas do estado, pela sede do consultado. Não é certidão criminal '
                     .'e não alcança processo de outro estado nem da Justiça Federal.',
+            ], [
+                'rotulo' => 'Sem eproc',
+                'leitura' => 'Não cobre o sistema EPROC do TJMS, que exige certidão complementar própria.',
+                // PESO_REQUISITO: limita a cobertura do documento — achado em 2026-09-22, lido no
+                // PRÓPRIO PDF da certidão 596652 (tests/Fixtures/SajCertidoes/tjms_certidao_civel_pj.pdf).
+                'peso' => 3,
+                // ATENCAO (âmbar), não INFO (cinza) — 2026-09-22, a pedido do dono do produto:
+                // é uma LACUNA de documento (metade do acervo), não uma nota neutra de escopo.
+                // Mesmo tratamento visual do LGPD e do "Não é certidão".
+                'nivel' => 'atencao',
+                'texto' => 'O PDF do TJMS declara, por escrito: "Esta certidão não relaciona processos '
+                    .'do sistema EPROC, que deverão ser objeto de certidão complementar própria." Cobre '
+                    .'o sistema de automação principal (SAJ) — todas as comarcas, Juizados Especiais e '
+                    .'execuções fiscais inclusos —, mas não o acervo do EPROC. Não há, hoje, certidão '
+                    .'EPROC do TJMS no catálogo.',
+            ]],
+        ],
+        // Os 4 modelos que faltavam (2026-09-22), construídos sobre a mesma base do cível — em
+        // JANELA DE ADMIN até o primeiro protocolo real de cada um e o PDF conferido. Sem chip de
+        // "Sem eproc" ainda: essa ressalva foi lida no PDF do CÍVEL (§ acima) e não pode ser
+        // presumida como boilerplate comum aos outros 4 sem abrir o documento real de cada um.
+        'certidao_tjms_criminal' => [
+            'descricao' => 'Certidão criminal de 1º grau do TJMS (Ação Criminal). O pedido é protocolado na hora; '
+                .'o tribunal não declara prazo.',
+            'uf_escopo' => ['MS'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só MS, criminal',
+                'peso' => 1,
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, AÇÃO CRIMINAL: cobre as '
+                    .'comarcas do estado, pela sede do consultado. Não é certidão cível.',
+            ]],
+        ],
+        'certidao_tjms_falencia' => [
+            'descricao' => 'Certidão de falência, concordata, recuperação judicial e extrajudicial do TJMS. O '
+                .'pedido é protocolado na hora; o tribunal não declara prazo.',
+            'uf_escopo' => ['MS'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só MS, falência',
+                'peso' => 1,
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, FALÊNCIA, CONCORDATA, '
+                    .'RECUPERAÇÃO JUDICIAL E EXTRAJUDICIAL: cobre as comarcas do estado, pela sede do '
+                    .'consultado. Não é a certidão cível de distribuição.',
+            ]],
+        ],
+        'certidao_tjms_crime_militar' => [
+            'descricao' => 'Certidão de crime militar do TJMS (Ação de Crime Militar). O pedido é protocolado na '
+                .'hora; o tribunal não declara prazo.',
+            'uf_escopo' => ['MS'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só MS, crime militar',
+                'peso' => 1,
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, AÇÃO DE CRIME MILITAR: cobre '
+                    .'as comarcas do estado, pela sede do consultado. Escopo estreito — não é a certidão '
+                    .'criminal geral.',
+            ]],
+        ],
+        'certidao_tjms_inventarios' => [
+            'descricao' => 'Certidão de inventários e arrolamento do TJMS. O pedido é protocolado na hora; o '
+                .'tribunal não declara prazo.',
+            'uf_escopo' => ['MS'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só MS, inventários',
+                'peso' => 1,
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, INVENTÁRIOS E ARROLAMENTO: '
+                    .'cobre as comarcas do estado, pela sede do consultado.',
             ]],
         ],
         'falencias' => [
@@ -5306,6 +5419,10 @@ return [
          * e aí a margem sobe sozinha (pedir exige gov.br OURO/PRATA — ver a pendência de admin).
          */
         'certidao_tjms' => 1.00,
+        'certidao_tjms_criminal' => 1.00,
+        'certidao_tjms_falencia' => 1.00,
+        'certidao_tjms_crime_militar' => 1.00,
+        'certidao_tjms_inventarios' => 1.00,
         'certidao_tjal_civel' => 1.00,
         // R$ 1,00: origem gratuita, sem captcha — o ciclo do TJRS custa R$ 0,00.
         'certidao_tjrs_civel' => 1.00,
@@ -5622,6 +5739,12 @@ return [
         'certidao_tjsp_execucao_penal' => 0.44,
         'certidao_tjsc' => 0.66,  // R$ 0,26 + **2**: é a que mais confere antes de liberar
         'certidao_tjms' => 0.44,  // R$ 0,24 + 1
+        // TJMS, os 4 modelos novos (2026-09-22): mesma doutrina do TJAL — não há provedor no
+        // meio, o ciclo custa só o token do CapSolver no protocolo (`saj_certidoes.custo_captcha`).
+        'certidao_tjms_criminal' => 0.01,
+        'certidao_tjms_falencia' => 0.01,
+        'certidao_tjms_crime_militar' => 0.01,
+        'certidao_tjms_inventarios' => 0.01,
         // TJAL: não há provedor no meio. O ciclo custa o token do CapSolver no protocolo
         // (a conferência não tem captcha), medido em `saj_certidoes.custo_captcha`.
         'certidao_tjal_civel' => 0.01,
@@ -7156,6 +7279,10 @@ return [
         'tjpr_projudi_primeiro_grau' => 'pr parana curitiba processo judicial projudi acao',
         'tjpr_projudi_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo projudi segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
+        'certidao_tjms_criminal' => 'ms mato grosso do sul campo grande processo criminal certidao distribuicao antecedentes',
+        'certidao_tjms_falencia' => 'ms mato grosso do sul campo grande falencia concordata recuperacao judicial extrajudicial certidao',
+        'certidao_tjms_crime_militar' => 'ms mato grosso do sul campo grande crime militar certidao',
+        'certidao_tjms_inventarios' => 'ms mato grosso do sul campo grande inventario arrolamento certidao',
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
         'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',
         'certidao_tjrs_falencia' => 'rs rio grande do sul porto alegre falencia concordata recuperacao judicial certidao',
@@ -7218,7 +7345,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',
