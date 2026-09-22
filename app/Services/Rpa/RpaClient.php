@@ -117,6 +117,18 @@ class RpaClient
     }
 
     /**
+     * Protocola a certidão de verdade — ATO JURÍDICO em nome do consultado, nunca gratuito nem
+     * idempotente. Timeout maior que os outros (GET do formulário + POST do envio, sequencial).
+     *
+     * 🔴 A resposta NÃO traz um veredito de sucesso/erro — ver `docker/rpa/src/tjsp-eproc/login.js`.
+     * Quem chama recebe `http`/`amostraResposta` crus até o contrato real ser medido.
+     */
+    public function protocolarEproc(string $tribunal, array $campos): array
+    {
+        return $this->chamar('post', '/tjsp-eproc/protocolar', ['tribunal' => $tribunal, 'campos' => $campos], 45);
+    }
+
+    /**
      * Canário: valida a FORMA do retorno, nunca o valor. R$ 0 por corrida — não loga, não protocola.
      *
      * @return array<string, mixed>

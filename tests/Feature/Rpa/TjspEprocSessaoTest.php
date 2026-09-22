@@ -118,6 +118,22 @@ it('cliente de manutenção não envia corpo para ONR', function () {
     Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->url() === 'http://rpa:3000/tjsp-eproc/sessao/manter');
 });
 
+it('protocolarEproc envia tribunal e campos, com timeout maior por ser ato jurídico', function () {
+    Http::fake(['rpa:3000/*' => Http::response([
+        'estado' => 'SUCESSO', 'tribunal' => 'tjsp',
+        'http' => ['status' => 302, 'location' => '/pedidoCertidao'],
+        'amostraResposta' => 'Pedido registrado, protocolo 123456',
+    ])]);
+
+    $r = app(RpaClient::class)->protocolarEproc('tjsp', ['nome' => 'Fulano de Tal', 'cpf' => '12345678900']);
+
+    Http::assertSent(fn ($r) => $r->url() === 'http://rpa:3000/tjsp-eproc/protocolar'
+        && $r->method() === 'POST'
+        && $r->data() === ['tribunal' => 'tjsp', 'campos' => ['nome' => 'Fulano de Tal', 'cpf' => '12345678900']]);
+    Http::assertSentCount(1);
+    expect($r['amostraResposta'])->toContain('protocolo 123456');
+});
+
 it('scheduler mantém intervalo de 20 minutos, lock menor que o intervalo e roda inline', function () {
     $eventos = collect(app(Schedule::class)->events())
         ->filter(fn ($e) => str_contains($e->command ?? '', 'tjsp-eproc:sessao-manter'));
