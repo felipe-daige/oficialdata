@@ -256,20 +256,6 @@ it('a data digitada do contato é lida no fuso de São Paulo', function () {
         ->toBe($ontemLocal->format('d/m H:i'));
 });
 
-it('registro feito na lista volta para a lista com o mesmo filtro', function () {
-    // Quem trabalha a fila registra dez seguidos; ser jogado numa ficha a cada anotação é o
-    // atrito que mantinha o histórico vazio.
-    actingAs($this->marketing)
-        ->post("/app/marketing/ficha/{$this->cliente->id}/contatos", [
-            'canal' => 'whatsapp',
-            'resultado' => 'sem_resposta',
-            'origem' => 'lista',
-            'situacao' => 'sem_contato',
-            'dias' => 7,
-        ])
-        ->assertRedirect('/app/marketing?situacao=sem_contato&dias=7');
-});
-
 it('a volta para a lista não aceita destino forjado no formulário', function () {
     actingAs($this->marketing)
         ->post("/app/marketing/ficha/{$this->cliente->id}/contatos", [

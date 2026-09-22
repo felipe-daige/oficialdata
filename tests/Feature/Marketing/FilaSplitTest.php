@@ -1,0 +1,82 @@
+<?php
+
+// tests/Feature/Marketing/FilaSplitTest.php
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+use function Pest\Laravel\actingAs;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->marketing = User::factory()->create(['perfil' => User::PERFIL_MARKETING, 'is_admin' => false]);
+
+    $this->lead = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_CLIENTE,
+        'name' => 'Joana',
+        'sobrenome' => 'Prado',
+        'telefone' => '11987654321',
+        'empresa' => 'Contabilidade Prado',
+        'credits' => 250,
+    ]);
+});
+
+it('sem ?lead a lista abre com o primeiro da fila no painel', function () {
+    actingAs($this->marketing)
+        ->get('/app/marketing')
+        ->assertOk()
+        ->assertSee('Joana')
+        ->assertSee('Atualizar a situação');
+});
+
+it('?lead seleciona aquele lead no painel', function () {
+    actingAs($this->marketing)
+        ->get("/app/marketing?lead={$this->lead->id}")
+        ->assertOk()
+        ->assertSee('Contabilidade Prado');
+});
+
+it('?lead invisível ao marketing responde 404', function () {
+    $operador = User::factory()->create(['is_admin' => true]);
+
+    actingAs($this->marketing)->get("/app/marketing?lead={$operador->id}")->assertNotFound();
+});
+
+it('o split não expõe saldo', function () {
+    actingAs($this->marketing)->get('/app/marketing')->assertOk()->assertDontSee('250,00');
+});
+
+it('o botão de WhatsApp da fila aponta para o painel interno', function () {
+    $resposta = actingAs($this->marketing)->get('/app/marketing');
+
+    $resposta->assertOk()->assertSee("/app/whatsapp?lead={$this->lead->id}", false);
+
+    // Só o link de ABORDAGEM deste lead. `wa.me` solto não serve de asserção: o layout
+    // autenticado carrega o WhatsApp de SUPORTE e o COMERCIAL da OficialData
+    // (`config('support.whatsapp_url')` e `support.comercial_whatsapp_url`, este último no modal
+    // do Tour guiado) em toda página, e os dois continuam valendo.
+    expect($resposta->getContent())->not->toContain('wa.me/5511987654321');
+});
+
+it('registro feito no split volta para o split, com o mesmo lead e o mesmo filtro', function () {
+    actingAs($this->marketing)
+        ->post("/app/marketing/ficha/{$this->lead->id}/contatos", [
+            'origem' => 'marketing',
+            'situacao' => 'sem_contato',
+            'canal' => 'whatsapp',
+            'resultado' => 'respondeu',
+            'retorno_dias' => 0,
+        ])
+        ->assertRedirect(route('app.marketing.index', [
+            'situacao' => 'sem_contato',
+            'lead' => $this->lead->id,
+        ]));
+});
+
+it('fila lista vazia não quebra o painel', function () {
+    actingAs($this->marketing)
+        ->get('/app/marketing?situacao=convertido')
+        ->assertOk()
+        ->assertSee('Nenhum cliente neste filtro');
+});

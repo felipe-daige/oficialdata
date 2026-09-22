@@ -2,14 +2,12 @@
 
 namespace App\Services\Marketing;
 
-use App\Support\TelefoneBr;
-
 /**
  * Os modelos de mensagem prontos para uma pessoa específica.
  *
- * O painel não envia nada: monta o texto e abre o WhatsApp (`wa.me`) ou o cliente de e-mail de
- * quem clicou. Esta classe é só o preenchimento dos modelos de `config/marketing.php` com o que a
- * pessoa respondeu no cadastro.
+ * O painel não envia nada: monta o texto e abre o e-mail de quem clicou, ou o painel de WhatsApp
+ * INTERNO (`/app/whatsapp?lead=`) — nunca `wa.me`. Esta classe é só o preenchimento dos modelos de
+ * `config/marketing.php` com o que a pessoa respondeu no cadastro.
  *
  * 🔴 Frase sem buraco: quando o cadastro não trouxe empresa ou objetivo, o modelo que depende
  * daquele campo é DESCARTADO em vez de renderizado com um espaço no meio — "consigo te mostrar
@@ -20,7 +18,7 @@ class MensagensMarketing
     public function __construct(private readonly MarketingClientesService $clientes) {}
 
     /**
-     * @return array<int, array{slug:string,titulo:string,quando:string,texto:string,assunto:string,whatsapp:?string,mailto:string}>
+     * @return array<int, array{slug:string,titulo:string,quando:string,texto:string,assunto:string,mailto:string}>
      */
     public function paraCliente(object $cliente): array
     {
@@ -46,7 +44,9 @@ class MensagensMarketing
                 'quando' => (string) ($modelo['quando'] ?? ''),
                 'texto' => $texto,
                 'assunto' => $assunto,
-                'whatsapp' => TelefoneBr::linkWhatsapp($cliente->telefone, $texto),
+                // 🔴 Nunca `wa.me` aqui: o painel abre o WhatsApp INTERNO (`/app/whatsapp?lead=`),
+                // que grava bolha, ack e histórico. Campo removido na Task 6 (2026-09-22) — o
+                // último chamador que lia `whatsapp` era a tabela antiga de /app/marketing.
                 'mailto' => 'mailto:'.$cliente->email
                     .'?subject='.rawurlencode($assunto)
                     .'&body='.rawurlencode($texto."\n\n"),

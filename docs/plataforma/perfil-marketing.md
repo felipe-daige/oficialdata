@@ -53,10 +53,13 @@ confirma nem que aquele id existe.
 
 ## Conversar é fora do sistema
 
-O painel **não envia mensagem**. O botão abre `wa.me` (via `TelefoneBr::linkWhatsapp()`, que devolve
-`null` quando o número não tem forma de telefone brasileiro) ou o cliente de e-mail da própria
-pessoa. O que o sistema guarda é o desfecho, em `contatos_marketing`: canal, resultado, anotação,
-quando e quem.
+O painel **não envia mensagem por conta própria** — abre o cliente de e-mail da própria pessoa, ou
+o painel de WhatsApp INTERNO (`/app/whatsapp?lead={id}`). 🔴 **Nunca `wa.me`** (removido na Task 6,
+2026-09-22): mandar pelo `wa.me` manda a mensagem pelo aparelho pessoal de quem clicou, fora do
+sistema — sem bolha, sem confirmação de entrega, sem histórico. `TelefoneBr::linkWhatsapp()`
+continua existindo (é utilitário genérico), mas `MensagensMarketing::paraCliente()` não chama mais
+e o array de modelos não traz a chave `whatsapp`. O que o sistema guarda é o desfecho, em
+`contatos_marketing`: canal, resultado, anotação, quando e quem.
 
 Sem esse registro, a lista de clientes novos não teria como parar de oferecer quem já foi abordado
 ontem — dois cadastros por dia viram dois contatos duplicados por semana. `resultado = pendente` é o

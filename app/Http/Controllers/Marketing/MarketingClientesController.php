@@ -37,18 +37,36 @@ class MarketingClientesController extends Controller
         $view = 'autenticado.marketing.index';
 
         $filtros = $this->filtros($request);
+        $lista = $this->clientes->lista($filtros, 20, (int) $request->input('page', 1));
+
+        // Quem está aberto no painel: o `?lead=` da URL, ou o primeiro da fila. Espelha o
+        // `?conversa=` do inbox — a tela abre já trabalhando, sem exigir um clique.
+        $leadId = (int) $request->input('lead', 0);
+        $selecionado = null;
+
+        if ($leadId > 0) {
+            $selecionado = $this->clientes->cliente($leadId);
+            abort_if($selecionado === null, 404);
+        } elseif ($lista->count() > 0) {
+            $selecionado = $this->clientes->cliente((int) $lista->first()->id);
+        }
+
+        $painel = $selecionado === null ? null : [
+            'cliente' => $selecionado,
+            'perfilDeclarado' => $this->clientes->perfilDeclarado($selecionado),
+            'historico' => $this->clientes->historico((int) $selecionado->id),
+            'modelos' => $this->mensagens->paraCliente($selecionado),
+        ];
 
         $data = [
-            'clientes' => $this->clientes->lista($filtros, 20, (int) $request->input('page', 1)),
+            'clientes' => $lista,
+            'painel' => $painel,
             'kpis' => $this->clientes->kpis(),
             'contagens' => $this->clientes->contagens($filtros),
             'situacoes' => $this->clientes->situacoes(),
             'personas' => $this->clientes->personasDisponiveis(),
             'filtros' => $filtros,
             'servico' => $this->clientes,
-            'mensagens' => $this->mensagens,
-            'canais' => ContatoMarketing::CANAIS,
-            'resultados' => ContatoMarketing::RESULTADOS,
         ];
 
         if ($this->isAjaxRequest($request)) {

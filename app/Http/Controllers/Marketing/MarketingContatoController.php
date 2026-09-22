@@ -14,11 +14,11 @@ use Illuminate\Validation\Rule;
  * Registro manual do contato. O que entra aqui é o DESFECHO — e, quando existe, o combinado de
  * quando voltar a falar — nunca o envio da mensagem em si.
  *
- * O envio em si tem dois caminhos, e só um deles é externo: da ficha/lista/split (`origem` em
- * `ficha`/`lista`/`marketing`) o botão abre `wa.me`, que manda a mensagem pelo WhatsApp da PRÓPRIA
- * PESSOA, fora do sistema. De dentro da conversa (`origem=whatsapp`) a mensagem já saiu pelo nosso
- * próprio painel — o inbox de `/app/whatsapp` — antes deste registro existir; aqui só se anota o
- * resultado da conversa que acabou de acontecer ali dentro.
+ * O envio em si tem dois caminhos: da ficha ou do split (`origem` em `ficha`/`marketing`) o botão
+ * abre o painel de WhatsApp INTERNO (`/app/whatsapp?lead=`), nunca `wa.me` — a mensagem sai pelo
+ * nosso próprio painel, com bolha, ack e histórico. De dentro da conversa (`origem=whatsapp`) a
+ * mensagem já saiu por lá antes deste registro existir; aqui só se anota o resultado da conversa
+ * que acabou de acontecer ali dentro.
  */
 class MarketingContatoController extends Controller
 {
@@ -121,7 +121,7 @@ class MarketingContatoController extends Controller
     }
 
     /**
-     * Quem registrou a partir da LISTA volta para a lista, com o mesmo filtro — quem registra em
+     * Volta para onde o registro foi feito, com o mesmo filtro quando aplicável — quem registra em
      * série não quer ser jogado numa ficha a cada anotação. Os filtros são relidos do request e
      * remontados pela rota nomeada: nada de `redirect()->to($request->input('voltar'))`, que é um
      * open redirect esperando um forjador de formulário.
@@ -138,7 +138,6 @@ class MarketingContatoController extends Controller
 
         // Registro feito no split volta para o split, com o mesmo lead aberto e os mesmos
         // filtros: quem trabalha a fila não quer ser jogado numa página de ficha a cada anotação.
-        // (Só passa a ter chamador na Task 6, que traz o split e o teste deste caminho.)
         if ($request->input('origem') === 'marketing') {
             return redirect()->route(
                 'app.marketing.index',
@@ -146,13 +145,6 @@ class MarketingContatoController extends Controller
                     $request->only(['q', 'situacao', 'dias', 'ordenar', 'persona', 'page']),
                     ['lead' => $id]
                 )
-            )->with('status', $status);
-        }
-
-        if ($request->input('origem') === 'lista') {
-            return redirect()->route(
-                'app.marketing.index',
-                $request->only(['q', 'situacao', 'dias', 'ordenar', 'persona', 'page'])
             )->with('status', $status);
         }
 

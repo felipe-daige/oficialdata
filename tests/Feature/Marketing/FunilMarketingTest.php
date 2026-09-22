@@ -114,16 +114,19 @@ it('modelo de mensagem cai fora quando o cadastro não tem o campo que a frase u
     expect(collect($semEmpresa)->pluck('slug'))->not->toContain('escritorio');
 });
 
-it('o modelo monta o link do WhatsApp com o telefone canônico e some sem telefone', function () {
+it('o modelo não traz mais link de wa.me — o painel abre o WhatsApp interno (Task 6, 2026-09-22)', function () {
     $servico = app(MensagensMarketing::class);
     $clientes = app(\App\Services\Marketing\MarketingClientesService::class);
 
     $modelo = $servico->padrao($clientes->cliente($this->cliente->id));
-    expect($modelo['whatsapp'])->toStartWith('https://wa.me/5567981625058');
+    expect($modelo)->not->toHaveKey('whatsapp')
+        ->and($modelo['mailto'])->toContain($this->cliente->email);
 
-    // Coluna NOT NULL: cadastro sem telefone chega como string vazia, não como null.
+    // Coluna NOT NULL: cadastro sem telefone chega como string vazia, não como null. O modelo
+    // continua servindo por e-mail mesmo assim — só o WhatsApp (interno, fora desta classe)
+    // depende do telefone.
     $this->cliente->update(['telefone' => '']);
     $semTelefone = $servico->padrao($clientes->cliente($this->cliente->id));
-    expect($semTelefone['whatsapp'])->toBeNull()
+    expect($semTelefone)->not->toHaveKey('whatsapp')
         ->and($semTelefone['mailto'])->toContain($this->cliente->email);
 });
