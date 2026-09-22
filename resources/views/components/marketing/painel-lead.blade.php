@@ -1,0 +1,148 @@
+{{-- Ficha do lead — UMA peça, três molduras: painel direito do split de /app/marketing, corpo da
+     página /app/marketing/ficha/{id} e coluna ao lado da thread em /app/whatsapp.
+
+     🔴 Nunca consulta banco por conta própria. Recebe a linha já projetada por
+     `MarketingClientesService` — a projeção fechada de COLUNAS é a fronteira de dados do
+     marketing, e uma view que consultasse `User::find()` a atravessaria de lado.
+
+     Ver docs/plataforma/perfil-marketing.md --}}
+@props([
+    'cliente',
+    'perfilDeclarado' => [],
+    'historico' => null,
+    'modelos' => [],
+    'origem' => 'marketing',
+    'conversaId' => null,
+    // Filtros da fila, repassados ao formulário como campos ocultos: registrar do split tem de
+    // devolver a MESMA lista, senão anotar um contato zera o recorte em que se estava trabalhando.
+    'filtros' => [],
+])
+@php
+    use App\Support\HoraBr;
+
+    $nome = trim($cliente->name.' '.$cliente->sobrenome) ?: 'Sem nome';
+    $telefoneFmt = $cliente->telefone ? \App\Support\TelefoneBr::formatar($cliente->telefone) : null;
+    $temTelefone = in_array(strlen(\App\Support\TelefoneBr::canonico($cliente->telefone)), [10, 11], true);
+
+    $corResultado = [
+        'pendente' => '#b45309',
+        'respondeu' => '#1d4ed8',
+        'sem_resposta' => '#6b7280',
+        'agendado' => '#7c3aed',
+        'convertido' => '#15803d',
+        'descartado' => '#b91c1c',
+    ];
+
+    $ultimo = (string) ($cliente->ultimo_contato_resultado ?? '');
+    $encerrado = in_array($ultimo, \App\Models\ContatoMarketing::RESULTADOS_ENCERRADOS, true);
+    $retorno = $cliente->proximo_retorno_em && ! $encerrado ? \Carbon\Carbon::parse($cliente->proximo_retorno_em) : null;
+    $atrasado = $retorno && $retorno->isPast();
+    $primeiroModelo = $modelos[0] ?? null;
+@endphp
+<div class="space-y-4">
+    {{-- Identidade --}}
+    <div class="bg-white rounded border border-gray-300 p-4">
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                {{-- O título é o permalink da ficha em toda moldura que NÃO é a própria ficha:
+                     é o único caminho para ela depois que o clique da fila virou `?lead=`. --}}
+                <h2 class="text-lg font-bold text-gray-900">
+                    @if($origem === 'ficha')
+                        {{ $nome }}
+                    @else
+                        <a href="{{ route('app.marketing.clientes.show', $cliente->id) }}" data-link
+                           class="hover:text-blue-700 hover:underline">{{ $nome }}</a>
+                    @endif
+                    <span class="text-sm font-mono text-gray-500">#{{ $cliente->id }}</span>
+                </h2>
+                <p class="text-sm text-gray-500 truncate">{{ $cliente->email }}</p>
+                @if($telefoneFmt)
+                    <p class="text-sm text-gray-500">{{ $telefoneFmt }}</p>
+                @endif
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded text-sm font-bold uppercase text-white"
+                  style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
+                {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'nunca contatado' }}
+            </span>
+        </div>
+
+        <div class="mt-2 flex flex-wrap gap-1">
+            @if($cliente->empresa)
+                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#334155">{{ \Illuminate\Support\Str::limit($cliente->empresa, 30) }}</span>
+            @endif
+            @if($cliente->marketing_opt_in)
+                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#15803d">aceitou contato</span>
+            @else
+                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#b45309">não aceitou marketing</span>
+            @endif
+            @if(! $cliente->email_verified_at)
+                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#b45309">e-mail não confirmado</span>
+            @endif
+        </div>
+
+        @if($retorno)
+            <p class="mt-2 text-sm font-semibold" style="color:{{ $atrasado ? '#b91c1c' : '#7c3aed' }}">
+                {{ $atrasado ? 'Retorno atrasado' : 'Retorno combinado' }}: {{ HoraBr::de($retorno, 'd/m/Y H:i') }}
+            </p>
+        @endif
+    </div>
+
+    {{-- Ações. 🔴 O WhatsApp é o painel interno, nunca `wa.me`: o que sai por fora não volta com
+         bolha, ack nem histórico. Ver docs/plataforma/whatsapp.md --}}
+    @if($origem !== 'whatsapp')
+        <div class="bg-white rounded border border-gray-300 p-4 space-y-2">
+            @if($temTelefone)
+                <a href="/app/whatsapp?lead={{ $cliente->id }}{{ $primeiroModelo ? '&modelo='.$primeiroModelo['slug'] : '' }}" data-link
+                   class="admin-action w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-sm font-semibold text-white hover:opacity-90"
+                   style="background-color:#15803d">Abrir WhatsApp</a>
+            @else
+                <span class="w-full inline-flex items-center justify-center px-3 py-2.5 rounded-md text-sm font-semibold text-gray-500 border border-gray-200">Sem telefone cadastrado</span>
+            @endif
+            <a href="{{ $primeiroModelo['mailto'] ?? 'mailto:'.$cliente->email }}"
+               class="admin-action w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">Escrever e-mail</a>
+        </div>
+    @endif
+
+    {{-- Registro do desfecho --}}
+    <div class="bg-white rounded border border-gray-300 p-4">
+        <h3 class="text-sm font-bold text-gray-500 mb-3">Atualizar a situação</h3>
+        <x-marketing.registro-contato :cliente="$cliente" :origem="$origem" :conversa-id="$conversaId" :filtros="$filtros" />
+    </div>
+
+    {{-- O que a pessoa respondeu no cadastro --}}
+    @if($perfilDeclarado !== [])
+        <div class="bg-white rounded border border-gray-300 p-4">
+            <h3 class="text-sm font-bold text-gray-500 mb-3">O que respondeu no cadastro</h3>
+            <dl class="space-y-1.5">
+                @foreach($perfilDeclarado as $rotulo => $valor)
+                    <div class="flex gap-2 text-sm">
+                        <dt class="text-gray-500 shrink-0">{{ $rotulo }}:</dt>
+                        <dd class="text-gray-800 font-semibold">{{ $valor }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        </div>
+    @endif
+
+    {{-- Histórico --}}
+    <div class="bg-white rounded border border-gray-300 p-4">
+        <h3 class="text-sm font-bold text-gray-500 mb-3">Histórico de contatos</h3>
+        @forelse($historico ?? collect() as $contato)
+            <div class="py-2 border-b border-gray-100 last:border-0">
+                <p class="text-sm">
+                    <span class="font-semibold text-gray-800">{{ HoraBr::de($contato->contatado_em, 'd/m/Y H:i') }}</span>
+                    <span class="text-gray-500">· {{ $contato->canalLabel() }} ·</span>
+                    <span class="font-semibold" style="color:{{ $corResultado[$contato->resultado] ?? '#6b7280' }}">{{ $contato->resultadoLabel() }}</span>
+                </p>
+                @if($contato->anotacao)
+                    <p class="text-sm text-gray-600 mt-0.5 whitespace-pre-line">{{ $contato->anotacao }}</p>
+                @endif
+                @if($contato->autor)
+                    <p class="text-sm text-gray-500 mt-0.5">{{ trim($contato->autor->name.' '.$contato->autor->sobrenome) }}</p>
+                @endif
+            </div>
+        @empty
+            <p class="text-sm text-gray-500">Ninguém falou com esta pessoa ainda.</p>
+        @endforelse
+    </div>
+</div>

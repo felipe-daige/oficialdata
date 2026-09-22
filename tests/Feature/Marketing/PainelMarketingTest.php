@@ -70,7 +70,7 @@ it('ficha do cliente traz o link do WhatsApp com o telefone canônico', function
     actingAs($this->marketing)
         ->get("/app/marketing/ficha/{$this->cliente->id}")
         ->assertOk()
-        ->assertSee('https://wa.me/5567981625058', false);
+        ->assertSee("/app/whatsapp?lead={$this->cliente->id}", false);
 });
 
 it('ficha de um operador responde 404 para marketing', function () {
