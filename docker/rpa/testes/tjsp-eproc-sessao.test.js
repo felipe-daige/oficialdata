@@ -16,7 +16,9 @@ const cookie = (tribunal = 'tjsp', extras = {}) => ({
   name: 'certidao_session', value: 'antigo', domain: `certidoes.${tribunal}.jus.br`,
   path: '/', expires: Date.now() / 1000 + 3600, httpOnly: true, secure: true, ...extras,
 });
-const pagina = '<a href="/pedidoCertidao">Solicitar certidão</a>';
+// Marcador de sessão viva é /logout (2026-09-22: /pedidoCertidao é específico do TJSP, o TJSC
+// autentica igual mas navega o menu via JS sem link estático — ver login.js).
+const pagina = '<a href="/pedidoCertidao">Solicitar certidão</a> <a href="/logout">Sair</a>';
 const resposta = (valor = 'novo', { html = pagina, status = 200, headers = {}, renovacao = true } = {}) => {
   const h = new Headers(headers);
   h.set('date', new Date().toUTCString());
