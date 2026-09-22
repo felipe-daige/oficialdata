@@ -552,6 +552,11 @@ class CatalogoFontesAvulsas
                     'orgao_logo_fundo' => $marcaOrgao['logo_fundo'],
                     'requisitos_pf' => (array) config("advocacia.requisitos_pf.{$chave}", []),
                     'requisitos_alvo' => (array) config("advocacia.requisitos_alvo.{$chave}", []),
+                    // Grupos alternativos de documento de identidade (RG × CIN) — ver
+                    // `AplicabilidadeMatriz::documentoIdentidadeSatisfeito()`. `requisitos_pf`
+                    // sozinho é uma lista E e não expressa OU; isto é o que falta pra tela pedir
+                    // (e travar) o mesmo que o backend cobra antes de aceitar o pedido.
+                    'requisitos_pf_alternativos' => $this->requisitosPfAlternativosDe($chave),
                     'sensivel' => in_array($chave, $this->chavesSensiveis(), true),
                     'especificidades' => $this->especificidades($chave, $fonte),
                     // Selo "Receita" do cabeçalho do card. Null na maioria das fontes — quem o
@@ -1172,6 +1177,17 @@ class CatalogoFontesAvulsas
     public function requisitosPfDe(string $chave): array
     {
         return array_values((array) config("advocacia.requisitos_pf.{$chave}", []));
+    }
+
+    /**
+     * Grupos alternativos de documento de identidade PF (RG × CIN) de UMA fonte — o OU exclusivo
+     * que `requisitosPfDe()`, sendo uma lista única (E), não consegue expressar.
+     *
+     * @return list<list<string>>
+     */
+    public function requisitosPfAlternativosDe(string $chave): array
+    {
+        return array_values((array) config("advocacia.requisitos_pf_alternativos.{$chave}", []));
     }
 
     /**

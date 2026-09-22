@@ -1,8 +1,8 @@
 ---
 status: em-andamento
-atualizado: 2026-09-17
+atualizado: 2026-09-21
 owner: Felipe / Claude
-tags: [consultas, aplicabilidade, matriz, preco, pf-pj]
+tags: [consultas, aplicabilidade, matriz, preco, pf-pj, requisitos-alternativos]
 ---
 
 # Aplicabilidade por alvo — a matriz fonte × alvo
@@ -50,6 +50,46 @@ mensagem ser útil — fonte fora do ar não é culpa do alvo):
 
 `sem_preco` e `venda_bloqueada` **saem para a rede** (portal do ONR, pedido vigente na origem), por
 isso só são consultados para as células que passaram nos testes locais.
+
+### `falta_dado`: `requisitos_pf_alternativos`, o OU que a lista E não expressa (2026-09-21)
+
+`camposFaltantes()` lia só `requisitos_alvo`/`requisitos_pf` — duas listas **E**: todo campo
+listado é obrigatório. Isso quebra quando a ORIGEM aceita **qualquer um** de dois documentos —
+RG × CIN, no `TjspDistribuicaoFonteBase`/`AntecedentesSpFonte`/`TjalDistribuicaoFonteBase`
+(`SajDistribuicaoDiretaFonteBase::identidade()`). Como a lista não sabia expressar OU, `rg` e
+`cin_expedicao` simplesmente não entravam nela — a matriz aprovava a célula sem os dois, cobrava,
+e só o job (`Fonte::aplicavelPara()`, chamado depois de debitar) descobria a falta. Foi o lote 704
+(2026-09-21): `certidao_tjsp_criminal` cobrou R$ 1,00 de um CPF sem RG nem CIN, caiu em
+`nao_aplicavel` e estornou — sem prejuízo, mas o aviso deveria ter vindo ANTES do débito, na mesma
+hora em que `falta_dado` já avisa matrícula/CAR/SQL faltando.
+
+`config('advocacia.requisitos_pf_alternativos')` guarda, por fonte, uma **lista de grupos**
+(cada grupo = campos que precisam vir TODOS juntos); `documentoIdentidadeSatisfeito()` aprova
+quando PELO MENOS UM grupo está completo. Fonte sem entrada ali não ganha exigência nenhuma.
+
+```
+'certidao_tjsp_criminal' => [['rg'], ['cin_expedicao']],       // RG sozinho OU CIN sozinha
+'antecedentes_sp'        => [['rg', 'rg_digito', 'rg_expedicao'], ['cin_expedicao']],
+```
+
+Chave sintética `documento_identidade_pf` (rótulo `RG (ou expedição da CIN)`) nomeia o grupo
+inteiro na mensagem de exclusão, quando NENHUM ramo bate — nunca lista os campos soltos, que
+lidos junto pareceriam um E.
+
+**As duas outras pontas do mesmo requisito**, para não divergir da matriz (regra geral do arquivo):
+- `consulta-fontes.js`: `documentoIdentidadeSatisfeito(alvo)` julga CADA fonte marcada pelo
+  PRÓPRIO grupo (nunca a união — marcar TJSP + antecedentes_sp e preencher só `rg` satisfaz o
+  TJSP mas não dispensa o RG completo do atestado). Sem isso o campo nem aparecia no formulário:
+  o usuário preenchia gênero/mãe/nascimento, era cobrado, e só no card do resultado lia um pedido
+  de RG que nunca viu na tela.
+- Canvas de investigação (`InvestigacaoController`): o gate real é `Fonte::aplicavelPara()`, não
+  uma lista — dinheiro nunca esteve em risco ali —, mas o card ficava **permanentemente**
+  INDISPONÍVEL, porque RG/CIN nunca entravam em `requisitos_faltantes` e o preenchimento
+  hipotético (`IDENTIDADE_PF_CONHECIVEL`) não os cobria. Corrigido junto: o hipotético passou a
+  cobrir todo `requisitos_pf`/`requisitos_pf_alternativos` da fonte, com valor que sobrevive à
+  validação de FORMA de cada campo (`genero` só aceita M/F/MASCULINO/FEMININO; `cin_expedicao`/
+  `rg_expedicao` são parseados como data; `nacionalidade`/`estado_civil` do TJAL viram código por
+  tabela — texto genérico "a informar" falhava nos três, medido via `aplicavelPara()` direto).
 
 ### `fora_de_cobertura`: a fonte responde sozinha, de graça
 
@@ -317,6 +357,18 @@ Agora monta a matriz em `Modo::OFERTA` sobre o `_alvo_contexto` persistido de ca
   não foi unificado: se um dia ele também passar a ler a matriz, o vocabulário fecha.
 
 ## Log
+
+- **2026-09-21** — **`requisitos_pf_alternativos`: o OU exclusivo (RG × CIN) que `falta_dado` não
+  sabia expressar** (seção acima). Achado no lote 704 (`certidao_tjsp_criminal` cobrou e estornou
+  um CPF sem RG nem CIN). Cobre as 3 famílias com o mesmo padrão — TJSP (revenda + direta), TJAL,
+  `antecedentes_sp` — e as duas outras pontas que liam a mesma pergunta sem o grupo:
+  `consulta-fontes.js` (o campo agora aparece no modal, com nota "RG OU CIN — não precisa dos
+  dois") e o canvas de investigação, onde o card saiu de INDISPONÍVEL permanente (o preenchimento
+  hipotético do painel ganhou valor por campo, não só presença — `genero`, datas e os códigos de
+  nacionalidade/estado civil do TJAL exigem forma, não só não-vazio). `ParametrosConsulta` também
+  passou a listar os campos do grupo, para a tela "Consultado com" não ficar muda. 9 testes novos
+  (`DocumentoIdentidadePfAlternativoTest`, mais casos em `CamposAlvoNoFormularioTest`,
+  `TjalDistribuicaoFonteTest` e `CanvasInvestigacaoTest`).
 
 - **2026-09-17** — **Selo revisto para os dois temas, e card ~30px mais alto.** O selo media 1,05:1
   contra o card — legível, mas sem forma de chip. Subiu para `surface-strong`+`border` (1,24:1

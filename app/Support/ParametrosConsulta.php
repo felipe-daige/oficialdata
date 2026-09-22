@@ -20,11 +20,15 @@ class ParametrosConsulta
     /**
      * Campos que endereçam ESTA fonte, na ordem em que o formulário os desenha.
      *
-     * Três famílias, e faltar qualquer uma deixa a tela contando meia verdade:
+     * Quatro famílias, e faltar qualquer uma deixa a tela contando meia verdade:
      *  · escopo — ONDE consultar (`EscopoConsulta`), que não é requisito de fonte nenhuma mas é
      *    escolha do usuário e muda o resultado (CND Estadual de outra UF, TRT por município);
      *  · requisito de alvo — o que ENDEREÇA a consulta (matrícula, cartório, SQL, CAR…);
-     *  · requisito de PF — identidade exigida pela origem (nome, nascimento, filiação).
+     *  · requisito de PF — identidade exigida pela origem (nome, nascimento, filiação);
+     *  · grupos alternativos de documento (RG × CIN) — achatados em campos soltos aqui, porque
+     *    esta lista só diz QUAIS campos mostrar, nunca a regra de quantos bastam (essa mora em
+     *    `AplicabilidadeMatriz::documentoIdentidadeSatisfeito()`). Sem isto, um alvo que só tinha
+     *    CIN emitia a certidão e a tela "Consultado com" não mostrava com o quê.
      *
      * @return array<int, string>
      */
@@ -34,6 +38,7 @@ class ParametrosConsulta
             EscopoConsulta::campos($fonte),
             (array) config("advocacia.requisitos_alvo.{$fonte}", []),
             (array) config("advocacia.requisitos_pf.{$fonte}", []),
+            ...(array) config("advocacia.requisitos_pf_alternativos.{$fonte}", []),
         )));
     }
 

@@ -9969,6 +9969,24 @@
                 html += campoParametro(chave, fase.valores[chave]);
             });
 
+            // 🔴 Documento de identidade (RG × CIN): `requisitos_faltantes` achata os dois campos
+            // como se fossem obrigatórios JUNTOS — sem esta nota, o formulário pediria RG e CIN
+            // lado a lado com o mesmo peso, e o usuário preencheria os dois à toa (ou travaria
+            // achando que falta o segundo). Espelha a mesma nota de `consulta-fontes.js`.
+            var gruposDocTexto = [];
+            (acao.requisitos_pf_alternativos || []).forEach(function (grupo) {
+                var texto = grupo.map(function (chave) {
+                    var def = (REGISTRO_CAMPOS && REGISTRO_CAMPOS.definicaoDe(chave)) || null;
+
+                    return def ? def.label : rotuloRequisito(chave);
+                }).join(' + ');
+                if (gruposDocTexto.indexOf(texto) === -1) gruposDocTexto.push(texto);
+            });
+            if (gruposDocTexto.length) {
+                html += '<p class="inv-dica">Documento de identidade: informe '
+                    + esc(gruposDocTexto.join(' OU ')) + ' — não precisa preencher os dois.</p>';
+            }
+
             if (acao.exige_finalidade_sensivel) {
                 // Dado sensível (LGPD art. 11): a base legal é do sistema, a finalidade é declarada
                 // por quem consulta e fica na trilha de auditoria do lote. O campo morava só no

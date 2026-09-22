@@ -838,6 +838,13 @@
                                                            data-tipos-pessoa='@json($fonte['tipos_pessoa'])' data-documentos-label="{{ $documentosLabel }}"
                                                            data-requisitos-pf='@json($fonte['requisitos_pf'])'
                                                            data-requisitos-alvo='@json($fonte['requisitos_alvo'])'
+                                                           {{-- Grupos alternativos de documento de identidade (RG × CIN):
+                                                                lista de listas — cada grupo é um ramo, satisfeito quando
+                                                                TODOS os seus campos vêm preenchidos; a fonte libera com
+                                                                PELO MENOS UM grupo completo. Espelha
+                                                                `advocacia.requisitos_pf_alternativos` (mesma fonte do
+                                                                backend), nunca inventar regra própria aqui. --}}
+                                                           data-requisitos-pf-alternativos='@json($fonte['requisitos_pf_alternativos'] ?? [])'
                                                            {{-- Campos de "onde consultar" que esta fonte honra (UF, município).
                                                                 Diferente de `requisitos-*`: NÃO travam o Executar — em branco
                                                                 vale o cadastro do alvo, como sempre valeu. --}}

@@ -153,10 +153,48 @@ class AplicabilidadeMatriz
             $requisitos = array_merge($requisitos, $this->catalogo->requisitosPfDe($chave));
         }
 
-        return array_values(array_filter(
+        $faltantes = array_values(array_filter(
             array_unique($requisitos),
             fn (string $campo) => trim((string) ($alvo[$campo] ?? '')) === '',
         ));
+
+        if ($tipoPessoa === 'PF' && ! $this->documentoIdentidadeSatisfeito($chave, $alvo)) {
+            $faltantes[] = 'documento_identidade_pf';
+        }
+
+        return $faltantes;
+    }
+
+    /**
+     * OR exclusivo entre grupos de campos (RG × CIN) que `requisitos_pf`, sendo uma lista única
+     * (E), não consegue expressar — ver `requisitos_pf_alternativos` em `config/advocacia.php`.
+     *
+     * Fonte sem grupo configurado não ganha exigência nenhuma (`true` = satisfeito, igual a antes
+     * desta trava existir). Satisfeito quando PELO MENOS UM grupo tem TODOS os seus campos
+     * preenchidos.
+     */
+    private function documentoIdentidadeSatisfeito(string $chave, array $alvo): bool
+    {
+        $grupos = $this->catalogo->requisitosPfAlternativosDe($chave);
+        if ($grupos === []) {
+            return true;
+        }
+
+        foreach ($grupos as $grupo) {
+            $completo = true;
+            foreach ((array) $grupo as $campo) {
+                if (trim((string) ($alvo[$campo] ?? '')) === '') {
+                    $completo = false;
+
+                    break;
+                }
+            }
+            if ($completo) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

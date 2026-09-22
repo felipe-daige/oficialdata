@@ -570,6 +570,64 @@
         }
 
         /**
+         * Grupos alternativos de documento de identidade (RG × CIN) que as fontes marcadas pedem
+         * PARA ESTE ALVO — espelha `advocacia.requisitos_pf_alternativos`. `requisitosDoAlvo` não
+         * enxerga isto de propósito: é uma lista E, e RG×CIN é um OU exclusivo que uma lista única
+         * não expressa (por isso o campo nunca aparecia na tela — buraco do lote 704, 2026-09-21).
+         *
+         * União de TODOS os grupos das fontes marcadas — não deduplicada por conteúdo, porque cada
+         * fonte pode exigir um ramo diferente (RG sozinho no TJSP, RG completo no atestado da
+         * SSP-SP) e a tela precisa desenhar o campo que falta pra CADA uma.
+         *
+         * @return {Array<Array<string>>}
+         */
+        function gruposDocumentoDoAlvo(alvo) {
+            if (alvo.tipoPessoa !== 'PF') return [];
+            var grupos = [];
+            fontesMarcadas().forEach(function (cb) {
+                if (jsonData(cb, 'tiposPessoa', []).indexOf('PF') === -1) return;
+                jsonData(cb, 'requisitosPfAlternativos', []).forEach(function (grupo) {
+                    grupos.push(grupo);
+                });
+            });
+
+            return grupos;
+        }
+
+        /**
+         * Nomes das fontes marcadas cujo grupo de documento este alvo AINDA não satisfaz — cada
+         * fonte julgada pelo SEU PRÓPRIO grupo, nunca pela união (marcar TJSP + antecedentes_sp e
+         * preencher só `rg` satisfaz o TJSP, mas não dispensa o RG completo do atestado). Vazio =
+         * satisfeito (nenhuma fonte marcada exige, ou todas já têm um ramo completo).
+         */
+        function fontesComDocumentoPendente(alvo) {
+            if (alvo.tipoPessoa !== 'PF') return [];
+            var dados = alvo.dadosPf || {};
+            var nomes = [];
+
+            fontesMarcadas().forEach(function (cb) {
+                if (jsonData(cb, 'tiposPessoa', []).indexOf('PF') === -1) return;
+                var grupos = jsonData(cb, 'requisitosPfAlternativos', []);
+                if (!grupos.length) return;
+
+                var satisfeito = grupos.some(function (grupo) {
+                    return grupo.every(function (campo) { return String(dados[campo] || '').trim() !== ''; });
+                });
+                if (satisfeito) return;
+
+                var nome = cb.dataset.nome || cb.value;
+                if (nomes.indexOf(nome) === -1) nomes.push(nome);
+            });
+
+            return nomes;
+        }
+
+        /** Mesma regra do backend (`AplicabilidadeMatriz::documentoIdentidadeSatisfeito`). */
+        function documentoIdentidadeSatisfeito(alvo) {
+            return fontesComDocumentoPendente(alvo).length === 0;
+        }
+
+        /**
          * Campos de "onde consultar" que as fontes marcadas honram, para ESTE alvo.
          *
          * Espelha `requisitosDoAlvo` — inclusive o recorte por tipo de pessoa, para uma fonte PJ
@@ -592,6 +650,12 @@
         // espelho de `advocacia.rotulos_campos`, que nomeia o mesmo campo na mensagem de exclusão
         // da matriz — a chave crua (`imovel_matricula`) não aparece em lugar nenhum da tela.
         function rotuloCampo(chave) {
+            // Chave SINTÉTICA do grupo alternativo (RG × CIN) inteiro — não é campo de
+            // formulário, então não está em CAMPOS_ALVO/CAMPOS_PF. Mesma grafia do rótulo do
+            // backend (`advocacia.rotulos_campos.documento_identidade_pf`), para as duas telas
+            // nunca dizerem coisas diferentes do mesmo requisito.
+            if (chave === 'documento_identidade_pf') return 'RG (ou expedição da CIN)';
+
             for (var i = 0; i < CAMPOS_ALVO.length; i++) {
                 if (CAMPOS_ALVO[i].chave === chave) return CAMPOS_ALVO[i].label;
             }
@@ -650,7 +714,7 @@
 
                 return requisitosDoAlvo(alvo).every(function (campo) {
                     return String(dados[campo] || '').trim() !== '';
-                });
+                }) && documentoIdentidadeSatisfeito(alvo);
             });
         }
 
@@ -2748,6 +2812,16 @@
                 });
                 var pendentes = requisitosDeste
                     .filter(function (campo) { return String(a.dadosPf[campo] || '').trim() === ''; });
+                // Documento de identidade (RG × CIN): campos que a UNIÃO das fontes marcadas pede
+                // (renderizados sempre, preenchidos ou não — igual a `requisitos`), e o marcador
+                // sintético que força o card aberto enquanto NENHUMA fonte tiver o ramo completo.
+                var camposDocumento = [];
+                gruposDocumentoDoAlvo(a).forEach(function (grupo) {
+                    grupo.forEach(function (campo) {
+                        if (camposDocumento.indexOf(campo) === -1) camposDocumento.push(campo);
+                    });
+                });
+                if (!documentoIdentidadeSatisfeito(a)) pendentes = pendentes.concat(['documento_identidade_pf']);
                 // Card DESTE alvo indo para a janela: ele sai da lista (que fica com um lembrete
                 // no lugar) e vira o corpo do modal, sem moldura própria nem cabeçalho — a janela
                 // já diz de quem é o formulário, e repetir o nome come a altura útil em 390px.
@@ -3488,7 +3562,7 @@
                         wrap.className = campo.largura || '';
                         var rotulo = document.createElement('span');
                         rotulo.className = 'mb-0.5 block text-sm text-gray-500';
-                        rotulo.textContent = campo.label + (requisitos.indexOf(campo.chave) !== -1 ? ' *' : '');
+                        rotulo.textContent = campo.label + (requisitos.indexOf(campo.chave) !== -1 || camposDocumento.indexOf(campo.chave) !== -1 ? ' *' : '');
                         // Campo com `opcoes` vira select: a origem que só aceita valores fechados
                         // (gênero da SSP-SP) não pode receber texto livre — errar é 611 billable.
                         var input;
@@ -3539,11 +3613,40 @@
                     // procurar os 2 obrigatórios no meio de 11 que não travam nada — e o alerta
                     // "complete os campos com *" apontava para uma parede de inputs iguais.
                     // O resto continua alcançável em um clique (não some, recolhe).
-                    var obrigatorios = campos.filter(function (campo) { return requisitos.indexOf(campo.chave) !== -1; });
-                    var opcionais = campos.filter(function (campo) { return requisitos.indexOf(campo.chave) === -1; });
+                    var obrigatorios = campos.filter(function (campo) {
+                        return requisitos.indexOf(campo.chave) !== -1 || camposDocumento.indexOf(campo.chave) !== -1;
+                    });
+                    var opcionais = campos.filter(function (campo) {
+                        return requisitos.indexOf(campo.chave) === -1 && camposDocumento.indexOf(campo.chave) === -1;
+                    });
 
                     obrigatorios.forEach(function (campo) { grid.appendChild(montarCampoPf(campo)); });
                     if (obrigatorios.length) corpo.appendChild(grid);
+
+                    // 🔴 RG × CIN é OU exclusivo, não E — sem esta nota, dois campos com `*` lado a
+                    // lado leriam como "os dois são obrigatórios" e o usuário preencheria trabalho
+                    // à toa (ou pior, travaria achando que falta o segundo). Buraco do lote 704
+                    // (2026-09-21): a fonte cobrava e só avisava da falta DEPOIS, porque o campo
+                    // nem aparecia aqui — `requisitos_pf` sozinho não sabe expressar o OU.
+                    //
+                    // A frase respeita o GRUPO (RG completo do atestado da SSP-SP é 3 campos, não
+                    // 1) — achatar tudo numa lista só de campos leria "RG OU Dígito do RG", que
+                    // sugere o dígito sozinho bastar. Grupos idênticos (duas fontes pedindo o
+                    // mesmo par) não se repetem na frase.
+                    var gruposTexto = [];
+                    gruposDocumentoDoAlvo(a).forEach(function (grupo) {
+                        var texto = grupo.map(rotuloCampo).join(' + ');
+                        if (gruposTexto.indexOf(texto) === -1) gruposTexto.push(texto);
+                    });
+                    if (gruposTexto.length) {
+                        var notaDocumento = document.createElement('p');
+                        notaDocumento.className = 'mt-2 text-sm';
+                        var docPendente = fontesComDocumentoPendente(a).length > 0;
+                        notaDocumento.style.color = docPendente ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)';
+                        notaDocumento.textContent = 'Documento de identidade: informe '
+                            + gruposTexto.join(' OU ') + ' — não precisa preencher os dois.';
+                        corpo.appendChild(notaDocumento);
+                    }
 
                     // O aviso fica COLADO nos campos que ele cobra. Depois do bloco opcional (onde
                     // estava) ele aparecia a meia tela dos inputs com *, apontando para cima.
@@ -3674,9 +3777,15 @@
             var a = alvos[chave];
             if (!a) return [];
 
-            return requisitosDoAlvo(a).filter(function (campo) {
+            var faltando = requisitosDoAlvo(a).filter(function (campo) {
                 return String((a.dadosPf || {})[campo] || '').trim() === '';
             });
+
+            // Documento de identidade (RG × CIN): entra como UM item sintético — é o grupo
+            // inteiro que falta, não um campo isolado (ver `documentoIdentidadeSatisfeito`).
+            if (!documentoIdentidadeSatisfeito(a)) faltando = faltando.concat(['documento_identidade_pf']);
+
+            return faltando;
         }
 
         function alvosPendentes() {

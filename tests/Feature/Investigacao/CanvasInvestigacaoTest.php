@@ -5751,6 +5751,112 @@ it('fonte que so espera a data de nascimento continua ofertada, com o campo no p
         ->and($comData['requisitos_faltantes'])->toBe([]);
 });
 
+// ── O documento de identidade (RG × CIN) que a família TJSP/antecedentes_sp exige ────────────
+
+/**
+ * Mesmo bug do teste acima ("beco sem saída"), na variante RG × CIN: `certidao_tjsp_criminal`
+ * exige RG OU a declaração de CIN, um OU exclusivo que `requisitos_pf` (lista E) não expressa —
+ * por isso o campo nem entrava em `requisitos_faltantes`, e o card ficava PERMANENTEMENTE
+ * indisponível no canvas (RG/CIN nunca são conhecíveis pelo perfil PF durável). Certidão de
+ * pessoa física também exige `genero`, e ele TAMBÉM nunca foi conhecível pelo perfil — sem tratar
+ * os dois juntos, corrigir só o RG não tirava a fonte de INDISPONÍVEL (o "hipotético" reprovava
+ * pelo gênero em vez de pelo documento).
+ */
+it('TJSP Criminal sai de INDISPONÍVEL permanente quando RG × CIN e gênero entram no hipotético', function () {
+    $user = usuarioInvestigacao();
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => '85567990510',
+        'razao_social' => 'DIEGO DE MAGALHAES SIMAS',
+    ]);
+    $investigacao = Investigacao::create([
+        'user_id' => $user->id,
+        'nome' => 'TJSP Criminal',
+        'alvo_documento' => $participante->documento,
+    ]);
+
+    config([
+        'consultas.infosimples_ativo' => true,
+        'consultas.providers.infosimples.token' => 'token-de-teste',
+        'advocacia.fontes_publicas_liberadas' => array_values(array_unique(array_merge(
+            (array) config('advocacia.fontes_publicas_liberadas', []),
+            ['certidao_tjsp_criminal'],
+        ))),
+    ]);
+
+    $this->actingAs($user)
+        ->postJson("/app/investigacao/{$investigacao->id}/catalogo", ['chaves' => ['certidao_tjsp_criminal']])
+        ->assertOk();
+
+    $acao = collect($this->actingAs($user)
+        ->getJson('/app/investigacao/'.$investigacao->id.'/acoes?documento=85567990510')
+        ->assertOk()
+        ->json('expansoes'))->firstWhere('chaves', ['certidao_tjsp_criminal']);
+
+    expect($acao)->not->toBeNull()
+        // Antes desta correção ficava `false` para sempre: RG/CIN não entravam em
+        // `requisitos_faltantes`, e mesmo entrando o `genero` isolado já reprovava o hipotético.
+        ->and($acao['disponivel'])->toBeTrue()
+        ->and($acao['motivo'])->toBeNull()
+        ->and($acao['requisitos_faltantes'])->toContain('genero')
+        ->and($acao['requisitos_faltantes'])->toContain('rg')
+        ->and($acao['requisitos_faltantes'])->toContain('cin_expedicao')
+        ->and($acao['requisitos_pf_alternativos'])->toBe([['rg'], ['cin_expedicao']]);
+});
+
+/**
+ * TJAL soma um TERCEIRO bloqueio ao mesmo problema: `nacionalidade`/`estado_civil` viram CÓDIGO
+ * por tabela antes do envio (`codigoNacionalidade()`/`codigoEstadoCivil()`), e o texto genérico
+ * "a informar" não bate em nenhuma linha — o hipotético reprovava mesmo com RG e gênero corretos.
+ * A UF (Alagoas) não é hipotética: é fato real do alvo, e por isso o teste declara a UF.
+ */
+it('TJAL Cível sai de INDISPONÍVEL quando nacionalidade/estado civil entram no hipotético com valor real', function () {
+    $user = usuarioInvestigacao();
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => '85567990510',
+        'razao_social' => 'DIEGO DE MAGALHAES SIMAS',
+        'uf' => 'AL',
+    ]);
+    $investigacao = Investigacao::create([
+        'user_id' => $user->id,
+        'nome' => 'TJAL Cível',
+        'alvo_documento' => $participante->documento,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson("/app/investigacao/{$investigacao->id}/catalogo", ['chaves' => ['certidao_tjal_civel']])
+        ->assertOk();
+
+    $acao = collect($this->actingAs($user)
+        ->getJson('/app/investigacao/'.$investigacao->id.'/acoes?documento=85567990510')
+        ->assertOk()
+        ->json('expansoes'))->firstWhere('chaves', ['certidao_tjal_civel']);
+
+    expect($acao)->not->toBeNull()
+        ->and($acao['disponivel'])->toBeTrue()
+        ->and($acao['motivo'])->toBeNull()
+        ->and($acao['requisitos_faltantes'])->toContain('genero')
+        ->and($acao['requisitos_faltantes'])->toContain('nacionalidade')
+        ->and($acao['requisitos_faltantes'])->toContain('estado_civil')
+        ->and($acao['requisitos_faltantes'])->toContain('rg')
+        ->and($acao['requisitos_faltantes'])->toContain('cin_expedicao')
+        ->and($acao['requisitos_pf_alternativos'])->toBe([['rg'], ['cin_expedicao']]);
+});
+
+it('a fase 2 do canvas explica o OU do documento de identidade, sem pedir os dois como se fossem E', function () {
+    $js = (string) file_get_contents(public_path('js/investigacao.js'));
+
+    $inicio = strpos($js, 'function painelParametros(');
+    expect($inicio)->not->toBeFalse();
+    expect(substr($js, $inicio, 2000))
+        ->toContain('acao.requisitos_pf_alternativos')
+        ->toContain("' OU '")
+        ->toContain('não precisa preencher os dois');
+});
+
 it('o grupo soma os bens que as consultas trouxeram, contando uma vez o que duas fontes acharam', function () {
     $user = usuarioInvestigacao();
     $participante = Participante::create([

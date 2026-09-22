@@ -2881,8 +2881,18 @@ class InvestigacaoController extends Controller
             // dado pessoal de uma PF. Calculado ANTES da aplicabilidade: o que o painel ainda vai
             // perguntar decide se a fonte está indisponível ou apenas incompleta.
             $requisitosPf = $tipoPessoa === 'PF' ? array_values((array) $fonte['requisitos_pf']) : [];
+            // 🔴 Documento de identidade (RG × CIN) — OU exclusivo que `requisitos_pf`, sendo uma
+            // lista E, não expressa (mesmo motivo do `AplicabilidadeMatriz::requisitos_pf_alternativos`
+            // em `/app/consultas`). Achatado aqui de propósito: `requisitosFaltantes()` não conhece
+            // RG/CIN pelo perfil durável nenhuma das duas vezes (não estão em
+            // `IDENTIDADE_PF_CONHECIVEL`), então as duas sempre voltam como "falta perguntar" —
+            // exatamente o que abre a fase 2 pedindo o campo, em vez do painel travar mudo com
+            // "TJSP exige RG (ou CIN)" sem nenhum lugar para digitar.
+            $gruposDocumento = $tipoPessoa === 'PF' ? (array) ($fonte['requisitos_pf_alternativos'] ?? []) : [];
+            $camposDocumento = array_values(array_unique(array_merge([], ...$gruposDocumento)));
             $requisitosAcao = array_values(array_unique(array_merge(
                 $requisitosPf,
+                $camposDocumento,
                 (array) ($fonte['requisitos_alvo'] ?? []),
                 (array) ($meta['requisitos_acao'] ?? []),
             )));
@@ -2906,11 +2916,35 @@ class InvestigacaoController extends Controller
                 $hipotetico = $contextoFonte;
 
                 foreach ($requisitosFaltantes as $campo) {
-                    if (! in_array($campo, self::IDENTIDADE_PF_CONHECIVEL, true)) {
+                    // 🔴 Além de `IDENTIDADE_PF_CONHECIVEL` (o que o perfil durável PODE saber),
+                    // todo `requisitos_pf` da FONTE entra aqui — é fato da pessoa, nunca do pedido
+                    // (isso é `requisitos_alvo`/`meta.requisitos_acao`, de fora desta lista). Sem
+                    // isto, `genero` (exigido por TODA a família TJSP/TJAL/antecedentes_sp, e nunca
+                    // conhecível pelo perfil) barrava a oferta mesmo depois do RG/CIN entrarem em
+                    // `$camposDocumento` — a certidão nunca saía de INDISPONÍVEL no canvas, porque
+                    // o "hipotético" testava um alvo que ainda reprovava por outro campo.
+                    if (! in_array($campo, self::IDENTIDADE_PF_CONHECIVEL, true)
+                        && ! in_array($campo, $requisitosPf, true)
+                        && ! in_array($campo, $camposDocumento, true)) {
                         continue;
                     }
 
-                    $hipotetico[$campo] = $campo === 'birthdate' ? '1970-01-01' : 'a informar';
+                    // Valor tem que SOBREVIVER à validação de forma da fonte (não só à checagem de
+                    // vazio), senão o teste hipotético reprova pelo motivo errado — medido: `genero`
+                    // só aceita M/F/MASCULINO/FEMININO; `cin_expedicao`/`rg_expedicao` são
+                    // parseados como DATA antes do "preenchido?" (`AntecedentesSpFonte::cinCompleta`
+                    // fazia `dataIso('a informar') === null`); e `nacionalidade`/`estado_civil` do
+                    // TJAL viram CÓDIGO por tabela antes do envio (`codigoNacionalidade()`,
+                    // `codigoEstadoCivil()`) — texto solto não bate em linha nenhuma da tabela e
+                    // `faltandoPf()` continuava vendo "0 de 8 estados civis reconhecidos".
+                    $hipotetico[$campo] = match ($campo) {
+                        'birthdate' => '1970-01-01',
+                        'genero' => 'MASCULINO',
+                        'cin_expedicao', 'rg_expedicao' => '2020-01-01',
+                        'nacionalidade' => 'Brasileira',
+                        'estado_civil' => 'Solteiro',
+                        default => 'a informar',
+                    };
                 }
 
                 $suprivelPeloPainel = $hipotetico !== $contextoFonte
@@ -2987,6 +3021,11 @@ class InvestigacaoController extends Controller
                 // O que AINDA falta depois do perfil PF. O painel continua sendo o formulário
                 // completo; o canvas só deixa de mandar para lá quem já não tem o que preencher.
                 'requisitos_faltantes' => $requisitosFaltantes,
+                // Grupos do documento de identidade (RG × CIN) — os campos já viajam achatados em
+                // `requisitos_faltantes` (é o que abre a fase 2), isto aqui é só para a fase 2
+                // conseguir dizer "um OU outro" em vez de pedir os dois como se fossem obrigatórios
+                // juntos. Ver a mesma estrutura em `CatalogoFontesAvulsas`/`consulta-fontes.js`.
+                'requisitos_pf_alternativos' => $gruposDocumento,
                 // O dump da RFB só expõe seis dígitos do CPF do sócio. Antes de cobrar uma PF,
                 // o canvas confirma que nome e CPF do cadastro pertencem à mesma pessoa e envia
                 // o nome conferido no `dados_pf` do caminho canônico de execução.

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -70,11 +71,57 @@ it('nomeia o campo faltante com o rótulo da tela, não com a chave interna', fu
     }
 });
 
+/**
+ * O bug do lote 704 (2026-09-21): `certidao_tjsp_criminal` cobrou R$ 1,00 de um CPF sem RG nem
+ * CIN, a fonte descobriu a falta DEPOIS de debitar (dentro do job) e o valor foi estornado em
+ * seguida — o cliente não perdeu dinheiro, mas esperou o lote fechar para saber o que já era
+ * sabido no clique de "Executar". `requisitos_pf`, sendo uma lista única (E), não sabia expressar
+ * o OU exclusivo (RG × CIN) que a origem exige, e por isso a matriz nunca reprovava a célula.
+ */
+it('trava certidao_tjsp_criminal e NÃO cobra quando o alvo PF não tem RG nem CIN', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_criminal']);
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'token-de-teste');
+
+    $user = User::factory()->create();
+    $clienteId = DB::table('clientes')->insertGetId([
+        'user_id' => $user->id, 'razao_social' => 'EMP', 'documento' => '00000000000100',
+        'is_empresa_propria' => true, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $participanteId = DB::table('participantes')->insertGetId([
+        'user_id' => $user->id, 'cliente_id' => $clienteId, 'documento' => '85567990510',
+        'razao_social' => 'DIEGO DE MAGALHAES SIMAS', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $resposta = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'fontes' => ['certidao_tjsp_criminal'],
+        'participante_ids' => [$participanteId],
+        'tab_id' => 'tab-doc-identidade',
+        'dados_pf' => [[
+            'tipo' => 'participante', 'id' => $participanteId,
+            'genero' => 'MASCULINO', 'nome_mae' => 'SOLANGE CRISTINA DE MAGALHAES SIMAS',
+            'birthdate' => '1993-11-19',
+            // `rg` e `cin_expedicao` propositalmente ausentes — é exatamente o lote 704.
+        ]],
+    ])->assertStatus(422);
+
+    $erro = (string) $resposta->json('error');
+    expect($erro)->toContain('RG (ou expedição da CIN)')
+        // A chave sintética nunca aparece crua — mesma regra dos requisitos comuns.
+        ->and($erro)->not->toContain('documento_identidade_pf');
+
+    Bus::assertNothingDispatched();
+    expect(DB::table('consulta_lotes')->where('user_id', $user->id)->exists())->toBeFalse();
+});
+
 it('tem rótulo para todo campo exigido de alvo ou de PF', function () {
     $rotulos = config('advocacia.rotulos_campos');
 
     $exigidos = collect(config('advocacia.requisitos_alvo'))
         ->merge(config('advocacia.requisitos_pf'))
+        // Grupos alternativos (RG × CIN): cada grupo é uma LISTA de campos, então achatar duas
+        // vezes — sem isto um campo novo dentro de um grupo passaria sem input nem rótulo.
+        ->merge(collect(config('advocacia.requisitos_pf_alternativos'))->flatten(1))
         ->flatten()
         ->unique();
 
@@ -86,6 +133,74 @@ it('tem rótulo para todo campo exigido de alvo ou de PF', function () {
             'a mensagem de validação mostraria a chave crua ao usuário.',
         );
     }
+});
+
+it('tem rótulo para a chave sintética do documento de identidade PF', function () {
+    // `documento_identidade_pf` não é campo de formulário — é o rótulo do GRUPO alternativo
+    // inteiro, usado quando NENHUM ramo (RG ou CIN) está completo. Sem rótulo, a mensagem de
+    // exclusão da matriz mostraria a chave crua ao usuário.
+    expect(config('advocacia.requisitos_pf_alternativos'))->not->toBeEmpty();
+    test()->assertArrayHasKey('documento_identidade_pf', config('advocacia.rotulos_campos'));
+});
+
+/**
+ * O modal nunca pedia RG pra TJSP Criminal — `requisitos_pf` (a lista que a tela lê pra desenhar
+ * `*` e travar o Executar) nunca incluiu `rg`/`cin_expedicao`, porque é um OU exclusivo que uma
+ * lista E não expressa. Resultado: usuário preenchia gênero/mãe/nascimento (que SÃO pedidos),
+ * confirmava, era cobrado, e só no card do resultado lia uma frase pedindo um campo que nunca viu
+ * na tela (lote 704, 2026-09-21). Estes testes travam a EXPOSIÇÃO ao JS e o USO no gate do botão.
+ */
+it('expõe requisitos_pf_alternativos no catálogo e no atributo data- do checkbox', function () {
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos();
+    $fonte = collect($catalogo)->flatMap(fn ($g) => $g['fontes'])->firstWhere('chave', 'certidao_tjsp_criminal');
+
+    expect($fonte)->not->toBeNull()
+        ->and($fonte['requisitos_pf_alternativos'])->toBe([['rg'], ['cin_expedicao']]);
+
+    $html = $this->actingAs($this->user)->get('/app/consultas')->assertOk()->getContent();
+    expect($html)->toContain('data-requisitos-pf-alternativos');
+});
+
+it('o JS trava o Executar (dadosPfCompletos) e a janela de pendências pelo grupo de documento', function () {
+    $js = jsConsultaFontes();
+
+    expect($js)->toContain('function gruposDocumentoDoAlvo(')
+        ->toContain('function fontesComDocumentoPendente(')
+        ->toContain('function documentoIdentidadeSatisfeito(');
+
+    // `dadosPfCompletos` é o gate LITERAL do `btnExecutar.disabled` — sem chamar aqui, o botão
+    // liberaria a execução mesmo com o documento de identidade faltando. Janela fixa (não busca
+    // pelo próximo "function ", que casaria com o `function (chave)` anônimo de dentro do corpo).
+    $inicioGate = strpos($js, 'function dadosPfCompletos()');
+    expect($inicioGate)->not->toBeFalse();
+    expect(substr($js, $inicioGate, 400))->toContain('documentoIdentidadeSatisfeito(alvo)');
+
+    // A janela sequencial de pendências (`pendenciasDoAlvo`) precisa da MESMA trava — é o que a
+    // decide abrir de novo pro alvo, e por isso o comentário do arquivo já diz "mesma lista de
+    // dadosPfCompletos". Divergindo, o botão fica desabilitado sem nenhum alvo pendente na fila.
+    $inicioPend = strpos($js, 'function pendenciasDoAlvo(');
+    expect($inicioPend)->not->toBeFalse();
+    expect(substr($js, $inicioPend, 600))->toContain('documentoIdentidadeSatisfeito(a)');
+
+    // Rótulo humano da chave sintética — mesma grafia do backend, senão as duas telas discordam
+    // do nome do mesmo requisito.
+    expect($js)->toContain("if (chave === 'documento_identidade_pf') return 'RG (ou expedição da CIN)';");
+});
+
+it('cada fonte marcada julga o PRÓPRIO grupo de documento, nunca a união com outra fonte', function () {
+    // Regressão do bug óbvio de implementar isto errado: se TJSP (RG sozinho) e antecedentes_sp
+    // (RG completo: 3 campos) estão marcadas juntas e o usuário só tem `rg`, o TJSP fica
+    // satisfeito mas antecedentes_sp NÃO — satisfazer por união deixaria a segunda cobrar sem
+    // aviso, o mesmo defeito que este arquivo inteiro existe para fechar.
+    $js = jsConsultaFontes();
+    $inicio = strpos($js, 'function fontesComDocumentoPendente(');
+    $fim = strpos($js, 'function ', $inicio + 1);
+    $corpo = substr($js, $inicio, $fim - $inicio);
+
+    expect($corpo)->toContain('fontesMarcadas().forEach')
+        // Cada checkbox é testado com O SEU PRÓPRIO `grupos` (variável local por iteração do
+        // forEach) — não existe um acumulador `gruposUniao` nem `some()` fora do loop por fonte.
+        ->not->toContain('gruposUniao');
 });
 
 it('desenha na tela um input para todo campo de requisitos_alvo', function () {

@@ -1165,13 +1165,12 @@ return [
         // protocolam nada. Duas formas, como no TJSP: a mínima (cível 38, falência 40) e a
         // completa (criminal 39), que soma mãe e nascimento. Provadas com certidão na mão —
         // a cível 004944186 imprime "FELIPE DEVECCHI DAIGE, brasileira, solteiro, …".
-        // TJAL — MEDIDO em 2026-09-12 pelas recusas de validação do próprio tribunal, que não
-        // protocolam nada. Duas formas, como no TJSP: a mínima (cível 38, falência 40) e a
-        // completa (criminal 39), que soma mãe e nascimento. Provadas com certidão na mão —
-        // a cível 004944186 imprime "FELIPE DEVECCHI DAIGE, brasileira, solteiro, …".
-        'certidao_tjal_civel' => ['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil'],
-        'certidao_tjal_falencia' => ['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil'],
-        'certidao_tjal_criminal' => ['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil', 'nome_mae', 'birthdate'],
+        // 🔴 `rg` NÃO entra aqui — é RG × CIN, o mesmo OU exclusivo do TJSP
+        // (`SajDistribuicaoDiretaFonteBase::identidade()`, que TJAL herda). Vive em
+        // `requisitos_pf_alternativos`, senão um alvo só-CIN seria recusado tendo documento válido.
+        'certidao_tjal_civel' => ['nome', 'genero', 'nacionalidade', 'estado_civil'],
+        'certidao_tjal_falencia' => ['nome', 'genero', 'nacionalidade', 'estado_civil'],
+        'certidao_tjal_criminal' => ['nome', 'genero', 'nacionalidade', 'estado_civil', 'nome_mae', 'birthdate'],
         'cadastro_pf' => ['birthdate'],
         'cnd_federal' => ['birthdate'],
         'bcb_valores_receber' => ['birthdate'],
@@ -1199,6 +1198,44 @@ return [
         // Os modelos 6 e 7 acrescentam a filiação materna; só o 6 pede o nascimento.
         'certidao_tjsp_criminal' => ['nome', 'genero', 'nome_mae', 'birthdate'],
         'certidao_tjsp_execucao_penal' => ['nome', 'genero', 'nome_mae'],
+    ],
+
+    /*
+     * Documento de identidade da PF, quando a origem aceita QUALQUER UM de dois ramos (RG × CIN)
+     * em vez de exigir os dois — o `requisitos_pf` acima, sendo uma lista única, só sabe expressar
+     * E: por isso `rg`/`cin_expedicao` ficavam de fora de lá, e nada validava a ausência dos DOIS
+     * antes de cobrar. Foi o buraco do lote 704 (2026-09-21): `certidao_tjsp_criminal` cobrou
+     * R$ 1,00 de um CPF sem RG nem CIN, a fonte caiu em `nao_aplicavel` DEPOIS de debitar, e só não
+     * virou prejuízo porque o job estorna explicitamente esse caso — o aviso deveria ter vindo
+     * ANTES de gastar o crédito do cliente, na mesma hora em que `registradores_matricula` avisa
+     * de matrícula faltando.
+     *
+     * Cada fonte lista os GRUPOS alternativos: uma lista de campos por ramo, e o requisito está
+     * satisfeito quando PELO MENOS UM grupo tem TODOS os seus campos preenchidos.
+     * `AplicabilidadeMatriz::documentoIdentidadeSatisfeito()` é quem lê isto — mesmo ponto único
+     * que já decide `requisitos_alvo`/`requisitos_pf`, para as três regras nunca divergirem entre
+     * preview, execução e oferta de reconsulta.
+     *
+     * Fonte sem entrada aqui não ganha exigência nenhuma (comportamento idêntico a antes).
+     */
+    'requisitos_pf_alternativos' => [
+        // TJSP distribuição: RG sozinho, OU a declaração de que o alvo tem CIN (o número dela É o
+        // CPF — `TjspDistribuicaoFonteBase::identidade()` já lê os dois exatamente assim).
+        'certidao_tjsp_falencias' => [['rg'], ['cin_expedicao']],
+        'certidao_tjsp_inventarios' => [['rg'], ['cin_expedicao']],
+        'certidao_tjsp_civel' => [['rg'], ['cin_expedicao']],
+        'certidao_tjsp_criminal' => [['rg'], ['cin_expedicao']],
+        'certidao_tjsp_execucao_penal' => [['rg'], ['cin_expedicao']],
+        // SSP-SP: RG completo (RG + dígito + expedição) OU a expedição da CIN — mesmos dois ramos
+        // que `AntecedentesSpFonte::rgCompleto()`/`cinCompleta()` já verificam antes de montar o
+        // corpo do pedido.
+        'antecedentes_sp' => [['rg', 'rg_digito', 'rg_expedicao'], ['cin_expedicao']],
+        // TJAL herda `SajDistribuicaoDiretaFonteBase::identidade()` — mesmo RG × CIN do TJSP
+        // direto, e é a ÚNICA implementação do TJAL (não há revenda por trás): sem isto, um alvo
+        // com CIN e sem RG seria recusado tendo documento de identidade válido.
+        'certidao_tjal_civel' => [['rg'], ['cin_expedicao']],
+        'certidao_tjal_falencia' => [['rg'], ['cin_expedicao']],
+        'certidao_tjal_criminal' => [['rg'], ['cin_expedicao']],
     ],
 
     // Campos exigidos de TODO alvo (PF ou PJ), além dos requisitos específicos de PF.
@@ -1426,6 +1463,10 @@ return [
         'rg_digito' => 'Dígito do RG',
         'rg_expedicao' => 'Expedição do RG',
         'cin_expedicao' => 'Expedição da CIN',
+        // Chave SINTÉTICA — não é campo de formulário nenhum, é o rótulo do GRUPO alternativo
+        // (`requisitos_pf_alternativos`) quando NENHUM ramo está completo. Usada só por
+        // `AplicabilidadeMatriz::camposFaltantes()`.
+        'documento_identidade_pf' => 'RG (ou expedição da CIN)',
     ],
 
     // Esfera do órgão que emite o dado — o eixo do filtro que fica ACIMA das categorias na vitrine
@@ -3657,7 +3698,7 @@ return [
                     .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
                     .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
@@ -3685,7 +3726,7 @@ return [
                     .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
                     .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
@@ -3715,7 +3756,7 @@ return [
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
@@ -3744,7 +3785,7 @@ return [
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
@@ -3773,7 +3814,7 @@ return [
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
@@ -3803,7 +3844,7 @@ return [
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
@@ -3832,7 +3873,7 @@ return [
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
+                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '

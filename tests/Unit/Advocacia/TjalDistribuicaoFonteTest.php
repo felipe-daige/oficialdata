@@ -89,13 +89,19 @@ it('vende a R$ 2,00, fora da janela de admin, com o PF só onde há PDF conferid
 it('exige de PF o que o TJAL cobrou, em duas formas — e traduz os códigos do portal', function () {
     // Medido pelas recusas de validação do tribunal, que não protocolam nada.
     expect(config('advocacia.requisitos_pf.certidao_tjal_civel'))
-        ->toBe(['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil']);
+        ->toBe(['nome', 'genero', 'nacionalidade', 'estado_civil']);
     expect(config('advocacia.requisitos_pf.certidao_tjal_falencia'))
-        ->toBe(['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil']);
+        ->toBe(['nome', 'genero', 'nacionalidade', 'estado_civil']);
     // A criminal soma mãe e nascimento — e SÓ ela: mandar `dtNascimento` a um modelo que não o
     // declara derruba todo alvo nascido antes de 1968 no mesmo motor.
     expect(config('advocacia.requisitos_pf.certidao_tjal_criminal'))
-        ->toBe(['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil', 'nome_mae', 'birthdate']);
+        ->toBe(['nome', 'genero', 'nacionalidade', 'estado_civil', 'nome_mae', 'birthdate']);
+
+    // `rg` é RG × CIN (o mesmo OU exclusivo do TJSP, herdado de `SajDistribuicaoDiretaFonteBase`)
+    // — vive à parte, em `requisitos_pf_alternativos`, não na lista E acima.
+    foreach (['certidao_tjal_civel', 'certidao_tjal_falencia', 'certidao_tjal_criminal'] as $chave) {
+        expect(config("advocacia.requisitos_pf_alternativos.{$chave}"))->toBe([['rg'], ['cin_expedicao']]);
+    }
 
     $civel = new TjalCivelFonte;
     $criminal = new TjalCriminalFonte;
