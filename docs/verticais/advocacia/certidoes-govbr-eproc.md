@@ -12,9 +12,12 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 >
 > **Handoff escrito em 2026-09-12**, depois de o SAJ do TJSP fechar (7 de 10 fontes do TJSP passaram a
 > sair por caminho nosso — ver [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md)).
-> A conferência do TJSP já foi entregue (§2.1). O mecanismo de sessão persistida está PROVADO
-> (§3.4), mas a sessão ao vivo MORREU em 2026-09-22 (restart de container matou a janela de 1h —
-> ver §6) — precisa relogar antes do próximo teste. O protocolo próprio continua pendente.
+> A conferência do TJSP já foi entregue (§2.1). O mecanismo de sessão persistida está ATIVO em
+> produção pros DOIS tenants — TJSP e TJSC, ambos relogados em 2026-09-22 depois de a sessão do
+> TJSP ter morrido por um bug de `runInBackground()` (corrigido) e de o import do TJSC ter achado
+> um marcador de login específico demais do TJSP (também corrigido, imagem nova em produção).
+> Script reusável (`docker/rpa/ferramentas/login-humano-vnc.sh`) elimina a fricção manual pra
+> próximo tenant. O protocolo próprio continua pendente — ver §6.
 
 > 🟢 **2026-09-18 — METADE DA FRENTE CAIU, e não era a metade que este doc esperava.** A **etapa 2
 > das 3 do TJSP é NOSSA**: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o
@@ -623,7 +626,16 @@ config nova, senha gov.br ou chamada InfoSimples neste mecanismo.
   achado do cookie sem nome no topo do doc) confirmou e persistiu; `tjsp-eproc:sessao-manter`
   rodado manualmente renovou (expira `2026-09-20T01:39:05Z`). Agendamento de 20 min está ativo
   desde então — próxima conferência é só olhar o log em algumas horas.
-- [ ] Provar login/renovação autenticada no TJSC (medição de TTL disponível é a do TJSP).
+- [x] **Provar login/renovação autenticada no TJSC — feito 2026-09-22.** Login humano via VNC
+  (script `login-humano-vnc.sh`, mesma receita), `Nível GOV.BR: Ouro` confirmado na tela (TJSP
+  mostrou Prata — mesma conta, selo diferente por tribunal, curioso mas não bloqueia nada). 🔴
+  **Import falhou de início** (`FORMA_INESPERADA`): o marcador `/pedidoCertidao` como `<a href>`
+  era específico do TJSP — o TJSC autentica igual mas o menu "Requisição Certidão" navega por
+  JavaScript (`href="#"`), sem link estático. Corrigido trocando o marcador pra `/logout`
+  (presente nos dois tenants quando autenticado, confirmado antes de trocar) — commit `20084dc`,
+  imagem `rpa-20260922-20084dc-amd64` em produção. TJSP e TJSC confirmados vivos e renovando
+  depois do rebuild+recreate. TTL do TJSC ainda não medido isolado (mesma família Laravel, deve
+  ser igual ao TJSP — 1h rolante — mas não confirmado por medição própria).
 
 ### Instalação de 2026-09-19
 
@@ -783,11 +795,17 @@ falha), igual aos outros comandos HTTP-only da lista. Custo: ~1-2s de bloqueio a
 desprezível. **Achado que generaliza pro playbook:** `runInBackground()` em job de manutenção de
 sessão é ponto cego — nunca usar sem garantir log de conclusão por outro caminho.
 
-A conta é a pessoal do dono, já usada na revenda. **O que resta desta frente é o PROTOCOLO** (§4,
-contrato já reconhecido — sem captcha, ver seção acima) **mais reimportar a sessão** quando alguém
-for testar de novo. TJSC exige seu próprio login humano (jar separado, TTL ainda não medido). As
-quatro continuam protocolando pela InfoSimples — trocar o caminho não muda nada pro cliente, só
-quem recebe os R$ 2,00.
+✅ **TJSC relogado no mesmo dia**, com um 2º bug achado e corrigido: o marcador de "login vivo"
+(`/pedidoCertidao` como `<a href>`) era específico do TJSP — o TJSC autentica idêntico mas navega
+o menu por JavaScript. Trocado pra `/logout` (presente nos dois tenants), commit `20084dc`,
+imagem `rpa-20260922-20084dc-amd64` já em produção. **TJSP e TJSC confirmados vivos e renovando
+depois do rebuild.** Script `docker/rpa/ferramentas/login-humano-vnc.sh` elimina a reconstrução
+manual do acesso VNC pro próximo tenant (TJMS é o candidato natural — mesmo sistema, só falta
+cadastrar em `PORTAIS` no `login.js`).
+
+A conta é a pessoal do dono, já usada na revenda. **O que resta desta frente é só o PROTOCOLO**
+(§4, contrato já reconhecido — sem captcha, ver seção acima). As quatro continuam protocolando
+pela InfoSimples — trocar o caminho não muda nada pro cliente, só quem recebe os R$ 2,00.
 
 **Se pegar este doc depois de um tempo, primeiro confira se a sessão ainda está viva** (o cron pode
 ter parado, ou o TJSP pode ter mudado algo):
