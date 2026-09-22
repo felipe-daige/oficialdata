@@ -95,6 +95,21 @@
                     @endif
                 </div>
             </section>
+
+            {{-- Ficha do lead. Some abaixo de 1280px: o inbox já é lista + thread, e uma terceira
+                 coluna ali espremeria as duas que fazem o trabalho. Quem precisa da ficha inteira
+                 numa tela estreita abre /app/marketing/ficha/{id}. --}}
+            @if(($painelLead ?? null) !== null)
+                <aside class="hidden xl:block w-80 shrink-0 border-l border-gray-200 overflow-y-auto p-3 bg-gray-50">
+                    <x-marketing.painel-lead
+                        :cliente="$painelLead['cliente']"
+                        :perfil-declarado="$painelLead['perfilDeclarado']"
+                        :historico="$painelLead['historico']"
+                        :modelos="$painelLead['modelos']"
+                        origem="whatsapp"
+                        :conversa-id="$conversaSelecionada->id" />
+                </aside>
+            @endif
         </div>
 
         {{-- Respostas rápidas — dados pro JS montar o dropdown na composição.

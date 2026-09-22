@@ -91,6 +91,7 @@ class WhatsappController extends Controller
             'respostasRapidas' => $this->respostasRapidasDoAgente(),
             'contagens' => $this->contagensPorFiltro(),
             'rascunho' => $rascunho,
+            'painelLead' => $this->painelLead($conversaSelecionada),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -107,6 +108,41 @@ class WhatsappController extends Controller
     private function ator(): ?User
     {
         return app()->bound(AccountContext::class) ? app(AccountContext::class)->actor() : Auth::user();
+    }
+
+    /**
+     * A ficha de marketing do lead desta conversa, ou `null`.
+     *
+     * 🔴 **Gate próprio, não herdado da rota.** `EnsureWhatsappAcesso` é mais largo que
+     * `EnsureMarketing` — cobre override por `whatsapp_agentes` —, então agente liberado fora do
+     * padrão admin/marketing entra no inbox e NÃO pode ver ficha de lead. E os dados saem sempre
+     * da projeção fechada do `MarketingClientesService`, nunca de `User::find()`.
+     *
+     * @return array{cliente: object, perfilDeclarado: array, historico: \Illuminate\Support\Collection, modelos: array}|null
+     */
+    private function painelLead(?WhatsappConversa $conversa): ?array
+    {
+        if ($conversa?->lead_user_id === null) {
+            return null;
+        }
+
+        if (! $this->ator()?->podeAcessarMarketing()) {
+            return null;
+        }
+
+        $clientes = app(MarketingClientesService::class);
+        $cadastro = $clientes->cliente((int) $conversa->lead_user_id);
+
+        if ($cadastro === null) {
+            return null;
+        }
+
+        return [
+            'cliente' => $cadastro,
+            'perfilDeclarado' => $clientes->perfilDeclarado($cadastro),
+            'historico' => $clientes->historico((int) $conversa->lead_user_id),
+            'modelos' => app(MensagensMarketing::class)->paraCliente($cadastro),
+        ];
     }
 
     /**

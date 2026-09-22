@@ -35,6 +35,7 @@ class MarketingContatoController extends Controller
             'contatado_em' => ['nullable', 'date'],
             'retorno_dias' => ['nullable', 'integer', Rule::in(self::RETORNOS)],
             'proximo_contato_em' => ['nullable', 'date'],
+            'conversa_id' => ['nullable', 'integer'],
         ], [], [
             'canal' => 'canal',
             'resultado' => 'resultado',
@@ -122,6 +123,27 @@ class MarketingContatoController extends Controller
      */
     private function voltar(Request $request, int $id, string $status)
     {
+        // Registro feito de dentro do chat volta para o chat. A URL é remontada pela rota
+        // nomeada a partir de um id validado — nunca `redirect()->to($request->input(...))`,
+        // que é um open redirect esperando um forjador de formulário.
+        if ($request->input('origem') === 'whatsapp' && $request->filled('conversa_id')) {
+            return redirect()->route('app.whatsapp.index', ['conversa' => (int) $request->input('conversa_id')])
+                ->with('status', $status);
+        }
+
+        // Registro feito no split volta para o split, com o mesmo lead aberto e os mesmos
+        // filtros: quem trabalha a fila não quer ser jogado numa página de ficha a cada anotação.
+        // (Só passa a ter chamador na Task 6, que traz o split e o teste deste caminho.)
+        if ($request->input('origem') === 'marketing') {
+            return redirect()->route(
+                'app.marketing.index',
+                array_merge(
+                    $request->only(['q', 'situacao', 'dias', 'ordenar', 'persona', 'page']),
+                    ['lead' => $id]
+                )
+            )->with('status', $status);
+        }
+
         if ($request->input('origem') === 'lista') {
             return redirect()->route(
                 'app.marketing.index',
