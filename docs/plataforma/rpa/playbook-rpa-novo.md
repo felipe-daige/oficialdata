@@ -140,6 +140,20 @@ cada request seguinte. Se o alvo só exige "ter uma sessão gov.br válida" (ní
    TJSP: sessão Laravel padrão, `Max-Age=3600` (1 h), ROLANTE — cada toque reemite. Sem toque, morre
    exatamente no prazo declarado (confirmado empiricamente, não só suposto pelo header).
 
+**🟢🟢 O LOGIN em si pode ENCADEAR — medido 2026-09-22, muda o cálculo de custo por alvo novo.**
+Depois do login humano no alvo 1, navegar (clique real, mesma aba, SEM fechar nada) pro
+`/identificarSolicitante`-equivalente do alvo 2 pode autenticar **sozinho**, sem 2FA de novo —
+`sso.acesso.gov.br/authorize` reconhece a sessão gov.br viva e completa o handshake OIDC/Keycloak
+inteiro sem tela de login. Cadeia completa e prova em
+`docs/verticais/advocacia/certidoes-govbr-eproc.md` §3.4. **A janela é CURTA** (medido: cookie
+replay 12 min depois falhou, aba contínua 0 min funcionou — o número exato entre esses dois
+extremos não foi medido) — só vale se o segundo login acontecer em SEGUIDA do primeiro, sem
+intervalo. `login-humano-vnc.sh` ainda abre 1 alvo por chamada; um modo "encadear" (1 login humano
++ N hops automáticos via CDP, tudo antes da janela fechar) é evolução natural, ainda não
+construído. **Testar cada alvo novo isolado primeiro** (a receita normal, 1 login completo) antes
+de contar com o encadeamento — um alvo com a integração gov.br quebrada por dentro (visto no TJMS:
+nunca saía do próprio domínio) não se beneficia de sessão nenhuma, viva ou não.
+
 **🔴 Isto NÃO generaliza sozinho — verificar antes de investir a sessão de VNC:** existe alvo onde
 estar autenticado no gov.br **não afrouxa nada**, porque o captcha é da APLICAÇÃO por trás do SSO,
 não do login em si. `servicos.receitafederal.gov.br` (CND Federal) é esse caso — medido: "sessão

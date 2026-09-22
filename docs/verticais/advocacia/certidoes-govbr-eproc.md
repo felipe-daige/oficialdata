@@ -520,8 +520,43 @@ Services" e depois "External Ingress Tunnel" — as duas vezes o Felipe rodou o 
    nunca vista, não de sessão caída. ⚠️ **Não é teste definitivo:** cookie extraído e reinjetado
    num contexto NOVO pode perder algo que uma aba contínua preserva (fingerprint, cadeia de
    referrer) — o teste fiel ao que o Felipe descreve exige ficar na MESMA aba, sem extrair nada no
-   meio, navegando direto de um tribunal pro outro. Isso só se mede ao vivo, numa sessão de VNC
-   nova, sem interferência no meio — não foi feito ainda.
+   meio, navegando direto de um tribunal pro outro.
+
+   🟢🟢 **TESTE FIEL FEITO NO MESMO DIA — O SSO É REAL, o Felipe estava certo.** Sessão de VNC
+   nova (perfil isolado, `/estado/tjsp-eproc/*` intocado o tempo todo), login humano completo no
+   TJSP (2FA normal). **Na MESMA aba, sem fechar nada**, navegação automatizada (clique real, não
+   `fetch`) pro TJSC. Cadeia de redirect logada por inteiro:
+
+   ```
+   certidoes.tjsc.jus.br/identificarSolicitante
+     → sso.tjsc.jus.br (Keycloak, kc_idp_hint=gov.br)
+     → sso.tjsc.jus.br/broker/gov.br/login
+     → sso.acesso.gov.br/authorize        ← AQUI: 302 direto, SEM tela de login
+     → sso.tjsc.jus.br/broker/gov.br/endpoint (code de volta)
+     → sso.tjsc.jus.br/login-actions/post-broker-login
+     → certidoes.tjsc.jus.br/identificarSolicitante?code=...
+     → certidoes.tjsc.jus.br/pedidoCertidao   ← 200, "Felipe Devecchi Daige", AUTENTICADO
+   ```
+
+   Zero senha, zero 2FA, zero clique humano além do primeiro. `sso.acesso.gov.br/authorize`
+   reconheceu a sessão viva e completou sozinho.
+
+   **O motivo do teste anterior ter falhado: TEMPO, não ausência de SSO.** Cookie de 12 min
+   depois, em contexto novo → falhou. Aba contínua, 0 min de intervalo → funcionou. **A janela do
+   SSO existe e está entre "instantâneo" e "12 minutos"** (limite superior do teste que falhou,
+   limite inferior deste que funcionou — valor exato não medido).
+
+   🔴 **Um alvo testado no meio (TJMS) estava QUEBRADO por dentro** — `/identificarSolicitante`
+   nunca saía do próprio domínio, nem tentava redirecionar pro gov.br (erro local, "Erro na
+   autenticação" antes de qualquer coisa). Mesmo bug do "logo errado do TJSP" já documentado no
+   tenant do TJMS (§1) — sistema mal configurado para este tribunal, não é sinal sobre SSO.
+
+   **Isto muda a arquitetura:** login humano UMA vez, e ENCADEAR vários tribunais na mesma sessão
+   (sem fechar, sem esperar) evita 2FA repetido — desde que a cadeia toda aconteça dentro da
+   janela curta. `login-humano-vnc.sh` hoje só abre 1 alvo por chamada; um modo "encadear" (login
+   humano no 1º, depois hop automático via CDP nos seguintes, tudo antes da janela fechar) é a
+   evolução natural — não construído ainda, é o próximo passo óbvio antes do TJMS (que primeiro
+   precisa ser consertado por dentro, senão nem essa cadeia ajuda).
 4. Chegou até `/pedidoCertidao` com o formulário pré-preenchido (nome, CPF) — prova de autenticação
    completa. **Não protocolou** (instrução seguida à risca).
 5. Cookies extraídos via CDP (script achado já pronto de sessão anterior, `medir-sessao.mjs`, mais
