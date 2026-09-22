@@ -816,18 +816,34 @@ pela revenda — nada muda pro cliente.
 ✅ **Rota instalada em produção, 2026-09-22** (imagem `rpa-20260922-b-555fa72-amd64`) — com um
 tropeço no meio: a 1ª tentativa (`rpa-20260922-555fa72-amd64`, sem o `-b-`) copiou o `servidor.js`
 do checkout INTEIRO pro contexto de build incremental em vez de só as 2 linhas novas, e o checkout
-tinha módulos (`duc/imovel.js`) que a imagem base não tem — **produção caiu por ~1-2 min**,
-sessões TJSP/TJSC morreram (janela de 1h sem renovar durante o crash loop). Corrigido com patch
-cirúrgico (extrair o `servidor.js` REAL da imagem anterior, aplicar só as 2 linhas, testar em
-container isolado ANTES de tocar produção de novo — detalhe no `docker-compose.yml`). Nenhum
-outro job do RPA foi afetado. **Sessões TJSP e TJSC precisam de login humano novo** (mesma receita
-de sempre, `login-humano-vnc.sh`) antes de qualquer teste.
+tinha módulos (`duc/imovel.js`) que a imagem base não tem — **produção caiu por ~1-2 min**.
+Corrigido com patch cirúrgico (extrair o `servidor.js` REAL da imagem anterior, aplicar só as 2
+linhas, testar em container isolado ANTES de tocar produção de novo — detalhe no
+`docker-compose.yml`). Nenhum outro job do RPA foi afetado por essa queda.
+
+🔴 **A sessão TJSP/TJSC já estava morta ANTES desse tropeço, e não foi o `runInBackground` de
+ontem (esse rodou 8h perfeito).** Investigado com o jar da própria sessão (`renovadaEm` sobrevive
+no volume): última renovação boa **15:40 UTC**; o deploy do RPA só começou **17:56 UTC**, 2h16
+depois. O culpado real: `scheduler-1` foi **reiniciado às 15:49 UTC por deploy ALHEIO** (WhatsApp/
+TJMS/TJGO rodando em paralelo na mesma sessão de trabalho) — 9 min depois da última renovação.
+`schedule:work` só dispara o PRÓXIMO tick agendado; um restart pode deixar até 20 min de vácuo,
+suficiente pra estourar a janela de 1h se coincidir mal. **Não precisa nem tocar no eproc pra
+matar a sessão — qualquer restart do `scheduler-1`, de qualquer frente, é risco.**
+
+✅ **Corrigido estruturalmente:** `docker-compose.yml` do `scheduler` agora roda
+`tjsp-eproc:sessao-manter` UMA VEZ no boot, antes do `schedule:work` — cobre exatamente esse
+buraco (restart no meio da janela) em vez de esperar até 20 min pelo próximo tick. Testado: a
+corrida disparou na subida, confirmado no log do container.
+
+**Sessões TJSP e TJSC precisam de login humano novo** (mesma receita de sempre,
+`login-humano-vnc.sh`) antes de qualquer teste.
 
 Falta só:
 1. ~~Rebuild + redeploy da imagem~~ ✅ feito (com o tropeço acima).
-2. Relogar TJSP/TJSC (sessão caiu no deploy).
-3. Autorização explícita do Felipe pro primeiro POST real (CPF/CNPJ de teste a combinar).
-4. Ler a resposta real, ensinar o classificador, então ligar `protocolo_direto`.
+2. ~~Corrigir o problema estrutural de restart~~ ✅ feito (corrida de recuperação no boot).
+3. Relogar TJSP/TJSC.
+4. Autorização explícita do Felipe pro primeiro POST real (CPF/CNPJ de teste a combinar).
+5. Ler a resposta real, ensinar o classificador, então ligar `protocolo_direto`.
 
 ## 5. O que herdar do SAJ (não redescobrir)
 
