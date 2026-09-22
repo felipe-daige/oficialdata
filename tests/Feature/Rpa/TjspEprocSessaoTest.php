@@ -118,7 +118,7 @@ it('cliente de manutenção não envia corpo para ONR', function () {
     Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->url() === 'http://rpa:3000/tjsp-eproc/sessao/manter');
 });
 
-it('scheduler mantém intervalo de 20 minutos e lock menor que o intervalo', function () {
+it('scheduler mantém intervalo de 20 minutos, lock menor que o intervalo e roda inline', function () {
     $eventos = collect(app(Schedule::class)->events())
         ->filter(fn ($e) => str_contains($e->command ?? '', 'tjsp-eproc:sessao-manter'));
     expect($eventos)->toHaveCount(1);
@@ -126,5 +126,8 @@ it('scheduler mantém intervalo de 20 minutos e lock menor que o intervalo', fun
     expect($evento->expression)->toBe('*/20 * * * *')
         ->and($evento->withoutOverlapping)->toBeTrue()
         ->and($evento->expiresAt)->toBe(5)
-        ->and($evento->runInBackground)->toBeTrue();
+        // 🔴 SEM runInBackground de propósito (2026-09-22, commit 01b0715): um disparo em
+        // background que morre no meio (recreate de container) some sem log — foi o que matou a
+        // sessão do TJSP no mesmo dia. Inline garante 1 linha de log sempre, sucesso ou falha.
+        ->and($evento->runInBackground)->toBeFalse();
 });
