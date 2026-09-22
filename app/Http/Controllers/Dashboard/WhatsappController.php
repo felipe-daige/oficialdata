@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
+use App\Models\ContatoMarketing;
+use App\Models\User;
 use App\Models\WhatsappConversa;
 use App\Models\WhatsappMensagem;
 use App\Models\WhatsappRespostaRapida;
 use App\Rules\TelefoneBr as RegraTelefoneBr;
+use App\Services\Marketing\MarketingClientesService;
 use App\Services\Whatsapp\EvolutionWhatsappService;
 use App\Support\AccountContext;
 use App\Support\TelefoneBr;
@@ -17,6 +20,7 @@ use App\Support\Whatsapp\ResolvedorContato;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -84,6 +88,15 @@ class WhatsappController extends Controller
     }
 
     /**
+     * Quem está operando de fato. Em impersonação o dono da conta e o ator são pessoas
+     * diferentes, e quem responde no chat é sempre o ator.
+     */
+    private function ator(): ?User
+    {
+        return app()->bound(AccountContext::class) ? app(AccountContext::class)->actor() : Auth::user();
+    }
+
+    /**
      * Respostas rápidas visíveis ao agente, com `{nome}` já trocado pelo PRIMEIRO NOME de quem
      * está atendendo.
      *
@@ -95,7 +108,7 @@ class WhatsappController extends Controller
      */
     private function respostasRapidasDoAgente(): \Illuminate\Support\Collection
     {
-        $ator = app()->bound(AccountContext::class) ? app(AccountContext::class)->actor() : Auth::user();
+        $ator = $this->ator();
         $primeiroNome = Str::before(trim((string) ($ator?->name ?? '')), ' ');
 
         return WhatsappRespostaRapida::where('user_id', Auth::id())
@@ -498,6 +511,137 @@ class WhatsappController extends Controller
         }
 
         $conversa->update($dados);
+    }
+
+    /**
+     * A conversa deste lead, se já existir. O vínculo persistido vence o telefone: uma conversa
+     * já carimbada com `lead_user_id` é decisão tomada, e o telefone do cadastro pode ter mudado
+     * depois dela.
+     */
+    private function conversaDoLead(int $leadId, ?string $telefoneCanonico): ?WhatsappConversa
+    {
+        $porVinculo = WhatsappConversa::where('lead_user_id', $leadId)
+            ->orderByDesc('ultima_mensagem_em')
+            ->first();
+
+        if ($porVinculo !== null) {
+            return $porVinculo;
+        }
+
+        if ($telefoneCanonico === null || ! in_array(strlen($telefoneCanonico), [10, 11], true)) {
+            return null;
+        }
+
+        return WhatsappConversa::where('telefone_e164', $telefoneCanonico)
+            ->orderByDesc('ultima_mensagem_em')
+            ->first();
+    }
+
+    /**
+     * Primeira mensagem para um lead do marketing — o caminho que o botão `WhatsApp` do painel
+     * abre quando ninguém nunca escreveu para essa pessoa.
+     *
+     * 🔴 **Envia primeiro, grava depois.** A conversa nasce com o `key.remoteJid` que a EVOLUTION
+     * devolveu, nunca com um jid montado aqui: a origem normaliza o número (nono dígito, `@lid`),
+     * e um jid inventado criaria uma conversa órfã que o webhook jamais casaria — estourando a
+     * unique `(instance, remote_jid)` na primeira mensagem recebida. O efeito colateral bom é
+     * que envio falho não deixa rastro: sem conversa, sem mensagem, sem registro de contato.
+     */
+    public function iniciarComLead(Request $request, int $lead, MarketingClientesService $clientes)
+    {
+        $ator = $this->ator();
+
+        // Gate próprio, mais estreito que o da rota: `EnsureWhatsappAcesso` cobre override por
+        // `whatsapp_agentes`, e quem não enxerga a ficha do lead não pode abordá-lo.
+        abort_unless($ator?->podeAcessarMarketing(), 403);
+
+        // 404 e não 403: um usuário fora da fronteira do marketing (operador, conta anonimizada)
+        // não deve nem confirmar que existe naquele id.
+        $cadastro = $clientes->cliente($lead);
+        abort_if($cadastro === null, 404);
+
+        $dados = $request->validate(['corpo' => ['required', 'string', 'max:4096']]);
+
+        $telefone = TelefoneBr::canonico($cadastro->telefone);
+
+        if (! in_array(strlen($telefone), [10, 11], true)) {
+            throw ValidationException::withMessages([
+                'corpo' => 'Este cadastro não tem telefone em forma de número brasileiro.',
+            ]);
+        }
+
+        $resposta = app(EvolutionWhatsappService::class)->enviarTexto($telefone, $dados['corpo']);
+
+        $remoteJid = $resposta['key']['remoteJid'] ?? null;
+        $remoteMessageId = $resposta['key']['id'] ?? null;
+
+        if (! is_string($remoteJid) || $remoteJid === '' || ! is_string($remoteMessageId) || $remoteMessageId === '') {
+            throw ValidationException::withMessages([
+                'corpo' => 'O WhatsApp não confirmou o envio. Nada foi registrado — tente de novo.',
+            ]);
+        }
+
+        $conversa = DB::transaction(function () use ($lead, $cadastro, $telefone, $dados, $resposta, $remoteJid, $remoteMessageId, $ator) {
+            $conversa = WhatsappConversa::firstOrNew([
+                'instance' => (string) config('services.evolution.instance'),
+                'remote_jid' => $remoteJid,
+            ]);
+
+            if (! $conversa->exists) {
+                // Só as duas primeiras posições: o lead já é o parâmetro da rota, e resolvê-lo
+                // de novo por telefone só poderia discordar de quem clicou no botão.
+                [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+                $conversa->cliente_id = $clienteId;
+                $conversa->participante_id = $participanteId;
+                $conversa->canal = 'comercial';
+                $conversa->status = 'aberta';
+                // Explícito, e não pelo default do banco: sem isto o objeto recém-criado fica com
+                // `nao_lidas` NULL em memória e o update seguinte grava NULL numa coluna NOT NULL.
+                $conversa->nao_lidas = 0;
+            }
+
+            $conversa->lead_user_id = $lead;
+            $conversa->telefone_e164 = $telefone;
+            // O nome que a pessoa usa no WhatsApp vence o do cadastro; só preenchemos o vazio.
+            $conversa->nome_perfil = $conversa->nome_perfil
+                ?: (trim($cadastro->name.' '.$cadastro->sobrenome) ?: null);
+            // Claim implícito, igual ao `enviar`: quem fala assume. Conversa com dono não é roubada.
+            $conversa->atribuido_a = $conversa->atribuido_a ?: $ator->id;
+            $conversa->ultima_mensagem_preview = Str::limit($dados['corpo'], 120);
+            $conversa->ultima_mensagem_em = now();
+            $conversa->save();
+
+            WhatsappMensagem::create([
+                'whatsapp_conversa_id' => $conversa->id,
+                'remote_message_id' => $remoteMessageId,
+                'direcao' => 'enviada',
+                'from_me' => true,
+                'tipo' => 'text',
+                'corpo' => $dados['corpo'],
+                'enviada_por' => $ator->id,
+                'status_entrega' => 'enviada',
+                'payload' => $resposta,
+            ]);
+
+            // Auto-registro da ABORDAGEM, não da mensagem: só aqui, no nascimento da conversa.
+            // Registrar a cada envio encheria o histórico de dez linhas por conversa e o
+            // tornaria ilegível — que é exatamente o que ele existe para evitar.
+            ContatoMarketing::create([
+                'user_id' => $lead,
+                'autor_id' => $ator->id,
+                'canal' => 'whatsapp',
+                'resultado' => 'pendente',
+                'anotacao' => null,
+                'contatado_em' => now(),
+                'proximo_contato_em' => null,
+            ]);
+
+            return $conversa;
+        });
+
+        self::bumpVersao($conversa->id);
+
+        return redirect()->route('app.whatsapp.index', ['conversa' => $conversa->id]);
     }
 
     /** SSE — mesmo padrão de `ConsultaController::streamProgresso`, não WebSocket. */

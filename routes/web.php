@@ -1051,6 +1051,11 @@ Route::middleware([
             Route::get('/', [WhatsappController::class, 'index'])->name('index');
             Route::get('/lista', [WhatsappController::class, 'lista'])->name('lista');
             Route::get('/stream', [WhatsappController::class, 'stream'])->name('stream');
+            // Abordagem iniciada no painel de marketing: o lead ainda não escreveu, então não há
+            // `{conversa}` para receber o POST. Declarada ANTES das rotas de conversa por
+            // clareza — `lead` não é número e o `whereNumber` já as separaria de qualquer jeito.
+            Route::post('/lead/{lead}/iniciar', [WhatsappController::class, 'iniciarComLead'])
+                ->name('iniciar-lead')->whereNumber('lead');
             Route::get('/{conversa}/mensagens', [WhatsappController::class, 'mensagens'])->name('mensagens')->whereNumber('conversa');
             Route::get('/{conversa}/perfil', [WhatsappController::class, 'perfil'])->name('perfil')->whereNumber('conversa');
             // Anexo da mensagem — proxy em streaming, sem gravar nada no disco do servidor.
