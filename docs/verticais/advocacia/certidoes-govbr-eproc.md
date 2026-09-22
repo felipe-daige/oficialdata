@@ -781,7 +781,41 @@ Medições que faltam, todas **gratuitas** (nenhuma protocola nada):
       protocolo/modelos continua por construir.
 - [x] Sessão persistida funciona por HTTP; TTL rolante de 1 h, manutenção a cada 20 min (§3.4).
 - [x] Download TJSP entregue (§2.1), independente de login gov.br.
-- [ ] Repetir no TJSC, que tem o Keycloak a mais.
+- [x] Repetir no TJSC — feito 2026-09-22 (§3.4).
+
+## 4.1 🟢 Protocolo direto construído (2026-09-22) — falta só o primeiro envio real
+
+Escopo: **só TJSP** (as 3 fontes já existentes — cível 1º/2º grau, criminal). TJSC fica pra
+depois, exigiria construir a conferência direta dela primeiro (não existe ainda).
+
+TDD do início ao fim, todos os testes verdes, nenhum código sem teste falhando antes:
+
+- `docker/rpa/src/tjsp-eproc/login.js` — `protocolar({tribunal, campos})`: token CSRF fresco (GET
+  `/pedidoCertidao`) → `POST /processaCertidao` autenticado. **Nunca inventa veredito de
+  sucesso/erro** — devolve `http`/`amostraResposta` crus, porque ninguém mediu o contrato de
+  resposta ainda. 13 testes.
+- `RpaClient::protocolarEproc()` — mesmo padrão dos métodos eproc existentes. 18 testes (arquivo
+  todo, incluindo os já existentes).
+- `EprocCertidaoDiretaFonteBase`: `protocoloPronto()` trocou o `false` cravado por trava explícita
+  (`consultas.providers.eproc_certidoes.protocolo_direto`, falsa por padrão — mesmo molde do
+  `RPA_ONR_PERMITIR_PROTOCOLO`). `params()` monta o `POST` real: PF sempre declara "não tem" nos
+  campos opcionais (RG, filiação, nascimento, estado civil, nacionalidade) em vez de inventar
+  dado — mesma lição do `SajDistribuicaoDiretaFonteBase`. 17 testes.
+- `EprocCertidoesProvider::pedido()` — chama o RPA de verdade. Classificação usa o campo
+  `recuperavel` que o RPA já devolve: falha recuperável (nada foi enviado) vira `retry`; não
+  recuperável vira `fatal`. 🔴 **`estado=SUCESSO` do RPA TAMBÉM vira `fatal`, de propósito** — a
+  chamada funcionou e um POST chegou/voltou, mas ninguém validou o que a resposta significa; um
+  retry automático em cima disso arriscaria duplicar um ato jurídico. Fica `fatal` com log da
+  amostra crua até o primeiro envio real ensinar o classificador certo. 6 testes.
+
+**O que falta, e não é código:** um envio real, autorizado explicitamente, pra aprender o
+contrato de resposta (sucesso/erro do formulário) e então destravar `protocoloPronto()` de
+verdade. Até lá a trava (`protocolo_direto`) fica desligada e as 3 fontes continuam protocolando
+pela revenda — nada muda pro cliente. Passos que faltam antes do primeiro envio:
+1. Rebuild + redeploy da imagem `rpa` (rota `/tjsp-eproc/protocolar` só existe no checkout, não
+   na imagem em produção ainda — mesmo processo incremental de sempre, ver §"Instalação").
+2. Autorização explícita do Felipe pro primeiro POST real (CPF/CNPJ de teste a combinar).
+3. Ler a resposta real, ensinar o classificador, então ligar `protocolo_direto`.
 
 ## 5. O que herdar do SAJ (não redescobrir)
 
