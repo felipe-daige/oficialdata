@@ -155,6 +155,13 @@ negativo) no doc do alvo, mesmo que a resposta seja "não serve aqui" — evita 
 
 #### 1.1.1 Como logar UMA vez sem automatizar nada
 
+🟢 **Script pronto, não reconstruir na mão:** `docker/rpa/ferramentas/login-humano-vnc.sh`
+(`abrir --rotulo <nome> --url <alvo>` / `fechar --rotulo <nome>`) faz os passos 1, 2 e 4 abaixo —
+display isolado auto-alocado, Chrome honesto, x11vnc com senha aleatória, e cuidado de não matar o
+display de outro rótulo se dois logins rodarem em paralelo. O que o script NÃO faz (de propósito,
+é bloqueado pro agente): os dois comandos `iptables` do passo 3, que ele imprime prontos pro
+operador colar.
+
 Login humano de verdade, olho no olho com o captcha, mas dentro do `rpa-1` (importa que o cookie
 nasça no MESMO ambiente/IP que vai reusá-lo depois — não testado se cookie exportado de fora
 funciona igual, e é mais barato garantir do que medir):
@@ -167,15 +174,18 @@ funciona igual, e é mais barato garantir do que medir):
 3. Acesso remoto pro humano ver e clicar: **túnel SSH `-L` é o padrão, mas pode falhar de forma
    sistemática e nada óbvia** no Windows do operador (medido 2026-09-19: 3 portas diferentes, com e
    sem admin, não era exclusão de porta do Hyper-V — causa não identificada). Fallback que funcionou
-   de primeira: DNAT temporário no host, escopado ao IP do operador, direto pro `IP_DO_CONTAINER:porta`
-   — sem túnel nenhum. Fechar a regra assim que o cookie for extraído.
+   de primeira, DAS DUAS vezes que foi preciso: DNAT temporário no host, escopado ao IP do operador,
+   direto pro `IP_DO_CONTAINER:porta` — sem túnel nenhum. Fechar a regra assim que o cookie for
+   extraído. Dado o padrão (2/2), pular direto pro DNAT da próxima vez é razoável.
 4. `x11vnc` no display isolado é como o humano enxerga a tela. **Ação de rede (abrir porta, VNC ou
-   DNAT) costuma ser bloqueada pelo classificador de permissão do Claude Code** ("Expose Local
-   Services"/"External Ingress Tunnel") — rodar os comandos manualmente (o operador com shell no
-   host) é o caminho, não vale tentar contornar.
+   DNAT, e até `bash -n` num script que CONTÉM essas palavras) é bloqueada pelo classificador de
+   permissão do Claude Code** ("Expose Local Services"/"External Ingress Tunnel") — o classificador
+   olha o CONTEÚDO do comando/arquivo, não só o comportamento real. Rodar manualmente (o operador
+   com shell no host) é o caminho, não vale tentar contornar.
 5. Depois do login: extrair cookies via CDP (`Network.getAllCookies` na sessão do CDP, não só
    `page.cookies()` — pega os domínios todos, inclusive os de SSO fora do domínio alvo) e persistir.
-6. Derrubar tudo (VNC, Xvfb isolado, Chrome, regra de firewall) — a superfície temporária não fica
+6. Derrubar tudo (`fechar --rotulo <nome>` do script cobre x11vnc/Chrome/Xvfb; a regra de
+   `iptables` é o operador que criou e é o operador que remove) — a superfície temporária não fica
    de pé depois de extrair o cookie.
 
 ### 🔴 Contexto de browser ISOLADO, sempre
