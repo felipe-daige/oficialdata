@@ -511,6 +511,17 @@ Services" e depois "External Ingress Tunnel" — as duas vezes o Felipe rodou o 
    em nada que capturamos. **Conclusão prática: cada alvo novo (TJMS e o que vier) provavelmente
    exige 2FA humano do zero, sem atalho** — o que fica mais rápido é só a NOSSA infraestrutura
    (`login-humano-vnc.sh`), não a parte do gov.br.
+
+   🔴 **Teste adicional, mesmo dia, pedido pelo Felipe (que usa SSO real do gov.br no dia a dia e
+   questionou a conclusão acima):** cookies do gov.br da sessão TJSC (capturados 12 min antes)
+   injetados via CDP num Chrome honesto de verdade (não `fetch` cru — JS roda, TLS de navegador
+   real) apontado pra entrada do TJSP. Resultado: `sso.acesso.gov.br/login` pedindo CPF do zero,
+   **sem** "continuar como Felipe" nem aviso de sessão expirada — comportamento de identidade
+   nunca vista, não de sessão caída. ⚠️ **Não é teste definitivo:** cookie extraído e reinjetado
+   num contexto NOVO pode perder algo que uma aba contínua preserva (fingerprint, cadeia de
+   referrer) — o teste fiel ao que o Felipe descreve exige ficar na MESMA aba, sem extrair nada no
+   meio, navegando direto de um tribunal pro outro. Isso só se mede ao vivo, numa sessão de VNC
+   nova, sem interferência no meio — não foi feito ainda.
 4. Chegou até `/pedidoCertidao` com o formulário pré-preenchido (nome, CPF) — prova de autenticação
    completa. **Não protocolou** (instrução seguida à risca).
 5. Cookies extraídos via CDP (script achado já pronto de sessão anterior, `medir-sessao.mjs`, mais
