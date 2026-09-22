@@ -71,6 +71,17 @@ portal, outra base, outra autenticação**. Nenhuma linha do `SajCertidoesProvid
 sistemas informatizados SAJ **e eproc**". Quem compra só a família SAJ leva METADE do 1º grau cível do
 TJSP. Fechar esta frente não é economizar R$ 2,00 — é completar o documento.
 
+🔴 **O TJMS TAMBÉM está nesta família — achado em 2026-09-22, não construído.**
+`certidoes.tjms.jus.br` responde `200` e é o MESMO sistema (mesmo texto, mesma rota
+`/identificarSolicitante`, até o logo errado do TJSP aparecendo no tenant do MS). E a certidão
+596652 (`certidao_tjms`/`certidao_tjms_direta`, cível, já vendida pelo caminho SAJ) tem a MESMA
+ressalva impressa: *"Esta certidão não relaciona processos do sistema EPROC, que deverão ser objeto
+de certidão complementar própria."* — prova, não suposição, de que o TJMS repete o padrão do TJSP.
+`docker/rpa/src/tjsp-eproc/login.js` tem `PORTAIS` hardcoded para `tjsp`/`tjsc` só; entrar o TJMS é
+3º tenant do mesmo mecanismo (sessão gov.br própria, validador SSO do domínio do TJMS ainda não
+identificado). Detalhe: [`certidoes-distribuicao-tjms.md`](certidoes-distribuicao-tjms.md) §3.1.
+Nenhum código escrito; ganho imediato sem RPA novo é a ressalva no card, que hoje falta.
+
 ## 2. 🟢 O achado que define a frente: é UM problema, não quatro
 
 Medido em 2026-09-12, do IP de produção, com `curl` e GET apenas — R$ 0,00, nenhum ato:
@@ -644,6 +655,45 @@ e `/app/medir-sessao.mjs` não fazem parte da release; o extrator suportado agor
 em `src/tjsp-eproc/`. Os jars antigos no volume foram preservados como referência e não usados.
 
 Herdar os padrões do §5 (dois gates, abrir PDF real, preço do produto) ao construir o protocolo.
+
+### 🟢 Reconhecimento do PROTOCOLO — 2026-09-22, R$ 0, GET apenas, nenhum ato
+
+**Sessão sobreviveu ~2,5 dias sozinha, sem toque humano** — só o `tjsp-eproc:sessao-manter`
+agendado. Primeira prova real de "sustenta indefinidamente por construção" (§3.4), não só as 10h
+medidas no dia da ativação. `GET /pedidoCertidao` autenticado devolveu `200` com o formulário
+pré-preenchido, confirmando que o jar persistido continua bom.
+
+Contrato do envio, lido direto do HTML (é Blade + jQuery, **não é SPA** — nada de bundle JS pra
+varrer, a técnica do playbook Fase 0.3 nem foi necessária):
+
+```
+POST https://certidoes.tjsp.jus.br/processaCertidao
+Content-Type: application/x-www-form-urlencoded (form clássico)
+```
+
+| Campo | Nota |
+|---|---|
+| `_token` | CSRF padrão Laravel — sai no HTML de `GET /pedidoCertidao`, um por sessão de formulário |
+| `tipo_pessoa` | `1` Física / `2` Jurídica |
+| `cpf`/`cnpj`, `nome`, `rg`, `orgao_expedidor`, `nacionalidade`, `estado_civil`, `nome_mae`, `nome_pai`, `data_nascimento` | campos PF; cada um tem irmão `_nao_tem` (checkbox "declaro não conhecer") — mesmo padrão do formulário Nada Consta local |
+| `estado_endereco`, `municipio_endereco`, `pais_endereco`, `outros_dados_endereco` | endereço; `municipio_endereco` carrega via AJAX dependente do estado (1 opção só no HTML estático) |
+| `modelo[]` | checkboxes: `1` Cível, `2` Criminal, `3` Eleitoral (só PF — bate com `MODELO_ELEITORAL` no JS e com o preço já documentado no CLAUDE.md) |
+| `instancia` | presente só quando aplicável; `2` = 2º grau (`INSTANCIA_2G` no JS) |
+| `finalidade`, `email`, `telefone` | contato/motivo |
+| `declaracaoLGPD`, `declaracaoVeracidadeDados` | checkboxes de aceite |
+| `certidao_terceiros`, `requisicao_somente_com_cpf_checkbox`, `firstLoad`, `oldIdMunicipio`, `tipo_pessoa_hidden` | estado da UI, não do pedido |
+
+🟢 **Não achei captcha, Turnstile, hCaptcha nem token dinâmico em lugar nenhum** — nem no HTML, nem
+nos dois `<script>` inline (923 e 15.904 bytes, inteiros lidos). O JS só faz jQuery UX: máscara de
+CPF/data, mostrar/esconder campo por `tipo_pessoa`, mensagens de validação client-side. **O único
+controle é o `_token` CSRF do Laravel** — o mesmo padrão que a etapa 2 (`/download`, §2.1) já tinha
+mostrado: TJSP não pôs anti-bot na aplicação, só o gov.br na entrada.
+
+⚠️ **Isto NÃO prova que o `POST` aceita sem checar nada** — só prova que não há gate CLIENT-SIDE.
+O servidor pode ainda validar `_token` contra sessão (normal, não é anti-bot) ou ter rate-limit/WAF
+que só aparece numa tentativa real. Antes do primeiro envio de verdade: **decisão explícita do
+Felipe, uma vez por vez** (mesma regra de dinheiro do playbook, aplicada por analogia — protocolar
+é ato real, não uma leitura).
 
 ## 4. Caminho técnico, SE a decisão do §3 liberar
 
