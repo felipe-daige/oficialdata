@@ -5,11 +5,13 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\EprocCertidoes\CertidaoEprocDocumento;
+use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Certidões do **eproc** por HTTP, sem revenda — `certidoes.tjsp.jus.br`.
@@ -37,10 +39,13 @@ use Illuminate\Support\Facades\Http;
  * número do pedido e o documento do titular já é o dono da certidão** — é o que a tela pública
  * oferece a qualquer pessoa, e é só isso que se faz aqui.
  *
- * **Etapa 1 (protocolo):** exige conta GOV.BR nível prata ou ouro, por pedido, e NÃO está
- * construída — ver `docs/verticais/advocacia/certidoes-govbr-eproc.md`. O slug de pedido devolve
- * `fatal` de propósito: enquanto a fonte não declarar `protocoloPronto()`, quem protocola é a
- * revenda, e esta porta nem é oferecida.
+ * **Etapa 1 (protocolo):** exige conta GOV.BR nível prata ou ouro, mantida viva pelo mecanismo de
+ * sessão persistida (`tjsp-eproc:sessao-manter`) — ver `docs/verticais/advocacia/certidoes-govbr-eproc.md`
+ * §3.4. Construída em 2026-09-22 mas **sem nenhum envio real ainda**: `protocoloPronto()` é a
+ * trava explícita (falsa por padrão) que decide se esta porta se oferece, e mesmo com ela ligada
+ * o `pedido()` nunca devolve `sucesso` — o contrato de resposta do tribunal ainda não foi medido,
+ * então até isso acontecer todo envio some como `fatal` para revisão humana, nunca reenvia às
+ * cegas um ato jurídico que pode já ter acontecido.
  *
  * ⚠️ Status: `retry` é falha nossa ou da porta (sem resposta, PDF que não veio); `erro_participante`
  * é a origem dizendo algo sobre o PEDIDO (não encontrado, ainda em fila), que a fonte interpreta.
@@ -70,11 +75,48 @@ class EprocCertidoesProvider implements ConsultaProvider
         }
 
         if ($m[2] === 'pedido') {
-            // Ver o docblock da classe: protocolar depende do GOV.BR, que é outra frente.
-            return $this->resposta('fatal', 'O protocolo direto no eproc ainda não existe — o pedido sai pela fonte vendida.');
+            return $this->pedido($m[1], $params);
         }
 
         return $this->obter($base, $params);
+    }
+
+    /**
+     * Etapa 1: protocola de verdade, pela sessão gov.br humana persistida (`RpaClient::protocolarEproc`).
+     *
+     * 🔴 **`protocoloPronto()` é quem decide SE este caminho roda** (trava explícita, falsa por
+     * padrão) — chegar aqui já significa que a fonte foi liberada. O que este método NÃO faz é
+     * inventar um veredito de sucesso/erro: até o primeiro envio real autorizado, o contrato de
+     * resposta do `POST /processaCertidao` não foi medido, então `estado=SUCESSO` do RPA (a
+     * chamada funcionou, um POST chegou e voltou) também vira `fatal` — o pedido pode já ter sido
+     * protocolado de verdade, e reenviar arriscaria duplicar um ato jurídico em nome do consultado.
+     * Ver `docs/verticais/advocacia/certidoes-govbr-eproc.md` §3.4.
+     */
+    private function pedido(string $tribunal, array $params): RespostaProvider
+    {
+        try {
+            $r = app(RpaClient::class)->protocolarEproc($tribunal, $params);
+        } catch (\Throwable $e) {
+            return $this->resposta('retry', 'RPA indisponível ao protocolar no eproc: '.$e->getMessage());
+        }
+
+        if (($r['estado'] ?? null) !== 'SUCESSO') {
+            $codigo = (string) ($r['codigo'] ?? 'DESCONHECIDO');
+            $recuperavel = (bool) ($r['recuperavel'] ?? false);
+            Log::warning('eproc: protocolo direto falhou', ['tribunal' => $tribunal, 'codigo' => $codigo, 'recuperavel' => $recuperavel]);
+
+            return $this->resposta(
+                $recuperavel ? 'retry' : 'fatal',
+                (string) ($r['mensagem'] ?? "Falha ao protocolar no eproc ({$codigo}).")
+            );
+        }
+
+        Log::info('eproc: protocolo direto enviado, aguardando classificação humana do contrato de resposta', [
+            'tribunal' => $tribunal, 'http' => $r['http'] ?? null, 'amostra' => $r['amostraResposta'] ?? null,
+        ]);
+
+        return $this->resposta('fatal',
+            'Protocolo enviado ao eproc — contrato de resposta ainda não medido; confira manualmente antes de repetir.');
     }
 
     /**
