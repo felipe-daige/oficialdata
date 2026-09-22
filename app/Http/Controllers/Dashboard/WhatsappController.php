@@ -18,6 +18,7 @@ use App\Support\TelefoneBr;
 use App\Support\Whatsapp\CatalogoMidia;
 use App\Support\Whatsapp\ExtratorMensagem;
 use App\Support\Whatsapp\ResolvedorContato;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -61,7 +62,7 @@ class WhatsappController extends Controller
         // já tem conversa, o lugar dela é a thread real, não um rascunho paralelo.
         $rascunho = $this->rascunhoDeLead($request);
 
-        if ($rascunho instanceof \Illuminate\Http\RedirectResponse) {
+        if ($rascunho instanceof RedirectResponse) {
             return $rascunho;
         }
 
@@ -555,7 +556,7 @@ class WhatsappController extends Controller
      * Devolve um `RedirectResponse` quando a pessoa JÁ tem conversa — o chamador repassa. Duas
      * saídas no mesmo método porque a decisão é uma só: existe conversa, ou não existe.
      *
-     * @return array{lead: object, texto: string}|\Illuminate\Http\RedirectResponse|null
+     * @return array{lead: object, texto: string}|RedirectResponse|null
      */
     private function rascunhoDeLead(Request $request)
     {

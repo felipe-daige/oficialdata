@@ -62,3 +62,40 @@ it('agente sem perfil de marketing não abre rascunho de lead', function () {
 
     actingAs($agente)->get("/app/whatsapp?lead={$this->lead->id}")->assertForbidden();
 });
+
+it('rascunho não deixa a lista escolher a conversa de outra pessoa por baixo', function () {
+    // Telefone deliberadamente diferente do lead: se casasse, `conversaDoLead()` acharia esta
+    // conversa por telefone e o teste redirecionaria em vez de abrir rascunho — passaria, mas
+    // pelo motivo errado.
+    WhatsappConversa::create([
+        'instance' => 'Instancia Teste',
+        'remote_jid' => '5511988887777@s.whatsapp.net',
+        'telefone_e164' => '11988887777',
+        'nome_perfil' => 'Contato De Outra Pessoa',
+        'canal' => 'comercial',
+        'status' => 'aberta',
+        'nao_lidas' => 0,
+    ]);
+
+    $html = actingAs($this->marketing)
+        ->get("/app/whatsapp?lead={$this->lead->id}")
+        ->assertOk()
+        ->assertSee('Joana Prado')
+        ->assertSee("/app/whatsapp/lead/{$this->lead->id}/iniciar")
+        ->getContent();
+
+    // A outra conversa aparece na LISTA lateral de qualquer jeito — nenhum guard filtra
+    // `listaConversas()`, e a MOLDURA da thread também não é prova: `index.blade.php` já decide
+    // entre rascunho e `partials.thread` só pelo `$rascunho`, então a moldura mostra o rascunho
+    // mesmo sem o guard do controller (confirmado manualmente antes de escrever este teste —
+    // `assertDontSee`/checar `id="wa-thread-nome"` não pegam a regressão).
+    //
+    // O que o guard `&& $rascunho === null` realmente decide é se `$conversaSelecionada` aponta
+    // pra essa conversa por baixo — e isso vaza em dois lugares concretos do HTML:
+    // `data-conversa-atual` no `#wa-app` (o id que o JS trata como "conversa aberta") e a classe
+    // `bg-gray-100` que marca o item da lista como ativo. Sem o guard, os dois apontariam para a
+    // conversa errada mesmo com o rascunho visível na moldura.
+    expect($html)->toContain('Contato De Outra Pessoa');
+    expect($html)->toContain('data-conversa-atual=""');
+    expect($html)->not->toMatch('/data-wa-abrir="\d+"[^>]*bg-gray-100/');
+});
