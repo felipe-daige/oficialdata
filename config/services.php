@@ -39,6 +39,26 @@ return [
         'url' => env('VIACEP_API_URL', 'https://viacep.com.br/ws'),
     ],
 
+    'evolution' => [
+        // Rede interna do compose (`traefik-public`, compartilhada com o app) — mais rápido que
+        // o domínio público e não depende do Traefik pra chamada servidor-servidor.
+        'base_url' => env('EVOLUTION_API_URL', 'http://evolution-api:8080'),
+        'api_key' => env('EVOLUTION_API_KEY'),
+        'instance' => env('EVOLUTION_INSTANCE'),
+        // Token opaco no path do webhook (`/api/whatsapp/webhook/{secret}`) — a Evolution não
+        // assina o corpo como o Mercado Pago assina.
+        'webhook_secret' => env('EVOLUTION_WEBHOOK_SECRET'),
+        // Onde a Evolution NOS encontra. Endereço interno da rede `traefik-public`, não o domínio
+        // público: o host tem `127.0.0.1 oficialdata.com.br` no `/etc/hosts` e o DNS do Docker
+        // repassa, então de dentro do contêiner dela o domínio vira o loopback DELA e toda
+        // entrega morre em `ECONNREFUSED :443`. Ver `configurarWebhook()`.
+        'webhook_base_url' => env('EVOLUTION_WEBHOOK_BASE_URL', 'http://oficialdata-app-1'),
+        // Quem está com o APARELHO. Baileys convive com o app oficial: resposta dada pelo celular
+        // chega no webhook como `fromMe=true` sem passar pelo painel, e a conversa ficaria "sem
+        // dono" mesmo tendo sido atendida. Vazio = ninguém é atribuído (comportamento anterior).
+        'dono_telefone_email' => env('WHATSAPP_DONO_TELEFONE_EMAIL'),
+    ],
+
     'mercadopago' => [
         // Conta própria (sem OAuth): Access Token + Public Key da OficialData (test → prod).
         'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN'),

@@ -102,6 +102,10 @@ class PaletteRegistry
         $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
 
+        // Inbox de WhatsApp: gate próprio (`User::podeAcessarWhatsapp()`), não é só admin/marketing
+        // — o dono pode liberar pessoa a pessoa via `whatsapp_agentes`.
+        $itens[] = ['label' => 'WhatsApp', 'href' => '/app/whatsapp', 'grupo' => 'Marketing', 'keywords' => ['chat', 'conversa', 'mensagem', 'atendimento', 'evolution'], 'gate' => 'whatsapp'];
+
         return $itens;
     }
 
@@ -120,6 +124,7 @@ class PaletteRegistry
             'clearance_busca' => (bool) config('clearance.busca_avulsa.habilitada'),
             'admin' => (bool) $user?->is_admin,
             'marketing' => (bool) $user?->podeAcessarMarketing(),
+            'whatsapp' => (bool) $user?->podeAcessarWhatsapp(),
             default => true,
         });
 

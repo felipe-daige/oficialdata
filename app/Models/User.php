@@ -453,7 +453,11 @@ class User extends Authenticatable implements MustVerifyEmail
             return 'admin';
         }
 
-        if ($this->podeAcessarMarketing() && str_starts_with($caminho, '/app/marketing')) {
+        // /app/whatsapp mora fora do prefixo /app/marketing (gate próprio, ver podeAcessarWhatsapp),
+        // mas o CHAPÉU é o mesmo — admin herda, e não existe uma terceira árvore de sidebar só
+        // pra 1 tela. Override fora do padrão admin/marketing (via whatsapp_agentes) cai no chapéu
+        // cliente aqui — perde a sidebar dedicada, não o acesso à página.
+        if ($this->podeAcessarMarketing() && (str_starts_with($caminho, '/app/marketing') || str_starts_with($caminho, '/app/whatsapp'))) {
             return 'marketing';
         }
 
@@ -472,6 +476,23 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function podeAcessarMarketing(): bool
     {
+        return $this->is_admin || $this->ehMarketing();
+    }
+
+    /**
+     * Inbox de WhatsApp (`/app/whatsapp`). Padrão = admin ou marketing, igual ao console de
+     * marketing — mas aqui o dono pode ajustar pessoa a pessoa via `whatsapp_agentes`
+     * ({@see \App\Models\WhatsappAgente}): uma linha `ativo=false` revoga um admin/marketing
+     * específico, `ativo=true` libera alguém fora do padrão. Sem linha, vale só o padrão.
+     */
+    public function podeAcessarWhatsapp(): bool
+    {
+        $override = \App\Models\WhatsappAgente::where('user_id', $this->id)->value('ativo');
+
+        if ($override !== null) {
+            return (bool) $override;
+        }
+
         return $this->is_admin || $this->ehMarketing();
     }
 

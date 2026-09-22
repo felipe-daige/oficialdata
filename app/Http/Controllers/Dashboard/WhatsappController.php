@@ -1,0 +1,566 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Concerns\RespondeAjax;
+use App\Http\Controllers\Controller;
+use App\Models\WhatsappConversa;
+use App\Models\WhatsappMensagem;
+use App\Models\WhatsappRespostaRapida;
+use App\Rules\TelefoneBr as RegraTelefoneBr;
+use App\Services\Whatsapp\EvolutionWhatsappService;
+use App\Support\AccountContext;
+use App\Support\TelefoneBr;
+use App\Support\Whatsapp\CatalogoMidia;
+use App\Support\Whatsapp\ExtratorMensagem;
+use App\Support\Whatsapp\ResolvedorContato;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+
+/**
+ * Inbox de WhatsApp (`/app/whatsapp`) — chat ao vivo, painel do agente.
+ *
+ * Gate: `EnsureWhatsappAcesso` na rota (`User::podeAcessarWhatsapp()`). Fundação em
+ * `docs/plataforma/whatsapp.md`. Tempo real é SSE (`stream`), mesmo padrão de
+ * `ConsultaController::streamProgresso` — não WebSocket.
+ */
+class WhatsappController extends Controller
+{
+    use RespondeAjax;
+
+    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
+
+    private const CACHE_VERSAO = 'whatsapp:inbox:versao';
+
+    /**
+     * Teto do anexo, em KB. O WhatsApp aceita ~100 MB em documento, mas o arquivo atravessa o PHP
+     * inteiro em memória (base64 infla 33%), e `upload_max_filesize`/`post_max_size` do PHP-FPM
+     * cortariam antes de qualquer regra nossa — 64 MB é o que passa nos dois lados com folga.
+     */
+    private const MAX_UPLOAD_KB = 65536;
+
+    public function index(Request $request)
+    {
+        $view = 'autenticado.whatsapp.index';
+
+        $filtro = (string) $request->query('filtro', 'todas');
+        $q = trim((string) $request->query('q', ''));
+
+        $conversas = $this->listaConversas($filtro, $q);
+
+        $conversaSelecionada = null;
+        $mensagens = collect();
+        $conversaId = $request->query('conversa');
+
+        if ($conversaId) {
+            $conversaSelecionada = WhatsappConversa::find($conversaId);
+        }
+        if (! $conversaSelecionada) {
+            $conversaSelecionada = $conversas->first();
+        }
+        if ($conversaSelecionada) {
+            $mensagens = $conversaSelecionada->mensagens()->orderBy('created_at')->limit(200)->get();
+        }
+
+        $data = [
+            'conversas' => $conversas,
+            'conversaSelecionada' => $conversaSelecionada,
+            'mensagens' => $mensagens,
+            'filtro' => $filtro,
+            'q' => $q,
+            'respostasRapidas' => $this->respostasRapidasDoAgente(),
+            'contagens' => $this->contagensPorFiltro(),
+        ];
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * Respostas rápidas visíveis ao agente, com `{nome}` já trocado pelo PRIMEIRO NOME de quem
+     * está atendendo.
+     *
+     * O texto é global (`user_id = null`) e a assinatura é de cada um — resolver aqui, e não no
+     * JS, mantém a regra num lugar só e faz o agente ler no dropdown exatamente o que vai enviar.
+     * É o ATOR que assina, nunca o dono da conta: quem responde é quem está na conversa.
+     *
+     * @return \Illuminate\Support\Collection<int, WhatsappRespostaRapida>
+     */
+    private function respostasRapidasDoAgente(): \Illuminate\Support\Collection
+    {
+        $ator = app()->bound(AccountContext::class) ? app(AccountContext::class)->actor() : Auth::user();
+        $primeiroNome = Str::before(trim((string) ($ator?->name ?? '')), ' ');
+
+        return WhatsappRespostaRapida::where('user_id', Auth::id())
+            ->orWhereNull('user_id')
+            ->orderBy('ordem')
+            ->get()
+            ->each(function (WhatsappRespostaRapida $r) use ($primeiroNome) {
+                // Sem nome no cadastro o `{nome}` cru iria para o cliente — "a equipe" é o texto
+                // que sobra de pé na frase ("Aqui é a equipe, da equipe OficialData" não acontece
+                // porque a frase padrão diz "Aqui é {nome}, da equipe OficialData").
+                $r->corpo = str_replace('{nome}', $primeiroNome !== '' ? $primeiroNome : 'a equipe', (string) $r->corpo);
+            });
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, WhatsappConversa> */
+    private function listaConversas(string $filtro, string $q): \Illuminate\Database\Eloquent\Collection
+    {
+        $query = WhatsappConversa::query()->with('atribuidoA')->orderByDesc('ultima_mensagem_em');
+
+        match ($filtro) {
+            // Resolvida fora daqui de propósito: "Minhas" é a fila de quem atende, e conversa
+            // encerrada tem aba própria. Sem isso o contador da aba crescia para sempre.
+            'minhas' => $query->where('atribuido_a', Auth::id())->where('status', '!=', 'resolvida'),
+            'sem_dono' => $query->whereNull('atribuido_a')->where('status', '!=', 'resolvida'),
+            'resolvidas' => $query->where('status', 'resolvida'),
+            default => $query->where('status', '!=', 'resolvida'),
+        };
+
+        if ($q !== '') {
+            $digitos = preg_replace('/\D/', '', $q) ?? '';
+            $query->where(function ($sub) use ($q, $digitos) {
+                // Apelido junto: é por ele que o agente chama o contato `@lid` que não tem nome
+                // no WhatsApp, então buscar só por `nome_perfil` não acharia justamente esses.
+                $sub->where('nome_perfil', 'ILIKE', "%{$q}%")
+                    ->orWhere('apelido', 'ILIKE', "%{$q}%");
+                if ($digitos !== '') {
+                    $sub->orWhere('telefone_e164', 'LIKE', "%{$digitos}%");
+                }
+            });
+        }
+
+        return $query->limit(100)->get();
+    }
+
+    /**
+     * Quantas conversas cada aba mostraria — o mesmo recorte dos filtros de `listaConversas()`,
+     * numa passada só (`FILTER` do Postgres) em vez de quatro `count()`.
+     *
+     * ⚠️ Mudou filtro lá, mude a contagem aqui: número que não bate com a lista que abre é pior
+     * que não ter número.
+     *
+     * @return array<string, int>
+     */
+    private function contagensPorFiltro(): array
+    {
+        $linha = WhatsappConversa::selectRaw(
+            "count(*) filter (where status <> 'resolvida') as todas,
+             count(*) filter (where atribuido_a = ? and status <> 'resolvida') as minhas,
+             count(*) filter (where atribuido_a is null and status <> 'resolvida') as sem_dono,
+             count(*) filter (where status = 'resolvida') as resolvidas",
+            [Auth::id()]
+        )->first();
+
+        return [
+            'todas' => (int) ($linha->todas ?? 0),
+            'minhas' => (int) ($linha->minhas ?? 0),
+            'sem_dono' => (int) ($linha->sem_dono ?? 0),
+            'resolvidas' => (int) ($linha->resolvidas ?? 0),
+        ];
+    }
+
+    /**
+     * Lista + contagens das abas, em JSON — filtro/busca via AJAX e refresh disparado pelo SSE.
+     *
+     * Devolve os dois juntos porque as abas vivem FORA do `#wa-lista` (o input de busca está entre
+     * elas e a lista, e recriá-lo apagaria o que está sendo digitado): sem as contagens aqui, o
+     * número congelaria enquanto a lista atualiza sozinha.
+     */
+    public function lista(Request $request)
+    {
+        $filtro = (string) $request->query('filtro', 'todas');
+        $q = trim((string) $request->query('q', ''));
+        $conversaId = $request->query('conversa');
+
+        $conversas = $this->listaConversas($filtro, $q);
+        $conversaSelecionada = $conversaId ? $conversas->firstWhere('id', (int) $conversaId) : null;
+
+        return response()->json([
+            'html' => view('autenticado.whatsapp.partials.lista', [
+                'conversas' => $conversas,
+                'conversaSelecionada' => $conversaSelecionada,
+            ])->render(),
+            'contagens' => $this->contagensPorFiltro(),
+        ]);
+    }
+
+    /** JSON da thread — usado pra trocar de conversa sem recarregar a página. */
+    public function mensagens(WhatsappConversa $conversa)
+    {
+        $mensagens = $conversa->mensagens()->orderBy('created_at')->limit(200)->get();
+
+        $conversa->update(['nao_lidas' => 0]);
+
+        return response()->json([
+            // `rotulo` junto do cru: o cabeçalho da thread mostra o apelido quando existe, e sem
+            // ele o JS repetiria (divergindo) a regra que o model já resolve.
+            'conversa' => $conversa->only(['id', 'nome_perfil', 'telefone_e164', 'status', 'atribuido_a', 'foto_perfil_url'])
+                + ['rotulo' => $conversa->rotulo()],
+            'mensagens' => $mensagens->map(fn (WhatsappMensagem $m) => [
+                'id' => $m->id,
+                'direcao' => $m->direcao,
+                'tipo' => $m->tipo,
+                'corpo' => $m->corpo,
+                'status_entrega' => $m->status_entrega,
+                'criado_em' => $m->created_at->toIso8601String(),
+                'midia' => self::midiaDe($m),
+            ]),
+        ]);
+    }
+
+    /**
+     * Bloco de mídia que a bolha desenha — metadados do `payload` + o ENDEREÇO do binário, nunca
+     * o binário. É o que mantém a promessa da feature: abrir uma conversa com 26 áudios não baixa
+     * nada, porque o preview sai do `jpegThumbnail` embutido e a URL só é buscada quando o agente
+     * aperta o play (ver {@see midia()}).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function midiaDe(WhatsappMensagem $m): ?array
+    {
+        $bruto = is_array($m->payload['message'] ?? null) ? $m->payload['message'] : [];
+        $midia = ExtratorMensagem::midia($bruto);
+
+        if ($midia === null) {
+            return null;
+        }
+
+        return $midia + [
+            'url' => route('app.whatsapp.midia', ['conversa' => $m->whatsapp_conversa_id, 'mensagem' => $m->id]),
+        ];
+    }
+
+    /**
+     * Serve o anexo — proxy em STREAMING, sem tocar no disco do servidor.
+     *
+     * 🔴 **Nada é persistido aqui de propósito** (decisão do Felipe, 2026-09-22: "não quero nada
+     * pesando o disco do servidor"). Os bytes vêm da Evolution
+     * ({@see EvolutionWhatsappService::baixarMidia()}), atravessam o PHP em memória e saem pro
+     * navegador. Não há `Storage::put`, não há coluna de caminho, não há job de limpeza — o
+     * arquivo continua sendo da Evolution, que é quem já o guardava de todo jeito.
+     *
+     * Consequência aceita: **cada abertura re-baixa**. O `Cache-Control: private` deixa o cache do
+     * NAVEGADOR segurar dentro da sessão (disco do cliente, não o nosso), e é por isso que a
+     * miniatura da bolha sai do `jpegThumbnail` embutido em vez de chamar esta rota.
+     *
+     * Documento desce como `attachment` com o nome real; imagem, áudio e vídeo descem `inline`,
+     * senão o `<img>`/`<audio>` da bolha viraria um download em vez de tocar na página.
+     */
+    public function midia(WhatsappConversa $conversa, WhatsappMensagem $mensagem)
+    {
+        // A mensagem precisa ser DAQUELA conversa: sem isto, quem pode abrir o inbox baixaria
+        // anexo de qualquer conversa trocando o id na URL, e a rota já passou pelo gate de acesso.
+        abort_unless($mensagem->whatsapp_conversa_id === $conversa->id, 404);
+
+        $bruto = is_array($mensagem->payload['message'] ?? null) ? $mensagem->payload['message'] : [];
+        $midia = ExtratorMensagem::midia($bruto);
+
+        abort_if($midia === null, 404);
+
+        $arquivo = app(EvolutionWhatsappService::class)->baixarMidia((string) $mensagem->remote_message_id);
+
+        // 502 e não 404: o anexo existe, quem não entregou foi a origem. 404 faria o player da
+        // bolha tratar como "mensagem sem mídia" e sumir com o erro sem ninguém ver.
+        abort_if($arquivo === null, 502, 'A origem não devolveu o arquivo desta mensagem.');
+
+        $nome = $midia['nome'];
+        $mime = $midia['mime'] ?? $arquivo['mime'] ?? 'application/octet-stream';
+        $disposicao = $midia['tipo'] === 'document' ? 'attachment' : 'inline';
+
+        return response()->stream(function () use ($arquivo) {
+            echo $arquivo['bytes'];
+        }, 200, [
+            'Content-Type' => $mime,
+            'Content-Length' => (string) strlen($arquivo['bytes']),
+            'Content-Disposition' => HeaderUtils::makeDisposition($disposicao, $nome, Str::ascii($nome)),
+            // Privado e curto: o cache que vale é o do navegador do agente, dentro da sessão.
+            // Nada disso pode encostar em cache compartilhado — é conversa de cliente.
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * Envia texto e/ou anexo. O corpo deixou de ser obrigatório em 2026-09-22: mandar só um
+     * arquivo é o caso comum (print, contrato, áudio), e `required` nele recusaria isso.
+     * `required_without` nos dois é o que mantém o envio vazio fora.
+     *
+     * O ARQUIVO nunca encosta no disco do servidor além do temporário que o PHP cria pra qualquer
+     * upload: os bytes são lidos, viram base64 no corpo da chamada à Evolution e morrem com o
+     * request — mesma disciplina de {@see midia()}, ver o 🔴 de lá.
+     */
+    public function enviar(Request $request, WhatsappConversa $conversa)
+    {
+        $dados = $request->validate([
+            'corpo' => ['required_without:arquivo', 'nullable', 'string', 'max:4096'],
+            'arquivo' => ['required_without:corpo', 'nullable', 'file', 'max:'.self::MAX_UPLOAD_KB],
+        ]);
+
+        // Sem telefone (contato @lid — ver EvolutionWhatsappService::jidTemTelefone): não tem
+        // número pra mandar via canônico, só o remote_jid mesmo. Não testado com número real
+        // ainda nenhum dos dois casos — ver docs/plataforma/whatsapp.md.
+        $numero = $conversa->telefone_e164
+            ? TelefoneBr::canonico($conversa->telefone_e164)
+            : $conversa->remote_jid;
+
+        $legenda = filled($dados['corpo'] ?? null) ? $dados['corpo'] : null;
+        $arquivo = $request->file('arquivo');
+        $evolution = app(EvolutionWhatsappService::class);
+
+        if ($arquivo === null) {
+            $tipo = 'text';
+            $resposta = $evolution->enviarTexto($numero, (string) $legenda);
+            $preview = Str::limit((string) $legenda, 120);
+        } else {
+            $tipo = CatalogoMidia::tipoDe($arquivo);
+            $nome = $arquivo->getClientOriginalName() ?: 'arquivo';
+            $bytes = (string) file_get_contents($arquivo->getRealPath());
+
+            // Arquivo de 0 byte vira `media: ""` na Evolution, que aceita e entrega uma bolha
+            // quebrada no celular do cliente — barrar aqui é mais barato que explicar depois.
+            if ($bytes === '') {
+                throw ValidationException::withMessages(['arquivo' => 'O arquivo chegou vazio.']);
+            }
+
+            // Áudio por endpoint próprio, senão chega como anexo de clipe em vez de bolha de voz.
+            // A legenda se perde nesse caminho — o `sendWhatsAppAudio` não tem campo pra ela —,
+            // então ela vai numa mensagem de texto à parte em vez de sumir calada.
+            $resposta = $tipo === 'audio'
+                ? $evolution->enviarAudio($numero, $bytes)
+                : $evolution->enviarMidia($numero, CatalogoMidia::mediatypeDe($tipo), $bytes, $nome, $arquivo->getMimeType(), $legenda);
+
+            if ($tipo === 'audio' && $legenda !== null) {
+                $evolution->enviarTexto($numero, $legenda);
+            }
+
+            $preview = $legenda !== null ? Str::limit($legenda, 120) : '['.$tipo.'] '.$nome;
+        }
+
+        $mensagem = WhatsappMensagem::create([
+            'whatsapp_conversa_id' => $conversa->id,
+            'remote_message_id' => $resposta['key']['id'] ?? (string) Str::uuid(),
+            'direcao' => 'enviada',
+            'from_me' => true,
+            'tipo' => $tipo,
+            'corpo' => $legenda,
+            'enviada_por' => Auth::id(),
+            'status_entrega' => 'enviada',
+            // A resposta do envio não traz o `message` cru, então a bolha recém-criada ainda não
+            // tem metadados de mídia. O eco do webhook chega em seguida e o `updateOrCreate` de
+            // `WhatsappWebhookController` reescreve o payload COMPLETO na mesma linha (casa por
+            // `remote_message_id`) — é de lá que a miniatura e o nome aparecem.
+            'payload' => $resposta,
+        ]);
+
+        $conversa->update([
+            'atribuido_a' => $conversa->atribuido_a ?? Auth::id(),
+            'ultima_mensagem_preview' => $preview,
+            'ultima_mensagem_em' => now(),
+        ]);
+
+        self::bumpVersao($conversa->id);
+
+        return response()->json([
+            'mensagem' => [
+                'id' => $mensagem->id,
+                'direcao' => 'enviada',
+                'tipo' => $tipo,
+                'corpo' => $mensagem->corpo,
+                'status_entrega' => $mensagem->status_entrega,
+                'criado_em' => $mensagem->created_at->toIso8601String(),
+                'midia' => self::midiaDe($mensagem),
+            ],
+        ]);
+    }
+
+    /**
+     * Ficha do contato pro modal de perfil — busca AO VIVO na Evolution (foto/recado podem ter
+     * mudado desde a última vez), nunca do que já está salvo. `foto_perfil_url` é atualizado se
+     * a Evolution devolver uma foto nova; nome/foto ausentes na origem caem no que já temos.
+     */
+    public function perfil(WhatsappConversa $conversa)
+    {
+        $evolution = app(EvolutionWhatsappService::class);
+        $perfil = $evolution->buscarPerfil($conversa->remote_jid);
+
+        if (($perfil['foto_url'] ?? null) && $perfil['foto_url'] !== $conversa->foto_perfil_url) {
+            $conversa->update(['foto_perfil_url' => $perfil['foto_url']]);
+        }
+
+        $comercial = ($perfil['is_business'] ?? false)
+            ? $evolution->buscarPerfilComercial($conversa->remote_jid)
+            : [];
+
+        if ($conversa->telefone_e164 === null) {
+            $this->descobrirTelefoneDeLid($conversa, $evolution);
+        }
+
+        return response()->json([
+            'nome' => $perfil['nome'] ?? $conversa->nome_perfil,
+            'foto_url' => $perfil['foto_url'] ?? $conversa->foto_perfil_url,
+            'status' => $perfil['status'] ?? null,
+            'is_business' => $perfil['is_business'] ?? false,
+            'comercial' => $comercial ?: null,
+            'telefone' => $conversa->telefone_e164 ? TelefoneBr::formatar($conversa->telefone_e164) : null,
+            'apelido' => $conversa->apelido,
+            'notas' => $conversa->notas,
+            'rotulo' => $conversa->rotulo(),
+            'cadastro' => $conversa->cadastroVisivelPara(Auth::id()),
+        ]);
+    }
+
+    /**
+     * Ficha escrita à MÃO pelo agente: apelido, notas e o telefone que só existe no aparelho.
+     *
+     * Cada campo só é tocado quando VEIO no corpo — o modal pode salvar um campo só, e um `update`
+     * cego apagaria os outros dois. String vazia é apagar de propósito (vira `null`), que é o que
+     * devolve o rótulo ao nome do WhatsApp ou ao telefone.
+     */
+    public function salvarFicha(Request $request, WhatsappConversa $conversa)
+    {
+        $dados = $request->validate([
+            'apelido' => ['nullable', 'string', 'max:120'],
+            'notas' => ['nullable', 'string', 'max:5000'],
+            'telefone' => ['nullable', 'string', new RegraTelefoneBr],
+        ]);
+
+        $atualizacao = [];
+
+        if ($request->has('apelido')) {
+            $atualizacao['apelido'] = filled($dados['apelido'] ?? null) ? trim($dados['apelido']) : null;
+        }
+
+        if ($request->has('notas')) {
+            $atualizacao['notas'] = filled($dados['notas'] ?? null) ? $dados['notas'] : null;
+        }
+
+        if ($request->has('telefone')) {
+            $telefone = filled($dados['telefone'] ?? null) ? TelefoneBr::canonico($dados['telefone']) : null;
+            $atualizacao['telefone_e164'] = $telefone;
+
+            // Número novo reabre a chance de vínculo — é o ganho real de anotar o telefone de um
+            // `@lid`. Só sobrescreve o vínculo quando encontra algo: apagar um vínculo manual
+            // porque a busca não achou nada seria perder trabalho de quem classificou antes.
+            if ($telefone !== null && $telefone !== $conversa->telefone_e164) {
+                [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+
+                if ($clienteId !== null || $participanteId !== null) {
+                    $atualizacao['cliente_id'] = $clienteId;
+                    $atualizacao['participante_id'] = $participanteId;
+                }
+            }
+        }
+
+        if ($atualizacao !== []) {
+            $conversa->update($atualizacao);
+            self::bumpVersao($conversa->id);
+        }
+
+        return response()->json([
+            'apelido' => $conversa->apelido,
+            'notas' => $conversa->notas,
+            'telefone' => $conversa->telefone_e164 ? TelefoneBr::formatar($conversa->telefone_e164) : null,
+            'rotulo' => $conversa->rotulo(),
+            'cadastro' => $conversa->cadastroVisivelPara(Auth::id()),
+        ]);
+    }
+
+    /**
+     * Conversa `@lid` não tem telefone no `remoteJid`, mas o contato costuma existir na agenda
+     * num segundo registro com jid clássico ({@see EvolutionWhatsappService::resolverTelefoneDeLid}).
+     * Achando, o número é gravado e o vínculo com `clientes`/`participantes` — impossível até aqui,
+     * porque `ResolvedorContato` casa por TELEFONE — é refeito na hora.
+     */
+    private function descobrirTelefoneDeLid(WhatsappConversa $conversa, EvolutionWhatsappService $evolution): void
+    {
+        $telefone = $evolution->resolverTelefoneDeLid($conversa->remote_jid);
+
+        if ($telefone === null) {
+            return;
+        }
+
+        $dados = ['telefone_e164' => $telefone];
+
+        if (! $conversa->cliente_id && ! $conversa->participante_id) {
+            [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
+            $dados['cliente_id'] = $clienteId;
+            $dados['participante_id'] = $participanteId;
+        }
+
+        $conversa->update($dados);
+    }
+
+    /** SSE — mesmo padrão de `ConsultaController::streamProgresso`, não WebSocket. */
+    public function stream(Request $request)
+    {
+        return response()->stream(function () {
+            if (function_exists('ini_set')) {
+                ini_set('output_buffering', 'Off');
+                ini_set('zlib.output_compression', 'Off');
+            }
+            echo str_repeat(' ', 2048)."\n";
+            echo "retry: 3000\n\n";
+            if (ob_get_level() > 0) {
+                ob_flush();
+            }
+            flush();
+
+            $ultimoHash = null;
+            $tentativas = 0;
+            $maxTentativas = 1200; // 10 min a 0.5s
+
+            while ($tentativas < $maxTentativas) {
+                $versao = Cache::get(self::CACHE_VERSAO);
+
+                if ($versao) {
+                    $hash = md5(json_encode($versao));
+                    if ($hash !== $ultimoHash) {
+                        $ultimoHash = $hash;
+                        echo 'data: '.json_encode($versao)."\n\n";
+                        if (ob_get_level() > 0) {
+                            ob_flush();
+                        }
+                        flush();
+                    }
+                }
+
+                if (connection_aborted()) {
+                    break;
+                }
+
+                usleep(500000);
+                $tentativas++;
+
+                if ($tentativas % 15 === 0) {
+                    echo ": ping\n\n";
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+                    flush();
+                }
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+            'Connection' => 'keep-alive',
+        ]);
+    }
+
+    /** Chamado pelo webhook e pelo envio manual — o que o SSE acima está de olho. */
+    public static function bumpVersao(int $conversaId): void
+    {
+        Cache::put(self::CACHE_VERSAO, [
+            'conversa_id' => $conversaId,
+            'em' => microtime(true),
+        ], now()->addMinutes(10));
+    }
+}

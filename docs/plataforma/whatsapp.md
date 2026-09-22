@@ -1,0 +1,393 @@
+---
+status: em-andamento
+atualizado: 2026-09-22
+owner: felipe
+tags: [whatsapp, evolution, chat, comercial, suporte]
+---
+
+# WhatsApp (Evolution)
+
+Canal de WhatsApp integrado ao painel — chat ao vivo (suporte/comercial) hoje; funis/disparos e
+chatbot são fase 2, ainda não iniciada.
+
+## Infra (fora do `docs/` versionado — fica no host)
+
+Evolution API roda **fora** do compose do app, em `/root/evolution/docker-compose.yml`
+(local ao host, não versionado):
+
+| Serviço | Container | Nota |
+|---|---|---|
+| API | `evolution-api` | `evoapicloud/evolution-api:v2.3.7` (pinado). Domínio `evo.oficialdata.com.br`, rede `traefik-public` (compartilhada com `oficialdata-app-1`) |
+| Redis (cache interno da Evolution) | `evolution-redis` | `redis:7-alpine` |
+| ~~Manager~~ | ~~`evolution-manager`~~ | **Removido em 2026-09-22** — build community quebrado (4 patches manuais no `Dockerfile.manager`, `npm install -g evolution-manager` sem versão). O `v2.3.7` já traz manager embutido em `/manager`; `manager.oficialdata.com.br` agora é `redirectregex` (Traefik, label em `evolution-api`) pra `evo.oficialdata.com.br/manager/` |
+
+**Instância ativa:** `OficialData WA Business` (Baileys — WhatsApp Web não-oficial, decisão
+consciente de aceitar risco de ban; número já em uso antes de conectar, então herdou 113
+mensagens/1.390 contatos históricos). Login do manager embutido: Server URL
+`https://evo.oficialdata.com.br` + API Key (a mesma de `EVOLUTION_API_KEY`).
+
+🔴 **Baileys convive com o app oficial do celular.** Se alguém responder pelo telefone em vez do
+painel, o evento chega no webhook como `fromMe=true` — é esperado, não é bug.
+
+**Quem responde pelo aparelho fica dono da conversa** (2026-09-22). O aparelho está com o Felipe, e
+resposta dada por ele não passa pelo painel: `enviada_por` nasce vazio e a conversa ficava "sem
+dono" mesmo tendo sido atendida. O webhook agora carimba `enviada_por` e, se a conversa ainda não
+tiver `atribuido_a`, atribui a quem está com o telefone — `WHATSAPP_DONO_TELEFONE_EMAIL` no `.env`
+(`services.evolution.dono_telefone_email`), hoje `felipedaige@gmail.com`. Conversa que JÁ tem dono
+não é roubada: quem assumiu no painel continua responsável. Variável vazia = ninguém é atribuído,
+que é o comportamento anterior. A separação entre "resposta pelo celular" e "eco da mensagem que o
+painel acabou de gravar" é o `wasRecentlyCreated` do `updateOrCreate` — a do painel já tem autor.
+
+🔴 **Conversa criada por mensagem NOSSA quebrava o webhook em 500** (achado e corrigido em
+2026-09-22, ao cobrir o caso acima): `localizarOuCriarConversa` não passava `nao_lidas`, então o
+objeto recém-criado ficava com o atributo `NULL` em memória e o `update` seguinte gravava `NULL`
+numa coluna `NOT NULL` — **a mensagem se perdia**. Só aparecia quando a conversa nascia de um
+`fromMe` (responder pelo celular a um número novo), porque com mensagem recebida o `+ 1` mascarava
+o `NULL`. O `create` agora passa `'nao_lidas' => 0` explicitamente; não voltar a confiar no default
+do banco para coluna que é lida logo depois.
+
+## Contrato Laravel
+
+- `config/services.php` → `evolution`: `base_url` (`http://evolution-api:8080`, rede interna —
+  mais rápido que o domínio público pra chamada servidor→servidor), `api_key`, `instance`,
+  `webhook_secret`, `webhook_base_url` (default `http://oficialdata-app-1` — ver 🔴 abaixo),
+  `dono_telefone_email`. Vars no `.env`: `EVOLUTION_API_URL`,
+  `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE`, `EVOLUTION_WEBHOOK_SECRET`,
+  `EVOLUTION_WEBHOOK_BASE_URL` (opcional), `WHATSAPP_DONO_TELEFONE_EMAIL`.
+  ⚠️ `.env` é bind-mount de ARQUIVO e `config/` é cacheado:
+  mexer em qualquer uma exige `docker compose --profile worker up -d --force-recreate app worker
+  scheduler` + `config:cache` nos cinco containers. **O recreate do `worker` derruba a escala para
+  1** — subir de volta com `--scale worker=3`.
+- `App\Services\Whatsapp\EvolutionWhatsappService` — cliente HTTP. `enviarTexto()`,
+  `configurarWebhook()` (idempotente, roda de novo só reafirma), `buscarPerfil()`
+  (`POST /chat/fetchProfile`) e `buscarPerfilComercial()` (`POST /chat/fetchBusinessProfile`) —
+  ver seção "Modal de perfil" abaixo.
+- `POST /api/whatsapp/webhook/{secret}` (`WhatsappWebhookController`) — segredo **no path**
+  (token opaco, `hash_equals`), não em header: a Evolution não assina o corpo como o Mercado
+  Pago assina. Eventos tratados: `messages.upsert` (mensagem nova, `fromMe` true ou false),
+  `messages.update` (ack entrega/leitura). `connection.update` chega mas não é persistido ainda.
+- Grupo (`@g.us`) e status/broadcast são descartados no webhook — fora de escopo do inbox 1:1.
+
+🔴 **O webhook é registrado no endereço INTERNO do app, nunca no domínio público** (corrigido em
+2026-09-22). O host tem `127.0.0.1 oficialdata.com.br` no `/etc/hosts` e o DNS do Docker repassa,
+então DENTRO do contêiner da Evolution o domínio resolve pro loopback DELA: toda entrega morria em
+`connect ECONNREFUSED 127.0.0.1:443`, 10 tentativas por mensagem, 173 falhas em 6 h e **nenhuma
+entrega desde que o webhook existe**. Medido: `node dns.lookup('oficialdata.com.br')` dentro do
+contêiner devolve `127.0.0.1`; `POST http://oficialdata-app-1/api/whatsapp/webhook/{secret}` da
+rede `traefik-public` devolve `200`. É a mesma razão que já valia pro `base_url` — só faltava o
+sentido de volta.
+
+⚠️ **O sintoma engana: enviar pelo painel funcionava.** Envio é o Laravel chamando a Evolution
+(sentido que sempre usou endereço interno); o que estava morto era só a volta — mensagem recebida,
+ack de entrega e resposta dada pelo celular. Parecia "webhook só de envio", era webhook sem
+entrega. Diagnóstico honesto começa em `docker logs evolution-api | grep sendData-Webhook`, não no
+código do controller.
+
+**Verificar o que está registrado hoje:** `GET /webhook/find/{instance}` na Evolution (apikey no
+header) — devolve `url`, `enabled` e `events`. Reafirmar é `configurarWebhook()`, idempotente.
+
+**Mensagem perdida por webhook fora do ar se recupera:** a Evolution guarda tudo no banco dela, e
+`php artisan whatsapp:importar-historico` reconcilia por `remote_message_id` (idempotente). A
+correção de 2026-09-22 recuperou assim 9 mensagens do dia.
+
+## Anexos (imagem, áudio, vídeo, documento) — 2026-09-22
+
+🔴 **O binário nunca é nosso. Nada é gravado no disco do servidor** (decisão do Felipe: "não quero
+nada pesando o disco do servidor, não gaste espaço de armazenamento"). `GET
+/app/whatsapp/{conversa}/midia/{mensagem}` (`WhatsappController::midia()`) é **proxy em
+streaming**: pede os bytes à Evolution (`EvolutionWhatsappService::baixarMidia()` →
+`POST /chat/getBase64FromMediaMessage`), decodifica em memória e repassa. Sem `Storage::put`, sem
+coluna de caminho, sem job de limpeza. Não reintroduzir cache em disco sem decisão explícita — a
+Evolution já guarda o arquivo, guardar de novo é pagar duas vezes pelo mesmo byte.
+
+**Zero migration, zero coluna nova.** Nome, mimetype, tamanho, duração e miniatura saem do
+`payload` jsonb que o webhook já grava — `ExtratorMensagem::midia()` os lê. Medido contra a
+produção em 2026-09-22: áudio devolve `audio/ogg; codecs=opus` com `seconds`, documento devolve o
+`fileName` real, e os bytes baixados batem exatamente o `fileLength` declarado (72.126 e 1.642.489).
+
+**A miniatura é o que paga a feature.** O WhatsApp embute um `jpegThumbnail` de poucos kB dentro do
+próprio `imageMessage`/`videoMessage`/`documentMessage`. A bolha desenha o preview a partir dele
+(`data:` URI), então **abrir uma conversa com 26 áudios e 3 PDFs baixa ZERO bytes**. Por isso o
+`<audio>` nasce sem `src` e o `<img>` nunca aponta pra rota: o binário só é buscado no clique.
+
+| Tipo | Bolha | Clique |
+|---|---|---|
+| imagem / vídeo / sticker | miniatura embutida (ou caixa clicável, se o payload não trouxer) | abre o original em aba nova, `inline` |
+| áudio | botão "Ouvir · m:ss" | o JS troca por `<audio controls>` com o `src` preenchido na hora |
+| documento | nome + tamanho | baixa com `attachment` e o nome real |
+
+⚠️ **Áudio do WhatsApp é ogg/opus: Safari não toca.** Chrome, Firefox e Edge tocam. Consertar
+exigiria transcodificar com ffmpeg no servidor — fora do escopo e gasta CPU. O player avisa em
+texto no `error` em vez de ficar mudo. ⚠️ **Cada abertura re-baixa** (é o preço de não guardar):
+`Cache-Control: private, max-age=3600` deixa o cache do NAVEGADOR segurar dentro da sessão.
+
+**Envio de anexo:** o mesmo `POST /{conversa}/enviar`, agora `multipart`. `corpo` e `arquivo` são
+`required_without` um do outro — mandar só arquivo é o caso comum, e `required` no corpo recusaria
+isso. 🔴 **Áudio sai por `POST /message/sendWhatsAppAudio`, nunca por `sendMedia`**: pelo segundo
+ele chega como anexo de clipe, não como bolha de voz. Como esse endpoint não tem campo de legenda,
+a legenda de um áudio vai numa mensagem de texto à parte em vez de sumir calada. `CatalogoMidia`
+traduz MIME → `tipo` da bolha → `mediatype` da Evolution num lugar só. Teto de 64 MB
+(`MAX_UPLOAD_KB`); arquivo de 0 byte é recusado com 422 antes de chamar a origem, porque a Evolution
+aceita `media: ""` e entrega uma bolha quebrada no celular do cliente.
+
+**Sem gravador de voz no navegador** (decisão de escopo, 2026-09-22): o `MediaRecorder` grava
+webm/opus e o WhatsApp quer ogg/opus, então viraria anexo de arquivo ou exigiria ffmpeg. Anexar um
+áudio já gravado funciona e cobre o caso.
+
+🔴 **A bolha tem GÊMEO**: `partials/midia.blade.php` (primeiro load, servidor) e `renderMidia()` em
+`public/js/whatsapp.js` (troca de conversa e chegada por SSE). Mesmo acordo da topbar — mudou a
+marcação num lado, mude no outro. O play do áudio é **delegado** no `#wa-mensagens`, nunca por
+botão: as bolhas são recriadas a cada evento do SSE e listener por botão vazaria.
+
+⚠️ **A bolha recém-enviada ainda não tem metadados.** A resposta do envio não traz o `message` cru,
+então `payload` nasce só com a chave; o eco do webhook chega logo depois e o `updateOrCreate` do
+`WhatsappWebhookController` reescreve o payload COMPLETO na mesma linha (casa por
+`remote_message_id`). É de lá que a miniatura e o nome aparecem.
+
+## Dados
+
+`whatsapp_conversas` + `whatsapp_mensagens` — ver
+[`schema.md`](schema.md#whatsapp-evolution) pro contrato de colunas. `apelido` e `notas` entraram
+em 2026-09-22 (editando a migration original, como manda o CLAUDE.md, + `ALTER TABLE ... ADD COLUMN
+IF NOT EXISTS` manual na produção, porque a migration já tinha rodado). Vínculo com
+`clientes`/`participantes` é **best-effort por telefone**, cruzando todos os tenants (é inbox
+interno da OficialData, não uma feature por conta de cliente).
+
+🔴 **`telefone_e164` é NULLABLE — contato com `@lid` não traz telefone no chat.** ⚠️ Desde
+2026-09-22 ele pode ser RECUPERADO pelo gêmeo da agenda (ver "Telefone de um `@lid`" abaixo); o
+parágrafo seguinte descreve por que o CHAT não tem o número, que segue valendo. Desde o
+rollout de 2025 o WhatsApp esconde o número por trás de um "Linked ID" opaco
+(`33286130807031@lid`, não `5511999999999@s.whatsapp.net`) até de quem já conversa com o contato —
+e o REGISTRO `@lid` de `findContacts` também não traz o número (o gêmeo de jid clássico traz, mas é
+outra linha da agenda, casada por foto/nome). Medido no backfill de 2026-09-22: **4 dos
+5 chats da instância eram `@lid`**, só 1 tinha JID clássico. `EvolutionWhatsappService::jidTemTelefone()`
+é o gate — trata o dígito antes do `@` de um `@lid` como telefone produziria um BR "válido" (14
+dígitos, `TelefoneBr::canonico` devolve como veio) que não é ninguém, e o vínculo por sufixo em
+`ResolvedorContato` combinaria por acaso com um cliente/participante real. Efeito em cascata:
+`resolverContato`/`ResolvedorContato` pula (retorna `[null,null]`) e o envio (`WhatsappController::enviar`)
+manda pelo `remote_jid` cru em vez do telefone canônico quando `telefone_e164` é null (não
+testado com número real ainda).
+
+**Nome do contato:** `findChats` só traz `pushName` quando a ÚLTIMA mensagem tem um (e vem "Você"
+quando essa última foi nossa) — fonte fraca. A agenda sincronizada (`findContacts`,
+`EvolutionWhatsappService::buscarContatos()`) tem nome sempre que existe e é a fonte preferida no
+backfill. No webhook (mensagem nova, conversa ainda não existe), quando o `pushName` do payload
+vem vazio, `WhatsappWebhookController::localizarOuCriarConversa` chama `buscarPerfil()` (fetchProfile,
+best-effort — falha de rede loga e segue sem nome/foto, NUNCA perde a mensagem) e usa o `name` de
+lá como fallback. Contato sem nome em nenhuma das fontes fica "Contato sem nome" na tela — testado
+contra a instância real em 2026-09-22 (um `@lid` sem `pushName`, sem `findContacts` e sem `name` no
+`fetchProfile`: dado não existe em lugar nenhum, não é bug). **Tela já cai pro telefone formatado
+antes de "Contato sem nome"** quando `telefone_e164` existe (`lista.blade.php`/`thread.blade.php`) —
+só falta telefone mesmo pra contato `@lid` (ver abaixo).
+
+## Acesso
+
+`/app/whatsapp` (rota ainda não criada — só a gate existe) é protegida por
+`EnsureWhatsappAcesso` → `User::podeAcessarWhatsapp()`:
+
+- **Padrão:** `is_admin` ou `perfil = marketing` já entra, sem nenhuma linha.
+- **Override pessoa a pessoa:** `whatsapp_agentes` (`WhatsappAgente`). `ativo=false` revoga um
+  admin/marketing específico; `ativo=true` libera alguém fora do padrão. Sem linha, vale só o
+  padrão. O dono ajusta quem quiser, de qualquer perfil.
+
+## Respostas rápidas
+
+`whatsapp_respostas_rapidas` (`WhatsappRespostaRapida`) — `user_id` null = global (5 seeds em
+`WhatsappRespostaRapidaSeeder`, idempotente por `atalho`), preenchido = pessoal do agente. Ainda
+sem tela de gestão — hoje só existe via tinker/seeder.
+
+**`{nome}` é trocado pelo primeiro nome de QUEM ESTÁ ATENDENDO** (o ator, nunca o dono da conta),
+em `WhatsappController::respostasRapidasDoAgente()`. O texto é global e a assinatura é de cada um;
+resolver no backend (e não no JS) mantém a regra num lugar só e faz o agente ler no dropdown
+exatamente o que vai enviar. Cadastro sem nome cai em "a equipe" — `{nome}` cru nunca chega ao
+cliente. É o único placeholder que existe: qualquer outro fica literal.
+
+⚠️ **Tom das mensagens: sem emoji, frase de gente.** Os 5 textos foram reescritos em 2026-09-22 (os
+originais tinham 🙂/🙌) e migrados em produção só onde o corpo ainda era exatamente o semeado —
+corpo diferente significa que alguém editou à mão, e sobrescrever apagaria esse trabalho. O
+placeholder vai SEM artigo ("aqui é {nome}", não "aqui é o {nome}"): a mesma resposta serve a
+agentes de qualquer gênero.
+
+## Testado em 2026-09-22
+
+Webhook validado com payload sintético (`messages.upsert` → conversa + mensagem persistidas,
+telefone canonizado certo, preview/`nao_lidas` atualizados) e removido depois. `configurarWebhook()`
+rodado contra a instância real — Evolution confirmou o registro (`webhookByEvents=false`, 3
+eventos). Envio de texto (`enviarTexto`) ainda **não testado** com número real.
+
+## Modal de perfil (clique no nome/telefone da thread)
+
+Clicar no cabeçalho da conversa (`#wa-thread-perfil-btn`) abre `<x-modal id="wa-modal-perfil">`
+(design system padrão) com foto, nome, telefone, recado/status e badge de conta comercial —
+`GET /app/whatsapp/{conversa}/perfil` (`WhatsappController::perfil`), que chama `buscarPerfil()`
+AO VIVO (nunca cache — foto/recado podem ter mudado) e atualiza `foto_perfil_url` se a Evolution
+devolver uma foto nova.
+
+Conta comercial (`isBusiness`) ganha um segundo passo, `buscarPerfilComercial()`
+(`POST /chat/fetchBusinessProfile`): categoria, descrição, endereço, site, e-mail e horário de
+funcionamento — é o que o app do WhatsApp mostra de um número desconhecido, e é a informação mais
+útil que existe sobre quem chega sem cadastro. Só roda quando `fetchProfile` marcou `isBusiness`:
+conta pessoal devolve `{"isBusiness": false, "message": "Not is business profile"}` e a chamada só
+atrasaria a abertura do modal. `business_config` vem um item por dia com os horários em MINUTOS
+desde a meia-noite (540 = 09:00); dias consecutivos com a mesma faixa são agrupados numa linha
+("Seg a Sex · 09:00 às 18:00") em `EvolutionWhatsappService::horariosLegiveis()`.
+
+### Ficha escrita à mão: apelido, telefone e notas
+
+`PATCH /app/whatsapp/{conversa}/ficha` (`salvarFicha`) grava `apelido`, `notas` e `telefone_e164`
+nas colunas de mesmo nome. Existe porque há contato que **nenhuma API identifica**: `@lid` sem
+`pushName` (o campo vem com o próprio dígito do lid), sem foto, sem perfil comercial e sem gêmeo na
+agenda — provado nas seis portas abaixo. Quem está com o aparelho vê o número no app e o traz pra cá.
+
+- **Só toca o campo que veio no corpo** (`$request->has()`): o modal pode salvar um campo só, e um
+  `update` cego apagaria os outros dois. String vazia apaga de propósito (vira `null`).
+- **Telefone informado refaz o vínculo** (`ResolvedorContato`), que é o ganho real de anotá-lo — mas
+  só sobrescreve quando ENCONTRA algo: apagar um vínculo manual porque a busca não achou nada seria
+  perder a classificação de quem veio antes.
+- Validação no backend com a regra `App\Rules\TelefoneBr` (a mesma dos formulários), nunca só no JS.
+- 🔴 **`WhatsappConversa::rotulo()` é a fonte ÚNICA do nome na tela** — apelido > `nome_perfil` >
+  telefone formatado > "Contato sem nome". Lista, cabeçalho da thread, modal e o JSON de
+  `mensagens()` bebem dela; a regra já esteve escrita de três jeitos e o apelido teria de ser somado
+  nos três. A busca da lista procura em `apelido` junto de `nome_perfil`/`telefone_e164`, senão o
+  contato anônimo — justamente quem ganha apelido — não seria encontrado.
+- O modal é `x-modal-painel` (e não `x-modal`) porque passou a ter formulário e rodapé com ação:
+  é o esqueleto que o design system exige para caixa que pede decisão.
+
+### Telefone de um `@lid`: a agenda tem, o chat não
+
+**O número real EXISTE — garimpado na agenda, não no chat** (`resolverTelefoneDeLid()`). Nenhuma
+porta de API entrega o mapeamento direto: `fetchProfile` devolve `numberExists=true` (só confirma
+que o lid é válido), `whatsappNumbers` devolve o próprio lid no campo `number`, e as 56 mensagens
+recebidas persistidas têm no payload apenas `key.{id,fromMe,remoteJid}` — zero campo de telefone.
+
+O que funciona é o **gêmeo na agenda**: a mesma pessoa costuma constar em `findContacts` num
+SEGUNDO registro, com jid clássico. Medido em 2026-09-22: dos **1.391 contatos, 1.334 são
+`@s.whatsapp.net` e só 57 são `@lid`**. O casamento é pelo ARQUIVO da foto de perfil
+(`594392823_..._n.jpg` é o mesmo objeto no servidor do WhatsApp; só `oh`/`oe` da URL giram) e, como
+reserva, pelo `pushName` exato — **match único obrigatório nos dois**, senão devolve `null`
+(telefone errado vincularia o atendimento ao cadastro de outra pessoa).
+
+Resolvido nos 3 chats `@lid` que tinham gêmeo, e o Felipe Daige vinculou sozinho ao `clientes#578`:
+
+| Chat `@lid` | Telefone descoberto |
+|---|---|
+| `281251671978230@lid` | `67999844366` |
+| `100296562876468@lid` | `19999515773` |
+| `233526565810372@lid` | `75998942865` |
+| `33286130807031@lid` | — (não está na agenda: desconhecido de verdade) |
+
+Roda em dois pontos, e o resultado é **persistido** em `telefone_e164` com o vínculo
+(`ResolvedorContato`) refeito na hora: no webhook, quando a conversa nasce (já nasce vinculada), e
+no modal de perfil, para o que já estava no banco sem telefone. `findContacts` é a agenda inteira
+(~1.400 registros), então `contatosBrutos()` cacheia por 5 min — `buscarContatos()` do backfill
+bebe da mesma fonte.
+
+Tudo isso funciona pra contato `@lid`: é o único jeito de conseguir foto, recado e ficha comercial
+desses contatos, já que `findContacts`/`findChats` não trazem nada disso.
+
+## Painel `/app/whatsapp`
+
+- `WhatsappController` (`index`, `lista`, `mensagens`, `perfil`, `enviar`, `stream`) + view
+  `autenticado/whatsapp/index.blade.php` (lista + thread, partials `lista`/`thread`/`bolha`) +
+  `public/js/whatsapp.js`.
+- Lista: **avatar é a foto de perfil** (`foto_perfil_url`) com as iniciais por baixo como reserva —
+  a URL do WhatsApp expira (`oe=` na querystring), então a `<img>` leva `onerror="this.remove()"` e
+  as iniciais reaparecem sozinhas, sem imagem quebrada e sem JS de página. O rótulo é
+  `nome_perfil` → **telefone formatado** → "Contato sem nome", nessa ordem. A foto é gravada pelo
+  webhook (conversa nova), pelo modal de perfil e pelo backfill (`buscarFotosContatos()`).
+- Lista: filtros `todas` (Abertas) · `minhas` (Minhas) · `sem_dono` (**"Aguardando você"** — o
+  rótulo diz o que se espera de quem lê, não o estado do registro) · `resolvidas`, busca por
+  nome/apelido/telefone. **Cada aba mostra a contagem** (`contagensPorFiltro()`, uma passada só com
+  `FILTER` do Postgres); zero fica `invisible` em vez de sair do DOM, pra o JS reexibir sem
+  remontar o chip. ⚠️ Mudou um filtro em `listaConversas()`, mude a contagem junto — número que não
+  bate com a lista que abre é pior que não ter número. Foi por isso que `minhas` passou a excluir
+  `resolvida`: é fila de trabalho, e o contador crescia para sempre.
+- 🔴 `GET /app/whatsapp/lista` devolve **JSON** (`{html, contagens}`), não HTML puro: as abas vivem
+  FORA do `#wa-lista` (o campo de busca está entre elas e a lista, e recriá-lo apagaria o que está
+  sendo digitado), então o contador precisa vir junto ou congela enquanto a lista atualiza sozinha.
+  Troca de conversa é 100% via JS (`data-wa-abrir`, sem `data-link`) — fora do roteamento SPA de
+  propósito, pra não perder a conexão SSE a cada clique.
+- Envio (`enviar`) atribui a conversa a quem responde (`atribuido_a`) se ainda não tinha dono —
+  claim implícito, sem botão "assumir" separado.
+- Tempo real: SSE em `/app/whatsapp/stream`, cache `whatsapp:inbox:versao` bumped tanto pelo
+  webhook (`WhatsappController::bumpVersao()`) quanto pelo envio manual.
+- Respostas rápidas: `<template id="wa-respostas-rapidas-data">` injeta o JSON no HTML, JS monta o
+  `<select>`. Inserção é sempre no fim do texto (não substitui o que já tinha sido digitado).
+- Descoberta: aba "WhatsApp" em `autenticado/marketing/partials/nav.blade.php`, item na SIDEBAR do
+  chapéu `marketing` (`autenticado/partials/sidebar.blade.php`, com badge = conversas não lidas) e
+  entrada no Ctrl+K (`PaletteRegistry`, gate `whatsapp`).
+  🔴 **`/app/whatsapp` não mora sob `/app/marketing`** (gate é `EnsureWhatsappAcesso`, mais largo que
+  `EnsureMarketing` — cobre override de `whatsapp_agentes` fora do padrão admin/marketing), mas
+  `User::chapeuParaCaminho()` mapeia o caminho pro MESMO chapéu `marketing`, então admin (que herda
+  `podeAcessarMarketing()`) vê a sidebar dedicada ali também — não existe uma 3ª árvore só pra esta
+  tela. Efeito colateral aceito: quem tem acesso só via `whatsapp_agentes` (fora do padrão
+  admin/marketing) cai no chapéu `cliente` — vê o menu normal do produto, não a sidebar dedicada,
+  mas a PÁGINA continua acessível.
+- **Dentro do console admin** (chapéu `admin`, `/app/admin/*`) a sidebar é por GRUPO
+  (`App\Support\AdminNav::grupos()`), não por tela — por isso o item lá é um grupo próprio
+  (`mensageria`, rótulo "WhatsApp", `filhos: []`, igual "Visão Geral") em vez de nascer dentro de
+  outro grupo. `href` foge do padrão `/app/admin/*` de propósito: clicar nele SAI do console pro
+  chapéu `marketing` — `AdminNav::grupoDoCaminho()` nunca marca esse grupo como ativo (só considera
+  caminho `/app/admin/*`), o que é o comportamento certo.
+
+## Backfill do histórico (`whatsapp:importar-historico`)
+
+O webhook só grava mensagem **NOVA** — o número já vinha em uso antes da conexão (113
+mensagens/1.390 contatos/5 chats), e sem backfill o inbox nascia vazio com histórico real
+disponível na origem. Comando idempotente (`updateOrCreate` por `(instance, remote_jid)` e
+`(conversa, remote_message_id)` — rodar de novo reconcilia, não duplica):
+
+```bash
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan whatsapp:importar-historico
+```
+
+- `EvolutionWhatsappService::buscarChats()` (`/chat/findChats`) + `buscarMensagens()`
+  (`/chat/findMessages`, paginado, teto `--max-paginas=5`) + `buscarContatos()`
+  (`/chat/findContacts`, nome preferido).
+- Descarta `@g.us` (grupo), `broadcast` e o chat `0@s.whatsapp.net` (avisos do próprio WhatsApp,
+  não é contato real).
+- `created_at` da mensagem é forçado pro `messageTimestamp` real via query builder (não o `now()`
+  que `updateOrCreate` grava por padrão) — histórico com data errada seria pior que sem histórico.
+- Rodado em 2026-09-22: **4 conversas, 111 mensagens** importadas (113 − 2 do chat de sistema
+  descartado). `ExtratorMensagem`/`ResolvedorContato` foram extraídos de dentro do
+  `WhatsappWebhookController` pra serem a MESMA lógica do webhook e do backfill — não duas cópias
+  que divergem na primeira mensagem de tipo novo.
+
+## Debug "clique não abre a conversa" (2026-09-22)
+
+Backend validado 100% funcional via HTTPS real (não só tinker interno): sessão Laravel genuína
+construída manualmente (`CookieValuePrefix` + `Encrypter`) e testada contra
+`https://oficialdata.com.br` de verdade — `/app/whatsapp` e `/app/whatsapp/{id}/mensagens`
+responderam 200 com JSON correto. `public/js/whatsapp.js` servido idêntico ao arquivo local, sem
+cache velho, sem CSP bloqueando. Sem acesso a browser real (Claude in Chrome não configurado nesta
+sessão), não dava pra reproduzir o clique — três gaps genuínos corrigidos mesmo assim:
+
+- `abrirConversa`/`enviarMensagem` tinham `.catch(() => {})` — erro de rede virava **silêncio
+  total**, sem log nenhum. Agora cai em `erroInline()` (console.error + aviso na tela).
+- Trocar de conversa não atualizava o CABEÇALHO (nome/telefone) — só as mensagens. Novo
+  `atualizarCabecalho()` lê `data.conversa` da resposta de `mensagens()`.
+- `#wa-app` em `flex-col` (mobile/janela < 1024px) não dava altura própria pra `<aside>` — a
+  thread podia nascer espremida ou fora da viewport sem indicação de rolar. `aside` ganhou
+  `h-64 lg:h-auto`, `section` ganhou `min-h-0`.
+
+Se ainda não abrir depois disso: abrir DevTools (F12) → aba Console, clicar numa conversa, mandar
+o erro exato — a partir daqui incluindo o `erroInline` isso não deveria mais falhar em silêncio.
+
+## Backlog (o que falta)
+
+- [ ] Aviso HITL (e-mail + WhatsApp pra equipe designada) quando conversa chega sem
+  `atribuido_a` — mencionado no desenho original, **não construído ainda**
+- [ ] `connection.update` — hoje o evento chega e é ignorado; sem alerta se a instância cair
+- [ ] Tela de gestão de `whatsapp_agentes` e `whatsapp_respostas_rapidas` (hoje só via tinker)
+- [ ] Envio de mídia (imagem/documento) pelo painel — hoje só texto
+- [ ] `EvolutionWhatsappService::enviarTexto()` ainda não testado com número real fora do
+  ambiente de teste — validar em produção pelo próprio painel
+- [ ] Envio pra contato `@lid` é best-effort (manda o `remote_jid` cru) — nunca testado; a Evolution
+  pode não aceitar `number` nesse formato
+
+## Fase 2 (não iniciada, de propósito)
+
+Funis/disparos/chatbot — desenho antigo (outreach frio) em
+[`../comercial/leads/n8n/README.md`](../comercial/leads/n8n/README.md), **congelado**: pressupunha
+n8n, que saiu do projeto. Decisão já tomada: reescrever como job na fila `database`, não
+reintroduzir n8n. Reaproveita a mesma instância/webhook desta fundação.

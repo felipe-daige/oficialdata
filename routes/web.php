@@ -28,6 +28,7 @@ use App\Http\Controllers\Dashboard\ParticipanteController;
 use App\Http\Controllers\Dashboard\ParticipanteGrupoController;
 use App\Http\Controllers\Dashboard\ResumoFiscalController;
 use App\Http\Controllers\Dashboard\SupportController;
+use App\Http\Controllers\Dashboard\WhatsappController;
 use App\Http\Controllers\Landing\BlogController;
 use App\Http\Controllers\Landing\LandingPageController;
 use App\Http\Controllers\Landing\SitemapController;
@@ -1043,6 +1044,23 @@ Route::middleware([
     // Suporte
     Route::get('/app/suporte', [SupportController::class, 'index'])->name('app.suporte.index');
     Route::post('/app/suporte', [SupportController::class, 'store'])->name('app.suporte.store');
+
+    // Inbox de WhatsApp (Evolution) — chat ao vivo, admin/marketing por padrão (docs/plataforma/whatsapp.md)
+    Route::prefix('app/whatsapp')->name('app.whatsapp.')
+        ->middleware(\App\Http\Middleware\EnsureWhatsappAcesso::class)->group(function () {
+            Route::get('/', [WhatsappController::class, 'index'])->name('index');
+            Route::get('/lista', [WhatsappController::class, 'lista'])->name('lista');
+            Route::get('/stream', [WhatsappController::class, 'stream'])->name('stream');
+            Route::get('/{conversa}/mensagens', [WhatsappController::class, 'mensagens'])->name('mensagens')->whereNumber('conversa');
+            Route::get('/{conversa}/perfil', [WhatsappController::class, 'perfil'])->name('perfil')->whereNumber('conversa');
+            // Anexo da mensagem — proxy em streaming, sem gravar nada no disco do servidor.
+            // Fora do SPA de propósito (sem `data-link`): a resposta é binário, e o interceptor
+            // tentaria injetá-la no `#app`. Ver WhatsappController::midia().
+            Route::get('/{conversa}/midia/{mensagem}', [WhatsappController::class, 'midia'])
+                ->name('midia')->whereNumber('conversa')->whereNumber('mensagem');
+            Route::patch('/{conversa}/ficha', [WhatsappController::class, 'salvarFicha'])->name('ficha')->whereNumber('conversa');
+            Route::post('/{conversa}/enviar', [WhatsappController::class, 'enviar'])->name('enviar')->whereNumber('conversa');
+        });
 
     // Painel de MARKETING — quem se cadastrou agora e o registro de quem já falou com eles.
     // A ficha é `/ficha/{id}` e não `/clientes/{id}`: o segmento vira crumb na trilha da topbar,
