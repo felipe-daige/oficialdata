@@ -198,8 +198,15 @@ Schedule::command('rfb:estabelecimentos-sync')->monthlyOn(15, '04:00')->withoutO
 Schedule::command('rpa:sessao-manter')->hourly()->withoutOverlapping(90);
 
 // eproc: janela TJSP de 1 h, rolante. Não herdar o intervalo/lock longo do ONR.
-// Background evita bloquear outros agendamentos; lock de 5 min libera a próxima batida após queda.
-Schedule::command('tjsp-eproc:sessao-manter')->cron('*/20 * * * *')->withoutOverlapping(5)->runInBackground();
+//
+// 🔴 SEM `runInBackground()` DE PROPÓSITO (medido 2026-09-22): com background, um processo morto
+// no meio (recreate de app/scheduler pegando a chamada em voo) some sem log — nem sucesso nem
+// falha, silêncio total. Foi o que matou a sessão: 3 disparos em 05:40-06:40 que nunca chegaram no
+// `rpa-1` (log dele mudo na janela) e nenhum `Log::warning` correspondente. Rodar INLINE garante
+// que o scheduler espera terminar e sempre grava a linha — sucesso ou falha. Custo: ~1-2 s de
+// bloqueio do laço do `schedule:work` a cada 20 min, igual aos outros comandos HTTP-only da lista
+// acima (nenhum deles usa background). Lock de 5 min segue como segunda trava contra corrida dupla.
+Schedule::command('tjsp-eproc:sessao-manter')->cron('*/20 * * * *')->withoutOverlapping(5);
 
 // Reconciliação da Pesquisa Prévia: confere na origem o que as nossas linhas dizem. Só LÊ — nunca
 // paga. Duas vezes ao dia porque o pendente do portal vence em 5 dias e o caso ruim (dinheiro fora
