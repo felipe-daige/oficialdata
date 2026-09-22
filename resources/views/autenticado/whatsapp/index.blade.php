@@ -84,7 +84,15 @@
                      #wa-mensagens deixa de valer e a barra de digitação passa a flutuar logo
                      abaixo da última mensagem, em altura diferente a cada conversa. --}}
                 <div id="wa-thread" class="flex-1 min-h-0 flex flex-col">
-                    @include('autenticado.whatsapp.partials.thread', ['conversa' => $conversaSelecionada, 'mensagens' => $mensagens])
+                    {{-- Rascunho de abordagem (`?lead=`) tem precedência: enquanto ele está
+                         aberto, a thread pertence ao lead que ainda não tem conversa, nunca à
+                         seleção normal. O estado vazio já existe dentro de `partials.thread`
+                         (`@if(! $conversa)`), então não é duplicado aqui. --}}
+                    @if(($rascunho ?? null) !== null)
+                        @include('autenticado.whatsapp.partials.thread-rascunho', ['rascunho' => $rascunho])
+                    @else
+                        @include('autenticado.whatsapp.partials.thread', ['conversa' => $conversaSelecionada, 'mensagens' => $mensagens])
+                    @endif
                 </div>
             </section>
         </div>

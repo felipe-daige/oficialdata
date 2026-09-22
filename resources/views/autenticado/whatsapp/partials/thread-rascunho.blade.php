@@ -1,0 +1,42 @@
+{{-- Thread de uma conversa que AINDA NÃO EXISTE — a abordagem vinda do painel de marketing.
+
+     Nada aqui está no banco: a conversa nasce no submit, com o jid que a Evolution devolver.
+     Por isso o formulário aponta para `iniciar-lead` e não para `enviar`. --}}
+@php
+    $leadNome = trim($rascunho['lead']->name.' '.$rascunho['lead']->sobrenome) ?: 'Sem nome';
+    $leadTelefone = \App\Support\TelefoneBr::formatar($rascunho['lead']->telefone);
+@endphp
+<div class="flex flex-col h-full min-h-0">
+    <div class="px-4 py-3 border-b border-gray-200 flex items-center gap-3">
+        <div class="min-w-0">
+            <p class="font-bold text-gray-900 truncate">{{ $leadNome }}</p>
+            <p class="text-sm text-gray-500">{{ $leadTelefone }} · primeira mensagem</p>
+        </div>
+        <span class="ml-auto shrink-0 px-2 py-0.5 rounded text-sm font-bold uppercase text-white"
+              style="background-color:#b45309">nunca conversado</span>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto p-4 flex items-center justify-center">
+        <p class="text-sm text-gray-500 text-center max-w-sm">
+            Ninguém falou com {{ $rascunho['lead']->name ?: 'esta pessoa' }} por aqui ainda.
+            A conversa começa quando você enviar a mensagem abaixo — dá para editar antes.
+        </p>
+    </div>
+
+    <form method="POST" action="{{ route('app.whatsapp.iniciar-lead', ['lead' => $rascunho['lead']->id]) }}"
+          class="border-t border-gray-200 p-3">
+        @csrf
+        @error('corpo')
+            <p class="mb-2 text-sm font-semibold" style="color:#b91c1c">{{ $message }}</p>
+        @enderror
+        <textarea name="corpo" rows="4" required
+                  class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded focus:border-gray-800 focus:ring-0 focus:outline-none"
+                  placeholder="Escreva a primeira mensagem">{{ old('corpo', $rascunho['texto']) }}</textarea>
+        <div class="mt-2 flex items-center justify-between gap-3">
+            <span class="text-sm text-gray-500">Sai pelo número da OficialData.</span>
+            <button type="submit"
+                    class="admin-action inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-semibold text-white hover:opacity-90"
+                    style="background-color:#15803d">Enviar e abrir conversa</button>
+        </div>
+    </form>
+</div>

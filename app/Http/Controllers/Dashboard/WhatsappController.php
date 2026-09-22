@@ -11,6 +11,7 @@ use App\Models\WhatsappMensagem;
 use App\Models\WhatsappRespostaRapida;
 use App\Rules\TelefoneBr as RegraTelefoneBr;
 use App\Services\Marketing\MarketingClientesService;
+use App\Services\Marketing\MensagensMarketing;
 use App\Services\Whatsapp\EvolutionWhatsappService;
 use App\Support\AccountContext;
 use App\Support\TelefoneBr;
@@ -56,6 +57,14 @@ class WhatsappController extends Controller
 
         $conversas = $this->listaConversas($filtro, $q);
 
+        // Abordagem vinda do painel de marketing. Resolvida ANTES da seleção normal: se a pessoa
+        // já tem conversa, o lugar dela é a thread real, não um rascunho paralelo.
+        $rascunho = $this->rascunhoDeLead($request);
+
+        if ($rascunho instanceof \Illuminate\Http\RedirectResponse) {
+            return $rascunho;
+        }
+
         $conversaSelecionada = null;
         $mensagens = collect();
         $conversaId = $request->query('conversa');
@@ -63,7 +72,9 @@ class WhatsappController extends Controller
         if ($conversaId) {
             $conversaSelecionada = WhatsappConversa::find($conversaId);
         }
-        if (! $conversaSelecionada) {
+        // Com rascunho aberto a lista NÃO escolhe ninguém por baixo: a thread pertence ao lead
+        // que ainda não escreveu, e cair na conversa de outra pessoa mandaria a mensagem errada.
+        if (! $conversaSelecionada && $rascunho === null) {
             $conversaSelecionada = $conversas->first();
         }
         if ($conversaSelecionada) {
@@ -78,6 +89,7 @@ class WhatsappController extends Controller
             'q' => $q,
             'respostasRapidas' => $this->respostasRapidasDoAgente(),
             'contagens' => $this->contagensPorFiltro(),
+            'rascunho' => $rascunho,
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -535,6 +547,48 @@ class WhatsappController extends Controller
         return WhatsappConversa::where('telefone_e164', $telefoneCanonico)
             ->orderByDesc('ultima_mensagem_em')
             ->first();
+    }
+
+    /**
+     * O rascunho de abordagem de `?lead={id}`, ou `null` quando não há lead na URL.
+     *
+     * Devolve um `RedirectResponse` quando a pessoa JÁ tem conversa — o chamador repassa. Duas
+     * saídas no mesmo método porque a decisão é uma só: existe conversa, ou não existe.
+     *
+     * @return array{lead: object, texto: string}|\Illuminate\Http\RedirectResponse|null
+     */
+    private function rascunhoDeLead(Request $request)
+    {
+        $leadId = (int) $request->query('lead', 0);
+
+        if ($leadId <= 0) {
+            return null;
+        }
+
+        abort_unless($this->ator()?->podeAcessarMarketing(), 403);
+
+        $clientes = app(MarketingClientesService::class);
+        $cadastro = $clientes->cliente($leadId);
+        abort_if($cadastro === null, 404);
+
+        $telefone = TelefoneBr::canonico($cadastro->telefone);
+        $existente = $this->conversaDoLead($leadId, $telefone);
+
+        if ($existente !== null) {
+            if ($existente->lead_user_id === null) {
+                $existente->update(['lead_user_id' => $leadId]);
+            }
+
+            return redirect()->route('app.whatsapp.index', ['conversa' => $existente->id]);
+        }
+
+        // O texto é do modelo que marketing escreveu (config/marketing.php), preenchido com o que
+        // a pessoa respondeu no cadastro. `?modelo=` diz qual; sem ele, o primeiro que serve.
+        $modelos = app(MensagensMarketing::class)->paraCliente($cadastro);
+        $slug = (string) $request->query('modelo', '');
+        $escolhido = collect($modelos)->firstWhere('slug', $slug) ?? ($modelos[0] ?? null);
+
+        return ['lead' => $cadastro, 'texto' => (string) ($escolhido['texto'] ?? '')];
     }
 
     /**
