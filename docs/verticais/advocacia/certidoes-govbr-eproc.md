@@ -12,8 +12,9 @@ tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 >
 > **Handoff escrito em 2026-09-12**, depois de o SAJ do TJSP fechar (7 de 10 fontes do TJSP passaram a
 > sair por caminho nosso — ver [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md)).
-> A conferência do TJSP já foi entregue (§2.1). A sessão persistida está ATIVA em produção (§3.4),
-> mantida sozinha a cada 20 min; o protocolo próprio continua pendente.
+> A conferência do TJSP já foi entregue (§2.1). O mecanismo de sessão persistida está PROVADO
+> (§3.4), mas a sessão ao vivo MORREU em 2026-09-22 (restart de container matou a janela de 1h —
+> ver §6) — precisa relogar antes do próximo teste. O protocolo próprio continua pendente.
 
 > 🟢 **2026-09-18 — METADE DA FRENTE CAIU, e não era a metade que este doc esperava.** A **etapa 2
 > das 3 do TJSP é NOSSA**: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o
@@ -758,13 +759,22 @@ existe.
 
 ## 6. Estado para quem pega
 
-Conferência própria do TJSP entregue (§2.1); sessão persistida **ATIVA em produção** desde
-2026-09-19 à noite (§3.4) — jar TJSP importado, `tjsp-eproc:sessao-manter` renovando sozinho a
-cada 20 min via `Schedule`. A conta é a pessoal do dono, já usada na revenda. **O que resta desta
-frente é só o PROTOCOLO** (§4) — a sessão que o destrava já está de pé e se mantém sozinha. TJSC
-exige seu próprio login humano (jar separado, TTL ainda não medido). As quatro continuam
-protocolando pela InfoSimples até o protocolo próprio nascer — trocar o caminho não muda nada pro
-cliente, só quem recebe os R$ 2,00.
+Conferência própria do TJSP entregue (§2.1); mecanismo de sessão persistida construído e provado
+em produção (§3.4). 🔴 **Mas em 2026-09-22 a sessão TJSP MORREU** — conferido `SESSAO_EXPIRADA` no
+log às 07:12 UTC. Causa achada, não é falha do mecanismo: `app-1`/`scheduler-1` reiniciaram às
+05:51 UTC (deploy alheio, não desta frente — `app-1` com 4 restarts no boot atual) bem no meio da
+janela de 1h (última renovação boa: 05:40, válida até 06:40); o cron ficou fora do ar tempo
+suficiente pra perder a batida. **Achado operacional que generaliza pro playbook:** janela de 1h
+é MUITO mais frágil a restart/deploy que a de 4h do ONR — qualquer downtime de scheduler
+>~20-40min no meio da hora derruba a sessão. Antes de construir o protocolo em cima disto, vale
+decidir: aceitar relogar de vez em quando, encurtar ainda mais o intervalo, ou dar ao
+`sessao-manter` uma corrida IMEDIATA no boot do scheduler (hoje só cron, sem catch-up).
+
+A conta é a pessoal do dono, já usada na revenda. **O que resta desta frente é o PROTOCOLO** (§4,
+contrato já reconhecido — sem captcha, ver seção acima) **mais reimportar a sessão** quando alguém
+for testar de novo. TJSC exige seu próprio login humano (jar separado, TTL ainda não medido). As
+quatro continuam protocolando pela InfoSimples — trocar o caminho não muda nada pro cliente, só
+quem recebe os R$ 2,00.
 
 **Se pegar este doc depois de um tempo, primeiro confira se a sessão ainda está viva** (o cron pode
 ter parado, ou o TJSP pode ter mudado algo):
