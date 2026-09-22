@@ -518,7 +518,15 @@ services:
     # escopo: dá para achar o código exato com `git show ed9f337`.
     # Atualização incremental eproc sobre a imagem anterior; divergência do checkout registrada
     # em docs/verticais/advocacia/certidoes-govbr-eproc.md (Instalação de 2026-09-19).
-    image: felipedaige/oficialdata:rpa-20260919-1cbf966-amd64
+    #
+    # 2026-09-22 — fix do marcador de sessão viva (login.js): `/pedidoCertidao` como <a href>
+    # era específico do TJSP; TJSC autentica igual mas navega o menu via JS, sem esse link
+    # estático — import do TJSC falhava com FORMA_INESPERADA mesmo logado de verdade. Trocado
+    # por `/logout`, presente nos dois tenants quando autenticado. Mesmo contexto de build
+    # incremental (`assets-privados/rpa/releases/20260919-eproc/`), só `tjsp-eproc/login.js`
+    # trocado pela versão do commit `20084dc`. Rollback: `rpa-20260919-1cbf966-amd64` (linha
+    # acima, intacta no host) e `docker compose up -d --force-recreate rpa`.
+    image: felipedaige/oficialdata:rpa-20260922-20084dc-amd64
     restart: unless-stopped
     init: true
     mem_limit: 2g
