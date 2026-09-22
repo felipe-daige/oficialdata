@@ -54,20 +54,22 @@ it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, co
         'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA',
     ]);
 
-    // 🔴 Medido em DOIS envios reais de 2026-09-22 (nenhum protocolou — bloqueados na validação):
-    // 1º envio: `cnpj` pede a RAIZ (8 dígitos), não o CNPJ inteiro. 2º envio, com a raiz corrigida,
-    // devolveu 3 erros reais (`<div class="alert alert-danger">`, não texto estático da tela):
-    // "Favor escolher a instância Judicial" — `instancia` é RADIO e é obrigatório em QUALQUER
-    // grau, não só no 2º (a suposição original estava errada); "Favor escolher o tipo de pessoa"
-    // — o `<select id="tipo_pessoa">` vem `disabled` no HTML real, quem o servidor valida é o
-    // `tipo_pessoa_hidden`; "Favor escolher o país" — `pais_endereco` não é dispensado por
-    // `endereco_nao_tem=1`, mandamos BRASIL (`value="1"` no select real) como padrão seguro.
+    // 🔴 Medido em TRÊS envios reais de 2026-09-22 (nenhum protocolou — os 3 bloquearam na
+    // validação): 1º — `cnpj` pede a RAIZ (8 dígitos). 2º, com a raiz corrigida — 3 erros
+    // (`instancia` é RADIO obrigatório em QUALQUER grau, não só 2º; `<select id="tipo_pessoa">`
+    // vem `disabled`, quem valida é `tipo_pessoa_hidden`; `pais_endereco` não é dispensado por
+    // `endereco_nao_tem=1`, BRASIL=`1`). 3º, com os 3 corrigidos — endereço não para por aí:
+    // `estado_endereco`/`municipio_endereco` TAMBÉM não são dispensados. `municipio_endereco` é
+    // AJAX (`GET /municipios/{estado}`, medido: SP=`35`, capital SÃO PAULO=`5347`) — endereço da
+    // PRÓPRIA empresa, seguro porque hoje só protocolamos alvo nosso.
     expect($params['tipo_pessoa_hidden'])->toBe('2')
         ->and($params['cnpj'])->toBe('63112970')
         ->and($params['nome'])->toBe('F. D. D. SERVICOS LTDA')
         ->and($params['modelo'])->toBe(['1'])
         ->and($params['instancia'])->toBe('1')
         ->and($params['pais_endereco'])->toBe('1')
+        ->and($params['estado_endereco'])->toBe('35')
+        ->and($params['municipio_endereco'])->toBe('5347')
         ->and($params['declaracaoLGPD'])->toBe('1')
         ->and($params['declaracaoVeracidadeDados'])->toBe('1')
         ->and($params['email'])->not->toBeEmpty();

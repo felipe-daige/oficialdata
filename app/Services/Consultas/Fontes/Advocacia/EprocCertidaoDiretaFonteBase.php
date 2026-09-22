@@ -206,6 +206,13 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
             // — "Favor escolher o país" voltou mesmo com ele marcado. `1` = BRASIL no select real;
             // seguro por padrão porque hoje só protocolamos alvo nosso, sempre brasileiro.
             'pais_endereco' => '1',
+            // 🔴 Medido no envio seguinte: `estado_endereco`/`municipio_endereco` TAMBÉM não são
+            // dispensados por `endereco_nao_tem=1`. `municipio_endereco` é populado por AJAX
+            // (`GET /municipios/{estado}`) — SP = `35`, capital SÃO PAULO = `5347`, endereço da
+            // PRÓPRIA empresa (hoje só protocolamos alvo nosso; alvo de terceiro exigiria ler o
+            // endereço real dele, não este padrão).
+            'estado_endereco' => '35',
+            'municipio_endereco' => '5347',
             'declaracaoLGPD' => '1',
             'declaracaoVeracidadeDados' => '1',
         ];
