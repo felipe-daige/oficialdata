@@ -133,7 +133,13 @@ const conferirERenovar = async (tribunal, recebidos, fetchImpl) => {
     throw new FalhaRpa(CODIGO.FONTE_EM_MANUTENCAO, `portal respondeu HTTP ${resposta.status}; jar preservado`, { recuperavel: true });
   }
   // Ausência de login também descreve tela vazia/erro. Exige o serviço medido no portal.
-  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc)\.jus\.br)?\/pedidoCertidao(?:[?"'])/i.test(html)) {
+  //
+  // 🔴 `/pedidoCertidao` como link de `<a href>` é ESPECÍFICO do TJSP — medido 2026-09-22: o TJSC
+  // (mesmo sistema, tenant separado) chega na mesma página com o mesmo conteúdo autenticado
+  // ("Nível GOV.BR: Ouro", menu "Requisição Certidão"), mas o item de menu usa `href="#"` +
+  // JavaScript pra navegar, nunca um `<a href="/pedidoCertidao">` estático. `/logout`, por outro
+  // lado, é link real nos DOIS tenants sempre que autenticado — é o marcador portável.
+  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc)\.jus\.br)?\/logout(?:["'])/i.test(html)) {
     throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'página sem marcador positivo do serviço; jar preservado');
   }
   const dataServidor = Date.parse(resposta.headers.get('date') ?? '');
