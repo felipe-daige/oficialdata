@@ -890,6 +890,11 @@ existe.
 
 ## 6. Estado para quem pega
 
+📌 **Se achar `SESSAO_EXPIRADA`, não é bug — é esperado acontecer.** A janela de 1h é frágil a
+restart de `scheduler-1`/`app-1`/`rpa-1` por QUALQUER motivo, mesmo alheio a esta frente. Memory
+[[feedback-sessao-eproc-govbr-fragil-a-restart]] tem o histórico completo e as 3 defesas em
+camada já construídas. Só relogar (`login-humano-vnc.sh`) resolve.
+
 Conferência própria do TJSP entregue (§2.1); mecanismo de sessão persistida construído e provado
 em produção (§3.4) — **funcionou perfeito por 2 dias e 8h contínuos** (dezenas de renovações no log
 do `rpa-1`, que nunca reiniciou nesse intervalo). 🔴 **Em 2026-09-22 a sessão TJSP MORREU, causa
