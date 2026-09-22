@@ -835,15 +835,60 @@ matar a sessão — qualquer restart do `scheduler-1`, de qualquer frente, é ri
 buraco (restart no meio da janela) em vez de esperar até 20 min pelo próximo tick. Testado: a
 corrida disparou na subida, confirmado no log do container.
 
-**Sessões TJSP e TJSC precisam de login humano novo** (mesma receita de sempre,
-`login-humano-vnc.sh`) antes de qualquer teste.
+✅ **Relogado no mesmo dia** — e o login do TJSC aproveitou a janela de SSO do §3.4 (1 login
+humano só, TJSC autenticou sozinho na sequência).
 
-Falta só:
-1. ~~Rebuild + redeploy da imagem~~ ✅ feito (com o tropeço acima).
-2. ~~Corrigir o problema estrutural de restart~~ ✅ feito (corrida de recuperação no boot).
-3. Relogar TJSP/TJSC.
-4. Autorização explícita do Felipe pro primeiro POST real (CPF/CNPJ de teste a combinar).
-5. Ler a resposta real, ensinar o classificador, então ligar `protocolo_direto`.
+## 4.2 🟢 Quatro envios reais feitos (2026-09-22, autorizados) — 3 bugs de campo achados e
+corrigidos, resultado final AMBÍGUO
+
+Alvo: CNPJ da própria casa (`63112970000107`, F. D. D. SERVICOS LTDA — mesmo usado nos smokes
+anteriores desta frente). Nenhuma das 4 tentativas criou uma certidão confirmada — as 3
+primeiras **bloquearam na validação do próprio formulário** (nada chegou a ser protocolado); a
+4ª não mostrou erro, mas também não mostrou confirmação.
+
+| # | O que mudou | Resultado |
+|---|---|---|
+| 1 | `cnpj` = número inteiro (14 dígitos) | `alert-danger`: "O cnpj informado não contém uma raiz de CNPJ válida." |
+| 2 | `cnpj` = raiz (8 dígitos) | 3 erros: instância, tipo de pessoa, país |
+| 3 | + `instancia`, `tipo_pessoa_hidden`, `pais_endereco` | 2 erros: estado, município |
+| 4 | + `estado_endereco=35`, `municipio_endereco=5347` | **Sem erro. Sem confirmação visível também.** |
+
+**Os 3 achados, todos por medição real, não suposição** (cada um virou commit + teste):
+- `cnpj` pede a **RAIZ** (8 dígitos) — bate com o que o PDF de SAÍDA já ensinava, só que ninguém
+  sabia que a ENTRADA também é só raiz.
+- `<select id="tipo_pessoa">` vem **`disabled`** no HTML real — quem o servidor valida é
+  `tipo_pessoa_hidden`, um input escondido que o JS do navegador sincroniza e que nosso POST cru
+  nunca preenchia.
+- `endereco_nao_tem=1` **não isenta** `pais_endereco`/`estado_endereco`/`municipio_endereco` —
+  os três continuam obrigatórios. `municipio_endereco` é AJAX (`GET /municipios/{estado}`,
+  endpoint descoberto e usado direto); SP=`35`, capital SÃO PAULO=`5347`, endereço da PRÓPRIA
+  empresa (só protocolamos alvo nosso hoje).
+
+**A 4ª tentativa (todos os campos corrigidos) não confirma nem nega — e isso é importante:**
+- Nenhum `alert-danger` na tela seguinte (as 3 primeiras sempre tinham).
+- Mas também nenhum `alert-success`, nenhuma mensagem de "protocolo nº X", `<div class="flash-message">`
+  vazio.
+- Recarregado com um Chrome de verdade (JS rodando, cookies injetados) — mesma tela em branco,
+  sem popup/toast visível.
+- **A pista mais forte que sobrou:** o formulário leva um `email` (`certidoes@oficialdata.com.br`
+  — a MESMA caixa que `certidoes:ler-inbox` já monitora por IMAP pra outras frentes, TJMG
+  incluso). Rodamos o comando na hora: nada reconhecido (ele só processa padrões conhecidos, tipo
+  TJMG). Olhamos a caixa CRUA por IMAP direto (`webklex/php-imap`, mesma lib do projeto): 26
+  e-mails de hoje, todos do TJMS (revenda, tráfego não relacionado) — **nenhum do TJSP ainda**, no
+  momento em que paramos de investigar.
+
+**Não sabemos se protocolou ou não.** Três hipóteses, nenhuma confirmada:
+1. Protocolou de verdade, e a confirmação chega por e-mail depois (ainda não tinha chegado).
+2. Protocolou, e a UI só confirma via alguma tela/rota que não achamos (não existe "meus
+   pedidos" óbvio no menu — só "Validação/Download Certidão", que é o `/download` público por
+   número, exige saber o número).
+3. Alguma validação SILENCIOSA ainda barrou (sem `alert-danger` dessa vez, mas sem provar sucesso
+   também).
+
+**Antes de ligar `protocolo_direto` de vez, falta:** conferir se o e-mail chegou (esperar mais, ou
+checar de novo), ou o Felipe olhar a conta gov.br dele direto (site do TJSP costuma ter alguma
+área de acompanhamento de pedidos, mesmo que o menu não deixe óbvio) pra confirmar com certeza se
+o pedido #4 existe do lado do tribunal.
 
 ## 5. O que herdar do SAJ (não redescobrir)
 
