@@ -98,18 +98,23 @@
 
             {{-- Ficha do lead. Some abaixo de 1280px: o inbox já é lista + thread, e uma terceira
                  coluna ali espremeria as duas que fazem o trabalho. Quem precisa da ficha inteira
-                 numa tela estreita abre /app/marketing/ficha/{id}. --}}
-            @if(($painelLead ?? null) !== null)
-                <aside class="hidden xl:block w-80 shrink-0 border-l border-gray-200 overflow-y-auto p-3 bg-gray-50">
-                    <x-marketing.painel-lead
-                        :cliente="$painelLead['cliente']"
-                        :perfil-declarado="$painelLead['perfilDeclarado']"
-                        :historico="$painelLead['historico']"
-                        :modelos="$painelLead['modelos']"
-                        origem="whatsapp"
-                        :conversa-id="$conversaSelecionada->id" />
-                </aside>
-            @endif
+                 numa tela estreita abre /app/marketing/ficha/{id}.
+
+                 🔴 Sempre no DOM, com id ESTÁVEL — trocar de conversa é AJAX puro
+                 (`abrirConversa()` só troca `#wa-mensagens` e o cabeçalho); se este `<aside>`
+                 nascesse condicionado a `$painelLead` e só no full load, ele ficaria com o card do
+                 lead da conversa ANTERIOR ao trocar de thread, e o formulário (`action` assado no
+                 servidor com o id daquele lead) gravaria o contato na pessoa errada. `whatsapp.js`
+                 (`atualizarPainelLead`) repõe o conteúdo a cada troca — aqui só o estado inicial.
+                 `style` inline no `display`, não classe: o `xl:block` do Tailwind venceria um
+                 `hidden` de classe/atributo, e o card vazio apareceria como coluna cinza. --}}
+            <aside id="wa-painel-lead"
+                   class="hidden xl:block w-80 shrink-0 border-l border-gray-200 overflow-y-auto p-3 bg-gray-50"
+                   style="{{ ($painelLead ?? null) === null ? 'display:none' : '' }}">
+                @if(($painelLead ?? null) !== null)
+                    @include('autenticado.whatsapp.partials.painel-lead', ['painelLead' => $painelLead, 'conversa' => $conversaSelecionada])
+                @endif
+            </aside>
         </div>
 
         {{-- Respostas rápidas — dados pro JS montar o dropdown na composição.

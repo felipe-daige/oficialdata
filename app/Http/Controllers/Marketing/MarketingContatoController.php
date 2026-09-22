@@ -11,9 +11,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
- * Registro manual do contato. O envio da mensagem acontece FORA do sistema (wa.me abre o
- * WhatsApp da própria pessoa); o que entra aqui é o desfecho — e, quando existe, o combinado de
- * quando voltar a falar.
+ * Registro manual do contato. O que entra aqui é o DESFECHO — e, quando existe, o combinado de
+ * quando voltar a falar — nunca o envio da mensagem em si.
+ *
+ * O envio em si tem dois caminhos, e só um deles é externo: da ficha/lista/split (`origem` em
+ * `ficha`/`lista`/`marketing`) o botão abre `wa.me`, que manda a mensagem pelo WhatsApp da PRÓPRIA
+ * PESSOA, fora do sistema. De dentro da conversa (`origem=whatsapp`) a mensagem já saiu pelo nosso
+ * próprio painel — o inbox de `/app/whatsapp` — antes deste registro existir; aqui só se anota o
+ * resultado da conversa que acabou de acontecer ali dentro.
  */
 class MarketingContatoController extends Controller
 {

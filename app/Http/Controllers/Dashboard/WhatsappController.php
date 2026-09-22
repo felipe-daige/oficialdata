@@ -254,12 +254,22 @@ class WhatsappController extends Controller
         ]);
     }
 
-    /** JSON da thread — usado pra trocar de conversa sem recarregar a página. */
+    /**
+     * JSON da thread — usado pra trocar de conversa sem recarregar a página.
+     *
+     * 🔴 **A ficha do lead viaja junto.** A troca de conversa é 100% AJAX (`abrirConversa()` no
+     * JS); sem `painel_html` aqui, o `<aside>` renderizado no full load ficaria com o card e o
+     * `action` do formulário da conversa ANTERIOR — e registrar contato gravaria no lead errado
+     * enquanto a thread na tela já é de outra pessoa. Reusa `painelLead()`: mesmo gate, mesma
+     * projeção fechada do `MarketingClientesService`, nunca reimplementados aqui.
+     */
     public function mensagens(WhatsappConversa $conversa)
     {
         $mensagens = $conversa->mensagens()->orderBy('created_at')->limit(200)->get();
 
         $conversa->update(['nao_lidas' => 0]);
+
+        $painel = $this->painelLead($conversa);
 
         return response()->json([
             // `rotulo` junto do cru: o cabeçalho da thread mostra o apelido quando existe, e sem
@@ -275,6 +285,9 @@ class WhatsappController extends Controller
                 'criado_em' => $m->created_at->toIso8601String(),
                 'midia' => self::midiaDe($m),
             ]),
+            'painel_html' => $painel !== null
+                ? view('autenticado.whatsapp.partials.painel-lead', ['painelLead' => $painel, 'conversa' => $conversa])->render()
+                : '',
         ]);
     }
 

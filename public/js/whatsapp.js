@@ -225,6 +225,20 @@
         }
     }
 
+    /**
+     * A ficha do lead acompanha a conversa. Sem isto o `<aside>` ficaria com o lead da conversa
+     * ANTERIOR — e o `action` do formulário, que é assado no servidor, gravaria o contato na
+     * pessoa errada enquanto a thread na tela é de outra.
+     */
+    function atualizarPainelLead(html) {
+        const painel = $('wa-painel-lead');
+        if (!painel) return;
+
+        painel.innerHTML = html;
+        // `style` inline e não classe: o `xl:block` do Tailwind venceria o atributo `hidden`.
+        painel.style.display = html ? '' : 'none';
+    }
+
     function mostrarErroPerfil(mensagem) {
         // Dentro do modal, não no erroInline: aquele escreve em #wa-mensagens, que fica ATRÁS
         // do overlay — falha de rede aparecia como "modal vazio", sem pista nenhuma.
@@ -476,6 +490,7 @@
                     container.scrollTop = container.scrollHeight;
                 }
                 if (data.conversa) atualizarCabecalho(data.conversa);
+                atualizarPainelLead(data.painel_html || '');
 
                 fetchLista();
             })
