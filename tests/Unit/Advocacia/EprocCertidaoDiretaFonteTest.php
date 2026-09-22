@@ -54,15 +54,20 @@ it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, co
         'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA',
     ]);
 
-    // 🔴 Medido no ENVIO REAL de 2026-09-22: o campo `cnpj` do formulário pede a RAIZ (8 dígitos),
-    // não o CNPJ inteiro — "O cnpj informado não contém uma raiz de CNPJ válida." Bate com o que
-    // o PDF de SAÍDA já ensinava (a certidão só imprime a raiz), só que ninguém sabia que a
-    // ENTRADA também é só raiz até este teste real.
-    expect($params['tipo_pessoa'])->toBe('2')
+    // 🔴 Medido em DOIS envios reais de 2026-09-22 (nenhum protocolou — bloqueados na validação):
+    // 1º envio: `cnpj` pede a RAIZ (8 dígitos), não o CNPJ inteiro. 2º envio, com a raiz corrigida,
+    // devolveu 3 erros reais (`<div class="alert alert-danger">`, não texto estático da tela):
+    // "Favor escolher a instância Judicial" — `instancia` é RADIO e é obrigatório em QUALQUER
+    // grau, não só no 2º (a suposição original estava errada); "Favor escolher o tipo de pessoa"
+    // — o `<select id="tipo_pessoa">` vem `disabled` no HTML real, quem o servidor valida é o
+    // `tipo_pessoa_hidden`; "Favor escolher o país" — `pais_endereco` não é dispensado por
+    // `endereco_nao_tem=1`, mandamos BRASIL (`value="1"` no select real) como padrão seguro.
+    expect($params['tipo_pessoa_hidden'])->toBe('2')
         ->and($params['cnpj'])->toBe('63112970')
         ->and($params['nome'])->toBe('F. D. D. SERVICOS LTDA')
         ->and($params['modelo'])->toBe(['1'])
-        ->and($params)->not->toHaveKey('instancia')
+        ->and($params['instancia'])->toBe('1')
+        ->and($params['pais_endereco'])->toBe('1')
         ->and($params['declaracaoLGPD'])->toBe('1')
         ->and($params['declaracaoVeracidadeDados'])->toBe('1')
         ->and($params['email'])->not->toBeEmpty();

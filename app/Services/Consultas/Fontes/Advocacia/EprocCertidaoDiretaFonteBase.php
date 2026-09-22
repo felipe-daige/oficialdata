@@ -119,10 +119,16 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
         return '1';
     }
 
-    /** `instancia` do formulário deriva de {@see self::instanciaEsperada()} — sem duplicar estado. */
-    protected function instanciaFormulario(): ?string
+    /**
+     * `instancia` do formulário deriva de {@see self::instanciaEsperada()} — sem duplicar estado.
+     *
+     * 🔴 Medido no envio real de 2026-09-22: é RADIO (`name="instancia"`, `value="1"`/`"2"`) e é
+     * OBRIGATÓRIO em qualquer grau — "Favor escolher a instância Judicial" voltou mesmo pro 1º
+     * grau, quando a suposição original era que só o 2º grau precisava declarar o valor.
+     */
+    protected function instanciaFormulario(): string
     {
-        return str_contains($this->instanciaEsperada(), 'Segundo') ? '2' : null;
+        return str_contains($this->instanciaEsperada(), 'Segundo') ? '2' : '1';
     }
 
     /**
@@ -178,24 +184,31 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
         $ehPf = Documento::ehCpf($documento);
 
         $params = [
+            // 🔴 Medido no envio real de 2026-09-22: `<select id="tipo_pessoa">` vem `disabled` no
+            // HTML — navegador nenhum submete campo `disabled`, e é `tipo_pessoa_hidden` que o
+            // servidor de fato valida ("Favor escolher o tipo de pessoa" voltou com `tipo_pessoa`
+            // preenchido e `tipo_pessoa_hidden` no valor padrão do formulário). Mandamos os DOIS:
+            // `tipo_pessoa` é o que a tela usa pra repopular o "valor anterior" se algo mais falhar.
             'tipo_pessoa' => $ehPf ? '1' : '2',
-            // 🔴 Medido no envio real de 2026-09-22: o campo `cnpj` do formulário pede a RAIZ (8
-            // dígitos) — "O cnpj informado não contém uma raiz de CNPJ válida." com o número
-            // inteiro. Bate com o que o PDF de SAÍDA já ensinava (a certidão só imprime a raiz).
+            'tipo_pessoa_hidden' => $ehPf ? '1' : '2',
+            // 🔴 Medido no mesmo envio: o campo `cnpj` do formulário pede a RAIZ (8 dígitos) —
+            // "O cnpj informado não contém uma raiz de CNPJ válida." com o número inteiro. Bate
+            // com o que o PDF de SAÍDA já ensinava (a certidão só imprime a raiz).
             ($ehPf ? 'cpf' : 'cnpj') => $ehPf ? $documento : substr($documento, 0, 8),
             'nome' => $this->nomeDe($alvo),
             'modelo' => [$this->modeloFormulario()],
+            // RADIO obrigatório em qualquer grau — ver docblock de `instanciaFormulario()`.
+            'instancia' => $this->instanciaFormulario(),
             'finalidade' => (string) config('advocacia.eproc_certidoes.finalidade_padrao', 'Diligência'),
             'email' => (string) config('advocacia.email_solicitante'),
             'endereco_nao_tem' => '1',
+            // 🔴 Medido no mesmo envio: `pais_endereco` NÃO é dispensado por `endereco_nao_tem=1`
+            // — "Favor escolher o país" voltou mesmo com ele marcado. `1` = BRASIL no select real;
+            // seguro por padrão porque hoje só protocolamos alvo nosso, sempre brasileiro.
+            'pais_endereco' => '1',
             'declaracaoLGPD' => '1',
             'declaracaoVeracidadeDados' => '1',
         ];
-
-        $instancia = $this->instanciaFormulario();
-        if ($instancia !== null) {
-            $params['instancia'] = $instancia;
-        }
 
         if ($ehPf) {
             $params += [
