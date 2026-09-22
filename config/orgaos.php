@@ -22,6 +22,8 @@ return [
     |
     */
     // Logos para os modais de tribunais. Assets locais; a referência documenta a origem.
+    // simbolo_largura: janela em px a 32px de altura, mostrando só o símbolo do lockup.
+    // O arquivo original e suas proporções são preservados.
     // TRT usa o símbolo nacional da Justiça do Trabalho, com a região escrita ao lado.
     'tribunais' => [
         'justica_trabalho' => [
@@ -30,15 +32,18 @@ return [
         ],
         'tjpr' => [
             'logo' => 'images/orgaos/tjpr.png',
+            'simbolo_largura' => 20,
             'fundo' => '#193a60',
             'referencia_url' => 'https://projudi.tjpr.jus.br/projudi/imagens/marcaTJPR-apenas-sigla-horizontal-branco.png',
         ],
         'tjsc' => [
             'logo' => 'images/orgaos/tjsc.png',
+            'simbolo_largura' => 26,
             'referencia_url' => 'https://www.tjsc.jus.br/',
         ],
         'tjal' => [
             'logo' => 'images/orgaos/tjal-oficial.png',
+            'simbolo_largura' => 31,
             'fundo' => '#193a60',
             'referencia_url' => 'https://www.tjal.jus.br/img/tjal/tjal-logo.png',
         ],
@@ -497,6 +502,14 @@ return [
             'logo' => 'images/orgaos/tjrs.png',
             'referencia_url' => 'https://www.tjrs.jus.br/novo/wp-content/themes/tjrs/images/icons/icon-180x180.png',
         ],
+        // A marca já existia em `orgaos.tribunais.tjsc` (modais de /app/processos) — faltava
+        // aqui, é outro array. Mesmo arquivo de logo, mesma procedência.
+        'tjsc' => [
+            'nome' => 'Tribunal de Justiça do Estado de Santa Catarina (TJSC)',
+            'site' => 'https://www.tjsc.jus.br/',
+            'logo' => 'images/orgaos/tjsc.png',
+            'referencia_url' => 'https://www.tjsc.jus.br/',
+        ],
         'tjsp' => [
             'nome' => 'Tribunal de Justiça do Estado de São Paulo (TJSP)',
             'site' => 'https://www.tjsp.jus.br/',
@@ -576,6 +589,9 @@ return [
         'certidao_mpt' => 'mpt',
         'certidao_mpf' => 'mpf',
         'certidao_trf3' => 'trf3',
+        // Mesmo defeito de novo (ver nota abaixo): a marca `tjsc` já existia (usada pelas fontes
+        // de PROCESSO), só faltava esta linha pra certidão herdar o mesmo logo.
+        'certidao_tjsc' => 'tjsc',
         // Mesmo tribunal de `tjsp_primeiro_grau`, que já estava mapeado: a certidão ficava sem
         // marca no catálogo só porque a chave nunca entrou aqui.
         'certidao_tjsp' => 'tjsp',
@@ -628,6 +644,10 @@ return [
 
         'certidao_tjms' => 'tjms',
         'certidao_tjms_direta' => 'tjms',
+        'certidao_tjms_criminal' => 'tjms',
+        'certidao_tjms_falencia' => 'tjms',
+        'certidao_tjms_crime_militar' => 'tjms',
+        'certidao_tjms_inventarios' => 'tjms',
 
         // As duas saem do MTE: o cadastro de empregadores do trabalho escravo é da Secretaria de
         // Inspeção do Trabalho, órgão do ministério.
