@@ -760,15 +760,28 @@ existe.
 ## 6. Estado para quem pega
 
 Conferência própria do TJSP entregue (§2.1); mecanismo de sessão persistida construído e provado
-em produção (§3.4). 🔴 **Mas em 2026-09-22 a sessão TJSP MORREU** — conferido `SESSAO_EXPIRADA` no
-log às 07:12 UTC. Causa achada, não é falha do mecanismo: `app-1`/`scheduler-1` reiniciaram às
-05:51 UTC (deploy alheio, não desta frente — `app-1` com 4 restarts no boot atual) bem no meio da
-janela de 1h (última renovação boa: 05:40, válida até 06:40); o cron ficou fora do ar tempo
-suficiente pra perder a batida. **Achado operacional que generaliza pro playbook:** janela de 1h
-é MUITO mais frágil a restart/deploy que a de 4h do ONR — qualquer downtime de scheduler
->~20-40min no meio da hora derruba a sessão. Antes de construir o protocolo em cima disto, vale
-decidir: aceitar relogar de vez em quando, encurtar ainda mais o intervalo, ou dar ao
-`sessao-manter` uma corrida IMEDIATA no boot do scheduler (hoje só cron, sem catch-up).
+em produção (§3.4) — **funcionou perfeito por 2 dias e 8h contínuos** (dezenas de renovações no log
+do `rpa-1`, que nunca reiniciou nesse intervalo). 🔴 **Em 2026-09-22 a sessão TJSP MORREU, causa
+verificada no log, não suposta:**
+
+- Última renovação boa: **05:40:10**, válida até **06:40:10**.
+- `app-1`/`scheduler-1` foram recriados às 05:51 (deploy alheio a esta frente — `app-1` com 4
+  restarts no boot atual).
+- O log do `rpa-1` (fonte confiável: ele não reiniciou) fica **mudo entre 05:40:10 e 07:12:09** —
+  92 min sem nenhuma entrada, nem sucesso nem erro.
+- Mas o log do PRÓPRIO scheduler mostra que ele TENTOU: disparou `tjsp-eproc:sessao-manter` em
+  background às 06:03, 06:20:38 e 06:40:35 — bem dentro da janela morta. **As 3 tentativas nunca
+  chegaram no `rpa-1`** e não deixaram `Log::warning` nenhum no Laravel.
+- Conclusão: não foi "cron parado" — foi `runInBackground()` engolindo a falha. Um processo em
+  background morto no meio (provavelmente órfão do recreate, mecanismo exato não reproduzido)
+  desaparece sem rastro, porque a saída vai pra `/dev/null` e o `Log::warning` só dispara se o
+  processo sobreviver até essa linha.
+
+✅ **Corrigido no mesmo dia** (`routes/console.php`): tirado `runInBackground()` do agendamento —
+agora roda inline, o `schedule:work` espera terminar e garante 1 linha de log sempre (sucesso ou
+falha), igual aos outros comandos HTTP-only da lista. Custo: ~1-2s de bloqueio a cada 20 min,
+desprezível. **Achado que generaliza pro playbook:** `runInBackground()` em job de manutenção de
+sessão é ponto cego — nunca usar sem garantir log de conclusão por outro caminho.
 
 A conta é a pessoal do dono, já usada na revenda. **O que resta desta frente é o PROTOCOLO** (§4,
 contrato já reconhecido — sem captcha, ver seção acima) **mais reimportar a sessão** quando alguém
