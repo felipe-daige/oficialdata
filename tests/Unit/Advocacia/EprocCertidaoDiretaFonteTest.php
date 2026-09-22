@@ -54,8 +54,12 @@ it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, co
         'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA',
     ]);
 
+    // 🔴 Medido no ENVIO REAL de 2026-09-22: o campo `cnpj` do formulário pede a RAIZ (8 dígitos),
+    // não o CNPJ inteiro — "O cnpj informado não contém uma raiz de CNPJ válida." Bate com o que
+    // o PDF de SAÍDA já ensinava (a certidão só imprime a raiz), só que ninguém sabia que a
+    // ENTRADA também é só raiz até este teste real.
     expect($params['tipo_pessoa'])->toBe('2')
-        ->and($params['cnpj'])->toBe('63112970000107')
+        ->and($params['cnpj'])->toBe('63112970')
         ->and($params['nome'])->toBe('F. D. D. SERVICOS LTDA')
         ->and($params['modelo'])->toBe(['1'])
         ->and($params)->not->toHaveKey('instancia')

@@ -179,7 +179,10 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
 
         $params = [
             'tipo_pessoa' => $ehPf ? '1' : '2',
-            ($ehPf ? 'cpf' : 'cnpj') => $documento,
+            // 🔴 Medido no envio real de 2026-09-22: o campo `cnpj` do formulário pede a RAIZ (8
+            // dígitos) — "O cnpj informado não contém uma raiz de CNPJ válida." com o número
+            // inteiro. Bate com o que o PDF de SAÍDA já ensinava (a certidão só imprime a raiz).
+            ($ehPf ? 'cpf' : 'cnpj') => $ehPf ? $documento : substr($documento, 0, 8),
             'nome' => $this->nomeDe($alvo),
             'modelo' => [$this->modeloFormulario()],
             'finalidade' => (string) config('advocacia.eproc_certidoes.finalidade_padrao', 'Diligência'),
