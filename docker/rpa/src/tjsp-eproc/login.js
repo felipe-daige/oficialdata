@@ -234,7 +234,13 @@ export const protocolar = ({ tribunal = 'tjsp', campos } = {}, fetchImpl = fetch
 
   return {
     estado: ESTADO.SUCESSO, tribunal,
-    http: { status: respostaEnvio.status, location: destino || null },
+    // 🔴 NUNCA `http` — RpaClient::chamar() sobrescreve INCONDICIONALMENTE `json['http']` com o
+    // status da chamada Laravel→RPA (contrato usado por RfbCertidoesProvider/RpaCndtProvider/
+    // PortalSancaoLocalizador, que leem `http` como INT). Chamar este campo `http` apagava o
+    // status/location REAIS do TJSP com "200" (o HTTP entre Laravel e o container, sempre 200 se
+    // o container respondeu) — bug achado 2026-09-22 no envio real #5, só depois de 5 protocolos
+    // reais analisados só pelo `amostraResposta`.
+    respostaOrigem: { status: respostaEnvio.status, location: destino || null },
     amostraResposta: htmlEnvio.slice(0, 4000),
   };
 });

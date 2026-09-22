@@ -111,8 +111,12 @@ class EprocCertidoesProvider implements ConsultaProvider
             );
         }
 
+        // 🔴 NUNCA logar $r['http'] aqui — RpaClient::chamar() sobrescreve esse campo com o status
+        // da chamada Laravel→RPA (sempre 200 se o container respondeu), apagando o status/location
+        // REAIS do tribunal. O status verdadeiro vem em `respostaOrigem` (achado 2026-09-22, envio
+        // real #5 — 5 protocolos reais analisados sem NUNCA ver o status verdadeiro do TJSP).
         Log::info('eproc: protocolo direto enviado, aguardando classificação humana do contrato de resposta', [
-            'tribunal' => $tribunal, 'http' => $r['http'] ?? null, 'amostra' => $r['amostraResposta'] ?? null,
+            'tribunal' => $tribunal, 'respostaOrigem' => $r['respostaOrigem'] ?? null, 'amostra' => $r['amostraResposta'] ?? null,
         ]);
 
         return $this->resposta('fatal',

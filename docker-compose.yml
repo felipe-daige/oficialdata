@@ -555,7 +555,21 @@ services:
     # a cada 20 min, sem depender do `scheduler`/`app-1` do Laravel — o mesmo dia já tinha as
     # sessões mortas 2x por restart ALHEIO desses dois containers (deploy de outra frente). Mesmo
     # patch cirúrgico de sempre (extraído + testado isolado antes de entrar aqui).
-    image: felipedaige/oficialdata:rpa-20260922-c-heartbeat-amd64
+    #
+    # 🔴 2026-09-22 (4ª) — `protocolar()` devolvia o status/location REAIS do TJSP num campo
+    # chamado `http`, e `RpaClient::chamar()` (Laravel) SOBRESCREVE `json['http']` incondicional-
+    # mente com o status da chamada Laravel→RPA (contrato usado por RfbCertidoesProvider,
+    # RpaCndtProvider, PortalSancaoLocalizador — todos leem `http` como INT). Resultado: os 5
+    # protocolos reais de hoje (autorizados, mesmo CNPJ da casa) nunca mostraram o status/location
+    # verdadeiro — sempre "200" fake. Renomeado para `respostaOrigem` só em `login.js`
+    # (`tjsp-eproc/login.js`), sem tocar `servidor.js`. Achado só depois do envio #5 mostrar o
+    # corpo bruto: uma página de "Server Error" (500 genérico, estilo Laravel/Symfony) do PRÓPRIO
+    # `certidoes.tjsp.jus.br` — o portal do tribunal crashou processando nosso POST; ver
+    # `docs/verticais/advocacia/certidoes-govbr-eproc.md` §4.2. Patch cirúrgico de 1 linha, testado
+    # isolado (`node --test` completo, 13/13, + boot limpo em container solto) antes de entrar
+    # aqui. Rollback: `rpa-20260922-c-heartbeat-amd64` (linha acima) +
+    # `docker compose up -d --force-recreate rpa`.
+    image: felipedaige/oficialdata:rpa-20260922-d-fix-http-amd64
     restart: unless-stopped
     init: true
     mem_limit: 2g

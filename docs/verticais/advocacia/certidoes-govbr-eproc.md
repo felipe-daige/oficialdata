@@ -890,6 +890,45 @@ checar de novo), ou o Felipe olhar a conta gov.br dele direto (site do TJSP cost
 área de acompanhamento de pedidos, mesmo que o menu não deixe óbvio) pra confirmar com certeza se
 o pedido #4 existe do lado do tribunal.
 
+### 4.2.1 🔴 Envio 5 (2026-09-22, autorizado) — achou um bug NOSSO e um 500 do TJSP
+
+O e-mail do envio 4 não chegou (recheck horas depois: 27 e-mails na caixa, zero do TJSP). Antes de
+insistir às cegas, fomos checar se dava pra confirmar sem mandar outro protocolo: menu autenticado
+do portal só tem "Início"/"Sair" (sem página de "meus pedidos"), a caixa só tem `INBOX` (sem pasta
+de spam separada pra checar), e **o log bruto do envio 4 morreu** — o container `rpa-1` foi
+recriado às 18:22 (deploy do heartbeat, §4.1, depois dos 4 testes), e sem bind-mount de log o
+`amostraResposta` daquele envio foi embora com o container antigo. Sem outra fonte de sinal,
+Felipe autorizou um 5º envio, desta vez salvando a resposta bruta inteira em arquivo ANTES de
+concluir qualquer coisa.
+
+**Achado 1 — bug nosso, não do TJSP:** `RpaClient::chamar()` (Laravel) sobrescreve
+`json['http']` **incondicionalmente** com o status da chamada Laravel→RPA — contrato usado por
+`RfbCertidoesProvider`, `RpaCndtProvider` e `PortalSancaoLocalizador`, que leem `http` como INT
+genérico. O `protocolar()` do eproc (`login.js`) devolvia o status/location **reais do TJSP**
+nesse MESMO nome de campo (`http: {status, location}`) — colisão de nome, e o dado real
+desaparecia trocado por um `200` fake (o HTTP entre Laravel e o container, sempre 200 se o
+container respondeu). **Os 5 protocolos reais de hoje nunca mostraram o status verdadeiro do
+tribunal** — só o corpo (`amostraResposta`), que não foi afetado. Corrigido: renomeado para
+`respostaOrigem` só em `login.js` (TDD nos dois lados — node 13/13, Pest 23/23), imagem
+`rpa-20260922-d-fix-http-amd64`, deploy limpo (sessão TJSP/TJSC sobreviveu ao recreate).
+
+**Achado 2 — o corpo do envio 5 é uma página de erro do PRÓPRIO TJSP.** `amostraResposta` (4000
+primeiros caracteres) é `<title>Server Error</title>` com o CSS padrão de página de erro genérica
+estilo Laravel/Symfony — ou seja, `certidoes.tjsp.jus.br` **crashou** processando nosso POST (os
+4000 caracteres não chegam a mostrar o corpo/mensagem de erro, só o `<style>` inteiro). Isso é
+DIFERENTE dos envios 1-3 (erro de validação, `alert-danger` claro) e do envio 4 (nada, nem erro
+nem confirmação). Não dá pra saber se o 500 acontece SEMPRE nesse formulário (nosso POST tem algo
+que o backend deles não aguenta) ou se foi acaso — e não dá pra saber, sem o `respostaOrigem` real
+(que só passou a existir DEPOIS deste envio), se o request chegou a gravar algo no lado deles antes
+de crashar ao renderizar a resposta.
+
+**Decisão: parar de protocolar até ter mais sinal.** Reenviar não é seguro (o portal pode estar
+gravando e crashando só na renderização — reenviar vira duplicar um pedido real de certidão em
+nome do CNPJ da casa). `protocolo_direto` segue desligado. Próximo passo não é mais "esperar
+e-mail" — é entender o 500: aumentar a captura de `amostraResposta` (hoje truncada em 4000
+caracteres, insuficiente pra ver a mensagem real atrás do CSS) antes do PRÓXIMO envio autorizado, e
+só reenviar com esse instrumento pronto.
+
 ## 5. O que herdar do SAJ (não redescobrir)
 
 A frente do SAJ deixou padrões que valem aqui inteiros — leia

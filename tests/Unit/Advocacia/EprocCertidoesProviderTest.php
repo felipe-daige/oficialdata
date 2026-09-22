@@ -72,7 +72,8 @@ it('🔴 RPA responde SUCESSO mas o provider NUNCA inventa veredito — fatal at
     $mock = Mockery::mock(RpaClient::class);
     $mock->shouldReceive('protocolarEproc')->once()->andReturn([
         'estado' => 'SUCESSO', 'tribunal' => 'tjsp',
-        'http' => ['status' => 302, 'location' => '/pedidoCertidao'],
+        // 🔴 `respostaOrigem`, nunca `http` — ver docblock de `pedido()`.
+        'respostaOrigem' => ['status' => 302, 'location' => '/pedidoCertidao'],
         'amostraResposta' => 'Pedido registrado, protocolo 999999',
     ]);
     $this->app->instance(RpaClient::class, $mock);
@@ -90,7 +91,7 @@ it('repassa tribunal e campos crus pro RpaClient, sem reformatar', function () {
     $mock->shouldReceive('protocolarEproc')
         ->once()
         ->with('tjsp', ['nome' => 'Fulano', 'cnpj' => '63112970000107', 'modelo' => ['1']])
-        ->andReturn(['estado' => 'SUCESSO', 'http' => ['status' => 200], 'amostraResposta' => '']);
+        ->andReturn(['estado' => 'SUCESSO', 'respostaOrigem' => ['status' => 200], 'amostraResposta' => '']);
     $this->app->instance(RpaClient::class, $mock);
 
     (new EprocCertidoesProvider)->consultar('eproc-certidoes/tjsp/pedido', [

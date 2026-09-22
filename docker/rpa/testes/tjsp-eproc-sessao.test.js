@@ -183,8 +183,13 @@ test('protocolar preserva o jar e devolve a resposta crua, sem inventar veredito
   // pra quem chama decidir, e não sobrescreve o jar com um cookie que a origem não confirmou.
   assert.equal(r.estado, 'SUCESSO');
   assert.equal(r.tribunal, 'tjsp');
-  assert.equal(r.http.status, 302);
-  assert.equal(r.http.location, '/pedidoCertidao');
+  // 🔴 NUNCA `http` — RpaClient::chamar() sobrescreve `json['http']` com o status da chamada
+  // Laravel→RPA (contrato usado por RfbCertidoesProvider/RpaCndtProvider/PortalSancaoLocalizador,
+  // que esperam um INT ali). Chamar este campo `http` apagava o status/location REAL do TJSP com
+  // "200" (o HTTP entre Laravel e o container, sempre 200 se o container respondeu) — achado
+  // 2026-09-22 no envio real #5, que analisou `amostraResposta` e nunca tinha conferido este campo.
+  assert.equal(r.respostaOrigem.status, 302);
+  assert.equal(r.respostaOrigem.location, '/pedidoCertidao');
   assert.ok(r.amostraResposta.includes('protocolo 123456'));
   assert.equal('protocolado' in r, false, 'não deve inventar um veredito binário sem contrato medido');
   assert.equal(await readFile(arquivo, 'utf8'), antes);
