@@ -7,7 +7,7 @@ import { join } from 'node:path';
 // Estado descartável, nunca /estado de produção. Nenhuma chamada à origem.
 const diretorio = await mkdtemp(join(tmpdir(), 'eproc-sessao-'));
 process.env.RPA_ESTADO_DIR = diretorio;
-const { importarSessao, manterSessao, portalDe, capturarCookies } = await import('../src/tjsp-eproc/login.js');
+const { importarSessao, manterSessao, protocolar, portalDe, capturarCookies } = await import('../src/tjsp-eproc/login.js');
 const { carregarSessao, gravarSessao } = await import('../src/sessao.js');
 after(() => rm(diretorio, { recursive: true, force: true }));
 beforeEach(() => rm(join(diretorio, 'tjsp-eproc'), { recursive: true, force: true }));
@@ -132,6 +132,72 @@ test('recusa path traversal, CDP remoto e cookies injetados antes da rede', asyn
   await assert.rejects(capturarCookies('https://externo'), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
   await assert.rejects(importarSessao({ cookies: [cookie('tjsp', { value: 'valor\r\nheader: segredo' })] }), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
   await assert.rejects(importarSessao({ cookies: [cookie()], porta: 1234 }), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
+});
+
+test('protocolar recusa sem sessão viva, sem tentar rede', async () => {
+  const nunca = () => assert.fail('não deveria chamar origem sem sessão');
+  await assert.rejects(protocolar({ campos: { nome: 'Fulano' } }, nunca), { codigo: 'SESSAO_EXPIRADA' });
+
+  await gravarSessao('tjsp', [cookie()], new Date(Date.now() - 1000).toISOString(), 'tjsp-eproc');
+  await assert.rejects(protocolar({ campos: { nome: 'Fulano' } }, nunca), { codigo: 'SESSAO_EXPIRADA' });
+});
+
+test('protocolar exige campos e busca token CSRF fresco antes de enviar', async () => {
+  await importarSessao({ cookies: [cookie()] }, async () => resposta());
+  await assert.rejects(protocolar({}), { codigo: 'CREDENCIAL_INCOMPATIVEL' });
+
+  const chamadas = [];
+  await protocolar({ campos: { nome: 'Fulano', cpf: '12345678900', 'modelo[]': '1' } }, async (url, opcoes) => {
+    chamadas.push({ url, metodo: opcoes.method ?? 'GET', corpo: opcoes.body });
+    if (chamadas.length === 1) {
+      assert.equal(url, 'https://certidoes.tjsp.jus.br/pedidoCertidao');
+      return resposta('rotacao-a', {
+        html: '<input name="_token" type="hidden" value="token-fresco"> <a href="/logout">Sair</a>',
+      });
+    }
+    return resposta('rotacao-b', { html: 'protocolo registrado' });
+  });
+
+  assert.equal(chamadas.length, 2);
+  assert.equal(chamadas[1].url, 'https://certidoes.tjsp.jus.br/processaCertidao');
+  assert.equal(chamadas[1].metodo, 'POST');
+  const corpo = new URLSearchParams(chamadas[1].corpo);
+  assert.equal(corpo.get('_token'), 'token-fresco');
+  assert.equal(corpo.get('nome'), 'Fulano');
+  assert.equal(corpo.get('cpf'), '12345678900');
+});
+
+test('protocolar preserva o jar e devolve a resposta crua, sem inventar veredito de sucesso', async () => {
+  await importarSessao({ cookies: [cookie()] }, async () => resposta());
+  const arquivo = join(diretorio, 'tjsp-eproc/tjsp.json');
+  const antes = await readFile(arquivo, 'utf8');
+
+  const r = await protocolar({ campos: { nome: 'Fulano', cpf: '12345678900' } }, async (url) => {
+    if (url.includes('pedidoCertidao')) {
+      return resposta('rotacao-a', { html: '<input name="_token" type="hidden" value="tok"> <a href="/logout">Sair</a>' });
+    }
+    return resposta('rotacao-b', { html: 'Pedido registrado com sucesso, protocolo 123456', status: 302, headers: { location: '/pedidoCertidao' } });
+  });
+
+  // Nunca afirma "sucesso"/"protocolado" sem contrato real medido — devolve o material cru
+  // pra quem chama decidir, e não sobrescreve o jar com um cookie que a origem não confirmou.
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.tribunal, 'tjsp');
+  assert.equal(r.http.status, 302);
+  assert.equal(r.http.location, '/pedidoCertidao');
+  assert.ok(r.amostraResposta.includes('protocolo 123456'));
+  assert.equal('protocolado' in r, false, 'não deve inventar um veredito binário sem contrato medido');
+  assert.equal(await readFile(arquivo, 'utf8'), antes);
+});
+
+test('protocolar detecta sessão caída no meio do envio e não mascara como sucesso', async () => {
+  await importarSessao({ cookies: [cookie()] }, async () => resposta());
+  await assert.rejects(protocolar({ campos: { nome: 'Fulano' } }, async (url) => {
+    if (url.includes('pedidoCertidao')) {
+      return resposta('rotacao-a', { html: 'Entrar com gov.br Requisição Certidão' });
+    }
+    assert.fail('não deveria protocolar sem token válido');
+  }), { codigo: 'SESSAO_EXPIRADA' });
 });
 
 test('CDP captura cookies da aplicação e do SSO e apenas desconecta do Chrome humano', async () => {

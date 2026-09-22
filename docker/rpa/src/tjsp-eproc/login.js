@@ -156,6 +156,89 @@ export const importarSessao = ({ tribunal = 'tjsp', cookies, porta } = {}, fetch
   return { ...(await conferirERenovar(tribunal, recebidos, fetchImpl)), importada: true };
 });
 
+/**
+ * Protocola uma certidão de verdade — ato jurídico em nome do consultado, não é leitura.
+ *
+ * 🔴 **A interpretação da resposta é HONESTA sobre o que não sabemos.** Até o primeiro envio real
+ * autorizado (`docs/verticais/advocacia/certidoes-govbr-eproc.md` §3.4), ninguém mediu o formato
+ * de sucesso do `POST /processaCertidao` — nem se é `302` com flash message, nem se o número do
+ * pedido vem no corpo ou só aparece depois numa segunda tela. Por isso esta função NUNCA afirma
+ * `protocolado: true/false`: devolve o material cru (status, `location`, amostra do corpo) pra
+ * quem chama decidir, e o jar só é sobrescrito pelo cookie que a PRÓPRIA origem confirmar — nunca
+ * por suposição de sucesso. Quando o contrato real for medido, quem ler `amostraResposta` aqui
+ * ensina o classificador certo, sem adivinhar antes da hora.
+ */
+export const protocolar = ({ tribunal = 'tjsp', campos } = {}, fetchImpl = fetch) => exclusivo(tribunal, async () => {
+  if (!campos || typeof campos !== 'object' || Array.isArray(campos)) {
+    throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'informe os campos do formulário em `campos`');
+  }
+
+  const jar = await carregarSessao(tribunal, FAMILIA);
+  const sessao = estadoSessao(jar);
+  if (!sessao.existe || !sessao.viva) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sem sessão viva; refaça o login humano via VNC antes de protocolar');
+  }
+
+  const host = portalDe(tribunal);
+  const agora = Date.now();
+  const enviaveis = (cookies) => cookies.filter((c) => dominioConfere(host, c.domain) && c.path === '/'
+    && (c.expires === -1 || c.expires * 1000 > agora));
+  const cabecalhoCookie = (cookies) => enviaveis(cookies).map((c) => `${c.name}=${c.value}`).join('; ');
+
+  // 1. Token CSRF fresco — `_token` é por carregamento de página, o do jar já pode ter expirado.
+  let respostaFormulario;
+  let htmlFormulario;
+  try {
+    respostaFormulario = await fetchImpl(`https://${host}/pedidoCertidao`, {
+      headers: { cookie: cabecalhoCookie(jar.cookies), 'accept-language': 'pt-BR,pt;q=0.9' },
+      redirect: 'manual', signal: AbortSignal.timeout(20000),
+    });
+    htmlFormulario = await respostaFormulario.text();
+  } catch {
+    throw new FalhaRpa(CODIGO.TIMEOUT, 'portal de certidões não respondeu ao abrir o formulário; nada foi enviado', { recuperavel: true });
+  }
+  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc)\.jus\.br)?\/logout(?:["'])/i.test(htmlFormulario)) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão caiu antes de abrir o formulário; refaça o login humano via VNC');
+  }
+  const token = htmlFormulario.match(/name="_token"\s+type="hidden"\s+value="([^"]+)"/)?.[1];
+  if (!token) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'formulário sem token CSRF; nada foi enviado');
+  }
+
+  // 2. Envio — POST clássico (confirmado 2026-09-22: sem AJAX, sem captcha neste formulário).
+  const corpo = new URLSearchParams({ _token: token, ...campos });
+  let respostaEnvio;
+  let htmlEnvio;
+  try {
+    respostaEnvio = await fetchImpl(`https://${host}/processaCertidao`, {
+      method: 'POST',
+      headers: {
+        cookie: cabecalhoCookie(jar.cookies), 'accept-language': 'pt-BR,pt;q=0.9',
+        'content-type': 'application/x-www-form-urlencoded', referer: `https://${host}/pedidoCertidao`,
+      },
+      body: corpo.toString(), redirect: 'manual', signal: AbortSignal.timeout(30000),
+    });
+    htmlEnvio = await respostaEnvio.text();
+  } catch {
+    // 🔴 Estado AMBÍGUO de propósito: o POST pode ter chegado na origem mesmo sem resposta pra
+    // nós. `TIMEOUT` é `recuperavel: true` no protocolo de erros — mas retentar aqui é decisão de
+    // quem chama, nunca desta função (regra do playbook: `tries=1` em ato que protocola).
+    throw new FalhaRpa(CODIGO.TIMEOUT, 'portal não respondeu ao envio; ESTADO DO PEDIDO É DESCONHECIDO, não retente sem conferir', { recuperavel: false });
+  }
+
+  const destino = respostaEnvio.headers.get('location') ?? '';
+  if ([401, 419].includes(respostaEnvio.status)
+    || (respostaEnvio.status >= 300 && respostaEnvio.status < 400 && /identificarSolicitante|sso\.|\/login(?:[/?]|$)/i.test(destino))) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão caiu durante o envio; ESTADO DO PEDIDO É DESCONHECIDO, confira manualmente antes de repetir');
+  }
+
+  return {
+    estado: ESTADO.SUCESSO, tribunal,
+    http: { status: respostaEnvio.status, location: destino || null },
+    amostraResposta: htmlEnvio.slice(0, 4000),
+  };
+});
+
 export const manterSessao = ({ tribunal = 'tjsp' } = {}, fetchImpl = fetch) => exclusivo(tribunal, async () => {
   const jar = await carregarSessao(tribunal, FAMILIA);
   const sessao = estadoSessao(jar);
