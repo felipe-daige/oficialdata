@@ -587,7 +587,11 @@ class WhatsappController extends Controller
                 'remote_jid' => $remoteJid,
             ]);
 
-            if (! $conversa->exists) {
+            // Guardado ANTES do `save()`, que apaga `exists = false`: é o que decide se esta
+            // chamada é uma abordagem nova ou só mais uma mensagem numa conversa que já existia.
+            $nasceuAgora = ! $conversa->exists;
+
+            if ($nasceuAgora) {
                 // Só as duas primeiras posições: o lead já é o parâmetro da rota, e resolvê-lo
                 // de novo por telefone só poderia discordar de quem clicou no botão.
                 [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
@@ -623,18 +627,22 @@ class WhatsappController extends Controller
                 'payload' => $resposta,
             ]);
 
-            // Auto-registro da ABORDAGEM, não da mensagem: só aqui, no nascimento da conversa.
-            // Registrar a cada envio encheria o histórico de dez linhas por conversa e o
-            // tornaria ilegível — que é exatamente o que ele existe para evitar.
-            ContatoMarketing::create([
-                'user_id' => $lead,
-                'autor_id' => $ator->id,
-                'canal' => 'whatsapp',
-                'resultado' => 'pendente',
-                'anotacao' => null,
-                'contatado_em' => now(),
-                'proximo_contato_em' => null,
-            ]);
+            // 🔴 Auto-registro da ABORDAGEM, não da mensagem — por isso DENTRO do mesmo `if` que
+            // criou a conversa, e não ao lado da mensagem. Fora dele, um POST repetido nesta rota
+            // (corrida com o redirect, ou requisição direta) escreveria uma linha de contato por
+            // mensagem enviada, e a fila de "quem já foi abordado" — a única razão de
+            // `contatos_marketing` existir — passaria a contar mensagens.
+            if ($nasceuAgora) {
+                ContatoMarketing::create([
+                    'user_id' => $lead,
+                    'autor_id' => $ator->id,
+                    'canal' => 'whatsapp',
+                    'resultado' => 'pendente',
+                    'anotacao' => null,
+                    'contatado_em' => now(),
+                    'proximo_contato_em' => null,
+                ]);
+            }
 
             return $conversa;
         });

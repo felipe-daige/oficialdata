@@ -88,6 +88,57 @@ it('reusa a conversa existente em vez de abrir uma segunda para a mesma pessoa',
 
     expect(WhatsappConversa::count())->toBe(1);
     expect(WhatsappMensagem::count())->toBe(2);
+    // Duas mensagens, UMA abordagem: o registro conta quem já foi abordado, não quantas
+    // mensagens saíram.
+    expect(ContatoMarketing::count())->toBe(1);
+});
+
+it('não rouba o dono de uma conversa que outro agente já assumiu', function () {
+    // A conversa já existe, atribuída a OUTRO agente (A). Um segundo agente (B) manda a
+    // "primeira mensagem" do painel de lead pra essa mesma pessoa — o claim implícito
+    // (`?: $ator->id`) não pode sobrescrever quem já é dono.
+    $agenteA = User::factory()->create(['perfil' => User::PERFIL_MARKETING, 'is_admin' => false]);
+    $agenteB = User::factory()->create(['perfil' => User::PERFIL_MARKETING, 'is_admin' => false]);
+
+    $conversa = WhatsappConversa::create([
+        'instance' => 'Instancia Teste',
+        'remote_jid' => '5567999844366@s.whatsapp.net',
+        'telefone_e164' => '67999844366',
+        'lead_user_id' => $this->lead->id,
+        'canal' => 'comercial',
+        'status' => 'aberta',
+        'nao_lidas' => 0,
+        'atribuido_a' => $agenteA->id,
+    ]);
+
+    respostaEvolution();
+
+    actingAs($agenteB)->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Oi de novo']);
+
+    expect($conversa->fresh()->atribuido_a)->toBe($agenteA->id);
+});
+
+it('preserva `nao_lidas` de uma conversa existente ao reusar', function () {
+    // Mesma classe de bug do incidente de 2026-09-22 (memory
+    // feedback_worker_e_container_recreate): objeto recém-instanciado sem o campo explícito
+    // grava NULL numa coluna NOT NULL. Aqui a conversa NÃO é nova — `nao_lidas` tem valor
+    // real (mensagens não lidas de antes) e não pode ser zerado por este envio.
+    WhatsappConversa::create([
+        'instance' => 'Instancia Teste',
+        'remote_jid' => '5567999844366@s.whatsapp.net',
+        'telefone_e164' => '67999844366',
+        'lead_user_id' => $this->lead->id,
+        'canal' => 'comercial',
+        'status' => 'aberta',
+        'nao_lidas' => 7,
+        'atribuido_a' => $this->marketing->id,
+    ]);
+
+    respostaEvolution();
+
+    actingAs($this->marketing)->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Oi de novo']);
+
+    expect((int) WhatsappConversa::first()->nao_lidas)->toBe(7);
 });
 
 it('não persiste nada quando o envio não é confirmado pela origem', function () {
