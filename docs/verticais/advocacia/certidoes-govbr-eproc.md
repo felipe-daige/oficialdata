@@ -499,7 +499,18 @@ Services" e depois "External Ingress Tunnel" — as duas vezes o Felipe rodou o 
 3. Felipe logou no gov.br (conta pessoal, Prata) e marcou "não pedir 2FA neste navegador" — isso é
    um cookie de DISPOSITIVO CONFIÁVEL (`Govbrid`/`GovbrUid_*`, no `.sso.acesso.gov.br`), **separado**
    do cookie de sessão (`certidao_session`, no `certidoes.tjsp.jus.br`). São dois mecanismos
-   diferentes empilhados — vale distinguir se um sobreviver e o outro não.
+   diferentes empilhados.
+
+   🔴 **Fechado em 2026-09-22, não sobrevive entre aplicações:** o login do TJSC (mesma conta,
+   mesmo Chrome/perfil do container) **pediu 2FA de novo**. Comparando VALOR (não só nome) dos
+   cookies `Govbrid`/`GovbrUid_*`/`Session_Gov_Br_Prod`/`INGRESSCOOKIE` entre as duas capturas: os
+   quatro são **DIFERENTES** entre TJSP e TJSC — não é o mesmo token sendo reusado, é reemitido a
+   cada handshake OIDC. Hipótese descartada por evidência direta (2FA pedido) e por dado (valor
+   não bate), não só por suposição. ⚠️ Isso não prova ausência de confiança de dispositivo
+   guardada **fora de cookie** (server-side, por fingerprint/IP) — só que, se existir, não aparece
+   em nada que capturamos. **Conclusão prática: cada alvo novo (TJMS e o que vier) provavelmente
+   exige 2FA humano do zero, sem atalho** — o que fica mais rápido é só a NOSSA infraestrutura
+   (`login-humano-vnc.sh`), não a parte do gov.br.
 4. Chegou até `/pedidoCertidao` com o formulário pré-preenchido (nome, CPF) — prova de autenticação
    completa. **Não protocolou** (instrução seguida à risca).
 5. Cookies extraídos via CDP (script achado já pronto de sessão anterior, `medir-sessao.mjs`, mais
