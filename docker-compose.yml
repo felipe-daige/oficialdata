@@ -183,7 +183,15 @@ services:
   scheduler:
     image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
-    command: php artisan schedule:work
+    # 🔴 Corrida de recuperação ANTES do `schedule:work`, medida 2026-09-22: a janela de 1h da
+    # sessão eproc (tjsp-eproc:sessao-manter, */20) não sobrevive a QUALQUER restart deste
+    # container que caia no momento errado — nem precisa ser desta frente: um deploy alheio
+    # (recriar app-1/scheduler-1 pra outra feature) matou a sessão duas vezes sem eu tocar em
+    # nada do eproc. `schedule:work` só dispara o PRÓXIMO tick agendado, então um restart logo
+    # depois de uma renovação deixa até 20 min de vácuo — suficiente pra estourar 1h se coincidir
+    # mal. `;` (não `&&`): o catch-up pode falhar (RPA fora do ar, sem sessão) sem impedir o
+    # scheduler de subir — é tentativa extra, não pré-requisito.
+    command: sh -c "php artisan tjsp-eproc:sessao-manter; php artisan schedule:work"
     networks:
       - postgres-internal
     volumes:
