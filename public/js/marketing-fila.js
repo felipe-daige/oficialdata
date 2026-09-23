@@ -1,6 +1,13 @@
 // Troca de lead sem recarregar a fila. A lista é longa e rolada; recarregar a página a cada
 // clique jogava o operador de volta ao topo — o mesmo motivo do `[data-spa-list]` da paginação.
-(function () {
+//
+// 🔴 Função nomeada (não IIFE) porque precisa rebindar depois da 1ª navegação do SPA. `spa.js`
+// deduplica scripts externos por PATH (`_scriptsCarregados`) e, quando o path já foi carregado,
+// só reexecuta o que está declarado em `data-spa-init` no `<script>` — nunca o arquivo inteiro de
+// novo (ver `resources/js/spa.js`, função `executarScripts`). Sem isto, sair de `/app/marketing`
+// e voltar deixava o clique cair no `[data-link]` genérico: swap completo do `#app`, perdendo a
+// posição de rolagem da fila — exatamente o que este arquivo existe para evitar, em silêncio.
+function initMarketingFila() {
     'use strict';
 
     function trocarLead(event) {
@@ -55,9 +62,14 @@
     // Delegado: as linhas são substituídas quando o filtro muda, e listener por linha vazaria.
     fila.addEventListener('click', trocarLead);
 
-    // 🔴 O SPA troca só o `#app`; sem isto o listener sobrevive à navegação e acumula.
-    window._cleanupFunctions = window._cleanupFunctions || [];
-    window._cleanupFunctions.push(function () {
+    // 🔴 Objeto chaveado por NOME, nunca array: é a forma que `spa.js` espera em toda a base
+    // (`Object.values(window._cleanupFunctions)` na limpeza, depois reset para `{}`) — `.push()`
+    // quebraria com TypeError no primeiro cleanup que outro script registrasse depois deste.
+    window._cleanupFunctions = window._cleanupFunctions || {};
+    window._cleanupFunctions.marketingFila = function () {
         fila.removeEventListener('click', trocarLead);
-    });
-})();
+    };
+}
+
+window.initMarketingFila = initMarketingFila;
+initMarketingFila();

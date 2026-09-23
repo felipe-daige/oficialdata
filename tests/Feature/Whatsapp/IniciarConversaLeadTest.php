@@ -32,8 +32,16 @@ beforeEach(function () {
     ]);
 });
 
+// 🔴 Underivável de propósito: o telefone canônico do lead é `67999844366`, e
+// `"55{$telefone}@s.whatsapp.net"` monta EXATAMENTE `5567999844366@s.whatsapp.net` — um jid
+// default nesse formato deixava a asserção "a conversa é chaveada pelo jid do PROVEDOR" incapaz
+// de falhar até para um controller que monta o jid na marra em vez de usar o que a Evolution
+// devolveu. `@lid` nunca é derivável do telefone (é o identificador que o WhatsApp usa quando o
+// contato não expõe número), então só passa quem realmente leu `key.remoteJid` da resposta.
+const JID_EVOLUTION_PADRAO = '211478523690147@lid';
+
 /** A Evolution responde com o jid que ELA normalizou — é ele que vira `remote_jid`. */
-function respostaEvolution(string $jid = '5567999844366@s.whatsapp.net', string $id = 'MSG-1'): void
+function respostaEvolution(string $jid = JID_EVOLUTION_PADRAO, string $id = 'MSG-1'): void
 {
     Http::fake([
         '*/message/sendText/*' => Http::response(['key' => ['remoteJid' => $jid, 'id' => $id]], 200),
@@ -50,7 +58,9 @@ it('envia a primeira mensagem, cria a conversa e registra o contato', function (
     $conversa = WhatsappConversa::first();
 
     expect($conversa)->not->toBeNull();
-    expect($conversa->remote_jid)->toBe('5567999844366@s.whatsapp.net');
+    // A prova real do contrato: o `remote_jid` é EXATAMENTE o que a origem devolveu, não algo
+    // remontado localmente a partir do telefone — os dois nunca poderiam coincidir aqui.
+    expect($conversa->remote_jid)->toBe(JID_EVOLUTION_PADRAO);
     expect($conversa->lead_user_id)->toBe($this->lead->id);
     expect($conversa->telefone_e164)->toBe('67999844366');
     expect($conversa->atribuido_a)->toBe($this->marketing->id);
@@ -68,6 +78,16 @@ it('envia a primeira mensagem, cria a conversa e registra o contato', function (
     expect($contato->resultado)->toBe('pendente');
     expect($contato->autor_id)->toBe($this->marketing->id);
     expect($contato->proximo_contato_em)->toBeNull();
+
+    // Http::assertSent: ninguém checava o que de fato saiu para o provedor — só o que voltou.
+    // O `number` tem de ser o telefone CANÔNICO do lead, nunca o corpo cru do formulário.
+    Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
+        if (! str_contains($request->url(), '/message/sendText/')) {
+            return false;
+        }
+
+        return ($request['number'] ?? null) === '67999844366';
+    });
 });
 
 it('reusa a conversa existente em vez de abrir uma segunda para a mesma pessoa', function () {
@@ -102,7 +122,7 @@ it('não rouba o dono de uma conversa que outro agente já assumiu', function ()
 
     $conversa = WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
+        'remote_jid' => JID_EVOLUTION_PADRAO,
         'telefone_e164' => '67999844366',
         'lead_user_id' => $this->lead->id,
         'canal' => 'comercial',
@@ -125,7 +145,7 @@ it('preserva `nao_lidas` de uma conversa existente ao reusar', function () {
     // real (mensagens não lidas de antes) e não pode ser zerado por este envio.
     WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
+        'remote_jid' => JID_EVOLUTION_PADRAO,
         'telefone_e164' => '67999844366',
         'lead_user_id' => $this->lead->id,
         'canal' => 'comercial',
@@ -195,4 +215,40 @@ it('responde 404 para lead que o marketing não pode ver', function () {
     actingAs($this->marketing)
         ->post("/app/whatsapp/lead/{$operador->id}/iniciar", ['corpo' => 'Oi'])
         ->assertNotFound();
+});
+
+it('colaborador que não é dono da conta continua sendo o ATOR — abordagem e registro ficam nele, não no dono', function () {
+    // `ResolveAccountContext` troca `Auth::user()` pelo DONO fora das rotas pessoais (whatsapp
+    // não é uma delas) para compatibilizar código legado que usa `users.id` como tenant key. Se
+    // `iniciarComLead()` regredisse de `$this->ator()` para `Auth::user()`, o gate interno
+    // (`podeAcessarMarketing()`) recusaria com 403 — o DONO tem perfil cliente, não marketing —, e
+    // NENHUM outro teste da suíte pegaria isso: todo `User::factory()` de marketing usado alhures
+    // é dono da própria conta (ator === dono por construção do `EnsureEmpresaPropriaExists`).
+    $dono = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE]);
+    $membership = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono);
+
+    $agente = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING]);
+    \App\Models\AccountMember::create([
+        'account_id' => $membership->account_id,
+        'user_id' => $agente->id,
+        'papel' => \App\Models\AccountMember::PAPEL_OPERADOR,
+        'permissoes' => \App\Models\AccountMember::permissoesPadrao(\App\Models\AccountMember::PAPEL_OPERADOR),
+        'entrou_em' => now(),
+    ]);
+
+    respostaEvolution();
+
+    actingAs($agente)
+        ->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Oi Joana'])
+        ->assertRedirect();
+
+    $conversa = WhatsappConversa::first();
+    expect($conversa)->not->toBeNull();
+    expect($conversa->atribuido_a)->toBe($agente->id);
+
+    $mensagem = WhatsappMensagem::first();
+    expect($mensagem->enviada_por)->toBe($agente->id);
+
+    $contato = ContatoMarketing::first();
+    expect($contato->autor_id)->toBe($agente->id);
 });

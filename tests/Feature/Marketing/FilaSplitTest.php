@@ -18,7 +18,7 @@ beforeEach(function () {
         'sobrenome' => 'Prado',
         'telefone' => '11987654321',
         'empresa' => 'Contabilidade Prado',
-        'credits' => 250,
+        'credits' => 4242.42,
     ]);
 });
 
@@ -47,7 +47,10 @@ it('?lead invisível ao marketing responde 404', function () {
 });
 
 it('o split não expõe saldo', function () {
-    actingAs($this->marketing)->get('/app/marketing')->assertOk()->assertDontSee('250,00');
+    // "250,00" era um valor fraco: `credits` é `float` no cast do model, e um vazamento cru
+    // imprimiria "250" sem vírgula/centavos, passando pela asserção mesmo vazando. "4242" aparece
+    // igual em qualquer forma (`4242.42`, `4242,42`, `R$ 4.242,42`).
+    actingAs($this->marketing)->get('/app/marketing')->assertOk()->assertDontSee('4242');
 });
 
 it('o botão de WhatsApp da fila aponta para o painel interno', function () {
@@ -60,6 +63,16 @@ it('o botão de WhatsApp da fila aponta para o painel interno', function () {
     // (`config('support.whatsapp_url')` e `support.comercial_whatsapp_url`, este último no modal
     // do Tour guiado) em toda página, e os dois continuam valendo.
     expect($resposta->getContent())->not->toContain('wa.me/5511987654321');
+});
+
+it('o formulário do painel carrega a página atual da fila, para o registro voltar nela', function () {
+    // `$manter` (usado nos links de filtro/chip) exclui `page` de propósito — mudar de filtro tem
+    // de cair na página 1. Mas o formulário oculto que devolve o POST é outra história: sem o
+    // `page` ali, registrar um contato na página 3 da fila voltava sempre para a página 1.
+    $resposta = actingAs($this->marketing)->get("/app/marketing?page=3&lead={$this->lead->id}");
+
+    $resposta->assertOk();
+    expect($resposta->getContent())->toContain('name="page" value="3"');
 });
 
 it('registro feito no split volta para o split, com o mesmo lead e o mesmo filtro', function () {

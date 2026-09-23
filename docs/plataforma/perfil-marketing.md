@@ -101,8 +101,8 @@ preferência e não tem seletor:
 | Onde a pessoa está | Sidebar | Faixa de visão |
 |---|---|---|
 | qualquer tela do produto | menu do produto, como sempre | aparece |
-| `/app/marketing*` | só `Clientes novos` | some |
-| `/app/admin*` | os 6 grupos do console (`App\Support\AdminNav`), com o badge da fila | some |
+| `/app/marketing*` ou `/app/whatsapp*` | 3 grupos (`AdminNav::gruposPara`): Clientes novos, Funil, WhatsApp | some |
+| `/app/admin*` | os 9 grupos do console (`App\Support\AdminNav`), com o badge da fila | some |
 
 🔴 Não existe controle para trocar de chapéu, e isso é a decisão, não uma etapa que faltou. Um
 seletor seria um segundo estado dizendo a mesma coisa que a URL, e os dois divergem no primeiro

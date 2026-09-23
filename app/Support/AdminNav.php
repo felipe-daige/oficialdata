@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\User;
+
 /**
  * Os grupos do console administrativo — **fonte única** da navegação do admin.
  *
@@ -9,8 +11,9 @@ namespace App\Support;
  * vivia dentro de `admin/partials/nav.blade.php` e uma segunda cópia na sidebar divergiria na
  * primeira tela acrescentada — que é exatamente como as 13 abas antigas viraram duas listas.
  *
- * 1º nível é a ENTIDADE (6 grupos), 2º nível são as telas daquele grupo. Grupo sem filhos é uma
- * tela só (Visão Geral).
+ * 1º nível é a ENTIDADE (9 grupos), 2º nível são as telas daquele grupo. Grupo sem filhos é uma
+ * tela só (Visão Geral). O mesmo array serve o console admin E o chapéu marketing
+ * (`gruposPara()` filtra por permissão — o ator de marketing só vê `marketing`/`funil`/`mensageria`).
  */
 final class AdminNav
 {
@@ -45,6 +48,10 @@ final class AdminNav
                 'bloqueios-cartorio' => ['Bloqueios de cartório', '/app/admin/bloqueios-cartorio'],
                 'movimentacao-rotulos' => ['Rótulos processuais', '/app/admin/movimentacao-rotulos'],
             ]],
+            'marketing' => ['rotulo' => 'Clientes novos', 'href' => '/app/marketing', 'filhos' => []],
+            'funil' => ['rotulo' => 'Funil', 'href' => '/app/marketing/funil', 'filhos' => []],
+            // WhatsApp tem permissão própria, inclusive revogação individual.
+            'mensageria' => ['rotulo' => 'WhatsApp', 'href' => '/app/whatsapp', 'filhos' => []],
             'sistema' => ['rotulo' => 'Sistema', 'href' => '/app/admin/armazenamento', 'filhos' => [
                 'armazenamento' => ['Armazenamento', '/app/admin/armazenamento'],
                 'mapas' => ['Mapas e geolocalização', '/app/admin/mapas'],
@@ -52,6 +59,20 @@ final class AdminNav
                 'novidades' => ['Novidades', '/app/admin/novidades'],
             ]],
         ];
+    }
+
+    /** Mesmas permissões dos middlewares; sempre recebe o ator, nunca o dono da conta. */
+    public static function gruposPara(?User $actor): array
+    {
+        if (! $actor) {
+            return [];
+        }
+
+        return array_filter(self::grupos(), fn (string $chave): bool => match ($chave) {
+            'marketing', 'funil' => $actor->podeAcessarMarketing(),
+            'mensageria' => $actor->podeAcessarWhatsapp(),
+            default => (bool) $actor->is_admin,
+        }, ARRAY_FILTER_USE_KEY);
     }
 
     /** Chaves antigas → folha atual. Mantém view legada funcionando durante a transição. */
@@ -80,10 +101,6 @@ final class AdminNav
     {
         $caminho = '/'.trim(parse_url($caminho, PHP_URL_PATH) ?: '', '/');
 
-        if (! str_starts_with($caminho, '/app/admin')) {
-            return null;
-        }
-
         $melhor = null;
         $melhorTamanho = -1;
 
@@ -97,7 +114,7 @@ final class AdminNav
             }
         }
 
-        return $melhor ?? 'visao';
+        return $melhor;
     }
 
     /**

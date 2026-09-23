@@ -20,7 +20,7 @@ beforeEach(function () {
         'sobrenome' => 'Prado',
         'telefone' => '67999844366',
         'empresa' => 'Contabilidade Prado',
-        'credits' => 250,
+        'credits' => 4242.42,
     ]);
 
     $this->conversa = WhatsappConversa::create([
@@ -55,10 +55,13 @@ it('agente sem perfil de marketing vê a conversa mas não a ficha do lead', fun
 });
 
 it('a thread não expõe saldo do lead', function () {
+    // "250,00" era um valor fraco: `credits` é `float` no cast do model, e um vazamento cru
+    // imprimiria "250" sem vírgula/centavos, passando pela asserção mesmo vazando. "4242" aparece
+    // igual em qualquer forma (`4242.42`, `4242,42`, `R$ 4.242,42`).
     actingAs($this->marketing)
         ->get("/app/whatsapp?conversa={$this->conversa->id}")
         ->assertOk()
-        ->assertDontSee('250,00');
+        ->assertDontSee('4242');
 });
 
 it('registro feito na thread volta para a conversa', function () {

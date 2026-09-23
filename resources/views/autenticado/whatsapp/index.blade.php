@@ -40,6 +40,15 @@
 
         @include('autenticado.marketing.partials.nav', ['tab' => 'whatsapp'])
 
+        {{-- Aviso de vínculo divergente: `WhatsappController::rascunhoDeLead()` acha a conversa por
+             telefone mas ela já pertence a OUTRO lead — a thread abre mesmo assim (1 número, 1
+             thread), mas quem clicou precisa saber que caiu na ficha de outra pessoa. --}}
+        @if(session('aviso'))
+            <div class="mb-4 rounded border p-3 text-sm" style="border-color:var(--ui-tint-amber-border); background-color:var(--ui-tint-amber-bg); color:var(--ui-tint-amber-text)" role="alert">
+                {{ session('aviso') }}
+            </div>
+        @endif
+
         <div id="wa-app"
              data-stream-url="{{ route('app.whatsapp.stream') }}"
              data-lista-url="{{ route('app.whatsapp.lista') }}"

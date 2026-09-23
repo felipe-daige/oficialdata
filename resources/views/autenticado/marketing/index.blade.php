@@ -54,6 +54,14 @@
     $linkFiltro = fn (array $troca) => '/app/marketing?'.http_build_query(array_merge($manter, $troca));
 
     $temFiltro = $filtros['q'] !== '' || $filtros['persona'] !== '' || $filtros['situacao'] !== 'todos' || (int) $filtros['dias'] !== 30;
+
+    // `page` fica de fora de `$manter` de propósito (comentário acima) — mas o registro de contato
+    // é o caso oposto: quem estava na página 3 da fila quer voltar para ELA, não para a página 1.
+    // Só entra aqui, no que alimenta o formulário oculto do painel — nunca nos links de filtro/chip.
+    $filtrosPainel = array_merge($manter, ['situacao' => $filtros['situacao']]);
+    if ((int) request('page', 1) > 1) {
+        $filtrosPainel['page'] = (int) request('page');
+    }
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -128,7 +136,7 @@
                         :perfil-declarado="$painel['perfilDeclarado']"
                         :historico="$painel['historico']"
                         :modelos="$painel['modelos']"
-                        :filtros="array_merge($manter, ['situacao' => $filtros['situacao']])" />
+                        :filtros="$filtrosPainel" />
                 @else
                     <div class="bg-white rounded border border-gray-300 p-8 text-center text-sm text-gray-500">
                         Nenhum cliente neste filtro.
@@ -141,4 +149,4 @@
         <div class="mt-4">{{ $clientes->withQueryString()->links() }}</div>
     </div>
 </div>
-<script src="{{ asset('js/marketing-fila.js') }}?v={{ @filemtime(public_path('js/marketing-fila.js')) ?: time() }}" defer></script>
+<script src="{{ asset('js/marketing-fila.js') }}?v={{ @filemtime(public_path('js/marketing-fila.js')) ?: time() }}" defer data-spa-init="initMarketingFila"></script>

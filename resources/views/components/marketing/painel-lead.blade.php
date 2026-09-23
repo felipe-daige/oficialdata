@@ -20,6 +20,13 @@
 @php
     use App\Support\HoraBr;
 
+    // Ator de verdade (impersonação diverge do dono da conta) — mesmo fallback de
+    // `WhatsappController::ator()`, porque este componente é incluído por 3 controllers
+    // diferentes e nenhum garante `AccountContext` ligado.
+    $ator = app()->bound(\App\Support\AccountContext::class)
+        ? app(\App\Support\AccountContext::class)->actor()
+        : auth()->user();
+
     $nome = trim($cliente->name.' '.$cliente->sobrenome) ?: 'Sem nome';
     $telefoneFmt = $cliente->telefone ? \App\Support\TelefoneBr::formatar($cliente->telefone) : null;
     $temTelefone = in_array(strlen(\App\Support\TelefoneBr::canonico($cliente->telefone)), [10, 11], true);
@@ -137,9 +144,32 @@
                 @if($contato->anotacao)
                     <p class="text-sm text-gray-600 mt-0.5 whitespace-pre-line">{{ $contato->anotacao }}</p>
                 @endif
-                @if($contato->autor)
-                    <p class="text-sm text-gray-500 mt-0.5">{{ trim($contato->autor->name.' '.$contato->autor->sobrenome) }}</p>
-                @endif
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                    @if($contato->autor)
+                        <p class="text-sm text-gray-500">{{ trim($contato->autor->name.' '.$contato->autor->sobrenome) }}</p>
+                    @else
+                        <span></span>
+                    @endif
+                    {{-- Mesmo gate do `destroy()`: só o autor apaga o próprio registro, admin apaga
+                         qualquer um. Sem este controle a rota fica sem produtor nenhum, e o
+                         auto-registro de `WhatsappController::iniciarComLead()` (sem humano no
+                         meio) não teria como ser desfeito num clique errado. --}}
+                    @if($ator?->is_admin || (int) $contato->autor_id === (int) $ator?->id)
+                        <form method="POST" action="{{ route('app.marketing.clientes.contatos.destroy', [$cliente->id, $contato->id]) }}"
+                              onsubmit="return confirm('Remover este registro de contato?');">
+                            @csrf
+                            @method('DELETE')
+                            <input type="hidden" name="origem" value="{{ $origem }}">
+                            @if($conversaId)
+                                <input type="hidden" name="conversa_id" value="{{ $conversaId }}">
+                            @endif
+                            @foreach($filtros as $campo => $valor)
+                                <input type="hidden" name="{{ $campo }}" value="{{ $valor }}">
+                            @endforeach
+                            <button type="submit" class="text-sm font-semibold" style="color:#b91c1c">Remover</button>
+                        </form>
+                    @endif
+                </div>
             </div>
         @empty
             <p class="text-sm text-gray-500">Ninguém falou com esta pessoa ainda.</p>

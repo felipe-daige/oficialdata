@@ -5,9 +5,9 @@ namespace App\Services\Marketing;
 /**
  * Os modelos de mensagem prontos para uma pessoa específica.
  *
- * O painel não envia nada: monta o texto e abre o e-mail de quem clicou, ou o painel de WhatsApp
- * INTERNO (`/app/whatsapp?lead=`) — nunca `wa.me`. Esta classe é só o preenchimento dos modelos de
- * `config/marketing.php` com o que a pessoa respondeu no cadastro.
+ * Esta CLASSE não envia nada: só preenche os modelos de `config/marketing.php` com o que a pessoa
+ * respondeu no cadastro. Quem envia é o painel — o e-mail que abre para quem clicou, ou o painel de
+ * WhatsApp INTERNO (`/app/whatsapp?lead=`), nunca `wa.me`.
  *
  * 🔴 Frase sem buraco: quando o cadastro não trouxe empresa ou objetivo, o modelo que depende
  * daquele campo é DESCARTADO em vez de renderizado com um espaço no meio — "consigo te mostrar

@@ -141,7 +141,12 @@ class WhatsappController extends Controller
             'cliente' => $cadastro,
             'perfilDeclarado' => $clientes->perfilDeclarado($cadastro),
             'historico' => $clientes->historico((int) $conversa->lead_user_id),
-            'modelos' => app(MensagensMarketing::class)->paraCliente($cadastro),
+            // A moldura da thread (`whatsapp/partials/painel-lead.blade.php`) sempre passa
+            // `origem="whatsapp"`, e o componente esconde o bloco de ações — inclusive o
+            // `$primeiroModelo` — justo para essa origem. Montar os modelos aqui gastaria trabalho
+            // (um `paraCliente()` inteiro) em CADA troca de conversa e em cada tick de SSE que abre
+            // `mensagens()`, para um valor que a view nunca desenha.
+            'modelos' => [],
         ];
     }
 
@@ -627,6 +632,12 @@ class WhatsappController extends Controller
         if ($existente !== null) {
             if ($existente->lead_user_id === null) {
                 $existente->update(['lead_user_id' => $leadId]);
+            } elseif ((int) $existente->lead_user_id !== $leadId) {
+                // O WhatsApp tem UMA thread por número — não dá pra "corrigir" o vínculo sem
+                // roubar a conversa de quem já está carimbado nela. O que dá pra fazer é parar de
+                // ser silencioso: sem isto, clicar "Abrir WhatsApp" no lead errado (mesmo telefone
+                // de outro cadastro) cai na ficha e no formulário de outra pessoa sem aviso nenhum.
+                session()->flash('aviso', 'Este número de WhatsApp já pertence a outro lead cadastrado. A conversa abriu com ele, não com o lead selecionado.');
             }
 
             return redirect()->route('app.whatsapp.index', ['conversa' => $existente->id]);
@@ -668,7 +679,16 @@ class WhatsappController extends Controller
 
         $telefone = TelefoneBr::canonico($cadastro->telefone);
 
-        if (! in_array(strlen($telefone), [10, 11], true)) {
+        // `strlen() in [10, 11]` deixava passar DDD inexistente (`00`) e celular de 11 dígitos sem
+        // o nono dígito — os dois queimavam uma chamada paga na Evolution fadada a devolver erro.
+        // `RegraTelefoneBr` é a MESMA regra do formulário; rodada à mão porque aqui o valor vem do
+        // cadastro, não de um `Request` a validar.
+        $erroTelefone = null;
+        (new RegraTelefoneBr)->validate('telefone', $telefone, function (string $mensagem) use (&$erroTelefone) {
+            $erroTelefone = $mensagem;
+        });
+
+        if ($erroTelefone !== null) {
             throw ValidationException::withMessages([
                 'corpo' => 'Este cadastro não tem telefone em forma de número brasileiro.',
             ]);

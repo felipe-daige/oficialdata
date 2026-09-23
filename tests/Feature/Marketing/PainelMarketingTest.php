@@ -17,7 +17,7 @@ beforeEach(function () {
         'name' => 'Joana',
         'sobrenome' => 'Prado',
         'telefone' => '67981625058',
-        'credits' => 250,
+        'credits' => 4242.42,
     ]);
 });
 
@@ -41,9 +41,12 @@ it('admin herda o acesso ao painel', function () {
 });
 
 it('painel não expõe saldo do cliente', function () {
-    // O saldo do cliente é R$ 250,00 e não pode sair na tela. A palavra "Saldo" sozinha não
-    // serve de asserção: ela existe na sidebar, apontando para a carteira de quem está logado.
-    actingAs($this->marketing)->get('/app/marketing')->assertOk()->assertDontSee('250,00');
+    // O saldo do cliente é R$ 4.242,42. `250,00` era um valor fraco pra este guard: `credits` é
+    // `float` no cast do model, então um vazamento cru imprimiria "250" (sem vírgula/centavos), e
+    // a asserção nunca teria pego isso — passaria mesmo com o dado vazando. "4242" não tem essa
+    // saída: aparece igual em `4242.42`, `4242,42` ou `R$ 4.242,42` cru. A palavra "Saldo" sozinha
+    // também não serve: ela existe na sidebar, apontando para a carteira de quem está logado.
+    actingAs($this->marketing)->get('/app/marketing')->assertOk()->assertDontSee('4242');
 });
 
 it('a projeção do serviço não carrega saldo nem documento do cliente', function () {

@@ -20,7 +20,7 @@ beforeEach(function () {
         'sobrenome' => 'Prado',
         'telefone' => '11987654321',
         'empresa' => 'Contabilidade Prado',
-        'credits' => 250,
+        'credits' => 4242.42,
     ]);
 });
 
@@ -53,10 +53,42 @@ it('a ficha leva para o painel de WhatsApp, não para o wa.me', function () {
     expect($resposta->getContent())->not->toContain('wa.me/5511987654321');
 });
 
-it('a ficha não expõe saldo do lead', function () {
-    // O saldo do lead é R$ 250,00 e está fora da projeção fechada do marketing.
+it('mostra o botão de remover só para o autor do registro (ou admin)', function () {
+    // Regressão: `MarketingContatoController::destroy()` ficou sem produtor nenhum quando o
+    // painel unificado (`<x-marketing.painel-lead>`) parou de desenhar o controle de remoção que
+    // `marketing/cliente.blade.php` tinha antes. Sem UI, o registro que
+    // `WhatsappController::iniciarComLead()` grava sozinho (sem humano no meio) ficava sem forma
+    // de desfazer um clique no lead errado.
+    $meuRegistro = ContatoMarketing::create([
+        'user_id' => $this->lead->id,
+        'autor_id' => $this->marketing->id,
+        'canal' => 'whatsapp',
+        'resultado' => 'pendente',
+        'contatado_em' => now(),
+    ]);
+
+    $outroAutor = User::factory()->create(['perfil' => User::PERFIL_MARKETING, 'is_admin' => false]);
+    $registroAlheio = ContatoMarketing::create([
+        'user_id' => $this->lead->id,
+        'autor_id' => $outroAutor->id,
+        'canal' => 'email',
+        'resultado' => 'pendente',
+        'contatado_em' => now(),
+    ]);
+
     actingAs($this->marketing)
         ->get("/app/marketing/ficha/{$this->lead->id}")
         ->assertOk()
-        ->assertDontSee('250,00');
+        ->assertSee(route('app.marketing.clientes.contatos.destroy', [$this->lead->id, $meuRegistro->id]), false)
+        ->assertDontSee(route('app.marketing.clientes.contatos.destroy', [$this->lead->id, $registroAlheio->id]), false);
+});
+
+it('a ficha não expõe saldo do lead', function () {
+    // O saldo do lead é R$ 4.242,42 e está fora da projeção fechada do marketing. `250,00` era um
+    // valor fraco: `credits` é `float` no cast do model, e um vazamento cru imprimiria "250" (sem
+    // vírgula), passando pela asserção mesmo vazando. "4242" aparece igual em qualquer forma.
+    actingAs($this->marketing)
+        ->get("/app/marketing/ficha/{$this->lead->id}")
+        ->assertOk()
+        ->assertDontSee('4242');
 });
