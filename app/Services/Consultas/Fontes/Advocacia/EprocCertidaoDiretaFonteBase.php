@@ -196,7 +196,13 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
             // com o que o PDF de SAÍDA já ensinava (a certidão só imprime a raiz).
             ($ehPf ? 'cpf' : 'cnpj') => $ehPf ? $documento : substr($documento, 0, 8),
             'nome' => $this->nomeDe($alvo),
-            'modelo' => [$this->modeloFormulario()],
+            // 🔴 Achado no envio real #6 (2026-09-23), depois de 5 envios respondendo 500: o
+            // campo do formulário É `modelo[]` (checkbox HTML, `<input name="modelo[]" ...>`), e a
+            // chave `modelo` (sem colchetes) NUNCA existiu no form — o array antigo virava
+            // `modelo=1` no urlencode do RPA, então o backend nunca recebia o campo que o form
+            // exige. Forte candidato pra causa do 500 que os envios #5/#6 mostraram vindo do
+            // PRÓPRIO `certidoes.tjsp.jus.br` (confirmado com o nome exato lido do HTML real).
+            'modelo[]' => $this->modeloFormulario(),
             // RADIO obrigatório em qualquer grau — ver docblock de `instanciaFormulario()`.
             'instancia' => $this->instanciaFormulario(),
             'finalidade' => (string) config('advocacia.eproc_certidoes.finalidade_padrao', 'Diligência'),
@@ -215,6 +221,13 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
             'municipio_endereco' => '5347',
             'declaracaoLGPD' => '1',
             'declaracaoVeracidadeDados' => '1',
+            // 🔴 Lidos no HTML real do formulário (envio #6, 2026-09-23): existem, não têm valor
+            // default, e nenhum erro de validação visto até aqui os exigiu — mas um navegador real
+            // SEMPRE manda os 3 (vazios). Mandamos também, por fidelidade ao POST real, em vez de
+            // simplesmente omitir a chave (que é o que um `fetch` cru faz por padrão).
+            'certidao_terceiros' => '',
+            'oldIdMunicipio' => '',
+            'firstLoad' => '',
         ];
 
         if ($ehPf) {

@@ -62,24 +62,35 @@ it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, co
     // `estado_endereco`/`municipio_endereco` TAMBÉM não são dispensados. `municipio_endereco` é
     // AJAX (`GET /municipios/{estado}`, medido: SP=`35`, capital SÃO PAULO=`5347`) — endereço da
     // PRÓPRIA empresa, seguro porque hoje só protocolamos alvo nosso.
+    // 🔴 4º achado, envio real #6 (2026-09-23): a chave é `modelo[]` (checkbox HTML real), não
+    // `modelo` — o array antigo virava `modelo=1` no encode (chave errada, o backend nunca via o
+    // valor), forte candidato pro 500 que os envios #5/#6 mostraram vindo do PRÓPRIO TJSP.
     expect($params['tipo_pessoa_hidden'])->toBe('2')
         ->and($params['cnpj'])->toBe('63112970')
         ->and($params['nome'])->toBe('F. D. D. SERVICOS LTDA')
-        ->and($params['modelo'])->toBe(['1'])
+        ->and($params['modelo[]'])->toBe('1')
+        ->and($params)->not->toHaveKey('modelo')
         ->and($params['instancia'])->toBe('1')
         ->and($params['pais_endereco'])->toBe('1')
         ->and($params['estado_endereco'])->toBe('35')
         ->and($params['municipio_endereco'])->toBe('5347')
         ->and($params['declaracaoLGPD'])->toBe('1')
         ->and($params['declaracaoVeracidadeDados'])->toBe('1')
-        ->and($params['email'])->not->toBeEmpty();
+        ->and($params['email'])->not->toBeEmpty()
+        // 🔴 Lidos no HTML real (envio #6, 2026-09-23): 3 campos hidden sem valor default —
+        // `certidao_terceiros`, `oldIdMunicipio`, `firstLoad`. Propósito exato desconhecido (não
+        // são exigidos por nenhum erro de validação visto até aqui), mas um navegador real SEMPRE
+        // os manda (vazios); mandamos também, por fidelidade, em vez de omitir a chave inteira.
+        ->and($params['certidao_terceiros'])->toBe('')
+        ->and($params['oldIdMunicipio'])->toBe('')
+        ->and($params['firstLoad'])->toBe('');
 });
 
 it('params do 2º grau manda instancia=2; da criminal manda modelo Criminal', function () {
     $alvo = ['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA'];
 
     expect((new TjspCivelSegundoGrauEprocDiretaFonte)->params($alvo)['instancia'])->toBe('2')
-        ->and((new TjspCriminalEprocDiretaFonte)->params($alvo)['modelo'])->toBe(['2']);
+        ->and((new TjspCriminalEprocDiretaFonte)->params($alvo)['modelo[]'])->toBe('2');
 });
 
 it('params de PF declara "não tem" pros campos que o alvo não traz, nunca inventa dado', function () {
