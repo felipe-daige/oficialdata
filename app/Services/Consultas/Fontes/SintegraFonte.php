@@ -2,10 +2,13 @@
 
 namespace App\Services\Consultas\Fontes;
 
+use App\Services\Consultas\Fontes\Concerns\CredencialGovBr;
 use App\Support\Uf;
 
 class SintegraFonte extends FonteInfoSimplesBase
 {
+    use CredencialGovBr;
+
     public function chave(): string
     {
         return 'sintegra';
@@ -29,8 +32,15 @@ class SintegraFonte extends FonteInfoSimplesBase
      */
     public function aplicavelPara(array $alvo): bool
     {
-        return ! ($alvo['domiciliada_exterior'] ?? false)
-            && Uf::valida(is_string($alvo['uf'] ?? null) ? $alvo['uf'] : null);
+        if (($alvo['domiciliada_exterior'] ?? false)
+            || ! Uf::valida(is_string($alvo['uf'] ?? null) ? $alvo['uf'] : null)) {
+            return false;
+        }
+
+        // 🔴 UF que exige LOGIN GOV.BR só é consultável com a credencial em mãos. Medido em
+        // 2026-09-23 (lotes 734/735, Betim/MG): sem ela a unificada devolve `606` FATURADO em
+        // R$ 0,23. Sem credencial a fonte fica INDISPONÍVEL, que custa R$ 0.
+        return ! ($this->exigeGovBr($alvo) && ! $this->temCredencialGovBr());
     }
 
     public function motivoIndisponivel(array $alvo): string
@@ -38,6 +48,13 @@ class SintegraFonte extends FonteInfoSimplesBase
         if ($alvo['domiciliada_exterior'] ?? false) {
             return 'O SINTEGRA consulta cadastros estaduais brasileiros de ICMS. Esta entidade é '
                 .'domiciliada no exterior, portanto não possui IE aplicável neste card. Nada foi cobrado.';
+        }
+
+        if ($this->exigeGovBr($alvo) && ! $this->temCredencialGovBr()) {
+            $uf = strtoupper((string) $alvo['uf']);
+
+            return "O SINTEGRA de {$uf} só responde com login GOV.BR do solicitante, e a credencial "
+                .'de sistema não está configurada. Nada foi cobrado.';
         }
 
         return 'A consulta SINTEGRA precisa da UF oficial da sede, mas ela não foi identificada no '
@@ -53,7 +70,20 @@ class SintegraFonte extends FonteInfoSimplesBase
             $params['uf'] = strtoupper((string) $alvo['uf']);
         }
 
-        return $params;
+        // Credencial só nas UFs MEDIDAS (`ufs_govbr`): param que a origem não espera nas outras
+        // é arriscar quem já funciona para consertar uma.
+        return $this->exigeGovBr($alvo) ? $params + $this->credencialGovBr() : $params;
+    }
+
+    /**
+     * UF cujo SINTEGRA exige login GOV.BR — lista MEDIDA em `consultas.sintegra.ufs_govbr`, hoje
+     * só MG. Mesmo desenho de `CndEstadualFonte::exigeGovBr()`.
+     */
+    private function exigeGovBr(array $alvo): bool
+    {
+        $uf = strtoupper((string) ($alvo['uf'] ?? ''));
+
+        return $uf !== '' && in_array($uf, (array) config('consultas.sintegra.ufs_govbr', []), true);
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array

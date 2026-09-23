@@ -507,3 +507,23 @@ ramo alternativo previsto (repetir o SAJ ⇒ **apagar** a fonte) foi descartado 
   de sistema **bate** com `084.036.521-78` — esconde os 3 primeiros dígitos e os 2 do verificador. O
   [`anexo-antecessores-sp.md`](../../verticais/imobiliaria/anexo-antecessores-sp.md#eproc) registrava
   isso como divergência não resolvida e pedia reabrir o PDF da 2488753; não precisa.
+
+## 2026-09-23 · `sintegra/unificada` com `uf=MG` — `606` BILLABLE R$ 0,23
+
+Alvo `09162318000143` (MARBOI, Betim/MG), chamada direta para achar a IE. Resposta `606`: *"Um dos
+pares de parâmetros deve ser informado para login no gov.br: 'login_cpf'/'login_senha' OU
+'pkcs12_cert'/'pkcs12_pass'."* — **em MG o SINTEGRA exige credencial GOV.BR**, igual à
+`sefaz/mg/certidao-debitos` (lote 432). Sem credencial, não chamar: é R$ 0,23 sem dado.
+Repetido nos lotes 734/735 pela tela. **Fechado no mesmo dia:** `consultas.sintegra.ufs_govbr`
+(`MG`) faz a `SintegraFonte` mandar a credencial de sistema, e sem ela MG fica INDISPONÍVEL.
+⚠️ Com a credencial, o próximo esperado é `620` de autorização pendente até o titular do login
+autorizar o portal da SEFAZ-MG (ver entrada abaixo).
+
+## 2026-09-23 · `sefaz/mg/certidao-debitos` com gov.br de sistema — `620` BILLABLE R$ 0,23
+
+Alvo `09162318000143` (MARBOI), tentado porque o caminho direto (`cnd_estadual_direta_mg`) devolve
+`403 Erro de permissão` para esse CNPJ. **A autorização manual de 2026-08-28 nunca foi feita:** o
+`620` segue pedindo *"realizar um acesso manual no portal da SEFAZ/MG (https://cdt.fazenda.mg.gov.br)
+e autorizar o acesso ao sistema com este login GOV.BR"*. Não repetir antes do titular do login
+autorizar. O portal público antigo (`www2.fazenda.mg.gov.br/sol/ctrl/SOL/CDT/SERVICO_829`) responde
+`Ação inválida` — morreu.

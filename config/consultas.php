@@ -2527,6 +2527,18 @@ return [
         ))),
     ],
 
+    'sintegra' => [
+        // 🔴 UFs em que `sintegra/unificada` exige LOGIN GOV.BR. Medido em 2026-09-23 (lotes
+        // 734/735, alvo `09162318000143`, Betim/MG): `606` · billable · R$ 0,23 — "Um dos pares de
+        // parâmetros deve ser informado para login no gov.br". Mesma regra da CND Estadual: só UF
+        // MEDIDA entra. Quem lê é `SintegraFonte`: injeta a credencial de sistema
+        // (`consultas.govbr`) e, sem ela, fica INDISPONÍVEL em vez de queimar o 606.
+        'ufs_govbr' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('CONSULTA_SINTEGRA_UFS_GOVBR', 'MG'))
+        ))),
+    ],
+
     // ── Orçamento de tempo do job de consulta ────────────────────────────────────────────────
     //
     // 🔴 O worker roda com `--timeout=600`, e isso QUASE custou uma entrega. Medido no lote 432
