@@ -241,7 +241,11 @@ export const protocolar = ({ tribunal = 'tjsp', campos } = {}, fetchImpl = fetch
     // o container respondeu) — bug achado 2026-09-22 no envio real #5, só depois de 5 protocolos
     // reais analisados só pelo `amostraResposta`.
     respostaOrigem: { status: respostaEnvio.status, location: destino || null },
-    amostraResposta: htmlEnvio.slice(0, 4000),
+    // 🔴 4000 chars ERA POUCO: o 500 real do TJSP (envio #5, 2026-09-22) tem um `<style>` de
+    // ~2500+ chars ANTES do corpo com a mensagem de erro — a amostra antiga mostrava só CSS,
+    // nunca a causa. 40000 cobre até um `<style>` bem maior e ainda sobra corpo de sobra pra
+    // qualquer form/erro real que a origem mande.
+    amostraResposta: htmlEnvio.slice(0, 40000),
   };
 });
 

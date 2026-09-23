@@ -263,7 +263,10 @@ services:
     # A ordem é prioridade: um lote pesado de Due Diligence pode ocupar a `default` por minutos, e
     # do outro lado há alguém olhando a tela de processamento. O serial por conta do ONR continua
     # garantido pelo `WithoutOverlapping` do próprio job, não pelo número de workers.
-    command: php artisan queue:work --queue=rpa,telegram,default --verbose --tries=3 --timeout=600
+    # `expansao` POR ÚLTIMO (2026-09-23): compra de páginas adicionais é trabalho longo (TJGO ~30 s
+    # por página) e nunca pode atrasar a consulta de outro cliente. O job anda em fatias
+    # (`paginas_por_execucao[_por_fonte]`), e entre uma fatia e outra quem está nas filas de cima passa.
+    command: php artisan queue:work --queue=rpa,telegram,default,expansao --verbose --tries=3 --timeout=600
     networks:
       - postgres-internal
     volumes:
@@ -569,7 +572,14 @@ services:
     # isolado (`node --test` completo, 13/13, + boot limpo em container solto) antes de entrar
     # aqui. Rollback: `rpa-20260922-c-heartbeat-amd64` (linha acima) +
     # `docker compose up -d --force-recreate rpa`.
-    image: felipedaige/oficialdata:rpa-20260922-d-fix-http-amd64
+    #
+    # 2026-09-23 — `amostraResposta` de `protocolar()` subiu de 4000 pra 40000 chars: o 500 real
+    # do envio #5 tinha ~2500+ chars de `<style>` ANTES do corpo, e o corte antigo mostrava só CSS,
+    # nunca a mensagem de erro. Patch de 1 linha (mesma disciplina), TDD (node 14/14). Checado
+    # `pgrep -f govbr-sonda` no `rpa-1` antes de recriar — sem sonda rodando (coordenação com a
+    # sessão `rpa`/juntas, que pode deixar 1-2 dias de medição em curso). Rollback:
+    # `rpa-20260922-d-fix-http-amd64` (linha acima) + `docker compose up -d --force-recreate rpa`.
+    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
     restart: unless-stopped
     init: true
     mem_limit: 2g

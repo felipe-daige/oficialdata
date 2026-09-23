@@ -195,6 +195,23 @@ test('protocolar preserva o jar e devolve a resposta crua, sem inventar veredito
   assert.equal(await readFile(arquivo, 'utf8'), antes);
 });
 
+test('protocolar não corta a mensagem de erro quando o corpo tem CSS grande antes dela', async () => {
+  // Achado real (envio #5, 2026-09-22): a resposta de um 500 do TJSP tem ~2500 chars de <style>
+  // ANTES do corpo com a mensagem de erro. Cortar em 4000 mostrava só CSS, nunca a causa.
+  await importarSessao({ cookies: [cookie()] }, async () => resposta());
+  const cssGrande = '.classe{color:red}'.repeat(300); // ~5400 chars, maior que o corte antigo
+  const r = await protocolar({ campos: { nome: 'Fulano' } }, async (url) => {
+    if (url.includes('pedidoCertidao')) {
+      return resposta('rotacao-a', { html: '<input name="_token" type="hidden" value="tok"> <a href="/logout">Sair</a>' });
+    }
+    return resposta('rotacao-b', {
+      html: `<style>${cssGrande}</style><body><h1>Server Error</h1><p>SQLSTATE[23505]: chave duplicada em pedidos_certidao</p></body>`,
+    });
+  });
+
+  assert.ok(r.amostraResposta.includes('SQLSTATE[23505]'), 'a mensagem de erro real não pode ficar fora da amostra');
+});
+
 test('protocolar detecta sessão caída no meio do envio e não mascara como sucesso', async () => {
   await importarSessao({ cookies: [cookie()] }, async () => resposta());
   await assert.rejects(protocolar({ campos: { nome: 'Fulano' } }, async (url) => {
