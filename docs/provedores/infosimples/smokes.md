@@ -519,6 +519,27 @@ Repetido nos lotes 734/735 pela tela. **Fechado no mesmo dia:** `consultas.sinte
 ⚠️ Com a credencial, o próximo esperado é `620` de autorização pendente até o titular do login
 autorizar o portal da SEFAZ-MG (ver entrada abaixo).
 
+## 2026-09-23 · `sintegra/unificada` MG com gov.br de sistema — `620` BILLABLE R$ 0,23
+
+Lote 740, alvo `06981180000116` (CEMIG, BH/MG), já com `login_cpf`/`login_senha`. O `606` fechou, e
+veio `620`: *"É necessário autorizar a primeira vez manualmente o gov.br para ter acesso ao serviço
+que você solicitou (https://dfe-portal.svrs.rs.gov.br/NFE/CCC - faça login com gov.br no serviço
+disponível nesta página)"*. 🔴 **O portal do SINTEGRA-MG é o CCC da SVRS, NÃO o
+`cdt.fazenda.mg.gov.br` da CND Estadual** — autorizar um não libera o outro.
+
+**Fechado no mesmo dia:** o titular do login de sistema autorizou o CCC com o gov.br dele e o lote
+741 (mesmo alvo) deu `200` R$ 0,23 — Habilitado, IE `623221360087`, PDF arquivado. A exigência é da
+ORIGEM: a InfoSimples só executa a automação logando com a NOSSA credencial, não tem login próprio.
+🔴 O SINTEGRA-MG depende do gov.br PESSOAL do titular — trocar a senha ou revogar a autorização no
+CCC derruba a UF de volta para `620` faturado.
+
+## 2026-09-23 · `sintegra/unificada` — varredura de 9 UFs sem credencial (lote 742)
+
+Um CNPJ por UF, só `cnpj`+`uf`. **Nenhuma pediu gov.br** — MG segue sendo a única.
+`200`: MA, MT, PR, RN, RS. `612` (sem IE, billable): DF, GO, SC. `608` "não possui inscrição
+cadastrada" (billable R$ 0,15): AP — é o nada-consta do Amapá, não param errado. Já provadas antes
+com `200`: SP, RJ, MS. | R$ 1,57
+
 ## 2026-09-23 · `sefaz/mg/certidao-debitos` com gov.br de sistema — `620` BILLABLE R$ 0,23
 
 Alvo `09162318000143` (MARBOI), tentado porque o caminho direto (`cnd_estadual_direta_mg`) devolve
