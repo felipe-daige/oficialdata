@@ -36,6 +36,24 @@ it('perfil marketing abre o painel e vê o cliente novo', function () {
         ->assertSee('Joana');
 });
 
+it('badge de trial ativo aparece na ficha do lead — perdido na deduplicação, restaurado no componente', function () {
+    // `trial_used`/`trial_expires_at` estão em `MarketingClientesService::COLUNAS` (dado vivo),
+    // mas o card de identidade (`<x-marketing.painel-lead>`) nunca chegou a desenhar trial —
+    // ficou pra trás quando `cliente.blade.php` foi deduplicado contra o componente. Mesma
+    // condição e texto de antes da dedup (`git show 95b6554^:...cliente.blade.php`).
+    $this->cliente->update([
+        'trial_used' => true,
+        'trial_expires_at' => now()->addDays(5),
+    ]);
+
+    actingAs($this->marketing)
+        ->get('/app/marketing')
+        ->assertOk()
+        // Mesmo formatador que a view usa (`HoraBr::de`), e não `->format()` cru: perto da
+        // virada UTC/São Paulo os dois podem imprimir dias diferentes.
+        ->assertSee('em teste até '.\App\Support\HoraBr::de($this->cliente->trial_expires_at, 'd/m/Y'));
+});
+
 it('admin herda o acesso ao painel', function () {
     actingAs($this->admin)->get('/app/marketing')->assertOk();
 });
@@ -149,6 +167,59 @@ it('colega não apaga registro de contato alheio, admin apaga', function () {
         ->assertRedirect("/app/marketing/ficha/{$this->cliente->id}");
 
     expect(ContatoMarketing::find($contato->id))->toBeNull();
+});
+
+it('gate de remover é do ATOR, não do dono da conta — colaborador apaga o próprio, não o alheio', function () {
+    // Este é o teste que faltava: `destroy()` autorizava por `$request->user()`, que
+    // `ResolveAccountContext` troca pelo DONO em toda rota `/app/marketing/*` (não está na lista
+    // de rotas pessoais). Com ator === dono (todo `User::factory()` "solto" é dono da própria
+    // conta via `EnsureEmpresaPropriaExists`), o bug ficava invisível — só aparece com um
+    // colaborador de verdade, montado do mesmo jeito que
+    // `IniciarConversaLeadTest::"colaborador que não é dono..."`.
+    $dono = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE]);
+    $membership = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono);
+
+    $agente = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING]);
+    \App\Models\AccountMember::create([
+        'account_id' => $membership->account_id,
+        'user_id' => $agente->id,
+        'papel' => \App\Models\AccountMember::PAPEL_OPERADOR,
+        'permissoes' => \App\Models\AccountMember::permissoesPadrao(\App\Models\AccountMember::PAPEL_OPERADOR),
+        'entrou_em' => now(),
+    ]);
+
+    $colega = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING]);
+
+    $doAgente = ContatoMarketing::create([
+        'user_id' => $this->cliente->id,
+        'autor_id' => $agente->id,
+        'canal' => 'whatsapp',
+        'resultado' => 'pendente',
+        'contatado_em' => now(),
+    ]);
+
+    $doColega = ContatoMarketing::create([
+        'user_id' => $this->cliente->id,
+        'autor_id' => $colega->id,
+        'canal' => 'whatsapp',
+        'resultado' => 'pendente',
+        'contatado_em' => now(),
+    ]);
+
+    // O ATOR (não o dono, que tem perfil cliente e nunca poderia apagar nada aqui) remove o
+    // próprio registro.
+    actingAs($agente)
+        ->delete("/app/marketing/ficha/{$this->cliente->id}/contatos/{$doAgente->id}")
+        ->assertRedirect("/app/marketing/ficha/{$this->cliente->id}");
+
+    expect(ContatoMarketing::find($doAgente->id))->toBeNull();
+
+    // O mesmo ator não remove o registro de outra pessoa.
+    actingAs($agente)
+        ->delete("/app/marketing/ficha/{$this->cliente->id}/contatos/{$doColega->id}")
+        ->assertForbidden();
+
+    expect(ContatoMarketing::find($doColega->id))->not->toBeNull();
 });
 
 it('marketing continua fora do console admin', function () {

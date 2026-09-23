@@ -683,10 +683,21 @@ class WhatsappController extends Controller
         // o nono dígito — os dois queimavam uma chamada paga na Evolution fadada a devolver erro.
         // `RegraTelefoneBr` é a MESMA regra do formulário; rodada à mão porque aqui o valor vem do
         // cadastro, não de um `Request` a validar.
-        $erroTelefone = null;
-        (new RegraTelefoneBr)->validate('telefone', $telefone, function (string $mensagem) use (&$erroTelefone) {
-            $erroTelefone = $mensagem;
-        });
+        //
+        // 🔴 `RegraTelefoneBr::validate()` retorna cedo em `blank($value)` SEM falhar — por
+        // desenho: ela só valida o formato, e a obrigatoriedade fica com o `required` do
+        // formulário que a usa. Aqui não existe form nenhum no meio; cadastro com telefone vazio
+        // vira `TelefoneBr::canonico('')` = string vazia, a regra deixa passar de propósito, e o
+        // vazio seguiria até `EvolutionWhatsappService::enviarTexto('')` — chamada paga. O antigo
+        // `strlen() in [10, 11]` cobria isso de graça (vazio tem `strlen() === 0`); o check
+        // explícito abaixo é o que falta pra regra nova cobrir o mesmo caso.
+        $erroTelefone = blank($telefone) ? 'Telefone vazio.' : null;
+
+        if ($erroTelefone === null) {
+            (new RegraTelefoneBr)->validate('telefone', $telefone, function (string $mensagem) use (&$erroTelefone) {
+                $erroTelefone = $mensagem;
+            });
+        }
 
         if ($erroTelefone !== null) {
             throw ValidationException::withMessages([

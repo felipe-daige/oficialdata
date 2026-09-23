@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Marketing;
 
 use App\Http\Controllers\Controller;
 use App\Models\ContatoMarketing;
+use App\Models\User;
 use App\Services\Marketing\MarketingClientesService;
+use App\Support\AccountContext;
 use App\Support\HoraBr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 /**
@@ -84,12 +87,28 @@ class MarketingContatoController extends Controller
     {
         abort_if((int) $contato->user_id !== $id, 404);
 
-        $ator = $request->user();
+        // ATOR, não `$request->user()`: fora das rotas pessoais o `ResolveAccountContext` troca
+        // o usuário resolvido pelo DONO da conta, e `painel-lead.blade.php` já decide o botão
+        // "Remover" pelo ator (mesmo fallback de `WhatsappController::ator()`). Autorizar aqui
+        // pelo dono divergia da view nos dois sentidos: registro do ator via o botão e batia 403
+        // ao clicar; registro criado por `store()` (que grava `autor_id` do dono) escondia o
+        // botão do próprio ator que poderia apagá-lo.
+        $ator = $this->ator();
         abort_if(! $ator->is_admin && (int) $contato->autor_id !== (int) $ator->id, 403);
 
         $contato->delete();
 
         return $this->voltar($request, $id, 'Registro de contato removido.');
+    }
+
+    /**
+     * Quem está operando de fato. Mesmo fallback de `WhatsappController::ator()` — este
+     * controller também é alcançado por rotas `/app/marketing/*`, onde `ResolveAccountContext`
+     * substitui `$request->user()` pelo dono da conta.
+     */
+    private function ator(): ?User
+    {
+        return app()->bound(AccountContext::class) ? app(AccountContext::class)->actor() : Auth::user();
     }
 
     /**

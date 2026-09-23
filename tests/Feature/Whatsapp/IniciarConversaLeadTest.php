@@ -192,6 +192,29 @@ it('recusa lead sem telefone em forma brasileira e não chama a origem', functio
     expect(WhatsappConversa::count())->toBe(0);
 });
 
+it('recusa lead com telefone vazio e não chama a origem', function () {
+    // `RegraTelefoneBr::validate()` retorna cedo em `blank($value)` sem falhar — ela só valida
+    // formato, a obrigatoriedade é do `required` do formulário. Aqui não há formulário: o
+    // telefone vem do cadastro, e `TelefoneBr::canonico('')` continua vazio, que a regra
+    // deixaria passar sem o check explícito. Sem ele o vazio chegava até
+    // `EvolutionWhatsappService::enviarTexto('')` — chamada paga na Evolution. `''` porque
+    // `telefone` é `NOT NULL` no schema — `null` estoura a constraint antes de a rota rodar.
+    Http::fake();
+
+    $semTelefone = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_CLIENTE,
+        'telefone' => '',
+    ]);
+
+    actingAs($this->marketing)
+        ->post("/app/whatsapp/lead/{$semTelefone->id}/iniciar", ['corpo' => 'Oi'])
+        ->assertSessionHasErrors('corpo');
+
+    Http::assertNothingSent();
+    expect(WhatsappConversa::count())->toBe(0);
+});
+
 it('agente de whatsapp sem perfil de marketing não abre conversa com lead', function () {
     // `EnsureWhatsappAcesso` é mais largo que `EnsureMarketing`: cobre override por
     // `whatsapp_agentes`. Quem não pode ver a ficha do lead não pode abordá-lo.

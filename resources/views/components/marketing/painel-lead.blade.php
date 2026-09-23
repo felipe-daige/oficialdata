@@ -40,6 +40,10 @@
         'descartado' => '#b91c1c',
     ];
 
+    // Mesma condição do card antes da deduplicação (`git show 95b6554^:...cliente.blade.php`):
+    // trial só conta enquanto `trial_used` estiver marcado E o prazo ainda não tiver vencido.
+    $trialAtivo = $cliente->trial_used && $cliente->trial_expires_at && \Carbon\Carbon::parse($cliente->trial_expires_at)->isFuture();
+
     $ultimo = (string) ($cliente->ultimo_contato_resultado ?? '');
     $encerrado = in_array($ultimo, \App\Models\ContatoMarketing::RESULTADOS_ENCERRADOS, true);
     $retorno = $cliente->proximo_retorno_em && ! $encerrado ? \Carbon\Carbon::parse($cliente->proximo_retorno_em) : null;
@@ -84,6 +88,9 @@
             @endif
             @if(! $cliente->email_verified_at)
                 <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#b45309">e-mail não confirmado</span>
+            @endif
+            @if($trialAtivo)
+                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#7c3aed">em teste até {{ HoraBr::de($cliente->trial_expires_at, 'd/m/Y') }}</span>
             @endif
         </div>
 
