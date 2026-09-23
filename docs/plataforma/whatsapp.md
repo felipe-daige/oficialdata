@@ -330,6 +330,55 @@ desses contatos, já que `findContacts`/`findChats` não trazem nada disso.
   chapéu `marketing` — `AdminNav::grupoDoCaminho()` nunca marca esse grupo como ativo (só considera
   caminho `/app/admin/*`), o que é o comportamento certo.
 
+## Abordagem a partir do marketing (2026-09-22)
+
+O painel de marketing (`docs/plataforma/perfil-marketing.md`) e o inbox de WhatsApp deixaram de ser
+dois mundos: o botão "Abrir WhatsApp" de um lead leva para cá, e a conversa carrega a ficha do lead
+de volta.
+
+- **`whatsapp_conversas.lead_user_id`** (FK `users`, nullable, `ON DELETE SET NULL`, indexada) é o
+  vínculo com o LEAD do marketing — eixo diferente de `cliente_id`/`participante_id`. Resolvido por
+  `App\Support\Whatsapp\ResolvedorContato::porTelefone()`, que devolve `[cliente_id,
+  participante_id, lead_user_id]` com **match único obrigatório**: dois cadastros de `users`
+  (`is_admin=false`, `perfil=cliente`, sem anonimização) no mesmo telefone devolvem `null` em vez de
+  chutar. A query espelha os três predicados de `MarketingClientesService::somenteClientes()` — sem
+  isso o inbox vincularia a conversa à conta de quem opera o painel. Efeito colateral: um lead que
+  escreve PRIMEIRO (antes de qualquer abordagem) já nasce com `lead_user_id` preenchido pelo
+  webhook, sem precisar do botão do marketing.
+- **`GET /app/whatsapp?lead={id}`** é o destino do botão. Duas saídas, nunca uma terceira:
+  - já existe conversa para aquele lead (por `lead_user_id` ou, na ausência, pelo telefone
+    canônico do cadastro) → redirect para ela, carimbando `lead_user_id` na hora se a conversa
+    tinha nascido sem o vínculo (por exemplo, criada pelo webhook antes de alguém clicar no botão);
+  - não existe → abre um **rascunho**: a thread nasce pré-preenchida com o texto de
+    `MensagensMarketing::paraCliente()` (`?modelo=` escolhe qual, senão o primeiro que serve para a
+    persona). 🔴 **Nada é gravado no rascunho** — nem conversa, nem mensagem, nem
+    `contatos_marketing`. Só existe em memória até o envio de fato.
+- **`POST /app/whatsapp/lead/{lead}/iniciar`** (`WhatsappController::iniciarComLead`) é quem envia o
+  rascunho. 🔴 **Envia primeiro, grava depois**: chama `EvolutionWhatsappService::enviarTexto()` e só
+  então cria a conversa, usando o `key.remoteJid` **que a resposta da Evolution devolveu** — nunca
+  um JID montado aqui (a origem normaliza nono dígito e `@lid`; um JID inventado criaria uma
+  conversa órfã que o webhook nunca casaria, estourando a unique `(instance, remote_jid)` na
+  primeira mensagem recebida). Envio que a Evolution não confirma (`key.remoteJid`/`key.id`
+  ausentes) não grava nada — zero linhas, mesmo efeito de "nunca ter clicado".
+- **Auto-registro de `ContatoMarketing`** (`canal=whatsapp`, `resultado=pendente`) dispara **só
+  quando a conversa nasce**, dentro do mesmo bloco que decide `$nasceuAgora` — nunca por mensagem. Um
+  `iniciar` repetido na mesma conversa (corrida com o redirect, ou requisição direta) não duplica a
+  linha de "quem já foi abordado".
+- **O painel do lead dentro da thread** (`<x-marketing.painel-lead origem="whatsapp">`,
+  `WhatsappController::painelLead()`) tem **gate próprio**, mais estreito que o da rota:
+  `EnsureWhatsappAcesso` cobre o override de `whatsapp_agentes` (agente liberado fora do padrão
+  admin/marketing), mas só quem passa em `podeAcessarMarketing()` vê a ficha. Sem isso, um agente
+  de suporte liberado só para o inbox enxergaria dado de lead que a fronteira do marketing não deixa
+  passar. Os dados vêm sempre da projeção fechada de `MarketingClientesService` — nunca de
+  `User::find()` direto. `WhatsappController::mensagens()` devolve `painel_html` no mesmo JSON da
+  troca de conversa, porque a troca é 100% AJAX: sem isso o `<aside>` ficaria com o card — e o
+  `action` do formulário — do lead ANTERIOR, e registrar contato gravaria na pessoa errada enquanto
+  a thread na tela já era de outra.
+
+**Backlog:** `EvolutionWhatsappService::enviarTexto()` segue **não testado com número real** (ver
+seção "Testado em 2026-09-22" acima) — a rota `iniciar` é o primeiro caminho de produção que vai
+exercitá-lo de fato. Marcar aqui assim que o primeiro `iniciar` real rodar em produção.
+
 ## Backfill do histórico (`whatsapp:importar-historico`)
 
 O webhook só grava mensagem **NOVA** — o número já vinha em uso antes da conexão (113

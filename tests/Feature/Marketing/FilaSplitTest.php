@@ -34,7 +34,10 @@ it('?lead seleciona aquele lead no painel', function () {
     actingAs($this->marketing)
         ->get("/app/marketing?lead={$this->lead->id}")
         ->assertOk()
-        ->assertSee('Contabilidade Prado');
+        ->assertSee('Contabilidade Prado')
+        // Nome prova aparência; o `action` prova onde o registro cai. Foi a asserção que faltava
+        // quando o painel da thread ficava preso no lead anterior.
+        ->assertSee("/app/marketing/ficha/{$this->lead->id}/contatos", false);
 });
 
 it('?lead invisível ao marketing responde 404', function () {

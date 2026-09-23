@@ -1,3 +1,10 @@
+---
+status: em-andamento
+atualizado: 2026-09-22
+owner: Felipe / Claude
+tags: [plataforma, marketing, whatsapp]
+---
+
 # Perfil de marketing
 
 Terceiro perfil de acesso, criado em 2026-09-03. Até então o sistema era binário: `users.is_admin`
@@ -51,19 +58,33 @@ A lista também exclui funcionários (admin e marketing) e contas anonimizadas: 
 atendido não volta como lead. Um `GET` na ficha de quem está fora responde 404, não 403 — não se
 confirma nem que aquele id existe.
 
-## Conversar é fora do sistema
+## Conversar é dentro do sistema
 
-O painel **não envia mensagem por conta própria** — abre o cliente de e-mail da própria pessoa, ou
-o painel de WhatsApp INTERNO (`/app/whatsapp?lead={id}`). 🔴 **Nunca `wa.me`** (removido na Task 6,
-2026-09-22): mandar pelo `wa.me` manda a mensagem pelo aparelho pessoal de quem clicou, fora do
-sistema — sem bolha, sem confirmação de entrega, sem histórico. `TelefoneBr::linkWhatsapp()`
-continua existindo (é utilitário genérico), mas `MensagensMarketing::paraCliente()` não chama mais
-e o array de modelos não traz a chave `whatsapp`. O que o sistema guarda é o desfecho, em
-`contatos_marketing`: canal, resultado, anotação, quando e quem.
+🔴 **Deixou de ser verdade que "o painel não envia mensagem"** (Task 7, 2026-09-22 — ver
+`docs/plataforma/whatsapp.md`, seção "Abordagem a partir do marketing"). O botão da ficha
+(`Abrir WhatsApp`) leva a `/app/whatsapp?lead={id}`: a mensagem sai pela nossa própria instância
+Evolution e fica registrada com bolha, confirmação de entrega (ack) e histórico, exatamente como
+qualquer outra conversa do inbox. `wa.me` **saiu** — não existe mais caminho paralelo pelo aparelho
+pessoal de quem clicou. `TelefoneBr::linkWhatsapp()` continua existindo (é utilitário genérico, sem
+chamador hoje), mas `MensagensMarketing::paraCliente()` não chama mais e o array de modelos não traz
+a chave `whatsapp` — só `texto` (pro painel) e `mailto`.
 
-Sem esse registro, a lista de clientes novos não teria como parar de oferecer quem já foi abordado
-ontem — dois cadastros por dia viram dois contatos duplicados por semana. `resultado = pendente` é o
-contato ABERTO: já se falou, ainda não se sabe o desfecho.
+O que o sistema guarda é o desfecho, em `contatos_marketing`: canal, resultado, anotação, quando e
+quem. Isso não mudou — o que mudou é que a **primeira linha nasce sozinha**: assim que a conversa é
+criada (pelo botão do marketing, ou por um lead que escreve primeiro), `WhatsappController::iniciarComLead`
+grava um `ContatoMarketing` (`canal=whatsapp`, `resultado=pendente`) automaticamente, sem exigir que
+alguém preencha o formulário à mão. `resultado = pendente` continua sendo o contato ABERTO: já se
+falou, ainda não se sabe o desfecho — quem fecha esse desfecho é o registro manual de
+"Atualizar a situação", agora feito de dentro da própria thread.
+
+A **fronteira de dados não mudou**: `MarketingClientesService::COLUNAS` continua sendo a projeção
+fechada (nome, e-mail, telefone, empresa, cargo, o que respondeu no cadastro — nunca saldo, consumo,
+CPF/CNPJ) e o painel do lead dentro do inbox de WhatsApp (`<x-marketing.painel-lead origem="whatsapp">`)
+a respeita: lê da mesma projeção, nunca de `User::find()` direto, e tem gate próprio
+(`podeAcessarMarketing()`) mais estreito que o da rota do inbox.
+
+Sem o registro em `contatos_marketing`, a lista de clientes novos não teria como parar de oferecer
+quem já foi abordado ontem — dois cadastros por dia viram dois contatos duplicados por semana.
 
 Só o autor apaga o próprio registro (o admin apaga qualquer um): registro de conversa é memória
 compartilhada da equipe.
@@ -185,13 +206,25 @@ explícito "falei às 20h" virava 20h UTC — 17h na tela do colega, três horas
 
 ## Registrar sem sair da lista
 
-A lista tem uma **gaveta** (um formulário só para a tabela inteira, com o `action` trocado por JS).
-Quem trabalha a fila registra dez seguidos, e abrir/fechar ficha em cada um era o atrito que
-mantinha `contatos_marketing` vazio. Ao salvar, a volta é para a lista **com o mesmo filtro**.
+🔴 **A gaveta morreu na Task 6 (2026-09-22) — virou split.** `/app/marketing` não é mais uma tabela
+com formulário injetado por JS: é duas colunas, a fila estreita à esquerda (`#mkt-fila`,
+`partials/fila.blade.php`) e a ficha do lead selecionado à direita (`#mkt-painel`,
+`<x-marketing.painel-lead>` — a MESMA peça usada em `/app/marketing/ficha/{id}` e na coluna ao lado
+da thread do WhatsApp). Clicar noutro lead da fila (`data-mkt-lead`, `public/js/marketing-fila.js`)
+troca só o `#mkt-painel` via `fetch`, sem recarregar a fila nem perder a rolagem — o mesmo problema
+que a gaveta resolvia, sem o formulário viajar escondido dentro da tabela.
+
+Quem trabalha a fila registra dez seguidos porque o formulário ("Atualizar a situação",
+`<x-marketing.registro-contato origem="marketing">`) já está ao lado do lead, sem abrir/fechar
+ficha nenhuma. Ao salvar, a volta é para o split **com o mesmo lead selecionado e os mesmos
+filtros** (`MarketingContatoController::voltar()`, branch `origem === 'marketing'`).
 
 🔴 O destino da volta é remontado pela rota nomeada a partir dos filtros conhecidos
-(`origem=lista`), nunca `redirect()->to($request->input('voltar'))` — isso seria um open redirect
-esperando um forjador de formulário. Há teste para isso.
+(`$request->only(['q', 'situacao', 'dias', 'ordenar', 'persona', 'page'])` + `lead`), nunca
+`redirect()->to($request->input('voltar'))` — isso seria um open redirect esperando um forjador de
+formulário. A mesma peça de registro tem uma terceira porta, `origem="whatsapp"`, que devolve para
+a conversa (`conversa_id`) em vez do split — ver `docs/plataforma/whatsapp.md`. Há teste para as
+três em `tests/Feature/Marketing/FilaSplitTest.php`.
 
 ## Modelos de mensagem
 
@@ -202,8 +235,12 @@ mexer em Blade.
 - Placeholders: `{primeiro_nome}`, `{nome}`, `{empresa}`, `{objetivo}`, `{perfil}`.
 - 🔴 **Frase sem buraco:** o modelo que usa um campo que aquele cadastro não tem é DESCARTADO, não
   renderizado com um espaço no meio. `personas` restringe o modelo a um perfil declarado.
-- Na ficha, trocar o modelo troca o texto e os DOIS links (wa.me e mailto); o texto é editável e os
-  links seguem a edição — quem ajustou a frase espera que o WhatsApp abra com o que está na tela.
+- 🔴 **Não há mais seletor de modelo nem os DOIS links (wa.me e mailto) editáveis lado a lado** —
+  isso saiu com a gaveta na Task 6. `<x-marketing.painel-lead>` usa só o **primeiro** modelo que
+  serve para a persona (`$modelos[0]`, ver `MensagensMarketing::paraCliente()`): o botão "Abrir
+  WhatsApp" leva a `/app/whatsapp?lead={id}&modelo={slug}` — quem escolhe/edita a frase é o painel
+  de WhatsApp, onde o rascunho nasce editável na caixa de texto antes de enviar (nada gravado até
+  o envio) — e "Escrever e-mail" é um `mailto:` fixo, já com assunto e corpo preenchidos.
 
 ## A aba Funil
 
@@ -235,8 +272,10 @@ Definir/remover o perfil: `/app/admin/usuarios/{id}` › **Perfil marketing** (m
 grava em `admin_action_logs` como `promover_marketing` / `rebaixar_marketing`).
 
 Testes: `tests/Feature/Marketing/PainelMarketingTest.php`,
-`tests/Feature/Marketing/FunilMarketingTest.php` e
-`tests/Feature/Marketing/ChapeuNavegacaoTest.php`.
+`tests/Feature/Marketing/FunilMarketingTest.php`,
+`tests/Feature/Marketing/ChapeuNavegacaoTest.php`,
+`tests/Feature/Marketing/PainelLeadTest.php` (a ficha, `<x-marketing.painel-lead>`) e
+`tests/Feature/Marketing/FilaSplitTest.php` (o split — Task 6/7, 2026-09-22).
 
 ⚠️ O banco de teste é compartilhado entre sessões: falha em massa de "relation does not exist" é
 colisão, não regressão. Para uma medição limpa, rode com um config próprio apontando outro
