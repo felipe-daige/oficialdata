@@ -323,11 +323,21 @@ class ProcessosController extends Controller
         // o que monitorar.
         $totalDaParte = $query === null ? 0 : (clone $query)->count();
 
+        $expansao = app(\App\Services\Consultas\ExpansaoPaginasService::class);
+
         if ($query !== null) {
-            $query->whereBetween('ultima_vez_visto_em', [
-                $lote->created_at,
-                $lote->processado_em?->copy()->addMinute() ?? now(),
-            ]);
+            // A janela do lote MAIS a de cada expansão de páginas comprada a partir dele: o que o
+            // cliente pagou para ver na página 2..N tem de aparecer na tela que o fez comprar.
+            $janelas = array_merge(
+                [[$lote->created_at, $lote->processado_em?->copy()->addMinute() ?? now()]],
+                $expansao->janelasDeExpansao($lote),
+            );
+
+            $query->where(function ($q) use ($janelas) {
+                foreach ($janelas as [$inicio, $fim]) {
+                    $q->orWhereBetween('ultima_vez_visto_em', [$inicio, $fim]);
+                }
+            });
         }
 
         $total = $query === null ? 0 : (clone $query)->count();
@@ -350,6 +360,9 @@ class ProcessosController extends Controller
             // o progresso se ficar só no cache.
             'fontesDoLote' => $this->fontesDoLote($lote),
             'temMaisPaginas' => $this->loteTemMaisPaginas($lote),
+            // A OFERTA de cada tribunal que declarou mais páginas — no topo da própria tela, não
+            // num link para outra. Mesma montagem do grupo por cliente (`ExpansaoPaginasService::oferta`).
+            'ofertasExpansao' => $this->ofertasExpansao($lote, $expansao),
             // Quantos processos desta parte o acervo já tinha e a busca NÃO tocou. É o que impede
             // a tela de parecer o acervo inteiro — e o que dá ao usuário o caminho para o resto.
             'jaNoAcervo' => max(0, $totalDaParte - $total),
@@ -1655,6 +1668,26 @@ class ProcessosController extends Controller
                 ),
             ])->values(),
         ]);
+    }
+
+    /**
+     * Uma oferta por (resultado × tribunal do lote) que ainda tem página para vender.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function ofertasExpansao(\App\Models\ConsultaLote $lote, \App\Services\Consultas\ExpansaoPaginasService $expansao): array
+    {
+        $ofertas = [];
+
+        foreach (\App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->get() as $resultado) {
+            foreach ((array) ($lote->fontes_selecionadas ?? []) as $chave) {
+                if (($oferta = $expansao->oferta($resultado, (string) $chave)) !== null) {
+                    $ofertas[] = $oferta;
+                }
+            }
+        }
+
+        return $ofertas;
     }
 
     /**

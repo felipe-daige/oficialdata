@@ -102,18 +102,25 @@ function loteSigefTruncado(User $user): array
 
 it('mostra o seletor de paginas com o preco exato no detalhe do lote', function () {
     $user = User::factory()->create();
-    [$lote] = loteComPaginasPendentes($user);
+    [$lote, $resultado] = loteComPaginasPendentes($user);
 
-    // 39 páginas restantes × R$ 0,50. O preço só existe aqui: o total de páginas veio da origem.
+    // 39 páginas restantes × o preço que o serviço COBRA (`orcamento`, o mesmo que `iniciar()`
+    // debita). 🔴 Até 2026-09-23 este teste exigia o fixo `preco_pagina_adicional` (R$ 0,50) — o
+    // card anunciava um valor e o débito era outro; o lote 739 mostrou "R$ 20,00" na tela e R$ 0,00
+    // na cobrança.
+    $orc = app(App\Services\Consultas\ExpansaoPaginasService::class)->orcamento($resultado, 'tjsp_primeiro_grau');
+    $total = 'R$ '.number_format($orc['preco'], 2, ',', '.');
     $this->actingAs($user)->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('39 páginas disponíveis')
         ->assertSee('até 25 processos por página')
         ->assertSee('Quantidade de páginas')
-        ->assertSee('Carregar 39 páginas — R$ 19,50')
-        // Label + margem do input somam 1,25rem; o botão usa o mesmo recuo e alinha pelo topo.
-        ->assertSee('sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-start', false)
-        ->assertSee('hover:opacity-90 sm:mt-5', false)
+        ->assertSee('Carregar 39 páginas — '.$total)
+        // Campo e botão na MESMA linha e com a mesma altura (h-11); o rótulo fica sozinho em cima.
+        // A versão em grade desalinhava: o rótulo quebrava em 2 linhas na coluna de 9rem.
+        ->assertSee('mt-1 flex flex-col gap-3 sm:flex-row', false)
+        ->assertSee('auth-control h-11 w-full shrink-0', false)
+        ->assertSee('auth-control inline-flex h-11 w-full', false)
         // Modal de confirmação: é uma COBRANÇA, então a conta fechada precisa estar na página.
         ->assertSee('id="expandir-paginas-modal"', false)
         ->assertSee('Carregar páginas adicionais')
@@ -122,14 +129,15 @@ it('mostra o seletor de paginas com o preco exato no detalhe do lote', function 
 
 it('oferece somente as paginas seguras do SIGEF e estrutura cada registro para leitura', function () {
     $user = User::factory()->create();
-    [$lote] = loteSigefTruncado($user);
+    [$lote, $resultado] = loteSigefTruncado($user);
+    $orc = app(App\Services\Consultas\ExpansaoPaginasService::class)->orcamento($resultado, 'sigef_parcelas');
 
     $html = $this->actingAs($user)->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('94 parcelas certificadas encontradas. Esta consulta trouxe 10 parcelas.')
         ->assertSee('4 páginas disponíveis')
         ->assertSee('até 10 parcelas por página')
-        ->assertSee('Carregar 4 páginas — R$ 2,00')
+        ->assertSee('Carregar 4 páginas — R$ '.number_format($orc['preco'], 2, ',', '.'))
         ->assertSee('A origem informou 10 páginas no total')
         ->assertSee('coletar somente as 5 primeiras')
         ->assertSee('Fazenda Rio Corrente - GLEBA A')

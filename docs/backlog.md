@@ -502,3 +502,4 @@ tags: [backlog]
 - [x] 2026-09-22 — TJMT: 3 cards de vitrine (certidão cível, criminal, pesquisa processual) nascem em manutenção — PJe institucional fora do ar por incidente de segurança, sem e-SAJ/eproc, sem pesquisa processual paga na InfoSimples ([vertical advocacia](verticais/advocacia/README.md)).
 
 - [x] 2026-09-22 — 🟢 TJGO: pesquisa processual NO AR (Projudi "Pública processual", achado ao lado dos forms de login que a leitura antiga via como bloqueio). Preço = mesma escada da família Projudi/eproc. Sem canário próprio ainda ([provedor](provedores/tjgo-projudi/README.md), [vertical advocacia](verticais/advocacia/README.md)).
+- [x] 2026-09-22 — TJGO: ficha aberta por linha (mesmo token) marca a INSTÂNCIA por processo — o grau no TJGO é fase dos mesmos autos, não outro processo. Falta medir um processo parado na Câmara ([provedor §Ficha](provedores/tjgo-projudi/README.md)).

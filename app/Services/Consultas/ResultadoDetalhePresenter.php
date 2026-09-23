@@ -354,6 +354,9 @@ class ResultadoDetalhePresenter
         // ar sem estas duas linhas: a fonte cobrava e o resultado não a mostrava.
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
+        // 🔴 MESMO BUG, TJGO desta vez (2026-09-22, achado ao investigar "não tem nada" numa
+        // consulta real): Projudi público do TJGO foi ao ar sem entrar nesta lista.
+        'tjgo_projudi_processos',
         'tjrs_eproc_primeiro_grau',
         'tjsc_eproc_primeiro_grau',
         'tjmg_eproc_segundo_grau',
@@ -672,6 +675,7 @@ class ResultadoDetalhePresenter
         'tjpr_scmpp_segundo_grau' => 'TJPR-2',
         'tjpr_projudi_primeiro_grau' => 'TJPR-PJ-1',
         'tjpr_projudi_segundo_grau' => 'TJPR-PJ-2',
+        'tjgo_projudi_processos' => 'TJGO-PJ',
         'tjrs_eproc_primeiro_grau' => 'TJRS-1',
         'tjsc_eproc_primeiro_grau' => 'TJSC-1',
         'tjmg_eproc_segundo_grau' => 'TJMG-2',
@@ -1719,13 +1723,20 @@ class ResultadoDetalhePresenter
                     $dados[$chave],
                     $resultado->getKey(),
                 ),
-                default => $this->blocoCertidao(
-                    $chave,
-                    $dados[$chave],
-                    $ufFallback,
-                    in_array($chave, ['cnd_federal', 'cnd_federal_direta'], true) ? $notaFederal : null,
-                    $resultado->getKey(),
-                ),
+                // 🔴 Pesquisa processual que não está na lista acima é PESQUISA, não certidão. A lista
+                // é manual e ficou para trás (lote 739, 2026-09-23): TJGO, TJMG, TJRJ, TJRS, TJSC,
+                // TJPR, TJMS, TJDFT… caíam no `blocoCertidao` — selo "Irregular" numa relação de
+                // processos e SEM a oferta de páginas. `ehPesquisaProcessual` lê o grupo da fonte,
+                // então tribunal novo nasce certo sem ninguém lembrar desta lista.
+                default => $this->ehPesquisaProcessual($chave)
+                    ? $this->blocoConsultaPublica($chave, $dados[$chave], $resultado->getKey())
+                    : $this->blocoCertidao(
+                        $chave,
+                        $dados[$chave],
+                        $ufFallback,
+                        in_array($chave, ['cnd_federal', 'cnd_federal_direta'], true) ? $notaFederal : null,
+                        $resultado->getKey(),
+                    ),
             };
 
             if ($bloco) {
@@ -4005,6 +4016,9 @@ class ResultadoDetalhePresenter
             // sem dizer em nenhum se o alvo processa ou é processado.
             'parte_consultada' => 'Parte consultada',
             'recebido_em' => 'Recebido em',
+            // TJGO: a busca é única para os dois graus e a instância vem da ficha, por processo
+            // (`TjgoProjudiProcessosFonte::instancia()`). Não é `grau`, que aqui é "Grau de risco".
+            'instancia' => 'Instância',
             'address' => 'Endereço',
             'program' => 'Programa',
             'list' => 'Lista',
@@ -4556,44 +4570,24 @@ class ResultadoDetalhePresenter
         }
 
         $fonte = app(FonteRegistry::class)->get($chave);
-        if (! $fonte instanceof FontePaginada) {
+        $resultado = \App\Models\ConsultaResultado::find($resultadoId);
+        if (! $fonte instanceof FontePaginada || $resultado === null) {
             return null;
         }
 
-        $totalPaginas = (int) ($d['total_paginas'] ?? 0);
-        $paginaMaxima = min($totalPaginas, $fonte->paginaMaximaConsultavel() ?? $totalPaginas);
-        $coletadas = array_values(array_unique(array_map('intval', array_merge(
-            [(int) ($d['pagina_atual'] ?? 1)],
-            (array) ($d['paginas_coletadas'] ?? []),
-        ))));
+        // 🔴 A MESMA oferta do `ExpansaoPaginasService`, que é quem cobra. A montagem própria que
+        // vivia aqui usava o fixo `preco_pagina_adicional` (R$ 1,00/página): o card do lote 739
+        // anunciava "20 páginas — R$ 20,00" enquanto a tela da busca, para o mesmo usuário, dizia
+        // R$ 0,00 — que era o valor que `iniciar()` debitaria. Preço exibido ≠ preço cobrado.
+        $oferta = app(\App\Services\Consultas\ExpansaoPaginasService::class)->oferta($resultado, $chave);
 
-        $coletadasConsultaveis = array_values(array_intersect($coletadas, range(1, max(1, $paginaMaxima))));
-        $restantes = max(0, $paginaMaxima - count($coletadasConsultaveis));
-        if ($restantes === 0) {
+        if ($oferta === null || ($oferta['em_andamento'] ?? false)) {
             return null;
         }
 
-        // Fallbacks espelham `config/advocacia.php` — divergir faria a tela anunciar um preço e o
-        // serviço cobrar outro se a config sumisse.
-        $maxPorVez = min($restantes, max(1, (int) config('advocacia.paginacao.max_paginas', 20)));
-        $precoPagina = (float) config('advocacia.paginacao.preco_pagina_adicional', 1.00);
-        $preco = round($maxPorVez * $precoPagina, 2);
-
-        return [
-            // Sugestão inicial do seletor = tudo o que cabe numa execução; o usuário reduz.
-            'paginas' => $maxPorVez,
-            'disponiveis' => $restantes,
-            'max_por_vez' => $maxPorVez,
-            'total_paginas_origem' => $totalPaginas,
-            'total_paginas_consultaveis' => $paginaMaxima,
-            'paginas_fora_limite' => max(0, $totalPaginas - $paginaMaxima),
-            'itens_por_pagina' => $fonte->paginasPorChamada(),
+        return $oferta + [
             'item_singular' => $fonte->itemPaginadoSingular(),
             'item_plural' => $fonte->itemPaginadoPlural(),
-            'preco_pagina' => $precoPagina,
-            'preco' => $preco,
-            'preco_label' => 'R$ '.number_format($preco, 2, ',', '.'),
-            'url' => route('app.consulta.paginas.expandir', ['resultado' => $resultadoId, 'fonte' => $chave]),
         ];
     }
 
@@ -4601,6 +4595,12 @@ class ResultadoDetalhePresenter
     private function notaPaginacao(string $chave, array $d, ?array $expansao): ?string
     {
         if (empty($d['tem_mais_paginas'])) {
+            return null;
+        }
+
+        if ($expansao !== null && ! empty($expansao['teto_atingido'])) {
+            // O aviso de teto (com o caminho do suporte) já diz tudo; "carregue as necessárias"
+            // ofereceria uma compra que não existe.
             return null;
         }
 

@@ -36,6 +36,11 @@ de plano `personalizado` continua única.
 de óbito —, porque o valor é do cartório e sai da nossa conta PJ. A exceção escrita naquela fonte
 continua soberana e pode zerá-la de propósito. Regra em `AcordoComercial::regra()`.
 
+**Páginas por consulta (2026-09-23):** `beneficios.teto_paginas` libera a relação processual acima
+do teto padrão de 200 páginas — é o pedido que chega pelo aviso "A relação continua no tribunal →
+Falar com o suporte". Vazio herda; número vira o teto da conta; **0 = sem teto**. Ver
+`docs/plataforma/camada-consultas/paginacao-sob-demanda.md`.
+
 Corporativo com assinatura vigente já cobra ao custo, sem precisar de acordo especial. Trial concede recursos, mas cobra investigação a R$ 1 por fonte. Use Personalizado para condições diferentes dessas regras; domínio de e-mail não concede benefício.
 
 Em Usuários → Plano e assinatura → Personalizado, admin define cobrança padrão (tabela, custo ou

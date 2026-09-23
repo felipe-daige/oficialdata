@@ -222,3 +222,49 @@ test('o preco da pagina e o preco da fonte no plano do usuario, nao o config fix
         // A trava do teste: o número fixo do config NÃO decide mais.
         ->and($o['preco_pagina'])->not->toBe(0.50);
 });
+
+test('teto por CONSULTA: acima dele não se vende página, e a oferta diz até onde vai', function () {
+    // Decisão de 2026-09-23: o Estado de Goiás tem 7.989 páginas no TJGO — ~65 h de fila a ~30 s
+    // por página, horas de um worker que todos os clientes dividem. Pela tela vai até o teto; o
+    // resto é pedido ao suporte.
+    config()->set('advocacia.paginacao.teto_paginas_por_consulta', 200);
+    config()->set('advocacia.paginacao.max_paginas', 50);
+    $r = resultadoComBloco(['total_paginas' => 7989, 'pagina_atual' => 1, 'tem_mais_paginas' => true, 'registros' => []]);
+
+    $servico = app(ExpansaoPaginasService::class);
+    $o = $servico->orcamento($r, 'tjsp_primeiro_grau');
+    $oferta = $servico->oferta($r, 'tjsp_primeiro_grau');
+
+    expect($o['paginas_disponiveis'])->toBe(199)
+        ->and($o['paginas_restantes'])->toBe(50)
+        ->and($o['total_paginas_consultaveis'])->toBe(200)
+        ->and($o['paginas_fora_limite'])->toBe(7789)
+        ->and($oferta['teto_da_conta'])->toBe(200)
+        ->and($oferta['contato_url'])->toContain('/app/suporte');
+});
+
+test('teto atingido: nada a vender, mas a oferta vira AVISO com o caminho do suporte', function () {
+    config()->set('advocacia.paginacao.teto_paginas_por_consulta', 200);
+    $r = resultadoComBloco([
+        'total_paginas' => 7989, 'pagina_atual' => 1, 'tem_mais_paginas' => true, 'registros' => [],
+        'paginas_coletadas' => range(1, 200),
+    ]);
+
+    $servico = app(ExpansaoPaginasService::class);
+
+    expect($servico->orcamento($r, 'tjsp_primeiro_grau'))->toBeNull();
+
+    $aviso = $servico->oferta($r, 'tjsp_primeiro_grau');
+    expect($aviso['teto_atingido'])->toBeTrue()
+        ->and($aviso['total_paginas_origem'])->toBe(7989)
+        ->and($aviso['teto_da_conta'])->toBe(200)
+        ->and($aviso['contato_url'])->toContain('/app/suporte')
+        ->and(urldecode($aviso['contato_url']))->toContain('7.989 páginas');
+});
+
+test('relação que cabe no teto não gera aviso de teto', function () {
+    config()->set('advocacia.paginacao.teto_paginas_por_consulta', 200);
+    $r = resultadoComBloco(['total_paginas' => 10, 'pagina_atual' => 1, 'tem_mais_paginas' => true, 'registros' => [], 'paginas_coletadas' => range(1, 10)]);
+
+    expect(app(ExpansaoPaginasService::class)->oferta($r, 'tjsp_primeiro_grau'))->toBeNull();
+});

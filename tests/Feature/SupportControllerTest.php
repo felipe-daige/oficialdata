@@ -74,3 +74,18 @@ test('valida campos obrigatorios no envio de suporte', function () {
 
     Mail::assertNothingSent();
 });
+
+it('abre o formulário já com o pedido escrito quando vem de um aviso da plataforma', function () {
+    // O aviso de teto de páginas (relação de 7.989 páginas no TJGO) manda para cá com o pedido
+    // pronto — sem isto o formulário dizia "Erro em /app/consulta/lote/739", que não é erro nenhum.
+    $user = \App\Models\User::factory()->create();
+
+    $this->actingAs($user)
+        ->get('/app/suporte?contexto=relacao_completa&url=/app/consulta/lote/739'
+            .'&assunto='.urlencode('Relação completa — TJGO')
+            .'&texto='.urlencode('Quero a relação completa desta consulta (lote #739).'))
+        ->assertOk()
+        ->assertSee('value="Relação completa — TJGO"', false)
+        ->assertSee('Quero a relação completa desta consulta (lote #739).')
+        ->assertDontSee('Erro em /app/consulta/lote/739');
+});

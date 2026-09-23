@@ -153,3 +153,11 @@ it('permite estender sem novo saldo e revogar o acordo', function () {
     $this->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
     expect(AcordoComercial::para($this->donoAcordo->fresh()))->toBeNull();
 });
+
+it('o admin libera a relação completa pelo acordo: teto de páginas próprio, e 0 = sem teto', function () {
+    // É o outro lado do aviso "fale com o suporte" da relação acima do teto (2026-09-23).
+    $this->payloadAcordo['condicoes']['beneficios'] = ['teto_paginas' => 0];
+    $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
+
+    expect(App\Support\Consultas\AcordoComercial::para($this->donoAcordo->fresh())['beneficios']['teto_paginas'])->toBe(0);
+});

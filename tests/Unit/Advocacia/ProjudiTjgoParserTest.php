@@ -17,6 +17,8 @@ it('lê a relação: número, partes, distribuição normalizada e paginação',
 
     expect($r['processos'])->toHaveCount(15);
     expect($r['tem_mais_paginas'])->toBeTrue();
+    // `buscaPublica(1944)` rotulado "Última" na fixture real — 1944 + 1 = 1945 páginas.
+    expect($r['total_paginas'])->toBe(1945);
 
     $p = collect($r['processos'])->firstWhere('processo', '5119738-92.2012.8.09.0051');
     expect($p)->not->toBeNull();
@@ -53,5 +55,6 @@ it('reconhece "nenhum processo" sem quebrar', function () {
 
     expect($r['processos'])->toBe([]);
     expect($r['tem_mais_paginas'])->toBeFalse();
+    expect($r['total_paginas'])->toBe(1);
     expect($r['nada_consta'])->toBeTrue();
 });

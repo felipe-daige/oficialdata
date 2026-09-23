@@ -70,13 +70,16 @@ class ExpansaoPaginasService
             array_merge([(int) ($bloco['pagina_atual'] ?? 1)], (array) ($bloco['paginas_coletadas'] ?? [])),
         )));
 
-        $paginaMaxima = min($totalPaginas, $fonte->paginaMaximaConsultavel() ?? $totalPaginas);
+        // Dois limites de alcance: o da ORIGEM (API que só serve as N primeiras, ex. SIGEF) e o da
+        // CONTA (`tetoPaginas`) — o que for menor manda.
+        $teto = $this->tetoPaginas($resultado);
+        $paginaMaxima = min($totalPaginas, $fonte->paginaMaximaConsultavel() ?? $totalPaginas, $teto ?? $totalPaginas);
         $faltantes = array_values(array_diff(range(1, $paginaMaxima), $coletadas));
         if ($faltantes === []) {
             return null;
         }
 
-        $max = max(1, (int) config('advocacia.paginacao.max_paginas', 20));
+        $max = max(1, (int) config('advocacia.paginacao.max_paginas', 50));
         $disponiveis = count($faltantes);
         // Teto por execução: protege contra o clique que custa caro por engano, e mantém a
         // cadeia de jobs curta. Quem quer mais repete a ação sabendo o preço.
@@ -96,6 +99,10 @@ class ExpansaoPaginasService
             'total_paginas' => $totalPaginas,
             'total_paginas_consultaveis' => $paginaMaxima,
             'paginas_fora_limite' => max(0, $totalPaginas - $paginaMaxima),
+            // O teto da CONTA é quem corta (e não a origem)? Muda o que a tela diz: limite da
+            // origem não tem a quem pedir; o da conta, o suporte libera.
+            'teto_da_conta' => $teto !== null && $teto < $totalPaginas && $teto <= ($fonte->paginaMaximaConsultavel() ?? PHP_INT_MAX)
+                ? $teto : null,
             'preco_pagina' => $precoPagina,
             'preco' => round(count($paginas) * $precoPagina, 2),
             // true = sobra página além do que esta execução vai buscar.
@@ -205,6 +212,160 @@ class ExpansaoPaginasService
 
             return $lote;
         });
+    }
+
+    /**
+     * A oferta pronta para a tela (`_expansao-paginas-oferta`), ou null quando não há o que vender.
+     * Fonte ÚNICA do bloco: o grupo por cliente de `/app/processos` e a tela da busca mostram a
+     * mesma conta — duas montagens divergiriam justo no número que o usuário confere antes do débito.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function oferta(ConsultaResultado $resultado, string $chaveFonte): ?array
+    {
+        // `orcamento` é o oráculo: null quando a fonte não pagina, quando a relação já está
+        // completa ou quando expansões anteriores fecharam as lacunas.
+        $orcamento = $this->orcamento($resultado, $chaveFonte);
+
+        if ($orcamento === null) {
+            // Nada a vender — mas se foi o TETO DA CONTA que parou a relação, o cliente precisa
+            // saber que ela continua e a quem pedir o resto. Sem isto a tela ficaria muda sobre
+            // 7.789 páginas que existem.
+            return $this->avisoDeTeto($resultado, $chaveFonte);
+        }
+
+        // Expansão viva não pode virar segundo débito pelo mesmo trabalho.
+        if ($this->emAndamento($resultado, $chaveFonte)) {
+            return ['em_andamento' => true, 'fonte' => $chaveFonte, 'fonte_nome' => $this->nomeFonte($chaveFonte)];
+        }
+
+        return [
+            'em_andamento' => false,
+            'fonte' => $chaveFonte,
+            'fonte_nome' => $this->nomeFonte($chaveFonte),
+            // Sugestão inicial do seletor = tudo o que cabe numa execução; o usuário reduz.
+            'paginas' => count($orcamento['paginas']),
+            'disponiveis' => $orcamento['paginas_disponiveis'],
+            'max_por_vez' => $orcamento['max_por_vez'],
+            'total_paginas' => $orcamento['total_paginas'],
+            'total_paginas_origem' => $orcamento['total_paginas'],
+            'total_paginas_consultaveis' => $orcamento['total_paginas_consultaveis'],
+            'paginas_fora_limite' => $orcamento['paginas_fora_limite'],
+            'itens_por_pagina' => ($fonte = $this->registry->get($chaveFonte)) instanceof FontePaginada
+                ? $fonte->paginasPorChamada() : null,
+            'teto_da_conta' => $orcamento['teto_da_conta'],
+            'contato_url' => $orcamento['teto_da_conta'] !== null
+                ? $this->contatoRelacaoCompleta($resultado, $chaveFonte, $orcamento['total_paginas'])
+                : null,
+            'preco_pagina' => $orcamento['preco_pagina'],
+            'preco' => $orcamento['preco'],
+            'preco_label' => 'R$ '.number_format($orcamento['preco'], 2, ',', '.'),
+            'url' => route('app.consulta.paginas.expandir', [
+                'resultado' => $resultado->getKey(),
+                'fonte' => $chaveFonte,
+            ]),
+        ];
+    }
+
+    /**
+     * Quantas páginas UMA consulta pode ter pela tela — `null` = sem teto.
+     *
+     * Decisão de 2026-09-23: o Estado de Goiás tem 7.989 páginas no TJGO. A ~30 s por página isso
+     * é ~65 h de um worker que TODOS os clientes dividem, horas de tráfego contínuo num portal
+     * público (o que vira bloqueio de IP) e, nas fontes pagas por página, custo nosso sem fim. Até
+     * o teto, a tela vende; acima dele, o suporte decide caso a caso.
+     */
+    public function tetoPaginas(ConsultaResultado $resultado): ?int
+    {
+        // Exceção da CONTA, gravada pelo admin no acordo personalizado (`beneficios.teto_paginas`):
+        // é o "liberar a relação completa" que o aviso manda pedir ao suporte. 0 = sem teto.
+        $acordo = \App\Support\Consultas\AcordoComercial::para($resultado->lote?->user_id);
+        $teto = isset($acordo['beneficios']['teto_paginas'])
+            ? (int) $acordo['beneficios']['teto_paginas']
+            : (int) config('advocacia.paginacao.teto_paginas_por_consulta', 200);
+
+        return $teto > 0 ? $teto : null;
+    }
+
+    /**
+     * A oferta "sem compra": o teto da conta foi atingido e a origem ainda tem páginas.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function avisoDeTeto(ConsultaResultado $resultado, string $chaveFonte): ?array
+    {
+        $fonte = $this->registry->get($chaveFonte);
+        $bloco = (array) (((array) $resultado->resultado_dados)[$chaveFonte] ?? []);
+        $totalPaginas = (int) ($bloco['total_paginas'] ?? 0);
+        $teto = $this->tetoPaginas($resultado);
+
+        if (! $fonte instanceof FontePaginada || $teto === null || $totalPaginas <= $teto
+            // Limite da ORIGEM menor que o teto: não é o teto que para, e não há a quem pedir.
+            || ($fonte->paginaMaximaConsultavel() ?? PHP_INT_MAX) < $teto) {
+            return null;
+        }
+
+        return [
+            'em_andamento' => false,
+            'teto_atingido' => true,
+            'fonte' => $chaveFonte,
+            'fonte_nome' => $this->nomeFonte($chaveFonte),
+            'total_paginas' => $totalPaginas,
+            'total_paginas_origem' => $totalPaginas,
+            'teto_da_conta' => $teto,
+            'itens_por_pagina' => $fonte->paginasPorChamada(),
+            'contato_url' => $this->contatoRelacaoCompleta($resultado, $chaveFonte, $totalPaginas),
+        ];
+    }
+
+    /** O formulário de suporte já preenchido com o pedido de liberação da relação completa. */
+    private function contatoRelacaoCompleta(ConsultaResultado $resultado, string $chaveFonte, int $totalPaginas): string
+    {
+        $paginas = number_format($totalPaginas, 0, ',', '.');
+        $lote = (int) $resultado->consulta_lote_id;
+
+        return route('app.suporte.index', [
+            'contexto' => 'relacao_completa',
+            'url' => '/app/consulta/lote/'.$lote,
+            'assunto' => 'Relação completa — '.$this->nomeFonte($chaveFonte),
+            'texto' => "Quero a relação completa desta consulta (lote #{$lote}): o tribunal informou {$paginas} páginas "
+                .'e a tela carrega até '.$this->tetoPaginas($resultado).'.',
+        ], false);
+    }
+
+    /**
+     * As JANELAS de tempo das expansões já fechadas de um lote: `[início, fim]` de cada lote
+     * `expansao_paginas` cujo resultado de origem é deste lote. A tela da busca lista o que o lote
+     * trouxe pela janela `ultima_vez_visto_em`; sem somar estas, o que o cliente comprou depois
+     * nunca aparecia na tela da busca que o fez comprar.
+     *
+     * @return list<array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon}>
+     */
+    public function janelasDeExpansao(ConsultaLote $lote): array
+    {
+        $resultados = ConsultaResultado::where('consulta_lote_id', $lote->getKey())->pluck('id')->all();
+
+        if ($resultados === []) {
+            return [];
+        }
+
+        return ConsultaLote::query()
+            ->where('user_id', $lote->user_id)
+            ->whereJsonContains('resultado_resumo->modo', 'expansao_paginas')
+            ->where(function ($q) use ($resultados) {
+                foreach ($resultados as $id) {
+                    $q->orWhereJsonContains('resultado_resumo->resultado_origem_id', $id);
+                }
+            })
+            ->get(['created_at', 'processado_em', 'status'])
+            ->map(fn (ConsultaLote $e) => [
+                $e->created_at,
+                // Expansão ainda rodando: a janela fica aberta até agora, e a página chega à tela
+                // assim que é gravada.
+                $e->processado_em?->copy()->addMinute() ?? now(),
+            ])
+            ->values()
+            ->all();
     }
 
     /** Expansão viva para o mesmo resultado/fonte — trava o clique duplo e o débito duplo. */

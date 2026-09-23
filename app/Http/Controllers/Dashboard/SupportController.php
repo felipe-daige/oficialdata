@@ -86,12 +86,24 @@ class SupportController extends Controller
         $urlOrigem = $this->sanitizeText($request->query('url'), 500);
         $mensagemErro = $this->sanitizeText($request->query('mensagem'), 500);
 
+        // Aviso da plataforma que já sabe o que o cliente quer pedir (ex.: liberar a relação completa
+        // acima do teto de páginas) manda assunto e texto prontos — não é erro, e o formulário não
+        // pode chamá-lo de "Erro em ...".
+        $assuntoPronto = $this->sanitizeText($request->query('assunto'), 150);
+        $textoPronto = $this->sanitizeText($request->query('texto'), 1000);
+
         $assunto = old('assunto');
+        if ($assunto === null && $assuntoPronto !== '') {
+            $assunto = $assuntoPronto;
+        }
         if ($assunto === null && $urlOrigem !== '') {
             $assunto = Str::limit('Erro em '.$urlOrigem, 150, '');
         }
 
         $mensagem = old('mensagem');
+        if ($mensagem === null && $textoPronto !== '') {
+            $mensagem = $textoPronto;
+        }
         if ($mensagem === null && $mensagemErro !== '') {
             $mensagem = trim($mensagemErro."\n\nDescreva abaixo o que estava fazendo quando o erro aconteceu:");
         }

@@ -840,7 +840,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         @endif
                                         @include('autenticado.consulta.partials._expansao-paginas-oferta', [
                                             'exp' => $bloco['expansao_paginas'],
-                                            'expId' => 'exp-'.$bloco['chave'].'-'.substr(md5($bloco['expansao_paginas']['url']), 0, 6),
+                                            'expId' => 'exp-'.$bloco['chave'].'-'.substr(md5($bloco['expansao_paginas']['url'] ?? $bloco['expansao_paginas']['contato_url'] ?? $bloco['chave']), 0, 6),
                                             'expFonte' => $bloco['titulo'],
                                             'expIntro' => null,
                                         ])

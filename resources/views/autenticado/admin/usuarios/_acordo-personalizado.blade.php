@@ -52,6 +52,12 @@
                     <input type="number" min="1" name="condicoes[beneficios][{{ $chave }}]" value="{{ old('condicoes.beneficios.'.$chave, $acordo['beneficios'][$chave] ?? '') }}" placeholder="Herdar plano" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                 </label>
             @endforeach
+            {{-- Teto de páginas por consulta (`ExpansaoPaginasService::tetoPaginas`): é aqui que o
+                 admin atende o "fale com o suporte" do aviso de relação grande. 0 = sem teto. --}}
+            <label class="block text-sm text-gray-600">Páginas por consulta (relação processual)
+                <input type="number" min="0" name="condicoes[beneficios][teto_paginas]" value="{{ old('condicoes.beneficios.teto_paginas', $acordo['beneficios']['teto_paginas'] ?? '') }}" placeholder="Herdar ({{ (int) config('advocacia.paginacao.teto_paginas_por_consulta', 200) }})" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+                <span class="mt-1 block text-sm text-gray-500">0 libera a relação completa, sem teto.</span>
+            </label>
             @foreach(['api_tokens' => 'Integração por API', 'clearance_full' => 'Clearance completo', 'score_historico' => 'Histórico de score', 'agenda_ics' => 'Exportar agenda'] as $chave => $rotulo)
                 <label class="block text-sm text-gray-600">{{ $rotulo }}
                     <select name="condicoes[beneficios][{{ $chave }}]" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">

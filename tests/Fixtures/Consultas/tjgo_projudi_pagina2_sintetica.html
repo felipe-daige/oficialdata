@@ -1,0 +1,38 @@
+<html><body>
+<form action="BuscaProcesso" method="post" name="Formulario" id="Formulario">
+<input type="hidden" id="Id_Processo" name="Id_Processo">
+<table id="Tabela" class="Tabela"><thead><tr><td>Número</td><td>Partes</td><td>Distribuição</td><td>Selecionar</td></tr></thead>
+<tbody id="tabListaProcesso">
+<tr class="TabelaLinha1">
+<td >5119739-77.2012.8.09.0051</td>
+<td>
+<div class='coluna100'>
+<div class='coluna15'><b>Polo Passivo</b> </div><div class='coluna80'>BANCO DO BRASIL S/A - AGENCIA Nº 1610-2</div>
+</div>
+<div class='coluna100'>
+<div class='coluna15'><b>Polo Ativo</b> </div><div class='coluna80'>MUNICIPIO DE APARECIDA DE GOIANIA</div>
+</div>
+</td>
+<td >11/09/2012 00:00:00</td>
+<td align="center">
+<button class="imgIcons" name="formLocalizarimgEditar" onclick="AlterarValue('PaginaAtual','-1'); AlterarValue('Id_Processo','209187675432015873962630399');" ><i class="fa-solid fa-pen-to-square"></i></button>
+</td>
+</tr>
+</tbody>
+</table>
+<script type="text/javascript">
+function buscaPublica(_posicaoPaginaAtual){
+	var reCaptcha = $("#g-recaptcha-response").val();
+	window.location = './BuscaProcesso?PaginaAtual=2&PosicaoPaginaAtual=' + _posicaoPaginaAtual + '&PassoBusca=1&TipoConsulta=null&ServletRedirect=null&g-recaptcha-response='+ reCaptcha;
+}
+</script>
+<div id="Paginacao" class="Paginacao">
+<b>P&aacute;gina </b>
+<a onclick="buscaPublica(0)" href="#" >Primeira</a>
+<a onclick="buscaPublica(0)" href="#" >1</a>
+<b>| 2 |</b>
+<a onclick="buscaPublica(2)" href="#" >3</a>
+<a onclick="buscaPublica(1944)" href="#" >Última</a>
+</div>
+</form>
+</body></html>

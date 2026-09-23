@@ -969,16 +969,27 @@ return [
         // 2026-08-01 por decisão comercial — página adicional é acervo adicional, e o desconto
         // deixava a relação completa mais barata que consultar duas fontes.
         'preco_pagina_adicional' => (float) env('ADVOCACIA_PRECO_PAGINA_ADICIONAL', 1.00),
-        // Teto por expansão: **20 páginas ≈ R$ 20,00**. Era 40 a R$ 0,50/página (≈ R$ 19,50); com
-        // a página a R$ 1,00 em 2026-08-01, manter 40 dobraria o gasto máximo de um clique para
-        // R$ 40,00. O teto sempre foi um limite de EXPOSIÇÃO em reais, não de páginas — o número
-        // acompanha o preço para o valor máximo ficar onde estava.
-        // Quem precisa de mais que 20 páginas repete a ação conscientemente, em vez de descobrir
-        // a conta depois.
-        'max_paginas' => (int) env('ADVOCACIA_MAX_PAGINAS_EXPANSAO', 20),
+        // Teto por COMPRA: **50 páginas** (decisão do Felipe, 2026-09-23). Era 20 (≈ R$ 20,00 com a
+        // página a R$ 1,00): pouco para quem investiga de verdade — no TJGO, 20 páginas são 300
+        // processos de uma relação de 7.989 páginas. A exposição máxima de um clique sobe para
+        // R$ 50,00 nas fontes a R$ 1,00/página; o modal mostra o total fechado antes do débito.
+        // Quem precisa de mais repete a ação conscientemente; o que já foi pago não é recobrado.
+        'max_paginas' => (int) env('ADVOCACIA_MAX_PAGINAS_EXPANSAO', 50),
+        // Teto por CONSULTA (resultado × fonte), somando todas as compras: acima dele a tela não
+        // vende e mostra o caminho do suporte (`ExpansaoPaginasService::tetoPaginas`). 0 = sem teto.
+        // 200 páginas ≈ 3.000 processos no TJGO / 5.000 no e-SAJ. Decisão de 2026-09-23.
+        'teto_paginas_por_consulta' => (int) env('ADVOCACIA_TETO_PAGINAS_POR_CONSULTA', 200),
         // Páginas por execução do job. `queue.connections.database.retry_after` é 90s e job que
         // estoura isso é RE-EXECUTADO — pagaríamos de novo pela mesma página. 8 × ~1,5s dá folga.
         'paginas_por_execucao' => (int) env('ADVOCACIA_PAGINAS_POR_EXECUCAO', 8),
+        /*
+         * 🔴 Exceção POR FONTE ao teto acima. O worker mata por TEMPO (`--timeout=600`), e página
+         * do TJGO abre ficha + "Responsáveis" dos 15 processos: ~45 s cada com as fichas em
+         * paralelo (medido 2026-09-23; eram ~2 min em fila). 5 por execução ≈ 4 min.
+         */
+        'paginas_por_execucao_por_fonte' => [
+            'tjgo_projudi_processos' => (int) env('TJGO_PAGINAS_POR_EXECUCAO', 5),
+        ],
     ],
 
     // E-mail para onde a certidão é enviada quando a fonte exige `email` no formulário (TRF

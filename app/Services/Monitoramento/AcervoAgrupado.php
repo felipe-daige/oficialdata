@@ -280,35 +280,10 @@ class AcervoAgrupado
             $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
 
             foreach (array_keys($dados) as $chave) {
-                // `orcamento` é o oráculo: devolve null quando a fonte não pagina, quando a relação
-                // já está completa ou quando expansões anteriores fecharam as lacunas.
-                $orcamento = $this->expansao->orcamento($resultado, (string) $chave);
-
-                if ($orcamento === null) {
-                    continue;
+                // Montagem da oferta é UMA só, no serviço — a tela da busca mostra a mesma conta.
+                if (($oferta = $this->expansao->oferta($resultado, (string) $chave)) !== null) {
+                    return $oferta;
                 }
-
-                // Expansão viva não pode virar segundo débito pelo mesmo trabalho.
-                if ($this->expansao->emAndamento($resultado, (string) $chave)) {
-                    return ['em_andamento' => true];
-                }
-
-                return [
-                    'em_andamento' => false,
-                    'fonte' => (string) $chave,
-                    'fonte_nome' => \App\Support\NomeFonte::de($chave),
-                    // Sugestão inicial do seletor = tudo o que cabe numa execução; o usuário reduz.
-                    'paginas' => count($orcamento['paginas']),
-                    'disponiveis' => $orcamento['paginas_disponiveis'],
-                    'max_por_vez' => $orcamento['max_por_vez'],
-                    'total_paginas' => $orcamento['total_paginas'],
-                    'preco_pagina' => $orcamento['preco_pagina'],
-                    'preco_label' => 'R$ '.number_format($orcamento['preco'], 2, ',', '.'),
-                    'url' => route('app.consulta.paginas.expandir', [
-                        'resultado' => $resultado->getKey(),
-                        'fonte' => $chave,
-                    ]),
-                ];
             }
         }
 

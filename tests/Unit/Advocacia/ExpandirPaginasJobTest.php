@@ -251,3 +251,55 @@ test('chunk maior que o teto por execucao re-despacha o restante', function () {
         fn (ExpandirPaginasJob $j) => $j->paginas === [4],
     );
 });
+
+test('pagina comprada entra no ACERVO, ligada ao mesmo alvo da consulta de origem', function () {
+    // 🔴 Antes a expansão só mesclava a página no card da consulta: `/app/processos` e a tela da
+    // busca (que leem o acervo) nunca mostravam o que o cliente pagou para ver.
+    providerDePaginas();
+    $user = User::factory()->create();
+    $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => '02558157000162', 'razao_social' => 'Alvo']);
+    [$lote, $resultado] = cenarioExpansao($user, [2, 3]);
+    $resultado->update(['cliente_id' => $cliente->id]);
+
+    (new ExpandirPaginasJob($lote->id, $resultado->id, 'tjsp_primeiro_grau', [2, 3], $user->id, 0.5))
+        ->handle(app(App\Services\Consultas\FonteRegistry::class), app(ProviderResolver::class), app(ThrottleProvider::class), app(SaldoService::class));
+
+    $numeros = App\Models\Processo::where('user_id', $user->id)->where('cliente_id', $cliente->id)
+        ->pluck('numero_formatado')->sort()->values()->all();
+
+    expect($numeros)->toBe(['1000002-11.2024.8.26.0100', '1000003-11.2024.8.26.0100']);
+});
+
+test('fonte LENTA tem teto próprio de páginas por execução — senão o worker morre no meio', function () {
+    // TJGO: cada página = busca + 15 fichas + 15 "Responsáveis", ~45 s em faixas paralelas (eram
+    // ~2 min em fila). O teto geral de 8 é pensado para páginas de ~1,5 s; o worker mata em 600 s.
+    config()->set('advocacia.paginacao.paginas_por_execucao_por_fonte', ['tjsp_primeiro_grau' => 1]);
+    Illuminate\Support\Facades\Bus::fake([ExpandirPaginasJob::class]);
+    providerDePaginas();
+    $user = User::factory()->create();
+    [$lote, $resultado] = cenarioExpansao($user, [2, 3, 4]);
+
+    (new ExpandirPaginasJob($lote->id, $resultado->id, 'tjsp_primeiro_grau', [2, 3, 4], $user->id, 0.5))
+        ->handle(app(App\Services\Consultas\FonteRegistry::class), app(ProviderResolver::class), app(ThrottleProvider::class), app(SaldoService::class));
+
+    expect($resultado->fresh()->resultado_dados['tjsp_primeiro_grau']['paginas_coletadas'] ?? [])->toBe([1, 2]);
+    Illuminate\Support\Facades\Bus::assertDispatched(ExpandirPaginasJob::class, fn ($j) => $j->paginas === [3, 4]);
+});
+
+test('a expansão roda na fila `expansao`, abaixo das consultas — inclusive a fatia re-despachada', function () {
+    // Compra de páginas é trabalho longo (TJGO ~30 s/página) e nunca pode atrasar a consulta de
+    // outro cliente: os workers escutam `rpa,telegram,default,expansao`, nessa prioridade.
+    Illuminate\Support\Facades\Bus::fake([ExpandirPaginasJob::class]);
+    config()->set('advocacia.paginacao.paginas_por_execucao', 1);
+    providerDePaginas();
+    $user = User::factory()->create();
+    [$lote, $resultado] = cenarioExpansao($user, [2, 3]);
+
+    expect((new ExpandirPaginasJob($lote->id, $resultado->id, 'tjsp_primeiro_grau', [2, 3], $user->id, 0.5))->queue)
+        ->toBe('expansao');
+
+    (new ExpandirPaginasJob($lote->id, $resultado->id, 'tjsp_primeiro_grau', [2, 3], $user->id, 0.5))
+        ->handle(app(App\Services\Consultas\FonteRegistry::class), app(ProviderResolver::class), app(ThrottleProvider::class), app(SaldoService::class));
+
+    Illuminate\Support\Facades\Bus::assertDispatched(ExpandirPaginasJob::class, fn ($j) => $j->paginas === [3] && $j->queue === 'expansao');
+});

@@ -23,9 +23,11 @@ use Illuminate\Support\Facades\Log;
  * Busca as páginas 2..N de uma fonte paginada e as mescla no resultado ORIGINAL, depois do aceite
  * pago do usuário (`ExpansaoPaginasService`). Spec: docs/plataforma/camada-consultas/paginacao-sob-demanda.md.
  *
- * Roda em BLOCOS e se re-despacha: `queue.connections.database.retry_after` é 90s, e um job que
- * passe disso é re-executado pelo worker — o que significaria pagar de novo pelas mesmas páginas.
- * Com 8 páginas × ~1,5s por execução sobra folga larga. A idempotência não depende só do tempo:
+ * Roda em BLOCOS e se re-despacha: o worker mata o job em `--timeout=600`, e job que passe do
+ * `retry_after` (`DB_QUEUE_RETRY_AFTER=1000` em prod; o default do pacote é 90) é re-executado —
+ * o que significaria pagar de novo pelas mesmas páginas. 8 páginas × ~1,5s cabem com folga; fonte
+ * lenta tem teto próprio em `advocacia.paginacao.paginas_por_execucao_por_fonte` (TJGO: 5, cada
+ * página ~45 s porque abre ficha e magistrado de 15 processos). A idempotência não depende só do tempo:
  * página já presente em `paginas_coletadas` é pulada ANTES da chamada externa, então uma
  * re-execução acidental não gasta dinheiro.
  */
@@ -45,7 +47,12 @@ class ExpandirPaginasJob implements ShouldQueue
         public float $precoPagina,
         /** Páginas que falharam nas execuções anteriores — acumulado para o estorno final. */
         public int $falhas = 0,
-    ) {}
+    ) {
+        // Fila própria, a ÚLTIMA na prioridade dos workers (`rpa,telegram,default,expansao` no
+        // docker-compose): compra de páginas é longa e nunca pode atrasar a consulta de outro
+        // cliente. Vale também para a fatia re-despachada, que nasce por este construtor.
+        $this->onQueue('expansao');
+    }
 
     public function handle(
         FonteRegistry $registry,
@@ -61,7 +68,10 @@ class ExpandirPaginasJob implements ShouldQueue
             return;
         }
 
-        $porExecucao = max(1, (int) config('advocacia.paginacao.paginas_por_execucao', 8));
+        // Teto por execução, com exceção POR FONTE: o worker mata por TEMPO (`--timeout=600`), e
+        // página de fonte que abre ficha por processo custa minutos, não segundos.
+        $porExecucao = max(1, (int) (config('advocacia.paginacao.paginas_por_execucao_por_fonte.'.$this->chaveFonte)
+            ?? config('advocacia.paginacao.paginas_por_execucao', 8)));
         $chunk = array_slice($this->paginas, 0, $porExecucao);
         $restantes = array_slice($this->paginas, $porExecucao);
 
@@ -93,6 +103,7 @@ class ExpandirPaginasJob implements ShouldQueue
                 }
 
                 $this->mesclar($resultado, $fonte, $pagina, $novo);
+                $this->gravarNoAcervo($fonte, $resp, $resultado);
             } catch (\Throwable $e) {
                 $falhas++;
                 Log::warning('ExpandirPaginasJob: falha na página', [
@@ -159,6 +170,31 @@ class ExpandirPaginasJob implements ShouldQueue
             $linha->resultado_dados = $dados;
             $linha->save();
         });
+    }
+
+    /**
+     * A página comprada entra no ACERVO (`processos`), pelo mesmo caminho da consulta original
+     * (`ProcessarConsultaJob`) e ligada ao mesmo alvo. 🔴 Sem isto a expansão só engordava o card
+     * da consulta: `/app/processos` e a tela da busca leem o acervo, e o que o cliente pagou para
+     * ver nunca aparecia lá. Falha aqui nunca derruba a página — ela já foi mesclada e entregue.
+     */
+    private function gravarNoAcervo(FontePaginada $fonte, \App\Services\Consultas\Dto\RespostaProvider $resp, ConsultaResultado $resultado): void
+    {
+        if ($resp->status !== 'sucesso' || ! $fonte instanceof \App\Services\Consultas\Contracts\FonteProcessual) {
+            return;
+        }
+
+        try {
+            app(\App\Services\Consultas\Persistencia\PersistenciaProcessos::class)->gravar(
+                $fonte,
+                $resp->raw,
+                $this->userId,
+                $resultado->participante_id !== null ? (int) $resultado->participante_id : null,
+                $resultado->cliente_id !== null ? (int) $resultado->cliente_id : null,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function registrarProgresso(ConsultaLote $lote, int $concluidas): void

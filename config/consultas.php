@@ -729,6 +729,29 @@ return [
             'custo_captcha' => (float) env('PROJUDI_TJGO_CUSTO_CAPTCHA', 0.03),
             // Lido da página em runtime; fica aqui só de fallback.
             'sitekey' => env('PROJUDI_TJGO_SITEKEY', '0x4AAAAAABeYdOewv6AT0dzB'),
+            /*
+             * FICHA de cada linha (`POST` com `Id_Processo`, mesmo jar e token da busca — sem
+             * captcha novo, medido 15/15 em 2026-09-22). É ela que diz o GRAU: no TJGO o recurso
+             * corre nos autos de origem, e a relação não separa instância. 15 = uma página inteira
+             * da origem. Desligar (`PROJUDI_TJGO_ABRIR_FICHAS=false`) volta à relação crua.
+             */
+            'abrir_fichas' => filter_var(env('PROJUDI_TJGO_ABRIR_FICHAS', true), FILTER_VALIDATE_BOOL),
+            'max_fichas' => (int) env('PROJUDI_TJGO_MAX_FICHAS', 15),
+            /*
+             * Fichas abertas AO MESMO TEMPO, cada uma numa sessão própria (faixa). O TJGO leva
+             * ~2,6 s para começar a responder cada pedido: em fila, 15 fichas + 15 "Responsáveis"
+             * davam ~100 s por página; em 5 faixas, 25 s (medido 2026-09-23, 15/15 corretas).
+             */
+            'fichas_paralelas' => (int) env('PROJUDI_TJGO_FICHAS_PARALELAS', 5),
+            // Por quantos minutos a sessão da busca (cookies + token + IP residencial) fica guardada
+            // para a expansão de páginas reaproveitar sem captcha. Medido: vale ao menos 60 s parada;
+            // o que a origem esquecer antes cai no fluxo completo, sem falha para o cliente.
+            'sessao_ttl_min' => (int) env('PROJUDI_TJGO_SESSAO_TTL_MIN', 15),
+            // O JUIZ/RELATOR não está na ficha: mora em "Responsáveis pelo Processo" (botão da
+            // própria ficha, +1 request leve por ficha, sem captcha). Medido em 2026-09-22.
+            'abrir_responsaveis' => filter_var(env('PROJUDI_TJGO_ABRIR_RESPONSAVEIS', true), FILTER_VALIDATE_BOOL),
+            // Fôlego entre fichas, em milissegundos — mesmo valor do e-SAJ e do eproc.
+            'pausa_ms' => (int) env('PROJUDI_TJGO_PAUSA_MS', 350),
         ],
 
         // SCMPP/Projudi oficial — contrato em docs/provedores/tjpr-scmpp/README.md.

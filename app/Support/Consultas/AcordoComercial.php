@@ -49,15 +49,18 @@ final class AcordoComercial
             'beneficios.clearance_full' => ['nullable', 'boolean'],
             'beneficios.score_historico' => ['nullable', 'boolean'],
             'beneficios.agenda_ics' => ['nullable', 'boolean'],
+            // Teto de páginas por consulta (`ExpansaoPaginasService::tetoPaginas`): vazio herda o
+            // padrão, 0 = sem teto. É o "liberar a relação completa" que o aviso manda pedir.
+            'beneficios.teto_paginas' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'fontes' => ['sometimes', 'array'],
             'fontes.*' => ['array:modo,valor'],
             'fontes.*.modo' => ['required', Rule::in(['herdar', 'normal', 'custo', 'cortesia', 'fixo'])],
             'fontes.*.valor' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
         ])->validate();
         $beneficios = [];
-        foreach (['assentos', 'armazenamento_mb', 'api_tokens', 'clearance_full', 'score_historico', 'agenda_ics'] as $chave) {
-            if (isset($dados['beneficios'][$chave])) {
-                $beneficios[$chave] = in_array($chave, ['assentos', 'armazenamento_mb'], true)
+        foreach (['assentos', 'armazenamento_mb', 'api_tokens', 'clearance_full', 'score_historico', 'agenda_ics', 'teto_paginas'] as $chave) {
+            if (isset($dados['beneficios'][$chave]) && $dados['beneficios'][$chave] !== '') {
+                $beneficios[$chave] = in_array($chave, ['assentos', 'armazenamento_mb', 'teto_paginas'], true)
                     ? (int) $dados['beneficios'][$chave] : (bool) $dados['beneficios'][$chave];
             }
         }

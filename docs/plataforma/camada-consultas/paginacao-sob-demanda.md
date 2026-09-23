@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-30
+atualizado: 2026-09-23
 owner: OficialData
 tags: [plataforma, camada-consultas, paginacao-sob-demanda]
 ---
@@ -87,6 +87,67 @@ resultado com tem_mais_paginas
   a automação às cinco primeiras páginas por instabilidade; o orçamento oferece apenas 2–5 e nunca
   cobra 6 em diante.
 
+### 2026-09-23 — a página comprada chega ao ACERVO e à tela da busca
+
+Achado no lote 729 (TJGO, Banco do Brasil, 1.946 páginas): a tela `/app/processos/busca/{lote}`
+mostrava 15 processos e escondia a continuação num aviso de rodapé que mandava para OUTRA tela. E
+mesmo comprando, o cliente não veria nada ali — três defeitos encadeados:
+
+1. 🔴 **`ExpandirPaginasJob` não gravava no acervo** — só mesclava no card da consulta. `/app/processos`
+   e a tela da busca leem `processos`. Agora cada página passa por `PersistenciaProcessos::gravar`,
+   ligada ao `participante_id`/`cliente_id` do resultado de origem (vale para TODA fonte paginada).
+2. **A tela da busca lia só a janela do lote original** (`ultima_vez_visto_em` entre criação e
+   `processado_em`). Soma agora as janelas de cada expansão do lote
+   (`ExpansaoPaginasService::janelasDeExpansao`) — varredura posterior continua fora.
+3. **Oferta no topo da própria tela**, com o total de páginas do tribunal. A montagem da oferta
+   virou `ExpansaoPaginasService::oferta()`, fonte única da tela da busca e do grupo por cliente
+   (`AcervoAgrupado`).
+
+E `advocacia.paginacao.paginas_por_execucao_por_fonte`: teto de páginas por execução do job POR
+FONTE. TJGO = 5: cada página abre ficha + magistrado de 15 processos (~45 s com as fichas em faixas
+paralelas; eram ~2 min em fila) e o worker mata em 600 s. Testes: `BuscaComExpansaoTest`, `ExpandirPaginasJobTest`.
+
+### 2026-09-23 — o card da CONSULTA não oferecia páginas para ~22 tribunais, e anunciava preço errado
+
+Lote 739 (TJGO, Estado de Goiás, 7.989 páginas): o detalhe da consulta mostrava "15 processos" sem
+botão algum. Dois defeitos no `ResultadoDetalhePresenter`:
+
+1. 🔴 **O `match` de `blocos()` lista À MÃO as pesquisas processuais** que vão para
+   `blocoConsultaPublica()` (onde mora a oferta). TJGO, TJMG, TJRJ, TJRS, TJSC, TJPR (Projudi e
+   SCMPP), TJMS, TJDFT, TRF6 e os 2º graus e-SAJ de AC/AL/AM/CE caíam no `default` —
+   `blocoCertidao()`: selo **"Irregular"** de certidão numa relação de processos e **sem oferta de
+   páginas**. Agora o `default` desvia para `blocoConsultaPublica()` toda fonte que
+   `ehPesquisaProcessual()` reconhece (lê o grupo da fonte — tribunal novo nasce certo).
+2. 🔴 **O card tinha montagem própria da oferta, com o preço FIXO** `preco_pagina_adicional`
+   (R$ 1,00/página): "20 páginas — R$ 20,00" no card, R$ 0,00 na tela da busca e no débito (o
+   serviço cobra o preço da fonte no plano). `ofertaPaginas()` agora devolve
+   `ExpansaoPaginasService::oferta()` — as três telas mostram o número que `iniciar()` debita.
+   `ExpansaoPaginasBotaoTest` exigia o fixo e foi corrigido para exigir o preço cobrado.
+
+Teste: `tests/Feature/Consultas/PesquisaProcessualNaoViraCertidaoTest.php`.
+
+### 2026-09-23 — limites: 50 por compra, 200 por consulta, fila própria, exceção por acordo
+
+Decisão do Felipe, a partir do lote 739 (Estado de Goiás, 7.989 páginas no TJGO ≈ 65 h a ~30 s/página):
+
+1. **Por compra: 50 páginas** (`advocacia.paginacao.max_paginas`, era 20). Exposição máxima de um
+   clique vai a R$ 50,00 nas fontes a R$ 1,00/página; o modal mostra o total antes do débito.
+2. **Por consulta: 200 páginas** (`teto_paginas_por_consulta`, `ExpansaoPaginasService::tetoPaginas`),
+   somando todas as compras. Acima dele a oferta explica até onde a tela vai; no teto, vira aviso
+   "A relação continua no tribunal" com **Falar com o suporte** — `/app/suporte` já preenchido
+   (`assunto`/`texto` na querystring, lote e total de páginas no pedido). Limite da ORIGEM (SIGEF)
+   continua com o texto próprio: não há a quem pedir.
+3. **Fila `expansao`**, a última na prioridade dos workers (`--queue=rpa,telegram,default,expansao`
+   no `docker-compose.yml`): compra de páginas nunca atrasa consulta de outro cliente. O job anda
+   em fatias; entre uma e outra, as filas de cima passam.
+4. **Exceção por conta** no acordo personalizado: `beneficios.teto_paginas` (admin → ficha do
+   usuário → Benefícios e limites → "Páginas por consulta"). Vazio herda 200; número vira o teto da
+   conta; **0 = sem teto**.
+
+Testes: `ExpansaoPaginasServiceTest` (teto), `AcordoTetoPaginasTest`, `AcordoComercialTest`,
+`PesquisaProcessualNaoViraCertidaoTest` (aviso no card), `ExpandirPaginasJobTest` (fila),
+`SupportControllerTest` (pedido pré-preenchido).
+
 ## Testes
 
 - Unidade: orçamento (páginas restantes × preço, teto, fonte que não pagina, nada restante).
@@ -149,3 +210,7 @@ controller chama) e o caminho de estorno com falha real da origem — este só t
   ParseError; a forma válida é `@php ... @endphp`.
 - 2026-07-29 — spec criada; preço (R$ 0,50/página) e gatilho (botão no resultado) decididos por
   Felipe.
+- 2026-09-23 — expansão grava no acervo; tela da busca soma as janelas das expansões e oferece a compra no topo; teto por fonte (TJGO 5/execução).
+- 2026-09-23 — TJGO: página N>1 reaproveita a sessão da busca (sem captcha, ~30 s/página); detalhe em docs/provedores/tjgo-projudi/README.md.
+- 2026-09-23 — card da consulta: pesquisas processuais fora da lista manual deixam de virar certidão (ganham a oferta); preço da oferta no card = preço cobrado.
+- 2026-09-23 — 50 páginas por compra, teto de 200 por consulta com aviso + suporte, fila `expansao`, exceção `beneficios.teto_paginas` no acordo.

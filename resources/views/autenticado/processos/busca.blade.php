@@ -112,6 +112,36 @@
              Mesmo partial da lista do acervo (`_lista-processos`), pelo mesmo motivo que o grupo
              expandido usa: é dele que sai o `data-selecionar-processo` de que a barra de lote
              depende, e dois markups divergiriam justamente aí. --}}
+
+        {{-- ═══ A relação continua no tribunal ═══
+             No TOPO e com a compra na própria tela. Achado no lote 729 (TJGO, 2026-09-22): a
+             origem declarou 1.946 páginas, a tela mostrou 15 processos e escondia a continuação
+             num aviso de rodapé que mandava para OUTRA tela. Cada página é chamada PAGA —
+             continuar é decisão explícita, nunca fan-out automático. --}}
+        @foreach(($ofertasExpansao ?? []) as $i => $oferta)
+            <div class="mb-4 rounded border border-gray-300 border-l-4 bg-white px-4 py-3"
+                 style="border-left-color: var(--ui-tint-amber-text)">
+                @if($oferta['em_andamento'])
+                    <p class="text-sm font-semibold text-gray-900">{{ $oferta['fonte_nome'] }}: buscando mais páginas…</p>
+                    <p class="text-sm text-gray-600 mt-0.5">Os processos aparecem nesta lista assim que o tribunal responder.</p>
+                @else
+                    <p class="text-sm font-semibold text-gray-900">
+                        {{ $oferta['fonte_nome'] }}: o tribunal tem
+                        {{ number_format($oferta['total_paginas'], 0, ',', '.') }} páginas de resultados
+                        @if(! empty($oferta['itens_por_pagina']))
+                            (até {{ $oferta['itens_por_pagina'] }} processos cada).
+                        @endif
+                    </p>
+                    <div class="mt-3">
+                        @include('autenticado.consulta.partials._expansao-paginas-oferta', [
+                            'exp' => $oferta, 'expId' => 'exp-busca-'.$i,
+                            'expFonte' => $oferta['fonte_nome'],
+                        ])
+                    </div>
+                @endif
+            </div>
+        @endforeach
+
         <div class="border border-gray-300 rounded overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-3 flex-wrap">
@@ -200,7 +230,9 @@
         {{-- Onde a relação continua. `tem_mais_paginas` é o aviso que mais vale numa carteira
              grande, e cada página seguinte é chamada PAGA — continuar é decisão explícita, nunca
              fan-out automático. --}}
-        @if($temMaisPaginas ?? false)
+        {{-- Fallback: a origem disse que há mais, mas não há o que VENDER aqui (teto da relação,
+             página além do limite consultável). A oferta de verdade fica no topo. --}}
+        @if(($temMaisPaginas ?? false) && empty($ofertasExpansao))
             <div class="mt-4 rounded border border-gray-300 border-l-4 bg-white px-4 py-3"
                  style="border-left-color: var(--ui-tint-amber-text)">
                 <p class="text-sm font-semibold text-gray-900">A relação não terminou nesta página</p>
