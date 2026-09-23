@@ -929,6 +929,37 @@ e-mail" — é entender o 500: aumentar a captura de `amostraResposta` (hoje tru
 caracteres, insuficiente pra ver a mensagem real atrás do CSS) antes do PRÓXIMO envio autorizado, e
 só reenviar com esse instrumento pronto.
 
+## 4.2.2 🟢 Envio 6 (2026-09-23, autorizado) — 500 confirmado de verdade, achou o campo errado
+
+Captura subiu pra 40000 chars (`rpa-20260923-a-amostra-amd64`) antes de reenviar. Resultado:
+`respostaOrigem: {status: 500, location: null}` — **o `500` agora é o status REAL** (o bug do
+campo `http` já estava corrigido), confirmando que os envios 5 e 6, no mínimo, bateram num erro de
+servidor do PRÓPRIO `certidoes.tjsp.jus.br`.
+
+**A captura maior não ajudou a ver a causa — o corpo é o 500 DEFAULT do Laravel/Symfony em modo
+produção**, sem stack trace nem mensagem, só `<title>500 | Server Error</title>` e um `<div>`
+genérico. Não existe capturar mais chars que resolva isso: a origem não vaza detalhe nenhum de
+propósito (mesma prática que o nosso próprio `APP_DEBUG=false`).
+
+**Caminho que funcionou: inspecionar o `<form>` real por GET (não é ato jurídico) e comparar campo
+a campo com o que mandávamos.** Achado: o checkbox de modelo tem `name="modelo[]"`
+(`<input class="chk-modelo" data-tipo="1" id="modelo_1" name="modelo[]" type="checkbox" value="1">`)
+— e `params()` mandava a chave `modelo` (sem colchetes) com o valor embrulhado num array PHP. O
+RPA serializa `campos` com `URLSearchParams({...campos})`, que NUNCA produz a chave `modelo[]` a
+partir de uma chave `modelo`: o backend nunca recebia o campo que o form exige pra saber qual
+certidão emitir. Candidato forte pro 500 (código que assume `request->input('modelo')` não-vazio e
+quebra ao iterar `null`).
+
+Também lidos (GET, mesma inspeção) 3 campos hidden sem valor default que o form real sempre manda
+— `certidao_terceiros`, `oldIdMunicipio`, `firstLoad` — propósito exato desconhecido, nenhum erro
+de validação os exigiu até aqui, mas incluídos por fidelidade ao POST de um navegador real em vez
+de omitir a chave inteira.
+
+**Fix aplicado (só Laravel, sem tocar RPA):** `EprocCertidaoDiretaFonteBase::params()` agora manda
+`'modelo[]' => $this->modeloFormulario()` (string, não array) + os 3 hidden vazios. TDD, 41/41
+verde. **Ainda não testado com envio real** — a próxima autorização de envio (7º) é o teste desse
+fix.
+
 ## 5. O que herdar do SAJ (não redescobrir)
 
 A frente do SAJ deixou padrões que valem aqui inteiros — leia
