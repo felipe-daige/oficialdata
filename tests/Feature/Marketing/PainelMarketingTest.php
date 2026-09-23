@@ -222,6 +222,42 @@ it('gate de remover é do ATOR, não do dono da conta — colaborador apaga o pr
     expect(ContatoMarketing::find($doColega->id))->not->toBeNull();
 });
 
+it('store grava o ator, não o dono — e o mesmo colaborador depois apaga o próprio registro', function () {
+    // Fecha o par com o teste acima: antes desta correção `store()` gravava `$request->user()`,
+    // que o `ResolveAccountContext` troca pelo DONO fora das rotas pessoais — o colaborador que
+    // digitou o contato nunca via o botão "Remover" na própria anotação, porque `destroy()`
+    // autoriza pelo ATOR. Ponta a ponta: mesmo colaborador registra e apaga.
+    $dono = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE]);
+    $membership = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono);
+
+    $agente = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING]);
+    \App\Models\AccountMember::create([
+        'account_id' => $membership->account_id,
+        'user_id' => $agente->id,
+        'papel' => \App\Models\AccountMember::PAPEL_OPERADOR,
+        'permissoes' => \App\Models\AccountMember::permissoesPadrao(\App\Models\AccountMember::PAPEL_OPERADOR),
+        'entrou_em' => now(),
+    ]);
+
+    actingAs($agente)
+        ->post("/app/marketing/ficha/{$this->cliente->id}/contatos", [
+            'canal' => 'whatsapp',
+            'resultado' => 'pendente',
+        ])
+        ->assertRedirect("/app/marketing/ficha/{$this->cliente->id}");
+
+    $contato = ContatoMarketing::doCliente($this->cliente->id)->firstOrFail();
+
+    expect((int) $contato->autor_id)->toBe($agente->id)
+        ->and((int) $contato->autor_id)->not->toBe($dono->id);
+
+    actingAs($agente)
+        ->delete("/app/marketing/ficha/{$this->cliente->id}/contatos/{$contato->id}")
+        ->assertRedirect("/app/marketing/ficha/{$this->cliente->id}");
+
+    expect(ContatoMarketing::find($contato->id))->toBeNull();
+});
+
 it('marketing continua fora do console admin', function () {
     actingAs($this->marketing)->get('/app/admin/usuarios')->assertForbidden();
 });

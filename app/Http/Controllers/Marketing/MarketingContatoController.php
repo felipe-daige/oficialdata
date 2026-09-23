@@ -65,9 +65,17 @@ class MarketingContatoController extends Controller
             ]);
         }
 
+        // ATOR, não `$request->user()` — mesma razão do `destroy()`: fora das rotas pessoais o
+        // `ResolveAccountContext` troca o usuário resolvido pelo DONO da conta, e o botão
+        // "Remover" do painel autoriza pelo ator. Escrever o dono aqui produzia um registro que o
+        // próprio autor não conseguia apagar.
+        // 🔴 `autor_id` é o ATOR desde 2026-09-23. Registros anteriores a essa data carregam o
+        // DONO da conta (era `$request->user()->id`, já substituído pelo middleware) — não há
+        // como saber quem digitou de fato, então NÃO foram reescritos. A tabela guarda as duas
+        // eras de propósito; não inferir autoria antiga a partir do dono.
         ContatoMarketing::create([
             'user_id' => $id,
-            'autor_id' => $request->user()->id,
+            'autor_id' => $this->ator()->id,
             'canal' => $dados['canal'],
             'resultado' => $dados['resultado'],
             'anotacao' => $dados['anotacao'] ?? null,
