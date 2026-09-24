@@ -62,6 +62,29 @@ class MensagensMarketing
         return $this->paraCliente($cliente)[0] ?? null;
     }
 
+    /**
+     * Primeiro nome de QUEM ESTÁ ABORDANDO, para a mensagem sair assinada.
+     *
+     * 🔴 Lê o ATOR, nunca `auth()->user()`: `/app/marketing/*` não está na lista de rotas pessoais
+     * do `ResolveAccountContext`, que ali troca o usuário da request pelo DONO da conta — um
+     * colaborador assinaria a mensagem com o nome do dono.
+     *
+     * Cai em "a equipe" quando o cadastro não tem nome, mesma reserva das respostas rápidas do
+     * inbox: o placeholder cru jamais chega ao cliente. E por SEMPRE devolver algo, nunca derruba
+     * o modelo pela regra da frase sem buraco — o que seria grave aqui, porque a boas-vindas é o
+     * primeiro modelo, o que o rascunho do WhatsApp abre por padrão.
+     */
+    private function agente(): string
+    {
+        $ator = app()->bound(\App\Support\AccountContext::class)
+            ? app(\App\Support\AccountContext::class)->actor()
+            : \Illuminate\Support\Facades\Auth::user();
+
+        $primeiro = \Illuminate\Support\Str::before(trim((string) ($ator?->name ?? '')), ' ');
+
+        return $primeiro !== '' ? $primeiro : 'a equipe';
+    }
+
     /** @return array<string,?string> */
     private function valores(object $cliente): array
     {
@@ -72,6 +95,9 @@ class MensagensMarketing
             // "tudo bem" é o fallback do vocativo: "Olá, tudo bem!" continua sendo uma saudação,
             // e "Olá, !" denuncia o cadastro incompleto para o próprio cliente.
             '{primeiro_nome}' => trim((string) $cliente->name) ?: 'tudo bem',
+            // Quem assina a mensagem. Sempre preenchido (ver `agente()`) — o único placeholder,
+            // junto de `{primeiro_nome}`, que nunca derruba o modelo.
+            '{agente}' => $this->agente(),
             '{nome}' => trim($cliente->name.' '.$cliente->sobrenome) ?: null,
             '{empresa}' => trim((string) $cliente->empresa) ?: null,
             // O catálogo do cadastro entrega o rótulo capitalizado ("Avaliar um fornecedor") e

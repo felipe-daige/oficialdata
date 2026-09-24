@@ -389,3 +389,66 @@ it('data de contato no futuro é recusada', function () {
 
     expect(ContatoMarketing::where('user_id', $this->cliente->id)->count())->toBe(0);
 });
+
+it('{agente} assina com o nome de quem ABORDA, não do dono da conta', function () {
+    // Mesma armadilha do gate de remover: `/app/marketing/*` não é rota pessoal, então o
+    // `ResolveAccountContext` troca o `$request->user()` pelo DONO. Um colaborador assinaria a
+    // mensagem com o nome de outra pessoa — e ela sai para o cliente assim.
+    $dono = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_CLIENTE,
+        'name' => 'Dono',
+        'sobrenome' => 'DaConta',
+    ]);
+    $membership = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono);
+
+    $agente = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_MARKETING,
+        'name' => 'Felipe',
+        'sobrenome' => 'Daige',
+    ]);
+    \App\Models\AccountMember::create([
+        'account_id' => $membership->account_id,
+        'user_id' => $agente->id,
+        'papel' => \App\Models\AccountMember::PAPEL_OPERADOR,
+        'permissoes' => \App\Models\AccountMember::permissoesPadrao(\App\Models\AccountMember::PAPEL_OPERADOR),
+        'entrou_em' => now(),
+    ]);
+
+    // Pelo rascunho do WhatsApp, que é onde o texto do modelo aparece de verdade: a ficha não
+    // renderiza mais a mensagem (o bloco com o textarea saiu quando ela virou componente), e
+    // chamar o service direto no teste não passaria pelo middleware — logo não exercitaria a
+    // troca de usuário que é justamente o que este teste guarda.
+    $html = actingAs($agente)
+        ->get("/app/whatsapp?lead={$this->cliente->id}")
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('Aqui é Felipe, do OficialData');
+    expect($html)->not->toContain('Aqui é Dono, do OficialData');
+});
+
+it('a boas-vindas nunca é descartada por falta de dado do cadastro', function () {
+    // Modelo com placeholder vazio é DESCARTADO inteiro, e a boas-vindas é o `$modelos[0]` — o
+    // texto que o rascunho do WhatsApp abre por padrão. Se alguém puser `{perfil}`/`{objetivo}`
+    // nela, quem se cadastrou sem responder o questionário passa a receber outra mensagem, em
+    // silêncio. Este teste é o guarda dessa regra, com um cadastro cru de propósito.
+    $cru = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_CLIENTE,
+        'name' => 'Isaac',
+        'sobrenome' => '',
+        'empresa' => null,
+        'persona' => null,
+        'objetivo_inicial' => null,
+    ]);
+
+    $modelos = app(\App\Services\Marketing\MensagensMarketing::class)
+        ->paraCliente(app(\App\Services\Marketing\MarketingClientesService::class)->cliente($cru->id));
+
+    expect($modelos)->not->toBeEmpty();
+    expect($modelos[0]['slug'])->toBe('boas-vindas');
+    expect($modelos[0]['texto'])->toContain('Olá, Isaac!');
+    expect($modelos[0]['texto'])->toContain('rotina de consultas');
+});

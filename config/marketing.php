@@ -9,6 +9,8 @@
  *
  * Placeholders disponíveis (o que não existir no cadastro some da frase, sem deixar buraco):
  *   {primeiro_nome}  primeiro nome, ou "tudo bem" quando o cadastro veio sem nome
+ *   {agente}         primeiro nome de QUEM ESTÁ ABORDANDO (o ator, nunca o dono da conta), ou
+ *                    "a equipe" quando o cadastro não tem nome — nunca derruba o modelo
  *   {nome}           nome completo
  *   {empresa}        empresa declarada
  *   {objetivo}       o que a pessoa disse que quer fazer primeiro, em minúscula
@@ -24,8 +26,16 @@ return [
             'titulo' => 'Boas-vindas',
             'quando' => 'Primeiro contato, logo depois do cadastro.',
             'personas' => [],
-            'assunto' => 'OficialData — posso ajudar com sua conta?',
-            'texto' => "Olá, {primeiro_nome}! Aqui é do OficialData. Vi que você criou sua conta e queria saber se posso ajudar em alguma coisa.",
+            'assunto' => 'OficialData — como é sua rotina de consultas?',
+            // 🔴 Só `{primeiro_nome}` e `{agente}` aqui, de propósito: os dois sempre resolvem.
+            // Modelo com placeholder vazio é DESCARTADO inteiro, e este é o primeiro da lista —
+            // o texto que o rascunho do WhatsApp abre por padrão. Usar `{perfil}` ou `{objetivo}`
+            // faria o painel abrir calado com outra mensagem para quem não respondeu o cadastro.
+            //
+            // "Posso ajudar em alguma coisa?" é pergunta de sim ou não: convida o "não, obrigado"
+            // e não descobre nada. Duas perguntas abertas no lugar — rotina e fonte específica —
+            // que é o que decide se a plataforma serve para a pessoa.
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Vi que você criou sua conta.\n\nPara eu te ajudar direito: como é sua rotina de consultas hoje, e tem alguma fonte específica que você precisa consultar?",
         ],
         [
             'slug' => 'objetivo',
@@ -33,7 +43,7 @@ return [
             'quando' => 'Primeiro contato de quem respondeu o questionário do cadastro.',
             'personas' => [],
             'assunto' => 'OficialData — {objetivo}',
-            'texto' => "Olá, {primeiro_nome}! Aqui é do OficialData. Vi no seu cadastro que você quer {objetivo} — consigo te mostrar esse caminho em 5 minutos, se fizer sentido. Posso te chamar hoje?",
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Vi no seu cadastro que você quer {objetivo} — consigo te mostrar esse caminho em 5 minutos, se fizer sentido. Posso te chamar hoje?",
         ],
         [
             'slug' => 'demonstracao',
@@ -65,7 +75,7 @@ return [
             'quando' => 'Advogado ou contador com equipe.',
             'personas' => ['advogado', 'contador'],
             'assunto' => 'OficialData — contas para a equipe do escritório',
-            'texto' => "Olá, {primeiro_nome}! Aqui é do OficialData. Trabalhamos com escritórios que precisam das certidões e do acompanhamento processual no mesmo lugar, com a equipe toda na mesma conta. Faz sentido eu te mostrar como fica para o {empresa}?",
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Trabalhamos com escritórios que precisam das certidões e do acompanhamento processual no mesmo lugar, com a equipe toda na mesma conta. Faz sentido eu te mostrar como fica para o {empresa}?",
         ],
     ],
 
