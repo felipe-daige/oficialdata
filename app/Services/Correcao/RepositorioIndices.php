@@ -24,7 +24,7 @@ class RepositorioIndices
     private const TTL_FALLBACK_SEGUNDOS = 600; // 10min
 
     /** Índices servidos pelo BCB (não IPEADATA). */
-    private const BCB_INDICES = ['poupanca', 'tr', 'cdi', 'tjlp'];
+    private const BCB_INDICES = ['poupanca', 'tr', 'cdi', 'tjlp', 'taxa_legal'];
 
     public function __construct(
         private IpeadataClient $client,

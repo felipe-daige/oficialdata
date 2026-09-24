@@ -28,7 +28,7 @@ class RegimePersonalizado implements RegimeCalculo
 
         $vazio = [
             'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => $label,
-            'defasado' => false, 'corrigido_ate' => null, 'erro' => null, 'trechos' => [],
+            'defasado' => false, 'corrigido_ate' => null, 'erro' => null, 'trechos' => [], 'avisos' => [],
         ];
 
         if ($de === null || $ate->lessThanOrEqualTo($de)) {
@@ -67,6 +67,7 @@ class RegimePersonalizado implements RegimeCalculo
         $corrigidoAte = null;
         $erro = null;
         $trechos = [];
+        $avisos = [];
 
         for ($k = 0; $k < count($cortes) - 1; $k++) {
             $segDe = $cortes[$k];
@@ -86,6 +87,9 @@ class RegimePersonalizado implements RegimeCalculo
                     );
                     $corrigido = $r['valor_corrigido_cents'];
                     $trechos = $this->anexarTrecho($trechos, $r['trecho'] ?? null);
+                    if (($r['aviso'] ?? null) !== null) {
+                        $avisos[$r['aviso']] = $r['aviso'];
+                    }
                     $defasado = $r['defasado'];
                     $corrigidoAte = $r['corrigido_ate'];
                 } catch (IndiceIndisponivelException $e) {
@@ -107,6 +111,9 @@ class RegimePersonalizado implements RegimeCalculo
                             $fase->jurosIndice,
                         );
                         $jurosTotal += (int) round($corrigido * ($rj['fator'] - 1));
+                        if (($rj['aviso'] ?? null) !== null) {
+                            $avisos[$rj['aviso']] = $rj['aviso'];
+                        }
                     } catch (IndiceIndisponivelException $e) {
                         $erro = 'Não foi possível corrigir agora — exibindo valores nominais.';
                     }
@@ -127,6 +134,7 @@ class RegimePersonalizado implements RegimeCalculo
             'corrigido_ate' => $corrigidoAte,
             'erro' => $erro,
             'trechos' => $trechos,
+            'avisos' => array_values($avisos),
         ];
     }
 

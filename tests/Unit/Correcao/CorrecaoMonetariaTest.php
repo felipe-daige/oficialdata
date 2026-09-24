@@ -75,3 +75,21 @@ it('sem índice utilizável: sem trecho (não inventa rastreio de conta que não
 
     expect($r['trecho'])->toBeNull();
 });
+
+it('data antes do início da série não corrige calada: devolve aviso', function () {
+    // Bug de 2026-09-24: débito de 2010 na fase "TR + poupança" saía com juros ZERO — a série da
+    // poupança só começa em 2012 e o fator virava 1 sem ninguém saber.
+    $r = corrigeCom(['2022-01' => 200.0])
+        ->corrigir(50000, Carbon::parse('2010-06-10'), Carbon::parse('2022-01-20'), 'poupanca');
+
+    expect($r['valor_corrigido_cents'])->toBe(50000)
+        ->and($r['aviso'])->toContain('Poupança (BCB)')
+        ->toContain('06/2010');
+});
+
+it('correção normal não traz aviso', function () {
+    $r = corrigeCom(['2021-01' => 100.0, '2022-01' => 200.0])
+        ->corrigir(50000, Carbon::parse('2021-01-10'), Carbon::parse('2022-01-20'), 'inpc');
+
+    expect($r['aviso'])->toBeNull();
+});

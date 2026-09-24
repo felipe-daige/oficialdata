@@ -58,22 +58,13 @@ class IpeadataClient
     }
 
     /**
-     * Converte variação % mensal em número-índice acumulado (base 100 no 1º mês).
-     * A razão entre dois meses equivale ao produtório das variações do intervalo.
+     * Converte variação % mensal em número-índice acumulado.
      *
      * @param  array<int,array{mes:string,valor:float}>  $pontos
      * @return array<int,array{mes:string,valor:float}>
      */
     private function acumularVariacao(array $pontos): array
     {
-        $indice = 100.0;
-        $resultado = [];
-
-        foreach ($pontos as $i => $p) {
-            $indice = $i === 0 ? 100.0 : $indice * (1 + $p['valor'] / 100);
-            $resultado[] = ['mes' => $p['mes'], 'valor' => round($indice, 6)];
-        }
-
-        return $resultado;
+        return IndiceAcumulado::deVariacoes($pontos);
     }
 }

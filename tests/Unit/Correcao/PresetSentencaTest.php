@@ -15,18 +15,24 @@ it('particular: 2 fases com corte na EC 113 (SELIC única, juros zerados)', func
         ->and($fases[1]['juros_indice'])->toBeNull();
 });
 
-it('fazenda: TR + poupança → IPCA-E + poupança (Tema 810) → SELIC única', function () {
+it('fazenda: TR + 0,5% a.m. → TR + poupança (Lei 12.703) → IPCA-E + poupança (Tema 810) → SELIC única', function () {
+    // A série da poupança do BCB (SGS 196) só começa em 05/2012. Antes disso a fase "TR +
+    // poupança" saía com juros ZERO para débito antigo — a regra da época era 0,5% a.m. fixo.
     $fases = PresetSentenca::fases('fazenda');
 
-    expect($fases)->toHaveCount(3)
+    expect($fases)->toHaveCount(4)
         ->and($fases[0]['indice'])->toBe('tr')
-        ->and($fases[0]['juros_indice'])->toBe('poupanca')
-        ->and($fases[1]['data_inicio'])->toBe(PresetSentenca::TEMA_810)
-        ->and($fases[1]['indice'])->toBe('ipcae')
+        ->and($fases[0]['juros_taxa_mensal'])->toBe(0.5)
+        ->and($fases[0]['juros_indice'])->toBeNull()
+        ->and($fases[1]['data_inicio'])->toBe(PresetSentenca::POUPANCA_NOVA)
+        ->and($fases[1]['indice'])->toBe('tr')
         ->and($fases[1]['juros_indice'])->toBe('poupanca')
-        ->and($fases[2]['data_inicio'])->toBe(PresetSentenca::EC_113)
-        ->and($fases[2]['indice'])->toBe('selic')
-        ->and($fases[2]['juros_indice'])->toBeNull();
+        ->and($fases[2]['data_inicio'])->toBe(PresetSentenca::TEMA_810)
+        ->and($fases[2]['indice'])->toBe('ipcae')
+        ->and($fases[2]['juros_indice'])->toBe('poupanca')
+        ->and($fases[3]['data_inicio'])->toBe(PresetSentenca::EC_113)
+        ->and($fases[3]['indice'])->toBe('selic')
+        ->and($fases[3]['juros_indice'])->toBeNull();
 });
 
 it('aceita o índice fixado na sentença para a 1ª fase', function () {

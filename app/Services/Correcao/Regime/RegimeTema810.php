@@ -21,7 +21,7 @@ class RegimeTema810 implements RegimeCalculo
     ): array {
         $vazio = [
             'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => CatalogoIndices::rotulo('ipcae'),
-            'defasado' => false, 'corrigido_ate' => null, 'erro' => null, 'trechos' => [],
+            'defasado' => false, 'corrigido_ate' => null, 'erro' => null, 'trechos' => [], 'avisos' => [],
         ];
 
         if ($de === null || $ate->lessThanOrEqualTo($de)) {
@@ -47,6 +47,7 @@ class RegimeTema810 implements RegimeCalculo
             'corrigido_ate' => $r['corrigido_ate'],
             'erro' => null,
             'trechos' => array_values(array_filter([$r['trecho'] ?? null])),
+            'avisos' => array_values(array_filter([$r['aviso'] ?? null])),
         ];
     }
 

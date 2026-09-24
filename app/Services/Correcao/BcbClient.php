@@ -12,17 +12,20 @@ class BcbClient
     private const BASE = 'https://api.bcb.gov.br/dados/serie/bcdata.sgs';
 
     /**
-     * slug → [serie BCB, frequência, ano_inicio]
-     * 'diaria' = valores diários; pegamos o último valor de cada mês como taxa mensal.
-     * 'mensal' = um valor por mês, já a taxa mensal.
-     * ano_inicio para diaria limita o volume (BCB retorna ~365 pts/request).
+     * slug → [serie BCB, início]. Todas mensais: um valor por mês, já a taxa do mês (%).
+     *
+     * TR = série 7811 (TR do 1º dia do mês, a das tabelas judiciais). Até 2026-09-24 era a diária
+     * 226 pegando o último valor do mês: 1 chamada por ano e só desde 2010, então débito anterior
+     * ficava sem correção nenhuma, calado.
+     *
+     * Taxa Legal = série 29543, a que o BCB publica pela Res. CMN 5.171/2024 (art. 406 §1º do CC).
      */
     private const SERIES = [
-        'poupanca' => ['serie' => 196,  'freq' => 'mensal', 'inicio' => '2012-05'],
-        'cdi' => ['serie' => 4391, 'freq' => 'mensal', 'inicio' => '2000-01'],
-        'tjlp' => ['serie' => 7828, 'freq' => 'mensal', 'inicio' => '2000-01'],
-        // TR: série diária (acum. no mês). Início 2010 = 16 chunks; pre-2010 TR era ~0.5%/a, impacto mínimo.
-        'tr' => ['serie' => 226,  'freq' => 'diaria', 'inicio' => '2010'],
+        'poupanca' => ['serie' => 196,  'inicio' => '2012-05'],
+        'cdi' => ['serie' => 4391, 'inicio' => '2000-01'],
+        'tjlp' => ['serie' => 7828, 'inicio' => '2000-01'],
+        'tr' => ['serie' => 7811, 'inicio' => '1991-01'],
+        'taxa_legal' => ['serie' => 29543, 'inicio' => '2024-08'],
     ];
 
     /**
@@ -33,35 +36,15 @@ class BcbClient
         $config = self::SERIES[$indice]
             ?? throw new InvalidArgumentException("Índice BCB desconhecido: {$indice}");
 
-        $raw = $config['freq'] === 'diaria'
-            ? $this->buscarDiariaEmChunks($config['serie'], (int) $config['inicio'])
-            : $this->buscarMensal($config['serie'], $config['inicio']);
-
-        // Séries diárias (TR): o último valor de cada mês = taxa mensal acumulada no mês.
-        if ($config['freq'] === 'diaria') {
-            $porMes = [];
-            foreach ($raw as $p) {
-                if (! is_array($p) || ! isset($p['mes'], $p['valor'])) {
-                    continue;
-                }
-                $porMes[$p['mes']] = $p['valor'];
-            }
-            $raw = array_map(
-                fn ($mes, $val) => ['mes' => $mes, 'valor' => $val],
-                array_keys($porMes),
-                array_values($porMes),
-            );
-        }
-
-        $pontos = collect($raw)->sortBy('mes')
-            ->map(fn ($p) => ['mes' => $p['mes'], 'valor' => $p['valor']])
+        $pontos = collect($this->buscarMensal($config['serie'], $config['inicio']))
+            ->sortBy('mes')
             ->values()->all();
 
         return $this->acumularVariacao($pontos);
     }
 
     /**
-     * Busca série mensal (um único request; BCB suporta ~300 pontos mensais).
+     * Busca série mensal (um único request; a janela de 10 anos do BCB só vale para série diária).
      *
      * @return array<int,array{mes:string,valor:float}>
      */
@@ -77,31 +60,6 @@ class BcbClient
         ]);
 
         return $this->parsearPontos($resp->json() ?? []);
-    }
-
-    /**
-     * Busca série diária em chunks anuais.
-     * BCB limita registros por request; 1 ano de dados diários cabe no limite.
-     *
-     * @return array<int,array{mes:string,valor:float}>
-     */
-    private function buscarDiariaEmChunks(int $serie, int $anoInicio): array
-    {
-        $pontos = [];
-        $anoFim = (int) now()->format('Y');
-
-        for ($ano = $anoInicio; $ano <= $anoFim; $ano++) {
-            $resp = $this->http()->get(self::BASE.".{$serie}/dados", [
-                'formato' => 'json',
-                'dataInicial' => "01/01/{$ano}",
-                'dataFinal' => "31/12/{$ano}",
-            ]);
-
-            $novos = $this->parsearPontos($resp->json() ?? []);
-            $pontos = array_merge($pontos, $novos);
-        }
-
-        return $pontos;
     }
 
     private function http(): \Illuminate\Http\Client\PendingRequest
@@ -131,21 +89,13 @@ class BcbClient
     }
 
     /**
-     * Converte variação % mensal em número-índice acumulado (base 100 no 1º mês).
+     * Converte variação % mensal em número-índice acumulado.
      *
      * @param  array<int,array{mes:string,valor:float}>  $pontos
      * @return array<int,array{mes:string,valor:float}>
      */
     private function acumularVariacao(array $pontos): array
     {
-        $indice = 100.0;
-        $resultado = [];
-
-        foreach ($pontos as $i => $p) {
-            $indice = $i === 0 ? 100.0 : $indice * (1 + $p['valor'] / 100);
-            $resultado[] = ['mes' => $p['mes'], 'valor' => round($indice, 6)];
-        }
-
-        return $resultado;
+        return IndiceAcumulado::deVariacoes($pontos);
     }
 }

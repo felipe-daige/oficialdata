@@ -148,7 +148,7 @@ Não havia **nada** de correção monetária no fiscaldock antes disto: zero SEL
 SELIC, deve ler daqui em vez de criar série paralela.
 
 Slugs servidos: `ipca` (IBGE/SIDRA, com IPEADATA de reserva), `ipcae`, `selic`, `inpc`, `igpm`,
-`igpdi`, `inccdi` (IPEADATA) e `poupanca`, `tr`, `cdi`, `tjlp` (BCB).
+`igpdi`, `inccdi` (IPEADATA) e `poupanca`, `tr`, `cdi`, `tjlp`, `taxa_legal` (BCB).
 
 **IPCA direto do IBGE (2026-09-24).** Cumprimento de sentença cita "IPCA/IBGE", então a fonte
 primária virou o SIDRA (`SidraClient`, tabela 1737, variável 2266, base dez/1993 = 100). O
@@ -180,6 +180,31 @@ imprime, sob cada lançamento, "IPCA (IBGE): 01/2025 = 7.111,86 → 08/2026 = 7.
 1,07330994" — o perito refaz a conta pelo papel. `juros_desde` na linha = data em que os juros DE
 FATO começam (antes a coluna repetia só o campo digitado e saía "—" com juros cobrados); PDF e Excel
 leem dele. "Emitido em" do PDF usa `HoraBr::de()` — saía em UTC, 3h fora do "gerado em" do cabeçalho.
+
+**Auditoria contra dado oficial (2026-09-24).** Sete cenários de cumprimento de sentença rodados no
+motor de produção e refeitos à parte, direto das séries brutas do SIDRA e do SGS. Três bugs:
+
+- **Taxa Legal não era a oficial.** O motor fazia SELIC − IPCA do mesmo mês; a Res. CMN 5.171/2024
+  usa outra conta (bate com SELIC e IPCA-15 do mês anterior, por divisão) e o BCB publica o número
+  (SGS 29543). 100 mil desde 10/09/2024 davam R$ 19.185,21 de juros contra R$ 18.792,32 oficiais.
+  Agora `RegimeTaxaLegal` lê a série oficial; mês sem ela cai no SELIC − IPCA, e sem nenhuma das duas
+  vira aviso (antes o IPCA ausente valia 0 e o mês corrente entrava com a SELIC cheia).
+- **Série que não cobre o período zerava calada.** `corrigir()` com a data antes do 1º mês da série
+  devolvia fator 1 sem dizer nada. O preset Fazenda para débito de 2010 perdia 2 anos de juros
+  (poupança só existe desde 2012) e TR antes de 2010 não corrigia. Agora devolve `aviso`, e ele
+  chega às Ressalvas da tela, do PDF e do Excel. O preset Fazenda ganhou a fase "TR + 0,5% a.m." até
+  04/05/2012 (Lei 12.703).
+- **A 1ª variação de toda série acumulada sumia** (`IndiceAcumulado`): a base 100 caía no 1º mês. Agora
+  cai no mês anterior. TR passou da diária 226 (1 chamada/ano, só desde 2010) para a mensal 7811 (TR
+  do 1º dia do mês, desde 1991, 1 chamada).
+
+Com isso, Taxa Legal e Fazenda batem centavo a centavo com o cálculo independente. **Pendente de
+decisão (não é bug de código):** (a) o motor corrige de I(mês final)/I(mês inicial), ou seja, deixa
+de fora a inflação do mês da data-base; a Calculadora do Cidadão do BCB inclui esse mês (50 mil de
+15/01/2025 a 08/2026: R$ 53.665,50 × R$ 53.751,36). (b) O preset "Contra particular" usa a EC 113, que
+é regra da Fazenda, e não corrige pela SELIC os juros vencidos até 12/2021. (c) O regime "Tema 810"
+cobra 1% a.m., mas o Tema 810 manda juros da poupança. (d) A série 196 da poupança inclui a TR, então
+a fase "TR + poupança" conta a TR duas vezes.
 
 ## Invariantes que não podem ser "simplificadas"
 

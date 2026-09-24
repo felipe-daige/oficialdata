@@ -240,3 +240,17 @@ it('corte só de juros não parte o trecho do índice em dois', function () {
         ->and($r['trechos'][0])->toMatchArray(['indice' => 'ipca', 'mes_de' => '2024-09', 'indice_de' => 100.0, 'mes_ate' => '2024-11', 'indice_ate' => 121.0])
         ->and(round($r['trechos'][0]['fator'], 6))->toBe(1.21);
 });
+
+it('juros por série que não cobre o início viram aviso, não zero calado', function () {
+    // Bug de 2026-09-24: preset Fazenda com débito de 2010 — poupança só existe desde 2012 e a
+    // fase inteira "TR + poupança" saía com juros ZERO, sem aviso.
+    IndiceEconomicoCache::insert([
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $r = regimePersonalizado([new Fase('igpm', 0.0, false, null, 'poupanca')])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['avisos'])->toHaveCount(1)
+        ->and($r['avisos'][0])->toContain('Poupança (BCB)')->toContain('09/2024');
+});

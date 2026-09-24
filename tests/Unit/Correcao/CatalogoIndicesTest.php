@@ -42,3 +42,8 @@ it('a citação concorda com o nome do índice ("taxa… publicada")', function 
         ->and(CatalogoIndices::citacao('tr'))->toContain('publicada')
         ->and(CatalogoIndices::citacao('ipca'))->toContain('publicado pelo IBGE');
 });
+
+it('a Taxa Legal é citada com a série oficial do BCB', function () {
+    expect(CatalogoIndices::citadosEm(['Taxa Legal (Lei 14.905/2024)']))->toBe(['taxa_legal'])
+        ->and(CatalogoIndices::citacao('taxa_legal'))->toContain('publicada pelo Banco Central')->toContain('29543');
+});

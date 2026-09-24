@@ -15,7 +15,10 @@ class CorrecaoMonetaria
      * cálculo mostrar de onde saiu o número (perito e parte contrária refazem por ele). Null
      * quando não houve correção de verdade (sem índice utilizável → nominal).
      *
-     * @return array{valor_corrigido_cents:int,fator:float,defasado:bool,corrigido_ate:?string,trecho:?array{indice:string,mes_de:string,indice_de:float,mes_ate:string,indice_ate:float,fator:float}}
+     * `aviso` diz por que o trecho saiu nominal quando a série não cobre o período (ex.: poupança
+     * só existe desde 2012) — antes o fator virava 1 calado e o débito perdia anos de correção.
+     *
+     * @return array{valor_corrigido_cents:int,fator:float,defasado:bool,corrigido_ate:?string,trecho:?array{indice:string,mes_de:string,indice_de:float,mes_ate:string,indice_ate:float,fator:float},aviso:?string}
      */
     public function corrigir(int $valorCents, CarbonInterface $de, CarbonInterface $ate, string $indice): array
     {
@@ -38,12 +41,16 @@ class CorrecaoMonetaria
 
         // Sem dados utilizáveis → fator 1 (nominal), sem quebrar.
         if ($indiceDe === null || $indiceAte === null || $indiceDe == 0.0) {
+            $mesSemIndice = $indiceDe === null ? $de : $mesAte;
+
             return [
                 'valor_corrigido_cents' => $valorCents,
                 'fator' => 1.0,
                 'defasado' => $defasado,
                 'corrigido_ate' => $corrigidoAte,
                 'trecho' => null,
+                'aviso' => CatalogoIndices::rotulo($indice).' não tem número para '.$mesSemIndice->format('m/Y')
+                    .' — esse trecho ficou sem correção.',
             ];
         }
 
@@ -62,6 +69,7 @@ class CorrecaoMonetaria
                 'indice_ate' => (float) $indiceAte,
                 'fator' => $fator,
             ],
+            'aviso' => null,
         ];
     }
 }

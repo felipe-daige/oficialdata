@@ -13,6 +13,12 @@ class PresetSentenca
     /** EC 113/2021: SELIC única (correção + juros numa taxa só) a partir desta data. */
     public const EC_113 = '2021-12-09';
 
+    /**
+     * MP 567 (Lei 12.703/2012): poupança passa a render 70% da SELIC quando ela for ≤ 8,5% a.a. A
+     * série do BCB (SGS 196) só existe daqui em diante; antes, os juros eram 0,5% a.m. fixos.
+     */
+    public const POUPANCA_NOVA = '2012-05-04';
+
     /** Tema 810 STF (RE 870.947): fim da TR como correção contra a Fazenda. */
     public const TEMA_810 = '2015-03-26';
 
@@ -47,10 +53,18 @@ class PresetSentenca
                 [
                     'data_inicio' => null,
                     'indice' => $params['indice'] ?? 'tr',
+                    'juros_taxa_mensal' => 0.5,
+                    'juros_composto' => false,
+                    'juros_indice' => null,
+                    'rotulo' => 'TR + 0,5% a.m. (poupança antiga, art. 1º-F da Lei 9.494/97)',
+                ],
+                [
+                    'data_inicio' => self::POUPANCA_NOVA,
+                    'indice' => $params['indice'] ?? 'tr',
                     'juros_taxa_mensal' => 0.0,
                     'juros_composto' => false,
                     'juros_indice' => 'poupanca',
-                    'rotulo' => 'TR + juros da poupança (art. 1º-F da Lei 9.494/97)',
+                    'rotulo' => '04/05/2012 — Lei 12.703: TR + juros da poupança',
                 ],
                 [
                     'data_inicio' => self::TEMA_810,

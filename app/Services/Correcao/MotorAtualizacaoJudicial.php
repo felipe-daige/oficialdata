@@ -51,6 +51,10 @@ class MotorAtualizacaoJudicial
             if ($r['erro'] !== null) {
                 $erro = $r['erro'];
             }
+            // Chave = texto: o mesmo aviso em N linhas aparece uma vez nas Ressalvas.
+            foreach ($r['avisos'] ?? [] as $aviso) {
+                $avisos[$aviso] = $aviso;
+            }
             if ($de !== null && $regime instanceof RegimeTaxaLegal && $de->lessThan(Carbon::parse(self::VIGENCIA_TAXA_LEGAL))) {
                 $avisos['taxa_legal'] = 'A Taxa Legal (Lei 14.905) só vale a partir de 30/08/2024; para o período anterior considere o Tema 810.';
             }

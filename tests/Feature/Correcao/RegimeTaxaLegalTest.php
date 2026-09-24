@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\IndiceEconomicoCache;
+use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\Regime\RegimeFactory;
@@ -15,6 +16,9 @@ beforeEach(function () {
     $this->mock(IpeadataClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
     $this->mock(SidraClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    // Taxa Legal oficial vem do BCB: offline aqui, os testes de fórmula caem no SELIC − IPCA.
+    $this->mock(BcbClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
 
     // Sem RefreshDatabase na suíte (ver tests/Pest.php): a unique
@@ -119,4 +123,33 @@ it('Taxa Legal e IPCA puro expõem o trecho do IPCA para a memória', function (
             'mes_ate' => '2024-11', 'indice_ate' => 110.0, 'fator' => 1.1,
         ]]);
     }
+});
+
+it('Taxa Legal: usa a série OFICIAL do BCB (SGS 29543) quando publicada', function () {
+    // Bug de 2026-09-24: o SELIC − IPCA do mesmo mês não é a Taxa Legal. O CMN (Res. 5.171/2024)
+    // define outra conta, e o BCB publica o número — 100 mil desde 10/09/2024 davam R$ 392,89 a
+    // mais de juros que a série oficial.
+    // Taxa legal número-índice: set = +0,5%, out = +0,2% (a fórmula antiga daria 5% e 0%).
+    IndiceEconomicoCache::insert([
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-09-01', 'valor' => 100.5, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-10-01', 'valor' => 100.701, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    $regime = new RegimeTaxaLegal(app(CorrecaoMonetaria::class), app(RepositorioIndices::class));
+
+    $r = $regime->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'), rendeJuros: true);
+
+    // 0,5% + 0,2% = 0,7% sobre o corrigido 110000 = 770.
+    expect($r['juros_cents'])->toBe(770)
+        ->and($r['avisos'])->toBe([]);
+});
+
+it('Taxa Legal: mês sem taxa publicada nem SELIC/IPCA vira aviso, não juros inventados', function () {
+    // IPCA de nov/2024 existe, SELIC de dez/2024 não: dezembro não tem como ser apurado.
+    $regime = new RegimeTaxaLegal(app(CorrecaoMonetaria::class), app(RepositorioIndices::class));
+
+    $r = $regime->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-12-20'), rendeJuros: true);
+
+    expect($r['avisos'])->toHaveCount(1)
+        ->and($r['avisos'][0])->toContain('12/2024');
 });

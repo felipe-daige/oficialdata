@@ -38,13 +38,16 @@ final class CatalogoIndices
             'obtido' => 'Banco Central, SGS série 196'],
         'tr' => ['sigla' => 'TR', 'fonte' => 'BCB',
             'nome' => 'Taxa Referencial',
-            'obtido' => 'Banco Central, SGS série 226'],
+            'obtido' => 'Banco Central, SGS série 7811 (TR do 1º dia do mês)'],
         'cdi' => ['sigla' => 'CDI', 'fonte' => 'B3',
             'nome' => 'Certificado de Depósito Interbancário',
             'obtido' => 'Banco Central, SGS série 4391'],
         'tjlp' => ['sigla' => 'TJLP', 'fonte' => 'BCB',
             'nome' => 'Taxa de Juros de Longo Prazo',
             'obtido' => 'Banco Central, SGS série 7828'],
+        'taxa_legal' => ['sigla' => 'Taxa Legal', 'fonte' => 'BCB',
+            'nome' => 'Taxa legal do art. 406, §1º, do Código Civil (Lei 14.905/2024; metodologia da Res. CMN 5.171/2024)',
+            'obtido' => 'Banco Central, SGS série 29543'],
     ];
 
     /** @return array<string,array{sigla:string,fonte:string,nome:string,obtido:string}> */

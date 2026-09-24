@@ -128,3 +128,33 @@ it('linha sem juros cobrados não ganha "juros desde"', function () {
     expect($m['linhas'][0]['juros_desde'])->toBeNull()
         ->and($m['linhas'][0]['trechos'])->toBe([]);
 });
+
+it('avisos do regime chegam à memória, sem repetir', function () {
+    // Trecho sem série (ex.: poupança antes de 2012) tem de aparecer nas Ressalvas do PDF — antes
+    // o valor saía nominal e ninguém sabia.
+    $regime = new class implements RegimeCalculo
+    {
+        public function aplicar(int $v, ?CarbonInterface $de, CarbonInterface $ate, bool $rende, ?CarbonInterface $deJuros = null): array
+        {
+            return ['correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => 'X', 'defasado' => false,
+                'corrigido_ate' => null, 'erro' => null, 'avisos' => ['Poupança (BCB) não tem número para 06/2010.']];
+        }
+
+        public function rotulo(): string
+        {
+            return 'Stub';
+        }
+
+        public function baseLegal(): string
+        {
+            return 'Stub';
+        }
+    };
+
+    $m = (new MotorAtualizacaoJudicial)->calcular($regime, [
+        ['tipo' => 'debito', 'valor_cents' => 1000, 'data' => '2010-06-10'],
+        ['tipo' => 'debito', 'valor_cents' => 2000, 'data' => '2010-06-20'],
+    ], Carbon::parse('2024-12-01'), []);
+
+    expect($m['avisos'])->toBe(['Poupança (BCB) não tem número para 06/2010.']);
+});

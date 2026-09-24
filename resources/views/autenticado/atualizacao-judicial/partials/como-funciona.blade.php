@@ -126,6 +126,7 @@
             @php
                 $__ec113 = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::EC_113)->format('d/m/Y');
                 $__tema810 = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::TEMA_810)->format('d/m/Y');
+                $__poupNova = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::POUPANCA_NOVA)->format('d/m/Y');
             @endphp
             <div>
                 <p class="text-sm font-semibold text-gray-500 mb-2">4. Regime personalizado: a linha do tempo em fases</p>
@@ -140,7 +141,7 @@
                 </p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
                     <li><strong>Contra particular</strong> — índice da sentença + 1% a.m., virando <strong>SELIC única</strong> em {{ $__ec113 }} (EC 113/2021).</li>
-                    <li><strong>Contra a Fazenda</strong> — TR + juros da poupança (art. 1º-F da Lei 9.494/97), virando <strong>IPCA-E + poupança</strong> em {{ $__tema810 }} (Tema 810), e <strong>SELIC única</strong> em {{ $__ec113 }} (EC 113/2021).</li>
+                    <li><strong>Contra a Fazenda</strong> — TR + 0,5% a.m. (art. 1º-F da Lei 9.494/97), TR + juros da poupança a partir de {{ $__poupNova }} (Lei 12.703), virando <strong>IPCA-E + poupança</strong> em {{ $__tema810 }} (Tema 810), e <strong>SELIC única</strong> em {{ $__ec113 }} (EC 113/2021).</li>
                 </ul>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     Preset é <strong>template editável, não veredito</strong>: ele preenche as fases e você confere contra
