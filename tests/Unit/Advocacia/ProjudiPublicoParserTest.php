@@ -33,7 +33,7 @@ it('lê a relação do 1º grau: número, classe, assunto, distribuição, ficha
 it('lê a relação do 2º grau com os rótulos próprios (Recorrente/Recorrido/Terceiro)', function () {
     $r = (new ProjudiResultadoParser)->processos(projudiFixture('2g'), 'https://consulta.tjpr.jus.br', 2);
 
-    expect(count($r['processos']))->toBe(17);
+    expect(count($r['processos']))->toBe(20);
     $p = $r['processos'][0];
     expect($p['grau'])->toBe(2);
     expect($p['classe'])->toContain('Recurso Inominado');
@@ -91,4 +91,24 @@ it('relação sem tabela declara uma página só', function () {
     expect($r['pagina_atual'])->toBe(1)
         ->and($r['total_paginas'])->toBe(1)
         ->and($r['tem_mais_paginas'])->toBeFalse();
+});
+
+it('lê as 20 linhas da página, inclusive as destacadas em <em class="attention">', function () {
+    // 3 das 20 linhas de cada fixture trazem o número em `<em class="attention">` em vez de
+    // `normal`. O parser só aceitava `normal` e a página saía com 17 processos — 15% de perda muda.
+    foreach (['1g' => 1, '2g' => 2] as $g => $grau) {
+        $html = projudiFixture($g);
+        preg_match('#<tbody>(.*?)</tbody>#si', $html, $m);
+        preg_match_all('#<tr class="(?:even|odd)"#i', $m[1], $linhas);
+
+        $r = (new ProjudiResultadoParser)->processos($html, 'https://consulta.tjpr.jus.br', $grau);
+
+        expect(count($linhas[0]))->toBe(20)
+            ->and($r['processos'])->toHaveCount(20);
+    }
+
+    $r = (new ProjudiResultadoParser)->processos(projudiFixture('1g'), 'https://consulta.tjpr.jus.br', 1);
+    $p = collect($r['processos'])->firstWhere('processo', '0000001-44.1982.8.16.0147');
+    expect($p)->not->toBeNull()
+        ->and($p['ficha_url'])->toStartWith('https://consulta.tjpr.jus.br/projudi_consulta/processo/consultaPublica.do?_tj=');
 });

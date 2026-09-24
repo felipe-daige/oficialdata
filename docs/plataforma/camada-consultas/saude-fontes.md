@@ -771,6 +771,13 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
 
 ## Log de progresso
 
+- 2026-09-24 — **"Sem medição de saúde" em `/app/admin/fontes`: um buraco real e um alarme falso.**
+  `tjgo_projudi_processos` foi registrada depois da última rodada do `IntegracaoStatusSeeder` e
+  ficou sem linha, com o breaker cego; rodado o seeder, e nenhuma fonte registrada ficou sem linha.
+  Os três cards do TJMT (sem classe `Fonte`, em manutenção) também acusavam, mas não rodam nem
+  cobram: `sem_saude` agora exige fonte registrada (`AdminFontesController::linha`). Fonte nova
+  continua pedindo `db:seed --class=IntegracaoStatusSeeder --force` no deploy.
+
 - 2026-09-16 — **O `cadastro` deixou de ser derrubável pelo breaker, e o lote avulso recuperou o
   carimbo.** Os dois defeitos foram achados a partir dos lotes #653 e #658 (2026-09-15), em que
   `bcb_valores_receber`, `ceat_trt` e `cnd_municipal` saíram `nao_aplicavel` por falta de município e

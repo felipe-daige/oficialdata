@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-23
+atualizado: 2026-09-24
 owner: OficialData
 tags: [provedor, tjpr, scmpp, projudi, processos]
 ---
@@ -9,7 +9,10 @@ tags: [provedor, tjpr, scmpp, projudi, processos]
 
 ## Correção da paginação em 2026-09-23
 
-- [x] A relação chegava cortada na página 1 sem aviso: o provider entregava `total`/`tem_mais_paginas`, e a base e-SAJ (`EsajProcessosFonteBase::mapearSucesso`) lê `total_encontrado`/`paginas`/`pagina_atual`. Copel no 1º grau (30.467 processos, 1.524 páginas) aparecia como "17 processos", sem oferta de páginas. Hoje o parser lê a página atual (`<b>N</b>` do `#navigator`) e a última (maior link do navegador), a fonte declara 20 por página e a oferta de `ExpansaoPaginasService` aparece. Página pedida ≠ devolvida vira `retry`, nunca página coletada. Cada página extra refaz form + reCAPTCHA pela residencial (sem reuso de sessão, ao contrário do TJGO) — **expansão paga ainda não exercida ao vivo**. Testes: `tests/Unit/Advocacia/ProjudiPublicoProviderTest.php`.
+- [x] A relação chegava cortada na página 1 sem aviso: o provider entregava `total`/`tem_mais_paginas`, e a base e-SAJ (`EsajProcessosFonteBase::mapearSucesso`) lê `total_encontrado`/`paginas`/`pagina_atual`. Copel no 1º grau (30.467 processos, 1.524 páginas) aparecia como "17 processos", sem oferta de páginas. Hoje o parser lê a página atual (`<b>N</b>` do `#navigator`) e a última (maior link do navegador), a fonte declara 20 por página e a oferta de `ExpansaoPaginasService` aparece. Página pedida ≠ devolvida vira `retry`, nunca página coletada. Cada página extra refaz form + reCAPTCHA pela residencial (sem reuso de sessão, ao contrário do TJGO). Testes: `tests/Unit/Advocacia/ProjudiPublicoProviderTest.php`.
+- [x] 2026-09-24 — O parser descartava as linhas `<em class="attention">` (3 de 20 na Copel): cada página saía com 17 processos. Hoje aceita `normal|attention`.
+- [x] 2026-09-24 — Página N medida ao vivo: a busca nova respeita `processoPageNumber`, ~15 s por página ([smokes](smokes.md)).
+- [ ] Recusa de reCAPTCHA por score na expansão não tem nova tentativa: a página conta como falha e é estornada (cerca de 1 em 3). Pendente: tentar de novo dentro do job, ou reaproveitar a sessão pelos links do `#navigator`, que pulam o captcha.
 
 ## Correção da integração em 2026-09-21
 
@@ -128,6 +131,7 @@ Peças binárias não são baixadas. No 2º grau, sem `#sequencial`, o serviço 
 
 ## Log
 
+- 2026-09-24 — Parser lê as 20 linhas da página (linhas `attention` eram descartadas); página N medida ao vivo, ~15 s.
 - 2026-09-20 — SCMPP integrado ao motor com habilitação condicionada a credenciamento/homologação; fallback assistido e limites documentados.
 
 - 2026-09-20 — Norma confrontada com SOAP real: dois endpoints ainda exigem identificação; gates mantidos desligados, contato passa a solicitar cumprimento do §5º.

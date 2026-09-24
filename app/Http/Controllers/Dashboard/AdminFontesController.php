@@ -381,6 +381,9 @@ class AdminFontesController extends Controller
         $pronta = $fonte !== null && $fonte->pronta() && ! $pausada;
         $publicada = $override !== null ? (bool) $override->ativo : true;
         $foraDoAr = $status !== null && $status->status !== IntegracaoStatus::STATUS_OPERACIONAL;
+        // Só fonte REGISTRADA fica cega sem linha: card sem classe (ex.: TJMT em manutenção) não
+        // roda nem cobra, e o `IntegracaoStatusSeeder` não lhe dá linha de propósito.
+        $semSaude = $status === null && $fonte !== null;
 
         return [
             'chave' => $chave,
@@ -405,9 +408,9 @@ class AdminFontesController extends Controller
             'status' => $status,
             // Sem linha de saúde a fonte é INVISÍVEL ao breaker: nunca sai de venda sozinha quando
             // a origem cai. É o desencontro mais caro dos dois lados, então vira alerta na linha.
-            'sem_saude' => $status === null,
+            'sem_saude' => $semSaude,
             // "Vendendo às cegas": publicada, mas ninguém está medindo a origem.
-            'tem_problema' => $foraDoAr || ($status === null && $noCatalogoComercial && $publicada),
+            'tem_problema' => $foraDoAr || ($semSaude && $noCatalogoComercial && $publicada),
             'vendendo_fora_do_ar' => $publicada && $noCatalogoComercial && $foraDoAr,
             'falhas' => $doFonte->where('tipo', FonteSaudeEvento::TIPO_FALHA)->take(self::EVENTOS_POR_FONTE)->values(),
             'transicoes' => $doFonte->where('tipo', FonteSaudeEvento::TIPO_TRANSICAO)->take(self::EVENTOS_POR_FONTE)->values(),

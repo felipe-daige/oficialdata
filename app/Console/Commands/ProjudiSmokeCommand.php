@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class ProjudiSmokeCommand extends Command
 {
-    protected $signature = 'projudi:smoke {documento? : CPF/CNPJ da parte} {--grau=1} {--processo=} {--nome=} {--alvo-nome=}';
+    protected $signature = 'projudi:smoke {documento? : CPF/CNPJ da parte} {--grau=1} {--processo=} {--nome=} {--alvo-nome=} {--pagina=1 : Página da relação (N>1 = caminho da expansão paga)}';
 
     protected $description = 'Smoke da consulta pública do Projudi (TJPR) — sem cobrança nem persistência.';
 
@@ -35,6 +35,9 @@ class ProjudiSmokeCommand extends Command
             'nome_parte' => (string) $this->option('nome'),
             'alvo_nome' => (string) $this->option('alvo-nome'),
         ], fn ($v) => $v !== '');
+        if (($pagina = (int) $this->option('pagina')) > 1) {
+            $params['pagina'] = $pagina;
+        }
 
         if ($params === []) {
             $this->error('Informe um documento, --processo ou --nome.');

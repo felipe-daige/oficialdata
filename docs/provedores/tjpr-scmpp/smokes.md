@@ -136,3 +136,26 @@ CapSolver, não o IP) nem navegador honesto (medido, não ajuda). Solução de c
 
 **Custo do canário:** ≤2 solves/hora (~R$1/dia) enquanto vigia; para de gastar nada extra quando
 saudável (1ª tentativa passa). Conferência formal (fidelidade campo a campo, CPF) ainda recomendada.
+
+## 2026-09-24 — Expansão paga: página N por busca nova (Copel, 1º grau)
+
+`projudi:smoke 76483817000120 --pagina=N` (opção nova), residencial BR, 1 solve por chamada:
+
+| Página | Status | Tempo | Processos | Observação |
+|---|---|---|---|---|
+| 2 | sucesso | 16,3 s | 20 | 1ª linha `0000006-48.2018` (a página 1 vai até `0000004`) |
+| 3 | retry | 22,3 s | 0 | "Captcha inválida" (score) — solve pago, nada entregue |
+| 5 | sucesso | 14,1 s | 20 | `pagina=5/1524`, total 30.466 |
+
+- **A origem respeita `processoPageNumber` numa busca NOVA com captcha.** O `onSubmit` do botão
+  força a página 1, mas isso é só o JavaScript do navegador: o servidor atende a página pedida.
+  Reaproveitar a sessão (links do `#navigator`, que pulam o captcha) fica como economia, não como
+  pré-requisito.
+- ~15 s por página → 8 páginas por execução do `ExpandirPaginasJob` ≈ 2 min, dentro do `--timeout=600`.
+- 🔴 **A recusa por score cai numa página só e não tem nova tentativa:** o job conta a página como
+  falha e estorna no fim. Na consulta principal os 3 retries do job cobrem isso (~96%); na expansão,
+  cerca de 1 página em 3 volta sem processos.
+- Parser corrigido ao vivo: 20 processos por página (antes eram 17, porque as linhas
+  `<em class="attention">` eram descartadas).
+
+Custo: 4 solves (R$ 0,12) + tráfego residencial. Sem cobrança de saldo, sem persistência.

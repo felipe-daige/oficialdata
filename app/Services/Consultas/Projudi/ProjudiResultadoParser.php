@@ -43,7 +43,9 @@ class ProjudiResultadoParser
         $blocos = preg_split('#(?=<tr class="(?:even|odd)")#i', $mBody[1]);
 
         foreach ($blocos as $bloco) {
-            if (! preg_match('#<em class="normal"[^>]*>\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})#', $bloco, $mNum)) {
+            // `attention` é linha destacada pela origem (3 de 20 na Copel) — só `normal` descartava
+            // 15% da página em silêncio.
+            if (! preg_match('#<em class="(?:normal|attention)"[^>]*>\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})#', $bloco, $mNum)) {
                 continue;
             }
 
