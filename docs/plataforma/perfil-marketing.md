@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-22
+atualizado: 2026-09-24
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
@@ -242,10 +242,52 @@ mexer em Blade.
   de WhatsApp, onde o rascunho nasce editável na caixa de texto antes de enviar (nada gravado até
   o envio) — e "Escrever e-mail" é um `mailto:` fixo, já com assunto e corpo preenchidos.
 
+## Mobile e idioma visual (2026-09-24)
+
+**As três telas falam o canon do design system**, e não variantes locais. O que estava fora e foi
+corrigido: 7 badges com `uppercase` + `px-1.5 font-bold` (o DS proíbe caixa alta em badge — é o que
+fazia 14px parecer 10px) → `px-2 py-0.5 text-sm font-semibold`, texto capitalizado como frase;
+3 títulos de card `text-sm font-bold text-gray-500` → `text-base font-semibold text-gray-900`;
+2 `<thead>` do funil → `bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-600`; `<h1>` da ficha
+em tamanho de página.
+
+**Duas peças passaram a ser únicas**, porque estavam copiadas e divergiriam na primeira edição:
+
+- `partials/fila-kpis.blade.php` — a faixa de números, IGUAL nas duas abas. Eram 3 na lista e 4 no
+  funil, com conjuntos diferentes sob o mesmo visual: a faixa trocava de sentido embaixo de quem
+  navegava. Agora é só fila de trabalho; número de período vive dentro do funil, onde há janela que
+  lhe dê sentido.
+- `partials/avisos.blade.php` — `status`/`aviso`/`erro`. Estavam na lista e na ficha, e **faltavam
+  no funil**, que por isso engolia calado o flash de lead trocado.
+
+**A lista é um painel por vez no mobile** (`max-lg:hidden` em `#mkt-fila`/`#mkt-painel`), pelo mesmo
+motivo e com o mesmo mecanismo do inbox — ver [`whatsapp.md`](whatsapp.md#mobile--um-painel-por-vez-2026-09-24).
+Quem decide o painel inicial é o servidor (`leadExplicito`): `?lead=` é escolha de quem clicou; sem
+ele, abrir a ficha do primeiro da lista esconderia a fila que se veio consultar. O `popstate` que
+isso exigiu conserta de lado um defeito do DESKTOP: voltar no navegador mudava a URL e a tela ficava
+no lead anterior.
+
+`<details>` dos filtros avançados **não nasce com `open`**: é ESTADO, não responde a media query, e
+no mobile abrir sozinho empurrava a lista para fora da tela. Quem abre é `marketing-fila.js`, só em
+`lg+`; um ponto no rótulo avisa que há filtro valendo.
+
+**Nome de pessoa sai capitalizado** em toda a superfície via `TextoOficial::nomePessoa()` — método
+irmão do `nomeProprio()`, que por design só age em texto GRITADO e por isso deixava `isaac` passar
+intacto. O novo normaliza qualquer caixa mas NÃO aplica sigla nem UF: aquilo serve razão social e
+endereço, e em nome de gente alguém chamado Sá viraria sigla. Roda na leitura, não regrava cadastro.
+
 ## A aba Funil
 
 `/app/marketing/funil` — a lista responde "com quem falo agora", o funil responde "o que a conversa
 virou". Janela própria (`?dias=`), separada da janela da lista: trocar uma não pode mexer na outra.
+
+🔴 **A tabela "Quem registrou contato" tem DUAS ERAS de atribuição.** Até 22/09/2026 o
+`MarketingContatoController::store()` gravava `autor_id` com o DONO da conta, porque o
+`ResolveAccountContext` troca o `$request->user()` fora das rotas pessoais — o colaborador que
+digitava não ficava registrado. Desde 23/09 grava o ator. As linhas antigas **não foram
+reescritas**: não há registro de quem digitou, e qualquer backfill seria chute carimbado como fato.
+O rodapé da tabela avisa. Consequência prática: não usar essa tabela para medir produtividade por
+operador em série histórica — o corte começa em 23/09/2026.
 
 - Etapas **acumuladas** (cadastraram › contatados › responderam › agendaram › viraram clientes), com
   a proporção sempre contra o total de cadastros. A etapa olha se o desfecho já aconteceu alguma

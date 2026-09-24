@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-22
+atualizado: 2026-09-24
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
@@ -378,6 +378,41 @@ de volta.
 **Backlog:** `EvolutionWhatsappService::enviarTexto()` segue **não testado com número real** (ver
 seção "Testado em 2026-09-22" acima) — a rota `iniciar` é o primeiro caminho de produção que vai
 exercitá-lo de fato. Marcar aqui assim que o primeiro `iniciar` real rodar em produção.
+
+## Mobile — um painel por vez (2026-09-24)
+
+Abaixo de `lg` o inbox é **um painel por vez**, não três empilhados: `data-wa-pane` em `#wa-app`
+manda, e o alternador é a classe `max-lg:hidden` nos três (`#wa-pane-lista`, `#wa-pane-thread`,
+`#wa-painel-lead`). Em `lg+` nada disso vale — lista e thread lado a lado, ficha em `xl+`, como
+sempre foi.
+
+O que havia antes: lista travada em `h-64` (256px, com 4 chips e busca dentro = ~2 conversas e
+meia visíveis), thread com o resto (~200px numa tela de 700px), e a ficha do lead em
+`hidden xl:block` — ou seja, **abaixo de 1280px a ficha não existia**, e a atualização de situação
+do lead, que é o ponto da integração com o marketing, não estava disponível justamente onde se
+atende WhatsApp.
+
+- 🔴 **`max-lg:hidden`, nunca `hidden` cru.** `hidden` fecharia o painel em TODA largura e
+  derrubaria o split do desktop junto. Quem decide por largura é a variante do Tailwind — sem
+  listener de `resize` e sem media query duplicada em JS para layout.
+- 🔴 **A ficha usa `max-lg:hidden lg:hidden xl:block`**, e os três são necessários: o mobile a abre
+  como 3º painel (o JS tira o primeiro), a faixa entre `lg` e `xl` segue fechada como sempre, e o
+  `xl+` mantém a coluna fixa. O `style` inline no `display` continua gatilhando "tem lead ou não".
+- **`100vh` → `100dvh`.** No celular a barra de endereço aparece e some, e `vh` conta sempre a
+  altura MAIOR: a barra de digitação ficava fora da tela justamente enquanto se digitava.
+- **Quem decide o painel inicial é o SERVIDOR** (`conversaExplicita` no `$data` do `index()`):
+  `?conversa=` ou `?lead=` é escolha de quem clicou ou recebeu o link. Sem eles,
+  `$conversaSelecionada` é só o primeiro da lista por conveniência do desktop — abrir naquela
+  thread no celular poria a pessoa dentro de uma conversa que ela não escolheu, com o campo de
+  digitar logo ali.
+- **`popstate`**: o Voltar do navegador recua um painel em vez de sair do inbox. Registrado E
+  REMOVIDO no cleanup — é listener de `window`, que sobrevive à navegação do SPA e acumularia um
+  por visita.
+- Chips de filtro viram faixa rolável horizontal no mobile; o botão "Ficha" no cabeçalho da thread
+  só aparece quando a conversa tem `lead_user_id`, senão abriria painel vazio.
+
+Testes: `tests/Feature/Whatsapp/InboxMobileTest.php` — qual painel nasce escondido e a presença das
+voltas. Os que decidem o painel foram provados invertendo o ternário do estado inicial.
 
 ## Backfill do histórico (`whatsapp:importar-historico`)
 
