@@ -91,7 +91,7 @@ class SalvarCalculoAtualizacaoRequest extends FormRequest
             'fases.*.juros_taxa_mensal' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'fases.*.juros_composto' => ['nullable', 'boolean'],
             // Série usada como taxa de juros de mora (art. 1º-F da Lei 9.494/97).
-            'fases.*.juros_indice' => ['nullable', Rule::in(['poupanca'])],
+            'fases.*.juros_indice' => ['nullable', Rule::in(['poupanca', 'poupanca_juros', 'taxa_legal'])],
             'fases.*.rotulo' => ['nullable', 'string', 'max:255'],
         ];
     }

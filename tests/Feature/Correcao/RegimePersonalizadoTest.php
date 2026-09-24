@@ -257,3 +257,59 @@ it('juros por série que não cobre o início viram aviso, não zero calado', fu
     expect($r['avisos'])->toHaveCount(1)
         ->and($r['avisos'][0])->toContain('Poupança (BCB)')->toContain('08/2024');
 });
+
+// ─── Juros pela Taxa Legal numa fase (preset particular depois da Lei 14.905) ─
+
+it('fase com juros_indice taxa_legal: soma simples das taxas oficiais, pro rata die', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-10-01', 'valor' => 102, 'created_at' => now(), 'updated_at' => now()],
+        // Taxa Legal 0,5% a.m. em ago, set e out (variação do número-índice).
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-08-01', 'valor' => 100.5, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-09-01', 'valor' => 101.0025, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-10-01', 'valor' => 101.5075125, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // 30/08 → 31/10: ago 2/31 × 0,5 + set 0,5 + out 30/31 × 0,5 = 1,016129%.
+    // Corrigido: 100000 × 102/100 = 102000. Juros: 102000 × 1,016129% = 1036,45 → 1036.
+    $r = regimePersonalizado([new Fase('ipca', 0.0, false, null, 'taxa_legal')])
+        ->aplicar(100000, Carbon::parse('2024-08-30'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(2000)
+        ->and($r['juros_cents'])->toBe(1036)
+        ->and($r['avisos'])->toBe([]);
+});
+
+it('taxa_legal: mês sem taxa (nem oficial nem SELIC − IPCA) vira aviso, não zero calado', function () {
+    // As séries EXISTEM, mas não publicaram setembro — o caso do mês corrente.
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-08-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-08-01', 'valor' => 100.5, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $r = regimePersonalizado([new Fase('ipca', 0.0, false, null, 'taxa_legal')])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-09-30'), rendeJuros: true);
+
+    expect($r['juros_cents'])->toBe(0)
+        ->and($r['erro'])->toBeNull()
+        ->and(implode(' ', $r['avisos']))->toContain('Taxa Legal ainda sem número para 09/2024');
+});
+
+it('taxa_legal com a série inacessível vira erro, como os outros juros indexados', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $r = regimePersonalizado([new Fase('ipca', 0.0, false, null, 'taxa_legal')])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-09-30'), rendeJuros: true);
+
+    expect($r['juros_cents'])->toBe(0)
+        ->and($r['erro'])->toBe('Não foi possível corrigir agora — exibindo valores nominais.');
+});

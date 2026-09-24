@@ -4,6 +4,7 @@ namespace App\Services\Correcao\Regime;
 
 use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\RepositorioIndices;
+use App\Services\Correcao\TaxaLegalMensal;
 use Carbon\Carbon;
 
 class RegimeFactory
@@ -22,7 +23,7 @@ class RegimeFactory
             'tema810' => new RegimeTema810($this->correcao),
             'selic_pura' => new RegimeSelicPura($this->correcao),
             'ipca_puro' => new RegimeIpcaPuro($this->correcao),
-            'personalizado' => new RegimePersonalizado($this->correcao, $this->montarFases($params)),
+            'personalizado' => new RegimePersonalizado($this->correcao, $this->montarFases($params), new TaxaLegalMensal($this->repo)),
             // Default legal atual (Lei 14.905): inclui slugs desconhecidos.
             default => new RegimeTaxaLegal($this->correcao, $this->repo),
         };

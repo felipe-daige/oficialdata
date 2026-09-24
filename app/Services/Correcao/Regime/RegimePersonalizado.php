@@ -6,6 +6,7 @@ use App\Services\Correcao\CatalogoIndices;
 use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IndiceIndisponivelException;
 use App\Services\Correcao\JurosMora;
+use App\Services\Correcao\TaxaLegalMensal;
 use Carbon\CarbonInterface;
 
 class RegimePersonalizado implements RegimeCalculo
@@ -14,7 +15,12 @@ class RegimePersonalizado implements RegimeCalculo
     public function __construct(
         private CorrecaoMonetaria $correcao,
         private array $fases,
-    ) {}
+        private ?TaxaLegalMensal $taxaLegal = null,
+    ) {
+        // Opcional + app(): os testes constroem o regime à mão com dois argumentos, e o container
+        // não autowira parâmetro opcional (mesma armadilha do SidraClient no RepositorioIndices).
+        $this->taxaLegal ??= app(TaxaLegalMensal::class);
+    }
 
     public function aplicar(
         int $valorCents,
@@ -104,7 +110,19 @@ class RegimePersonalizado implements RegimeCalculo
 
             // Só acumula juros a partir de $jurosInicio.
             if ($rendeJuros && ! $segDe->lessThan($jurosInicio)) {
-                if ($fase->jurosIndice !== null) {
+                if ($fase->jurosIndice === 'taxa_legal') {
+                    // Taxa Legal é TAXA mensal publicada, não número-índice: soma simples pro rata
+                    // die (art. 406 §1º CC), nunca fator acumulado.
+                    try {
+                        [$pct, $semTaxa] = $this->taxaLegal->somaPct($segDe, $segAte);
+                        $jurosTotal += (int) round($corrigido * $pct / 100);
+                        if (($aviso = TaxaLegalMensal::aviso($semTaxa)) !== null) {
+                            $avisos[$aviso] = $aviso;
+                        }
+                    } catch (IndiceIndisponivelException $e) {
+                        $erro = 'Não foi possível corrigir agora — exibindo valores nominais.';
+                    }
+                } elseif ($fase->jurosIndice !== null) {
                     // Juros indexados (ex.: poupança): fator acumulado da série no
                     // segmento, sobre o valor corrigido, sem capitalizar sobre
                     // juros anteriores (juros simples).
