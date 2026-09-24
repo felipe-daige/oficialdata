@@ -168,3 +168,40 @@ it('busca de processos: só do usuário, mínimo 3 caracteres, máximo 10', func
     $meu->delete();
     $alheio->delete();
 });
+
+it('assistente de sentença renderiza as 7 perguntas e a frase do padrão legal vinda do preset', function () {
+    $html = $this->actingAs(User::factory()->create())
+        ->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
+
+    foreach (['processo', 'reu', 'valor', 'juros', 'indice', 'intimacao', 'sucumbencia', 'resultado'] as $etapa) {
+        expect($html)->toContain('data-etapa="'.$etapa.'"');
+    }
+    expect($html)->toContain(e(\App\Services\Correcao\PresetSentenca::descricao('particular')))
+        ->and($html)->toContain('Súm. 362')
+        ->and($html)->toContain('art. 523');
+});
+
+it('assistente de atualização renderiza as 4 perguntas', function () {
+    $html = $this->actingAs(User::factory()->create())
+        ->get('/app/atualizacao-judicial/novo?fluxo=atualizacao')->assertOk()->getContent();
+
+    foreach (['valor', 'ate', 'indice_simples', 'juros_simples', 'resultado'] as $etapa) {
+        expect($html)->toContain('data-etapa="'.$etapa.'"');
+    }
+    expect($html)->not->toContain('data-etapa="intimacao"');
+});
+
+it('com ?processo= o assistente traz as sugestões do processo do usuário, nunca de outro', function () {
+    $dono = User::factory()->create();
+    $outro = User::factory()->create();
+    $alheio = processoAssistente($outro->id, ['valor_acao' => 777.77]);
+    $meu = processoAssistente($dono->id, ['numero_cnj' => '00099995520248260100', 'numero_formatado' => '0009999-55.2024.8.26.0100']);
+
+    $this->actingAs($dono)->get('/app/atualizacao-judicial/novo?fluxo=sentenca&processo='.$alheio->id)
+        ->assertOk()->assertDontSee('77777');
+    $this->actingAs($dono)->get('/app/atualizacao-judicial/novo?fluxo=sentenca&processo='.$meu->id)
+        ->assertOk()->assertSee('0009999-55.2024.8.26.0100');
+
+    $alheio->delete();
+    $meu->delete();
+});

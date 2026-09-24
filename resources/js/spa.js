@@ -188,6 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '/js/consulta-lote-detalhe.js': 'initConsultaLoteDetalhe',
         '/js/consulta-fontes.js': 'initConsultaFontes',
         '/js/atualizacao-judicial.js': 'initAtualizacaoJudicial',
+        '/js/calculo-assistente.js': 'initCalculoAssistente',
         '/js/custo-processo.js': 'initCustoProcesso',
         '/js/novo-calculo-modal.js': 'initNovoCalculoModal',
         '/js/processos.js': 'initProcessosPage',
