@@ -226,3 +226,33 @@ it('a tela de resultado tem o total, os dados do documento recolhidos e o caminh
         ->and($html)->toContain('data-acao="avancado"')
         ->and($html)->toContain('Como chegamos nesse número');
 });
+
+it('modal "Novo cálculo" oferece Cumprimento de sentença e Atualizar um valor', function () {
+    $html = $this->actingAs(User::factory()->create())->get('/app/calculos')->assertOk()->getContent();
+
+    expect($html)->toContain('/app/atualizacao-judicial/novo?fluxo=sentenca')
+        ->and($html)->toContain('Cumprimento de sentença')
+        ->and($html)->toContain('/app/atualizacao-judicial/novo?fluxo=atualizacao')
+        ->and($html)->toContain('Atualizar um valor');
+});
+
+it('modo avançado não tem mais o bloco de presets de sentença e tem honorários do 523', function () {
+    $html = $this->actingAs(User::factory()->create())->get('/app/atualizacao-judicial/novo')->getContent();
+
+    expect($html)->not->toContain('data-preset=')
+        ->and($html)->toContain('data-campo="pct_cumprimento"');
+});
+
+it('palette tem os atalhos do assistente', function () {
+    $hrefs = collect(\App\Support\PaletteRegistry::catalogo())->pluck('href')->all();
+
+    expect($hrefs)->toContain('/app/atualizacao-judicial/novo?fluxo=sentenca')
+        ->and($hrefs)->toContain('/app/atualizacao-judicial/novo?fluxo=atualizacao');
+});
+
+it('editor avançado oferece taxa_legal e poupanca_juros nas fases (senão salvar apagaria o juros da fase)', function () {
+    $html = $this->actingAs(User::factory()->create())->get('/app/atualizacao-judicial/novo')->getContent();
+
+    expect($html)->toContain('<option value="taxa_legal"')
+        ->and($html)->toContain('<option value="poupanca_juros"');
+});

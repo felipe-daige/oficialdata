@@ -12,11 +12,22 @@
 <x-modal-painel id="modal-novo-calculo" titulo="Novo cálculo" subtitulo="Qual conta você quer fazer?"
                 largura="32rem" fechar="window.fecharNovoCalculo && window.fecharNovoCalculo()">
     <div class="space-y-2">
-        <a href="/app/atualizacao-judicial/novo" data-link
+        {{-- A MESMA calculadora (atualização de débito) com duas portas em etapas — o nome que o
+             advogado procura. O editor completo continua em /novo sem fluxo, como "modo avançado".
+             Ver docs/produtos/calculos/assistente.md. --}}
+        <a href="/app/atualizacao-judicial/novo?fluxo=sentenca" data-link
            class="block rounded border border-gray-300 hover:border-gray-800 hover:bg-gray-50 px-3 py-3 transition-colors">
-            <span class="block text-base font-semibold text-gray-900">Atualização de Débito Judicial</span>
+            <span class="block text-base font-semibold text-gray-900">Cumprimento de sentença</span>
             <span class="block text-sm leading-relaxed text-gray-500 mt-1">
-                Quanto vale <strong>hoje</strong> um valor de outra data: correção monetária, juros, multa e honorários.
+                Valor da condenação com correção, juros, multa e honorários do art. 523.
+            </span>
+        </a>
+
+        <a href="/app/atualizacao-judicial/novo?fluxo=atualizacao" data-link
+           class="block rounded border border-gray-300 hover:border-gray-800 hover:bg-gray-50 px-3 py-3 transition-colors">
+            <span class="block text-base font-semibold text-gray-900">Atualizar um valor</span>
+            <span class="block text-sm leading-relaxed text-gray-500 mt-1">
+                Quanto vale <strong>hoje</strong> um valor de outra data.
             </span>
         </a>
 

@@ -12,11 +12,6 @@
         'personalizado' => ['Personalizado', 'Índice e juros por fase, conforme contrato ou sentença.'],
     ];
 
-    $presetsReu = [
-        'particular' => ['Particular', 'Índice da sentença + 1% a.m.; SELIC única desde 09/12/2021 (EC 113).'],
-        'fazenda' => ['Fazenda Pública', 'TR → IPCA-E (Tema 810) com juros da poupança; SELIC única desde 09/12/2021.'],
-    ];
-
     $tiposLancamento = [
         'debito' => 'Débito',
         'credito' => 'Crédito',
@@ -36,10 +31,9 @@
      data-url-pdf="{{ route('app.atualizacao-judicial.exportar.pdf') }}"
      data-url-excel="{{ route('app.atualizacao-judicial.exportar.excel') }}">
 
-    {{-- Estado inicial e presets em <script type="application/json">: `@json` com array
+    {{-- Estado inicial em <script type="application/json">: `@json` com array
          aninhado dentro de atributo Blade já gerou PHP inválido neste repo. --}}
     <script type="application/json" id="calc-estado">{!! json_encode($estado, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-    <script type="application/json" id="calc-presets">{!! json_encode($presets, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     <script type="application/json" id="calc-memoria">{!! json_encode($memoria, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
@@ -49,6 +43,7 @@
             </h1>
             <p class="text-sm text-gray-500">
                 Os valores são recalculados ao vivo. Salvar é opcional — use para reabrir e reexportar depois.
+                <a href="#como-funciona" class="underline" onclick="event.preventDefault(); var d = document.querySelector('#como-funciona details'); if (d) d.open = true; document.getElementById('como-funciona').scrollIntoView({behavior: 'smooth'})">Como funciona</a>
             </p>
             {{-- Caminho inverso do botão "Atualizar este valor" do processo: o cálculo aponta de
                  volta para o feito no acervo. Sem isto o vínculo é de mão única — dá para chegar
@@ -94,10 +89,6 @@
     <div id="calc-erros" class="mb-4 hidden rounded border px-4 py-2 text-sm"
          style="background-color: var(--ui-tint-red-bg); border-color: var(--ui-tint-red-border); color: var(--ui-tint-red-text);"></div>
 
-    {{-- "Como funciona" vive na CALCULADORA, não na listagem: é aqui que a
-         pessoa está fazendo a conta e precisa conferir a regra. Cada calculadora
-         tem o seu — este bloco descreve só a atualização de débito. --}}
-    @include('autenticado.atualizacao-judicial.partials.como-funciona')
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
 
@@ -168,23 +159,6 @@
                             <label class="block text-sm font-semibold text-gray-600 mb-1">Corrigir até</label>
                             <input type="date" data-campo="data_correcao"
                                    class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        </div>
-                    </div>
-
-                    {{-- Presets de sentença: preenchem a timeline de fases com os marcos legais
-                         vindos do backend (PresetSentenca é a fonte única das datas). --}}
-                    <div class="pt-2 border-t border-gray-200">
-                        <span class="block text-sm font-semibold text-gray-600 mb-2">
-                            Preencher pelas fases da sentença — contra quem é a ação?
-                        </span>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            @foreach($presetsReu as $chave => [$rotulo, $nota])
-                                <button type="button" data-preset="{{ $chave }}"
-                                        class="text-left border border-gray-300 rounded px-3 py-2 hover:bg-gray-50">
-                                    <span class="block text-sm font-medium text-gray-900">{{ $rotulo }}</span>
-                                    <span class="block text-sm text-gray-500">{{ $nota }}</span>
-                                </button>
-                            @endforeach
                         </div>
                     </div>
 
@@ -275,12 +249,27 @@
                         @endforeach
                     </div>
 
+                    <div class="pt-2 border-t border-gray-200 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Honorários do cumprimento (art. 523) %</label>
+                            <input type="text" inputmode="decimal" data-campo="pct_cumprimento" placeholder="0"
+                                   class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        </div>
+                        <p class="text-sm text-gray-500 sm:col-span-2">Sobre o principal, sem a multa e sem a sucumbência.</p>
+                    </div>
+
                     <label class="flex items-center gap-2 text-sm text-gray-700">
                         <input type="checkbox" data-campo="honorarios_sobre_multa">
                         Honorários incidem também sobre a multa
                     </label>
                 </div>
             </section>
+
+            {{-- "Como funciona" vive na CALCULADORA, mas no fim: no topo era o primeiro bloco de
+                 texto que a pessoa via antes de qualquer campo (crítica de cliente, 2026-09-24). --}}
+            <div id="como-funciona">
+                @include('autenticado.atualizacao-judicial.partials.como-funciona')
+            </div>
         </div>
 
         {{-- ─────────────── PRÉVIA ─────────────── --}}
@@ -399,7 +388,9 @@
                     <label class="block text-sm text-gray-500 mb-1">Juros por série</label>
                     <select data-f="juros_indice" class="w-full border border-gray-300 rounded text-sm py-1">
                         <option value="">— Taxa fixa —</option>
-                        <option value="poupanca">Poupança (BCB)</option>
+                        <option value="poupanca_juros">Poupança (BCB), só os juros</option>
+                        <option value="poupanca">Poupança (BCB), rendimento inteiro</option>
+                        <option value="taxa_legal">Taxa Legal (BCB)</option>
                     </select>
                 </div>
             </div>

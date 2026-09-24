@@ -62,7 +62,8 @@ class PaletteRegistry
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
             ['label' => 'Cálculos', 'href' => '/app/calculos', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'calculadora', 'honorarios', 'correcao', 'juros', 'selic', 'tema810', 'advocacia', 'liquidacao', 'atualizar divida', 'custo', 'orcamento', 'salvos']],
-            ['label' => 'Nova atualização de débito judicial', 'href' => '/app/atualizacao-judicial/novo', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'honorarios', 'correcao monetaria', 'causa', 'memoria de calculo', 'atualizar divida', 'selic', 'tema810', 'ipca', 'ibge']],
+            ['label' => 'Cumprimento de sentença', 'href' => '/app/atualizacao-judicial/novo?fluxo=sentenca', 'grupo' => 'Consultas', 'keywords' => ['calculo de sentenca', 'cumprimento', 'art 523', 'multa 10', 'execucao', 'condenacao', 'liquidacao', 'honorarios', 'juros', 'correcao']],
+            ['label' => 'Atualizar um valor', 'href' => '/app/atualizacao-judicial/novo?fluxo=atualizacao', 'grupo' => 'Consultas', 'keywords' => ['atualizacao de debito', 'correcao monetaria', 'ipca', 'selic', 'atualizar divida', 'calculo judicial', 'tema810']],
             ['label' => 'Novo cálculo de custo de processo', 'href' => '/app/custo-processo/novo', 'grupo' => 'Consultas', 'keywords' => ['custo', 'orcamento', 'viabilidade', 'aceitar processo', 'quanto vou gastar', 'hora advogado', 'custas', 'escritorio', 'despesas', 'equipe', 'pericia', 'reembolsavel']],
             ['label' => 'Minha Empresa', 'href' => '/app/minha-empresa', 'grupo' => 'Cadastros', 'keywords' => ['empresa propria', 'cnpj']],
             ['label' => 'Clientes', 'href' => '/app/clientes', 'grupo' => 'Cadastros', 'keywords' => ['cadastro', 'carteira']],

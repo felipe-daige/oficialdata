@@ -67,7 +67,6 @@
         root.dataset.calcInit = '1';
 
         const estado = lerJson('calc-estado', {});
-        const presets = lerJson('calc-presets', {});
         let memoria = lerJson('calc-memoria', null);
 
         const idSalvo = root.dataset.salvo ? parseInt(root.dataset.salvo, 10) : null;
@@ -277,6 +276,7 @@
                 juros_taxa_mensal: num(campo('juros_taxa_mensal') || 1),
                 juros_composto: !!campo('juros_composto'),
                 multa_pct: num(campo('multa_pct')),
+                pct_cumprimento: num(campo('pct_cumprimento')),
                 multa_sobre_juros: !!campo('multa_sobre_juros'),
                 honorarios_sobre_multa: !!campo('honorarios_sobre_multa'),
                 tipo_sucumbenciais: campoRadio('tipo_sucumbenciais') || 'percentual',
@@ -358,6 +358,11 @@
             el('honorarios').innerHTML = [
                 linhaDl('Sucumbenciais', formatarBRL(m.sucumbenciais_cents)),
                 linhaDl('Contratados', formatarBRL(m.contratados_cents)),
+                m.cumprimento_cents ? linhaDl('Cumprimento (art. 523)', formatarBRL(m.cumprimento_cents)) : '',
+                // Total devido = total geral + honorários que o RÉU paga (contratados fora).
+                (m.total_devido_cents != null && m.total_devido_cents !== m.total_geral_cents)
+                    ? '<div class="pt-2 mt-1 border-t border-gray-200">' + linhaDl('TOTAL DEVIDO', formatarBRL(m.total_devido_cents), true) + '</div>'
+                    : '',
             ].join('');
 
             // Avisos: índice defasado, vigência da Taxa Legal, falha de índice.
@@ -548,35 +553,6 @@
             }
         }
 
-        /**
-         * Aplica um preset de sentença: troca para o regime personalizado e
-         * preenche a timeline com os marcos legais vindos do backend
-         * (PresetSentenca é a fonte única das datas — nunca hardcodar aqui).
-         */
-        function aplicarPreset(chave) {
-            const modelo = presets[chave];
-            if (!modelo || !modelo.length) return;
-
-            const temEdicao = listaFases.children.length > 0 && root.dataset.fasesTocadas === '1';
-            if (temEdicao && !window.confirm('Substituir as fases atuais pelo preset?')) return;
-
-            const radio = root.querySelector('[data-campo="regime"][value="personalizado"]');
-            if (radio) radio.checked = true;
-
-            listaFases.innerHTML = '';
-            modelo.forEach((f, i) => addFase({
-                data_inicio: i === 0 ? '' : (f.data_inicio || ''),
-                indice: f.indice,
-                juros_taxa_mensal: f.juros_taxa_mensal,
-                juros_composto: f.juros_composto,
-                juros_indice: f.juros_indice,
-                rotulo: f.rotulo,
-            }));
-
-            root.dataset.fasesTocadas = '0';
-            agendarRecalculo();
-        }
-
         // ─── Listeners (delegação a partir do container) ──────────────────────
         root.addEventListener('input', (e) => {
             const alvo = e.target;
@@ -601,14 +577,8 @@
         });
 
         root.addEventListener('click', (e) => {
-            const botao = e.target.closest('[data-acao], [data-preset]');
+            const botao = e.target.closest('[data-acao]');
             if (!botao) return;
-
-            if (botao.dataset.preset) {
-                e.preventDefault();
-                aplicarPreset(botao.dataset.preset);
-                return;
-            }
 
             switch (botao.dataset.acao) {
                 case 'add-lancamento':

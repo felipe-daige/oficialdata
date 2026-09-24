@@ -96,7 +96,6 @@ class AtualizacaoJudicialController extends Controller
             // Com processo prefixado a memória já sai calculada (o estado tem lançamento e data de
             // correção); sem ele, o comportamento é o de antes — tela em branco esperando o usuário.
             'memoria' => $this->tentarMemoria($processo !== null ? $estado : ['regime' => 'taxa_legal']),
-            'presets' => PresetSentenca::todos(),
             'clientes' => $this->clientesDoUsuario($request),
             'processoVinculado' => $this->resumoDoProcesso($processo),
         ]);
@@ -118,7 +117,6 @@ class AtualizacaoJudicialController extends Controller
             'calculo' => $modelo,
             'estado' => $this->estadoInicial($modelo, $modelo->cliente_id),
             'memoria' => $this->tentarMemoria($this->doModelo($modelo)),
-            'presets' => PresetSentenca::todos(),
             'clientes' => $this->clientesDoUsuario($request),
             // Caminho inverso: cálculo salvo cujo número bate com processo do acervo vira link.
             'processoVinculado' => $this->resumoDoProcesso(
