@@ -159,3 +159,24 @@ saudável (1ª tentativa passa). Conferência formal (fidelidade campo a campo, 
   `<em class="attention">` eram descartadas).
 
 Custo: 4 solves (R$ 0,12) + tráfego residencial. Sem cobrança de saldo, sem persistência.
+
+## 2026-09-24 (tarde) — Página N pela sessão da busca (POST do `#navigator`, sem captcha)
+
+Sonda de rascunho (1 busca com captcha + POSTs no `_tj` dos links do navegador, mesma sessão e IP):
+
+| Página | Caminho | Tempo | Processos | 1º processo |
+|---|---|---|---|---|
+| 1 | busca completa | 19,1 s | 20 | — |
+| 2 | navegador, `/projudi_consulta/projudi_consulta/…` | 5,0 s | 20 | `0000006-48.2018` (= busca nova) |
+| 3 | navegador, prefixo simples | 4,7 s | 20 | `0000009-07.1989` |
+| 4 | navegador, depois de 70 s parado | 4,2 s | 20 | `0000012-19.2014` |
+
+- Os links do `#navigator` usam `form.submit()`, que pula o `onSubmit` e o reCAPTCHA. Sem token, a origem atende.
+- O prefixo duplicado dos links funciona, e o prefixo simples também.
+- Uma sonda anterior perdeu o captcha (score): R$ 0,03 sem entrega.
+
+Implementado em `ProjudiPublicoProvider` e conferido pelo `projudi:smoke`: página 1 recusada (score,
+sem sessão), página 2 pela busca completa (R$ 0,03, 21,4 s, guardou a sessão) e página 3 pela
+sessão (**R$ 0, 4,8 s**).
+
+Custo desta rodada: 5 solves (R$ 0,15) + tráfego residencial. Sem cobrança de saldo, sem persistência.

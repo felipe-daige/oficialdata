@@ -3,6 +3,7 @@
 use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\Fontes\Advocacia\TjprProjudiPrimeiroGrauFonte;
 use App\Services\Consultas\Providers\ProjudiPublicoProvider;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -71,4 +72,100 @@ it('página pedida que a origem não devolveu não vira página coletada', funct
 
 it('o Projudi entrega 20 processos por página', function () {
     expect((new TjprProjudiPrimeiroGrauFonte)->paginasPorChamada())->toBe(20);
+});
+
+/*
+ * Página N>1 reaproveita a sessão da busca: o POST dos links do `#navigator` pula o reCAPTCHA
+ * (medido 2026-09-24: páginas 2–4 com 20 processos, ~5 s cada, sem token).
+ */
+function tjprPagina2(): string
+{
+    return str_replace('<b>1</b>', '<b>2</b>', file_get_contents(base_path('tests/Fixtures/Consultas/tjpr_projudi_1g.html')));
+}
+
+function tjprInicioDaBusca(): array
+{
+    return [
+        ['<frame src="/projudi_consulta/processo/consultaPublica.do;jsessionid=abc123">', 200],
+        ["<form action = '/projudi_consulta/processo/consultaPublica.do?_tj=abcdef0123'>", 200],
+    ];
+}
+
+it('página 2 sai pela sessão da busca: sem captcha, sem custo, no _tj do navegador', function () {
+    Cache::flush();
+    $seq = Http::fakeSequence();
+    foreach (tjprInicioDaBusca() as [$corpo, $http]) {
+        $seq->push($corpo, $http);
+    }
+    $seq->push(file_get_contents(base_path('tests/Fixtures/Consultas/tjpr_projudi_1g.html')), 200)
+        ->push(tjprPagina2(), 200);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverRecaptchaV2Enterprise')->once()->andReturn('token-recaptcha');
+    $provider = new ProjudiPublicoProvider(capsolver: $capsolver);
+
+    $p1 = $provider->consultar('projudi/tjpr/primeiro-grau', ['documento' => '76483817000120']);
+    $p2 = $provider->consultar('projudi/tjpr/primeiro-grau', ['documento' => '76483817000120', 'pagina' => 2]);
+
+    expect($p1->price)->toBe(0.03)
+        ->and($p2->status)->toBe('sucesso')
+        ->and($p2->price)->toBe(0.0)
+        ->and($p2->raw['data'][0]['pagina_atual'])->toBe(2)
+        ->and($p2->raw['data'][0]['processos'])->toHaveCount(20);
+
+    $ultimo = collect(Http::recorded())->last()[0];
+    expect($ultimo->url())->toContain('/projudi_consulta/projudi_consulta/processo/consultaPublica.do?_tj=8a6c53f8698c7ff76952a94c6099d0b4f7dc925667d013fb9e7278ec43293bdc')
+        ->and($ultimo->data())->toMatchArray(['processoPageNumber' => '2', 'cpfCnpj' => '76483817000120'])
+        ->and($ultimo->data())->not->toHaveKey('g-recaptcha-response');
+});
+
+it('sessão que a origem esqueceu cai na busca completa, nunca em falha', function () {
+    Cache::flush();
+    $seq = Http::fakeSequence();
+    foreach (tjprInicioDaBusca() as [$corpo, $http]) {
+        $seq->push($corpo, $http);
+    }
+    $fixture = file_get_contents(base_path('tests/Fixtures/Consultas/tjpr_projudi_1g.html'));
+    // Página 1, depois o navegador devolve a página 1 de novo (sessão vencida), e a busca completa entrega a 2.
+    $seq->push($fixture, 200)->push($fixture, 200);
+    foreach (tjprInicioDaBusca() as [$corpo, $http]) {
+        $seq->push($corpo, $http);
+    }
+    $seq->push(tjprPagina2(), 200);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverRecaptchaV2Enterprise')->twice()->andReturn('token-recaptcha');
+    $provider = new ProjudiPublicoProvider(capsolver: $capsolver);
+
+    $provider->consultar('projudi/tjpr/primeiro-grau', ['documento' => '76483817000120']);
+    $p2 = $provider->consultar('projudi/tjpr/primeiro-grau', ['documento' => '76483817000120', 'pagina' => 2]);
+
+    expect($p2->status)->toBe('sucesso')
+        ->and($p2->price)->toBe(0.03)
+        ->and($p2->raw['data'][0]['pagina_atual'])->toBe(2);
+});
+
+it('a sessão de um grau não serve ao outro', function () {
+    Cache::flush();
+    config()->set('consultas.providers.projudi.portais.tjpr.segundo-grau', [
+        'habilitado' => true, 'url' => 'https://consulta.tjpr.jus.br', 'opcao' => '2', 'custo_captcha' => 0.03,
+    ]);
+    $seq = Http::fakeSequence();
+    foreach (tjprInicioDaBusca() as [$corpo, $http]) {
+        $seq->push($corpo, $http);
+    }
+    $seq->push(file_get_contents(base_path('tests/Fixtures/Consultas/tjpr_projudi_1g.html')), 200);
+    foreach (tjprInicioDaBusca() as [$corpo, $http]) {
+        $seq->push($corpo, $http);
+    }
+    $seq->push(tjprPagina2(), 200);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverRecaptchaV2Enterprise')->twice()->andReturn('token-recaptcha');
+    $provider = new ProjudiPublicoProvider(capsolver: $capsolver);
+
+    $provider->consultar('projudi/tjpr/primeiro-grau', ['documento' => '76483817000120']);
+    $r = $provider->consultar('projudi/tjpr/segundo-grau', ['documento' => '76483817000120', 'pagina' => 2]);
+
+    expect($r->price)->toBe(0.03);
 });

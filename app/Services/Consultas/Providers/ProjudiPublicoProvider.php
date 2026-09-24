@@ -9,6 +9,7 @@ use App\Services\Consultas\Eproc\ParteConsultada;
 use App\Services\Consultas\Projudi\ProjudiResultadoParser;
 use App\Support\ProxyResidencial;
 use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -31,6 +32,14 @@ use Illuminate\Support\Str;
  * RESIDENCIAL o token passa e a relação volta. Por isso a saída residencial é OBRIGATÓRIA (a fonte
  * não fica `pronta()` sem ela) e o form, o captcha e o POST correm na MESMA sessão pegajosa —
  * token emitido num IP e gasto em outro é recusa na certa.
+ *
+ * ## Página N>1 reaproveita a sessão da busca (medido em 2026-09-24)
+ *
+ * Os links do `#navigator` reenviam o formulário com `form.submit()`, que PULA o `onSubmit` e,
+ * com ele, o reCAPTCHA. Na mesma sessão (cookies + IP residencial) o POST no `_tj` do navegador
+ * devolveu as páginas 2, 3 e 4 com 20 processos cada, ~5 s por página e sem captcha, inclusive
+ * depois de 70 s parado. A busca completa custa ~19 s e um token, e ~1 em 3 é recusado por score.
+ * Sessão que a origem já esqueceu cai na busca completa — nunca vira falha para o cliente.
  */
 class ProjudiPublicoProvider implements ConsultaProvider
 {
@@ -93,6 +102,27 @@ class ProjudiPublicoProvider implements ConsultaProvider
             return $this->falha('A consulta a este grau do TJPR ainda não está habilitada.');
         }
 
+        $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
+        $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
+        $nome = trim((string) ($params['nome_parte'] ?? ''));
+
+        if ($numero === null && $documento === null && $nome === '') {
+            return $this->falha('A consulta ao Projudi precisa do número do processo, do CPF/CNPJ ou do nome da parte.');
+        }
+
+        $pedida = max(1, (int) ($params['pagina'] ?? 1));
+        $base = rtrim((string) $portal['url'], '/');
+        // O slug entra na chave: 1º e 2º grau são relações diferentes do mesmo documento.
+        $chaveSessao = 'projudi:sessao:'.sha1(json_encode([$slug, $numero, $documento, $nome]));
+
+        if ($pedida > 1 && is_array($guardada = Cache::get($chaveSessao))) {
+            $resposta = $this->naSessaoGuardada($guardada, $pedida, $base, $portal, $chaveSessao);
+            if ($resposta !== null) {
+                return $resposta;
+            }
+            Cache::forget($chaveSessao);
+        }
+
         // Saída residencial OBRIGATÓRIA: sem ela o reCAPTCHA Enterprise reprova por score e a
         // consulta só saberia dar retry — recusar aqui poupa o token de captcha e a requisição.
         $sessao = Str::random(10);
@@ -102,16 +132,7 @@ class ProjudiPublicoProvider implements ConsultaProvider
             return $this->falha('A consulta ao TJPR exige a saída residencial, que está desligada.');
         }
 
-        $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
-        $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
-        $nome = trim((string) ($params['nome_parte'] ?? ''));
-
-        if ($numero === null && $documento === null && $nome === '') {
-            return $this->falha('A consulta ao Projudi precisa do número do processo, do CPF/CNPJ ou do nome da parte.');
-        }
-
         $custo = (float) $portal['custo_captcha'];
-        $base = rtrim((string) $portal['url'], '/');
         $jar = new CookieJar;
 
         // 1) Home (frameset) → o frame da consulta carrega o jsessionid (reescrito na URL) e o _tj.
@@ -143,7 +164,7 @@ class ProjudiPublicoProvider implements ConsultaProvider
         // 4) POST da busca no _tj URL (é onde a origem avalia o captcha — medido).
         $campos = [
             'processoPageSize' => '20',
-            'processoPageNumber' => (string) max(1, (int) ($params['pagina'] ?? 1)),
+            'processoPageNumber' => (string) $pedida,
             'processoSortColumn' => 'p.numeroUnico',
             'processoSortOrder' => 'asc',
             'codVaraEscolhida' => '',
@@ -186,11 +207,72 @@ class ProjudiPublicoProvider implements ConsultaProvider
         // Página pedida ≠ página devolvida: a origem ignorou o `processoPageNumber` (sessão ou
         // `_tj` vencido). Gravar isto como a página N marcaria N como coletada sem os processos
         // dela — a expansão ficaria "completa" com buracos. Retry, nunca sucesso.
-        $pedida = max(1, (int) ($params['pagina'] ?? 1));
         if ($relacao['processos'] !== [] && $relacao['pagina_atual'] !== $pedida) {
             return $this->retry(sprintf('O TJPR devolveu a página %d no lugar da %d.', $relacao['pagina_atual'], $pedida), $custo);
         }
 
+        if ($relacao['total_paginas'] > $relacao['pagina_atual']) {
+            $semToken = $campos;
+            unset($semToken['g-recaptcha-response']);
+            $this->guardarSessao($chaveSessao, $sessao, $jar, $this->acaoDoNavegador($html) ?? $mTj[1], $semToken, $postUrl);
+        }
+
+        return $this->sucesso($relacao, $postUrl, $campos, $resp->status(), $bruto, $html, $custo);
+    }
+
+    /**
+     * Página N pela sessão guardada: o mesmo POST que o link do `#navigator` faz, sem captcha.
+     * Devolve null quando a origem não reconhece mais a sessão (sem relação, ou outra página) — o
+     * chamador cai na busca completa.
+     *
+     * @param  array{proxy?: string, cookies?: array, acao?: string, campos?: array, referer?: string}  $guardada
+     * @param  array<string, mixed>  $portal
+     */
+    private function naSessaoGuardada(array $guardada, int $pagina, string $base, array $portal, string $chaveSessao): ?RespostaProvider
+    {
+        $proxyUrl = ProxyResidencial::url((string) ($guardada['proxy'] ?? ''));
+        $acao = (string) ($guardada['acao'] ?? '');
+        if ($proxyUrl === null || $acao === '') {
+            return null;
+        }
+
+        $jar = new CookieJar(false, (array) ($guardada['cookies'] ?? []));
+        $url = $base.$acao;
+        // O navegador troca página, coluna e ordem (em maiúsculas) e reenvia o resto do form.
+        $campos = array_merge((array) ($guardada['campos'] ?? []), [
+            'processoPageNumber' => (string) $pagina,
+            'processoSortOrder' => 'ASC',
+        ]);
+
+        try {
+            $resp = $this->cliente($jar, $proxyUrl)
+                ->asForm()
+                ->withHeaders(['Referer' => (string) ($guardada['referer'] ?? $url), 'Origin' => $base])
+                ->post($url, $campos);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $bruto = (string) $resp->body();
+        $html = mb_convert_encoding($bruto, 'UTF-8', 'ISO-8859-1');
+        $relacao = $this->parser->processos($html, $base, (int) $portal['opcao']);
+
+        if ($relacao['processos'] === [] || $relacao['pagina_atual'] !== $pagina) {
+            return null;
+        }
+
+        $this->guardarSessao($chaveSessao, (string) $guardada['proxy'], $jar, $this->acaoDoNavegador($html) ?? $acao, (array) ($guardada['campos'] ?? []), $url);
+
+        // Nenhum captcha comprado nesta chamada: custo de provedor 0.
+        return $this->sucesso($relacao, $url, $campos, $resp->status(), $bruto, $html, 0.0);
+    }
+
+    /**
+     * @param  array{processos: list<array<string, mixed>>, total: ?int, pagina_atual: int, total_paginas: int}  $relacao
+     * @param  array<string, string>  $campos
+     */
+    private function sucesso(array $relacao, string $url, array $campos, int $http, string $bruto, string $html, float $custo): RespostaProvider
+    {
         // 🔴 Shape da base e-SAJ (`EsajProcessosFonteBase::mapearSucesso`): `total_encontrado`,
         // `paginas` e `pagina_atual`. Até 2026-09-23 saíam `total`/`tem_mais_paginas`, que a base
         // não lê — a relação da Copel (30.467 processos, 1.524 páginas) chegava como "20 processos",
@@ -204,19 +286,45 @@ class ProjudiPublicoProvider implements ConsultaProvider
         ]]];
 
         $paginas = [[
-            'url' => $postUrl,
+            'url' => $url,
             'metodo' => 'POST',
-            'params' => array_merge($campos, ['g-recaptcha-response' => '[token]']),
-            'http' => $resp->status(),
+            'params' => array_key_exists('g-recaptcha-response', $campos)
+                ? array_merge($campos, ['g-recaptcha-response' => '[token]'])
+                : $campos,
+            'http' => $http,
             'bytes' => strlen($bruto),
             'sha256' => hash('sha256', $bruto),
             'html' => $html,
         ]];
 
         return new RespostaProvider(
-            'sucesso', $resp->status(), $raw,
+            'sucesso', $http, $raw,
             billable: false, price: $custo, paginas: $paginas, origemRespondeu: true,
         );
+    }
+
+    /** O `_tj` que os links do `#navigator` usam (`...form.action='...'`), relativo à raiz. */
+    private function acaoDoNavegador(string $html): ?string
+    {
+        return preg_match("#\\.action='(/projudi_consulta/[^']*consultaPublica\\.do\\?_tj=[a-f0-9]+)'#", $html, $m) ? $m[1] : null;
+    }
+
+    /**
+     * Cookies, `_tj` do navegador, campos do form (sem o token) e a sessão do proxy residencial —
+     * o cookie da origem é amarrado ao IP. TTL curto: o que a origem esquecer antes disso cai na
+     * busca completa.
+     *
+     * @param  array<string, string>  $campos
+     */
+    private function guardarSessao(string $chave, string $sessaoProxy, CookieJar $jar, string $acao, array $campos, string $referer): void
+    {
+        Cache::put($chave, [
+            'proxy' => $sessaoProxy,
+            'cookies' => $jar->toArray(),
+            'acao' => $acao,
+            'campos' => $campos,
+            'referer' => $referer,
+        ], now()->addMinutes(max(1, (int) config('consultas.providers.projudi.sessao_ttl_min', 15))));
     }
 
     /** @return array<string, mixed>|null */

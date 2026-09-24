@@ -694,6 +694,9 @@ return [
             'user_agent' => env('PROJUDI_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
             // Um token de reCAPTCHA Enterprise por consulta (via residencial). Único custo da família.
             'custo_captcha' => (float) env('PROJUDI_CUSTO_CAPTCHA', 0.03),
+            // Sessão da busca guardada para as páginas 2..N (POST do `#navigator`, sem captcha).
+            // Vencida, a página cai na busca completa — nunca em falha.
+            'sessao_ttl_min' => (int) env('PROJUDI_SESSAO_TTL_MIN', 15),
             // Lidos da página em runtime; ficam aqui só de fallback.
             'sitekey' => env('PROJUDI_SITEKEY', '6Lel5ngsAAAAAGd7_7JAws7FlFzamPK7-2kS8b8V'),
             'acao_recaptcha' => env('PROJUDI_ACAO_RECAPTCHA', 'actre_consulta_publica'),
