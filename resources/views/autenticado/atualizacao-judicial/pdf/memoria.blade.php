@@ -158,7 +158,9 @@
     </div>
 
     {{-- Honorários ficam em seção própria de propósito: são calculados SOBRE o
-         principal, não são parcelas dentro do total geral. --}}
+         principal, não são parcelas dentro do total geral. Zerados os dois, a seção some — ocupava
+         meia página dizendo "R$ 0,00" duas vezes. --}}
+    @if(($memoria['sucumbenciais_cents'] ?? 0) != 0 || ($memoria['contratados_cents'] ?? 0) != 0)
     <div class="secao">
         <div class="secao-header">Honorários</div>
         <div class="secao-body">
@@ -173,6 +175,7 @@
             </p>
         </div>
     </div>
+    @endif
 
     {{-- Quem publica cada índice usado e de onde a série foi baixada — é o que a parte contrária
          e o perito conferem. A base legal entra na busca porque cita a SELIC dos juros da Taxa

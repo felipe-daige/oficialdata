@@ -67,8 +67,10 @@ final class CatalogoIndices
         $i = self::INDICES[$slug];
 
         $por = ['IBGE' => 'pelo IBGE', 'FGV' => 'pela FGV', 'BCB' => 'pelo Banco Central', 'B3' => 'pela B3'][$i['fonte']];
+        // Concorda com o NOME por extenso: "Taxa Referencial…, publicada"; "Índice…, publicado".
+        $publicado = str_starts_with($i['nome'], 'Taxa') ? 'publicada' : 'publicado';
 
-        return "{$i['sigla']} — {$i['nome']}, publicado {$por}. Série obtida em {$i['obtido']}.";
+        return "{$i['sigla']} — {$i['nome']}, {$publicado} {$por}. Série obtida em {$i['obtido']}.";
     }
 
     /**

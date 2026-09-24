@@ -36,3 +36,9 @@ it('acha os índices citados nos rótulos da memória, sem falso positivo de pre
 
     expect($slugs)->toBe(['ipcae', 'selic']);
 });
+
+it('a citação concorda com o nome do índice ("taxa… publicada")', function () {
+    expect(CatalogoIndices::citacao('selic'))->toContain('publicada pelo Banco Central')
+        ->and(CatalogoIndices::citacao('tr'))->toContain('publicada')
+        ->and(CatalogoIndices::citacao('ipca'))->toContain('publicado pelo IBGE');
+});
