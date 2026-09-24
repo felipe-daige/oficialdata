@@ -4,8 +4,18 @@
  * Vocabulário do painel de marketing.
  *
  * 🔴 Modelos de mensagem moram AQUI e não no código da tela: quem escreve a abordagem é a pessoa
- * de marketing, e trocar uma frase não pode exigir mexer em Blade. A mensagem sai do WhatsApp ou
- * do e-mail da própria pessoa — o sistema só monta o texto e abre o aplicativo.
+ * de marketing, e trocar uma frase não pode exigir mexer em Blade. O WhatsApp sai pelo painel
+ * INTERNO (`/app/whatsapp?lead=`), que grava bolha, ack e histórico — o texto chega no rascunho e
+ * pode ser editado antes de enviar. Só o e-mail abre o aplicativo de quem clicou.
+ *
+ * ⚠️ `config/` é CACHEADO em produção: mudar uma frase aqui não vale até rodar `config:cache` nos
+ * containers (e `queue:restart` logo depois, pela regra do projeto).
+ *
+ * As frases seguem três regras, todas aprendidas apanhando:
+ *   1. Nada de pergunta de sim ou não — "posso ajudar em alguma coisa?" convida o "não, obrigado"
+ *      e não descobre nada. Pergunta aberta sobre a ROTINA ou a FONTE que a pessoa precisa.
+ *   2. Toda mensagem é assinada por gente (`{agente}`), nunca "aqui é do OficialData".
+ *   3. Sem emoji, frase de gente, `{nome}` sem artigo.
  *
  * Placeholders disponíveis (o que não existir no cadastro some da frase, sem deixar buraco):
  *   {primeiro_nome}  primeiro nome, ou "tudo bem" quando o cadastro veio sem nome
@@ -43,7 +53,10 @@ return [
             'quando' => 'Primeiro contato de quem respondeu o questionário do cadastro.',
             'personas' => [],
             'assunto' => 'OficialData — {objetivo}',
-            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Vi no seu cadastro que você quer {objetivo} — consigo te mostrar esse caminho em 5 minutos, se fizer sentido. Posso te chamar hoje?",
+            // Reconhece o que a pessoa disse e pergunta COMO ela resolve isso hoje: a resposta
+            // diz se a plataforma encurta o caminho dela ou não, o que "posso te chamar hoje?"
+            // nunca revelou.
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Vi no seu cadastro que você quer {objetivo}.\n\nComo você resolve isso hoje? Dependendo do caminho, consigo te mostrar em 5 minutos como fica por aqui.",
         ],
         [
             'slug' => 'demonstracao',
@@ -51,7 +64,9 @@ return [
             'quando' => 'Quem respondeu e quer entender a plataforma inteira.',
             'personas' => [],
             'assunto' => 'OficialData — demonstração de 15 minutos',
-            'texto' => "Olá, {primeiro_nome}! Consigo te mostrar a plataforma numa call de 15 minutos, com uma consulta real do seu dia a dia. Qual horário te atende melhor: manhã ou tarde?",
+            // Perguntar QUAL consulta, e não qual horário, faz a demonstração valer: chega pronta
+            // com o caso da pessoa, e a resposta já é a descoberta que interessa.
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Consigo te mostrar a plataforma em 15 minutos — e prefiro rodar uma consulta de verdade do seu dia a dia, não uma demonstração genérica.\n\nQual consulta você mais faz? Já deixo pronta.",
         ],
         [
             'slug' => 'sem-resposta',
@@ -59,7 +74,9 @@ return [
             'quando' => 'Segunda tentativa depois de silêncio.',
             'personas' => [],
             'assunto' => 'OficialData — ainda posso ajudar?',
-            'texto' => "Olá, {primeiro_nome}! Passando aqui de novo só para não te deixar sem resposta: se quiser, eu te ajudo a rodar a primeira consulta. Se não for o momento, é só me dizer que eu paro os contatos.",
+            // A saída explícita fica: quem não quer ser procurado precisa de um jeito fácil de
+            // dizer isso, e é o que separa retomada de insistência.
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Passando de novo para não te deixar sem resposta.\n\nSe for útil, me diz qual consulta você precisa fazer que eu rodo a primeira com você. Se não for o momento, é só dizer que eu paro os contatos.",
         ],
         [
             'slug' => 'sem-primeira-consulta',
@@ -67,7 +84,10 @@ return [
             'quando' => 'Cadastro antigo que nunca chegou a rodar nada.',
             'personas' => [],
             'assunto' => 'OficialData — te ajudo com a primeira consulta?',
-            'texto' => "Olá, {primeiro_nome}! Vi que sua conta no OficialData está criada mas ainda sem uso. Quer que eu rode com você a primeira consulta? Leva dois minutos e você já sai com o documento na mão.",
+            // Quem criou conta e não usou tem um motivo, e ele é a informação mais valiosa que
+            // existe aqui — perguntar o que a pessoa precisava descobre o obstáculo em vez de
+            // repetir a oferta que já não funcionou.
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Sua conta está criada mas ainda sem uso.\n\nO que você precisava consultar quando se cadastrou? Se ainda fizer sentido, eu rodo a primeira com você — leva dois minutos e você sai com o documento na mão.",
         ],
         [
             'slug' => 'escritorio',
@@ -75,7 +95,9 @@ return [
             'quando' => 'Advogado ou contador com equipe.',
             'personas' => ['advogado', 'contador'],
             'assunto' => 'OficialData — contas para a equipe do escritório',
-            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Trabalhamos com escritórios que precisam das certidões e do acompanhamento processual no mesmo lugar, com a equipe toda na mesma conta. Faz sentido eu te mostrar como fica para o {empresa}?",
+            // Duas perguntas que decidem a proposta: como o escritório faz hoje, e de quantos
+            // acessos precisa. "Faz sentido eu te mostrar?" só admitia sim ou não.
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Trabalhamos com escritórios que precisam das certidões e do acompanhamento processual no mesmo lugar, com a equipe toda na mesma conta.\n\nComo o {empresa} faz isso hoje, e quantas pessoas precisariam de acesso?",
         ],
     ],
 

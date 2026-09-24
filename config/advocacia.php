@@ -4450,6 +4450,7 @@ return [
                     .'concordatas, recuperações judiciais e demais ações e precatórias distribuídas às varas com '
                     .'competência empresarial. É o documento específico que o art. 69, II da Lei 14.133/2021 pede — '
                     .'a certidão cível do mesmo tribunal cobre as outras dez classes.',
+                'leitura' => 'Só a matéria empresarial: é um dos onze itens do art. 22 — as outras dez classes estão na certidão cível do mesmo tribunal.',
                 'complemento' => 'certidao_tjrj_civel',
             ]],
         ],
@@ -4524,6 +4525,7 @@ return [
                     .'a dívida ativa estadual e municipal e os juizados especiais da Fazenda Pública. ⚠️ **Dívida ativa '
                     .'da UNIÃO não entra** — ela corre na Justiça Federal, embora o menu do portal a anuncie. E é o '
                     .'processo JUDICIAL de cobrança: não substitui a CND, que diz se existe débito inscrito.',
+                'leitura' => 'É o processo judicial de cobrança, não o débito inscrito: quem diz se há dívida em aberto é a CND estadual.',
                 'complemento' => 'cnd_estadual',
             ], [
                 'rotulo' => 'Feitos em curso',
