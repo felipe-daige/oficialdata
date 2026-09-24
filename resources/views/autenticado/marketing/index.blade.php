@@ -88,17 +88,29 @@
 
         {{-- O split. `lg:` porque abaixo disso a fila é a tela inteira e o clique vai para a
              ficha — duas colunas em 900px deixariam as duas ilegíveis. --}}
-        <div class="lg:flex lg:gap-4 lg:items-start">
-            <div class="bg-white rounded border border-gray-300 lg:w-96 lg:shrink-0 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto"
+        {{-- 🔴 No mobile é UM painel por vez, como o inbox: a fila tem chips, busca, filtros e até
+             20 leads, então o painel nascia mais de uma tela abaixo — selecionar alguém e ter de
+             rolar até o formulário era o trabalho inteiro. Em `lg+` nada muda: as duas colunas
+             lado a lado, que é o que `max-lg:hidden` deixa de valer acima de `lg`. --}}
+        <div class="lg:flex lg:gap-4 lg:items-start" id="mkt-split">
+            <div class="bg-white rounded border border-gray-300 lg:w-96 lg:shrink-0 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto {{ ($leadExplicito ?? false) ? 'max-lg:hidden' : '' }}"
                  id="mkt-fila" data-spa-list>
                 @include('autenticado.marketing.partials.fila')
             </div>
 
-            {{-- Em telas < lg o painel não some — cai ABAIXO da fila. A linha continua apontando
-                 para `?lead={id}`, o mesmo endereço funciona em qualquer largura e o link
-                 compartilhado não quebra. A ficha `/app/marketing/ficha/{id}` segue existindo
-                 como permalink, alcançada pelo nome do lead no painel. --}}
-            <div class="mt-4 lg:mt-0 lg:flex-1 lg:min-w-0" id="mkt-painel">
+            {{-- A linha da fila continua apontando para `?lead={id}`: um endereço só, que funciona
+                 em qualquer largura e sobrevive a ser compartilhado — quem abre o link no celular
+                 cai direto na ficha, quem abre no desktop vê o split. A ficha
+                 `/app/marketing/ficha/{id}` segue existindo como permalink, alcançada pelo nome do
+                 lead no painel. --}}
+            <div class="mt-4 lg:mt-0 lg:flex-1 lg:min-w-0 {{ ($leadExplicito ?? false) ? '' : 'max-lg:hidden' }}" id="mkt-painel">
+                {{-- Volta para a fila: no mobile o painel ocupa a tela e a esconde. Fora do
+                     `<x-marketing.painel-lead>` de propósito — o componente serve três molduras e
+                     não deve saber que existe uma fila ao lado. --}}
+                <button type="button" data-mkt-voltar
+                        class="lg:hidden mb-3 inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded border border-gray-300 text-gray-700 bg-white hover:bg-gray-50">
+                    &larr; Voltar à fila
+                </button>
                 @if($painel)
                     <x-marketing.painel-lead
                         :cliente="$painel['cliente']"

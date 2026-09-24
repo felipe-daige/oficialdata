@@ -96,3 +96,45 @@ it('fila lista vazia não quebra o painel', function () {
         ->assertOk()
         ->assertSee('Nenhum cliente neste filtro');
 });
+
+it('sem ?lead a fila é que aparece no mobile, não a ficha', function () {
+    // `$selecionado` cai no primeiro da lista por conveniência do desktop. No celular, abrir a
+    // ficha daquela pessoa esconderia a fila que se veio consultar.
+    $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
+
+    // `class` vem antes do `id` nesta view. O `[^>]*` não atravessa `>`, então a asserção
+    // continua presa à MESMA tag — não casa com um `max-lg:hidden` de outro elemento.
+    expect($html)->toMatch('/max-lg:hidden[^>]*id="mkt-painel"/');
+    expect($html)->not->toMatch('/max-lg:hidden[^>]*id="mkt-fila"/');
+});
+
+it('com ?lead explícito a ficha é que aparece no mobile', function () {
+    $html = actingAs($this->marketing)
+        ->get("/app/marketing?lead={$this->lead->id}")
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toMatch('/max-lg:hidden[^>]*id="mkt-fila"/');
+    expect($html)->not->toMatch('/max-lg:hidden[^>]*id="mkt-painel"/');
+});
+
+it('a ficha tem volta para a fila', function () {
+    // Sem isso o mobile vira beco: a ficha ocupa a tela e esconde a fila.
+    actingAs($this->marketing)
+        ->get("/app/marketing?lead={$this->lead->id}")
+        ->assertOk()
+        ->assertSee('data-mkt-voltar', false);
+});
+
+it('filtros avançados não nascem abertos no HTML, nem com filtro fora do padrão', function () {
+    // `<details open>` é ESTADO e não responde a media query — no mobile abrir sozinho empurrava
+    // a lista para fora da tela. Quem abre é o JS, só em lg+. O `data-mkt-filtros=ativo` é o que
+    // ele lê, e o ponto no rótulo é o que avisa que há filtro valendo.
+    $html = actingAs($this->marketing)
+        ->get('/app/marketing?dias=0&situacao=atrasado')
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('data-mkt-filtros="ativo"');
+    expect($html)->not->toMatch('/<details[^>]*\sopen/');
+});

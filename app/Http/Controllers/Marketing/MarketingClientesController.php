@@ -67,6 +67,11 @@ class MarketingClientesController extends Controller
             'personas' => $this->clientes->personasDisponiveis(),
             'filtros' => $filtros,
             'servico' => $this->clientes,
+            // Qual painel abre no MOBILE (um por vez, como o inbox). `?lead=` é escolha de quem
+            // clicou na fila ou de quem recebeu o link; sem ele, `$selecionado` é só o primeiro da
+            // lista por conveniência do desktop, e abrir a ficha daquela pessoa no celular
+            // esconderia a fila que se veio consultar.
+            'leadExplicito' => $leadId > 0,
         ];
 
         if ($this->isAjaxRequest($request)) {

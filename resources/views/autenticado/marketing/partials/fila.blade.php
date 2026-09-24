@@ -11,14 +11,17 @@
 <div class="p-3 border-b border-gray-100">
     {{-- Filas, com o tamanho de cada uma. O chip diz quantos existem do outro lado: uma faixa de
          filtros sem número obriga a clicar em todos para descobrir onde está o trabalho. --}}
-    <div class="flex flex-wrap gap-1.5 mb-3">
+    {{-- No mobile os 9 chips quebravam em três linhas e empurravam a lista para fora da tela;
+         viram faixa que rola de lado. Em `lg+` voltam a quebrar, que é o certo na coluna de
+         384px. --}}
+    <div class="flex gap-1.5 mb-3 overflow-x-auto lg:flex-wrap lg:overflow-x-visible">
         @foreach($situacoes as $chave => $rotulo)
             @php
                 $qtd = $contagens[$chave] ?? 0;
                 $ativa = $filtros['situacao'] === $chave;
             @endphp
             <a href="{{ $linkFiltro(['situacao' => $chave]) }}" data-link
-               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-sm font-semibold {{ $ativa ? 'text-white border-transparent' : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400' }}"
+               class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-sm font-semibold {{ $ativa ? 'text-white border-transparent' : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400' }}"
                @if($ativa) style="background-color:#0b1f3a" aria-current="page" @endif>
                 {{ $rotulo }}
                 <span class="tabular-nums {{ $ativa ? 'text-white' : 'text-gray-500' }}">{{ $fmtN($qtd) }}</span>
@@ -37,8 +40,27 @@
              `<select>` sempre visíveis empurrariam a lista para baixo da dobra. Abre sozinho
              quando algum deles já está fora do padrão — senão o operador acharia que "limpou"
              um filtro que continua valendo, escondido. --}}
-        <details class="text-sm" @if($filtros['persona'] !== '' || (int) $filtros['dias'] !== 30 || $filtros['ordenar'] !== 'created_at') open @endif>
-            <summary class="cursor-pointer font-semibold text-gray-500 select-none">Filtros avançados</summary>
+        {{-- Bloco, e não a forma inline com parênteses: o cast `(int)` dentro da expressão quebra
+             o casador de parênteses daquela diretiva — ela compila para um `<?php(` que nunca
+             fecha e derruba o arquivo inteiro. (E o nome da diretiva não se escreve aqui: mesmo
+             dentro de comentário o Blade a reconhece e engole o bloco de verdade.) --}}
+        @php
+            $filtroAtivo = $filtros['persona'] !== ''
+                || (int) $filtros['dias'] !== 30
+                || $filtros['ordenar'] !== 'created_at';
+        @endphp
+        {{-- 🔴 Sem `open` no HTML: `<details open>` é ESTADO, não responde a media query, e no
+             mobile abrir sozinho empurrava a lista para fora da tela. Quem abre é o
+             `marketing-fila.js` (`ajustarFiltros`), e só em `lg+`. O ponto ao lado do rótulo é o
+             que impede o mal-entendido que o `open` evitava: sem ele, quem está no celular acha
+             que "limpou" um filtro que continua valendo, escondido. --}}
+        <details class="text-sm" data-mkt-filtros="{{ $filtroAtivo ? 'ativo' : '' }}">
+            <summary class="cursor-pointer font-semibold text-gray-500 select-none">
+                Filtros avançados
+                @if($filtroAtivo)
+                    <span class="inline-block align-middle rounded-full" style="width:7px; height:7px; background-color:#1d4ed8" title="Há filtro ativo"></span>
+                @endif
+            </summary>
             <div class="mt-2 space-y-2">
                 <div>
                     <label for="mkt-persona" class="block text-sm font-semibold text-gray-500 mb-1">Perfil declarado</label>
