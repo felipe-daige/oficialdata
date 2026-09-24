@@ -48,6 +48,12 @@ abstract class ProjudiProcessosFonteBase extends EsajProcessosFonteBase
             + (($busca = trim((string) ($alvo['nome_parte'] ?? ''))) !== '' ? ['nome_parte' => $busca] : []);
     }
 
+    /** O Projudi entrega 20 por página (`processoPageSize` do POST), não os 25 do e-SAJ. */
+    public function paginasPorChamada(): int
+    {
+        return 20;
+    }
+
     public function custoCreditos(): float
     {
         return (float) ($this->portal()['custo_captcha'] ?? config('consultas.providers.projudi.custo_captcha', 0.03));

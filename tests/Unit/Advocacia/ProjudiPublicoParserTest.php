@@ -70,3 +70,25 @@ it('nunca grava polo vazio: cada rótulo aponta para nomes reais', function () {
         }
     }
 });
+
+it('lê a paginação que a origem declara: página atual, total de páginas e total de registros', function () {
+    // Copel: "30467 registro(s) encontrado(s), exibindo de 1 até 20" e link para a página 1524.
+    $r1 = (new ProjudiResultadoParser)->processos(projudiFixture('1g'), 'https://consulta.tjpr.jus.br', 1);
+    expect($r1['total'])->toBe(30467)
+        ->and($r1['pagina_atual'])->toBe(1)
+        ->and($r1['total_paginas'])->toBe(1524)
+        ->and($r1['tem_mais_paginas'])->toBeTrue();
+
+    $r2 = (new ProjudiResultadoParser)->processos(projudiFixture('2g'), 'https://consulta.tjpr.jus.br', 2);
+    expect($r2['total'])->toBe(13826)
+        ->and($r2['pagina_atual'])->toBe(1)
+        ->and($r2['total_paginas'])->toBe(692);
+});
+
+it('relação sem tabela declara uma página só', function () {
+    $r = (new ProjudiResultadoParser)->processos('<html>Nenhum registro encontrado</html>', 'https://consulta.tjpr.jus.br', 1);
+
+    expect($r['pagina_atual'])->toBe(1)
+        ->and($r['total_paginas'])->toBe(1)
+        ->and($r['tem_mais_paginas'])->toBeFalse();
+});

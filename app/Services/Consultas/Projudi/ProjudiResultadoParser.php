@@ -29,14 +29,14 @@ namespace App\Services\Consultas\Projudi;
 class ProjudiResultadoParser
 {
     /**
-     * @return array{processos: list<array<string, mixed>>, total: ?int, tem_mais_paginas: bool}
+     * @return array{processos: list<array<string, mixed>>, total: ?int, pagina_atual: int, total_paginas: int, tem_mais_paginas: bool}
      */
     public function processos(string $html, string $baseUrl, int $grau): array
     {
         $html = str_replace("\r", '', $html);
 
         if (! preg_match('#<tbody>(.*?)</tbody>#si', $html, $mBody)) {
-            return ['processos' => [], 'total' => $this->total($html), 'tem_mais_paginas' => false];
+            return ['processos' => [], 'total' => $this->total($html), 'pagina_atual' => 1, 'total_paginas' => 1, 'tem_mais_paginas' => false];
         }
 
         $processos = [];
@@ -74,10 +74,14 @@ class ProjudiResultadoParser
             $processos[] = $registro;
         }
 
+        [$atual, $totalPaginas] = $this->paginacao($html);
+
         return [
             'processos' => $processos,
             'total' => $this->total($html),
-            'tem_mais_paginas' => $this->temMaisPaginas($html),
+            'pagina_atual' => $atual,
+            'total_paginas' => $totalPaginas,
+            'tem_mais_paginas' => $totalPaginas > $atual,
         ];
     }
 
@@ -146,13 +150,40 @@ class ProjudiResultadoParser
 
     private function total(string $html): ?int
     {
-        return preg_match('#(\d[\d.]*)\s*(?:processo|resultado|registro)s?\b#i', $html, $m)
-            ? (int) preg_replace('/\D/', '', $m[1]) : null;
+        // O rodapé da relação é a declaração da origem: "30467 registro(s) encontrado(s), exibindo
+        // de 1 até 20". O padrão genérico fica de fallback para layout que não traga essa frase.
+        if (preg_match('#(\d[\d.]*)\s*registro\(s\)\s*encontrado#i', $html, $m)
+            || preg_match('#(\d[\d.]*)\s*(?:processo|resultado|registro)s?\b#i', $html, $m)) {
+            return (int) preg_replace('/\D/', '', $m[1]);
+        }
+
+        return null;
     }
 
-    private function temMaisPaginas(string $html): bool
+    /**
+     * Página atual e última página, lidas do `#navigator` da relação: a atual é o `<b>N</b>` (a
+     * única sem link) e a última é o maior `processoPageNumber` dos links (medido: Copel no 1º grau
+     * aponta para 1524, com 30.467 registros a 20 por página).
+     *
+     * 🔴 Só o navegador conta. Os cabeçalhos de ordenação da tabela também escrevem
+     * `processoPageNumber` (sempre `'1'`), e o teste antigo — "existe link para página ≥ 2" —
+     * dizia que havia mais páginas também na ÚLTIMA, cujos links apontam para trás.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function paginacao(string $html): array
     {
-        return (bool) preg_match("#processoPageNumber'\]\.value='([2-9]|\d{2,})'#", $html);
+        if (! preg_match('#<div id="navigator">(.*?)</div>\s*</div>#si', $html, $mNav)
+            && ! preg_match('#<div id="navigator">(.*)$#si', $html, $mNav)) {
+            return [1, 1];
+        }
+
+        $nav = $mNav[1];
+        $atual = preg_match('#<b>\s*(\d+)\s*</b>#', $nav, $mB) ? max(1, (int) $mB[1]) : 1;
+        $maior = preg_match_all("#processoPageNumber'\]\.value='(\d+)'#", $nav, $mL)
+            ? max(array_map('intval', $mL[1])) : 1;
+
+        return [$atual, max($atual, $maior)];
     }
 
     private function limpar(string $s): string

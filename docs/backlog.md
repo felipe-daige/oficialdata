@@ -7,6 +7,7 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-23 — TJPR Projudi: relação cortada na página 1 sem oferta (chaves `total`/`tem_mais_paginas` que a base e-SAJ não lê). Corrigido, 20/página ([TJPR](provedores/tjpr-scmpp/README.md)).
 - [x] 2026-09-23 — Comprovante de consulta PDF com layout refatorado, campos legíveis e paginação de textos/imagens ([consulta CNPJ](produtos/consulta-cnpj/README.md#log-de-progresso--interface)).
 
 - [x] 2026-09-22 — Resultado por fonte sempre visível e ações compactas de comprovante/autenticidade ([consulta CNPJ](produtos/consulta-cnpj/README.md)).

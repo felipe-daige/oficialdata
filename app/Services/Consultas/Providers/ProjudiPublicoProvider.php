@@ -183,11 +183,25 @@ class ProjudiPublicoProvider implements ConsultaProvider
             return $this->retry('Resposta inesperada do TJPR (nem relação, nem "nada consta").', $custo);
         }
 
-        $raw = ['data' => [array_filter([
+        // Página pedida ≠ página devolvida: a origem ignorou o `processoPageNumber` (sessão ou
+        // `_tj` vencido). Gravar isto como a página N marcaria N como coletada sem os processos
+        // dela — a expansão ficaria "completa" com buracos. Retry, nunca sucesso.
+        $pedida = max(1, (int) ($params['pagina'] ?? 1));
+        if ($relacao['processos'] !== [] && $relacao['pagina_atual'] !== $pedida) {
+            return $this->retry(sprintf('O TJPR devolveu a página %d no lugar da %d.', $relacao['pagina_atual'], $pedida), $custo);
+        }
+
+        // 🔴 Shape da base e-SAJ (`EsajProcessosFonteBase::mapearSucesso`): `total_encontrado`,
+        // `paginas` e `pagina_atual`. Até 2026-09-23 saíam `total`/`tem_mais_paginas`, que a base
+        // não lê — a relação da Copel (30.467 processos, 1.524 páginas) chegava como "20 processos",
+        // sem oferta de páginas: corte mudo.
+        $raw = ['data' => [[
             'processos' => $relacao['processos'],
-            'total' => $relacao['total'],
-            'tem_mais_paginas' => $relacao['tem_mais_paginas'],
-        ], fn ($v) => $v !== null)]];
+            'pagina_atual' => $relacao['pagina_atual'],
+            'paginas' => $relacao['total_paginas'],
+            'total_encontrado' => $relacao['total'] ?? count($relacao['processos']),
+            'fichas_truncadas' => 0,
+        ]]];
 
         $paginas = [[
             'url' => $postUrl,

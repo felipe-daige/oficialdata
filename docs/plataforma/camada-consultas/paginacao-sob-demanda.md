@@ -9,7 +9,12 @@ tags: [plataforma, camada-consultas, paginacao-sob-demanda]
 
 > **Status:** implementado, no ar e **validado end-to-end com dinheiro real** (2026-07-29)
 > **Origem:** follow-up da F1 em [`../../verticais/advocacia/expansao-endpoints-sp-brasil.md`](../../verticais/advocacia/expansao-endpoints-sp-brasil.md)
-> **Fontes afetadas hoje:** `tjsp_primeiro_grau`, `tjsp_segundo_grau` e `sigef_parcelas`
+> **Fontes afetadas hoje (conferido no código em 2026-09-23):** TJSP InfoSimples (1º/2º grau),
+> e-SAJ direto (TJSP, TJAC, TJAL, TJAM, TJCE, TJMS — 25/página), TJGO Projudi (15/página), TJPR
+> Projudi (20/página) e `sigef_parcelas`. **Não paginam** — a origem devolve a relação inteira numa
+> passada, até o teto dela (`FonteTetoDeRelacao`): eproc (o limite ali é de FICHAS abertas,
+> `max_fichas`) e PJe consulta pública. Toda fonte processual herda `FontePaginada` de
+> `EsajProcessosFonteBase`; quem decide se há oferta é o provider declarar `pagina_atual`/`paginas`.
 
 ## O problema
 
@@ -214,3 +219,4 @@ controller chama) e o caminho de estorno com falha real da origem — este só t
 - 2026-09-23 — TJGO: página N>1 reaproveita a sessão da busca (sem captcha, ~30 s/página); detalhe em docs/provedores/tjgo-projudi/README.md.
 - 2026-09-23 — card da consulta: pesquisas processuais fora da lista manual deixam de virar certidão (ganham a oferta); preço da oferta no card = preço cobrado.
 - 2026-09-23 — 50 páginas por compra, teto de 200 por consulta com aviso + suporte, fila `expansao`, exceção `beneficios.teto_paginas` no acordo.
+- 2026-09-23 — TJPR Projudi: provider entregava `total`/`tem_mais_paginas` em vez de `total_encontrado`/`paginas`/`pagina_atual`, e a relação saía cortada na página 1 sem oferta. Corrigido; 20 por página.

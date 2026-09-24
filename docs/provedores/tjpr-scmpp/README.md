@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-09-21
+atualizado: 2026-09-23
 owner: OficialData
 tags: [provedor, tjpr, scmpp, projudi, processos]
 ---
 
 # TJPR — SCMPP/Projudi oficial
+
+## Correção da paginação em 2026-09-23
+
+- [x] A relação chegava cortada na página 1 sem aviso: o provider entregava `total`/`tem_mais_paginas`, e a base e-SAJ (`EsajProcessosFonteBase::mapearSucesso`) lê `total_encontrado`/`paginas`/`pagina_atual`. Copel no 1º grau (30.467 processos, 1.524 páginas) aparecia como "17 processos", sem oferta de páginas. Hoje o parser lê a página atual (`<b>N</b>` do `#navigator`) e a última (maior link do navegador), a fonte declara 20 por página e a oferta de `ExpansaoPaginasService` aparece. Página pedida ≠ devolvida vira `retry`, nunca página coletada. Cada página extra refaz form + reCAPTCHA pela residencial (sem reuso de sessão, ao contrário do TJGO) — **expansão paga ainda não exercida ao vivo**. Testes: `tests/Unit/Advocacia/ProjudiPublicoProviderTest.php`.
 
 ## Correção da integração em 2026-09-21
 

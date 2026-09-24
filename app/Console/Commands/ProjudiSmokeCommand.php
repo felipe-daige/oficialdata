@@ -53,9 +53,9 @@ class ProjudiSmokeCommand extends Command
         }
 
         $processos = $r->raw['data'][0]['processos'] ?? [];
-        $total = $r->raw['data'][0]['total'] ?? null;
-        $mais = $r->raw['data'][0]['tem_mais_paginas'] ?? false;
-        $this->line('processos='.count($processos).' total='.json_encode($total).' tem_mais_paginas='.json_encode($mais));
+        $dados = $r->raw['data'][0] ?? [];
+        $this->line('processos='.count($processos).' total='.json_encode($dados['total_encontrado'] ?? null)
+            .' pagina='.json_encode($dados['pagina_atual'] ?? null).'/'.json_encode($dados['paginas'] ?? null));
 
         foreach (array_slice($processos, 0, 5) as $p) {
             $this->line(sprintf(
