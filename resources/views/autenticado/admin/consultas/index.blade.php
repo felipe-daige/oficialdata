@@ -501,6 +501,14 @@
             font-size: .75rem; font-weight: 600; text-transform: none; letter-spacing: 0; margin: 0;
         }
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo { justify-content: flex-end; }
+        /* Resultado EMPILHA: selo, motivo e tentativas. Em linha (flex da regra acima) o selo caía
+           por cima do motivo, que virava uma coluna de 200px, e "4 tentativa(s)" quebrava letra a
+           letra ao lado — foi o card do CENPROT-SP no lote 747. */
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado {
+            flex-direction: column; align-items: flex-start; gap: .25rem;
+        }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado > * { margin-top: 0 !important; max-width: 100%; }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado > div { font-size: .8125rem; line-height: 1.4; }
         /* O `min-width: 0` genérico espremia o código até "20 / 0" ao lado de "não faturada". */
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo { flex-wrap: wrap; }
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo > * { white-space: nowrap; flex-shrink: 0; }
