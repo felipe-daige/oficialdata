@@ -72,7 +72,7 @@ máximo **uma frase** de ajuda.
 | 2 | Contra quem é a condenação? | Particular · Fazenda Pública | Define as regras legais de correção e juros |
 | 3 | Qual o valor da condenação e desde quando corrige? | valor + caso: dano moral · dano material · contrato/outro → data | Dano moral: data da sentença (Súm. 362 STJ). Dano material: data do prejuízo (Súm. 43). Contrato: vencimento |
 | 4 | Desde quando correm os juros? | citação · evento danoso · outra data → data | Contratual: citação (art. 405 CC). Extracontratual: evento danoso (Súm. 54) |
-| 5 | A sentença fixou índice e juros próprios? | "Não, usar o padrão legal" (recomendado) · "Sim" → índice + taxa % a.m. | O padrão aparece por extenso numa frase (ver §5) |
+| 5 | A sentença fixou índice e juros próprios? | "Não, usar o padrão legal" (recomendado) · "Sim" → índice + taxa % a.m. + "Aplicar a virada legal a partir de {data}?" (padrão Sim) | O padrão aparece por extenso numa frase (ver §5) |
 | 6 | O réu foi intimado para pagar e não pagou em 15 dias? | Sim → data da intimação · Não | Sim soma multa de 10% e honorários de 10% (art. 523 §1º) |
 | 7 | A sentença fixou honorários de sucumbência? | % · valor fixo · não | — |
 | ✓ | Resultado | §3 | |
@@ -186,7 +186,7 @@ Mapeamento (`sentenca`):
 | valor + data da etapa 3 | 1 lançamento `debito`, `data` = data escolhida |
 | data da etapa 4 | `data_inicio_juros` do lançamento |
 | etapa 2 + etapa 5 "padrão legal" | `regime = personalizado` + fases de `PresetSentenca` (§6) |
-| etapa 5 "sentença fixou" | `regime = personalizado`, fase única com o índice e a taxa informados; a virada legal de 30/08/2024 (particular) ou 09/12/2021 (Fazenda) continua aplicada — a tela diz isso numa frase |
+| etapa 5 "sentença fixou" | `regime = personalizado`, fase com o índice e a taxa informados. Segue a sub-pergunta "Aplicar a virada legal a partir de {data}?" (padrão **Sim**): particular → Lei 14.905 em 30/08/2024 (IPCA + Taxa Legal); Fazenda → EC 113 em 09/12/2021 (SELIC). "Não" = índice e taxa da sentença até o fim |
 | etapa 6 "sim" | `multa_pct = 10`, `multa_sobre_juros = true`, `pct_cumprimento = 10` |
 | etapa 7 | `tipo_sucumbenciais` + `pct_sucumbenciais` / `sucumbenciais_fixo_cents` |
 | (fixo) | `honorarios_sobre_multa = false`; contratados zerados; `data_correcao` = hoje |
@@ -227,6 +227,8 @@ muda.
 - **(i)** Multa e honorários do 523 incidem sobre o débito **sem** os honorários de sucumbência;
   a sucumbência soma à parte.
 - **(ii)** Honorários do 523 **não** incidem sobre a multa de 10%.
+- **(iv)** Sentença com índice/juros próprios: a virada legal (Lei 14.905 no particular, EC 113 na
+  Fazenda) é uma pergunta, com padrão Sim — há quem sustente que o título vale até o fim.
 - **(iii)** Os goldens dos presets mudam com os itens 3 e 4. Cada número novo é **recalculado à
   parte**, direto das séries brutas do SIDRA e do SGS (como na auditoria de 2026-09-24), antes de
   ser aceito no teste.
