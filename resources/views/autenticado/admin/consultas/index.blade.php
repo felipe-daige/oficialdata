@@ -18,6 +18,9 @@
         'sucesso' => 'sucesso',
         'nao_encontrado' => 'nada consta',
         'indeterminado' => 'indeterminado',
+        // Fonte que não vale para o tipo do alvo (ex.: mandado de prisão para CNPJ). Sem rótulo, o
+        // selo saía com a chave crua "nao_aplicavel".
+        'nao_aplicavel' => 'não se aplica',
         'erro_participante' => 'recusa da origem',
         'retry' => 'falha temporária',
         'fatal' => 'falha permanente',
@@ -221,7 +224,7 @@
                                  768px e o nome — que é o que identifica e é o link do filtro —
                                  fica. O e-mail continua a um toque de distância, no próprio lote. --}}
                             <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
-                                <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
+                                <span class="trilha-rotulo-mobile">Pedido por </span><a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
                                 <div class="text-sm text-gray-500 trilha-so-desktop">{{ $lote->user_email }}</div>
                                 <div class="text-sm text-gray-500 trilha-so-desktop">Conta responsável</div>
                                 @foreach($lote->executores as $executor)
@@ -231,8 +234,11 @@
                                     </div>
                                 @endforeach
                             </td>
+                            {{-- O alvo é o ASSUNTO do pedido: no celular vira o bloco de destaque do
+                                 card, com rótulo próprio (lá não existe cabeçalho de coluna). --}}
                             <td class="px-3 py-2 align-top trilha-cel--alvo" data-label="Alvo">
-                                <div>
+                                <div class="trilha-alvo">
+                                    <div class="trilha-rotulo-mobile">{{ $lote->alvos === 1 ? 'Alvo' : 'Alvos' }}</div>
                                     @if($lote->alvos === 1)
                                         {{-- Sem razão social o documento é o que identifica: um "—" na
                                              primeira linha e o CPF embaixo parecia alvo vazio. --}}
@@ -240,7 +246,7 @@
                                             <div class="text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
                                         @endif
                                         @if($lote->alvo_documento)
-                                            <div class="text-sm text-gray-500 font-mono">{{ Documento::formatar($lote->alvo_documento) }}</div>
+                                            <div class="text-sm font-mono {{ filled($lote->alvo_nome) ? 'text-gray-500' : 'text-gray-900 trilha-alvo__doc-principal' }}">{{ Documento::formatar($lote->alvo_documento) }}</div>
                                         @endif
                                     @else
                                         <div class="text-gray-900">{{ $lote->alvos }} alvos</div>
@@ -309,7 +315,7 @@
                                             </td>
                                             @if($lote->alvos > 1)
                                                 <td class="px-2 py-1.5 text-sm trilha-fcel--alvo" data-label="Alvo">
-                                                    <div>
+                                                    <div class="trilha-alvo-fonte">
                                                         <div class="text-gray-900">{{ $linha->alvo_nome ?: '—' }}</div>
                                                         <div class="text-sm text-gray-500 font-mono">{{ $linha->alvo_documento ? Documento::formatar($linha->alvo_documento) : '' }}</div>
                                                     </div>
@@ -470,7 +476,17 @@
             background: var(--ui-surface-strong); color: var(--ui-text-soft);
         }
         .trilha-pagina .trilha-lotes .trilha-cel--data { font-size: .8125rem; }
-        .trilha-pagina .trilha-lotes .trilha-cel--alvo .text-gray-900 { font-weight: 600; }
+        .trilha-pagina .trilha-rotulo-mobile { display: block; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-text-faint); }
+        .trilha-pagina .trilha-cel--usuario .trilha-rotulo-mobile { display: inline; font-size: .8125rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ui-text-muted); }
+        .trilha-pagina .trilha-lotes .trilha-cel--alvo { padding: .25rem .75rem .375rem !important; }
+        .trilha-pagina .trilha-alvo {
+            padding: .5rem .625rem; border-radius: .375rem;
+            background: var(--ui-tint-action-bg); border-left: 3px solid var(--ui-action);
+        }
+        .trilha-pagina .trilha-lotes .trilha-cel--alvo .text-gray-900 { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; }
+        .trilha-pagina .trilha-lotes .trilha-cel--alvo .font-mono { font-size: .875rem; color: var(--ui-text-soft); }
+        .trilha-pagina .trilha-alvo-fonte .text-gray-900 { font-weight: 700; }
+        .trilha-pagina .trilha-lotes .trilha-cel--alvo .trilha-alvo__doc-principal { font-size: 1rem; color: var(--ui-text); }
         .trilha-pagina .trilha-lotes .trilha-cel--usuario { font-size: .8125rem; }
         .trilha-pagina .trilha-executor--dono { display: none; }
         .trilha-pagina .trilha-lotes .trilha-cel--fontes { padding-top: .375rem !important; }
@@ -514,6 +530,9 @@
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo > * { white-space: nowrap; flex-shrink: 0; }
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--fonte > div > div:first-child { font-weight: 600; }
     }
+
+    .trilha-rotulo-mobile { display: none; }
+    .trilha-cel--alvo .text-gray-900, .trilha-alvo-fonte .text-gray-900 { font-weight: 600; }
 
     /* O que só o desktop tem espaço para repetir em todo card. Não é "detalhe escondido": é a
        MESMA conta em todas as linhas, e no celular o nome já responde de quem é. */
