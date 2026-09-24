@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-14
+atualizado: 2026-09-24
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -273,6 +273,7 @@ Nenhuma.
 
 ## Log de progresso
 
+- 2026-09-24 — `/app/admin/fontes` redesenhada (só a view; controller e rotas intactos): tiles do Panorama viram filtro, busca por nome/chave (sem acento) + família numa barra fixa abaixo da topbar (só md+), linha em grade Fonte · Venda · Origem com cor só no ponto de status e nos alertas, edição em 2 colunas (comercial × disponibilidade) que empilha no celular, e a linha salva reabre sozinha depois do redirect (`sessionStorage`). CSS local em tokens `--ui-*`, tema escuro coberto.
 - 2026-09-14 — Assinatura de provedor entrou no painel de caixa: bot do Telegram (R$ 40/30 dias) com data de corte, lembrete diário e registro de pagamento que destrava as fontes. O aviso de "plano expirado" da origem passou a travar a venda e avisar, em vez de estornar em silêncio (lote 629).
 - 2026-09-12 — MRR auditável: regra movida para `AuditoriaReceitaService`, conta interna/vencida fora do card (R$ 9.799 → R$ 3.000 em produção) e modal de detalhamento em cada card de dinheiro.
 - 2026-09-11 — Console `/app/admin/acordos` (lista, concessão e nome próprio do acordo) e cortesia
