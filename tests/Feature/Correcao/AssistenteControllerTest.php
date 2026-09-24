@@ -1,0 +1,170 @@
+<?php
+
+use App\Models\CalculoAtualizacao;
+use App\Models\IndiceEconomicoCache;
+use App\Models\LancamentoAtualizacao;
+use App\Models\Processo;
+use App\Models\User;
+use App\Services\Correcao\BcbClient;
+use App\Services\Correcao\IpeadataClient;
+use App\Services\Correcao\SidraClient;
+use Illuminate\Support\Facades\Cache;
+
+beforeEach(function () {
+    $this->mock(IpeadataClient::class)->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(BcbClient::class)->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    Cache::flush();
+    IndiceEconomicoCache::truncate();
+    $linhas = [];
+    foreach (['2023-09-01', '2024-02-01', '2024-07-01', '2024-12-01'] as $mes) {
+        $linhas[] = ['indice' => 'ipca', 'mes_referencia' => $mes, 'valor' => 100, 'created_at' => now(), 'updated_at' => now()];
+    }
+    IndiceEconomicoCache::insert($linhas);
+});
+
+afterEach(function () {
+    LancamentoAtualizacao::query()->delete();
+    CalculoAtualizacao::query()->delete();
+    IndiceEconomicoCache::truncate();
+});
+
+function processoAssistente(int $userId, array $atributos = []): Processo
+{
+    return Processo::create(array_merge([
+        'user_id' => $userId,
+        'numero_cnj' => '00012345620248260100',
+        'numero_formatado' => '0001234-56.2024.8.26.0100',
+        'tribunal' => '8.26',
+        'classe' => 'Procedimento Comum Cível',
+        'valor_acao' => 1000.50,
+        'distribuicao_em' => '2024-01-10 10:00:00',
+        'polos' => ['reqte' => 'Fulana de Tal', 'reqdo' => 'Banco X S/A'],
+    ], $atributos));
+}
+
+function respostasHttp(array $extra = []): array
+{
+    return ['versao' => 1, 'fluxo' => 'sentenca', 'etapa' => 'resultado', 'respostas' => array_merge([
+        'reu' => 'particular', 'valor_cents' => 100000, 'caso' => 'outro', 'data_base' => '2024-03-01',
+        'juros_desde' => 'citacao', 'data_juros' => '2024-03-01',
+        'sentenca_fixou' => true, 'indice' => 'ipca', 'juros_taxa_mensal' => 1, 'virada_legal' => false,
+        'intimado_523' => true, 'data_intimacao' => '2024-10-01',
+        'sucumbencia' => 'percentual', 'sucumbencia_pct' => 10,
+        'data_calculo' => '2024-12-31',
+    ], $extra)];
+}
+
+it('prévia com respostas deriva o cálculo no servidor (multa e 523 aparecem)', function () {
+    $m = $this->actingAs(User::factory()->create())
+        ->postJson(route('app.atualizacao-judicial.previa'), ['respostas_assistente' => respostasHttp()])
+        ->assertOk()->json('memoria');
+
+    // IPCA plano: principal = 100000 + juros 1% a.m. de 01/03 a 31/12 (305 dias) = 10167.
+    expect($m['principal_atualizado_cents'])->toBe(110167)
+        ->and($m['multa_cents'])->toBe(11017)
+        ->and($m['cumprimento_cents'])->toBe(11017)
+        ->and($m['sucumbenciais_cents'])->toBe(11017)
+        ->and($m['total_devido_cents'])->toBe(110167 + 11017 * 3);
+});
+
+it('respostas vencem campos de cálculo enviados junto', function () {
+    $m = $this->actingAs(User::factory()->create())
+        ->postJson(route('app.atualizacao-judicial.previa'), [
+            'respostas_assistente' => respostasHttp(['intimado_523' => false]),
+            'multa_pct' => 99, 'pct_cumprimento' => 99,
+            'lancamentos' => [['tipo' => 'debito', 'valor_cents' => 999999999, 'data' => '2024-01-01']],
+        ])->assertOk()->json('memoria');
+
+    expect($m['multa_cents'])->toBe(0)
+        ->and($m['cumprimento_cents'])->toBe(0)
+        ->and($m['linhas'])->toHaveCount(1)
+        ->and($m['linhas'][0]['valor_original_cents'])->toBe(100000);
+});
+
+it('data do cálculo antes da data-base → 422 com a mensagem da etapa', function () {
+    $erros = $this->actingAs(User::factory()->create())
+        ->postJson(route('app.atualizacao-judicial.previa'), ['respostas_assistente' => respostasHttp(['data_calculo' => '2024-01-01'])])
+        ->assertStatus(422)
+        ->json('errors');
+
+    // A chave tem pontos — data_get (assertJsonPath) não a alcança.
+    expect($erros['respostas_assistente.respostas.data_calculo'][0])->toBe('A data do cálculo precisa ser depois da data do valor.');
+});
+
+it('salvar pelo assistente guarda as respostas e reabre no assistente', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), [
+        'titulo' => 'Cumprimento de sentença — teste', 'respostas_assistente' => respostasHttp(),
+    ])->assertOk();
+
+    $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
+    expect($calc->respostas_assistente['fluxo'])->toBe('sentenca')
+        ->and((float) $calc->pct_cumprimento)->toBe(10.0)
+        ->and($calc->lancamentos()->count())->toBe(1);
+
+    $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
+        ->assertOk()->assertSee('id="calc-assistente"', false);
+    $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id).'?avancado=1')
+        ->assertOk()->assertSee('id="calc-judicial"', false);
+});
+
+it('salvar pelo avançado zera as respostas: passa a abrir no editor', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), [
+        'titulo' => 'X', 'respostas_assistente' => respostasHttp(),
+    ])->assertOk();
+    $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
+
+    $this->actingAs($user)->putJson(route('app.atualizacao-judicial.update', $calc->id), [
+        'titulo' => 'X', 'regime' => 'selic_pura', 'data_correcao' => '2024-12-01',
+        'lancamentos' => [['tipo' => 'debito', 'valor_cents' => 100000, 'data' => '2024-01-01']],
+    ])->assertOk();
+
+    expect($calc->fresh()->respostas_assistente)->toBeNull();
+    $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
+        ->assertOk()->assertSee('id="calc-judicial"', false);
+});
+
+it('show sem respostas (cálculo antigo) e com versão desconhecida abre o editor, sem 500', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), [
+        'titulo' => 'Antigo', 'regime' => 'selic_pura', 'data_correcao' => '2024-12-01',
+        'lancamentos' => [['tipo' => 'debito', 'valor_cents' => 100000, 'data' => '2024-01-01']],
+    ])->assertOk();
+    $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
+
+    $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
+        ->assertOk()->assertSee('id="calc-judicial"', false);
+
+    $calc->forceFill(['respostas_assistente' => ['versao' => 99, 'fluxo' => 'sentenca', 'respostas' => []]])->save();
+    $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
+        ->assertOk()->assertSee('id="calc-judicial"', false);
+});
+
+it('novo?fluxo= abre o assistente; sem fluxo segue no editor', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->get('/app/atualizacao-judicial/novo?fluxo=sentenca')
+        ->assertOk()->assertSee('id="calc-assistente"', false)->assertSee('data-fluxo="sentenca"', false);
+    $this->actingAs($user)->get('/app/atualizacao-judicial/novo')
+        ->assertOk()->assertSee('id="calc-judicial"', false);
+});
+
+it('busca de processos: só do usuário, mínimo 3 caracteres, máximo 10', function () {
+    $dono = User::factory()->create();
+    $outro = User::factory()->create();
+    $meu = processoAssistente($dono->id);
+    $alheio = processoAssistente($outro->id, ['numero_cnj' => '00012345620248260999', 'numero_formatado' => null]);
+
+    $r = $this->actingAs($dono)->getJson(route('app.atualizacao-judicial.processos', ['q' => '0001234']))
+        ->assertOk()->json('processos');
+
+    expect($r)->toHaveCount(1)
+        ->and($r[0]['id'])->toBe($meu->id)
+        ->and($r[0]['valor_cents'])->toBe(100050);
+
+    expect($this->actingAs($dono)->getJson(route('app.atualizacao-judicial.processos', ['q' => '00']))->json('processos'))->toBe([]);
+
+    $meu->delete();
+    $alheio->delete();
+});

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Correcao\AssistenteSentenca;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -93,7 +94,26 @@ class SalvarCalculoAtualizacaoRequest extends FormRequest
             // Série usada como taxa de juros de mora (art. 1º-F da Lei 9.494/97).
             'fases.*.juros_indice' => ['nullable', Rule::in(['poupanca', 'poupanca_juros', 'taxa_legal'])],
             'fases.*.rotulo' => ['nullable', 'string', 'max:255'],
-        ];
+        ] + AssistenteSentenca::regras();
+    }
+
+    public function messages(): array
+    {
+        return AssistenteSentenca::mensagens();
+    }
+
+    /**
+     * Com respostas do assistente, o payload de cálculo é DERIVADO delas e sobrescreve o que a tela
+     * mandou (campo derivado nunca é aceito da tela — docs/produtos/calculos/README.md). Roda depois
+     * da validação para o tradutor só receber resposta válida.
+     */
+    protected function passedValidation(): void
+    {
+        $respostas = $this->input('respostas_assistente');
+
+        if (AssistenteSentenca::versaoValida($respostas)) {
+            $this->merge(AssistenteSentenca::payload($respostas));
+        }
     }
 
     /**

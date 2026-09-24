@@ -9,6 +9,7 @@ use App\Models\CalculoAtualizacao;
 use App\Models\Cliente;
 use App\Models\LancamentoAtualizacao;
 use App\Models\Processo;
+use App\Services\Correcao\AssistenteSentenca;
 use App\Services\Correcao\Export\AtualizacaoJudicialXlsxBuilder;
 use App\Services\Correcao\MemoriaAtualizacao;
 use App\Services\Correcao\PresetSentenca;
@@ -70,6 +71,13 @@ class AtualizacaoJudicialController extends Controller
 
     public function create(Request $request, PolosProcesso $polos)
     {
+        // `?fluxo=` abre o assistente em etapas (docs/produtos/calculos/assistente.md). Sem ele, o
+        // editor completo de sempre — que é o destino dos links antigos, inclusive o do processo.
+        $fluxo = $request->query('fluxo');
+        if (in_array($fluxo, ['sentenca', 'atualizacao'], true)) {
+            return $this->render($request, 'assistente', $this->dadosAssistente($request, $fluxo, null, $polos));
+        }
+
         // `?processo=` chega do botão "Atualizar este valor" em /app/processos/{id}. O ID é o único
         // dado que vem da URL: valor, data-base, número e partes são lidos do BANCO, com escopo por
         // `user_id`. Aceitar os VALORES por query deixaria qualquer um montar um link que abre a
@@ -98,6 +106,14 @@ class AtualizacaoJudicialController extends Controller
     {
         $modelo = $this->acharDoUsuario($request, $calculo);
 
+        // Nascido no assistente reabre no resultado dele; `?avancado=1` (link "Editar em detalhe")
+        // e cálculo sem respostas válidas (antigo, versão desconhecida) abrem o editor completo.
+        if (! $request->boolean('avancado') && AssistenteSentenca::versaoValida($modelo->respostas_assistente)) {
+            return $this->render($request, 'assistente', $this->dadosAssistente(
+                $request, $modelo->respostas_assistente['fluxo'], $modelo, app(PolosProcesso::class),
+            ));
+        }
+
         return $this->render($request, 'editor', [
             'calculo' => $modelo,
             'estado' => $this->estadoInicial($modelo, $modelo->cliente_id),
@@ -117,6 +133,7 @@ class AtualizacaoJudicialController extends Controller
             $calculo = new CalculoAtualizacao($request->only(self::CAMPOS));
             // Dono definido pelo usuário autenticado, jamais pelo corpo da request.
             $calculo->user_id = $request->user()->id;
+            $calculo->respostas_assistente = $this->respostasDoRequest($request);
             $calculo->save();
             $this->sincronizarLancamentos($calculo, $request);
 
@@ -131,7 +148,9 @@ class AtualizacaoJudicialController extends Controller
         $modelo = $this->acharDoUsuario($request, $calculo);
 
         DB::transaction(function () use ($request, $modelo) {
-            $modelo->update($request->only(self::CAMPOS));
+            $modelo->fill($request->only(self::CAMPOS));
+            $modelo->respostas_assistente = $this->respostasDoRequest($request);
+            $modelo->save();
             // Lançamentos são substituídos inteiros: a tela manda sempre a lista
             // completa, e casar linha a linha só criaria caminho para órfão.
             $modelo->lancamentos()->delete();
@@ -139,6 +158,90 @@ class AtualizacaoJudicialController extends Controller
         });
 
         return $this->respostaSalvo($request, $modelo, 'Cálculo atualizado.');
+    }
+
+    /**
+     * Nasceu (ou foi re-salvo) no assistente → guarda as respostas; salvo pelo modo avançado → null:
+     * o cálculo pode ter o que o assistente não representa (fases à mão, créditos, custas), e
+     * reabri-lo no assistente mostraria respostas que não batem com o número.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function respostasDoRequest(Request $request): ?array
+    {
+        $respostas = $request->input('respostas_assistente');
+
+        return AssistenteSentenca::versaoValida($respostas) ? $respostas : null;
+    }
+
+    /** @return array<string,mixed> */
+    private function dadosAssistente(Request $request, string $fluxo, ?CalculoAtualizacao $modelo, PolosProcesso $polos): array
+    {
+        $processo = $modelo === null
+            ? $this->processoDoUsuario($request, $request->integer('processo'))
+            : null;
+
+        return [
+            'fluxo' => $fluxo,
+            'salvo' => $modelo === null ? null : [
+                'id' => $modelo->id,
+                'titulo' => $modelo->titulo,
+                'cliente_id' => $modelo->cliente_id,
+                'parte_autora' => $modelo->parte_autora,
+                'parte_re' => $modelo->parte_re,
+                'numero_processo' => $modelo->numero_processo,
+                'respostas_assistente' => $modelo->respostas_assistente,
+            ],
+            // Só SUGESTÕES: o valor da causa não é a condenação, e a tela diz de onde veio.
+            'sugestoes' => $processo === null ? null : $this->resumoParaAssistente($processo, $polos),
+            'clientes' => $this->clientesDoUsuario($request),
+            'descricoes' => [
+                'particular' => PresetSentenca::descricao('particular'),
+                'fazenda' => PresetSentenca::descricao('fazenda'),
+            ],
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function resumoParaAssistente(Processo $p, PolosProcesso $polos): array
+    {
+        return [
+            'id' => $p->id,
+            'numero' => $p->numero_formatado ?: $p->numero_cnj,
+            'classe' => $p->classe,
+            'autora' => $polos->autora($p) ?? '',
+            're' => $polos->re($p) ?? '',
+            'valor_cents' => (int) round(((float) $p->valor_acao) * 100),
+            'distribuicao' => $p->distribuicao_em?->toDateString(),
+            'cliente_id' => $p->cliente_id,
+        ];
+    }
+
+    /** Busca da etapa 1 do assistente. Escopo por user_id, sem binding (mesma regra do resto). */
+    public function processos(Request $request, PolosProcesso $polos): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 3) {
+            return response()->json(['processos' => []]);
+        }
+
+        $digitos = Processo::normalizarNumero($q);
+
+        $lista = Processo::where('user_id', $request->user()->id)
+            ->where(function ($w) use ($q, $digitos) {
+                $w->whereRaw('polos::text ilike ?', ['%'.$q.'%'])
+                    ->orWhere('classe', 'ilike', '%'.$q.'%');
+                if ($digitos !== '') {
+                    $w->orWhere('numero_cnj', 'like', '%'.$digitos.'%');
+                }
+            })
+            ->orderByDesc('updated_at')
+            ->limit(10)
+            ->get();
+
+        return response()->json([
+            'processos' => $lista->map(fn ($p) => $this->resumoParaAssistente($p, $polos))->values(),
+        ]);
     }
 
     /**
