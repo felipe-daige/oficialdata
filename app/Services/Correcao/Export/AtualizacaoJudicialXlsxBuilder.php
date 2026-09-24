@@ -135,7 +135,9 @@ class AtualizacaoJudicialXlsxBuilder
         // Honorários ficam abaixo do total geral de propósito: são verbas
         // calculadas SOBRE o principal, não parcelas dentro dele.
         $xlsx->linhaKV('Honorários sucumbenciais', $this->reais($m['sucumbenciais_cents'] ?? 0), XlsxReport::FMT_BRL)
-            ->linhaKV('Honorários contratados', $this->reais($m['contratados_cents'] ?? 0), XlsxReport::FMT_BRL);
+            ->linhaKV('Honorários contratados', $this->reais($m['contratados_cents'] ?? 0), XlsxReport::FMT_BRL)
+            ->linhaKV('Honorários do cumprimento (art. 523)', $this->reais($m['cumprimento_cents'] ?? 0), XlsxReport::FMT_BRL)
+            ->linhaKV('TOTAL DEVIDO', $this->reais($m['total_devido_cents'] ?? ($m['total_geral_cents'] ?? 0)), XlsxReport::FMT_BRL, ReportTheme::OUTRO);
 
         if (! empty($m['defasado'])) {
             $xlsx->linhaKV(

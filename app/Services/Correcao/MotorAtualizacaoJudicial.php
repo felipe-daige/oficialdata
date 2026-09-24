@@ -105,6 +105,11 @@ class MotorAtualizacaoJudicial
         $sucumbenciais = $honorario('tipo_sucumbenciais', 'pct_sucumbenciais', 'sucumbenciais_fixo_cents');
         $contratados = $honorario('tipo_contratados', 'pct_contratados', 'contratados_fixo_cents');
 
+        // Honorários do cumprimento de sentença (art. 523 §1º CPC). Base = principal, SEM a multa
+        // e SEM a sucumbência (decisões i e ii, docs/produtos/calculos/assistente.md) — por isso
+        // não usa $baseHon, que soma a multa quando `honorarios_sobre_multa`.
+        $cumprimento = (int) round(max(0, $principal) * (float) ($opcoes['pct_cumprimento'] ?? 0) / 100);
+
         return [
             'linhas' => $linhas,
             'total_debitos_cents' => $totalDebitos,
@@ -115,7 +120,12 @@ class MotorAtualizacaoJudicial
             'principal_atualizado_cents' => $principal,
             'sucumbenciais_cents' => $sucumbenciais,
             'contratados_cents' => $contratados,
+            'cumprimento_cents' => $cumprimento,
             'total_geral_cents' => $principal + $multa + $custasCorrigido,
+            // O que o réu deve: total_geral + honorários que ELE paga. Contratados ficam fora —
+            // são despesa do cliente com o próprio advogado. total_geral_cents segue sem
+            // honorários (PDF e goldens dependem disso).
+            'total_devido_cents' => $principal + $multa + $custasCorrigido + $sucumbenciais + $cumprimento,
             'regime_label' => $regime->rotulo(),
             'base_legal' => $regime->baseLegal(),
             'defasado' => $defasado,

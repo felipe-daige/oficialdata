@@ -62,6 +62,7 @@ class AtualizacaoJudicialController extends Controller
         'multa_pct', 'multa_sobre_juros', 'honorarios_sobre_multa',
         'tipo_sucumbenciais', 'pct_sucumbenciais', 'sucumbenciais_fixo_cents',
         'tipo_contratados', 'pct_contratados', 'contratados_fixo_cents',
+        'pct_cumprimento',
     ];
 
     // Sem index(): a listagem é compartilhada em /app/calculos (CalculosController).
@@ -380,6 +381,7 @@ class AtualizacaoJudicialController extends Controller
             'tipo_contratados' => $c?->tipo_contratados ?? 'percentual',
             'pct_contratados' => $c?->pct_contratados !== null ? (string) $c->pct_contratados : '',
             'contratados_fixo_cents' => (int) ($c?->contratados_fixo_cents ?? 0),
+            'pct_cumprimento' => $c?->pct_cumprimento !== null ? (string) $c->pct_cumprimento : '',
             'fases' => $c?->fases ?? [],
             'lancamentos' => $c
                 ? $c->lancamentos->map(fn ($l) => [

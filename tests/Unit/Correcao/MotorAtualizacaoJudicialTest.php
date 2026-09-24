@@ -158,3 +158,52 @@ it('avisos do regime chegam à memória, sem repetir', function () {
 
     expect($m['avisos'])->toBe(['Poupança (BCB) não tem número para 06/2010.']);
 });
+
+// ─── Honorários do cumprimento (art. 523) e total devido ─────────────────────
+
+it('honorários do cumprimento (523): % sobre o principal, sem multa e sem sucumbência', function () {
+    // Principal: 100000 → corrigido 110000 + juros 5500 = 115500.
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [['tipo' => 'debito', 'descricao' => 'Condenação', 'valor_cents' => 100000, 'data' => '2024-01-01']],
+        Carbon::parse('2024-12-01'),
+        [
+            'multa_pct' => 10, 'multa_sobre_juros' => true, 'honorarios_sobre_multa' => false,
+            'tipo_sucumbenciais' => 'percentual', 'pct_sucumbenciais' => 10,
+            'pct_cumprimento' => 10,
+        ],
+    );
+
+    expect($r['principal_atualizado_cents'])->toBe(115500)
+        ->and($r['multa_cents'])->toBe(11550)
+        ->and($r['sucumbenciais_cents'])->toBe(11550)
+        ->and($r['cumprimento_cents'])->toBe(11550)
+        // total_geral não muda de significado: principal + multa + custas, sem honorários.
+        ->and($r['total_geral_cents'])->toBe(115500 + 11550)
+        ->and($r['total_devido_cents'])->toBe(115500 + 11550 + 11550 + 11550);
+});
+
+it('cumprimento ignora honorarios_sobre_multa (decisão ii) e contratados ficam fora do total devido', function () {
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [['tipo' => 'debito', 'descricao' => 'Condenação', 'valor_cents' => 100000, 'data' => '2024-01-01']],
+        Carbon::parse('2024-12-01'),
+        ['multa_pct' => 10, 'honorarios_sobre_multa' => true, 'pct_cumprimento' => 10, 'pct_contratados' => 20],
+    );
+
+    expect($r['cumprimento_cents'])->toBe(11550)          // base 115500, sem a multa
+        ->and($r['contratados_cents'])->toBe(25410)       // (115500 + 11550) × 20%
+        ->and($r['total_devido_cents'])->toBe(115500 + 11550 + 11550);
+});
+
+it('sem pct_cumprimento a verba é zero e total_devido = total_geral + sucumbenciais', function () {
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [['tipo' => 'debito', 'descricao' => 'X', 'valor_cents' => 100000, 'data' => '2024-01-01']],
+        Carbon::parse('2024-12-01'),
+        ['pct_sucumbenciais' => 10],
+    );
+
+    expect($r['cumprimento_cents'])->toBe(0)
+        ->and($r['total_devido_cents'])->toBe($r['total_geral_cents'] + $r['sucumbenciais_cents']);
+});

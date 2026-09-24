@@ -76,6 +76,7 @@ class SalvarCalculoAtualizacaoRequest extends FormRequest
             'tipo_contratados' => ['nullable', Rule::in(['percentual', 'fixo'])],
             'pct_contratados' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'contratados_fixo_cents' => ['nullable', 'integer', 'min:0'],
+            'pct_cumprimento' => ['nullable', 'numeric', 'min:0', 'max:100'],
 
             'lancamentos' => ['array'],
             'lancamentos.*.tipo' => ['required', Rule::in(['debito', 'credito', 'custas', 'despesas'])],

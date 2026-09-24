@@ -391,3 +391,30 @@ it('calculos_atualizacao tem pct_cumprimento e respostas_assistente', function (
         'pct_cumprimento', 'respostas_assistente',
     ]))->toBeTrue();
 });
+
+it('pct_cumprimento é aceito na prévia, persistido e relido', function () {
+    $user = usuarioCalc();
+
+    $previa = $this->actingAs($user)
+        ->postJson(route('app.atualizacao-judicial.previa'), payloadCalc(['pct_cumprimento' => 10]))
+        ->assertOk()->json('memoria');
+    expect($previa['cumprimento_cents'])->toBeGreaterThan(0)
+        ->and($previa['total_devido_cents'])->toBe($previa['total_geral_cents'] + $previa['cumprimento_cents']);
+
+    $this->actingAs($user)
+        ->postJson(route('app.atualizacao-judicial.store'), payloadCalc(['pct_cumprimento' => 10]))
+        ->assertOk();
+
+    expect(CalculoAtualizacao::where('user_id', $user->id)->value('pct_cumprimento'))->toEqual(10.0);
+});
+
+it('cálculo antigo com pct_cumprimento null vale 0', function () {
+    $user = usuarioCalc();
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), payloadCalc())->assertOk();
+    $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
+
+    $memoria = app(\App\Services\Correcao\MemoriaAtualizacao::class)->deModelo($calc->fresh('lancamentos'));
+
+    expect($calc->pct_cumprimento)->toBeNull()
+        ->and($memoria['cumprimento_cents'])->toBe(0);
+});

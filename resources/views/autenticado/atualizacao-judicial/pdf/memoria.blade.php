@@ -160,7 +160,7 @@
     {{-- Honorários ficam em seção própria de propósito: são calculados SOBRE o
          principal, não são parcelas dentro do total geral. Zerados os dois, a seção some — ocupava
          meia página dizendo "R$ 0,00" duas vezes. --}}
-    @if(($memoria['sucumbenciais_cents'] ?? 0) != 0 || ($memoria['contratados_cents'] ?? 0) != 0)
+    @if(($memoria['sucumbenciais_cents'] ?? 0) != 0 || ($memoria['contratados_cents'] ?? 0) != 0 || ($memoria['cumprimento_cents'] ?? 0) != 0)
     <div class="secao">
         <div class="secao-header">Honorários</div>
         <div class="secao-body">
@@ -168,10 +168,21 @@
                 <tbody>
                     <tr><td>Sucumbenciais</td><td class="right mono">{{ $brl($memoria['sucumbenciais_cents'] ?? 0) }}</td></tr>
                     <tr><td>Contratados</td><td class="right mono">{{ $brl($memoria['contratados_cents'] ?? 0) }}</td></tr>
+                    @if(($memoria['cumprimento_cents'] ?? 0) != 0)
+                        <tr><td>Cumprimento de sentença (art. 523)</td><td class="right mono">{{ $brl($memoria['cumprimento_cents']) }}</td></tr>
+                    @endif
+                    {{-- Total devido mora AQUI, depois dos honorários: é o total geral + o que o réu paga
+                         de honorários (sucumbência e 523). Contratados não entram — são do cliente. --}}
+                    @if(($memoria['total_devido_cents'] ?? null) !== null && ($memoria['total_devido_cents'] ?? 0) !== ($memoria['total_geral_cents'] ?? 0))
+                        <tr>
+                            <td style="border-top:1.5px solid #1f2937"><b>TOTAL DEVIDO (com honorários do réu)</b></td>
+                            <td class="right mono" style="border-top:1.5px solid #1f2937"><b>{{ $brl($memoria['total_devido_cents']) }}</b></td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
             <p class="small muted" style="margin-top:4px">
-                Sucumbenciais e contratados são independentes — nenhum entra na base de cálculo do outro.
+                Sucumbenciais, contratados e cumprimento são independentes — nenhum entra na base de cálculo do outro.
             </p>
         </div>
     </div>

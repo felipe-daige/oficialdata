@@ -76,6 +76,7 @@ class MemoriaAtualizacao
             'tipo_contratados' => $in['tipo_contratados'] ?? 'percentual',
             'pct_contratados' => (float) ($in['pct_contratados'] ?? 0),
             'contratados_fixo_cents' => (int) ($in['contratados_fixo_cents'] ?? 0),
+            'pct_cumprimento' => (float) ($in['pct_cumprimento'] ?? 0),
         ]);
     }
 
@@ -105,6 +106,7 @@ class MemoriaAtualizacao
             'tipo_contratados' => $c->tipo_contratados,
             'pct_contratados' => $c->pct_contratados,
             'contratados_fixo_cents' => $c->contratados_fixo_cents,
+            'pct_cumprimento' => $c->pct_cumprimento,
             'lancamentos' => $c->lancamentos->map(fn ($l) => [
                 'tipo' => $l->tipo,
                 'descricao' => $l->descricao,
