@@ -14,7 +14,8 @@ use Illuminate\Database\Seeder;
  * `FonteSaudeService::publicar`). A lista fixa anterior cobria 7 fontes enquanto o registry tinha
  * 87 — 80 origens podiam cair sem que nada fosse detectado nem exibido.
  *
- * Idempotente e não-destrutivo: `firstOrCreate` só cria o que falta e nunca sobrescreve o
+ * Roda sozinho a cada 5 min pelo `integracoes:sincronizar` — fonte nova ganha linha sem ninguém
+ * lembrar de semear. Idempotente e não-destrutivo: `firstOrCreate` só cria o que falta e nunca sobrescreve o
  * status/mensagem que o admin ajustou. Nome, família e ordem são reconciliados (o catálogo é a
  * fonte da verdade desses três), o que também conserta linhas antigas sem família.
  */
@@ -56,11 +57,11 @@ class IntegracaoStatusSeeder extends Seeder
                 );
 
                 // Reconcilia só metadado de catálogo — NUNCA status/origem/mensagem do operador.
-                $linha->forceFill([
+                $this->salvarSeMudou($linha->forceFill([
                     'nome' => $this->nomeDe($chave),
                     'familia' => $chaveFamilia,
                     'ordem' => $ordem,
-                ])->save();
+                ]));
 
                 $cobertas[] = $chave;
             }
@@ -98,7 +99,18 @@ class IntegracaoStatusSeeder extends Seeder
                 ],
             );
 
-            $linha->forceFill(['nome' => $this->nomeDe($chave), 'ordem' => $ordem])->save();
+            $this->salvarSeMudou($linha->forceFill(['nome' => $this->nomeDe($chave), 'ordem' => $ordem]));
+        }
+    }
+
+    /**
+     * Roda a cada 5 min (`integracoes:sincronizar`): `save()` de linha limpa ainda dispara o
+     * `saved`, que derruba o cache de saúde — ~280 vezes por passada, à toa.
+     */
+    private function salvarSeMudou(IntegracaoStatus $linha): void
+    {
+        if ($linha->isDirty()) {
+            $linha->save();
         }
     }
 
@@ -128,7 +140,7 @@ class IntegracaoStatusSeeder extends Seeder
                 ],
             );
 
-            $linha->forceFill(['familia' => 'plataforma'])->save();
+            $this->salvarSeMudou($linha->forceFill(['familia' => 'plataforma']));
         }
     }
 }

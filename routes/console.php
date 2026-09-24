@@ -43,6 +43,9 @@ Schedule::command('importacao:expirar-travadas')->everyMinute();
 // A cada 5 min basta: a janela é de 20 (`consultas.lote.stale_minutos`) e o fechamento mexe em
 // saldo. withoutOverlapping porque a passada estorna.
 Schedule::command('consultas:expirar-travados')->everyFiveMinutes()->withoutOverlapping(15);
+// Fonte registrada sem linha em `integracao_statuses` é invisível ao breaker; salvar o arquivo já
+// publica a fonte, então quem semeia é o agendador (não há passo de deploy para isso).
+Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlapping(10);
 // Fase 4 advocacia: ÚNICO dispatcher do follow-up das certidões de 2 etapas. everyMinute (não
 // hourly) porque o retry técnico agenda re-conferências em 15s/30s; a chamada externa só acontece
 // pros pedidos realmente vencidos (claim atômico), então o tick de 1 min é barato. withoutOverlapping
