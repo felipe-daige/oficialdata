@@ -78,6 +78,37 @@
         const blocoFases = root.querySelector('[data-bloco="fases"]');
         const caixaErros = document.getElementById('calc-erros');
 
+        // ─── Rascunho local ───────────────────────────────────────────────────
+        // Nada era guardado até clicar em Salvar: recarregar a página apagava tudo (reclamação
+        // de cliente, 2026-09-24). O rascunho é o próprio payload(), que tem o formato do
+        // `estado` — então entra por cima dele ANTES da hidratação, e a tela se monta sozinha.
+        // Chave por usuário + cálculo; some ao salvar ou ao descartar. Conveniência do
+        // navegador, não persistência: storage bloqueado só desliga o recurso.
+        const CHAVE_RASCUNHO = 'oficialdata.calc-atualizacao.rascunho:'
+            + (root.dataset.usuario || '0') + ':' + (idSalvo || 'novo');
+        const RASCUNHO_VALIDADE_MS = 7 * 24 * 3600 * 1000;
+        let rascunhoRestaurado = false;
+
+        try {
+            const r = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) || 'null');
+            if (r && r.dados && Date.now() - (r.em || 0) < RASCUNHO_VALIDADE_MS) {
+                Object.assign(estado, r.dados);
+                rascunhoRestaurado = true;
+            } else if (r) {
+                localStorage.removeItem(CHAVE_RASCUNHO);
+            }
+        } catch (e) { /* storage indisponível */ }
+
+        function guardarRascunho() {
+            try {
+                localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify({ em: Date.now(), dados: payload() }));
+            } catch (e) { /* storage cheio ou bloqueado */ }
+        }
+
+        function apagarRascunho() {
+            try { localStorage.removeItem(CHAVE_RASCUNHO); } catch (e) { /* idem */ }
+        }
+
         // ─── Hidratação dos campos escalares ──────────────────────────────────
         root.querySelectorAll('[data-campo]').forEach((el) => {
             const chave = el.dataset.campo;
@@ -366,6 +397,8 @@
         let calculando = false;
 
         function agendarRecalculo() {
+            // Todo gesto do usuário passa por aqui — é o ponto único para guardar o rascunho.
+            guardarRascunho();
             sincronizarVisibilidade();
             clearTimeout(timer);
             timer = setTimeout(recalcular, 400);
@@ -465,6 +498,7 @@
                 }
 
                 const data = await resp.json();
+                apagarRascunho();
                 if (data.redirect) {
                     if (window.spaNavigate) window.spaNavigate(data.redirect);
                     else window.location.href = data.redirect;
@@ -616,6 +650,10 @@
                 case 'exportar-excel':
                     exportar('excel');
                     break;
+                case 'descartar-rascunho':
+                    apagarRascunho();
+                    window.location.reload();
+                    break;
             }
         });
 
@@ -648,7 +686,21 @@
 
         sincronizarVisibilidade();
         renderMemoria();
-        if (idSalvo) recalcular();
+
+        if (rascunhoRestaurado) {
+            // Avisa em vez de restaurar calado: num cálculo salvo, o rascunho pode estar à frente
+            // da versão do servidor, e a pessoa precisa saber que ainda não salvou.
+            const aviso = document.createElement('div');
+            aviso.className = 'mb-4 rounded border px-4 py-2 text-sm flex flex-wrap items-center justify-between gap-2';
+            aviso.style.borderColor = 'var(--ui-border)';
+            aviso.style.backgroundColor = 'var(--ui-surface-muted)';
+            aviso.innerHTML = '<span>Recuperamos o que você tinha preenchido e ainda não salvou.</span>'
+                + '<button type="button" data-acao="descartar-rascunho" class="text-sm underline text-gray-600">'
+                + 'Descartar e começar de novo</button>';
+            caixaErros.parentNode.insertBefore(aviso, caixaErros);
+        }
+
+        if (idSalvo || rascunhoRestaurado) recalcular();
     };
 
     // Primeira carga (hit direto na URL): o SPA só chama o init nas navegações.

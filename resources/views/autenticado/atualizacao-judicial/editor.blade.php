@@ -31,6 +31,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8"
      id="calc-judicial"
      data-salvo="{{ $calculo?->id ?? '' }}"
+     data-usuario="{{ auth()->id() }}"
      data-url-previa="{{ route('app.atualizacao-judicial.previa') }}"
      data-url-pdf="{{ route('app.atualizacao-judicial.exportar.pdf') }}"
      data-url-excel="{{ route('app.atualizacao-judicial.exportar.excel') }}">
@@ -411,4 +412,6 @@
 </div>
 </div>
 
-<script src="/js/atualizacao-judicial.js"></script>
+{{-- ?v= pelo mtime: sem ele o navegador segurava o JS velho depois do deploy. Carga dupla no SPA
+     é inofensiva aqui — o init tem a trava `calcInit`. --}}
+<script src="/js/atualizacao-judicial.js?v={{ filemtime(public_path('js/atualizacao-judicial.js')) }}"></script>

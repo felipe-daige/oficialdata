@@ -164,6 +164,15 @@ extenso, publicador e origem da série: dropdown, regimes, memória, Excel e PDF
 citação completa de cada índice usado (inclui a SELIC dos juros da Taxa Legal, lida da base legal).
 Não reintroduzir rótulo hardcoded em regime nem `strtoupper($slug)` — dava "IPCAE" e "POUPANCA".
 
+**Regime `ipca_puro` (2026-09-24):** "IPCA (IBGE)" — só correção pelo IPCA do SIDRA, sem juros
+(`RegimeIpcaPuro`). Antes só existia escondido no Personalizado, que nasce com 1% a.m.
+
+**Rascunho local (2026-09-24):** o editor guarda o `payload()` em `localStorage` a cada gesto
+(chave por usuário + cálculo, validade 7 dias) e o reaplica sobre o `estado` antes da hidratação;
+some ao salvar ou em "Descartar". Antes, F5 apagava tudo que não tinha sido salvo. O `<script>`
+ganhou `?v=` pelo mtime — sem ele o navegador segurava o JS velho. Validado em Chrome real
+(preencher → F5 → tudo volta → descartar limpa).
+
 ## Invariantes que não podem ser "simplificadas"
 
 - **Dinheiro é inteiro em centavos, sempre.** Nunca float no meio do cálculo. `Dinheiro::brl()`
