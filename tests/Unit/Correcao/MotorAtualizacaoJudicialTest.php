@@ -237,3 +237,14 @@ it('juros_desde da linha é o que o regime informa (juros podem começar antes d
 
     expect($r['linhas'][0]['juros_desde'])->toBe('2023-10-17');
 });
+
+it('regime que corta os juros na data-base avisa quando a data dos juros é anterior', function () {
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [['tipo' => 'debito', 'descricao' => 'X', 'valor_cents' => 100000, 'data' => '2024-01-01', 'data_inicio_juros' => '2023-06-01']],
+        Carbon::parse('2024-12-01'),
+        [],
+    );
+
+    expect(implode(' ', $r['avisos']))->toContain('Juros de 01/06/2023 a 01/01/2024 não entraram');
+});

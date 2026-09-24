@@ -3,6 +3,7 @@
 namespace App\Services\Correcao;
 
 use App\Services\Correcao\Regime\RegimeCalculo;
+use App\Services\Correcao\Regime\RegimePersonalizado;
 use App\Services\Correcao\Regime\RegimeTaxaLegal;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -50,6 +51,14 @@ class MotorAtualizacaoJudicial
             $corrigidoAte = $r['corrigido_ate'] ?? $corrigidoAte;
             if ($r['erro'] !== null) {
                 $erro = $r['erro'];
+            }
+            // Só o Personalizado conta juros ANTES da data-base (Súm. 362 + Súm. 54). Os demais regimes
+            // começam os juros na data de correção — dizer isso, em vez de descartar o trecho calado.
+            if ($rendeJuros && $de !== null && $deJuros !== null && $deJuros->lessThan($de)
+                && ! $regime instanceof RegimePersonalizado) {
+                $aviso = 'Juros de '.$deJuros->format('d/m/Y').' a '.$de->format('d/m/Y')
+                    .' não entraram: neste regime os juros começam na data de correção. Para contá-los, use o assistente ou o regime Personalizado.';
+                $avisos[$aviso] = $aviso;
             }
             // Chave = texto: o mesmo aviso em N linhas aparece uma vez nas Ressalvas.
             foreach ($r['avisos'] ?? [] as $aviso) {

@@ -377,3 +377,44 @@ it('custas não rendem juros nem com data de juros anterior', function () {
 
     expect($r['juros_cents'])->toBe(0);
 });
+
+it('juros anteriores à data-base numa fase só-SELIC viram aviso, não somem calados', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'selic', 'mes_referencia' => '2023-02-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2023-03-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // Fazenda depois da EC 113: fase SELIC sem juros próprios. Citação (01/2022) antes do
+    // arbitramento (03/2023): o trecho anterior não tem regra de juros sem correção.
+    $r = regimePersonalizado([
+        new Fase('ipcae', 0.0, false, null),
+        new Fase('selic', 0.0, false, Carbon::parse('2021-12-09')),
+    ])->aplicar(100000, Carbon::parse('2023-03-01'), Carbon::parse('2023-03-31'), rendeJuros: true, deJuros: Carbon::parse('2022-01-10'));
+
+    expect($r['juros_cents'])->toBe(0)
+        ->and(implode(' ', $r['avisos']))->toContain('Juros de 10/01/2022 a 01/03/2023 não entraram');
+});
+
+it('trecho pré-base que atravessa fases: poupança sem TR rende, a parte em SELIC vira aviso', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'poupanca', 'mes_referencia' => '2021-05-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2021-11-01', 'valor' => 103, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'tr', 'mes_referencia' => '2021-05-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'tr', 'mes_referencia' => '2021-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2022-02-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2022-03-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // Juros desde 01/06/2021, correção desde 01/03/2022. Pré-base: 01/06 → 09/12/2021 na fase
+    // IPCA-E + poupança sem TR (poupança +3%, TR plana → 3% sobre o NOMINAL = 3000); 09/12/2021 →
+    // 01/03/2022 na fase SELIC, sem juros próprios → aviso. Depois da base: só a SELIC corrige.
+    $r = regimePersonalizado([
+        new Fase('ipcae', 0.0, false, null, 'poupanca_juros'),
+        new Fase('selic', 0.0, false, Carbon::parse('2021-12-09')),
+    ])->aplicar(100000, Carbon::parse('2022-03-01'), Carbon::parse('2022-03-31'), rendeJuros: true, deJuros: Carbon::parse('2021-06-01'));
+
+    expect($r['correcao_cents'])->toBe(1000)
+        ->and($r['juros_cents'])->toBe(3000)
+        ->and($r['juros_desde'])->toBe('2021-06-01')
+        ->and(implode(' ', $r['avisos']))->toContain('Juros de 09/12/2021 a 01/03/2022 não entraram');
+});

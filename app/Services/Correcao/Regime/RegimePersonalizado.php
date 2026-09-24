@@ -79,6 +79,10 @@ class RegimePersonalizado implements RegimeCalculo
         $erro = null;
         $trechos = [];
         $avisos = [];
+        // Trecho anterior à data-base em fase SEM juros próprios (ex.: SELIC da EC 113, que só
+        // existe como correção): não há regra para render nada ali. Vira aviso, nunca zero calado.
+        $lacunaDe = null;
+        $lacunaAte = null;
 
         for ($k = 0; $k < count($cortes) - 1; $k++) {
             $segDe = $cortes[$k];
@@ -112,6 +116,12 @@ class RegimePersonalizado implements RegimeCalculo
                 } catch (IndiceIndisponivelException $e) {
                     $erro = 'Não foi possível corrigir agora — exibindo valores nominais.';
                 }
+            }
+
+            if ($rendeJuros && $segDe->lessThan($de) && ! $segDe->lessThan($jurosInicio)
+                && $fase->jurosIndice === null && $fase->taxaMensal <= 0) {
+                $lacunaDe ??= $segDe;
+                $lacunaAte = $segAte;
             }
 
             // Só acumula juros a partir de $jurosInicio.
@@ -160,6 +170,12 @@ class RegimePersonalizado implements RegimeCalculo
                         : JurosMora::calcular($corrigido, $fase->taxaMensal, $dias);
                 }
             }
+        }
+
+        if ($lacunaDe !== null) {
+            $aviso = 'Juros de '.$lacunaDe->format('d/m/Y').' a '.$lacunaAte->format('d/m/Y')
+                .' não entraram: nesse período a regra é a SELIC, que só incide a partir da data de correção. Confira com a sentença.';
+            $avisos[$aviso] = $aviso;
         }
 
         return [
