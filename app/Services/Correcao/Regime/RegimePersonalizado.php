@@ -242,7 +242,7 @@ class RegimePersonalizado implements RegimeCalculo
             $base = ($f->indice !== null && $f->indice !== 'nenhum') ? CatalogoIndices::rotulo($f->indice) : '—';
             if ($f->jurosIndice !== null) {
                 $base .= ' + '.($f->jurosIndice === 'poupanca_juros'
-                    ? 'Juros da poupança (BCB)'
+                    ? 'Poupança (BCB), só os juros'
                     : CatalogoIndices::rotulo($f->jurosIndice));
             }
             $labels[] = $base;

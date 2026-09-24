@@ -334,5 +334,8 @@ it('poupanca_juros tem rótulo legível na memória', function () {
     $r = regimePersonalizado([new Fase('tr', 0.0, false, null, 'poupanca_juros')])
         ->aplicar(100000, Carbon::parse('2014-01-01'), Carbon::parse('2014-12-31'), rendeJuros: true);
 
-    expect($r['indice_label'])->toContain('Juros da poupança (BCB)');
+    // A sigla "Poupança" precisa estar no rótulo: é por ela que o PDF cita a fonte da série
+    // (CatalogoIndices::citadosEm casa sigla exata).
+    expect($r['indice_label'])->toContain('Poupança (BCB), só os juros')
+        ->and(\App\Services\Correcao\CatalogoIndices::citadosEm([$r['indice_label']]))->toContain('poupanca');
 });
