@@ -175,7 +175,7 @@ tags: [backlog]
 
 - [ ] 2026-09-10 — Faxina que a migração deixou pendurada (é mudança de comportamento, por isso não entrou na revisão dos docs): remover o bloco `cnd_federal` de `config/rpa.php`, trocar a base `-arm64` do `Dockerfile.dev` e decidir sobre desligar `via_proxy` do e-SAJ, que virou economia disponível ([egresso](plataforma/egresso-e-proxies.md)).
 
-- [ ] 2026-09-23 — JUCEES: `certidao-online` é gov.br (mesmo Login Único do eproc) e Simplificada custa R$ 91,56; próximo passo é encadear o SSO num login humano e mapear a tela logada ([junta comercial](plataforma/rpa/junta-comercial-ro.md)).
+- [ ] 2026-09-24 — Juntas ES/MG: login gov.br + encadeamento + keep-alive + alerta NO AR (sessões vivas); falta gateway que pague a guia (DUA/DAE por QR Pix — decisão: Asaas, conta PJ a abrir pelo dono), robô de pedido e 1º pedido pago ([junta comercial](plataforma/rpa/junta-comercial-ro.md) · [payments](produtos/payments.md)).
 - [ ] 2026-09-10 — ES/JUCEES reabriu: `simplifica.es.gov.br` respondia `drop` ao IP alemão e devolve `200` do host de São Paulo. Medição de borda — exercer o fluxo real antes de prometer a UTAM ([junta comercial](plataforma/rpa/junta-comercial-ro.md)).
 
 - [ ] 2026-09-09 — Pós-migração: auditoria confirmou coleta/backup; restabelecer sysstat e logrotate, revisar slices, reconciliar timezone host/PostgreSQL e comprovar SMTP ([observabilidade](operacao/observabilidade.md)).

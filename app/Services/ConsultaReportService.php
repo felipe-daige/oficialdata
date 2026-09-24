@@ -469,15 +469,31 @@ class ConsultaReportService
         return \App\Support\NomeFonte::de($chave);
     }
 
-    /** Rótulo de coluna → chave da fonte (inverso de `consultas.fonte_nome`). */
-    private function chaveDoRotuloFonte(string $rotulo): ?string
+    /**
+     * Rótulo de coluna → chave da fonte (inverso de `consultas.fonte_nome`).
+     *
+     * ⚠️ O inverso NÃO é injetivo: o caminho direto e o pago do mesmo produto dividem o rótulo
+     * (`tjsp_primeiro_grau` e `tjsp_esaj_primeiro_grau` são ambos "TJSP/SAJ — Processos do 1º
+     * grau"). Um `array_flip` guardava só a última chave, e a coluna de quem comprou pela outra
+     * saía vazia. Por isso vence a chave que de fato está no resultado.
+     */
+    private function chaveDoRotuloFonte(string $rotulo, array $dados = []): ?string
     {
-        $this->mapaRotuloFonte ??= array_flip(array_map(
-            'strval',
-            (array) config('consultas.fonte_nome', []),
-        ));
+        if ($this->mapaRotuloFonte === null) {
+            $this->mapaRotuloFonte = [];
+            foreach ((array) config('consultas.fonte_nome', []) as $chave => $nome) {
+                $this->mapaRotuloFonte[(string) $nome][] = (string) $chave;
+            }
+        }
 
-        return $this->mapaRotuloFonte[$rotulo] ?? null;
+        $candidatas = $this->mapaRotuloFonte[$rotulo] ?? [];
+        foreach ($candidatas as $chave) {
+            if (isset($dados[$chave]) || isset($dados['_fontes_erro'][$chave])) {
+                return $chave;
+            }
+        }
+
+        return $candidatas[0] ?? null;
     }
 
     /**
@@ -555,7 +571,7 @@ class ConsultaReportService
                 'Score Risco' => ($resultado['is_cpf'] ?? false) ? '' : $resultado['score_total'],
                 'Classificacao' => ($resultado['is_cpf'] ?? false) ? '' : $this->getLabelClassificacao($resultado['classificacao']),
                 // Coluna de fonte avulsa: resolvida pelo rótulo (`consultas.fonte_nome`).
-                default => ($chaveFonte = $this->chaveDoRotuloFonte($coluna)) !== null
+                default => ($chaveFonte = $this->chaveDoRotuloFonte($coluna, (array) ($resultado['_dados'] ?? []))) !== null
                     ? $this->valorFonteExport((array) ($resultado['_dados'] ?? []), $chaveFonte)
                     : '',
             };

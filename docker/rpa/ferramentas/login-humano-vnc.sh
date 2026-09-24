@@ -11,7 +11,31 @@
 #
 # Uso:
 #   ./login-humano-vnc.sh abrir  --rotulo tjsp-eproc --url https://certidoes.tjsp.jus.br [--container oficialdata-rpa-1]
-#   ./login-humano-vnc.sh fechar --rotulo tjsp-eproc [--container oficialdata-rpa-1]
+#   ./login-humano-vnc.sh encadear --rotulo tjsp-eproc --alvos eproc,juntas [--espera 180]
+#   ./login-humano-vnc.sh fechar --rotulo tjsp-eproc [--so-vnc] [--container oficialdata-rpa-1]
+#   ./login-humano-vnc.sh sonda  --rotulo govbr [--intervalo 10]      # inicia (arquiva medição anterior)
+#   ./login-humano-vnc.sh sonda-status --rotulo govbr                  # resumo + últimas leituras
+#   ./login-humano-vnc.sh sonda-parar  --rotulo govbr
+#   ./login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucemg [--intervalo 5]   # keep-alive das juntas
+#   ./login-humano-vnc.sh manter-status --rotulo govbr
+#   ./login-humano-vnc.sh manter-parar  --rotulo govbr
+#
+# `manter` (2026-09-24): o gov.br morre em ~90 min e ping não o renova; o que dura é a sessão da
+# APLICAÇÃO mantida viva. Visita a tela de certidão de cada junta a cada N min no Chrome de `abrir`,
+# reentra sozinho pelo Keycloak/SSO da junta quando dá, e marca CAIU quando só o gov.br resolveria.
+# Lógica em `govbr-manter.mjs` (+ catálogo de `govbr-encadear.mjs`); estado em
+# `/estado/govbr-manter/status.json`. Eproc fica de fora: tem `tjsp-eproc:sessao-manter`.
+#
+# `sonda` (2026-09-23): mede quanto a sessão do gov.br do Chrome de `abrir` sobrevive — visita
+# `contas.acesso.gov.br` a cada N min numa aba própria, sem tocar tribunal. Lógica em
+# `govbr-sonda.mjs`; medições em `/estado/govbr-sonda/medicoes.jsonl` (volume do rpa-1). Para ela
+# seguir medindo depois do login, feche SÓ o VNC: `fechar --so-vnc` mantém Chrome e Xvfb de pé.
+#
+# `encadear` (2026-09-23): com o Chrome de `abrir` logado no gov.br, percorre os alvos na MESMA aba
+# e aproveita o SSO — um login humano abre todos. Lógica e catálogo de alvos em
+# `govbr-encadear.mjs`, enviado ao container por STDIN (sem rebuild nem restart do rpa-1). Ele nunca
+# mexe na tela do gov.br: quando um alvo pede login, 2FA ou o "Autorizar" do 1º acesso, avisa e
+# espera o humano agir no VNC. Alvos com manutenção de sessão (eproc TJSP/TJSC) têm o jar importado.
 #
 # `abrir` imprime o IP do container, a porta VNC e a senha, MAIS os dois comandos iptables prontos
 # pra colar (DNAT + regra em DOCKER-USER) — mas NÃO os executa: abrir porta de entrada é bloqueado
@@ -27,9 +51,13 @@ CONTAINER="oficialdata-rpa-1"
 ROTULO=""
 URL_ALVO=""
 PORTA_VNC=""
+ALVOS=""
+ESPERA="180"
+INTERVALO="10"
+SO_VNC=""
 
 uso() {
-  echo "uso: $0 {abrir|fechar} --rotulo NOME [--url URL] [--container NOME] [--porta PORTA_VNC]" >&2
+  echo "uso: $0 {abrir|encadear|sonda|sonda-status|sonda-parar|manter|manter-status|manter-parar|fechar} --rotulo NOME [--url URL] [--alvos LISTA] [--espera SEG] [--container NOME] [--porta PORTA_VNC]" >&2
   exit 1
 }
 
@@ -42,6 +70,10 @@ while [ $# -gt 0 ]; do
     --url) URL_ALVO="$2"; shift 2 ;;
     --container) CONTAINER="$2"; shift 2 ;;
     --porta) PORTA_VNC="$2"; shift 2 ;;
+    --alvos) ALVOS="$2"; shift 2 ;;
+    --espera) ESPERA="$2"; shift 2 ;;
+    --intervalo) INTERVALO="$2"; shift 2 ;;
+    --so-vnc) SO_VNC=1; shift ;;
     *) echo "opção desconhecida: $1" >&2; uso ;;
   esac
 done
@@ -141,13 +173,114 @@ Depois de logar, encerre com:
 RESUMO
 }
 
+encadear() {
+  [ -n "$ALVOS" ] || { echo "--alvos é obrigatório em 'encadear' (ex.: eproc,juntas ou tjsp,jucees,jucemg)" >&2; exit 1; }
+  [[ "$ALVOS" =~ ^[a-z0-9,-]+$ ]] || { echo "--alvos deve ser [a-z0-9,-]" >&2; exit 1; }
+  [[ "$ESPERA" =~ ^[0-9]+$ ]] || { echo "--espera deve ser número de segundos" >&2; exit 1; }
+
+  PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
+  [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir' antes" >&2; exit 1; }
+
+  SCRIPT="$(cd "$(dirname "$0")" && pwd)/govbr-encadear.mjs"
+  echo "== encadeando SSO em: $ALVOS (acompanhe no VNC; espera até ${ESPERA}s por alvo) ==" >&2
+  # STDIN + cwd /app: o import('puppeteer-core') resolve pelo node_modules da imagem.
+  docker exec -i -u www-data -w /app "$CONTAINER" \
+    node --input-type=module - --encadear --porta "$PORTA_CDP" --alvos "$ALVOS" --espera "$ESPERA" < "$SCRIPT"
+}
+
+DIR_SONDA="/estado/govbr-sonda"
+# `[s]onda.mjs` casa o node da sonda e NUNCA a linha do próprio `sh -c` que carrega o padrão —
+# sem o colchete o pkill mataria o shell antes de ele copiar o script.
+PADRAO_SONDA="govbr-sonda/[s]onda.mjs"
+
+sonda() {
+  [[ "$INTERVALO" =~ ^[0-9]+$ ]] || { echo "--intervalo deve ser minutos" >&2; exit 1; }
+  PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
+  [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir' e faça o login antes" >&2; exit 1; }
+
+  SCRIPT="$(cd "$(dirname "$0")" && pwd)/govbr-sonda.mjs"
+  # Uma sonda por vez; a medição anterior é arquivada com carimbo, nunca apagada.
+  # O pkill vai SOZINHO: a chamada seguinte carrega o caminho do script, e casaria com o padrão.
+  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_SONDA}' 2>/dev/null || true"
+  docker exec -i -u www-data "$CONTAINER" sh -c "
+    mkdir -p ${DIR_SONDA}
+    [ -f ${DIR_SONDA}/medicoes.jsonl ] && mv ${DIR_SONDA}/medicoes.jsonl ${DIR_SONDA}/medicoes-\$(date +%Y%m%d-%H%M%S).jsonl
+    cat > ${DIR_SONDA}/sonda.mjs
+    [ -s ${DIR_SONDA}/sonda.mjs ] || { echo 'script da sonda chegou vazio' >&2; exit 1; }
+  " < "$SCRIPT"
+  docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
+    "node ${DIR_SONDA}/sonda.mjs --executar --porta ${PORTA_CDP} --intervalo ${INTERVALO} >> ${DIR_SONDA}/sonda.log 2>&1"
+  sleep 3
+  docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_SONDA}' >/dev/null" \
+    && echo "sonda rodando a cada ${INTERVALO} min; acompanhe com: $0 sonda-status --rotulo $ROTULO" >&2 \
+    || { echo "sonda não subiu — veja ${DIR_SONDA}/sonda.log no container" >&2; exit 1; }
+}
+
+sonda_status() {
+  docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_SONDA}' >/dev/null && echo 'processo: rodando' || echo 'processo: parado'"
+  docker exec -w /app "$CONTAINER" sh -c "[ -f ${DIR_SONDA}/sonda.mjs ] && node ${DIR_SONDA}/sonda.mjs --resumo || echo 'nenhuma sonda instalada'"
+  echo "-- últimas leituras --"
+  docker exec "$CONTAINER" sh -c "tail -5 ${DIR_SONDA}/medicoes.jsonl 2>/dev/null | cut -c1-200"
+}
+
+sonda_parar() {
+  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_SONDA}' 2>/dev/null && echo 'sonda parada' || echo 'nenhuma sonda rodando'"
+}
+
+DIR_MANTER="/estado/govbr-manter"
+PADRAO_MANTER="govbr-manter/[m]anter.mjs"
+
+manter() {
+  [ -n "$ALVOS" ] || { echo "--alvos é obrigatório em 'manter' (ex.: jucees,jucemg ou juntas)" >&2; exit 1; }
+  [[ "$ALVOS" =~ ^[a-z0-9,-]+$ ]] || { echo "--alvos deve ser [a-z0-9,-]" >&2; exit 1; }
+  [[ "$INTERVALO" =~ ^[0-9]+$ ]] || { echo "--intervalo deve ser minutos" >&2; exit 1; }
+  PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
+  [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear' antes" >&2; exit 1; }
+
+  AQUI="$(cd "$(dirname "$0")" && pwd)"
+  # pkill SOZINHO (as chamadas seguintes carregam o caminho do script e casariam com o padrão).
+  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_MANTER}' 2>/dev/null || true"
+  docker exec -u www-data "$CONTAINER" sh -c "mkdir -p ${DIR_MANTER}"
+  for f in govbr-encadear.mjs govbr-manter.mjs; do
+    destino=$([ "$f" = govbr-manter.mjs ] && echo manter.mjs || echo "$f")
+    docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_MANTER}/${destino} && [ -s ${DIR_MANTER}/${destino} ]" < "$AQUI/$f" \
+      || { echo "falha ao copiar $f" >&2; exit 1; }
+  done
+  docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
+    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --alvos ${ALVOS} --intervalo ${INTERVALO} >> ${DIR_MANTER}/manter.log 2>&1"
+  sleep 3
+  docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_MANTER}' >/dev/null" \
+    && echo "keep-alive rodando a cada ${INTERVALO} min em: ${ALVOS}; acompanhe com: $0 manter-status --rotulo $ROTULO" >&2 \
+    || { echo "keep-alive não subiu — veja ${DIR_MANTER}/manter.log no container" >&2; exit 1; }
+}
+
+manter_status() {
+  docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_MANTER}' >/dev/null && echo 'processo: rodando' || echo 'processo: parado'"
+  docker exec "$CONTAINER" sh -c "cat ${DIR_MANTER}/status.json 2>/dev/null || echo 'sem medição ainda'"
+  echo "-- log --"
+  docker exec "$CONTAINER" sh -c "tail -5 ${DIR_MANTER}/manter.log 2>/dev/null"
+}
+
+manter_parar() {
+  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_MANTER}' 2>/dev/null && echo 'keep-alive parado' || echo 'nenhum keep-alive rodando'"
+}
+
 fechar() {
+  if [ -n "$SO_VNC" ]; then
+    # Só a porta de entrada do humano. Chrome e Xvfb ficam — a sonda e o encadeamento usam o CDP.
+    echo "== derrubando SÓ o x11vnc de '$ROTULO' (Chrome e Xvfb seguem de pé) ==" >&2
+    docker exec -u root "$CONTAINER" sh -c "pkill -f '[x]11vnc.*${DIR_ESTADO}' 2>/dev/null || true"
+    echo "Lembrete: remova a regra de iptables que você adicionou na abertura (DNAT + DOCKER-USER)." >&2
+    return
+  fi
   echo "== derrubando x11vnc, Chrome e Xvfb de '$ROTULO' ==" >&2
   DISPLAY_NUM=$(docker exec "$CONTAINER" sh -c "cat ${DIR_ESTADO}/display 2>/dev/null" || true)
 
   docker exec -u root "$CONTAINER" sh -c "
-    pkill -f 'x11vnc.*${DIR_ESTADO}' 2>/dev/null || true
-    pkill -f \"user-data-dir=${DIR_ESTADO}/perfil\" 2>/dev/null || true
+    # Colchete no 1º caractere: o padrão casa o processo-alvo e nunca a linha deste próprio sh -c
+    # (sem ele o 1º pkill matava o shell e o Chrome ficava de pé).
+    pkill -f '[x]11vnc.*${DIR_ESTADO}' 2>/dev/null || true
+    pkill -f \"[u]ser-data-dir=${DIR_ESTADO}/perfil\" 2>/dev/null || true
   "
   sleep 1
 
@@ -155,7 +288,7 @@ fechar() {
     # Lido do arquivo gravado em 'abrir' — nunca adivinha, essencial com logins em paralelo
     # (TJSP e TJSC, por exemplo) em displays diferentes.
     docker exec -u root "$CONTAINER" sh -c "
-      pid=\$(pgrep -f 'Xvfb :${DISPLAY_NUM} ' || true)
+      pid=\$(pgrep -f '[X]vfb :${DISPLAY_NUM} ' || true)
       [ -n \"\$pid\" ] && kill -9 \"\$pid\" 2>/dev/null || true
     "
   else
@@ -167,6 +300,13 @@ fechar() {
 
 case "$ACAO" in
   abrir) abrir ;;
+  encadear) encadear ;;
+  sonda) sonda ;;
+  sonda-status) sonda_status ;;
+  sonda-parar) sonda_parar ;;
+  manter) manter ;;
+  manter-status) manter_status ;;
+  manter-parar) manter_parar ;;
   fechar) fechar ;;
   *) uso ;;
 esac

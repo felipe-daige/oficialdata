@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\DataReceiverController;
 use App\Http\Controllers\Api\MercadoPagoWebhookController;
+use App\Http\Controllers\Api\RpaJuntasSessaoController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================
@@ -26,3 +27,13 @@ Route::post('/mercado-pago/webhook', MercadoPagoWebhookController::class)
 // Mesmo controller, mesma validação HMAC — atende test mode e produção.
 Route::post('/teste/mercado-pago/webhook', MercadoPagoWebhookController::class)
     ->name('api.mercadopago.webhook.teste');
+
+// ============================================
+// RPA — relato do keep-alive das sessões das juntas
+// ============================================
+
+// Canal INTERNO: o rpa-1 chama pela rede do compose (http://app/api/...), com o RPA_TOKEN como
+// Bearer (`hash_equals` no controller). Quem decide avisar o operador é o Laravel.
+Route::post('/rpa/juntas/sessao', RpaJuntasSessaoController::class)
+    ->middleware('throttle:60,1')
+    ->name('api.rpa.juntas.sessao');

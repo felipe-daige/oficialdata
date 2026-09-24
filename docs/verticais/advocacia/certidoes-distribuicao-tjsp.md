@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-18
+atualizado: 2026-09-23
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, infosimples, duas-etapas, sp, caminho-direto]
 ---
@@ -606,6 +606,7 @@ e a saída de cada protocolo.
 
 | Data | O que aconteceu |
 |---|---|
+| 2026-09-23 | **Todo card do TJSP diz o SISTEMA no nome** (pedido do dono, para vender à UTAM sem ambiguidade). As cinco do SAJ viraram `… — SAJ (TJSP)`, as duas do eproc `Certidão de Distribuição Cível/Criminal — eproc (TJSP)`, e os processos `TJSP/SAJ — Processos do 1º/2º grau`. Único tribunal com os dois sistemas lado a lado na vitrine; os demais saem por um sistema só. Efeito colateral corrigido: o inverso rótulo→chave do CSV (`ConsultaReportService::chaveDoRotuloFonte`) era `array_flip` e perdia a coluna quando caminho direto e pago dividem o rótulo |
 | 2026-08-29 | Família `pedido-certidao` → `obter-certidao` descoberta no painel e contratos colados (R$ 0,00). 5 modelos, sem GOV.BR, etapa 2 saudável. Catch-all do domínio ligado e **testado** (6/6 endereços entregues); `+` provado inviável. Nenhuma linha de código escrita |
 | 2026-08-30 | **Certidão negativa era anunciada como "nada encontrado" — bug de PRODUTO, achado ao pôr os 5 no histórico.** `ConsultaResultado::temRespostaSemResultado()` lia `nada_consta = true` como "a fonte não localizou correspondências", mas em CERTIDÃO esse `true` é **Negativa**: o documento limpo que o cliente comprou. E bastava UMA fonte vazia para o alvo inteiro ser carimbado assim — o lote **#432** (TJMG cível e criminal, pagas e entregues) exibia *"a fonte não localizou correspondências"* porque o CADIN da SEFAZ-MG, corretamente, não tinha o CNPJ. Agora o desfecho sai do DADO (`certidao_codigo` = documento emitido) e exige que TODAS as fontes avaliáveis estejam vazias. Novo comando `certidoes:vincular-orfaos` dá lote (sem cobrança) a pedido concluído que ficou sem nenhum — é o caso de todo smoke de 2 etapas |
 | 2026-08-30 | **Terceiro vazamento do mesmo padrão: o BADGE de progresso.** O SSE exibia `certidao_tjsp_criminal` durante a consulta — `ProcessarConsultaJob::etapaParaFonte()` passava a CHAVE como fallback do `etapa_label` quando o grupo da fonte não estava nas etapas do lote. Agora o fallback é `NomeFonte::de()`, com teste-guarda. Aposentar a `certidao_tjsp` também exigiu trocar o exemplo de dois testes que a usavam como cobaia (`StatusPaginaTest`, `CanvasInvestigacaoTest`) |

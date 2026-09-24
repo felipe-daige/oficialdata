@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-09-23
 owner: OficialData
 tags: [rpa, junta-comercial, jucer, ro, sigfacil, govbr, certificado-a1, utam]
 ---
@@ -233,6 +233,56 @@ geo/ASN, com a ressalva literal: *"enquanto não houver saída de rede no Brasil
 (medido 2026-09-10). ⚠️ É medição de BORDA — 1,4 KB na raiz, sem exercer formulário, sessão nem
 captcha. ES sai do "impossível por rede" e entra em "a investigar", com o mesmo cuidado que o e-SAJ
 recebeu antes de virar fato (`../egresso-e-proxies.md` §3.3).
+
+🟢 **Recon de ES em 2026-09-23 (R$ 0, só `curl` do host de SP):**
+
+- `www.simplifica.es.gov.br/certidao-online/login` → `auth.simplifica.es.gov.br/login/govbr` →
+  `sso.acesso.gov.br/login?client_id=auth.simplifica.es.gov.br`. **Mesmo desenho de RO, e mesmo
+  Login Único que o eproc do TJSP/TJSC já usa em produção.** Todo o `certidao-online` é
+  server-side atrás desse login (validar/consulta sem sessão caem em `302 /home`)
+- Preço 2026 (`jucees.es.gov.br/tabela-de-valor`, PDF `Tabela_Valores_2026.pdf`): **Simplificada
+  R$ 91,56** (todo tipo exceto MEI; mesmo valor Normal/ME/EPP) · **Específica R$ 119,56** · **Inteiro
+  teor por ato arquivado** a partir de R$ 16,74 (empresário) até R$ 188,05 (grupo de sociedades)
+- 🔴 **O que muda o veredito de 2026-08-29:** a parede de RO era o hCaptcha do gov.br recusando o
+  token do login AUTOMÁTICO a partir do IP alemão. Desde 2026-09-19 o projeto não loga o gov.br por
+  robô — **login humano uma vez por VNC + sessão mantida viva** (`docs/verticais/advocacia/certidoes-govbr-eproc.md`),
+  e o SSO encadeia para outro `client_id` na mesma aba. Esse caminho nunca foi tentado na JUCEES
+  nem na JUCER. Próximo passo: encadear `auth.simplifica.es.gov.br` logo depois de um login humano
+  do eproc e mapear a tela logada (tipos, formulário, pagamento)
+- 🟢 **As juntas estão em DUAS plataformas, e as duas usam o Login Único** (varredura de 2026-09-23,
+  R$ 0, só `curl`). Um adapter por família cobre quase o país:
+  - **Sigfácil (Vox)** — `www.<host>/certidao-online/login` → `sso.acesso.gov.br` com
+    `client_id=auth.<host>`, idêntico nas 11: ES `simplifica.es`, TO `simplifica.to`, RN
+    `redesim.rn`, PB `redesim.pb`, GO `portaldoempreendedorgoiano.go`, PI `piauidigital.pi`, RO
+    `empresafacil.ro`, AL `facilita.al`, PR `empresafacil.pr`, MA `empresafacil.ma`, SE `agiliza.se`
+  - **Portal de Serviços (Keycloak, realm `Portalservicos`, `client_id=certidaoweb`, `.seam`)** —
+    `portalservicos.<junta>.gov.br/certidaoweb/selecionarCertidao.seam`, IdP `brasilcidadao` (gov.br)
+    nas 8: MG `jucemg` (tem também usuário/senha local), RS `jucisrs`, DF `jucis.df`, MT `jucemat`,
+    MS `jucems`, CE `jucec`, AM `jucea`, AP `jucap`. AC usa o mesmo realm em `integrar.ac.gov.br`
+  - **Próprias / não mapeadas:** SP (já vende, `jucesp_completa`), RJ (`jucerja.rj.gov.br/Servicos/Certidao`,
+    login próprio + gov.br), SC (`cop.jucesc.sc.gov.br`), BA, PE, PA, RR
+- ✅ **1º login humano + encadeamento real em 2026-09-23 (R$ 0):** um login gov.br (nível ouro)
+  abriu TJSP, TJSC, **JUCEES** e **JUCEMG** pelo `govbr-encadear.mjs`. Primeiro acesso a cada junta
+  pediu **"Autorizar"** no gov.br (humano, uma vez). A **JUCEES** exigiu ainda completar
+  **"Meus Dados" (endereço)** antes de liberar; depois disso o `certidao-online` mostra Simplificada,
+  Específica, Inteiro Teor e Acompanhar. A **JUCEMG** entra em `ERR_TOO_MANY_REDIRECTS` se aberta
+  direto no `certidaoweb` — entrar pelo `/Portal/` (lista Simplificada Digital, Específica Digital,
+  Inteiro Teor). Falta: mapear formulário e pagamento de cada uma, e o keep-alive das duas sessões
+- ✅ **Pagamento medido em 2026-09-23 (sem criar pedido): guia estadual POR PEDIDO, com QR Pix — não
+  há saldo pré-pago.** ES: o formulário da simplificada gera **DUA** ("o boleto deve ser gerado em nome
+  do Requerente/Empresa/Outros"); a JUCEES aceita Pix pelo QR ao lado do código de barras e a
+  simplificada sai **automática** quando a SEFAZ confirma o pagamento. MG: a solicitação emite **DAE**
+  (SEF/MG gera QR Pix no DAE; beneficiário = Estado de MG), certidão em até **48 h após a
+  compensação** (simplificada/inteiro teor; específica 72 h). ⚠️ A busca de empresa da JUCEMG tem
+  **reCAPTCHA** ("Não sou um robô"). A sessão da JUCEMG caiu em ~20 min e **reabriu sozinha** pelo
+  gov.br vivo (botão do Keycloak), sem humano
+- ✅ **DECISÃO do dono (2026-09-23): NÓS pagamos a guia (Pix do DUA/DAE, conta PJ) e cobramos do
+  saldo do usuário emolumento + nossa taxa.** Nunca repassar o Pix ao cliente como fluxo padrão.
+  Débito do saldo ANTES de gerar a guia; estorno se a guia vencer sem pagamento ou a certidão não
+  sair. Em aberto: valor da taxa, pagamento manual (assistido) × banco com API, aval ao reCAPTCHA
+  da JUCEMG
+- ⚠️ **Pagamento é a pergunta aberta:** emolumento por pedido, pago pela nossa conta. Se for
+  boleto/DAE sem API, o molde é o atendimento ASSISTIDO (como IEF e CETESB), não a esteira síncrona
 
 💡 **Sigfácil é plataforma compartilhada** — o bundle lista `es`, `pb`, `ma`, `se`, `pr`, `al` além
 de RO. Um adapter serve vários estados; foi o principal argumento a favor de RO como primeiro alvo.

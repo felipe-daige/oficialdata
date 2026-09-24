@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-15
+atualizado: 2026-09-24
 owner: OficialData
 tags: [verticais, utam, expansao-fontes, rpa, cliente]
 ---
@@ -75,7 +75,7 @@ federal e a CNDT. A medição está em F0.
 | 5 | IEF / SEMAD (MG) · **certidão de regularidade florestal** | ✅ **VENDENDO desde 2026-08-31 para alvo de QUALQUER UF** (o escopo é a atividade em MG, não a sede), como serviço ASSISTIDO — a origem só emite por requerimento no SEI (30 dias, análise humana), então a etapa 1 é nossa equipe e o cliente não percebe diferença. Preço **R$ 79,80** (DAE de R$ 39,80 + margem), com a DAE lida no art. 11 da Portaria IEF 114/2017 — ver F6b | ✅ idem (PF e PJ) |
 | 6 | Cartão CNPJ (PDF com QR) | ❌ sem caminho pelo provedor | — |
 | 7 | Junta Comercial · SP | ✅ `jucesp_completa` (ficha + histórico de atos). A `jucesp_ficha` **saiu do catálogo em 2026-07-30** — a completa a contém | — |
-| 7 | Junta Comercial · MG/ES/RO | 🔴 **SEM PREVISÃO — não prometer.** Não existem no provedor, e o caminho próprio foi construído e travou (2026-08-29): o RPA vence o hCaptcha do gov.br na própria aba, mas a origem recusa o token; testar a hipótese do IP exige proxy residencial, e todo provedor bloqueia `.gov.br` (KYC ou US$ 500). ES nem abre a tela sem saída de rede no Brasil. **As três dependem de um terceiro dizer sim** — ver F4 e [`../plataforma/rpa/junta-comercial-ro.md`](../plataforma/rpa/junta-comercial-ro.md) | — |
+| 7 | Junta Comercial · MG/ES/RO | 🟡 **CAMINHO ABERTO, ainda não vende (2026-09-24).** O veto de 2026-08-29 era login AUTOMÁTICO do gov.br a partir do IP alemão. Hoje o login é humano (VNC) e o SSO encadeia: **JUCEES e JUCEMG autenticadas e mantidas vivas** (keep-alive + alerta), RO é a mesma plataforma do ES. A guia é por pedido (DUA/DAE com QR Pix; ES simplificada R$ 91,56) e **nós pagamos e cobramos do saldo emolumento + escada de margem** (decisão do dono). Faltam: gateway que paga Pix por API (Asaas), robô do pedido e 1º pedido pago. Não prometer prazo antes disso — ver [`../plataforma/rpa/junta-comercial-ro.md`](../plataforma/rpa/junta-comercial-ro.md) | — |
 | 8 | Trabalhista · CNDT (débito) | ✅ | ✅ |
 | 8 | Trabalhista · CEAT/TRT (ações) | ✅ — e são **duas**: `ceat_trt` (TRT da sede) e `ceat_trt_digital` (ações eletrônicas no PJe, pegada de raiz do CNPJ) | ✅ idem |
 

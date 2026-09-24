@@ -148,9 +148,8 @@ inteiro sem tela de login. Cadeia completa e prova em
 `docs/verticais/advocacia/certidoes-govbr-eproc.md` §3.4. **A janela é CURTA** (medido: cookie
 replay 12 min depois falhou, aba contínua 0 min funcionou — o número exato entre esses dois
 extremos não foi medido) — só vale se o segundo login acontecer em SEGUIDA do primeiro, sem
-intervalo. `login-humano-vnc.sh` ainda abre 1 alvo por chamada; um modo "encadear" (1 login humano
-+ N hops automáticos via CDP, tudo antes da janela fechar) é evolução natural, ainda não
-construído. **Testar cada alvo novo isolado primeiro** (a receita normal, 1 login completo) antes
+intervalo. **Modo `encadear` construído em 2026-09-23** (§1.1.2): 1 login humano + N saltos
+automáticos via CDP, na mesma aba, antes da janela fechar. **Testar cada alvo novo isolado primeiro** (a receita normal, 1 login completo) antes
 de contar com o encadeamento — um alvo com a integração gov.br quebrada por dentro (visto no TJMS:
 nunca saía do próprio domínio) não se beneficia de sessão nenhuma, viva ou não.
 
@@ -201,6 +200,101 @@ funciona igual, e é mais barato garantir do que medir):
 6. Derrubar tudo (`fechar --rotulo <nome>` do script cobre x11vnc/Chrome/Xvfb; a regra de
    `iptables` é o operador que criou e é o operador que remove) — a superfície temporária não fica
    de pé depois de extrair o cookie.
+
+#### 1.1.2 Encadear: um login humano abre todos os alvos (2026-09-23)
+
+```bash
+docker/rpa/ferramentas/login-humano-vnc.sh abrir    --rotulo govbr --url https://certidoes.tjsp.jus.br/identificarSolicitante
+# humano loga no gov.br pelo VNC; em seguida, SEM intervalo:
+docker/rpa/ferramentas/login-humano-vnc.sh encadear --rotulo govbr --alvos eproc,jucees,jucemg [--espera 180]
+docker/rpa/ferramentas/login-humano-vnc.sh fechar   --rotulo govbr
+```
+
+- Alvos e grupos (`eproc`, `sigfacil`, `portal-servicos`, `juntas`, `ccc`, `todos`) moram em
+  `docker/rpa/ferramentas/govbr-encadear.mjs`. Alvo novo = 1 linha no `ALVOS` + teste em
+  `docker/rpa/testes/govbr-encadear.test.js`
+- O script vai por STDIN ao `rpa-1` (`node --input-type=module -`): **não exige rebuild nem restart**
+  do container, que derrubaria a sessão de 1 h do eproc
+- **Nunca toca a tela do gov.br.** Alvo parado lá (1º acesso pede "Autorizar"; sessão caída pede
+  login) → avisa no terminal e espera o humano no VNC até `--espera`. Keycloak do alvo com botão
+  gov.br (Portal de Serviços, TJSC) → ele segue o link sozinho
+- Eproc autenticado → importa o jar pela rota `/tjsp-eproc/sessao/importar` (a mesma do
+  `extrair-cookies.mjs`). Junta autenticada → `SEM_MANUTENCAO`: abriu, mas nenhum job mantém essa
+  sessão viva ainda. É o próximo passo de cada junta
+- Estados no relatório: `AUTENTICADO` · `GOVBR` · `BROKER` · `LOGIN` · `BLOQUEADO` (WAF, ex.: TJSC
+  devolve "Bloqueio temporário" com Support ID `_BOT` a curl/headless) · `ERRO_REDE` · `OUTRO`.
+  Nunca imprime cookie nem query string. Exit 0 só se todos autenticaram
+- Provado em container descartável da imagem do RPA: sem rede (conecta, relata, desconecta sem
+  fechar o Chrome) e com rede, só leitura (JUCEMG seguiu o broker até o gov.br; JUCEES foi direto).
+  **Falta a 1ª rodada com login humano de verdade**
+
+#### 1.1.3 Sonda: quanto a sessão do gov.br dura (2026-09-23) — o número que decide o 24/7
+
+🔴 **RESULTADO da 1ª medição (login 2026-09-23 ~15:40 SP):** a sessão do gov.br **morreu em ~90 min
+MESMO com uso a cada 10 min** — última leitura VIVO 17:06, morta antes das ~17:16 (a aba parou na
+tela de login com hCaptcha, `client_id=portal-logado.estaleiro.serp`). Ou seja: **ping não renova o
+gov.br; há teto curto.** Na mesma noite, TJSP e TJSC seguiram vivos porque o jar do TRIBUNAL tem
+keep-alive próprio, e as sessões de JUCEES/JUCEMG (sem keep-alive) morreram. **Conclusão de
+desenho:** manter o gov.br vivo não é caminho; o 24/7 vem de **keep-alive por aplicação** (como o do
+eproc), com o gov.br usado só no login. Falta medir o teto de sessão de cada junta mantida viva
+(Keycloak da JUCEMG caiu em ~20 min ocioso). A sonda travou 7 h nessa aba — agora tem teto de 2 min
+por leitura (estado `TRAVADA`).
+
+Encadear só reabre site sem senha enquanto o **gov.br** estiver vivo. Dois números nunca medidos
+decidem quantas vezes um humano precisa relogar: a sessão se renova com uso? tem teto absoluto?
+
+```bash
+# depois do login humano (e do encadear), mantendo o Chrome aberto:
+docker/rpa/ferramentas/login-humano-vnc.sh sonda        --rotulo govbr --intervalo 10
+docker/rpa/ferramentas/login-humano-vnc.sh fechar       --rotulo govbr --so-vnc   # fecha SÓ a porta do humano
+docker/rpa/ferramentas/login-humano-vnc.sh sonda-status --rotulo govbr            # a qualquer hora
+docker/rpa/ferramentas/login-humano-vnc.sh sonda-parar  --rotulo govbr
+```
+
+- A cada N min abre aba própria em `contas.acesso.gov.br`: sessão viva fica na conta, morta cai em
+  `sso.acesso.gov.br/login` (medido com Chrome anônimo). **Não toca tribunal nem junta** — não
+  disputa a sessão de produção do eproc
+- Grava `/estado/govbr-sonda/medicoes.jsonl` (volume do `rpa-1`): estado + cookies do gov.br com
+  **nome, domínio e validade, nunca o valor**. A validade andando entre leituras = o uso renova
+- Morte só com **2 leituras MORTO seguidas**; aí encerra e imprime o resumo (`viveuMinutos` da 1ª
+  à última leitura viva, precisão = intervalo). Restart da sonda arquiva a medição anterior
+- ⚠️ A sonda É uso: com 10 min mede o **teto sob uso contínuo**. O tempo **ocioso** pede 2ª rodada
+  com intervalo maior. `fechar` sem `--so-vnc` mata o Chrome e acaba a medição; restart do `rpa-1`
+  também (a leitura sai `SEM_CHROME`)
+- Validado em container descartável da imagem do RPA (Chrome anônimo → 2× MORTO → encerra; zero
+  valor de cookie no arquivo). 4 testes em `docker/rpa/testes/govbr-sonda.test.js`
+- 🔴 Achado junto: os `pkill`/`pgrep` do `fechar` casavam com o próprio `sh -c` (o 1º `pkill` matava
+  o shell e Chrome/Xvfb ficavam de pé). Corrigido com colchete no 1º caractere do padrão
+
+#### 1.1.4 Keep-alive das juntas pelo navegador (2026-09-24)
+
+O 24/7 vem da sessão da APLICAÇÃO, não do gov.br (§1.1.3). Eproc já faz isso por HTTP; juntas fazem
+pelo Chrome do login humano, que resolve o Keycloak da JUCEMG sozinho:
+
+```bash
+docker/rpa/ferramentas/login-humano-vnc.sh manter        --rotulo govbr --alvos jucees,jucemg --intervalo 5
+docker/rpa/ferramentas/login-humano-vnc.sh manter-status --rotulo govbr   # status.json por junta
+docker/rpa/ferramentas/login-humano-vnc.sh manter-parar  --rotulo govbr
+```
+
+- A cada N min visita `ALVOS[x].manter` (ES: `certidao-online/`; MG: `Portal/` **e**
+  `certidaoweb/`, as duas sessões). Aplicação pediu login mas o SSO da junta vale → reentra sozinho
+  (broker do Keycloak ou entrada do alvo) e registra `reentrou`. Parou no gov.br por 15 s → `CAIU`
+  (só humano resolve). `BLOQUEADO`/`ERRO_REDE`/`TRAVADA`/`SEM_CHROME` não são sessão caída
+- Catálogo e classificador são os do `govbr-encadear.mjs` (copiados juntos para
+  `/estado/govbr-manter/`), para as duas ferramentas não divergirem sobre "autenticado"
+- `alvosManteveis` recusa eproc: ele tem `tjsp-eproc:sessao-manter`, e dois keep-alives no mesmo
+  tenant disputariam o jar
+- Provado no Chrome real do `rpa-1` com sessões mortas: ES e MG → `CAIU` em `sso.acesso.gov.br/login`,
+  sem tocar a tela. **Falta a rodada com login vivo** — ela mede quanto a sessão de cada junta dura
+  mantida viva (o teto do Keycloak da JUCEMG não é conhecido)
+- **Alerta ligado em 2026-09-24:** a cada ciclo o keep-alive relata em `POST /api/rpa/juntas/sessao`
+  (rede do compose, `http://app`, Bearer `RPA_TOKEN`). `App\Services\Rpa\JuntasSessaoVigia` avisa os
+  admins por e-mail + Telegram (`JuntaSessaoCaiuAdmin`) na transição para `CAIU`/`SEM_CHROME`, uma vez
+  por episódio (volta a `VIVO` encerra). `rpa:juntas-vigiar` (a cada 10 min) avisa o **silêncio**: 20 min
+  sem relato = keep-alive morto (restart do `rpa-1` mata o Chrome e ninguém sobra para relatar).
+  Testes: `tests/Feature/Rpa/JuntasSessaoVigiaTest.php`
+- ⚠️ Limite que sobra: morre com o Chrome (restart do `rpa-1`) — agora pelo menos AVISA
 
 ### 🔴 Contexto de browser ISOLADO, sempre
 

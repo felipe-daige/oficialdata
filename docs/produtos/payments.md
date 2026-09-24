@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-19
+atualizado: 2026-09-24
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -101,6 +101,30 @@ Depósito mínimo e as margens do repasse de cartório **não são constantes de
 `comercial_parametros` (chave-valor, editável em `/app/admin/comercial`) e são lidos por
 `ComercialParametroService::valor()`, que cai no default quando a chave não está gravada. Ou seja:
 a tabela ter poucas linhas não significa que só existem aqueles parâmetros.
+
+## Gateway único — pesquisa de 2026-09-23 (decisão pendente do dono)
+
+Motivo: pagar guias de junta (DUA/DAE por QR Pix) exige conta que **paga** por API; o Mercado Pago só
+recebe. Dono quer **um gateway para receber e pagar**, sem transferir saldo entre contas.
+
+| | Asaas | Efí | Mercado Pago (atual) |
+|---|---|---|---|
+| Pix recebido (cobrança) | R$ 0,99 (3 meses) → R$ 1,99 fixo | 1,19% | 0,99% |
+| Boleto recebido | R$ 0,99 → R$ 1,99 | R$ 3,45 | — |
+| Cartão à vista | 1,99% + R$ 0,49 (3 meses) → 2,99% + R$ 0,49 | 3,49% | 3,03% (30 d) a 4,98% (na hora) |
+| Assinatura recorrente | sim, sem tarifa própria | grátis | sim (preapproval) |
+| Cartão tokenizado | sim (produção pede liberação do gerente) | sim | sim |
+| **Pagar QR Pix de terceiro por API** | ✅ QR dinâmico grátis | ✅ `gn.qrcodes.pay` (exige webhook na chave) | ❌ |
+| Pagar boleto/tributo por API | grátis | grátis | ❌ |
+| Autorização BCB | IP desde 2021 (+SCD 2022, SCFI 2025) | IP | IP |
+| Reclame Aqui (6 m) | 8,5, RA1000 | 8,5, RA1000 | — |
+
+Volume real (90 dias até 2026-09-23): 4 compras de saldo, R$ 1.150, ticket médio R$ 287,50 — taxa
+fixa (Asaas) sai mais barata que percentual a partir de ~R$ 200. Fora do páreo: Pagar.me, Iugu,
+PagBank (gateways de recebimento, sem pagar QR de terceiro documentado), Stark Bank (paga QR por API,
+mas preço só no comercial e sem adquirência de cartão para checkout), Inter (paga boleto/tributo por
+API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no histórico da sessão
+`rpa` de 2026-09-23; conferir as tarifas no contrato antes de assinar.
 
 ## Gaps
 

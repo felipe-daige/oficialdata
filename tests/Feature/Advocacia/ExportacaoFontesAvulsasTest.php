@@ -52,7 +52,7 @@ it('planilha do lote avulso traz uma coluna por fonte comprada', function () {
 
     // Toda fonte comprada ganha coluna — inclusive a CNDT, cuja coluna dedicada só existe em
     // lote de PLANO. Uma vez cada, sem duplicar.
-    expect($cabecalho)->toContain('TJSP — Processos do 1º grau')
+    expect($cabecalho)->toContain('TJSP/SAJ — Processos do 1º grau')
         ->and($cabecalho)->toContain('CEIS')
         ->and(substr_count($cabecalho, 'CNDT'))->toBe(1);
 

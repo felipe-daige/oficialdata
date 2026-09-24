@@ -2146,17 +2146,17 @@ return [
         // precisa das DUAS (o TJSP manda complementar uma com a outra). Enquanto se chamou
         // "Certidão Cível TJSP" era indistinguível da irmã do SAJ — e foi assim que ela passou por
         // duplicata e ficou fora da vitrine. Travado por `TjspPedidoCertidaoFonteTest`.
-        'certidao_tjsp' => 'Certidão Cível TJSP — eproc (1º grau)',
+        'certidao_tjsp' => 'Certidão de Distribuição Cível — eproc (TJSP)',
         'certidao_tjsp_civel_2grau' => 'Certidão de Distribuição Cível — 2º grau (TJSP)',
         'certidao_tjsp_criminal_2grau' => 'Certidão de Distribuição Criminal — 2º grau (TJSP)',
-        'certidao_tjsp_criminal_eproc' => 'Certidão Criminal TJSP — eproc (1º grau)',
+        'certidao_tjsp_criminal_eproc' => 'Certidão de Distribuição Criminal — eproc (TJSP)',
         // O rótulo diz o OBJETO da distribuição, não o modelo da origem: é por ele que o comprador
         // reconhece o documento que o cartório/contrato pede.
-        'certidao_tjsp_falencias' => 'Certidão de Falências e Recuperações (TJSP)',
-        'certidao_tjsp_inventarios' => 'Certidão de Inventários e Testamentos (TJSP)',
+        'certidao_tjsp_falencias' => 'Certidão de Falências e Recuperações — SAJ (TJSP)',
+        'certidao_tjsp_inventarios' => 'Certidão de Inventários e Testamentos — SAJ (TJSP)',
         'certidao_tjsp_civel' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
-        'certidao_tjsp_criminal' => 'Certidão de Distribuição Criminal (TJSP)',
-        'certidao_tjsp_execucao_penal' => 'Certidão de Execução Criminal (TJSP)',
+        'certidao_tjsp_criminal' => 'Certidão de Distribuição Criminal — SAJ (TJSP)',
+        'certidao_tjsp_execucao_penal' => 'Certidão de Execução Criminal — SAJ (TJSP)',
         // TJAL entrou sem rótulo e o `NomeFonte` humanizava o slug: "Certidão Tjal Civel", sem
         // acento e com a sigla em caixa baixa, na vitrine, na investigação e no PDF. Mesmo padrão
         // das do TJSP acima — o objeto da distribuição, não o "modelo 38/39/40" do portal.
@@ -2164,14 +2164,14 @@ return [
         'certidao_tjal_criminal' => 'Certidão de Distribuição Criminal (TJAL)',
         'certidao_tjal_falencia' => 'Certidão de Falências e Recuperações (TJAL)',
         // Mesmo nome de PRODUTO dos caminhos diretos: a rota de execução é detalhe nosso.
-        'certidao_tjsp_direta' => 'Certidão Cível 1º Grau — eproc (TJSP)',
+        'certidao_tjsp_direta' => 'Certidão de Distribuição Cível — eproc (TJSP)',
         'certidao_tjsp_civel_2grau_direta' => 'Certidão Cível 2º Grau (TJSP)',
-        'certidao_tjsp_criminal_eproc_direta' => 'Certidão Criminal — eproc (TJSP)',
-        'certidao_tjsp_falencias_direta' => 'Certidão de Falências e Recuperações (TJSP)',
-        'certidao_tjsp_inventarios_direta' => 'Certidão de Inventários e Testamentos (TJSP)',
+        'certidao_tjsp_criminal_eproc_direta' => 'Certidão de Distribuição Criminal — eproc (TJSP)',
+        'certidao_tjsp_falencias_direta' => 'Certidão de Falências e Recuperações — SAJ (TJSP)',
+        'certidao_tjsp_inventarios_direta' => 'Certidão de Inventários e Testamentos — SAJ (TJSP)',
         'certidao_tjsp_civel_direta' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
-        'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal (TJSP)',
-        'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal (TJSP)',
+        'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal — SAJ (TJSP)',
+        'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal — SAJ (TJSP)',
         'certidao_tjsc' => 'Certidão TJSC',
         'certidao_trf3' => 'Certidão de Distribuição TRF3',
         // O rótulo diz MINAS GERAIS, não "6ª Região": a sigla não localiza ninguém que não seja do
@@ -2265,8 +2265,8 @@ return [
         'tse_processos' => 'TSE/PJe — Processos por parte',
         'trf2_processos' => 'TRF2 — Processos por parte',
         'trf5_processos' => 'TRF5 — Processos por parte',
-        'tjsp_primeiro_grau' => 'TJSP — Processos do 1º grau',
-        'tjsp_segundo_grau' => 'TJSP — Processos do 2º grau',
+        'tjsp_primeiro_grau' => 'TJSP/SAJ — Processos do 1º grau',
+        'tjsp_segundo_grau' => 'TJSP/SAJ — Processos do 2º grau',
         'tjrj_processos' => 'TJRJ — Processos por parte',
         // O eproc é OUTRO acervo do mesmo tribunal (o legado `tjrj_processos` está bloqueado na
         // origem): o rótulo precisa dizer qual sistema, senão as duas linhas ficam idênticas na
@@ -2298,8 +2298,8 @@ return [
         // As gêmeas pagas (1385-1386) ficam com o MESMO rótulo de propósito: elas não aparecem na
         // prateleira, mas aparecem em trilha, e-mail e badge de progresso — e ali o que importa é
         // o acervo que foi lido, não por qual origem. Quem distingue origem é a chave, não o nome.
-        'tjsp_esaj_primeiro_grau' => 'TJSP — Processos do 1º grau',
-        'tjsp_esaj_segundo_grau' => 'TJSP — Processos do 2º grau',
+        'tjsp_esaj_primeiro_grau' => 'TJSP/SAJ — Processos do 1º grau',
+        'tjsp_esaj_segundo_grau' => 'TJSP/SAJ — Processos do 2º grau',
         'tjal_esaj_primeiro_grau' => 'TJAL — Processos do 1º grau (Alagoas)',
         'tjce_esaj_primeiro_grau' => 'TJCE — Processos do 1º grau (Ceará)',
         'tjac_esaj_primeiro_grau' => 'TJAC — Processos do 1º grau (Acre)',
