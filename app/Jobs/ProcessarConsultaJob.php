@@ -1471,7 +1471,11 @@ class ProcessarConsultaJob implements ShouldQueue
             if (! $resultado->entregouResposta() && $resp->status !== 'sucesso') {
                 $persistencia->marcarErroFonte(
                     $this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(),
-                    'integracao', $resp->status, $resp->httpCode,
+                    // 🔴 O status FINAL do resultado, não o cru da origem: o bloqueio reembolsável
+                    // chega como `erro_participante` e sai daqui `fatal`. Gravar o cru fazia o
+                    // `RetryConsultaService` oferecer (e cobrar) reconsulta de uma recusa que não
+                    // muda — lote 751, CRF FGTS de CPF sem empregador, R$ 0,50 (2026-09-24).
+                    'integracao', $resultado->status, $resp->httpCode,
                     // Carrega o veredito da reconciliação até a tela de reconsulta: sem isto ela
                     // repetiria "o pedido pode ter sido registrado no cartório" mesmo depois de a
                     // origem ter dito que não foi — duas frases sobre o mesmo dinheiro.
@@ -2008,10 +2012,6 @@ class ProcessarConsultaJob implements ShouldQueue
     }
 
     /**
-     * Valor a estornar por falha estornável DESTA fonte: no lote avulso é o preço de venda
-     * cobrado (precosVenda); no lote de plano é o custo interno da fonte (comportamento original).
-     */
-    /**
      * Materializa as pendências das fontes que sobraram sem resposta por culpa da origem.
      *
      * Best-effort de propósito: falha ao gravar a pendência não pode derrubar a consulta que o
@@ -2059,9 +2059,24 @@ class ProcessarConsultaJob implements ShouldQueue
         return $naoPendurado;
     }
 
+    /**
+     * Valor a estornar por falha estornável DESTA fonte: no lote avulso é o preço de venda
+     * cobrado (precosVenda); no lote de plano é o custo interno da fonte (comportamento original).
+     *
+     * 🔴 O preço mora na chave VENDIDA, mas depois do `CaminhoDiretoResolver::efetiva()` o laço só
+     * conhece a chave da direta (`jucesp_nire_socio_direta`). Sem a volta pelo par, o estorno saía
+     * R$ 0 — lotes 754/755 (2026-09-24): cinco falhas da JUCESP, R$ 5,00 retidos em silêncio e a
+     * pendência encerrada dizendo que o valor tinha voltado. A chave própria vence a do par: a
+     * `tjsp_esaj_*` é direta de outra E vendida na vitrine atual.
+     */
     private function valorEstornavel(string $chaveFonte, float $custoInterno): float
     {
         if ($this->precosVenda !== null) {
+            if (! array_key_exists($chaveFonte, $this->precosVenda)) {
+                $vendida = array_search($chaveFonte, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+                $chaveFonte = $vendida !== false ? $vendida : $chaveFonte;
+            }
+
             return (float) ($this->precosVenda[$chaveFonte] ?? 0);
         }
 

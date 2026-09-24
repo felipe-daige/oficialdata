@@ -45,6 +45,19 @@ class RpaClient
         'CREDENCIAL_RECUSADA',
     ];
 
+    /**
+     * Estados de MEIO de conversa que a rota devolve de propósito e o chamador sabe continuar.
+     *
+     * 🔴 Fora do `EstadoLeitura` porque não são leitura: não há veredito ainda. Sem esta lista o
+     * `chamar()` rebaixava o `CAPTCHA_PENDENTE` da JUCESP a FALHA, o `JucespProvider` nunca chegava
+     * ao CapSolver e toda busca que pedia o código saía como falha permanente — com a aba viva
+     * ocupando o teto de 3 do robô (lotes 754/755, 2026-09-24). Por ROTA, e não global: nas demais
+     * um estado desconhecido continua sendo resposta que não se provou.
+     */
+    public const ESTADOS_INTERMEDIARIOS = [
+        '/jucesp/socio-empresas' => ['CAPTCHA_PENDENTE'],
+    ];
+
     public function configurado(): bool
     {
         return is_string(config('rpa.token')) && config('rpa.token') !== '';
@@ -724,7 +737,8 @@ class RpaClient
 
         // O `estado` vem do container e é a fonte da verdade. `?? FALHA` porque resposta sem estado
         // declarado é resposta que não se provou — e o default desta camada é sempre FALHA.
-        $json['estado'] = EstadoLeitura::de($json['estado'] ?? null)->value;
+        $intermediario = in_array($json['estado'] ?? null, self::ESTADOS_INTERMEDIARIOS[$rota] ?? [], true);
+        $json['estado'] = $intermediario ? $json['estado'] : EstadoLeitura::de($json['estado'] ?? null)->value;
         $json['http'] = $resposta->status();
         $json['exige_humano'] = in_array($json['codigo'] ?? null, self::CODIGOS_HUMANOS, true);
 

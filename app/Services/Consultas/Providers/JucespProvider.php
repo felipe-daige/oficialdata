@@ -6,6 +6,7 @@ use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Rpa\RpaClient;
+use Illuminate\Support\Sleep;
 
 /**
  * JUCESP Online lido pelo NOSSO robô, com o certificado A1 — R$ 0,00 de provedor.
@@ -40,6 +41,8 @@ use App\Services\Rpa\RpaClient;
  */
 class JucespProvider implements ConsultaProvider
 {
+    private const TAMANHO_CAPTCHA = 5;
+
     public function __construct(
         private RpaClient $rpa = new RpaClient,
         private ?CapSolver $captcha = null,
@@ -74,13 +77,39 @@ class JucespProvider implements ConsultaProvider
                 return $this->falha('retry', 'O solucionador não leu o código da imagem da JUCESP.');
             }
 
-            $resposta = $this->rpa->jucespSocioCaptcha((string) ($resposta['sessao'] ?? ''), trim($codigo));
+            // 🔴 MAIÚSCULAS: o desafio só desenha letras maiúsculas e dígitos, e o CapSolver devolve
+            // minúsculas mesmo com `case: true` (`grnqz`, `9fart` — 2026-09-24). A mesma busca
+            // passou respondida como `Z9GZ4`. Converter acerta com ou sem diferenciação na origem.
+            $codigo = strtoupper(trim($codigo));
+
+            // O campo é `maxlength=5`: leitura de outro tamanho é recusa certa, e responder mataria
+            // a aba de graça. Pede um desafio novo no lugar.
+            if (strlen($codigo) !== self::TAMANHO_CAPTCHA) {
+                if ($i + 1 < $tentativas) {
+                    $resposta = $this->rpa->jucespSocioEmpresas($documento);
+                }
+
+                continue;
+            }
+
+            // 🔴 Responder na hora é recusa certa, mesmo com o código CERTO: medido em 2026-09-24,
+            // 0 de 8 aceitos a ~0,25 s do desafio contra 4 de 5 esperando 15 s — com leituras do
+            // CapSolver conferidas na imagem. O portal trata resposta instantânea como robô.
+            Sleep::for((int) config('rpa.jucesp.espera_captcha_segundos', 15))->seconds();
+
+            $resposta = $this->rpa->jucespSocioCaptcha((string) ($resposta['sessao'] ?? ''), $codigo);
 
             // Recusa = o OCR errou, e a aba já morreu do lado do robô. A rodada seguinte precisa de
             // uma BUSCA nova (desafio novo), não de outra resposta na mesma sessão.
             if (($resposta['codigo'] ?? null) === 'CAPTCHA_RECUSADO' && $i + 1 < $tentativas) {
                 $resposta = $this->rpa->jucespSocioEmpresas($documento);
             }
+        }
+
+        // Acabaram as tentativas com um desafio ainda aberto: é o solucionador que não acertou, não
+        // a origem que recusou o alvo. Transitório — nunca `fatal`.
+        if (($resposta['estado'] ?? null) === 'CAPTCHA_PENDENTE') {
+            return $this->falha('retry', 'O solucionador não leu o código da imagem da JUCESP.');
         }
 
         return $this->traduzir($resposta);

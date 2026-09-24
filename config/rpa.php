@@ -598,6 +598,11 @@ return [
         // propósito: cada rodada é uma busca a mais na conta, e é a cadência que faz a origem
         // passar a pedir captcha em toda consulta.
         'tentativas_captcha' => (int) env('RPA_JUCESP_TENTATIVAS_CAPTCHA', 3),
+
+        // Espera entre ler o código e responder. Resposta instantânea é recusada mesmo certa: 0 de 8
+        // aceitos a ~0,25 s, 4 de 5 a 15 s (2026-09-24). A sessão do robô vive 3 min, então com 3
+        // tentativas de ~60 s cada (esta espera + 45 s de postback) ainda sobra folga.
+        'espera_captcha_segundos' => (int) env('RPA_JUCESP_ESPERA_CAPTCHA', 15),
     ],
 
     /**

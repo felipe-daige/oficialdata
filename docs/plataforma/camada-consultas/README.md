@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-14
+atualizado: 2026-09-24
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -163,6 +163,10 @@ DirectData/cadastral/derivada.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 
 ## Log
+
+- 2026-09-24 — `_fontes_erro` grava o status FINAL do resultado (`$resultado->status`), não o cru da origem: bloqueio reembolsável (FGTS sem empregador, dedup TJRJ/ONR) saía `erro_participante` e o `RetryConsultaService` oferecia e cobrava reconsulta (lote 751, R$ 0,50). Teste: `tests/Feature/Consultas/BloqueioReembolsavelFontesErroTest.php`. E `consultas:backfill-fonte` lê o veredito em `status` **ou** `status_consulta` — 33 fontes (JUCESP entre elas) só gravam o segundo, e o `--status=AUSENTE` descartava 200 com resultado (`BackfillFonteStatusConsultaTest`).
+
+- 2026-09-24 — `ProcessarConsultaJob::valorEstornavel` volta pela chave vendida (`CaminhoDiretoResolver::CAMINHOS_DIRETOS`) quando a fonte rodou pelo caminho direto: o preço do lote avulso mora na chave vendida e o estorno saía R$ 0 (lotes 754/755, JUCESP). Teste: `tests/Feature/Consultas/EstornoCaminhoDiretoTest.php`.
 
 - 2026-09-09 — Cenprot Nacional bloqueada durante trial ativo na vitrine, orçamento, execução e retry, considerando o dono da conta; testes sem chamadas externas confirmam preservação de Cenprot SP e usuários fora do trial.
 

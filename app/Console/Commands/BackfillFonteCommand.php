@@ -217,16 +217,16 @@ class BackfillFonteCommand extends Command
             $blocoNovo = $dadosNovos[$chaveGravada] ?? null;
             // Com `AUSENTE` qualquer bloco seria "melhor que nada" — menos um SEM VEREDITO, que
             // reintroduziria na linha exatamente o furo que o backfill existe para tapar.
-            $vazio = $statusAlvo === self::SEM_BLOCO && ($blocoNovo['status'] ?? null) === null;
+            $vazio = $statusAlvo === self::SEM_BLOCO && $this->veredito($blocoNovo) === null;
             // 🔴 No ramo da procedência o critério NÃO é o status — ele já estava bom. O que
             // qualifica a troca é a origem ter devolvido página; sem isso trocaríamos um bloco
             // entregue por outro com o mesmo defeito, só que com data nova.
             $semProva = $statusAlvo === self::SEM_PROCEDENCIA && $resposta->paginas === [];
             if (! is_array($blocoNovo) || $vazio || $semProva
-                || ($statusAlvo !== self::SEM_PROCEDENCIA && ($blocoNovo['status'] ?? null) === $statusAlvo)) {
+                || ($statusAlvo !== self::SEM_PROCEDENCIA && $this->veredito($blocoNovo) === $statusAlvo)) {
                 $this->warn(sprintf(
                     '  res#%s · origem voltou %s (code %s) — bloco ANTIGO preservado.',
-                    $item['id'], $blocoNovo['status'] ?? 'sem bloco', $resposta->httpCode,
+                    $item['id'], $this->veredito($blocoNovo) ?? 'sem bloco', $resposta->httpCode,
                 ));
                 $mantidos++;
 
@@ -343,7 +343,7 @@ class BackfillFonteCommand extends Command
 
             $this->line(sprintf(
                 '  res#%s · %s → %s%s',
-                $item['id'], $statusAlvo.($chaveGravada !== $chave ? " (via {$chaveGravada})" : ''), $blocoNovo['status'],
+                $item['id'], $statusAlvo.($chaveGravada !== $chave ? " (via {$chaveGravada})" : ''), $this->veredito($blocoNovo),
                 isset($blocoNovo['total_registros']) ? " ({$blocoNovo['total_registros']} registro(s))" : '',
             ));
             $trocados++;
@@ -353,7 +353,7 @@ class BackfillFonteCommand extends Command
             $entregues[$item['lote']][] = [
                 'fonte' => $chave,
                 'documento' => $alvo['documento'] ?? null,
-                'status' => $blocoNovo['status'] ?? null,
+                'status' => $this->veredito($blocoNovo),
                 'arquivo' => $blocoNovo['comprovante_arquivo'] ?? null,
             ];
         }
@@ -551,7 +551,7 @@ class BackfillFonteCommand extends Command
 
                     continue;
                 }
-            } elseif (($dados[$chave]['status'] ?? null) !== $statusAlvo) {
+            } elseif ($this->veredito($dados[$chave] ?? null) !== $statusAlvo) {
                 continue;
             }
 
@@ -656,7 +656,7 @@ class BackfillFonteCommand extends Command
             'resultado_id' => $id,
             'fonte' => $chave,
             'status_anterior' => $statusAntigo,
-            'status_novo' => $bloco['status'] ?? null,
+            'status_novo' => $this->veredito($bloco),
         ]);
     }
 
@@ -681,5 +681,23 @@ class BackfillFonteCommand extends Command
         }
 
         return null;
+    }
+
+    /**
+     * O veredito do bloco: `status`, ou `status_consulta` quando a fonte só grava esse.
+     *
+     * 🔴 Parte das fontes (a JUCESP entre elas) não tem `status`. Ler só `status` fazia o
+     * `--status=AUSENTE` tratar um 200 com as empresas do sócio como "sem veredito" e preservar o
+     * furo — backfill dos lotes 754/755, 2026-09-24.
+     */
+    private function veredito(mixed $bloco): ?string
+    {
+        if (! is_array($bloco)) {
+            return null;
+        }
+
+        $v = $bloco['status'] ?? $bloco['status_consulta'] ?? null;
+
+        return is_string($v) && $v !== '' ? $v : null;
     }
 }

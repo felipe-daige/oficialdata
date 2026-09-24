@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-19
+atualizado: 2026-09-24
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -717,6 +717,8 @@ tocar a sessão: `rpa:sessao-importar` recebe a sessão do navegador e `rpa:sess
 de hora em hora) a mantém viva **sem gastar login** — e login é onde o captcha mora.
 
 ## Log de progresso
+
+- **2026-09-24 — JUCESP, captcha nunca respondido:** `RpaClient::chamar()` rebaixava todo `estado` fora do `EstadoLeitura` a `FALHA`, então o `CAPTCHA_PENDENTE` de `/jucesp/socio-empresas` não chegava ao `JucespProvider` e toda busca que pedia o código saía como falha permanente (lotes 754/755). Agora `RpaClient::ESTADOS_INTERMEDIARIOS` deixa passar o pendente só nessa rota. Medido no mesmo dia: o CapSolver devolve minúsculas (`grnqz`, `9fart`) para um desafio que só desenha maiúsculas, e a busca passou respondida como `Z9GZ4` → o provider envia em MAIÚSCULAS e descarta leitura com tamanho diferente de 5. Esgotar as tentativas é `retry`, não `fatal`. Pendente no robô (exige imagem nova): o `waitForNavigation` do envio do captcha espera 45 s à toa, porque o postback volta à mesma URL e o chat do portal não deixa a rede ociosa. Teste: `tests/Feature/Rpa/JucespCaptchaPendenteTest.php`.
 
 - **2026-09-19 — eproc, passo 3:** instalado com 25 testes Node (9 eproc + 16 fundação), smoke
   HTTP isolado e verificação Artisan/scheduler em produção. Sem sessão ativa: login humano novo

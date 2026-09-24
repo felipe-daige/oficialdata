@@ -1542,6 +1542,9 @@ class ResultadoDetalhePresenter
                 'jucesp_documentos',
                 'jucesp_documento',
                 'jucesp_nire_socio',
+                // O robô grava sob a chave DIRETA; sem ela aqui o resultado caía no ramo de
+                // certidão — "—" e nenhuma empresa na tela e no PDF (lote 755, 2026-09-24).
+                'jucesp_nire_socio_direta',
                 'anvisa_empresa',
                 'pm_sp_licenca_bombeiros',
                 'sivisa_sp',
