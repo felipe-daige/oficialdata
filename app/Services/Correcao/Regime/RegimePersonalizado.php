@@ -28,7 +28,7 @@ class RegimePersonalizado implements RegimeCalculo
 
         $vazio = [
             'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => $label,
-            'defasado' => false, 'corrigido_ate' => null, 'erro' => null,
+            'defasado' => false, 'corrigido_ate' => null, 'erro' => null, 'trechos' => [],
         ];
 
         if ($de === null || $ate->lessThanOrEqualTo($de)) {
@@ -66,6 +66,7 @@ class RegimePersonalizado implements RegimeCalculo
         $defasado = false;
         $corrigidoAte = null;
         $erro = null;
+        $trechos = [];
 
         for ($k = 0; $k < count($cortes) - 1; $k++) {
             $segDe = $cortes[$k];
@@ -84,6 +85,7 @@ class RegimePersonalizado implements RegimeCalculo
                         $fase->indice,
                     );
                     $corrigido = $r['valor_corrigido_cents'];
+                    $trechos = $this->anexarTrecho($trechos, $r['trecho'] ?? null);
                     $defasado = $r['defasado'];
                     $corrigidoAte = $r['corrigido_ate'];
                 } catch (IndiceIndisponivelException $e) {
@@ -124,7 +126,39 @@ class RegimePersonalizado implements RegimeCalculo
             'defasado' => $defasado,
             'corrigido_ate' => $corrigidoAte,
             'erro' => $erro,
+            'trechos' => $trechos,
         ];
+    }
+
+    /**
+     * Segmento contíguo do MESMO índice estende o trecho anterior em vez de abrir outro: o corte
+     * de `deJuros` parte o intervalo só para os juros, e para quem confere a correção é uma conta
+     * só. O fator do trecho estendido sai das pontas (mesma série, mesma base).
+     *
+     * @param  array<int,array<string,mixed>>  $trechos
+     * @return array<int,array<string,mixed>>
+     */
+    private function anexarTrecho(array $trechos, ?array $novo): array
+    {
+        if ($novo === null) {
+            return $trechos;
+        }
+
+        $ultimo = end($trechos);
+        if ($ultimo && $ultimo['indice'] === $novo['indice'] && $ultimo['mes_ate'] === $novo['mes_de']) {
+            $trechos[array_key_last($trechos)] = [
+                ...$ultimo,
+                'mes_ate' => $novo['mes_ate'],
+                'indice_ate' => $novo['indice_ate'],
+                'fator' => $novo['indice_ate'] / $ultimo['indice_de'],
+            ];
+
+            return $trechos;
+        }
+
+        $trechos[] = $novo;
+
+        return $trechos;
     }
 
     /** @return Fase[] ordenadas; a 1ª (início null) vem primeiro. */

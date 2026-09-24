@@ -24,7 +24,7 @@ class RegimeTaxaLegal implements RegimeCalculo
     ): array {
         $vazio = [
             'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => CatalogoIndices::rotulo('ipca'),
-            'defasado' => false, 'corrigido_ate' => null, 'erro' => null,
+            'defasado' => false, 'corrigido_ate' => null, 'erro' => null, 'trechos' => [],
         ];
 
         if ($de === null || $ate->lessThanOrEqualTo($de)) {
@@ -47,6 +47,7 @@ class RegimeTaxaLegal implements RegimeCalculo
             'defasado' => $r['defasado'],
             'corrigido_ate' => $r['corrigido_ate'],
             'erro' => null,
+            'trechos' => array_values(array_filter([$r['trecho'] ?? null])),
         ];
     }
 

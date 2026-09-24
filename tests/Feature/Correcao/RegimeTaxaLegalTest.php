@@ -108,3 +108,15 @@ it('IPCA puro é aceito pelo endpoint da prévia', function () {
         'lancamentos' => [['tipo' => 'debito', 'descricao' => 'Principal', 'valor_cents' => 100000, 'data' => '2024-09-01']],
     ])->assertOk()->assertJsonPath('memoria.principal_atualizado_cents', 110000);
 });
+
+it('Taxa Legal e IPCA puro expõem o trecho do IPCA para a memória', function () {
+    foreach (['taxa_legal', 'ipca_puro'] as $slug) {
+        $r = app(RegimeFactory::class)->criar($slug)
+            ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'), rendeJuros: true);
+
+        expect($r['trechos'])->toBe([[
+            'indice' => 'ipca', 'mes_de' => '2024-09', 'indice_de' => 100.0,
+            'mes_ate' => '2024-11', 'indice_ate' => 110.0, 'fator' => 1.1,
+        ]]);
+    }
+});

@@ -91,3 +91,40 @@ it('sem data de atualização (ate null) ecoa o nominal e calcula honorários so
         ->and($m['sucumbenciais_cents'])->toBe(10000)
         ->and($m['linhas'][0]['correcao_cents'])->toBe(0);
 });
+
+it('"juros desde" mostra a data em que os juros de fato começam', function () {
+    // Antes a coluna repetia só o campo digitado: em branco saía "—" com juros cobrados na linha,
+    // e o leitor não sabia desde quando contavam.
+    $m = (new MotorAtualizacaoJudicial)->calcular(regimeStub(), [
+        ['tipo' => 'debito', 'valor_cents' => 100000, 'data' => '2024-01-10'],
+        ['tipo' => 'debito', 'valor_cents' => 100000, 'data' => '2024-01-10', 'data_inicio_juros' => '2024-03-05'],
+        ['tipo' => 'custas', 'valor_cents' => 20000, 'data' => '2024-01-10'],
+    ], Carbon::parse('2024-12-01'), []);
+
+    expect(array_column($m['linhas'], 'juros_desde'))->toBe(['2024-01-10', '2024-03-05', null]);
+});
+
+it('linha sem juros cobrados não ganha "juros desde"', function () {
+    $semJuros = new class implements RegimeCalculo
+    {
+        public function aplicar(int $v, ?CarbonInterface $de, CarbonInterface $ate, bool $rende, ?CarbonInterface $deJuros = null): array
+        {
+            return ['correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => 'X', 'defasado' => false, 'corrigido_ate' => null, 'erro' => null];
+        }
+
+        public function rotulo(): string
+        {
+            return 'S';
+        }
+
+        public function baseLegal(): string
+        {
+            return 'S';
+        }
+    };
+
+    $m = (new MotorAtualizacaoJudicial)->calcular($semJuros, [['tipo' => 'debito', 'valor_cents' => 100000, 'data' => '2024-01-10']], Carbon::parse('2024-12-01'), []);
+
+    expect($m['linhas'][0]['juros_desde'])->toBeNull()
+        ->and($m['linhas'][0]['trechos'])->toBe([]);
+});

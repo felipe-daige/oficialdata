@@ -199,3 +199,44 @@ it('label da fase inclui o índice de juros', function () {
 
     expect($r['indice_label'])->toBe('TR (BCB) + Poupança (BCB)');
 });
+
+// ─── Rastreio da correção (trechos) ───────────────────────────────────────────
+
+it('2 fases: um trecho por índice, cada um com seu fator', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca',  'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca',  'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2024-10-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2024-11-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $r = regimePersonalizado([
+        new Fase('ipca', 0.0, false, null),
+        new Fase('ipcae', 0.0, false, Carbon::parse('2024-10-01')),
+    ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-30'), rendeJuros: true);
+
+    expect(array_column($r['trechos'], 'indice'))->toBe(['ipca', 'ipcae'])
+        ->and($r['trechos'][0]['mes_de'])->toBe('2024-09')
+        ->and($r['trechos'][0]['fator'])->toBe(1.1)
+        ->and($r['trechos'][1]['mes_ate'])->toBe('2024-11')
+        ->and($r['trechos'][1]['fator'])->toBe(1.1);
+});
+
+it('corte só de juros não parte o trecho do índice em dois', function () {
+    // deJuros no meio corta o intervalo em 2 segmentos do MESMO índice — para quem confere, é
+    // uma correção só: set→nov, 100→121, fator 1,21.
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-11-01', 'valor' => 121, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $r = regimePersonalizado([new Fase('ipca', 1.0, false, null)])->aplicar(
+        100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'),
+        rendeJuros: true, deJuros: Carbon::parse('2024-10-01'),
+    );
+
+    expect($r['trechos'])->toHaveCount(1)
+        ->and($r['trechos'][0])->toMatchArray(['indice' => 'ipca', 'mes_de' => '2024-09', 'indice_de' => 100.0, 'mes_ate' => '2024-11', 'indice_ate' => 121.0])
+        ->and(round($r['trechos'][0]['fator'], 6))->toBe(1.21);
+});

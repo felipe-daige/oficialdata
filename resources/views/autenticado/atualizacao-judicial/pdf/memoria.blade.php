@@ -10,6 +10,18 @@
     $tipoLabel = ['debito' => 'Débito', 'credito' => 'Crédito', 'custas' => 'Custas', 'despesas' => 'Despesas'];
     $linhas = $memoria['linhas'] ?? [];
 
+    // Rastreio da correção: '2025-01' → '01/2025'; número-índice com as casas que a série tem
+    // (IPCA do SIDRA vem com 2; série acumulada pelo sistema, até 6) — o perito refaz a conta
+    // com o número impresso, então cortar casa aqui mudaria o fator dele.
+    $mesAno = fn (string $ym) => substr($ym, 5, 2).'/'.substr($ym, 0, 4);
+    $numIndice = function (float $v): string {
+        $txt = rtrim(rtrim(number_format($v, 6, ',', '.'), '0'), ',');
+        $casas = str_contains($txt, ',') ? strlen(substr($txt, strpos($txt, ',') + 1)) : 0;
+
+        return $casas >= 2 ? $txt : number_format($v, 2, ',', '.');
+    };
+    $temRastreio = collect($linhas)->contains(fn ($l) => ! empty($l['trechos']));
+
     // "Corrigido até" tem duas fontes: o mês real alcançado quando o índice está
     // defasado, senão a data pedida. O jusdock caía em Carbon::parse(null) = hoje
     // quando não havia data — aqui isso vira "—".
@@ -34,7 +46,9 @@
     <div class="secao">
         <div class="secao-header">
             Identificação
-            <span class="meta">Emitido em {{ $geradoEm->format('d/m/Y H:i') }}</span>
+            {{-- Fuso de São Paulo, como o "gerado em" do cabeçalho: `now()` do Laravel é UTC e o
+                 mesmo documento saía com duas horas diferentes (3h de distância). --}}
+            <span class="meta">Emitido em {{ \App\Support\HoraBr::de($geradoEm) }}</span>
         </div>
         <div class="secao-body">
             <table class="ident">
@@ -90,15 +104,35 @@
                                 <td>{{ $tipoLabel[$l['tipo'] ?? ''] ?? ucfirst($l['tipo'] ?? '') }}</td>
                                 <td>{{ $l['descricao'] ?: '—' }}</td>
                                 <td>{{ $dt($l['data'] ?? null) }}</td>
-                                <td>{{ $dt($l['data_inicio_juros'] ?? null) }}</td>
+                                <td>{{ $dt($l['juros_desde'] ?? $l['data_inicio_juros'] ?? null) }}</td>
                                 <td>{{ $l['indice_label'] ?: '—' }}</td>
                                 <td class="right mono">{{ $brl($l['valor_original_cents'] ?? 0) }}</td>
                                 <td class="right mono">{{ $brl($l['valor_corrigido_cents'] ?? 0) }}</td>
                                 <td class="right mono">{{ $brl($l['juros_cents'] ?? 0) }}</td>
                             </tr>
+                            @if(! empty($l['trechos']))
+                                <tr>
+                                    <td></td>
+                                    <td colspan="7" class="small muted" style="padding-top:0">
+                                        @foreach($l['trechos'] as $t)
+                                            <div class="mono">
+                                                {{ \App\Services\Correcao\CatalogoIndices::rotulo($t['indice']) }}:
+                                                {{ $mesAno($t['mes_de']) }} = {{ $numIndice($t['indice_de']) }}
+                                                → {{ $mesAno($t['mes_ate']) }} = {{ $numIndice($t['indice_ate']) }}
+                                                · fator {{ number_format($t['fator'], 8, ',', '.') }}
+                                            </div>
+                                        @endforeach
+                                    </td>
+                                </tr>
+                            @endif
                         @endforeach
                     </tbody>
                 </table>
+                @if($temRastreio)
+                    <p class="small muted" style="margin-top:4px">
+                        Fator = número-índice do mês final ÷ número-índice do mês da data base. Valor corrigido = original × fator.
+                    </p>
+                @endif
             @endif
         </div>
     </div>

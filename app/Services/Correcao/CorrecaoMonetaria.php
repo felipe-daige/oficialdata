@@ -11,12 +11,17 @@ class CorrecaoMonetaria
     /**
      * Corrige $valorCents de $de até $ate pelo $indice (inpc|ipca|igpm).
      *
-     * @return array{valor_corrigido_cents:int,fator:float,defasado:bool,corrigido_ate:?string}
+     * `trecho` é o rastreio da conta — índice e mês de cada ponta + fator — para a memória de
+     * cálculo mostrar de onde saiu o número (perito e parte contrária refazem por ele). Null
+     * quando não houve correção de verdade (sem índice utilizável → nominal).
+     *
+     * @return array{valor_corrigido_cents:int,fator:float,defasado:bool,corrigido_ate:?string,trecho:?array{indice:string,mes_de:string,indice_de:float,mes_ate:string,indice_ate:float,fator:float}}
      */
     public function corrigir(int $valorCents, CarbonInterface $de, CarbonInterface $ate, string $indice): array
     {
         $indiceDe = $this->repo->indiceDoMes($indice, $de);
         $indiceAte = $this->repo->indiceDoMes($indice, $ate);
+        $mesAte = $ate;
         $defasado = false;
         $corrigidoAte = null;
 
@@ -25,6 +30,7 @@ class CorrecaoMonetaria
             $ultimo = $this->repo->ultimoMesDisponivel($indice);
             if ($ultimo !== null) {
                 $indiceAte = $this->repo->indiceDoMes($indice, $ultimo);
+                $mesAte = $ultimo;
                 $defasado = true;
                 $corrigidoAte = $ultimo->format('m/Y');
             }
@@ -37,6 +43,7 @@ class CorrecaoMonetaria
                 'fator' => 1.0,
                 'defasado' => $defasado,
                 'corrigido_ate' => $corrigidoAte,
+                'trecho' => null,
             ];
         }
 
@@ -47,6 +54,14 @@ class CorrecaoMonetaria
             'fator' => $fator,
             'defasado' => $defasado,
             'corrigido_ate' => $corrigidoAte,
+            'trecho' => [
+                'indice' => $indice,
+                'mes_de' => $de->format('Y-m'),
+                'indice_de' => (float) $indiceDe,
+                'mes_ate' => $mesAte->format('Y-m'),
+                'indice_ate' => (float) $indiceAte,
+                'fator' => $fator,
+            ],
         ];
     }
 }

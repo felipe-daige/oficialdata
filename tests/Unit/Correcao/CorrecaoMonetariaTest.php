@@ -52,3 +52,26 @@ it('não tem float-drift em centavos (12.5% de variação)', function () {
     // 10001 * 1.125 = 11251.125 -> round -> 11251
     expect($r['valor_corrigido_cents'])->toBe(11251);
 });
+
+it('devolve os índices usados, para a memória mostrar de onde saiu o fator', function () {
+    $r = corrigeCom(['2021-01' => 100.0, '2022-01' => 200.0])
+        ->corrigir(50000, Carbon::parse('2021-01-10'), Carbon::parse('2022-01-20'), 'inpc');
+
+    expect($r['trecho'])->toBe([
+        'indice' => 'inpc', 'mes_de' => '2021-01', 'indice_de' => 100.0,
+        'mes_ate' => '2022-01', 'indice_ate' => 200.0, 'fator' => 2.0,
+    ]);
+});
+
+it('defasado: o trecho mostra o mês REALMENTE usado, não o pedido', function () {
+    $r = corrigeCom(['2021-01' => 100.0, '2021-06' => 130.0], Carbon::parse('2021-06-01'))
+        ->corrigir(100000, Carbon::parse('2021-01-15'), Carbon::parse('2021-09-01'), 'inpc');
+
+    expect($r['trecho']['mes_ate'])->toBe('2021-06')->and($r['trecho']['indice_ate'])->toBe(130.0);
+});
+
+it('sem índice utilizável: sem trecho (não inventa rastreio de conta que não houve)', function () {
+    $r = corrigeCom([])->corrigir(100000, Carbon::parse('2021-01-15'), Carbon::parse('2021-09-01'), 'inpc');
+
+    expect($r['trecho'])->toBeNull();
+});

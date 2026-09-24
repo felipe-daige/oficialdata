@@ -95,7 +95,7 @@ class AtualizacaoJudicialXlsxBuilder
                 self::TIPO_LABEL[$tipo] ?? ucfirst($tipo),
                 (string) ($l['descricao'] ?? ''),
                 $this->data($l['data'] ?? null),
-                $this->data($l['data_inicio_juros'] ?? null),
+                $this->data($l['juros_desde'] ?? $l['data_inicio_juros'] ?? null),
                 (string) ($l['indice_label'] ?? ''),
                 $this->reais($l['valor_original_cents'] ?? 0),
                 $this->reais($l['correcao_cents'] ?? 0),

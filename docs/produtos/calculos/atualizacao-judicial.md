@@ -173,6 +173,14 @@ some ao salvar ou em "Descartar". Antes, F5 apagava tudo que não tinha sido sal
 ganhou `?v=` pelo mtime — sem ele o navegador segurava o JS velho. Validado em Chrome real
 (preencher → F5 → tudo volta → descartar limpa).
 
+**Memória rastreável (2026-09-24).** `CorrecaoMonetaria::corrigir()` devolve `trecho` (índice, mês e
+número-índice das duas pontas, fator — o mês final é o REALMENTE usado quando defasado); os regimes
+repassam `trechos` (Personalizado: um por índice, e o corte só de `deJuros` NÃO parte o trecho). O PDF
+imprime, sob cada lançamento, "IPCA (IBGE): 01/2025 = 7.111,86 → 08/2026 = 7.633,23 · fator
+1,07330994" — o perito refaz a conta pelo papel. `juros_desde` na linha = data em que os juros DE
+FATO começam (antes a coluna repetia só o campo digitado e saía "—" com juros cobrados); PDF e Excel
+leem dele. "Emitido em" do PDF usa `HoraBr::de()` — saía em UTC, 3h fora do "gerado em" do cabeçalho.
+
 ## Invariantes que não podem ser "simplificadas"
 
 - **Dinheiro é inteiro em centavos, sempre.** Nunca float no meio do cálculo. `Dinheiro::brl()`
