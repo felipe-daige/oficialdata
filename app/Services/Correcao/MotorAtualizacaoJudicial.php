@@ -73,7 +73,7 @@ class MotorAtualizacaoJudicial
                 // Data em que os juros DE FATO começam — o campo digitado sozinho deixava "—" em
                 // linha com juros cobrados. Null quando a linha não teve juros.
                 'juros_desde' => $juros !== 0 && $de !== null
-                    ? ($deJuros && $deJuros->greaterThan($de) ? $deJuros : $de)->toDateString()
+                    ? ($r['juros_desde'] ?? ($deJuros && $deJuros->greaterThan($de) ? $deJuros : $de)->toDateString())
                     : null,
                 // Rastreio da correção (índice e mês de cada ponta + fator), por trecho.
                 'trechos' => $r['trechos'] ?? [],

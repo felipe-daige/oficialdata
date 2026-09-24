@@ -41,12 +41,17 @@ class RegimePersonalizado implements RegimeCalculo
             return $vazio;
         }
 
-        $jurosInicio = ($deJuros && $deJuros->greaterThan($de)) ? $deJuros : $de;
+        // Juros podem começar ANTES da correção: dano moral corrige desde o arbitramento (Súm. 362)
+        // e rende juros desde o evento ou a citação (Súm. 54, art. 405 CC). O trecho anterior à
+        // data-base rende juros sobre o valor NOMINAL e não corrige. Até 2026-09-24 esse trecho
+        // sumia calado — ver docs/produtos/calculos/assistente.md.
+        $inicio = ($rendeJuros && $deJuros && $deJuros->lessThan($de)) ? $deJuros : $de;
+        $jurosInicio = ($deJuros && $deJuros->greaterThan($de)) ? $deJuros : $inicio;
 
-        // Cortes do intervalo [de, ate] nas transições de fase + deJuros.
-        $cortes = [$de->copy()];
+        // Cortes do intervalo [inicio, ate] na data-base, nas transições de fase e em deJuros.
+        $cortes = [$inicio->copy(), $de->copy()];
         foreach ($fases as $f) {
-            if ($f->inicio !== null && $f->inicio->greaterThan($de) && $f->inicio->lessThan($ate)) {
+            if ($f->inicio !== null && $f->inicio->greaterThan($inicio) && $f->inicio->lessThan($ate)) {
                 $cortes[] = $f->inicio->copy();
             }
         }
@@ -88,7 +93,8 @@ class RegimePersonalizado implements RegimeCalculo
             $mesDe = CorrecaoMonetaria::mesBase($segDe);
             $mesAte = $k === count($cortes) - 2 ? $segAte->copy()->startOfMonth() : CorrecaoMonetaria::mesBase($segAte);
 
-            if ($fase->indice !== null && $fase->indice !== 'nenhum') {
+            // Antes da data-base não há correção: o valor só existe a partir dela.
+            if (! $segDe->lessThan($de) && $fase->indice !== null && $fase->indice !== 'nenhum') {
                 try {
                     $r = $this->correcao->corrigir(
                         $corrigido,
@@ -165,6 +171,9 @@ class RegimePersonalizado implements RegimeCalculo
             'erro' => $erro,
             'trechos' => $trechos,
             'avisos' => array_values($avisos),
+            // Data em que os juros DE FATO começam — pode ser anterior à data-base. O motor usa
+            // esta quando o regime a informa (os demais regimes ainda cortam na data-base).
+            'juros_desde' => $jurosTotal !== 0 ? $jurosInicio->toDateString() : null,
         ];
     }
 

@@ -207,3 +207,33 @@ it('sem pct_cumprimento a verba é zero e total_devido = total_geral + sucumbenc
     expect($r['cumprimento_cents'])->toBe(0)
         ->and($r['total_devido_cents'])->toBe($r['total_geral_cents'] + $r['sucumbenciais_cents']);
 });
+
+it('juros_desde da linha é o que o regime informa (juros podem começar antes da data-base)', function () {
+    $regime = new class implements RegimeCalculo
+    {
+        public function aplicar(int $v, ?CarbonInterface $de, CarbonInterface $ate, bool $rende, ?CarbonInterface $deJuros = null): array
+        {
+            return ['correcao_cents' => 0, 'juros_cents' => 500, 'indice_label' => 'X', 'defasado' => false,
+                'corrigido_ate' => null, 'erro' => null, 'juros_desde' => '2023-10-17'];
+        }
+
+        public function rotulo(): string
+        {
+            return 'Stub';
+        }
+
+        public function baseLegal(): string
+        {
+            return 'Stub';
+        }
+    };
+
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        $regime,
+        [['tipo' => 'debito', 'descricao' => 'Dano moral', 'valor_cents' => 100000, 'data' => '2024-11-06', 'data_inicio_juros' => '2023-10-17']],
+        Carbon::parse('2025-01-31'),
+        [],
+    );
+
+    expect($r['linhas'][0]['juros_desde'])->toBe('2023-10-17');
+});

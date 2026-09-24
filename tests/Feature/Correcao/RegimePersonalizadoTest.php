@@ -339,3 +339,41 @@ it('poupanca_juros tem rótulo legível na memória', function () {
     expect($r['indice_label'])->toContain('Poupança (BCB), só os juros')
         ->and(\App\Services\Correcao\CatalogoIndices::citadosEm([$r['indice_label']]))->toContain('poupanca');
 });
+
+// ─── Juros ANTERIORES à data de correção (Súm. 362 + Súm. 54 / art. 405 CC) ────
+
+it('juros desde data anterior à data-base: o trecho anterior rende juros sobre o valor nominal', function () {
+    // Dano moral: corrige desde o arbitramento (01/10), juros desde a citação (01/09).
+    // IGP-M plano (beforeEach) → sem correção. 01/09→01/10 (30 dias) sobre 100000 = 1000;
+    // 01/10→31/10 (30 dias) sobre 100000 = 1000. Antes o trecho anterior sumia e dava 1000.
+    $r = regimePersonalizado([new Fase('igpm', 1.0, false, null)])
+        ->aplicar(100000, Carbon::parse('2024-10-01'), Carbon::parse('2024-10-31'), rendeJuros: true, deJuros: Carbon::parse('2024-09-01'));
+
+    expect($r['correcao_cents'])->toBe(0)
+        ->and($r['juros_cents'])->toBe(2000)
+        ->and($r['juros_desde'])->toBe('2024-09-01');
+});
+
+it('juros anteriores não corrigem o valor antes da data-base', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-08-01', 'valor' => 150, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 150, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-10-01', 'valor' => 150, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // A inflação de agosto (+50%) é ANTERIOR à data-base (01/10, base = setembro): não corrige.
+    $r = regimePersonalizado([new Fase('ipca', 1.0, false, null)])
+        ->aplicar(100000, Carbon::parse('2024-10-01'), Carbon::parse('2024-10-31'), rendeJuros: true, deJuros: Carbon::parse('2024-08-02'));
+
+    expect($r['correcao_cents'])->toBe(0)
+        // 02/08→01/10 = 60 dias → 2000; 01/10→31/10 = 30 dias → 1000.
+        ->and($r['juros_cents'])->toBe(3000);
+});
+
+it('custas não rendem juros nem com data de juros anterior', function () {
+    $r = regimePersonalizado([new Fase('igpm', 1.0, false, null)])
+        ->aplicar(100000, Carbon::parse('2024-10-01'), Carbon::parse('2024-10-31'), rendeJuros: false, deJuros: Carbon::parse('2024-09-01'));
+
+    expect($r['juros_cents'])->toBe(0);
+});
