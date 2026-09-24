@@ -5,11 +5,14 @@ use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\Regime\RegimeTaxaLegal;
 use App\Services\Correcao\RepositorioIndices;
+use App\Services\Correcao\SidraClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 beforeEach(function () {
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
 
     // Sem RefreshDatabase na suíte (ver tests/Pest.php): a unique
@@ -43,7 +46,7 @@ it('Taxa Legal: correção IPCA + juros SELIC−IPCA, mês negativo zera', funct
 
     expect($r['correcao_cents'])->toBe(10000)
         ->and($r['juros_cents'])->toBe(5500)
-        ->and($r['indice_label'])->toBe('IPCA');
+        ->and($r['indice_label'])->toBe('IPCA (IBGE)');
 });
 
 it('Taxa Legal: custas só corrigem (sem juros)', function () {

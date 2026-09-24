@@ -29,7 +29,13 @@ class RepositorioIndices
     public function __construct(
         private IpeadataClient $client,
         private BcbClient $bcbClient,
-    ) {}
+        private ?SidraClient $sidraClient = null,
+    ) {
+        // O container do Laravel NÃO autowira parâmetro opcional: sem isto o SIDRA ficava null em
+        // produção e o IPCA seguia saindo do IPEADATA calado (pego em 2026-09-24). `app()` e não
+        // `new` para respeitar o mock dos testes.
+        $this->sidraClient ??= app(SidraClient::class);
+    }
 
     /**
      * Memo por instância: um cálculo lê a mesma série várias vezes (mês inicial, mês final,
@@ -98,8 +104,7 @@ class RepositorioIndices
                 throw new IndiceIndisponivelException("Fonte de {$indice} marcada como fora do ar.");
             }
 
-            $fonte = in_array($indice, self::BCB_INDICES, true) ? $this->bcbClient : $this->client;
-            $pontos = $fonte->buscarSerie($indice);
+            $pontos = $this->buscarNaFonte($indice);
             $this->persistir($indice, $pontos);
             $mapa = collect($pontos)->pluck('valor', 'mes')->map(fn ($v) => (float) $v)->all();
             Cache::put($cacheKey, $mapa, self::TTL_SEGUNDOS);
@@ -125,10 +130,31 @@ class RepositorioIndices
 
             Cache::put($cacheKey, $doBanco, self::TTL_FALLBACK_SEGUNDOS);
 
-            Cache::put($cacheKey, $doBanco, self::TTL_FALLBACK_SEGUNDOS);
-
             return $this->memo[$indice] = $doBanco;
         }
+    }
+
+    /**
+     * IPCA sai do IBGE (SIDRA). Se o SIDRA falhar, o IPEADATA serve a MESMA série do IBGE, com a
+     * mesma base (dez/1993 = 100) — por isso pode completar o banco sem misturar escala.
+     *
+     * @return array<int,array{mes:string,valor:float}>
+     */
+    private function buscarNaFonte(string $indice): array
+    {
+        if (in_array($indice, self::BCB_INDICES, true)) {
+            return $this->bcbClient->buscarSerie($indice);
+        }
+
+        if ($this->sidraClient !== null && SidraClient::serve($indice)) {
+            try {
+                return $this->sidraClient->buscarSerie($indice);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $this->client->buscarSerie($indice);
     }
 
     /** @param array<int,array{mes:string,valor:float}> $pontos */

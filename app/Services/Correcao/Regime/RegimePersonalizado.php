@@ -2,6 +2,7 @@
 
 namespace App\Services\Correcao\Regime;
 
+use App\Services\Correcao\CatalogoIndices;
 use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IndiceIndisponivelException;
 use App\Services\Correcao\JurosMora;
@@ -166,9 +167,9 @@ class RegimePersonalizado implements RegimeCalculo
     {
         $labels = [];
         foreach ($fases as $f) {
-            $base = ($f->indice !== null && $f->indice !== 'nenhum') ? strtoupper($f->indice) : '—';
+            $base = ($f->indice !== null && $f->indice !== 'nenhum') ? CatalogoIndices::rotulo($f->indice) : '—';
             if ($f->jurosIndice !== null) {
-                $base .= ' + '.strtoupper($f->jurosIndice);
+                $base .= ' + '.CatalogoIndices::rotulo($f->jurosIndice);
             }
             $labels[] = $base;
         }

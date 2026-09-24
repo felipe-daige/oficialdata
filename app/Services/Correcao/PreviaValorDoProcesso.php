@@ -84,7 +84,7 @@ final class PreviaValorDoProcesso
             'data_base' => $dataBase,
             'total_cents' => $total,
             'correcao_cents' => $total - $baseCents,
-            'indice_label' => $memoria['linhas'][0]['indice_label'] ?? strtoupper(self::INDICE),
+            'indice_label' => $memoria['linhas'][0]['indice_label'] ?? CatalogoIndices::rotulo(self::INDICE),
             // Mês real alcançado pela série quando ela está atrasada; a tela precisa dizer até
             // quando a conta vale, senão promete atualidade que o índice não tem.
             'corrigido_ate' => $memoria['corrigido_ate'] ?? null,

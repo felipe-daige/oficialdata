@@ -5,6 +5,7 @@ use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\IndiceIndisponivelException;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\RepositorioIndices;
+use App\Services\Correcao\SidraClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -110,11 +111,71 @@ it('lança IndiceIndisponivelException quando client falha e banco está vazio',
     (new RepositorioIndices($client, fakeBcbClient()))->indiceDoMes('inpc', Carbon::parse('2021-01-01'));
 })->throws(IndiceIndisponivelException::class);
 
+// ─── IPCA direto do IBGE (SIDRA) ──────────────────────────────────────────────
+
+function fakeSidra(?array $serie): SidraClient
+{
+    return new class($serie) extends SidraClient
+    {
+        public int $chamadas = 0;
+
+        public function __construct(private ?array $serie) {}
+
+        public function buscarSerie(string $indice): array
+        {
+            $this->chamadas++;
+
+            return $this->serie ?? throw new RuntimeException('SIDRA fora do ar');
+        }
+    };
+}
+
+it('IPCA vem do SIDRA, não do IPEADATA', function () {
+    // Pedido de cliente (2026-09-24): cumprimento de sentença exige "IPCA do IBGE" com fonte
+    // citável. O número é o mesmo nas duas fontes; o que muda é de quem ele vem.
+    $ipea = fakeClient([['mes' => '2026-08-01', 'valor' => 1.0]]);
+    $sidra = fakeSidra([['mes' => '2026-08-01', 'valor' => 7633.23]]);
+
+    $repo = new RepositorioIndices($ipea, fakeBcbClient(), $sidra);
+
+    expect($repo->indiceDoMes('ipca', Carbon::parse('2026-08-01')))->toBe(7633.23);
+    expect($ipea->chamadas)->toBe(0);
+});
+
+it('SIDRA fora do ar: IPCA cai no IPEADATA (mesma série do IBGE) antes do banco', function () {
+    $ipea = fakeClient([['mes' => '2026-08-01', 'valor' => 7633.23]]);
+
+    $repo = new RepositorioIndices($ipea, fakeBcbClient(), fakeSidra(null));
+
+    expect($repo->indiceDoMes('ipca', Carbon::parse('2026-08-01')))->toBe(7633.23);
+    expect($ipea->chamadas)->toBe(1);
+});
+
+it('o repositório resolvido pelo container usa o SIDRA para o IPCA', function () {
+    // Regressão: o parâmetro opcional não era autowirado e o IPCA seguia vindo do IPEADATA.
+    $this->mock(IpeadataClient::class)->shouldReceive('buscarSerie')->never();
+    $this->mock(SidraClient::class)->shouldReceive('buscarSerie')->once()->with('ipca')
+        ->andReturn([['mes' => '2026-08-01', 'valor' => 7633.23]]);
+
+    expect(app(RepositorioIndices::class)->indiceDoMes('ipca', Carbon::parse('2026-08-01')))->toBe(7633.23);
+});
+
+it('índice que o SIDRA não serve nem encosta nele', function () {
+    $sidra = fakeSidra([['mes' => '2021-01-01', 'valor' => 999.0]]);
+
+    $repo = new RepositorioIndices(fakeClient([['mes' => '2021-01-01', 'valor' => 100.0]]), fakeBcbClient(), $sidra);
+
+    expect($repo->indiceDoMes('inpc', Carbon::parse('2021-01-01')))->toBe(100.0);
+    expect($sidra->chamadas)->toBe(0);
+});
+
 // ─── variacaoMensalPct ────────────────────────────────────────────────────────
 
 it('variacaoMensalPct deriva a variação % do número-índice', function () {
     // IPEADATA "offline" → RepositorioIndices usa o fallback do banco.
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
 
     IndiceEconomicoCache::insert([
@@ -131,6 +192,8 @@ it('variacaoMensalPct deriva a variação % do número-índice', function () {
 it('variacaoMensalPct devolve null sem o mês anterior', function () {
     // IPEADATA "offline" → RepositorioIndices usa o fallback do banco.
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
 
     IndiceEconomicoCache::insert([

@@ -140,6 +140,26 @@
         </div>
     </div>
 
+    {{-- Quem publica cada índice usado e de onde a série foi baixada — é o que a parte contrária
+         e o perito conferem. A base legal entra na busca porque cita a SELIC dos juros da Taxa
+         Legal, que não aparece no rótulo das linhas. --}}
+    @php
+        $fontesIndices = \App\Services\Correcao\CatalogoIndices::citadosEm(array_merge(
+            array_column($linhas, 'indice_label'),
+            [$memoria['regime_label'] ?? null, $memoria['base_legal'] ?? null],
+        ));
+    @endphp
+    @if($fontesIndices !== [])
+        <div class="secao">
+            <div class="secao-header">Fontes dos índices</div>
+            <div class="secao-body">
+                @foreach($fontesIndices as $slugIndice)
+                    <p class="small">{{ \App\Services\Correcao\CatalogoIndices::citacao($slugIndice) }}</p>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if(! empty($memoria['defasado']) || ! empty($memoria['avisos']) || ! empty($memoria['erro']))
         <div class="secao">
             <div class="secao-header">Ressalvas</div>

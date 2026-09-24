@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\PreviaValorDoProcesso;
+use App\Services\Correcao\SidraClient;
 use App\Services\Monitoramento\PolosProcesso;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +24,8 @@ beforeEach(function () {
     // Mesmo padrão da suíte de correção: clientes de índice offline + série semeada no banco.
     // Sem isto o teste depende de rede e o resultado deixa de ser determinístico.
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
     $this->mock(BcbClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));

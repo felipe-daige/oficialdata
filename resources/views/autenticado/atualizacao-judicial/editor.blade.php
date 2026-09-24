@@ -1,14 +1,12 @@
 @php
-    // Fonte única dos rótulos de índice — espelha os slugs de RepositorioIndices.
-    $indices = [
-        'ipca' => 'IPCA', 'ipcae' => 'IPCA-E', 'inpc' => 'INPC', 'igpm' => 'IGP-M',
-        'igpdi' => 'IGP-DI', 'inccdi' => 'INCC-DI', 'selic' => 'SELIC',
-        'poupanca' => 'Poupança', 'tr' => 'TR', 'cdi' => 'CDI', 'tjlp' => 'TJLP',
-    ];
+    // Rótulo com quem publica o índice ("IPCA (IBGE)") — fonte única em CatalogoIndices.
+    $indices = collect(\App\Services\Correcao\CatalogoIndices::todos())
+        ->map(fn ($i, $slug) => ['rotulo' => \App\Services\Correcao\CatalogoIndices::rotulo($slug), 'nome' => $i['nome']])
+        ->all();
 
     $regimes = [
-        'taxa_legal' => ['Taxa Legal (Lei 14.905)', 'IPCA + juros SELIC−IPCA. Padrão legal desde 30/08/2024.'],
-        'tema810' => ['IPCA-E + 1% a.m. (Tema 810)', 'Fazenda Pública / períodos anteriores. STF RE 870.947.'],
+        'taxa_legal' => ['Taxa Legal (Lei 14.905)', 'IPCA (IBGE) + juros SELIC−IPCA. Padrão legal desde 30/08/2024.'],
+        'tema810' => ['IPCA-E + 1% a.m. (Tema 810)', 'IPCA-E (IBGE). Fazenda Pública / períodos anteriores. STF RE 870.947.'],
         'selic_pura' => ['SELIC pura', 'SELIC acumulada — correção e juros já embutidos.'],
         'personalizado' => ['Personalizado', 'Índice e juros por fase, conforme contrato ou sentença.'],
     ];
@@ -340,7 +338,10 @@
     <template id="tpl-lancamento">
         <tr>
             <td class="px-2 py-2">
-                <select data-l="tipo" class="w-full border border-gray-300 rounded text-sm py-1">
+                {{-- `auth-control` como os inputs da linha: com `py-1` o select saía do contrato de
+                     altura e ficava mais baixo que Descrição/Valor/Data ao lado. --}}
+                <select data-l="tipo"
+                        class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     @foreach($tiposLancamento as $v => $rot)
                         <option value="{{ $v }}">{{ $rot }}</option>
                     @endforeach
@@ -382,8 +383,8 @@
                 <div>
                     <label class="block text-sm text-gray-500 mb-1">Índice</label>
                     <select data-f="indice" class="w-full border border-gray-300 rounded text-sm py-1">
-                        @foreach($indices as $slug => $rot)
-                            <option value="{{ $slug }}">{{ $rot }}</option>
+                        @foreach($indices as $slug => $ind)
+                            <option value="{{ $slug }}" title="{{ $ind['nome'] }}">{{ $ind['rotulo'] }}</option>
                         @endforeach
                         <option value="nenhum">Sem correção</option>
                     </select>
@@ -396,7 +397,7 @@
                     <label class="block text-sm text-gray-500 mb-1">Juros por série</label>
                     <select data-f="juros_indice" class="w-full border border-gray-300 rounded text-sm py-1">
                         <option value="">— Taxa fixa —</option>
-                        <option value="poupanca">Poupança</option>
+                        <option value="poupanca">Poupança (BCB)</option>
                     </select>
                 </div>
             </div>

@@ -8,6 +8,7 @@ use App\Services\Correcao\Regime\RegimePersonalizado;
 use App\Services\Correcao\Regime\RegimeSelicPura;
 use App\Services\Correcao\Regime\RegimeTaxaLegal;
 use App\Services\Correcao\Regime\RegimeTema810;
+use App\Services\Correcao\SidraClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -34,6 +35,8 @@ it('slug desconhecido cai na Taxa Legal (default legal atual)', function () {
 
 it('personalizado: fase com juros_indice cria juros indexados', function () {
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
     $this->mock(BcbClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));

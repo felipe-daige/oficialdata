@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-15
+atualizado: 2026-09-24
 owner: OficialData
 tags: [produtos, calculos, atualizacao-judicial]
 ---
@@ -104,7 +104,9 @@ app/Services/Correcao/
   PresetSentenca.php            presets 'particular' / 'fazenda' com os marcos legais
   RepositorioIndices.php        cache 24h → client → fallback em banco
   BcbClient.php                 fonte: poupança, TR, CDI, TJLP
-  IpeadataClient.php            fonte: IPCA, INPC, IGP-M, IGP-DI, INCC, IPCA-E, SELIC
+  CatalogoIndices.php           sigla, nome, publicador e origem de cada índice (rótulos + citação)
+  SidraClient.php               fonte primária do IPCA (IBGE/SIDRA, t.1737 v.2266)
+  IpeadataClient.php            fonte: INPC, IGP-M, IGP-DI, INCC, IPCA-E, SELIC + reserva do IPCA
   IndiceIndisponivelException.php
   Regime/{Fase,RegimeCalculo,RegimeFactory,RegimeTaxaLegal,
           RegimeTema810,RegimeSelicPura,RegimePersonalizado}.php
@@ -145,8 +147,22 @@ Não havia **nada** de correção monetária no fiscaldock antes disto: zero SEL
 `indices_economicos_cache` destravam isso de brinde; se o Clearance for monetizar exposição com
 SELIC, deve ler daqui em vez de criar série paralela.
 
-Slugs servidos: `ipca`, `ipcae`, `selic`, `inpc`, `igpm`, `igpdi`, `inccdi` (IPEADATA) e
-`poupanca`, `tr`, `cdi`, `tjlp` (BCB).
+Slugs servidos: `ipca` (IBGE/SIDRA, com IPEADATA de reserva), `ipcae`, `selic`, `inpc`, `igpm`,
+`igpdi`, `inccdi` (IPEADATA) e `poupanca`, `tr`, `cdi`, `tjlp` (BCB).
+
+**IPCA direto do IBGE (2026-09-24).** Cumprimento de sentença cita "IPCA/IBGE", então a fonte
+primária virou o SIDRA (`SidraClient`, tabela 1737, variável 2266, base dez/1993 = 100). O
+IPEADATA republica a MESMA série — conferido: 561 meses de 12/1979 a 08/2026, zero divergência —,
+por isso fica de reserva sem misturar escala no `indices_economicos_cache`. Ordem: SIDRA → IPEADATA
+→ banco. ⚠️ O `SidraClient` é opcional no construtor do `RepositorioIndices` e é resolvido por
+`app()` no corpo: o container do Laravel não autowira parâmetro opcional, e na 1ª versão o SIDRA
+ficou `null` em produção sem nenhum erro.
+
+**Rótulo diz quem publica (2026-09-24).** `CatalogoIndices` é a fonte única de sigla, nome por
+extenso, publicador e origem da série: dropdown, regimes, memória, Excel e PDF mostram
+"IPCA (IBGE)", "IGP-M (FGV)", "Poupança (BCB)". O PDF ganha a seção **Fontes dos índices** com a
+citação completa de cada índice usado (inclui a SELIC dos juros da Taxa Legal, lida da base legal).
+Não reintroduzir rótulo hardcoded em regime nem `strtoupper($slug)` — dava "IPCAE" e "POUPANCA".
 
 ## Invariantes que não podem ser "simplificadas"
 

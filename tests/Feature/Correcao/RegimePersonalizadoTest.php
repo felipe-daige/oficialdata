@@ -6,11 +6,14 @@ use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\Regime\Fase;
 use App\Services\Correcao\Regime\RegimePersonalizado;
+use App\Services\Correcao\SidraClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 beforeEach(function () {
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
     $this->mock(BcbClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
@@ -109,7 +112,7 @@ it('label multi-fase concatena os índices distintos na ordem', function () {
         new Fase('ipcae', 0.0, false, Carbon::parse('2024-10-01')),
     ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-30'), rendeJuros: true);
 
-    expect($r['indice_label'])->toBe('IPCA · IPCAE');
+    expect($r['indice_label'])->toBe('IPCA (IBGE) · IPCA-E (IBGE)');
 });
 
 it('deJuros posterga o início dos juros dentro do intervalo', function () {
@@ -194,5 +197,5 @@ it('label da fase inclui o índice de juros', function () {
     $r = regimePersonalizado([new Fase('tr', 0.0, false, null, 'poupanca')])
         ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
 
-    expect($r['indice_label'])->toBe('TR + POUPANCA');
+    expect($r['indice_label'])->toBe('TR (BCB) + Poupança (BCB)');
 });

@@ -9,6 +9,7 @@ use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\PresetSentenca;
 use App\Services\Correcao\Regime\RegimeFactory;
+use App\Services\Correcao\SidraClient;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Cache;
  */
 beforeEach(function () {
     $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(SidraClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
     $this->mock(BcbClient::class)
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));

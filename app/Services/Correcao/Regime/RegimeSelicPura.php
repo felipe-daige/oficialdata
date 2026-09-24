@@ -18,7 +18,7 @@ class RegimeSelicPura implements RegimeCalculo
         ?CarbonInterface $deJuros = null,
     ): array {
         $vazio = [
-            'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => 'SELIC acumulada',
+            'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => 'SELIC acumulada (BCB)',
             'defasado' => false, 'corrigido_ate' => null, 'erro' => null,
         ];
 
@@ -35,7 +35,7 @@ class RegimeSelicPura implements RegimeCalculo
         return [
             'correcao_cents' => $r['valor_corrigido_cents'] - $valorCents,
             'juros_cents' => 0, // SELIC já embutida na correção; deJuros sem efeito
-            'indice_label' => 'SELIC acumulada',
+            'indice_label' => 'SELIC acumulada (BCB)',
             'defasado' => $r['defasado'],
             'corrigido_ate' => $r['corrigido_ate'],
             'erro' => null,

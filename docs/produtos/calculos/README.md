@@ -156,7 +156,7 @@ init a cada navegação e sem a trava os listeners empilham.
 ### Cobrança
 
 **Nenhuma calculadora consome saldo nem tem gate de entitlement.** Não há provedor pago envolvido:
-as séries de índice vêm de fontes públicas gratuitas (IPEADATA, BCB) e ficam cacheadas; o custo de
+as séries de índice vêm de fontes públicas gratuitas (IBGE/SIDRA para o IPCA, IPEADATA, BCB) e ficam cacheadas; o custo de
 processo é aritmética pura. Se alguma calculadora futura precisar de fonte paga, isso muda — e a
 decisão tem que ser explícita, não herdada.
 

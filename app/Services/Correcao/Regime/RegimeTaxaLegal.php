@@ -2,6 +2,7 @@
 
 namespace App\Services\Correcao\Regime;
 
+use App\Services\Correcao\CatalogoIndices;
 use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IndiceIndisponivelException;
 use App\Services\Correcao\RepositorioIndices;
@@ -22,7 +23,7 @@ class RegimeTaxaLegal implements RegimeCalculo
         ?CarbonInterface $deJuros = null,
     ): array {
         $vazio = [
-            'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => 'IPCA',
+            'correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => CatalogoIndices::rotulo('ipca'),
             'defasado' => false, 'corrigido_ate' => null, 'erro' => null,
         ];
 
@@ -42,7 +43,7 @@ class RegimeTaxaLegal implements RegimeCalculo
         return [
             'correcao_cents' => $corrigido - $valorCents,
             'juros_cents' => $juros,
-            'indice_label' => 'IPCA',
+            'indice_label' => CatalogoIndices::rotulo('ipca'),
             'defasado' => $r['defasado'],
             'corrigido_ate' => $r['corrigido_ate'],
             'erro' => null,

@@ -192,7 +192,7 @@
             <div>
                 <p class="text-sm font-semibold text-gray-500 mb-2">7. De onde vêm os índices</p>
                 <p class="text-sm text-gray-600 leading-relaxed">
-                    Séries oficiais do <strong>IPEADATA</strong> (INPC, IPCA, IGP-M, IGP-DI, INCC-DI, IPCA-E, SELIC) e do
+                    <strong>IPCA direto do IBGE</strong> (SIDRA, tabela 1737, número-índice), com o IPEADATA de reserva. Demais séries oficiais do <strong>IPEADATA</strong> (INPC, IGP-M, IGP-DI, INCC-DI, IPCA-E, SELIC) e do
                     <strong>Banco Central</strong> (poupança, TR, CDI, TJLP). Ficam em cache por 24h; se a fonte cair, a tela
                     usa a última série gravada no banco em vez de falhar.
                 </p>
