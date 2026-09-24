@@ -227,6 +227,15 @@ regime; mexer nele muda cálculo salvo no modo avançado).
   conta independente iguais ao centavo. R$ 100.000,00 de 15/01/2014 a 31/08/2026, Fazenda →
   corrigido R$ 262.282,94, juros R$ 59.055,73 — iguais ao centavo.
 
+## Modo avançado e assistente (2026-09-24)
+
+Esta calculadora tem duas portas: o **assistente em etapas** (`?fluxo=sentenca|atualizacao`,
+[assistente.md](assistente.md)) e este editor, agora "modo avançado". O assistente não calcula
+nada: `AssistenteSentenca` traduz as respostas no MESMO payload que este editor manda, e o request o
+deriva no servidor. A memória ganhou `cumprimento_cents` (honorários do art. 523, base = principal,
+sem multa e sem sucumbência) e `total_devido_cents` (total geral + sucumbenciais + cumprimento;
+contratados fora). `total_geral_cents` não mudou de significado.
+
 ## Invariantes que não podem ser "simplificadas"
 
 - **Dinheiro é inteiro em centavos, sempre.** Nunca float no meio do cálculo. `Dinheiro::brl()`
@@ -246,6 +255,9 @@ regime; mexer nele muda cálculo salvo no modo avançado).
   `multa_sobre_juros`.
 - **Honorários**: base é `max(0, principal) + (multa, se honorarios_sobre_multa)`. Sucumbenciais e
   contratados são **independentes** — nunca um entra no cálculo do outro.
+- **Juros podem começar antes da data-base no Personalizado** (2026-09-24): o trecho anterior rende
+  juros sobre o valor nominal e não corrige (Súm. 362 + Súm. 54). Os demais regimes ainda cortam
+  os juros na data-base.
 - **`RegimePersonalizado::aplicar` é a lógica mais delicada do módulo**: quebra o intervalo em
   segmentos nas transições de fase e no início dos juros, aplica índice por segmento, e trata
   juros indexados (série, ex. poupança) separado de juros por taxa fixa. Ler linha a linha antes

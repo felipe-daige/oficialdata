@@ -22,6 +22,7 @@ Documentação por calculadora:
 | Calculadora | Pergunta que responde | Resultado | Estado |
 |---|---|---|---|
 | **Atualização de Débito Judicial** | Quanto vale **hoje** um valor de outra data? | Valor atualizado + juros + multa + honorários | ✅ Em produção |
+| ↳ **Assistente** (porta em etapas da mesma calculadora) | Quanto o réu deve no cumprimento de sentença / quanto vale hoje | Total devido, com multa e honorários do art. 523 | ✅ Em produção ([assistente.md](assistente.md)) |
 | **Cálculo de Custo de Processo** | Quanto **eu gasto** para tocar o processo? | Custo total no período + custo líquido | ✅ Em produção |
 | **Honorários** | Quanto **cobrar** pelo trabalho? | — | ⏳ Não construída |
 
@@ -195,7 +196,8 @@ A sidebar **não** ganha item novo. É um item para todas.
 | URL | O que é |
 |---|---|
 | `/app/calculos` | Listagem única. `?tipo=atualizacao\|custo` filtra |
-| `/app/atualizacao-judicial/novo` · `/{id}` | Editor da atualização |
+| `/app/atualizacao-judicial/novo?fluxo=sentenca\|atualizacao` | Assistente em etapas (cumprimento de sentença / atualizar um valor) |
+| `/app/atualizacao-judicial/novo` · `/{id}` | Editor completo (modo avançado). `/{id}` de cálculo nascido no assistente reabre no resultado dele; `?avancado=1` força o editor |
 | `/app/custo-processo/novo` · `/{id}` | Editor do custo |
 
 ### Redirects vivos
@@ -234,7 +236,8 @@ Ver [atualizacao-judicial.md](atualizacao-judicial.md) e [custo-processo.md](cus
 | Arquivo | Cobre |
 |---|---|
 | `tests/Feature/Calculos/CalculosControllerTest.php` | UNION, ordenação misturada entre tipos, escopo por conta nos dois lados, filtro, contagens, resumo por tipo, ausência de N+1 no nome do cliente |
-| `tests/Feature/Correcao/*` | Atualização de débito — motor, regimes, golden, controller |
+| `tests/Feature/Correcao/*` | Atualização de débito — motor, regimes, golden, controller; `AssistenteControllerTest` cobre o assistente |
+| `tests/Unit/Correcao/AssistenteSentencaTest.php` | Respostas do assistente → payload do motor |
 | `tests/Feature/CustoProcesso/*`, `tests/Unit/CustoProcesso/*` | Custo de processo — motor e controller |
 
 > **Sobre rodar a suíte inteira:** `tests/Feature/CommandPaletteTest.php` usa `RefreshDatabase`,
@@ -253,3 +256,4 @@ Ver [atualizacao-judicial.md](atualizacao-judicial.md) e [custo-processo.md](cus
 | 2026-07-31 | Cálculo de Custo de Processo entra em produção. **Não infere nada sobre o escritório** — fornece campos, o usuário informa valores |
 | 2026-07-31 | "Como funciona" migra da listagem para o editor de cada calculadora |
 | 2026-07-31 | Listagens separadas viram `/app/calculos`; sidebar passa de dois itens para um; modal vira a única porta de criação |
+| 2026-09-24 | Crítica de cliente ("informação demais", não achou o cálculo de sentença): a atualização ganha um **assistente em etapas** (cumprimento de sentença com/sem art. 523 + atualizar um valor) como porta padrão; o editor completo vira modo avançado. Ver [assistente.md](assistente.md) |

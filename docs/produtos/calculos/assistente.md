@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-09-24
 owner: Felipe
 tags: [produtos, calculos, assistente, cumprimento-de-sentenca]
@@ -279,3 +279,22 @@ Suíte: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/
 
 - 2026-09-24 — spec aprovada em conversa (fluxo C: cumprimento com e sem 523; editor atual vira
   avançado; decisões i/ii/iii confirmadas). Partes 2 e 3 decididas, sem spec ainda.
+- 2026-09-24 — **Parte 1 entregue.** Motor: verba `cumprimento` + `total_devido_cents`;
+  `TaxaLegalMensal` (peça única da Taxa Legal); `juros_indice` `taxa_legal` e `poupanca_juros` no
+  Personalizado; presets corrigidos. `AssistenteSentenca` + request que deriva o payload; tela
+  `assistente.blade.php` + `public/js/calculo-assistente.js`; modal com 3 cartões; Ctrl+K; editor sem o
+  bloco de presets. Suíte do módulo 177/177 (banco próprio `tests/phpunit-calculos.xml` — o
+  `oficialdata_test` é disputado por outras sessões). Tela percorrida em Chrome headless real
+  (32 verificações: travas por etapa, chips, F5, total = soma das linhas, payload).
+- **Diferenças em relação ao desenho acima, decididas na implementação:**
+  - `poupanca_juros` vale nas fases TR **e** IPCA-E do preset Fazenda (a série 196 leva a TR para
+    dentro dos juros nas duas), não só na fase TR.
+  - **Juros anteriores à data de correção passaram a contar** no Personalizado: dano moral corrige
+    desde o arbitramento (Súm. 362) e rende juros desde a citação/evento (Súm. 54, art. 405 CC). O
+    trecho anterior rende juros sobre o valor nominal, sem correção. Antes esse trecho sumia calado —
+    era justamente o caso central do assistente. Os outros regimes (Taxa Legal, Tema 810, SELIC,
+    IPCA) ainda cortam na data-base. ⚠️ Cálculo salvo no Personalizado com "juros desde" anterior à
+    data-base muda de valor ao reabrir.
+  - "Editar em detalhe" exige o cálculo salvo (o avançado abre o mesmo id).
+- Pendências: trilha da topbar ignora `?fluxo=` (as três portas mostram "Cumprimento de sentença" —
+  conserto é URL própria por fluxo); validar com login real no navegador; partes 2 e 3.
