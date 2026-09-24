@@ -42,9 +42,9 @@ it('personalizado: fase com juros_indice cria juros indexados', function () {
         ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
     IndiceEconomicoCache::whereIn('indice', ['igpm', 'poupanca'])->delete();
     IndiceEconomicoCache::insert([
-        ['indice' => 'igpm', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'igpm', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'igpm', 'mes_referencia' => '2024-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
     ]);
 

@@ -119,7 +119,7 @@ it('Taxa Legal e IPCA puro expõem o trecho do IPCA para a memória', function (
             ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'), rendeJuros: true);
 
         expect($r['trechos'])->toBe([[
-            'indice' => 'ipca', 'mes_de' => '2024-09', 'indice_de' => 100.0,
+            'indice' => 'ipca', 'mes_de' => '2024-08', 'indice_de' => 100.0,
             'mes_ate' => '2024-11', 'indice_ate' => 110.0, 'fator' => 1.1,
         ]]);
     }
@@ -152,4 +152,21 @@ it('Taxa Legal: mês sem taxa publicada nem SELIC/IPCA vira aviso, não juros in
 
     expect($r['avisos'])->toHaveCount(1)
         ->and($r['avisos'][0])->toContain('12/2024');
+});
+
+it('IPCA puro bate com a Calculadora do Cidadão do BCB (inclui o mês da data-base)', function () {
+    // Pedido de 2026-09-24: o perito da parte contrária confere pela calculadora pública do BCB,
+    // que corrige de 01/2025 a 08/2026 INCLUINDO janeiro — base = número-índice de dez/2024.
+    // Números reais do SIDRA (tabela 1737). Antes: base jan/2025 → R$ 53.665,50.
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-12-01', 'valor' => 7100.50, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2025-01-01', 'valor' => 7111.86, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2026-08-01', 'valor' => 7633.23, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    $r = app(RegimeFactory::class)->criar('ipca_puro')
+        ->aplicar(5000000, Carbon::parse('2025-01-15'), Carbon::parse('2026-08-24'), rendeJuros: true);
+
+    expect(5000000 + $r['correcao_cents'])->toBe(5375136)
+        ->and($r['trechos'][0]['mes_de'])->toBe('2024-12');
 });

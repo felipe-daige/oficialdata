@@ -126,7 +126,7 @@
             @php
                 $__ec113 = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::EC_113)->format('d/m/Y');
                 $__tema810 = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::TEMA_810)->format('d/m/Y');
-                $__poupNova = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::POUPANCA_NOVA)->format('d/m/Y');
+                $__poupNova = \Illuminate\Support\Carbon::parse(\App\Services\Correcao\PresetSentenca::POUPANCA_SERIE)->format('d/m/Y');
             @endphp
             <div>
                 <p class="text-sm font-semibold text-gray-500 mb-2">4. Regime personalizado: a linha do tempo em fases</p>
@@ -156,7 +156,7 @@
                     A ordem importa, e é sempre esta:
                 </p>
                 <ol class="text-sm text-gray-600 leading-relaxed space-y-1.5 list-decimal pl-4">
-                    <li>Cada lançamento é corrigido da sua data até a data-alvo: <span class="font-mono text-sm">corrigido = valor × (índice do mês final ÷ índice do mês inicial)</span>.</li>
+                    <li>Cada lançamento é corrigido da sua data até a data-alvo: <span class="font-mono text-sm">corrigido = valor × (índice do mês final ÷ índice do mês anterior ao da data-base)</span> — a inflação do próprio mês da data-base entra, como na Calculadora do Cidadão do Banco Central.</li>
                     <li>Os juros incidem <strong>sobre o valor já corrigido</strong>, nunca sobre o valor original.</li>
                     <li><span class="font-mono text-sm">principal = (débitos corrigidos + juros) − (créditos corrigidos + juros)</span>.</li>
                     <li>A <strong>multa</strong> é um percentual sobre o principal. A opção "multa sobre juros" decide se a base inclui os juros ou só os valores corrigidos.</li>

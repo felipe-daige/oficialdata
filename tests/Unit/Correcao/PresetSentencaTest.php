@@ -24,7 +24,7 @@ it('fazenda: TR + 0,5% a.m. → TR + poupança (Lei 12.703) → IPCA-E + poupan�
         ->and($fases[0]['indice'])->toBe('tr')
         ->and($fases[0]['juros_taxa_mensal'])->toBe(0.5)
         ->and($fases[0]['juros_indice'])->toBeNull()
-        ->and($fases[1]['data_inicio'])->toBe(PresetSentenca::POUPANCA_NOVA)
+        ->and($fases[1]['data_inicio'])->toBe(PresetSentenca::POUPANCA_SERIE)
         ->and($fases[1]['indice'])->toBe('tr')
         ->and($fases[1]['juros_indice'])->toBe('poupanca')
         ->and($fases[2]['data_inicio'])->toBe(PresetSentenca::TEMA_810)

@@ -2,11 +2,26 @@
 
 namespace App\Services\Correcao;
 
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 class CorrecaoMonetaria
 {
     public function __construct(private RepositorioIndices $repo) {}
+
+    /**
+     * Mês cujo número-índice é a BASE da correção de uma data: o anterior ao dela. Assim o fator
+     * inclui a inflação do próprio mês da data-base, como a Calculadora do Cidadão do BCB (IPCA de
+     * 01/2025 a 08/2026 = I(ago/26) ÷ I(dez/24)).
+     *
+     * Até 2026-09-24 a base era o mês da data e o fator perdia um mês de inflação: 50 mil de
+     * 15/01/2025 davam R$ 53.665,50 contra R$ 53.751,36 do BCB — diferença que a parte contrária
+     * acha conferindo pela calculadora pública.
+     */
+    public static function mesBase(CarbonInterface $data): Carbon
+    {
+        return Carbon::parse($data)->startOfMonth()->subMonthNoOverflow();
+    }
 
     /**
      * Corrige $valorCents de $de até $ate pelo $indice (inpc|ipca|igpm).

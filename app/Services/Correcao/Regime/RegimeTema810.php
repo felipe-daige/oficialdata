@@ -29,7 +29,7 @@ class RegimeTema810 implements RegimeCalculo
         }
 
         try {
-            $r = $this->correcao->corrigir($valorCents, $de->copy()->startOfMonth(), $ate->copy()->startOfMonth(), 'ipcae');
+            $r = $this->correcao->corrigir($valorCents, CorrecaoMonetaria::mesBase($de), $ate->copy()->startOfMonth(), 'ipcae');
         } catch (IndiceIndisponivelException $e) {
             return [...$vazio, 'erro' => 'Não foi possível corrigir agora — exibindo valores nominais.'];
         }

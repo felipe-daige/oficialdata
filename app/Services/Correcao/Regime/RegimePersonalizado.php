@@ -76,13 +76,18 @@ class RegimePersonalizado implements RegimeCalculo
                 continue;
             }
             $fase = $this->faseAtiva($fases, $segDe);
+            // Fronteiras em MÊS: cada segmento vai do mês anterior ao seu início até o mês anterior
+            // ao corte seguinte — o mês do corte já é da fase nova (dez/2021 é SELIC) —, e o último
+            // vai até o mês da data-alvo. Sem sobreposição, e o 1º mês da data-base entra.
+            $mesDe = CorrecaoMonetaria::mesBase($segDe);
+            $mesAte = $k === count($cortes) - 2 ? $segAte->copy()->startOfMonth() : CorrecaoMonetaria::mesBase($segAte);
 
             if ($fase->indice !== null && $fase->indice !== 'nenhum') {
                 try {
                     $r = $this->correcao->corrigir(
                         $corrigido,
-                        $segDe->copy()->startOfMonth(),
-                        $segAte->copy()->startOfMonth(),
+                        $mesDe,
+                        $mesAte,
                         $fase->indice,
                     );
                     $corrigido = $r['valor_corrigido_cents'];
@@ -106,8 +111,8 @@ class RegimePersonalizado implements RegimeCalculo
                     try {
                         $rj = $this->correcao->corrigir(
                             $corrigido,
-                            $segDe->copy()->startOfMonth(),
-                            $segAte->copy()->startOfMonth(),
+                            $mesDe,
+                            $mesAte,
                             $fase->jurosIndice,
                         );
                         $jurosTotal += (int) round($corrigido * ($rj['fator'] - 1));

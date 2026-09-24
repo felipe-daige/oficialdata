@@ -14,10 +14,12 @@ class PresetSentenca
     public const EC_113 = '2021-12-09';
 
     /**
-     * MP 567 (Lei 12.703/2012): poupança passa a render 70% da SELIC quando ela for ≤ 8,5% a.a. A
-     * série do BCB (SGS 196) só existe daqui em diante; antes, os juros eram 0,5% a.m. fixos.
+     * Início dos juros pela série da poupança do BCB (SGS 196, 1º dado em 06/2012). A MP 567 (Lei
+     * 12.703) mudou a regra em 04/05/2012, mas a regra nova só difere com SELIC ≤ 8,5% a.a. — em
+     * maio/2012 a SELIC era 9% e a poupança ainda rendia 0,5% a.m. Cortar aqui dá o mesmo número
+     * e não pede à série um mês que ela não tem (o fator usa o mês ANTERIOR como base).
      */
-    public const POUPANCA_NOVA = '2012-05-04';
+    public const POUPANCA_SERIE = '2012-06-01';
 
     /** Tema 810 STF (RE 870.947): fim da TR como correção contra a Fazenda. */
     public const TEMA_810 = '2015-03-26';
@@ -59,12 +61,12 @@ class PresetSentenca
                     'rotulo' => 'TR + 0,5% a.m. (poupança antiga, art. 1º-F da Lei 9.494/97)',
                 ],
                 [
-                    'data_inicio' => self::POUPANCA_NOVA,
+                    'data_inicio' => self::POUPANCA_SERIE,
                     'indice' => $params['indice'] ?? 'tr',
                     'juros_taxa_mensal' => 0.0,
                     'juros_composto' => false,
                     'juros_indice' => 'poupanca',
-                    'rotulo' => '04/05/2012 — Lei 12.703: TR + juros da poupança',
+                    'rotulo' => '06/2012 — Lei 12.703: TR + juros da poupança',
                 ],
                 [
                     'data_inicio' => self::TEMA_810,

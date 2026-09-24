@@ -37,10 +37,11 @@ function regimeDoPreset(string $preset): \App\Services\Correcao\Regime\RegimeCal
 // Ambas as verbas têm origem APÓS a EC 113 → o sistema resolve sozinho:
 // só a fase SELIC única gera valor, apesar de a sentença citar IGPM + 1%.
 it('golden particular: dano moral + material caem inteiros na SELIC única', function () {
-    // SELIC sintética: 2% entre nov/22 e nov/24; 2% entre nov/24 e jan/25.
+    // SELIC sintética: 4% entre out/22 e out/24; 2% entre out/24 e jan/25. A base de cada débito
+    // é o mês ANTERIOR à data (a inflação do mês da data-base entra, como no BCB).
     IndiceEconomicoCache::insert([
-        ['indice' => 'selic', 'mes_referencia' => '2022-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'selic', 'mes_referencia' => '2024-11-01', 'valor' => 104, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2022-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-10-01', 'valor' => 104, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'selic', 'mes_referencia' => '2025-01-01', 'valor' => 106.08, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
@@ -74,19 +75,21 @@ it('golden particular: dano moral + material caem inteiros na SELIC única', fun
 // nas duas primeiras fases; zerados na SELIC.
 it('golden fazenda: cruza Tema 810 e EC 113 com juros da poupança', function () {
     IndiceEconomicoCache::insert([
-        // TR: +5% entre jan/14 e mar/15.
-        ['indice' => 'tr', 'mes_referencia' => '2014-01-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'tr', 'mes_referencia' => '2015-03-01', 'valor' => 105, 'created_at' => now(), 'updated_at' => now()],
-        // IPCA-E: +10% entre mar/15 e dez/21.
-        ['indice' => 'ipcae', 'mes_referencia' => '2015-03-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'ipcae', 'mes_referencia' => '2021-12-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
-        // SELIC: +1% entre dez/21 e jan/22.
-        ['indice' => 'selic', 'mes_referencia' => '2021-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        // Fronteiras em mês: base = dez/13 (mês anterior à data-base); o mês do marco já é da fase
+        // nova, então TR vai até fev/15, IPCA-E de fev/15 a nov/21, SELIC de nov/21 a jan/22.
+        // TR: +5% entre dez/13 e fev/15.
+        ['indice' => 'tr', 'mes_referencia' => '2013-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'tr', 'mes_referencia' => '2015-02-01', 'valor' => 105, 'created_at' => now(), 'updated_at' => now()],
+        // IPCA-E: +10% entre fev/15 e nov/21.
+        ['indice' => 'ipcae', 'mes_referencia' => '2015-02-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2021-11-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
+        // SELIC: +1% entre nov/21 e jan/22.
+        ['indice' => 'selic', 'mes_referencia' => '2021-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'selic', 'mes_referencia' => '2022-01-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
         // Poupança: +6% na fase TR; +6% na fase IPCA-E.
-        ['indice' => 'poupanca', 'mes_referencia' => '2014-01-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'poupanca', 'mes_referencia' => '2015-03-01', 'valor' => 106, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'poupanca', 'mes_referencia' => '2021-12-01', 'valor' => 112.36, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2013-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2015-02-01', 'valor' => 106, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2021-11-01', 'valor' => 112.36, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
     $r = app(MotorAtualizacaoJudicial::class)->calcular(

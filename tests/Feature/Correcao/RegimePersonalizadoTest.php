@@ -20,9 +20,11 @@ beforeEach(function () {
     // Sem RefreshDatabase na suíte (ver tests/Pest.php): o array cache do
     // RepositorioIndices sobrevive o processo inteiro e venceria estas linhas.
     Cache::flush();
-    // IGP-M plano (sem correção) entre set e out/2024.
+    // IGP-M plano (sem correção) entre ago e out/2024. Agosto é a BASE de um débito de setembro:
+    // o fator inclui a inflação do mês da data-base (convenção da Calculadora do Cidadão do BCB).
     IndiceEconomicoCache::truncate();
     IndiceEconomicoCache::insert([
+        ['indice' => 'igpm', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'igpm', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'igpm', 'mes_referencia' => '2024-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
     ]);
@@ -55,13 +57,14 @@ it('1 fase composta: juros capitalizados (= comportamento atual)', function () {
 
 it('2 fases: correção encadeia (fator A × fator B)', function () {
     IndiceEconomicoCache::insert([
-        ['indice' => 'ipca',  'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'ipca',  'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'ipcae', 'mes_referencia' => '2024-10-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca',  'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca',  'mes_referencia' => '2024-09-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2024-09-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'ipcae', 'mes_referencia' => '2024-11-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
-    // Fase 1 IPCA (aberta) até 01/10; Fase 2 IPCA-E a partir de 01/10. Sem juros.
+    // Fronteiras: IPCA ago→set (base = mês anterior à data), IPCA-E set→nov (outubro já é da
+    // fase nova). Fase 1 IPCA (aberta) até 01/10; Fase 2 IPCA-E a partir de 01/10. Sem juros.
     $r = regimePersonalizado([
         new Fase('ipca', 0.0, false, null),
         new Fase('ipcae', 0.0, false, Carbon::parse('2024-10-01')),
@@ -137,11 +140,11 @@ it('deJuros posterga o início dos juros dentro do intervalo', function () {
 
 it('juros indexados: fase com juros pela poupança usa o fator da série', function () {
     IndiceEconomicoCache::insert([
-        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
-    // IGP-M plano (correção 0); poupança set→out = 1% → juros 1% de 100000 = 1000.
+    // IGP-M plano (correção 0); poupança ago→out = 1% (set e out) → juros 1% de 100000 = 1000.
     $r = regimePersonalizado([new Fase('igpm', 0.0, false, null, 'poupanca')])
         ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
 
@@ -151,12 +154,12 @@ it('juros indexados: fase com juros pela poupança usa o fator da série', funct
 it('juros indexados respeitam deJuros (só rendem após o início dos juros)', function () {
     IndiceEconomicoCache::insert([
         ['indice' => 'igpm', 'mes_referencia' => '2024-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'poupanca', 'mes_referencia' => '2024-11-01', 'valor' => 102.01, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
-    // deJuros = 01/10: só o trecho out→nov rende. Fator 102.01/101 = 1,01 → 1000.
+    // deJuros = 01/10: só outubro e novembro rendem (base set). Fator 102.01/101 = 1,01 → 1000.
     $r = regimePersonalizado([new Fase('igpm', 0.0, false, null, 'poupanca')])
         ->aplicar(
             100000,
@@ -172,7 +175,7 @@ it('juros indexados respeitam deJuros (só rendem após o início dos juros)', f
 it('fase mista: % fixa numa fase e poupança na outra', function () {
     IndiceEconomicoCache::insert([
         ['indice' => 'igpm', 'mes_referencia' => '2024-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'poupanca', 'mes_referencia' => '2024-11-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
@@ -204,9 +207,9 @@ it('label da fase inclui o índice de juros', function () {
 
 it('2 fases: um trecho por índice, cada um com seu fator', function () {
     IndiceEconomicoCache::insert([
-        ['indice' => 'ipca',  'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'ipca',  'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'ipcae', 'mes_referencia' => '2024-10-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca',  'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca',  'mes_referencia' => '2024-09-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2024-09-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'ipcae', 'mes_referencia' => '2024-11-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
@@ -216,7 +219,7 @@ it('2 fases: um trecho por índice, cada um com seu fator', function () {
     ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-30'), rendeJuros: true);
 
     expect(array_column($r['trechos'], 'indice'))->toBe(['ipca', 'ipcae'])
-        ->and($r['trechos'][0]['mes_de'])->toBe('2024-09')
+        ->and($r['trechos'][0]['mes_de'])->toBe('2024-08')
         ->and($r['trechos'][0]['fator'])->toBe(1.1)
         ->and($r['trechos'][1]['mes_ate'])->toBe('2024-11')
         ->and($r['trechos'][1]['fator'])->toBe(1.1);
@@ -224,10 +227,10 @@ it('2 fases: um trecho por índice, cada um com seu fator', function () {
 
 it('corte só de juros não parte o trecho do índice em dois', function () {
     // deJuros no meio corta o intervalo em 2 segmentos do MESMO índice — para quem confere, é
-    // uma correção só: set→nov, 100→121, fator 1,21.
+    // uma correção só: ago→nov, 100→121, fator 1,21.
     IndiceEconomicoCache::insert([
-        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'ipca', 'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'ipca', 'mes_referencia' => '2024-11-01', 'valor' => 121, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
@@ -237,7 +240,7 @@ it('corte só de juros não parte o trecho do índice em dois', function () {
     );
 
     expect($r['trechos'])->toHaveCount(1)
-        ->and($r['trechos'][0])->toMatchArray(['indice' => 'ipca', 'mes_de' => '2024-09', 'indice_de' => 100.0, 'mes_ate' => '2024-11', 'indice_ate' => 121.0])
+        ->and($r['trechos'][0])->toMatchArray(['indice' => 'ipca', 'mes_de' => '2024-08', 'indice_de' => 100.0, 'mes_ate' => '2024-11', 'indice_ate' => 121.0])
         ->and(round($r['trechos'][0]['fator'], 6))->toBe(1.21);
 });
 
@@ -252,5 +255,5 @@ it('juros por série que não cobre o início viram aviso, não zero calado', fu
         ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
 
     expect($r['avisos'])->toHaveCount(1)
-        ->and($r['avisos'][0])->toContain('Poupança (BCB)')->toContain('09/2024');
+        ->and($r['avisos'][0])->toContain('Poupança (BCB)')->toContain('08/2024');
 });

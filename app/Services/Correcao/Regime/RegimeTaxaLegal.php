@@ -32,7 +32,7 @@ class RegimeTaxaLegal implements RegimeCalculo
         }
 
         try {
-            $r = $this->correcao->corrigir($valorCents, $de->copy()->startOfMonth(), $ate->copy()->startOfMonth(), 'ipca');
+            $r = $this->correcao->corrigir($valorCents, CorrecaoMonetaria::mesBase($de), $ate->copy()->startOfMonth(), 'ipca');
             $corrigido = $r['valor_corrigido_cents'];
             $inicioJuros = $deJuros && $deJuros->greaterThan($de) ? $deJuros : $de;
             [$pctJuros, $mesesSemTaxa] = $rendeJuros ? $this->somaJurosPct($inicioJuros, $ate) : [0.0, []];

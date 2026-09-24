@@ -32,9 +32,9 @@ beforeEach(function () {
 
     Cache::flush();
     IndiceEconomicoCache::insert([
-        ['indice' => 'ipca', 'mes_referencia' => '2020-01-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2019-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'ipca', 'mes_referencia' => '2024-12-01', 'valor' => 150, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'selic', 'mes_referencia' => '2020-01-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2019-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'selic', 'mes_referencia' => '2024-12-01', 'valor' => 150, 'created_at' => now(), 'updated_at' => now()],
     ]);
 

@@ -193,15 +193,22 @@ motor de produção e refeitos à parte, direto das séries brutas do SIDRA e do
   devolvia fator 1 sem dizer nada. O preset Fazenda para débito de 2010 perdia 2 anos de juros
   (poupança só existe desde 2012) e TR antes de 2010 não corrigia. Agora devolve `aviso`, e ele
   chega às Ressalvas da tela, do PDF e do Excel. O preset Fazenda ganhou a fase "TR + 0,5% a.m." até
-  04/05/2012 (Lei 12.703).
+  06/2012, quando a série da poupança começa (`PresetSentenca::POUPANCA_SERIE`; a Lei 12.703 é de
+  04/05/2012, mas em maio a SELIC ainda estava acima de 8,5% e o rendimento era o mesmo).
 - **A 1ª variação de toda série acumulada sumia** (`IndiceAcumulado`): a base 100 caía no 1º mês. Agora
   cai no mês anterior. TR passou da diária 226 (1 chamada/ano, só desde 2010) para a mensal 7811 (TR
   do 1º dia do mês, desde 1991, 1 chamada).
 
-Com isso, Taxa Legal e Fazenda batem centavo a centavo com o cálculo independente. **Pendente de
-decisão (não é bug de código):** (a) o motor corrige de I(mês final)/I(mês inicial), ou seja, deixa
-de fora a inflação do mês da data-base; a Calculadora do Cidadão do BCB inclui esse mês (50 mil de
-15/01/2025 a 08/2026: R$ 53.665,50 × R$ 53.751,36). (b) O preset "Contra particular" usa a EC 113, que
+**Mês da data-base entra no fator (2026-09-24, decisão do Felipe).** Fator = I(mês final) ÷ I(mês
+ANTERIOR ao da data-base) — `CorrecaoMonetaria::mesBase()`, a convenção da Calculadora do Cidadão do
+BCB. Antes a base era o próprio mês e perdia um mês de inflação (50 mil de 15/01/2025 a 08/2026:
+R$ 53.665,50 → R$ 53.751,36, igual ao BCB). No Personalizado, o mês de um marco já pertence à fase
+nova (dez/2021 é SELIC; mar/2015 é IPCA-E): cada segmento vai de `mesBase(início)` a
+`mesBase(corte seguinte)`, e o último até o mês da data-alvo — sem sobrepor mês. Cálculo salvo
+muda de valor ao reabrir, porque o total é sempre derivado.
+
+Com isso, os 7 cenários batem centavo a centavo com o cálculo independente (o IGP-M difere só no
+arredondamento IPEADATA × BCB). **Pendente de decisão (não é bug de código):** (b) O preset "Contra particular" usa a EC 113, que
 é regra da Fazenda, e não corrige pela SELIC os juros vencidos até 12/2021. (c) O regime "Tema 810"
 cobra 1% a.m., mas o Tema 810 manda juros da poupança. (d) A série 196 da poupança inclui a TR, então
 a fase "TR + poupança" conta a TR duas vezes.

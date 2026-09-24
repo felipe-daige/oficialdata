@@ -130,7 +130,7 @@
                 </table>
                 @if($temRastreio)
                     <p class="small muted" style="margin-top:4px">
-                        Fator = número-índice do mês final ÷ número-índice do mês da data base. Valor corrigido = original × fator.
+                        Fator = número-índice do mês final ÷ número-índice do mês anterior ao da data base (a inflação do mês da data base entra, como na Calculadora do Cidadão do BCB). Valor corrigido = original × fator.
                     </p>
                 @endif
             @endif

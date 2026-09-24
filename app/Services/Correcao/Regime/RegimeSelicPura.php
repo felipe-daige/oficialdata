@@ -27,7 +27,7 @@ class RegimeSelicPura implements RegimeCalculo
         }
 
         try {
-            $r = $this->correcao->corrigir($valorCents, $de->copy()->startOfMonth(), $ate->copy()->startOfMonth(), 'selic');
+            $r = $this->correcao->corrigir($valorCents, CorrecaoMonetaria::mesBase($de), $ate->copy()->startOfMonth(), 'selic');
         } catch (IndiceIndisponivelException $e) {
             return [...$vazio, 'erro' => 'Não foi possível corrigir agora — exibindo valores nominais.'];
         }
