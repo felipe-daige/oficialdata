@@ -30,6 +30,7 @@ class CalculoAtualizacao extends Model
         'multa_pct', 'multa_sobre_juros', 'honorarios_sobre_multa',
         'tipo_sucumbenciais', 'pct_sucumbenciais', 'sucumbenciais_fixo_cents',
         'tipo_contratados', 'pct_contratados', 'contratados_fixo_cents',
+        'pct_cumprimento',
     ];
 
     /**
@@ -51,6 +52,10 @@ class CalculoAtualizacao extends Model
         'sucumbenciais_fixo_cents' => 'integer',
         'pct_contratados' => 'float',
         'contratados_fixo_cents' => 'integer',
+        'pct_cumprimento' => 'float',
+        // Fora do fillable de propósito: é o controller que decide gravar ou ZERAR (salvar pelo
+        // modo avançado apaga as respostas — o cálculo deixou de caber no assistente).
+        'respostas_assistente' => 'array',
     ];
 
     /** @param  Builder<self>  $query */

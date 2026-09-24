@@ -383,3 +383,11 @@ it('PDF: seção Honorários some quando os dois estão zerados, e volta quando 
     expect($render(['sucumbenciais_cents' => 0, 'contratados_cents' => 0]))->not->toContain('Sucumbenciais')
         ->and($render(['sucumbenciais_cents' => 150000, 'contratados_cents' => 0]))->toContain('Sucumbenciais');
 });
+
+// ─── Assistente: schema ────────────────────────────────────────────────────────
+
+it('calculos_atualizacao tem pct_cumprimento e respostas_assistente', function () {
+    expect(\Illuminate\Support\Facades\Schema::hasColumns('calculos_atualizacao', [
+        'pct_cumprimento', 'respostas_assistente',
+    ]))->toBeTrue();
+});

@@ -62,6 +62,14 @@ return new class extends Migration
             $table->decimal('pct_contratados', 5, 2)->nullable();
             $table->unsignedBigInteger('contratados_fixo_cents')->nullable();
 
+            // Honorários do cumprimento de sentença (art. 523 §1º CPC) — terceira verba,
+            // independente das duas acima. Ver docs/produtos/calculos/assistente.md.
+            $table->decimal('pct_cumprimento', 5, 2)->nullable();
+
+            // Respostas do assistente em etapas ({versao, fluxo, etapa, respostas}). Null = cálculo
+            // montado (ou editado) no modo avançado, que reabre no editor completo.
+            $table->jsonb('respostas_assistente')->nullable();
+
             $table->timestamps();
             $table->index(['user_id', 'updated_at']);
             $table->index(['user_id', 'cliente_id']);

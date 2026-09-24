@@ -148,7 +148,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `indices_economicos_cache` | 1.192 | `IndiceEconomicoCache` | Índices de correção. É cache persistido, não dado do usuário |
-| `calculos_atualizacao` | 0 | `CalculoAtualizacao` | Atualização de débito judicial |
+| `calculos_atualizacao` | 0 | `CalculoAtualizacao` | Atualização de débito judicial. `respostas_assistente` (jsonb, 2026-09-24) = cálculo nascido no assistente em etapas; null reabre no modo avançado. `pct_cumprimento` = honorários do art. 523. Delta aplicado à mão em prod |
 | `lancamentos_atualizacao` | 0 | `LancamentoAtualizacao` | Lançamentos do cálculo acima |
 | `calculos_custo_processo` | 0 | `CalculoCustoProcesso` | Custo de processo |
 | `itens_custo_processo` | 0 | `ItemCustoProcesso` | Itens do custo acima |
