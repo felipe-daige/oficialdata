@@ -264,6 +264,155 @@
         irPara(estado.etapa);
     };
 
+    // ── Resultado (Task 9) ───────────────────────────────────────────────────────
+    let seqPrevia = 0;
+    let recalculando = false;
+
+    function corpo(estado) {
+        return Object.assign({
+            respostas_assistente: { versao: 1, fluxo: estado.fluxo, etapa: 'resultado', respostas: estado.respostas },
+        }, estado.meta);
+    }
+
+    function tituloSugerido(estado) {
+        const nome = estado.fluxo === 'sentenca' ? 'Cumprimento de sentença' : 'Atualização de valor';
+        const partes = [estado.meta.parte_autora, estado.meta.parte_re].filter(Boolean).join(' × ');
+        return nome + ' — ' + (partes || new Date().toLocaleDateString('pt-BR'));
+    }
+
+    async function postar(url, corpoJson, extraHeaders) {
+        return fetch(url, {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() }, extraHeaders || {}),
+            body: JSON.stringify(corpoJson),
+        });
+    }
+
+    function linha(rotulo, cents, forte) {
+        return '<div class="flex justify-between' + (forte ? ' pt-2 border-t border-gray-200 font-semibold text-gray-900' : ' text-gray-700') + '">'
+            + '<dt>' + esc(rotulo) + '</dt><dd class="font-mono">' + BRL.format((cents || 0) / 100) + '</dd></div>';
+    }
+
+    function pintar(root, estado, m) {
+        const q = (n) => root.querySelector('[data-el="' + n + '"]');
+        const r = estado.respostas;
+        const soma = (campo) => (m.linhas || []).reduce((a, l) => a + (l[campo] || 0), 0);
+        const principalOriginal = soma('valor_original_cents');
+        const correcao = soma('correcao_cents');
+        const juros = m.juros_total_cents || 0;
+        // Valor original sempre; as demais linhas só quando têm valor (sem 523 → sem linha de multa).
+        const linhas = [[estado.fluxo === 'sentenca' ? 'Valor da condenação' : 'Valor original', principalOriginal]].concat([
+            ['Correção' + ((m.linhas && m.linhas[0] && m.linhas[0].indice_label) ? ' (' + m.linhas[0].indice_label + ')' : ''), correcao],
+            ['Juros', juros],
+            ['Multa do art. 523 (10%)', m.multa_cents],
+            ['Honorários do art. 523 (10%)', m.cumprimento_cents],
+            ['Honorários de sucumbência', m.sucumbenciais_cents],
+        ].filter(([, v]) => (v || 0) !== 0));
+
+        q('total').textContent = BRL.format((m.total_devido_cents || 0) / 100);
+        q('decomposicao').innerHTML = linhas.map(([rot, v]) => linha(rot, v)).join('') + linha('Total', m.total_devido_cents, true);
+        const avisos = (m.avisos || []).concat(m.erro ? [m.erro] : []);
+        q('ressalvas').classList.toggle('hidden', avisos.length === 0);
+        q('ressalvas').innerHTML = avisos.map((a) => '<p class="text-sm rounded px-3 py-1.5" style="background-color: var(--ui-tint-amber-bg, #fffbeb); color: var(--ui-tint-amber-text, #92400e);">' + esc(a) + '</p>').join('');
+        q('regime').textContent = (m.regime_label || '') + (m.base_legal ? ' — ' + m.base_legal : '');
+        q('memoria').innerHTML = (m.linhas || []).map((l) => '<p>' + esc(l.descricao) + ': ' + BRL.format(l.valor_original_cents / 100) + ' em ' + dataBr(l.data)
+            + ' → corrigido ' + BRL.format(l.valor_corrigido_cents / 100) + (l.juros_cents ? ', juros de ' + BRL.format(l.juros_cents / 100) + ' desde ' + dataBr(l.juros_desde) : '') + '.</p>').join('');
+    }
+
+    async function recalcularResultado(root, estado) {
+        const minha = ++seqPrevia;
+        recalculando = true;
+        root.querySelector('[data-el="calculando"]').classList.remove('hidden');
+        botoesExport(root, false);
+        try {
+            const resp = await postar(root.dataset.urlPrevia, corpo(estado));
+            const data = await resp.json().catch(() => ({}));
+            if (minha !== seqPrevia) return; // só a última resposta pinta
+            if (resp.status === 422) { window._assistenteMostrarErro(Object.values(data.errors || {})[0] || 'Confira as respostas.'); return; }
+            if (!resp.ok) { window._assistenteMostrarErro(data.erro || 'Serviço de índices indisponível. Tente novamente.'); return; }
+            pintar(root, estado, data.memoria);
+        } catch (e) {
+            if (minha === seqPrevia) window._assistenteMostrarErro('Falha de rede ao calcular.');
+        } finally {
+            if (minha === seqPrevia) {
+                recalculando = false;
+                root.querySelector('[data-el="calculando"]').classList.add('hidden');
+                botoesExport(root, true);
+            }
+        }
+    }
+
+    function botoesExport(root, on) {
+        root.querySelectorAll('[data-acao="pdf"],[data-acao="excel"],[data-acao="salvar"]').forEach((b) => { b.disabled = !on; });
+    }
+
+    async function exportar(root, estado, formato) {
+        if (recalculando) return; // export travado durante recálculo (README da área)
+        const url = formato === 'pdf' ? root.dataset.urlPdf : root.dataset.urlExcel;
+        try {
+            const resp = await postar(url, corpo(estado));
+            if (!resp.ok) { window._assistenteMostrarErro('Não foi possível gerar o arquivo. Tente novamente.'); return; }
+            const blob = await resp.blob();
+            const href = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = (estado.fluxo === 'sentenca' ? 'cumprimento-de-sentenca.' : 'atualizacao.') + (formato === 'pdf' ? 'pdf' : 'xlsx');
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(href);
+        } catch (e) { window._assistenteMostrarErro('Falha de rede ao exportar.'); }
+    }
+
+    async function salvar(root, estado) {
+        const id = root.dataset.salvo;
+        const c = corpo(estado);
+        if (!c.titulo) c.titulo = tituloSugerido(estado);
+        if (id) c._method = 'PUT';
+        try {
+            const resp = await postar(id ? '/app/atualizacao-judicial/' + id : '/app/atualizacao-judicial', c);
+            const data = await resp.json().catch(() => ({}));
+            if (resp.status === 422) { window._assistenteMostrarErro(Object.values(data.errors || {})[0] || 'Confira as respostas.'); return; }
+            if (!resp.ok) { window._assistenteMostrarErro('Não foi possível salvar. Tente novamente.'); return; }
+            window._assistenteApagarRascunho();
+            if (data.redirect) { if (window.spaNavigate) window.spaNavigate(data.redirect); else window.location.href = data.redirect; }
+        } catch (e) { window._assistenteMostrarErro('Falha de rede ao salvar.'); }
+    }
+
+    window._assistenteResultado = function (estado) {
+        const root = document.getElementById('calc-assistente');
+        if (!estado.meta.titulo) estado.meta.titulo = tituloSugerido(estado);
+        root.querySelectorAll('[data-m]').forEach((c) => { c.value = estado.meta[c.dataset.m] == null ? '' : estado.meta[c.dataset.m]; });
+        if (!root.dataset.resultadoInit) {
+            root.dataset.resultadoInit = '1';
+            // Título, partes, número e cliente: metadados do documento, fora das respostas (não mudam a conta).
+            root.addEventListener('input', (ev) => {
+                const c = ev.target.closest('[data-m]');
+                if (!c) return;
+                estado.meta[c.dataset.m] = c.dataset.m === 'cliente_id' ? (c.value ? +c.value : null) : c.value;
+            });
+            root.addEventListener('change', (ev) => {
+                const c = ev.target.closest('select[data-m]');
+                if (c) estado.meta.cliente_id = c.value ? +c.value : null;
+            });
+            root.addEventListener('change', (ev) => { if (ev.target.matches('[data-etapa="resultado"] [data-r="data_calculo"]')) recalcularResultado(root, estado); });
+            root.addEventListener('click', (ev) => {
+                const a = ev.target.closest('[data-acao]');
+                if (!a) return;
+                if (a.dataset.acao === 'pdf') exportar(root, estado, 'pdf');
+                if (a.dataset.acao === 'excel') exportar(root, estado, 'excel');
+                if (a.dataset.acao === 'salvar') salvar(root, estado);
+                if (a.dataset.acao === 'avancado') {
+                    ev.preventDefault();
+                    const id = root.dataset.salvo;
+                    if (!id) { window._assistenteMostrarErro('Salve o cálculo antes de editar em detalhe.'); return; }
+                    if (!confirm('Ao editar em detalhe, este cálculo passa a abrir sempre no modo avançado. Continuar?')) return;
+                    const url = '/app/atualizacao-judicial/' + id + '?avancado=1';
+                    if (window.spaNavigate) window.spaNavigate(url); else window.location.href = url;
+                }
+            });
+        }
+        recalcularResultado(root, estado);
+    };
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.initCalculoAssistente);
     else window.initCalculoAssistente();
 })();

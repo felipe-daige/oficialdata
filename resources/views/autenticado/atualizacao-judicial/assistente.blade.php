@@ -182,8 +182,56 @@
         </section>
     @endif
 
-    {{-- Resultado (Task 9 preenche). --}}
-    <section data-etapa="resultado" class="hidden"></section>
+    {{-- Resultado: o número grande primeiro; memória técnica recolhida (completa no PDF). --}}
+    <section data-etapa="resultado" class="hidden space-y-4">
+        <div class="bg-white rounded border border-gray-300 p-5">
+            <div class="flex items-start justify-between gap-3">
+                <input type="text" data-m="titulo" maxlength="255" aria-label="Título do cálculo"
+                       class="flex-1 text-base font-semibold text-gray-900 border-0 border-b border-transparent hover:border-gray-300 focus:border-gray-500 focus:ring-0 px-0">
+                <button type="button" data-ir="{{ $fluxo === 'sentenca' ? 'reu' : 'valor' }}" class="text-sm text-gray-600 underline whitespace-nowrap">Editar respostas</button>
+            </div>
+            <p class="text-sm text-gray-500 mt-4">Total devido em <input type="date" data-r="data_calculo" class="auth-control inline-block w-auto px-2 border border-gray-300 rounded text-sm"></p>
+            <p data-el="total" class="text-3xl sm:text-4xl font-bold text-gray-900 font-mono mt-1">—</p>
+            <p data-el="calculando" class="hidden text-sm text-gray-500 mt-1">calculando…</p>
+
+            <dl data-el="decomposicao" class="mt-5 space-y-1.5 text-sm"></dl>
+            <div data-el="ressalvas" class="hidden mt-4 space-y-1"></div>
+
+            <div class="flex flex-wrap gap-2 mt-5">
+                <button type="button" data-acao="pdf" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50">Baixar PDF</button>
+                <button type="button" data-acao="excel" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50">Excel</button>
+                <button type="button" data-acao="salvar" class="auth-control px-5 bg-gray-800 text-white rounded text-sm font-medium hover:bg-gray-700">Salvar</button>
+            </div>
+        </div>
+
+        {{-- Dados que só vão para o documento — recolhidos para não poluir; vêm do processo quando há. --}}
+        <details class="bg-white rounded border border-gray-300">
+            <summary class="px-5 py-3 text-sm font-medium text-gray-700 cursor-pointer">Dados do processo no documento (opcional)</summary>
+            <div class="px-5 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" data-m="parte_autora" maxlength="255" placeholder="Parte autora" class="auth-control w-full px-2 border border-gray-300 rounded text-sm">
+                <input type="text" data-m="parte_re" maxlength="255" placeholder="Parte ré" class="auth-control w-full px-2 border border-gray-300 rounded text-sm">
+                <input type="text" data-m="numero_processo" maxlength="255" placeholder="Número do processo" class="auth-control w-full px-2 border border-gray-300 rounded text-sm font-mono">
+                <select data-m="cliente_id" class="auth-control w-full border border-gray-300 rounded text-sm">
+                    <option value="">Sem cliente</option>
+                    @foreach($clientes as $cli)<option value="{{ $cli['id'] }}">{{ $cli['nome'] }}</option>@endforeach
+                </select>
+            </div>
+        </details>
+
+        <details class="bg-white rounded border border-gray-300">
+            <summary class="px-5 py-3 text-sm font-medium text-gray-700 cursor-pointer">Como chegamos nesse número</summary>
+            <div class="px-5 pb-4 text-sm text-gray-600 space-y-2">
+                <p data-el="regime"></p>
+                <div data-el="memoria"></div>
+                <p class="text-gray-500">A memória completa, com os números-índice de cada mês e as fontes, sai no PDF.</p>
+            </div>
+        </details>
+
+        <p class="text-sm text-gray-500">
+            Precisa de algo que as perguntas não cobrem (vários valores, pagamentos parciais, fases à mão)?
+            <a href="#" data-acao="avancado" class="underline text-gray-700">Editar em detalhe</a>
+        </p>
+    </section>
 
     <div data-el="navegacao" class="flex items-center justify-between mt-4">
         <button type="button" data-acao="voltar" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50">Voltar</button>

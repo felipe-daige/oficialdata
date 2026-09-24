@@ -205,3 +205,24 @@ it('com ?processo= o assistente traz as sugestões do processo do usuário, nunc
     $alheio->delete();
     $meu->delete();
 });
+
+it('PDF e Excel exportam direto das respostas, sem salvar', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('app.atualizacao-judicial.exportar.pdf'), ['respostas_assistente' => respostasHttp()])
+        ->assertOk()->assertHeader('content-type', 'application/pdf');
+    $this->actingAs($user)->post(route('app.atualizacao-judicial.exportar.excel'), ['respostas_assistente' => respostasHttp()])
+        ->assertOk();
+
+    expect(CalculoAtualizacao::where('user_id', $user->id)->count())->toBe(0);
+});
+
+it('a tela de resultado tem o total, os dados do documento recolhidos e o caminho para o avançado', function () {
+    $html = $this->actingAs(User::factory()->create())
+        ->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
+
+    expect($html)->toContain('data-el="total"')
+        ->and($html)->toContain('Dados do processo no documento (opcional)')
+        ->and($html)->toContain('data-acao="avancado"')
+        ->and($html)->toContain('Como chegamos nesse número');
+});
