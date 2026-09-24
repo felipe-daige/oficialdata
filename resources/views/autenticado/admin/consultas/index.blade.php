@@ -33,7 +33,7 @@
         || filled($filtros['lote'] ?? null);
 @endphp
 <div class="min-h-screen bg-gray-100">
-    <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+    <div class="admin-page trilha-pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6">
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Trilha de consultas</h1>
             <p class="text-sm text-gray-500 mt-0.5">
@@ -154,24 +154,26 @@
             </div>
         @endif
 
-        <div class="bg-white rounded border border-gray-300 overflow-hidden">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-base font-semibold text-gray-900">
+        <div class="bg-white rounded border border-gray-300 overflow-hidden trilha-caixa">
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 trilha-resumo">
+                <span class="text-base font-semibold text-gray-900 trilha-resumo__titulo">
                     {{ number_format($lotes->total(), 0, ',', '.') }} pedido(s) ·
                     {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s)
                 </span>
                 {{-- Os dois lados do dinheiro na mesma faixa: o custo vem do ledger `provedor_custos`
                      (o que o fornecedor faturou), o cobrado é do LOTE inteiro e já LÍQUIDO de estorno. --}}
-                <span class="text-sm text-gray-500"
+                <span class="text-sm text-gray-500 trilha-resumo__dinheiro"
                       title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado.">
-                    custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo) }}</strong>
-                    · cobrado nos lotes <strong class="text-gray-900">{{ Dinheiro::brl($resumo->cobrado) }}</strong>
-                    · margem <strong style="color:{{ $resumo->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($resumo->margem) }}</strong>
+                    {{-- Cada par rótulo/valor num `trilha-kpi`: no celular os três viram blocos
+                         lado a lado em vez de uma frase que quebrava no meio do valor. --}}
+                    <span class="trilha-kpi">custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo) }}</strong></span>
+                    <span class="trilha-sep">·</span> <span class="trilha-kpi">cobrado nos lotes <strong class="text-gray-900">{{ Dinheiro::brl($resumo->cobrado) }}</strong></span>
+                    <span class="trilha-sep">·</span> <span class="trilha-kpi">margem <strong style="color:{{ $resumo->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($resumo->margem) }}</strong></span>
                     {{-- Margem cheia por falta de medição é a mentira mais convincente que uma tela
                          de dinheiro conta. Enquanto houver lote faturado sem linha no ledger, a
                          faixa DIZ que o custo está subestimado. --}}
                     @if(! $resumo->custo_medido)
-                        <span class="ml-1 px-1.5 py-0.5 rounded font-semibold"
+                        <span class="ml-1 px-1.5 py-0.5 rounded font-semibold trilha-resumo__alerta"
                               style="color:#b45309;background-color:#fef3c7"
                               title="Estes lotes têm chamada faturada pela origem e nenhuma linha em provedor_custos — o custo real é MAIOR que o exibido, e a margem, menor.">
                             {{ $resumo->lotes_sem_custo }} lote(s) sem custo medido
@@ -211,7 +213,7 @@
                                         class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
                                     <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
                                 </button>
-                                <div class="text-sm text-gray-500">{{ $lote->status }}@if($lote->origem) · {{ $lote->origem }}@endif</div>
+                                <div class="text-sm text-gray-500 trilha-status">{{ $lote->status }}@if($lote->origem) · {{ $lote->origem }}@endif</div>
                             </td>
                             {{-- No celular a mesma conta se repete em TODO card: eram 4 linhas por
                                  pedido, duas delas e-mails inteiros, e um lote comia meia tela só
@@ -223,7 +225,8 @@
                                 <div class="text-sm text-gray-500 trilha-so-desktop">{{ $lote->user_email }}</div>
                                 <div class="text-sm text-gray-500 trilha-so-desktop">Conta responsável</div>
                                 @foreach($lote->executores as $executor)
-                                    <div class="text-sm text-gray-600">Executor:
+                                    {{-- No celular some quando o executor É o dono: "Felipe / Executor: Felipe" repetia o nome em todo card sem dizer nada novo. --}}
+                                    <div class="text-sm text-gray-600 {{ (int) $executor->id === (int) $lote->user_id ? 'trilha-executor--dono' : '' }}">Executor:
                                         <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }}<span class="trilha-so-desktop-inline"> — {{ $executor->email }}</span></a>
                                     </div>
                                 @endforeach
@@ -231,8 +234,14 @@
                             <td class="px-3 py-2 align-top trilha-cel--alvo" data-label="Alvo">
                                 <div>
                                     @if($lote->alvos === 1)
-                                        <div class="text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
-                                        <div class="text-sm text-gray-500 font-mono">{{ $lote->alvo_documento ? Documento::formatar($lote->alvo_documento) : '' }}</div>
+                                        {{-- Sem razão social o documento é o que identifica: um "—" na
+                                             primeira linha e o CPF embaixo parecia alvo vazio. --}}
+                                        @if(filled($lote->alvo_nome) || ! $lote->alvo_documento)
+                                            <div class="text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
+                                        @endif
+                                        @if($lote->alvo_documento)
+                                            <div class="text-sm text-gray-500 font-mono">{{ Documento::formatar($lote->alvo_documento) }}</div>
+                                        @endif
                                     @else
                                         <div class="text-gray-900">{{ $lote->alvos }} alvos</div>
                                     @endif
@@ -255,7 +264,7 @@
                             <td class="px-3 py-2 align-top text-right text-sm whitespace-nowrap trilha-cel--dinheiro" data-label="Dinheiro">
                                 {{-- Wrapper único: no card do celular a célula é flex e três divs
                                      irmãs entrariam na mesma linha, colando "cobrado" no valor. --}}
-                                <div>
+                                <div class="trilha-dinheiro">
                                     @if($lote->custo_medido)
                                         <div class="text-gray-600">{{ Dinheiro::brl($lote->custo) }} <span class="text-gray-500">custo</span></div>
                                     @else
@@ -421,6 +430,81 @@
         .trilha-lotes .trilha-cel--pedido > * {
             white-space: nowrap;
         }
+    }
+
+    /* Celular (2026-09-24): um card por pedido, sem a moldura da caixa em volta — antes era card
+       dentro de card, com borda e respiro dobrados. Escopo `.trilha-pagina` para ganhar do
+       `.tabela-cards` genérico do app.css sem mexer nele (lá o `tr` vira card branco). */
+    @media (max-width: 767px) {
+        .trilha-pagina .trilha-caixa { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+        .trilha-pagina .trilha-resumo {
+            display: block; padding: .75rem; margin-bottom: .75rem;
+            background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: .5rem;
+        }
+        .trilha-pagina .trilha-resumo__titulo { display: block; font-size: .9375rem; margin-bottom: .5rem; }
+        .trilha-pagina .trilha-resumo__dinheiro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+        .trilha-pagina .trilha-sep { display: none; }
+        .trilha-pagina .trilha-kpi { display: flex; flex-direction: column; font-size: .75rem; line-height: 1.3; }
+        .trilha-pagina .trilha-kpi strong { font-size: .9375rem; }
+        .trilha-pagina .trilha-resumo__alerta { grid-column: 1 / -1; margin: 0 !important; justify-self: start; }
+
+        .trilha-pagina .trilha-lotes > tbody {
+            display: block; margin-bottom: .5rem; overflow: hidden;
+            background: var(--ui-surface); border: 1px solid var(--ui-border) !important; border-radius: .5rem;
+        }
+        .trilha-pagina .trilha-lotes > tbody[data-aberto="1"] { border-color: var(--ui-action) !important; }
+        .trilha-pagina .trilha-lotes .trilha-lote-cab {
+            margin: 0; border: 0; border-radius: 0; background: transparent; padding: .5rem 0;
+            grid-template-areas:
+                "pedido   data"
+                "alvo     alvo"
+                "usuario  usuario"
+                "fontes   fontes"
+                "dinheiro dinheiro";
+            gap: .125rem .5rem;
+        }
+        .trilha-pagina .trilha-lotes .trilha-lote-cab > td { padding: .125rem .75rem !important; }
+        .trilha-pagina .trilha-lotes .trilha-cel--pedido { justify-content: flex-start; align-items: center; }
+        .trilha-pagina .trilha-status {
+            font-size: .75rem; padding: .0625rem .375rem; border-radius: .25rem;
+            background: var(--ui-surface-strong); color: var(--ui-text-soft);
+        }
+        .trilha-pagina .trilha-lotes .trilha-cel--data { font-size: .8125rem; }
+        .trilha-pagina .trilha-lotes .trilha-cel--alvo .text-gray-900 { font-weight: 600; }
+        .trilha-pagina .trilha-lotes .trilha-cel--usuario { font-size: .8125rem; }
+        .trilha-pagina .trilha-executor--dono { display: none; }
+        .trilha-pagina .trilha-lotes .trilha-cel--fontes { padding-top: .375rem !important; }
+        .trilha-pagina .trilha-lotes .trilha-cel--fontes > div:first-child { display: none; }
+        .trilha-pagina .trilha-lotes .trilha-cel--dinheiro,
+        .trilha-pagina .trilha-lotes .trilha-cel--dinheiro > * { text-align: left; white-space: normal; }
+        .trilha-pagina .trilha-lotes .trilha-cel--dinheiro { margin-top: .375rem; padding-top: .5rem !important; border-top: 1px dashed var(--ui-border-soft) !important; }
+        .trilha-pagina .trilha-dinheiro { display: flex; flex-wrap: wrap; gap: .125rem .875rem; font-size: .8125rem; }
+
+        .trilha-pagina .trilha-lotes .trilha-fontes { border-top: 1px solid var(--ui-border-soft) !important; background: var(--ui-surface-muted) !important; padding-top: .5rem !important; }
+        /* Data e custo dividiam a mesma linha com rótulos em caixa-alta de 14px e se sobrepunham
+           ("16:59" por baixo de "CUSTO PROVEDOR"). Rótulo pequeno e sem caixa-alta, colado ao
+           valor, e data sozinha na linha dela. */
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela tr {
+            background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: .375rem;
+            grid-template-areas:
+                "alvo       alvo"
+                "fonte      fonte"
+                "resultado  resultado"
+                "codigo     custo"
+                "data       data";
+            gap: .125rem .75rem;
+        }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela td[data-label] {
+            display: flex; justify-content: flex-start; align-items: baseline; gap: .375rem; font-size: .8125rem;
+        }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela td[data-label]::before {
+            font-size: .75rem; font-weight: 600; text-transform: none; letter-spacing: 0; margin: 0;
+        }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo { justify-content: flex-end; }
+        /* O `min-width: 0` genérico espremia o código até "20 / 0" ao lado de "não faturada". */
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo { flex-wrap: wrap; }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo > * { white-space: nowrap; flex-shrink: 0; }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--fonte > div > div:first-child { font-weight: 600; }
     }
 
     /* O que só o desktop tem espaço para repetir em todo card. Não é "detalhe escondido": é a
