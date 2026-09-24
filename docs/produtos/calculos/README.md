@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-15
+atualizado: 2026-09-24
 owner: OficialData
 tags: [produtos, calculos]
 ---
@@ -15,6 +15,7 @@ Documentação por calculadora:
 
 - [Atualização de Débito Judicial](atualizacao-judicial.md)
 - [Cálculo de Custo de Processo](custo-processo.md)
+- [Assistente em etapas — cumprimento de sentença e atualização simples](assistente.md) (spec, pendente)
 
 ## As calculadoras
 
