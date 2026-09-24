@@ -92,9 +92,9 @@
             <span class="text-sm text-gray-500 shrink-0">{{ $emDias($c->created_at) }}</span>
         </div>
         <div class="flex items-center gap-1.5 mt-0.5">
-            <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white"
+            <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
                   style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
-                {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'nunca contatado' }}
+                {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'Nunca contatado' }}
             </span>
             <span class="text-sm text-gray-500 truncate">{{ $servico->rotuloPersona($c->persona) }}</span>
         </div>

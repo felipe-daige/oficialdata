@@ -35,21 +35,12 @@
 
         @include('autenticado.marketing.partials.nav', ['tab' => 'funil'])
 
+        @include('autenticado.marketing.partials.avisos')
+
         {{-- Fila de hoje repetida aqui de propósito: quem abre o funil para ler o mês não pode
-             precisar voltar na lista para descobrir que há retorno vencido agora. --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-            @foreach([
-                ['Retorno atrasado', $kpis['atrasado'], '#b91c1c', '/app/marketing?dias=0&situacao=atrasado'],
-                ['Retorno hoje', $kpis['retorno_hoje'], '#7c3aed', '/app/marketing?dias=0&situacao=retorno_hoje'],
-                ['Aguardando resposta', $kpis['aguardando'], '#b45309', '/app/marketing?dias=0&situacao=aguardando'],
-                ['Sem contato (30d)', $kpis['sem_contato'], '#475569', '/app/marketing?dias=30&situacao=sem_contato'],
-            ] as [$rotulo, $valor, $cor, $href])
-                <a href="{{ $href }}" data-link class="bg-white rounded border border-gray-300 p-3 block hover:border-gray-400">
-                    <p class="text-sm font-semibold text-gray-500">{{ $rotulo }}</p>
-                    <p class="text-2xl font-bold mt-1 tabular-nums" style="color:{{ $valor > 0 ? $cor : '#9ca3af' }}">{{ $fmtN($valor) }}</p>
-                </a>
-            @endforeach
-        </div>
+             precisar voltar na lista para descobrir que há retorno vencido agora. É a MESMA peça
+             da lista — mesma ordem, mesmos destinos. --}}
+        @include('autenticado.marketing.partials.fila-kpis')
 
         {{-- ───────────────────────────── Funil ───────────────────────────── --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
@@ -148,24 +139,24 @@
                         <span class="text-base font-semibold text-gray-900">{{ $titulo }}</span>
                     </div>
                     <table class="w-full text-sm tabela-cards">
-                        <thead class="bg-white text-sm text-gray-500">
+                        <thead class="bg-gray-50 text-sm font-semibold text-gray-600">
                             <tr>
-                                <th class="text-left px-3 py-2">{{ $coluna }}</th>
-                                <th class="text-right px-3 py-2">Cadastros</th>
-                                <th class="text-right px-3 py-2">Contatados</th>
-                                <th class="text-right px-3 py-2">Clientes</th>
+                                <th class="text-left px-4 py-3">{{ $coluna }}</th>
+                                <th class="text-right px-4 py-3">Cadastros</th>
+                                <th class="text-right px-4 py-3">Contatados</th>
+                                <th class="text-right px-4 py-3">Clientes</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                         @forelse($linhas as $linha)
                             <tr>
-                                <td class="px-3 py-2 text-gray-700" data-label="{{ $coluna }}">{{ $linha['rotulo'] }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums text-gray-700" data-label="Cadastros">{{ $fmtN($linha['cadastros']) }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums text-gray-500" data-label="Contatados">{{ $fmtN($linha['contatados']) }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums text-gray-700" data-label="Clientes">{{ $fmtN($linha['converteram']) }}</td>
+                                <td class="px-4 py-2 text-gray-700" data-label="{{ $coluna }}">{{ $linha['rotulo'] }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums text-gray-700" data-label="Cadastros">{{ $fmtN($linha['cadastros']) }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums text-gray-500" data-label="Contatados">{{ $fmtN($linha['contatados']) }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums text-gray-700" data-label="Clientes">{{ $fmtN($linha['converteram']) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-3 py-6 text-center text-gray-500">Nada nesta janela.</td></tr>
+                            <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500">Nada nesta janela.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
@@ -179,32 +170,38 @@
                 <span class="text-base font-semibold text-gray-900">Quem registrou contato nesta janela</span>
             </div>
             <table class="w-full text-sm tabela-cards">
-                <thead class="bg-white text-sm text-gray-500">
+                <thead class="bg-gray-50 text-sm font-semibold text-gray-600">
                     <tr>
-                        <th class="text-left px-3 py-2">Pessoa</th>
-                        <th class="text-right px-3 py-2">Registros</th>
-                        <th class="text-right px-3 py-2">Pessoas alcançadas</th>
-                        <th class="text-right px-3 py-2">Reuniões</th>
-                        <th class="text-right px-3 py-2">Clientes</th>
+                        <th class="text-left px-4 py-3">Pessoa</th>
+                        <th class="text-right px-4 py-3">Registros</th>
+                        <th class="text-right px-4 py-3">Pessoas alcançadas</th>
+                        <th class="text-right px-4 py-3">Reuniões</th>
+                        <th class="text-right px-4 py-3">Clientes</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                 @forelse($equipe as $linha)
                     <tr>
-                        <td class="px-3 py-2 text-gray-700" data-label="Pessoa">{{ $linha['autor'] }}</td>
-                        <td class="px-3 py-2 text-right tabular-nums text-gray-700" data-label="Registros">{{ $fmtN($linha['registros']) }}</td>
-                        <td class="px-3 py-2 text-right tabular-nums text-gray-500" data-label="Pessoas alcançadas">{{ $fmtN($linha['pessoas']) }}</td>
-                        <td class="px-3 py-2 text-right tabular-nums text-gray-500" data-label="Reuniões">{{ $fmtN($linha['agendados']) }}</td>
-                        <td class="px-3 py-2 text-right tabular-nums text-gray-700" data-label="Clientes">{{ $fmtN($linha['convertidos']) }}</td>
+                        <td class="px-4 py-2 text-gray-700" data-label="Pessoa">{{ $linha['autor'] }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-gray-700" data-label="Registros">{{ $fmtN($linha['registros']) }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-gray-500" data-label="Pessoas alcançadas">{{ $fmtN($linha['pessoas']) }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-gray-500" data-label="Reuniões">{{ $fmtN($linha['agendados']) }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-gray-700" data-label="Clientes">{{ $fmtN($linha['convertidos']) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">Nenhum contato registrado nesta janela.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Nenhum contato registrado nesta janela.</td></tr>
                 @endforelse
                 </tbody>
             </table>
+            {{-- 🔴 A nota de corte não é enfeite: até 22/09/2026 o `store()` gravava `autor_id` com
+                 o DONO da conta, porque o `ResolveAccountContext` troca o `$request->user()` fora
+                 das rotas pessoais. Quem digitou de fato não é recuperável nessas linhas, e sem
+                 este aviso a tabela parece dizer que o dono trabalhou por todo mundo. --}}
             <p class="px-4 py-2 text-sm text-gray-500 border-t border-gray-100">
                 Contagem de trabalho, não de mérito: um lead falado três vezes conta três registros e uma
-                pessoa alcançada. Atualizado em {{ HoraBr::agora('d/m/Y H:i') }}.
+                pessoa alcançada. <strong>Registros anteriores a 23/09/2026 aparecem no nome do dono da
+                conta</strong>, que era quem o sistema gravava como autor — quem digitou não é recuperável
+                nessas linhas. Atualizado em {{ HoraBr::agora('d/m/Y H:i') }}.
             </p>
         </div>
     </div>

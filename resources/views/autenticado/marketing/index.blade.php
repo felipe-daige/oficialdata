@@ -82,40 +82,9 @@
 
         @include('autenticado.marketing.partials.nav', ['tab' => 'clientes'])
 
-        @if(session('status'))
-            <div class="mb-4 rounded border p-3 text-sm" style="border-color:var(--ui-tint-green-border); background-color:var(--ui-tint-green-bg); color:var(--ui-tint-green-text)" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
+        @include('autenticado.marketing.partials.avisos')
 
-        @if($errors->any())
-            <div class="mb-4 rounded border p-3 text-sm" style="border-color:var(--ui-tint-red-border); background-color:var(--ui-tint-red-bg); color:var(--ui-tint-red-text)" role="alert">
-                <p class="font-bold">O contato não foi registrado.</p>
-                <ul class="mt-1 list-disc pl-5 space-y-0.5">
-                    @foreach($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach
-                </ul>
-            </div>
-        @endif
-
-        {{-- Três números, não seis. `7 dias` e `30 dias` eram filtro de data vestido de número e
-             vivem no seletor de período; o que sobra é o que diz o que fazer agora. --}}
-        <div class="grid grid-cols-3 gap-3 mb-4">
-            @foreach([
-                ['Retorno atrasado', $kpis['atrasado'], '#b91c1c', ['dias' => 0, 'situacao' => 'atrasado']],
-                ['Retorno hoje', $kpis['retorno_hoje'], '#7c3aed', ['dias' => 0, 'situacao' => 'retorno_hoje']],
-                ['Cadastros hoje', $kpis['hoje'], '#0b1f3a', ['dias' => 1, 'situacao' => 'todos']],
-            ] as [$rotulo, $valor, $cor, $destino])
-                @php
-                    $situacaoDestino = $destino['situacao'] ?? 'todos';
-                    $ativo = $filtros['situacao'] === $situacaoDestino && (int) $filtros['dias'] === (int) $destino['dias'];
-                @endphp
-                <a href="/app/marketing?{{ http_build_query(array_merge(array_diff_key($manter, ['dias' => 1]), $destino)) }}" data-link
-                   class="bg-white rounded border p-3 block hover:border-gray-400 {{ $ativo ? 'border-gray-800' : 'border-gray-300' }}">
-                    <p class="text-sm font-semibold text-gray-500">{{ $rotulo }}</p>
-                    <p class="text-2xl font-bold mt-1 tabular-nums" style="color:{{ $valor > 0 ? $cor : '#9ca3af' }}">{{ $fmtN($valor) }}</p>
-                </a>
-            @endforeach
-        </div>
+        @include('autenticado.marketing.partials.fila-kpis')
 
         {{-- O split. `lg:` porque abaixo disso a fila é a tela inteira e o clique vai para a
              ficha — duas colunas em 900px deixariam as duas ilegíveis. --}}

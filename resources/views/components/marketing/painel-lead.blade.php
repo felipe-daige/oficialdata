@@ -55,23 +55,24 @@
     <div class="bg-white rounded border border-gray-300 p-4">
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                {{-- O título é o permalink da ficha em toda moldura que NÃO é a própria ficha:
-                     é o único caminho para ela depois que o clique da fila virou `?lead=`. --}}
-                <h2 class="text-lg font-bold text-gray-900">
-                    @if($origem === 'ficha')
-                        {{ $nome }}
-                    @else
+                {{-- Na FICHA o nome não aparece aqui: o `<h1>` da página já o diz, e repetir os
+                     dois um embaixo do outro era o que sobrava da deduplicação. Nas outras duas
+                     molduras (split e thread) não existe `<h1>` daquele lead, então o card carrega
+                     o nome — e ele é o permalink da ficha, único caminho para ela depois que o
+                     clique da fila virou `?lead=`. --}}
+                @if($origem !== 'ficha')
+                    <h2 class="text-base font-semibold text-gray-900">
                         <a href="{{ route('app.marketing.clientes.show', $cliente->id) }}" data-link
                            class="hover:text-blue-700 hover:underline">{{ $nome }}</a>
-                    @endif
-                    <span class="text-sm font-mono text-gray-500">#{{ $cliente->id }}</span>
-                </h2>
+                        <span class="text-sm font-mono text-gray-500">#{{ $cliente->id }}</span>
+                    </h2>
+                @endif
                 <p class="text-sm text-gray-500 truncate">{{ $cliente->email }}</p>
                 @if($telefoneFmt)
                     <p class="text-sm text-gray-500">{{ $telefoneFmt }}</p>
                 @endif
             </div>
-            <span class="shrink-0 px-2 py-0.5 rounded text-sm font-bold uppercase text-white"
+            <span class="shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
                   style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
                 {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'nunca contatado' }}
             </span>
@@ -79,18 +80,18 @@
 
         <div class="mt-2 flex flex-wrap gap-1">
             @if($cliente->empresa)
-                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#334155">{{ \Illuminate\Support\Str::limit($cliente->empresa, 30) }}</span>
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#334155">{{ \Illuminate\Support\Str::limit($cliente->empresa, 30) }}</span>
             @endif
             @if($cliente->marketing_opt_in)
-                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#15803d">aceitou contato</span>
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#15803d">Aceitou contato</span>
             @else
-                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#b45309">não aceitou marketing</span>
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#b45309">Não aceitou marketing</span>
             @endif
             @if(! $cliente->email_verified_at)
-                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#b45309">e-mail não confirmado</span>
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#b45309">E-mail não confirmado</span>
             @endif
             @if($trialAtivo)
-                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:#7c3aed">em teste até {{ HoraBr::de($cliente->trial_expires_at, 'd/m/Y') }}</span>
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#7c3aed">Em teste até {{ HoraBr::de($cliente->trial_expires_at, 'd/m/Y') }}</span>
             @endif
         </div>
 
@@ -119,14 +120,14 @@
 
     {{-- Registro do desfecho --}}
     <div class="bg-white rounded border border-gray-300 p-4">
-        <h3 class="text-sm font-bold text-gray-500 mb-3">Atualizar a situação</h3>
+        <h3 class="text-base font-semibold text-gray-900 mb-3">Atualizar a situação</h3>
         <x-marketing.registro-contato :cliente="$cliente" :origem="$origem" :conversa-id="$conversaId" :filtros="$filtros" />
     </div>
 
     {{-- O que a pessoa respondeu no cadastro --}}
     @if($perfilDeclarado !== [])
         <div class="bg-white rounded border border-gray-300 p-4">
-            <h3 class="text-sm font-bold text-gray-500 mb-3">O que respondeu no cadastro</h3>
+            <h3 class="text-base font-semibold text-gray-900 mb-3">O que respondeu no cadastro</h3>
             <dl class="space-y-1.5">
                 @foreach($perfilDeclarado as $rotulo => $valor)
                     <div class="flex gap-2 text-sm">
@@ -140,7 +141,7 @@
 
     {{-- Histórico --}}
     <div class="bg-white rounded border border-gray-300 p-4">
-        <h3 class="text-sm font-bold text-gray-500 mb-3">Histórico de contatos</h3>
+        <h3 class="text-base font-semibold text-gray-900 mb-3">Histórico de contatos</h3>
         @forelse($historico ?? collect() as $contato)
             <div class="py-2 border-b border-gray-100 last:border-0">
                 <p class="text-sm">

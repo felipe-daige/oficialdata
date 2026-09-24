@@ -51,7 +51,9 @@ it('badge de trial ativo aparece na ficha do lead — perdido na deduplicação,
         ->assertOk()
         // Mesmo formatador que a view usa (`HoraBr::de`), e não `->format()` cru: perto da
         // virada UTC/São Paulo os dois podem imprimir dias diferentes.
-        ->assertSee('em teste até '.\App\Support\HoraBr::de($this->cliente->trial_expires_at, 'd/m/Y'));
+        // Capitalizado: o design system proíbe `uppercase` em badge, e o texto vai como frase
+        // normal — era `em teste até` enquanto o badge ainda era caixa alta.
+        ->assertSee('Em teste até '.\App\Support\HoraBr::de($this->cliente->trial_expires_at, 'd/m/Y'));
 });
 
 it('admin herda o acesso ao painel', function () {
