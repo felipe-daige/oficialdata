@@ -57,17 +57,27 @@
              data-ficha-url="{{ route('app.whatsapp.ficha', ['conversa' => '__ID__']) }}"
              data-enviar-url="{{ route('app.whatsapp.enviar', ['conversa' => '__ID__']) }}"
              data-conversa-atual="{{ $conversaSelecionada?->id }}"
-             class="flex flex-col lg:flex-row gap-4" style="height: calc(100vh - 230px); min-height: 480px">
+             {{-- `dvh`, não `vh`: no celular a barra de endereço aparece e some, e `100vh` conta
+                  sempre a altura MAIOR — a barra de digitação ficava fora da tela justamente
+                  enquanto se digitava. `dvh` acompanha o viewport de verdade. --}}
+             class="flex flex-col lg:flex-row gap-4" style="height: calc(100dvh - 230px); min-height: 420px">
 
-            {{-- Lista — altura própria no mobile (flex-col empilha), senão a thread nasce
-                 espremida ou fora da viewport sem rolar. --}}
-            <aside class="w-full lg:w-80 shrink-0 h-64 lg:h-auto bg-white rounded border border-gray-300 flex flex-col overflow-hidden">
+            {{-- 🔴 Três painéis, UM por vez no mobile (`data-wa-pane` em #wa-app manda).
+                 Antes os três empilhavam: a lista travada em 256px cabia 2 conversas e meia, a
+                 thread ficava com ~200px e a ficha não existia abaixo de 1280px. Em `lg+` nada
+                 disso vale — lista e thread lado a lado, ficha em `xl+`, como sempre foi. --}}
+            <aside id="wa-pane-lista"
+                   class="w-full lg:w-80 shrink-0 bg-white rounded border border-gray-300 flex flex-col overflow-hidden {{ ($conversaExplicita ?? false) ? 'max-lg:hidden' : '' }}">
                 <div class="p-2 border-b border-gray-200">
-                    <div class="flex flex-wrap gap-1 mb-2">
+                    {{-- No mobile os chips viram faixa que rola de lado em vez de quebrar em
+                         várias linhas: cada linha a menos é uma conversa a mais visível, e a
+                         coluna é a tela inteira ali. Em `lg+` volta a quebrar, que é o certo numa
+                         coluna de 320px. --}}
+                    <div class="flex gap-1 mb-2 overflow-x-auto lg:flex-wrap lg:overflow-x-visible">
                         @foreach($abas as $chave => $rotulo)
                             @php($ativa = $filtro === $chave)
                             <button type="button" data-wa-filtro="{{ $chave }}"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold border {{ $ativa ? 'text-white border-transparent' : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400' }}"
+                                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold border {{ $ativa ? 'text-white border-transparent' : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400' }}"
                                     @if($ativa) style="background-color:#0b1f3a" @endif>
                                 {{ $rotulo }}
                                 {{-- Contador: zero fica invisível (não some do DOM) pro JS poder
@@ -87,7 +97,8 @@
             </aside>
 
             {{-- Thread --}}
-            <section class="flex-1 min-h-0 bg-white rounded border border-gray-300 flex flex-col overflow-hidden min-w-0">
+            <section id="wa-pane-thread"
+                     class="flex-1 min-h-0 bg-white rounded border border-gray-300 flex flex-col overflow-hidden min-w-0 {{ ($conversaExplicita ?? false) ? '' : 'max-lg:hidden' }}">
                 {{-- flex-col + h-full + min-h-0: sem isto o #wa-thread vira bloco de altura
                      automática e QUEBRA a cadeia de flex da <section> — o `flex-1` do
                      #wa-mensagens deixa de valer e a barra de digitação passa a flutuar logo
@@ -117,8 +128,14 @@
                  (`atualizarPainelLead`) repõe o conteúdo a cada troca — aqui só o estado inicial.
                  `style` inline no `display`, não classe: o `xl:block` do Tailwind venceria um
                  `hidden` de classe/atributo, e o card vazio apareceria como coluna cinza. --}}
+            {{-- `max-lg:hidden lg:hidden xl:block` em vez do `hidden xl:block` de antes: o `hidden`
+                 cru fechava a ficha em TODA largura abaixo de 1280px, e no celular não havia
+                 caminho nenhum para ela — a atualização de situação, que é o ponto da feature,
+                 não existia onde mais se atende WhatsApp. Agora o mobile a abre como 3º painel
+                 (o JS tira o `max-lg:hidden`), a faixa entre lg e xl segue fechada como sempre, e
+                 o xl+ continua com a coluna fixa. --}}
             <aside id="wa-painel-lead"
-                   class="hidden xl:block w-80 shrink-0 border-l border-gray-200 overflow-y-auto p-3 bg-gray-50"
+                   class="max-lg:hidden lg:hidden xl:block w-80 shrink-0 border-l border-gray-200 overflow-y-auto p-3 bg-gray-50 max-lg:w-full max-lg:border-l-0 max-lg:rounded max-lg:border"
                    style="{{ ($painelLead ?? null) === null ? 'display:none' : '' }}">
                 @if(($painelLead ?? null) !== null)
                     @include('autenticado.whatsapp.partials.painel-lead', ['painelLead' => $painelLead, 'conversa' => $conversaSelecionada])

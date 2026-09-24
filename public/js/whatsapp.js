@@ -230,6 +230,56 @@
      * ANTERIOR — e o `action` do formulário, que é assado no servidor, gravaria o contato na
      * pessoa errada enquanto a thread na tela é de outra.
      */
+    /** Abaixo de `lg` os três painéis se revezam; em `lg+` cada um segue seu próprio breakpoint. */
+    function noMobile() {
+        return window.matchMedia('(max-width: 1023px)').matches;
+    }
+
+    /**
+     * Qual dos três painéis ocupa a tela no MOBILE: lista, thread ou ficha.
+     *
+     * 🔴 A classe é `max-lg:hidden`, nunca `hidden` cru: `hidden` fecharia o painel em TODA
+     * largura e derrubaria o split do desktop junto. Quem decide por largura é a variante do
+     * Tailwind — sem listener de resize e sem a media query repetida aqui para layout.
+     *
+     * O `historico` empilha uma entrada só no mobile, senão clicar conversas no desktop encheria
+     * o histórico do navegador com estados que não mudam nada na tela.
+     */
+    function irParaPainel(nome, historico) {
+        const paineis = {
+            lista: $('wa-pane-lista'),
+            thread: $('wa-pane-thread'),
+            ficha: $('wa-painel-lead'),
+        };
+
+        Object.keys(paineis).forEach(function (chave) {
+            if (paineis[chave]) paineis[chave].classList.toggle('max-lg:hidden', chave !== nome);
+        });
+
+        if (root) root.dataset.waPane = nome;
+
+        if (historico && noMobile()) {
+            window.history.pushState({ waPane: nome }, '');
+        }
+    }
+
+    /** Voltar do navegador recua um painel em vez de sair do inbox. */
+    function onPopState(evento) {
+        if (!noMobile()) return;
+        irParaPainel((evento.state && evento.state.waPane) || 'lista', false);
+    }
+
+    function onNavegarPainel(evento) {
+        const voltar = evento.target.closest('[data-wa-voltar]');
+        if (voltar) {
+            irParaPainel(voltar.dataset.waVoltar, false);
+            return;
+        }
+
+        const ir = evento.target.closest('[data-wa-ir]');
+        if (ir) irParaPainel(ir.dataset.waIr, true);
+    }
+
     function atualizarPainelLead(html) {
         const painel = $('wa-painel-lead');
         if (!painel) return;
@@ -601,6 +651,9 @@
         const btn = evento.target.closest('[data-wa-abrir]');
         if (btn) {
             abrirConversa(btn.dataset.waAbrir);
+            // No mobile a thread toma a tela: a lista tinha 256px fixos e a conversa ficava com o
+            // resto, duas janelinhas em que não se lê nem se digita.
+            irParaPainel('thread', true);
         }
     }
 
@@ -746,10 +799,22 @@
         montarRespostasRapidas();
         conectarSse();
 
+        // Delegado no root: o cabeçalho da thread e a ficha são REMONTADOS a cada troca de
+        // conversa, então listener preso ao botão morreria no primeiro swap.
+        root.removeEventListener('click', onNavegarPainel);
+        root.addEventListener('click', onNavegarPainel);
+
+        window.removeEventListener('popstate', onPopState);
+        window.addEventListener('popstate', onPopState);
+
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.whatsappInbox = function () {
             fecharSse();
             clearTimeout(state.buscaTimer);
+            // 🔴 `popstate` é do WINDOW e sobrevive à navegação do SPA: sem remover aqui, sair do
+            // inbox e voltar acumula um handler por visita, e cada Voltar do navegador dispararia
+            // todos eles mexendo em painéis de uma tela que já não está no DOM.
+            window.removeEventListener('popstate', onPopState);
         };
     }
 

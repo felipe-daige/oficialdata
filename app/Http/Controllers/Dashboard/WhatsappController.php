@@ -92,6 +92,12 @@ class WhatsappController extends Controller
             'contagens' => $this->contagensPorFiltro(),
             'rascunho' => $rascunho,
             'painelLead' => $this->painelLead($conversaSelecionada),
+            // Qual painel abre no MOBILE (um por vez). `?conversa=` na URL é escolha de quem
+            // clicou ou de quem recebeu o link; sem ele, `$conversaSelecionada` é só o primeiro da
+            // lista por conveniência do desktop — abrir direto naquela thread no celular seria
+            // pôr a pessoa dentro de uma conversa que ela não escolheu. Rascunho de abordagem
+            // (`?lead=`) também é escolha explícita: veio de um clique no painel de marketing.
+            'conversaExplicita' => (int) $request->query('conversa', 0) > 0 || $rascunho !== null,
         ];
 
         if ($this->isAjaxRequest($request)) {

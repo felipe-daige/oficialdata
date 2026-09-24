@@ -7,13 +7,27 @@
         $nome = $conversa->rotulo();
     @endphp
     <div class="border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-3">
+        {{-- Só no mobile: lá os três painéis se revezam, e sem isto não há volta para a lista.
+             Em `lg+` a lista está do lado, então o botão seria ruído. --}}
+        <button type="button" data-wa-voltar="lista" title="Voltar às conversas"
+                class="lg:hidden shrink-0 text-sm font-semibold px-2 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+            &larr;
+        </button>
         <button type="button" id="wa-thread-perfil-btn" title="Ver detalhes do perfil"
-                class="min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer hover:opacity-75">
+                class="min-w-0 flex-1 text-left bg-transparent border-0 p-0 cursor-pointer hover:opacity-75">
             <p id="wa-thread-nome" class="font-bold text-gray-900 truncate">{{ $nome }}</p>
             <p id="wa-thread-telefone" class="text-sm text-gray-500">
                 {{ $conversa->telefone_e164 ? \App\Support\TelefoneBr::formatar($conversa->telefone_e164) : 'Sem telefone — contato com privacidade @lid ativada' }}
             </p>
         </button>
+        {{-- A ficha é coluna fixa em `xl+`; no mobile ela é o 3º painel e precisa de porta. Só
+             aparece quando a conversa tem lead vinculado — senão o botão abriria painel vazio. --}}
+        @if($conversa->lead_user_id)
+            <button type="button" data-wa-ir="ficha"
+                    class="lg:hidden shrink-0 text-sm font-semibold px-2.5 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+                Ficha
+            </button>
+        @endif
         @php($cadastro = $conversa->cadastroVisivelPara(auth()->id()))
         @if($cadastro)
             <a href="{{ $cadastro['url'] }}" target="_blank" rel="noopener"

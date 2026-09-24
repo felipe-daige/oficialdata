@@ -8,6 +8,11 @@
 @endphp
 <div class="flex flex-col h-full min-h-0">
     <div class="px-4 py-3 border-b border-gray-200 flex items-center gap-3">
+        {{-- Mesma volta da thread real: no mobile o rascunho ocupa a tela e esconde a lista. --}}
+        <button type="button" data-wa-voltar="lista" title="Voltar às conversas"
+                class="lg:hidden shrink-0 text-sm font-semibold px-2 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+            &larr;
+        </button>
         <div class="min-w-0">
             <p class="font-bold text-gray-900 truncate">{{ $leadNome }}</p>
             <p class="text-sm text-gray-500">{{ $leadTelefone }} · primeira mensagem</p>
