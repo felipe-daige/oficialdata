@@ -313,3 +313,26 @@ it('taxa_legal com a série inacessível vira erro, como os outros juros indexad
     expect($r['juros_cents'])->toBe(0)
         ->and($r['erro'])->toBe('Não foi possível corrigir agora — exibindo valores nominais.');
 });
+
+it('poupanca_juros: juros da poupança SEM a TR (a série 196 já inclui a TR)', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'tr', 'mes_referencia' => '2013-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'tr', 'mes_referencia' => '2014-12-01', 'valor' => 105, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2013-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2014-12-01', 'valor' => 106, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // Corrigido pela TR: 100000 × 1,05 = 105000. Juros: 105000 × (1,06/1,05 − 1) = 1000.
+    // Com 'poupanca' puro seriam 6300 — a TR contada duas vezes.
+    $r = regimePersonalizado([new Fase('tr', 0.0, false, null, 'poupanca_juros')])
+        ->aplicar(100000, Carbon::parse('2014-01-01'), Carbon::parse('2014-12-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(5000)->and($r['juros_cents'])->toBe(1000);
+});
+
+it('poupanca_juros tem rótulo legível na memória', function () {
+    $r = regimePersonalizado([new Fase('tr', 0.0, false, null, 'poupanca_juros')])
+        ->aplicar(100000, Carbon::parse('2014-01-01'), Carbon::parse('2014-12-31'), rendeJuros: true);
+
+    expect($r['indice_label'])->toContain('Juros da poupança (BCB)');
+});

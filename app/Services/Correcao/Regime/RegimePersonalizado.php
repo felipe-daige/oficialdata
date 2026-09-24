@@ -127,13 +127,20 @@ class RegimePersonalizado implements RegimeCalculo
                     // segmento, sobre o valor corrigido, sem capitalizar sobre
                     // juros anteriores (juros simples).
                     try {
-                        $rj = $this->correcao->corrigir(
-                            $corrigido,
-                            $mesDe,
-                            $mesAte,
-                            $fase->jurosIndice,
-                        );
-                        $jurosTotal += (int) round($corrigido * ($rj['fator'] - 1));
+                        $serie = $fase->jurosIndice === 'poupanca_juros' ? 'poupanca' : $fase->jurosIndice;
+                        $rj = $this->correcao->corrigir($corrigido, $mesDe, $mesAte, $serie);
+                        $fator = $rj['fator'];
+                        if ($fase->jurosIndice === 'poupanca_juros') {
+                            // Só a parte de JUROS da poupança (0,5% a.m. ou 70% da SELIC): o
+                            // rendimento da série 196 já inclui a TR — somá-la de novo nos juros
+                            // contava a TR duas vezes quando ela também corrige a fase.
+                            $rt = $this->correcao->corrigir($corrigido, $mesDe, $mesAte, 'tr');
+                            $fator = $rt['fator'] > 0 ? $fator / $rt['fator'] : $fator;
+                            if (($rt['aviso'] ?? null) !== null) {
+                                $avisos[$rt['aviso']] = $rt['aviso'];
+                            }
+                        }
+                        $jurosTotal += (int) round($corrigido * ($fator - 1));
                         if (($rj['aviso'] ?? null) !== null) {
                             $avisos[$rj['aviso']] = $rj['aviso'];
                         }
@@ -234,7 +241,9 @@ class RegimePersonalizado implements RegimeCalculo
         foreach ($fases as $f) {
             $base = ($f->indice !== null && $f->indice !== 'nenhum') ? CatalogoIndices::rotulo($f->indice) : '—';
             if ($f->jurosIndice !== null) {
-                $base .= ' + '.CatalogoIndices::rotulo($f->jurosIndice);
+                $base .= ' + '.($f->jurosIndice === 'poupanca_juros'
+                    ? 'Juros da poupança (BCB)'
+                    : CatalogoIndices::rotulo($f->jurosIndice));
             }
             $labels[] = $base;
         }
