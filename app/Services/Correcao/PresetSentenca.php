@@ -21,6 +21,9 @@ class PresetSentenca
      */
     public const POUPANCA_SERIE = '2012-06-01';
 
+    /** Lei 14.905/2024: IPCA + Taxa Legal como regra supletiva a partir desta data (art. 406 CC). */
+    public const LEI_14905 = '2024-08-30';
+
     /** Tema 810 STF (RE 870.947): fim da TR como correção contra a Fazenda. */
     public const TEMA_810 = '2015-03-26';
 
@@ -33,22 +36,25 @@ class PresetSentenca
     public static function fases(string $preset, array $params = []): array
     {
         return match ($preset) {
+            // Contra particular: a EC 113 é regra da FAZENDA e não entra aqui (ponto (b) da auditoria
+            // de 2026-09-24). Até a Lei 14.905, índice da sentença + 1% a.m. (art. 406 CC + art. 161
+            // §1º CTN); dali em diante IPCA + Taxa Legal.
             'particular' => [
                 [
                     'data_inicio' => null,
-                    'indice' => $params['indice'] ?? 'igpm',
-                    'juros_taxa_mensal' => 1.0,
+                    'indice' => $params['indice'] ?? 'ipca',
+                    'juros_taxa_mensal' => (float) ($params['juros_taxa_mensal'] ?? 1.0),
                     'juros_composto' => false,
                     'juros_indice' => null,
-                    'rotulo' => 'Índice da sentença + 1% a.m.',
+                    'rotulo' => CatalogoIndices::rotulo($params['indice'] ?? 'ipca').' + '.self::pct($params['juros_taxa_mensal'] ?? 1.0).' ao mês',
                 ],
                 [
-                    'data_inicio' => self::EC_113,
-                    'indice' => 'selic',
+                    'data_inicio' => self::LEI_14905,
+                    'indice' => 'ipca',
                     'juros_taxa_mensal' => 0.0,
                     'juros_composto' => false,
-                    'juros_indice' => null,
-                    'rotulo' => '09/12/2021 — EC 113: SELIC única',
+                    'juros_indice' => 'taxa_legal',
+                    'rotulo' => 'a partir de 30/08/2024, IPCA (IBGE) + Taxa Legal (Lei 14.905)',
                 ],
             ],
             'fazenda' => [
@@ -58,23 +64,25 @@ class PresetSentenca
                     'juros_taxa_mensal' => 0.5,
                     'juros_composto' => false,
                     'juros_indice' => null,
-                    'rotulo' => 'TR + 0,5% a.m. (poupança antiga, art. 1º-F da Lei 9.494/97)',
+                    // Poupança antiga, art. 1º-F da Lei 9.494/97.
+                    'rotulo' => 'TR + 0,5% ao mês',
                 ],
                 [
                     'data_inicio' => self::POUPANCA_SERIE,
                     'indice' => $params['indice'] ?? 'tr',
                     'juros_taxa_mensal' => 0.0,
                     'juros_composto' => false,
-                    'juros_indice' => 'poupanca',
-                    'rotulo' => '06/2012 — Lei 12.703: TR + juros da poupança',
+                    // Só os juros da poupança: a TR já corrige esta fase (ponto (d) da auditoria).
+                    'juros_indice' => 'poupanca_juros',
+                    'rotulo' => 'a partir de 06/2012, TR + juros da poupança',
                 ],
                 [
                     'data_inicio' => self::TEMA_810,
                     'indice' => 'ipcae',
                     'juros_taxa_mensal' => 0.0,
                     'juros_composto' => false,
-                    'juros_indice' => 'poupanca',
-                    'rotulo' => '26/03/2015 — Tema 810: IPCA-E + poupança',
+                    'juros_indice' => 'poupanca_juros',
+                    'rotulo' => 'a partir de 26/03/2015, IPCA-E (IBGE) + juros da poupança (Tema 810)',
                 ],
                 [
                     'data_inicio' => self::EC_113,
@@ -82,11 +90,22 @@ class PresetSentenca
                     'juros_taxa_mensal' => 0.0,
                     'juros_composto' => false,
                     'juros_indice' => null,
-                    'rotulo' => '09/12/2021 — EC 113: SELIC única',
+                    'rotulo' => 'a partir de 09/12/2021, SELIC (EC 113)',
                 ],
             ],
             default => throw new \InvalidArgumentException("Preset desconhecido: {$preset}"),
         };
+    }
+
+    /** Leitura das fases em uma frase — é o texto da etapa 5 do assistente. */
+    public static function descricao(string $preset, array $params = []): string
+    {
+        return implode('; ', array_column(self::fases($preset, $params), 'rotulo')).'.';
+    }
+
+    private static function pct(float|int|string $taxa): string
+    {
+        return rtrim(rtrim(number_format((float) $taxa, 2, ',', ''), '0'), ',').'%';
     }
 
     /** @return array<string,array<int,array<string,mixed>>> mapa preset => fases */

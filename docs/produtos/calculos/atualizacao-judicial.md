@@ -208,10 +208,24 @@ nova (dez/2021 é SELIC; mar/2015 é IPCA-E): cada segmento vai de `mesBase(iní
 muda de valor ao reabrir, porque o total é sempre derivado.
 
 Com isso, os 7 cenários batem centavo a centavo com o cálculo independente (o IGP-M difere só no
-arredondamento IPEADATA × BCB). **Pendente de decisão (não é bug de código):** (b) O preset "Contra particular" usa a EC 113, que
-é regra da Fazenda, e não corrige pela SELIC os juros vencidos até 12/2021. (c) O regime "Tema 810"
-cobra 1% a.m., mas o Tema 810 manda juros da poupança. (d) A série 196 da poupança inclui a TR, então
-a fase "TR + poupança" conta a TR duas vezes.
+arredondamento IPEADATA × BCB). **Pendente de decisão (não é bug de código):** (c) O regime "Tema 810"
+cobra 1% a.m., mas o Tema 810 manda juros da poupança — continua aberto (o assistente não usa esse
+regime; mexer nele muda cálculo salvo no modo avançado).
+
+**Resolvidos em 2026-09-24 (decisão do Felipe, com o assistente — [assistente.md](assistente.md)):**
+- (b) O preset "Contra particular" deixou a EC 113 (regra da Fazenda): índice da sentença (padrão
+  IPCA) + 1% a.m. até 29/08/2024 e, a partir de 30/08/2024, IPCA + Taxa Legal
+  (`PresetSentenca::LEI_14905`). O Personalizado aceita `juros_indice = taxa_legal` — soma simples das
+  taxas oficiais, pela MESMA peça do `RegimeTaxaLegal` (`TaxaLegalMensal`).
+- (d) Juros da poupança nas fases do preset Fazenda usam `juros_indice = poupanca_juros` = fator da
+  poupança ÷ fator da TR no trecho. Vale nas DUAS fases (TR e IPCA-E): nas duas a série 196 carregava
+  a TR para dentro dos juros. `poupanca` puro segue disponível para fase montada à mão.
+- Conferência com dado real (produção, séries do cache; cálculo refeito em código independente, e a
+  Taxa Legal do cache conferida contra o SGS 29543 lido direto do BCB — 25 meses, zero divergência):
+  R$ 100.000,00 de 15/01/2024 a 31/08/2026, particular → corrigido R$ 112.696,37, juros
+  R$ 26.167,26 (1% a.m. até 29/08/2024: R$ 7.818,37; Taxa Legal 16,281703%: R$ 18.348,89) — motor e
+  conta independente iguais ao centavo. R$ 100.000,00 de 15/01/2014 a 31/08/2026, Fazenda →
+  corrigido R$ 262.282,94, juros R$ 59.055,73 — iguais ao centavo.
 
 ## Invariantes que não podem ser "simplificadas"
 

@@ -33,41 +33,35 @@ function regimeDoPreset(string $preset): \App\Services\Correcao\Regime\RegimeCal
     ]);
 }
 
-// Condenação real da prospecção (dano moral + material contra particular).
-// Ambas as verbas têm origem APÓS a EC 113 → o sistema resolve sozinho:
-// só a fase SELIC única gera valor, apesar de a sentença citar IGPM + 1%.
-it('golden particular: dano moral + material caem inteiros na SELIC única', function () {
-    // SELIC sintética: 4% entre out/22 e out/24; 2% entre out/24 e jan/25. A base de cada débito
-    // é o mês ANTERIOR à data (a inflação do mês da data-base entra, como no BCB).
+// Débito que ATRAVESSA a Lei 14.905: 1% a.m. até 29/08/2024, IPCA + Taxa Legal depois. O preset
+// contra particular não tem mais a EC 113 (regra da Fazenda) — ponto (b) da auditoria de 2026-09-24.
+it('golden particular: 1% a.m. até a Lei 14.905, IPCA + Taxa Legal depois', function () {
     IndiceEconomicoCache::insert([
-        ['indice' => 'selic', 'mes_referencia' => '2022-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'selic', 'mes_referencia' => '2024-10-01', 'valor' => 104, 'created_at' => now(), 'updated_at' => now()],
-        ['indice' => 'selic', 'mes_referencia' => '2025-01-01', 'valor' => 106.08, 'created_at' => now(), 'updated_at' => now()],
+        // IPCA: maio=100 (base de junho), jul=101, out=103,02.
+        ['indice' => 'ipca', 'mes_referencia' => '2024-05-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-07-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-10-01', 'valor' => 103.02, 'created_at' => now(), 'updated_at' => now()],
+        // Taxa Legal 0,5% a.m. em ago, set e out.
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-07-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-08-01', 'valor' => 100.5, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-09-01', 'valor' => 101.0025, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'taxa_legal', 'mes_referencia' => '2024-10-01', 'valor' => 101.5075125, 'created_at' => now(), 'updated_at' => now()],
     ]);
 
     $r = app(MotorAtualizacaoJudicial::class)->calcular(
         regimeDoPreset('particular'),
-        [
-            // Dano moral: R$ 8.000,00, correção desde 06/11/2024, juros desde a citação 17/10/2023.
-            ['tipo' => 'debito', 'descricao' => 'Dano moral', 'valor_cents' => 800000,
-                'data' => '2024-11-06', 'data_inicio_juros' => '2023-10-17'],
-            // Dano material: R$ 7.155,04, correção desde 23/11/2022, juros desde o evento 24/10/2022.
-            ['tipo' => 'debito', 'descricao' => 'Dano material', 'valor_cents' => 715504,
-                'data' => '2022-11-23', 'data_inicio_juros' => '2022-10-24'],
-        ],
-        Carbon::parse('2025-01-31'),
+        [['tipo' => 'debito', 'descricao' => 'Condenação', 'valor_cents' => 100000,
+            'data' => '2024-06-15', 'data_inicio_juros' => '2024-06-15']],
+        Carbon::parse('2024-10-31'),
         [],
     );
 
-    // Dano moral: 800000 × (106.08/104) = ×1,02 → 816000; juros 0 (SELIC única).
-    expect($r['linhas'][0]['valor_corrigido_cents'])->toBe(816000)
-        ->and($r['linhas'][0]['juros_cents'])->toBe(0);
-
-    // Dano material: 715504 × (106.08/100) = ×1,0608 → 759007; juros 0.
-    expect($r['linhas'][1]['valor_corrigido_cents'])->toBe(759007)
-        ->and($r['linhas'][1]['juros_cents'])->toBe(0);
-
-    expect($r['principal_atualizado_cents'])->toBe(816000 + 759007);
+    // Trecho 1 (15/06 → 30/08, 76 dias): 100000 × 101/100 = 101000; juros 101000 × 1% × 76/30 = 2558,67 → 2559.
+    // Trecho 2 (30/08 → 31/10): 101000 × 103,02/101 = 103020; Taxa Legal 2/31×0,5 + 0,5 + 30/31×0,5
+    //   = 1,016129% → 103020 × 1,016129% = 1046,82 → 1047.
+    $linha = $r['linhas'][0];
+    expect($linha['valor_corrigido_cents'])->toBe(103020)
+        ->and($linha['juros_cents'])->toBe(2559 + 1047);
 });
 
 // Caso Fazenda cruzando os dois marcos: TR até 26/03/2015 (Tema 810),
@@ -80,6 +74,8 @@ it('golden fazenda: cruza Tema 810 e EC 113 com juros da poupança', function ()
         // TR: +5% entre dez/13 e fev/15.
         ['indice' => 'tr', 'mes_referencia' => '2013-12-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'tr', 'mes_referencia' => '2015-02-01', 'valor' => 105, 'created_at' => now(), 'updated_at' => now()],
+        // TR plana na fase IPCA-E: denominador dos juros da poupança sem TR.
+        ['indice' => 'tr', 'mes_referencia' => '2021-11-01', 'valor' => 105, 'created_at' => now(), 'updated_at' => now()],
         // IPCA-E: +10% entre fev/15 e nov/21.
         ['indice' => 'ipcae', 'mes_referencia' => '2015-02-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
         ['indice' => 'ipcae', 'mes_referencia' => '2021-11-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
@@ -99,11 +95,12 @@ it('golden fazenda: cruza Tema 810 e EC 113 com juros da poupança', function ()
         [],
     );
 
-    // Fase TR:     100000 × 1,05  = 105000; juros poupança 6% de 105000 = 6300.
-    // Fase IPCA-E: 105000 × 1,10  = 115500; juros poupança 6% de 115500 = 6930.
-    // Fase SELIC:  115500 × 1,01  = 116655; juros 0.
+    // Fase TR:     100000 × 1,05 = 105000; juros poupança SEM TR: 1,06/1,05 − 1 = 0,952381% → 1000.
+    // Fase IPCA-E: 105000 × 1,10 = 115500; juros: poupança 1,06 / TR 1,00 (plana) = 6% → 6930.
+    // Fase SELIC:  115500 × 1,01 = 116655; juros 0.
+    // (Antes: 6300 + 6930 — a TR entrava nos juros da fase em que ela já corrigia.)
     $linha = $r['linhas'][0];
     expect($linha['valor_corrigido_cents'])->toBe(116655)
-        ->and($linha['juros_cents'])->toBe(6300 + 6930)
-        ->and($linha['subtotal_cents'])->toBe(116655 + 13230);
+        ->and($linha['juros_cents'])->toBe(1000 + 6930)
+        ->and($linha['subtotal_cents'])->toBe(116655 + 7930);
 });

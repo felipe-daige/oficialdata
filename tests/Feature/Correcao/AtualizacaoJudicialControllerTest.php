@@ -418,3 +418,10 @@ it('cálculo antigo com pct_cumprimento null vale 0', function () {
     expect($calc->pct_cumprimento)->toBeNull()
         ->and($memoria['cumprimento_cents'])->toBe(0);
 });
+
+it('o "Como funciona" descreve os presets pela leitura das próprias fases', function () {
+    $html = $this->actingAs(usuarioCalc())->get(route('app.atualizacao-judicial.create'))->getContent();
+
+    expect($html)->toContain(e(PresetSentenca::descricao('particular')))
+        ->and($html)->toContain(e(PresetSentenca::descricao('fazenda')));
+});
