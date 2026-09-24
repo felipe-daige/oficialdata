@@ -215,6 +215,40 @@ it('parâmetro ativo não pode ser removido pela rota de órfãos', function () 
     actingAs(adminConsole())->post('/app/admin/comercial/orfaos/minimum_deposit')->assertNotFound();
 });
 
+// ── Painel de edição sob demanda ─────────────────────────────────────────────────────────────
+
+it('fonte saudável não traz o form no índice: ele vem de /edicao ao abrir a linha', function () {
+    fonteMonitorada('cnd_federal');
+
+    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+
+    // A linha existe e aponta para o painel; o form de salvar dela não está no HTML.
+    expect($html)->toContain('data-fonte="cnd_federal"')
+        ->toContain('/app/admin/fontes/cnd_federal/edicao')
+        ->and($html)->not->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"');
+
+    $painel = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
+
+    expect($painel)->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"')
+        ->toContain('Limiares desta fonte')
+        ->and($painel)->not->toContain('<!DOCTYPE html>');
+});
+
+it('fonte com problema já chega com o form inline no índice', function () {
+    fonteMonitorada('cnd_federal', IntegracaoStatus::STATUS_FORA);
+
+    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+
+    expect($html)->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"');
+});
+
+it('painel de edição: 404 para chave desconhecida e 403 para não-admin', function () {
+    actingAs(adminConsole())->get('/app/admin/fontes/nao_existe/edicao')->assertNotFound();
+
+    actingAs(User::factory()->create(['is_admin' => false]))
+        ->get('/app/admin/fontes/cnd_federal/edicao')->assertForbidden();
+});
+
 // ── Pausa por env: overlay em memória, nunca editável ─────────────────────────────────────────
 
 it('fonte pausada por env não expõe controle de saúde e explica de onde vem a pausa', function () {

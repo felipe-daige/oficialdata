@@ -1224,6 +1224,9 @@ Route::middleware([
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
+            // Painel de edição sob demanda: o índice só traz inline o form da fonte com problema.
+            Route::get('/{chave}/edicao', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'edicao'])
+                ->name('edicao')->where('chave', '[a-z0-9_\-]+');
             Route::post('/{chave}', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'salvar'])
                 ->name('salvar')->where('chave', '[a-z0-9_\-]+');
         });

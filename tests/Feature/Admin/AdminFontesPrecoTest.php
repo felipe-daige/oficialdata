@@ -39,7 +39,11 @@ it('admin salva preco e desativa fonte; nao-admin bloqueado', function () {
         ->assertOk()
         ->assertSee('Admin — Fontes')
         ->assertSee('Dívida Ativa — Lista de Devedores PGFN')
-        ->assertSee('Não vendável (em manutenção)')
+        ->assertSee('Não vendável (em manutenção)');
+
+    // O aviso de autenticação mora no painel de edição, buscado sob demanda ao abrir a linha.
+    $this->actingAs($admin)->get('/app/admin/fontes/mte_certidao_debitos/edicao')
+        ->assertOk()
         ->assertSee('Exige GOV.BR, certificado A1 ou conta externa');
 
     // Um POST por fonte: o form em lote virou form por linha quando as duas telas (preço e saúde)

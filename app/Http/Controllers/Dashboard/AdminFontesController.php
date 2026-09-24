@@ -65,22 +65,66 @@ class AdminFontesController extends Controller
 
         $grupos = $this->grupos($statuses, $eventos);
 
-        $data = [
+        $data = array_merge($this->dadosDoForm(), [
             'grupos' => $grupos,
-            'statusesValidos' => IntegracaoStatus::statusesValidos(),
-            'statusLabels' => IntegracaoStatus::statusLabels(),
-            'limiaresGlobais' => $this->limiaresGlobais(),
-            'limiaresEditaveis' => IntegracaoStatus::LIMIARES_EDITAVEIS,
-            'rotuloLimiar' => AdminIntegracaoController::ROTULO_LIMIAR,
             'saudeAtiva' => (bool) config('consultas.saude.ativo', true),
             'resumo' => $this->resumo($grupos, $statuses),
-        ];
+        ]);
 
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');
         }
 
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * Painel de edição de UMA fonte, buscado quando a linha abre.
+     *
+     * O índice só traz o form inline para a fonte com problema (que já nasce aberta): montar form
+     * e trilha de ~280 fontes de uma vez fazia a página pesar ~4 MB de HTML. Mesma `linha()` do
+     * índice, então o painel buscado e o inline não divergem.
+     */
+    public function edicao(string $chave)
+    {
+        $noCatalogo = in_array($chave, $this->chavesCatalogo(), true);
+        abort_unless($noCatalogo || IntegracaoStatus::where('chave', $chave)->exists(), 404);
+
+        $statuses = IntegracaoStatus::aplicarPausaPorEnv(
+            IntegracaoStatus::query()->where('chave', $chave)->with('atualizadoPor')->get()
+        )->keyBy('chave');
+
+        $eventos = FonteSaudeEvento::query()
+            ->where('chave', $chave)
+            ->where('created_at', '>=', now()->subDays(7))
+            ->orderByDesc('created_at')
+            ->limit(self::EVENTOS_POR_FONTE * 4)
+            ->get()
+            ->groupBy('chave');
+
+        $linha = $this->linha(
+            $chave,
+            $statuses,
+            FontePreco::where('chave', $chave)->get()->keyBy('chave'),
+            $eventos,
+            (array) config('consultas.fontes_pausadas', []),
+            $noCatalogo,
+        );
+
+        return response(view('autenticado.admin.partials.fonte-edicao', array_merge($this->dadosDoForm(), ['f' => $linha]))->render())
+            ->header('Content-Type', 'text/html');
+    }
+
+    /** O que o form de edição precisa além da linha — comum ao índice e ao painel buscado. */
+    private function dadosDoForm(): array
+    {
+        return [
+            'statusesValidos' => IntegracaoStatus::statusesValidos(),
+            'statusLabels' => IntegracaoStatus::statusLabels(),
+            'limiaresGlobais' => $this->limiaresGlobais(),
+            'limiaresEditaveis' => IntegracaoStatus::LIMIARES_EDITAVEIS,
+            'rotuloLimiar' => AdminIntegracaoController::ROTULO_LIMIAR,
+        ];
     }
 
     /**
