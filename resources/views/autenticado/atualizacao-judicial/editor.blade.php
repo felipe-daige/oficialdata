@@ -8,6 +8,7 @@
         'taxa_legal' => ['Taxa Legal (Lei 14.905)', 'IPCA (IBGE) + juros SELIC−IPCA. Padrão legal desde 30/08/2024.'],
         'tema810' => ['IPCA-E + 1% a.m. (Tema 810)', 'IPCA-E (IBGE). Fazenda Pública / períodos anteriores. STF RE 870.947.'],
         'selic_pura' => ['SELIC pura', 'SELIC acumulada — correção e juros já embutidos.'],
+        'ipca_puro' => ['IPCA (IBGE)', 'Só correção pelo IPCA direto do IBGE, sem juros.'],
         'personalizado' => ['Personalizado', 'Índice e juros por fase, conforme contrato ou sentença.'],
     ];
 

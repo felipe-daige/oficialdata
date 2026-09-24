@@ -21,6 +21,7 @@ class RegimeFactory
         return match ($regime) {
             'tema810' => new RegimeTema810($this->correcao),
             'selic_pura' => new RegimeSelicPura($this->correcao),
+            'ipca_puro' => new RegimeIpcaPuro($this->correcao),
             'personalizado' => new RegimePersonalizado($this->correcao, $this->montarFases($params)),
             // Default legal atual (Lei 14.905): inclui slugs desconhecidos.
             default => new RegimeTaxaLegal($this->correcao, $this->repo),

@@ -40,7 +40,7 @@ return new class extends Migration
             $table->date('data_base')->nullable();
 
             // Regime de correção + parâmetros escalares (1 fase implícita).
-            $table->string('regime')->nullable();          // taxa_legal | tema810 | selic_pura | personalizado
+            $table->string('regime')->nullable();          // taxa_legal | tema810 | selic_pura | ipca_puro | personalizado
             $table->string('indice_correcao')->nullable(); // ipca | ipcae | selic | tr | ...
             $table->date('data_correcao')->nullable();     // "corrigir até"
             $table->decimal('juros_taxa_mensal', 5, 2)->nullable();

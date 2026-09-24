@@ -10,6 +10,7 @@
         'taxa_legal' => 'Taxa Legal',
         'tema810' => 'Tema 810',
         'selic_pura' => 'SELIC pura',
+        'ipca_puro' => 'IPCA (IBGE)',
         'personalizado' => 'Personalizado',
     ];
 

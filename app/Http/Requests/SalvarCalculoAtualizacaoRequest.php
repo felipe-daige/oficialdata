@@ -53,7 +53,7 @@ class SalvarCalculoAtualizacaoRequest extends FormRequest
             'valor_causa_base_cents' => ['nullable', 'integer', 'min:0'],
             'data_base' => ['nullable', 'date'],
 
-            'regime' => ['nullable', Rule::in(['taxa_legal', 'tema810', 'personalizado', 'selic_pura'])],
+            'regime' => ['nullable', Rule::in(['taxa_legal', 'tema810', 'personalizado', 'selic_pura', 'ipca_puro'])],
             'juros_composto' => ['nullable', 'boolean'],
             'juros_taxa_mensal' => ['nullable', 'numeric', 'min:0', 'max:100'],
 

@@ -3,6 +3,8 @@
 use App\Models\IndiceEconomicoCache;
 use App\Services\Correcao\CorrecaoMonetaria;
 use App\Services\Correcao\IpeadataClient;
+use App\Services\Correcao\Regime\RegimeFactory;
+use App\Services\Correcao\Regime\RegimeIpcaPuro;
 use App\Services\Correcao\Regime\RegimeTaxaLegal;
 use App\Services\Correcao\RepositorioIndices;
 use App\Services\Correcao\SidraClient;
@@ -80,4 +82,29 @@ it('Taxa Legal: deJuros adia o início dos juros sem afetar a correção', funct
     );
     expect($comDeJuros['juros_cents'])->toBe(0)
         ->and($comDeJuros['correcao_cents'])->toBe(10000);
+});
+
+it('IPCA puro: só a correção pelo IPCA do IBGE, sem juros', function () {
+    // Pedido de cliente (2026-09-24): cumprimento de sentença com "IPCA/IBGE" puro. Antes só
+    // existia escondido no Personalizado (que nasce com 1% a.m. de juros).
+    $regime = app(RegimeFactory::class)->criar('ipca_puro');
+
+    // set→nov: 110/100 → correção 10000; rendeJuros=true e ainda assim juros = 0.
+    $r = $regime->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'), rendeJuros: true);
+
+    expect($regime)->toBeInstanceOf(RegimeIpcaPuro::class)
+        ->and($r['correcao_cents'])->toBe(10000)
+        ->and($r['juros_cents'])->toBe(0)
+        ->and($r['indice_label'])->toBe('IPCA (IBGE)')
+        ->and($regime->rotulo())->toContain('IBGE');
+});
+
+it('IPCA puro é aceito pelo endpoint da prévia', function () {
+    $user = \App\Models\User::factory()->create();
+
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.previa'), [
+        'regime' => 'ipca_puro',
+        'data_correcao' => '2024-11-01',
+        'lancamentos' => [['tipo' => 'debito', 'descricao' => 'Principal', 'valor_cents' => 100000, 'data' => '2024-09-01']],
+    ])->assertOk()->assertJsonPath('memoria.principal_atualizado_cents', 110000);
 });

@@ -100,11 +100,12 @@
                     'taxa_legal' => 'Padrão da tela. É a regra legal vigente para dívida civil sem índice pactuado.',
                     'tema810' => 'Condenações contra a Fazenda Pública no período em que o Tema 810 rege.',
                     'selic_pura' => 'Quando a decisão manda usar só a SELIC — ela já embute correção e juros, então os juros aparecem zerados.',
+                    'ipca_puro' => 'Quando a sentença manda corrigir só pelo IPCA do IBGE, sem juros (ou com os juros tratados à parte).',
                     'personalizado' => 'Quando a sentença ou o contrato fixa índice e juros próprios, ou muda de regra no meio do caminho.',
                 ];
             @endphp
             <div>
-                <p class="text-sm font-semibold text-gray-500 mb-2">3. Os quatro regimes de correção</p>
+                <p class="text-sm font-semibold text-gray-500 mb-2">3. Os cinco regimes de correção</p>
                 <div class="space-y-2">
                     @foreach($__regimes as $__slug => $__quando)
                         @php $__r = $__fabricaRegimes->criar($__slug); @endphp
