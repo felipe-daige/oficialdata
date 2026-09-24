@@ -256,3 +256,26 @@ it('editor avançado oferece taxa_legal e poupanca_juros nas fases (senão salva
     expect($html)->toContain('<option value="taxa_legal"')
         ->and($html)->toContain('<option value="poupanca_juros"');
 });
+
+it('"hoje" do assistente é o dia em São Paulo, não em UTC (depois das 21h)', function () {
+    // 01:30 UTC do dia 25 = 22:30 do dia 24 em São Paulo.
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-25 01:30:00', 'UTC'));
+
+    $html = $this->actingAs(User::factory()->create())
+        ->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
+
+    \Illuminate\Support\Carbon::setTestNow();
+    expect($html)->toContain('"hoje":"2026-09-24"');
+});
+
+it('cálculo salvo expõe atualizado_em para o rascunho local não vencer o registro', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), [
+        'titulo' => 'X', 'respostas_assistente' => respostasHttp(),
+    ])->assertOk();
+    $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
+
+    $html = $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))->getContent();
+
+    expect($html)->toContain('"atualizado_em":'.$calc->updated_at->getTimestampMs());
+});

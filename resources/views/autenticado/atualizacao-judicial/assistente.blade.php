@@ -18,7 +18,9 @@
 
     <script type="application/json" id="assistente-dados">{!! json_encode([
         'salvo' => $salvo, 'sugestoes' => $sugestoes, 'descricoes' => $descricoes,
-        'hoje' => now()->toDateString(),
+        // Dia em São Paulo: o Laravel roda em UTC e, depois das 21h, "hoje" viraria amanhã
+        // (um dia a mais de juros no padrão da data do cálculo).
+        'hoje' => now('America/Sao_Paulo')->toDateString(),
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) !!}</script>
 
     <div class="flex items-center justify-between mb-2">

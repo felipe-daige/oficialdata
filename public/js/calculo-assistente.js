@@ -44,10 +44,15 @@
             estado.meta = { titulo: dados.salvo.titulo || '', cliente_id: dados.salvo.cliente_id, parte_autora: dados.salvo.parte_autora || '', parte_re: dados.salvo.parte_re || '', numero_processo: dados.salvo.numero_processo || '' };
             estado.etapa = 'resultado';
         }
-        // Rascunho local vence o salvo (F5 no meio da edição não perde nada).
+        // Rascunho só nasce de edição REAL (abrir um salvo não grava nada) e só vale se for mais novo
+        // que o registro — senão um rascunho abandonado, ou de outro navegador, mostraria um número
+        // que não é o salvo, sem aviso.
+        let tocado = false;
         try {
             const r = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-            if (r && Date.now() - r.em < VALIDADE_RASCUNHO_MS && r.dados && r.dados.fluxo === fluxo) {
+            const salvoEm = dados.salvo && dados.salvo.atualizado_em ? dados.salvo.atualizado_em : 0;
+            if (r && r.em > salvoEm && Date.now() - r.em < VALIDADE_RASCUNHO_MS && r.dados && r.dados.fluxo === fluxo) {
+                tocado = true;
                 Object.assign(estado.respostas, r.dados.respostas || {});
                 Object.assign(estado.meta, r.dados.meta || {});
                 if (ordem.includes(r.dados.etapa)) estado.etapa = r.dados.etapa;
@@ -57,6 +62,7 @@
         if (dados.sugestoes && !dados.salvo) aplicarProcesso(dados.sugestoes, false);
 
         function guardar() {
+            if (!tocado) return;
             try { localStorage.setItem(CHAVE, JSON.stringify({ em: Date.now(), dados: { fluxo, etapa: estado.etapa, respostas: estado.respostas, meta: estado.meta } })); } catch (e) { /* idem */ }
         }
         window._assistenteApagarRascunho = function () { try { localStorage.removeItem(CHAVE); } catch (e) { /* idem */ } };
@@ -230,11 +236,13 @@
             if (!c) return;
             if (c.dataset.r === 'busca_processo') { clearTimeout(tBusca); tBusca = setTimeout(() => buscarProcesso(c.value), 300); return; }
             if (c.dataset.moeda !== undefined || c.type === 'radio' || c.type === 'checkbox') return; // tratados no change
+            tocado = true;
             ler(c); atualizarDependentes(); atualizarContinuar(); guardar();
         });
         root.addEventListener('change', (ev) => {
             const c = ev.target.closest('[data-r]');
             if (!c || c.dataset.r === 'busca_processo') return;
+            tocado = true;
             ler(c);
             // Primeira escolha do "juros desde": sugere a data-base (o usuário ajusta).
             if (c.dataset.r === 'juros_desde' && !estado.respostas.data_juros) { estado.respostas.data_juros = estado.respostas.data_base || null; preencher('juros'); }
@@ -246,11 +254,11 @@
             const ir = ev.target.closest('[data-ir]');
             if (ir) { irPara(ir.dataset.ir); return; }
             const proc = ev.target.closest('[data-processo-idx]');
-            if (proc) { const lista = el('resultados-processo')._lista || []; aplicarProcesso(lista[+proc.dataset.processoIdx], true); return; }
+            if (proc) { const lista = el('resultados-processo')._lista || []; tocado = true; aplicarProcesso(lista[+proc.dataset.processoIdx], true); return; }
             const acao = ev.target.closest('[data-acao]');
             if (!acao) return;
             const i = ordem.indexOf(estado.etapa);
-            if (acao.dataset.acao === 'avulso') { estado.respostas.avulso = true; delete estado.respostas.processo_id; irPara(ordem[i + 1]); }
+            if (acao.dataset.acao === 'avulso') { tocado = true; estado.respostas.avulso = true; delete estado.respostas.processo_id; irPara(ordem[i + 1]); }
             if (acao.dataset.acao === 'continuar' && etapaValida(estado.etapa)) irPara(ordem[i + 1]);
             if (acao.dataset.acao === 'voltar' && i > 0) irPara(ordem[i - 1]);
         });
@@ -319,8 +327,16 @@
             + ' → corrigido ' + BRL.format(l.valor_corrigido_cents / 100) + (l.juros_cents ? ', juros de ' + BRL.format(l.juros_cents / 100) + ' desde ' + dataBr(l.juros_desde) : '') + '.</p>').join('');
     }
 
+    // Erro na prévia não pode deixar o número da conta ANTERIOR na tela, ao lado do campo já trocado.
+    function limparResultado(root) {
+        root.querySelector('[data-el="total"]').textContent = '—';
+        root.querySelector('[data-el="decomposicao"]').innerHTML = '';
+        root.querySelector('[data-el="ressalvas"]').classList.add('hidden');
+    }
+
     async function recalcularResultado(root, estado) {
         const minha = ++seqPrevia;
+        let valida = false;
         recalculando = true;
         root.querySelector('[data-el="calculando"]').classList.remove('hidden');
         botoesExport(root, false);
@@ -328,16 +344,18 @@
             const resp = await postar(root.dataset.urlPrevia, corpo(estado));
             const data = await resp.json().catch(() => ({}));
             if (minha !== seqPrevia) return; // só a última resposta pinta
-            if (resp.status === 422) { window._assistenteMostrarErro(Object.values(data.errors || {})[0] || 'Confira as respostas.'); return; }
-            if (!resp.ok) { window._assistenteMostrarErro(data.erro || 'Serviço de índices indisponível. Tente novamente.'); return; }
+            if (resp.status === 422) { limparResultado(root); window._assistenteMostrarErro(Object.values(data.errors || {})[0] || 'Confira as respostas.'); return; }
+            if (!resp.ok) { limparResultado(root); window._assistenteMostrarErro(data.erro || 'Serviço de índices indisponível. Tente novamente.'); return; }
             pintar(root, estado, data.memoria);
+            valida = true;
         } catch (e) {
-            if (minha === seqPrevia) window._assistenteMostrarErro('Falha de rede ao calcular.');
+            if (minha === seqPrevia) { limparResultado(root); window._assistenteMostrarErro('Falha de rede ao calcular.'); }
         } finally {
             if (minha === seqPrevia) {
                 recalculando = false;
                 root.querySelector('[data-el="calculando"]').classList.add('hidden');
-                botoesExport(root, true);
+                // PDF, Excel e Salvar só com uma prévia válida na tela.
+                botoesExport(root, valida);
             }
         }
     }

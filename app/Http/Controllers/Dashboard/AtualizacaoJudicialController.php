@@ -189,6 +189,9 @@ class AtualizacaoJudicialController extends Controller
                 'parte_re' => $modelo->parte_re,
                 'numero_processo' => $modelo->numero_processo,
                 'respostas_assistente' => $modelo->respostas_assistente,
+                // O rascunho local só vale se for MAIS NOVO que o registro — senão um rascunho
+                // antigo de outro navegador (ou abandonado) mostraria número que não é o salvo.
+                'atualizado_em' => $modelo->updated_at?->getTimestampMs(),
             ],
             // Só SUGESTÕES: o valor da causa não é a condenação, e a tela diz de onde veio.
             'sugestoes' => $processo === null ? null : $this->resumoParaAssistente($processo, $polos),
