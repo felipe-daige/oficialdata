@@ -94,6 +94,32 @@ final class EscopoConsulta
         return in_array($chave, (array) config('advocacia.fontes_por_uf', []), true);
     }
 
+    /**
+     * Fontes que NÃO RODAM sem município, e em quais UFs — lista vazia é "em qualquer UF".
+     *
+     * O resto de `fontes_por_municipio` usa o município como refinamento (comarca sugerida) e segue
+     * opcional. Estas não: a CND Municipal é emitida pela prefeitura, e a CEAT de SP precisa dele
+     * para separar TRT2 de TRT15. Em branco a fonte fica "não se aplica" — foi o lote 748
+     * (2026-09-24), CPF sem município no cadastro. A tela trava o Executar até o campo ser escolhido.
+     *
+     * @var array<string, list<string>>
+     */
+    public const MUNICIPIO_OBRIGATORIO = [
+        'cnd_municipal' => [],
+        'ceat_trt' => ['SP'],
+        'ceat_trt_digital' => ['SP'],
+    ];
+
+    /**
+     * UFs em que esta fonte exige o município (`[]` = todas), ou `null` quando nunca exige.
+     *
+     * @return list<string>|null
+     */
+    public static function municipioObrigatorioEm(string $chave): ?array
+    {
+        return self::MUNICIPIO_OBRIGATORIO[$chave] ?? null;
+    }
+
     /** O município também é parâmetro (slug da CND Municipal, regional do TRT). */
     public static function usaMunicipio(string $chave): bool
     {

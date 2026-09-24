@@ -1399,6 +1399,9 @@ Route::middleware([
         // do ONR, que é terceiro e sustenta um fluxo PAGO: `cartorio` aceita 1–999 e `municipio` é
         // texto livre, então sem limite um único autenticado enumera combinações, prende workers do
         // PHP e martela a origem de que dependemos para cobrar.
+        // Municípios do IBGE por UF, para o "Município da consulta" ser escolhido de lista (lote 748).
+        Route::get('/nova/fontes/municipios', \App\Http\Controllers\Dashboard\MunicipiosIbgeController::class)
+            ->name('nova.fontes.municipios');
         Route::get('/nova/fontes/municipios-cartorio', [ConsultaController::class, 'municipiosCartorio'])
             ->middleware('throttle:60,1,cartorio-municipios')
             ->name('nova.fontes.municipios-cartorio');

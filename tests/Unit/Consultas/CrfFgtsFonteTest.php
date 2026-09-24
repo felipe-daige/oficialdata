@@ -81,3 +81,35 @@ it('mantém o 620 sem página de situação como INDETERMINADO puro', function (
     expect($d)->not->toHaveKey('situacao_fgts');
     expect($d['mensagem'])->toContain('Não foi possível verificar a regularidade');
 });
+
+/**
+ * Lote 748 (2026-09-24, CPF que não é empregador): a CAIXA devolveu o `620` "Não foi possível
+ * verificar a regularidade" mandando "tentar mais tarde". A tela mostrava falha temporária COBRADA,
+ * e reconsultar só compraria a mesma resposta. Estorna (via FonteBloqueioReembolsavel) e explica.
+ */
+it('estorna e explica o 620 sem inscrição de empregador', function () {
+    $bloco = (new CrfFgtsFonte)->blocoDedupReembolsavel([
+        'code' => 620,
+        'code_message' => 'O site ou aplicativo de origem emitiu um erro que provavelmente não mudará em breve para esta consulta. Leia-o para saber mais.',
+        'errors' => ['Não foi possível verificar a regularidade junto à CAIXA. Solicitamos tentar mais tarde. Caso persista solicitamos comparecer a uma das Agências da CAIXA para obter esclarecimentos adicionais.'],
+    ]);
+
+    expect($bloco)->not->toBeNull();
+    expect($bloco['crf_fgts']['status'])->toBe('INDISPONIVEL');
+    expect($bloco['crf_fgts']['mensagem'])->toContain('inscrição de empregador');
+    expect($bloco['crf_fgts']['mensagem'])->toContain('estornado');
+    expect($bloco['crf_fgts']['mensagem'])->not->toContain('tentar mais tarde');
+});
+
+/** O 620 do lote 450 LEU a situação da PGFN: entregou dado, continua cobrado. */
+it('não estorna o 620 que traz a situação lida na PGFN', function () {
+    expect((new CrfFgtsFonte)->blocoDedupReembolsavel([
+        'code' => 620,
+        'errors' => ['A empresa abaixo identificada está REGULAR na Procuradoria-Geral da Fazenda Nacional - PGFN. Constam impedimentos na CAIXA para a comprovação da regularidade do empregador no FGTS.'],
+    ]))->toBeNull();
+
+    expect((new CrfFgtsFonte)->blocoDedupReembolsavel([
+        'code' => 620,
+        'errors' => ['Outro erro qualquer da CAIXA.'],
+    ]))->toBeNull();
+});

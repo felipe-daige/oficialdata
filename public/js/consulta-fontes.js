@@ -487,6 +487,223 @@
 
             return fonteCartorioSelecionada() || 'registradores_certidao';
         }
+        // Municípios do IBGE por UF, para o "Município da consulta". Arquivo estático no servidor
+        // (`App\Support\MunicipiosIbge`): carrega uma vez por UF e fica na sessão da página.
+        var municipiosIbgePorUf = {};
+        var municipiosIbgeEmVoo = {};
+        function carregarMunicipiosIbge(uf, aoTer) {
+            if (municipiosIbgePorUf[uf]) { aoTer(municipiosIbgePorUf[uf]); return; }
+            if (municipiosIbgeEmVoo[uf]) { municipiosIbgeEmVoo[uf].push(aoTer); return; }
+            municipiosIbgeEmVoo[uf] = [aoTer];
+            var entregar = function (lista) {
+                var fila = municipiosIbgeEmVoo[uf] || [];
+                delete municipiosIbgeEmVoo[uf];
+                fila.forEach(function (fn) { fn(lista); });
+            };
+            fetch('/app/consulta/nova/fontes/municipios?uf=' + encodeURIComponent(uf), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    var lista = (d && d.municipios) || [];
+                    if (lista.length) municipiosIbgePorUf[uf] = lista;
+                    entregar(lista.length ? lista : null);
+                })
+                .catch(function () { entregar(null); });
+        }
+
+        /**
+         * Campo de município com painel de escolha — a peça nasceu no município do cartório (lista
+         * do ONR) e serve também ao "Município da consulta" (lista do IBGE). `origem` diz de onde
+         * vem a lista: `nomes(uf)` lê o cache, `carregar(uf, aoTer)` busca (aoTer(null) = falhou),
+         * `uf()` dá a UF quando não há campo de UF ao lado, e `avisoInexistente` é o texto do
+         * nome fora da lista.
+         */
+        function montarPainelMunicipio(mun, ufCampo, origem) {
+            mun.input.setAttribute('autocomplete', 'off');
+            mun.input.setAttribute('role', 'combobox');
+            mun.wrap.style.position = 'relative';
+
+            var painel = document.createElement('div');
+            // `municipio-painel`: o CSS do celular engorda as opções — 24px de linha é
+            // alvo de mouse, e errar o município aqui protocola no cartório errado.
+            painel.className = 'municipio-painel absolute left-0 right-0 z-30 hidden max-h-52 overflow-y-auto '
+                + 'rounded border border-gray-300 bg-white text-sm shadow-lg';
+            // O wrap é um `<label>`: clicar dentro dele devolve o foco ao input e
+            // reabriria o painel logo depois de escolher. O default morre aqui.
+            painel.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+            mun.wrap.appendChild(painel);
+
+            var visiveis = [];
+            var ativo = -1;
+            // Escolher dispara um `input` sintético (para cotar o preço). Sem esta
+            // trava, o próprio handler de `input` reabria o painel logo depois de
+            // fechá-lo: clicava na opção e a lista voltava por cima do campo.
+            var escolhendo = false;
+
+            function ufAtual() {
+                return String((ufCampo ? ufCampo.input.value : origem.uf()) || '').toUpperCase();
+            }
+
+            function nomesDaUf() {
+                return origem.nomes(ufAtual()) || [];
+            }
+
+            function fechar() {
+                painel.classList.add('hidden');
+                ativo = -1;
+            }
+
+            function pintar() {
+                Array.prototype.forEach.call(painel.children, function (el, i) {
+                    el.style.background = i === ativo ? '#f3f4f6' : '';
+                });
+            }
+
+            function escolher(nome) {
+                escolhendo = true;
+                mun.input.value = nome;
+                fechar();
+                // Evento sintético: quem cota o preço e quem monta o payload escutam
+                // `input`. Sem disparar, escolher da lista não aqueceria a cotação e o
+                // usuário levaria a espera de ~9s no clique do Executar.
+                mun.input.dispatchEvent(new Event('input', { bubbles: true }));
+                escolhendo = false;
+                conferir();
+            }
+
+            function abrir(filtro) {
+                // Painel só aparece sob o campo que está com o foco: `input` sintético
+                // (limpeza na troca de UF) não pode abrir lista em campo que ninguém
+                // está usando.
+                if (document.activeElement !== mun.input) return;
+
+                var nomes = nomesDaUf();
+                if (!nomes.length) {
+                    fechar();
+                    return;
+                }
+
+                var alvo = normalizarBusca(filtro || '');
+                visiveis = alvo === ''
+                    ? nomes
+                    : nomes.filter(function (n) { return normalizarBusca(n).indexOf(alvo) !== -1; });
+
+                painel.innerHTML = '';
+                if (!visiveis.length) {
+                    fechar();
+                    return;
+                }
+
+                visiveis.forEach(function (nome) {
+                    var op = document.createElement('div');
+                    op.className = 'cursor-pointer px-2 py-1 hover:bg-gray-100';
+                    op.textContent = nome;
+                    // `mousedown`, não `click`: o clique só chega depois do `blur`, que
+                    // já teria fechado o painel — a opção nunca seria selecionável.
+                    op.addEventListener('mousedown', function (e) {
+                        e.preventDefault();
+                        escolher(nome);
+                    });
+                    painel.appendChild(op);
+                });
+
+                ativo = -1;
+                // Ancorado no input, não no wrap: o rótulo em cima e o aviso embaixo
+                // mudam de altura, e o painel ficava sobrando ou cobrindo o campo.
+                painel.style.top = (mun.input.offsetTop + mun.input.offsetHeight + 2) + 'px';
+                painel.classList.remove('hidden');
+            }
+
+            // Ao focar/clicar num campo JÁ preenchido, mostra a lista inteira: filtrar
+            // pelo nome completo devolveria uma opção só — a que já está lá — e o painel
+            // viraria enfeite justamente para quem quer TROCAR de município.
+            function abrirParaFoco() {
+                var digitado = normalizarBusca(mun.input.value);
+                var exato = digitado !== '' && nomesDaUf().some(function (n) { return normalizarBusca(n) === digitado; });
+                abrir(exato ? '' : mun.input.value);
+            }
+
+            function conferir() {
+                var nomes = nomesDaUf();
+                var digitado = normalizarBusca(mun.input.value);
+                // Sem lista carregada ou campo vazio não há o que afirmar — silêncio é
+                // melhor que um alerta que o usuário não sabe como resolver.
+                if (!nomes.length || digitado === '') {
+                    mun.erro.classList.add('hidden');
+                    mun.input.style.borderColor = '';
+                    return;
+                }
+
+                var existe = nomes.some(function (n) { return normalizarBusca(n) === digitado; });
+                mun.erro.textContent = existe ? '' : origem.avisoInexistente;
+                mun.erro.classList.toggle('hidden', existe);
+                mun.input.style.borderColor = existe ? '' : 'var(--ui-tint-amber-border)';
+            }
+
+            function recarregar(trocaDeUf) {
+                var uf = ufAtual();
+                mun.input.placeholder = uf.length === 2 ? 'Clique para ver os municípios' : 'Escolha a UF primeiro';
+                if (uf.length !== 2) {
+                    fechar();
+                    return;
+                }
+                origem.carregar(uf, function (nomes) {
+                    // Trocou a UF e o município que estava lá não existe na nova: limpa.
+                    // Deixar "Taquaritinga" com a UF em MG cota o cartório errado, e o
+                    // emolumento do cartório errado não volta.
+                    //
+                    // `nomes === null` = a busca falhou. Aí NÃO dá para dizer se o
+                    // município pertence à UF nova — e, na dúvida, limpar é o lado
+                    // seguro: campo vazio trava a cotação, campo errado protocola no
+                    // cartório errado.
+                    var digitado = normalizarBusca(mun.input.value);
+                    var pertence = nomes === null
+                        ? digitado === ''
+                        : (digitado === '' || nomes.some(function (n) { return normalizarBusca(n) === digitado; }));
+                    if (trocaDeUf && !pertence) {
+                        escolhendo = true;
+                        mun.input.value = '';
+                        mun.input.dispatchEvent(new Event('input', { bubbles: true }));
+                        escolhendo = false;
+                    }
+                    conferir();
+                    if (document.activeElement === mun.input) abrirParaFoco();
+                });
+            }
+
+            mun.input.addEventListener('focus', abrirParaFoco);
+            mun.input.addEventListener('click', abrirParaFoco);
+            mun.input.addEventListener('input', function () { if (!escolhendo) abrir(mun.input.value); });
+            mun.input.addEventListener('blur', function () { fechar(); conferir(); });
+            mun.input.addEventListener('change', conferir);
+
+            mun.input.addEventListener('keydown', function (e) {
+                if (painel.classList.contains('hidden')) {
+                    if (e.key === 'ArrowDown') abrir('');
+                    return;
+                }
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    ativo += e.key === 'ArrowDown' ? 1 : -1;
+                    if (ativo < 0) ativo = visiveis.length - 1;
+                    if (ativo >= visiveis.length) ativo = 0;
+                    pintar();
+                    if (painel.children[ativo]) painel.children[ativo].scrollIntoView({ block: 'nearest' });
+                } else if (e.key === 'Enter' && ativo >= 0) {
+                    e.preventDefault();
+                    escolher(visiveis[ativo]);
+                } else if (e.key === 'Escape') {
+                    fechar();
+                }
+            });
+
+            if (ufCampo) {
+                ufCampo.input.addEventListener('input', function () { recarregar(true); });
+                ufCampo.input.addEventListener('change', function () { recarregar(true); });
+            }
+            recarregar(false);
+        }
+
         function chaveMunicipios(uf) {
             return uf + '|' + fonteDaListaCartorio();
         }
@@ -564,6 +781,15 @@
                 if (jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) === -1) return;
                 junta(jsonData(cb, 'requisitosAlvo', []));
                 if (alvo.tipoPessoa === 'PF') junta(jsonData(cb, 'requisitosPf', []));
+
+                // Município que deixa de ser escopo e vira obrigatório: CND Municipal em qualquer
+                // UF, CEAT só em SP (TRT2 × TRT15). Em branco a fonte saía "não se aplica" depois de
+                // a consulta rodar — lote 748. Ver `EscopoConsulta::MUNICIPIO_OBRIGATORIO`.
+                var ufsMunicipio = jsonData(cb, 'municipioObrigatorio', null);
+                if (ufsMunicipio !== null) {
+                    var ufAlvo = String(((alvo.dadosPf || {}).uf) || alvo.uf || '').toUpperCase();
+                    if (ufsMunicipio.length === 0 || ufsMunicipio.indexOf(ufAlvo) !== -1) junta(['municipio']);
+                }
             });
 
             return reqs;
@@ -3016,188 +3242,26 @@
                 // nome do município, que é a origem do cartório errado (emolumento sem estorno).
                 // Aqui: clicou, abriu com os 280 municípios; digitou, filtra sem acento nem caixa.
                 if (camposDoChip.imovel_municipio && camposDoChip.imovel_uf) {
-                    (function (mun, ufCampo) {
-                        mun.input.setAttribute('autocomplete', 'off');
-                        mun.input.setAttribute('role', 'combobox');
-                        mun.wrap.style.position = 'relative';
+                    montarPainelMunicipio(camposDoChip.imovel_municipio, camposDoChip.imovel_uf, {
+                        // Mesma chave da carga (UF + fonte): marcar a certidão depois de a lista
+                        // da visualização ter carregado não pode continuar conferindo o campo
+                        // contra a lista curta.
+                        nomes: function (uf) { return municipiosPorUf[chaveMunicipios(uf)]; },
+                        carregar: carregarMunicipiosCartorio,
+                        avisoInexistente: 'Município sem cartório cadastrado no ONR nesta UF — escolha um da lista.'
+                    });
+                }
 
-                        var painel = document.createElement('div');
-                        // `municipio-painel`: o CSS do celular engorda as opções — 24px de linha é
-                        // alvo de mouse, e errar o município aqui protocola no cartório errado.
-                        painel.className = 'municipio-painel absolute left-0 right-0 z-30 hidden max-h-52 overflow-y-auto '
-                            + 'rounded border border-gray-300 bg-white text-sm shadow-lg';
-                        // O wrap é um `<label>`: clicar dentro dele devolve o foco ao input e
-                        // reabriria o painel logo depois de escolher. O default morre aqui.
-                        painel.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
-                        mun.wrap.appendChild(painel);
-
-                        var visiveis = [];
-                        var ativo = -1;
-                        // Escolher dispara um `input` sintético (para cotar o preço). Sem esta
-                        // trava, o próprio handler de `input` reabria o painel logo depois de
-                        // fechá-lo: clicava na opção e a lista voltava por cima do campo.
-                        var escolhendo = false;
-
-                        function nomesDaUf() {
-                            // Mesma chave da carga (UF + fonte): marcar a certidão depois de a lista
-                            // da visualização ter carregado não pode continuar conferindo o campo
-                            // contra a lista curta.
-                            return municipiosPorUf[chaveMunicipios(String(ufCampo.input.value || '').toUpperCase())] || [];
-                        }
-
-                        function fechar() {
-                            painel.classList.add('hidden');
-                            ativo = -1;
-                        }
-
-                        function pintar() {
-                            Array.prototype.forEach.call(painel.children, function (el, i) {
-                                el.style.background = i === ativo ? '#f3f4f6' : '';
-                            });
-                        }
-
-                        function escolher(nome) {
-                            escolhendo = true;
-                            mun.input.value = nome;
-                            fechar();
-                            // Evento sintético: quem cota o preço e quem monta o payload escutam
-                            // `input`. Sem disparar, escolher da lista não aqueceria a cotação e o
-                            // usuário levaria a espera de ~9s no clique do Executar.
-                            mun.input.dispatchEvent(new Event('input', { bubbles: true }));
-                            escolhendo = false;
-                            conferir();
-                        }
-
-                        function abrir(filtro) {
-                            // Painel só aparece sob o campo que está com o foco: `input` sintético
-                            // (limpeza na troca de UF) não pode abrir lista em campo que ninguém
-                            // está usando.
-                            if (document.activeElement !== mun.input) return;
-
-                            var nomes = nomesDaUf();
-                            if (!nomes.length) {
-                                fechar();
-                                return;
-                            }
-
-                            var alvo = normalizarBusca(filtro || '');
-                            visiveis = alvo === ''
-                                ? nomes
-                                : nomes.filter(function (n) { return normalizarBusca(n).indexOf(alvo) !== -1; });
-
-                            painel.innerHTML = '';
-                            if (!visiveis.length) {
-                                fechar();
-                                return;
-                            }
-
-                            visiveis.forEach(function (nome) {
-                                var op = document.createElement('div');
-                                op.className = 'cursor-pointer px-2 py-1 hover:bg-gray-100';
-                                op.textContent = nome;
-                                // `mousedown`, não `click`: o clique só chega depois do `blur`, que
-                                // já teria fechado o painel — a opção nunca seria selecionável.
-                                op.addEventListener('mousedown', function (e) {
-                                    e.preventDefault();
-                                    escolher(nome);
-                                });
-                                painel.appendChild(op);
-                            });
-
-                            ativo = -1;
-                            // Ancorado no input, não no wrap: o rótulo em cima e o aviso embaixo
-                            // mudam de altura, e o painel ficava sobrando ou cobrindo o campo.
-                            painel.style.top = (mun.input.offsetTop + mun.input.offsetHeight + 2) + 'px';
-                            painel.classList.remove('hidden');
-                        }
-
-                        // Ao focar/clicar num campo JÁ preenchido, mostra a lista inteira: filtrar
-                        // pelo nome completo devolveria uma opção só — a que já está lá — e o painel
-                        // viraria enfeite justamente para quem quer TROCAR de município.
-                        function abrirParaFoco() {
-                            var digitado = normalizarBusca(mun.input.value);
-                            var exato = digitado !== '' && nomesDaUf().some(function (n) { return normalizarBusca(n) === digitado; });
-                            abrir(exato ? '' : mun.input.value);
-                        }
-
-                        function conferir() {
-                            var nomes = nomesDaUf();
-                            var digitado = normalizarBusca(mun.input.value);
-                            // Sem lista carregada ou campo vazio não há o que afirmar — silêncio é
-                            // melhor que um alerta que o usuário não sabe como resolver.
-                            if (!nomes.length || digitado === '') {
-                                mun.erro.classList.add('hidden');
-                                mun.input.style.borderColor = '';
-                                return;
-                            }
-
-                            var existe = nomes.some(function (n) { return normalizarBusca(n) === digitado; });
-                            mun.erro.textContent = existe ? '' : 'Município sem cartório cadastrado no ONR nesta UF — escolha um da lista.';
-                            mun.erro.classList.toggle('hidden', existe);
-                            mun.input.style.borderColor = existe ? '' : 'var(--ui-tint-amber-border)';
-                        }
-
-                        function recarregar(trocaDeUf) {
-                            var uf = String(ufCampo.input.value || '').toUpperCase();
-                            mun.input.placeholder = uf.length === 2 ? 'Clique para ver os municípios' : 'Escolha a UF primeiro';
-                            if (uf.length !== 2) {
-                                fechar();
-                                return;
-                            }
-                            carregarMunicipiosCartorio(uf, function (nomes) {
-                                // Trocou a UF e o município que estava lá não existe na nova: limpa.
-                                // Deixar "Taquaritinga" com a UF em MG cota o cartório errado, e o
-                                // emolumento do cartório errado não volta.
-                                //
-                                // `nomes === null` = a busca falhou. Aí NÃO dá para dizer se o
-                                // município pertence à UF nova — e, na dúvida, limpar é o lado
-                                // seguro: campo vazio trava a cotação, campo errado protocola no
-                                // cartório errado.
-                                var digitado = normalizarBusca(mun.input.value);
-                                var pertence = nomes === null
-                                    ? digitado === ''
-                                    : (digitado === '' || nomes.some(function (n) { return normalizarBusca(n) === digitado; }));
-                                if (trocaDeUf && !pertence) {
-                                    escolhendo = true;
-                                    mun.input.value = '';
-                                    mun.input.dispatchEvent(new Event('input', { bubbles: true }));
-                                    escolhendo = false;
-                                }
-                                conferir();
-                                if (document.activeElement === mun.input) abrirParaFoco();
-                            });
-                        }
-
-                        mun.input.addEventListener('focus', abrirParaFoco);
-                        mun.input.addEventListener('click', abrirParaFoco);
-                        mun.input.addEventListener('input', function () { if (!escolhendo) abrir(mun.input.value); });
-                        mun.input.addEventListener('blur', function () { fechar(); conferir(); });
-                        mun.input.addEventListener('change', conferir);
-
-                        mun.input.addEventListener('keydown', function (e) {
-                            if (painel.classList.contains('hidden')) {
-                                if (e.key === 'ArrowDown') abrir('');
-                                return;
-                            }
-                            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                                e.preventDefault();
-                                ativo += e.key === 'ArrowDown' ? 1 : -1;
-                                if (ativo < 0) ativo = visiveis.length - 1;
-                                if (ativo >= visiveis.length) ativo = 0;
-                                pintar();
-                                if (painel.children[ativo]) painel.children[ativo].scrollIntoView({ block: 'nearest' });
-                            } else if (e.key === 'Enter' && ativo >= 0) {
-                                e.preventDefault();
-                                escolher(visiveis[ativo]);
-                            } else if (e.key === 'Escape') {
-                                fechar();
-                            }
-                        });
-
-                        ufCampo.input.addEventListener('input', function () { recarregar(true); });
-                        ufCampo.input.addEventListener('change', function () { recarregar(true); });
-                        recarregar(false);
-                    })(camposDoChip.imovel_municipio, camposDoChip.imovel_uf);
+                // "Município da consulta" (escopo): a mesma peça, com os 5.571 municípios do IBGE.
+                // Era texto livre — em branco ou com grafia que a origem não conhece, a CEAT de SP e
+                // a CND Municipal saíam "não se aplica" depois de a consulta rodar (lote 748).
+                if (camposDoChip.municipio) {
+                    montarPainelMunicipio(camposDoChip.municipio, camposDoChip.uf || null, {
+                        uf: function () { return (a.dadosPf && a.dadosPf.uf) || a.uf || ''; },
+                        nomes: function (uf) { return municipiosIbgePorUf[uf]; },
+                        carregar: carregarMunicipiosIbge,
+                        avisoInexistente: 'Município não encontrado nesta UF — escolha um da lista.'
+                    });
                 }
 
                 // Lista dos cartórios do município. Era o ÚLTIMO dos quatro campos do imóvel sem

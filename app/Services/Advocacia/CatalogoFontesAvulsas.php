@@ -571,6 +571,8 @@ class CatalogoFontesAvulsas
                     // Campos de "onde consultar" que esta fonte honra. A tela mostra o bloco de
                     // escopo no card do alvo quando QUALQUER fonte marcada devolve algo aqui.
                     'escopo_territorial' => \App\Support\EscopoConsulta::campos($chave),
+                    // UFs em que o município deixa de ser escopo e vira obrigatório (`[]` = todas).
+                    'municipio_obrigatorio' => \App\Support\EscopoConsulta::municipioObrigatorioEm($chave),
                 ];
             }
             if ($fontes !== []) {

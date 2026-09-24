@@ -321,21 +321,26 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
                 .'débitos trabalhistas em todo o país.';
         }
 
+        // O alvo pode ser CPF: o texto dizia "deste CNPJ" e "da sede" para pessoa física (lote 748).
+        $pf = strtoupper((string) ($alvo['tipo_pessoa'] ?? 'PJ')) === 'PF';
+        $doc = $pf ? 'deste CPF' : 'deste CNPJ';
+        $local = $pf ? 'do domicílio' : 'da sede';
+
         if ($this->trtPara($alvo) === null) {
             if ($uf === 'SP') {
-                return 'CEAT em SP depende do município da sede para separar TRT2 (Grande São Paulo e '
-                    .'Baixada Santista) de TRT15 (interior) — município indisponível no cadastro deste CNPJ.';
+                return "CEAT em SP depende do município {$local} para separar TRT2 (Grande São Paulo e "
+                    ."Baixada Santista) de TRT15 (interior). Cadastre o município no perfil {$doc} para consultar.";
             }
 
             if ((self::UF_TRT[$uf] ?? null) === 22) {
                 return 'O TRT22 (PI) não emite CEAT pelo provedor — use a CNDT para débitos trabalhistas.';
             }
 
-            return 'CEAT exige a UF da sede para resolver o TRT regional — UF indisponível no cadastro deste CNPJ.';
+            return "CEAT exige a UF {$local} para resolver o TRT regional. Cadastre a UF no perfil {$doc} para consultar.";
         }
 
         if (trim((string) ($alvo['razao_social'] ?? '')) === '') {
-            return 'CEAT exige o nome/razão social do consultado — indisponível no cadastro deste CNPJ.';
+            return "CEAT exige o nome do consultado, que não está no cadastro {$doc}.";
         }
 
         if ($this->cpfSolicitante($alvo) !== '' && in_array($this->trtPara($alvo), self::TRT_REQUERENTE, true)) {

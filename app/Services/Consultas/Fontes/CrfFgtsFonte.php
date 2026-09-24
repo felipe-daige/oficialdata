@@ -114,6 +114,38 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
         ]);
     }
 
+    /**
+     * O `620` "Não foi possível verificar a regularidade junto à CAIXA", SEM a página de situação
+     * da PGFN, é a CAIXA dizendo que não tem empregador a verificar — nada foi lido, nada foi
+     * emitido. Visto no smoke de 2026-08-24 e no lote 748 (2026-09-24), ambos CPF que não é
+     * empregador; em CNPJ nunca apareceu. O texto da origem manda "tentar mais tarde", e a tela
+     * mostrava isso como falha temporária cobrada — o cliente pagava R$ 0,40 e era convidado a
+     * pagar de novo pela mesma resposta.
+     *
+     * Estorna e explica, pelo mesmo contrato do dedup do TJRJ. O `620` que TRAZ a situação da
+     * PGFN (lote 450, CPF empregador) não casa aqui: aquele entregou dado e segue cobrado.
+     */
+    public function blocoDedupReembolsavel(array $raw): ?array
+    {
+        if (($bloco = parent::blocoDedupReembolsavel($raw)) !== null) {
+            return $bloco;
+        }
+
+        $erros = implode(' ', array_map('strval', (array) ($raw['errors'] ?? [])));
+
+        if (! preg_match('/n[ãa]o foi poss[íi]vel verificar a regularidade junto [àa] CAIXA/iu', $erros)
+            || preg_match('/PGFN|Procuradoria-Geral da Fazenda Nacional/iu', $erros)) {
+            return null;
+        }
+
+        return $this->bloco([
+            'status' => 'INDISPONIVEL',
+            'mensagem' => 'A CAIXA não encontrou inscrição de empregador no FGTS para este documento, '
+                .'então não há certificado a emitir. Para pessoa física, o CRF só existe quando o CPF '
+                .'é empregador (por exemplo, de empregado doméstico). O valor desta consulta foi estornado.',
+        ]);
+    }
+
     protected function mapearSucesso(array $data): array
     {
         return [

@@ -251,6 +251,21 @@ test('CEAT: TRT fora do ar deixa a UF INDISPONIVEL sem cobrar, e reabre tirando 
         ->and($fonte->aplicavelPara($alvo))->toBeTrue();
 });
 
+test('CEAT sem município fala CPF para pessoa física e CNPJ para empresa', function () {
+    $fonte = new CeatTrtFonte;
+
+    // Lote 748: o alvo era CPF e o texto dizia "da sede" e "deste CNPJ".
+    $pf = $fonte->motivoIndisponivel(['uf' => 'SP', 'razao_social' => 'Gabriel', 'tipo_pessoa' => 'PF']);
+    expect($pf)->toContain('deste CPF')
+        ->and($pf)->toContain('domicílio')
+        ->and($pf)->not->toContain('CNPJ')
+        ->and($pf)->not->toContain('sede');
+
+    $pj = $fonte->motivoIndisponivel(['uf' => 'SP', 'razao_social' => 'ACME LTDA', 'tipo_pessoa' => 'PJ']);
+    expect($pj)->toContain('deste CNPJ')
+        ->and($pj)->toContain('sede');
+});
+
 test('CEAT em SP separa TRT2 (Grande SP/Baixada) de TRT15 (interior) pelo município', function () {
     $fonte = new CeatTrtFonte;
 

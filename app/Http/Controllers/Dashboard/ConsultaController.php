@@ -3362,10 +3362,43 @@ class ConsultaController extends Controller
         $identidadesPf = $perfilPf->identidadesConhecidas(
             $participantes->pluck('documento')->concat($clientes->pluck('documento'))->all(),
         );
-        $montarAlvo = function ($registro, string $tipo) use ($dadosPfPorAlvo, $identidadesPf): array {
+        // Municípios ESCOLHIDOS que não existem na UF (lista do IBGE). Recolhidos dentro do
+        // `$montarAlvo` e recusados logo depois, antes de qualquer cobrança.
+        $municipiosInvalidos = [];
+        // Município escolhido para alvo cujo cadastro não tinha município: gravado depois da
+        // validação, para a próxima consulta já vir preenchida.
+        $municipiosParaCadastro = [];
+        $montarAlvo = function ($registro, string $tipo) use ($dadosPfPorAlvo, $identidadesPf, &$municipiosInvalidos, &$municipiosParaCadastro): array {
             $documento = Documento::normalizar((string) $registro->documento);
             $tipoPessoa = strlen($documento) === 11 ? 'PF' : 'PJ';
             $dadosPf = (array) ($dadosPfPorAlvo->get($tipo.':'.$registro->id) ?? []);
+
+            // Município da consulta: escolhido da lista do IBGE na tela, conferido aqui porque o
+            // POST é chamável direto. Grafia fora da lista vira o par UF + cidade que a origem não
+            // conhece — INDISPONÍVEL na CND Municipal, e na CEAT de SP a cidade desconhecida cai
+            // no interior (TRT15) e a certidão sai da regional errada (lote 748, 2026-09-24).
+            // O município do CADASTRO passa como está: a Receita grava nomes antigos ("MOJI
+            // MIRIM") e a tela pré-preenche o campo com eles; recusar travaria quem nem tocou nele.
+            $municipioEscolhido = trim((string) ($dadosPf['municipio'] ?? ''));
+            $ufEscolhida = \App\Support\EscopoConsulta::resolver($dadosPf['uf'] ?? null, $registro->uf ?? null, true);
+            if ($municipioEscolhido !== '' && $ufEscolhida !== null
+                && ! \App\Support\MunicipiosIbge::mesmoNome($municipioEscolhido, (string) ($registro->municipio ?? ''))
+                && \App\Support\MunicipiosIbge::daUf($ufEscolhida) !== []) {
+                $canonico = \App\Support\MunicipiosIbge::canonico($ufEscolhida, $municipioEscolhido);
+                if ($canonico === null) {
+                    $municipiosInvalidos[] = "{$municipioEscolhido}/{$ufEscolhida}";
+                } else {
+                    $dadosPf['municipio'] = $canonico;
+
+                    // Só preenche LACUNA, e só na UF do próprio cadastro (ou sem UF): município de
+                    // SP colado num cadastro do RJ seria endereço inventado.
+                    $ufCadastro = strtoupper(trim((string) ($registro->uf ?? '')));
+                    if (trim((string) ($registro->municipio ?? '')) === ''
+                        && ($ufCadastro === '' || $ufCadastro === $ufEscolhida)) {
+                        $municipiosParaCadastro[] = [$tipo, (int) $registro->id, $ufEscolhida, $canonico];
+                    }
+                }
+            }
             $razaoSocial = trim((string) ($registro->razao_social ?? ''));
             $nomeCadastro = trim((string) ($registro->nome ?? ''));
             $nomeBase = $razaoSocial !== '' ? $razaoSocial : ($nomeCadastro !== '' ? $nomeCadastro : null);
@@ -3540,6 +3573,38 @@ class ConsultaController extends Controller
         $perfilPf = app(\App\Services\PrivCpfDataService::class);
         foreach ($alvos->where('tipo_pessoa', 'PF') as $alvoPf) {
             $perfilPf->lembrarIdentidade((string) ($alvoPf['documento'] ?? ''), $alvoPf);
+        }
+
+        if ($municipiosInvalidos !== []) {
+            $lista = implode(', ', array_unique($municipiosInvalidos));
+            $uf = explode('/', $municipiosInvalidos[0])[1] ?? '';
+            [$nome] = explode('/', $municipiosInvalidos[0]);
+
+            return response()->json([
+                'success' => false,
+                'error' => count(array_unique($municipiosInvalidos)) === 1
+                    ? "O município \"{$nome}\" não existe em {$uf}. Escolha um da lista."
+                    : "Estes municípios não existem na UF escolhida: {$lista}. Escolha da lista.",
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Lote 748: CPF sem município no cadastro, e a CEAT/CND Municipal saíram "não se aplica".
+        // O que o usuário escolheu da lista do IBGE vira o município do cadastro quando lá não
+        // havia nenhum — nunca sobrescreve (o `where` repete a condição para não correr com outra
+        // escrita). `user_id` no filtro: os registros já foram carregados com ele, mas a escrita
+        // não confia nisso.
+        foreach ($municipiosParaCadastro as [$tipoAlvo, $idAlvo, $ufAlvo, $municipioAlvo]) {
+            $modelo = $tipoAlvo === 'cliente' ? \App\Models\Cliente::class : Participante::class;
+            $modelo::query()
+                ->where('id', $idAlvo)
+                ->where('user_id', (int) $user->id)
+                ->where(fn ($q) => $q->whereNull('municipio')->orWhere('municipio', ''))
+                ->update([
+                    'municipio' => $municipioAlvo,
+                    // Igual à do cadastro ou preenchendo cadastro sem UF — a condição foi
+                    // conferida no `montarAlvo`.
+                    'uf' => $ufAlvo,
+                ]);
         }
 
         // 🔴 A partir daqui a unidade é a CÉLULA (fonte × alvo), não o lote.

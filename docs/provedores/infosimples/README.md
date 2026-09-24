@@ -158,6 +158,7 @@ já registradas em classe:
 |---|---|---|
 | `620` | `nirf_imovel` (`receita-federal/nirf`) | "a Receita não tem dados suficientes sobre o imóvel" — semântica do `611`, **não** há portal para autorizar (provado em smoke pago 2026-07-30) |
 | `620` | fontes GOV.BR (`sigef_parcelas`, `receita_situacao_fiscal`, JUCESP) | autorização de primeira vez pendente no gov.br — **ação existe e resolve**; só vale quando a mensagem confirma |
+| `620` | `crf_fgts` (`caixa/regularidade`) | Com a frase "Não foi possível verificar a regularidade junto à CAIXA" e **sem** situação da PGFN: não existe empregador inscrito no FGTS para aquele documento (medido em CPF: smoke 2026-08-24 e lote 748). **Estorna** via `CrfFgtsFonte::blocoDedupReembolsavel` (2026-09-24). O `620` que traz a situação lida na PGFN (lote 450) entregou dado e continua cobrado |
 | `611` | `cnd_federal` (`receita-federal/pgfn`) | RFB não emitiu pela internet → INDETERMINADO, **nunca** irregular |
 | `608` | `antecedentes_pf` | nome/nome da mãe/nascimento não batem com o cadastro do CPF |
 

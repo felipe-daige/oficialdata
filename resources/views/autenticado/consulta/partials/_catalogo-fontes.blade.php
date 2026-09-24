@@ -855,6 +855,7 @@
                                                                 para avisar ANTES de cobrar, que é o último momento em que o
                                                                 usuário ainda pode desmarcar. --}}
                                                            data-pesquisa-processual="{{ $chaveGrupo === 'processual' ? '1' : '0' }}"
+                                                           data-municipio-obrigatorio='@json($fonte['municipio_obrigatorio'] ?? null)'
                                                            {{-- Preço de repasse: o `data-preco` é PISO, não valor final. --}}
                                                            data-preco-a-partir-de="{{ !empty($fonte['preco_a_partir_de']) ? '1' : '0' }}"
                                                            {{ $selecionavel ? '' : 'disabled' }}

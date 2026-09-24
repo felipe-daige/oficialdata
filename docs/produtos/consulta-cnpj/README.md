@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-17
+atualizado: 2026-09-24
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -280,6 +280,20 @@ cadastro — quem não mexe tem o comportamento de antes.
 > dois lugares faria o mesmo input aparecer duas vezes no card de um CPF.
 
 > ⚠️ **O `<select>` do card não é dimensionado aqui.** Quem manda é o bloco "Controles
+> **Exceção desde 2026-09-24 (lote 748): município obrigatório onde a fonte não roda sem ele.**
+> `EscopoConsulta::MUNICIPIO_OBRIGATORIO` — CND Municipal em qualquer UF, CEAT (e CEAT digital) só
+> em SP (TRT2 × TRT15). Chega ao checkbox como `data-municipio-obrigatorio` e o `requisitosDoAlvo`
+> do JS o soma aos requisitos: asterisco, card aberto e Executar travado até escolher. O campo
+> "Município da consulta" deixou de ser texto livre: é o mesmo painel de escolha do município do
+> cartório (`montarPainelMunicipio`), alimentado pela lista do IBGE
+> (`App\Support\MunicipiosIbge`, arquivo estático `resources/data/municipios-ibge.json`, rota
+> `GET /app/consulta/nova/fontes/municipios?uf=`). O `executarFontes` devolve 422 para município
+> escolhido que não existe na UF e grava a grafia do IBGE; o município que veio do CADASTRO passa
+> como está, porque a Receita grava nomes antigos ("MOJI MIRIM"). Quando o cadastro do alvo não
+> tinha município, o escolhido é gravado nele (com a UF, se faltava) para a próxima consulta já vir
+> preenchida — só preenche lacuna, nunca sobrescreve, e não cola município de outra UF num cadastro
+> que já tem UF. Guardado por `MunicipioDaConsultaTest` e `MunicipiosIbgeTest`.
+>
 > autenticados" de `resources/css/app.css`: desde 2026-08-20 ele SOLTA o select que declara o
 > próprio `py-*` + tamanho de fonte (o caso destes campos, `px-2 py-1.5 text-[12px]`, iguais aos
 > inputs vizinhos) e desenha a seta com `appearance: none` em toda a área autenticada. Antes, a
@@ -584,6 +598,10 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 - 2026-09-09 — A busca de “Quem consultar” passou a ordenar participantes e clientes numa única
   régua de relevância. Correspondência exata em uma base elimina sugestões aproximadas da outra;
   assim, buscar `hidratop` mostra HIDRATOP antes de nomes apenas parecidos como HIDRARA/HIDRAMAT.
+
+- 2026-09-24 — "Município da consulta" virou escolha da lista do IBGE e passou a ser obrigatório para CND Municipal (qualquer UF) e CEAT em SP; o servidor recusa município que não existe na UF.
+
+- 2026-09-24 — Lote 748 (CPF): o FGTS `620` sem inscrição de empregador passou a ser estornado, com explicação no lugar de "tente mais tarde". O motivo da CEAT sem município agora diz CPF ou CNPJ e domicílio ou sede, conforme o alvo.
 
 - 2026-09-07 — Resultado reorganizado por identidade, síntese, sinalizações e fontes; export junto aos resultados, próximas ações no final, navegação por fonte e ficha responsiva sem duplicação de certidões no alvo único.
 

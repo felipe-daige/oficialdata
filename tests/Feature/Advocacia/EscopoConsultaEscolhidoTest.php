@@ -108,8 +108,9 @@ it('leva também o município escolhido, que é quem resolve a CND Municipal e a
 
     // Trocar só a UF deixaria "SAO PAULO" colado no Rio: o par `rj:sao-paulo` não existe no
     // catálogo do provedor, e a fonte cairia em INDISPONÍVEL sem cobrar — seguro, mas ilegível.
+    // Desde 2026-09-24 o município escolhido sai na grafia do IBGE (`MunicipiosIbge::canonico`).
     expect($alvo['uf'])->toBe('RJ')
-        ->and($alvo['municipio'])->toBe('NITEROI');
+        ->and($alvo['municipio'])->toBe('Niterói');
 });
 
 it('normaliza a UF escolhida para caixa alta', function () {
