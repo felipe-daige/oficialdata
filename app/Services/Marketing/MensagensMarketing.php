@@ -80,9 +80,13 @@ class MensagensMarketing
             ? app(\App\Support\AccountContext::class)->actor()
             : \Illuminate\Support\Facades\Auth::user();
 
-        $primeiro = \Illuminate\Support\Str::before(trim((string) ($ator?->name ?? '')), ' ');
+        // Capitalizado pela mesma razão do nome do cliente: quem opera também digitou o próprio
+        // nome no cadastro, e a assinatura da mensagem é a cara da empresa.
+        $primeiro = \App\Support\TextoOficial::nomePessoa(
+            \Illuminate\Support\Str::before(trim((string) ($ator?->name ?? '')), ' ')
+        );
 
-        return $primeiro !== '' ? $primeiro : 'a equipe';
+        return $primeiro ?? 'a equipe';
     }
 
     /** @return array<string,?string> */
@@ -94,11 +98,14 @@ class MensagensMarketing
         return [
             // "tudo bem" é o fallback do vocativo: "Olá, tudo bem!" continua sendo uma saudação,
             // e "Olá, !" denuncia o cadastro incompleto para o próprio cliente.
-            '{primeiro_nome}' => trim((string) $cliente->name) ?: 'tudo bem',
+            // Capitalizado na LEITURA: quem se cadastra digita o próprio nome em caixa baixa, e
+            // "Olá, isaac!" é o primeiro contato da empresa com a pessoa. `TextoOficial::nomeProprio`
+            // não serve aqui — ele só age em texto GRITADO, por design.
+            '{primeiro_nome}' => \App\Support\TextoOficial::nomePessoa($cliente->name) ?: 'tudo bem',
             // Quem assina a mensagem. Sempre preenchido (ver `agente()`) — o único placeholder,
             // junto de `{primeiro_nome}`, que nunca derruba o modelo.
             '{agente}' => $this->agente(),
-            '{nome}' => trim($cliente->name.' '.$cliente->sobrenome) ?: null,
+            '{nome}' => \App\Support\TextoOficial::nomePessoa($cliente->name.' '.$cliente->sobrenome),
             '{empresa}' => trim((string) $cliente->empresa) ?: null,
             // O catálogo do cadastro entrega o rótulo capitalizado ("Avaliar um fornecedor") e
             // aqui ele entra no meio da frase.

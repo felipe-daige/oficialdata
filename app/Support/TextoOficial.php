@@ -124,6 +124,55 @@ final class TextoOficial
     }
 
     /**
+     * Nome de GENTE digitado pela própria pessoa, normalizado para exibição: `isaac da silva` e
+     * `ISAAC DA SILVA` saem os dois como `Isaac da Silva`.
+     *
+     * ## Por que não é o {@see nomeProprio}
+     *
+     * Aquele só age em texto GRITADO — por construção, para ser seguro em campo alimentado por
+     * dezenas de origens públicas, onde reprocessar quem já veio bem escrito é que seria o erro.
+     * Quem digita o próprio nome no cadastro escreve em caixa baixa, e aquele portão deixa passar
+     * intacto: era por isso que a abordagem saía "Olá, isaac!".
+     *
+     * ## E por que não reusa o pipeline inteiro
+     *
+     * `nomeProprio()` aplica sigla e UF, que servem a razão social e endereço: `SA` vira `S.A.` e
+     * `BA` vira `BA`. Em nome de pessoa isso é dano — alguém chamado Sá ou com sobrenome de duas
+     * letras viraria sigla. Aqui só a regra que vale para gente: cada palavra capitalizada, e as
+     * ligações (`de`, `da`, `dos`, `e`…) minúsculas no meio, reusando a MESMA lista, que é a razão
+     * de esta classe existir — sem um lugar só, cada tela inventa o seu `ucwords()`.
+     *
+     * Roda na LEITURA. Não regrava o cadastro: o que a pessoa digitou continua no banco, e
+     * cadastro antigo se conserta sozinho na tela.
+     */
+    public static function nomePessoa(?string $bruto): ?string
+    {
+        $texto = trim(preg_replace('/\s+/u', ' ', (string) $bruto) ?? '');
+
+        if ($texto === '') {
+            return null;
+        }
+
+        $palavras = explode(' ', $texto);
+
+        return implode(' ', array_map(function (string $p, int $i) {
+            $minuscula = mb_strtolower($p);
+
+            // Ligação é minúscula só no MEIO: "Silva E Souza" está errado, "E Silva" abrindo o
+            // nome não existe, mas se vier, capitaliza — a posição 0 nunca é ligação de verdade.
+            if ($i > 0 && in_array($minuscula, self::LIGACOES, true)) {
+                return $minuscula;
+            }
+
+            // Hífen capitaliza dos dois lados: `ana-maria` vira `Ana-Maria`.
+            return implode('-', array_map(
+                fn (string $parte) => self::capitalizar($parte),
+                explode('-', $minuscula),
+            ));
+        }, $palavras, array_keys($palavras)));
+    }
+
+    /**
      * Frase corrida (motivo, situação, descrição curta): primeira letra maiúscula, resto minúsculo,
      * siglas preservadas. `NAO APRESENTACAO DE DOCUMENTACAO COMPLEMENTAR` sem dicionário sairia
      * "Nao apresentacao..." — por isso o dicionário de acentos vale aqui também.

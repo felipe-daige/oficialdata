@@ -5,7 +5,7 @@
      quem clica — o sistema monta o texto e guarda o desfecho.
      Ver docs/plataforma/perfil-marketing.md --}}
 @php
-    $nome = trim($cliente->name.' '.$cliente->sobrenome);
+    $nome = \App\Support\TextoOficial::nomePessoa($cliente->name.' '.$cliente->sobrenome);
     $telefoneFmt = $cliente->telefone ? \App\Support\TelefoneBr::formatar($cliente->telefone) : null;
 @endphp
 <div class="min-h-screen bg-gray-100">

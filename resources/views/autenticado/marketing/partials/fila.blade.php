@@ -101,7 +101,7 @@
 
 @forelse($clientes as $c)
     @php
-        $nome = trim($c->name.' '.$c->sobrenome) ?: 'Sem nome';
+        $nome = \App\Support\TextoOficial::nomePessoa($c->name.' '.$c->sobrenome) ?: 'Sem nome';
         $ultimo = (string) $c->ultimo_contato_resultado;
         $ativo = $painel && (int) $painel['cliente']->id === (int) $c->id;
     @endphp

@@ -27,7 +27,7 @@
         ? app(\App\Support\AccountContext::class)->actor()
         : auth()->user();
 
-    $nome = trim($cliente->name.' '.$cliente->sobrenome) ?: 'Sem nome';
+    $nome = \App\Support\TextoOficial::nomePessoa($cliente->name.' '.$cliente->sobrenome) ?: 'Sem nome';
     $telefoneFmt = $cliente->telefone ? \App\Support\TelefoneBr::formatar($cliente->telefone) : null;
     $temTelefone = in_array(strlen(\App\Support\TelefoneBr::canonico($cliente->telefone)), [10, 11], true);
 
@@ -154,7 +154,7 @@
                 @endif
                 <div class="flex items-center justify-between gap-2 mt-0.5">
                     @if($contato->autor)
-                        <p class="text-sm text-gray-500">{{ trim($contato->autor->name.' '.$contato->autor->sobrenome) }}</p>
+                        <p class="text-sm text-gray-500">{{ \App\Support\TextoOficial::nomePessoa($contato->autor->name.' '.$contato->autor->sobrenome) }}</p>
                     @else
                         <span></span>
                     @endif
