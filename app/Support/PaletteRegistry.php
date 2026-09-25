@@ -102,6 +102,7 @@ class PaletteRegistry
         $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Nova consulta pelo alvo (piloto)', 'href' => '/app/consultas/alvos', 'grupo' => 'Admin', 'keywords' => ['alvo', 'consulta', 'piloto', 'relacao de alvos'], 'gate' => 'admin'];
 
         // Inbox de WhatsApp: gate próprio (`User::podeAcessarWhatsapp()`), não é só admin/marketing
         // — o dono pode liberar pessoa a pessoa via `whatsapp_agentes`.

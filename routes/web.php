@@ -1345,6 +1345,14 @@ Route::middleware([
     // /app/consulta/nova/*. `index` (nova.blade) fica legado até a limpeza F6.
     Route::get('app/consultas', [ConsultaController::class, 'fontesIndex'])->name('app.consulta.nova');
 
+    // Piloto "consulta pelo alvo" (etapa 1). Fechado para admin por ConsultaPorAlvo; o handoff
+    // devolve para /app/consultas?alvo=… e a cobrança segue no fluxo atual.
+    // docs/produtos/consulta-cnpj/fluxo-por-alvo.md
+    Route::get('app/consultas/alvos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'index'])->name('app.consulta.alvos');
+    Route::get('app/consultas/alvos/atalhos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'atalhos'])->name('app.consulta.alvos.atalhos');
+    Route::post('app/consultas/alvos/previa', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'previa'])
+        ->middleware('throttle:30,1,consulta-alvos-previa')->name('app.consulta.alvos.previa');
+
     // O catálogo comercial em PDF, servido ao lado dos filtros da vitrine. Sem gate de plano: o
     // arquivo traz preço de TABELA e nome de fonte, a mesma informação que a tela já mostra a todo
     // usuário. A URI termina em `.pdf` porque é o que o navegador e o cliente de e-mail esperam ver
