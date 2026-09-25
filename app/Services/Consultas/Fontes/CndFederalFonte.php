@@ -42,6 +42,22 @@ class CndFederalFonte extends FonteCertidaoInfoSimples implements FonteComDiagno
         ];
     }
 
+    /**
+     * No `611` a mensagem é só a frase da Receita: o `code_message` da InfoSimples ("Os dados estão
+     * incompletos no site ou aplicativo de origem…") soava como falha técnica e abria o card antes
+     * do que a Receita disse sobre o contribuinte (lote 763, 2026-09-24).
+     */
+    protected function mensagem(array $raw): ?string
+    {
+        $erros = array_filter(array_map('trim', array_map('strval', (array) ($raw['errors'] ?? []))));
+
+        if ((int) ($raw['code'] ?? 0) === 611 && $erros !== []) {
+            return implode('; ', $erros);
+        }
+
+        return parent::mensagem($raw);
+    }
+
     public function slug(): string
     {
         return 'receita-federal/pgfn';
