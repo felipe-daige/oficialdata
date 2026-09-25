@@ -9,10 +9,12 @@ use App\Services\Consultas\Eproc\FichaParser;
 use App\Services\Consultas\Esaj\ProcessoParser;
 use App\Services\Consultas\Providers\Concerns\ColetaPaginasDaOrigem;
 use App\Support\Documento;
+use App\Support\ProxyResidencial;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * e-SAJ — consulta processual pública dos tribunais que rodam SAJ, por HTTP DIRETO.
@@ -110,6 +112,16 @@ class EsajProvider implements ConsultaProvider
      */
     private ?int $timeoutPortal = null;
 
+    /**
+     * A saída de rede da porta do eproc, viva só DURANTE uma chamada a ela — ver `saidaDoEproc()`.
+     *
+     * Propriedade pelo mesmo motivo de `timeoutPortal`: `pegar()`/`postar()` não recebem o portal.
+     * Fora da porta do eproc fica `null`, e o e-SAJ volta a decidir pelo próprio `via_proxy`.
+     *
+     * @var array{url: string, campos: array{tipo: string, host: string, porta: int, usuario: string, senha: string}}|null
+     */
+    private ?array $saidaEproc = null;
+
     public function __construct(
         private ProcessoParser $parser = new ProcessoParser,
         private FichaParser $eproc = new FichaParser,
@@ -150,7 +162,7 @@ class EsajProvider implements ConsultaProvider
                 // A chave abre o processo INTEIRO e é autorização do próprio cliente: quando existe,
                 // ela vem antes das portas públicas, que veriam 10 eventos e cobrariam captcha.
                 if (($chave = trim((string) ($params['eproc_chave'] ?? ''))) !== '') {
-                    if (($porChave = $this->porChaveNoEproc($portal, $numero, $chave)) !== null) {
+                    if (($porChave = $this->naSaidaDoEproc(fn () => $this->porChaveNoEproc($portal, $numero, $chave))) !== null) {
                         return $porChave;
                     }
                 }
@@ -195,7 +207,7 @@ class EsajProvider implements ConsultaProvider
             // 🔴 "Não está no e-SAJ" NÃO é "não existe no tribunal". O TJSP roda DOIS sistemas
             // desde a migração para o eproc, e o portal do e-SAJ só enxerga o próprio acervo.
             // Antes de afirmar ausência, pergunta-se à outra porta do MESMO tribunal.
-            return $this->porNumeroNoEproc($portal, $numero)
+            return $this->naSaidaDoEproc(fn () => $this->porNumeroNoEproc($portal, $numero))
                 ?? $this->vazio(['processos' => [], 'pagina_atual' => 1, 'paginas' => 1], 'Processo não localizado neste tribunal.');
         }
 
@@ -271,7 +283,7 @@ class EsajProvider implements ConsultaProvider
         $url = is_array($config) ? (string) ($config['chave_url'] ?? '') : '';
         $sitekey = is_array($config) ? (string) ($config['sitekey'] ?? '') : '';
 
-        if ($url === '' || $sitekey === '' || $this->proxyBr() === null) {
+        if ($url === '' || $sitekey === '' || $this->saidaEproc === null) {
             return null;
         }
 
@@ -286,7 +298,7 @@ class EsajProvider implements ConsultaProvider
             ? $m[1]
             : 'TJSP_Eproc_';
 
-        $token = $this->capsolver->resolverTurnstile($sitekey, $url, (array) config('rpa.proxy'));
+        $token = $this->capsolver->resolverTurnstile($sitekey, $url, $this->saidaEproc['campos']);
 
         if ($token === null) {
             return null;
@@ -380,9 +392,7 @@ class EsajProvider implements ConsultaProvider
             return null;
         }
 
-        $proxy = (array) config('rpa.proxy', []);
-
-        if (($this->proxyBr()) === null) {
+        if ($this->saidaEproc === null) {
             return null;
         }
 
@@ -400,7 +410,7 @@ class EsajProvider implements ConsultaProvider
             : 'TJSP_Eproc_';
 
         // 2. O Turnstile, resolvido POR TRÁS DO MESMO PROXY que fará o POST.
-        $token = $this->capsolver->resolverTurnstile($sitekey, $url, $proxy);
+        $token = $this->capsolver->resolverTurnstile($sitekey, $url, $this->saidaEproc['campos']);
 
         if ($token === null) {
             return null;
@@ -596,7 +606,7 @@ class EsajProvider implements ConsultaProvider
                 ->asForm()
                 ->withOptions(['cookies' => $jar]);
 
-            if (($proxy = $this->proxyBr()) !== null) {
+            if (($proxy = $this->saidaEproc['url'] ?? $this->proxyBr()) !== null) {
                 $cliente = $cliente->withOptions(['proxy' => $proxy]);
             }
 
@@ -1071,7 +1081,7 @@ class EsajProvider implements ConsultaProvider
                 // não pode é o jar sobreviver à requisição seguinte.
                 ->withOptions(['cookies' => $jar ?? new CookieJar]);
 
-            if ($viaProxy && ($proxy = $this->proxyBr()) !== null) {
+            if ($viaProxy && ($proxy = $this->saidaEproc['url'] ?? $this->proxyBr()) !== null) {
                 $cliente = $cliente->withOptions(['proxy' => $proxy]);
             }
 
@@ -1231,6 +1241,67 @@ class EsajProvider implements ConsultaProvider
      * Devolve `null` quando o proxy está desligado; quem chamou segue direto, e o tribunal que
      * precisava dele vira `retry` em vez de "nada consta".
      */
+    /**
+     * Roda uma chamada à porta do eproc com a saída de rede presa a ela, e solta no fim.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $chamada
+     * @return T|null `null` sem saída nenhuma — a porta não abre, e nenhum captcha é gasto
+     */
+    private function naSaidaDoEproc(callable $chamada): mixed
+    {
+        if (($saida = $this->saidaDoEproc()) === null) {
+            return null;
+        }
+
+        $this->saidaEproc = $saida;
+
+        try {
+            return $chamada();
+        } finally {
+            $this->saidaEproc = null;
+        }
+    }
+
+    /**
+     * Por onde a porta do eproc do TJSP sai — a MESMA saída para o GET, o captcha e o POST.
+     *
+     * 🔴 O Turnstile do TJSP amarra o token ao IP que o resolveu (ver `CapSolver::resolverTurnstile`):
+     * o CapSolver precisa resolver PELO proxy por onde o POST vai sair. O nosso IP de datacenter não
+     * serve, porque o CapSolver não sai por ele.
+     *
+     * 🔴 Até 2026-09-25 a única saída aceita era o proxy da Oracle (`rpa.proxy`), desligado desde a
+     * migração de 2026-09-06 e morto (ver `docs/plataforma/egresso-e-proxies.md`). A porta ficou
+     * fechada em silêncio por 19 dias: o `4001147-48.2025.8.26.0347` (processo 215) parou de ser
+     * relido em 04/09, e todo nativo do eproc virava "não localizado neste tribunal". Agora, sem a
+     * Oracle, sai pelo residencial com SESSÃO PEGAJOSA nova por chamada — nó trocado no meio seria
+     * token resolvido num IP e gasto em outro. É o mesmo arranjo do Projudi (`ProjudiPublicoProvider`).
+     *
+     * A Oracle continua na frente quando ligada: é o caminho medido em 2026-09-01, e desligá-la é
+     * decisão de config, não deste código.
+     *
+     * @return array{url: string, campos: array{tipo: string, host: string, porta: int, usuario: string, senha: string}}|null
+     */
+    private function saidaDoEproc(): ?array
+    {
+        if (($url = $this->proxyBr()) !== null) {
+            return ['url' => $url, 'campos' => [
+                'tipo' => (string) config('rpa.proxy.tipo', 'http'),
+                'host' => (string) config('rpa.proxy.host'),
+                'porta' => (int) config('rpa.proxy.porta'),
+                'usuario' => (string) config('rpa.proxy.usuario', ''),
+                'senha' => (string) config('rpa.proxy.senha', ''),
+            ]];
+        }
+
+        $sessao = Str::random(10);
+        $url = ProxyResidencial::url($sessao);
+        $campos = ProxyResidencial::campos($sessao);
+
+        return ($url === null || $campos === null) ? null : ['url' => $url, 'campos' => $campos];
+    }
+
     private function proxyBr(): ?string
     {
         if (! (bool) config('rpa.proxy.ativo', false)) {

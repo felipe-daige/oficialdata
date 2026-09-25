@@ -1032,6 +1032,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-09-25 — TJSP eproc (consulta unificada) voltou a abrir: sem o proxy da Oracle, sai pelo residencial com sessão pegajosa. Processo 215 relido com foro Matão; 2 testes novos em `EsajCoberturaTjspTest`.
+
 - 2026-09-21 — Logos quadradas de tamanho uniforme em todos os modais que usam `logo-tribunal`.
 
 - 2026-09-21 — Identidade dos tribunais padronizada nos modais com logos locais e proporção preservada.

@@ -375,9 +375,9 @@ it('vai ao eproc quando o e-SAJ diz que não existe, e declara o custo do captch
 /**
  * ⚠️ Sem proxy o token do Turnstile é recusado EM SILÊNCIO (o portal responde `200` com o
  * formulário). Melhor não abrir a porta do que gastar captcha para receber uma página que parece
- * resposta.
+ * resposta. "Sem proxy" agora é sem os DOIS: o da Oracle e o residencial.
  */
-it('não gasta captcha quando o proxy BR está desligado', function () {
+it('não gasta captcha quando nenhuma saída por proxy está ligada', function () {
     config()->set('consultas.providers.esaj.portais.tjsp', [
         'url' => 'https://esaj.test',
         'consulta_unificada' => [
@@ -387,6 +387,7 @@ it('não gasta captcha quando o proxy BR está desligado', function () {
         ],
     ]);
     config()->set('rpa.proxy', ['ativo' => false]);
+    config()->set('rpa.proxy_residencial.ativo', false);
 
     Http::fake(['esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado'))]);
 
@@ -397,6 +398,78 @@ it('não gasta captcha quando o proxy BR está desligado', function () {
         ->consultar('esaj/tjsp/primeiro-grau', ['processo' => '40011474820258260347']);
 
     expect($resposta->status)->toBe('nao_encontrado');
+});
+
+/**
+ * 🔴 O defeito de 2026-09-06 a 2026-09-25: a porta só aceitava o proxy da Oracle, desligado e morto
+ * desde a migração. O `4001147-48.2025.8.26.0347` (processo 215) parou de ser relido e ficou sem
+ * foro, e todo nativo do eproc virava "não localizado neste tribunal". Sem a Oracle, a porta sai
+ * pelo residencial — e o captcha tem de ser resolvido pela MESMA sessão pegajosa do POST.
+ */
+it('abre a porta do eproc pelo proxy residencial quando o da Oracle está desligado', function () {
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test',
+        'consulta_unificada' => [
+            'url' => 'https://eproc.test/consultar',
+            'sitekey' => '0xTESTE',
+            'instancias' => ['primeiro-grau' => 'SP'],
+            'custo_captcha' => 0.01,
+        ],
+    ]);
+    config()->set('rpa.proxy', ['ativo' => false]);
+    config()->set('rpa.proxy_residencial', [
+        'ativo' => true, 'host' => 'residencial.test', 'porta' => 12321, 'usuario' => 'u', 'senha' => 's',
+        'tipo' => 'http', 'pais' => 'country-br', 'sessao_ttl' => 'lifetime-30m',
+    ]);
+
+    Http::fake([
+        'esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+        'eproc.test/*' => Http::response(eprocFicha('tjsp_unificada_ficha')),
+    ]);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverTurnstile')->once()
+        ->withArgs(fn ($sitekey, $url, $proxy) => $proxy['host'] === 'residencial.test'
+            && $proxy['porta'] === 12321
+            // Sessão pegajosa na senha: sem ela o IPRoyal sorteia nó, e o token do Turnstile
+            // resolvido num IP é gasto em outro.
+            && preg_match('/^s_country-br_session-[A-Za-z0-9]{10}_lifetime-30m$/', $proxy['senha']) === 1)
+        ->andReturn('token-de-teste');
+
+    $resposta = (new EsajProvider(capsolver: $capsolver))
+        ->consultar('esaj/tjsp/primeiro-grau', ['processo' => '40011474820258260347']);
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['data'][0]['processos'][0]['processo'])->toBe('4001147-48.2025.8.26.0347')
+        ->and($resposta->price)->toBe(0.01);
+});
+
+it('prefere o proxy da Oracle ao residencial quando os dois estão ligados', function () {
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test',
+        'consulta_unificada' => [
+            'url' => 'https://eproc.test/consultar',
+            'sitekey' => '0xTESTE',
+            'instancias' => ['primeiro-grau' => 'SP'],
+        ],
+    ]);
+    config()->set('rpa.proxy', ['ativo' => true, 'host' => '10.0.0.1', 'porta' => 3128, 'tipo' => 'http']);
+    config()->set('rpa.proxy_residencial', ['ativo' => true, 'host' => 'residencial.test', 'porta' => 12321]);
+
+    Http::fake([
+        'esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+        'eproc.test/*' => Http::response(eprocFicha('tjsp_unificada_ficha')),
+    ]);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverTurnstile')->once()
+        ->withArgs(fn ($sitekey, $url, $proxy) => $proxy['host'] === '10.0.0.1' && $proxy['porta'] === 3128)
+        ->andReturn('token-de-teste');
+
+    $resposta = (new EsajProvider(capsolver: $capsolver))
+        ->consultar('esaj/tjsp/primeiro-grau', ['processo' => '40011474820258260347']);
+
+    expect($resposta->status)->toBe('sucesso');
 });
 
 /**

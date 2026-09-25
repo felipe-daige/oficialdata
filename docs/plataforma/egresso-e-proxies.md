@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-17
+atualizado: 2026-09-25
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -104,6 +104,15 @@ de saída não resolve nada; o `EprocProvider` fixa o nó que atende (`fixar_no`
 do 2º grau) devolve `403` de 520 b do balanceador ao nosso datacenter e `200` pela saída
 RESIDENCIAL — o contrário do 1º grau, que responde direto. Host de login e host de consulta pública
 são endereços diferentes, com regras diferentes.
+
+🔴 **Consulta unificada do TJSP (eproc) — fechada em silêncio de 2026-09-06 a 2026-09-25.** A
+segunda porta do `EsajProvider` (nativos do eproc, sequência `4xxxxxx`) só abria com o proxy da
+Oracle, porque o Turnstile dela amarra o token ao IP que o resolveu e o CapSolver precisa resolver
+PELO proxy do POST. Com `RPA_PROXY_ATIVO=false` a porta não abria, e o processo virava "não
+localizado neste tribunal" — o processo 215 (`4001147-48.2025.8.26.0347`) ficou sem foro e sem
+releitura por 19 dias. Hoje a porta sai pela Oracle quando ligada e, senão, pelo **residencial com
+sessão pegajosa nova por chamada** (`EsajProvider::saidaDoEproc`). Provado em 2026-09-25: ficha do
+215 pelo residencial, 5 páginas `200`, captcha R$ 0,01.
 
 ✅ **Promovido de candidato a FATO em 2026-09-10.** O que faltava era exercer o fluxo real, e ele
 foi exercido — `cpopg/search.do` e `cposg5/search.do` por `DOCPARTE`, pelo próprio `EsajProvider`,

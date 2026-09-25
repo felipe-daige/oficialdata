@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-19
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, monitoramento-processos, esaj, custo, fonte-gratuita]
 ---
@@ -379,7 +379,7 @@ responde a HTTP direto. Quem tratar isto como RPA paga 1 GB de VPS e uma fila po
 | Parser (SAJ) | `app/Services/Consultas/Esaj/ProcessoParser.php` — HTML → estrutura. O HTML nunca sai daqui |
 | Parser (eproc) | `app/Services/Consultas/Eproc/FichaParser.php` — a capa e os eventos da segunda porta |
 | Provider | `app/Services/Consultas/Providers/EsajProvider.php` — HTTP, cookie por consulta, charset, as duas portas |
-| Captcha | `App\Services\Captcha\CapSolver::resolverTurnstile()` — proxy obrigatório |
+| Captcha | `App\Services\Captcha\CapSolver::resolverTurnstile()` — proxy obrigatório: Oracle se ligada, senão residencial com sessão pegajosa (`EsajProvider::saidaDoEproc`, desde 2026-09-25) |
 | Fonte base | `app/Services/Consultas/Fontes/Advocacia/EsajProcessosFonteBase.php` — polos de rótulo aberto |
 | Fontes | `TjspEsajPrimeiroGrauFonte` · `TjspEsajSegundoGrauFonte` · `TjalEsajPrimeiroGrauFonte` (via proxy) |
 | Config | `consultas.providers.esaj` (portais, tetos, pausa, consulta unificada) · gate em `advocacia.fontes_publicas_liberadas` |
