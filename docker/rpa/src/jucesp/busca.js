@@ -263,8 +263,12 @@ export const responderCaptchaBusca = async ({ sessao: id, resposta }) => {
   try {
     await preencher(page, CAMPO_CAPTCHA, String(resposta || '').trim());
 
+    // 🔴 `domcontentloaded`, nunca `networkidle2`: o postback recarrega a página, mas o chat do
+    // portal (`juh.assistentevirtual.sp.gov.br`) faz polling sem parar e a rede nunca fica ociosa —
+    // cada resposta esperava o timeout inteiro (45 s) antes de ler um resultado que já estava na
+    // tela. Com 3 tentativas eram ~2,5 min, rente ao teto de 3 min da sessão (medido 2026-09-24).
     await Promise.all([
-      page.waitForNavigation({ waitUntil: 'networkidle2', timeout: config.navegador.timeoutMs }).catch(() => null),
+      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: config.navegador.timeoutMs }).catch(() => null),
       page.click(BOTAO_CAPTCHA),
     ]);
 
