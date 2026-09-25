@@ -1,0 +1,778 @@
+/*
+ * Consulta pelo alvo · etapa 1 "Quem você vai consultar?" (piloto admin).
+ * Monta a RELAÇÃO de alvos e entrega `/app/consultas?alvo=cliente:1,participante:2,…`.
+ * Não cria nem cobra nada por conta própria: quem casa documento, cria alvo fora da carteira e
+ * cobra continua sendo o ConsultaController (resolver, resolver-lote, listas da carteira).
+ * docs/produtos/consulta-cnpj/fluxo-por-alvo.md
+ */
+(function () {
+    'use strict';
+
+    function csrf() {
+        var m = document.querySelector('meta[name="csrf-token"]');
+        return m ? m.getAttribute('content') : '';
+    }
+
+    // Sempre devolve objeto: resposta não-JSON (419, 429, 500 com HTML) vira {success:false}.
+    function req(url, opts) {
+        opts = opts || {};
+        opts.headers = Object.assign({ 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, opts.headers || {});
+        if (opts.body && typeof opts.body !== 'string') {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.headers['X-CSRF-TOKEN'] = csrf();
+            opts.body = JSON.stringify(opts.body);
+        }
+        opts.credentials = 'same-origin';
+        return fetch(url, opts).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (j) {
+                j = j && typeof j === 'object' ? j : {};
+                j._http = r.status;
+                if (!r.ok && j.success === undefined) j.success = false;
+                return j;
+            });
+        }).catch(function () {
+            return { success: false, _http: 0, error: 'Sem conexão com o servidor. Tente de novo.' };
+        });
+    }
+
+    function erroDe(j, padrao) {
+        if (j.error) return j.error;
+        if (j.errors) { for (var k in j.errors) { if (j.errors[k] && j.errors[k][0]) return j.errors[k][0]; } }
+        if (j._http === 429) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
+        if (j._http === 419) return 'Sua sessão expirou. Recarregue a página.';
+        return padrao;
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function digitos(v) { return String(v || '').replace(/\D/g, ''); }
+    function fmtDoc(v) {
+        var d = digitos(v);
+        if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+        if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+        return v || '';
+    }
+    function fmtData(v) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : (v || '');
+    }
+    function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+    function iniciais(nome) {
+        var p = String(nome || '').split(/\s+/).filter(function (w) { return w.length > 2; });
+        return (p.slice(0, 2).map(function (w) { return w[0]; }).join('') || '?').toUpperCase();
+    }
+    function hexSeguro(h, padrao) { return /^#[0-9a-f]{3,8}$/i.test(String(h || '')) ? h : padrao; }
+
+    // Badge: cor clara inline (regra do DS); `data-tom` é o gancho do tema escuro no CSS.
+    var TONS = {
+        ok: ['#e5f3ec', '#047857'], warn: ['#fdf2e2', '#a4520a'], bad: ['#fbe9ee', '#9f1239'],
+        info: ['#eaf1fb', '#1e4fa0'], mute: ['#edf0f4', '#384457'],
+    };
+    function badge(tom, texto, prefixoHtml) {
+        tom = TONS[tom] ? tom : 'mute';
+        var t = TONS[tom];
+        return '<span class="ca-badge" data-tom="' + tom + '" style="background-color:' + t[0] + ';color:' + t[1] + '">' + (prefixoHtml || '') + esc(texto) + '</span>';
+    }
+
+    var ICO = {
+        check: '<svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+        x: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>',
+        grupo: '<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1m18 0v-1a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M10 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>',
+        seta: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>',
+    };
+
+    var EXIBIR_CARTEIRA = 20;
+
+    function init() {
+        var raiz = document.getElementById('consulta-alvos');
+        if (!raiz || raiz.dataset.iniciado === '1') return;
+        raiz.dataset.iniciado = '1';
+
+        function $(sel) { return raiz.querySelector(sel); }
+        function $$(sel) { return Array.prototype.slice.call(raiz.querySelectorAll(sel)); }
+        function json(attr, padrao) { try { return JSON.parse(raiz.dataset[attr] || ''); } catch (e) { return padrao; } }
+
+        var LIMITE = parseInt(raiz.dataset.limiteRelacao, 10) || 50;
+        var FINALIDADE_MIN = parseInt(raiz.dataset.finalidadeMin, 10) || 10;
+        var VINCULOS = json('vinculos', []);
+        var VINCULO_PADRAO = raiz.dataset.vinculoPadrao || 'novo_cliente';
+        var grupos = json('grupos', []);
+
+        // Relação: {ref:'cliente:1'|'participante:2'|'grupo:3', nome, doc, tipoPessoa, uf,
+        //           refsGrupo?:[...], provisorio?:bool, novo?:bool}
+        var relacao = [];
+        // Tudo que a tela já viu da carteira, por ref — é daqui que o atalho (que só traz refs)
+        // tira nome e documento sem outra ida ao servidor.
+        var conhecidos = {};
+        var clientesTodos = null;
+        var participantesIniciais = null;
+        var seg = 'clientes';
+        var linhas = [];
+        var totalSeg = 0;
+        var cartSeq = 0;
+
+        function conhecer(item) {
+            if (item && item.ref) conhecidos[item.ref] = Object.assign({}, conhecidos[item.ref] || {}, item);
+        }
+        function rotuloProvisorio(ref) {
+            var p = ref.split(':');
+            return (p[0] === 'cliente' ? 'Cliente' : 'Participante') + ' #' + p[1];
+        }
+
+        function refsExpandidas() {
+            var vistos = {};
+            var lista = [];
+            relacao.forEach(function (i) {
+                (i.refsGrupo || [i.ref]).forEach(function (r) { if (!vistos[r]) { vistos[r] = true; lista.push(r); } });
+            });
+            return lista;
+        }
+        function naRelacao(ref) { return relacao.some(function (i) { return i.ref === ref; }); }
+        function adicionar(item, silencioso) {
+            if (naRelacao(item.ref)) return false;
+            relacao.push(item);
+            if (!silencioso) { renderRelacao(); renderCarteira(); renderAtalhos(); }
+            return true;
+        }
+        function remover(ref) {
+            relacao = relacao.filter(function (i) { return i.ref !== ref; });
+            renderRelacao(); renderCarteira(); renderAtalhos();
+        }
+        function itemDeResposta(j) {
+            var item = {
+                ref: j.tipo + ':' + j.id, nome: j.nome, doc: fmtDoc(j.documento),
+                tipoPessoa: j.tipo_pessoa, uf: j.uf || null,
+            };
+            conhecer(item);
+            return item;
+        }
+        // Atalho só devolve refs: completa com o que a carteira já trouxe.
+        function hidratar() {
+            relacao.forEach(function (i) {
+                if (!i.provisorio) return;
+                var c = conhecidos[i.ref];
+                if (c && c.nome) { Object.assign(i, { nome: c.nome, doc: c.doc, tipoPessoa: c.tipoPessoa, uf: c.uf, provisorio: false }); }
+            });
+        }
+
+        // ---------- Relação ----------
+        function renderRelacao() {
+            hidratar();
+            var refs = refsExpandidas();
+            var total = refs.length;
+            var excede = total > LIMITE;
+            $('#ca-limpar').hidden = relacao.length === 0;
+            var temGrupo = relacao.some(function (i) { return i.refsGrupo; });
+            $('#ca-rel-sub').textContent = total
+                ? plural(total, 'alvo', 'alvos') + (temGrupo ? ' (cada membro de grupo conta como um)' : '')
+                : 'Nenhum alvo ainda';
+
+            $('#ca-rel-lista').innerHTML = relacao.map(function (i, n) {
+                var flags = [];
+                if (i.refsGrupo) {
+                    flags.push(badge('mute', 'Grupo · ' + plural(i.refsGrupo.length, 'empresa', 'empresas')));
+                } else if (i.tipoPessoa) {
+                    flags.push(i.tipoPessoa === 'PF'
+                        ? badge('mute', 'Pessoa' + (i.uf ? ' · ' + i.uf : ''))
+                        : badge('info', 'Empresa' + (i.uf ? ' · ' + i.uf : '')));
+                } else {
+                    flags.push(badge('mute', i.ref.indexOf('cliente:') === 0 ? 'Cliente da carteira' : 'Participante da carteira'));
+                }
+                if (i.novo) flags.push(badge('ok', 'Novo na carteira'));
+                var nome = i.nome || i.doc || rotuloProvisorio(i.ref);
+                var doc = i.refsGrupo ? '' : (i.doc && i.doc !== nome ? i.doc : '');
+                return '<li class="ca-rel-item"><span class="ca-rel-ord">' + String(n + 1).padStart(2, '0') + '</span>'
+                    + '<div class="ca-rel-corpo"><div class="ca-rel-nome">' + esc(nome) + '</div>'
+                    + (doc ? '<div class="ca-rel-doc">' + esc(doc) + '</div>' : '')
+                    + '<div class="ca-rel-flags">' + flags.join('') + '</div></div>'
+                    + '<button type="button" class="ca-rm" data-rm="' + esc(i.ref) + '" aria-label="Tirar ' + esc(nome) + ' da relação">' + ICO.x + '</button></li>';
+            }).join('');
+
+            $('#ca-rel-vazio').hidden = relacao.length > 0;
+            $('#ca-rel-resumo').hidden = relacao.length === 0;
+
+            // Grupo só traz CNPJ (getParticipantesGrupo usa somenteCnpj), então conta como empresa.
+            var pj = 0, pf = 0, incerto = 0;
+            refs.forEach(function (r) {
+                var dono = relacao.filter(function (i) { return i.ref === r; })[0];
+                var tipo = dono ? dono.tipoPessoa : (conhecidos[r] && conhecidos[r].tipoPessoa) || 'PJ';
+                if (tipo === 'PF') pf++; else if (tipo === 'PJ') pj++; else incerto++;
+            });
+            $('#ca-res-pj').textContent = pj;
+            $('#ca-res-pf').textContent = pf;
+            $('#ca-rel-resumo .ca-resumo-grid').hidden = incerto > 0;
+
+            var aviso = $('#ca-aviso-limite');
+            aviso.hidden = !excede;
+            aviso.textContent = excede
+                ? 'A relação tem ' + total + ' alvos. O máximo por consulta é ' + LIMITE + '; tire ' + (total - LIMITE) + ' para continuar.'
+                : '';
+
+            var rotulo = total ? 'Escolher consultas para ' + plural(total, 'alvo', 'alvos') : 'Escolher consultas';
+            var b = $('#ca-continuar');
+            b.disabled = !total || excede;
+            b.innerHTML = esc(rotulo) + ICO.seta;
+            var bm = $('#ca-mob-continuar');
+            bm.disabled = !total || excede;
+            bm.textContent = total && !excede ? 'Escolher consultas' : (excede ? 'Acima do limite' : 'Escolher consultas');
+
+            $('#ca-mob-qtd').textContent = total ? plural(total, 'alvo', 'alvos') + ' na relação' : 'Nenhum alvo';
+            $('#ca-mob-det').textContent = total
+                ? (incerto ? 'Toque para ver a relação' : plural(pj, 'empresa', 'empresas') + ' · ' + plural(pf, 'pessoa', 'pessoas'))
+                : 'Adicione pelo campo ou pela carteira';
+        }
+        function continuar() {
+            var refs = refsExpandidas();
+            if (!refs.length || refs.length > LIMITE) return;
+            var url = '/app/consultas?alvo=' + refs.join(',');
+            if (typeof window.navigateTo === 'function') window.navigateTo(url); else window.location.href = url;
+        }
+
+        // ---------- Digitar ----------
+        var campo = $('#ca-campo');
+        var previa = $('#ca-previa');
+        var tipos = $('#ca-tipos');
+        var previaSeq = 0;
+        var nomeTimer = null;
+
+        function tipoDe(v) {
+            var d = digitos(v);
+            if (d.length === 14) return 'CNPJ';
+            if (d.length === 11 && !/[a-z]/i.test(v)) return 'CPF';
+            if (v.trim().length >= 3 && !d.length) return 'Nome';
+            return null;
+        }
+        function renderTipos(t) {
+            tipos.innerHTML = '<span class="ca-sub">Reconhece:</span>' + ['CNPJ', 'CPF', 'Nome'].map(function (x) {
+                return '<span class="ca-tipo' + (x === t ? ' is-on' : '') + '">' + (x === 'Nome' ? 'Nome na carteira' : x) + '</span>';
+            }).join('');
+        }
+        function limparCampo() {
+            campo.value = '';
+            previa.innerHTML = '';
+            previaSeq++;
+            renderTipos(null);
+        }
+        function resolver(documento, extra) {
+            return req(raiz.dataset.urlResolver, { method: 'POST', body: Object.assign({ documento: documento }, extra || {}) });
+        }
+        // `onde` = elemento que recebe o formulário de alvo novo (dentro da prévia, se houver).
+        function aoResolver(j, onde, nomeSugerido) {
+            if (j.success && (j.status === 'existente' || j.status === 'criado')) {
+                var item = itemDeResposta(j);
+                if (j.status === 'criado') item.novo = true;
+                adicionar(item);
+                limparCampo();
+                campo.focus();
+                return;
+            }
+            if (j.success && j.status === 'novo' && j.requer_associacao) { formNovo(j, onde, nomeSugerido); return; }
+            mostrarErro(onde, erroDe(j, 'Não deu para usar este documento.'));
+        }
+        function mostrarErro(onde, msg) {
+            var alvo = onde || previa;
+            var velho = alvo.querySelector(':scope > .ca-erro');
+            if (velho) velho.remove();
+            alvo.insertAdjacentHTML('beforeend', '<p class="ca-erro" role="alert">' + esc(msg) + '</p>');
+        }
+
+        function formNovo(j, onde, nomeSugerido) {
+            var pf = j.tipo_pessoa === 'PF';
+            var host = onde || previa;
+            var existente = host.querySelector('.ca-novo');
+            if (existente) existente.remove();
+            var rod = host.querySelector('.ca-previa-rod');
+            if (rod) rod.hidden = true;
+
+            var clientesOpc = (clientesTodos || []).filter(function (c) { return !c.propria; }).map(function (c) {
+                return '<option value="' + esc(c.id) + '">' + esc(c.nome) + (c.doc ? ' · ' + esc(c.doc) : '') + '</option>';
+            }).join('');
+            var opcoes = VINCULOS.filter(function (o) { return (j.opcoes || []).indexOf(o.valor) !== -1; }).map(function (o) {
+                return '<label class="ca-opcao"><input type="radio" name="associacao" value="' + esc(o.valor) + '"' + (o.valor === VINCULO_PADRAO ? ' checked' : '') + '>'
+                    + '<b>' + esc(o.titulo) + '</b><span class="ca-sub">' + esc(o.ajuda) + '</span></label>';
+            }).join('');
+
+            host.insertAdjacentHTML('beforeend',
+                '<form class="ca-novo" novalidate>'
+                + '<p class="ca-novo-titulo">' + esc(fmtDoc(j.documento)) + ' ainda não está na sua carteira</p>'
+                + '<p class="ca-sub">Diga como guardar antes de pôr na relação. Guardar não custa nada.</p>'
+                + '<label class="ca-f">' + (pf ? 'Nome completo' : 'Razão social')
+                + '<input type="text" name="nome" required maxlength="200" autocomplete="off" value="' + esc(nomeSugerido || '') + '"></label>'
+                + '<fieldset><legend>Como guardar este documento</legend>' + opcoes + '</fieldset>'
+                + '<label class="ca-f" data-so-cliente hidden>Cliente dono deste documento<select name="cliente_id"><option value="">Escolha o cliente</option>' + clientesOpc + '</select></label>'
+                + (pf ? '<label class="ca-f">Para que você vai consultar esta pessoa? <span class="ca-sub">A lei de dados pessoais pede o motivo. Mínimo de ' + FINALIDADE_MIN + ' caracteres.</span>'
+                    + '<textarea name="finalidade" required minlength="' + FINALIDADE_MIN + '" maxlength="2000"></textarea></label>' : '')
+                + '<div class="ca-novo-acoes"><button type="button" class="ca-btn" data-novo-cancelar>Cancelar</button>'
+                + '<button type="submit" class="ca-btn-pri">Guardar e adicionar</button></div></form>');
+
+            var form = host.querySelector('.ca-novo');
+            var soCliente = form.querySelector('[data-so-cliente]');
+            function sincronizarCliente() {
+                var v = (form.querySelector('input[name="associacao"]:checked') || {}).value;
+                soCliente.hidden = v !== 'cliente';
+            }
+            form.addEventListener('change', sincronizarCliente);
+            sincronizarCliente();
+            form.querySelector('[data-novo-cancelar]').addEventListener('click', function () {
+                form.remove();
+                if (rod) rod.hidden = false;
+            });
+            var primeiro = form.querySelector('input[name="nome"]');
+            if (primeiro && !primeiro.value) primeiro.focus();
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var f = new FormData(form);
+                var corpo = { nome: String(f.get('nome') || '').trim(), associacao: f.get('associacao') };
+                var falta = null;
+                if (!corpo.nome) falta = pf ? 'Informe o nome completo.' : 'Informe a razão social.';
+                if (corpo.associacao === 'cliente') {
+                    corpo.cliente_id = parseInt(f.get('cliente_id'), 10) || null;
+                    if (!corpo.cliente_id) falta = falta || 'Escolha o cliente dono deste documento.';
+                }
+                if (pf) {
+                    corpo.finalidade = String(f.get('finalidade') || '').trim();
+                    if (corpo.finalidade.length < FINALIDADE_MIN) falta = falta || 'Descreva a finalidade com pelo menos ' + FINALIDADE_MIN + ' caracteres.';
+                }
+                var velho = form.querySelector('.ca-erro');
+                if (velho) velho.remove();
+                if (falta) { form.insertAdjacentHTML('beforeend', '<p class="ca-erro" role="alert">' + esc(falta) + '</p>'); return; }
+                var btn = form.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                resolver(j.documento, corpo).then(function (r) {
+                    btn.disabled = false;
+                    if (r.success && (r.status === 'existente' || r.status === 'criado')) { aoResolver(r, host); return; }
+                    form.insertAdjacentHTML('beforeend', '<p class="ca-erro" role="alert">' + esc(erroDe(r, 'Não deu para guardar este documento.')) + '</p>');
+                });
+            });
+        }
+
+        function tomSituacao(s) {
+            var v = String(s || '').toUpperCase();
+            if (!v) return null;
+            if (v === 'ATIVA') return 'ok';
+            if (v === 'SUSPENSA') return 'warn';
+            return 'bad';
+        }
+        function mostrarPreviaCnpj(doc) {
+            var seq = ++previaSeq;
+            var docFmt = fmtDoc(doc);
+            previa.innerHTML = '<div class="ca-previa"><div class="ca-previa-top"><span class="ca-monograma">…</span>'
+                + '<div class="ca-previa-id"><div class="ca-previa-nome">Lendo a ficha na Receita…</div><div class="ca-rel-doc">' + esc(docFmt) + '</div></div></div></div>';
+            req(raiz.dataset.urlPrevia, { method: 'POST', body: { documento: doc } }).then(function (j) {
+                if (seq !== previaSeq) return;
+                if (!j.success) { previa.innerHTML = '<p class="ca-erro" role="alert">' + esc(erroDe(j, 'Não deu para ler este CNPJ agora.')) + '</p>'; return; }
+                var f = j.ficha;
+                var nome = f && f.razao_social ? f.razao_social : '';
+                var jaNaRelacao = j.na_carteira && naRelacao(j.na_carteira);
+                var tom = f ? tomSituacao(f.situacao_cadastral) : null;
+                var situ = f && f.situacao_cadastral
+                    ? badge(tom, f.situacao_cadastral.charAt(0).toUpperCase() + f.situacao_cadastral.slice(1).toLowerCase() + ' na Receita')
+                    : '';
+                var topo = '<div class="ca-previa-top"><span class="ca-monograma" aria-hidden="true">' + esc(iniciais(nome || 'CNPJ')) + '</span>'
+                    + '<div class="ca-previa-id"><div class="ca-previa-nome">' + esc(nome || 'CNPJ ' + docFmt) + '</div>'
+                    + '<div class="ca-rel-doc">' + esc(docFmt) + '</div></div>' + situ + '</div>';
+                var campos = f
+                    ? '<div class="ca-previa-campos">' + [
+                        ['Sede', [f.municipio, f.uf].filter(Boolean).join('/')],
+                        ['Abertura', fmtData(f.data_inicio_atividade)],
+                        ['Porte', f.porte],
+                        ['CNAE principal', f.cnae_principal],
+                    ].map(function (p) { return '<div><div class="ca-k">' + p[0] + '</div><div class="ca-v">' + esc(p[1] || '—') + '</div></div>'; }).join('') + '</div>'
+                    : '<div class="ca-previa-rod"><span class="ca-sub">A ficha pública não respondeu agora. Dá para adicionar mesmo assim.</span></div>';
+                var acao = j.na_carteira ? 'Já está na sua carteira.' : 'Fora da sua carteira. Na hora de adicionar, você escolhe como guardar.';
+                previa.innerHTML = '<div class="ca-previa">' + topo + campos
+                    + '<div class="ca-previa-rod"><span class="ca-sub">' + esc(acao) + '</span>'
+                    + '<button type="button" class="ca-btn-pri" data-add-doc="' + esc(doc) + '"' + (jaNaRelacao ? ' disabled' : '') + '>'
+                    + (jaNaRelacao ? 'Já está na relação' : 'Adicionar à relação') + '</button></div></div>';
+                previa.dataset.nomeSugerido = nome;
+            });
+        }
+        function mostrarDicaCpf(doc) {
+            previaSeq++;
+            previa.dataset.nomeSugerido = '';
+            previa.innerHTML = '<div class="ca-previa"><div class="ca-previa-rod">'
+                + '<span class="ca-sub">CPF reconhecido. Aperte <span class="ca-kbd">Enter</span> ou use o botão para pôr na relação.</span>'
+                + '<button type="button" class="ca-btn-pri" data-add-doc="' + esc(doc) + '">Adicionar à relação</button></div></div>';
+        }
+        function buscarPorNome(termo) {
+            var seq = ++previaSeq;
+            var q = encodeURIComponent(termo);
+            Promise.all([
+                req('/app/consulta/nova/clientes?busca=' + q),
+                req('/app/consulta/nova/participantes?per_page=10&busca=' + q),
+            ]).then(function (rs) {
+                if (seq !== previaSeq) return;
+                var hits = (rs[0].data || []).map(linhaCliente).concat((rs[1].data || []).map(linhaParticipante));
+                var t = termo.toLowerCase();
+                grupos.forEach(function (g) { if (String(g.nome).toLowerCase().indexOf(t) !== -1) hits.push(linhaGrupo(g)); });
+                hits.forEach(conhecer);
+                hits = hits.slice(0, 6);
+                previa.innerHTML = hits.length
+                    ? '<div class="ca-previa">' + hits.map(function (h) {
+                        var on = naRelacao(h.ref);
+                        var mono = h.grupoId
+                            ? '<span class="ca-monograma" data-tipo="grupo" aria-hidden="true">' + ICO.grupo + '</span>'
+                            : '<span class="ca-monograma" data-tipo="' + esc(h.tipoPessoa) + '" aria-hidden="true">' + esc(iniciais(h.nome)) + '</span>';
+                        return '<div class="ca-previa-top">' + mono
+                            + '<div class="ca-previa-id"><div class="ca-previa-nome is-menor">' + esc(h.nome) + '</div>'
+                            + '<div class="ca-sub">' + esc([h.doc, h.local].filter(Boolean).join(' · ')) + '</div></div>'
+                            + '<button type="button" class="ca-btn" data-add-ref="' + esc(h.ref) + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Na relação' : 'Adicionar') + '</button></div>';
+                    }).join('') + '</div>'
+                    : '<p class="ca-dica">Ninguém com esse nome na carteira. Para alguém de fora, digite o CNPJ ou o CPF.</p>';
+                nomeHits = hits;
+            });
+        }
+        var nomeHits = [];
+
+        campo.addEventListener('input', function () {
+            var t = tipoDe(campo.value);
+            renderTipos(t);
+            clearTimeout(nomeTimer);
+            if (t === 'CNPJ') { mostrarPreviaCnpj(digitos(campo.value)); return; }
+            if (t === 'CPF') { mostrarDicaCpf(digitos(campo.value)); return; }
+            previaSeq++;
+            previa.innerHTML = '';
+            nomeHits = [];
+            if (t === 'Nome') { var termo = campo.value.trim(); nomeTimer = setTimeout(function () { buscarPorNome(termo); }, 300); }
+        });
+        campo.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            var t = tipoDe(campo.value);
+            if (t === 'CNPJ' || t === 'CPF') {
+                e.preventDefault();
+                if (previa.querySelector('.ca-novo')) return;
+                var b = previa.querySelector('[data-add-doc]');
+                // CNPJ com a prévia ainda chegando: espera o botão — o formulário de alvo novo
+                // entraria num card que a prévia vai substituir.
+                if (!b || b.disabled) return;
+                adicionarDocumento(digitos(campo.value));
+            } else if (t === 'Nome' && nomeHits.length === 1) {
+                e.preventDefault();
+                alternarPorRef(nomeHits[0].ref, true);
+            }
+        });
+        function adicionarDocumento(doc) {
+            var b = previa.querySelector('[data-add-doc]');
+            if (b) b.disabled = true;
+            var card = previa.querySelector('.ca-previa');
+            resolver(doc).then(function (j) {
+                if (b) b.disabled = false;
+                aoResolver(j, card, previa.dataset.nomeSugerido || '');
+            });
+        }
+
+        // ---------- Colar lista ----------
+        var lista = $('#ca-lista');
+        var contagem = $('#ca-contagem');
+        var colarTimer = null;
+        var colarSeq = 0;
+        lista.addEventListener('input', function () {
+            clearTimeout(colarTimer);
+            colarTimer = setTimeout(conferirLista, 450);
+        });
+        function conferirLista() {
+            var seq = ++colarSeq;
+            if (!lista.value.trim()) { contagem.innerHTML = ''; return; }
+            contagem.innerHTML = '<span class="ca-sub">Conferindo a lista na sua carteira…</span>';
+            req(raiz.dataset.urlResolverLote, { method: 'POST', body: { documentos: lista.value } }).then(function (j) {
+                if (seq !== colarSeq) return;
+                if (!j.success) { contagem.innerHTML = '<p class="ca-erro" role="alert">' + esc(erroDe(j, 'Não deu para conferir a lista.')) + '</p>'; return; }
+                var achados = (j.encontrados || []).map(itemDeResposta);
+                var novos = achados.filter(function (a) { return !naRelacao(a.ref); });
+                var fora = j.nao_encontrados || [];
+                var invalidos = j.invalidos || [];
+                var html = badge('ok', plural(achados.length, 'na carteira', 'na carteira'))
+                    + (achados.length && novos.length < achados.length ? badge('mute', plural(achados.length - novos.length, 'já na relação', 'já na relação')) : '')
+                    + (fora.length ? badge('warn', plural(fora.length, 'fora da carteira', 'fora da carteira')) : '')
+                    + (invalidos.length ? badge('bad', plural(invalidos.length, 'com dígito errado', 'com dígito errado')) : '')
+                    + '<span class="ca-espaco"></span>'
+                    + (novos.length ? '<button type="button" class="ca-btn-pri" id="ca-colar-add">Adicionar ' + novos.length + ' à relação</button>' : '');
+                if (fora.length) {
+                    html += '<div class="ca-fora" style="flex-basis:100%"><span class="ca-sub">Fora da carteira entra um a um, porque é preciso dizer como guardar. Toque num documento para abrir no campo:</span><ul>'
+                        + fora.slice(0, 20).map(function (d) { return '<li><button type="button" class="ca-link" data-levar="' + esc(d.documento) + '">' + esc(fmtDoc(d.documento)) + '</button></li>'; }).join('')
+                        + (fora.length > 20 ? '<li>e mais ' + (fora.length - 20) + '</li>' : '') + '</ul></div>';
+                }
+                if (invalidos.length) {
+                    html += '<div class="ca-fora" style="flex-basis:100%"><span class="ca-sub">Não reconhecidos (confira os números):</span><ul>'
+                        + invalidos.slice(0, 20).map(function (d) { return '<li>' + esc(d.documento) + '</li>'; }).join('')
+                        + (invalidos.length > 20 ? '<li>e mais ' + (invalidos.length - 20) + '</li>' : '') + '</ul></div>';
+                }
+                contagem.innerHTML = html;
+                var b = contagem.querySelector('#ca-colar-add');
+                if (b) b.addEventListener('click', function () {
+                    novos.forEach(function (a) { adicionar(a, true); });
+                    renderRelacao(); renderCarteira(); renderAtalhos();
+                    if (!fora.length && !invalidos.length) { lista.value = ''; contagem.innerHTML = ''; } else { b.remove(); }
+                });
+            });
+        }
+
+        // ---------- Atalhos ----------
+        var atalhos = null;
+        var CARDS = [
+            ['vencendo', 'Certidões vencendo', 'warn'],
+            ['com_apontamento', 'Com apontamento', 'bad'],
+            ['nunca_consultados', 'Clientes nunca consultados', 'info'],
+        ];
+        var COR_N = { warn: '#a4520a', bad: '#9f1239', info: '#1e4fa0' };
+        function descricaoAtalho(chave, s) {
+            if (chave === 'vencendo') {
+                if (!s.total) return 'Nenhuma certidão vence nos próximos 15 dias.';
+                var d = s.dias_mais_proximo;
+                return 'Vencem nos próximos 15 dias.' + (d == null ? '' : d === 0 ? ' A mais próxima vence hoje.' : ' A mais próxima em ' + plural(d, 'dia', 'dias') + '.');
+            }
+            if (chave === 'com_apontamento') return s.total ? 'A certidão mais recente de algum tipo saiu positiva.' : 'Nenhuma certidão positiva nas consultas mais recentes.';
+            return s.total ? 'Clientes cadastrados sem nenhuma consulta.' : 'Todos os clientes já foram consultados.';
+        }
+        function carregarAtalhos() {
+            req(raiz.dataset.urlAtalhos).then(function (j) {
+                if (!j.success || !j.atalhos) {
+                    $('#ca-atalhos-lista').innerHTML = '<p class="ca-sub">Não deu para calcular os atalhos agora.</p>';
+                    return;
+                }
+                atalhos = j.atalhos;
+                renderAtalhos();
+            });
+        }
+        function renderAtalhos() {
+            if (!atalhos) return;
+            $('#ca-atalhos-lista').innerHTML = CARDS.map(function (c) {
+                var s = atalhos[c[0]] || { total: 0, refs: [] };
+                var refs = s.refs || [];
+                var faltam = refs.filter(function (r) { return !naRelacao(r); }).length;
+                var acao = '';
+                if (s.total && !faltam) {
+                    acao = '<span class="ca-atalho-acao is-feito">Todos já estão na relação</span>';
+                } else if (s.total) {
+                    acao = '<span class="ca-atalho-acao">Adicionar ' + (s.total > refs.length ? 'os primeiros ' + refs.length : (s.total === 1 ? 'este' : 'os ' + s.total)) + '</span>';
+                }
+                return '<button type="button" class="ca-atalho" data-atalho="' + c[0] + '"' + (s.total && faltam ? '' : ' disabled') + '>'
+                    + '<span class="ca-atalho-n" data-tom="' + c[2] + '" style="color:' + COR_N[c[2]] + '">' + s.total + '</span>'
+                    + '<span class="ca-atalho-t">' + c[1] + '</span><span class="ca-sub">' + esc(descricaoAtalho(c[0], s)) + '</span>'
+                    + acao + '</button>';
+            }).join('');
+        }
+        function usarAtalho(chave) {
+            var s = atalhos && atalhos[chave];
+            if (!s) return;
+            (s.refs || []).forEach(function (ref) {
+                var c = conhecidos[ref];
+                adicionar(c && c.nome
+                    ? { ref: ref, nome: c.nome, doc: c.doc, tipoPessoa: c.tipoPessoa, uf: c.uf }
+                    : { ref: ref, nome: null, doc: null, tipoPessoa: null, uf: null, provisorio: true }, true);
+            });
+            renderRelacao(); renderCarteira(); renderAtalhos();
+        }
+
+        // ---------- Carteira ----------
+        function linhaCliente(x) {
+            return {
+                ref: 'cliente:' + x.id, nome: x.razao_social || x.nome || fmtDoc(x.documento), doc: fmtDoc(x.documento),
+                tipoPessoa: x.tipo_pessoa || (digitos(x.documento).length === 11 ? 'PF' : 'PJ'), uf: x.uf || null,
+                local: [x.municipio, x.uf].filter(Boolean).join('/'), propria: !!x.is_empresa_propria,
+                alerta: x.alerta_label, alertaHex: x.alerta_hex, id: x.id,
+            };
+        }
+        function linhaParticipante(x) {
+            return {
+                ref: 'participante:' + x.id, nome: x.razao_social || x.nome_fantasia || x.documento_formatado || fmtDoc(x.documento),
+                doc: x.documento_formatado || fmtDoc(x.documento),
+                tipoPessoa: x.tipo_documento === 'PF' || x.is_cpf ? 'PF' : 'PJ', uf: x.uf || null,
+                local: [x.municipio, x.uf].filter(Boolean).join('/'),
+                alerta: x.alerta_label, alertaHex: x.alerta_hex,
+            };
+        }
+        function linhaGrupo(g) {
+            return { ref: 'grupo:' + g.id, nome: g.nome, doc: plural(g.total, 'membro', 'membros'), grupoId: g.id, total: g.total };
+        }
+        function contarSeg(qual, n) {
+            var el = $('[data-seg-c="' + qual + '"]');
+            if (el) el.textContent = n == null ? '' : Number(n).toLocaleString('pt-BR');
+        }
+        function carregarCarteira() {
+            var busca = $('#ca-filtro').value.trim();
+            var seq = ++cartSeq;
+            if (seg === 'grupos') {
+                var b = busca.toLowerCase();
+                var todos = grupos.map(linhaGrupo);
+                linhas = todos.filter(function (g) { return !b || g.nome.toLowerCase().indexOf(b) !== -1; });
+                totalSeg = linhas.length;
+                renderCarteira();
+                return;
+            }
+            if (seg === 'clientes' && !busca && clientesTodos) {
+                linhas = clientesTodos;
+                totalSeg = clientesTodos.length;
+                renderCarteira();
+                return;
+            }
+            if (seg === 'participantes' && !busca && participantesIniciais) {
+                linhas = participantesIniciais.linhas;
+                totalSeg = participantesIniciais.total;
+                renderCarteira();
+                return;
+            }
+            $('#ca-tbody').innerHTML = '<tr><td colspan="4" class="ca-vazio">Carregando…</td></tr>';
+            var url = seg === 'clientes' ? '/app/consulta/nova/clientes' : '/app/consulta/nova/participantes?per_page=' + EXIBIR_CARTEIRA;
+            if (busca) url += (url.indexOf('?') === -1 ? '?' : '&') + 'busca=' + encodeURIComponent(busca);
+            var segDaVez = seg;
+            req(url).then(function (j) {
+                if (seq !== cartSeq) return;
+                if (!j.success) {
+                    linhas = [];
+                    totalSeg = 0;
+                    $('#ca-tbody').innerHTML = '<tr><td colspan="4" class="ca-vazio">' + esc(erroDe(j, 'Não deu para carregar a carteira agora.')) + '</td></tr>';
+                    $('#ca-cart-info').textContent = '';
+                    return;
+                }
+                linhas = (j.data || []).map(segDaVez === 'clientes' ? linhaCliente : linhaParticipante);
+                linhas.forEach(conhecer);
+                totalSeg = segDaVez === 'participantes' && j.pagination ? j.pagination.total : linhas.length;
+                if (segDaVez === 'clientes' && !busca) { clientesTodos = linhas; contarSeg('clientes', linhas.length); }
+                if (segDaVez === 'participantes' && !busca) {
+                    participantesIniciais = { linhas: linhas, total: totalSeg };
+                    contarSeg('participantes', totalSeg);
+                }
+                renderCarteira();
+                renderRelacao();
+            });
+        }
+        function renderCarteira() {
+            var visiveis = linhas.slice(0, EXIBIR_CARTEIRA);
+            var busca = $('#ca-filtro').value.trim();
+            $('#ca-tbody').innerHTML = visiveis.length ? visiveis.map(function (l) {
+                var on = naRelacao(l.ref);
+                var nome = l.grupoId
+                    ? '<div class="ca-nome-grupo"><span class="ca-grupo-ico" aria-hidden="true">' + ICO.grupo + '</span><span class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">Grupo · ' + esc(l.doc) + '</span></span></div>'
+                    : '<div class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">'
+                        + esc([l.propria ? 'Sua empresa' : (l.tipoPessoa === 'PF' ? 'Pessoa física' : 'Empresa'), l.local].filter(Boolean).join(' · ')) + '</span></div>';
+                var situ = l.alerta
+                    ? badge('mute', l.alerta, '<span class="ca-dot" style="background-color:' + hexSeguro(l.alertaHex, '#9ca3af') + '"></span>')
+                    : '';
+                return '<tr data-ref="' + esc(l.ref) + '" tabindex="0" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">'
+                    + '<td><span class="ca-cx" aria-hidden="true">' + ICO.check + '</span></td>'
+                    + '<td>' + nome + '</td>'
+                    + '<td class="ca-col-doc ca-mono">' + (l.grupoId ? '<span class="ca-sub">' + esc(l.doc) + '</span>' : esc(l.doc)) + '</td>'
+                    + '<td>' + situ + '</td></tr>';
+            }).join('') : '<tr><td colspan="4" class="ca-vazio">'
+                + (seg === 'grupos' && !grupos.length
+                    ? 'Você ainda não tem grupos de participantes.'
+                    : busca ? 'Ninguém na carteira com “' + esc(busca) + '”. Para alguém de fora, digite o CNPJ ou o CPF no campo acima.'
+                        : 'Ninguém aqui ainda. Para alguém de fora, digite o CNPJ ou o CPF no campo acima.')
+                + '</td></tr>';
+            var naRel = linhas.filter(function (l) { return naRelacao(l.ref); }).length;
+            var info = '';
+            if (linhas.length) {
+                info = totalSeg > visiveis.length
+                    ? 'Mostrando ' + visiveis.length + ' de ' + Number(totalSeg).toLocaleString('pt-BR') + '. Use o filtro para achar os outros.'
+                    : 'Mostrando ' + plural(visiveis.length, 'registro', 'registros') + '.';
+                if (naRel) info += ' ' + naRel + ' na relação.';
+            }
+            $('#ca-cart-info').textContent = info;
+        }
+        function alternarPorRef(ref, deBusca) {
+            if (naRelacao(ref)) { if (!deBusca) remover(ref); return; }
+            var l = linhas.filter(function (x) { return x.ref === ref; })[0] || conhecidos[ref];
+            if (!l) return;
+            if (l.grupoId) {
+                var tr = $('tr[data-ref="' + ref + '"]');
+                if (tr) tr.classList.add('is-carregando');
+                req('/app/consulta/nova/participantes/grupo/' + l.grupoId).then(function (j) {
+                    if (tr) tr.classList.remove('is-carregando');
+                    var ids = j.participante_ids || [];
+                    if (!j.success || !ids.length) {
+                        $('#ca-cart-info').textContent = !j.success
+                            ? erroDe(j, 'Não deu para abrir o grupo agora.')
+                            : 'O grupo ' + l.nome + ' não tem empresa com CNPJ para consultar.';
+                        return;
+                    }
+                    adicionar({ ref: l.ref, nome: l.nome, doc: null, refsGrupo: ids.map(function (id) { return 'participante:' + id; }) });
+                    if (deBusca) limparCampo();
+                });
+                return;
+            }
+            adicionar({ ref: l.ref, nome: l.nome, doc: l.doc, tipoPessoa: l.tipoPessoa, uf: l.uf });
+            if (deBusca) limparCampo();
+        }
+
+        // ---------- Eventos ----------
+        function trocarModo(m, foco) {
+            $$('.ca-modo').forEach(function (b) {
+                var on = b.dataset.modo === m;
+                b.setAttribute('aria-selected', String(on));
+                b.tabIndex = on ? 0 : -1;
+                if (on && foco) b.focus();
+            });
+            $$('[data-painel]').forEach(function (p) { p.hidden = p.dataset.painel !== m; });
+        }
+        raiz.addEventListener('click', function (e) {
+            var t = e.target.closest('[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-atalho],[data-levar],#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver');
+            if (!t || !raiz.contains(t)) return;
+            if (t.dataset.modo) { trocarModo(t.dataset.modo); return; }
+            if (t.dataset.seg) {
+                seg = t.dataset.seg;
+                $$('[data-seg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); });
+                carregarCarteira();
+                return;
+            }
+            if (t.dataset.ref) { alternarPorRef(t.dataset.ref); return; }
+            if (t.dataset.rm) { remover(t.dataset.rm); return; }
+            if (t.dataset.addDoc) { adicionarDocumento(t.dataset.addDoc); return; }
+            if (t.dataset.addRef) { alternarPorRef(t.dataset.addRef, true); return; }
+            if (t.dataset.atalho) { usarAtalho(t.dataset.atalho); return; }
+            if (t.dataset.levar) {
+                trocarModo('digitar');
+                campo.value = fmtDoc(t.dataset.levar);
+                campo.dispatchEvent(new Event('input'));
+                campo.focus();
+                return;
+            }
+            if (t.id === 'ca-limpar') { relacao = []; renderRelacao(); renderCarteira(); renderAtalhos(); return; }
+            if (t.id === 'ca-mob-ver') { $('#ca-relacao').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+            if (t.id === 'ca-continuar' || t.id === 'ca-mob-continuar') continuar();
+        });
+        raiz.addEventListener('keydown', function (e) {
+            var tab = e.target.closest && e.target.closest('.ca-modo');
+            if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+                var modos = $$('.ca-modo');
+                var i = modos.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+                trocarModo(modos[(i + modos.length) % modos.length].dataset.modo, true);
+                e.preventDefault();
+                return;
+            }
+            var tr = e.target.closest && e.target.closest('tr[data-ref]');
+            if (tr && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); alternarPorRef(tr.dataset.ref); }
+        });
+        var filtroTimer = null;
+        $('#ca-filtro').addEventListener('input', function () {
+            clearTimeout(filtroTimer);
+            filtroTimer = setTimeout(carregarCarteira, 300);
+        });
+
+        contarSeg('grupos', grupos.length);
+        renderTipos(null);
+        renderRelacao();
+        carregarAtalhos();
+        carregarCarteira();
+        // Contagem do segmento Participantes e nomes para os atalhos, sem esperar o clique.
+        req('/app/consulta/nova/participantes?per_page=' + EXIBIR_CARTEIRA).then(function (j) {
+            if (!j.success || participantesIniciais) return;
+            var ls = (j.data || []).map(linhaParticipante);
+            ls.forEach(conhecer);
+            participantesIniciais = { linhas: ls, total: j.pagination ? j.pagination.total : ls.length };
+            contarSeg('participantes', participantesIniciais.total);
+            renderRelacao();
+        });
+    }
+
+    // SPA: o arquivo carrega uma vez; a view traz `data-spa-init` e o spa.js chama este init
+    // quando o HTML volta ao #app. O `spa:navegou` cobre a mesma volta por outro caminho — o
+    // `dataset.iniciado` impede init duplo.
+    window.initConsultaAlvos = init;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    document.addEventListener('spa:navegou', init);
+})();

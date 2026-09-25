@@ -234,3 +234,30 @@ it('atalhos da empresa propria nao aparecem em vencendo nem em com apontamento m
     expect($r['vencendo']['refs'])->toBe([])
         ->and($r['com_apontamento']['refs'])->toBe([]);
 });
+
+it('a tela traz as tres entradas, os atalhos e a relacao', function () {
+    config(['consulta_alvo.publico' => false]);
+    // Fragmento AJAX: só a view entra na checagem de `text-xs` — o layout não é escopo da tela.
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get('/app/consultas/alvos', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee('id="ca-campo"', false)
+        ->assertSee('data-modo="colar"', false)
+        ->assertSee('id="ca-atalhos"', false)
+        ->assertSee('id="ca-relacao"', false)
+        ->assertSee('Nada é cobrado nesta etapa', false)
+        ->assertSee('/js/consulta-alvos.js', false)
+        ->assertDontSee('text-xs', false);
+});
+
+it('a tela entrega ao js os enderecos, o vinculo padrao e o religamento do spa', function () {
+    config(['consulta_alvo.publico' => false]);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get('/app/consultas/alvos', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee('data-url-resolver-lote="'.route('app.consulta.nova.alvo.resolver-lote').'"', false)
+        ->assertSee('data-url-previa="'.route('app.consulta.alvos.previa').'"', false)
+        ->assertSee('data-vinculo-padrao="'.\App\Support\VinculoParticipante::padrao().'"', false)
+        ->assertSee('data-spa-init="initConsultaAlvos"', false)
+        ->assertSee('/css/consulta-alvos.css', false);
+});
