@@ -22,8 +22,8 @@ function atalhoPreviaCenario(): array
 {
     $user = User::factory()->create();
     $lote = ConsultaLote::create([
-        'user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1,
-        'creditos_cobrados' => 27.04, 'fontes_selecionadas' => ['pesquisa_previa_bens'],
+        'user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1,
+        'processado_em' => now(), 'creditos_cobrados' => 27.04, 'fontes_selecionadas' => ['pesquisa_previa_bens'],
     ]);
     $cliente = Cliente::create([
         'user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => '01540022838',

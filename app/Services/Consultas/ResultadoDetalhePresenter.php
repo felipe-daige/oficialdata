@@ -4668,7 +4668,10 @@ class ResultadoDetalhePresenter
         $vazio = array_fill(0, count($imoveis), []);
         $alvo = $resultado->participante ?: $resultado->cliente;
         $documento = \App\Support\Documento::normalizar((string) ($alvo?->documento ?? '')) ?? '';
-        $userId = (int) ($alvo?->user_id ?? 0);
+        // 🔴 Dono do LOTE, não `$alvo->user_id`: a tela do lote carrega o alvo com colunas
+        // escolhidas (`cliente:id,documento,...`), sem `user_id`, e o atalho sumia em silêncio.
+        // É também o filtro de `documentosRegistrais()`.
+        $userId = (int) ($resultado->lote?->user_id ?? $alvo?->user_id ?? 0);
 
         if ($documento === '' || $userId === 0) {
             return $vazio;

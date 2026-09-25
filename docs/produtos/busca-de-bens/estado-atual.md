@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-13
+atualizado: 2026-09-24
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -1163,6 +1163,14 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
 
+- [x] **2026-09-24 — Atalho de cotação por matrícula no resultado da Pesquisa Prévia.** Cada linha de
+  "Matrículas encontradas" em `/app/consulta/lote/{id}` traz `Cotar visualização` e `Cotar certidão`
+  (preço "a partir de"), com o imóvel preenchido — as MESMAS ofertas do dossiê, via
+  `OfertasPatrimonio::paraBem()` (`ResultadoDetalhePresenter::atalhosMatriculaPrevia`); nada cobra, é
+  link para o painel. Documento já comprado vira `Abrir …`/`… em emissão`; linha sem número não
+  oferece nada. Só tela: a chave `acoes` da lista é ignorada por PDF e API. 🔴 O dono vem do LOTE — a
+  tela carrega o alvo sem `user_id` e o atalho sumia calado. Testes:
+  `tests/Feature/Advocacia/PesquisaPreviaAtalhoCotacaoTest.php` (4).
 - [x] **2026-09-13 — BCB: o caminho até o valor.** O lote 628 foi o primeiro positivo da base e o
   cliente pediu o valor. Apurado (R$ 0, manual do BCB + código do SVR): a consulta pública só diz se
   existe; valor, banco, tipo e contato ficam no SVR logado, que só o titular abre, e o BCB veda
