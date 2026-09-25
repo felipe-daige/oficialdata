@@ -17,7 +17,7 @@
     <header class="ca-head">
         <div>
             <h1 class="ca-titulo">Quem você vai consultar?</h1>
-            <p class="ca-sub ca-sub-titulo">Monte a relação de alvos. Na próxima etapa mostramos só as consultas que servem para eles, com o preço de cada um.</p>
+            <p class="ca-sub ca-sub-titulo">Monte a relação de alvos. Na próxima etapa você escolhe as consultas para eles.</p>
         </div>
         <ol class="ca-trilha" aria-label="Etapas">
             <li aria-current="step"><span class="ca-trilha-n">1</span><span class="ca-trilha-l">Alvos</span></li>
@@ -123,7 +123,7 @@
                 </div>
                 <p class="ca-ponte">
                     <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M12 3a6 6 0 00-3.5 10.9V15h7v-1.1A6 6 0 0012 3z"/></svg>
-                    <span id="ca-ponte-txt">Na próxima etapa aparecem só as consultas que servem para esta relação, com o preço de cada uma.</span>
+                    <span id="ca-ponte-txt">Na próxima etapa você escolhe as consultas para esses alvos.</span>
                 </p>
             </div>
             <div class="ca-rel-rodape">

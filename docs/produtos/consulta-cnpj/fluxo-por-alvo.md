@@ -63,7 +63,8 @@ sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquer
 - `config/consulta_alvo.php` — `publico` (`CONSULTA_ALVO_PUBLICO`).
 - `app/Http/Controllers/Dashboard/ConsultaAlvosController.php` — tela, atalhos e prévia.
 - `app/Services/Consultas/AtalhosCarteira.php` — "quem pede atenção" (vencendo, com apontamento,
-  nunca consultados).
+  clientes ativos nunca consultados), mais `nomes`: nome e documento de cada ref, para o alvo fora
+  da primeira página da carteira não entrar na relação sem nome.
 - `resources/views/autenticado/consulta/alvos.blade.php` — tela da etapa 1.
 - `public/js/consulta-alvos.js` e `public/css/consulta-alvos.css` — comportamento e estilo próprios
   (sem classe Tailwind nova, sem build).
@@ -81,11 +82,15 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 3. Digitar um CNPJ que não está na carteira. A prévia traz a ficha da Receita. Adicionar, preencher
    "Como guardar" e confirmar: ele entra na relação. No banco, conferir que virou participante ou
    cliente com o mesmo `papel` que o fluxo atual daria.
-4. Colar 5 documentos, sendo 1 repetido e 1 com dígito verificador errado. As contagens batem
-   (repetido e inválido apontados) e só os válidos entram na relação.
+4. Colar 5 documentos, sendo 1 repetido e 1 com dígito verificador errado. As contagens batem:
+   aparece "1 repetido, contado uma vez" (contado na tela, porque o servidor descarta a repetição
+   sem avisar) e "1 inválido", com o motivo na lista abaixo. "Adicionar N" põe só os válidos na
+   relação e, se sobrou alguém fora dela, os números são recontados na hora.
 5. Marcar 1 grupo da carteira. A relação mostra "Grupo · N".
-6. Clicar em "Escolher consultas". A página vai para `/app/consultas?alvo=…` e a etapa de alvos da
-   tela atual já aparece com todos marcados.
+6. Clicar em "Escolher consultas". A página vai para `/app/consultas?alvo=…` e abre na etapa 1
+   (catálogo), porque o link não leva consulta nenhuma. Os alvos já estão carregados: a trilha
+   mostra "N alvos" no passo 2. Escolher uma consulta e avançar: no passo 2 os alvos da relação
+   aparecem marcados.
 7. Escolher só `cadastro` (R$ 0) e executar. O lote sai igual a um lote do fluxo atual: em
    `consulta_lotes`, `origem` nulo e `creditos_cobrados = 0`.
 8. Repetir os passos 6 e 7 com uma fonte paga barata em 1 alvo. Conferir `creditos_cobrados` do
@@ -96,3 +101,4 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 ## Log
 
 - 2026-09-25 — Piloto F1 no ar só para admin: gate, rota, atalhos, prévia e tela da etapa 1. Validação manual pendente (roteiro acima).
+- 2026-09-25 — Ajustes da revisão final: roteiro corrigido (passos 4 e 6), nomes nos atalhos, contagem de grupo, clientes inativos fora dos atalhos.

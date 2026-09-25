@@ -4,6 +4,8 @@ namespace App\Services\Consultas;
 
 use App\Models\Certidao;
 use App\Models\Cliente;
+use App\Models\Participante;
+use App\Support\Documento;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *   em São Paulo — nunca CURRENT_DATE do banco, que carimba em SP numa coluna naive).
  * - com_apontamento: a mais recente de algum tipo é "Positiva" exata (com efeitos de negativa não
  *   é apontamento).
- * - nunca_consultados: cliente (sem a empresa própria) sem nenhuma linha em consulta_resultados.
+ * - nunca_consultados: cliente ATIVO (sem a empresa própria) sem nenhuma linha em consulta_resultados.
  *   Participante fica de fora de propósito: a maioria vem do SPED e nunca foi alvo de ninguém.
  */
 class AtalhosCarteira
@@ -38,10 +40,59 @@ class AtalhosCarteira
             ? null
             : (int) $hojeSp->diffInDays(CarbonImmutable::parse($vencendo->first()->valida_ate));
 
-        return [
+        $conjuntos = [
             'vencendo' => $this->conjunto($vencendo->map(fn ($c) => $this->ref($c))) + ['dias_mais_proximo' => $diasMaisProximo],
             'com_apontamento' => $this->conjunto($apontamento->map(fn ($c) => $this->ref($c))),
             'nunca_consultados' => $this->conjunto($this->clientesNuncaConsultados($userId)),
+        ];
+
+        $refs = array_merge(...array_map(fn ($c) => $c['refs'], array_values($conjuntos)));
+
+        return $conjuntos + ['nomes' => $this->nomes($userId, $refs)];
+    }
+
+    /**
+     * Nome e documento de cada ref dos atalhos (até 3 × LIMITE_REFS), em 2 queries escopadas ao
+     * usuário: a tela só conhece a primeira página da carteira, e sem isto o alvo de fora dela
+     * entrava na relação como "Participante #id".
+     */
+    private function nomes(int $userId, array $refs): array
+    {
+        $ids = ['cliente' => [], 'participante' => []];
+        foreach (array_unique($refs) as $ref) {
+            [$tipo, $id] = explode(':', $ref, 2);
+            $ids[$tipo][] = (int) $id;
+        }
+
+        $nomes = [];
+        if ($ids['cliente']) {
+            Cliente::where('user_id', $userId)->whereIn('id', $ids['cliente'])
+                ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'uf'])
+                ->each(function (Cliente $c) use (&$nomes) {
+                    $nomes["cliente:{$c->id}"] = $this->nome($c->nomeExibicao(), $c->documento, $c->uf);
+                });
+        }
+        if ($ids['participante']) {
+            Participante::where('user_id', $userId)->whereIn('id', $ids['participante'])
+                ->get(['id', 'razao_social', 'nome_fantasia', 'documento', 'uf'])
+                ->each(function (Participante $p) use (&$nomes) {
+                    $nome = trim((string) ($p->razao_social ?: $p->nome_fantasia));
+                    $nomes["participante:{$p->id}"] = $this->nome($nome, $p->documento, $p->uf);
+                });
+        }
+
+        return $nomes;
+    }
+
+    private function nome(string $nome, ?string $documento, ?string $uf): array
+    {
+        $doc = Documento::normalizar($documento);
+
+        return [
+            'nome' => $nome !== '' ? $nome : null,
+            'doc' => $doc,
+            'tipo_pessoa' => strlen($doc) === 11 ? 'PF' : 'PJ',
+            'uf' => $uf ?: null,
         ];
     }
 
@@ -72,6 +123,7 @@ class AtalhosCarteira
     private function clientesNuncaConsultados(int $userId)
     {
         return Cliente::where('user_id', $userId)
+            ->where('ativo', true)
             ->where(fn ($q) => $q->where('is_empresa_propria', false)->orWhereNull('is_empresa_propria'))
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('consulta_resultados')->whereColumn('consulta_resultados.cliente_id', 'clientes.id'))
             ->orderBy('id')

@@ -474,7 +474,42 @@
             clearTimeout(colarTimer);
             colarTimer = setTimeout(conferirLista, 450);
         });
-        function conferirLista() {
+        // Mesmo corte e mesma chave do resolverAlvosEmLote (Documento::normalizar), só para contar
+        // repetidos: o servidor descarta a repetição calado e a pessoa precisa saber.
+        function dvCnpjAlfa(base) {
+            var soma = 0;
+            var peso = base.length - 7;
+            for (var i = 0; i < base.length; i++) {
+                soma += (base.charCodeAt(i) - 48) * peso;
+                peso = peso === 2 ? 9 : peso - 1;
+            }
+            var r = soma % 11;
+            return r < 2 ? 0 : 11 - r;
+        }
+        function cnpjAlfaValido(a) {
+            if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(a) || /^(.)\1+$/.test(a)) return false;
+            var d1 = dvCnpjAlfa(a.slice(0, 12));
+            return d1 === +a[12] && dvCnpjAlfa(a.slice(0, 13)) === +a[13];
+        }
+        function chaveDocumento(item) {
+            var num = digitos(item);
+            var alfa = String(item).toUpperCase().replace(/[^0-9A-Z]/g, '');
+            if (alfa === num) return num;
+            if (alfa.length === 14 && cnpjAlfaValido(alfa)) return alfa;
+            if (num.length === 11 || num.length === 14) return num;
+            return alfa.length === 14 ? alfa : num;
+        }
+        function contarRepetidos(texto) {
+            var vistos = {};
+            var repetidos = 0;
+            String(texto).trim().split(/[\s,;|]+/).forEach(function (item) {
+                var k = chaveDocumento(item);
+                if (!k) return;
+                if (vistos[k]) repetidos++; else vistos[k] = true;
+            });
+            return repetidos;
+        }
+        function conferirLista(aviso) {
             var seq = ++colarSeq;
             if (!lista.value.trim()) { contagem.innerHTML = ''; return; }
             contagem.innerHTML = '<span class="ca-sub">Conferindo a lista na sua carteira…</span>';
@@ -485,10 +520,13 @@
                 var novos = achados.filter(function (a) { return !naRelacao(a.ref); });
                 var fora = j.nao_encontrados || [];
                 var invalidos = j.invalidos || [];
-                var html = badge('ok', plural(achados.length, 'na carteira', 'na carteira'))
+                var repetidos = contarRepetidos(lista.value);
+                var html = (aviso ? '<p class="ca-sub" style="flex-basis:100%" role="status">' + esc(aviso) + '</p>' : '')
+                    + badge('ok', plural(achados.length, 'na carteira', 'na carteira'))
                     + (achados.length && novos.length < achados.length ? badge('mute', plural(achados.length - novos.length, 'já na relação', 'já na relação')) : '')
                     + (fora.length ? badge('warn', plural(fora.length, 'fora da carteira', 'fora da carteira')) : '')
-                    + (invalidos.length ? badge('bad', plural(invalidos.length, 'com dígito errado', 'com dígito errado')) : '')
+                    + (invalidos.length ? badge('bad', plural(invalidos.length, 'inválido', 'inválidos')) : '')
+                    + (repetidos ? badge('mute', repetidos + (repetidos === 1 ? ' repetido, contado uma vez' : ' repetidos, contados uma vez')) : '')
                     + '<span class="ca-espaco"></span>'
                     + (novos.length ? '<button type="button" class="ca-btn-pri" id="ca-colar-add">Adicionar ' + novos.length + ' à relação</button>' : '');
                 if (fora.length) {
@@ -498,7 +536,7 @@
                 }
                 if (invalidos.length) {
                     html += '<div class="ca-fora" style="flex-basis:100%"><span class="ca-sub">Não reconhecidos (confira os números):</span><ul>'
-                        + invalidos.slice(0, 20).map(function (d) { return '<li>' + esc(d.documento) + '</li>'; }).join('')
+                        + invalidos.slice(0, 20).map(function (d) { return '<li>' + esc(d.documento) + (d.motivo ? ' <span class="ca-sub">(' + esc(d.motivo) + ')</span>' : '') + '</li>'; }).join('')
                         + (invalidos.length > 20 ? '<li>e mais ' + (invalidos.length - 20) + '</li>' : '') + '</ul></div>';
                 }
                 contagem.innerHTML = html;
@@ -506,7 +544,14 @@
                 if (b) b.addEventListener('click', function () {
                     novos.forEach(function (a) { adicionar(a, true); });
                     renderRelacao(); renderCarteira(); renderAtalhos();
-                    if (!fora.length && !invalidos.length) { lista.value = ''; contagem.innerHTML = ''; } else { b.remove(); }
+                    var aviso = plural(novos.length, 'adicionado', 'adicionados') + ' à relação.';
+                    if (!fora.length && !invalidos.length) {
+                        lista.value = '';
+                        contagem.innerHTML = '<p class="ca-sub" role="status">' + esc(aviso) + '</p>';
+                    } else {
+                        // Sobrou quem não entra direto: reconta para os números não ficarem velhos.
+                        conferirLista(aviso);
+                    }
                 });
             });
         }
@@ -535,6 +580,14 @@
                     return;
                 }
                 atalhos = j.atalhos;
+                // O servidor manda nome e documento de cada ref dos atalhos: quem está fora da
+                // primeira página da carteira não vira "Participante #id" na relação.
+                var nomes = j.atalhos.nomes || {};
+                Object.keys(nomes).forEach(function (ref) {
+                    var n = nomes[ref];
+                    if (n && n.nome) conhecer({ ref: ref, nome: n.nome, doc: fmtDoc(n.doc), tipoPessoa: n.tipo_pessoa, uf: n.uf || null });
+                });
+                renderRelacao();
                 renderAtalhos();
             });
         }
@@ -587,7 +640,7 @@
             };
         }
         function linhaGrupo(g) {
-            return { ref: 'grupo:' + g.id, nome: g.nome, doc: plural(g.total, 'membro', 'membros'), grupoId: g.id, total: g.total };
+            return { ref: 'grupo:' + g.id, nome: g.nome, doc: plural(g.total, 'empresa', 'empresas'), grupoId: g.id, total: g.total };
         }
         function contarSeg(qual, n) {
             var el = $('[data-seg-c="' + qual + '"]');

@@ -31,10 +31,13 @@ class ConsultaAlvosController extends Controller
         $dados = [
             'limiteRelacao' => ConsultaPorAlvo::LIMITE_RELACAO,
             'grupos' => ParticipanteGrupo::where('user_id', Auth::id())
-                ->withCount('participantes')
+                // Mesma contagem que a expansão do grupo devolve (getParticipantesGrupo só leva CNPJ).
+                // Alias próprio: o model tem accessor `participantes_count`, que sobrescreveria o
+                // withCount com uma contagem sem filtro (e uma query por grupo).
+                ->withCount(['participantes as empresas_count' => fn ($q) => $q->somenteCnpj()])
                 ->orderBy('nome')
                 ->get(['id', 'nome'])
-                ->map(fn ($g) => ['id' => $g->id, 'nome' => $g->nome, 'total' => (int) $g->participantes_count]),
+                ->map(fn ($g) => ['id' => $g->id, 'nome' => $g->nome, 'total' => (int) $g->empresas_count]),
         ];
 
         $view = 'autenticado.consulta.alvos';

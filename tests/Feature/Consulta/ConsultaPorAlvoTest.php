@@ -288,3 +288,46 @@ it('o handoff para /app/consultas abre com os alvos da relacao e descarta alvo a
 
     expect($alvos)->toBe(collect(["cliente:{$cli->id}", "participante:{$par->id}"])->sort()->values()->all());
 });
+
+it('nunca consultados deixa de fora cliente inativo, como a lista de clientes da consulta', function () {
+    $u = User::factory()->create();
+    $ativo = Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Ativo', 'documento' => '11222333000181']);
+    Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Inativo', 'documento' => '22333444000181', 'ativo' => false]);
+
+    $r = app(AtalhosCarteira::class)->montar($u->id, CarbonImmutable::parse('2026-09-25'));
+
+    expect($r['nunca_consultados']['refs'])->toBe(["cliente:{$ativo->id}"]);
+});
+
+it('atalhos trazem o nome de cada ref, inclusive participante, e nada de outra conta', function () {
+    $u = User::factory()->create();
+    $outro = User::factory()->create();
+    $p = Participante::forceCreate(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => '44555666000181', 'razao_social' => 'Fornecedor Distante Ltda', 'uf' => 'GO', 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL']);
+    certidaoPara($u, 'participante', $p->id, 'cndt', 'Positiva', '2026-12-01');
+    $c = Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Cliente Novo', 'razao_social' => 'Cliente Novo SA', 'documento' => '77888999000181']);
+    $alheioP = Participante::forceCreate(['user_id' => $outro->id, 'cliente_id' => donoTeste($outro->id), 'documento' => '55666777000181', 'razao_social' => 'Segredo Alheio Ltda', 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL']);
+    certidaoPara($outro, 'participante', $alheioP->id, 'cndt', 'Positiva', '2026-12-01');
+
+    $r = app(AtalhosCarteira::class)->montar($u->id, CarbonImmutable::parse('2026-09-25'));
+
+    expect($r['nomes']["participante:{$p->id}"])->toMatchArray(['nome' => 'Fornecedor Distante Ltda', 'doc' => '44555666000181', 'tipo_pessoa' => 'PJ', 'uf' => 'GO'])
+        ->and($r['nomes']["cliente:{$c->id}"]['nome'])->toBe('Cliente Novo SA')
+        ->and($r['nomes'])->not->toHaveKey("participante:{$alheioP->id}")
+        ->and(json_encode($r['nomes']))->not->toContain('Segredo Alheio');
+});
+
+it('a carteira conta no grupo so as empresas, como a expansao do grupo', function () {
+    config(['consulta_alvo.publico' => false]);
+    $u = User::factory()->create(['is_admin' => true]);
+    $g = \App\Models\ParticipanteGrupo::forceCreate(['user_id' => $u->id, 'nome' => 'Fornecedores']);
+    $pj = Participante::forceCreate(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => '44555666000181', 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL']);
+    $pf = Participante::forceCreate(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => '52998224725', 'tipo_documento' => 'PF', 'origem_tipo' => 'MANUAL']);
+    $g->participantes()->attach([$pj->id, $pf->id]);
+
+    $html = $this->actingAs($u)->get('/app/consultas/alvos', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->getContent();
+
+    // Lê o JSON do atributo como o JS lê (decodificado), não pela forma escapada no HTML.
+    preg_match("/data-grupos='([^']*)'/", $html, $m);
+    expect(json_decode(html_entity_decode($m[1]), true))->toBe([['id' => $g->id, 'nome' => 'Fornecedores', 'total' => 1]]);
+});
