@@ -122,19 +122,278 @@ function initMarketingFila() {
         carregarPainel(link, true);
     }
 
+    // ═══════════════════════════════════════════════════════════════════════════════════════
+    // Mutirão de boas-vindas: marcar vários e disparar com intervalo.
+    // ═══════════════════════════════════════════════════════════════════════════════════════
+
+    /**
+     * 🔴 A seleção vive FORA do DOM da fila.
+     *
+     * `#mkt-fila` é reinjetado inteiro a cada troca de lead (`carregarPainel`), e ler as caixas
+     * marcadas na hora de disparar perderia tudo que foi marcado antes do último clique. O Set é a
+     * verdade; as caixas são só o reflexo dele, repintado por `refletirSelecao()`.
+     */
+    const selecionados = new Set();
+
+    function csrf() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    function $id(id) {
+        return document.getElementById(id);
+    }
+
+    function refletirSelecao() {
+        fila.querySelectorAll('[data-mkt-disparo-lead]').forEach((caixa) => {
+            caixa.checked = selecionados.has(caixa.dataset.mktDisparoLead);
+        });
+
+        const barra = fila.querySelector('[data-mkt-disparo-barra]');
+        const conta = fila.querySelector('[data-mkt-disparo-conta]');
+
+        if (conta) conta.textContent = String(selecionados.size);
+        if (barra) barra.classList.toggle('hidden', selecionados.size === 0);
+    }
+
+    function onSelecaoClick(event) {
+        const caixa = event.target.closest('[data-mkt-disparo-lead]');
+        if (caixa) {
+            const id = caixa.dataset.mktDisparoLead;
+            if (caixa.checked) selecionados.add(id); else selecionados.delete(id);
+            refletirSelecao();
+            return;
+        }
+
+        if (event.target.closest('[data-mkt-disparo-todos]')) {
+            fila.querySelectorAll('[data-mkt-disparo-lead]').forEach((c) => selecionados.add(c.dataset.mktDisparoLead));
+            refletirSelecao();
+            return;
+        }
+
+        if (event.target.closest('[data-mkt-disparo-limpar]')) {
+            selecionados.clear();
+            refletirSelecao();
+            return;
+        }
+
+        if (event.target.closest('[data-mkt-disparo-abrir]')) {
+            abrirConfirmacao();
+        }
+    }
+
+    function erroDisparo(mensagem) {
+        const alvo = $id('mkt-disparo-erro');
+        if (!alvo) return;
+        alvo.textContent = mensagem || '';
+        alvo.classList.toggle('hidden', !mensagem);
+    }
+
+    function escapar(texto) {
+        const div = document.createElement('div');
+        div.textContent = texto == null ? '' : String(texto);
+        return div.innerHTML;
+    }
+
+    /** Quanto tempo o lote leva, em texto de gente — pela média da faixa de 20 a 60s. */
+    function estimativa(quantos) {
+        if (quantos < 2) return 'Sai agora.';
+        const minutos = Math.max(1, Math.round(((quantos - 1) * 40) / 60));
+        return 'Sai um por vez, com pausa de 20 a 60 segundos entre cada um: cerca de '
+            + minutos + (minutos === 1 ? ' minuto' : ' minutos') + ' no total.';
+    }
+
+    function abrirConfirmacao() {
+        if (selecionados.size === 0) return;
+
+        erroDisparo('');
+        $id('mkt-disparo-resumo').textContent = 'Calculando…';
+        $id('mkt-disparo-enviaveis').innerHTML = '';
+        $id('mkt-disparo-pulados-bloco').classList.add('hidden');
+        $id('mkt-disparo-ritmo').textContent = '';
+        window.modalPainel('mkt-modal-disparo', true);
+
+        fetch('/app/marketing/disparo/previa', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ leads: Array.from(selecionados).map(Number) }),
+        })
+            .then((r) => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(renderPrevia)
+            .catch(() => erroDisparo('Não consegui montar a prévia. Tente de novo.'));
+    }
+
+    function renderPrevia(dados) {
+        const enviaveis = dados.enviaveis || [];
+        const pulados = dados.pulados || [];
+
+        $id('mkt-disparo-resumo').textContent = enviaveis.length === 0
+            ? 'Ninguém dos selecionados pode receber agora.'
+            : enviaveis.length + (enviaveis.length === 1 ? ' pessoa recebe:' : ' pessoas recebem:');
+
+        // O TEXTO de cada um, não só o nome: é o que transforma a caixa em conferência de verdade.
+        $id('mkt-disparo-enviaveis').innerHTML = enviaveis.map((e) =>
+            '<div class="px-2.5 py-2">'
+            + '<p class="text-sm font-semibold text-gray-900">' + escapar(e.nome)
+            + ' <span class="font-normal text-gray-500">' + escapar(e.telefone) + '</span></p>'
+            + '<p class="text-sm text-gray-600 whitespace-pre-wrap mt-0.5">' + escapar(e.texto) + '</p>'
+            + '</div>'
+        ).join('');
+
+        const bloco = $id('mkt-disparo-pulados-bloco');
+        bloco.classList.toggle('hidden', pulados.length === 0);
+        $id('mkt-disparo-pulados').innerHTML = pulados.map((p) =>
+            '<li>' + escapar(p.nome) + ' — ' + escapar(p.motivo) + '</li>'
+        ).join('');
+
+        $id('mkt-disparo-ritmo').textContent = enviaveis.length === 0 ? '' : estimativa(enviaveis.length);
+        $id('mkt-disparo-confirmar').disabled = enviaveis.length === 0;
+    }
+
+    function confirmarDisparo() {
+        const botao = $id('mkt-disparo-confirmar');
+        if (botao) botao.disabled = true;
+        erroDisparo('');
+
+        fetch('/app/marketing/disparo', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ leads: Array.from(selecionados).map(Number) }),
+        })
+            .then((r) => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(() => {
+                // Recarrega a fila: quem recebeu sai de "Nunca contatados" conforme os envios
+                // acontecem, e a seleção não pode sobreviver a um lote já disparado.
+                selecionados.clear();
+                window.modalPainel('mkt-modal-disparo', false);
+                window.location.reload();
+            })
+            .catch(() => {
+                erroDisparo('Não consegui agendar o envio. Nada foi disparado.');
+                if (botao) botao.disabled = false;
+            });
+    }
+
+    /**
+     * Envio da boas-vindas direto da ficha — sem trocar de aba.
+     *
+     * 🔴 Delegado no `#mkt-painel`, cujo innerHTML é substituído a cada lead: listener preso ao
+     * botão morreria no primeiro swap. E o botão é travado no clique porque a chamada leva ~1,4s
+     * falando com a Evolution — foi o silêncio desse intervalo que fez o lead 582 receber a mesma
+     * mensagem duas vezes em 2026-09-24 (o servidor agora recusa a segunda, mas ninguém deve
+     * precisar dessa rede).
+     */
+    function onEnvioRapido(event) {
+        const botao = event.target.closest('[data-mkt-envio-botao]');
+        if (!botao) return;
+
+        const bloco = botao.closest('[data-mkt-envio-rapido]');
+        const texto = bloco.querySelector('[data-mkt-envio-texto]');
+        const aviso = bloco.querySelector('[data-mkt-envio-aviso]');
+
+        if (!texto || !texto.value.trim()) return;
+
+        botao.disabled = true;
+        botao.textContent = 'Enviando…';
+        aviso.classList.add('hidden');
+
+        fetch('/app/whatsapp/lead/' + bloco.dataset.lead + '/iniciar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ corpo: texto.value }),
+        })
+            .then((r) => {
+                if (!r.ok) {
+                    return r.json().then((body) => {
+                        const primeiro = body.errors && Object.values(body.errors)[0];
+                        throw new Error((primeiro && primeiro[0]) || 'HTTP ' + r.status);
+                    });
+                }
+                return r.json();
+            })
+            .then((dados) => {
+                aviso.textContent = dados.ja_existia
+                    ? 'Esta pessoa já tinha sido abordada — nada foi reenviado.'
+                    : 'Enviado. Já registrei o contato.';
+                aviso.style.color = '#15803d';
+                aviso.classList.remove('hidden');
+                botao.textContent = 'Enviado';
+                avancarParaProximo(bloco.dataset.lead);
+            })
+            .catch((erro) => {
+                aviso.textContent = erro && erro.message ? erro.message : 'Não consegui enviar.';
+                aviso.style.color = '#b91c1c';
+                aviso.classList.remove('hidden');
+                botao.disabled = false;
+                botao.textContent = 'Enviar boas-vindas';
+            });
+    }
+
+    /**
+     * Abre o próximo lead da fila depois de um envio — é o que tira o "mecânico" de trabalhar 47
+     * cadastros. Sem `historico`: o avanço automático não é navegação de quem clicou, e encheria o
+     * Voltar do navegador de passos que ninguém deu.
+     */
+    function avancarParaProximo(leadAtual) {
+        const linhas = Array.from(fila.querySelectorAll('[data-mkt-lead]'));
+        const i = linhas.findIndex((a) => a.dataset.mktLead === String(leadAtual));
+
+        if (i === -1 || i + 1 >= linhas.length) return;
+
+        setTimeout(() => carregarPainel(linhas[i + 1], false), 900);
+    }
+
     const fila = document.getElementById('mkt-fila');
     if (!fila) return;
 
     // Delegado: as linhas são substituídas quando o filtro muda, e listener por linha vazaria.
     fila.addEventListener('click', trocarLead);
+    fila.addEventListener('change', onSelecaoClick);
+    fila.addEventListener('click', onSelecaoClick);
+
+    const confirmarBtn = document.getElementById('mkt-disparo-confirmar');
+    if (confirmarBtn) confirmarBtn.addEventListener('click', confirmarDisparo);
+
+    const cancelarBtn = document.getElementById('mkt-disparo-cancelar');
+    if (cancelarBtn) cancelarBtn.addEventListener('click', () => window.modalPainel('mkt-modal-disparo', false));
 
     // O botão de voltar vive DENTRO do #mkt-painel, cujo innerHTML é trocado a cada lead — por
     // isso delegado no painel, não preso ao botão.
     const painelEl = document.getElementById('mkt-painel');
-    if (painelEl) painelEl.addEventListener('click', onVoltar);
+    if (painelEl) {
+        painelEl.addEventListener('click', onVoltar);
+        painelEl.addEventListener('click', onEnvioRapido);
+    }
 
     window.addEventListener('popstate', onPopState);
     ajustarFiltros();
+    // A barra do mutirão nasce escondida no HTML; isto a põe de acordo com o Set (vazio na
+    // entrada, e preenchido quando o script é reexecutado pelo SPA sem recarregar a página).
+    refletirSelecao();
 
     // 🔴 Objeto chaveado por NOME, nunca array: é a forma que `spa.js` espera em toda a base
     // (`Object.values(window._cleanupFunctions)` na limpeza, depois reset para `{}`) — `.push()`
@@ -142,7 +401,13 @@ function initMarketingFila() {
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.marketingFila = function () {
         fila.removeEventListener('click', trocarLead);
-        if (painelEl) painelEl.removeEventListener('click', onVoltar);
+        fila.removeEventListener('change', onSelecaoClick);
+        fila.removeEventListener('click', onSelecaoClick);
+        if (confirmarBtn) confirmarBtn.removeEventListener('click', confirmarDisparo);
+        if (painelEl) {
+            painelEl.removeEventListener('click', onVoltar);
+            painelEl.removeEventListener('click', onEnvioRapido);
+        }
         // 🔴 `popstate` é do WINDOW e sobrevive à navegação do SPA: sem remover aqui, sair de
         // /app/marketing e voltar acumula um handler por visita, e cada Voltar do navegador
         // dispararia todos eles mexendo numa fila que já não está no DOM.

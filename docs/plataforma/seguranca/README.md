@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-18
+atualizado: 2026-09-24
 owner: OficialData
 tags: [plataforma, seguranca]
 ---
@@ -149,3 +149,19 @@ Token de API com `hash_equals` (timing-safe); CSRF ativo nas rotas web; senhas e
 - Avaliar CSP com nonce (exige tirar scripts inline) — fora de escopo agora.
 - Considerar `email_verified_at` / verificação de email no signup (hoje não há).
 - Histórico: a suíte completa tem ~223 falhas **pré-existentes** do estado WIP da branch (domínios não relacionados), não introduzidas por esta auditoria.
+
+
+### Troca obrigatória da senha inicial (2026-09-24)
+
+`users.password_change_required` (boolean, padrão false, fora de `$fillable`) é ativado
+administrativamente para quem recebe senha temporária. Login encaminha à tela
+`/trocar-senha-inicial`; `RequirePasswordChange`, antes de `ResolveAccountContext`, bloqueia
+GET e escrita do app, inclusive AJAX, até a troca. Opera sobre o ator, nunca o dono herdado.
+A tela usa o layout de autenticação, exige a senha atual e uma nova senha diferente com a
+política de recuperação. Salva hash e desativa a exigência na mesma transação, rotaciona
+remember token e sessão, revoga outras sessões e tokens de recuperação e registra a ação
+na trilha da conta. Impersonação não pode concluir a troca. Recuperação de senha não remove
+a exigência: a troca inicial continua pendente. Contas sem a flag preservam o fluxo atual.
+
+Aplicação em banco existente: adicionar somente a coluna booleana com default false;
+não reexecutar a migration de criação de usuários. Testes: `InitialPasswordTest`.

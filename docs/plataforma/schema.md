@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-23
+atualizado: 2026-09-22
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -181,7 +181,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `users` | 7 | `User` | `email_consulta_concluida` (boolean, default false) controla o envio opcional do kit por e-mail. `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
+| `users` | 7 | `User` | `password_change_required` (boolean, default false; fora de fillable) exige troca da senha inicial antes de liberar o app. `email_consulta_concluida` (boolean, default false) controla o envio opcional do kit por e-mail. `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
 | `accounts` · `account_members` · `account_invitations` | 5 · 6 · 1 | | Workspace, papéis e convites. `accounts.webhook_url`/`webhook_segredo` (2026-08-31) = webhook de conclusão da API pública — ⚠️ o segredo é gravado **em claro** de propósito (é com ele que NÓS assinamos; hash o tornaria inútil) e fica em `$hidden` no model. `account_members.cota_reais` (2026-08-20) é o teto de gasto do membro sobre o caixa do dono — ⚠️ **NULL = sem teto**, zero é teto de verdade; `cota_definida_em` marca o INÍCIO do regime, não a última mexida. `accounts.fontes_sensiveis_liberadas` (jsonb, 2026-09-12) = mapa `chave => {em, por}` das fontes que a operação habilitou para a conta (`App\Support\FonteSensivel`) — ⚠️ **não mora no `acordo_personalizado`** de propósito: aquele JSON é anulado fora do plano Personalizado, e acesso não pode depender de troca de plano. Fora do `$fillable`; escreve só `AdminAcaoService::definirFontesSensiveis`, com motivo na trilha |
 | `provedor_custos` | 1.100 | `ProvedorCusto` | **O NOSSO dinheiro saindo para o fornecedor** — uma linha por chamada faturada, com o `header.price` REAL (não o preço de tabela). ⚠️ Não confundir com `credit_transactions`, que é o dinheiro do CLIENTE. Append-only, sem `updated_at`. Começou vazia em 2026-08-22: o custo era lido e descartado, e não há backfill possível. 🔴 **Três colunas de atribuição, e cada uma já falhou calada:** `consulta_lote_id` (só gravado desde 2026-08-08, via `RegistroCustoProvedor::contexto()` — **e o `consultas:backfill-fonte` não o marcava até 2026-09-10**, então o gasto da re-execução do lote 622 nasceu órfão), `origem` (`consulta` \| `backfill` — é o que separa a chamada original da que consertou um defeito nosso) e `fonte_chave` (NULL legítimo só em slug fora do catálogo; ficava NULL em TODA fonte de slug com placeholder — as 8 chamadas de CEAT da base, R$ 1,92, até o `chavePorSlug` casar por padrão em 2026-09-10, e as 8 foram corrigidas retroativamente). Sem as três, a trilha mostra `—` no custo da linha e a soma do lote subestima o que o fornecedor faturou. Desde 2026-09-14 (`95ef207`) somam-se `account_id` — que era escrito mas chegava **sempre nulo**, porque `contaAtual()` lê o `AccountContext` e a consulta roda no worker, sem request, e hoje vem de quem chama — e `preco_cliente_reais`, que separa chamada INCLUSA de chamada VENDIDA (a pergunta da franquia do plano). ⚠️ `preco_cliente_reais` nulo é "este caminho não informou", **jamais zero**: zero significa incluso e inflaria a franquia de quem pagou. 🔴 As duas entraram por EDIÇÃO da migration existente, então prod exigiu `ALTER` manual — sem ele, `ConsumoInclusoService` derrubava `/app/processos` e `POST /app/consulta/nova/fontes/executar` em 500 (`column "preco_cliente_reais" does not exist`). Delta aplicado em 2026-09-15 |
 | `provedor_saldos` | 2 | `ProvedorSaldo` | MARCO de saldo conferido na origem, não saldo corrente — o corrente é derivado (marco − gasto do ledger). ⚠️ O saldo do ONR é LIDO no portal por RPA; o da InfoSimples só pode ser DERIVADO, porque eles não expõem endpoint de saldo. 🔴 **`tipo = 'mensalidade'` é OUTRO eixo e não é saldo** (2026-09-14): guarda o pagamento da assinatura de provedor cobrado por mês (bot do Telegram, R$ 40), com `valido_ate` = pagamento + 30 dias; `ProvedorSaldo::ultimoDe()` exclui essas linhas, senão registrar a fatura de R$ 40 viraria "saldo conferido em R$ 40" |
@@ -191,6 +191,17 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `consent_logs` | 16 | `ConsentLog` | Consentimento e aceite |
 | `priv_cpf_cadastro` | 8 | `PrivCpfCadastro` | Perfil PF durável |
 | `priv_cpf_operacoes` · `priv_cpf_relacionamentos` · `priv_docs` | 0 | | Estruturas LGPD ainda sem uso |
+
+## WhatsApp (Evolution)
+
+📘 [`whatsapp.md`](whatsapp.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `whatsapp_conversas` | 4 | `WhatsappConversa` | Uma linha por número, `UNIQUE(instance, remote_jid)`. ⚠️ `telefone_e164` é NULLABLE — o chat `@lid` (rollout WhatsApp 2025) não traz o número, mas ele costuma ser RECUPERÁVEL pelo gêmeo da agenda (`resolverTelefoneDeLid`, casado por arquivo da foto/nome, match único) ou anotado à mão. `apelido`/`notas` são escritos pelo agente (`apelido` vence `nome_perfil` em `rotulo()`, a fonte única do nome na tela). `cliente_id`/`participante_id` são vínculo best-effort por telefone quando ele existe (`TelefoneBr::canonico`, cruza TODOS os tenants — é inbox interno da OficialData, não de um cliente). `lead_user_id` (FK `users`, nullable, `ON DELETE SET NULL`, indexada, 2026-09-22) é o LEAD do marketing — eixo diferente de `cliente_id`/`participante_id` —, resolvido por `ResolvedorContato::porTelefone()` com match único obrigatório; ver `whatsapp.md#abordagem-a-partir-do-marketing` |
+| `whatsapp_mensagens` | 111 | `WhatsappMensagem` | `remote_message_id` dedup por conversa (`UNIQUE(whatsapp_conversa_id, remote_message_id)`). `from_me=true` sem `enviada_por` = mandado pelo celular — o webhook carimba nele o dono do aparelho (`WHATSAPP_DONO_TELEFONE_EMAIL`) e atribui a conversa quando ela ainda não tem responsável |
+| `whatsapp_agentes` | 0 | `WhatsappAgente` | Override de acesso ao inbox, não a lista completa — padrão (`is_admin`\|\|`perfil=marketing`) já libera sem linha aqui; ver `User::podeAcessarWhatsapp()` |
+| `whatsapp_respostas_rapidas` | 5 | `WhatsappRespostaRapida` | `user_id` null = global (seed inicial), preenchido = pessoal do agente |
 
 ## Outros
 

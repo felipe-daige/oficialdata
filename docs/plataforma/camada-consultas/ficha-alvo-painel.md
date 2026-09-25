@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-18
+atualizado: 2026-09-24
 owner: OficialData
 tags: [plataforma, camada-consultas, ficha-alvo-painel]
 ---
@@ -30,9 +30,23 @@ identidade à vista.
 2. **Consultas e certidões** — bloco **retrátil, fechado por padrão**, com cabeçalho
    `N de M consultas já realizadas · última em dd/mm/aaaa hh:mm`. O mosaico só entra no DOM
    quando abre. Estado em `a.consultasAberto` (sobrevive ao re-render de `renderSelecionados()`).
-3. **Empty-state** (CNPJ nunca enriquecido) — botão **"Consultar cadastro · Grátis"**, que marca
-   a fonte `cadastro` (`config/advocacia.php`, R$ 0,00) no seletor. Só marca; executar segue
-   sendo ação explícita do usuário.
+3. **Empty-state** (CNPJ nunca enriquecido) — a ficha **busca sozinha** o cadastro na Receita
+   (`POST /app/consulta/alvo/{tipo}/{id}/cadastro` → `ConsultaController::consultarCadastroAlvo`),
+   pela mesma origem gratuita da fonte `cadastro` (`FichaCadastralPublica`, minhareceita, cache
+   12 h), grava no alvo via `AtualizarFichaCadastralService` (preenche-se-vazio) e troca o bloco
+   pela ficha preenchida. Sem lote, sem cobrança. O botão **"Consultar cadastro · Grátis"** fica
+   como "tentar de novo" quando a Receita não responde. **Até 2026-09-23** o botão só marcava a
+   fonte no seletor — na etapa 2 isso não tinha efeito visível e o usuário lia como botão morto.
+
+4. **Consultar IE** (2026-09-24) — botão ao lado do campo de IE. Consulta o **CCC** (SVRS, todas as
+   UFs, R$ 0) pela UF do cadastro: `POST /app/consulta/alvo/{tipo}/{id}/ie` →
+   `ConsultaController::consultarIeAlvo` → `CccConsultaService`, que deixa o pedido em
+   `storage/app/private/rpa/ccc/pedidos/` para o `docker/rpa/ferramentas/ccc-atendente.mjs` consultar
+   no Chrome logado do `rpa-1` (o cookie gov.br nunca sai de lá). Preenche-se-vazio; divergência volta
+   na resposta sem sobrescrever. **Várias IEs sem uma Normal clara** (ex.: produtor rural + substituto
+   tributário): nada é gravado e a ficha lista cada uma com "Usar esta". **Janela fechada:** só admin executa (`App\Support\ConsultaIeCcc`,
+   lido do ator); os demais veem o botão apagado com "Em breve". Depende de sessão gov.br humana —
+   operação em `docs/plataforma/rpa/sintegra.md` (2026-09-24).
 
 ## Decisão: a ficha é read-only, exceto IE e IM
 

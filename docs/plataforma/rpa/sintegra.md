@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-09-10
+atualizado: 2026-09-23
 owner: OficialData
 tags: [plataforma, rpa, sintegra, sefaz, inscricao-estadual, icms, cadconsultacadastro, a1, ccc, credenciamento-voluntario]
 ---
@@ -652,6 +652,34 @@ de verdade). WSDL vazio/curto = endpoint errado, não é veredito da UF.
   do projeto agora é uma decisão de negócio (conseguir A1 habilitado a emitir NF-e), não mais código
   de diagnóstico.
 
+## 🟢 2026-09-23 — O CCC tem uma SEGUNDA porta: login SOE-RS por certificado (sem gov.br, sem hCaptcha)
+
+Pedido do Santiago: a IE de todas (ou quase todas) as UFs pelo **CCC**. O §2 dava o CCC como "login
+gov.br + hCaptcha, morto". **Está incompleto:** o gov.br é só um dos provedores do portal.
+
+- `GET /NFE/CCC` → `302 /Soe/Login?returnUrl=%2fNFE%2fCCC&provider=OpenIdConnect` (gov.br).
+- **Sem o `provider`**, `/Soe/Login` manda para o **SOE-RS** (`www.soe.rs.gov.br/soeauth`, PROCERGS),
+  que oferece 5 abas: Organização, E-mail, Documento, **Certificado** e Gov.br. A aba Certificado
+  ("Acesso por Certificado Digital ICP-Brasil") **não tem hCaptcha** no HTML.
+- O login por certificado é por **assinatura**, não por mTLS: o `assinador-rest.js` da PROCERGS
+  (`secweb.procergs.com.br/assinadorserver`) registra o pedido (`POST rest/solicita`, corpo JWT HS256
+  com o `token` da página, headers `Authorization`/`Sistema: SOEAUTH`), um app Java local
+  (`AssinadorFX.jar`, `com.acrs.Aplicacao`, via JNLP/OpenWebStart, websocket em
+  `assinador.ac.rs.gov.br:8887` = localhost) assina com o certificado, e a página lê
+  `GET rest/pos/{fingerprint}` → `certificadoXMLJWT`, que vai no campo `fxCertificadoXMLJWT` do
+  `formCert` (JSF `/soeauth/logon.xhtml`).
+- Medido do host novo (R$ 0): `rest/fingerprint` e `rest/solicita` respondem (`OK`); o JNLP só sai
+  com **User-Agent de navegador** (sem ele, `500` vazio). O app suporta arquivo PKCS12
+  (`ListPKCS12Certificate`), ou seja, o A1 em arquivo.
+- ❓ **Não medido:** se a conta SOE nasce no 1º acesso por certificado (como no JUCESP) ou exige
+  cadastro prévio; se o e-CNPJ da F D D enxerga o CCC depois de logado; o contrato da tela de consulta.
+
+**Dois caminhos para automatizar, a decidir:** (1) rodar o assinador OFICIAL no `rpa-1` (Java 8 +
+OpenWebStart + PKCS12, com o Chrome clicando "Certificado") — sem engenharia reversa; (2) reproduzir
+o papel do app Java no servidor — exige decompilar o JAR (bloqueado nesta sessão pelo classificador
+de segurança, aguarda decisão). Fallback conhecido: login humano gov.br via VNC +
+`login-humano-vnc.sh encadear` com o CCC como alvo.
+
 ## Log de progresso
 
 - **2026-09-04** — Recon Fase 0 (R$ 0). Medido: iproyal bloqueia gov.br; CCC exige login gov.br +
@@ -700,3 +728,63 @@ de verdade). WSDL vazio/curto = endpoint errado, não é veredito da UF.
   resolve consulta de QUALQUER alvo (gate é sobre quem pergunta). Três opções levantadas para o
   Felipe decidir (credenciar F.D.D. em SP / conseguir A1 de cliente já habilitado / manter teto
   PR+GO) — nenhuma executada, decisão pendente. Ver seção "🟢 ATUALIZAÇÃO" para o detalhe completo.
+- **2026-09-23** — CCC tem login SOE-RS por certificado (assinador PROCERGS), fora do gov.br e sem
+  hCaptcha. Fluxo REST do assinador mapeado até o JNLP; decompilar o `AssinadorFX.jar` ficou
+  bloqueado, decisão pendente. Ver seção "🟢 2026-09-23".
+- **2026-09-23** — Sonda em contêiner SEPARADO (`oficialdata-rpa:ccc-probe` = imagem do RPA + Zulu 8 FX
+  + xdotool; `rpa-1` intocado). Sem certificado: login SOE → aba Certificado → Entrar abre o modal do
+  assinador ("Autenticar com Nova Tecnologia (Recomendada)" / "Compatível com Java 8 até a 441"),
+  **sem captcha em nenhum ponto**. `assinador.ac.rs.gov.br` resolve para `127.0.0.1` no DNS público.
+  O passo seguinte (rodar o `AssinadorFX.jar` com o A1 montado) ficou bloqueado pelo classificador de
+  segurança do agente — precisa de liberação explícita do Felipe.
+- **2026-09-24** — CCC entrou como alvo `ccc` do `govbr-encadear.mjs` (autenticado = estar em
+  `/NFE/CCC`, porque sem sessão o portal sempre redireciona; `manter` = a própria tela). Teste em
+  `docker/rpa/testes/govbr-encadear.test.js`. Vai pelo STDIN, sem rebuild nem restart do `rpa-1`.
+  Falta a 1ª rodada com login humano: `login-humano-vnc.sh encadear --rotulo govbr --alvos eproc,ccc`
+  logo depois do login no VNC. A sonda do assinador SOE (`ccc-probe`) foi desmontada; rodar o
+  `AssinadorFX.jar` segue bloqueado pelo classificador e depende do Felipe rodar com `!`.
+- **2026-09-24** — 🟢 **CCC ABRIU pelo SSO encadeado** (login humano no VNC `govbr` + `encadear --alvos
+  ccc` → `AUTENTICADO`, usuário "FELIPE DEVECCHI DAIGE"). Tela sem captcha: `POST /Nfe/Ccc` com
+  `CodUf` (27 UFs), `Ambiente=1`, `TipoInscrMf=1` (CNPJ) · `2` (CPF) · `3` (estrangeiro), `CodInscrMf`,
+  botão `#BtnPesquisarCodInscrMf`; ou busca por `CodIe`. Consultas reais, R$ 0, ~2,5 s cada, IE +
+  situação + tipo + DF-e habilitados + endereço: SP (P PLAS, IE `105506330112` = a da base), MG (CEMIG
+  `620021600057`), RJ (Petrobras `81281882`), BA (Braskem `1027389`), SC — **as UFs que davam `257` no
+  `CadConsultaCadastro4`**. Há ainda a aba "Mesmo CNPJ em todas as UF". Sessão do CCC entrou no
+  keep-alive (`manter --alvos jucees,jucemg,ccc`, 10 min); o relato ao Laravel passou a filtrar só
+  juntas (`montarRelato`), porque o `ccc` fazia o endpoint das juntas recusar o corpo inteiro (422).
+  **Falta medir quanto a sessão do CCC sobrevive** (`manter-status --rotulo govbr`).
+- **2026-09-24** — 🟢 **Botão "Consultar IE" no ar (só admin; demais veem "Em breve").** Arquitetura sem
+  restart e sem o cookie sair do Chrome: Laravel `CccConsultaService` grava pedido em
+  `storage/app/private/rpa/ccc/pedidos/<uuid>.json` → `ccc-atendente.mjs` (processo no `rpa-1`, subido
+  por `login-humano-vnc.sh atendente --rotulo govbr`) consulta na aba logada e grava
+  `respostas/<uuid>.json`; batimento em `rpa/ccc/status.json` (90 s sem batimento = indisponível).
+  E2E real: SP `105506330112` e MG `620021600057` em ~3 s; CNPJ inexistente → `nao_encontrado`.
+  Exportar o cookie para o Laravel foi recusado pelo classificador de segurança — e o desenho por
+  fila é melhor por isso mesmo. **Operação:** sessão caiu (resposta `sessao_expirada` ou botão
+  "fora do ar") → login humano no VNC `govbr` + `encadear --alvos ccc`; restart do `rpa-1` mata
+  Chrome, `manter` e `atendente` — subir os dois de novo.
+- **2026-09-24** — 🟢 **`ccc_ie` no catálogo de consultas** (grupo "Cadastro e certidões fiscais", ao
+  lado do `sintegra`), em **janela de admin** (`advocacia.fontes_janela_admin`) e **R$ 0**
+  (`advocacia.precos.ccc_ie`; preço de venda a decidir). `CccInscricaoEstadualFonte` + `CccProvider`
+  (`ProviderResolver` `ccc`); `pronta()` = atendente batendo; sessão caída = `fatal` (sem retry — não
+  volta sem login humano); IE do CCC é o 1º candidato do `AtualizarFichaCadastralService`. Fonte de
+  DADO (`FonteSemVeredito`). **Alerta:** `ccc` entrou em `JuntasSessaoVigia::JUNTAS` — queda ou
+  silêncio do keep-alive avisa admin por e-mail/Telegram com o passo do `atendente`. Config cacheado
+  em app/worker/scheduler + `queue:restart` (PIDs conferidos).
+- **2026-09-24** — Lote 764 (CNPJ 05620523000235, filial em Rio Brilhante/MS): o CCC devolveu **2 IEs
+  habilitadas** na mesma UF — `283269480` (Substituto Tributário) e `288437152` (Produtor Rural). A
+  escolha da "IE principal" empatou e ficou a de ST, a primeira da tabela. Corrigido: ordem
+  habilitada > Normal > Produtor Rural > demais > Substituto Tributário (`CccConsultaService::peso`),
+  e a mensagem/botão passam a listar todas as IEs quando há mais de uma.
+- **2026-09-24** — **Regra de gravação da IE (decisão do Felipe):** o CCC só grava no cadastro quando é
+  INEQUÍVOCO — uma IE habilitada, ou uma só "IE Normal" entre várias (`CccConsultaService::inequivoca`).
+  Ambíguo (ex.: produtor rural + substituto tributário) → nada é gravado; o resultado marca
+  `multiplas_ies` + `ie_sugerida` e a ficha lista cada IE com "Usar esta" (grava pelo endpoint de
+  inscrições). Motivo: para advogado cada IE é informação (atividade, débito de ICMS por inscrição) e
+  a "certa" depende do uso. Participante #5659 limpo (tinha recebido a de ST pelo lote 764).
+- **2026-09-24** — Card próprio no resultado (`ResultadoDetalhePresenter::blocoCccIe`), porque no genérico
+  o lote 765 listava as duas IEs em texto corrido e não dizia qual usar. Agora: chip/título
+  **"IE <sugerida>"** (azul — fonte sem veredito), 1º item "IE sugerida", "Gravada no cadastro" e a
+  lista de todas as IEs em ordem de preferência com o papel de cada uma (coluna "Observação"). A
+  mensagem abre com a resposta (quantas IEs e qual a sugerida), antes do corte do card.
+

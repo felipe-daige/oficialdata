@@ -3,108 +3,48 @@
     $comFiscal = $comFiscal ?? true;
     $ehCpf = $d['is_cpf'] ?? false;
     $fiscal = $d['fiscal_resumo'] ?? null;
-    $situacao = trim((string) ($d['situacao_cadastral'] ?? ''));
-    $situacao = $situacao !== '' && $situacao !== '—' ? $situacao : 'Não consultada';
-    $regime = trim((string) ($d['regime_tributario'] ?? ''));
-    $regime = $regime !== '' && $regime !== '—' ? $regime : 'Não consultado';
 @endphp
-<div @if(!$loop->first) style="page-break-before: always;" @endif>
-    {{-- Identificação --}}
-    <div class="secao">
-        <div class="secao-header">Identificação</div>
-        <div class="secao-body">
-            <table class="lote-kv">
-                <tr><td class="k">{{ $ehCpf ? 'CPF' : 'CNPJ' }}</td><td class="v">{{ $d['documento'] ?: '—' }}</td><td class="k">UF</td><td class="v">{{ $d['uf'] ?: '—' }}</td></tr>
-                <tr><td class="k">{{ $ehCpf ? 'Nome' : 'Razão social' }}</td><td class="v" colspan="3">{{ $d['razao_social'] ?: '—' }}</td></tr>
-                {{-- Regime tributário é conceito PJ-only (Simples/Presumido/Real) — não existe pra
-                     pessoa física, então o CPF não ganha a coluna "Não consultado" ao lado, que
-                     sugeriria uma pendência inexistente (App\Support\Documento). --}}
-                @if($ehCpf)
-                    <tr>
-                        <td class="k">Situação cadastral</td>
-                        <td class="v" colspan="3"><span class="badge" style="background-color: {{ \App\Support\Reports\ReportTheme::statusHex($situacao) }}">{{ $situacao }}</span></td>
-                    </tr>
-                @else
-                    <tr>
-                        <td class="k">Situação cadastral</td>
-                        <td class="v"><span class="badge" style="background-color: {{ \App\Support\Reports\ReportTheme::statusHex($situacao) }}">{{ $situacao }}</span></td>
-                        <td class="k">Regime tributário</td>
-                        <td class="v"><span class="badge" style="background-color: {{ \App\Support\Reports\ReportTheme::regimeHex($regime) }}">{{ $regime }}</span></td>
-                    </tr>
-                @endif
-            </table>
+<div style="page-break-before: always;">
+    <div class="documento-abertura">
+        <div class="documento-numero">Documento {{ $loop->iteration }} de {{ $loop->count }} · {{ $ehCpf ? 'Pessoa física' : 'Pessoa jurídica' }}</div>
+        <h2 class="documento-nome">{{ $d['razao_social'] ?: 'Documento consultado' }}</h2>
+        <div class="documento-identidade">
+            <span class="mono">{{ $ehCpf ? 'CPF' : 'CNPJ' }} {{ $d['documento'] ?: '—' }}</span>
+            @if(!empty($d['uf']) && $d['uf'] !== '—')
+                <span class="documento-uf">· {{ $d['uf'] }}</span>
+            @endif
         </div>
+        @if(!$ehCpf)
+            @php
+                $situacao = trim((string) ($d['situacao_cadastral'] ?? ''));
+                $regime = trim((string) ($d['regime_tributario'] ?? ''));
+                $ausentes = ['', '—', '-', 'Não consultada', 'Não consultado', 'Não informado'];
+            @endphp
+            @if(!in_array($situacao, $ausentes, true) || !in_array($regime, $ausentes, true))
+                <div class="documento-cadastro">
+                    @if(!in_array($situacao, $ausentes, true))
+                        <span class="documento-dado"><span class="documento-label">Situação cadastral</span> <strong>{{ $situacao }}</strong></span>
+                    @endif
+                    @if(!in_array($regime, $ausentes, true))
+                        <span class="documento-dado"><span class="documento-label">Regime tributário</span> <strong>{{ $regime }}</strong></span>
+                    @endif
+                </div>
+            @endif
+        @endif
     </div>
 
     @if($d['status_consulta'] !== 'sucesso')
         <div class="secao"><div class="secao-body"><div class="msg">Consulta não concluída: {{ $d['error_message'] ?: 'sem detalhe disponível' }}.</div></div></div>
     @else
-        {{-- Certidões & comprovantes (empilhadas full-width). `$d['blocos']` já vem do presenter
-             (ResultadoDetalhePresenter::blocos, via $esperadasCert do plano/fontes_selecionadas)
-             com card "Não consultada"/"Falhou" só para o que o LOTE efetivamente pediu — nunca
-             hardcoded a 6 chaves fiscais, senão advocacia/imobiliária (e até contador em plano
-             menor) ganhavam certidão fantasma que nunca fez parte da compra. --}}
+        {{-- Os blocos preservam o resultado e as ressalvas classificados pelo presenter. --}}
         <div class="secao">
-            <div class="secao-header">Certidões &amp; comprovantes</div>
+            <div class="secao-header">Resultados</div>
             <div class="secao-body">
-                @foreach($d['blocos'] as $bloco)
-                    <div class="cert" style="border-left-color: {{ $bloco['badge']['hex'] ?? '#9ca3af' }}">
-                        <table style="width:100%; border-collapse:collapse;">
-                            <tr>
-                                <td class="card-title" style="border:none; padding:0;">{{ $bloco['titulo'] }}</td>
-                                <td style="border:none; padding:0; text-align:right;">
-                                    @if(!empty($bloco['badge']))
-                                        <span class="badge" style="background-color: {{ $bloco['badge']['hex'] }}">{{ $bloco['badge']['label'] }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        </table>
-                        {{-- Como ler esta certidão: o ALCANCE do documento, antes dos itens — a mesma
-                             fonte (App\Support\RessalvaDeLeitura) da tela e dos e-mails. O PDF é o que
-                             se anexa ao parecer: "Negativa" sem isto vira "não tem processo". --}}
-                        @if(!empty($bloco['ressalvas_leitura']))
-                            <div class="msg" style="font-style: normal; color: #78350f; background-color: #fffbeb; border-left-color: #f59e0b;">
-                                <strong>Como ler esta certidão:</strong>
-                                @foreach($bloco['ressalvas_leitura'] as $ressalva)
-                                    {{-- Só o texto: no papel não há atalho para clicar. --}}
-                                    <div>• {{ is_array($ressalva) ? $ressalva['texto'] : $ressalva }}</div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        @if(!empty($bloco['itens']))
-                            <table class="kv" style="width:100%;">
-                                @foreach($bloco['itens'] as $item)
-                                    <tr>
-                                        <td class="k" style="width:28%;">{{ $item['label'] }}</td>
-                                        <td class="v">{{ $item['valor'] }}</td>
-                                    </tr>
-                                @endforeach
-                            </table>
-                        @endif
-
-                        @foreach(($bloco['listas'] ?? []) as $lista)
-                            <div class="list-title">{{ $lista['titulo'] }}</div>
-                            @foreach($lista['linhas'] as $linha)
-                                <div class="list-item">• {{ $linha }}</div>
-                            @endforeach
-                        @endforeach
-
-                        @if(!empty($bloco['mensagem']))
-                            <div class="msg">{{ $bloco['mensagem'] }}</div>
-                        @endif
-
-                        @if(!empty($bloco['nota']))
-                            <div class="msg" style="font-style: normal; color: #1e40af; border-left-color: #bfdbfe;">{{ $bloco['nota'] }}</div>
-                        @endif
-
-                        @if(!empty($bloco['comprovante_url']))
-                            <div class="comprovante">
-                                <a href="{{ $bloco['comprovante_url'] }}">Baixar certidão / comprovante (PDF) ↗</a>
-                            </div>
-                        @endif
-                    </div>
-                @endforeach
+                @forelse($d['blocos'] as $bloco)
+                    @include('reports.consulta-lote._resultado', ['bloco' => $bloco, 'numero' => $loop->iteration])
+                @empty
+                    <div class="msg">Nenhum resultado por fonte disponível nesta consulta.</div>
+                @endforelse
             </div>
         </div>
 

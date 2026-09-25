@@ -249,6 +249,51 @@ it('marca fonte_lenta no progresso ao consultar origem lenta (aviso explícito a
     expect($avisoLento)->toBe('o site do IBAMA é lento');
 });
 
+it('marca fonte_ressalva no progresso quando a fonte tem ressalva de leitura declarada', function () {
+    // 2026-09-22: o que a fonte NÃO cobre (RessalvaDeLeitura, hoje só no card antes/depois da
+    // compra) passa a viajar TAMBÉM no progresso emitido DURANTE a consulta — mesma técnica do
+    // teste de `fonte_lenta` acima (evento KeyWritten, porque a emissão é intermediária).
+    config()->set('advocacia.fontes_publicas_liberadas', ['ibama_autuacoes']);
+    config()->set('advocacia.catalogo_fontes.ibama_autuacoes.especificidades', [[
+        'rotulo' => 'Só ano-base',
+        'leitura' => 'Cobre só o ano-base pedido, não o histórico inteiro.',
+        'peso' => 3,
+        'texto' => 'Cobre só o ano-base pedido, não o histórico inteiro do IBAMA.',
+    ]]);
+
+    Http::fake([
+        'minhareceita.org/*' => Http::response([
+            'razao_social' => 'EMPRESA', 'descricao_situacao_cadastral' => 'ATIVA', 'situacao_cadastral' => 2,
+            'uf' => 'SP', 'municipio' => 'SAO PAULO', 'qsa' => [], 'cnaes_secundarios' => [],
+        ], 200),
+        'api.infosimples.com/*' => Http::response([
+            'code' => 200, 'code_message' => 'ok', 'data_count' => 0, 'errors' => [], 'site_receipts' => [],
+            'data' => [['infracoes' => [], 'total_infracoes' => 0]],
+        ], 200),
+    ]);
+
+    $ressalva = null;
+    Illuminate\Support\Facades\Event::listen(
+        Illuminate\Cache\Events\KeyWritten::class,
+        function ($e) use (&$ressalva) {
+            if (is_array($e->value) && ! empty($e->value['fonte_ressalva'])) {
+                $ressalva = $e->value['fonte_ressalva'];
+            }
+        },
+    );
+
+    [$user, $pid] = criarUserComParticipante(10.0);
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$pid],
+        'fontes' => ['ibama_autuacoes'],
+        'dados_pf' => [['tipo' => 'participante', 'id' => $pid, 'ano' => 2023]],
+        'tab_id' => 't-ressalva',
+    ])->assertOk();
+
+    expect($ressalva)->toBe('Cobre só o ano-base pedido, não o histórico inteiro.');
+});
+
 it('cadastro_pf colhe o nome oficial durável e o antecedentes usa ele (evita 608)', function () {
     // Sensível liberada + pipeline sync real. cadastro_pf (etapa cadastrais) roda ANTES do
     // antecedentes (certidoes_judiciais): colhe o nome civil oficial, persiste no perfil e o

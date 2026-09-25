@@ -455,19 +455,26 @@ test('nenhuma fonte processual do catalogo fica sem rotulo', function () {
     expect($semRotulo)->toBe([]);
 });
 
-test('a lista de tribunais segue a ordem do catalogo, com o TJSP na frente', function () {
-    // Ordem alfabética punha o TJRJ na primeira linha. A ordem é decisão de produto (TJSP é o
-    // acervo mais procurado) e mora no catálogo — este teste é o que impede o alfabeto de voltar.
+test('a lista ordena tribunais por sigla e mantem primeiro e segundo graus juntos', function (string $rota) {
+    // O catálogo intercala graus de diferentes tribunais. A tela deve agrupar as instâncias
+    // mesmo que o nome comercial mude; a ordem é pelo tribunal e grau declarados pela fonte.
     config()->set('advocacia.fontes_publicas_liberadas', [
-        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjrj_eproc_primeiro_grau',
+        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
+        'tjal_esaj_primeiro_grau', 'tjal_esaj_segundo_grau',
+        'tjac_esaj_primeiro_grau', 'tjac_esaj_segundo_grau',
     ]);
+    config()->set('consultas.fonte_nome.tjac_esaj_segundo_grau', 'Recurso no TJAC');
 
-    $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
+    $html = $this->actingAs($this->user)->get($rota)->assertOk()->getContent();
 
     preg_match_all('/data-fonte-busca="([a-z0-9_]+)"/', $html, $m);
 
-    expect($m[1])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjrj_eproc_primeiro_grau']);
-});
+    expect($m[1])->toBe([
+        'tjac_esaj_primeiro_grau', 'tjac_esaj_segundo_grau',
+        'tjal_esaj_primeiro_grau', 'tjal_esaj_segundo_grau',
+        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
+    ]);
+})->with(['/app/processos', '/app/processos/acervo']);
 
 test('o status da busca so responde ao dono do lote', function () {
     $lote = ConsultaLote::create([

@@ -415,6 +415,47 @@ test('finalizarPorEmail arquiva o PDF (bytes), grava certidoes, atualiza card e 
     Illuminate\Support\Facades\Notification::assertSentTo($user, \App\Notifications\CertidaoProntaNotification::class);
 });
 
+test('lote com 2 pedidos só notifica quando os dois terminam, e manda 1 e-mail só', function () {
+    Storage::fake('local');
+    Illuminate\Support\Facades\Notification::fake();
+
+    $user = User::factory()->create();
+    $pid = novoParticipante($user->id);
+    $lote = ConsultaLote::create([
+        'user_id' => $user->id, 'plano_id' => null,
+        'fontes_selecionadas' => ['certidao_tjms_criminal', 'certidao_tjms_falencia'],
+        'status' => 'concluido', 'total_participantes' => 1, 'creditos_cobrados' => 2.00, 'tab_id' => 't-lote-2',
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'participante_id' => $pid, 'status' => 'sucesso',
+        'resultado_dados' => [
+            'certidao_tjms_criminal' => ['status' => 'Em andamento'],
+            'certidao_tjms_falencia' => ['status' => 'Em andamento'],
+        ],
+    ]);
+
+    $comum = [
+        'user_id' => $user->id, 'participante_id' => $pid, 'alvo_tipo' => 'participante',
+        'alvo_documento' => '97551165000193',
+        'entrega' => CertidaoPedido::ENTREGA_EMAIL, 'slug_obter' => null,
+        'estado' => CertidaoPedido::SOLICITADA, 'consulta_lote_id' => $lote->id, 'solicitado_em' => now(),
+    ];
+    $criminal = CertidaoPedido::create([...$comum, 'tipo' => 'certidao_tjms_criminal', 'correlacao' => ['tribunal' => 'tjms']]);
+    $falencia = CertidaoPedido::create([...$comum, 'tipo' => 'certidao_tjms_falencia', 'correlacao' => ['tribunal' => 'tjms']]);
+
+    $svc = app(CertidaoPedidoService::class);
+
+    // Primeiro pedido termina: o segundo ainda está aberto, então NADA sai ainda.
+    $svc->finalizarPorEmail($criminal, ['status' => 'Negativa', 'certidao_codigo' => 'TJMS-1'], '%PDF-1.7 criminal');
+    Illuminate\Support\Facades\Notification::assertNothingSentTo($user);
+
+    // Segundo pedido termina: o lote fechou — dispara UM e-mail agrupado, nunca 2 avulsos.
+    $svc->finalizarPorEmail($falencia, ['status' => 'Negativa', 'certidao_codigo' => 'TJMS-2'], '%PDF-1.7 falencia');
+
+    Illuminate\Support\Facades\Notification::assertSentToTimes($user, \App\Notifications\CertidaoLoteProntoNotification::class, 1);
+    Illuminate\Support\Facades\Notification::assertNotSentTo($user, \App\Notifications\CertidaoProntaNotification::class);
+});
+
 test('CertidaoProntaNotification entrega o PDF anexo, o resultado e o link pro Meus Arquivos', function () {
     Storage::fake('local');
     $user = User::factory()->create();

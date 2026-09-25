@@ -183,14 +183,24 @@ it('a ficha do veículo abre por restrição e proprietário, não por marca e c
 // documento e endereço abria com "NADA CONSTA" em verde — a primeira linha contradizendo o corpo,
 // numa peça que vai para dentro de um processo.
 it('o comprovante não diz "nada consta" quando a ficha tem conteúdo', function () {
-    $blade = (string) file_get_contents(resource_path('views/reports/consulta-evidencia.blade.php'));
+    $html = view('reports.consulta-evidencia', [
+        'hashDoc' => 'ABC123', 'fonteLabel' => 'Fonte demonstrativa',
+        'emitidoEm' => '23/09/2026 12:00', 'consultadoEm' => '22/09/2026 10:00',
+        'alvoNome' => 'Alvo demonstrativo', 'documento' => '000.000.000-00',
+        'mensagemOrigem' => '',
+        'fichas' => [['titulo' => 'Identificação', 'itens' => [
+            ['rotulo' => 'Quantidade', 'valor' => '0', 'nota' => 'Ressalva preservada.'],
+            ['rotulo' => 'Campo ausente', 'valor' => ''],
+        ]]],
+        'localizacoes' => [['endereco' => 'Endereço demonstrativo', 'imagens' => [
+            ['titulo' => 'Fachada', 'dados' => 'data:image/png;base64,demo'],
+        ]]],
+    ])->render();
 
-    expect($blade)->toContain('$vazio = $registros->isEmpty() && ! $temFicha;')
-        ->and($blade)->toContain('Dados obtidos')
-        // A seção de mapa é SEPARADA da tela da origem: satélite e fachada são leitura NOSSA, e
-        // imprimi-las sob "Imagem da tela da origem" atribuiria à origem o que ela nunca devolveu.
-        ->and($blade)->toContain('Localização do endereço informado')
-        ->and($blade)->toContain('não comprovam residência, posse nem');
+    expect($html)->toContain('Dados obtidos', '>0</div>', 'Ressalva preservada.')
+        ->toContain('22/09/2026 10:00', '23/09/2026 12:00')
+        ->not->toContain('Nada consta', 'Campo ausente')
+        ->toContain('Localização do endereço informado', 'não comprovam residência, posse nem');
 });
 
 /**
@@ -228,3 +238,24 @@ it('o nome do catálogo anuncia a entrega, e a família segue o mesmo padrão', 
         ->and($nomes['titular_email'])->toBe('Cadastros ligados a um e-mail')
         ->and($nomes['confirmacao_veicular'])->toBe('Proprietário do veículo (placa)');
 });
+
+it('preserva registros largos, valores zero e aviso de corte no comprovante', function (int $quantidadeColunas) {
+    $colunas = [];
+    $registro = [];
+    for ($i = 1; $i <= $quantidadeColunas; $i++) {
+        $colunas['campo'.$i] = 'Coluna '.$i;
+        $registro['campo'.$i] = $i === 1 ? '0' : 'Conteúdo '.$i;
+    }
+    $registro['campo2'] = '<script>origem</script>';
+    $html = view('reports.consulta-evidencia._registros', [
+        'registros' => collect([$registro]), 'colunasUsadas' => $colunas, 'totalRegistros' => 10,
+    ])->render();
+
+    expect($html)->toContain('Exibindo 1 de 10 registros', 'Coluna '.$quantidadeColunas, 'Conteúdo '.$quantidadeColunas)
+        ->toContain('&lt;script&gt;origem&lt;/script&gt;')->not->toContain('<script>origem</script>');
+    if ($quantidadeColunas > 5) {
+        expect($html)->toContain('Registro 1', '>0</div>')->not->toContain('<thead>');
+    } else {
+        expect($html)->toContain('<thead>', '<td>0</td>');
+    }
+})->with([5, 6]);

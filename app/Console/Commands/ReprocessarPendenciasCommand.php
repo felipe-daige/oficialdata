@@ -86,6 +86,16 @@ class ReprocessarPendenciasCommand extends Command
             return false;
         }
 
+        // 🔴 Lote apagado depois da pendura: `referencia_id` não tem FK, a linha sobrevive e o
+        // handler volta sem rodar nada. Sem esta saída a órfã reagendava pela escada inteira (~63 h)
+        // e seguia na tela como consulta pendurada de um lote que não existe (#60 e #62, 2026-09-24).
+        if ($pendencia->tipo === ConsultaPendencia::TIPO_CONSULTA_CNPJ && $pendencia->lote === null) {
+            $servico->estornar($pendencia, 'A consulta de origem foi removida — o valor foi devolvido ao seu saldo.');
+            $this->warn("Órfã (lote removido), estornada: #{$pendencia->id} ({$pendencia->fonte})");
+
+            return false;
+        }
+
         try {
             $handler->reprocessar($pendencia, $sonda);
         } catch (\Throwable $e) {
@@ -125,6 +135,9 @@ class ReprocessarPendenciasCommand extends Command
             return false;
         }
 
+        // Relê: o job acabou de gravar o diagnóstico desta tentativa (via `pendurar()`). O objeto
+        // em memória ainda carrega o da pendura original, e repassá-lo congelava a mensagem.
+        $pendencia->refresh();
         $servico->reagendar($pendencia, $pendencia->ultimo_codigo, $pendencia->ultima_mensagem);
 
         return false;

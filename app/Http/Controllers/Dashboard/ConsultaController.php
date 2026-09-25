@@ -3911,6 +3911,148 @@ class ConsultaController extends Controller
      * "cadastre a IM no perfil do CNPJ" sem oferecer onde. Ver `InscricaoMunicipalResolver`:
      * gravada no perfil, ela é lida no passo 1 da cadeia e nunca mais é reconsultada.
      */
+    public function consultarCadastroAlvo(string $tipo, int $id): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Usuário não autenticado.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if (! in_array($tipo, ['participante', 'cliente'], true)) {
+            return response()->json(['success' => false, 'error' => 'Tipo de alvo inválido.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $userId = Auth::id();
+        $entidade = $tipo === 'participante'
+            ? Participante::where('user_id', $userId)->find($id)
+            : Cliente::where('user_id', $userId)->find($id);
+
+        if ($entidade === null) {
+            return response()->json(['success' => false, 'error' => 'Alvo não encontrado.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $documento = Documento::normalizar((string) $entidade->documento) ?? '';
+        if (strlen($documento) !== 14) {
+            return response()->json([
+                'success' => false,
+                'error' => 'A consulta cadastral gratuita só existe para CNPJ.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Mesma origem e mesma normalização da fonte `cadastro` (minhareceita, cache de 12 h), sem
+        // lote nem cobrança: é R$ 0,00 em todo plano. O service é preenche-se-vazio, então IE/IM
+        // digitadas na ficha e regime real nunca são sobrescritos por aqui.
+        $resposta = app(\App\Services\Investigacao\FichaCadastralPublica::class)->consultar($documento);
+        $status = (string) ($resposta['status'] ?? 'indisponivel');
+
+        if ($status !== 'sucesso' || ! is_array($resposta['dados'] ?? null)) {
+            return response()->json([
+                'success' => false,
+                'status' => $status,
+                'error' => $status === 'nao_encontrado'
+                    ? 'A Receita não tem cadastro para este CNPJ.'
+                    : 'A Receita não respondeu agora. Tente de novo em instantes.',
+            ]);
+        }
+
+        app(\App\Services\Consultas\AtualizarFichaCadastralService::class)->aplicar($entidade, $resposta['dados']);
+
+        return response()->json([
+            'success' => true,
+            'status' => 'sucesso',
+            'ficha_html' => view('autenticado.consulta.partials._ficha-alvo', [
+                'ficha' => $this->fichaCadastralAlvo($entidade->refresh(), $tipo),
+            ])->render(),
+        ]);
+    }
+
+    /**
+     * Consulta a inscrição estadual do alvo no CCC (todas as UFs, R$ 0) e a grava no cadastro.
+     *
+     * Janela fechada: só admin executa (`ConsultaIeCcc::liberada`, lido do ATOR); para os demais o
+     * botão aparece com "Em breve". A UF vem do cadastro — o CCC exige UF, e é a do endereço do alvo.
+     * Preenche-se-vazio, como o resto da ficha: IE digitada à mão não é sobrescrita; a divergência
+     * volta na resposta para o usuário decidir.
+     */
+    public function consultarIeAlvo(string $tipo, int $id, \App\Services\Consultas\Ccc\CccConsultaService $ccc): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Usuário não autenticado.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if (! \App\Support\ConsultaIeCcc::liberada()) {
+            return response()->json(['success' => false, 'error' => 'Consulta de IE ainda não está disponível.'], Response::HTTP_FORBIDDEN);
+        }
+
+        if (! in_array($tipo, ['participante', 'cliente'], true)) {
+            return response()->json(['success' => false, 'error' => 'Tipo de alvo inválido.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $userId = Auth::id();
+        $entidade = $tipo === 'participante'
+            ? Participante::where('user_id', $userId)->find($id)
+            : Cliente::where('user_id', $userId)->find($id);
+
+        if ($entidade === null) {
+            return response()->json(['success' => false, 'error' => 'Alvo não encontrado.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $documento = Documento::normalizar((string) $entidade->documento) ?? '';
+        if (strlen($documento) !== 14) {
+            return response()->json(['success' => false, 'error' => 'Inscrição estadual só se aplica a CNPJ.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $uf = strtoupper(trim((string) $entidade->uf));
+        if (strlen($uf) !== 2) {
+            return response()->json([
+                'success' => false,
+                'error' => 'O cadastro não tem UF. Consulte o cadastro na Receita antes de buscar a IE.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $resultado = $ccc->consultar($uf, $documento);
+
+        if ($resultado['status'] !== 'sucesso') {
+            return response()->json([
+                'success' => false,
+                'status' => $resultado['status'],
+                'error' => match ($resultado['status']) {
+                    'nao_encontrado' => "Sem inscrição estadual para este CNPJ em {$uf} no Cadastro Centralizado de Contribuintes.",
+                    'sessao_expirada' => 'A sessão do CCC expirou. É preciso logar de novo no gov.br.',
+                    default => $resultado['mensagem'] ?: 'Não deu pra consultar o CCC agora.',
+                },
+            ]);
+        }
+
+        $principal = \App\Services\Consultas\Ccc\CccConsultaService::principal($resultado['registros']);
+        $ie = (string) ($principal['ie'] ?? '');
+        $atual = trim((string) $entidade->inscricao_estadual);
+        // Várias IEs sem uma Normal clara (lote 764: produtor rural + substituto tributário): ninguém
+        // grava por desempate — a ficha oferece as opções e quem conhece o caso escolhe.
+        $ambiguo = \App\Services\Consultas\Ccc\CccConsultaService::inequivoca($resultado['registros']) === null
+            && count($resultado['registros']) > 1;
+
+        // 20 caracteres é o teto de `clientes.inscricao_estadual`; IE sem dígito não é número.
+        $gravou = false;
+        if (! $ambiguo && $atual === '' && $ie !== '' && strlen($ie) <= 20 && preg_match('/\d{2,}/', $ie)) {
+            $entidade->inscricao_estadual = $ie;
+            $entidade->save();
+            $gravou = true;
+        }
+
+        return response()->json([
+            'success' => true,
+            'status' => 'sucesso',
+            'inscricao_estadual' => $ie,
+            'situacao_ie' => $principal['situacao_ie'] ?? null,
+            'tipo_ie' => $principal['tipo_ie'] ?? null,
+            'uf' => $uf,
+            'gravou' => $gravou,
+            'ambiguo' => $ambiguo,
+            'divergente' => $atual !== '' && $atual !== $ie,
+            'registros' => $resultado['registros'],
+        ]);
+    }
+
     public function salvarInscricoesAlvo(Request $request, string $tipo, int $id): JsonResponse
     {
         if (! Auth::check()) {
@@ -4003,7 +4145,11 @@ class ConsultaController extends Controller
      */
     private function fichaCadastralAlvo(Participante|Cliente $entidade, string $tipo): array
     {
-        return \App\Support\FichaCadastralAlvo::de($entidade, $tipo);
+        return \App\Support\FichaCadastralAlvo::de($entidade, $tipo) + [
+            // Botão "Consultar IE" (CCC): só o painel o tem, porque só aqui a IE é editável.
+            'ie_ccc_liberada' => \App\Support\ConsultaIeCcc::liberada(),
+            'ie_ccc_url' => route('app.consulta.alvo.ie', ['tipo' => $tipo, 'id' => $entidade->id]),
+        ];
     }
 
     /** Slug globalmente único p/ preset pessoal (consulta_kits.slug é UNIQUE). */

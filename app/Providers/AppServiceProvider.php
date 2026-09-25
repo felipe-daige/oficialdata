@@ -257,6 +257,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbAreasContaminadasFonte,
+            // IE de qualquer UF pelo CCC (SVRS), atendida no Chrome logado do rpa-1. Janela fechada.
+            new \App\Services\Consultas\Fontes\Advocacia\CccInscricaoEstadualFonte,
             new \App\Services\Consultas\Fontes\Advocacia\GeoSampaMelhoramentoViarioFonte,
             new \App\Services\Consultas\Fontes\Advocacia\GeoSampaTombamentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\GeoSampaAreasContaminadasFonte,
@@ -357,6 +359,12 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalDiretaFonte,
             // TJMS pelo mesmo SAJ: caminho de execução da `certidao_tjms` (cível, modelo 91).
             new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte,
+            // TJMS, os 4 modelos que faltavam (2026-09-22). Produto NOVO: sem revenda a substituir,
+            // então não entram em `CAMINHOS_DIRETOS` — mesmo desenho do TJAL.
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsFalenciaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsCrimeMilitarFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsInventariosFonte,
 
             // 🔴 Caminho direto das TRÊS certidões do EPROC do TJSP (2026-09-18). Elas CONFEREM por
             // aqui e continuam PROTOCOLANDO pela revenda: baixar é HTTP público, pedir exige conta

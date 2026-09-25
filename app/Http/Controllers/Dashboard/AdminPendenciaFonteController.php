@@ -48,6 +48,12 @@ class AdminPendenciaFonteController extends Controller
             'pendencias' => $pendencias,
             'filtroStatus' => $status,
             'filtroFonte' => $fonte,
+            // Contagem por status sob o recorte de FONTE: é o número de cada chip do filtro.
+            'contagemStatus' => ConsultaPendencia::query()
+                ->when($fonte !== '', fn ($q) => $q->where('fonte', $fonte))
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status'),
             'fontesComPendencia' => ConsultaPendencia::query()
                 ->select('fonte')->distinct()->orderBy('fonte')->pluck('fonte'),
             'resumo' => [

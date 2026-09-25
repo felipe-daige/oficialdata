@@ -10,24 +10,18 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  * captcha própria e os modelos 91 (cível), 92 (criminal), 93 (falências), 94 (crime militar) e
  * 95 (inventários). A revenda vende só o cível, e é o que este caminho cobre.
  *
- * ⚠️ **O recorte é o da vendida: MS e PJ.** A certidão cobre o estado inteiro e o formulário não
- * exige comarca — o `comarca` que a revenda pede é param DELA. Alargar o alvo aqui mudaria o
- * produto, não o caminho.
+ * ⚠️ **O recorte é o da vendida: MS e PJ.** `uf_escopo` (`config/advocacia.php`) já bloqueia UF
+ * fora de MS por construção da base — nenhum override aqui.
  *
  * A natureza sai do PDF real (certidão 596652, 2026-09-11): o TJMS escreve *"os registros de
  * distribuições de feitos cíveis"* e certifica em 1ª pessoa (*"verifiquei"*), onde o TJSP diz
  * *"verificou"* — quem trata as duas grafias é o `CertidaoSajPdf`.
  */
-class TjmsCivelDiretaFonte extends SajDistribuicaoDiretaFonteBase
+class TjmsCivelDiretaFonte extends TjmsDistribuicaoFonteBase
 {
     public function chave(): string
     {
         return 'certidao_tjms_direta';
-    }
-
-    protected function tribunal(): string
-    {
-        return 'tjms';
     }
 
     protected function modelo(): string
@@ -40,6 +34,24 @@ class TjmsCivelDiretaFonte extends SajDistribuicaoDiretaFonteBase
         return '/^feitos c\S+veis/iu';
     }
 
+    /**
+     * 🔴 O cível NÃO ganha PF de carona da base: "PF entra quando a fase 4 tratar CPF" (decisão
+     * original, 2026-09-11). A base declara `true` porque o TRIBUNAL serve PF no modelo 91 (JSON
+     * de `consultarCamposPorModeloSelecionado.do`), mas ninguém protocolou PF pelo caminho direto
+     * do cível ainda — diferente dos 4 modelos novos, que nascem PF-capazes-mas-gateados de
+     * propósito. `TjspDistribuicaoDiretaFonteTest::TJMS não ganha PF de carona` trava isto.
+     */
+    protected function modeloAceitaPf(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 🔴 Sem este override, `dentroDoEscopoDeUf()` (a checagem genérica da base) leria
+     * `catalogo_fontes.certidao_tjms_direta`, que NÃO EXISTE — só a vendida (`certidao_tjms`) tem
+     * entrada no catálogo, porque o `CaminhoDiretoResolver` funde os dois num card só. Sem isso, um
+     * alvo de SP passava pelo caminho direto do TJMS aplicando pra certidão errada.
+     */
     public function aplicavelPara(array $alvo): bool
     {
         return $this->ehMs($alvo) && parent::aplicavelPara($alvo);

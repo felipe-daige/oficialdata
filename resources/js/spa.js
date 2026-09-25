@@ -698,12 +698,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // exatamente como a topbar. Sem este full load, clicar em "Voltar ao painel" trocava
             // só o conteúdo: dashboard na tela com o menu do console ainda em cima.
             //
-            // A regra é a mesma de `User::chapeuParaCaminho()`, por PREFIXO da rota. Aqui ela não
+            // WhatsApp usa a sidebar do console: sair dele para o produto exige full load.
+            // A regra acompanha `User::chapeuParaCaminho()`. Aqui ela não
             // olha permissão de propósito — quem não é operador nunca chega a estes caminhos, e
             // um full load a mais é barato perto de um menu mentindo sobre onde a pessoa está.
             const chapeuDoCaminho = (path) => path.startsWith('/app/admin')
                 ? 'admin'
-                : (path.startsWith('/app/marketing') ? 'marketing' : 'cliente');
+                : (/^\/app\/(marketing|whatsapp)(?:\/|$)/.test(path) ? 'marketing' : 'cliente');
 
             if (chapeuDoCaminho(currentPath) !== chapeuDoCaminho(urlPath)) {
                 window.location.href = targetUrl.toString();

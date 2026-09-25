@@ -45,7 +45,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             ? 'O keep-alive das juntas parou de relatar há mais de '.JuntasSessaoVigia::SILENCIO_MINUTOS.' minutos. '
                 .'Quase sempre é o Chrome do login humano que morreu (restart do rpa-1) — e as sessões morreram com ele.'
             : 'A sessão caiu e não deu para reentrar sozinho: a junta pediu o gov.br de novo, e o gov.br '
-                .'não aceita login automatizado. Enquanto ninguém logar, nenhuma certidão dessas juntas sai.';
+                .'não aceita login automatizado. Enquanto ninguém logar, nada desses alvos sai (certidão da junta, IE do CCC).';
     }
 
     private function passos(): string
@@ -55,7 +55,8 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         return 'O que fazer: rodar `docker/rpa/ferramentas/login-humano-vnc.sh abrir --rotulo govbr --url '
             .'https://certidoes.tjsp.jus.br/identificarSolicitante` (ou religar o VNC no Chrome que já está aberto), '
             .'logar no gov.br, e depois `encadear --rotulo govbr --alvos '.$alvos.'` e `manter --rotulo govbr --alvos '
-            .$alvos.'`. Passo a passo em docs/plataforma/rpa/playbook-rpa-novo.md §1.1.4.';
+            .$alvos.'`'.(in_array('ccc', $this->juntas, true) ? ' e `atendente --rotulo govbr` (o CCC só responde com o atendente de pé)' : '')
+            .'. Passo a passo em docs/plataforma/rpa/playbook-rpa-novo.md §1.1.4.';
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -68,7 +69,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             ->subject($assunto)
             ->greeting($this->motivo === 'silencio' ? 'O keep-alive das juntas parou.' : "A sessão de {$this->nomes()} caiu.")
             ->line($this->abertura())
-            ->line(Blocos::ficha(['Juntas' => $this->nomes(), 'Motivo' => $this->motivo === 'silencio' ? 'keep-alive sem relato' : 'sessão perdida'], 'Ocorrência'))
+            ->line(Blocos::ficha(['Alvos' => $this->nomes(), 'Motivo' => $this->motivo === 'silencio' ? 'keep-alive sem relato' : 'sessão perdida'], 'Ocorrência'))
             ->line($this->passos());
     }
 

@@ -65,3 +65,34 @@ test('pausar fonte a tira da selecao vendavel', function () {
     expect($catalogo->chavesDisponiveis())->not->toContain('cnd_federal')
         ->and($fontesExecutaveis)->toBe([]);
 });
+
+test('fonte sem integracao escrita produz EM BREVE', function () {
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+    $semClasse = collect(app(CatalogoFontesAvulsas::class)->grupos())
+        ->flatMap(fn (array $grupo) => $grupo['fontes'])
+        ->first(fn (array $f) => $registry->get((string) $f['chave']) === null);
+
+    if ($semClasse === null) {
+        $this->markTestSkipped('Catálogo sem fonte de roadmap no momento.');
+    }
+
+    expect($semClasse['estado'])->toBe('em_breve')
+        ->and($semClasse['estado_label'])->toBe('Em breve')
+        ->and($semClasse['selecionavel'])->toBeFalse();
+});
+
+test('modo roadmap poe as EM BREVE no topo da grade', function () {
+    $total = app(CatalogoFontesAvulsas::class)->totalSemIntegracao();
+    if ($total === 0) {
+        $this->markTestSkipped('Catálogo sem fonte de roadmap no momento.');
+    }
+
+    $html = $this->actingAs(\App\Models\User::factory()->create())
+        ->get('/app/consultas?roadmap=1')->assertOk()->getContent();
+
+    preg_match_all('/data-estado="([a-z_]+)"/', $html, $m);
+
+    expect(array_slice($m[1], 0, $total))->each->toBe('em_breve')
+        ->and(array_slice($m[1], $total))->not->toContain('em_breve')
+        ->and($html)->toContain('Em breve');
+});

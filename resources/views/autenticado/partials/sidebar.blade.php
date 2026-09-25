@@ -55,56 +55,17 @@
 {{-- A faixa de VISÃO só existe no chapéu Cliente: advogado/contador/imobiliária empacotam o menu
      DO PRODUTO, e no console admin ou no painel de marketing não há o que elas reorganizem. --}}
 <x-sidebar.layout :visao="$__chapeu === 'cliente' ? $__visaoAtual : null">
-@if($__chapeu === 'marketing')
-    {{-- CHAPÉU MARKETING — a sidebar é o painel dele e nada mais. Os módulos de cliente não somem
-         por permissão (ele continua tendo a própria conta): somem porque não são o trabalho de
-         quem entrou com este chapéu. Um clique no chip Cliente traz tudo de volta. --}}
-    <x-sidebar.section title="MARKETING">
-        <x-sidebar.item href="/app/marketing">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
-                </svg>
-            </x-slot:icon>
-            Clientes novos
-        </x-sidebar.item>
-
-        <x-sidebar.item href="/app/marketing/funil">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18l-7 8v6l-4 2v-8L3 4z"></path>
-                </svg>
-            </x-slot:icon>
-            Funil
-        </x-sidebar.item>
-
-        {{-- Saída explícita. Sem ela a única forma de voltar ao produto era a logo (que não se
-             anuncia como botão de voltar) ou o menu do usuário lá embaixo — e quem entrou no
-             console ficava sem porta de saída visível. Separado por uma borda: é ação de SAIR
-             daqui, não mais um destino da lista. --}}
-        <x-sidebar.item :href="$__voltarProduto" style="margin-top:10px; padding-top:12px; border-top:1px solid var(--sb-cor-borda)">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
-                </svg>
-            </x-slot:icon>
-            Voltar ao painel
-        </x-sidebar.item>
-    </x-sidebar.section>
-@elseif($__chapeu === 'admin')
-    {{-- CHAPÉU ADMIN — o console na sidebar, um item por GRUPO. Os grupos vêm de
-         App\Support\AdminNav, a MESMA fonte das abas dentro da página
-         (admin/partials/nav.blade.php): duas listas divergiriam na primeira tela nova.
-
-         Um item por grupo, e não a árvore inteira de 17 telas, por duas razões: o 2º nível já
-         existe dentro da página (e repetido aqui seriam dois controles para o mesmo estado), e
-         no rail de 64px quem representa o item é o ÍCONE — 17 linhas sem ícone virariam 17
-         faixas em branco. O badge é a mesma fila operacional das abas, somada por grupo. --}}
+@if(in_array($__chapeu, ['admin', 'marketing'], true))
+    {{-- Árvore canônica, filtrada pelas permissões do ator em qualquer tela do console. --}}
     @php
-        $__adminFilas = collect(app(\App\Services\Admin\FilaOperacionalService::class)->filas())->keyBy('chave');
+        $__consoleGrupos = \App\Support\AdminNav::gruposPara($__visaoUser);
+        $__adminFilas = collect($__visaoUser?->is_admin ? app(\App\Services\Admin\FilaOperacionalService::class)->filas() : [])->keyBy('chave');
         $__adminContagens = $__adminFilas->map(fn ($f) => $f['quantidade'])->all();
+        $__adminContagens['mensageria'] = isset($__consoleGrupos['mensageria']) ? \App\Models\WhatsappConversa::where('nao_lidas', '>', 0)->count() : 0;
         $__adminGrupoAtivo = \App\Support\AdminNav::grupoDoCaminho(request()->path());
         $__adminIcones = [
+            'marketing' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
+            'funil' => 'M3 4h18l-7 8v6l-4 2v-8L3 4z',
             // Painel.
             'visao' => 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z',
             // Pessoas.
@@ -117,10 +78,12 @@
             'operacao' => 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
             // Servidor.
             'sistema' => 'M5 12V7a2 2 0 012-2h10a2 2 0 012 2v5M5 12h14M5 12a2 2 0 00-2 2v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 00-2-2m-12 4h.01M7 8h.01',
+            // Balão de chat.
+            'mensageria' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8-1.487 0-2.89-.32-4.13-.888L3 20l1.09-3.267C3.4 15.55 3 13.86 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
         ];
     @endphp
     <x-sidebar.section title="CONSOLE">
-        @foreach(\App\Support\AdminNav::grupos() as $__gChave => $__g)
+        @foreach($__consoleGrupos as $__gChave => $__g)
             @php
                 $__gChaves = $__g['filhos'] === [] ? [$__gChave] : array_keys($__g['filhos']);
                 $__gBadge = collect($__gChaves)->sum(fn ($c) => $__adminContagens[$c] ?? 0);
@@ -550,8 +513,8 @@
             </a>
         @endif
         <div class="sidebar__user">
-            <details class="group/user-details sidebar__user-panel flex flex-col-reverse marker:content-none [&::-webkit-details-marker]:hidden">
-                <summary class="sidebar__user-trigger outline-none select-none">
+            <details class="group/user-details sidebar__user-panel">
+                <summary class="sidebar__user-trigger select-none" aria-label="Abrir opções da conta">
                     {{-- Iniciais do ATOR, mesma peça do hero de /app/perfil e do avatar da topbar
                          (`App\Support\AvatarUsuario` é a fonte única). --}}
                     <x-avatar-usuario :user="$__actor" tamanho="sm" class="sidebar__user-avatar" />
@@ -560,7 +523,7 @@
                         $__planoAtual = $__u ? app(\App\Services\Entitlements\EntitlementService::class)->planFor($__u) : null;
                         $__planoNome = $__trialOn ? 'Trial' : ($__planoAtual?->nome ?? 'Gratuito');
                     @endphp
-                    <span class="min-w-0 flex-1">
+                    <span class="sidebar__user-copy min-w-0 flex-1">
                         <span class="sidebar__user-name">{{ $__actor?->name ?? 'Usuário' }}</span>
                         {{-- Plano + saldo no lugar do rótulo estático "Conta" — não ocupa espaço extra --}}
                         <span class="sidebar__user-role" title="Plano atual e saldo disponível">
@@ -570,8 +533,8 @@
                         </span>
                     </span>
                     {{-- Sem `transition-transform duration-200` aqui: utility de transição mora em `@layer utilities` e apaga a `transition` que o rail declara em `components` (camada vence especificidade), e a seta voltava a aparecer no INSTANTE do hover, dentro do rail de 64px. A rotação e o giro de 200ms passaram para `.sidebar__user-trigger .sidebar__group-arrow` no app.css. --}}
-                    <svg class="sidebar__group-arrow group-open/user-details:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                    <svg class="sidebar__group-arrow" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="5" cy="12" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle><circle cx="19" cy="12" r="1" fill="currentColor"></circle>
                     </svg>
                 </summary>
 
@@ -624,28 +587,17 @@
                         <span class="sidebar__item-label">Suporte</span>
                     </a>
 
-                    @if(auth()->user()?->podeAcessarMarketing())
+                    @if($__visaoUser?->podeAcessarMarketing())
                         <div class="sidebar__user-menu-divider"></div>
-                        <a href="/app/marketing" data-link data-sidebar-user-link class="sidebar__user-menu-item">
-                            <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
-                            </svg>
-                            <span class="sidebar__item-label">Marketing</span>
-                        </a>
-                    @endif
-
-                    @if(auth()->user()?->is_admin)
-                        <div class="sidebar__user-menu-divider"></div>
-                        <a href="/app/admin" data-link data-sidebar-user-link class="sidebar__user-menu-item">
+                        <a href="{{ $__visaoUser->is_admin ? '/app/admin' : '/app/marketing' }}" data-link data-sidebar-user-link
+                           data-active-paths="/app/admin,/app/marketing,/app/whatsapp" class="sidebar__user-menu-item">
                             <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                             </svg>
-                            <span class="sidebar__item-label">Admin</span>
+                            <span class="sidebar__item-label">Console</span>
                         </a>
                     @endif
-                </div>
-            </details>
-
+                    <div class="sidebar__user-menu-divider"></div>
             <div class="sidebar__logout">
                 <form action="{{ route('logout') }}" method="POST" id="logout-form-header">
                     @csrf
@@ -657,6 +609,10 @@
                     </button>
                 </form>
             </div>
+                </div>
+            </details>
+
+
         </div>
     </x-slot:footer>
 </x-sidebar.layout>

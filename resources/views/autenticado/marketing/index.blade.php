@@ -128,6 +128,39 @@
         </div>
 
         <div class="mt-4">{{ $clientes->withQueryString()->links() }}</div>
+
+        {{-- Confirmação do mutirão. FORA de `#mkt-fila` de propósito: a fila inteira é reinjetada
+             por AJAX a cada troca de lead, e um modal lá dentro seria recriado no meio da leitura
+             (perdendo o conteúdo e os listeners).
+
+             🔴 Ninguém dispara às cegas: a caixa lista quem recebe, o TEXTO exato de cada um e
+             quem fica de fora com o motivo. Num envio único o erro aparece na hora; num lote, o
+             erro que ninguém vê é o caro — e quem recebe é gente de verdade, com o número da
+             empresa no remetente. --}}
+        <x-modal-painel id="mkt-modal-disparo" titulo="Enviar boas-vindas" largura="40rem">
+            <div class="space-y-3">
+                <p id="mkt-disparo-resumo" class="text-sm text-gray-600">Calculando…</p>
+
+                <div id="mkt-disparo-enviaveis" class="max-h-72 overflow-y-auto border border-gray-200 rounded divide-y divide-gray-100"></div>
+
+                <div id="mkt-disparo-pulados-bloco" class="hidden">
+                    <p class="text-sm font-bold text-gray-900 mb-1">Ficam de fora</p>
+                    <ul id="mkt-disparo-pulados" class="text-sm text-gray-600 space-y-0.5"></ul>
+                </div>
+
+                {{-- O ritmo não é detalhe de implementação: quem clica precisa saber que o lote
+                     leva meia hora, senão acha que travou e clica de novo. --}}
+                <p id="mkt-disparo-ritmo" class="text-sm text-gray-500"></p>
+                <p id="mkt-disparo-erro" class="hidden text-sm" style="color:#b91c1c"></p>
+            </div>
+
+            <x-slot:rodape>
+                <div class="flex items-center gap-2">
+                    <x-botao-modal id="mkt-disparo-confirmar">Confirmar envio</x-botao-modal>
+                    <x-botao-modal variante="saida" id="mkt-disparo-cancelar">Cancelar</x-botao-modal>
+                </div>
+            </x-slot:rodape>
+        </x-modal-painel>
     </div>
 </div>
 <script src="{{ asset('js/marketing-fila.js') }}?v={{ @filemtime(public_path('js/marketing-fila.js')) ?: time() }}" defer data-spa-init="initMarketingFila"></script>

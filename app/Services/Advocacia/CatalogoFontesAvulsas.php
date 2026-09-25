@@ -538,8 +538,8 @@ class CatalogoFontesAvulsas
                     'tipos_pessoa_em_manutencao' => $tiposEmManutencao,
                     'documentos_aceitos_label' => $labelDocumentos,
                     'selecionavel' => $selecionavel,
-                    'estado' => $this->estadoDe($selecionavel, $pausada),
-                    'estado_label' => self::ESTADO_LABEL[$this->estadoDe($selecionavel, $pausada)],
+                    'estado' => $estado = $this->estadoDe($selecionavel, $pausada, $fonte !== null),
+                    'estado_label' => self::ESTADO_LABEL[$estado],
                     'em_manutencao' => ! $pronta,
                     'pausada' => $pausada,
                     'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
@@ -614,17 +614,25 @@ class CatalogoFontesAvulsas
      *                    em `CONSULTAS_FONTES_PAUSADAS`, sem deploy.
      * - `manutencao`   : depende de trabalho NOSSO — smoke pendente, fluxo de input inexistente,
      *                    liberação de gate, decisão de LGPD.
+     * - `em_breve`     : ainda não tem integração escrita (sem classe no `FonteRegistry`). É o
+     *                    "o que vem por aí": a vitrine esconde por padrão e `?roadmap=1` revela,
+     *                    no topo da grade.
      */
     public const ESTADO_LABEL = [
         'disponivel' => 'Disponível',
         'indisponivel' => 'Indisponível',
         'manutencao' => 'Em manutenção',
+        'em_breve' => 'Em breve',
     ];
 
-    private function estadoDe(bool $selecionavel, bool $pausada): string
+    private function estadoDe(bool $selecionavel, bool $pausada, bool $temIntegracao = true): string
     {
         if ($selecionavel) {
             return 'disponivel';
+        }
+
+        if (! $temIntegracao) {
+            return 'em_breve';
         }
 
         return $pausada ? 'indisponivel' : 'manutencao';
@@ -1038,14 +1046,18 @@ class CatalogoFontesAvulsas
         // PESO_REQUISITO para ganhar o slot de quem só descreve o resultado.
         // `modal` (opcional) nomeia um painel de detalhe que a vitrine abre no clique do chip —
         // para cobertura que é LISTA (o usuário quer procurar a UF dele, e tooltip não se pesquisa).
-        // Quem não conhece o nome ignora o campo e mostra o chip normal, com tooltip.
+        // `nivel` (opcional, default `info`): nota que LIMITA o documento entregue (não só descreve
+        // o resultado) declara `atencao` pra sair em âmbar — mesmo tratamento visual do LGPD e do
+        // "Não é certidão", que também respondem "isto muda o que você recebe". Sem o override, uma
+        // ressalva de cobertura real (ex. "Sem eproc") ficava visualmente igual a uma nota neutra.
+        // Quem não conhece o campo cai no `info` de sempre.
         foreach ((array) config("advocacia.catalogo_fontes.{$chave}.especificidades", []) as $nota) {
             $texto = is_array($nota) ? (string) ($nota['texto'] ?? '') : (string) $nota;
             if ($texto === '') {
                 continue;
             }
             $out[] = [
-                'nivel' => 'info',
+                'nivel' => is_array($nota) && ($nota['nivel'] ?? null) === 'atencao' ? 'atencao' : 'info',
                 'peso' => is_array($nota) ? (int) ($nota['peso'] ?? self::PESO_NOTA) : self::PESO_NOTA,
                 'rotulo' => is_array($nota) ? (string) ($nota['rotulo'] ?? 'Observação') : 'Observação',
                 'texto' => $texto,

@@ -1322,6 +1322,8 @@ return [
     // chave sem deploy. Tirar daqui é ato deliberado, revisado em diff.
     'fontes_janela_admin' => array_values(array_unique(array_merge(
         [
+            // CCC (2026-09-24): sessão gov.br humana no rpa-1; abrir depois de medir quanto ela dura.
+            'ccc_ie',
             // 🟢 O TJAL SAIU da janela em 2026-09-12, com as três certidões de PJ abertas e
             // conferidas (4944163 cível, 4944164 criminal, 4944165 falência — todas NEGATIVAS,
             // validade de 30 dias, sem custas).
@@ -1570,6 +1572,7 @@ return [
         'obito_parentescos' => 'federal',
         'cetesb_licenciamento' => 'estadual',
         'cetesb_areas_contaminadas' => 'estadual',
+        'ccc_ie' => 'estadual',
         'geosampa_melhoramento_viario' => 'municipal',
         // Municipal, estadual E federal na mesma consulta — a esfera aqui é a do CAMINHO (base do
         // Município), não a do órgão que tombou.
@@ -3039,6 +3042,13 @@ return [
         // endereço, e nada mais. Por isso PF entra sem gate (não há índice de documento a
         // proteger) e por isso o chip precisa dizer que o casamento é por nome: quem lê "3 áreas"
         // sem essa ressalva atribui passivo ambiental a um homônimo.
+        // IE pelo CCC (SVRS) — as 27 UFs numa tela só. Janela fechada (`fontes_janela_admin`):
+        // depende de sessão gov.br humana no rpa-1. docs/plataforma/rpa/sintegra.md.
+        'ccc_ie' => [
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Inscrição estadual, situação e DF-e habilitados no Cadastro Centralizado de '
+                .'Contribuintes (CCC), pela UF da sede. Cobre as 27 UFs.',
+        ],
         'cetesb_areas_contaminadas' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Áreas contaminadas e reabilitadas cadastradas pela CETESB, com classificação, '
@@ -5453,6 +5463,8 @@ return [
         // vitrine. Preço 0 aqui porque 5 lotes, 3 kits e os presets ainda carregam a chave — sem
         // esta linha ela cairia no `preco_fonte_default` de R$ 1,00 e cobraria por nada.
         'analise_fiscal' => 0.00,
+        // CCC (SVRS): origem gratuita. Preço de venda ainda não decidido — R$ 0 na janela de admin.
+        'ccc_ie' => 0.00,
         'investigativa_cpf' => 1.00,
         // 🔴 R$ 1,00 é o MESMO preço que `BuscarCpfPorNome` cobra dentro da investigação
         // (`telegram.skynet.precos.nome`). Os dois caminhos fazem a mesma chamada ao mesmo bot;
@@ -7207,6 +7219,7 @@ return [
         'ibama_autuacoes' => 'meio ambiente auto de infracao multa ambiental fiscalizacao',
         'cetesb_licenciamento' => 'meio ambiente licenca ambiental licenciamento poluicao sao paulo',
         'cetesb_areas_contaminadas' => 'meio ambiente contaminacao passivo ambiental solo poluicao sao paulo',
+        'ccc_ie' => 'inscricao estadual ie icms cadastro de contribuinte ccc sintegra sefaz',
         'geosampa_melhoramento_viario' => 'melhoramento viario desapropriacao alargamento alinhamento imovel sql iptu sao paulo geosampa',
         'geosampa_metro_cptm' => 'metro cptm trem linha projetada area de influencia faixa de dominio desapropriacao obra imovel sql sao paulo geosampa',
         'geosampa_desapropriacao' => 'desapropriacao dup dis utilidade publica interesse social decreto expropriatoria imovel sql sao paulo geosampa',
@@ -7577,7 +7590,7 @@ return [
                 // mostrava a lista. Quem escolhe o caminho é o município do alvo, no
                 // `ProcessarConsultaJob`. A chave continua viva no registry, no histórico e no
                 // resultado — some só da prateleira.
-                'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'cndt', 'sintegra',
+                'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'cndt', 'sintegra', 'ccc_ie',
                 'receita_situacao_fiscal',
                 'pref_sp_ccm',
             ],

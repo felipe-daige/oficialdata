@@ -19,6 +19,13 @@
 #   ./login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucemg [--intervalo 5]   # keep-alive das juntas
 #   ./login-humano-vnc.sh manter-status --rotulo govbr
 #   ./login-humano-vnc.sh manter-parar  --rotulo govbr
+#   ./login-humano-vnc.sh atendente --rotulo govbr         # consulta IE no CCC a pedido do Laravel
+#   ./login-humano-vnc.sh atendente-status --rotulo govbr
+#   ./login-humano-vnc.sh atendente-parar  --rotulo govbr
+#
+# `atendente` (2026-09-24): consome `storage/app/private/rpa/ccc/pedidos` e consulta o CCC na aba
+# logada do Chrome de `abrir` — o cookie nunca sai do Chrome. Pré-requisito: `encadear --alvos ccc`
+# e o `ccc` no `manter`. Lógica em `ccc-atendente.mjs`; doc em docs/plataforma/rpa/sintegra.md.
 #
 # `manter` (2026-09-24): o gov.br morre em ~90 min e ping não o renova; o que dura é a sessão da
 # APLICAÇÃO mantida viva. Visita a tela de certidão de cada junta a cada N min no Chrome de `abrir`,
@@ -57,7 +64,7 @@ INTERVALO="10"
 SO_VNC=""
 
 uso() {
-  echo "uso: $0 {abrir|encadear|sonda|sonda-status|sonda-parar|manter|manter-status|manter-parar|fechar} --rotulo NOME [--url URL] [--alvos LISTA] [--espera SEG] [--container NOME] [--porta PORTA_VNC]" >&2
+  echo "uso: $0 {abrir|encadear|sonda|sonda-status|sonda-parar|manter|manter-status|manter-parar|atendente|atendente-status|atendente-parar|fechar} --rotulo NOME [--url URL] [--alvos LISTA] [--espera SEG] [--container NOME] [--porta PORTA_VNC]" >&2
   exit 1
 }
 
@@ -265,6 +272,36 @@ manter_parar() {
   docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_MANTER}' 2>/dev/null && echo 'keep-alive parado' || echo 'nenhum keep-alive rodando'"
 }
 
+DIR_ATENDENTE="/estado/ccc-atendente"
+PADRAO_ATENDENTE="ccc-atendente/[a]tendente.mjs"
+
+atendente() {
+  PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
+  [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear --alvos ccc' antes" >&2; exit 1; }
+  AQUI="$(cd "$(dirname "$0")" && pwd)"
+  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_ATENDENTE}' 2>/dev/null || true"
+  docker exec -u www-data "$CONTAINER" sh -c "mkdir -p ${DIR_ATENDENTE}"
+  docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_ATENDENTE}/atendente.mjs && [ -s ${DIR_ATENDENTE}/atendente.mjs ]" < "$AQUI/ccc-atendente.mjs" \
+    || { echo "falha ao copiar ccc-atendente.mjs" >&2; exit 1; }
+  docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
+    "node ${DIR_ATENDENTE}/atendente.mjs --atender --porta ${PORTA_CDP} >> ${DIR_ATENDENTE}/atendente.log 2>&1"
+  sleep 3
+  docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_ATENDENTE}' >/dev/null" \
+    && echo "atendente do CCC rodando; acompanhe com: $0 atendente-status --rotulo $ROTULO" >&2 \
+    || { echo "atendente não subiu — veja ${DIR_ATENDENTE}/atendente.log no container" >&2; exit 1; }
+}
+
+atendente_status() {
+  docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_ATENDENTE}' >/dev/null && echo 'processo: rodando' || echo 'processo: parado'"
+  docker exec "$CONTAINER" sh -c "cat ${DIR_ATENDENTE}/status.json 2>/dev/null || echo 'sem batimento ainda'"
+  echo; echo "-- log --"
+  docker exec "$CONTAINER" sh -c "tail -5 ${DIR_ATENDENTE}/atendente.log 2>/dev/null"
+}
+
+atendente_parar() {
+  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_ATENDENTE}' 2>/dev/null && echo 'atendente parado' || echo 'nenhum atendente rodando'"
+}
+
 fechar() {
   if [ -n "$SO_VNC" ]; then
     # Só a porta de entrada do humano. Chrome e Xvfb ficam — a sonda e o encadeamento usam o CDP.
@@ -307,6 +344,9 @@ case "$ACAO" in
   manter) manter ;;
   manter-status) manter_status ;;
   manter-parar) manter_parar ;;
+  atendente) atendente ;;
+  atendente-status) atendente_status ;;
+  atendente-parar) atendente_parar ;;
   fechar) fechar ;;
   *) uso ;;
 esac

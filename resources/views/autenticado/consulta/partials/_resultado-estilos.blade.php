@@ -2,13 +2,15 @@
 <style>
     .consulta-resultado { color:var(--ui-text); }
     .consulta-resultado__pagina { max-width:1440px; margin-inline:auto; }
-    .consulta-resultado__cabecalho { padding-bottom:22px; border-bottom:1px solid var(--ui-border); }
-    .consulta-resultado__contexto { display:flex; flex-wrap:wrap; gap:6px 20px; margin-top:10px; font-size:14px; color:var(--ui-text-muted); }
+    .consulta-resultado__cabecalho { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--ui-border); }
+    .consulta-resultado__titulo-contexto { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; }
+    .consulta-resultado__titulo-contexto h1 { margin:0; font-size:20px; line-height:1.4; }
+    .consulta-resultado__contexto { display:flex; flex-wrap:wrap; gap:2px 12px; margin:0; font-size:14px; color:var(--ui-text-muted); }
     .consulta-resultado__acoes-topo { align-self:flex-end; }
-    .consulta-resultado__exportar { background:var(--ui-action-solido)!important; border-color:var(--ui-action-solido)!important; color:#fff!important; padding-inline:20px; }
+    .consulta-resultado__exportar { background:var(--ui-action-solido)!important; border-color:var(--ui-action-solido)!important; color:#fff!important; padding-inline:12px; }
     .consulta-resultado__exportar svg { width:18px; height:18px; }
-    .consulta-resultado__titulo-lista { margin-bottom:14px; }
-    .consulta-resultado__titulo-lista > div > span:first-child { font-size:16px; }
+    .consulta-resultado__titulo-lista { margin-bottom:8px; }
+    .consulta-resultado__titulo-lista > div > span:first-child { font-size:14px; }
     .consulta-resultado__paginacao { padding:18px 0 0; font-size:14px; }
     .consulta-resultado__acoes { box-shadow:none; }
     .consulta-resultado__acoes > div { flex-wrap:wrap; }
@@ -22,13 +24,15 @@
     .consulta-ficha__nome h3 .truncate { white-space:normal; overflow:visible; text-overflow:clip; font-weight:600; }
     .consulta-ficha__documento { margin-top:6px; }
     .consulta-ficha__status { flex-shrink:0; }
-    .consulta-ficha__visao { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,.48fr); gap:32px; padding:24px 28px; }
+    .consulta-ficha__visao { display:flex; flex-direction:column; gap:8px; padding:12px 28px; }
     .consulta-ficha__sintese { min-width:0; }
     .consulta-ficha__sintese:empty { display:none; }
-    .consulta-ficha__leitura { margin-top:8px; max-width:76ch; }
-    .consulta-ficha__dados { display:grid; align-content:start; gap:16px; padding-left:28px; border-left:1px solid var(--ui-border); }
+    .consulta-ficha__leitura { margin:0; line-height:1.5; overflow-wrap:anywhere; }
+    .consulta-ficha__dados { display:flex; flex-wrap:wrap; gap:4px 20px; margin:0; }
+    .consulta-ficha__mensagem { margin-top:4px; }
+    .consulta-ficha__dados > div { display:flex; flex-wrap:wrap; gap:4px; }
     .consulta-ficha__dados dt { font-size:14px; color:var(--ui-text-muted); }
-    .consulta-ficha__dados dd { margin-top:3px; font-size:16px; font-weight:600; color:var(--ui-text); overflow-wrap:anywhere; }
+    .consulta-ficha__dados dd { margin:0; font-size:14px; color:var(--ui-text-muted); overflow-wrap:anywhere; }
     .consulta-ficha__sinalizacoes { margin-top:18px; padding:14px 16px; border:1px solid var(--ui-tint-amber-border); border-radius:8px; background:var(--ui-tint-amber-bg); }
     .consulta-ficha__respostas { padding:0 28px 24px; }
     .consulta-ficha__certidoes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
@@ -51,15 +55,13 @@
         .consulta-resultado__acoes [data-proximos-passos-acoes] { display:flex; flex-wrap:wrap; width:auto; }
     }
     @media(max-width:767px) {
-        .consulta-resultado__cabecalho { padding-bottom:18px; }
         .consulta-resultado__acoes-topo { align-self:stretch; }
-        .consulta-resultado__exportar { width:100%; }
+        .consulta-resultado__exportar { width:auto; flex-shrink:0; }
         .consulta-ficha__identidade { padding:20px; gap:12px; flex-wrap:wrap; }
         .consulta-ficha__avatar { width:44px; height:44px; border-radius:8px; }
         .consulta-ficha__nome h3 { font-size:18px; }
         .consulta-ficha__status { margin-left:56px; }
-        .consulta-ficha__visao { grid-template-columns:minmax(0,1fr); gap:20px; padding:20px; }
-        .consulta-ficha__dados { grid-template-columns:repeat(2,minmax(0,1fr)); padding:18px 0 0; border-left:0; border-top:1px solid var(--ui-border); }
+        .consulta-ficha__visao { gap:8px; padding:12px 20px; }
         .consulta-ficha__respostas { padding:0 20px 20px; }
         .consulta-ficha__certidoes { grid-template-columns:minmax(0,1fr); }
         .consulta-ficha__certidao { grid-template-columns:8px minmax(0,1fr); }

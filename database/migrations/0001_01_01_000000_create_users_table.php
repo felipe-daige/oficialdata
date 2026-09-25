@@ -22,6 +22,8 @@ return new class extends Migration
             // (link assinado). Até lá o e-mail antigo continua válido pra login.
             $table->string('pending_email')->nullable();
             $table->string('password');
+            // Concessão administrativa: só libera o app após o titular escolher outra senha.
+            $table->boolean('password_change_required')->default(false);
             $table->rememberToken();
             $table->decimal('credits', 12, 2)->default(0);
             $table->string('empresa')->nullable();

@@ -97,6 +97,32 @@
             @endif
         </div>
     </form>
+
+    {{-- Fora do `<form>` de propósito: marcar todos é ação de tela, e dentro dele um Enter no
+         campo de busca arrastaria o estado da seleção para a querystring. --}}
+    @if($clientes->count() > 0)
+        <button type="button" data-mkt-disparo-todos
+                class="mt-2 text-sm font-semibold text-gray-500 hover:text-gray-700">
+            Marcar todos desta fila ({{ $clientes->count() }})
+        </button>
+    @endif
+</div>
+
+{{-- Barra do mutirão. Nasce escondida e aparece quando há alguém marcado — barra permanente
+     ocuparia altura da fila para dizer "0 selecionados", e a coluna já é estreita.
+     🔴 `data-mkt-disparo-barra` e não um id solto: a fila inteira é reinjetada por AJAX ao trocar
+     de lead, e o JS religa pelos atributos. --}}
+<div data-mkt-disparo-barra class="hidden sticky top-0 z-10 px-3 py-2 border-b border-gray-200 bg-gray-50">
+    <div class="flex items-center gap-2">
+        <span data-mkt-disparo-conta class="text-sm font-bold text-gray-900">0</span>
+        <span class="text-sm text-gray-600">selecionados</span>
+        <button type="button" data-mkt-disparo-limpar class="ml-auto text-sm font-semibold text-gray-500 hover:text-gray-700">Limpar</button>
+    </div>
+    <button type="button" data-mkt-disparo-abrir
+            class="admin-action w-full mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90"
+            style="background-color:#15803d">
+        Enviar boas-vindas
+    </button>
 </div>
 
 @forelse($clientes as $c)
@@ -105,22 +131,31 @@
         $ultimo = (string) $c->ultimo_contato_resultado;
         $ativo = $painel && (int) $painel['cliente']->id === (int) $c->id;
     @endphp
-    <a href="/app/marketing?{{ http_build_query(array_merge($manter, ['situacao' => $filtros['situacao'], 'lead' => $c->id])) }}"
-       data-link data-mkt-lead="{{ $c->id }}"
-       class="block px-3 py-2.5 border-b border-gray-100 hover:bg-gray-50 {{ $ativo ? 'bg-gray-50' : '' }}"
-       @if($ativo) style="box-shadow: inset 3px 0 0 #0b1f3a" aria-current="true" @endif>
-        <div class="flex items-baseline justify-between gap-2">
-            <span class="font-semibold text-gray-900 truncate">{{ $nome }}</span>
-            <span class="text-sm text-gray-500 shrink-0">{{ $emDias($c->created_at) }}</span>
-        </div>
-        <div class="flex items-center gap-1.5 mt-0.5">
-            <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
-                  style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
-                {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'Nunca contatado' }}
-            </span>
-            <span class="text-sm text-gray-500 truncate">{{ $servico->rotuloPersona($c->persona) }}</span>
-        </div>
-    </a>
+    {{-- 🔴 A caixa de seleção é IRMÃ do link, nunca filha: `<input>` dentro de `<a>` é marcação
+         inválida e o clique na caixa navegaria junto. Mesmo acordo do atalho de Histórico na
+         sidebar. --}}
+    <div class="flex items-start border-b border-gray-100 {{ $ativo ? 'bg-gray-50' : '' }}">
+        <label class="shrink-0 pl-3 pt-3 cursor-pointer" title="Selecionar para o mutirão">
+            <input type="checkbox" data-mkt-disparo-lead="{{ $c->id }}"
+                   class="w-4 h-4 cursor-pointer" aria-label="Selecionar {{ $nome }}">
+        </label>
+        <a href="/app/marketing?{{ http_build_query(array_merge($manter, ['situacao' => $filtros['situacao'], 'lead' => $c->id])) }}"
+           data-link data-mkt-lead="{{ $c->id }}"
+           class="flex-1 min-w-0 block px-3 py-2.5 hover:bg-gray-50"
+           @if($ativo) style="box-shadow: inset 3px 0 0 #0b1f3a" aria-current="true" @endif>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="font-semibold text-gray-900 truncate">{{ $nome }}</span>
+                <span class="text-sm text-gray-500 shrink-0">{{ $emDias($c->created_at) }}</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
+                      style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
+                    {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'Nunca contatado' }}
+                </span>
+                <span class="text-sm text-gray-500 truncate">{{ $servico->rotuloPersona($c->persona) }}</span>
+            </div>
+        </a>
+    </div>
 @empty
     <div class="px-3 py-10 text-center text-gray-500 text-sm">
         Nenhum cliente neste filtro.

@@ -99,6 +99,13 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjal_civel',
         'certidao_tjal_criminal',
         'certidao_tjal_falencia',
+        // TJMS, 2026-09-22 — os 4 modelos que faltavam (criminal, falência, crime militar,
+        // inventários), mesmo desenho do TJAL: `fontes_janela_admin` segura a venda até o
+        // primeiro PDF de cada um.
+        'certidao_tjms_criminal',
+        'certidao_tjms_falencia',
+        'certidao_tjms_crime_militar',
+        'certidao_tjms_inventarios',
         // TJRS, 2026-09-14 — cível e falência pelo portal público, sem captcha e sem revenda.
         // À VENDA no mesmo dia: os dois desfechos foram exercidos contra a origem (certidão
         // negativa com código de controle, e a recusa devolvida sem cobrar), e as duas ressalvas

@@ -108,3 +108,27 @@ it('não-admin não acessa nem age', function () {
         ->post("/app/admin/pendencias-fontes/{$this->pendencia->id}/estornar")
         ->assertForbidden();
 });
+
+/**
+ * Confirmação de dinheiro passa pelo modal do DS, não pelo `confirm()` nativo: o diálogo do
+ * navegador não diz quanto volta nem para quem, e no celular some atrás da barra de endereço.
+ */
+it('confirma estorno e encerramento pelo modal do DS, com o valor na linha', function () {
+    $html = $this->actingAs($this->admin)->get('/app/admin/pendencias-fontes')
+        ->assertOk()
+        ->assertSee('id="pf-modal-estornar"', false)
+        ->assertSee('id="pf-modal-liberar"', false)
+        ->assertSee('data-acao="'.route('app.admin.pendencias-fontes.estornar', $this->pendencia).'"', false)
+        ->getContent();
+
+    expect($html)->not->toContain('confirm(');
+});
+
+it('chip de status traz a contagem e marca o filtro ativo', function () {
+    app(PendenciaService::class)->estornar($this->pendencia, 'teste');
+
+    $this->actingAs($this->admin)->get('/app/admin/pendencias-fontes?status=estornada')
+        ->assertOk()
+        ->assertSeeInOrder(['aria-current="true"', 'Estornada', '<span>1</span>'], false)
+        ->assertSee('Limpar filtros');
+});

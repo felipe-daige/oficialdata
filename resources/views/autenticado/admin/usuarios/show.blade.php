@@ -65,7 +65,7 @@
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold text-gray-900 break-words">{{ $nomeCompleto }}</h1>
                     <p class="text-sm text-gray-500 mt-0.5">
-                        {{ $usuario->email }} · {{ $usuario->empresa ?: 'sem empresa' }} · CNPJ {{ $fmtDoc($usuario->cnpj) }}
+                        {{ $usuario->email }}{{ $usuario->telefone ? ' · '.$usuario->telefone : '' }} · {{ $usuario->empresa ?: 'sem empresa' }} · CNPJ {{ $fmtDoc($usuario->cnpj) }}
                     </p>
                 </div>
                 <div class="flex flex-col items-start lg:items-end gap-2">

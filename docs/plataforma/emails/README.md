@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-16
+atualizado: 2026-09-22
 owner: Felipe / Claude
 tags: [plataforma, emails, verticais]
 ---
@@ -44,6 +44,12 @@ existente). As 5 fases do design 2026-07-01 estão entregues:
 - **Tema** (`resources/views/vendor/mail/*` + `vendor/notifications/email.blade.php`):
   header slim preso a 600px, logo por CID (de `resources/mail-assets/`, porque
   `public/binary_files/` não é bind-mount).
+- **Motivo do envio (rodapé)**: o rodapé fecha com a frase de LGPD, e o texto padrão afirma
+  que quem lê **tem** conta na OficialData. No convite de equipe isso é falso — o
+  destinatário é justamente quem ainda não tem. A notification sobrescreve a frase com
+  `$mail->viewData['motivo']`, que desce como prop pela cadeia
+  `notifications/email.blade.php` → `mail/html/message.blade.php` → `footer.blade.php`
+  (componente anônimo não enxerga `viewData` sozinho). Sem `motivo`, o texto padrão continua.
 - **Gate de alertas**: `AlertaCentralService::upsertAlerta` → `notificarSeRelevante`
   (choke point único; `notificado_em` = guarda anti-reenvio diário). Desde 2026-08-31 ele
   também consulta `CatalogoAlertas::serveAVisao()`: alerta que não é da área de quem recebe

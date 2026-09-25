@@ -58,6 +58,7 @@ class ConsultaReportService
             'lote' => $lote,
             'plano' => $lote->plano,
             'compra_label' => $this->compraLabel($lote),
+            'capa' => $this->capaRelatorio($lote, $detalhes),
             'resultados' => $resultados,
             'resumo' => $this->calcularResumo($resultados),
             'detalhes' => $detalhes,
@@ -67,6 +68,45 @@ class ConsultaReportService
             'gerado_em' => HoraBr::agora(),
             'emitente' => $this->emitenteDoLote($lote),
             'preset' => \App\Support\Reports\RelatorioPresetRegistry::resolver($presetSlug),
+        ];
+    }
+
+    /** Identificação e alcance da pesquisa, sem transformar fontes pendentes em consultas concluídas. */
+    private function capaRelatorio(ConsultaLote $lote, Collection $detalhes): array
+    {
+        $temas = [
+            'cadastrais' => 'Cadastros e registros',
+            'certidoes_judiciais' => 'Certidões judiciais',
+            'certidoes_federais' => 'Certidões federais e trabalhistas',
+            'certidoes_estaduais' => 'Certidões estaduais e municipais',
+            'processual' => 'Pesquisas processuais',
+            'passivo' => 'Débitos e restrições',
+            'integridade' => 'Sanções e integridade',
+        ];
+        $fontes = $detalhes->flatMap(fn (array $d) => $d['blocos'] ?? [])
+            ->filter(fn (array $b) => ! empty($b['chave']) && ! empty($b['titulo']))
+            ->mapWithKeys(fn (array $b) => [$b['chave'] => $b['titulo']]);
+        // Lote com erro pode não ter blocos; o escopo contratado continua identificável.
+        foreach ((array) ($lote->fontes_selecionadas ?? []) as $chave) {
+            if (! $fontes->has($chave)) {
+                $fontes->put($chave, $this->rotuloColunaFonte($chave));
+            }
+        }
+        $grupos = [];
+        foreach ($fontes as $chave => $titulo) {
+            $tema = $temas[config('consultas.fonte_etapa.'.$chave)] ?? 'Outras fontes';
+            $grupos[$tema][] = $titulo;
+        }
+        $datas = $lote->resultados()->whereNotNull('consultado_em')
+            ->selectRaw('min(consultado_em) as inicio, max(consultado_em) as fim')->first();
+        $inicio = HoraBr::de($datas?->inicio);
+        $fim = HoraBr::de($datas?->fim);
+        $cliente = $lote->cliente;
+
+        return [
+            'cliente' => $cliente?->razao_social ?: $cliente?->nome,
+            'periodo_consulta' => $inicio === $fim ? $inicio : $inicio.' a '.$fim,
+            'escopo' => $grupos,
         ];
     }
 
@@ -98,7 +138,10 @@ class ConsultaReportService
      */
     public function gerarPdf(ConsultaLote $lote, ?string $presetSlug = null): \Barryvdh\DomPDF\PDF
     {
-        return \App\Support\PdfReport::render('reports.consulta-lote', $this->dadosRelatorio($lote, $presetSlug), 'portrait');
+        $dados = $this->dadosRelatorio($lote, $presetSlug);
+        $dados['comprovantesAnexos'] = app(\App\Services\Consultas\ComprovantesPdf::class)->anexos($lote);
+
+        return \App\Support\PdfReport::render('reports.consulta-lote', $dados, 'portrait');
     }
 
     public function xlsxDisponivel(): bool

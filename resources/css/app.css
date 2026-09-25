@@ -506,7 +506,7 @@
             transition: opacity 80ms ease, width 0s 80ms, border-width 0s 80ms;
         }
         html.sidebar-rail .sidebar:hover .sidebar__theme-toggle,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__theme-toggle {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__theme-toggle {
             width: 2.25rem;
             border-width: 1px;
             opacity: 1;
@@ -1134,12 +1134,27 @@
     .sidebar__user-panel {
         @apply relative p-3;
     }
+    .sidebar__user-trigger {
+        min-height: 64px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        list-style: none;
+    }
+    .sidebar__user-trigger::-webkit-details-marker {
+        display: none;
+    }
+    .sidebar__user-panel[open] > .sidebar__user-trigger {
+        background-color: var(--sb-cor-superficie-3);
+        border-color: var(--sb-cor-borda);
+    }
     .sidebar__user-name {
-        @apply font-medium text-base truncate flex-1;
+        @apply block font-semibold text-base truncate flex-1;
         color: var(--sb-cor-texto);
     }
     .sidebar__user-role {
-        @apply block truncate text-base font-semibold tracking-normal;
+        @apply block truncate text-base font-normal tracking-normal;
+        margin-top: 2px;
         color: var(--sb-cor-texto-3);
     }
     /* O menu do usuario abre POR CIMA do nav (popover), nunca dentro do fluxo do rodape.
@@ -1149,20 +1164,63 @@
        (relative), a altura do rodape passa a ser constante, aberto ou fechado.
        `z-30` porque as faixas de esmaecimento do nav sao `z-10`. */
     .sidebar__user-menu {
-        @apply absolute z-30 space-y-1 p-1.5 rounded-lg border shadow-xl;
+        @apply absolute z-30 border;
         left: 0.75rem;
         right: 0.75rem;
-        bottom: calc(100% - 0.5rem);
+        bottom: 100%;
+        padding: 8px;
+        border-radius: 14px;
         background-color: var(--sb-cor-superficie-2);
         border-color: var(--sb-cor-borda);
+        box-shadow: 0 12px 32px rgb(0 0 0 / 28%), 0 2px 8px rgb(0 0 0 / 16%);
+        max-height: calc(100dvh - 180px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .sidebar__user-menu-item {
+        min-height: 48px;
+        padding: 8px 12px;
+        gap: 12px;
+        border-radius: 8px;
+        line-height: 1.4;
+        font-weight: 500;
+    }
+    .sidebar__user-menu-item + .sidebar__user-menu-item {
+        margin-top: 2px;
+    }
+    .sidebar__user-menu-item .sidebar__item-label {
+        white-space: normal;
+    }
+    .sidebar__user-menu-item:hover .sidebar__user-menu-item-icon,
+    .sidebar__user-menu-item--active .sidebar__user-menu-item-icon {
+        color: currentColor;
+    }
+    .sidebar__user-menu-item:focus-visible {
+        outline: 2px solid var(--sb-cor-texto);
+        outline-offset: -3px;
+    }
+    .sidebar__user-menu .sidebar__logout {
+        padding: 0;
+    }
+    .sidebar__user-menu .sidebar__logout-btn {
+        justify-content: flex-start;
+        min-height: 48px;
+        padding: 8px 12px;
+        gap: 12px;
+        border-color: transparent;
+        border-radius: 8px;
+    }
+    .sidebar__user-menu .sidebar__logout-btn:focus-visible {
+        outline: 2px solid var(--sb-cor-texto);
+        outline-offset: -3px;
     }
     .sidebar__user-menu-heading {
         @apply px-3 pt-2 pb-1 text-sm font-semibold tracking-normal;
         color: var(--sb-cor-texto-3);
     }
     .sidebar__user-menu-divider {
-        @apply my-1 border-t;
-        border-top-color: var(--sb-cor-borda);
+        margin: 8px 12px;
+        border-top: 1px solid var(--sb-cor-borda);
     }
     .sidebar__user-menu-item-icon {
         @apply w-5 h-5 shrink-0;
@@ -1288,7 +1346,7 @@
             z-index: 40;
         }
         html.sidebar-rail .sidebar:hover,
-        html.sidebar-rail .sidebar.sidebar--teclado {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) {
             --sb-largura: 320px;
             --sb-texto: 1;
             --sb-desloc: 0px;
@@ -1325,7 +1383,7 @@
                         box-shadow 160ms ease 170ms;
         }
         html.sidebar-rail .sidebar:hover .sidebar__panel,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__panel {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__panel {
             /* ABRINDO: 80ms de intenção (o mouse de passagem não abre o menu) + 170ms com
                desaceleração forte — arranca rápido e assenta devagar, que é o que dá a
                impressão de peso leve. `ease` puro, o de antes, entra devagar e sai devagar:
@@ -1355,7 +1413,7 @@
             opacity: var(--sb-texto, 1);
             transition: opacity var(--sb-trans, 120ms ease);
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__item-atalho {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__item-atalho {
             pointer-events: none;
         }
 
@@ -1368,6 +1426,42 @@
         html.sidebar-rail .sidebar__user-menu-heading {
             transform: translateX(var(--sb-desloc, 0px));
             transition: opacity var(--sb-trans, 120ms ease), transform var(--sb-trans, 120ms ease);
+        }
+
+        /* Geometria contínua: ícones ancorados em x=22px nos dois estados.
+           Nunca centralizar na largura animada: isso fazia o ícone atravessar a linha
+           e saltar quando padding, flex e justify-content trocavam discretamente. */
+        html.sidebar-rail .sidebar__item,
+        html.sidebar-rail .sidebar__group-trigger {
+            justify-content: flex-start;
+            padding-left: 9px;
+            padding-right: 9px;
+            gap: 12px;
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }
+        html.sidebar-rail .sidebar__item-icon {
+            flex-shrink: 0;
+        }
+        html.sidebar-rail .sidebar__group-trigger > div {
+            flex-shrink: 0;
+            gap: 12px;
+        }
+        html.sidebar-rail .sidebar__item > .sidebar__item-label {
+            min-width: 0;
+        }
+        html.sidebar-rail .sidebar__item-badge-count {
+            left: 20px;
+        }
+        /* Uma única superfície cresce junto do painel: a caixa compacta vira a
+           seleção expandida sem trocar o fundo por uma sombra no meio do movimento. */
+        html.sidebar-rail .sidebar__nav .sidebar__item--active,
+        html.sidebar-rail .sidebar__nav .sidebar__group-trigger--active {
+            width: 100%;
+            margin-left: 0;
+            margin-right: 0;
+            padding-left: 9px;
+            padding-right: 9px;
+            border-radius: 6px;
         }
 
         /* MARCA — no rail fica SÓ a logo; expandida, o nome ao lado dela.
@@ -1387,7 +1481,7 @@
                         width 0s var(--sb-atraso-forma, 0ms);
         }
         html.sidebar-rail .sidebar:hover .sidebar__brand-copy,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__brand-copy {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__brand-copy {
             width: auto;
             opacity: 1;
             transition: opacity 120ms ease var(--sb-atraso-forma, 0ms),
@@ -1401,7 +1495,7 @@
             transition: gap 0s var(--sb-atraso-forma, 0ms);
         }
         html.sidebar-rail .sidebar:hover .sidebar__brand-link,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__brand-link {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__brand-link {
             gap: 0.75rem;
         }
 
@@ -1429,7 +1523,7 @@
             transition: opacity 80ms ease, width 0s 80ms, padding 0s 80ms, border-width 0s 80ms;
         }
         html.sidebar-rail .sidebar:hover .sidebar__logout-label,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__logout-label {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__logout-label {
             width: auto;
             opacity: 1;
             transition: opacity 110ms ease var(--sb-atraso-forma, 0ms),
@@ -1444,21 +1538,11 @@
            `margin-right: -0.75rem` cancela o `gap-3` do trigger, senão sobra o vão de uma caixa
            que não existe mais. */
         html.sidebar-rail .sidebar__user-avatar {
-            width: 0;
-            min-width: 0;
-            margin-right: -0.75rem;
-            opacity: 0;
-            overflow: hidden;
-            transition: opacity 80ms ease, width 0s 80ms, margin 0s 80ms;
-        }
-        html.sidebar-rail .sidebar:hover .sidebar__user-avatar,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-avatar {
             width: 1.5rem;
+            min-width: 1.5rem;
             margin-right: 0;
             opacity: 1;
-            transition: opacity 110ms ease var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
-                        width 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
-                        margin 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms));
+            flex-shrink: 0;
         }
         /* CARD DO USUÁRIO (nome + plano · saldo + chevron) — mesmo tratamento do chip de visão,
            pelo mesmo motivo: é conteúdo que NÃO cabe nos 64px do rail, então entrar durante a
@@ -1487,9 +1571,9 @@
         html.sidebar-rail .sidebar:hover .sidebar__user-name,
         html.sidebar-rail .sidebar:hover .sidebar__user-role,
         html.sidebar-rail .sidebar:hover .sidebar__user-trigger .sidebar__group-arrow,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-name,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-role,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-trigger .sidebar__group-arrow {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__user-name,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__user-role,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__user-trigger .sidebar__group-arrow {
             width: auto;
             opacity: 1;
             transition: opacity 120ms ease var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
@@ -1500,16 +1584,24 @@
            Sair lê como bug. Ele volta a receber ponteiro assim que o painel expande (o seletor
            deixa de casar), então o menu do usuário continua a um clique de distância; o foco por
            teclado também expande (`.sidebar--teclado`) antes de chegar aqui. */
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__user-trigger {
-            pointer-events: none;
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__user-trigger {
+            pointer-events: auto;
+            padding-inline: 0;
+            gap: 0;
+            justify-content: center;
+        }
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__user-copy {
+            flex: 0;
+            width: 0;
+            overflow: hidden;
         }
         /* `flex-wrap` é do painel expandido (rótulo de 14px que não pode ser cortado). No rail
            de 64px o chip é só ícone e a faixa continua em UMA linha: sem isto os três chips
            empilhavam e a faixa triplicava de altura na coluna recolhida. */
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__visao {
             flex-wrap: nowrap;
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__visao-btn {
             flex: 1 1 0;
             padding-left: 0;
             padding-right: 0;
@@ -1530,7 +1622,7 @@
         }
         /* ABRINDO — idêntico ao `width` do painel: 80ms de intenção + 170ms desacelerando. */
         html.sidebar-rail .sidebar:hover .sidebar__visao-btn,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-btn {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__visao-btn {
             transition: flex-grow 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
                         padding 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
                         border-color 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
@@ -1556,7 +1648,7 @@
            altura 14px empurrava a faixa de visão de 42px para 56px no estado expandido — e a
            faixa fica ACIMA do nav, então o menu inteiro descia 14px a cada expansão (medido). */
         html.sidebar-rail .sidebar:hover .sidebar__visao-icone,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-icone {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__visao-icone {
             width: 0;
             height: 0;
             opacity: 0;
@@ -1594,7 +1686,7 @@
         }
 
         /* Daqui para baixo: o que muda de FORMA (e não só de opacidade) no rail fechado. */
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-toggle-copy {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__section-toggle-copy {
             width: 0;
         }
         /* TÍTULO DE SEÇÃO — não acompanha o texto dos itens, e é por isso que ele estava feio.
@@ -1613,14 +1705,14 @@
         }
         html.sidebar-rail .sidebar:hover .sidebar__section-toggle-copy,
         html.sidebar-rail .sidebar:hover .sidebar__section-title,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__section-toggle-copy,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__section-title {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__section-toggle-copy,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__section-title {
             opacity: 1;
             transition: opacity 130ms ease var(--sb-atraso-forma, 0ms),
                         width 0s var(--sb-atraso-forma, 0ms),
                         padding 0s var(--sb-atraso-forma, 0ms);
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-toggle {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__section-toggle {
             justify-content: center;
             /* A cópia de largura zero fica ENTRE o chevron e a borda e cobra os dois gaps; com
                `gap-2` sobraria 16px de buraco no meio. E o `px-2` sobra: 40px úteis menos 16 de
@@ -1651,7 +1743,7 @@
             transition: background-color 0s 80ms, border-color 0s 80ms, box-shadow 0s 80ms;
         }
         html.sidebar-rail .sidebar:hover details:not([open]) > .sidebar__section-toggle,
-        html.sidebar-rail .sidebar.sidebar--teclado details:not([open]) > .sidebar__section-toggle {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) details:not([open]) > .sidebar__section-toggle {
             background-color: var(--sb-cor-superficie-3);
             border-color: var(--sb-cor-borda-forte);
             box-shadow: 0 1px 2px rgba(3, 10, 22, 0.35);
@@ -1664,7 +1756,7 @@
            sem isto passar o mouse sobre DIREITO/FISCAL fechada deixaria de reagir com a sidebar
            já aberta — o menu ficaria com uma linha clicável que não responde ao mouse. */
         html.sidebar-rail .sidebar:hover details:not([open]) > .sidebar__section-toggle:hover,
-        html.sidebar-rail .sidebar.sidebar--teclado details:not([open]) > .sidebar__section-toggle:hover {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) details:not([open]) > .sidebar__section-toggle:hover {
             border-color: rgba(186, 208, 240, 0.55);
             box-shadow: 0 4px 10px -4px rgba(3, 10, 22, 0.55);
         }
@@ -1675,12 +1767,12 @@
             transition: opacity 80ms ease;
         }
         html.sidebar-rail .sidebar:hover details:not([open]) > .sidebar__section-toggle::before,
-        html.sidebar-rail .sidebar.sidebar--teclado details:not([open]) > .sidebar__section-toggle::before {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) details:not([open]) > .sidebar__section-toggle::before {
             opacity: 1;
             transition: opacity 130ms ease var(--sb-atraso-forma, 0ms);
         }
         html.sidebar-rail .sidebar:hover details[open] > .sidebar__section-toggle::before,
-        html.sidebar-rail .sidebar.sidebar--teclado details[open] > .sidebar__section-toggle::before {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) details[open] > .sidebar__section-toggle::before {
             opacity: 0.22;
             transition: opacity 130ms ease var(--sb-atraso-forma, 0ms);
         }
@@ -1694,7 +1786,7 @@
            ficava com largura ZERO — o rail perdia o único glifo do rodapé (medido em
            2026-08-15: `sair-svg` 0×16). Sem padding e sem gap, o ícone fica inteiro e
            centralizado. */
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__logout-btn {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__logout-btn {
             padding-left: 0;
             padding-right: 0;
             gap: 0;
@@ -1704,7 +1796,7 @@
             transition-behavior: allow-discrete;
         }
 
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-head {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__section-head {
             justify-content: center;
         }
         /* Título da seção não colapsável: mesma técnica da cópia do summary — largura zero (com
@@ -1718,7 +1810,7 @@
             padding-right: 0;
         }
         html.sidebar-rail .sidebar:hover .sidebar__section-title,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__section-title {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__section-title {
             width: auto;
         }
         html.sidebar-rail .sidebar__section-head {
@@ -1736,7 +1828,7 @@
             transition: transform 200ms ease, width 0s var(--sb-atraso-forma, 0ms),
                         height 0s var(--sb-atraso-forma, 0ms);
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-arrow {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__section-arrow {
             width: 12px;
             height: 12px;
         }
@@ -1750,7 +1842,7 @@
             transition: opacity 80ms ease, width 0s 80ms;
         }
         html.sidebar-rail .sidebar:hover details[open] > .sidebar__section-toggle .sidebar__section-arrow,
-        html.sidebar-rail .sidebar.sidebar--teclado details[open] > .sidebar__section-toggle .sidebar__section-arrow {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) details[open] > .sidebar__section-toggle .sidebar__section-arrow {
             width: 1rem;
             opacity: 1;
             transition: transform 200ms ease,
@@ -1780,10 +1872,10 @@
             transition: gap 160ms cubic-bezier(0.4, 0, 1, 1) 170ms;
         }
         html.sidebar-rail .sidebar:hover .sidebar__visao,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__visao {
             transition: gap 170ms cubic-bezier(0.2, 0, 0, 1) 80ms;
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__visao {
             gap: 0;
         }
         /* O rótulo curto ("Advogado") vira "Adv…" em 40px, e a inicial sozinha (C/A/I) não diz
@@ -1797,10 +1889,10 @@
            o texto volta de uma vez em `--sb-atraso-forma` (250ms = fim exato da largura do
            painel): nenhum rótulo é diagramado enquanto a sidebar cresce. A transição
            `font-size 0s var(--sb-atraso-forma)` já está declarada na base do chip. */
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__visao-btn {
             font-size: 0;
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn--ativa {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__visao-btn--ativa {
             order: -1;
             display: flex;
             align-items: center;
@@ -1820,7 +1912,7 @@
             min-width: 0;
             overflow: hidden;
         }
-        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn:not(.sidebar__visao-btn--ativa) {
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__visao-btn:not(.sidebar__visao-btn--ativa) {
             flex-grow: 0;
             flex-basis: 0;
             padding-left: 0;
@@ -1839,6 +1931,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        html.sidebar-rail .sidebar *,
+        html.sidebar-rail .sidebar *::before,
+        html.sidebar-rail .sidebar *::after {
+            transition: none !important;
+            animation: none !important;
+        }
         .sidebar__panel,
         html.sidebar-rail .sidebar__panel {
             transition: none;
@@ -1848,7 +1946,7 @@
            que orquestram tudo viram 0: troca instantânea, estado final idêntico. */
         html.sidebar-rail .sidebar,
         html.sidebar-rail .sidebar:hover,
-        html.sidebar-rail .sidebar.sidebar--teclado {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) {
             --sb-trans: 0s linear 0s;
             --sb-atraso-forma: 0ms;
             --sb-atraso-conteudo: 0ms;
@@ -1860,22 +1958,22 @@
            desligados aqui explicitamente. Sem isto continuariam animando sozinhos. */
         html.sidebar-rail .sidebar__visao,
         html.sidebar-rail .sidebar:hover .sidebar__visao,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__visao,
         html.sidebar-rail .sidebar__visao-btn,
         html.sidebar-rail .sidebar:hover .sidebar__visao-btn,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-btn,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__visao-btn,
         html.sidebar-rail .sidebar__visao-icone,
         html.sidebar-rail .sidebar:hover .sidebar__visao-icone,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-icone,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__visao-icone,
         html.sidebar-rail .sidebar__user-name,
         html.sidebar-rail .sidebar__user-role,
         html.sidebar-rail .sidebar__user-trigger .sidebar__group-arrow,
         html.sidebar-rail .sidebar:hover .sidebar__user-name,
         html.sidebar-rail .sidebar:hover .sidebar__user-role,
         html.sidebar-rail .sidebar:hover .sidebar__user-trigger .sidebar__group-arrow,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-name,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-role,
-        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-trigger .sidebar__group-arrow {
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__user-name,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__user-role,
+        html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) .sidebar__user-trigger .sidebar__group-arrow {
             transition: none;
         }
     }

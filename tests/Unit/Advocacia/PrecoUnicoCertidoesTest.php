@@ -25,7 +25,7 @@ it('toda certidão de tribunal cobra exatamente R$ 1,00', function () {
         ->values()->all();
 
     expect($fora)->toBe([])
-        ->and(certidoesDeTribunal())->toHaveCount(63);
+        ->and(certidoesDeTribunal())->toHaveCount(67);
 });
 
 it('🔴 a vitrine anuncia o MESMO que a execução cobra', function () {

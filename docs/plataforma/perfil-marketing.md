@@ -276,6 +276,61 @@ irmão do `nomeProprio()`, que por design só age em texto GRITADO e por isso de
 intacto. O novo normaliza qualquer caixa mas NÃO aplica sigla nem UF: aquilo serve razão social e
 endereço, e em nome de gente alguém chamado Sá viraria sigla. Roda na leitura, não regrava cadastro.
 
+## Boas-vindas sem o vai-e-vem, e em lote (2026-09-24)
+
+Trabalhar a fila era ir à aba do WhatsApp, mandar a mesma mensagem, voltar — lead a lead. Medida da
+base no dia: **51 leads, 47 nunca contatados, ~1,4 cadastro/dia**. Ou seja, um mutirão represado de
+uma vez e um regime normal de um ou dois por dia. Por isso o que foi construído são duas coisas
+pequenas, e **não** campanha agendada, warm-up progressivo nem relatório — com 1,4 mensagem por dia
+aquilo é peso morto.
+
+**1. Enviar da própria ficha.** `<x-marketing.painel-lead>` ganha um bloco com o texto do modelo já
+preenchido e editável; envia por `fetch` para o `POST /app/whatsapp/lead/{id}/iniciar` (que agora
+responde **JSON** quando `wantsJson()`), e a fila **avança para o próximo lead sozinha**. O botão
+"Abrir WhatsApp" continua ali para quem quer conversar de verdade. O bloco só aparece para quem
+ainda **não** foi abordado (`ultimo_contato_em` vazio): depois disso a operação certa é a thread.
+
+**2. Mutirão.** Caixa de seleção por lead (irmã do link, nunca dentro dele), "marcar todos desta
+fila", e uma confirmação que lista **quem recebe, o texto exato de cada um e quem fica de fora com
+o motivo** (sem telefone · telefone fora de forma brasileira · já abordado · já tem conversa
+aberta). Rotas: `POST /app/marketing/disparo/previa` (só calcula — não envia, não agenda, não chama
+a origem) e `POST /app/marketing/disparo`.
+
+🔴 **A seleção vive num `Set` no JS, fora do DOM.** `#mkt-fila` é reinjetado inteiro a cada troca de
+lead; ler as caixas marcadas na hora de disparar perderia tudo que foi marcado antes do último
+clique. O modal de confirmação mora **fora** de `#mkt-fila` pela mesma razão.
+
+**Sem tabela nova.** Quem recebeu sai de "Nunca contatados" sozinho, porque o
+`IniciarConversaService` grava o `ContatoMarketing`. Falha isolada (número sem WhatsApp) não derruba
+o lote e **não** inventa registro: o lead continua na fila, que é a verdade.
+
+### Os quatro freios contra ban
+
+🔴 O número roda em **Baileys** e é o número real do negócio. Valores em `config/marketing.php` →
+`disparo`; a explicação de cada um está no docblock de lá.
+
+| freio | onde é aplicado | por que ali |
+|---|---|---|
+| jitter 20-60s | `DisparoBoasVindasService`, no `delay()` | cadência exata é assinatura de robô tanto quanto rajada |
+| um envio por vez | `EnviarBoasVindasLeadJob::middleware()` | 🔴 são 3 workers: `delay()` agenda, **não serializa** |
+| janela 08h-20h (SP) | `EnviarBoasVindasLeadJob` | madrugada é padrão de robô e acorda o cliente |
+| teto de 50/dia | `EnviarBoasVindasLeadJob` | o gatilho é a rajada num dia, não o total do mês |
+
+🔴 **Os três últimos moram no JOB, não em quem despacha** — freio aplicado pelo chamador é freio que
+3 chamadores furam ao mesmo tempo, a mesma lição que o `EnviarPeloTelegramJob` já registra.
+**Recusa no portão adia** (janela/teto: nada saiu, dá para voltar); **recusa da origem não** (pode
+ter entregue, e retentar duplica).
+
+🔴 **O texto é resolvido na REQUISIÇÃO e viaja pronto dentro do job.**
+`MensagensMarketing::agente()` lê o ator do contexto para assinar a mensagem, e no worker não existe
+ator: resolver o modelo lá assinaria o lote inteiro como "a equipe". Por isso o job recebe
+`string $texto`, nunca um slug de modelo.
+
+⚠️ **Job novo exige `queue:restart` nos 3 workers** — sem isso o worker não conhece a classe.
+
+Testes: `DisparoBoasVindasJobTest` (freios), `DisparoBoasVindasServiceTest` (lista e jitter),
+`DisparoRotasTest` (prévia, disparo, envio da ficha), `DisparoTelaTest` (as portas na tela).
+
 ## A aba Funil
 
 `/app/marketing/funil` — a lista responde "com quem falo agora", o funil responde "o que a conversa

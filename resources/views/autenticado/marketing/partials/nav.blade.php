@@ -6,10 +6,12 @@
 --}}
 @php
     $_tab = $tab ?? 'clientes';
-    $_abas = [
-        'clientes' => ['Clientes novos', '/app/marketing'],
-        'funil' => ['Funil', '/app/marketing/funil'],
-    ];
+    $_abas = [];
+    foreach (\App\Support\AdminNav::gruposPara($actorUser ?? auth()->user()) as $_chave => $_grupo) {
+        if (in_array($_chave, ['marketing', 'funil', 'mensageria'], true)) {
+            $_abas[match ($_chave) { 'marketing' => 'clientes', 'mensageria' => 'whatsapp', default => $_chave }] = [$_grupo['rotulo'], $_grupo['href']];
+        }
+    }
 @endphp
 <nav class="mb-4 flex flex-wrap gap-1 border-b border-gray-300" aria-label="Seções do marketing">
     @foreach($_abas as $chave => [$rotulo, $href])

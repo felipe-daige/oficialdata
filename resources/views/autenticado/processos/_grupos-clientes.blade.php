@@ -103,12 +103,20 @@
 
                 <form action="{{ route('app.processos.grupo') }}" method="GET" data-grupo-filtros class="acervo-grupo__filtros">
                     @foreach($filtrosDoGrupo as $chave => $valor)
-                        @unless(in_array($chave, ['busca', 'grau', 'ordem', 'filtro']))
+                        @unless(in_array($chave, ['busca', 'grau', 'ordem', 'filtro', 'tribunal']))
                             <input type="hidden" name="{{ $chave }}" value="{{ $valor }}">
                         @endunless
                     @endforeach
                     <label class="acervo-grupo__busca">Buscar neste cliente
                         <input type="search" name="busca" value="{{ $busca ?? '' }}" placeholder="Número, parte, classe ou assunto">
+                    </label>
+                    <label>Tribunal
+                        <select name="tribunal">
+                            <option value="">Todos os tribunais</option>
+                            @foreach(($tribunaisDisponiveis ?? []) as $codigo => $sigla)
+                                <option value="{{ $codigo }}" @selected(($tribunal ?? '') === $codigo)>{{ $sigla }}</option>
+                            @endforeach
+                        </select>
                     </label>
                     <label>Instância
                         <select name="grau">

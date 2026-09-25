@@ -45,7 +45,6 @@
     <div class="consulta-ficha__visao">
         <div class="consulta-ficha__sintese">
             @if($resumoResultado !== '')
-                <h4 class="text-sm font-semibold text-gray-500">Leitura rápida</h4>
                 <p class="consulta-ficha__leitura text-base leading-relaxed text-gray-900">{{ $resumoResultado }}</p>
             @endif
 
@@ -66,17 +65,11 @@
             @endif
 
             @if($mensagemResultado !== '' && $mensagemResultado !== $resumoResultado)
-                <p class="mt-3 text-sm leading-relaxed text-gray-600" style="overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($mensagemResultado, 260) }}</p>
+                <p class="consulta-ficha__mensagem text-sm leading-relaxed text-gray-600" style="overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($mensagemResultado, 260) }}</p>
             @endif
         </div>
 
         <dl class="consulta-ficha__dados">
-            @if(!empty($resultado['situacao_cadastral']))
-                <div>
-                    <dt>Situação cadastral</dt>
-                    <dd>{{ $resultado['situacao_cadastral'] }}</dd>
-                </div>
-            @endif
             @if(! $ehCpf && $regimeTributario !== '')
                 <div>
                     <dt>Regime tributário</dt>

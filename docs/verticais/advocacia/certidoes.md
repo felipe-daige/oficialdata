@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-09
+atualizado: 2026-09-22
 owner: OficialData
 tags: [verticais, advocacia, certidoes]
 ---
@@ -329,8 +329,16 @@ palpite**. Validado contra os 19 PDFs reais da fila: 19/19 código e titular, 17
   (documento, órgão, código, solicitada/emitida em), **PDF anexo** e link para o resultado e o Meus
   Arquivos. O anexo é cópia de conveniência (só PDF, teto de 8 MB — matrícula de imóvel do RI passa
   disso e sai só com o link); a via oficial é sempre a do Meus Arquivos, porque o link do tribunal
-  expira. Disparada por `notificarPronta`, sempre **após** o commit e em try/catch próprio. O
-  `toMail` roda no worker: depois de editar, `docker restart oficialdata-worker-1`.
+  expira. O `toMail` roda no worker: depois de editar, `docker restart oficialdata-worker-1`.
+- 🔴 **Lote com 2+ pedidos NÃO dispara `CertidaoProntaNotification` por pedido (2026-09-22).**
+  `concluir()` chama `notificarLoteSeCompleto()`, não `notificarPronta()` direto: com 1 pedido no
+  lote (caso comum) o e-mail sai na hora, igual sempre; com 2+ (ex.: as 4 certidões do TJMS pro
+  mesmo CNPJ) ele SEGURA até o último pedido do lote chegar a estado terminal (`BAIXADA`/`FALHOU`)
+  e manda **UM** `CertidaoLoteProntoNotification` listando todas — lock por lote
+  (`Cache::lock('certidao-lote-notificar:{loteId}')`) porque pedidos irmãos costumam terminar a
+  segundos um do outro, em workers diferentes. Antes disso o lote 713 mandou 4 e-mails em 3s. Pedido
+  que FALHOU não bloqueia o fechamento (não está em `ABERTOS`) nem entra na lista — some do e-mail,
+  igual sempre fez sozinho.
 
 ### A distinção que já causou bug
 

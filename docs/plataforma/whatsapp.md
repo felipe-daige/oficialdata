@@ -330,6 +330,92 @@ desses contatos, já que `findContacts`/`findChats` não trazem nada disso.
   chapéu `marketing` — `AdminNav::grupoDoCaminho()` nunca marca esse grupo como ativo (só considera
   caminho `/app/admin/*`), o que é o comportamento certo.
 
+## 🔴 O número que sai para a Evolution PRECISA do `55` (achado em 2026-09-24)
+
+**Todo envio para contato com telefone guardado morria em 400, e o painel não contava.**
+`TelefoneBr::canonico()` devolve DDD+número **sem** o código do país por desenho (o `55` é do
+LINK — está no docblock de `linkWhatsapp()`), e esse canônico cru ia direto para a Evolution.
+Medido com `POST /chat/whatsappNumbers`, que é **leitura e não gasta envio**:
+
+| enviado | resposta |
+|---|---|
+| `67999844366` | `exists:false` |
+| `5567999844366` | `exists:true`, jid `556799844366@s.whatsapp.net` |
+
+⚠️ **O sintoma enganava de novo:** responder funcionava nos chats `@lid` — 4 dos 5 da instância —,
+porque ali `enviar()` cai no `remote_jid` e jid passa cru. Só quebrava quem tinha telefone.
+
+A correção mora em **`EvolutionWhatsappService::destino()`**, ponto único dos três endpoints de
+envio: quem tem `@` passa cru (jid), o resto vira `55` + canônico, e o que não tem forma de
+telefone brasileiro volta como veio. Não normalizar número em chamador nenhum — era a regra em dois
+lugares que deixou o `55` de fora.
+
+### E falhar passou a ser barulhento
+
+🔴 **`enviar()` gravava a bolha mesmo quando a origem recusava**: `['key']['id'] ?? Str::uuid()`
+inventava um id, marcava `status_entrega = enviada` e respondia **200**. Quem atendia via a
+mensagem na tela sem que nada tivesse saído — pior que erro, porque ninguém reenvia o que parece
+entregue. No log de produção de 2026-09-24 isso aparece como `POST /app/whatsapp/7/enviar` → 200
+com um `falha ao enviar texto` status 400 na mesma linha do tempo.
+
+Hoje `postDeEnvio()` é o único lugar que decide, e lança `EnvioWhatsappException`
+(`daResposta()` traduz `exists:false` para "Este número não tem WhatsApp"; o resto vai genérico e
+técnico só no log). Ele exige `key.id` — **não** `key.remoteJid`, que os envios de mídia nem sempre
+trazem e de que só quem CRIA conversa precisa. Os dois controllers convertem em erro de formulário
+(`errors.corpo`), que o `whatsapp.js` já mostra. Testes: `tests/Feature/Whatsapp/DestinoEnvioTest.php`
+e `EnvioFalhaTest.php`.
+
+## Nova conversa pelo próprio inbox (2026-09-24)
+
+Antes só havia duas portas: responder quem escreveu primeiro, ou abordar um **lead** pelo botão do
+painel de marketing. Falar com um número que não é lead de ninguém não tinha caminho.
+
+- **`GET /app/whatsapp/contatos?q=`** (JSON) — `App\Services\Whatsapp\BuscaContatosService`. Três
+  fontes, nessa ordem de confiança: conversa existente → agenda do aparelho (`findContacts`, cache
+  de 5 min) → base (lead, cliente, participante). Dedup pelo **telefone canônico**: quem chega
+  primeiro define `origem` e `nome`, quem chega depois só preenche buraco — é assim que a linha da
+  conversa acaba carregando o `lead_id` e a ficha abre ao lado sem uma segunda busca. Mínimo de 2
+  caracteres (a agenda tem ~1.400 registros e o modal busca a cada tecla) e teto de 20.
+  🔴 **A base é gateada por `podeAcessarMarketing()`**, não pelo gate da rota: `EnsureWhatsappAcesso`
+  cobre override por `whatsapp_agentes`, e quem não abre a ficha de um lead não varre a base inteira
+  por busca. Contato `@lid` da agenda fica de fora — sem telefone, seria um destino que só pode falhar.
+- **`POST /app/whatsapp/iniciar`** — `telefone` + `corpo` + `apelido?`. Antes de enviar chama
+  `numeroExiste()` (leitura, não gasta envio): `exists:false` recusa com a frase certa em vez de um
+  erro genérico depois. 🔴 **Fail-open**: `null` (origem fora do ar) segue para o envio — a checagem
+  é conveniência, não autoridade, e o envio agora erra alto sozinho.
+- **"Salvar contato" é o `apelido`**, e só. A agenda do aparelho **não tem API de escrita**
+  (Baileys não expõe; a Evolution só lê `findContacts`), então o nome digitado vira `apelido`, que
+  é a fonte nº 1 de `WhatsappConversa::rotulo()` e já aparece na lista, na thread e na busca. Uma
+  chamada sem apelido nunca apaga o que já estava anotado.
+- **`App\Services\Whatsapp\IniciarConversaService`** é a regra ÚNICA de "abordagem que cria
+  conversa" — `iniciarComLead()` passou a delegar para ele. Enquanto morava dentro do controller,
+  abrir a segunda porta significava copiar a invariante do `key.remoteJid`, do `nao_lidas` explícito
+  e do registro de `ContatoMarketing` preso a `$nasceuAgora`.
+- **`ContatoMarketing` só quando o número é de um lead.** `contatos_marketing.user_id` é FK
+  obrigatória para `users`: número solto não tem onde pendurar, e criar cadastro só para poder
+  registrar a abordagem encheria a base de leads falsos.
+- UI: botão `#wa-nova-btn` no topo da lista + `<x-modal-painel id="wa-modal-nova">` (busca com
+  debounce de 300ms, resultados delegados no `<ul>`, telefone, nome e mensagem). Contato que já tem
+  conversa **não** vira primeira mensagem — abre a thread existente, que preserva o histórico.
+  Testes: `BuscaContatosTest.php`, `IniciarConversaAvulsaTest.php`, `NovaConversaTelaTest.php`.
+
+## 🔴 A boas-vindas saiu duas vezes (2026-09-24) — e a trava não é de botão
+
+Lead 582 recebeu a MESMA mensagem às **20:30:57 e 20:30:59**. Causa: `thread-rascunho.blade.php` é
+formulário HTML puro, sem JS, e `iniciarComLead` não tinha guarda — a segunda chamada reusava a
+conversa e só empilhava outra mensagem.
+
+⚠️ **Travar o botão não resolveria**, e é o diagnóstico que importa: os dois POSTs vieram com 2s de
+intervalo e o primeiro já tinha **terminado** (1,39s, o tempo da chamada à Evolution). Não houve
+concorrência nenhuma — foi clicar, achar que não foi, e clicar de novo. Nenhum mutex, lock ou
+`disabled` pega isso.
+
+A guarda é de **ESTADO**, em `IniciarConversaService::conversaJaExiste()`: quem já tem conversa já
+foi abordado, e "iniciar" deixou de ser a operação certa para essa pessoa. Vale para as duas portas
+(rascunho de lead e modal de nova conversa), com respostas diferentes — redirect com aviso para o
+formulário, JSON `ja_existia: true` para quem chama por `fetch`. A trava do botão entrou junto, mas
+como **conforto**: 1,4s sem sinal na tela é o que produz o segundo clique.
+
 ## Abordagem a partir do marketing (2026-09-22)
 
 O painel de marketing (`docs/plataforma/perfil-marketing.md`) e o inbox de WhatsApp deixaram de ser
@@ -464,14 +550,27 @@ o erro exato — a partir daqui incluindo o `erroInline` isso não deveria mais 
 - [ ] `connection.update` — hoje o evento chega e é ignorado; sem alerta se a instância cair
 - [ ] Tela de gestão de `whatsapp_agentes` e `whatsapp_respostas_rapidas` (hoje só via tinker)
 - [ ] Envio de mídia (imagem/documento) pelo painel — hoje só texto
-- [ ] `EvolutionWhatsappService::enviarTexto()` ainda não testado com número real fora do
-  ambiente de teste — validar em produção pelo próprio painel
-- [ ] Envio pra contato `@lid` é best-effort (manda o `remote_jid` cru) — nunca testado; a Evolution
-  pode não aceitar `number` nesse formato
+- [x] ~~`enviarTexto()` não testado com número real~~ — o caminho estava **quebrado**, não só não
+  testado: faltava o `55` (ver seção do achado de 2026-09-24). Corrigido e coberto por teste; falta
+  o primeiro envio real em produção para fechar o ciclo
+- [ ] Envio pra contato `@lid` é best-effort (manda o `remote_jid` cru) — nunca testado com número
+  real; a Evolution pode não aceitar `number` nesse formato. É o único caminho de envio que a
+  correção do `55` não cobre, porque ali não existe telefone nenhum
 
-## Fase 2 (não iniciada, de propósito)
+## Fase 2 — o disparo em lote existe, o resto não (2026-09-24)
 
-Funis/disparos/chatbot — desenho antigo (outreach frio) em
+O **mutirão de boas-vindas** foi construído e mora no painel de marketing, não aqui: seleção na
+fila, confirmação com o texto de cada um, e um job por lead com jitter, janela, teto diário e
+serialização entre os 3 workers. Spec e os quatro freios:
+[`perfil-marketing.md`](perfil-marketing.md#boas-vindas-sem-o-vai-e-vem-e-em-lote-2026-09-24).
+
+Continua **não existindo**: funil automático, chatbot, sequência de follow-up, campanha agendada e
+warm-up progressivo. Não é esquecimento — com ~1,4 cadastro/dia aquilo é peso morto, e a decisão se
+reabre se a base crescer uma ordem de grandeza.
+
+## Fase 2 — outreach FRIO (não iniciada, de propósito)
+
+Funis/disparos/chatbot para lista fria — desenho antigo em
 [`../comercial/leads/n8n/README.md`](../comercial/leads/n8n/README.md), **congelado**: pressupunha
 n8n, que saiu do projeto. Decisão já tomada: reescrever como job na fila `database`, não
 reintroduzir n8n. Reaproveita a mesma instância/webhook desta fundação.

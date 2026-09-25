@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-09
+atualizado: 2026-09-22
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -10,6 +10,25 @@ tags: [plataforma, sidebar]
 > **Status:** concluído (2026-08-04)
 > **Owner:** Felipe / Claude
 > **Backlog:** entrada em `docs/backlog.md`
+
+## Menu expansível da conta (2026-09-22)
+
+O menu aberto mantém o rail expandido (`sidebar--conta`). Fecha ao escolher destino, clicar fora ou pressionar Escape. Avatar permanece no rail; três pontos substituem o chevron, e Sair fica dentro do menu, sem seta solta no rodapé.
+
+Cartão flutuante com borda e sombra, linhas de 48 px, ícones alinhados, separador antes do Console e foco de teclado visível. Nome e plano têm pesos distintos; o gatilho destaca quando aberto. Altura limitada com rolagem em telas baixas, sem deslocar a navegação.
+
+## Console canônico: admin e marketing (2026-09-22)
+
+- [x] Menu expansível do usuário tem uma única entrada **Console**: admin abre `/app/admin`, marketing abre `/app/marketing`; permissão lida do ator.
+- [x] Uma árvore em `AdminNav::grupos()` e um único bloco de sidebar para admin e marketing.
+- `AdminNav::gruposPara($actor)` filtra destinos com as mesmas permissões dos middlewares.
+- Admin vê os grupos administrativos, Clientes novos e Funil. Marketing vê Clientes novos e Funil.
+- WhatsApp aparece somente quando `podeAcessarWhatsapp()` permite, respeitando revogação individual.
+- As rotas e ações continuam protegidas por `EnsureAdmin`, `EnsureMarketing` e `EnsureWhatsappAcesso` (403), inclusive acesso direto.
+- Filas administrativas só são consultadas para admin; badges de WhatsApp só para quem pode acessá-lo.
+- Validação: `tests/Feature/Marketing/ChapeuNavegacaoTest.php`.
+
+Log: 2026-09-22 — unificada navegação de admin e marketing; destinos filtrados pelo ator e regressões de acesso direto cobertas.
 
 ## Rodapé: 1 destino por assunto (2026-08-17)
 
@@ -771,6 +790,9 @@ acima).
   `Clientes` é alta frequência — não vale.
 
 ## Log de progresso
+
+- 2026-09-22 — Morfologia do rail: itens e grupos mantêm ícones ancorados em x=22px durante toda a expansão/retração. A seleção usa uma única superfície arredondada que acompanha a largura, substituindo a troca discreta entre faixa e sombra do ícone. Supera o tratamento de geometria de 2026-09-21. Removido seletor pendurado que sobrescrevia o fade do título de seção; movimento reduzido cobre também marca, seções e rodapé.
+
 
 - 2026-09-09 — **`Histórico` deixou de ser linha e virou ATALHO no fim da linha da `Consulta`.**
   Pedido do usuário, dois dias depois de ele virar item. As duas telas são metades do mesmo

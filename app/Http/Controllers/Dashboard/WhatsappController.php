@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
-use App\Models\ContatoMarketing;
 use App\Models\User;
 use App\Models\WhatsappConversa;
 use App\Models\WhatsappMensagem;
@@ -12,7 +11,10 @@ use App\Models\WhatsappRespostaRapida;
 use App\Rules\TelefoneBr as RegraTelefoneBr;
 use App\Services\Marketing\MarketingClientesService;
 use App\Services\Marketing\MensagensMarketing;
+use App\Services\Whatsapp\BuscaContatosService;
+use App\Services\Whatsapp\EnvioWhatsappException;
 use App\Services\Whatsapp\EvolutionWhatsappService;
+use App\Services\Whatsapp\IniciarConversaService;
 use App\Support\AccountContext;
 use App\Support\TelefoneBr;
 use App\Support\Whatsapp\CatalogoMidia;
@@ -22,7 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -114,6 +116,23 @@ class WhatsappController extends Controller
     private function ator(): ?User
     {
         return app()->bound(AccountContext::class) ? app(AccountContext::class)->actor() : Auth::user();
+    }
+
+    /**
+     * Busca do modal "Nova conversa" — conversas, agenda do aparelho e base.
+     *
+     * A base (lead, cliente, participante) é gateada por `podeAcessarMarketing()` e não pelo gate
+     * da rota: quem entra só por `whatsapp_agentes` conversa pelo inbox mas não varre cadastro.
+     * Regra e fontes em {@see BuscaContatosService}.
+     */
+    public function contatos(Request $request, BuscaContatosService $busca)
+    {
+        return response()->json([
+            'contatos' => $busca->buscar(
+                (string) $request->query('q', ''),
+                (bool) $this->ator()?->podeAcessarMarketing(),
+            ),
+        ]);
     }
 
     /**
@@ -391,48 +410,67 @@ class WhatsappController extends Controller
         ]);
 
         // Sem telefone (contato @lid — ver EvolutionWhatsappService::jidTemTelefone): não tem
-        // número pra mandar via canônico, só o remote_jid mesmo. Não testado com número real
-        // ainda nenhum dos dois casos — ver docs/plataforma/whatsapp.md.
-        $numero = $conversa->telefone_e164
-            ? TelefoneBr::canonico($conversa->telefone_e164)
-            : $conversa->remote_jid;
+        // número pra mandar, só o remote_jid mesmo. O código do país e o nono dígito são postos
+        // por `EvolutionWhatsappService::destino()`, que também deixa o jid passar cru — aqui não
+        // se normaliza nada, senão a regra volta a existir em dois lugares.
+        $numero = $conversa->telefone_e164 ?: $conversa->remote_jid;
 
         $legenda = filled($dados['corpo'] ?? null) ? $dados['corpo'] : null;
         $arquivo = $request->file('arquivo');
         $evolution = app(EvolutionWhatsappService::class);
 
-        if ($arquivo === null) {
-            $tipo = 'text';
-            $resposta = $evolution->enviarTexto($numero, (string) $legenda);
-            $preview = Str::limit((string) $legenda, 120);
-        } else {
-            $tipo = CatalogoMidia::tipoDe($arquivo);
-            $nome = $arquivo->getClientOriginalName() ?: 'arquivo';
-            $bytes = (string) file_get_contents($arquivo->getRealPath());
+        // 🔴 Tudo que fala com a origem fica DENTRO do try, e nada é gravado antes de ele fechar:
+        // envio recusado precisa terminar sem bolha, sem preview novo e sem conversa no topo da
+        // lista. Ver tests/Feature/Whatsapp/EnvioFalhaTest.php.
+        try {
+            if ($arquivo === null) {
+                $tipo = 'text';
+                $resposta = $evolution->enviarTexto($numero, (string) $legenda);
+                $preview = Str::limit((string) $legenda, 120);
+            } else {
+                $tipo = CatalogoMidia::tipoDe($arquivo);
+                $nome = $arquivo->getClientOriginalName() ?: 'arquivo';
+                $bytes = (string) file_get_contents($arquivo->getRealPath());
 
-            // Arquivo de 0 byte vira `media: ""` na Evolution, que aceita e entrega uma bolha
-            // quebrada no celular do cliente — barrar aqui é mais barato que explicar depois.
-            if ($bytes === '') {
-                throw ValidationException::withMessages(['arquivo' => 'O arquivo chegou vazio.']);
+                // Arquivo de 0 byte vira `media: ""` na Evolution, que aceita e entrega uma bolha
+                // quebrada no celular do cliente — barrar aqui é mais barato que explicar depois.
+                if ($bytes === '') {
+                    throw ValidationException::withMessages(['arquivo' => 'O arquivo chegou vazio.']);
+                }
+
+                // Áudio por endpoint próprio, senão chega como anexo de clipe em vez de bolha de voz.
+                // A legenda se perde nesse caminho — o `sendWhatsAppAudio` não tem campo pra ela —,
+                // então ela vai numa mensagem de texto à parte em vez de sumir calada.
+                $resposta = $tipo === 'audio'
+                    ? $evolution->enviarAudio($numero, $bytes)
+                    : $evolution->enviarMidia($numero, CatalogoMidia::mediatypeDe($tipo), $bytes, $nome, $arquivo->getMimeType(), $legenda);
+
+                if ($tipo === 'audio' && $legenda !== null) {
+                    // O áudio JÁ saiu. Se a legenda falhar sozinha, recusar o request inteiro
+                    // apagaria da tela uma mensagem que o cliente recebeu — some o log, fica a bolha.
+                    try {
+                        $evolution->enviarTexto($numero, $legenda);
+                    } catch (EnvioWhatsappException $e) {
+                        Log::warning('WhatsappController: áudio enviado, legenda não', [
+                            'conversa' => $conversa->id,
+                            'motivo' => $e->getMessage(),
+                        ]);
+                    }
+                }
+
+                $preview = $legenda !== null ? Str::limit($legenda, 120) : '['.$tipo.'] '.$nome;
             }
-
-            // Áudio por endpoint próprio, senão chega como anexo de clipe em vez de bolha de voz.
-            // A legenda se perde nesse caminho — o `sendWhatsAppAudio` não tem campo pra ela —,
-            // então ela vai numa mensagem de texto à parte em vez de sumir calada.
-            $resposta = $tipo === 'audio'
-                ? $evolution->enviarAudio($numero, $bytes)
-                : $evolution->enviarMidia($numero, CatalogoMidia::mediatypeDe($tipo), $bytes, $nome, $arquivo->getMimeType(), $legenda);
-
-            if ($tipo === 'audio' && $legenda !== null) {
-                $evolution->enviarTexto($numero, $legenda);
-            }
-
-            $preview = $legenda !== null ? Str::limit($legenda, 120) : '['.$tipo.'] '.$nome;
+        } catch (EnvioWhatsappException $e) {
+            // `corpo` e não `arquivo`: é o campo que o formulário sempre tem, e o JS mostra o
+            // primeiro erro de `errors` seja qual for a chave.
+            throw ValidationException::withMessages(['corpo' => $e->getMessage()]);
         }
 
         $mensagem = WhatsappMensagem::create([
             'whatsapp_conversa_id' => $conversa->id,
-            'remote_message_id' => $resposta['key']['id'] ?? (string) Str::uuid(),
+            // Sem `??` nenhum: `postDeEnvio()` só devolve com `key.id` — o fallback de uuid que
+            // morava aqui era o que fazia a falha virar bolha.
+            'remote_message_id' => $resposta['key']['id'],
             'direcao' => 'enviada',
             'from_me' => true,
             'tipo' => $tipo,
@@ -711,86 +749,101 @@ class WhatsappController extends Controller
             ]);
         }
 
-        $resposta = app(EvolutionWhatsappService::class)->enviarTexto($telefone, $dados['corpo']);
+        $iniciarConversa = app(IniciarConversaService::class);
 
-        $remoteJid = $resposta['key']['remoteJid'] ?? null;
-        $remoteMessageId = $resposta['key']['id'] ?? null;
+        // 🔴 Já abordado: não manda de novo. O rascunho é um formulário HTML sem JS, e clicar
+        // outra vez — depois do primeiro envio ter TERMINADO — mandava a mesma boas-vindas duas
+        // vezes (lead 582, 2026-09-24). Ver `IniciarConversaService::conversaJaExiste()`.
+        $existente = $iniciarConversa->conversaJaExiste($telefone, $lead);
 
-        if (! is_string($remoteJid) || $remoteJid === '' || ! is_string($remoteMessageId) || $remoteMessageId === '') {
-            throw ValidationException::withMessages([
-                'corpo' => 'O WhatsApp não confirmou o envio. Nada foi registrado — tente de novo.',
-            ]);
+        if ($existente !== null) {
+            // JSON quando a chamada veio da ficha do marketing, que envia sem sair da página;
+            // redirect quando veio do rascunho, que é formulário HTML puro.
+            return $request->wantsJson()
+                ? response()->json(['conversa_id' => $existente->id, 'ja_existia' => true])
+                : redirect()
+                    ->route('app.whatsapp.index', ['conversa' => $existente->id])
+                    ->with('aviso', 'Esta pessoa já foi abordada — a conversa está aberta aqui.');
         }
 
-        $conversa = DB::transaction(function () use ($lead, $cadastro, $telefone, $dados, $resposta, $remoteJid, $remoteMessageId, $ator) {
-            $conversa = WhatsappConversa::firstOrNew([
-                'instance' => (string) config('services.evolution.instance'),
-                'remote_jid' => $remoteJid,
-            ]);
-
-            // Guardado ANTES do `save()`, que apaga `exists = false`: é o que decide se esta
-            // chamada é uma abordagem nova ou só mais uma mensagem numa conversa que já existia.
-            $nasceuAgora = ! $conversa->exists;
-
-            if ($nasceuAgora) {
-                // Só as duas primeiras posições: o lead já é o parâmetro da rota, e resolvê-lo
-                // de novo por telefone só poderia discordar de quem clicou no botão.
-                [$clienteId, $participanteId] = ResolvedorContato::porTelefone($telefone);
-                $conversa->cliente_id = $clienteId;
-                $conversa->participante_id = $participanteId;
-                $conversa->canal = 'comercial';
-                $conversa->status = 'aberta';
-                // Explícito, e não pelo default do banco: sem isto o objeto recém-criado fica com
-                // `nao_lidas` NULL em memória e o update seguinte grava NULL numa coluna NOT NULL.
-                $conversa->nao_lidas = 0;
-            }
-
-            $conversa->lead_user_id = $lead;
-            $conversa->telefone_e164 = $telefone;
-            // O nome que a pessoa usa no WhatsApp vence o do cadastro; só preenchemos o vazio.
-            $conversa->nome_perfil = $conversa->nome_perfil
-                ?: (trim($cadastro->name.' '.$cadastro->sobrenome) ?: null);
-            // Claim implícito, igual ao `enviar`: quem fala assume. Conversa com dono não é roubada.
-            $conversa->atribuido_a = $conversa->atribuido_a ?: $ator->id;
-            $conversa->ultima_mensagem_preview = Str::limit($dados['corpo'], 120);
-            $conversa->ultima_mensagem_em = now();
-            $conversa->save();
-
-            WhatsappMensagem::create([
-                'whatsapp_conversa_id' => $conversa->id,
-                'remote_message_id' => $remoteMessageId,
-                'direcao' => 'enviada',
-                'from_me' => true,
-                'tipo' => 'text',
-                'corpo' => $dados['corpo'],
-                'enviada_por' => $ator->id,
-                'status_entrega' => 'enviada',
-                'payload' => $resposta,
-            ]);
-
-            // 🔴 Auto-registro da ABORDAGEM, não da mensagem — por isso DENTRO do mesmo `if` que
-            // criou a conversa, e não ao lado da mensagem. Fora dele, um POST repetido nesta rota
-            // (corrida com o redirect, ou requisição direta) escreveria uma linha de contato por
-            // mensagem enviada, e a fila de "quem já foi abordado" — a única razão de
-            // `contatos_marketing` existir — passaria a contar mensagens.
-            if ($nasceuAgora) {
-                ContatoMarketing::create([
-                    'user_id' => $lead,
-                    'autor_id' => $ator->id,
-                    'canal' => 'whatsapp',
-                    'resultado' => 'pendente',
-                    'anotacao' => null,
-                    'contatado_em' => now(),
-                    'proximo_contato_em' => null,
-                ]);
-            }
-
-            return $conversa;
-        });
+        try {
+            $conversa = $iniciarConversa->iniciar(
+                telefone: $telefone,
+                corpo: $dados['corpo'],
+                ator: $ator,
+                leadExplicito: $lead,
+                nomeCadastro: trim($cadastro->name.' '.$cadastro->sobrenome) ?: null,
+            );
+        } catch (EnvioWhatsappException $e) {
+            throw ValidationException::withMessages(['corpo' => $e->getMessage()]);
+        }
 
         self::bumpVersao($conversa->id);
 
-        return redirect()->route('app.whatsapp.index', ['conversa' => $conversa->id]);
+        // A ficha do marketing envia por `fetch` e continua na fila de trabalho; o rascunho é
+        // formulário HTML e precisa do redirect para a thread.
+        return $request->wantsJson()
+            ? response()->json(['conversa_id' => $conversa->id, 'ja_existia' => false])
+            : redirect()->route('app.whatsapp.index', ['conversa' => $conversa->id]);
+    }
+
+    /**
+     * Primeira mensagem para um NÚMERO — o modal "Nova conversa" do próprio inbox.
+     *
+     * Irmã de {@see iniciarComLead()}: a diferença é só de onde vem o destino (ali um cadastro de
+     * lead, aqui um número que o agente achou na busca ou digitou). A regra de criar a conversa é
+     * a mesma e mora num lugar só, {@see IniciarConversaService}.
+     *
+     * Sem gate de marketing, de propósito: ali ele existe porque a rota LÊ a ficha do lead; aqui o
+     * destino é um número que o agente já tinha em mãos, e abordar é o trabalho dele.
+     */
+    public function iniciar(Request $request, IniciarConversaService $iniciarConversa)
+    {
+        $ator = $this->ator();
+        abort_if($ator === null, 403);
+
+        $dados = $request->validate([
+            'telefone' => ['required', 'string', new RegraTelefoneBr],
+            'corpo' => ['required', 'string', 'max:4096'],
+            'apelido' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $telefone = TelefoneBr::canonico($dados['telefone']);
+
+        // Já existe conversa com este número: abre em vez de abordar de novo. Mesma guarda do
+        // rascunho de lead — e vem ANTES do `numeroExiste()`, que é chamada de rede à toa quando
+        // já se sabe que não vai enviar nada.
+        $existente = $iniciarConversa->conversaJaExiste($telefone);
+
+        if ($existente !== null) {
+            return $request->wantsJson()
+                ? response()->json(['conversa_id' => $existente->id, 'ja_existia' => true])
+                : redirect()->route('app.whatsapp.index', ['conversa' => $existente->id]);
+        }
+
+        // Antessala de leitura: no primeiro contato o erro mais provável é o número, e `exists`
+        // não gasta envio. `null` (origem fora do ar) segue em frente — ver `numeroExiste()`.
+        if (app(EvolutionWhatsappService::class)->numeroExiste($telefone) === false) {
+            throw ValidationException::withMessages(['telefone' => 'Este número não tem WhatsApp.']);
+        }
+
+        try {
+            $conversa = $iniciarConversa->iniciar(
+                telefone: $telefone,
+                corpo: $dados['corpo'],
+                ator: $ator,
+                apelido: $dados['apelido'] ?? null,
+            );
+        } catch (EnvioWhatsappException $e) {
+            throw ValidationException::withMessages(['corpo' => $e->getMessage()]);
+        }
+
+        self::bumpVersao($conversa->id);
+
+        // JSON pro modal (que abre a conversa sem recarregar) e redirect pro POST sem JS.
+        return $request->wantsJson()
+            ? response()->json(['conversa_id' => $conversa->id])
+            : redirect()->route('app.whatsapp.index', ['conversa' => $conversa->id]);
     }
 
     /** SSE — mesmo padrão de `ConsultaController::streamProgresso`, não WebSocket. */

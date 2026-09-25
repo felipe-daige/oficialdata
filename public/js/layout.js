@@ -933,3 +933,29 @@ document.addEventListener('DOMContentLoaded', () => {
         // ignore
     }
 });
+
+
+// O menu da conta prende o rail aberto até uma ação explícita: nunca recortar seu popover.
+function fecharMenuDaConta(devolverFoco = false) {
+    const menu = document.querySelector('.sidebar__user-panel[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.closest('.sidebar')?.classList.remove('sidebar--conta');
+    if (devolverFoco) menu.querySelector('summary')?.focus();
+}
+
+document.addEventListener('toggle', (event) => {
+    if (!event.target.matches?.('.sidebar__user-panel')) return;
+    event.target.closest('.sidebar')?.classList.toggle('sidebar--conta', event.target.open);
+}, true);
+
+document.addEventListener('click', (event) => {
+    const menu = document.querySelector('.sidebar__user-panel[open]');
+    if (menu && (!menu.contains(event.target) || event.target.closest('a, button[type="submit"]'))) {
+        fecharMenuDaConta();
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') fecharMenuDaConta(true);
+});

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-16
+atualizado: 2026-09-24
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -238,7 +238,18 @@ Quem percorre a escada depende do estado da fonte:
   virarem 50 chamadas pagas a cada 5 minutos. Ao fechar o breaker, todas redespacham juntas.
 
 O relógio da falha conclusiva (~63,6 h) conta desde a **primeira** falha, independente de quem está
-tocando a escada — congelar a sonda não estende o prazo do cliente.
+tocando a escada — congelar a sonda não estende o prazo do cliente. Três regras sustentam isso
+(2026-09-24):
+
+- **Re-pendura não reinicia.** O reteste que volta a falhar passa de novo pelo `pendurar()` do job;
+  com a pendência viva, ele só atualiza `ultimo_codigo`/`ultima_mensagem`. Antes era um
+  `updateOrCreate` cego que empurrava `expira_em` para agora + teto a cada re-falha.
+- **O último degrau cabe no prazo.** `reagendar()` trava `proximo_reteste_em` em `expira_em − 1 min`;
+  sem isso o degrau de 32 h caía depois do prazo e o `estornarExpiradas()` (que roda antes do
+  reteste) estornava sem a 8ª tentativa.
+- **Pendência órfã encerra na hora.** `referencia_id` não tem FK: lote apagado deixava a pendência
+  viva, o handler voltava sem rodar nada e ela reagendava até expirar. O comando agora estorna ao
+  ver `lote === null`.
 
 ### Dinheiro: retenção, não estorno-e-recobra
 
@@ -782,6 +793,22 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
   ficou sem linha, com o breaker cego; rodado o seeder, e nenhuma fonte registrada ficou sem linha.
   Os três cards do TJMT (sem classe `Fonte`, em manutenção) também acusavam, mas não rodam nem
   cobram: `sem_saude` agora exige fonte registrada (`AdminFontesController::linha`).
+
+- 2026-09-24 — **`/app/admin/pendencias-fontes` redesenhada (minimalista + celular).** Status virou
+  chips com contagem (`contagemStatus` no controller, sob o recorte de fonte), fonte é select que
+  aplica ao trocar, "Limpar filtros" quando há recorte. Lista com UM markup só (ficha empilhada no
+  celular, grade no desktop — sem tabela com rolagem lateral), barra de 8 degraus da escada e aviso
+  "Estorna em …" perto do teto. `confirm()` nativo trocado por `x-modal-painel` (fundo não fecha,
+  peso no botão que preserva): estornar diz quanto volta e para quem; encerrar explica que a
+  cobrança fica; estorno em massa idem. Conferido em 390 px e 1280 px, sem rolagem horizontal.
+
+- 2026-09-24 — **Prazo de retenção passou a valer, e órfã deixou de pendurar.** Três pendências de
+  um usuário seguiam "penduradas": duas eram de lotes apagados (#60, #62; canceladas à mão, sem
+  valor retido) e mostravam "TJGO ainda não está habilitada", texto de 22/09. Corrigidos no
+  `ReprocessarPendenciasCommand`/`PendenciaService`: órfã estorna na hora; `reagendar` relê a
+  pendência antes de gravar o diagnóstico; re-pendura de pendência viva não zera escada nem estica
+  `expira_em` (achado no teste: cada re-falha empurrava o prazo +63 h); último degrau travado em
+  `expira_em − 1 min`. 4 testes novos em `PendenciaReprocessoTest`/`PendenciaRetencaoTest`.
 
 - 2026-09-16 — **O `cadastro` deixou de ser derrubável pelo breaker, e o lote avulso recuperou o
   carimbo.** Os dois defeitos foram achados a partir dos lotes #653 e #658 (2026-09-15), em que

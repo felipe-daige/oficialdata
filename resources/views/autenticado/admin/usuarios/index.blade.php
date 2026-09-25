@@ -100,6 +100,7 @@
                                         <span class="text-sm font-mono text-gray-500">#{{ $u->id }}</span>
                                     </div>
                                     <div class="text-sm text-gray-500 truncate">{{ $u->email }}</div>
+                                    @if($u->telefone)<div class="text-sm text-gray-500 truncate">{{ $u->telefone }}</div>@endif
                                     @if($u->is_admin || $ehMarketing || $u->deletion_requested_at || $u->bloqueado_em || $assento->ehAssento())
                                         <div class="mt-1 flex flex-wrap gap-1">
                                             @if($assento->ehAssento())

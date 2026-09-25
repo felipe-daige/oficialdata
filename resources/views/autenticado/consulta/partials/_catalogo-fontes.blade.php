@@ -617,7 +617,12 @@
                         // "Em manutenção" no topo empurravam consultas vendáveis para a página 2.
                         // `sortBy` do Laravel é estável (uasort no PHP 8), então dentro de cada faixa
                         // a ordem continua sendo a do catálogo (grupo por grupo, como o config declara).
-                        $ordemEstado = ['disponivel' => 0, 'indisponivel' => 1, 'manutencao' => 2];
+                        // Exceção: no modo roadmap (`?roadmap=1`) quem pediu quer ver justamente o que
+                        // vem por aí, então as `em_breve` sobem para o TOPO. Fora dele elas nem chegam
+                        // aqui (o controller filtra) ou, se chegarem, ficam no fim com a manutenção.
+                        $ordemEstado = ($mostrarRoadmap ?? false)
+                            ? ['em_breve' => -1, 'disponivel' => 0, 'indisponivel' => 1, 'manutencao' => 2]
+                            : ['disponivel' => 0, 'indisponivel' => 1, 'manutencao' => 2, 'em_breve' => 2];
                         $fontesOrdenadas = collect($gruposFontes)
                             ->flatMap(fn (array $g, string $chave) => collect($g['fontes'])
                                 ->map(fn (array $f) => $f + ['_grupo' => $chave, '_grupo_label' => $g['label']]))
@@ -727,6 +732,7 @@
                                                 'disponivel' => ['#ecfdf5', '#047857', '#a7f3d0'],
                                                 'indisponivel' => ['#f3f4f6', '#4b5563', '#e5e7eb'],
                                                 'manutencao' => ['#fffbeb', '#b45309', '#fde68a'],
+                                                'em_breve' => ['#eef2ff', '#4338ca', '#c7d2fe'],
                                             ][$estado] ?? ['#fffbeb', '#b45309', '#fde68a'];
                                         @endphp
                                         <label data-tip="{{ $tooltipNome }}" data-tip-delay="500"
@@ -849,13 +855,13 @@
                                                                 Diferente de `requisitos-*`: NÃO travam o Executar — em branco
                                                                 vale o cadastro do alvo, como sempre valeu. --}}
                                                            data-escopo-territorial='@json($fonte['escopo_territorial'] ?? [])'
+                                                           data-municipio-obrigatorio='@json($fonte['municipio_obrigatorio'] ?? null)'
                                                            data-sensivel="{{ !empty($fonte['sensivel']) ? '1' : '0' }}"
                                                            {{-- PESQUISA processual ≠ CERTIDÃO. O grupo é a autoridade (config
                                                                 advocacia.grupos.processual); a revisão da etapa 3 lê esta flag
                                                                 para avisar ANTES de cobrar, que é o último momento em que o
                                                                 usuário ainda pode desmarcar. --}}
                                                            data-pesquisa-processual="{{ $chaveGrupo === 'processual' ? '1' : '0' }}"
-                                                           data-municipio-obrigatorio='@json($fonte['municipio_obrigatorio'] ?? null)'
                                                            {{-- Preço de repasse: o `data-preco` é PISO, não valor final. --}}
                                                            data-preco-a-partir-de="{{ !empty($fonte['preco_a_partir_de']) ? '1' : '0' }}"
                                                            {{ $selecionavel ? '' : 'disabled' }}

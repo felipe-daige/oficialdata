@@ -15,8 +15,16 @@
 @if(! empty($marca['logo']))
     {{-- A sigla adjacente identifica o tribunal; imagem decorativa evita leitura duplicada. --}}
     <span aria-hidden="true" data-logo-tribunal="{{ strtoupper($codigo) }}"
-          style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:64px;height:40px;padding:4px;border-radius:4px;background:{{ $marca['fundo'] ?? '#ffffff' }}">
-        <img src="{{ asset($marca['logo']) }}" alt="" width="56" height="32" decoding="async"
-             style="display:block;width:56px;height:32px;object-fit:contain">
+          style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:40px;height:40px;padding:4px;border-radius:4px;background:{{ $marca['fundo'] ?? '#ffffff' }}">
+        @if(isset($marca['simbolo_largura']))
+            {{-- Janela definida por marca: exibe o símbolo sem achatar a assinatura horizontal. --}}
+            <span style="display:block;flex-shrink:0;width:{{ $marca['simbolo_largura'] }}px;height:32px;overflow:hidden">
+                <img src="{{ asset($marca['logo']) }}" alt="" height="32" decoding="async"
+                     style="display:block;width:auto;max-width:none;height:32px">
+            </span>
+        @else
+            <img src="{{ asset($marca['logo']) }}" alt="" width="32" height="32" decoding="async"
+                 style="display:block;width:32px;height:32px;object-fit:contain">
+        @endif
     </span>
 @endif

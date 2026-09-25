@@ -321,3 +321,70 @@ it('reteste que volta RETRY segue reagendando — instabilidade merece a escada 
 
     expect($p->fresh()->status)->toBe(ConsultaPendencia::STATUS_AGUARDANDO);
 });
+
+/**
+ * 🔴 Pendência ÓRFÃ: o lote foi apagado depois da pendura. `consulta_pendencias.referencia_id` não
+ * tem FK, então a linha sobrevive; o handler não acha o lote e volta sem rodar nada, e o comando,
+ * sem resultado para ler, reagendava — a órfã queimava a escada inteira (~63 h) e ficava na tela do
+ * cliente como consulta "pendurada" de um lote que nem existe mais (#60 e #62, 2026-09-24).
+ */
+it('pendência cujo lote sumiu é encerrada com estorno na hora — não reagenda', function () {
+    $fake = providerFake(new RespostaProvider('retry', 615, [], 'ainda fora', billable: false));
+    $saldoAntes = app(SaldoService::class)->getBalance($this->user);
+
+    $p = pendenciaDe($this->user, $this->lote, $this->participante);
+    $p->update(['proximo_reteste_em' => now()->subMinute()]);
+
+    ConsultaResultado::where('consulta_lote_id', $this->lote->id)->delete();
+    $this->lote->delete();
+
+    $this->artisan('consultas:reprocessar-pendencias')->assertSuccessful();
+
+    $p = $p->fresh();
+    expect($p->status)->toBe(ConsultaPendencia::STATUS_ESTORNADA)
+        ->and($p->tentativas)->toBe(0)
+        ->and($fake->chamadas)->toBeEmpty();
+    expect(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldoAntes + 3.00);
+});
+
+/**
+ * A mensagem da pendência é a da TENTATIVA MAIS RECENTE. O comando reagendava repassando
+ * `$pendencia->ultima_mensagem` — o texto da pendura original ficava congelado pela escada inteira
+ * (o "TJGO ainda não está habilitada" de 22/09 seguia na tela dois dias depois de a flag ligar).
+ */
+it('reagendar grava a mensagem e o código da tentativa nova, não os da pendura', function () {
+    providerFake(new RespostaProvider('retry', 616, [], 'a origem respondeu outra coisa agora', billable: false));
+
+    $p = pendenciaDe($this->user, $this->lote, $this->participante);
+    $p->update(['proximo_reteste_em' => now()->subMinute()]);
+
+    $this->artisan('consultas:reprocessar-pendencias')->assertSuccessful();
+
+    $p = $p->fresh();
+    expect($p->status)->toBe(ConsultaPendencia::STATUS_AGUARDANDO)
+        ->and($p->tentativas)->toBe(1)
+        ->and($p->ultima_mensagem)->toBe('a origem respondeu outra coisa agora')
+        ->and($p->ultimo_codigo)->toBe(616);
+});
+
+/**
+ * 🔴 O reteste que volta a falhar passa de novo pelo `pendurar()` do job. Enquanto ele era um
+ * `updateOrCreate` cego, cada re-falha zerava `tentativas` e empurrava `expira_em` para agora +
+ * 63 h: o prazo de retenção nunca vencia, e a escada só acabava porque o `reagendar()` em memória
+ * sobrescrevia `tentativas` por acaso de dirty-tracking. Re-pendura de pendência viva só atualiza
+ * o diagnóstico (código e mensagem).
+ */
+it('re-falha no reteste não reinicia a escada nem estica o prazo', function () {
+    providerFake(new RespostaProvider('retry', 616, [], 'nova', billable: false));
+
+    $p = pendenciaDe($this->user, $this->lote, $this->participante);
+    $expira = now()->addMinutes(100)->startOfSecond();
+    $p->update(['proximo_reteste_em' => now()->subMinute(), 'tentativas' => 3, 'expira_em' => $expira]);
+
+    $this->artisan('consultas:reprocessar-pendencias')->assertSuccessful();
+
+    $p = $p->fresh();
+    expect($p->tentativas)->toBe(4)
+        ->and($p->expira_em->equalTo($expira))->toBeTrue()
+        ->and($p->ultima_mensagem)->toBe('nova');
+});

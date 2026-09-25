@@ -9,6 +9,9 @@
         conversaAtual: null,
         eventSource: null,
         buscaTimer: null,
+        // Debounce PRÓPRIO do modal de nova conversa: compartilhar `buscaTimer` com a busca da
+        // lista faria um cancelar o outro enquanto os dois campos estivessem em uso.
+        contatosTimer: null,
     };
 
     function $(id) {
@@ -522,6 +525,190 @@
         window.modalPainel('wa-modal-perfil', false);
     }
 
+    /**
+     * Trava o botão do rascunho de abordagem no submit.
+     *
+     * O formulário é HTML puro (POST + redirect) e o envio leva ~1,4s falando com a Evolution —
+     * tempo em que a tela não dá sinal nenhum e quem clicou acha que não foi. Foi assim que o
+     * lead 582 recebeu a mesma boas-vindas duas vezes em 2026-09-24.
+     *
+     * 🔴 Isto é CONFORTO, não garantia: os dois POSTs daquele dia vieram com 2s de intervalo, com
+     * o primeiro já concluído — nenhuma trava de botão pegaria. Quem impede o duplicado é a
+     * guarda de estado no servidor (`IniciarConversaService::conversaJaExiste()`).
+     */
+    function onRascunhoSubmit(evento) {
+        const botao = evento.target.querySelector('button[type="submit"]');
+        if (!botao) return;
+
+        botao.disabled = true;
+        botao.textContent = 'Enviando…';
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Nova conversa — achar a pessoa e mandar a primeira mensagem sem sair da aba.
+    // ---------------------------------------------------------------------------------------
+
+    function abrirModalNova() {
+        ['wa-nova-busca', 'wa-nova-telefone', 'wa-nova-apelido', 'wa-nova-corpo'].forEach((id) => {
+            const campo = $(id);
+            if (campo) campo.value = '';
+        });
+
+        renderResultadosNova([]);
+        erroNova('');
+
+        window.modalPainel('wa-modal-nova', true);
+
+        const busca = $('wa-nova-busca');
+        if (busca) busca.focus();
+    }
+
+    function fecharModalNova() {
+        clearTimeout(state.contatosTimer);
+        window.modalPainel('wa-modal-nova', false);
+    }
+
+    // O erro mora DENTRO do modal: o `erroInline` escreve em #wa-mensagens, que fica ATRÁS do
+    // overlay — falha de rede viraria modal mudo, como já aconteceu no de perfil.
+    function erroNova(mensagem, erro) {
+        if (erro) console.error('[whatsapp] nova conversa', erro);
+
+        const alvo = $('wa-nova-erro');
+        if (!alvo) return;
+
+        alvo.textContent = mensagem || '';
+        alvo.classList.toggle('hidden', !mensagem);
+    }
+
+    function renderResultadosNova(contatos) {
+        const lista = $('wa-nova-resultados');
+        const vazio = $('wa-nova-vazio');
+        if (!lista) return;
+
+        lista.innerHTML = '';
+        lista.classList.toggle('hidden', contatos.length === 0);
+        if (vazio) vazio.classList.add('hidden');
+
+        contatos.forEach((contato) => {
+            const item = document.createElement('li');
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'w-full text-left px-2.5 py-1.5 hover:bg-gray-50';
+            // Os dados de escolha viajam no próprio botão: a lista é recriada a cada tecla, e um
+            // índice guardado à parte apontaria para o resultado da busca anterior.
+            botao.dataset.waContato = '1';
+            botao.dataset.telefone = contato.telefone || '';
+            botao.dataset.nome = contato.nome || '';
+            botao.dataset.conversaId = contato.conversa_id || '';
+            botao.innerHTML =
+                '<span class="block text-sm font-semibold text-gray-900 truncate">' + escapeHtml(contato.nome) + '</span>' +
+                '<span class="block text-sm text-gray-500">' +
+                escapeHtml(contato.telefone_formatado || 'sem telefone') +
+                ' · ' + escapeHtml(contato.origem_label) +
+                '</span>';
+            item.appendChild(botao);
+            lista.appendChild(item);
+        });
+    }
+
+    function buscarContatos(termo) {
+        if (!urls.contatos || termo.trim().length < 2) {
+            renderResultadosNova([]);
+            return;
+        }
+
+        fetch(urls.contatos + '?q=' + encodeURIComponent(termo), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then((r) => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then((data) => {
+                const contatos = data.contatos || [];
+                renderResultadosNova(contatos);
+
+                // A dica de "digite o número" só aparece depois de uma busca que não achou nada —
+                // antes disso ela seria um aviso sobre algo que ninguém tentou ainda.
+                const vazio = $('wa-nova-vazio');
+                if (vazio) vazio.classList.toggle('hidden', contatos.length > 0);
+            })
+            .catch((err) => erroNova('Não consegui buscar contatos agora.', err));
+    }
+
+    function onBuscaContatosInput(evento) {
+        clearTimeout(state.contatosTimer);
+        const termo = evento.target.value;
+        state.contatosTimer = setTimeout(() => buscarContatos(termo), 300);
+    }
+
+    function onResultadoContatoClick(evento) {
+        const botao = evento.target.closest('[data-wa-contato]');
+        if (!botao) return;
+
+        // Contato que JÁ tem conversa não vira primeira mensagem: abrir a thread existente
+        // preserva o histórico, e uma "nova conversa" com ele seria a mesma thread com outro nome.
+        if (botao.dataset.conversaId) {
+            fecharModalNova();
+            abrirConversa(botao.dataset.conversaId);
+            return;
+        }
+
+        const telefone = $('wa-nova-telefone');
+        const apelido = $('wa-nova-apelido');
+        const corpo = $('wa-nova-corpo');
+
+        if (telefone) telefone.value = botao.dataset.telefone || '';
+        if (apelido && !apelido.value) apelido.value = botao.dataset.nome || '';
+
+        renderResultadosNova([]);
+        if (corpo) corpo.focus();
+    }
+
+    function enviarNovaConversa() {
+        const telefone = ($('wa-nova-telefone') || {}).value || '';
+        const corpo = ($('wa-nova-corpo') || {}).value || '';
+        const apelido = ($('wa-nova-apelido') || {}).value || '';
+        const botao = $('wa-nova-enviar');
+
+        if (!telefone.trim() || !corpo.trim()) {
+            erroNova('Preencha o telefone e a mensagem.');
+            return;
+        }
+
+        erroNova('');
+        if (botao) botao.disabled = true;
+
+        fetch(urls.iniciar, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': getCsrf(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ telefone: telefone, corpo: corpo, apelido: apelido }),
+        })
+            .then((r) => {
+                if (!r.ok) {
+                    return r.json().then((body) => {
+                        const primeiro = body.errors && Object.values(body.errors)[0];
+                        throw new Error((primeiro && primeiro[0]) || body.message || ('HTTP ' + r.status));
+                    });
+                }
+                return r.json();
+            })
+            .then((data) => {
+                fecharModalNova();
+                fetchLista();
+                if (data.conversa_id) abrirConversa(data.conversa_id);
+            })
+            .catch((err) => erroNova(err && err.message ? err.message : 'Não consegui iniciar a conversa.'))
+            .finally(() => { if (botao) botao.disabled = false; });
+    }
+
     function abrirConversa(id) {
         const container = $('wa-mensagens');
         if (container) container.dataset.conversaId = id;
@@ -732,6 +919,8 @@
             perfil: root.dataset.perfilUrl,
             ficha: root.dataset.fichaUrl,
             enviar: root.dataset.enviarUrl,
+            contatos: root.dataset.contatosUrl,
+            iniciar: root.dataset.iniciarUrl,
         };
         state.conversaAtual = root.dataset.conversaAtual || null;
         state.filtro = 'todas';
@@ -796,6 +985,44 @@
             fecharBtn.addEventListener('click', fecharModalPerfil);
         }
 
+        const rascunho = $('wa-form-rascunho');
+        if (rascunho) {
+            rascunho.removeEventListener('submit', onRascunhoSubmit);
+            rascunho.addEventListener('submit', onRascunhoSubmit);
+        }
+
+        const novaBtn = $('wa-nova-btn');
+        if (novaBtn) {
+            novaBtn.removeEventListener('click', abrirModalNova);
+            novaBtn.addEventListener('click', abrirModalNova);
+        }
+
+        const novaBusca = $('wa-nova-busca');
+        if (novaBusca) {
+            novaBusca.removeEventListener('input', onBuscaContatosInput);
+            novaBusca.addEventListener('input', onBuscaContatosInput);
+        }
+
+        // Delegado no <ul>: os resultados são recriados a cada tecla, e listener por botão vazaria
+        // um handler por busca — mesmo acordo do play de áudio nas bolhas.
+        const novaResultados = $('wa-nova-resultados');
+        if (novaResultados) {
+            novaResultados.removeEventListener('click', onResultadoContatoClick);
+            novaResultados.addEventListener('click', onResultadoContatoClick);
+        }
+
+        const novaEnviar = $('wa-nova-enviar');
+        if (novaEnviar) {
+            novaEnviar.removeEventListener('click', enviarNovaConversa);
+            novaEnviar.addEventListener('click', enviarNovaConversa);
+        }
+
+        const novaFechar = $('wa-nova-fechar');
+        if (novaFechar) {
+            novaFechar.removeEventListener('click', fecharModalNova);
+            novaFechar.addEventListener('click', fecharModalNova);
+        }
+
         montarRespostasRapidas();
         conectarSse();
 
@@ -811,6 +1038,7 @@
         window._cleanupFunctions.whatsappInbox = function () {
             fecharSse();
             clearTimeout(state.buscaTimer);
+            clearTimeout(state.contatosTimer);
             // 🔴 `popstate` é do WINDOW e sobrevive à navegação do SPA: sem remover aqui, sair do
             // inbox e voltar acumula um handler por visita, e cada Voltar do navegador dispararia
             // todos eles mexendo em painéis de uma tela que já não está no DOM.

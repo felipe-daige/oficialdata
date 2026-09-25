@@ -49,6 +49,7 @@
             </span>
         </span>
     </button>
+    @isset($resumo){{ $resumo }}@endisset
     <div id="{{ $cardId }}" class="{{ $aberto ? '' : 'hidden ' }}px-4 py-4 space-y-3 border-t border-gray-200">
         {{ $slot }}
     </div>

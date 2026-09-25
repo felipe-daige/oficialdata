@@ -301,7 +301,7 @@ que a revenda entregava. Tem dois gates separados (conferência liberada; protoc
 
 | Família | Estados medidos | O que a subclasse declara | Base |
 |---|---|---|---|
-| **e-SAJ `/sco`** | SP, MS, **AL** (+ **AC**, atrás de gov.br) | host, `cdModelo`, se há `cdComarca` | 🟢 `SajDistribuicaoDiretaFonteBase` (existe) · **AL entregue 2026-09-12** · ⚠️ **AM sem modelo online**, §2.2 |
+| **e-SAJ `/sco`** | SP, MS, **AL** (+ **AC**, atrás de gov.br) | host, `cdModelo`, se há `cdComarca` | 🟢 `SajDistribuicaoDiretaFonteBase` (existe) · **AL entregue 2026-09-12** · **MS: só cível vende**, [ficha](certidoes-distribuicao-tjms.md) · ⚠️ **AM sem modelo online**, §2.2 |
 | **Projudi** | GO | rota PF/PJ, campo `Território` | a criar |
 | **eproc + gov.br** | TO, SC | fluxo de login | a criar |
 | **Próprio síncrono** | **RS**, RO, RR, PA, MT | endpoint + captcha | a criar |

@@ -110,4 +110,39 @@ return [
         'landing_signup' => 'Cadastro no site',
         'admin' => 'Criado pelo operador',
     ],
+
+    /**
+     * Os quatro freios do disparo em lote de boas-vindas.
+     *
+     * 🔴 O número roda em **Baileys** (WhatsApp Web não-oficial) e é o número real do negócio:
+     * rajada é o padrão que a Meta bane, e um ban leva junto o inbox inteiro. Nenhum destes
+     * valores é enfeite.
+     *
+     * Onde cada um é aplicado, e por quê ali:
+     *   intervalo_*      → `DisparoBoasVindasService`, no `delay()` de cada job. Sorteado a cada
+     *                      passo: cadência exata (sempre 30s) é assinatura de robô tanto quanto
+     *                      mandar tudo junto.
+     *   janela_*         → `EnviarBoasVindasLeadJob`, em hora de **São Paulo**. Mensagem comercial
+     *                      de madrugada é padrão de robô e ainda acorda quem recebe.
+     *   teto_diario      → `EnviarBoasVindasLeadJob`. Conta abordagens por WhatsApp no DIA DE SP
+     *                      (o dia do negócio vira à meia-noite de SP, não às 21h). O gatilho é a
+     *                      rajada num dia, não o total do mês.
+     *   teto_lote        → `DisparoBoasVindasService`. Freio de futuro: hoje entram ~1,4 cadastros
+     *                      por dia, mas um lote de mil por engano não pode depender de alguém
+     *                      lembrar de não clicar.
+     *
+     * 🔴 Os três primeiros não bastam sozinhos: são 3 workers, e `delay()` agenda sem serializar.
+     * Quem garante um envio por vez é o `WithoutOverlapping` do job — não tem valor aqui porque
+     * não é número, é lock.
+     *
+     * ⚠️ `config/` é CACHEADO: mexer aqui só vale depois de `config:cache` + `queue:restart`.
+     */
+    'disparo' => [
+        'intervalo_min' => (int) env('MARKETING_DISPARO_INTERVALO_MIN', 20),
+        'intervalo_max' => (int) env('MARKETING_DISPARO_INTERVALO_MAX', 60),
+        'janela_inicio' => (int) env('MARKETING_DISPARO_JANELA_INICIO', 8),
+        'janela_fim' => (int) env('MARKETING_DISPARO_JANELA_FIM', 20),
+        'teto_diario' => (int) env('MARKETING_DISPARO_TETO_DIARIO', 50),
+        'teto_lote' => (int) env('MARKETING_DISPARO_TETO_LOTE', 50),
+    ],
 ];

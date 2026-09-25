@@ -86,7 +86,11 @@
     @stack('estilos')
 </head>
 <body>
-    @include('reports.partials._header')
+    @hasSection('cabecalho')
+        @yield('cabecalho')
+    @else
+        @include('reports.partials._header')
+    @endif
     @include('reports.partials._footer')
     {{-- Regra global definida no AppServiceProvider (`TIERS_COM_MARCA_DAGUA`): os tiers de
          ENTRADA (Gratuito e Essencial) sempre recebem marca d'água; trial e assinaturas de

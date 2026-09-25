@@ -887,6 +887,10 @@
                             <h3 id="progresso-titulo" class="font-semibold text-gray-900 truncate">Processando consulta...</h3>
                             <p id="consulta-progresso-subtitulo" class="text-sm text-gray-500 hidden"></p>
                         </div>
+                        {{-- Tempo decorrido desde o início do processamento — conta em JS
+                             (setInterval de 1s), não depende do SSE: sem isso o cliente não tinha
+                             como saber se 40s de silêncio é normal ou travou. --}}
+                        <span id="progresso-timer" class="text-sm font-medium text-gray-500 tabular-nums flex-shrink-0 hidden">00:00</span>
                     </div>
                     {{-- Barra de progresso --}}
                     <div class="mb-3">
@@ -905,6 +909,13 @@
                              compila cor pra oklch e não renderiza em todo browser. --}}
                         <p id="progresso-aviso-lento" class="hidden text-sm mt-2 rounded px-2 py-1.5 leading-snug"
                            style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
+                        {{-- Ressalva de LEITURA da fonte em andamento (App\Support\RessalvaDeLeitura):
+                             o que a certidão NÃO cobre, hoje só mostrado antes de comprar (card) e
+                             depois (resultado/e-mail) — este aparece DURANTE, enquanto a fonte está
+                             sendo consultada. Tom informativo (azul de ação), não âmbar: não é aviso
+                             de demora, é expectativa do documento. --}}
+                        <p id="progresso-ressalva" class="hidden text-sm mt-2 rounded px-2 py-1.5 leading-snug"
+                           style="background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);"></p>
                     </div>
                     {{-- Strip horizontal de etapas (populado via JS com o array `etapas` do plano) --}}
                     <div id="etapas-consulta-card" class="hidden mb-3 flex items-center gap-1.5 flex-wrap"></div>

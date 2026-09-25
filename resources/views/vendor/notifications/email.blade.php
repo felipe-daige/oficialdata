@@ -16,7 +16,7 @@
 @php
     $logo = \App\Support\Mail\Blocos::logoSrc($message ?? null);
 @endphp
-<x-mail::message :logo="$logo">
+<x-mail::message :logo="$logo" :motivo="$motivo ?? null">
 {{-- Etiqueta (kicker) — vem ANTES do título, dá o contexto do e-mail antes da 1ª frase.
      Chega por `$mail->viewData['etiqueta']`, que o `MailMessage::data()` mescla aqui. --}}
 @isset($etiqueta)

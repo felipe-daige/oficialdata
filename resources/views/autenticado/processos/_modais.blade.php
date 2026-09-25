@@ -202,61 +202,10 @@
     </x-slot:rodape>
 </x-modal-painel>
 
-{{-- ═══ Modal: buscar processos por CPF/CNPJ ═══
-     A consulta é uma chamada PAGA ao tribunal, então o modal responde três perguntas antes do
-     clique: de quem, onde, e quanto custa.
-
-     Redesenhado em 2026-09-02, e desde então no esqueleto canônico (faixa navy, corpo rolável,
-     rodapé fixo). O que estava errado, medido nas duas larguras:
-
-     - **Não rolava.** A caixa não tinha altura máxima nem área rolável. Com o bloco de associação
-       aberto (documento novo), a finalidade da LGPD e a lista de tribunais, o conteúdo passava da
-       viewport do celular e o rodapé — onde ficam o custo e o botão que executa — saía da tela sem
-       nenhum jeito de chegar até ele. O modal ficava literalmente sem saída no 390px.
-     - **Zoom automático no iOS.** Campo em `text-sm` (14px): abaixo de 16px o Safari dá zoom ao
-       focar e não volta, então a tela inteira ficava deslocada depois de digitar o documento.
-     - **Alvos de toque de 13px.** Os tribunais eram checkbox nativo + texto solto; só o quadradinho
-       recebia o toque com precisão, e o preço vinha como texto corrido no meio da frase.
-
-     Revisado em 2026-09-05, com três mudanças:
-
-     - **Marcar/desmarcar todos** (`#check-todas-fontes`), com estado `indeterminate` para a seleção
-       parcial. A lista nasce inteira marcada, então tirar todos menos um custava N cliques e não
-       tinha volta em um só.
-     - **A parte é identificada enquanto se digita** (`#identidade-busca`): o peek do
-       `resolverAlvo` diz se o documento já está na base e, quando é novo, o prefill de
-       `/app/consulta/nova/alvo/prefill` traz a razão social de graça pela Minha Receita — o mesmo
-       que `/app/consultas` faz. Antes, descobrir que o documento não estava cadastrado exigia
-       clicar em "Buscar", tomar um erro e clicar de novo; e a consulta PAGA saía sabendo só 14
-       dígitos, sem ninguém conferir de quem eram.
-     - **A lista virou uma caixa com divisórias** (`.odf-fontes`) em vez de N caixinhas com
-       `mt-1.5`: o preço passa a ler como coluna, e o marcado se distingue do hover pela barra
-       à esquerda (`box-shadow: inset`), não só pelo fundo tingido.
-
-     Revisado em 2026-09-06, depois do lote #591:
-
-     - **A escolha de tribunais SOBREVIVE à reabertura do modal** (`processos:busca:tribunais-fora`
-       no `localStorage`, guardando as EXCLUSÕES). Antes ela voltava ao padrão "todos" a cada
-       abertura — e como o SPA refaz o DOM ao trocar de tela, desmarcar 15 tribunais numa abertura
-       e buscar na seguinte saía nos 17, cobrado, sem aviso.
-     - **O botão diz o número** (`Buscar em 17 tribunais · R$ 0,24`). A lista rola — com o bloco de
-       associação aberto sobram 3 linhas de 17 na tela —, então o rótulo do botão é o último lugar
-       onde o tamanho do que se compra ainda é visível.
-
-     Revisado em 2026-09-16:
-
-     - **O seletor da base virou lista INLINE.** Ele era um painel flutuante de 380px dentro de
-       uma coluna de 300px e abria no `focus` do campo — ou seja, o modal nascia com a carteira
-       de clientes tapando o passo 2 inteiro. Escolher a parte escondia os tribunais, que são o
-       que se está comprando. Agora a lista empurra a coluna em vez de cobrir a vizinha; o
-       porquê e os limites estão no bloco `.odf-alvos` do `<style>` abaixo.
-
-     ⚠️ Contrato com `public/js/processos.js` (`ligarBuscaPorDocumento`): todos os `id`
-     (inclusive `#check-todas-fontes`, `#contagem-fontes`, `#resumo-fontes-busca`,
-     `#identidade-busca` + `#identidade-marca`/`-nome`/`-origem`/`-selo` e `#status-nome-busca`) e
-     os `data-fonte-linha` / `data-tipos-pessoa` / `data-fonte-busca` / `data-preco` são lidos de
-     lá, e `hidden` é a classe que o JS liga e desliga (linha de fonte, bloco de associação,
-     cliente, finalidade, ficha da parte). Mudar qualquer um deles quebra a busca em silêncio. --}}
+{{-- Busca compartilhada pelo painel e acervo: parte no topo, tribunais em lista e
+     custo/ação no rodapé fixo. O corpo do modal é a área de rolagem dos tribunais.
+     Os IDs e atributos data-* são contratos com processos.js. A classe hidden indica
+     incompatibilidade CPF/CNPJ; o atributo hidden aplica filtros visuais sem alterar cobrança. --}}
 @if(count($fontesBusca) > 0)
 <style>
     /* Escopo local: mantém os contratos de abertura, seleção e cobrança compartilhados. */
@@ -264,58 +213,37 @@
     #modal-busca-documento-titulo { font-size: 24px; line-height: 1.25; }
     #modal-busca-documento-titulo + p { margin-top: 8px; color: #d4e2f3 !important; }
     #btn-fechar-busca { width: 44px; height: 44px; margin: 0; border: 1px solid #ffffff45; border-radius: 6px; color: white !important; }
-    .odf-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
-    .odf-parte { min-width: 0; padding: 24px; background: var(--ui-surface-muted); border-right: 1px solid var(--ui-border); }
+    .odf-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .odf-parte { min-width: 0; padding: 24px; border-bottom: 1px solid var(--ui-border); }
     .odf-catalogo { min-width: 0; padding: 24px; }
     .odf-passo { width: 24px; height: 24px; border-radius: 50%; background: var(--ui-action-solido); color: white; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .odf-fontes { position: relative; }
-    .odf-todos { border-bottom: 1px solid var(--ui-border); margin-bottom: 12px; border-radius: 6px 6px 0 0; background: var(--ui-surface-muted); }
-    .odf-fontes-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding: 3px 3px 18px; scrollbar-gutter: stable; }
-    /* Não definir display na fonte: o filtro CPF/CNPJ controla a classe hidden. */
-    .odf-fonte { flex-wrap: wrap; align-content: start; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); transition: background-color .12s ease, box-shadow .12s ease; }
+    .odf-todos { border-bottom: 1px solid var(--ui-border); background: var(--ui-surface-muted); }
+    .odf-fontes-lista { padding: 3px; }
+    /* Compatibilidade usa .hidden; filtros visuais usam hidden, sem mudar a seleção. */
+    .odf-fonte[hidden] { display: none !important; }
+    .odf-fonte { min-height: 48px; border-bottom: 1px solid var(--ui-border-soft); transition: background-color .12s ease; }
     .odf-fonte > span:first-of-type { font-size: 16px; overflow-wrap: anywhere; }
-    .odf-fonte > span:last-child { width: 100%; padding-top: 10px; margin-top: 2px; border-top: 1px solid var(--ui-border); text-align: right; }
+    .odf-fonte > span:last-child { white-space: nowrap; text-align: right; }
     .odf-fonte:hover, .odf-todos:hover { background: var(--ui-tint-action-bg); }
-    .odf-fonte:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); box-shadow: inset 3px 0 0 var(--ui-action); }
-    .odf-fontes input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ui-action-solido); }
-    .odf-fonte:focus-within, .odf-todos:focus-within { outline: 2px solid var(--ui-action); outline-offset: 1px; }
-    .odf-fontes--rola::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 18px; pointer-events: none; background: linear-gradient(transparent, var(--ui-surface)); }
-    .odf-resumo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 32px; align-items: center; }
+    .odf-fonte:has(input:checked) { background: var(--ui-tint-action-bg); }
+    .odf-fontes input[type="checkbox"], .odf-filtros input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ui-action-solido); }
+    .odf-fonte:focus-within, .odf-todos:focus-within { outline: 2px solid var(--ui-action); outline-offset: -2px; }
+    .odf-filtros { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 24px; margin: 16px 0 8px; }
+    .odf-filtro-texto { flex: 1 1 240px; min-width: 0; }
+    .odf-filtro-selecionados { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 14px; }
+    .odf-resumo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; }
     .odf-acoes { display: flex; align-items: center; gap: 8px; }
-    /* Documento novo já tem o nome editável e a origem no cadastro abaixo. */
     .odf-parte:has(#bloco-associacao-busca:not(.hidden)) #identidade-busca { display: none; }
-    #bloco-associacao-busca { margin-top: 12px; }
+    #bloco-associacao-busca { margin-top: 16px; }
     #bloco-associacao-busca > div { padding: 0; border: 0; background: transparent; }
-    .odf-parte input, .odf-parte select { padding-top: 8px; padding-bottom: 8px; }
+    .odf-parte input, .odf-parte select { padding-top: 8px; padding-bottom: 8px; min-height: 44px; }
     #status-nome-busca { line-height: 1.35; }
-    .odf-custo-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
-    #custo-busca { grid-column: 2; grid-row: 1 / 3; font-size: 22px; line-height: 1.25; white-space: nowrap; }
-    #resumo-fontes-busca { grid-column: 1; }
-    @media (pointer: coarse) { .odf-parte input, .odf-parte select { min-height: 44px; } }
+    .odf-custo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+    #custo-busca { font-size: 22px; line-height: 1.25; white-space: nowrap; color: var(--ui-action); }
+    .odf-nota-custo { grid-column: 1 / -1; }
     #btn-confirmar-busca { background-color: var(--ui-action-solido) !important; }
 
-    /* ── Seletor de alvos da base (passo 1) ──────────────────────────────────────────────
-       INLINE na coluna, não flutuando sobre ela (2026-09-16). Até aqui o painel era
-       `position: absolute` com 380px fixos dentro de uma coluna de 300px, de propósito: a
-       linha do alvo queria nome + documento + rótulo sem quebrar em três alturas. O preço
-       disso era o modal INTEIRO: a lista abre no `focus` do campo (`processos.js`,
-       `abrirAlvos`), então o modal NASCIA com um painel opaco de 380×264 em cima do passo 2 —
-       os tribunais, que são o que o usuário veio escolher e o que ele está pagando. Escolher
-       a parte tapava onde procurar.
-
-       Agora a lista EMPURRA em vez de cobrir: ocupa a largura da coluna e o que vem abaixo
-       dela (ficha da parte, bloco de arquivamento, card de custo) desce enquanto ela está
-       aberta. Quem rola é o corpo do modal (`x-modal-painel`, a única área rolável).
-
-       Consequências que sustentam esta caixa — mexer numa delas volta a atropelar a outra:
-       - **Largura é a da coluna**, ~252px úteis. Não devolver `width` fixa aqui: qualquer
-         valor acima da coluna volta a invadir `.odf-catalogo`, porque o corpo do modal não
-         clipa na horizontal. Quem absorve nome longo é o `overflow-wrap: anywhere` de
-         `.odf-alvo-nome`/`-meta`, que já eram `display: block` (duas alturas, nunca três).
-       - **`max-height` continua curta** (240px): a coluna cresce dentro de um corpo de 92dvh,
-         e lista sem teto empurraria o card de custo para fora em telas baixas.
-       - **Sem sombra e sem `z-index`**: é bloco da coluna, não camada sobre ela. Sombra aqui
-         voltaria a anunciar "flutuo em cima de alguma coisa". */
+    /* Lista de partes inline: não cobre os tribunais nem os campos de cadastro. */
     .odf-alvos { width: 100%; margin-top: 6px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
     .odf-alvo { display: block; width: 100%; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--ui-border-soft); }
     .odf-alvo:last-child { border-bottom: 0; }
@@ -327,21 +255,22 @@
     .odf-alvo mark { background-color: #fef08a; color: inherit; padding: 0 1px; border-radius: 2px; }
     .odf-alvos-vazio { padding: 10px 12px; font-size: 13px; line-height: 1.45; color: var(--ui-text-muted); }
     @media (pointer: coarse) { .odf-alvo { padding-top: 11px; padding-bottom: 11px; } }
-    @media (max-width: 899px) { .odf-layout { grid-template-columns: 280px minmax(0, 1fr); } .odf-fontes-lista { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 767px) {
+        .odf-resumo { grid-template-columns: minmax(0, 1fr); }
+        .odf-acoes { flex-wrap: wrap; }
+        #btn-confirmar-busca { min-width: 0; padding-top: 10px; padding-bottom: 10px; }
+    }
     @media (max-width: 639px) {
         #modal-busca-documento > div > div:first-child { padding: 16px; }
         #modal-busca-documento-titulo { font-size: 20px; }
-        .odf-layout, .odf-resumo { grid-template-columns: minmax(0, 1fr); }
         .odf-parte, .odf-catalogo { padding: 16px; }
-        .odf-parte { border-right: 0; border-bottom: 1px solid var(--ui-border); }
-        .odf-fontes-lista { max-height: none; overflow: visible; padding-bottom: 3px; }
-        .odf-fontes--rola::after { display: none; }
+        .odf-resumo { gap: 8px; }
     }
 </style>
 <x-modal-painel id="modal-busca-documento"
                 titulo="Buscar processos por CPF/CNPJ"
                 subtitulo="Informe a parte e escolha os tribunais que deseja consultar."
-                largura="960px"
+                largura="1120px"
                 fechar-id="btn-fechar-busca"
                 :esc-externo="true"
                 :fundo="false">
@@ -466,11 +395,6 @@
             </div>
         </div>
 
-        <div class="odf-custo-card">
-            <p class="text-sm font-semibold text-gray-700">Custo da busca</p>
-            <strong class="font-bold tabular-nums" id="custo-busca" aria-live="polite" style="color: var(--ui-action)">R$ 0,00</strong>
-            <p id="resumo-fontes-busca" class="text-sm text-gray-500"></p>
-        </div>
 
         </div>
         <div class="odf-catalogo">
@@ -482,10 +406,20 @@
                 <span class="text-sm text-gray-500">Preço por tribunal</span>
             </div>
 
-            {{-- Cada tribunal é uma LINHA inteira clicável (`<label>`), com no mínimo 44px de
-                 altura e o preço alinhado à direita em `tabular-nums`. Antes era checkbox nativo
-                 de 13px com o preço no meio da frase: no celular só acertava o quadradinho quem
-                 mirava, e não dava para comparar os valores em coluna. --}}
+            <div class="odf-filtros">
+                <div class="odf-filtro-texto">
+                    <label for="filtro-tribunais-busca" class="block text-sm font-semibold mb-1">Filtrar tribunais</label>
+                    <input type="search" id="filtro-tribunais-busca" placeholder="Digite o nome ou a sigla"
+                           aria-controls="lista-tribunais-busca" autocomplete="off"
+                           class="w-full text-base border border-gray-300 rounded py-2.5 px-3">
+                </div>
+                <label class="odf-filtro-selecionados">
+                    <input type="checkbox" id="somente-selecionados-busca" aria-controls="lista-tribunais-busca">
+                    Somente selecionados
+                </label>
+            </div>
+            <p id="status-filtro-tribunais" class="text-sm text-gray-500 mb-3" role="status" aria-live="polite"></p>
+
             <div class="odf-fontes" id="caixa-fontes-busca">
                 {{-- Marcar/desmarcar todos. Com a lista nascendo inteira marcada, quem quer UM
                      tribunal tinha de desmarcar os outros um a um — e quem desmarcou demais não
@@ -494,20 +428,21 @@
                 <label class="odf-todos flex items-center gap-3 px-3 py-2.5 cursor-pointer">
                     <input type="checkbox" id="check-todas-fontes" class="shrink-0 cursor-pointer" checked>
                     <span class="min-w-0 flex-1 text-sm font-semibold text-gray-700 leading-snug">
-                        Todos os tribunais
+                        Todos os tribunais compatíveis
                     </span>
                     <span id="contagem-fontes" class="shrink-0 text-sm text-gray-500 tabular-nums"></span>
                 </label>
 
-                <div class="odf-fontes-lista">
+                <div class="odf-fontes-lista" id="lista-tribunais-busca">
                 @foreach($fontesBusca as $f)
                     <label class="odf-fonte flex items-center gap-3 px-3 py-3 cursor-pointer"
                            data-fonte-linha="{{ $f['chave'] }}"
+                           data-nome-tribunal="{{ $f['nome'] }}"
                            data-tipos-pessoa="{{ implode(',', $f['tipos_pessoa']) }}">
                         {{-- Todas marcadas na PRIMEIRA vez: quem busca uma parte quer o acervo
                              dela, e cada tribunal é uma base independente — deixar só o primeiro
                              marcado entregava uma relação parcial que PARECE completa. O custo
-                             total fica somado no card lateral, e desmarcar é um clique.
+                             total fica somado no rodapé, e desmarcar é um clique.
                              Depois disso vale a última escolha do usuário, restaurada pelo JS a
                              cada abertura (`processos:busca:tribunais-fora`) — o `checked` daqui
                              é só o ponto de partida de quem nunca desmarcou nada. --}}
@@ -529,6 +464,9 @@
                     </label>
                 @endforeach
                 </div>
+                <p id="vazio-filtro-tribunais" class="hidden text-sm text-gray-500 py-6 text-center">
+                    Nenhum tribunal encontrado. Ajuste os filtros para ver outras opções.
+                </p>
             </div>
 
             <p class="text-sm text-gray-500 mt-2 leading-relaxed">
@@ -542,13 +480,10 @@
     </x-slot:corpo>
     <x-slot:rodape>
         <div class="odf-resumo">
-        <div>
-        <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-            Esta busca é
-            <strong class="text-gray-700">abatida do primeiro processo que você monitorar</strong>
-            desta parte. Monitorar é decisão sua depois, a
-            R$ {{ number_format($precoVarredura, 2, ',', '.') }} por verificação.
-        </p>
+        <div class="odf-custo" aria-live="polite" aria-atomic="true">
+            <span class="text-sm font-semibold">Total da busca</span>
+            <strong id="custo-busca" class="font-bold tabular-nums">R$ 0,00</strong>
+            <span id="resumo-fontes-busca" class="text-sm text-gray-500"></span>
         </div>
         <div class="odf-acoes">
             <button type="button" id="btn-cancelar-busca"
@@ -562,6 +497,12 @@
                 Buscar processos
             </button>
         </div>
+        <p class="odf-nota-custo text-sm text-gray-500 leading-relaxed">
+            Esta busca é
+            <strong class="text-gray-700">abatida do primeiro processo que você monitorar</strong>
+            desta parte. Monitorar é decisão sua depois, a
+            R$ {{ number_format($precoVarredura, 2, ',', '.') }} por verificação.
+        </p>
         </div>
     </x-slot:rodape>
 </x-modal-painel>

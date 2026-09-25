@@ -40,24 +40,79 @@ class EvolutionWhatsappService
     }
 
     /**
-     * Manda texto livre. `numero` em qualquer forma — a Evolution aceita E.164 sem `+` e resolve
-     * o `jid`; não fazemos precheck de `exists` aqui (isso é coisa de disparo em massa, fase 2).
+     * O destino como a Evolution quer ler — ponto ÚNICO de saída dos três endpoints de envio.
+     *
+     * 🔴 **O código do país é obrigatório.** `TelefoneBr::canonico()` devolve DDD+número sem o
+     * `55` de propósito (o país é do LINK, não do número guardado — ver o docblock de
+     * `TelefoneBr::linkWhatsapp`), e enquanto esse canônico ia cru para cá TODO envio a contato
+     * com telefone guardado morria em 400. Medido em 2026-09-24 com `POST /chat/whatsappNumbers`,
+     * que é leitura e não gasta envio:
+     *
+     *   "67999844366"   -> {"exists": false}
+     *   "5567999844366" -> {"exists": true, "jid": "556799844366@s.whatsapp.net"}
+     *
+     * Só quem tem `@` passa cru: é jid (`@lid` ou `@s.whatsapp.net`), e tratar os dígitos de um
+     * `@lid` como telefone produziria um `55` + 15 dígitos que não é ninguém. O que não tem forma
+     * de telefone brasileiro também volta como veio — inventar país sobre lixo não melhora o
+     * destino, e quem valida é o chamador.
+     */
+    private static function destino(string $numeroOuJid): string
+    {
+        if (str_contains($numeroOuJid, '@')) {
+            return $numeroOuJid;
+        }
+
+        $canonico = TelefoneBr::canonico($numeroOuJid);
+
+        return in_array(strlen($canonico), [10, 11], true) ? '55'.$canonico : $numeroOuJid;
+    }
+
+    /**
+     * Manda texto livre. `numero` em qualquer forma — {@see self::destino()} normaliza; não
+     * fazemos precheck de `exists` aqui (quem quiser antecipar chama `numerosExistem()`).
      */
     public function enviarTexto(string $numero, string $texto): array
     {
-        $resposta = $this->http()->post('/message/sendText/'.rawurlencode($this->instance), [
-            'number' => $numero,
+        return $this->postDeEnvio('/message/sendText/', [
+            'number' => self::destino($numero),
             'text' => $texto,
+        ], 'texto', segundos: 15);
+    }
+
+    /**
+     * O número tem WhatsApp? — `POST /chat/whatsappNumbers`. É LEITURA: não envia nada e não
+     * consome mensagem, então serve de antessala do primeiro contato, onde errar o número é o
+     * erro mais provável.
+     *
+     * 🔴 **Devolve `null` quando não deu para saber** (origem fora do ar, resposta fora do
+     * formato), e quem chama deve seguir com o envio nesse caso. A checagem é conveniência, não
+     * autoridade: bloquear toda abordagem porque uma consulta auxiliar falhou seria trocar um erro
+     * raro por uma parede. Se o número for ruim mesmo, o envio agora erra alto por conta própria
+     * ({@see EnvioWhatsappException}).
+     *
+     * Foi esta chamada que revelou o bug do código do país em 2026-09-24 — ver {@see self::destino()}.
+     */
+    public function numeroExiste(string $numero): ?bool
+    {
+        $resposta = $this->http()->post('/chat/whatsappNumbers/'.rawurlencode($this->instance), [
+            'numbers' => [self::destino($numero)],
         ]);
 
         if ($resposta->failed()) {
-            Log::warning('EvolutionWhatsappService: falha ao enviar texto', [
+            Log::warning('EvolutionWhatsappService: falha ao checar número', [
                 'status' => $resposta->status(),
-                'body' => $resposta->body(),
             ]);
+
+            return null;
         }
 
-        return $resposta->json() ?? [];
+        $itens = $resposta->json();
+
+        if (! is_array($itens) || $itens === [] || ! is_array($itens[0] ?? null)) {
+            return null;
+        }
+
+        return array_key_exists('exists', $itens[0]) ? (bool) $itens[0]['exists'] : null;
     }
 
     /**
@@ -122,7 +177,7 @@ class EvolutionWhatsappService
     public function enviarMidia(string $numero, string $mediatype, string $bytes, string $nomeArquivo, ?string $mime, ?string $legenda): array
     {
         $corpo = [
-            'number' => $numero,
+            'number' => self::destino($numero),
             'mediatype' => $mediatype,
             'media' => base64_encode($bytes),
             'fileName' => $nomeArquivo,
@@ -146,16 +201,31 @@ class EvolutionWhatsappService
     public function enviarAudio(string $numero, string $bytes): array
     {
         return $this->postDeEnvio('/message/sendWhatsAppAudio/', [
-            'number' => $numero,
+            'number' => self::destino($numero),
             'audio' => base64_encode($bytes),
         ], 'áudio');
     }
 
-    /** @param  array<string, mixed>  $corpo */
-    private function postDeEnvio(string $caminho, array $corpo, string $rotulo): array
+    /**
+     * Ponto único de envio — e o único lugar onde "não saiu" vira exceção.
+     *
+     * 🔴 Devolver o corpo da falha como se fosse sucesso foi o bug de 2026-09-24: o chamador lia
+     * `['key']['id'] ?? Str::uuid()`, e a recusa da origem virava bolha na tela. Quem chama isto
+     * pode contar com o `key.id` existir — ou com a exceção.
+     *
+     * `key.remoteJid` NÃO é exigido aqui: numa conversa que já existe ele não acrescenta nada, e
+     * a Evolution nem sempre o devolve nos envios de mídia. Quem precisa dele é quem CRIA a
+     * conversa ({@see \App\Services\Whatsapp\IniciarConversaService}), e é lá que ele é cobrado.
+     *
+     * @param  array<string, mixed>  $corpo
+     * @param  int  $segundos  60 por padrão (upload de anexo não cabe nos 15s do resto)
+     *
+     * @throws EnvioWhatsappException
+     */
+    private function postDeEnvio(string $caminho, array $corpo, string $rotulo, int $segundos = 60): array
     {
         $resposta = $this->http()
-            ->timeout(60) // upload de anexo, não cabe nos 15s do resto
+            ->timeout($segundos)
             ->post($caminho.rawurlencode($this->instance), $corpo);
 
         if ($resposta->failed()) {
@@ -163,9 +233,21 @@ class EvolutionWhatsappService
                 'status' => $resposta->status(),
                 'body' => $resposta->body(),
             ]);
+
+            throw EnvioWhatsappException::daResposta($resposta);
         }
 
-        return $resposta->json() ?? [];
+        $json = $resposta->json() ?? [];
+
+        if (! is_string($json['key']['id'] ?? null) || ($json['key']['id'] ?? '') === '') {
+            Log::warning("EvolutionWhatsappService: envio de {$rotulo} sem id de mensagem", [
+                'body' => $resposta->body(),
+            ]);
+
+            throw EnvioWhatsappException::semConfirmacao();
+        }
+
+        return $json;
     }
 
     /**

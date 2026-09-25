@@ -54,6 +54,8 @@ class FonteSemVeredito
         // atividade regulada. Badge verde/vermelho aqui inverteria o sinal, como no `certidao_tcu`.
         'cetesb_licenciamento',
         'cetesb_areas_contaminadas',
+        // IE "não habilitada" é situação cadastral, não irregularidade fiscal.
+        'ccc_ie',
         'siam_processos',
         'geosampa_melhoramento_viario',
         'geosampa_tombamento',

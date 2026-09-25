@@ -209,17 +209,18 @@ it('PDF do dossiê: 1 página por CNPJ (page-break com 2+ CNPJs)', function () {
     expect($html)->toContain('page-break-before');
 });
 
-it('PDF do dossiê: Resumo Operacional vira panorama de risco', function () {
+it('PDF do dossiê: capa limpa sem resumos agregados', function () {
     $user = User::factory()->create();
     [$lote] = dossieLoteComAcervo($user);
 
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
 
-    expect($html)->toContain('Distribuição de risco')
-        ->toContain('Regularidade das consultas')
+    expect($html)->not->toContain('Resumo Operacional')
+        ->not->toContain('Análise da Consulta')
+        ->not->toContain('Distribuição de risco')
+        ->not->toContain('Regularidade das consultas')
         ->toContain('Situação cadastral')
-        ->toContain('ATIVA')        // situação do fixture
-        ->toContain('Score Médio'); // KPI compacto mantido
+        ->toContain('ATIVA');
 });
 
 it('PDF do dossiê: panorama não quebra com lote só-erro', function () {
@@ -242,7 +243,7 @@ it('PDF do dossiê: panorama não quebra com lote só-erro', function () {
     ]);
 
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
-    expect($html)->toContain('Distribuição de risco');
+    expect($html)->toContain('Consulta não concluída')->toContain('timeout');
     expect(app(ConsultaReportService::class)->gerarPdf($lote)->output())->not->toBeEmpty();
 });
 
@@ -252,14 +253,13 @@ it('PDF do dossiê: capa com título, emitente, compra e sem a faixa veredito du
 
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
 
-    expect($html)->toContain('Relatório de Consulta Fiscal')
+    expect($html)->toContain('Relatório de<br>pesquisa documental')
         ->toContain('EMPRESA PROPRIA')   // emitente = empresa própria do fixture
         ->toContain('uso restrito')      // nota confidencial
-        // a faixa de caixinhas consultados/regulares/com pendência/... saiu da capa: o mesmo
-        // rollup já vive em "Regularidade das consultas" (barra + %), não repete em 2 formatos.
+        // A abertura não repete os resumos agregados da consulta.
         ->not->toContain('COM PENDÊNCIA')
         ->not->toContain('EM EMISSÃO')
-        ->toContain('Regularidade das consultas');
+        ->not->toContain('Regularidade das consultas');
 });
 
 it('dadosRelatorio inclui emitente = razão da empresa própria, com fallback', function () {
@@ -344,8 +344,8 @@ it('lote à la carte (advocacia): "não consultada" só pra fonte que o cliente 
         ->not->toContain('Score de risco')
         ->not->toContain('Distribuição de risco')
         ->not->toContain('Score Médio')
-        // o que é genérico (badge-driven) continua de pé
-        ->toContain('Regularidade das consultas')
+        // Identificação preservada; análise agregada removida da abertura
+        ->not->toContain('Regularidade das consultas')
         ->toContain('Situação cadastral');
 });
 
@@ -469,11 +469,12 @@ it('CPF: situação cadastral usa o fallback de cadastro_pf e "Regime Tributári
         ->and($formatado['situacao_cadastral'])->toBe('REGULAR')
         ->and($formatado['regime_tributario'])->toBe('');
 
-    // PDF: a situação real do CPF aparece, e a "Regime Tributário — Não consultado" (que não
-    // faz sentido pra pessoa física) nunca é impressa.
+    // Identificação de CPF enxuta; dados originais das fontes continuam nos resultados.
     $html = view('reports.consulta-lote', $service->dadosRelatorio($lote))->render();
-    expect($html)->toContain('REGULAR')
-        ->not->toContain('Não consultado');
+    $identificacao = explode('<div class="secao">', explode('<div class="documento-abertura">', $html, 2)[1], 2)[0];
+    expect($identificacao)->toContain('FULANO DA SILVA', 'CPF', '529.982.247-25')
+        ->not->toContain('Situação cadastral', 'Regime tributário', 'REGULAR');
+    expect($html)->not->toContain('Não consultado');
     expect(app(ConsultaReportService::class)->gerarPdf($lote)->output())->not->toBeEmpty();
 
     // CSV: coluna "Regime Tributario" vazia (não "Não consultado"/lixo) na linha do CPF.

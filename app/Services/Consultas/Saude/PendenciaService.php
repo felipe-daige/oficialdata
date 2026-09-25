@@ -58,6 +58,15 @@ class PendenciaService
             return $existente;
         }
 
+        // Viva: é o reteste da própria pendência voltando a falhar. Só o diagnóstico muda — a
+        // escada e o prazo são dela. O `updateOrCreate` de baixo zerava `tentativas` e empurrava
+        // `expira_em` para agora + teto a CADA re-falha, e o prazo de retenção nunca vencia.
+        if ($existente !== null) {
+            $existente->forceFill(['ultimo_codigo' => $codigo, 'ultima_mensagem' => $mensagem])->save();
+
+            return $existente;
+        }
+
         return ConsultaPendencia::updateOrCreate(
             $chave,
             [
@@ -146,7 +155,16 @@ class PendenciaService
             return;
         }
 
-        $pendencia->proximo_reteste_em = now()->addMinutes($minutos);
+        $proximo = now()->addMinutes($minutos);
+
+        // O último degrau somado ao atraso dos ciclos caía DEPOIS do prazo, e o comando estorna
+        // expiradas antes de retestar: a tentativa final nunca acontecia. Um minuto antes do prazo
+        // ela ainda roda.
+        if ($pendencia->expira_em && $proximo->greaterThanOrEqualTo($pendencia->expira_em)) {
+            $proximo = $pendencia->expira_em->copy()->subMinute();
+        }
+
+        $pendencia->proximo_reteste_em = $proximo;
         $pendencia->save();
     }
 

@@ -228,6 +228,7 @@ class AtualizarFichaCadastralService
     private function ieDeFontePaga(array $dados): ?string
     {
         $candidatos = [
+            data_get($dados, 'ccc_ie.inscricao_estadual'),
             data_get($dados, 'sintegra.inscricao_estadual'),
             data_get($dados, 'jucesp_completa.identificadores.inscricao_estadual'),
             data_get($dados, 'jucesp_ficha.identificadores.inscricao_estadual'),

@@ -86,7 +86,7 @@ it('o console não repete os 6 grupos dentro da página', function () {
 
 it('os grupos do console vêm da mesma fonte das abas da página', function () {
     expect(array_keys(\App\Support\AdminNav::grupos()))
-        ->toBe(['visao', 'usuarios', 'fontes', 'comercial', 'operacao', 'sistema'])
+        ->toBe(['visao', 'usuarios', 'fontes', 'comercial', 'operacao', 'marketing', 'funil', 'mensageria', 'sistema'])
         ->and(\App\Support\AdminNav::grupoAtivo('kits'))->toBe('comercial')
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
@@ -118,4 +118,43 @@ it('a saída do marketing leva ao produto, não de volta ao marketing', function
 it('o menu do produto não ganha botão de voltar', function () {
     expect(actingAs($this->admin)->get('/app/dashboard')->getContent())
         ->not->toContain('Voltar ao painel');
+});
+
+it('admin mantém os mesmos destinos na sidebar de admin e marketing', function () {
+    foreach (['/app/admin', '/app/marketing', '/app/marketing/funil'] as $rota) {
+        $html = actingAs($this->admin)->get($rota)->assertOk()->getContent();
+        preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
+        foreach (\App\Support\AdminNav::gruposPara($this->admin) as $grupo) {
+            expect($matches[0])->toContain('href="'.$grupo['href'].'"');
+        }
+    }
+});
+
+it('marketing não recebe destinos administrativos e não acessa URLs administrativas', function () {
+    expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)))
+        ->toBe(['marketing', 'funil', 'mensageria']);
+    $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
+    preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
+    expect($matches[0])->not->toContain('href="/app/admin');
+    actingAs($this->marketing)->get('/app/admin/usuarios')->assertForbidden();
+    actingAs($this->marketing)->post('/app/admin/usuarios', [])->assertForbidden();
+});
+
+it('revogar WhatsApp oculta o destino e bloqueia leitura e envio', function () {
+    \App\Models\WhatsappAgente::create(['user_id' => $this->marketing->id, 'ativo' => false]);
+    expect(\App\Support\AdminNav::gruposPara($this->marketing))->not->toHaveKey('mensageria');
+    $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
+    expect($html)->not->toContain('href="/app/whatsapp"');
+    actingAs($this->marketing)->get('/app/whatsapp')->assertForbidden();
+    actingAs($this->marketing)->get('/app/whatsapp/lista')->assertForbidden();
+    $conversa = \App\Models\WhatsappConversa::create(['remote_jid' => '5511999999999@s.whatsapp.net', 'instance' => 'teste']);
+    actingAs($this->marketing)->post('/app/whatsapp/'.$conversa->id.'/enviar', [])->assertForbidden();
+});
+
+it('cliente e visitante não recebem grupos do console', function () {
+    expect(\App\Support\AdminNav::gruposPara($this->cliente))->toBe([])
+        ->and(\App\Support\AdminNav::gruposPara(null))->toBe([]);
+    actingAs($this->cliente)->get('/app/marketing')->assertForbidden();
+    actingAs($this->cliente)->get('/app/admin')->assertForbidden();
+    actingAs($this->cliente)->get('/app/whatsapp')->assertForbidden();
 });

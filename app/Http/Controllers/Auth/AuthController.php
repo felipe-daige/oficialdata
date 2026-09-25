@@ -273,7 +273,9 @@ class AuthController extends Controller
         // ao login (url.intended, guardada pelo middleware auth no caso 1 ou por
         // showLogin() no caso 2); sem destino, cai na primeira tela que ESTE acesso abre —
         // /app/dashboard é 403 para quem não tem o módulo `painel`.
-        $redirect = redirect()->intended(\App\Support\AccountContext::rotaInicialParaUsuario(Auth::user()));
+        $redirect = Auth::user()->password_change_required
+            ? redirect()->route('password.initial.show')
+            : redirect()->intended(\App\Support\AccountContext::rotaInicialParaUsuario(Auth::user()));
 
         if ($request->ajax()) {
             return response()->json([

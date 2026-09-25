@@ -1,0 +1,185 @@
+/**
+ * Atendente do CCC (Cadastro Centralizado de Contribuinte, SVRS) — IE de qualquer UF por CNPJ/CPF.
+ *
+ * Por que existe (2026-09-24, docs/plataforma/rpa/sintegra.md): o CCC só abre logado no gov.br, e a
+ * sessão vive no Chrome do login humano (`login-humano-vnc.sh`, rótulo `govbr`), aberta pelo
+ * `encadear --alvos ccc` e mantida pelo `manter`. O cookie NUNCA sai desse Chrome: o Laravel deixa um
+ * pedido em arquivo no storage compartilhado, este processo consulta NA PRÓPRIA ABA logada e devolve
+ * só o resultado (IE, situação, UF). Nada de cookie, URL com `code`/`state` ou HTML vai para o disco.
+ *
+ * Roda DENTRO do `rpa-1` sem estar na imagem, como o `manter`: o `login-humano-vnc.sh atendente` o
+ * copia para `/estado/ccc-atendente/` por STDIN e o sobe com `docker exec -d`. Nenhum rebuild nem
+ * restart do `rpa-1` — que derrubaria a sessão de 1 h do eproc.
+ *
+ * Contrato de arquivo (o Laravel é o outro lado, `App\Services\Consultas\Ccc\CccConsultaService`):
+ *   pedidos/<id>.json   {id, uf: "SP", documento: "só dígitos", criado_em}  (escrita atômica: tmp + rename)
+ *   respostas/<id>.json {id, status, registros, mensagem, consultado_em}    (idem)
+ *   status.json         batimento a cada 30 s: {ts, sessao, atendidos} (também em /estado/ccc-atendente)
+ * `status`: sucesso · nao_encontrado · sessao_expirada · erro.
+ */
+
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+export const UFS = Object.freeze({
+  AC: '12', AL: '27', AM: '13', AP: '16', BA: '29', CE: '23', DF: '53', ES: '32', GO: '52', MA: '21',
+  MG: '31', MS: '50', MT: '51', PA: '15', PB: '25', PE: '26', PI: '22', PR: '41', RJ: '33', RN: '24',
+  RO: '11', RR: '14', RS: '43', SC: '42', SE: '28', SP: '35', TO: '17',
+});
+
+/** Pedido que não passa daqui nunca chega à origem. Devolve o pedido normalizado ou `{erro}`. */
+export const validarPedido = (p) => {
+  const uf = String(p?.uf ?? '').toUpperCase();
+  const documento = String(p?.documento ?? '').replace(/\D/g, '');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(String(p?.id ?? ''))) return { erro: 'id inválido' };
+  if (!UFS[uf]) return { erro: 'UF inválida' };
+  if (documento.length !== 14 && documento.length !== 11) return { erro: 'documento deve ser CNPJ ou CPF' };
+  return { id: String(p.id), uf, documento, tipo: documento.length === 14 ? '1' : '2' };
+};
+
+const NAO_LOCALIZADO = /Contribuinte n[aã]o localizado no Cadastro Centralizado/i;
+
+/**
+ * Lê o que a página devolveu. `linhas` = linhas da tabela "Relação de Contribuintes", na ordem do
+ * cabeçalho: UF · CNPJ · IE · Tipo IE · Situação IE · Situação CNPJ · UF Endereço · DFe Habilitados.
+ */
+export const interpretar = ({ caminho, linhas = [], texto = '' }) => {
+  if (!/^\/nfe\/ccc\/?$/i.test(caminho)) return { status: 'sessao_expirada', registros: [], mensagem: 'Sessão do CCC não está ativa.' };
+  if (NAO_LOCALIZADO.test(texto)) return { status: 'nao_encontrado', registros: [], mensagem: 'Contribuinte não localizado no CCC.' };
+
+  const registros = linhas
+    .filter((l) => l.length >= 5)
+    .map((l) => ({
+      uf: (l[0] ?? '').replace(/\s*-\s*\d+$/, '').trim(),
+      documento: (l[1] ?? '').replace(/\D/g, ''),
+      ie: (l[2] ?? '').replace(/\s/g, ''),
+      tipo_ie: (l[3] ?? '').trim(),
+      situacao_ie: (l[4] ?? '').trim(),
+      situacao_documento: (l[5] ?? '').trim(),
+      uf_endereco: (l[6] ?? '').trim(),
+      dfe_habilitados: (l[7] ?? '').trim(),
+    }))
+    .filter((r) => r.ie !== '');
+
+  if (registros.length === 0) return { status: 'erro', registros: [], mensagem: 'Resposta do CCC sem tabela de contribuintes.' };
+  return { status: 'sucesso', registros, mensagem: null };
+};
+
+const argumento = (argv, nome, padrao = null) => {
+  const i = argv.indexOf(`--${nome}`);
+  return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
+};
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const comTeto = (promessa, ms, reserva) => Promise.race([promessa, new Promise((r) => { setTimeout(() => r(reserva), ms).unref?.(); })]);
+const gravarAtomico = async (arquivo, dados) => {
+  await writeFile(`${arquivo}.tmp`, JSON.stringify(dados), { mode: 0o640 });
+  await rename(`${arquivo}.tmp`, arquivo);
+};
+
+const carregarPuppeteer = async () => {
+  const { createRequire } = await import('node:module');
+  const { pathToFileURL } = await import('node:url');
+  return (await import(pathToFileURL(createRequire('/app/package.json').resolve('puppeteer-core')).href)).default;
+};
+
+const ENTRADA = 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC';
+
+/** Uma consulta na aba dedicada. Clique por `page.click` (mouse real), nunca `element.click()`. */
+const consultar = async (page, pedido) => {
+  await page.goto(ENTRADA, { waitUntil: 'networkidle2', timeout: 45000 });
+  const caminhoEntrada = new URL(page.url()).pathname;
+  if (!/^\/nfe\/ccc\/?$/i.test(caminhoEntrada)) return interpretar({ caminho: caminhoEntrada });
+
+  await page.select('select[name=CodUf]', UFS[pedido.uf]);
+  await page.select('select[name=Ambiente]', '1');
+  await page.select('select[name=TipoInscrMf]', pedido.tipo);
+  await page.$eval('input[name=CodInscrMf]', (e) => { e.value = ''; });
+  await page.type('input[name=CodInscrMf]', pedido.documento);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => null),
+    page.click('#BtnPesquisarCodInscrMf'),
+  ]);
+
+  const lido = await page.evaluate(() => {
+    const tabela = [...document.querySelectorAll('table')].find((t) => /Situa[cç][aã]o IE/i.test(t.innerText));
+    const linhas = tabela
+      ? [...tabela.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.trim()))
+      : [];
+    return { linhas, texto: document.body.innerText.slice(0, 5000) };
+  });
+  return interpretar({ caminho: new URL(page.url()).pathname, ...lido });
+};
+
+export const executar = async (argv) => {
+  const porta = Number(argumento(argv, 'porta'));
+  if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
+  const fila = argumento(argv, 'fila', '/dados/app/private/rpa/ccc');
+  const dirEstado = argumento(argv, 'saida', '/estado/ccc-atendente');
+  const pedidos = join(fila, 'pedidos');
+  const respostas = join(fila, 'respostas');
+  for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
+  const puppeteer = await carregarPuppeteer();
+
+  let browser = null;
+  let page = null;
+  let sessao = 'DESCONHECIDA';
+  let atendidos = 0;
+  let ultimoBatimento = 0;
+
+  for (;;) {
+    if (Date.now() - ultimoBatimento > 30000) {
+      const batimento = { ts: new Date().toISOString(), sessao, atendidos };
+      await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
+      // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
+      await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
+      ultimoBatimento = Date.now();
+    }
+
+    const nomes = (await readdir(pedidos).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
+    if (nomes.length === 0) { await dormir(500); continue; }
+
+    for (const nome of nomes) {
+      const arquivo = join(pedidos, nome);
+      const emAtendimento = `${arquivo}.atendendo`;
+      try { await rename(arquivo, emAtendimento); } catch { continue; }
+
+      let bruto = null;
+      try { bruto = JSON.parse(await readFile(emAtendimento, 'utf8')); } catch { /* pedido ilegível */ }
+      const pedido = validarPedido(bruto);
+      const id = pedido.id ?? String(bruto?.id ?? nome.replace(/\.json$/, '')).replace(/[^A-Za-z0-9-]/g, '');
+
+      // Pedido velho: o Laravel já desistiu de esperar. Não gasta a origem por ninguém.
+      const idade = Date.now() - ((await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now());
+      let resultado;
+      if (pedido.erro) {
+        resultado = { status: 'erro', registros: [], mensagem: pedido.erro };
+      } else if (idade > 120000) {
+        resultado = { status: 'erro', registros: [], mensagem: 'pedido expirado antes do atendimento' };
+      } else {
+        try {
+          if (!browser || !browser.connected) {
+            browser = await comTeto(puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 60000 }), 30000, null);
+            page = null;
+          }
+          if (!browser) throw new Error('sem chrome');
+          if (!page || page.isClosed()) page = await browser.newPage();
+          resultado = await comTeto(consultar(page, pedido), 90000, { status: 'erro', registros: [], mensagem: 'consulta travou' });
+        } catch {
+          resultado = { status: 'erro', registros: [], mensagem: 'Chrome do login indisponível' };
+          browser = null;
+        }
+        sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
+        atendidos += 1;
+      }
+
+      if (id) await gravarAtomico(join(respostas, `${id}.json`), { id, ...resultado, consultado_em: new Date().toISOString() }).catch(() => undefined);
+      await rm(emAtendimento, { force: true });
+      console.log(`[ccc] ${new Date().toISOString()} ${pedido.uf ?? '?'} → ${resultado.status}`);
+    }
+  }
+};
+
+// Flag PRÓPRIA: o teste importa este módulo e não pode entrar no laço.
+if (process.argv.includes('--atender')) {
+  executar(process.argv).catch((e) => { console.error(`[ccc] parou: ${e.message}`); process.exit(1); });
+}

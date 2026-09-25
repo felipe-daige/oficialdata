@@ -724,6 +724,8 @@
             if (botao) {
                 alvo = botao.dataset.chaveEproc;
                 document.getElementById('chave-numero').textContent = botao.dataset.numero || '';
+                var avisoChave = document.getElementById('chave-existente');
+                if (avisoChave) avisoChave.classList.toggle('hidden', botao.dataset.temChave !== '1');
                 input.value = '';
                 resultado.classList.add('hidden');
                 salvar.disabled = false;
@@ -992,7 +994,7 @@
                         && salva.searchParams.get('alvo') === original.searchParams.get('alvo')
                         && salva.searchParams.get('grupo') === original.searchParams.get('grupo')) {
                         url = salva.href;
-                        ['busca', 'grau', 'filtro', 'ordem'].forEach(function (nome) {
+                        ['busca', 'grau', 'filtro', 'ordem', 'tribunal'].forEach(function (nome) {
                             form.elements[nome].value = salva.searchParams.get(nome) || '';
                         });
                     }
@@ -1826,8 +1828,10 @@
         var checkTodas = document.getElementById('check-todas-fontes');
         var contagem = document.getElementById('contagem-fontes');
         var resumoFontes = document.getElementById('resumo-fontes-busca');
-        var caixaFontes = document.getElementById('caixa-fontes-busca');
-        var listaFontes = caixaFontes && caixaFontes.querySelector('.odf-fontes-lista');
+        var filtroTribunais = document.getElementById('filtro-tribunais-busca');
+        var somenteSelecionados = document.getElementById('somente-selecionados-busca');
+        var statusFiltroTribunais = document.getElementById('status-filtro-tribunais');
+        var vazioFiltroTribunais = document.getElementById('vazio-filtro-tribunais');
         var cardIdent = document.getElementById('identidade-busca');
         var identMarca = document.getElementById('identidade-marca');
         var identNome = document.getElementById('identidade-nome');
@@ -1873,9 +1877,8 @@
             }
         }
 
-        /** Grava as exclusões atuais. Só o que está VISÍVEL conta — linha escondida foi desmarcada
-         *  pelo filtro de tipo de pessoa, não pelo usuário, e guardá-la excluiria um tribunal que
-         *  ele nunca recusou. */
+        /** Grava exclusões entre fontes compatíveis, inclusive as ocultas pelo filtro visual.
+         * Fontes incompatíveis foram desmarcadas pelo tipo de pessoa, não pelo usuário. */
         function guardarExclusoes() {
             try {
                 localStorage.setItem(TRIBUNAIS_FORA, JSON.stringify(
@@ -1905,6 +1908,32 @@
 
         function linhasDeFonte() {
             return Array.prototype.slice.call(modal.querySelectorAll('[data-fonte-linha]'));
+        }
+
+        // A classe .hidden é reservada à compatibilidade PF/PJ. O atributo hidden
+        // só filtra a apresentação: não entra no custo, envio ou persistência da seleção.
+        function filtrarTribunais() {
+            var termo = dobrarTexto(filtroTribunais ? filtroTribunais.value : '').trim();
+            var soMarcadas = somenteSelecionados && somenteSelecionados.checked;
+            var exibidas = 0;
+            var selecionadasFora = 0;
+
+            linhasDeFonte().forEach(function (linha) {
+                var compativel = !linha.classList.contains('hidden');
+                var marcada = linha.querySelector('[data-fonte-busca]').checked;
+                var corresponde = dobrarTexto(linha.dataset.nomeTribunal || '').indexOf(termo) !== -1;
+                linha.hidden = !corresponde || (soMarcadas && !marcada);
+                if (compativel && !linha.hidden) exibidas++;
+                if (compativel && linha.hidden && marcada) selecionadasFora++;
+            });
+
+            if (statusFiltroTribunais) {
+                statusFiltroTribunais.textContent = exibidas + (exibidas === 1 ? ' tribunal exibido' : ' tribunais exibidos')
+                    + (selecionadasFora ? ' · ' + selecionadasFora
+                        + (selecionadasFora === 1 ? ' selecionado fora do filtro, incluído no total'
+                            : ' selecionados fora do filtro, incluídos no total') : '');
+            }
+            if (vazioFiltroTribunais) vazioFiltroTribunais.classList.toggle('hidden', exibidas > 0);
         }
 
         function fontesMarcadas() {
@@ -2065,14 +2094,7 @@
                 feedback.style.color = 'var(--ui-tint-green-text)';
             }
 
-            // Faixa de esmaecimento só quando a lista TRANSBORDA de fato — em plano com poucas
-            // fontes ela anunciaria conteúdo que não existe.
-            if (caixaFontes && listaFontes) {
-                caixaFontes.classList.toggle(
-                    'odf-fontes--rola',
-                    listaFontes.scrollHeight - listaFontes.clientHeight > 4
-                );
-            }
+            filtrarTribunais();
 
             // Finalidade só é exigida ao CRIAR cadastro de pessoa física (LGPD art. 11, II, d).
             blocoFinalidade.classList.toggle('hidden', digitos().length !== 11);
@@ -2557,6 +2579,8 @@
 
         function abrirModal() {
             painel('modal-busca-documento', true);
+            if (filtroTribunais) filtroTribunais.value = '';
+            if (somenteSelecionados) somenteSelecionados.checked = false;
             campo.value = '';
             blocoAssoc.classList.add('hidden');
             selCliente.classList.add('hidden');
@@ -2619,8 +2643,7 @@
                 return;
             }
 
-            // A lista flutua POR CIMA da coluna dos tribunais: deixá-la aberta enquanto o usuário
-            // marca fonte esconderia justamente as primeiras linhas que ele quer ver.
+            // Ao passar à seleção de tribunais, recolhe as sugestões da parte para liberar espaço.
             if (alvosAberto && e.target !== campo && !caixaAlvos.contains(e.target)) fecharAlvos();
         });
 
@@ -2664,13 +2687,16 @@
             }
         });
 
+        if (filtroTribunais) filtroTribunais.addEventListener('input', filtrarTribunais);
+        if (somenteSelecionados) somenteSelecionados.addEventListener('change', filtrarTribunais);
+
         modal.addEventListener('change', function (e) {
             if (e.target.matches('[data-fonte-busca]')) {
                 fontesTocadas = true;
                 atualizar();
                 guardarExclusoes();
             }
-            // Marcar/desmarcar todos age só sobre o que está VISÍVEL: linha escondida é fonte que
+            // Marcar/desmarcar todos inclui resultados fora do filtro visual. .hidden é fonte que
             // não atende o tipo de pessoa digitado, e marcá-la faria o rodapé cobrar um tribunal
             // que nunca seria consultado.
             if (e.target === checkTodas) {

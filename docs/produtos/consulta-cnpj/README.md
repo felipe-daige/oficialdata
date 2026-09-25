@@ -24,6 +24,10 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 ## Resultado da consulta — interface (2026-09-07)
 
+- [x] Leitura imediata por fonte: resultado em destaque mesmo recolhido, resumo e datas de apoio; comprovante e autenticidade agrupados em ações compactas.
+
+- [x] 2026-09-22 — “Conferir autenticidade” abre o endereço HTTP(S) fornecido pela fonte em nova aba, como botão ao lado dos dados da certidão. Endereço inválido permanece como texto.
+
 - [x] Redesign de `/app/consulta/lote/{id}`: identificação em destaque, leitura rápida e sinalizações ao lado dos dados essenciais; respostas e comprovantes em uma seção própria.
 - Exportar acompanha o cabeçalho dos resultados. Nova consulta, reconsulta e monitoramento ficam em “Próximos passos”, depois das fichas. As ações somem com o resultado durante um retry.
 - Um único alvo abre o resultado completo e a primeira fonte; a ficha também pode ser recolhida. Lotes mantêm a prévia por alvo e paginação existente. A ficha única dispensa a grade de certidões duplicada antes das respostas completas.
@@ -276,10 +280,6 @@ cadastro — quem não mexe tem o comportamento de antes.
 > não cria obrigação** — não leva asterisco e não trava o Executar. A exceção é o MPT, que exige a
 > UF por `requisitos_pf` e continua marcando o campo com `*`.
 >
-> `uf` **saiu da lista de campos só-PF** (era "UF domicílio") e virou campo de alvo; desenhá-la nos
-> dois lugares faria o mesmo input aparecer duas vezes no card de um CPF.
-
-> ⚠️ **O `<select>` do card não é dimensionado aqui.** Quem manda é o bloco "Controles
 > **Exceção desde 2026-09-24 (lote 748): município obrigatório onde a fonte não roda sem ele.**
 > `EscopoConsulta::MUNICIPIO_OBRIGATORIO` — CND Municipal em qualquer UF, CEAT (e CEAT digital) só
 > em SP (TRT2 × TRT15). Chega ao checkbox como `data-municipio-obrigatorio` e o `requisitosDoAlvo`
@@ -294,6 +294,10 @@ cadastro — quem não mexe tem o comportamento de antes.
 > preenchida — só preenche lacuna, nunca sobrescreve, e não cola município de outra UF num cadastro
 > que já tem UF. Guardado por `MunicipioDaConsultaTest` e `MunicipiosIbgeTest`.
 >
+> `uf` **saiu da lista de campos só-PF** (era "UF domicílio") e virou campo de alvo; desenhá-la nos
+> dois lugares faria o mesmo input aparecer duas vezes no card de um CPF.
+
+> ⚠️ **O `<select>` do card não é dimensionado aqui.** Quem manda é o bloco "Controles
 > autenticados" de `resources/css/app.css`: desde 2026-08-20 ele SOLTA o select que declara o
 > próprio `py-*` + tamanho de fonte (o caso destes campos, `px-2 py-1.5 text-[12px]`, iguais aos
 > inputs vizinhos) e desenha a seta com `appearance: none` em toda a área autenticada. Antes, a
@@ -595,13 +599,19 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 
 ### Log de progresso — interface
 
-- 2026-09-09 — A busca de “Quem consultar” passou a ordenar participantes e clientes numa única
-  régua de relevância. Correspondência exata em uma base elimina sugestões aproximadas da outra;
-  assim, buscar `hidratop` mostra HIDRATOP antes de nomes apenas parecidos como HIDRARA/HIDRAMAT.
-
 - 2026-09-24 — "Município da consulta" virou escolha da lista do IBGE e passou a ser obrigatório para CND Municipal (qualquer UF) e CEAT em SP; o servidor recusa município que não existe na UF.
 
 - 2026-09-24 — Lote 748 (CPF): o FGTS `620` sem inscrição de empregador passou a ser estornado, com explicação no lugar de "tente mais tarde". O motivo da CEAT sem município agora diz CPF ou CNPJ e domicílio ou sede, conforme o alvo.
+
+- [x] 2026-09-23 — Comprovante PDF refatorado em partials: identificação e resultado em destaque, campos curtos em duas colunas, textos longos com fluxo entre páginas, registros antes das imagens e procedência em largura integral. Tabelas com mais de cinco colunas viram fichas. Preservados data da consulta, ressalvas, SHA-256, QR e aviso de corte; arquivos já arquivados não são reemitidos.
+
+- 2026-09-22 — Resultado de cada fonte por extenso e em destaque, com resumo, emissão/validade e ações sempre visíveis; endereço de autenticidade clicável com botão compacto “Abrir ↗” ao lado do link, junto ao comprovante. Detalhes completos permanecem retráteis.
+
+- 2026-09-22 — Endereço de conferência de autenticidade transformado em botão na ficha da fonte, com indicação acessível de abertura em nova aba.
+
+- 2026-09-09 — A busca de “Quem consultar” passou a ordenar participantes e clientes numa única
+  régua de relevância. Correspondência exata em uma base elimina sugestões aproximadas da outra;
+  assim, buscar `hidratop` mostra HIDRATOP antes de nomes apenas parecidos como HIDRARA/HIDRAMAT.
 
 - 2026-09-07 — Resultado reorganizado por identidade, síntese, sinalizações e fontes; export junto aos resultados, próximas ações no final, navegação por fonte e ficha responsiva sem duplicação de certidões no alvo único.
 
@@ -610,3 +620,12 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 - 2026-09-06 — Rodapé condicionado à seleção de fontes, textos de 16 px e botão de continuar com altura mínima de 48 px.
 
 - [x] 2026-09-06 — “Salvar como plano” e “Continuar” compartilham altura mínima de 50 px, tipografia e espaçamento.
+
+- 2026-09-22 — PDF exportável refatorado: capa limpa, cabeçalho próprio e detalhes por documento em nova página, sem os três resumos agregados da abertura.
+- 2026-09-22 — PDF: Resultados por fonte com situação em destaque, campos reorganizados, ressalvas e acesso ao comprovante.
+
+- 2026-09-22 — PDF: identificação compacta no topo, CPF sem situação/regime e CNPJ com dados disponíveis, sem duplicação.
+
+- 2026-09-23 — PDF: capa de pesquisa documental com responsável, cliente opcional, datas e alcance por tema; apresentação voltada à entrega profissional ao cliente.
+
+- [x] 2026-09-23 — PDF inclui seção final de comprovantes, com todas as páginas dos PDFs/imagens arquivados e links originais; pendências e falhas de incorporação são explícitas. Conversão exige `poppler-utils` (Dockerfile e container app atualizados); preservar dependência ao substituir a imagem fixada no compose.

@@ -16,6 +16,7 @@ use App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
 use App\Support\Documento;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -733,7 +734,7 @@ class CertidaoPedidoService
                 ]);
             }
 
-            $this->notificarPronta($pedido);
+            $this->notificarLoteSeCompleto($pedido);
             $this->notificarWebhookApi($pedido);
         } catch (\Throwable $e) {
             // Certidão já existe (paga/recebida) mas a persistência falhou: guarda o veredito e
@@ -1083,6 +1084,71 @@ class CertidaoPedidoService
         } catch (\Throwable $e) {
             Log::warning('Falha ao avisar webhook da API sobre certidão pronta', [
                 'pedido' => $pedido->id, 'erro' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Decide entre avisar NA HORA (caso comum: 1 pedido por lote) ou esperar o LOTE inteiro
+     * fechar. Sem isto, um pedido de N certidões do mesmo CNPJ virava N e-mails — cada
+     * `CertidaoPedido` avisa assim que A SUA etapa 2 emite, sem saber dos irmãos do mesmo lote
+     * (foi o caso do lote 713, 2026-09-22: 4 certidões do TJMS, 4 e-mails em 3 segundos).
+     *
+     * Lock por lote porque dois pedidos podem terminar a poucos segundos um do outro em WORKERS
+     * diferentes — sem ele, os dois veem "nenhum aberto" ao mesmo tempo e mandam 2 e-mails
+     * agrupados iguais.
+     */
+    private function notificarLoteSeCompleto(CertidaoPedido $pedido): void
+    {
+        $loteId = $pedido->consulta_lote_id;
+
+        if ($loteId === null || CertidaoPedido::where('consulta_lote_id', $loteId)->count() <= 1) {
+            $this->notificarPronta($pedido);
+
+            return;
+        }
+
+        try {
+            Cache::lock("certidao-lote-notificar:{$loteId}", 30)->block(5, function () use ($loteId) {
+                $marcador = "certidao-lote-notificado:{$loteId}";
+                if (Cache::has($marcador)) {
+                    return;
+                }
+
+                $aindaAbertos = CertidaoPedido::where('consulta_lote_id', $loteId)
+                    ->whereIn('estado', CertidaoPedido::ABERTOS)
+                    ->exists();
+
+                if ($aindaAbertos) {
+                    // Outro pedido do mesmo lote ainda não terminou — quem fechar por último notifica.
+                    return;
+                }
+
+                $prontos = CertidaoPedido::where('consulta_lote_id', $loteId)
+                    ->where('estado', CertidaoPedido::BAIXADA)
+                    ->orderBy('id')
+                    ->get();
+
+                if ($prontos->isEmpty()) {
+                    // Lote fechou sem nenhuma certidão entregue (tudo falhou/foi estornado) — nada a avisar.
+                    return;
+                }
+
+                Cache::put($marcador, true, now()->addDays(7));
+
+                Log::info('CertidaoPedido lote pronto', [
+                    'lote' => $loteId, 'pedidos' => $prontos->pluck('id')->all(),
+                ]);
+
+                $primeiro = $prontos->first();
+                // Quem pediu, não o dono da conta: num assento os dois são pessoas diferentes.
+                \App\Support\Mail\DestinatarioConsulta::doLote($loteId, $primeiro->user)
+                    ?->notify(new \App\Notifications\CertidaoLoteProntoNotification($prontos, $loteId));
+            });
+        } catch (\Throwable $e) {
+            // nunca derruba a finalização
+            Log::warning('Falha ao notificar lote de certidões pronto', [
+                'lote' => $loteId, 'pedido' => $pedido->id, 'erro' => $e->getMessage(),
             ]);
         }
     }

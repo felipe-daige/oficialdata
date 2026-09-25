@@ -247,6 +247,8 @@
             progressoTitulo: document.getElementById('progresso-titulo'),
             progressoMensagem: document.getElementById('progresso-mensagem'),
             progressoAvisoLento: document.getElementById('progresso-aviso-lento'),
+            progressoRessalva: document.getElementById('progresso-ressalva'),
+            progressoTimer: document.getElementById('progresso-timer'),
             progressoEtapaLabel: document.getElementById('progresso-etapa-label'),
             progressoBarra: document.getElementById('progresso-barra'),
             progressoPercentual: document.getElementById('progresso-percentual'),
@@ -1206,6 +1208,8 @@
                     inferirUltimaEtapaConcluida(data);
                     updateProgresso(resolvePercentualProgresso(data, 100), resolveMensagemProgresso(data, 'Finalizado'), resolveEtapaLabelProgresso(data));
                     updateAvisoLento(null);
+                    updateRessalva(null);
+                    pararTimerProgresso();
                     state.eventSource.close();
                     state.eventSource = null;
                     pararPolling();
@@ -1247,6 +1251,7 @@
                 atualizarStripEtapas(data);
                 updateProgresso(resolvePercentualProgresso(data), resolveMensagemProgresso(data, 'Processando...'), resolveEtapaLabelProgresso(data));
                 updateAvisoLento(data);
+                updateRessalva(data);
             };
 
             state.eventSource.onerror = function() {
@@ -1288,6 +1293,7 @@
                             atualizarStripEtapas(data);
                             updateProgresso(progressoAtual, resolveMensagemProgresso(data, null), resolveEtapaLabelProgresso(data));
                             updateAvisoLento(data);
+                            updateRessalva(data);
                         }
                     })
                     .catch(function() {}); // silenciar erros de rede
@@ -1381,6 +1387,68 @@
         // Fonte diferente e rápida: aí sim o aviso da anterior perdeu a validade.
         el.classList.add('hidden');
         state.avisoLentoFonte = null;
+    }
+
+    /**
+     * Ressalva de LEITURA da fonte em andamento (`App\Support\RessalvaDeLeitura`, via
+     * `fonte_ressalva` no payload de progresso) — o que o documento NÃO cobre, mostrado enquanto
+     * a fonte é consultada. Mesma lógica "sticky" do `updateAvisoLento`: payload sem `fonte_nome`
+     * é o polling de status do lote (sem essa info), não notícia de que a ressalva acabou.
+     */
+    function updateRessalva(data) {
+        var el = elements.progressoRessalva || document.getElementById('progresso-ressalva');
+        if (!el) return;
+
+        if (!data) {
+            el.classList.add('hidden');
+            state.ressalvaFonte = null;
+            return;
+        }
+
+        if (data.fonte_ressalva) {
+            var fonte = data.fonte_nome ? String(data.fonte_nome) + ': ' : '';
+            el.textContent = 'ℹ️ ' + fonte + String(data.fonte_ressalva);
+            el.classList.remove('hidden');
+            state.ressalvaFonte = data.fonte_nome || true;
+            return;
+        }
+
+        if (!data.fonte_nome) return;
+        if (state.ressalvaFonte && state.ressalvaFonte === data.fonte_nome) return;
+
+        el.classList.add('hidden');
+        state.ressalvaFonte = null;
+    }
+
+    /**
+     * Tempo decorrido desde o início do processamento, contado em JS (não depende do SSE — uma
+     * fonte lenta não emite payload novo por dezenas de segundos, e sem isso o timer ficaria
+     * parado junto com o resto da tela). `iniciarTimerProgresso`/`pararTimerProgresso` são
+     * chamados nas bordas do ciclo: início em `mostrarProgressoInline`, fim nos três estados
+     * terminais do SSE e em `voltarParaFormulario`.
+     */
+    function iniciarTimerProgresso() {
+        pararTimerProgresso();
+        var el = elements.progressoTimer || document.getElementById('progresso-timer');
+        if (!el) return;
+
+        var inicio = Date.now();
+        el.textContent = '00:00';
+        el.classList.remove('hidden');
+
+        state.timerInterval = setInterval(function() {
+            var s = Math.floor((Date.now() - inicio) / 1000);
+            var mm = String(Math.floor(s / 60)).padStart(2, '0');
+            var ss = String(s % 60).padStart(2, '0');
+            el.textContent = mm + ':' + ss;
+        }, 1000);
+    }
+
+    function pararTimerProgresso() {
+        if (state.timerInterval) {
+            clearInterval(state.timerInterval);
+            state.timerInterval = null;
+        }
     }
 
     /**
@@ -1716,8 +1784,10 @@
      * Handler de consulta concluida.
      */
     function onConsultaFinalizada() {
+        pararTimerProgresso();
         updateProgresso(100, 'Finalizado', '');
         updateAvisoLento(null);
+        updateRessalva(null);
         marcarTodasEtapasConcluidas();
         atualizarIconeConsulta('finalizado');
 
@@ -1982,6 +2052,8 @@
      * Handler de erro na consulta.
      */
     function onConsultaErro(mensagem, criticalError) {
+        pararTimerProgresso();
+        updateRessalva(null);
         atualizarIconeConsulta('erro', criticalError || mensagem);
         showInlineErrorMessage(mensagem, voltarParaFormulario, 'consulta-lote', criticalError);
     }
@@ -1995,6 +2067,8 @@
         atualizarIconeConsulta('processando');
         updateProgresso(0, 'Iniciando consulta...', '');
         updateAvisoLento(null);
+        updateRessalva(null);
+        iniciarTimerProgresso();
         if (elements.consultaProgressoErro) elements.consultaProgressoErro.classList.add('hidden');
         if (elements.resultadoConsulta) elements.resultadoConsulta.classList.add('hidden');
 
@@ -2013,6 +2087,8 @@
         state.isExecuting = false;
         state.tabId = generateUUID();
         if (elements.btnGerarRelatorio) elements.btnGerarRelatorio.disabled = false;
+        pararTimerProgresso();
+        updateRessalva(null);
 
         // Parar polling fallback
         if (state._pararPolling) { state._pararPolling(); state._pararPolling = null; }
@@ -2030,6 +2106,7 @@
         updateProgresso(0, 'Iniciando...', '');
         if (elements.consultaProgressoErro) elements.consultaProgressoErro.classList.add('hidden');
         if (elements.resultadoConsulta) elements.resultadoConsulta.classList.add('hidden');
+        if (elements.progressoTimer) { elements.progressoTimer.classList.add('hidden'); elements.progressoTimer.textContent = '00:00'; }
 
         const etapasCard = document.getElementById('etapas-consulta-card');
         if (etapasCard) {

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-17
+atualizado: 2026-09-22
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -489,7 +489,7 @@ Para comparar cadastros lado a lado sem cards de alturas inconsistentes, usar os
 Resultado pago atende primeiro quem precisa interpretar e provar o achado — especialmente advocacia
 e imobiliárias —, não quem conhece o schema do provider. O padrão de `/app/consulta/lote/{id}` é:
 
-1. achado em linguagem direta (`Leitura rápida`);
+1. achado em linguagem direta, sem título auxiliar;
 2. fonte oficial e estado por extenso;
 3. data da consulta e identificação do alvo;
 4. limitações de interpretação;
@@ -500,17 +500,20 @@ e imobiliárias —, não quem conhece o schema do provider. O padrão de `/app/
   divergentes.
 - Resultado único nasce aberto. Lista com vários alvos recolhe o detalhe de cada ficha e usa ação
   textual `Ver resultado completo`; chevron sozinho não comunica a tarefa.
-- Texto de dado usa no mínimo `text-sm` (14 px). Rótulo auxiliar usa `text-xs` ou 11 px; 9–10 px
-  fica restrito a metadado denso, nunca ao conteúdo que decide o parecer.
+- Texto e metadados usam no mínimo 14 px, conforme o piso de legibilidade.
 - Status visível usa palavra inteira (`Nenhum resultado`, `Não concluída`, `Indisponível`), não
   abreviação como `S/DADO`, `N/C` ou `INDISP.`.
-- Informação fiscal (`situação cadastral`, `regime tributário`) é condicional. Não ocupa espaço
-  vazio nem vira eixo da ficha de CPF, processo, imóvel ou patrimônio.
+- O resumo não exibe situação cadastral. Regime tributário, quando disponível para PJ, e data da
+  consulta ficam em uma linha flexível de metadados, sem coluna lateral ou divisória no celular.
 - `Ver comprovante oficial` é ação primária sólida `#1e4679`, com texto branco, 40 px no desktop e
   44 px no mobile. Fica uma única vez na ficha principal; resultado aberto não repete a ação dentro
   da fonte. No celular, PDF abre no visualizador nativo.
 - Card retrátil usa título em 14 px e ação textual `Ver detalhes` / `Ocultar detalhes`; não depende
   de seta pequena para explicar abertura.
+
+- [x] 2026-09-22 — Resumo da consulta compactado: sem título auxiliar/situação cadastral, data em linha e espaçamento vertical reduzido; sinalizações preservadas.
+
+- [x] 2026-09-22 — Cabeçalho do lote compacto: título e contexto em linha flexível, contagem textual ("1 cliente consultado"), Exportar sem largura total no celular e margens reduzidas.
 
 ## Filtros
 

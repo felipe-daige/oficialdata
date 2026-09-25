@@ -35,6 +35,9 @@ class JuntasSessaoVigia
         'jucema' => 'JUCEMA (MA)', 'jucese' => 'JUCESE (SE)', 'jucemg' => 'JUCEMG (MG)',
         'jucisrs' => 'JUCISRS (RS)', 'jucisdf' => 'JUCIS (DF)', 'jucemat' => 'JUCEMAT (MT)',
         'jucems' => 'JUCEMS (MS)', 'jucec' => 'JUCEC (CE)', 'jucea' => 'JUCEA (AM)', 'jucap' => 'JUCAP (AP)',
+        // Não é junta, mas vive do MESMO keep-alive gov.br (`govbr-manter.mjs`) e cai do mesmo jeito:
+        // o CCC da SVRS, que atende a fonte `ccc_ie` (IE de qualquer UF). 2026-09-24.
+        'ccc' => 'CCC · Inscrição Estadual (SVRS)',
     ];
 
     /** Estados que o `govbr-manter.mjs` emite. */

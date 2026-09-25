@@ -175,6 +175,8 @@ dentro.
 | [`plataforma/spa.md`](plataforma/spa.md) · [`plataforma/sidebar.md`](plataforma/sidebar.md) | Interceptor `data-link`, ordem de scripts, navegação e Ctrl+K |
 | [`plataforma/emails/`](plataforma/emails/README.md) | Disparos transacionais, matriz e dark mode |
 | [`plataforma/telegram.md`](plataforma/telegram.md) | Canal de **plantão** do operador (saldo de provedor, fonte fora da venda, canário do RPA). Não é canal de cliente |
+| [`plataforma/whatsapp.md`](plataforma/whatsapp.md) | **Inbox de WhatsApp (Evolution/Baileys)** — contrato, webhook, anexos, `@lid` sem telefone, nova conversa e busca de contatos. 🔴 O `55` que faltava em todo envio e por que falha de envio não pode virar bolha na tela |
+| [`plataforma/perfil-marketing.md`](plataforma/perfil-marketing.md) | **Fila de leads** (`/app/marketing`) — split, fronteira de dados, registro de contato, retorno, e o **mutirão de boas-vindas** com os quatro freios contra ban |
 | [`plataforma/identidade/`](plataforma/identidade/README.md) | Cliente × Participante × papel |
 | [`plataforma/multiusuario/`](plataforma/multiusuario.md) | Conta, membros, convites, papéis, assentos |
 | [`plataforma/lgpd/`](plataforma/lgpd/README.md) · [`plataforma/seguranca/`](plataforma/seguranca/) · [`plataforma/multiusuario.md`](plataforma/multiusuario.md) | Consentimento, aceite, anonimização, hardening, conta e assentos |

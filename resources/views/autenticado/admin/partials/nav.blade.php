@@ -26,7 +26,7 @@
     // Fonte única dos grupos: App\Support\AdminNav. A lista morava aqui até 2026-09-03, quando a
     // sidebar passou a montar o mesmo console no chapéu `admin` — duas cópias divergiriam na
     // primeira tela acrescentada.
-    $_grupos = \App\Support\AdminNav::grupos();
+    $_grupos = \App\Support\AdminNav::gruposPara($actorUser ?? auth()->user());
 
     // Chaves antigas → folha atual. Mantém view legada funcionando durante a transição.
     $_folha = \App\Support\AdminNav::ALIAS[$_tab] ?? $_tab;

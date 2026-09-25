@@ -85,6 +85,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            // Fora de fillable: perfil e cadastro não podem remover a exigência.
+            'password_change_required' => 'boolean',
             'credits' => 'float',
             'terms_accepted_at' => 'datetime',
             'marketing_opt_in' => 'boolean',

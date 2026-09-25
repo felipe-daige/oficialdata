@@ -107,6 +107,7 @@
                 </div>
             @endforeach
         </dl>
+        @include('autenticado.consulta.partials._registro-acoes', ['acoesRegistro' => $acoesRegistro ?? []])
     </li>
 @else
     <li @class([
@@ -122,5 +123,6 @@
             <span class="text-gray-500 select-none" aria-hidden="true">▪</span>
         @endif
         <span class="break-words select-text">{{ $textoRegistro }}</span>
+        @include('autenticado.consulta.partials._registro-acoes', ['acoesRegistro' => $acoesRegistro ?? []])
     </li>
 @endif

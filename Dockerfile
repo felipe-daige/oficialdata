@@ -49,6 +49,7 @@ WORKDIR /var/www/html
 # Instalar dependências do sistema e Nginx + Supervisor
 RUN apt-get update && apt-get install -y \
     nginx \
+    poppler-utils \
     supervisor \
     libicu-dev \
     libzip-dev \

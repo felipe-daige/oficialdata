@@ -36,6 +36,8 @@ test('grupo fiscal lista fontes operacionais e futuras em manutencao', function 
     expect($chaves)->toBe([
         'cadastro', 'cnd_federal',
         'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'cndt', 'sintegra',
+        // IE pelo CCC (2026-09-24) mora ao lado do SINTEGRA: é o mesmo dado, com as 27 UFs.
+        'ccc_ie',
         'receita_situacao_fiscal', 'pref_sp_ccm',
     ]);
 

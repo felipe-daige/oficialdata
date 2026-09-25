@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-28
+atualizado: 2026-09-23
 owner: OficialData
 tags: [sefaz-mg, cnd, cdt, certidao, mtls, certificado-a1, mg, keycloak, oidc]
 ---
@@ -164,8 +164,22 @@ baixar nada (diferente do RPA, que grava em arquivo e devolve caminho relativo).
 | HTTP | Corpo | Quando |
 |---|---|---|
 | `200` | payload acima | emitiu |
-| `403` | `{"message":"Erro de permissão"}` | CNPJ `00000000000191` (Banco do Brasil). **Causa desconhecida** — não é "não inscrito em MG", porque a CEMIG também tem IE `"-"` e emitiu. Mapear como INDETERMINADO e **estornar**, nunca como irregular |
+| `403` | `{"message":"Erro de permissão"}` | CNPJ `00000000000191` (Banco do Brasil) e `09162318000143` (MARBOI, Betim/MG — lote 732 e nova tentativa em 2026-09-23, mesmo `403`). **Causa desconhecida** — não é "não inscrito em MG", porque a CEMIG também tem IE `"-"` e emitiu. Mapear como INDETERMINADO e **estornar**, nunca como irregular |
 | `400` | `{"message":"Erro de validação"}` | IE malformada |
+
+🔴 **`403` da MARBOI investigado em 2026-09-23 — é recusa da ORIGEM para aquele CNPJ, não do nosso acesso:**
+- O titular do gov.br de sistema tentou À MÃO no portal: mesma tela *"Erro de permissão"*.
+- Controle no mesmo dia: `07464960000151` (Piumhi, IE ativa em MG) emitiu `200` Negativa — ter IE em
+  MG **não** explica o `403`, e o portal não mudou desde agosto.
+- `GET /api/consultar/ie/{ie}` com a IE comum da empresa (`0010495220051`, via publica.cnpj.ws) →
+  `400 Erro de validação` em qualquer formato: a porta de IE é só de produtor rural.
+- `X-Environment` (o front manda `internet`): `internet` → mesmo `403`; `intranet` → `401`; outros →
+  `500 Endpoint não encontrado`. Sem o header o comportamento é idêntico ao `internet`.
+- `GET /api/solicitante/{papeis,cnpj,ie}` mostra o vínculo da sessão: só o CNPJ do titular do A1.
+  Hipótese em aberto: a origem só libera o CNPJ recusado para quem é vinculado a ele (empresa ou
+  contador). Caminho de entrega: o próprio contribuinte emite com o acesso dele.
+
+✅ **CNPJ de fora de MG emite** (2026-09-23): `56012420000142` (CAFE UTAM S A, matriz em SP, sem IE em MG) saiu `200`, Negativa. Pela tela o caminho só é escolhido quando a UF do cadastro é MG — empresa de outra UF não chega aqui.
 
 ## 5. O certificado
 

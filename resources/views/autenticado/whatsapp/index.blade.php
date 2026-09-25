@@ -56,6 +56,8 @@
              data-perfil-url="{{ route('app.whatsapp.perfil', ['conversa' => '__ID__']) }}"
              data-ficha-url="{{ route('app.whatsapp.ficha', ['conversa' => '__ID__']) }}"
              data-enviar-url="{{ route('app.whatsapp.enviar', ['conversa' => '__ID__']) }}"
+             data-contatos-url="{{ route('app.whatsapp.contatos') }}"
+             data-iniciar-url="{{ route('app.whatsapp.iniciar') }}"
              data-conversa-atual="{{ $conversaSelecionada?->id }}"
              {{-- `dvh`, não `vh`: no celular a barra de endereço aparece e some, e `100vh` conta
                   sempre a altura MAIOR — a barra de digitação ficava fora da tela justamente
@@ -69,6 +71,14 @@
             <aside id="wa-pane-lista"
                    class="w-full lg:w-80 shrink-0 bg-white rounded border border-gray-300 flex flex-col overflow-hidden {{ ($conversaExplicita ?? false) ? 'max-lg:hidden' : '' }}">
                 <div class="p-2 border-b border-gray-200">
+                    {{-- Primeira coisa da coluna: começar conversa é o que não tinha caminho
+                         nenhum antes — só dava para responder quem já tinha escrito, ou abordar
+                         um lead pelo botão do painel de marketing. --}}
+                    <button type="button" id="wa-nova-btn"
+                            class="admin-action w-full mb-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90"
+                            style="background-color:#15803d">
+                        <span aria-hidden="true">+</span> Nova conversa
+                    </button>
                     {{-- No mobile os chips viram faixa que rola de lado em vez de quebrar em
                          várias linhas: cada linha a menos é uma conversa a mais visível, e a
                          coluna é a tela inteira ali. Em `lg+` volta a quebrar, que é o certo numa
@@ -235,6 +245,60 @@
                 <div class="flex items-center gap-2">
                     <x-botao-modal id="wa-ficha-salvar">Salvar ficha</x-botao-modal>
                     <x-botao-modal variante="saida" id="wa-ficha-fechar">Fechar</x-botao-modal>
+                </div>
+            </x-slot:rodape>
+        </x-modal-painel>
+
+        {{-- Nova conversa: achar a pessoa e mandar a primeira mensagem sem sair da aba.
+
+             A busca cobre três fontes (conversa já existente, agenda do aparelho e base de
+             leads/clientes/participantes) — ver `BuscaContatosService`. Quem não está em nenhuma
+             delas entra pelo campo de número, que é o caso do lead que acabou de passar o
+             contato por telefone. --}}
+        <x-modal-painel id="wa-modal-nova" titulo="Nova conversa" largura="32rem">
+            <div class="space-y-3">
+                <div>
+                    <label for="wa-nova-busca" class="block text-sm text-gray-500 mb-1">Procurar contato</label>
+                    <input type="text" id="wa-nova-busca" autocomplete="off" placeholder="Nome, empresa ou telefone"
+                           class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5">
+                    {{-- Some quando não há o que mostrar em vez de virar caixa vazia com borda:
+                         o modal já nasce com três campos e um bloco morto empurra o botão de
+                         enviar para fora da dobra no celular. --}}
+                    <ul id="wa-nova-resultados" class="hidden mt-1 max-h-56 overflow-y-auto border border-gray-200 rounded divide-y divide-gray-100"></ul>
+                    <p id="wa-nova-vazio" class="hidden text-sm text-gray-500 mt-1">
+                        Ninguém com esse nome. Digite o número abaixo para falar com quem ainda não está na sua lista.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="wa-nova-telefone" class="block text-sm text-gray-500 mb-1">Telefone</label>
+                        <input type="tel" id="wa-nova-telefone" maxlength="20" placeholder="(11) 91234-5678"
+                               class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5">
+                    </div>
+                    <div>
+                        <label for="wa-nova-apelido" class="block text-sm text-gray-500 mb-1">Nome (opcional)</label>
+                        <input type="text" id="wa-nova-apelido" maxlength="120" placeholder="Como você chama esta pessoa"
+                               class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="wa-nova-corpo" class="block text-sm text-gray-500 mb-1">Primeira mensagem</label>
+                    <textarea id="wa-nova-corpo" rows="4" maxlength="4096" placeholder="Escreva a mensagem de boas-vindas"
+                              class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5 resize-y"></textarea>
+                </div>
+
+                <p class="text-sm text-gray-500">
+                    Sai pelo número da OficialData. O nome fica guardado aqui no painel — a agenda do celular não muda.
+                </p>
+                <p id="wa-nova-erro" class="hidden text-sm" style="color:#b91c1c"></p>
+            </div>
+
+            <x-slot:rodape>
+                <div class="flex items-center gap-2">
+                    <x-botao-modal id="wa-nova-enviar">Enviar e abrir conversa</x-botao-modal>
+                    <x-botao-modal variante="saida" id="wa-nova-fechar">Cancelar</x-botao-modal>
                 </div>
             </x-slot:rodape>
         </x-modal-painel>

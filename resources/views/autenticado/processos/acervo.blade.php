@@ -173,9 +173,6 @@
                 @if($modo !== 'clientes')
                     <input type="hidden" name="modo" value="lista">
                 @endif
-                @if($tribunal ?? '')
-                    <input type="hidden" name="tribunal" value="{{ $tribunal }}">
-                @endif
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                     <div class="{{ $areasDisponiveis ? '' : 'lg:col-span-2' }}">
                         <label class="block text-sm font-semibold text-gray-500 mb-1">
@@ -187,6 +184,16 @@
                         <input type="text" name="busca" value="{{ $busca ?? '' }}"
                                placeholder="Cliente, parte, número, classe ou assunto" aria-label="Buscar no acervo"
                                class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    </div>
+
+                    <div>
+                        <label for="acervo-tribunal" class="block text-sm font-semibold text-gray-500 mb-1">Tribunal</label>
+                        <select id="acervo-tribunal" name="tribunal" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
+                            <option value="">Todos os tribunais</option>
+                            @foreach(($tribunaisDisponiveis ?? []) as $codigo => $sigla)
+                                <option value="{{ $codigo }}" @selected(($tribunal ?? '') === $codigo)>{{ $sigla }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     {{-- Só aparece quando o acervo TEM área: filtro de uma opção só é moldura. --}}

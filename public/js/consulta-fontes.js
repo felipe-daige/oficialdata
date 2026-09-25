@@ -2674,20 +2674,41 @@
             return wrap;
         }
 
-        // Marca a fonte `cadastro` (R$ 0,00) no seletor a partir do empty-state da ficha. Só
-        // MARCA — executar continua sendo ação explícita do usuário, como em toda consulta.
-        function marcarFonteCadastro() {
-            var cb = container.querySelector('input[name="fontes[]"][value="cadastro"]');
-            if (!cb || cb.disabled) return false;
-            if (!cb.checked) {
-                cb.checked = true;
-                sincronizar();
+        // Busca o cadastro na Receita (grátis, sem lote) e troca a ficha no lugar. O HTML novo vai
+        // para o cache do alvo, então o próximo renderSelecionados() já nasce preenchido.
+        function consultarCadastro(raiz, a, btn) {
+            var rotulo = btn.innerHTML;
+            btn.disabled = true;
+            btn.textContent = 'Consultando cadastro na Receita…';
+
+            fetch('/app/consulta/alvo/' + a.tipo + '/' + a.id + '/cadastro', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d && d.success && d.ficha_html) {
+                    a.fichaCadastroHtml = d.ficha_html;
+                    raiz.innerHTML = d.ficha_html;
+                    ligarFichaCadastro(raiz, a);
+                    return;
+                }
+                falhou((d && d.error) || 'Não deu pra consultar o cadastro agora.');
+            }).catch(function () {
+                falhou('Não deu pra consultar o cadastro agora.');
+            });
+
+            function falhou(msg) {
+                btn.disabled = false;
+                btn.innerHTML = rotulo;
+                var aviso = raiz.querySelector('[data-ficha-cadastro-erro]');
+                if (!aviso) {
+                    aviso = document.createElement('p');
+                    aviso.setAttribute('data-ficha-cadastro-erro', '');
+                    aviso.className = 'mt-1 text-sm';
+                    aviso.style.color = 'var(--ui-tint-amber-text)';
+                    btn.insertAdjacentElement('afterend', aviso);
+                }
+                aviso.textContent = msg;
             }
-            // O card pode estar em outra página do catálogo: sem trazer a página dele, o
-            // `scrollIntoView` rolaria até um elemento com `display:none` e nada aconteceria.
-            mostrarPaginaDoCard(cb);
-            cb.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            return true;
         }
 
         // Liga os controles da ficha cadastral (injetada como HTML pronto do servidor, então os
@@ -2696,15 +2717,129 @@
         function ligarFichaCadastro(raiz, a) {
             var btnCadastro = raiz.querySelector('[data-ficha-consultar-cadastro]');
             if (btnCadastro) {
-                btnCadastro.addEventListener('click', function () {
-                    if (marcarFonteCadastro()) return;
-                    btnCadastro.disabled = true;
-                    btnCadastro.textContent = 'Consulta cadastral indisponível no momento';
-                });
+                btnCadastro.addEventListener('click', function () { consultarCadastro(raiz, a, btnCadastro); });
+                // Ficha vazia busca sozinha, uma vez por alvo: a fonte `cadastro` é R$ 0,00 e o
+                // botão fica só como "tentar de novo" se a Receita não responder.
+                if (!a.cadastroAutoTentado) {
+                    a.cadastroAutoTentado = true;
+                    consultarCadastro(raiz, a, btnCadastro);
+                }
             }
 
             var caixa = raiz.querySelector('[data-ficha-inscricoes]');
             if (!caixa) return;
+
+            // IE pelo CCC (só admin tem o botão ativo). O servidor grava quando o campo está vazio;
+            // aqui só reflete no input e no cache do alvo, que sobrevive ao re-render.
+            var btnIe = caixa.querySelector('[data-ficha-consultar-ie]');
+            if (btnIe) {
+                btnIe.addEventListener('click', function () {
+                    var aviso = caixa.querySelector('[data-ficha-inscricoes-status]');
+                    var rotulo = btnIe.textContent;
+                    btnIe.disabled = true;
+                    btnIe.textContent = 'Consultando…';
+                    aviso.textContent = 'Consultando o Cadastro Centralizado de Contribuintes…';
+                    aviso.style.color = 'var(--ui-text-muted)';
+                    aviso.classList.remove('hidden');
+
+                    fetch(btnIe.getAttribute('data-url'), {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                    }).then(function (r) { return r.json(); }).then(function (d) {
+                        btnIe.disabled = false;
+                        btnIe.textContent = rotulo;
+                        if (!d || !d.success) {
+                            aviso.textContent = (d && d.error) || 'Não deu pra consultar a IE agora.';
+                            aviso.style.color = 'var(--ui-tint-amber-text)';
+                            return;
+                        }
+                        var situacao = d.situacao_ie ? ' · ' + d.situacao_ie : '';
+                        var registros = d.registros || [];
+                        var inputIe = caixa.querySelector('[data-ficha-inscricao="inscricao_estadual"]');
+                        var opcoes = caixa.querySelector('[data-ficha-ie-opcoes]');
+                        if (opcoes) opcoes.remove();
+
+                        // Grava a IE escolhida pelo endpoint de inscrições (o mesmo do blur do campo).
+                        function usar(ie) {
+                            fetch(caixa.getAttribute('data-salvar-url'), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                                body: JSON.stringify({ inscricao_estadual: ie })
+                            }).then(function (r) { return r.json(); }).then(function (x) {
+                                if (!x || !x.salvo) {
+                                    aviso.textContent = (x && x.error) || 'Não deu pra guardar a IE agora.';
+                                    aviso.style.color = 'var(--ui-tint-amber-text)';
+                                    return;
+                                }
+                                if (inputIe) inputIe.value = ie;
+                                a.inscricoes = a.inscricoes || {};
+                                a.inscricoes.inscricao_estadual = ie;
+                                var lista = caixa.querySelector('[data-ficha-ie-opcoes]');
+                                if (lista) lista.remove();
+                                aviso.textContent = '✓ IE ' + ie + ' guardada no cadastro';
+                                aviso.style.color = 'var(--ui-tint-green-text)';
+                            }).catch(function () {
+                                aviso.textContent = 'Não deu pra guardar a IE agora — tente de novo.';
+                                aviso.style.color = 'var(--ui-tint-amber-text)';
+                            });
+                        }
+
+                        // Uma linha por IE do CCC, com "Usar esta". Aparece quando o servidor NÃO gravou
+                        // por conta própria: ambíguo (várias sem Normal clara) ou divergente do cadastro.
+                        function mostrarOpcoes() {
+                            var ul = document.createElement('ul');
+                            ul.setAttribute('data-ficha-ie-opcoes', '');
+                            ul.className = 'mt-1.5 divide-y divide-gray-100 rounded border border-gray-200';
+                            registros.forEach(function (r) {
+                                var li = document.createElement('li');
+                                li.className = 'flex items-center justify-between gap-2 px-2 py-1.5 text-sm';
+                                var txt = document.createElement('span');
+                                txt.className = 'min-w-0 text-gray-700';
+                                txt.innerHTML = '<span class="font-mono font-semibold"></span> <span class="text-gray-500"></span>';
+                                txt.firstChild.textContent = r.ie;
+                                txt.lastChild.textContent = '· ' + (r.tipo_ie || '') + ' · ' + (r.situacao_ie || '');
+                                var b = document.createElement('button');
+                                b.type = 'button';
+                                b.className = 'shrink-0 rounded border border-gray-300 bg-white px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-50';
+                                b.textContent = (inputIe && inputIe.value.trim() === r.ie) ? 'Em uso' : 'Usar esta';
+                                b.disabled = b.textContent === 'Em uso';
+                                b.addEventListener('click', function () { usar(r.ie); });
+                                li.appendChild(txt);
+                                li.appendChild(b);
+                                ul.appendChild(li);
+                            });
+                            aviso.insertAdjacentElement('afterend', ul);
+                        }
+
+                        if (d.gravou) {
+                            if (inputIe) inputIe.value = d.inscricao_estadual;
+                            a.inscricoes = a.inscricoes || {};
+                            a.inscricoes.inscricao_estadual = d.inscricao_estadual;
+                            aviso.textContent = '✓ IE ' + d.inscricao_estadual + ' (' + d.uf + situacao + ') guardada no cadastro';
+                            aviso.style.color = 'var(--ui-tint-green-text)';
+                            if (registros.length > 1) mostrarOpcoes();
+                        } else if (d.ambiguo) {
+                            aviso.textContent = 'O CCC tem ' + registros.length + ' inscrições estaduais em ' + d.uf
+                                + ' para este CNPJ. Nenhuma foi gravada: escolha a IE da operação.';
+                            aviso.style.color = 'var(--ui-tint-amber-text)';
+                            mostrarOpcoes();
+                        } else if (d.divergente) {
+                            aviso.textContent = 'No CCC a IE em ' + d.uf + ' é ' + d.inscricao_estadual + situacao + ' — diferente da preenchida. Nada foi alterado.';
+                            aviso.style.color = 'var(--ui-tint-amber-text)';
+                            mostrarOpcoes();
+                        } else {
+                            aviso.textContent = '✓ IE confere com o CCC (' + d.uf + situacao + ')';
+                            aviso.style.color = 'var(--ui-tint-green-text)';
+                            if (registros.length > 1) mostrarOpcoes();
+                        }
+                    }).catch(function () {
+                        btnIe.disabled = false;
+                        btnIe.textContent = rotulo;
+                        aviso.textContent = 'Não deu pra consultar a IE agora — tente de novo.';
+                        aviso.style.color = 'var(--ui-tint-amber-text)';
+                    });
+                });
+            }
 
             var status = caixa.querySelector('[data-ficha-inscricoes-status]');
             var inputs = Array.prototype.slice.call(caixa.querySelectorAll('[data-ficha-inscricao]'));

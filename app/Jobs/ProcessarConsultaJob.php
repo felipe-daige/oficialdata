@@ -448,6 +448,10 @@ class ProcessarConsultaJob implements ShouldQueue
             // progresso que a demora é do órgão oficial — o usuário não fecha a página achando
             // que travou. Composto no front com o nome da fonte.
             $motivoLento = (string) config("consultas.fontes_lentas.{$fonte->chave()}", '');
+            // O que ESTA certidão não cobre (App\Support\RessalvaDeLeitura) — declarada no
+            // catálogo (`advocacia.catalogo_fontes.{chave}.especificidades[].leitura`), lida aqui
+            // pra toda fonte que a tiver, não só certidão de tribunal.
+            $ressalvasLeitura = \App\Support\RessalvaDeLeitura::de($fonte->chave());
 
             // Posta ANTES de processar: a barra mostra o grupo atual enquanto a chamada
             // (lenta, com throttle + retry) está em andamento. Postar depois deixava a barra
@@ -459,6 +463,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 progresso: $pct, mensagem: $mensagem,
                 fonteNome: $nomeFonte, fonteIndice: $i + 1, fonteTotal: $totalFontes,
                 avisoLento: $motivoLento !== '' ? $motivoLento : null,
+                ressalva: $ressalvasLeitura !== [] ? implode(' · ', $ressalvasLeitura) : null,
             );
 
             // Já consultada numa tentativa anterior (retry) → não re-chamar nem re-cobrar.
@@ -2172,6 +2177,7 @@ class ProcessarConsultaJob implements ShouldQueue
         ?int $fonteIndice = null,
         ?int $fonteTotal = null,
         ?string $avisoLento = null,
+        ?string $ressalva = null,
     ): void {
         $payload = [
             'tab_id' => $this->tabId,
@@ -2204,6 +2210,13 @@ class ProcessarConsultaJob implements ShouldQueue
         if ($avisoLento !== null) {
             $payload['fonte_lenta'] = true;
             $payload['fonte_aviso_lento'] = $avisoLento;
+        }
+        // `fonte_ressalva`: o que ESTA certidão não cobre (App\Support\RessalvaDeLeitura), visível
+        // enquanto ela está sendo consultada — mesma frase que hoje só aparecia antes de comprar
+        // (card da vitrine) e depois (resultado/e-mail). Some sozinho na fonte seguinte, igual ao
+        // aviso de origem lenta.
+        if ($ressalva !== null) {
+            $payload['fonte_ressalva'] = $ressalva;
         }
 
         Cache::put("progresso:{$this->userId}:{$this->tabId}", $payload, 600);

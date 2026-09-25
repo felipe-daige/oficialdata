@@ -289,3 +289,25 @@ it('a sonda tem teto por ciclo — provedor inteiro fora não vira dezenas de ch
 
     expect(app(PendenciaService::class)->sondas())->toHaveCount(20);
 });
+
+/**
+ * O último degrau (1920 min) somado ao atraso acumulado dos ciclos caía DEPOIS de `expira_em`, e o
+ * `estornarExpiradas()` do comando roda antes do reteste: a 8ª tentativa nunca acontecia. O
+ * reagendamento é travado um minuto antes do prazo.
+ */
+it('reagendar nunca marca o próximo reteste para depois do prazo', function () {
+    $servico = app(PendenciaService::class);
+
+    $p = $servico->pendurar(
+        userId: $this->user->id, loteId: 1, fonte: 'cnd_federal',
+        alvoTipo: 'participante', alvoId: 7, alvoDocumento: null,
+        valorRetido: 2.00, codigo: 615, mensagem: null,
+    );
+    $p->update(['tentativas' => 6, 'expira_em' => now()->addMinutes(100)]);
+
+    $servico->reagendar($p->fresh(), 615, 'ainda fora');
+
+    $p = $p->fresh();
+    expect($p->status)->toBe(ConsultaPendencia::STATUS_AGUARDANDO)
+        ->and($p->proximo_reteste_em->lessThan($p->expira_em))->toBeTrue();
+});

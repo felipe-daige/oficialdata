@@ -60,3 +60,12 @@ test('relato ao Laravel leva so estado e reentrada, por junta', () => {
   assert.deepEqual(corpo, { alvos: { jucees: { estado: 'VIVO', reentrou: false }, jucemg: { estado: 'CAIU', reentrou: true } } });
   assert.ok(!JSON.stringify(corpo).includes('acesso.gov.br'));
 });
+
+test('relato ao Laravel leva juntas e ccc; alvo que o Laravel nao vigia fica de fora (senao 422)', () => {
+  const corpo = montarRelato([
+    { ts: 'x', alvo: 'jucees', estado: 'VIVO', reentrou: false },
+    { ts: 'x', alvo: 'ccc', estado: 'CAIU', reentrou: false },
+    { ts: 'x', alvo: 'tjsp', estado: 'VIVO', reentrou: false },
+  ]);
+  assert.deepEqual(corpo, { alvos: { jucees: { estado: 'VIVO', reentrou: false }, ccc: { estado: 'CAIU', reentrou: false } } });
+});

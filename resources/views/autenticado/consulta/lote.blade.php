@@ -41,10 +41,10 @@
          processando (updated_at), não da consulta original (created_at) — senão marcaria horas. --}}
     data-iniciado-em="{{ optional($statusLote === 'processando' ? $lote->updated_at : $lote->created_at)->timestamp }}"
 >
-    <div class="consulta-resultado__pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="consulta-resultado__cabecalho mb-4 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Resultado da consulta</h1>
+    <div class="consulta-resultado__pagina w-full px-4 sm:px-6 lg:px-8 py-4">
+        <div class="consulta-resultado__cabecalho">
+            <div class="consulta-resultado__titulo-contexto">
+                <h1 class="text-xl font-bold text-gray-900">Resultado da consulta</h1>
                 <div class="consulta-resultado__contexto">
                     <span>Consulta nº {{ $lote->id }}</span>
                     @if($lote->created_at)
@@ -52,6 +52,7 @@
                     @endif
                 </div>
             </div>
+            @if($statusLote !== 'finalizado' || $aguardaPersistencia)
             <div class="consulta-resultado__acoes-topo flex flex-wrap items-center gap-2">
                 {{-- Enquanto ainda não existe resultado navegável, preserva a saída que sempre
                      esteve no cabeçalho. No estado final ela desce para "Próximos passos" e não
@@ -73,6 +74,7 @@
                     </span>
                 @endif
             </div>
+            @endif
         </div>
 
         @if($statusLote === 'finalizado')
@@ -693,8 +695,7 @@
                     @endif
                     <div class="consulta-resultado__titulo-lista flex items-center justify-between gap-3 flex-wrap">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-sm font-semibold text-gray-900">{{ $rotulosAlvo['plural'] }} consultados</span>
-                            <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color:var(--ui-surface-strong)">{{ number_format((int) $resultados->total(), 0, ',', '.') }}</span>
+                            <span class="text-sm font-semibold text-gray-900">{{ number_format((int) $resultados->total(), 0, ',', '.') }} {{ mb_strtolower($resultados->total() === 1 ? $rotulosAlvo['singular'] : $rotulosAlvo['plural']) }} {{ $resultados->total() === 1 ? 'consultado' : 'consultados' }}</span>
                             @if($resultadoUnico)
                                 <span class="whitespace-nowrap rounded px-2.5 py-1 text-sm font-semibold text-white"
                                       style="background-color: {{ $resultadoUnico['status_hex'] }}"

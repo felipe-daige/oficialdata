@@ -79,6 +79,30 @@
     };
 @endphp
 
+
+@once
+<style>
+.consulta-fonte-leitura > button { background:var(--ui-surface, #fff); }
+.consulta-fonte-leitura > button > span:first-child > span:first-child { color:var(--ui-text-muted, #6b7280); font-weight:500; }
+.consulta-fonte-leitura__resultado { display:block; margin-top:5px; font-size:22px; line-height:1.25; color:var(--ui-text, #111827); overflow-wrap:anywhere; }
+.consulta-fonte-leitura__resumo { padding:0 16px 14px; }
+.consulta-fonte-leitura__datas { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:14px; color:var(--ui-text-muted, #6b7280); }
+.consulta-fonte-leitura__datas strong { font-weight:500; }
+.consulta-fonte-leitura__acoes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+.consulta-fonte-leitura__acoes:empty { display:none; }
+.consulta-fonte-leitura__acoes [data-comprovante-posicao], .consulta-fonte-leitura__acoes [data-comprovante-posicao] > div { width:auto; }
+.consulta-fonte-leitura__acoes a { min-height:32px; height:auto; width:auto; max-width:100%; padding:6px 10px; font-size:14px; line-height:20px; }
+.consulta-fonte-leitura__verificador { flex:1 1 260px; min-width:0; }
+.consulta-fonte-leitura__link-linha { display:flex; align-items:center; gap:8px; min-width:0; }
+.consulta-fonte-leitura__acoes a.consulta-fonte-leitura__endereco { min-width:0; min-height:0; padding:0; overflow-wrap:anywhere; color:var(--ui-action, #1e4679); text-decoration:underline; }
+.consulta-fonte-leitura__link-linha .consulta-fonte-leitura__autenticidade { flex-shrink:0; }
+.consulta-fonte-leitura__autenticidade { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--ui-border, #d1d5db); border-radius:4px; color:var(--ui-text-muted, #4b5563); font-weight:500; text-decoration:none; }
+.consulta-fonte-leitura__autenticidade:hover { background:var(--ui-surface-strong, #f3f4f6); }
+.consulta-fonte-leitura__autenticidade:focus-visible { outline:2px solid var(--ui-action, #1e4679); outline-offset:3px; }
+@media(pointer:coarse) { .consulta-fonte-leitura__acoes a { min-height:44px; } }
+</style>
+@endonce
+
 {{-- Motor da compra de páginas adicionais (funções globais + modal de confirmação). Mora fora
      deste arquivo porque a MESMA oferta aparece no grupo por cliente de /app/processos, e duas
      cópias divergiriam justamente na conta que o usuário confere antes de aceitar o débito. --}}
@@ -412,29 +436,176 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                             // Teal comunica "fonte entregue" sem prometer regularidade jurídica.
                             // Verde/vermelho de certidão continua vindo exclusivamente do badge.
                             $acento = $acentoFonte($bloco);
+                            $itensResumo = collect($bloco['itens'] ?? []);
+                            $autenticidadeUrl = $itensResumo->firstWhere('label', 'Conferir autenticidade')['valor'] ?? null;
+                            if (!filter_var($autenticidadeUrl, FILTER_VALIDATE_URL)
+                                || !in_array(strtolower(parse_url($autenticidadeUrl ?? '', PHP_URL_SCHEME) ?? ''), ['https', 'http'], true)) {
+                                $autenticidadeUrl = null;
+                            }
+                            $resultadoEmDestaque = trim((string) ($bloco['badge']['label'] ?? ''));
+                            if ($resultadoEmDestaque === '') {
+                                $resultadoEmDestaque = match (strtoupper($bloco['status_consulta'] ?? '')) {
+                                    'EM_EMISSAO' => 'Em emissão',
+                                    'ERRO', 'FALHA', 'FATAL' => 'Consulta não concluída',
+                                    'INDISPONIVEL' => 'Fonte indisponível',
+                                    'NAO_CONSULTADA' => 'Não consultada',
+                                    'NAO_ENCONTRADO', 'NAO_ENCONTRADA' => 'Nenhum resultado encontrado',
+                                    'SUCESSO' => 'Consulta concluída',
+                                    default => 'Resposta da fonte',
+                                };
+                            }
+                            $datasResumo = $itensResumo->filter(fn ($item) => in_array($item['label'] ?? '', ['Emissão', 'Validade'], true));
                         @endphp
                         {{-- `data-fonte-chave` (e não `id`) porque a partial se repete uma vez por alvo do
                              lote: id duplicado quebraria o âncora. O JS rola até a PRIMEIRA ocorrência. --}}
                         <div class="consulta-fontes-mosaic-card" data-fonte-chave="{{ $bloco['chave'] ?? '' }}" style="--consulta-mosaic-order: {{ $ordem }}">
-                            {{-- Card retrátil (componente DS): o badge no header preserva o status à vista; o
-                                 corpo (mensagem oficial longa, itens, comprovante) só abre sob demanda.
-                                 O PRIMEIRO nasce aberto: quem acabou de pagar pela consulta não deveria
-                                 precisar de um clique para ver o que comprou. --}}
-                            <x-card-retratil :titulo="$bloco['titulo']" :acento="$acento" :truncar-titulo="true"
+                            <x-card-retratil :titulo="$bloco['titulo']" :acento="$acento" class="consulta-fonte-leitura"
                                              :aberto="($bloco['chave'] ?? null) === $primeiraFonteChave || ($bloco['chave'] ?? null) === ($fonteDestaque ?? null)">
-                                <x-slot:badges>
-                                    @if(!empty($bloco['badge']))
-                                        @php
-                                            $badgeTooltip = trim(($bloco['titulo'] ?? '').' · '.($bloco['badge']['label'] ?? '').(!empty($bloco['mensagem']) ? "\n".$bloco['mensagem'] : ''));
-                                        @endphp
-                                        <span class="whitespace-nowrap px-2 py-1 rounded text-sm font-semibold text-white shrink-0 cursor-default"
-                                              style="background-color: {{ $bloco['badge']['hex'] }}"
-                                              title="{{ $badgeTooltip }}"
-                                              aria-label="{{ $badgeTooltip }}">
-                                            {{ $badgeCurto($bloco['badge']['label'] ?? '') }}
-                                        </span>
+                                <x-slot:subheader>
+                                    <strong class="consulta-fonte-leitura__resultado" aria-label="{{ $bloco['titulo'] }} · {{ $resultadoEmDestaque }}">{{ $resultadoEmDestaque }}</strong>
+                                </x-slot:subheader>
+                                <x-slot:resumo>
+                                    <div class="consulta-fonte-leitura__resumo">
+                                        @if(!empty($bloco['mensagem']))
+                                            <p class="text-sm text-gray-600" style="line-height:1.5;overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($bloco['mensagem'], 160) }}</p>
+                                        @endif
+                                        @if($datasResumo->isNotEmpty())
+                                            <div class="consulta-fonte-leitura__datas">
+                                                @foreach($datasResumo as $dataResumo)
+                                                    <span>{{ $dataResumo['label'] }}: <strong>{{ $dataResumo['valor'] }}</strong></span>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                        <div class="consulta-fonte-leitura__acoes">
+                                    @if(empty($bloco['expansao_paginas']) && !empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false) && empty($bloco['comprovante_pendente']) && empty($bloco['comprovante_excluido']) && empty($bloco['comprovante_indisponivel']))
+                                        @include('autenticado.consulta.partials._comprovante-acoes', [
+                                            'comprovantes' => [[
+                                                'comprovante_url' => $bloco['comprovante_url'],
+                                                'titulo' => $bloco['titulo'],
+                                            ]],
+                                            'posicao' => 'resumo-fonte',
+                                        ])
                                     @endif
-                                </x-slot:badges>
+
+                                    {{-- Invólucro que a tela troca quando o PDF oficial chega depois do
+                                         veredito (TJBA). `display:contents` para não mexer no layout
+                                         do card; só existe onde há slot — ver comDocumentoOficial(). --}}
+                                    @if(!empty($bloco['comprovante_slot']))
+                                        <div data-comprovante-slot="{{ $bloco['comprovante_slot'] }}" style="display:contents">
+                                    @endif
+                                    @if(!empty($bloco['comprovante_excluido']))
+                                        {{-- Lápide: o arquivo foi apagado na central de arquivos.
+                                             Fica no lugar do botão porque a pergunta que ele
+                                             responde é "cadê o documento que estava aqui?" — e numa
+                                             conta com equipe quem não apagou também pergunta. --}}
+                                        <p class="inline-flex items-center gap-1.5 text-sm text-gray-500">
+                                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0l1 12h6l1-12m-6 0V4h4v3"/>
+                                            </svg>
+                                            {{ $bloco['comprovante_excluido'] }}
+                                        </p>
+                                    @elseif(!empty($bloco['comprovante_pendente']))
+                                        {{-- O veredito já saiu; o PDF é gerado pelo portal do TRIBUNAL e
+                                             chega pelo BaixarDocumentoTjbaJob. Pedido do dono do produto:
+                                             o botão fica ali, OPACO e sem clique, até o arquivo chegar —
+                                             e esta tela o troca sozinha (script no fim da partial). --}}
+                                        <span data-comprovante-pendente aria-disabled="true"
+                                              title="O tribunal ainda está gerando o documento. Esta tela se atualiza sozinha."
+                                              class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white sm:w-auto"
+                                              style="background-color:var(--ui-action);opacity:.45;cursor:not-allowed">
+                                            <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"/>
+                                                <path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" opacity=".9"/>
+                                            </svg>
+                                            Documento do tribunal a caminho…
+                                        </span>
+                                    @elseif(!empty($bloco['comprovante_indisponivel']))
+                                        {{-- O PDF oficial não vai chegar: grande demais para o portal
+                                             montar, não conferiu com a API, ou esgotou as tentativas. O
+                                             veredito e o número ficam; o texto diz por quê. --}}
+                                        <p class="flex items-start gap-1.5 text-sm text-gray-500">
+                                            <svg class="mt-0.5 w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span>{{ $bloco['comprovante_indisponivel'] }}</span>
+                                        </p>
+                                    @elseif(!empty($bloco['comprovante_url']) && !($ocultarComprovantes ?? false))
+                                        {{-- Comprovante arquivado localmente (rota app.consulta.comprovante):
+                                             `<a>` para a visualização, e a peça `x-preview-arquivo`
+                                             decide a superfície — modal no desktop, aba nativa no
+                                             celular (nenhum navegador de celular pinta PDF em
+                                             iframe). URL externa do órgão não é embutível: segue
+                                             direto em nova aba. Sem `data-link` nos dois casos: o
+                                             SPA não pode injetar arquivo dentro do `#app`. --}}
+                                        @php
+                                            $comprovantePath = parse_url($bloco['comprovante_url'], PHP_URL_PATH) ?: '';
+                                            $comprovanteLocal = str_starts_with($comprovantePath, '/app/consulta/resultado/');
+                                        @endphp
+                                        @if($comprovanteLocal)
+                                            {{-- Documento que o cliente COMPROU mostra os dois caminhos
+                                                 lado a lado; comprovante comum fica só com o "ver".
+                                                 O motivo é o celular: o "ver" abre o PDF na aba nativa,
+                                                 e de lá salvar exige achar o menu do visualizador —
+                                                 caro demais para o arquivo que motivou o pedido. --}}
+                                            <span class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                                                <a href="{{ $bloco['comprovante_url'] }}?preview=1" target="_blank" rel="noopener"
+                                                   data-preview-url="{{ $bloco['comprovante_url'] }}?preview=1"
+                                                   data-download-url="{{ $bloco['comprovante_url'] }}"
+                                                   data-preview-nome="{{ $bloco['titulo'] }}"
+                                                   onclick="return window.abrirPreviewArquivo ? window.abrirPreviewArquivo(event, this) : true"
+                                                   class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
+                                                   style="background-color:var(--ui-action)">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                                    </svg>
+                                                    {{ $bloco['comprovante_rotulo'] ?? 'Ver comprovante oficial' }}
+                                                </a>
+                                                @if(!empty($bloco['comprovante_entrega']))
+                                                    {{-- Sem `data-link`: o SPA não pode injetar um PDF
+                                                         dentro do `#app`. A rota sem `?preview=1` já
+                                                         responde com `Content-Disposition: attachment`. --}}
+                                                    <a href="{{ $bloco['comprovante_url'] }}"
+                                                       class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:w-auto">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14"/>
+                                                        </svg>
+                                                        Baixar
+                                                    </a>
+                                                @endif
+                                            </span>
+                                        @else
+                                            <a href="{{ $bloco['comprovante_url'] }}" target="_blank" rel="noopener noreferrer"
+                                               class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
+                                               style="background-color:var(--ui-action)">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                {{ $bloco['comprovante_rotulo'] ?? 'Ver comprovante oficial' }}
+                                            </a>
+                                        @endif
+                                    @endif
+                                    @if(!empty($bloco['comprovante_slot']))
+                                        </div>
+                                    @endif
+
+                                            @if($autenticidadeUrl)
+                                                <div class="consulta-fonte-leitura__verificador">
+                                                    <span class="text-sm text-gray-500">Conferir autenticidade</span>
+                                                    <span class="consulta-fonte-leitura__link-linha">
+                                                        <a href="{{ $autenticidadeUrl }}" target="_blank" rel="noopener noreferrer"
+                                                           class="consulta-fonte-leitura__endereco">{{ $autenticidadeUrl }}</a>
+                                                        <a href="{{ $autenticidadeUrl }}" target="_blank" rel="noopener noreferrer"
+                                                           class="consulta-fonte-leitura__autenticidade"
+                                                           aria-label="Conferir autenticidade de {{ $bloco['titulo'] }} (abre em nova aba)">
+                                                            Abrir <span aria-hidden="true">↗</span>
+                                                        </a>
+                                                    </span>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </x-slot:resumo>
                                     {{-- Documento pago e ainda em fila: a linha do tempo vem ANTES dos
                                          campos. É a única pergunta que o cliente tem neste estado. --}}
                                     @if(!empty($bloco['acompanhamento']))
@@ -581,6 +752,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                     @if(!empty($bloco['itens']))
                                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                                             @foreach($bloco['itens'] as $item)
+                                                @continue($autenticidadeUrl && ($item['label'] ?? '') === 'Conferir autenticidade')
                                                 <div class="min-w-0">
                                                     <dt class="text-sm font-medium text-gray-500">{{ $item['label'] }}</dt>
                                                     <dd @class(['text-sm text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>
@@ -654,6 +826,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                     @include('autenticado.consulta.partials._registro-estruturado', [
                                                         'linha' => $linha,
                                                         'varianteRegistro' => 'resultado',
+                                                        'acoesRegistro' => $lista['acoes'][$loop->index] ?? [],
                                                     ])
                                                 @endforeach
                                             </ul>
@@ -663,6 +836,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                         @include('autenticado.consulta.partials._registro-estruturado', [
                                                             'linha' => $linha,
                                                             'varianteRegistro' => 'resultado',
+                                                            'acoesRegistro' => $lista['acoes'][$limiteLinhas + $loop->index] ?? [],
                                                         ])
                                                     @endforeach
                                                 </ul>
@@ -897,117 +1071,6 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         @include('autenticado.consulta.partials._svr-tela', ['svr' => $bloco['svr']])
                                     @endif
 
-                                    @if(empty($bloco['expansao_paginas']) && !empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false))
-                                        @include('autenticado.consulta.partials._comprovante-acoes', [
-                                            'comprovantes' => [[
-                                                'comprovante_url' => $bloco['comprovante_url'],
-                                                'titulo' => $bloco['titulo'],
-                                            ]],
-                                            'posicao' => 'resultado-final',
-                                        ])
-                                    @endif
-
-                                    {{-- Invólucro que a tela troca quando o PDF oficial chega depois do
-                                         veredito (TJBA). `display:contents` para não mexer no layout
-                                         do card; só existe onde há slot — ver comDocumentoOficial(). --}}
-                                    @if(!empty($bloco['comprovante_slot']))
-                                        <div data-comprovante-slot="{{ $bloco['comprovante_slot'] }}" style="display:contents">
-                                    @endif
-                                    @if(!empty($bloco['comprovante_excluido']))
-                                        {{-- Lápide: o arquivo foi apagado na central de arquivos.
-                                             Fica no lugar do botão porque a pergunta que ele
-                                             responde é "cadê o documento que estava aqui?" — e numa
-                                             conta com equipe quem não apagou também pergunta. --}}
-                                        <p class="inline-flex items-center gap-1.5 text-sm text-gray-500">
-                                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0l1 12h6l1-12m-6 0V4h4v3"/>
-                                            </svg>
-                                            {{ $bloco['comprovante_excluido'] }}
-                                        </p>
-                                    @elseif(!empty($bloco['comprovante_pendente']))
-                                        {{-- O veredito já saiu; o PDF é gerado pelo portal do TRIBUNAL e
-                                             chega pelo BaixarDocumentoTjbaJob. Pedido do dono do produto:
-                                             o botão fica ali, OPACO e sem clique, até o arquivo chegar —
-                                             e esta tela o troca sozinha (script no fim da partial). --}}
-                                        <span data-comprovante-pendente aria-disabled="true"
-                                              title="O tribunal ainda está gerando o documento. Esta tela se atualiza sozinha."
-                                              class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white sm:w-auto"
-                                              style="background-color:var(--ui-action);opacity:.45;cursor:not-allowed">
-                                            <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"/>
-                                                <path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" opacity=".9"/>
-                                            </svg>
-                                            Documento do tribunal a caminho…
-                                        </span>
-                                    @elseif(!empty($bloco['comprovante_indisponivel']))
-                                        {{-- O PDF oficial não vai chegar: grande demais para o portal
-                                             montar, não conferiu com a API, ou esgotou as tentativas. O
-                                             veredito e o número ficam; o texto diz por quê. --}}
-                                        <p class="flex items-start gap-1.5 text-sm text-gray-500">
-                                            <svg class="mt-0.5 w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                            </svg>
-                                            <span>{{ $bloco['comprovante_indisponivel'] }}</span>
-                                        </p>
-                                    @elseif(!empty($bloco['comprovante_url']) && !($ocultarComprovantes ?? false))
-                                        {{-- Comprovante arquivado localmente (rota app.consulta.comprovante):
-                                             `<a>` para a visualização, e a peça `x-preview-arquivo`
-                                             decide a superfície — modal no desktop, aba nativa no
-                                             celular (nenhum navegador de celular pinta PDF em
-                                             iframe). URL externa do órgão não é embutível: segue
-                                             direto em nova aba. Sem `data-link` nos dois casos: o
-                                             SPA não pode injetar arquivo dentro do `#app`. --}}
-                                        @php
-                                            $comprovantePath = parse_url($bloco['comprovante_url'], PHP_URL_PATH) ?: '';
-                                            $comprovanteLocal = str_starts_with($comprovantePath, '/app/consulta/resultado/');
-                                        @endphp
-                                        @if($comprovanteLocal)
-                                            {{-- Documento que o cliente COMPROU mostra os dois caminhos
-                                                 lado a lado; comprovante comum fica só com o "ver".
-                                                 O motivo é o celular: o "ver" abre o PDF na aba nativa,
-                                                 e de lá salvar exige achar o menu do visualizador —
-                                                 caro demais para o arquivo que motivou o pedido. --}}
-                                            <span class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                                                <a href="{{ $bloco['comprovante_url'] }}?preview=1" target="_blank" rel="noopener"
-                                                   data-preview-url="{{ $bloco['comprovante_url'] }}?preview=1"
-                                                   data-download-url="{{ $bloco['comprovante_url'] }}"
-                                                   data-preview-nome="{{ $bloco['titulo'] }}"
-                                                   onclick="return window.abrirPreviewArquivo ? window.abrirPreviewArquivo(event, this) : true"
-                                                   class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
-                                                   style="background-color:var(--ui-action)">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                                    </svg>
-                                                    {{ $bloco['comprovante_rotulo'] ?? 'Ver comprovante oficial' }}
-                                                </a>
-                                                @if(!empty($bloco['comprovante_entrega']))
-                                                    {{-- Sem `data-link`: o SPA não pode injetar um PDF
-                                                         dentro do `#app`. A rota sem `?preview=1` já
-                                                         responde com `Content-Disposition: attachment`. --}}
-                                                    <a href="{{ $bloco['comprovante_url'] }}"
-                                                       class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:w-auto">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14"/>
-                                                        </svg>
-                                                        Baixar
-                                                    </a>
-                                                @endif
-                                            </span>
-                                        @else
-                                            <a href="{{ $bloco['comprovante_url'] }}" target="_blank" rel="noopener noreferrer"
-                                               class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
-                                               style="background-color:var(--ui-action)">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                </svg>
-                                                {{ $bloco['comprovante_rotulo'] ?? 'Ver comprovante oficial' }}
-                                            </a>
-                                        @endif
-                                    @endif
-                                    @if(!empty($bloco['comprovante_slot']))
-                                        </div>
-                                    @endif
                             </x-card-retratil>
                         </div>
                     @endforeach

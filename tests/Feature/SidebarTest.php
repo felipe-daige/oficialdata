@@ -639,13 +639,15 @@ it('as URIs antigas das telas de conta respondem 301 para a aba', function () {
     actingAs($user)->get('/app/equipe')->assertRedirect('/app/perfil/equipe');
 });
 
-it('menu do usuário mostra somente a visão geral no bloco Admin', function () {
+it('menu do usuário mostra uma única entrada para o Console', function () {
     $user = User::factory()->trialAtivo()->create(['is_admin' => true]);
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
     expect($html)->toContain('href="/app/admin"')
-        ->toContain('>Admin</span>')
+        ->toContain('>Console</span>')
+        ->not->toContain('>Admin</span>')
+        ->not->toContain('>Marketing</span>')
         ->not->toContain('href="/app/admin/usuarios"')
         ->not->toContain('href="/app/admin/comercial"')
         ->not->toContain('href="/app/admin/planos"')

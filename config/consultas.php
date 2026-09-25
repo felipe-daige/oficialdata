@@ -553,7 +553,10 @@ return [
         'saj_certidoes' => [
             // TJMS entrou em 2026-09-11: mesmo produto SAJ (chave de captcha própria, modelos 91–95),
             // com o DOWNLOAD provado sem ato (pedido inexistente → recado "Pedido não encontrado").
-            // O protocolo dele nunca foi exercido; a `certidao_tjms_direta` segue fora da liberação.
+            // 🔴 O protocolo FOI exercido — pedido 10678723, certidão 596652 ENTREGUE (ver
+            // `protocolo_direto` abaixo) — e `certidao_tjms_direta` está LIBERADA desde então. Só o
+            // modelo 91 (cível) tem fonte construída; 92–95 (criminal/falências/crime militar/
+            // inventários) existem no portal mas nunca foram pedidos. Ver `certidoes-distribuicao-tjms.md`.
             'portais' => [
                 'tjsp' => env('SAJ_CERTIDOES_TJSP_URL', 'https://esaj.tjsp.jus.br'),
                 'tjms' => env('SAJ_CERTIDOES_TJMS_URL', 'https://esaj.tjms.jus.br'),
@@ -1850,6 +1853,7 @@ return [
         'cnd_estadual' => 'certidoes_estaduais',
         'cnd_municipal' => 'certidoes_estaduais',
         'sintegra' => 'certidoes_estaduais',
+        'ccc_ie' => 'certidoes_estaduais',
         // Vertical advocacia (grupos novos do strip — só aparecem em lote avulso).
         'certidao_stj' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
@@ -1863,6 +1867,10 @@ return [
         'certidao_tjal_criminal' => 'certidoes_judiciais',
         'certidao_tjal_falencia' => 'certidoes_judiciais',
         'certidao_tjms_direta' => 'certidoes_judiciais',
+        'certidao_tjms_criminal' => 'certidoes_judiciais',
+        'certidao_tjms_falencia' => 'certidoes_judiciais',
+        'certidao_tjms_crime_militar' => 'certidoes_judiciais',
+        'certidao_tjms_inventarios' => 'certidoes_judiciais',
         'certidao_tjrs_civel' => 'certidoes_judiciais',
         'certidao_tjrs_falencia' => 'certidoes_judiciais',
         'certidao_tjrs_familia' => 'certidoes_judiciais',
@@ -2095,6 +2103,7 @@ return [
         'cnd_estadual' => 'CND Estadual (SEFAZ)',
         'cnd_municipal' => 'CND Municipal',
         'sintegra' => 'SINTEGRA',
+        'ccc_ie' => 'Inscrição Estadual (CCC)',
         'certidao_stj' => 'Certidão STJ',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
@@ -2106,6 +2115,10 @@ return [
         // sufixo comia duas linhas do título (que corta em 2) para repetir o chip vizinho.
         'certidao_tjms' => 'Certidão Cível TJMS',
         'certidao_tjms_direta' => 'Certidão Cível TJMS',
+        'certidao_tjms_criminal' => 'Certidão de Distribuição Criminal (TJMS)',
+        'certidao_tjms_falencia' => 'Certidão de Falências e Recuperações (TJMS)',
+        'certidao_tjms_crime_militar' => 'Certidão de Crime Militar (TJMS)',
+        'certidao_tjms_inventarios' => 'Certidão de Inventários e Arrolamento (TJMS)',
         // O TJRS chama os dois documentos de "Certidão Judicial Cível Negativa" — o mesmo título
         // para a cível e para a de falência. O rótulo diz o que foi PESQUISADO, senão os dois
         // cards ficam com o mesmo nome na vitrine e na trilha.
@@ -2854,6 +2867,8 @@ return [
         'cnd_estadual' => (float) env('CONSULTA_CREDITOS_CND_ESTADUAL', 0.40),
         // SINTEGRA: R$ 1,00 por CNPJ.
         'sintegra' => (float) env('CONSULTA_CREDITOS_SINTEGRA', 1.00),
+        // CCC (SVRS): origem gratuita, sem provedor no meio.
+        'ccc_ie' => (float) env('CONSULTA_CREDITOS_CCC_IE', 0.00),
         'cnd_municipal' => (float) env('CONSULTA_CREDITOS_CND_MUNICIPAL', 0.40),
         // Vertical advocacia: custo interno DEFAULT = preço de venda (R$ 1,00) até o
         // header.price real ser observado no smoke — essas fontes só rodam em lote avulso,
@@ -2900,6 +2915,12 @@ return [
         'certidao_tjal_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJAL_CIVEL', 1.00),
         'certidao_tjal_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJAL_CRIMINAL', 1.00),
         'certidao_tjal_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJAL_FALENCIA', 1.00),
+        // TJMS, os 4 modelos que faltavam (2026-09-22): mesma doutrina do TJAL — R$ 0,00 de
+        // provedor (só o captcha, ~R$ 0,01), preço do PRODUTO é R$ 1,00 fixo em `advocacia.precos`.
+        'certidao_tjms_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMS_CRIMINAL', 1.00),
+        'certidao_tjms_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMS_FALENCIA', 1.00),
+        'certidao_tjms_crime_militar' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMS_CRIME_MILITAR', 1.00),
+        'certidao_tjms_inventarios' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMS_INVENTARIOS', 1.00),
         'certidao_tjba_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CIVEL', 1.00),
         'certidao_tjba_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_FALENCIA', 1.00),
         'certidao_tjba_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CRIMINAL', 1.00),

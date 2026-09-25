@@ -16,6 +16,7 @@ use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
+use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -198,6 +199,10 @@ class ProcessosController extends Controller
             'area' => $request->get('area'),
             'grau' => $request->get('grau'),
             'tribunal' => $request->get('tribunal'),
+            'tribunaisDisponiveis' => Processo::where('user_id', $userId)
+                ->whereNotNull('tribunal')->distinct()->pluck('tribunal')
+                ->mapWithKeys(fn ($codigo) => [$codigo => TribunalCnj::sigla($codigo)])
+                ->sort()->all(),
             // Só as áreas que ESTE acervo tem: `<select>` que oferece opção sem resultado é ruído
             // que promete conteúdo inexistente.
             'areasDisponiveis' => Processo::where('user_id', $userId)
@@ -553,8 +558,8 @@ class ProcessosController extends Controller
          * da parte e não mostraria o que aquela assinatura de fato vigia (medido no INSS: 1.246
          * processos, 1.106 do 1º grau misturados a 140 do 2º).
          *
-         * ⚠️ São filtros do LINK, não do acervo — quem entra por `/app/processos/acervo` continua
-         * vendo tudo. Ausente não filtra.
+         * Tribunal também pode ser escolhido no acervo geral e no painel de cada cliente.
+         * Links e formulários usam o mesmo recorte; ausente não filtra.
          *
          * 🔴 O grau é validado contra os valores que existem. Sem isso `?grau=9` viraria
          * `where grau = 9` e devolveria vazio: o usuário leria "não tenho processos" sobre um
@@ -1760,11 +1765,8 @@ class ProcessosController extends Controller
      */
     private function fontesDeBusca(): array
     {
-        // A ordem é a do CATÁLOGO (`config/advocacia.php`, grupo `processual`), não o alfabeto: em
-        // ordem alfabética o TJRJ subia na frente do TJSP, que é o acervo mais procurado e precisa
-        // ser a primeira linha da lista. Iterar `chavesDisponiveis()` (que já vem ordenado pelos
-        // grupos) em vez de ordenar depois mantém uma fonte única de ordenação — tribunal novo
-        // entra na posição em que o catálogo o coloca, sem lista paralela pra manter aqui.
+        // O catálogo decide disponibilidade; a apresentação segue sigla e grau para manter
+        // as instâncias de cada tribunal juntas, independentemente da ordem de inclusão da fonte.
         $vendaveis = [];
 
         foreach ($this->router->fontesVendaveis() as $fonte) {
@@ -1772,6 +1774,7 @@ class ProcessosController extends Controller
         }
 
         $out = [];
+        $ordem = [];
 
         foreach ($this->catalogo->chavesDisponiveis() as $chave) {
             $fonte = $vendaveis[$chave] ?? null;
@@ -1779,6 +1782,11 @@ class ProcessosController extends Controller
             if ($fonte === null) {
                 continue;
             }
+
+            $ordem[$chave] = [
+                TribunalCnj::sigla($fonte->tribunaisAtendidos()[0] ?? ''),
+                min($fonte->grausAtendidos() ?: [1]),
+            ];
 
             $out[] = [
                 'chave' => $chave,
@@ -1792,6 +1800,11 @@ class ProcessosController extends Controller
                 'tipos_pessoa' => array_values(array_map('strtoupper', $fonte->aceitaPessoa())),
             ];
         }
+
+        usort($out, static fn (array $a, array $b): int => strnatcasecmp($ordem[$a['chave']][0], $ordem[$b['chave']][0])
+            ?: ($ordem[$a['chave']][1] <=> $ordem[$b['chave']][1])
+            ?: strcmp($a['chave'], $b['chave'])
+        );
 
         return $out;
     }

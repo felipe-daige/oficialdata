@@ -100,6 +100,7 @@ class ResultadoDetalhePresenter
         'crf_fgts',
         'cndt',
         'sintegra',
+        'ccc_ie',
         // Vertical advocacia (lote avulso) — shape de certidão/lista normalizado p/ o mesmo pipeline.
         'certidao_stj',
         'certidao_trf',
@@ -111,6 +112,10 @@ class ResultadoDetalhePresenter
         'certidao_mpf',
         'certidao_tjms',
         'certidao_tjms_direta',
+        'certidao_tjms_criminal',
+        'certidao_tjms_falencia',
+        'certidao_tjms_crime_militar',
+        'certidao_tjms_inventarios',
         'certidao_tjal_civel',
         'certidao_tjal_criminal',
         'certidao_tjal_falencia',
@@ -452,6 +457,7 @@ class ResultadoDetalhePresenter
         // Irmã do licenciamento e igualmente sem veredito: área contaminada casada por NOME
         // não pode virar chip verde/vermelho sobre o documento consultado.
         'cetesb_areas_contaminadas' => 'CETESB-AC',
+        'ccc_ie' => 'CCC',
         'geosampa_melhoramento_viario' => 'GeoSampa-MV',
         'geosampa_tombamento' => 'GeoSampa-Tomb',
         'geosampa_imovel_notificado' => 'PEUC',
@@ -499,6 +505,10 @@ class ResultadoDetalhePresenter
         'ceat_trt_digital' => 'CEAT-E',
         'certidao_tjms' => 'TJMS',
         'certidao_tjms_direta' => 'TJMS',
+        'certidao_tjms_criminal' => 'TJMS',
+        'certidao_tjms_falencia' => 'TJMS',
+        'certidao_tjms_crime_militar' => 'TJMS',
+        'certidao_tjms_inventarios' => 'TJMS',
         'certidao_tjal_civel' => 'TJAL',
         'certidao_tjal_criminal' => 'TJAL',
         'certidao_tjal_falencia' => 'TJAL',
@@ -733,6 +743,10 @@ class ResultadoDetalhePresenter
         'ceat_trt_digital' => 'O Tribunal Regional do Trabalho (TRT), no acervo eletrônico',
         'certidao_tjms' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
         'certidao_tjms_direta' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
+        'certidao_tjms_criminal' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
+        'certidao_tjms_falencia' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
+        'certidao_tjms_crime_militar' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
+        'certidao_tjms_inventarios' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
         'certidao_tjrs_civel' => 'O Tribunal de Justiça do Rio Grande do Sul (TJRS)',
         'certidao_tjrs_falencia' => 'O Tribunal de Justiça do Rio Grande do Sul (TJRS)',
         'certidao_tjrs_familia' => 'O Tribunal de Justiça do Rio Grande do Sul (TJRS)',
@@ -816,6 +830,7 @@ class ResultadoDetalhePresenter
         'ibama_autuacoes' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'cetesb_licenciamento' => 'A CETESB (órgão ambiental de São Paulo)',
         'cetesb_areas_contaminadas' => 'A CETESB (órgão ambiental de São Paulo)',
+        'ccc_ie' => 'O Cadastro Centralizado de Contribuintes (SVRS/SEFAZ)',
         'geosampa_melhoramento_viario' => 'A Prefeitura de São Paulo (base cartográfica do Município)',
         'geosampa_tombamento' => 'A Prefeitura de São Paulo (CONPRESP, CONDEPHAAT e IPHAN)',
         'geosampa_imovel_notificado' => 'A Prefeitura de São Paulo (SMUL — função social da propriedade)',
@@ -1528,6 +1543,7 @@ class ResultadoDetalhePresenter
                 'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey()),
                 'confirmacao_veicular' => $this->blocoConfirmacaoVeicular($dados[$chave], $resultado->getKey()),
                 'sintegra' => $this->blocoSintegra($dados[$chave], $ufFallback, $resultado->getKey()),
+                'ccc_ie' => $this->blocoCccIe($dados[$chave]),
                 'cadastro_pf' => $this->blocoCadastroPf($dados[$chave], $resultado->getKey()),
                 'quitacao_eleitoral' => $this->blocoQuitacaoEleitoral($dados[$chave], $resultado->getKey()),
                 'mandado_prisao' => $this->blocoMandadoPrisao($dados[$chave]),
@@ -3984,6 +4000,9 @@ class ResultadoDetalhePresenter
             'origem' => 'Origem',
             'cda' => 'CDA',
             'inscricao_estadual' => 'IE',
+            'tipo_ie' => 'Tipo IE',
+            'situacao_cnpj' => 'Situação do CNPJ',
+            'dfe_habilitados' => 'DF-e habilitados',
             'observacao' => 'Observação',
             'tributo' => 'Tributo',
             'andamentos' => 'Andamentos',
@@ -4625,6 +4644,133 @@ class ResultadoDetalhePresenter
         }
 
         return 'A origem informou mais resultados do que entregou nesta consulta. Esta tela mostra somente os registros recebidos; nenhuma página adicional foi cobrada.';
+    }
+
+    /**
+     * O passo seguinte de cada matrícula da Pesquisa Prévia — visualização e inteiro teor —, uma
+     * lista de ações por linha, na MESMA ordem das linhas de "Matrículas encontradas".
+     *
+     * 🔴 Não monta URL nem preço: pergunta ao `OfertasPatrimonio`, que é quem o dossiê de
+     * `/app/bens` e o canvas de investigação já usam. Prefill errado protocola no cartório errado e
+     * emolumento pago não volta — uma segunda cópia da regra é onde isso nasce. Nada aqui cobra: a
+     * oferta é link para o painel à la carte, que cota com o cartório escolhido.
+     *
+     * O bem vem de `bens_encontrados` quando a prévia já foi projetada (é o que carrega o veredito
+     * CONFIRMADO de um inteiro teor comprado, e aí não há mais o que oferecer); sem a linha, um bem
+     * transitório com os mesmos campos que `PatrimonioService::dePesquisaPrevia()` gravaria.
+     * Documento já comprado para a matrícula troca o "Cotar" por "Abrir", como no dossiê.
+     *
+     * @param  list<array<string, mixed>>  $imoveis
+     * @return list<list<array<string, mixed>>>
+     */
+    private function atalhosMatriculaPrevia(array $imoveis, ConsultaResultado $resultado): array
+    {
+        $vazio = array_fill(0, count($imoveis), []);
+        $alvo = $resultado->participante ?: $resultado->cliente;
+        $documento = \App\Support\Documento::normalizar((string) ($alvo?->documento ?? '')) ?? '';
+        $userId = (int) ($alvo?->user_id ?? 0);
+
+        if ($documento === '' || $userId === 0) {
+            return $vazio;
+        }
+
+        $alvoTipo = $resultado->participante_id
+            ? \App\Models\BemEncontrado::ALVO_PARTICIPANTE
+            : \App\Models\BemEncontrado::ALVO_CLIENTE;
+
+        $identidade = fn (array $i) => implode('/', array_filter([
+            trim((string) ($i['cns'] ?? '')),
+            trim((string) ($i['matricula'] ?? '')),
+        ], fn ($v) => $v !== ''));
+
+        $gravados = \App\Models\BemEncontrado::query()
+            ->where('user_id', $userId)
+            ->where('alvo_tipo', $alvoTipo)
+            ->where('alvo_documento', $documento)
+            ->where('tipo', \App\Support\Bem::TIPO_IMOVEL_MATRICULADO)
+            ->whereIn('identificador', array_values(array_filter(array_map($identidade, $imoveis))))
+            ->get()
+            ->keyBy('identificador');
+
+        $patrimonio = app(\App\Services\Patrimonio\PatrimonioService::class);
+        $ofertas = app(\App\Services\Patrimonio\OfertasPatrimonio::class);
+        $catalogo = array_values(array_filter(
+            $ofertas->catalogo($documento),
+            fn (array $o) => in_array($o['chave'], ['registradores_matricula', 'registradores_certidao'], true),
+        ));
+        $comprados = $patrimonio->documentosRegistrais($userId)[$alvoTipo.':'.$documento]['matriculas'] ?? [];
+
+        $saida = [];
+
+        foreach ($imoveis as $i) {
+            $matricula = trim((string) ($i['matricula'] ?? ''));
+
+            // Sem número não há pedido possível: o painel abriria com o campo obrigatório vazio.
+            if ($matricula === '') {
+                $saida[] = [];
+
+                continue;
+            }
+
+            $bem = $gravados->get($identidade($i)) ?? new \App\Models\BemEncontrado([
+                'tipo' => \App\Support\Bem::TIPO_IMOVEL_MATRICULADO,
+                'confianca' => \App\Support\Bem::CONFIANCA_INDICIO,
+                'uf' => strtoupper(trim((string) ($i['uf'] ?? ''))) ?: null,
+                'detalhes' => array_filter([
+                    'matricula' => $matricula,
+                    'cns' => $i['cns'] ?? null,
+                    'cartorio' => $i['cartorio'] ?? null,
+                ]),
+            ]);
+
+            $chaveMatricula = mb_strtoupper(preg_replace('/[^\pL\pN]/u', '', $matricula) ?? '');
+            $docs = collect($comprados[$chaveMatricula] ?? [])->keyBy('fonte');
+
+            $acoes = [];
+            foreach ($ofertas->paraBem($bem, $documento, $catalogo) as $oferta) {
+                $fonte = (string) $oferta['chave'];
+                $doc = $docs->get($fonte);
+                $curto = $fonte === 'registradores_certidao' ? 'certidão' : 'visualização';
+
+                $acoes[] = match (true) {
+                    ($doc['disponivel'] ?? false) === true => [
+                        'fonte' => $fonte,
+                        'estado' => 'comprado',
+                        'rotulo' => 'Abrir '.$curto,
+                        'titulo' => $oferta['titulo'],
+                        'url' => $doc['preview_url'],
+                        'preco_label' => null,
+                        'alerta' => null,
+                    ],
+                    ($doc['em_emissao'] ?? false) === true => [
+                        'fonte' => $fonte,
+                        'estado' => 'em_emissao',
+                        'rotulo' => ucfirst($curto).' em emissão',
+                        'titulo' => $oferta['titulo'],
+                        'url' => null,
+                        'preco_label' => null,
+                        'alerta' => null,
+                    ],
+                    default => [
+                        'fonte' => $fonte,
+                        'estado' => 'cotar',
+                        'rotulo' => (string) ($oferta['botao'] ?? 'Cotar'),
+                        'titulo' => $oferta['titulo'],
+                        'url' => $oferta['url'],
+                        // Emolumento por cartório: o preço sem cartório escolhido é piso de
+                        // vitrine, nunca valor firme (lote 297).
+                        'preco_label' => ($oferta['preco_variavel'] ?? false)
+                            ? 'a partir de '.\App\Support\Dinheiro::brl((float) $oferta['preco'])
+                            : \App\Support\Dinheiro::brl((float) $oferta['preco']),
+                        'alerta' => $oferta['alerta'] ?? null,
+                    ],
+                };
+            }
+
+            $saida[] = $acoes;
+        }
+
+        return $saida;
     }
 
     /**
@@ -5729,7 +5875,12 @@ class ResultadoDetalhePresenter
         // pedido nenhum. As ressalvas vêm coladas na linha DAQUELE cartório: um achado vindo de
         // acervo incompleto vale menos que um achado de acervo íntegro, e o total somado na
         // cobertura não diz de qual dos dois se trata.
-        $imoveis = array_values(array_filter(array_map(function ($i) {
+        $imoveisBrutos = array_values(array_filter(
+            (array) ($d['imoveis'] ?? []),
+            fn ($i) => is_array($i) && $i !== [],
+        ));
+
+        $imoveis = array_map(function ($i) {
             $i = (array) $i;
             $matricula = trim((string) ($i['matricula'] ?? ''));
             $cns = trim((string) ($i['cns'] ?? ''));
@@ -5755,10 +5906,20 @@ class ResultadoDetalhePresenter
                 'CNS' => $cns,
                 'Ressalva' => $ressalvas === [] ? null : '⚠ '.implode('; ', $ressalvas),
             ]);
-        }, (array) ($d['imoveis'] ?? []))));
+        }, $imoveisBrutos);
 
-        if ($imoveis !== []) {
-            $listas[] = $this->lista('Matrículas encontradas', $imoveis);
+        $lista = $this->lista('Matrículas encontradas', $imoveis);
+
+        if ($lista['linhas'] !== []) {
+            // Só na tela: sem o resultado não há alvo, e sem alvo não há para quem cotar. PDF e API
+            // ignoram a chave — lá não existe botão. A contagem casada garante que a ação N é da
+            // linha N (`lista()` descarta linha vazia).
+            if ($chave === 'pesquisa_previa_bens' && $resultado !== null
+                && count($lista['linhas']) === count($imoveisBrutos)) {
+                $lista['acoes'] = $this->atalhosMatriculaPrevia($imoveisBrutos, $resultado);
+            }
+
+            $listas[] = $lista;
         }
 
         // Quadro societário da JUCESP: fica no topo porque é o motivo da consulta. Linha formatada
@@ -6208,6 +6369,56 @@ class ResultadoDetalhePresenter
             $mensagem,
             $this->comprovanteUrl($resultadoId, 'sintegra', $d),
         );
+    }
+
+    /**
+     * IE pelo CCC. Card próprio (e não o genérico de lista) para EVIDENCIAR a resposta: a IE vai no
+     * chip do cabeçalho — visível com o card fechado — e é o primeiro item. Com várias IEs, a lista
+     * mostra todas em ordem de preferência, com o papel de cada uma. Foi o lote 765: o card genérico
+     * listava duas IEs em texto corrido e o usuário não sabia qual usar.
+     *
+     * Chip AZUL, nunca verde/vermelho: `ccc_ie` é fonte de dado (`FonteSemVeredito`), e IE "não
+     * habilitada" é situação cadastral, não irregularidade.
+     */
+    private function blocoCccIe(array $d): array
+    {
+        $status = strtoupper((string) ($d['status_consulta'] ?? ''));
+        $ambigua = (bool) ($d['multiplas_ies'] ?? false);
+        $ie = trim((string) ($d['inscricao_estadual'] ?? $d['ie_sugerida'] ?? ''));
+        $registros = array_values((array) ($d['registros'] ?? []));
+
+        $badge = match (true) {
+            $status === 'SUCESSO' && $ie !== '' => ['label' => "IE {$ie}", 'hex' => '#1d4ed8'],
+            $status === 'NAO_ENCONTRADO' => ['label' => 'Sem IE', 'hex' => CertidaoBadge::HEX_NAO_ENCONTRADA],
+            default => null,
+        };
+
+        $itens = [
+            $this->item($ambigua ? 'IE sugerida' : 'Inscrição estadual', $ie !== '' ? $ie : null),
+            $this->item('Tipo', $d['tipo_ie'] ?? null),
+            $this->item('Situação da IE', $d['situacao'] ?? null),
+            $this->item('UF', $d['uf'] ?? null),
+            $this->item('IEs neste CNPJ na UF', count($registros) > 1 ? count($registros) : null),
+            $this->item(
+                'Gravada no cadastro',
+                $status !== 'SUCESSO' || $ie === '' ? null
+                    : ($ambigua ? 'Não — mais de uma IE; confirme na ficha do consultado' : 'Sim, quando o campo estava vazio'),
+            ),
+            $this->item('Situação do CNPJ', $d['situacao_cnpj'] ?? null),
+            $this->item('DF-e habilitados', $d['dfe_habilitados'] ?? null),
+        ];
+
+        $listas = count($registros) > 1 ? [$this->lista('Inscrições estaduais no CCC', array_map(
+            fn (array $r) => implode(' · ', array_filter([
+                $r['inscricao_estadual'] ?? null,
+                $r['tipo_ie'] ?? null,
+                $r['situacao'] ?? null,
+                $r['observacao'] ?? null,
+            ])),
+            $registros,
+        ))] : [];
+
+        return $this->bloco('ccc_ie', 'Inscrição Estadual (CCC)', $badge, $itens, $listas, $d['mensagem'] ?? null);
     }
 
     /** Linha-resumo do SINTEGRA (o provedor não devolve frase; deriva de situação/UF/IE). */

@@ -594,7 +594,7 @@ it('comprovante arquivado abre em nova aba no celular e em modal no desktop', fu
     expect(substr_count($html, 'Ver comprovante oficial'))->toBe(1);
     expect($html)->toContain('style="background-color:var(--ui-action)"');
     expect($html)->toContain('w-full items-center justify-center');
-    expect($html)->toContain('data-comprovante-posicao="resultado-final"');
+    expect($html)->toContain('data-comprovante-posicao="resumo-fonte"');
     expect(strpos($html, 'Ver comprovante oficial'))->toBeGreaterThan(strpos($html, 'Informações completas'));
     // A peça do modal é única e compartilhada com /app/arquivos.
     expect($html)->toContain('id="preview-arquivo-modal"');

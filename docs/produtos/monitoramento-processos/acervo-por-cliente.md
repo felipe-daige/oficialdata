@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-16
+atualizado: 2026-09-21
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -179,3 +179,5 @@ A prévia não representa homologação com a sessão real do usuário.
 
 - 2026-09-07 — Entrada do acervo em grade de clientes na largura inteira; processos aparecem
   somente após seleção, com retorno à grade e sem consulta automática de grupo.
+
+- [x] 2026-09-21 — Filtro de tribunal visível no acervo geral e por cliente, com opções da conta e seleção preservada na paginação e navegação local.

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-16
+atualizado: 2026-09-21
 owner: OficialData
 tags: [produtos, monitoramento-processos, busca-por-documento]
 ---
@@ -21,6 +21,21 @@ números à mão, um por vez, cada um num modal.
 A ironia é que o motor já fazia o caminho inverso internamente: a `VarreduraProcessos` agrupa por
 parte e consulta **por documento** porque uma chamada cobre até 25 processos pelo preço de uma que
 cobre 1. O que faltava era expor isso na entrada.
+
+## Interface atual (2026-09-21)
+
+Janela compartilhada por painel e acervo, até 1120 px: identificação no topo, tribunais em lista
+única com nome e preço, total/quantidade/ação no rodapé fixo. O corpo do modal rola; a lista de
+tribunais não tem rolagem própria. Campos de cadastro continuam condicionais.
+A lista segue a sigla do tribunal em ordem natural e o grau (1º antes do 2º), mantendo cada
+tribunal junto. TJs ficam em ordem alfabética, seguidos dos TRFs por região. A ordem usa metadados
+da fonte, não a posição no catálogo nem o texto do nome comercial.
+
+O filtro de nome/sigla ignora acentos e caixa; “Somente selecionados” apenas recorta a lista.
+Nenhum filtro visual altera seleção, persistência, total ou fontes enviadas. O status informa
+selecionados fora do filtro. “Todos os tribunais compatíveis” inclui também os resultados ocultos
+pelo filtro. Incompatibilidade CPF/CNPJ continua removendo a fonte da seleção/cobrança.
+Ao reabrir, filtros visuais são limpos e exclusões salvas são restauradas.
 
 ## O que foi feito
 

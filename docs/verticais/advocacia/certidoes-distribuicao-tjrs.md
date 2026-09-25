@@ -276,3 +276,10 @@ seria lido como queda da origem.
   **+4 fontes só de PF** (alvará de folha corrida, criminal de 1º grau e as duas da LC 135/2010).
   O leitor aprendeu as 3 fórmulas novas de negativa e ganhou `rg()`. Achado que mudou o desenho: o
   cível de 2º grau **identifica pelo RG e imprime o nome do cadastro do tribunal** (§4).
+- 2026-09-21 — **Frase de leitura reescrita** nas 6 certidões 1º grau que a tinham (cível, falência,
+  família, orfanológica, insolvência, execução patrimonial/fiscal): de "Pesquisa pelo NOME: o CNPJ
+  impresso na certidão não é validado pelo tribunal." para "TJRS não confere o CNPJ — só o nome.
+  Confira a razão social no PDF antes de confiar na certidão." — cliente não entendia a frase
+  original no card de resultado. Reconfirmado ao vivo com controle A/B/C (tipo 3, mesmo CNPJ real
+  com nome trocado → recusa; CNPJ inventado com nome certo → negativa limpa): o tribunal decide
+  100% pelo nome, CNPJ é só o que sai impresso.

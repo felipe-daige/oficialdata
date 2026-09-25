@@ -11,11 +11,28 @@ tags: [produtos, monitoramento-processos]
 > **Owner:** Felipe
 > **Backlog:** adicionar entrada em `docs/backlog.md`
 
+## Correção da integração em 2026-09-21
+
+- [x] Lote 700: ambos os graus falharam antes da chamada externa porque `ProjudiPublicoProvider` não implementava `ConsultaProvider`. Interface e `nome()` adicionados; teste de regressão cobre `ProviderResolver` → `ProviderObservado`, caminho usado pelos jobs. Lote original sem cobrança e sem consulta ao TJPR.
+
 ## Ajustes recentes de interface
+
+- [x] 2026-09-21 — Logos dos modais padronizadas em quadrados de 40px; TJPR, TJSC e TJAL exibem apenas o símbolo por janela CSS curada, preservando arquivos originais e proporções.
 
 - [x] 2026-09-21 — Logos locais nos modais de cobertura, busca por documento e seleção da vigilância, com componente compartilhado também nas coberturas TRF/CEAT. SVG ou imagens com resolução superior ao tamanho exibido; TRTs usam símbolo nacional da Justiça do Trabalho. TJAL/TJMS usam marcas oficiais no lugar de símbolos estaduais; procedência em `config/orgaos.php`.
 
 - [x] 2026-09-21 — Cobertura dos tribunais em lista compacta com instâncias e valores alinhados, siglas em ordem natural (regiões numéricas), busca preservada e linhas responsivas.
+
+- [x] 2026-09-21 — Modal da chave eproc com identificação destacada, campo em card próprio, orientações resumidas, aviso contextual de substituição/remoção e resultado acessível; ações no rodapé fixo.
+
+- [x] 2026-09-21 — Lista da busca por documento ordenada pela sigla do tribunal e pelo grau:
+  1º e 2º juntos, TJs em ordem alfabética e TRFs por região. Ordem independente do catálogo
+  e dos nomes comerciais; compartilhada por painel e acervo.
+
+- [x] 2026-09-21 — Busca por CPF/CNPJ com janela de até 1120 px, identificação no topo,
+  tribunais em linhas e total/ação no rodapé fixo. Filtros por nome/sigla e somente selecionados
+  afetam só a visualização; fontes ocultas pelo filtro continuam no total e envio. Seleção salva
+  e compatibilidade PF/PJ preservadas. Mesmo componente no painel e acervo.
 
 - [x] 2026-09-20 — **Ampliação RS/SC/PR implementada com gates desligados:** quatro fontes eproc
   nos dois graus de RS/SC e duas fontes SCMPP/Projudi por número no PR. Reutilizam roteamento,
@@ -1015,9 +1032,20 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-09-21 — Logos quadradas de tamanho uniforme em todos os modais que usam `logo-tribunal`.
+
 - 2026-09-21 — Identidade dos tribunais padronizada nos modais com logos locais e proporção preservada.
 
 - 2026-09-21 — Modal compartilhado de cobertura: cards substituídos por linhas e ordenação natural por sigla.
+
+- 2026-09-21 — Ordenação da busca por documento passou a usar tribunal/grau declarados pelas fontes,
+  substituindo a sequência de inclusão no catálogo; teste de ordenação atualizado para painel e acervo.
+
+- 2026-09-21 — Redesign da busca por documento: 22 testes de tela (95 asserções), 3 regressões
+  JavaScript de filtros/cobrança e build passaram. Chromium: 320/390/768/1440 px, claro/escuro,
+  sem overflow horizontal e com total/ação visíveis; envio interceptado comprovou seleção fora
+  do filtro. Suíte de confirmação mantém 4 falhas preexistentes, reproduzidas no HEAD anterior.
+  Nenhuma consulta paga.
 
 - 2026-09-20 — Ampliação Sul implementada e não ativada: 99 testes (75 de fontes/motor e 24 de interface/varredura) passaram, Pint e sintaxe JavaScript conferidos; PR aguarda credencial, RS/SC aguardam desbloqueio/homologação, sem consultas pagas.
 
@@ -1032,3 +1060,5 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - 2026-09-20 — Correção TJSC validada com 74 testes de regressão e Pint; nove soluções Turnstile na homologação (estimativa R$ 0,09, sem débito de cliente). SCMPP passa a descartar complementos conforme §6º.
 
 - 2026-09-20 — TJSC: CPF autorizado retornou nenhum registro nos dois graus; reconhecido marcador real de resposta vazia com 23 testes aprovados. Falta ocorrência positiva por CPF e acompanhamento recorrente; gates desligados.
+
+- [x] 2026-09-21 — Filtro de tribunal visível no acervo geral e por cliente, com opções da conta e seleção preservada na paginação e navegação local.

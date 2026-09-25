@@ -62,8 +62,9 @@
     <div class="px-3 py-2.5">
         @if(empty($itens))
             {{-- Nunca consultado: o caminho certo NÃO é digitar à mão, é consultar — a fonte
-                 `cadastro` custa R$ 0,00 (config/advocacia.php). O botão só marca a fonte no
-                 seletor; quem executa é o usuário, como em qualquer outra consulta. --}}
+                 `cadastro` custa R$ 0,00 (config/advocacia.php). O `consulta-fontes.js` busca
+                 sozinho ao abrir a ficha (`POST /app/consulta/alvo/{tipo}/{id}/cadastro`) e troca
+                 este bloco pela ficha preenchida; o botão fica como "tentar de novo". --}}
             <p class="text-sm text-gray-500 leading-snug">
                 Cadastro ainda sem dados da Receita para este documento.
             </p>
@@ -111,9 +112,25 @@
                     @if(!empty($ficha['edita_inscricao_estadual']))
                         <label class="block">
                             <span class="mb-0.5 block text-sm text-gray-500">Inscrição estadual</span>
-                            <input type="text" maxlength="30" data-ficha-inscricao="inscricao_estadual"
-                                   value="{{ $ficha['inscricao_estadual'] }}" placeholder="ex.: 283456789 ou ISENTO"
-                                   class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none">
+                            <span class="flex gap-1.5">
+                                <input type="text" maxlength="30" data-ficha-inscricao="inscricao_estadual"
+                                       value="{{ $ficha['inscricao_estadual'] }}" placeholder="ex.: 283456789 ou ISENTO"
+                                       class="w-full min-w-0 rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none">
+                                {{-- IE pelo CCC (todas as UFs, R$ 0). Janela fechada: só admin clica; os
+                                     demais veem o botão apagado com "Em breve" (`ConsultaIeCcc`). --}}
+                                @if(!empty($ficha['ie_ccc_liberada']))
+                                    <button type="button" data-ficha-consultar-ie data-url="{{ $ficha['ie_ccc_url'] }}"
+                                            class="shrink-0 whitespace-nowrap rounded border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                                        Consultar IE
+                                    </button>
+                                @else
+                                    <button type="button" disabled aria-disabled="true" title="Consulta de IE em breve"
+                                            class="shrink-0 whitespace-nowrap rounded border border-dashed border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold text-gray-400 cursor-not-allowed">
+                                        Consultar IE
+                                        <span class="ml-1 rounded px-1 py-0.5 text-sm font-semibold text-white" style="background-color: #6b7280">Em breve</span>
+                                    </button>
+                                @endif
+                            </span>
                         </label>
                     @endif
                     <label class="block">

@@ -28,7 +28,13 @@
         </p>
     </div>
 
-    <form method="POST" action="{{ route('app.whatsapp.iniciar-lead', ['lead' => $rascunho['lead']->id]) }}"
+    {{-- 🔴 `id` para o `whatsapp.js` travar o botão no submit. O envio leva ~1,4s (chamada à
+         Evolution antes do redirect), e um formulário HTML puro não dá sinal nenhum nesse tempo:
+         em 2026-09-24 o lead 582 recebeu a mesma boas-vindas duas vezes porque quem clicou achou
+         que não tinha ido. A trava é conforto — quem garante o não-duplicado é a guarda de estado
+         em `IniciarConversaService::conversaJaExiste()`, no servidor. --}}
+    <form method="POST" id="wa-form-rascunho"
+          action="{{ route('app.whatsapp.iniciar-lead', ['lead' => $rascunho['lead']->id]) }}"
           class="border-t border-gray-200 p-3">
         @csrf
         @error('corpo')

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\DataReceiverController;
 use App\Http\Controllers\Api\MercadoPagoWebhookController;
 use App\Http\Controllers\Api\RpaJuntasSessaoController;
+use App\Http\Controllers\Api\WhatsappWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================
@@ -27,6 +28,14 @@ Route::post('/mercado-pago/webhook', MercadoPagoWebhookController::class)
 // Mesmo controller, mesma validação HMAC — atende test mode e produção.
 Route::post('/teste/mercado-pago/webhook', MercadoPagoWebhookController::class)
     ->name('api.mercadopago.webhook.teste');
+
+// ============================================
+// WhatsApp (Evolution) — webhook de mensagens
+// ============================================
+
+// Sem auth de sessão: segredo opaco no path, `hash_equals` no controller.
+Route::post('/whatsapp/webhook/{secret}', WhatsappWebhookController::class)
+    ->name('api.whatsapp.webhook');
 
 // ============================================
 // RPA — relato do keep-alive das sessões das juntas

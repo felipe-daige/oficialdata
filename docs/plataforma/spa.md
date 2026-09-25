@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-09
+atualizado: 2026-09-22
 owner: Codex
 tags: [plataforma, spa]
 ---
@@ -119,3 +119,5 @@ A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#ap
   (`cache-control: no-cache, private`, `vary: Accept-Encoding`). `Vary` não aparecia em lugar nenhum
   do código. Depois do middleware, em produção: página inteira `no-cache, private`; fragmento
   `max-age=0, no-cache, no-store, private`.
+
+- 2026-09-22 — Guarda de contexto do SPA inclui `/app/whatsapp` no console, alinhada ao servidor. Entrada/saída do produto recarrega o layout antes de fetch ou snapshot de histórico; teste em `tests/Frontend/sidebar-contexto.test.mjs`.

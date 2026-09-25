@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-20
+atualizado: 2026-09-23
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
@@ -416,3 +416,17 @@ Validado em raster com a página **cheia até o limite** e ressalvas de 0, 100, 
 caracteres (até 8 linhas), na primeira e na segunda página, mais o BI real de 6 páginas. Suíte
 PDF + Support + RelatorioProcessoPdf: **109 verdes**.
 
+
+## Atualização 2026-09-22 — consulta com capa documental
+
+- [x] Cabeçalho exclusivo da consulta, capa com identificação, emitente, emissão e modelo; removidos Resumo Operacional, Resultados e Análise da Consulta agregados. Esta estrutura substitui o fluxo de abertura descrito acima.
+- [x] Cada CPF/CNPJ começa em nova página, com nome e documento em destaque; fontes, comprovantes, ressalvas e conteúdo fiscal condicional preservados. Tipografia ampliada e blocos longos podem fluir entre páginas.
+- Layout compartilhado aceita `cabecalho` opcional; demais relatórios continuam usando o cabeçalho padrão. Rodapé, QR e política de marca d’água preservados.
+- Validação: 24 testes / 119 asserções (`ConsultaPdfDossieTest`, `ConsultaPdfDetalheTest`, `PdfLayoutTest`); PDFs sintéticos de 2 e 7 páginas renderizados, capa e detalhes revisados visualmente. Pest emitiu aviso de permissão no cache de resultados em `vendor`, sem falha nos testes.
+
+- [x] 2026-09-22 — Seção por documento renomeada para **Resultados**: cada fonte abre com classificação original em destaque, mensagem e ressalvas próximas, campos curtos em duas colunas e textos extensos em largura total; comprovante ao final. Partial `_resultado` não reclassifica estados nem presume regularidade.
+- Validação dos Resultados: 31 testes / 182 asserções; revisão visual do PDF e cenário sintético de nove páginas com todos os registros preservados.
+
+- [x] 2026-09-22 — Identificação unificada no topo, sem tabela e sem repetir nome/documento: CPF mostra nome, CPF e UF disponível; CNPJ acrescenta situação cadastral e regime somente quando informados. Resultados originais das fontes preservados.
+
+- [x] 2026-09-23 — Capa documental: título “Relatório de pesquisa documental”, alvo e CPF/CNPJ em destaque, responsável pela emissão, cliente vinculado quando disponível, período real da consulta em horário de Brasília e emissão separados. Escopo agrupado por tema com fontes presentes no relatório/selecionadas; situação de cada fonte permanece nos resultados. Removidos modelo e contagem redundante para alvo único. Processo/assunto não são campos do lote e não são inferidos.

@@ -77,6 +77,11 @@ it('o chip único é o que muda a decisão de compra', function (string $chave, 
     // ele está lá, com o texto inteiro no tooltip e no resultado.
     'TJDFT processual 1º' => ['tjdft_pje_primeiro_grau', 'Não é certidão', 4],
     'TJDFT processual 2º' => ['tjdft_pje_segundo_grau', 'Não é certidão', 2],
+    // Achado em 2026-09-22: o PDF do TJMS declara, por escrito, que não cobre o sistema EPROC —
+    // mesma lacuna do TJAL, mesmo peso. Empata em peso 3 com "CPF indisponível" (PF é planejada
+    // no catálogo mas `TjmsPedidoFonte::aceitaPessoa()` só opera PJ) — "Sem eproc" vence por ordem
+    // de declaração (sort estável). "Só MS, cível", "2 etapas" e "CPF indisponível" vão pro "+3".
+    'TJMS cível' => ['certidao_tjms', 'Sem eproc', 3],
 ])->group('render');
 
 it('o gap de ORIGEM do TJDFT é declarado antes da compra, com o texto inteiro', function (string $chave) {

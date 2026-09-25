@@ -222,6 +222,13 @@ Route::post('/esqueci-senha', [PasswordResetController::class, 'enviarLinkReset'
 Route::get('/redefinir-senha/{token}', [PasswordResetController::class, 'mostrarFormularioReset'])->name('password.reset');
 Route::post('/redefinir-senha', [PasswordResetController::class, 'resetar'])->middleware('throttle:5,10,senha-redefinir')->name('password.reset.post');
 
+// Porta pessoal de primeiro acesso, anterior a módulos, contexto de conta e aceite de termos.
+Route::middleware(['auth', \App\Http\Middleware\EnsureNaoBloqueado::class, \App\Http\Middleware\ImpersonacaoReadOnly::class])->group(function () {
+    Route::get('/trocar-senha-inicial', [\App\Http\Controllers\Auth\InitialPasswordController::class, 'show'])->name('password.initial.show');
+    Route::post('/trocar-senha-inicial', [\App\Http\Controllers\Auth\InitialPasswordController::class, 'update'])
+        ->middleware('throttle:5,10,senha-inicial')->name('password.initial.update');
+});
+
 // Verificação e troca de e-mail — os dois links são ASSINADOS e públicos de propósito:
 // a posse do link (entregue na caixa alvo) é a prova; exigir sessão só quebraria quem
 // abre o e-mail em outro navegador.
@@ -252,6 +259,8 @@ Route::get('/api/csrf-token', function () {
 Route::middleware([
     'auth',
     \App\Http\Middleware\EnsureNaoBloqueado::class,
+    // Antes do contexto trocar o ator pelo dono da conta.
+    \App\Http\Middleware\RequirePasswordChange::class,
     \App\Http\Middleware\ResolveAccountContext::class,
     // ANTES do gate de propósito: a tentativa barrada (403) é o evento que o gestor precisa
     // ver, e middleware registrado depois do abort nunca a veria. Grava em `terminate()`,
@@ -1053,6 +1062,13 @@ Route::middleware([
             Route::get('/', [WhatsappController::class, 'index'])->name('index');
             Route::get('/lista', [WhatsappController::class, 'lista'])->name('lista');
             Route::get('/stream', [WhatsappController::class, 'stream'])->name('stream');
+            // Busca do modal "Nova conversa": conversas + agenda do aparelho + base (esta última
+            // só para quem passa em `podeAcessarMarketing()`, gate dentro do controller).
+            Route::get('/contatos', [WhatsappController::class, 'contatos'])->name('contatos');
+            // Abordagem a um número que não é lead de ninguém — o caso "nunca conversei com essa
+            // pessoa e ela não está cadastrada". Declarada antes das rotas de `{conversa}`, que
+            // são `whereNumber` e não casariam com `contatos`/`iniciar` de qualquer jeito.
+            Route::post('/iniciar', [WhatsappController::class, 'iniciar'])->name('iniciar');
             // Abordagem iniciada no painel de marketing: o lead ainda não escreveu, então não há
             // `{conversa}` para receber o POST. Declarada ANTES das rotas de conversa por
             // clareza — `lead` não é número e o `whereNumber` já as separaria de qualquer jeito.
@@ -1083,6 +1099,10 @@ Route::middleware([
             // a resposta é um arquivo, e trocá-la pelo miolo de uma view esvaziaria o `#app`.
             Route::get('/exportar.csv', [\App\Http\Controllers\Marketing\MarketingClientesController::class, 'exportarCsv'])->name('exportar');
             Route::get('/ficha/{id}', [\App\Http\Controllers\Marketing\MarketingClientesController::class, 'show'])->name('clientes.show')->whereNumber('id');
+            // Mutirão de boas-vindas. `previa` só calcula (não envia, não agenda); `disparo`
+            // agenda um job por lead, com jitter. Freios em config/marketing.php → 'disparo'.
+            Route::post('/disparo/previa', [\App\Http\Controllers\Marketing\MarketingDisparoController::class, 'previa'])->name('disparo.previa');
+            Route::post('/disparo', [\App\Http\Controllers\Marketing\MarketingDisparoController::class, 'disparar'])->name('disparo');
             Route::post('/ficha/{id}/contatos', [\App\Http\Controllers\Marketing\MarketingContatoController::class, 'store'])->name('clientes.contatos.store')->whereNumber('id');
             Route::delete('/ficha/{id}/contatos/{contato}', [\App\Http\Controllers\Marketing\MarketingContatoController::class, 'destroy'])->name('clientes.contatos.destroy')->whereNumber('id')->whereNumber('contato');
         });
@@ -1394,6 +1414,9 @@ Route::middleware([
         Route::post('/nova/fontes/calcular-custo', [ConsultaController::class, 'calcularCustoFontes'])
             ->middleware('throttle:60,1,fontes-custo')->name('nova.fontes.calcular-custo');
         Route::post('/nova/fontes/executar', [ConsultaController::class, 'executarFontes'])->name('nova.fontes.executar');
+        // Municípios do IBGE por UF, para o "Município da consulta" ser escolhido de lista (lote 748).
+        Route::get('/nova/fontes/municipios', \App\Http\Controllers\Dashboard\MunicipiosIbgeController::class)
+            ->name('nova.fontes.municipios');
         // Municípios que o ONR reconhece na UF, para o campo do cartório virar autocomplete. Lista
         // pública (mesma página de taxas, sem login) e cacheada — o que ela evita é o município
         // digitado errado só aparecer depois da cobrança. GET porque é leitura pura e cacheável.
@@ -1401,9 +1424,6 @@ Route::middleware([
         // do ONR, que é terceiro e sustenta um fluxo PAGO: `cartorio` aceita 1–999 e `municipio` é
         // texto livre, então sem limite um único autenticado enumera combinações, prende workers do
         // PHP e martela a origem de que dependemos para cobrar.
-        // Municípios do IBGE por UF, para o "Município da consulta" ser escolhido de lista (lote 748).
-        Route::get('/nova/fontes/municipios', \App\Http\Controllers\Dashboard\MunicipiosIbgeController::class)
-            ->name('nova.fontes.municipios');
         Route::get('/nova/fontes/municipios-cartorio', [ConsultaController::class, 'municipiosCartorio'])
             ->middleware('throttle:60,1,cartorio-municipios')
             ->name('nova.fontes.municipios-cartorio');
@@ -1428,6 +1448,16 @@ Route::middleware([
         // IE/IM na ficha do painel: a RFB não publica nenhuma das duas, então elas só entram por
         // EFD/XML/colheita da CND ou À MÃO — e a CND Municipal manda o usuário "cadastrar a IM"
         // exatamente aqui. Único campo editável da ficha; o resto é read-only (a RFB manda).
+        // Ficha PJ vazia no painel: busca o cadastro na Receita (fonte `cadastro`, R$ 0,00) e grava
+        // na hora, sem lote. O front dispara sozinho ao abrir a ficha.
+        Route::post('/alvo/{tipo}/{id}/cadastro', [ConsultaController::class, 'consultarCadastroAlvo'])
+            ->middleware('throttle:30,1,alvo-cadastro')
+            ->name('alvo.cadastro')->where('tipo', 'participante|cliente')->whereNumber('id');
+        // IE pelo CCC (todas as UFs, R$ 0) — janela fechada, só admin (`ConsultaIeCcc`).
+        // Espera o atendente do `rpa-1` responder, por isso o throttle curto.
+        Route::post('/alvo/{tipo}/{id}/ie', [ConsultaController::class, 'consultarIeAlvo'])
+            ->middleware('throttle:20,1,alvo-ie')
+            ->name('alvo.ie')->where('tipo', 'participante|cliente')->whereNumber('id');
         Route::post('/alvo/{tipo}/{id}/inscricoes', [ConsultaController::class, 'salvarInscricoesAlvo'])->name('alvo.inscricoes')->where('tipo', 'participante|cliente')->whereNumber('id');
         Route::post('/nova/adicionar-cnpj', [ConsultaController::class, 'adicionarCnpj'])->name('nova.adicionar-cnpj');
         // Resolver alvo digitado na hora (CPF/CNPJ fora do sistema) no painel à la carte:

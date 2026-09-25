@@ -105,3 +105,14 @@ it('o aviso diz o que fazer, no e-mail e no Telegram', function () {
     expect(implode(' ', $mail->introLines))->toContain('login-humano-vnc.sh');
     expect($telegram)->toContain('JUCEES')->toContain('login');
 });
+
+it('o CCC entra na mesma vigilância: queda avisa o admin com o passo do atendente', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+    $caidas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->registrar(['ccc' => ['estado' => 'CAIU']]);
+
+    expect($caidas)->toBe(['ccc']);
+    \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\JuntaSessaoCaiuAdmin::class,
+        fn ($n) => str_contains($n->toMail($admin)->render(), 'atendente --rotulo govbr'));
+});

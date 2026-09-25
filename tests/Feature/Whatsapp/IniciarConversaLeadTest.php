@@ -80,23 +80,28 @@ it('envia a primeira mensagem, cria a conversa e registra o contato', function (
     expect($contato->proximo_contato_em)->toBeNull();
 
     // Http::assertSent: ninguém checava o que de fato saiu para o provedor — só o que voltou.
-    // O `number` tem de ser o telefone CANÔNICO do lead, nunca o corpo cru do formulário.
+    // O `number` tem de ser o telefone do lead COM código do país: este teste afirmava
+    // `67999844366` (o canônico cru) e passava, porque era exatamente o que o código fazia — e a
+    // Evolution devolvia 400 `exists:false` em cima disso. Ver `EvolutionWhatsappService::destino()`
+    // e `tests/Feature/Whatsapp/DestinoEnvioTest.php`.
     Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
         if (! str_contains($request->url(), '/message/sendText/')) {
             return false;
         }
 
-        return ($request['number'] ?? null) === '67999844366';
+        return ($request['number'] ?? null) === '5567999844366';
     });
 });
 
-it('reusa a conversa existente em vez de abrir uma segunda para a mesma pessoa', function () {
-    // Sequência de 2 respostas: mesmo jid (é ele que decide a conversa), `id` diferente — a
-    // Evolution nunca repete o id de mensagem, e `whatsapp_mensagens` tem unique
-    // `(whatsapp_conversa_id, remote_message_id)`; reenviar o mesmo id faria o 2º insert colidir.
-    // Um segundo `Http::fake()` não SUBSTITUI o primeiro stub (o cliente resolve pelo primeiro
-    // padrão que casar, então o registro mais novo nunca seria consultado) — por isso a sequência
-    // num `fake()` só.
+it('não manda a boas-vindas duas vezes quando o botão é clicado de novo', function () {
+    // 🔴 Bug de PRODUÇÃO, 2026-09-24 20:30:57 e 20:30:59: o lead 582 recebeu a mesma mensagem
+    // duas vezes. Este teste existia e afirmava o CONTRÁRIO ("reusa a conversa e grava as duas
+    // mensagens") — descrevia o que o código fazia, não o que devia fazer.
+    //
+    // ⚠️ Trava de botão no front NÃO resolveria: os dois POSTs vieram com 2s de intervalo e o
+    // primeiro já tinha terminado (1,39s). Não foi clique duplo, foi clicar, esperar e clicar de
+    // novo — nenhum mutex pega isso. A guarda é de ESTADO: quem já tem conversa já foi abordado,
+    // e "iniciar" deixou de ser a operação certa.
     Http::fake([
         '*/message/sendText/*' => Http::sequence()
             ->push(['key' => ['remoteJid' => '5567999844366@s.whatsapp.net', 'id' => 'MSG-1']], 200)
@@ -107,10 +112,27 @@ it('reusa a conversa existente em vez de abrir uma segunda para a mesma pessoa',
     actingAs($this->marketing)->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Segunda']);
 
     expect(WhatsappConversa::count())->toBe(1);
-    expect(WhatsappMensagem::count())->toBe(2);
-    // Duas mensagens, UMA abordagem: o registro conta quem já foi abordado, não quantas
-    // mensagens saíram.
+    expect(WhatsappMensagem::count())->toBe(1);
+    expect(WhatsappMensagem::first()->corpo)->toBe('Primeira');
     expect(ContatoMarketing::count())->toBe(1);
+
+    // Uma chamada só à origem: a segunda nem chega a gastar envio.
+    Http::assertSentCount(1);
+});
+
+it('a segunda tentativa leva para a conversa, avisando que já foi abordado', function () {
+    // Recusar em silêncio deixaria a pessoa sem saber se mandou ou não, e clicando de novo. O
+    // destino certo é a thread, onde ela vê a mensagem que já saiu.
+    respostaEvolution();
+
+    actingAs($this->marketing)->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Primeira']);
+
+    $conversa = WhatsappConversa::first();
+
+    actingAs($this->marketing)
+        ->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Segunda'])
+        ->assertRedirect(route('app.whatsapp.index', ['conversa' => $conversa->id]))
+        ->assertSessionHas('aviso');
 });
 
 it('não rouba o dono de uma conversa que outro agente já assumiu', function () {

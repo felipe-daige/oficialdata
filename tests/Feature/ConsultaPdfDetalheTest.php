@@ -86,8 +86,9 @@ it('PDF da consulta estende o layout-mestre e colore o risco', function () {
     expect($html)->toContain('OficialData');
     // risco colorido por token (algum badge com background-color hex)
     expect($html)->toContain('background-color:');
-    // estrutura nova: seção de certidões por CNPJ
-    expect($html)->toContain('Certidões');
+    // Resultado de cada fonte aparece antes dos campos e do comprovante.
+    expect($html)->toContain('>Resultados</div>')->toContain('Resultado da fonte')
+        ->not->toContain('Certidões &amp; comprovantes');
     // nao duplica o brand block do layout antigo
     expect($html)->not->toContain('Identificação do Relatório');
 });
@@ -135,4 +136,32 @@ it('dadosRelatorio inclui chave analise com por_fonte', function () {
 
     expect($dados)->toHaveKey('analise');
     expect($dados['analise']['por_fonte'])->toBeArray();
+});
+
+it('capa identifica cliente e datas reais sem confundir emissão com consulta', function () {
+    $user = User::factory()->create();
+    $lote = pdfDetLote($user);
+    $resultado = pdfDetResultado($lote, $user);
+    $resultado->update(['consultado_em' => '2026-09-21 15:30:00']);
+    $lote->update(['cliente_id' => $resultado->participante->cliente_id]);
+
+    $dados = app(ConsultaReportService::class)->dadosRelatorio($lote, 'advogado');
+    expect($dados['capa']['periodo_consulta'])->toBe('21/09/2026 12:30')
+        ->and($dados['capa']['cliente'])->not->toBeEmpty()
+        ->and(collect($dados['capa']['escopo'])->flatten()->implode(' · '))->toContain('CND Federal', 'CNDT');
+
+    $html = view('reports.consulta-lote._capa', $dados)->render();
+    expect($html)->toContain('Fornecedor Detalhe', 'Responsável pela emissão', 'Cliente vinculado', 'Alcance da pesquisa', '21/09/2026 12:30')
+        ->not->toContain('Modelo do relatório', '>Documentos<', 'Parecer jurídico');
+});
+
+it('capa sem consulta registrada não usa data de emissão como data da consulta', function () {
+    $user = User::factory()->create();
+    $lote = pdfDetLote($user);
+    $dados = app(ConsultaReportService::class)->dadosRelatorio($lote, 'advogado');
+
+    expect($dados['capa']['periodo_consulta'])->toBeNull();
+    expect(view('reports.consulta-lote._capa', $dados)->render())
+        ->toContain('Sem data de consulta registrada')
+        ->not->toContain('Cliente vinculado');
 });
