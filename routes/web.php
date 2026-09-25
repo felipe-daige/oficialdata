@@ -380,8 +380,6 @@ Route::middleware([
         Route::post('/exportar/pdf', [AtualizacaoJudicialController::class, 'exportarPdf'])->name('exportar.pdf');
         Route::post('/exportar/excel', [AtualizacaoJudicialController::class, 'exportarExcel'])->name('exportar.excel');
         Route::post('/', [AtualizacaoJudicialController::class, 'store'])->name('store');
-        // Busca da etapa 1 do assistente — literal, então ANTES de /{calculo}.
-        Route::get('/processos', [AtualizacaoJudicialController::class, 'processos'])->name('processos');
         Route::get('/{calculo}', [AtualizacaoJudicialController::class, 'show'])->whereNumber('calculo')->name('show');
         Route::put('/{calculo}', [AtualizacaoJudicialController::class, 'update'])->whereNumber('calculo')->name('update');
         Route::delete('/{calculo}', [AtualizacaoJudicialController::class, 'destroy'])->whereNumber('calculo')->name('destroy');

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, calculos]
 ---
@@ -257,3 +257,5 @@ Ver [atualizacao-judicial.md](atualizacao-judicial.md) e [custo-processo.md](cus
 | 2026-07-31 | "Como funciona" migra da listagem para o editor de cada calculadora |
 | 2026-07-31 | Listagens separadas viram `/app/calculos`; sidebar passa de dois itens para um; modal vira a única porta de criação |
 | 2026-09-24 | Crítica de cliente ("informação demais", não achou o cálculo de sentença): a atualização ganha um **assistente em etapas** (cumprimento de sentença com/sem art. 523 + atualizar um valor) como porta padrão; o editor completo vira modo avançado. Ver [assistente.md](assistente.md) |
+| 2026-09-25 | Assistente enxuto: sentença 7→4 etapas (Partes · Condenação · Índice e juros · Honorários; art. 523 vira checkbox opcional), atualização 4→2; busca no acervo e rota `/processos` removidas; passos com resumo no lugar dos chips. Ver [assistente.md](assistente.md) §2 |
+| 2026-09-25 | Resultado do assistente redesenhado: composição com barra e subtotal, "Parâmetros do cálculo" com volta por etapa, Voltar sempre visível, copy jurídica, frase de regime do preset (não "Personalizado"). Ver [assistente.md](assistente.md) §3 |

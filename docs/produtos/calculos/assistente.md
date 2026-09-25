@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-24
+atualizado: 2026-09-25
 owner: Felipe
 tags: [produtos, calculos, assistente, cumprimento-de-sentenca]
 ---
@@ -61,81 +61,100 @@ O `PaletteRegistry` (Ctrl+K) ganha "Cumprimento de sentença" apontando para o f
 
 ## 2. As etapas
 
-Uma pergunta por tela. Barra "Etapa N de M", botões **Voltar** / **Continuar**. Cada tela tem no
-máximo **uma frase** de ajuda.
+Revisto em 2026-09-25 (pedido do Felipe: etapas mais enxutas). Uma **tela por assunto**, não uma
+pergunta por tela: sentença caiu de 7 para 4 etapas, atualização de 4 para 2. Passos no topo
+(`N. Nome` + resumo da resposta embaixo; os já respondidos voltam por clique — substituíram os
+chips), **Voltar** / **Continuar**, no máximo uma frase de ajuda por bloco.
 
-### Fluxo `sentenca` — 7 etapas
+### Fluxo `sentenca` — 4 etapas (`partes`, `condenacao`, `correcao`, `honorarios`)
 
-| # | Pergunta | Opções | Ajuda (uma frase) |
+| # | Tela | Campos | Ajuda |
 |---|---|---|---|
-| 1 | É de um processo do seu acervo? | busca por número/parte · "Não, cálculo avulso" | Puxa número, partes, cliente e valor da causa |
-| 2 | Contra quem é a condenação? | Particular · Fazenda Pública | Define as regras legais de correção e juros |
-| 3 | Qual o valor da condenação e desde quando corrige? | valor + caso: dano moral · dano material · contrato/outro → data | Dano moral: data da sentença (Súm. 362 STJ). Dano material: data do prejuízo (Súm. 43). Contrato: vencimento |
-| 4 | Desde quando correm os juros? | citação · evento danoso · outra data → data | Contratual: citação (art. 405 CC). Extracontratual: evento danoso (Súm. 54) |
-| 5 | A sentença fixou índice e juros próprios? | "Não, usar o padrão legal" (recomendado) · "Sim" → índice + taxa % a.m. + "Aplicar a virada legal a partir de {data}?" (padrão Sim) | O padrão aparece por extenso numa frase (ver §5) |
-| 6 | O réu foi intimado para pagar e não pagou em 15 dias? | Sim → data da intimação · Não | Sim soma multa de 10% e honorários de 10% (art. 523 §1º) |
-| 7 | A sentença fixou honorários de sucumbência? | % · valor fixo · não | — |
+| 1 | Quem são as partes? | autor · réu · número · cliente (todos opcionais, só identificam o PDF) + **o réu é** Particular / Fazenda Pública (obrigatório) | Define as regras legais de correção e juros |
+| 2 | Qual a condenação? | tipo (dano moral · material · contrato/outro) + valor + corrige desde · **juros desde** citação / evento / outra + data | Súm. 362 / 43 conforme o tipo; art. 405 CC × Súm. 54 |
+| 3 | Qual índice e taxa de juros? | "Padrão legal" (recomendado, frase do §5) · "Os que a sentença fixou" → índice + taxa + virada legal | — |
+| 4 | Há honorários de sucumbência? | não · percentual · valor fixo + **checkbox** "Réu intimado e não pagou em 15 dias" → data da intimação | Soma multa 10% + honorários 10% (art. 523 §1º) |
 | ✓ | Resultado | §3 | |
 
-Com processo escolhido na etapa 1 (e até a parte 3 existir), o valor da causa e a distribuição
-são só **sugestões** nas etapas 3–4, com a origem escrita ("valor da causa em 12/08/2025, do
-processo"). O valor da causa não é a condenação — a tela diz isso.
+- **Art. 523 deixou de ser etapa** — é o caso menos comum; virou checkbox desmarcado por padrão no
+  fim da etapa 4 (`intimado_523: false` no estado inicial).
+- **A busca "É de um processo do seu acervo?" foi removida** (e com ela a rota
+  `GET /app/atualizacao-judicial/processos`). A identificação é a padrão do cálculo, digitada na
+  etapa 1. `?processo=` continua pré-preenchendo partes, número, cliente e a sugestão de valor da
+  causa (só sugestão — "é o valor pedido, não o da condenação").
 
-### Fluxo `atualizacao` — 4 etapas
+### Fluxo `atualizacao` — 2 etapas (`valor`, `indices`)
 
-1. Valor e data do valor.
-2. Até quando? (padrão: hoje).
-3. Índice (padrão: IPCA (IBGE); lista curta com os de uso comum, o resto em "outros").
-4. Juros? Não · % ao mês (+ desde quando, padrão = data do valor).
+1. Valor · data do valor · atualizar até (padrão: hoje).
+2. Índice (padrão IPCA; comuns + "outros") · juros: sem / com % ao mês (+ desde, padrão = data do valor).
 
-→ Resultado.
+Identificação (partes, número, cliente) fica recolhida no resultado: "Identificação no PDF (opcional)".
 
 ### Regras de tela (o que mantém a tela limpa)
 
 - **Sem total ao vivo durante as perguntas.** O número só aparece no resultado. A prévia não é
   chamada até a última etapa.
-- **Trilha de respostas:** chips finos no topo ("Particular · R$ 50.000 em 10/03/2024 · Juros
-  desde 14/03/2024 …"). Clicar num chip volta àquela etapa sem perder as demais.
-- **Identificação não é etapa.** Título sugerido automaticamente ("Cumprimento de sentença —
-  {autor} × {réu}", ou "Cumprimento de sentença — {data}" sem partes); editável só na hora de
-  salvar. Partes, número e cliente vêm do processo quando houver, e ficam editáveis no resultado.
-- **Validação por etapa:** "Continuar" só habilita com a etapa válida; mensagem em uma linha,
-  junto do campo.
-- **"Como funciona"** (o partial de 17 KB) sai do topo. Vira link "Como chegamos nesse número" no
-  resultado e link discreto no avançado.
-- Design system DANFE, cor de badge inline (`style="background-color: #hex"`), texto sem emoji
-  (memória `feedback_tom_mensagens_cliente`).
+- **Título sugerido** ("Cumprimento de sentença — {autor} × {réu}", ou a data sem partes),
+  editável no resultado.
+- **Validação por etapa:** "Continuar" só habilita com a etapa válida; mensagem em uma linha.
+- Opções em cartão com estado marcado por `:has(input:checked)` — CSS local no blade (sem classe
+  Tailwind nova, sem rebuild).
+- **"Como funciona"** (o partial de 17 KB) sai do topo. Vira "Como chegamos nesse número" no
+  resultado.
+- Design system DANFE, texto sem emoji (memória `feedback_tom_mensagens_cliente`).
 
 ## 3. Resultado
 
+Revisto em 2026-09-25 (crítica do Felipe: "tela de resultado muito ruim"; copy para advogado).
+
 ```
-Cumprimento de sentença — Fulano × Banco X            [Editar respostas]
+← Voltar para as respostas
 
-   Total devido em 24/09/2026
-   R$ 83.412,57
+Cumprimento de sentença — Maria Souza × Banco X           (título editável)
+Processo 0801234-56.2023.8.12.0001
 
-   Valor da condenação           R$ 50.000,00
-   Correção (IPCA)               R$  6.210,33
-   Juros                         R$ 12.004,11
-   Multa art. 523 (10%)          R$  6.821,44
-   Honorários art. 523 (10%)     R$  6.821,44
-   Honorários de sucumbência     R$  1.555,25
-   ────────────────────────────────────────
-   Total                         R$ 83.412,57
+TOTAL DO DÉBITO
+R$ 107.744,87
+atualizado até [25/09/2026]
+Índices oficiais publicados até 08/2026. Os meses posteriores entram assim que divulgados.
+[■■■■■■■■■■■■■■■■■■■■■|■■■|■■■■■■|■■■■■■■]   barra de composição
 
-   Ressalva (só se houver): …
+■ Principal                        R$ 50.000,00   Condenação; correção desde 10/03/2023
+■ Correção monetária               R$  8.152,89   Fator acumulado 1,163058
+■ Juros de mora                    R$ 21.658,13   Desde 14/11/2022
+Débito atualizado (principal corrigido + juros)   R$ 79.811,02
+■ Multa de 10%                     R$  7.981,10   Art. 523, §1º, CPC
+■ Honorários advocatícios de 10%   R$  7.981,10   Fase de cumprimento
+■ Honorários sucumbenciais         R$ 11.971,65   15% sobre o débito atualizado
+═══════════════════════════════════════════════
+Total do débito                    R$ 107.744,87
 
-   [ Baixar PDF ]  [ Excel ]  [ Salvar ]
+[Salvar cálculo | Salvar alterações]  [Baixar PDF]  [Planilha Excel]
 
-   ▸ Como chegamos nesse número   (memória por fase, índices, fontes — recolhido)
-   Editar em detalhe (modo avançado) →
+Parâmetros do cálculo            (cada linha com "Alterar" → volta à etapa)
+  Executado · Condenação · Correção desde (Súm. 362/43) · Juros de mora desde (art. 405 CC /
+  Súm. 54) · Correção e juros · Honorários sucumbenciais · Art. 523, §1º, CPC
+
+▸ Memória de cálculo  (frase do regime + por lançamento: trechos de índice com fator acumulado)
+
+Precisa lançar parcelas, abater pagamentos parciais ou definir fases de índice? Abrir no modo avançado
+[Voltar]
 ```
 
-- Linha com valor zero não aparece (sem multa → sem linha de multa).
-- Ressalvas só quando existem, uma linha cada (vêm de `avisos` do motor, como hoje).
-- PDF/Excel: os mesmos exports de hoje, com as linhas novas (cumprimento, total devido). A
-  memória técnica completa continua no PDF — é o documento do perito.
-- **Salvar** pede só o título (sugerido). Cliente sugerido pelo processo, opcional.
+- **Voltar sempre disponível no resultado**: link no topo e a barra de navegação de baixo (só
+  com Voltar; o Continuar some). Ambos voltam à última etapa. Substituiu o "Editar respostas".
+- Linha com valor zero não aparece; o subtotal "Débito atualizado" só quando há acréscimo.
+- 🔴 **A frase de índice/juros NÃO vem do `regime_label` do motor**: no padrão legal o
+  `AssistenteSentenca` monta fases com `regime = personalizado`, e o motor devolve "Personalizado —
+  definidos pelo usuário", que é falso para quem escolheu o padrão legal. A frase sai do preset
+  (`descricoes[reu]`) ou das respostas (`fraseIndices()` no JS).
+- `defasado`/`corrigido_ate` do motor aparecem embaixo do total.
+- Ressalvas só quando existem, uma linha cada (`avisos` do motor).
+- Copy em registro jurídico: exequente/executado, termo inicial, súmulas e artigos citados junto da
+  escolha. Texto sem emoji.
+- PDF/Excel: os mesmos exports; a memória técnica completa continua no PDF.
+- **Salvar** usa o título sugerido quando vazio. Botão diz "Salvar cálculo" (novo) ou "Salvar
+  alterações" (já salvo).
 
 ## 4. Persistência e reabertura
 
@@ -147,7 +166,7 @@ commit.
 Formato:
 
 ```json
-{ "versao": 1, "fluxo": "sentenca", "etapa": 7, "respostas": { "reu": "particular", "valor_cents": 5000000, ... } }
+{ "versao": 1, "fluxo": "sentenca", "etapa": "resultado", "respostas": { "reu": "particular", "valor_cents": 5000000, ... } }
 ```
 
 | Cálculo | Abre em |
@@ -183,15 +202,15 @@ Mapeamento (`sentenca`):
 
 | Resposta | Vira |
 |---|---|
-| valor + data da etapa 3 | 1 lançamento `debito`, `data` = data escolhida |
-| data da etapa 4 | `data_inicio_juros` do lançamento |
-| etapa 2 + etapa 5 "padrão legal" | `regime = personalizado` + fases de `PresetSentenca` (§6) |
-| etapa 5 "sentença fixou" | `regime = personalizado`, fase com o índice e a taxa informados. Segue a sub-pergunta "Aplicar a virada legal a partir de {data}?" (padrão **Sim**): particular → Lei 14.905 em 30/08/2024 (IPCA + Taxa Legal); Fazenda → EC 113 em 09/12/2021 (SELIC). "Não" = índice e taxa da sentença até o fim |
-| etapa 6 "sim" | `multa_pct = 10`, `multa_sobre_juros = true`, `pct_cumprimento = 10` |
-| etapa 7 | `tipo_sucumbenciais` + `pct_sucumbenciais` / `sucumbenciais_fixo_cents` |
+| valor + data (etapa 2) | 1 lançamento `debito`, `data` = data escolhida |
+| juros desde (etapa 2) | `data_inicio_juros` do lançamento |
+| réu (etapa 1) + "padrão legal" (etapa 3) | `regime = personalizado` + fases de `PresetSentenca` (§6) |
+| etapa 3 "sentença fixou" | `regime = personalizado`, fase com o índice e a taxa informados. Segue a sub-pergunta "Aplicar a virada legal a partir de {data}?" (padrão **Sim**): particular → Lei 14.905 em 30/08/2024 (IPCA + Taxa Legal); Fazenda → EC 113 em 09/12/2021 (SELIC). "Não" = índice e taxa da sentença até o fim |
+| checkbox art. 523 (etapa 4) | `multa_pct = 10`, `multa_sobre_juros = true`, `pct_cumprimento = 10` |
+| sucumbência (etapa 4) | `tipo_sucumbenciais` + `pct_sucumbenciais` / `sucumbenciais_fixo_cents` |
 | (fixo) | `honorarios_sobre_multa = false`; contratados zerados; `data_correcao` = hoje |
 
-Frase do "padrão legal" na etapa 5, gerada a partir das fases (nunca texto solto):
+Frase do "padrão legal" na etapa 3, gerada a partir das fases (nunca texto solto):
 - Particular: "Índice da sentença (padrão IPCA) + 1% ao mês; a partir de 30/08/2024, IPCA + Taxa
   Legal (Lei 14.905)."
 - Fazenda: "TR + poupança até 25/03/2015; IPCA-E + poupança até 08/12/2021; SELIC a partir de

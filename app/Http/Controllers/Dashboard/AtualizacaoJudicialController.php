@@ -218,33 +218,6 @@ class AtualizacaoJudicialController extends Controller
         ];
     }
 
-    /** Busca da etapa 1 do assistente. Escopo por user_id, sem binding (mesma regra do resto). */
-    public function processos(Request $request, PolosProcesso $polos): JsonResponse
-    {
-        $q = trim((string) $request->query('q', ''));
-        if (mb_strlen($q) < 3) {
-            return response()->json(['processos' => []]);
-        }
-
-        $digitos = Processo::normalizarNumero($q);
-
-        $lista = Processo::where('user_id', $request->user()->id)
-            ->where(function ($w) use ($q, $digitos) {
-                $w->whereRaw('polos::text ilike ?', ['%'.$q.'%'])
-                    ->orWhere('classe', 'ilike', '%'.$q.'%');
-                if ($digitos !== '') {
-                    $w->orWhere('numero_cnj', 'like', '%'.$digitos.'%');
-                }
-            })
-            ->orderByDesc('updated_at')
-            ->limit(10)
-            ->get();
-
-        return response()->json([
-            'processos' => $lista->map(fn ($p) => $this->resumoParaAssistente($p, $polos))->values(),
-        ]);
-    }
-
     /**
      * A tela salva por fetch, então o AJAX recebe o destino em JSON — devolver o
      * 302 faria o fetch segui-lo e trazer o HTML da página inteira de volta.

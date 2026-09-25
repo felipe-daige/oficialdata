@@ -150,45 +150,29 @@ it('novo?fluxo= abre o assistente; sem fluxo segue no editor', function () {
         ->assertOk()->assertSee('id="calc-judicial"', false);
 });
 
-it('busca de processos: só do usuário, mínimo 3 caracteres, máximo 10', function () {
-    $dono = User::factory()->create();
-    $outro = User::factory()->create();
-    $meu = processoAssistente($dono->id);
-    $alheio = processoAssistente($outro->id, ['numero_cnj' => '00012345620248260999', 'numero_formatado' => null]);
-
-    $r = $this->actingAs($dono)->getJson(route('app.atualizacao-judicial.processos', ['q' => '0001234']))
-        ->assertOk()->json('processos');
-
-    expect($r)->toHaveCount(1)
-        ->and($r[0]['id'])->toBe($meu->id)
-        ->and($r[0]['valor_cents'])->toBe(100050);
-
-    expect($this->actingAs($dono)->getJson(route('app.atualizacao-judicial.processos', ['q' => '00']))->json('processos'))->toBe([]);
-
-    $meu->delete();
-    $alheio->delete();
-});
-
-it('assistente de sentença renderiza as 7 perguntas e a frase do padrão legal vinda do preset', function () {
+it('assistente de sentença renderiza as 4 etapas e a frase do padrão legal vinda do preset', function () {
     $html = $this->actingAs(User::factory()->create())
         ->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
 
-    foreach (['processo', 'reu', 'valor', 'juros', 'indice', 'intimacao', 'sucumbencia', 'resultado'] as $etapa) {
+    foreach (['partes', 'condenacao', 'correcao', 'honorarios', 'resultado'] as $etapa) {
         expect($html)->toContain('data-etapa="'.$etapa.'"');
     }
     expect($html)->toContain(e(\App\Services\Correcao\PresetSentenca::descricao('particular')))
         ->and($html)->toContain('Súm. 362')
-        ->and($html)->toContain('art. 523');
+        ->and($html)->toContain('art. 523')
+        ->and($html)->toContain('data-m="parte_autora"')
+        ->and($html)->not->toContain('data-etapa="processo"');
 });
 
-it('assistente de atualização renderiza as 4 perguntas', function () {
+it('assistente de atualização renderiza as 2 etapas', function () {
     $html = $this->actingAs(User::factory()->create())
         ->get('/app/atualizacao-judicial/novo?fluxo=atualizacao')->assertOk()->getContent();
 
-    foreach (['valor', 'ate', 'indice_simples', 'juros_simples', 'resultado'] as $etapa) {
+    foreach (['valor', 'indices', 'resultado'] as $etapa) {
         expect($html)->toContain('data-etapa="'.$etapa.'"');
     }
-    expect($html)->not->toContain('data-etapa="intimacao"');
+    expect($html)->not->toContain('data-etapa="honorarios"')
+        ->and($html)->toContain('Identificação no PDF (opcional)');
 });
 
 it('com ?processo= o assistente traz as sugestões do processo do usuário, nunca de outro', function () {
@@ -217,14 +201,32 @@ it('PDF e Excel exportam direto das respostas, sem salvar', function () {
     expect(CalculoAtualizacao::where('user_id', $user->id)->count())->toBe(0);
 });
 
-it('a tela de resultado tem o total, os dados do documento recolhidos e o caminho para o avançado', function () {
+it('a tela de resultado tem o total e o caminho para o avançado', function () {
     $html = $this->actingAs(User::factory()->create())
         ->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
 
     expect($html)->toContain('data-el="total"')
-        ->and($html)->toContain('Dados do processo no documento (opcional)')
         ->and($html)->toContain('data-acao="avancado"')
-        ->and($html)->toContain('Como chegamos nesse número');
+        ->and($html)->toContain('Memória de cálculo');
+});
+
+it('resultado mostra composição e premissas; o botão diz se cria ou altera', function () {
+    $user = User::factory()->create();
+    $novo = $this->actingAs($user)->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
+
+    expect($novo)->toContain('data-el="barra"')
+        ->and($novo)->toContain('data-el="premissas"')
+        ->and($novo)->toContain('Parâmetros do cálculo')
+        ->and($novo)->toContain('Voltar para as respostas')
+        ->and($novo)->toContain('Salvar cálculo')
+        ->and($novo)->not->toContain('Salvar alterações');
+
+    $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), [
+        'titulo' => 'Cumprimento de sentença — teste', 'respostas_assistente' => respostasHttp(),
+    ])->assertOk();
+    $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
+    $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
+        ->assertOk()->assertSee('Salvar alterações')->assertDontSee('Salvar cálculo');
 });
 
 it('modal "Novo cálculo" oferece Cumprimento de sentença e Atualizar um valor', function () {
