@@ -53,7 +53,11 @@ mas isso é suposição, não medição.
 **Regra herdada do ledger (Ruling M): se a retomada ainda encontrar bloqueio, esperar MAIS, não
 tentar mais.**
 
-## 4. 🔴 DEFEITO COMMITADO — conserte antes de qualquer outra coisa
+## 4. ✅ DEFEITO COMMITADO — corrigido em 2026-09-25
+
+> Os 4 métodos `duc*` entraram em `RpaClient` com teste de rota/verbo/corpo em
+> `tests/Feature/Rpa/RpaClientTest.php`. `duc:smoke-login` **não foi rodado** — ele loga no portal,
+> e a Ruling M manda não gastar login contra o WAF sem decisão. O texto abaixo é o registro original.
 
 O commit `357df24` (Felipe, 18/09) levou `DucSmokeLoginCommand.php`, mas **não levou os métodos que
 ele chama**. Medido hoje:

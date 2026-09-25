@@ -390,3 +390,46 @@ it('sem nó próprio configurado, a CND Federal usa o endereço padrão', functi
 
     Http::assertSent(fn ($r) => $r->url() === 'http://rpa:3000/cnd-federal/emitir');
 });
+
+/**
+ * DUC da Prefeitura de SP (docs/plataforma/rpa/duc-prefeitura-sp.md). O `duc:smoke-login` foi
+ * commitado chamando métodos que não existiam — este bloco crava que cada um chega à rota do
+ * `servidor.js` com o verbo e o corpo que ela lê.
+ */
+it('situação da sessão do DUC é GET e não abre navegador', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'certificadoPronto' => true], 200)]);
+
+    $r = app(RpaClient::class)->ducSessao();
+
+    expect($r['certificadoPronto'])->toBeTrue();
+    Http::assertSent(fn ($req) => $req->method() === 'GET' && str_ends_with($req->url(), '/duc/sessao'));
+});
+
+it('abrir sessão do DUC é POST e repassa o forcar', function (bool $forcar) {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'logado' => true], 200)]);
+
+    $r = app(RpaClient::class)->ducAbrirSessao($forcar);
+
+    expect($r['logado'])->toBeTrue();
+    Http::assertSent(fn ($req) => $req->method() === 'POST'
+        && str_ends_with($req->url(), '/duc/sessao')
+        && $req['forcar'] === $forcar);
+})->with([false, true]);
+
+it('manter a sessão do DUC vai para a rota de manutenção', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO'], 200)]);
+
+    app(RpaClient::class)->ducManterSessao();
+
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/duc/sessao/manter'));
+});
+
+it('débitos do imóvel no DUC mandam o SQL no corpo', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'sql' => '00904701662'], 200)]);
+
+    app(RpaClient::class)->ducDebitosImovel('00904701662');
+
+    Http::assertSent(fn ($req) => $req->method() === 'POST'
+        && str_ends_with($req->url(), '/duc/imovel/debitos')
+        && $req['sql'] === '00904701662');
+});

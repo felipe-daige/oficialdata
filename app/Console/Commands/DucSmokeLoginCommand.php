@@ -14,8 +14,8 @@ use Illuminate\Console\Command;
  *
  * NÃO emite nada e não gasta taxa: entra e confere que a sessão nasceu — nada além disso.
  *
- * ⚠️ A leitura do `frm014` (a 2ª metade da incógnita 2, via `RpaClient::ducDebitosImovel()`) nasce
- * só na Tarefa 3. Este comando é o portão da SESSÃO: enquanto ela não abre, nada mais do plano se
+ * ⚠️ A leitura do `frm014` (a 2ª metade da incógnita 2, via `RpaClient::ducDebitosImovel()`) fica
+ * fora daqui até a Tarefa 3. Este comando é o portão da SESSÃO: enquanto ela não abre, nada mais do plano se
  * constrói, e por isso ele para aqui de propósito — não é corte por preguiça.
  */
 class DucSmokeLoginCommand extends Command

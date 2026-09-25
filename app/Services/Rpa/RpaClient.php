@@ -142,6 +142,46 @@ class RpaClient
     }
 
     /**
+     * DUC da Prefeitura de SP: só reporta se o e-CNPJ está pronto no container — não abre
+     * navegador nem toca no portal. Ver `docs/plataforma/rpa/duc-prefeitura-sp.md`.
+     *
+     * @return array<string, mixed>
+     */
+    public function ducSessao(): array
+    {
+        return $this->chamar('get', '/duc/sessao');
+    }
+
+    /**
+     * Abre (ou reaproveita, do jar em `/estado/duc/`) a sessão do DUC pelo certificado no SenhaWeb.
+     *
+     * 🔴 Login novo custa ~97 s e é o que o WAF da Prodam-SP conta: ~6 logins em 20 min fecharam o
+     * IP em 2026-09-14. `forcar` descarta a sessão viva — não usar "por garantia".
+     *
+     * @return array<string, mixed>
+     */
+    public function ducAbrirSessao(bool $forcar = false): array
+    {
+        return $this->chamar('post', '/duc/sessao', ['forcar' => $forcar]);
+    }
+
+    /** Toque na sessão do DUC sem gastar login. @return array<string, mixed> */
+    public function ducManterSessao(): array
+    {
+        return $this->chamar('post', '/duc/sessao/manter');
+    }
+
+    /**
+     * Leitura do `frm014` de um imóvel pelo SQL (11 dígitos). Só lê — não emite nem gasta taxa.
+     *
+     * @return array<string, mixed>
+     */
+    public function ducDebitosImovel(string $sql): array
+    {
+        return $this->chamar('post', '/duc/imovel/debitos', ['sql' => $sql]);
+    }
+
+    /**
      * Canário: valida a FORMA do retorno, nunca o valor. R$ 0 por corrida — não loga, não protocola.
      *
      * @return array<string, mixed>
