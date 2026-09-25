@@ -262,6 +262,12 @@ class PesquisaPreviaService
             ]);
 
             if ($debitou) {
+                // O dinheiro saiu, com ou sem confirmação: no ledger vale a QUEDA DE SALDO, que é a
+                // prova de débito desta tela inteira.
+                $this->registrarEmolumento(
+                    (float) ($ctx['saldoAntes'] ?? 0) - (float) ($ctx['saldoDepois'] ?? 0),
+                );
+
                 Log::error('Pesquisa Prévia: DINHEIRO FORA sem confirmação da origem', [
                     'protocolo' => $pedido->protocolo,
                     'cobranca' => $pedido->cobranca_uuid,
@@ -287,7 +293,26 @@ class PesquisaPreviaService
             'respondido_em' => ($r['respondido'] ?? false) ? now() : null,
         ]);
 
+        $this->registrarEmolumento((float) ($pedido->valor_pago ?? 0));
+
         return $pedido->refresh();
+    }
+
+    /**
+     * O emolumento no ledger (`provedor_custos`, provedor `ridigital`), no instante do débito.
+     *
+     * 🔴 Até 2026-09-25 só a matrícula registrava (`CertidaoPedidoService`): os R$ 24,52 dos
+     * pedidos #12/#13 saíram do portal sem linha nenhuma, e o saldo derivado do admin ficou esse
+     * valor acima do real — o alerta de caixa baixo dispararia tarde. Valor zero ou negativo é
+     * desconhecido, e o `registrarEmolumento()` recusa com log.
+     */
+    private function registrarEmolumento(float $valor): void
+    {
+        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrarEmolumento(
+            \App\Services\Provedores\SaldoProvedorService::RIDIGITAL,
+            'pesquisa_previa_bens',
+            round($valor, 2),
+        );
     }
 
     /**

@@ -716,6 +716,11 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
 
 ## 8. Log
 
+- **2026-09-25 (emolumento da pesquisa prévia no ledger)** — `PesquisaPreviaService::pagar()` não
+  gravava o emolumento em `provedor_custos` (só a matrícula gravava, pelo `CertidaoPedidoService`).
+  Os pedidos #12/#13 (R$ 16,90 + R$ 7,62) saíram do portal sem linha, e o marco conferido de
+  2026-09-25 (R$ 51,30) deu divergência de **−R$ 24,52 exatos**. Agora grava no débito: `valor_pago`
+  no sucesso, e a queda de saldo quando o portal erra mas debita (`DIVERGENTE`).
 - **2026-09-25 (emolumentos, os 3.369 municípios)** — `onr:medir-emolumentos` (R$ 0, tabela pública
   de taxas, 1º RI de cada município, 3 fatias paralelas em ~45 min) → `dados/emolumentos-onr.php`,
   de onde sai o "a partir de" de `registradores_matricula`/`registradores_certidao` (`EmolumentosOnr::piso`).

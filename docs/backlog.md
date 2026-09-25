@@ -11,7 +11,7 @@ tags: [backlog]
 
 - [ ] 2026-09-25 — Tempo por fonte: gravar a duração de toda chamada no `ProviderObservado` e mostrar média/mediana/p95 por fonte na tela admin (pedido do Felipe; hoje nenhuma duração é guardada).
 
-- [ ] 2026-09-25 — Pesquisa prévia de bens não grava o emolumento em `provedor_custos` (`PesquisaPreviaService` não chama `registrarEmolumento`): R$ 24,52 dos lotes #630/#654 saíram do ONR sem linha no ledger, e o saldo derivado fica maior que o real.
+- [x] 2026-09-25 — Pesquisa prévia de bens passa a gravar o emolumento em `provedor_custos` no débito: R$ 24,52 dos lotes #630/#654 tinham saído do ONR sem linha no ledger, e o saldo derivado ficava maior que o real ([ONR §8](plataforma/rpa/onr-ridigital.md)).
 
 - [ ] 2026-09-25 — Consulta pelo alvo F2: etapa 2 com catálogo filtrado por aplicavelPara() — [spec](produtos/consulta-cnpj/fluxo-por-alvo.md)
 

@@ -157,3 +157,64 @@ it('a reconciliação marca DIVERGENTE quando o saldo caiu e a cobrança segue e
     expect(app(PesquisaPreviaService::class)->conferir($pedido)->estado)
         ->toBe(PesquisaPreviaPedido::DIVERGENTE);
 });
+
+/**
+ * 2026-09-25: os R$ 24,52 dos pedidos #12/#13 saíram do ONR sem linha em `provedor_custos` — a
+ * matrícula registra o emolumento no `CertidaoPedidoService`, a pesquisa prévia não registrava em
+ * lugar nenhum. O saldo derivado ficou R$ 24,52 acima do real (divergência do marco #7).
+ */
+it('pagamento aceito grava o emolumento no ledger do ONR', function () {
+    $pedido = PesquisaPreviaPedido::create([
+        'user_id' => User::factory()->create()->id, 'documento' => '44227304873', 'uf' => 'SP',
+        'estado' => PesquisaPreviaPedido::CRIADO, 'protocolo' => 'PB2609000OK',
+        'pesquisa_slug' => '3520a964-fd5a-46de-8e3a-6f5cc66c283f',
+        'cobranca_uuid' => 'e70c1bc9-b494-47cf-bb95-d709a8e018b3', 'valor_orcado' => 7.62,
+    ]);
+
+    Http::fake(['rpa:3000/onr/pnb/pagar' => Http::response([
+        'estado' => 'SUCESSO', 'status' => 'Respondido', 'respondido' => true,
+        'pagamento' => ['status' => 'Efetivada', 'valor' => 7.62, 'saldoAntes' => 80.84, 'saldoDepois' => 73.22],
+    ], 200)]);
+
+    app(PesquisaPreviaService::class)->pagar($pedido);
+
+    $linha = \App\Models\ProvedorCusto::where('provedor', 'ridigital')->sole();
+    expect($linha->slug)->toBe('emolumento/pesquisa_previa_bens')
+        ->and((float) $linha->custo_reais)->toBe(7.62);
+});
+
+it('pagamento com erro MAS com débito também grava — pela queda de saldo', function () {
+    $pedido = PesquisaPreviaPedido::create([
+        'user_id' => User::factory()->create()->id, 'documento' => '44227304873', 'uf' => 'SP',
+        'estado' => PesquisaPreviaPedido::CRIADO, 'protocolo' => 'PB2609000DIV',
+        'pesquisa_slug' => '3520a964-fd5a-46de-8e3a-6f5cc66c283f',
+        'cobranca_uuid' => 'e70c1bc9-b494-47cf-bb95-d709a8e018b3', 'valor_orcado' => 7.62,
+    ]);
+
+    Http::fake(['rpa:3000/onr/pnb/pagar' => Http::response([
+        'estado' => 'FALHA', 'codigo' => 'FORMA_INESPERADA', 'mensagem' => 'devolveu 422',
+        'contexto' => ['saldoAntes' => 99.64, 'saldoDepois' => 92.02, 'debitouMesmoComErro' => true],
+    ], 200)]);
+
+    app(PesquisaPreviaService::class)->pagar($pedido);
+
+    expect((float) \App\Models\ProvedorCusto::where('provedor', 'ridigital')->sole()->custo_reais)->toBe(7.62);
+});
+
+it('pagamento recusado SEM débito não grava nada', function () {
+    $pedido = PesquisaPreviaPedido::create([
+        'user_id' => User::factory()->create()->id, 'documento' => '44227304873', 'uf' => 'SP',
+        'estado' => PesquisaPreviaPedido::CRIADO, 'protocolo' => 'PB2609000NAO',
+        'pesquisa_slug' => '3520a964-fd5a-46de-8e3a-6f5cc66c283f',
+        'cobranca_uuid' => 'e70c1bc9-b494-47cf-bb95-d709a8e018b3', 'valor_orcado' => 7.62,
+    ]);
+
+    Http::fake(['rpa:3000/onr/pnb/pagar' => Http::response([
+        'estado' => 'FALHA', 'codigo' => 'SALDO', 'mensagem' => 'sem saldo',
+        'contexto' => ['saldoAntes' => 3.00, 'saldoDepois' => 3.00, 'debitouMesmoComErro' => false],
+    ], 200)]);
+
+    app(PesquisaPreviaService::class)->pagar($pedido);
+
+    expect(\App\Models\ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(0);
+});
