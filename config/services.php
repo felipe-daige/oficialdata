@@ -171,4 +171,26 @@ return [
         'tentativas' => (int) env('GEMINI_TENTATIVAS', 3),
     ],
 
+    // Asaas — gateway ÚNICO para receber e PAGAR (decisão do dono, 2026-09-24). O que o Mercado Pago
+    // não faz: pagar a guia estadual (DUA/DAE) das juntas pelo QR Pix. Contrato em
+    // docs/provedores/asaas/README.md. `ambiente` escolhe a chave e a base; sandbox é dinheiro fictício.
+    'asaas' => [
+        'ambiente' => env('ASAAS_AMBIENTE', 'sandbox'),
+        'api_key' => env('ASAAS_API_KEY'),
+        'api_key_sandbox' => env('ASAAS_API_KEY_SANDBOX'),
+        'base_url' => env('ASAAS_BASE_URL'),
+        // Header `asaas-access-token` do webhook de validação de saque. Vazio = webhook recusa tudo.
+        'token_validacao' => env('ASAAS_TOKEN_VALIDACAO'),
+        // Sandbox e produção chamam a MESMA URL, cada painel com o seu token. O token só autentica a
+        // Asaas; aprovar continua exigindo a autorização do `PagadorGuiaPix`.
+        'token_validacao_sandbox' => env('ASAAS_TOKEN_VALIDACAO_SANDBOX'),
+        // Recebedores aceitos numa guia paga pelo robô (CNPJ do recebedor que o QR declara). Guia com
+        // outro recebedor NÃO é paga — é a trava contra QR adulterado ou lido da tela errada.
+        'recebedores_guia' => array_values(array_filter(array_map(
+            fn (string $c) => preg_replace('/\D/', '', $c),
+            explode(',', (string) env('ASAAS_RECEBEDORES_GUIA', '18715615000160')),
+        ))),
+        'timeout' => (int) env('ASAAS_TIMEOUT', 20),
+    ],
+
 ];

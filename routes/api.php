@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AsaasValidacaoSaqueController;
 use App\Http\Controllers\Api\DataReceiverController;
 use App\Http\Controllers\Api\MercadoPagoWebhookController;
 use App\Http\Controllers\Api\RpaJuntasSessaoController;
@@ -46,3 +47,13 @@ Route::post('/whatsapp/webhook/{secret}', WhatsappWebhookController::class)
 Route::post('/rpa/juntas/sessao', RpaJuntasSessaoController::class)
     ->middleware('throttle:60,1')
     ->name('api.rpa.juntas.sessao');
+
+// ============================================
+// Asaas — validação de saque (antes de qualquer dinheiro sair da conta PJ)
+// ============================================
+
+// Sem auth de sessão: token no header `asaas-access-token`, `hash_equals` no controller.
+// Default é RECUSAR; só aprova o QR de guia que o PagadorGuiaPix autorizou.
+Route::post('/asaas/validacao-saque', AsaasValidacaoSaqueController::class)
+    ->middleware('throttle:120,1')
+    ->name('api.asaas.validacao-saque');
