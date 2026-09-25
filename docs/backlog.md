@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [ ] 2026-09-25 — Consulta pelo alvo F2: etapa 2 com catálogo filtrado por aplicavelPara() — [spec](produtos/consulta-cnpj/fluxo-por-alvo.md)
+
 - [x] 2026-09-25 — Investigação abre por telefone, placa ou e-mail de ponta a ponta: tela ligada ao backend que nunca recebia pedido válido, portas com preço, placa de empresa pede confirmação e ponto de partida fica no quadro ([investigação §1.3](produtos/investigacao/README.md)).
 
 - [ ] 2026-09-24 — Cálculos: regime "Tema 810" cobra 1% a.m., o Tema manda juros da poupança (ponto (c)); trilha da topbar ignora `?fluxo=` do assistente ([atualização](produtos/calculos/atualizacao-judicial.md)).

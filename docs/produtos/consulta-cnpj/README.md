@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-24
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -15,6 +15,8 @@ tags: [produtos, consulta-cnpj]
 > `cnj_improbidade` não existe no registry.
 
 Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
+
+- Piloto "consulta pelo alvo" (etapa 1, só admin): [fluxo-por-alvo.md](fluxo-por-alvo.md).
 
 - [x] 2026-09-06 — Remover a última consulta selecionada na etapa 2 limpa os documentos selecionados e retorna automaticamente à etapa 1 (catálogo).
 

@@ -1,0 +1,98 @@
+---
+status: em-andamento
+atualizado: 2026-09-25
+owner: OficialData
+tags: [produtos, consulta-cnpj, ux, piloto]
+---
+
+# Consulta pelo alvo — etapa 1 "Quem você vai consultar?"
+
+Nova entrada da consulta avulsa: **alvo primeiro, consultas depois**. Hoje `/app/consultas` abre
+pelo catálogo (fontes → alvos → revisão). O piloto inverte a ordem numa **rota nova**, fechada para
+admin, sem tocar no fluxo atual.
+
+## Por que (medido em 2026-09-25, lotes de tela, sem o user 1 e sem o admin 562)
+
+| Medida | Valor |
+|---|---|
+| Lotes com 1 alvo | 78 de 96 (81%) |
+| Lotes com 1 fonte | 36 de 79 (46%) |
+| Execuções `nao_aplicavel` | 42 de 780 (5%), 19 lotes, 6 contas |
+| …delas por dado ou cobertura do ALVO | 36 (município/UF ausente, data de abertura, cidade fora do provedor, RG) |
+
+Com o alvo conhecido antes, a etapa 2 filtra o catálogo e pede o dado que falta no cartão, em vez
+de o cliente descobrir no resultado. O carrinho não é persistido: abandono na etapa 2 **não é
+mensurável** hoje.
+
+## Escopo desta entrega (piloto F1)
+
+- Rota `GET /app/consultas/alvos`, gate `App\Support\ConsultaPorAlvo::liberada()`:
+  `config('consulta_alvo.publico')` (`CONSULTA_ALVO_PUBLICO`, default `false`) **ou** ator admin.
+  Mesmo desenho de `App\Support\BuscaBens` — lê o **ator**, nunca o dono da conta.
+  Quem não passa é redirecionado para `/app/consultas`.
+- Tela da etapa 1: campo único (CNPJ/CPF/nome), colar lista, carteira (clientes · participantes ·
+  grupos), atalhos "quem pede atenção" e a **Relação de alvos**.
+- **Handoff**: "Escolher consultas" leva para `/app/consultas?alvo=cliente:1,participante:2`, que o
+  fluxo atual já aceita (máx. 50 refs, ownership conferido). Cobrança, motor e lote seguem o
+  caminho de hoje — o piloto não cria endpoint que cobra.
+- Endpoints novos, **somente leitura e sem custo**: `GET /app/consultas/alvos/atalhos` e
+  `POST /app/consultas/alvos/previa` (ficha pública grátis, `FichaCadastralPublica`).
+- Reaproveitados sem alteração: `nova.alvo.resolver`, `nova.alvo.resolver-lote`,
+  `nova.participantes`, `nova.clientes`, `nova.participantes.grupo`.
+
+Fora do escopo (F2+): etapa 2 com catálogo filtrado por `aplicavelPara()`, etapa 3 nova, relatório
+na etapa 2, planilha `.xlsx` (o modo aparece como "em breve").
+
+## Virada
+
+1. Piloto: só admin (flag desligada). E2E em produção pela conta admin.
+2. Abrir: `CONSULTA_ALVO_PUBLICO=true` + `config:cache` em app/worker/scheduler. Voltar: `false`.
+3. Só depois de estável: sidebar e Ctrl+K apontam para a rota nova; o fluxo antigo sai.
+
+## Desenho
+
+Protótipo aprovado em 2026-09-25 (artifact "Consulta · etapa Alvos"). Relação de alvos no
+idioma do DANFE (canhoto com picote, numeração 01, 02…), atalhos com número grande, prévia da
+ficha ao digitar um CNPJ completo. Celular: a relação vira barra grudada no rodapé (`position:
+sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquerdo e uma barra
+`fixed` passaria por cima dele).
+
+## Onde está no código
+
+- `app/Support/ConsultaPorAlvo.php` — gate do piloto (flag ou ator admin).
+- `config/consulta_alvo.php` — `publico` (`CONSULTA_ALVO_PUBLICO`).
+- `app/Http/Controllers/Dashboard/ConsultaAlvosController.php` — tela, atalhos e prévia.
+- `app/Services/Consultas/AtalhosCarteira.php` — "quem pede atenção" (vencendo, com apontamento,
+  nunca consultados).
+- `resources/views/autenticado/consulta/alvos.blade.php` — tela da etapa 1.
+- `public/js/consulta-alvos.js` e `public/css/consulta-alvos.css` — comportamento e estilo próprios
+  (sem classe Tailwind nova, sem build).
+- `tests/Feature/Consulta/ConsultaPorAlvoTest.php` — gate, atalhos, prévia, tela e o handoff para
+  `/app/consultas?alvo=…` (alvo de outra conta é descartado).
+
+## Roteiro de validação (admin)
+
+Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam consulta de verdade
+(o 8 cobra saldo): só rodar com o dono da conta de acordo.
+
+1. Abrir `/app/consultas/alvos`. Os atalhos carregam com números reais da carteira.
+2. Digitar um CNPJ que já está na carteira. A prévia mostra "Já está na sua carteira". Adicionar:
+   ele entra na relação como 01.
+3. Digitar um CNPJ que não está na carteira. A prévia traz a ficha da Receita. Adicionar, preencher
+   "Como guardar" e confirmar: ele entra na relação. No banco, conferir que virou participante ou
+   cliente com o mesmo `papel` que o fluxo atual daria.
+4. Colar 5 documentos, sendo 1 repetido e 1 com dígito verificador errado. As contagens batem
+   (repetido e inválido apontados) e só os válidos entram na relação.
+5. Marcar 1 grupo da carteira. A relação mostra "Grupo · N".
+6. Clicar em "Escolher consultas". A página vai para `/app/consultas?alvo=…` e a etapa de alvos da
+   tela atual já aparece com todos marcados.
+7. Escolher só `cadastro` (R$ 0) e executar. O lote sai igual a um lote do fluxo atual: em
+   `consulta_lotes`, `origem` nulo e `creditos_cobrados = 0`.
+8. Repetir os passos 6 e 7 com uma fonte paga barata em 1 alvo. Conferir `creditos_cobrados` do
+   lote e o saldo da conta.
+9. Entrar com uma conta que não é admin e abrir `/app/consultas/alvos`: deve voltar para
+   `/app/consultas`.
+
+## Log
+
+- 2026-09-25 — Piloto F1 no ar só para admin: gate, rota, atalhos, prévia e tela da etapa 1. Validação manual pendente (roteiro acima).
