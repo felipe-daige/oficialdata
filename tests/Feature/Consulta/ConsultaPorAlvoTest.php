@@ -166,3 +166,71 @@ it('previa recusa cpf e diz que ja esta na carteira quando esta', function () {
         ->assertJsonPath('ficha.razao_social', 'HORIZONTE LTDA')
         ->assertJsonPath('na_carteira', "cliente:{$cli->id}");
 });
+
+it('previa fecha para quem nao e admin com a flag desligada', function () {
+    config(['consulta_alvo.publico' => false]);
+    $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->postJson('/app/consultas/alvos/previa', ['documento' => '11222333000181'])
+        ->assertForbidden();
+});
+
+// `clientes.documento` é editável (ClienteController::update renormaliza), então o MESMO cliente
+// pode ter duas linhas em `certidoes` para o mesmo tipo com `alvo_documento` diferente (CNPJ
+// antigo × CNPJ corrigido) — a unique constraint é por alvo_documento, não por cliente_id. Usa
+// forceCreate direto (não o helper `certidaoPara`, que faz upsert pela chave) para simular as
+// duas linhas de propósito e exercitar o self-join de dedup de `ultimasPorAlvoETipo`, que escolhe
+// a linha com maior `(valida_ate, id)` — não a de maior id sozinho.
+it('vencendo usa so a linha mais recente quando o mesmo cliente tem duas certidoes do mesmo tipo com alvo_documento diferente', function () {
+    $hoje = CarbonImmutable::parse('2026-09-25');
+
+    // Caso 1: a linha do CNPJ antigo está dentro da janela, mas a do CNPJ corrigido (mais
+    // recente, valida_ate maior) vence bem depois — o cliente NÃO pode aparecer em vencendo,
+    // mesmo a linha antiga sozinha caindo dentro da janela.
+    $u1 = User::factory()->create();
+    $x = Cliente::forceCreate(['user_id' => $u1->id, 'nome' => 'X', 'documento' => '11222333000181']);
+    Certidao::forceCreate([
+        'user_id' => $u1->id, 'cliente_id' => $x->id, 'alvo_tipo' => 'cliente',
+        'alvo_documento' => '11222333000181', 'tipo' => 'cnd_federal', 'orgao' => 'teste',
+        'status' => 'Negativa', 'valida_ate' => '2026-09-28', 'emitida_em' => '2026-09-01',
+    ]);
+    Certidao::forceCreate([
+        'user_id' => $u1->id, 'cliente_id' => $x->id, 'alvo_tipo' => 'cliente',
+        'alvo_documento' => '11222333000199', 'tipo' => 'cnd_federal', 'orgao' => 'teste',
+        'status' => 'Negativa', 'valida_ate' => '2027-03-30', 'emitida_em' => '2026-09-10',
+    ]);
+
+    // Caso 2 (inverso): a linha do CNPJ antigo já tinha vencido; a do CNPJ corrigido (mais
+    // recente, valida_ate maior) está dentro da janela — o cliente DEVE aparecer em vencendo.
+    $u2 = User::factory()->create();
+    $y = Cliente::forceCreate(['user_id' => $u2->id, 'nome' => 'Y', 'documento' => '22333444000181']);
+    Certidao::forceCreate([
+        'user_id' => $u2->id, 'cliente_id' => $y->id, 'alvo_tipo' => 'cliente',
+        'alvo_documento' => '22333444000181', 'tipo' => 'cnd_federal', 'orgao' => 'teste',
+        'status' => 'Negativa', 'valida_ate' => '2026-08-01', 'emitida_em' => '2026-07-01',
+    ]);
+    Certidao::forceCreate([
+        'user_id' => $u2->id, 'cliente_id' => $y->id, 'alvo_tipo' => 'cliente',
+        'alvo_documento' => '22333444000199', 'tipo' => 'cnd_federal', 'orgao' => 'teste',
+        'status' => 'Negativa', 'valida_ate' => '2026-09-30', 'emitida_em' => '2026-09-12',
+    ]);
+
+    $r1 = app(AtalhosCarteira::class)->montar($u1->id, $hoje);
+    $r2 = app(AtalhosCarteira::class)->montar($u2->id, $hoje);
+
+    expect($r1['vencendo']['refs'])->toBe([])
+        ->and($r1['vencendo']['total'])->toBe(0)
+        ->and($r2['vencendo']['refs'])->toBe(["cliente:{$y->id}"])
+        ->and($r2['vencendo']['total'])->toBe(1)
+        ->and($r2['vencendo']['dias_mais_proximo'])->toBe(5);
+});
+
+it('atalhos da empresa propria nao aparecem em vencendo nem em com apontamento mesmo com certidao positiva dentro da janela', function () {
+    $u = User::factory()->create();
+    $propria = Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Eu', 'documento' => '11222333000181', 'is_empresa_propria' => true]);
+    certidaoPara($u, 'cliente', $propria->id, 'cnd_federal', 'Positiva', '2026-09-28');
+
+    $r = app(AtalhosCarteira::class)->montar($u->id, CarbonImmutable::parse('2026-09-25'));
+
+    expect($r['vencendo']['refs'])->toBe([])
+        ->and($r['com_apontamento']['refs'])->toBe([]);
+});
