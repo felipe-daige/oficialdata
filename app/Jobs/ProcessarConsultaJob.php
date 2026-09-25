@@ -1031,6 +1031,20 @@ class ProcessarConsultaJob implements ShouldQueue
                 if ($arquivo !== null) {
                     $dados[$fonte->chave()]['comprovante_arquivo'] = $arquivo['path'];
                     $dados[$fonte->chave()]['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
+
+                    // Dado que a origem só IMPRIME no documento (CEAT TRT15: os processos). A fonte
+                    // lê o arquivo e devolve o bloco como veio quando não acha nada — ver
+                    // `FonteLeComprovante`.
+                    if ($fonte instanceof \App\Services\Consultas\Contracts\FonteLeComprovante) {
+                        try {
+                            $dados[$fonte->chave()] = $fonte->completarComComprovante(
+                                $dados[$fonte->chave()],
+                                \Illuminate\Support\Facades\Storage::disk('local')->path($arquivo['path']),
+                            );
+                        } catch (\Throwable) {
+                            // Leitura é complemento: falhar aqui não pode derrubar a entrega paga.
+                        }
+                    }
                 }
             }
 

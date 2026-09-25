@@ -1514,6 +1514,11 @@ emissão. `tipo=1` fixo ⇒ só cível (não cobre criminal nem eleitoral).
 - **SP tem dois TRTs.** `CeatTrtFonte::SP_TRT2_MUNICIPIOS` lista os 46 do TRT2 (Grande SP, Ibiúna,
   Baixada Santista menos Mongaguá/Itanhaém/Peruíbe); **todo o resto do estado é TRT15/Campinas**.
   Mandar o interior para o TRT2 devolvia **negativa falsa** por R$ 1,00 cobrado.
+- 🔴 **TRT15 positivo NÃO manda os processos** (smoke pago 2026-09-24, ver `smokes.md`): a resposta traz
+  só `conseguiu_emitir_certidao_negativa: false`, código, validade e a frase "foram encontrados os
+  seguintes processos:" — a lista está só no PDF. `CeatTrtFonte::completarComComprovante()` (contrato
+  `FonteLeComprovante`) lê os números CNJ do comprovante arquivado, em PHP (os workers não têm
+  `pdftotext`).
 - 🔴 **A SAÍDA TAMBÉM MUDA POR TRT — são duas famílias, sem campo em comum além de `nada_consta`:**
 
   | | família TRT2 | família PJe (TRT23) |

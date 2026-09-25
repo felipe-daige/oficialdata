@@ -5976,6 +5976,24 @@ class ResultadoDetalhePresenter
             }
         }
 
+        // CEAT positiva: QUAIS ações. Os processos eram gravados e nunca exibidos — o card dizia
+        // "Irregular" sem dizer do quê (lote 763, 2026-09-24). Por vara quando a origem manda a
+        // vara (família PJe); senão a lista simples, que no TRT15 vem lida da própria certidão.
+        if (in_array($chave, ['ceat_trt', 'ceat_trt_digital'], true)) {
+            $porVara = array_filter((array) ($d['processos_por_vara'] ?? []), 'is_array');
+
+            if ($porVara !== []) {
+                foreach ($porVara as $grupo) {
+                    $vara = trim((string) ($grupo['vara'] ?? ''));
+                    $listas[] = $this->lista($vara !== '' ? 'Processos — '.$vara : 'Processos encontrados', array_values(array_map('strval', (array) ($grupo['processos'] ?? []))));
+                }
+            } elseif (($numeros = array_values(array_filter(array_map('strval', (array) ($d['processos_cnpj'] ?? []))))) !== []) {
+                $listas[] = $this->lista('Processos encontrados', $numeros);
+            }
+
+            $itens[] = $this->item('Processos encontrados', $d['total_processos'] ?? null);
+        }
+
         // SPU — certidão de imóvel da União: os campos do imóvel não existem em nenhuma outra
         // certidão, e sem estes rótulos a linha sairia só com "Situação" num card pago.
         if ($chave === 'spu_certidao_imoveis') {

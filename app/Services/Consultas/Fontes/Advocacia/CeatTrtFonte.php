@@ -17,7 +17,7 @@ use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
  * negativa FALSA (o tribunal não enxerga os processos da outra região), então sem município a
  * fonte fica INDISPONÍVEL em vez de chutar.
  */
-class CeatTrtFonte extends FonteCertidaoInfoSimples
+class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteLeComprovante
 {
     /** UF → nº do TRT regional. SP fica de fora: resolve por município (ver SP_TRT2_MUNICIPIOS). */
     public const UF_TRT = [
@@ -616,5 +616,56 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
         }
 
         return $grupos;
+    }
+
+    /**
+     * Positiva sem lista: lê os processos da certidão arquivada.
+     *
+     * 🔴 Medido com chamada paga em 2026-09-24 (TRT15, J.A. FAGUNDES): a InfoSimples devolve
+     * `conseguiu_emitir_certidao_negativa: false` e NENHUM campo de processos — a relação só existe
+     * no documento. Lote 763: duas positivas com `processos_cnpj: []`, e o PDF de uma delas listava
+     * duas ações na Vara de Jundiaí.
+     *
+     * Só números CNJ: a vara aparece no texto, mas a ordem que a extração devolve não permite
+     * amarrar cada número à sua vara com segurança. Negativa e lista que a origem já mandou passam
+     * intactas. O extrator é o do TJRJ porque é PHP puro — os workers não têm `pdftotext`.
+     */
+    public function completarComComprovante(array $bloco, string $caminhoArquivo): array
+    {
+        if (($bloco['status'] ?? null) !== 'Positiva' || ! empty($bloco['processos_cnpj'])) {
+            return $bloco;
+        }
+
+        try {
+            $pdf = is_file($caminhoArquivo) ? (string) file_get_contents($caminhoArquivo) : '';
+            $texto = $pdf !== '' ? \App\Services\Consultas\Tjrj\CertidaoTjrjDocumento::de($pdf)->texto() : '';
+        } catch (\Throwable) {
+            return $bloco;
+        }
+
+        $processos = static::processosDoTexto($texto);
+
+        if ($processos === []) {
+            return $bloco;
+        }
+
+        return array_merge($bloco, [
+            'processos_cnpj' => array_slice($processos, 0, 20),
+            'total_processos' => $bloco['total_processos'] ?? count($processos),
+            'processos_cnpj_quantidade' => $bloco['processos_cnpj_quantidade'] ?? count($processos),
+            'processos_lidos_do_comprovante' => true,
+        ]);
+    }
+
+    /**
+     * Números de processo no padrão CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO), na ordem, sem repetir.
+     *
+     * @return list<string>
+     */
+    public static function processosDoTexto(string $texto): array
+    {
+        preg_match_all('/\b\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b/', $texto, $m);
+
+        return array_values(array_unique($m[0]));
     }
 }

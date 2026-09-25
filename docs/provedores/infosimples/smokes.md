@@ -548,3 +548,13 @@ Alvo `09162318000143` (MARBOI), tentado porque o caminho direto (`cnd_estadual_d
 e autorizar o acesso ao sistema com este login GOV.BR"*. Não repetir antes do titular do login
 autorizar. O portal público antigo (`www2.fazenda.mg.gov.br/sol/ctrl/SOL/CDT/SERVICO_829`) responde
 `Ação inválida` — morreu.
+
+## 2026-09-24 · `tribunal/trt15/ceat` POSITIVA — `200` BILLABLE R$ 0,19
+
+Alvo `19919062000120` (J.A. FAGUNDES ILUMINACAO), params `cnpj` + `nome` + `cpf_solicitante`, para
+ver o shape de uma positiva do TRT15 (nunca medida — a tabela de 2026-09-11 só tinha negativas).
+**A resposta NÃO traz os processos:** só `certidao_codigo`, `conseguiu_emitir_certidao_negativa:
+false`, `emissao_data`, `validade_data`, `mensagem` ("…foram encontrados os seguintes processos:"),
+`nome` e `site_receipt`. A relação (número CNJ + classe, agrupada por vara) existe apenas no PDF da
+certidão. Desde então `CeatTrtFonte::completarComComprovante()` lê os números do comprovante
+arquivado. Lote 763, conta 595.

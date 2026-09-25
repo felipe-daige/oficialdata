@@ -164,6 +164,8 @@ DirectData/cadastral/derivada.
 
 ## Log
 
+- 2026-09-24 — CEAT positiva mostra QUAIS processos: o card de certidão nunca exibia `processos_cnpj`/`processos_por_vara` (em TRT nenhum), e o TRT15 nem manda a lista — só o PDF a tem. Contrato novo `FonteLeComprovante`: o job entrega o comprovante arquivado e `CeatTrtFonte::completarComComprovante()` lê os números CNJ (PHP puro, os workers não têm `pdftotext`). Lote 763. Testes: `CeatProcessosDoComprovanteTest`, `CeatProcessosNaTelaTest`, `JobLeComprovanteTest`.
+
 - 2026-09-24 — `_fontes_erro` grava o status FINAL do resultado (`$resultado->status`), não o cru da origem: bloqueio reembolsável (FGTS sem empregador, dedup TJRJ/ONR) saía `erro_participante` e o `RetryConsultaService` oferecia e cobrava reconsulta (lote 751, R$ 0,50). Teste: `tests/Feature/Consultas/BloqueioReembolsavelFontesErroTest.php`. E `consultas:backfill-fonte` lê o veredito em `status` **ou** `status_consulta` — 33 fontes (JUCESP entre elas) só gravam o segundo, e o `--status=AUSENTE` descartava 200 com resultado (`BackfillFonteStatusConsultaTest`).
 
 - 2026-09-24 — `ProcessarConsultaJob::valorEstornavel` volta pela chave vendida (`CaminhoDiretoResolver::CAMINHOS_DIRETOS`) quando a fonte rodou pelo caminho direto: o preço do lote avulso mora na chave vendida e o estorno saía R$ 0 (lotes 754/755, JUCESP). Teste: `tests/Feature/Consultas/EstornoCaminhoDiretoTest.php`.
