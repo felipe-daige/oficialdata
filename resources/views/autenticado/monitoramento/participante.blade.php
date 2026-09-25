@@ -89,6 +89,8 @@
 
     <x-download-overlay id="download-overlay-participante-show" texto="Gerando arquivo…" />
 
+    <x-aviso-nome-oficial :ficha="$participante" :pf="$participante->tipo_documento === 'PF'" />
+
     @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
 
     {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há

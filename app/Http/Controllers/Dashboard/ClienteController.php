@@ -382,7 +382,12 @@ class ClienteController extends Controller
 
             $validated = $request->validate($rules);
 
+            // Salvar a ficha é o usuário dizer que viu o nome: o aviso de troca pelo oficial sai.
+            $origemRef = (array) $cliente->origem_ref;
+            unset($origemRef['nome_substituido']);
+
             $cliente->update([
+                'origem_ref' => $origemRef ?: null,
                 'documento' => Documento::normalizar($validated['documento']),
                 'nome' => $validated['nome'] ?? null,
                 'razao_social' => $validated['razao_social'] ?? null,

@@ -60,7 +60,7 @@ it('preserva o email cadastral no cliente quando a origem o publica', function (
     expect($cliente->fresh()->email)->toBe('fiscal@acme.com.br');
 });
 
-it('atualiza voláteis (situação/regime) mesmo preenchidos, mas preserva a razão', function () {
+it('atualiza voláteis (situação/regime) e a razão social oficial mesmo preenchidos', function () {
     $user = User::factory()->create();
     $p = Participante::create([
         'cliente_id' => donoTeste($user->id),
@@ -73,7 +73,7 @@ it('atualiza voláteis (situação/regime) mesmo preenchidos, mas preserva a raz
 
     expect($p->situacao_cadastral)->toBe('ATIVA');           // volátil → sobrescreve
     expect($p->regime_tributario)->toBe('Simples Nacional'); // volátil → sobrescreve
-    expect($p->razao_social)->toBe('NOME ANTIGO');           // identidade → preserva
+    expect($p->razao_social)->toBe('ACME LTDA');             // nome oficial da RFB → sobrescreve (NomeOficialNaFicha)
 });
 
 it('não altera nada quando a consulta não trouxe bloco cadastral', function () {
@@ -287,7 +287,7 @@ it('a RFB continua mandando: campo preenchido não é sobrescrito pela Junta', f
     $p = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id, 'documento' => '11111111000111',
-        'razao_social' => 'NOME DA RECEITA', 'capital_social' => 55.0,
+        'razao_social' => 'ACME LTDA', 'capital_social' => 55.0,
     ]);
 
     app(AtualizarFichaCadastralService::class)->aplicar($p, dadosCadastrais([
@@ -298,7 +298,7 @@ it('a RFB continua mandando: campo preenchido não é sobrescrito pela Junta', f
     ]));
     $p->refresh();
 
-    expect($p->razao_social)->toBe('NOME DA RECEITA')
+    expect($p->razao_social)->toBe('ACME LTDA')
         ->and((float) $p->capital_social)->toBe(55.0);
 });
 

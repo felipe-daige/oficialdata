@@ -4,6 +4,7 @@ namespace App\Services\Investigacao;
 
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\NomeOficialNaFicha;
 use App\Services\Consultas\PreconsultaCpfStore;
 use App\Services\PrivCpfDataService;
 use App\Services\SaldoService;
@@ -38,6 +39,7 @@ class DescobrirIdentidadePorCpf
         private readonly PrivCpfDataService $identidadesPf,
         private readonly CatalogoFontesAvulsas $catalogo,
         private readonly PreconsultaCpfStore $preconsultas,
+        private readonly NomeOficialNaFicha $nomes,
     ) {}
 
     /**
@@ -162,6 +164,10 @@ class DescobrirIdentidadePorCpf
                 'nome_pai' => $lida['pai'] ?? null,
             ]);
 
+            // Ficha da conta com o nome ABREVIADO ("Gabriel") ganha o nome por extenso. Nome
+            // diferente fica: o bot não tem fé pública para dizer quem a pessoa é.
+            $this->nomes->completar($ownerId, $cpf, $nome);
+
             $resultado = [
                 'preco' => $preco,
                 'cpf' => $cpf,
@@ -197,12 +203,15 @@ class DescobrirIdentidadePorCpf
      */
     private function resultadoConhecido(string $cpf): ?array
     {
-        $conhecida = $this->identidadesPf->identidadeConhecida($cpf);
-        $nome = trim((string) ($conhecida['nome'] ?? ''));
+        // Nome solto ("Gabriel") não é identidade: sem este corte, um nome digitado às pressas
+        // pulava a descoberta e voltava como "já conhecido" (bug de 2026-09-24).
+        $nome = (string) $this->identidadesPf->nomeConfiavel($cpf);
 
         if ($nome === '') {
             return null;
         }
+
+        $conhecida = $this->identidadesPf->identidadeConhecida($cpf);
 
         return array_filter([
             'preco' => 0.0,

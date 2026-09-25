@@ -2463,7 +2463,10 @@ class InvestigacaoController extends Controller
         // a tela esconde o botão, mas quem decide se a chamada acontece é quem cobra por ela.
         $rotulo = trim((string) ($no['rotulo'] ?? ''));
 
-        if ($rotulo !== '' && ! $this->nomeEhApenasDocumento($rotulo, $documento)) {
+        // Nome solto ("Gabriel") não é nome de ninguém: descobrir o completo é compra legítima.
+        if ($rotulo !== ''
+            && ! $this->nomeEhApenasDocumento($rotulo, $documento)
+            && \App\Services\Consultas\NomeOficialNaFicha::completo($rotulo)) {
             return response()->json([
                 'success' => false,
                 'error' => 'Este nó já tem nome: '.$rotulo.'.',
@@ -2488,9 +2491,14 @@ class InvestigacaoController extends Controller
         $nomeInvestigacao = null;
         $nomeDescoberto = trim((string) ($resultado['nome'] ?? ''));
 
+        $tituloAtual = trim((string) $investigacao->nome);
+
         if ($nomeDescoberto !== ''
             && $documento === (Documento::normalizar((string) $investigacao->alvo_documento) ?? '')
-            && $this->nomeEhApenasDocumento((string) $investigacao->nome, $documento)) {
+            && ($this->nomeEhApenasDocumento($tituloAtual, $documento)
+                // Título que era o nome abreviado do alvo também é placeholder, não trabalho do usuário.
+                || (! \App\Services\Consultas\NomeOficialNaFicha::completo($tituloAtual)
+                    && \App\Services\Consultas\NomeOficialNaFicha::parecido($tituloAtual, $nomeDescoberto)))) {
             $investigacao->forceFill(['nome' => mb_substr($nomeDescoberto, 0, 120)])->save();
             $nomeInvestigacao = $investigacao->nome;
         }
@@ -3513,6 +3521,56 @@ class InvestigacaoController extends Controller
         }
 
         return response()->json(['success' => true] + $this->dossie->paraDocumento($user->id, $documento));
+    }
+
+    /**
+     * Edita a ficha (Cliente/Participante) de um documento do quadro — só os campos enviados.
+     * Regra e motivo de não reusar os `PUT` do cadastro: `EditarFichaDoNo`.
+     */
+    public function editarFicha(Request $request, int $id, \App\Actions\Investigacao\EditarFichaDoNo $editar): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
+        }
+
+        if (! BuscaBens::liberada()) {
+            return response()->json(['success' => false, 'error' => 'Produto ainda não liberado.'], 403);
+        }
+
+        $user = Auth::user();
+
+        if (! Investigacao::doUsuario($user->id)->whereKey($id)->exists()) {
+            return response()->json(['success' => false, 'error' => 'Investigação não encontrada.'], 404);
+        }
+
+        $validated = $request->validate([
+            'documento' => 'required|string|max:20',
+            'nome' => 'nullable|string|max:255',
+            'nome_fantasia' => 'nullable|string|max:255',
+            'telefone' => 'nullable|string|max:20',
+            'email' => 'nullable|email|max:255',
+            'cep' => 'nullable|string|max:9',
+            'endereco' => 'nullable|string|max:255',
+            'numero' => 'nullable|string|max:20',
+            'complemento' => 'nullable|string|max:100',
+            'bairro' => 'nullable|string|max:100',
+            'municipio' => 'nullable|string|max:100',
+            'uf' => ['nullable', 'string', \App\Support\Uf::regra()],
+            'birthdate' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de nascimento')],
+            'nome_mae' => 'nullable|string|max:200',
+            'uf_nascimento' => ['nullable', 'string', \App\Support\Uf::regra()],
+        ]);
+
+        $documento = preg_replace('/[^0-9]/', '', (string) $validated['documento']) ?? '';
+
+        if (! $this->grafo->documentoValido($documento)) {
+            return response()->json(['success' => false, 'error' => 'Documento inválido.'], 422);
+        }
+
+        unset($validated['documento']);
+        $resultado = $editar->execute($user->id, $documento, $validated);
+
+        return response()->json(['success' => true] + $resultado);
     }
 
     /**

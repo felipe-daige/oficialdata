@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-30
+atualizado: 2026-09-24
 owner: Felipe / Claude
 tags: [plataforma, camada-consultas, enriquecimento-ficha-cadastral]
 ---
@@ -42,6 +42,17 @@ usuário já pagou para saber.
   bloco cadastral **mesclado** com um bloco por fonte, chaveado pela `chave()` da fonte). Hoje só lê
   o top-level: se não houver `razao_social`/`situacao_cadastral`/`cnaes`, retorna `false` sem tocar em
   nada — ou seja, **um lote que consultou SINTEGRA sem consultar cadastro não enriquece nada**.
+- **O NOME é a exceção ao preenche-se-vazio (2026-09-24).** `NomeOficialNaFicha`, chamado no começo
+  de `aplicar()`, **sobrescreve** o nome da ficha com o oficial: razão social da RFB (bloco cadastral
+  de topo, que só o `CadastroFonte` produz) ou nome civil do `cadastro_pf`, conferido contra o CPF do
+  alvo. Motivo: a ficha é o parâmetro do próximo lote (`ConsultaController` monta o alvo de
+  `razao_social`/`nome`), e o nome digitado fazia busca nominal tomar `608` faturado. Grava em toda
+  ficha da conta com o mesmo documento (Cliente e Participante); o `nome` de um cliente PJ só
+  acompanha quando repetia a razão (senão é contato). Nome digitado **muito** diferente do oficial
+  (não é só caixa, acento ou abreviação: `NomeOficialNaFicha::parecido()`) fica em
+  `origem_ref.nome_substituido` e a ficha mostra `x-aviso-nome-oficial` — no CPF isso costuma ser
+  documento digitado errado. Salvar a ficha tira o aviso. Base sem fé pública (investigativa, bot)
+  nunca troca o nome.
 - `InscricaoMunicipalResolver` (`resolver()` + `persistir()`) é o precedente pronto do que esta spec
   generaliza: resolve por cadeia de fontes grátis, grava uma vez, nunca reconsulta.
 - Colunas relevantes já existentes em `participantes` e `clientes`: `inscricao_estadual`,
@@ -142,6 +153,9 @@ early-return atual é o primeiro bug a corrigir na F1.
 
 ## Log de progresso
 
+- 2026-09-24 — **Nome oficial passa a sobrescrever a ficha** (`NomeOficialNaFicha`): razão social da
+  RFB e nome civil do `cadastro_pf`, com aviso quando o nome digitado era muito diferente. Testes em
+  `tests/Feature/Consultas/NomeOficialNaFichaTest.php` (25) + `AtualizarFichaCadastralTest` ajustado.
 - 2026-07-30 — **F3 (persistência) entregue junto com a saída da ficha simples da vitrine.** Só a
   `jucesp_completa` vende agora, então ela virou a fonte de enriquecimento societário: `razao_social`,
   `capital_social` e `data_inicio_atividade` entram quando VAZIOS. A `jucesp_ficha` fica como fallback

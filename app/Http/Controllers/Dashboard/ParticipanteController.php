@@ -360,6 +360,8 @@ class ParticipanteController extends Controller
         // o que deixa de ser placeholder é o vínculo, não o valor.
         $origemRef = (array) $participante->origem_ref;
         unset($origemRef['dono_provisorio']);
+        // Salvar a ficha é o usuário dizer que viu o nome: o aviso de troca pelo oficial sai.
+        unset($origemRef['nome_substituido']);
 
         // A nota de proveniência automática explica como o participante chegou ao dono ANTERIOR.
         // Se o usuário acabou de trocar de dono, ela passa a descrever um vínculo que não existe

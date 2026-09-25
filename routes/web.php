@@ -911,6 +911,9 @@ Route::middleware([
         Route::get('/{id}/grafo', [$ctrl, 'grafo'])->whereNumber('id')->name('grafo');
         // Leitura do acervo existente para o painel "Informações" do nó. Não consulta nem cobra.
         Route::get('/{id}/informacoes', [$ctrl, 'informacoes'])->whereNumber('id')->name('informacoes');
+        // Edição da ficha do documento pelo drawer. Grava só os campos enviados (ver EditarFichaDoNo);
+        // não consulta nem cobra.
+        Route::post('/{id}/ficha', [$ctrl, 'editarFicha'])->whereNumber('id')->name('ficha');
         // Satélite + fachada do endereço de um nó de localização, buscados só quando a tela mostra
         // aquele nó. O token vem do próprio grafo e é a chave de um endereço que o SERVIDOR leu da
         // ficha: sem ele o endpoint seria um geocodificador aberto, pago por nós, com o texto

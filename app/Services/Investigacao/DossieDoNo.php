@@ -109,11 +109,12 @@ class DossieDoNo
         $clientes = Cliente::where('user_id', $userId)
             ->whereRaw($normalizado('documento').' = ?', [$documento])
             ->get(['id', 'nome', 'nome_fantasia', 'razao_social', 'tipo_pessoa', 'is_empresa_propria',
-                'telefone', 'email', 'endereco', 'numero', 'bairro', 'municipio', 'uf', 'cep']);
+                'telefone', 'email', 'endereco', 'numero', 'complemento', 'bairro', 'municipio', 'uf', 'cep']);
 
         $participantes = Participante::where('user_id', $userId)
             ->whereRaw($normalizado('documento').' = ?', [$documento])
-            ->get(['id', 'razao_social', 'telefone', 'endereco', 'numero', 'bairro', 'municipio', 'uf', 'cep']);
+            ->get(['id', 'razao_social', 'nome_fantasia', 'telefone', 'endereco', 'numero', 'complemento',
+                'bairro', 'municipio', 'uf', 'cep']);
 
         $clienteIds = $clientes->pluck('id')->all();
         $participanteIds = $participantes->pluck('id')->all();
@@ -162,6 +163,7 @@ class DossieDoNo
                 : null,
             'identidade' => strlen($documento) === 11 ? $this->identidadePf($documento) : null,
             'relacoes' => $relacoes,
+            'ficha_editavel' => $this->fichaEditavel($documento, $clientes->first(), $participantes->first()),
             'consultas' => $consultas['itens'],
             'bens' => $this->bens($bensDoAlvo, $comTetos ? self::LIMITE_BENS : null),
             'certidoes' => $this->certidoes($userId, $documento, $normalizado, $comTetos ? self::LIMITE_CERTIDOES : null),
@@ -187,6 +189,54 @@ class DossieDoNo
     }
 
     // ── Identidade ──────────────────────────────────────────────────────────────
+
+    /**
+     * Valores atuais da ficha para o formulário do drawer (`EditarFichaDoNo`). `null` quando o
+     * documento não está no cadastro: não há ficha para editar antes de guardar o nó. O cliente vem
+     * primeiro porque é a ficha que organiza o caso.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function fichaEditavel(string $documento, ?Cliente $cliente, ?Participante $participante): ?array
+    {
+        $ficha = $cliente ?? $participante;
+
+        if ($ficha === null) {
+            return null;
+        }
+
+        $pf = strlen($documento) === 11;
+        $nome = $ficha instanceof Cliente
+            ? ($pf ? ($ficha->nome ?: $ficha->razao_social) : ($ficha->razao_social ?: $ficha->nome))
+            : $ficha->razao_social;
+
+        $valores = [
+            'pf' => $pf,
+            'tem_email' => $ficha instanceof Cliente,
+            'nome' => $nome,
+            'nome_fantasia' => $pf ? null : $ficha->nome_fantasia,
+            'telefone' => $ficha->telefone,
+            'email' => $ficha instanceof Cliente ? $ficha->email : null,
+            'cep' => $ficha->cep,
+            'endereco' => $ficha->endereco,
+            'numero' => $ficha->numero,
+            'complemento' => $ficha->complemento,
+            'bairro' => $ficha->bairro,
+            'municipio' => $ficha->municipio,
+            'uf' => $ficha->uf,
+        ];
+
+        if ($pf) {
+            $perfil = $this->identidadesPf->identidadeConhecida($documento);
+            $valores += [
+                'birthdate' => ($perfil['birthdate'] ?? '') ?: null,
+                'nome_mae' => ($perfil['nome_mae'] ?? '') ?: null,
+                'uf_nascimento' => ($perfil['uf_nascimento'] ?? '') ?: null,
+            ];
+        }
+
+        return $valores;
+    }
 
     /**
      * A ficha da PESSOA — o lado que faltava.

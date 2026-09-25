@@ -9,13 +9,16 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Atualiza a ficha cadastral (Participante ou Cliente) com os dados da consulta
  * (CadastroFonte / minhareceita), preenchendo o que está vazio e atualizando os
- * campos voláteis e autoritativos da RFB (situação cadastral, regime tributário).
+ * campos voláteis e autoritativos da RFB (situação cadastral, regime tributário). O NOME é
+ * autoritativo desde 2026-09-24: sobrescreve sempre, pela regra de `NomeOficialNaFicha`.
  *
  * Pós-cutover (2026-06-07), a consulta de CNPJ roda no Laravel; antes era o n8n quem
  * preenchia a ficha. Sem isto, a ficha do participante/cliente fica vazia após consultar.
  */
 class AtualizarFichaCadastralService
 {
+    public function __construct(private readonly NomeOficialNaFicha $nomeOficial) {}
+
     /** Campos da RFB que mudam no tempo → SEMPRE atualizam (sobrescrevem). */
     private const VOLATEIS = ['situacao_cadastral'];
 
@@ -24,6 +27,10 @@ class AtualizarFichaCadastralService
      */
     public function aplicar(Model $alvo, array $dados): bool
     {
+        // Nome é identidade, e a Receita manda nele — inclusive no CPF, que não traz bloco
+        // cadastral de topo. Regra e aviso de divergência vivem em NomeOficialNaFicha.
+        $this->nomeOficial->aplicar($alvo, $dados);
+
         // Bloco cadastral (CadastroFonte) ausente não encerra mais o método: fontes PAGAS trazem
         // dados que a RFB não publica (IE do SINTEGRA/JUCESP), e um lote que marcou só SINTEGRA
         // não tem top-level cadastral. O early-return antigo jogava esse dado no lixo — o cliente

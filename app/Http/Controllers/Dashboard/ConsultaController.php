@@ -2132,8 +2132,10 @@ class ConsultaController extends Controller
             ]);
         }
 
-        $identidade = app(\App\Services\PrivCpfDataService::class)->identidadeConhecida($documento);
-        $nome = trim((string) ($identidade['nome'] ?? ''));
+        $identidadesPf = app(\App\Services\PrivCpfDataService::class);
+        $identidade = $identidadesPf->identidadeConhecida($documento);
+        // Só nome oficial ou completo conta como conhecido; "Gabriel" solto oferece a consulta.
+        $nome = (string) $identidadesPf->nomeConfiavel($documento);
         if ($nome !== '') {
             return response()->json([
                 'success' => true,

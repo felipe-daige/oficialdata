@@ -25,6 +25,8 @@
     </x-slot:badges>
 
 
+    <x-aviso-nome-oficial :ficha="$cliente" :pf="$cliente->tipo_pessoa === 'PF'" />
+
     @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
 
     {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há

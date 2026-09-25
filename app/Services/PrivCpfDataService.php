@@ -256,6 +256,23 @@ class PrivCpfDataService
     }
 
     /**
+     * Nome que dá para tratar como IDENTIDADE conhecida deste CPF: o oficial da Receita, ou o
+     * guardado quando tem nome e sobrenome. Um nome solto ("Gabriel") pode ter sido digitado às
+     * pressas num formulário; devolvê-lo como "já conhecido" pulava a descoberta paga e deixava a
+     * investigação inteira com o primeiro nome (bug de 2026-09-24).
+     */
+    public function nomeConfiavel(string $cpf): ?string
+    {
+        if (($oficial = $this->nomeOficialConhecido($cpf)) !== null) {
+            return $oficial;
+        }
+
+        $nome = trim((string) ($this->identidadeConhecida($cpf)['nome'] ?? ''));
+
+        return \App\Services\Consultas\NomeOficialNaFicha::completo($nome) ? $nome : null;
+    }
+
+    /**
      * Persiste (durável) a identidade OFICIAL vinda do `cadastro_pf` (Receita Federal).
      *
      * NÃO-DESTRUTIVO por decisão (opção A): o `nome_oficial` é autoritativo e SOBRESCREVE (é o que

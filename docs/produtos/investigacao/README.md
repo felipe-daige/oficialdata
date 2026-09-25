@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-04
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -2374,8 +2374,36 @@ Testes: `tests/Feature/Investigacao/DescobrirIdentidadeCpfTest.php` (4 casos nov
 raiz com troca de título, recusa sem finalidade, recusa de nó fora do quadro, recusa de nó que já
 tem nome — os três últimos sem tocar no saldo).
 
+## 25. A ficha do documento se edita no drawer, e nome solto não é identidade (2026-09-25)
+
+**Editar a ficha pelo canvas.** O drawer **Informações** ganhou o grupo recolhido *Ficha no seu
+cadastro* (`ficha_editavel` no payload do `DossieDoNo`): nome/razão, fantasia (PJ), telefone,
+e-mail (só cliente), endereço completo e, para PF, nascimento, mãe e UF de nascimento. Salva por
+`POST /app/investigacao/{id}/ficha` (`EditarFichaDoNo`), que grava **só as chaves recebidas** — o
+formulário manda só o que mudou. 🔴 Não reusa `PUT /app/cliente|participante/{id}`: aqueles
+substituem a ficha inteira e o campo ausente vira `null` (no cliente, QSA, CNAEs, capital, regime).
+A edição vale para toda ficha da conta com o documento; identidade PF vai para o perfil do CPF.
+Documento sem ficha devolve 422 — guardar o nó continua sendo o clique próprio (§8). Depois de
+salvar, a rede é recarregada (o card lê o nome da ficha) e o drawer relê o dossiê.
+
+**Nome oficial e nome completado.** A consulta da Receita passa a sobrescrever o nome da ficha
+(regra em `docs/plataforma/camada-consultas/enriquecimento-ficha-cadastral.md`). Bot `/cpf3` e
+investigativa não trocam nome, mas **completam** nome abreviado do mesmo titular
+(`NomeOficialNaFicha::completar`).
+
+**Bug do nome solto (Gabriel).** "Gabriel" digitado num formulário ficava em
+`priv_cpf_cadastro.nome` e a descoberta por CPF o devolvia como "identidade já conhecida", sem
+chamar o bot — e o quadro recusava "descobrir nome" porque o nó "já tinha nome".
+`PrivCpfDataService::nomeConfiavel()` é a regra única: nome oficial, ou nome guardado com nome e
+sobrenome. Vale para a descoberta na abertura, o prefill da consulta nova e o `descobrir-nome` do
+quadro (que também troca o título da investigação quando ele era o nome abreviado).
+
 ## Log de progresso
 
+- **2026-09-25 (ficha editável + nome solto)** — §25. Testes:
+  `tests/Feature/Investigacao/EditarFichaPeloCanvasTest.php` (7),
+  `tests/Feature/Investigacao/NomeIncompletoTest.php` (11). Canvas segue com 5 falhas antigas de
+  HTML/gate alheias a esta entrega.
 - **2026-09-04 (o CPF colado na porta virava telefone)** — `669.996.722-08` tem os mesmos 11
   dígitos de `(66) 99967-2208`, e a porta lia a pontuação do CPF como separador de telefone: a tela
   recusava o documento (“Informe um CPF completo…”) e, uma linha abaixo, oferecia **descobrir de

@@ -7876,6 +7876,8 @@
          * abertura, e religar botão a botão a cada repintura é o caminho curto para vazar listener.
          */
         function ligarReconsultarDelegado() {
+            ligarFichaEditavelDelegada();
+
             if (!drawerCorpo || drawerCorpo.dataset.invReconsultar) { return; }
 
             drawerCorpo.dataset.invReconsultar = '1';
@@ -9301,6 +9303,12 @@
                 grupos.push(grupoDetalhe('Vigilância e risco', totalSinais, blocoSinais(sinais)));
             }
 
+            // A ficha do documento, editável daqui (só os campos alterados vão ao servidor — ver
+            // EditarFichaDoNo). Recolhida: quem abre o drawer quer ler o alvo, não editar cadastro.
+            if (dados.ficha_editavel) {
+                grupos.push(grupoDetalhe('Ficha no seu cadastro', null, blocoFichaEditavel(dados.ficha_editavel, noId)));
+            }
+
             // Título distinto de "Relações no quadro": aqui são os registros do acervo do próprio
             // usuário que casam com este documento, não arestas do grafo.
             if (relacoes.length) {
@@ -9639,6 +9647,116 @@
         }
 
         /** @param {Array<[string, string, string?]>} linhas rótulo, valor e contexto opcional. */
+        /**
+         * Formulário da ficha no drawer. Cada campo guarda o valor de origem em `data-original` e o
+         * envio leva só o que mudou: a rota grava exatamente as chaves recebidas, e um campo que o
+         * usuário não tocou nunca deve sobrescrever o que a Receita preencheu.
+         */
+        function blocoFichaEditavel(ficha, noId) {
+            var no = st.porId[noId] || {};
+            var campo = function (nome, rotulo, tipo, extra) {
+                var id = 'inv-ficha-' + nome;
+                var valor = ficha[nome] === null || ficha[nome] === undefined ? '' : String(ficha[nome]);
+
+                return '<label class="inv-rotulo" for="' + id + '">' + esc(rotulo) + '</label>'
+                    + '<input id="' + id + '" class="inv-campo" name="' + nome + '" type="' + (tipo || 'text') + '"'
+                    + ' value="' + esc(valor) + '" data-original="' + esc(valor) + '"' + (extra || '') + '>';
+            };
+
+            return '<form class="inv-secao" data-inv-ficha-form data-no-id="' + esc(noId) + '"'
+                + ' data-documento="' + esc(no.documento || '') + '" novalidate>'
+                + campo('nome', ficha.pf ? 'Nome completo' : 'Razão social', 'text', ' maxlength="255"')
+                + (ficha.pf ? '' : campo('nome_fantasia', 'Nome fantasia', 'text', ' maxlength="255"'))
+                + (ficha.pf
+                    ? campo('birthdate', 'Data de nascimento', 'date')
+                        + campo('nome_mae', 'Nome da mãe', 'text', ' maxlength="200"')
+                        + campo('uf_nascimento', 'UF de nascimento', 'text', ' maxlength="2" autocomplete="off"')
+                    : '')
+                + campo('telefone', 'Telefone', 'tel', ' maxlength="20"')
+                + (ficha.tem_email ? campo('email', 'E-mail', 'email', ' maxlength="255"') : '')
+                + campo('cep', 'CEP', 'text', ' maxlength="9" inputmode="numeric"')
+                + campo('endereco', 'Endereço', 'text', ' maxlength="255"')
+                + campo('numero', 'Número', 'text', ' maxlength="20"')
+                + campo('complemento', 'Complemento', 'text', ' maxlength="100"')
+                + campo('bairro', 'Bairro', 'text', ' maxlength="100"')
+                + campo('municipio', 'Município', 'text', ' maxlength="100"')
+                + campo('uf', 'UF', 'text', ' maxlength="2" autocomplete="off"')
+                + '<p class="inv-dica">Vale para toda ficha deste documento na sua conta. Quando uma consulta '
+                + 'da Receita trouxer o nome oficial, ele volta a valer.</p>'
+                + '<p class="inv-erro" data-inv-ficha-erro hidden></p>'
+                + '<button type="submit" class="inv-btn inv-btn-primario" style="margin-top:10px">Salvar ficha</button>'
+                + '</form>';
+        }
+
+        function ligarFichaEditavelDelegada() {
+            if (!drawerCorpo || drawerCorpo.dataset.invFicha) { return; }
+
+            drawerCorpo.dataset.invFicha = '1';
+            drawerCorpo.addEventListener('submit', async function (ev) {
+                var form = ev.target && ev.target.closest ? ev.target.closest('[data-inv-ficha-form]') : null;
+
+                if (!form) { return; }
+
+                ev.preventDefault();
+
+                var erro = form.querySelector('[data-inv-ficha-erro]');
+                var botao = form.querySelector('button[type="submit"]');
+                var corpo = { documento: form.getAttribute('data-documento') };
+                var mudou = false;
+
+                form.querySelectorAll('input[name]').forEach(function (input) {
+                    input.classList.remove('is-erro');
+                    var valor = input.value.trim();
+
+                    if (valor !== (input.getAttribute('data-original') || '').trim()) {
+                        corpo[input.name] = valor;
+                        mudou = true;
+                    }
+                });
+
+                erro.hidden = true;
+
+                if (!mudou) {
+                    erro.textContent = 'Nada mudou na ficha.';
+                    erro.hidden = false;
+                    return;
+                }
+
+                // Apagar o nome deixaria a ficha sem identidade: o servidor ignora, a tela avisa.
+                if (Object.prototype.hasOwnProperty.call(corpo, 'nome') && corpo.nome === '') {
+                    erro.textContent = 'O nome não pode ficar vazio.';
+                    erro.hidden = false;
+                    return;
+                }
+
+                botao.disabled = true;
+
+                try {
+                    await postJson('/app/investigacao/' + st.id + '/ficha', corpo);
+                    status('ficha salva');
+
+                    var noId = form.getAttribute('data-no-id');
+                    var caixa = form.closest('[data-informacoes-remotas]');
+                    // O card mostra o nome da ficha: redesenhar a rede é o que troca o rótulo.
+                    await recarregar();
+
+                    if (caixa && caixa.isConnected && drawerCorpo && st.porId[noId]) {
+                        carregarInformacoes(st.porId[noId], drawerCorpo);
+                    }
+                } catch (e) {
+                    var campos = (e.dados && e.dados.errors) || {};
+
+                    Object.keys(campos).forEach(function (nome) {
+                        var input = form.querySelector('input[name="' + nome + '"]');
+                        if (input) { input.classList.add('is-erro'); }
+                    });
+                    erro.textContent = e.message;
+                    erro.hidden = false;
+                    botao.disabled = false;
+                }
+            });
+        }
+
         function blocoDossie(titulo, linhas) {
             return '<div class="inv-secao">' + (titulo ? '<div class="inv-secao-titulo">' + esc(titulo) + '</div>' : '')
                 + linhas.map(function (linha) {
