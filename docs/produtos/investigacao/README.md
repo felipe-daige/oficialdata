@@ -7,9 +7,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
-> **F1 a F8 entregues em 2026-08-23.** Rota `/app/investigacao`, em janela fechada (gate
-> `App\Support\BuscaBens::liberada()` — só admin). Referência de formato: o Mr Watson; a fluidez
-> perseguida é a do canvas do n8n.
+> **F1 a F8 entregues em 2026-08-23.** Rota `/app/investigacao`, gate
+> `App\Support\BuscaBens::liberada()`. ⚠️ **Aberta a todos desde que `BUSCA_BENS_PUBLICA=true`
+> entrou no `.env` de produção** (conferido em 2026-09-25); sem a flag, só admin. Referência de
+> formato: o Mr Watson; a fluidez perseguida é a do canvas do n8n.
 
 O produto que as telas de hoje não entregam é a **relação**. `/app/consultas` responde por fonte,
 `/app/bens` responde por bem, e a ligação entre um CPF, as empresas dele e os bens dessas empresas
@@ -107,6 +108,56 @@ pagas, com três números e três titulares diferentes.
 O endereço consultado do e-mail vem de `_alvo_contexto` — o bloco da fonte só guarda a lista de
 candidatos. Sem âncora a fonte não desenha; inventar um endereço para pendurar as pessoas seria
 pior que não desenhar.
+
+## 1.3 Começar por telefone, placa ou e-mail (2026-09-25)
+
+O backend de semente (`criarPorSemente`, `/alvo/resolver`, `ResolverAlvoPorSemente`) existia desde
+2026-08-27 e **nenhuma investigação foi aberta por ele** — medido em produção em 2026-09-25: zero
+linhas com `alvo_tipo` placa/telefone/email. Duas causas, as duas na tela:
+
+1. **A porta não se anunciava.** O campo dizia `Nome, CPF, CNPJ ou ***123456**`.
+2. **O fluxo estava desligado no navegador.** O modal mandava `nome` em vez de `semente`, escondia
+   a finalidade (obrigatória para semente) e chamava `/alvo/buscar`, que recusa semente. O canvas
+   também: a raiz provisória de semente dizia "começou só com o nome" e chamava a mesma rota
+   errada. E "Abrir canvas" lia `(67) 99999-9999` como CPF inválido e `ABC1D23` como nome curto.
+
+O que a tela faz agora:
+
+| Onde | Comportamento |
+|---|---|
+| Campo | placeholder lista as 6 portas; faixa **Comece por** com Nome · CPF/CNPJ · CPF mascarado · Telefone · Placa · E-mail, cada uma com o preço (`sementesParaATela()`); porta de semente desligada não aparece. A porta que o formato digitado casa acende (`marcarPortaAtiva`) |
+| Porta clicada | **Nome, Telefone, Placa e E-mail abrem o modal** com entrada própria (`PORTAS_MODAL`: rótulo, exemplo, dica de formato e alerta de formato inválido). A porta sugere, o formato decide: clicou em Placa e colou telefone, o card vira telefone. O valor é espelhado no campo principal (é de lá que `abrirPorNome` lê e para lá que a recusa devolve). **CPF/CNPJ e máscara** só trocam o exemplo do campo e dão foco — são grátis e a prévia da rede aparece ali mesmo |
+| Abrir canvas / Enter | `detectarSemente()` roda ANTES do teste de documento e abre o modal |
+| Modal | finalidade visível; botão `Abrir e descobrir o dono · R$ 1,00` (ou `o titular`); `POST /app/investigacao {alvo_tipo, semente, finalidade}` → `POST /{id}/alvo/resolver` |
+| Resultado | um dono → entra no quadro; vários ou confirmação pendente → lista no modal com papel (Proprietário/Possuidor), selo Empresa e o contexto (modelo/cor do carro, endereço da linha) |
+| Canvas | raiz de semente tem painel próprio (`blocoDescobrirDonoDaSemente`) que chama `/alvo/resolver` |
+
+🔴 **Placa em nome de EMPRESA não vira alvo sozinha** (`ResolverAlvoPorSemente::motivoParaConfirmar`).
+Locadora, frota e financeira aparecem no registro no lugar de quem usa o carro; promover abriria a
+rede da Localiza em cima de uma pergunta sobre uma pessoa. O candidato volta com `aviso` e o usuário
+confirma. Telefone de empresa segue promovendo — o CNPJ é a resposta.
+
+**O ponto de partida fica no quadro depois da promoção** (`GrafoService::adicionarPontoDePartida`).
+Antes, a placa sumia no instante em que o dono era descoberto e nada dizia por que ESTA pessoa. O
+tipo sai de `Investigacao::tipoDaSemente()`, que deduz pelo formato normalizado de `alvo_semente`
+(sem coluna nova — promovido, o `alvo_tipo` vira `documento`). A linha sai do identificador para a
+pessoa, como em §1.1/§1.2:
+
+| Semente | Nó | Linha | Confiança |
+|---|---|---|---|
+| placa | o card do veículo quando ele já é bem do alvo (`idBem`), senão nó `Placa` | `dono_pela_placa` | `REGISTRO_OFICIAL` |
+| telefone | `idInformacao('telefone')` — converge com o mesmo número da ficha | `titular_da_linha` | `INDICIO` |
+| e-mail | `idInformacao('email')` | `cadastro_no_email`, tracejada | `INDICIO` |
+
+O nó nunca entra numa pasta (`Telefones · 10`) e o drawer abre com "Ponto de partida" e a ressalva.
+⚠️ O que a resolução devolveu junto (modelo do carro, endereço da linha) **não** é persistido — jsonb
+não guarda fato — e por isso não aparece no quadro depois.
+
+⚠️ **O bot não publica data do cadastro da linha.** Não há como mostrar "desde quando"; a ressalva
+de número portado/reaproveitado vai escrita no modal, no painel do canvas e na linha do quadro.
+
+Testes: `tests/Feature/Investigacao/AlvoPorSementeTest.php` (30), com banco próprio
+`tests/phpunit-investigacao.xml` → `oficialdata_test_investigacao`.
 
 ## 2. 🔴 A restrição que define a tela: o CPF do sócio vem mascarado
 
@@ -2402,6 +2453,27 @@ sobrenome. Vale para a descoberta na abertura, o prefill da consulta nova e o `d
 quadro (que também troca o título da investigação quando ele era o nome abreviado).
 
 ## Log de progresso
+
+- **2026-09-25 (abrir por telefone, placa ou e-mail de verdade)** — §1.3. O backend de semente
+  existia e nunca foi usado porque o navegador mandava o campo errado para a rota errada. Tela
+  ligada (modal + canvas + "Abrir canvas"), faixa **Comece por** com as 6 portas e preço, placa em
+  nome de empresa pede confirmação, e o identificador de partida continua desenhado depois da
+  promoção. Doc corrigido: o gate está aberto a todos pelo `.env`, não só admin. Na mesma data, as
+  portas Nome/Telefone/Placa/E-mail passaram a abrir o modal com entrada própria (conferido em
+  jsdom com o HTML renderizado e o JS real: porta → formato → finalidade → POSTs → candidatos).
+  Também na mesma data: o `<style>` da LISTA (`index.blade.php`) saiu do fim do arquivo para antes
+  da marcação — o mesmo "HTML solto que pisca" no F5 já corrigido no canvas. E celular: modal com
+  altura máxima e corpo rolável (topo e botões presos; antes passava da tela e cortava os botões),
+  resultado/erro rolam para a vista, portas viram faixa lateral ≤ 620px. Conferido em Chrome a
+  360 e 390 px (sem rolagem lateral; modal de 16 a 724 px numa tela de 740).
+  Depois, redesenho do modal de abertura (CSS no FIM do `<style>` da lista, bloco "revisão de
+  2026-09-25"): ícone do cabeçalho por tipo; na porta Placa o campo vira placa Mercosul, no Telefone
+  ganha `+55`; linha de status neutra/verde/âmbar; resumo "Traz / Atenção" (`RESUMO_SEMENTE`) no
+  lugar do card-botão e do parágrafo; finalidade com contador; preço no rodapé ao lado da ação
+  (botão só com o verbo: "Descobrir o dono", "Buscar o CPF"); candidatos com selo PF/PJ, etiquetas
+  de papel e "Empresa", ficha do veículo com mini-placa; estado `.is-escolhendo` esconde resumo,
+  finalidade e botão de busca depois do resultado pago. Vindo do campo principal, o dado aparece uma
+  vez só. Conferido em Chrome: desktop, 390 px e tema escuro.
 
 - **2026-09-25 (barra do caso dentro do quadro)** — o card "Caso em investigação" acima do canvas
   virou faixa translúcida (`backdrop-filter`) no topo do próprio `.inv-canvas`: voltar · nome

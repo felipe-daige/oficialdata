@@ -112,9 +112,36 @@ class ResolverAlvoPorSemente
      * devolve associação, não titularidade, e um nome sozinho ali é lido como fato justamente
      * quando é mais frágil.
      */
-    public function promoveSozinha(string $alvoTipo): bool
+    public function promoveSozinha(string $alvoTipo, ?array $candidato = null): bool
     {
-        return in_array($alvoTipo, [Investigacao::ALVO_PLACA, Investigacao::ALVO_TELEFONE], true);
+        if (! in_array($alvoTipo, [Investigacao::ALVO_PLACA, Investigacao::ALVO_TELEFONE], true)) {
+            return false;
+        }
+
+        return $this->motivoParaConfirmar($alvoTipo, $candidato) === null;
+    }
+
+    /**
+     * Por que o candidato único ainda precisa do aval de quem sabe do caso — ou `null`.
+     *
+     * 🔴 **Placa cujo dono registrado é EMPRESA não vira alvo sozinha.** Locadora, frota,
+     * financeira e arrendadora aparecem no registro do Detran no lugar de quem dirige, e o
+     * investigador que anotou a placa na portaria quase nunca procura a Localiza. Promover abriria
+     * a rede inteira da locadora — sócios, filiais, dezenas de bens — em cima de uma pergunta que
+     * era sobre uma pessoa. O dado não está errado: o carro É da empresa. Quem decide se ela é o
+     * alvo é o usuário, e a tela mostra o nome antes de ele escolher.
+     *
+     * Telefone de empresa segue promovendo: a linha comercial responde "de quem é este número"
+     * sem intermediário, e o CNPJ É a resposta.
+     */
+    public function motivoParaConfirmar(string $alvoTipo, ?array $candidato): ?string
+    {
+        if ($alvoTipo === Investigacao::ALVO_PLACA && ($candidato['tipo_pessoa'] ?? null) === 'PJ') {
+            return 'O veículo está registrado em nome de uma empresa. Locadora, frota e financeira '
+                .'aparecem no lugar de quem usa o carro — confirme se é ela que você quer investigar.';
+        }
+
+        return null;
     }
 
     /**

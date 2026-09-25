@@ -274,6 +274,12 @@ class GrafoService
             'explicacao' => 'Quem a base agregada aponta como titular do número. Sem fé pública, e a '
                 .'origem não diz desde quando: número portado ou reaproveitado gera o mesmo registro.',
         ],
+        'dono_pela_placa' => [
+            'rotulo' => 'Dono pela placa',
+            'explicacao' => 'O registro do veículo aponta esta pessoa como proprietária ou possuidora da '
+                .'placa que abriu a investigação. Em leasing e alienação fiduciária os dois papéis '
+                .'divergem, e a escolha entre eles foi feita na abertura.',
+        ],
         'cadastro_no_email' => [
             'rotulo' => 'Cadastro ligado ao e-mail',
             'explicacao' => 'A base liga este cadastro ao endereço sem declarar COMO. Medição de '
@@ -417,6 +423,8 @@ class GrafoService
                 $chamadasPublicasRestantes,
             );
 
+        $derivado = $this->adicionarPontoDePartida($derivado, $investigacao);
+
         // As consultas entram DEPOIS da rede: elas se penduram no alvo já desenhado, e o orçamento
         // de nós que sobra é delas. A prévia da lista (`derivarLocal`) não passa por aqui de
         // propósito — quem ainda não abriu o quadro não precisa carregar a trilha de consultas.
@@ -435,8 +443,146 @@ class GrafoService
                     fn ($salvo) => is_array($salvo) && (bool) ($salvo['fixado'] ?? false),
                 )),
                 ...$investigacao->nosRemovidos(),
+                // O ponto de partida nunca some dentro de uma pasta `Telefones · 10`: ele é a
+                // resposta a "como chegamos nesta pessoa", e é para isso que fica no quadro.
+                ...array_filter([$this->idPontoDePartida($investigacao)]),
             ],
         );
+    }
+
+    /** Id do nó do identificador que abriu o caso, ou `null` quando não começou por um. */
+    private function idPontoDePartida(Investigacao $investigacao): ?string
+    {
+        $tipo = $investigacao->tipoDaSemente();
+        $semente = $investigacao->sementeDoAlvo();
+
+        if ($tipo === null || $semente === null || $investigacao->alvoEhSemente()) {
+            return null;
+        }
+
+        return match ($tipo) {
+            // Mesmo id do carro que o patrimônio desenha: quando a placa já é bem do alvo, o
+            // ponto de partida É aquele card, e não um segundo carro ao lado dele.
+            Investigacao::ALVO_PLACA => $this->idBem(Bem::TIPO_VEICULO, $semente),
+            // `idInformacao()` pela mesma razão: o número pesquisado converge com o mesmo número
+            // vindo da ficha da Receita ou da investigativa.
+            default => $this->idInformacao($tipo, $semente),
+        };
+    }
+
+    /**
+     * O identificador que ABRIU o caso continua no quadro depois de o dono ser descoberto.
+     *
+     * Sem isto a placa sumia no instante da promoção: o quadro passava a mostrar uma pessoa e sua
+     * rede, e nada dizia por que ESTA pessoa — justamente a pergunta de quem lê o quadro depois.
+     * A resolução é cobrada fora de `consulta_resultados` (ver `ResolverAlvoPorSemente`), então
+     * nenhuma outra leitura desenharia o caminho.
+     *
+     * 🔴 **A linha sai do IDENTIFICADOR para a pessoa, nunca da pessoa para ele** — a mesma regra
+     * do dono da placa e da busca reversa (§1.1 e §1.2 do doc). O que a origem afirmou foi "esta
+     * placa/este número é desta pessoa", e é essa a direção que o quadro desenha.
+     *
+     * A força da linha é a da semente: placa é cadastro do Detran (`REGISTRO_OFICIAL`), telefone é
+     * agregador privado (`INDICIO`), e-mail é associação sem método (`INDICIO` tracejado).
+     *
+     * ⚠️ Não é FATO guardado em jsonb: o nó sai de `alvo_semente`, a proveniência da própria linha
+     * da investigação. Detalhes que a resolução devolveu (modelo do carro, endereço da linha) não
+     * são persistidos e não aparecem aqui.
+     *
+     * @param  array{raiz: string, nos: list<array<string,mixed>>, arestas: list<array<string,mixed>>, truncado: bool}  $derivado
+     * @return array{raiz: string, nos: list<array<string,mixed>>, arestas: list<array<string,mixed>>, truncado: bool}
+     */
+    private function adicionarPontoDePartida(array $derivado, Investigacao $investigacao): array
+    {
+        $id = $this->idPontoDePartida($investigacao);
+        $raiz = (string) ($derivado['raiz'] ?? '');
+        // A caminhada por documento devolve a raiz em DÍGITOS; o nó dela é `pf_`/`pj_`.
+        $raiz = $this->documentoValido($raiz) ? $this->idPessoa($raiz) : $raiz;
+
+        if ($id === null || $raiz === '') {
+            return $derivado;
+        }
+
+        $tipo = (string) $investigacao->tipoDaSemente();
+        $semente = (string) $investigacao->sementeDoAlvo();
+        $explicacao = match ($tipo) {
+            Investigacao::ALVO_PLACA => 'A investigação começou por esta placa. O registro do veículo apontou esta pessoa como proprietária ou possuidora.',
+            Investigacao::ALVO_TELEFONE => 'A investigação começou por este número. A base agregada apontou esta pessoa como titular da linha — sem data: número portado ou reaproveitado aponta o titular antigo.',
+            default => 'A investigação começou por este e-mail. A base liga esta pessoa ao endereço sem declarar como; foi você quem a escolheu entre os resultados.',
+        };
+
+        $existe = false;
+
+        foreach ($derivado['nos'] as $i => $no) {
+            if (($no['id'] ?? null) === $id) {
+                $existe = true;
+                $derivado['nos'][$i]['ponto_de_partida'] = ['tipo' => $tipo, 'explicacao' => $explicacao];
+            }
+        }
+
+        if (! $existe) {
+            $placa = $tipo === Investigacao::ALVO_PLACA;
+
+            $derivado['nos'][] = [
+                'id' => $id,
+                'estado' => self::NO_INFORMACAO,
+                'nivel' => 1,
+                'documento' => null,
+                'mascara' => null,
+                'tipo_pessoa' => null,
+                'tipo_informacao' => $tipo,
+                'rotulo' => match ($tipo) {
+                    Investigacao::ALVO_PLACA => 'Placa',
+                    Investigacao::ALVO_TELEFONE => 'Telefone',
+                    default => 'E-mail',
+                },
+                'sub' => match ($tipo) {
+                    Investigacao::ALVO_PLACA => $this->placaExibicao($semente) ?? $semente,
+                    Investigacao::ALVO_TELEFONE => $this->telefoneFormatado($semente),
+                    default => $semente,
+                },
+                'alvo' => null,
+                'bem' => null,
+                'ponto_de_partida' => ['tipo' => $tipo, 'explicacao' => $explicacao],
+                'meta' => [
+                    'confianca' => 'Ponto de partida da investigação',
+                    'situacao_busca' => $placa
+                        ? 'Consulte gravame, débitos e histórico do veículo no painel da pessoa'
+                        : null,
+                ],
+            ];
+        }
+
+        [$vinculo, $confianca, $hipotese] = match ($tipo) {
+            Investigacao::ALVO_PLACA => ['dono_pela_placa', Bem::CONFIANCA_REGISTRO_OFICIAL, false],
+            Investigacao::ALVO_TELEFONE => ['titular_da_linha', Bem::CONFIANCA_INDICIO, false],
+            default => ['cadastro_no_email', Bem::CONFIANCA_INDICIO, true],
+        };
+
+        $aresta = $this->aresta($id, $raiz, $vinculo, $confianca, 'investigacao', [
+            'hipotese' => $hipotese,
+            'fonte' => $this->resolverFonteDaSemente($tipo),
+        ]);
+
+        // Placa que já é bem do alvo já tem a linha alvo → carro; a do ponto de partida se soma a
+        // ela e diz que foi por ali que se chegou. Id determinístico: rederivar não duplica.
+        $ids = array_column($derivado['arestas'], 'id');
+
+        if (! in_array($aresta['id'], $ids, true)) {
+            $derivado['arestas'][] = $aresta;
+        }
+
+        return $derivado;
+    }
+
+    /** Chave do catálogo que respondeu a semente — só para o rótulo de fonte da linha. */
+    private function resolverFonteDaSemente(string $tipo): string
+    {
+        return match ($tipo) {
+            Investigacao::ALVO_PLACA => 'confirmacao_veicular',
+            Investigacao::ALVO_TELEFONE => 'titular_telefone',
+            default => 'titular_email',
+        };
     }
 
     /**

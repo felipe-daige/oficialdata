@@ -463,6 +463,28 @@
             // ela ocupava três linhas de aviso acima da porta principal.
             var ajudaMascara = document.getElementById('inv-ajuda-mascara');
             if (ajudaMascara) { ajudaMascara.hidden = !mascarado; }
+            marcarPortaAtiva();
+        }
+
+        /**
+         * Acende a porta que o campo reconheceu. É a confirmação, ANTES de qualquer clique, de
+         * que `ABC1D23` foi lido como placa e não como nome — o mesmo papel do card do modal,
+         * só que enquanto a pessoa ainda digita.
+         */
+        function marcarPortaAtiva() {
+            var valor = String(campo.value || '').trim();
+            var semente = detectarSemente(valor);
+            var qtd = digitos(valor).length;
+            var tipo = !valor ? null
+                : ehMascara() ? 'mascara'
+                : semente ? semente.tipo
+                : (pareceDocumento(valor) && (qtd === 11 || qtd === 14)) ? 'documento'
+                : podeAbrirPorNome(valor) ? 'nome'
+                : null;
+
+            document.querySelectorAll('[data-inv-porta]').forEach(function (b) {
+                b.classList.toggle('is-ativa', b.getAttribute('data-inv-porta') === tipo);
+            });
         }
 
         // ── Identificação do alvo ─────────────────────────────────────────
@@ -613,9 +635,18 @@
 
             if (acao) {
                 acao.textContent = semente
-                    ? 'Descobrir de quem é este ' + rotuloSemente(semente.tipo).toLowerCase()
+                    ? 'Descobrir de quem é ' + estaSemente(semente.tipo)
                     : 'Abrir diligência só com o nome';
             }
+        }
+
+        /** `esta placa` / `este telefone` / `este e-mail` — o rótulo do bot não carrega gênero. */
+        function estaSemente(tipo) {
+            return { placa: 'esta placa', telefone: 'este telefone', email: 'este e-mail' }[tipo] || 'este dado';
+        }
+
+        function ehTipoSemente(tipo) {
+            return tipo === 'placa' || tipo === 'telefone' || tipo === 'email';
         }
 
         function rotuloSemente(tipo) {
@@ -646,6 +677,14 @@
 
             modalNome.classList.add('hidden');
             modalNome.classList.remove('flex');
+
+            // Aberto por uma porta, o dado digitado no modal já está espelhado no campo principal;
+            // o `input` sintético roda a busca na conta (local, grátis) para o campo não ficar com
+            // um texto que a lista abaixo dele ignora.
+            if (portaModal) {
+                portaModal = null;
+                campo.dispatchEvent(new Event('input'));
+            }
         }
 
         function erroModalNome(mensagem) {
@@ -654,6 +693,7 @@
             var texto = alvo.querySelector('[data-alvo-nome-erro-texto]');
             if (texto) { texto.textContent = mensagem || ''; }
             alvo.hidden = !mensagem;
+            if (mensagem) { mostrarNoModal(alvo); }
         }
 
         /**
@@ -670,6 +710,7 @@
             erroModalNome('');
             modalNome.classList.add('hidden');
             modalNome.classList.remove('flex');
+            portaModal = null;
             mostrarErro(mensagem);
             campo.classList.add('invl-campo-erro');
             campo.focus();
@@ -677,16 +718,194 @@
             if (typeof campo.select === 'function') { campo.select(); }
         }
 
-        function abrirModalNome() {
-            if (!modalNome) { return; }
+        /** `3/10` enquanto falta; verde quando a finalidade já passa do mínimo. */
+        function atualizarContadorFinalidade() {
+            var contador = modalNome && modalNome.querySelector('[data-finalidade-contador]');
+            if (!contador || !porNomeFinalidade) { return; }
 
-            var nome = String(campo.value || '').trim();
-            sementeAtual = detectarSemente(nome);
+            var min = Number(contador.getAttribute('data-min') || FINALIDADE_MIN);
+            var tamanho = porNomeFinalidade.value.trim().length;
+
+            contador.textContent = tamanho >= min ? 'Pronto' : tamanho + '/' + min;
+            contador.classList.toggle('is-ok', tamanho >= min);
+        }
+
+        /** Porta do "Comece por" que abriu o modal, ou `null` quando ele veio do campo principal. */
+        var portaModal = null;
+
+        var PORTAS_MODAL = {
+            nome: {
+                titulo: 'Começar pelo nome',
+                subtitulo: 'Descubra o CPF ou o CNPJ e abra a rede de quem você procura.',
+                rotulo: 'Nome completo',
+                exemplo: 'Maria Souza Lima',
+                dica: 'Nome e sobrenome, como no documento. Uma palavra só devolve meio país na origem.',
+                invalido: 'Digite pelo menos nome e sobrenome.',
+            },
+            telefone: {
+                titulo: 'Começar pelo telefone',
+                subtitulo: 'Descubra de quem é este telefone e abra a rede dessa pessoa.',
+                rotulo: 'Telefone com DDD',
+                exemplo: '(67) 99999-9999',
+                dica: 'DDD + número. Celular precisa de espaço, parêntese ou hífen — onze dígitos colados são lidos como CPF.',
+                invalido: 'Ainda não é um telefone: use DDD + número, como (67) 99999-9999.',
+            },
+            placa: {
+                titulo: 'Começar pela placa',
+                subtitulo: 'Descubra de quem é esta placa e abra a rede dessa pessoa.',
+                rotulo: 'Placa do veículo',
+                exemplo: 'ABC1D23',
+                dica: 'Padrão antigo (ABC1234) ou Mercosul (ABC1D23), com ou sem hífen.',
+                invalido: 'Ainda não é uma placa: três letras e quatro caracteres, como ABC1D23.',
+            },
+            email: {
+                titulo: 'Começar pelo e-mail',
+                subtitulo: 'Veja quem a base liga a este e-mail e escolha quem investigar.',
+                rotulo: 'E-mail',
+                exemplo: 'nome@provedor.com.br',
+                dica: 'Indício fraco: a base liga cadastros ao endereço sem dizer como, e você escolhe entre os resultados.',
+                invalido: 'Ainda não é um e-mail completo.',
+            },
+        };
+
+        function entradaModal() {
+            return modalNome ? modalNome.querySelector('[data-alvo-entrada]') : null;
+        }
+
+        /** O dado em jogo no modal: a entrada própria (porta) ou o campo principal. */
+        function valorDoModal() {
+            var entrada = entradaModal();
+
+            return String((portaModal && entrada ? entrada.value : campo.value) || '').trim();
+        }
+
+        /**
+         * Dá para confirmar? Semente reconhecida confirma direto; nome precisa de duas palavras E
+         * de pessoa/empresa escolhida. Régua única do botão — `escolherTipoPorNome` e a digitação
+         * no modal perguntam aqui, senão um deles habilitaria o que o outro trava.
+         */
+        function podeConfirmarModal() {
+            // Semente com a busca desligada também confirma: o quadro abre e a busca fica lá dentro.
+            if (sementeAtual) { return true; }
+
+            return podeAbrirPorNome(valorDoModal())
+                && (tipoPorNome === 'nome' || tipoPorNome === 'razao_social');
+        }
+
+        function atualizarConfirmarModal() {
+            var confirmar = modalNome && modalNome.querySelector('[data-alvo-nome-confirmar]');
+            if (!confirmar || buscaEmVooNome) { return; }
+
+            confirmar.disabled = !podeConfirmarModal();
+            confirmar.textContent = rotuloConfirmarNome();
+            desenharPrecoModal();
+            desenharIconeModal();
+        }
+
+        /**
+         * Relê o dado do modal e redesenha o que depende dele: card da semente, grade
+         * pessoa/empresa, finalidade, dica e botão.
+         *
+         * A porta sugere, o FORMATO decide: quem clicou em "Placa" e colou um telefone vê o card
+         * do telefone. Pedir que a pessoa volte e clique na outra porta seria recusar um dado que
+         * a tela já entendeu.
+         */
+        function lerEntradaDoModal() {
+            var valor = valorDoModal();
+            sementeAtual = detectarSemente(valor);
+
+            // 🔴 Espelho no campo principal: `abrirPorNome()` lê o nome de lá, e uma recusa do
+            // servidor (`devolverAoCampoDeAbertura`) devolve o usuário para lá com o dado escrito.
+            if (portaModal) {
+                campo.value = valor;
+                atualizarTipoEntrada();
+            }
 
             var eco = modalNome.querySelector('[data-alvo-nome-eco]');
-            if (eco) { eco.textContent = sementeAtual ? sementeFormatada(sementeAtual) : nome; }
+            if (eco) { eco.textContent = sementeAtual ? sementeFormatada(sementeAtual) : valor; }
 
             desenharSemente();
+
+            // Um dado, dito UMA vez. Semente vinda do campo principal: a faixa "Lido como" já
+            // mostra o valor, então a caixa "Dado informado" e a frase de explicação saem. Na
+            // porta, a entrada e a linha de status fazem esse papel.
+            var caixaDado = modalNome.querySelector('.invl-modal-nome-alvo');
+            var explicaEco = modalNome.querySelector('[data-alvo-nome-explica]');
+            if (caixaDado) { caixaDado.hidden = !portaModal && !!sementeAtual; }
+            if (explicaEco) { explicaEco.hidden = !!portaModal; }
+
+            var tituloModal = document.getElementById('modal-alvo-por-nome-titulo');
+            var subtituloModal = document.getElementById('modal-alvo-por-nome-subtitulo');
+            var cfgTitulo = PORTAS_MODAL[portaModal || (sementeAtual && sementeAtual.tipo)];
+            if (tituloModal) { tituloModal.textContent = cfgTitulo ? cfgTitulo.titulo : 'Abrir sem documento'; }
+            if (subtituloModal && cfgTitulo) { subtituloModal.textContent = cfgTitulo.subtitulo; }
+
+            if (sementeAtual) {
+                tipoPorNome = sementeAtual.tipo;
+            } else if (ehTipoSemente(tipoPorNome)) {
+                tipoPorNome = null;
+            }
+            marcarTipoNome(tipoPorNome);
+
+            var cfg = portaModal ? PORTAS_MODAL[portaModal] : null;
+            var grade = modalNome.querySelector('[data-alvo-nome-grade]');
+            var dica = modalNome.querySelector('[data-alvo-entrada-dica]');
+
+            if (cfg) {
+                var reconhecido = !!sementeAtual || (!ehTipoSemente(portaModal) && podeAbrirPorNome(valor));
+                // Porta de semente sem semente reconhecida: a grade pessoa/empresa não é a pergunta
+                // (ninguém clicou em "Placa" para escolher entre pessoa e empresa).
+                if (grade && ehTipoSemente(portaModal) && !sementeAtual && !podeAbrirPorNome(valor)) {
+                    grade.hidden = true;
+                }
+                if (dica) {
+                    var alerta = valor !== '' && !reconhecido && !podeAbrirPorNome(valor);
+                    var ok = valor !== '' && (!!sementeAtual || podeAbrirPorNome(valor));
+                    dica.textContent = alerta ? cfg.invalido
+                        : ok ? (sementeAtual
+                            ? ({ placa: 'Placa reconhecida', telefone: 'Telefone reconhecido', email: 'E-mail reconhecido' }[sementeAtual.tipo] || 'Reconhecido')
+                                + ': ' + sementeFormatada(sementeAtual)
+                            : 'Nome completo. Diga se é pessoa ou empresa.')
+                        : cfg.dica;
+                    dica.classList.toggle('is-alerta', alerta);
+                    dica.classList.toggle('is-ok', ok && !alerta);
+                }
+            }
+
+            atualizarConfirmarModal();
+        }
+
+        function abrirModalNome(porta) {
+            if (!modalNome) { return; }
+
+            portaModal = porta && PORTAS_MODAL[porta] ? porta : null;
+            var cfg = portaModal ? PORTAS_MODAL[portaModal] : null;
+            var entrada = entradaModal();
+            var blocoEntrada = modalNome.querySelector('[data-alvo-entrada-bloco]');
+            var rotuloEco = modalNome.querySelector('[data-alvo-nome-rotulo]');
+            var eco = modalNome.querySelector('[data-alvo-nome-eco]');
+            var titulo = document.getElementById('modal-alvo-por-nome-titulo');
+
+            if (blocoEntrada) { blocoEntrada.hidden = !cfg; }
+            // A porta decide o FORMATO do campo (placa Mercosul, `+55` do telefone) via CSS.
+            modalNome.setAttribute('data-porta', portaModal || '');
+            if (rotuloEco) { rotuloEco.hidden = !!cfg; }
+            if (eco) { eco.hidden = !!cfg; }
+            if (titulo) { titulo.textContent = cfg ? cfg.titulo : 'Abrir sem documento'; }
+
+            if (cfg && entrada) {
+                var rotuloEntrada = modalNome.querySelector('[data-alvo-entrada-rotulo]');
+                if (rotuloEntrada) { rotuloEntrada.textContent = cfg.rotulo; }
+                entrada.setAttribute('placeholder', cfg.exemplo);
+
+                // Reaproveita o que já estava no campo principal quando é do mesmo tipo da porta.
+                var atual = String(campo.value || '').trim();
+                var detectado = detectarSemente(atual);
+                var casa = portaModal === 'nome'
+                    ? (!detectado && podeAbrirPorNome(atual))
+                    : (!!detectado && detectado.tipo === portaModal);
+                entrada.value = casa ? atual : '';
+            }
 
             // Cada abertura recomeça do zero: o tipo escolhido da vez anterior não é resposta para
             // um nome novo, e a finalidade sobrando na caixa viraria declaração de outra diligência.
@@ -695,25 +914,21 @@
             // é o caminho (`@` é e-mail, `ABC1D23` é placa), e perguntar seria pedir ao usuário que
             // repita o que a tela leu. O card acima diz em letras o que ela entendeu, antes de
             // qualquer cobrança.
-            tipoPorNome = sementeAtual ? sementeAtual.tipo : null;
-            marcarTipoNome(tipoPorNome);
+            tipoPorNome = null;
             if (porNomeFinalidade) { porNomeFinalidade.value = ''; }
+            atualizarContadorFinalidade();
             erroModalNome('');
             limparCandidatosNome();
             // Nome novo, busca nova: reaproveitar a chave devolveria do cache o resultado do nome
             // ANTERIOR, e o usuário abriria um quadro com o CPF de outra pessoa.
             chaveBuscaNome = null;
 
-            var confirmar = modalNome.querySelector('[data-alvo-nome-confirmar]');
-            if (confirmar) {
-                // Semente nasce habilitada porque não há escolha pendente; nome nasce travada até
-                // o usuário dizer se é pessoa ou empresa.
-                confirmar.disabled = !sementeAtual;
-                confirmar.textContent = rotuloConfirmarNome();
-            }
+            lerEntradaDoModal();
 
             modalNome.classList.remove('hidden');
             modalNome.classList.add('flex');
+
+            if (cfg && entrada && entrada.value === '') { entrada.focus(); return; }
 
             if (sementeAtual) {
                 if (porNomeFinalidade) { porNomeFinalidade.focus(); }
@@ -744,6 +959,9 @@
             if (grade) { grade.hidden = !!sementeAtual; }
 
             if (!sementeAtual) {
+                var subtituloNome = document.getElementById('modal-alvo-por-nome-subtitulo');
+                if (subtituloNome) { subtituloNome.textContent = 'Confirme o tipo do alvo antes de procurar o documento.'; }
+
                 if (explica) {
                     explica.textContent = 'O documento é procurado aqui mesmo, na confirmação. '
                         + 'Achando um só, o quadro já abre com ele; havendo homônimos, você escolhe antes de entrar.';
@@ -760,28 +978,103 @@
 
             if (explica) {
                 explica.textContent = 'Lido como ' + rotuloSemente(tipo).toLowerCase()
-                    + '. A busca acontece aqui mesmo, na confirmação.';
+                    + '. A busca acontece aqui mesmo, na confirmação: achando um dono só, o quadro já abre '
+                    + 'com ele; havendo mais de um, você escolhe antes de entrar.';
             }
 
-            if (titulo) { titulo.textContent = 'É ' + (tipo === 'placa' ? 'uma placa de veículo' : 'um ' + rotuloSemente(tipo).toLowerCase()); }
+            var subtitulo = document.getElementById('modal-alvo-por-nome-subtitulo');
+            if (subtitulo) { subtitulo.textContent = 'Descubra de quem é ' + estaSemente(tipo) + ' e abra a rede dessa pessoa.'; }
 
-            if (explicaSemente) {
-                explicaSemente.textContent = indisponivel
-                    ? 'Busca temporariamente indisponível — o quadro abre e a busca fica para depois.'
-                    : precoPlanoTexto(sementes[tipo]) + ' para descobrir de quem é';
-            }
+            var lido = modalNome.querySelector('[data-alvo-semente-botao]');
+            var lidoIcone = modalNome.querySelector('[data-alvo-semente-icone]');
 
+            // Aberto por uma porta, o cabeçalho e a linha de status já dizem o que foi lido.
+            if (lido) { lido.hidden = !!portaModal; }
+            if (lidoIcone) { lidoIcone.innerHTML = ICONE_DO_TIPO[tipo] || ''; }
+            if (titulo) { titulo.textContent = rotuloSemente(tipo) + ' ' + sementeFormatada(sementeAtual); }
+            if (explicaSemente) { explicaSemente.textContent = indisponivel ? 'Busca indisponível' : ''; }
+
+            // As duas ressalvas são MEDIÇÕES (e-mail que devolveu quem não é o titular; placa com
+            // proprietário ≠ possuidor), por isso aparecem ANTES do clique pago.
+            var resumo = RESUMO_SEMENTE[tipo];
             if (ressalva) {
-                ressalva.textContent = {
-                    email: '⚠️ Indício fraco: a origem não declara COMO ligou o endereço a cada cadastro, '
-                        + 'e um endereço pode devolver quem não é o titular. Nenhum nome vira alvo sozinho — '
-                        + 'a lista volta para você escolher.',
-                    telefone: 'Devolve o titular da linha e o endereço cadastrado. A origem não informa desde '
-                        + 'quando a linha é dele: número portado ou cadastro antigo produzem o mesmo registro.',
-                    placa: 'Devolve proprietário e possuidor do registro. Quando são pessoas diferentes '
-                        + '(leasing, alienação fiduciária), a escolha volta para você.',
-                }[tipo] || '';
+                ressalva.innerHTML = resumo
+                    ? '<div><dt>Traz</dt><dd>' + esc(resumo.traz) + '</dd></div>'
+                        + '<div class="is-atencao"><dt>Atenção</dt><dd>' + esc(resumo.atencao) + '</dd></div>'
+                    : '';
             }
+        }
+
+        var RESUMO_SEMENTE = {
+            placa: {
+                traz: 'Proprietário e possuidor do registro, com modelo, cor e cidade do veículo.',
+                atencao: 'Carro de locadora, frota ou financeira, ou dono diferente de quem usa, volta para você escolher.',
+            },
+            telefone: {
+                traz: 'Titular da linha e endereço cadastrado.',
+                atencao: 'A origem não diz desde quando: número portado ou reaproveitado aponta o titular antigo.',
+            },
+            email: {
+                traz: 'Cadastros que a base liga a este endereço.',
+                atencao: 'Indício fraco: ninguém vira alvo sozinho. Você escolhe e confere.',
+            },
+        };
+
+        var ICONE_DO_TIPO = {
+            placa: ICONES.veiculo,
+            telefone: ICONES.telefone,
+            email: ICONES.email,
+            nome: ICONES.pessoa,
+            razao_social: ICONES.empresa,
+        };
+        var iconeModalOriginal = null;
+
+        /** O ícone do cabeçalho diz o que está em jogo; a lupa é o "ainda não sei". */
+        function desenharIconeModal() {
+            var alvo = modalNome && modalNome.querySelector('[data-alvo-icone]');
+            if (!alvo) { return; }
+            if (iconeModalOriginal === null) { iconeModalOriginal = alvo.innerHTML; }
+
+            var tipo = (sementeAtual && sementeAtual.tipo) || tipoPorNome || portaModal;
+            alvo.innerHTML = ICONE_DO_TIPO[tipo] || iconeModalOriginal;
+        }
+
+        /**
+         * Preço no rodapé, ao lado da ação. O número é o mesmo que o botão prometia antes — só
+         * mudou de lugar, para o botão dizer apenas o verbo.
+         */
+        function desenharPrecoModal() {
+            var alvo = modalNome && modalNome.querySelector('[data-alvo-preco]');
+            if (!alvo) { return; }
+
+            var item = null;
+            var nota = '';
+
+            if (sementeAtual) {
+                if (!sementeDisponivel(sementeAtual.tipo)) {
+                    alvo.hidden = false;
+                    alvo.innerHTML = '<small>Busca indisponível agora. O quadro abre e a busca fica para depois.</small>';
+                    return;
+                }
+                item = sementes[sementeAtual.tipo];
+            } else if (portaModal && ehTipoSemente(portaModal) && sementeDisponivel(portaModal)) {
+                // Preço à vista antes mesmo de o formato fechar: quem clicou em "Placa" quer saber.
+                item = sementes[portaModal];
+            } else if (tipoPorNome === 'nome' && buscaNomeAtiva) {
+                item = precoBuscaNome;
+            } else if (tipoPorNome === 'razao_social') {
+                item = { preco: 0, preco_cheio: 0 };
+                nota = 'Busca na base da Receita';
+            }
+
+            if (!item) { alvo.hidden = true; alvo.innerHTML = ''; return; }
+
+            if (!nota) {
+                nota = Number(item.preco || 0) > 0 ? 'Devolvido se a origem não responder' : 'Incluso no seu plano';
+            }
+
+            alvo.hidden = false;
+            alvo.innerHTML = precoPlanoHtml(item) + '<small>' + esc(nota) + '</small>';
         }
 
         function marcarTipoNome(tipo) {
@@ -796,7 +1089,7 @@
 
             // Pessoa declara finalidade; empresa lê o aviso de cobertura parcial. Nunca os dois:
             // o texto de um é ruído no fluxo do outro.
-            if (blocoFinalidade) { blocoFinalidade.hidden = tipo !== 'nome'; }
+            if (blocoFinalidade) { blocoFinalidade.hidden = !(tipo === 'nome' || ehTipoSemente(tipo)); }
             if (avisoPj) { avisoPj.hidden = tipo !== 'razao_social'; }
         }
 
@@ -808,11 +1101,23 @@
          * que o usuário precisa saber ANTES de clicar — que o clique agora também consulta.
          */
         function rotuloConfirmarNome() {
-            if (tipoPorNome === 'razao_social') { return 'Abrir e procurar o CNPJ'; }
+            // Porta de semente ainda sem valor válido: o botão já diz o que vai fazer (desabilitado).
+            if (!tipoPorNome && portaModal && ehTipoSemente(portaModal)) {
+                return portaModal === 'telefone' ? 'Descobrir o titular' : 'Descobrir o dono';
+            }
+
+            if (tipoPorNome === 'razao_social') { return 'Procurar o CNPJ'; }
+
+            if (ehTipoSemente(tipoPorNome)) {
+                return sementeDisponivel(tipoPorNome)
+                    ? 'Descobrir o ' + (tipoPorNome === 'telefone' ? 'titular' : 'dono')
+                    // Origem fora do ar: o quadro abre e a busca fica para dentro dele.
+                    : 'Abrir quadro';
+            }
 
             if (tipoPorNome === 'nome') {
                 return buscaNomeAtiva
-                    ? 'Abrir e buscar o CPF · ' + precoPlanoTexto(precoBuscaNome)
+                    ? 'Buscar o CPF'
                     // Origem fora do ar: o quadro ainda abre, e a busca fica para dentro dele.
                     : 'Abrir quadro';
             }
@@ -821,6 +1126,7 @@
         }
 
         function limparCandidatosNome() {
+            if (modalNome) { modalNome.classList.remove('is-escolhendo'); }
             if (!candidatosNome) { return; }
             candidatosNome.innerHTML = '';
             candidatosNome.hidden = true;
@@ -832,11 +1138,7 @@
             erroModalNome('');
             limparCandidatosNome();
 
-            var confirmar = modalNome && modalNome.querySelector('[data-alvo-nome-confirmar]');
-            if (confirmar) {
-                confirmar.disabled = false;
-                confirmar.textContent = rotuloConfirmarNome();
-            }
+            atualizarConfirmarModal();
 
             if (tipo === 'nome' && porNomeFinalidade) { porNomeFinalidade.focus(); }
         }
@@ -870,9 +1172,13 @@
 
             // O servidor recusa de qualquer forma — é ele quem manda. Conferir aqui evita gastar
             // uma ida à rede para descobrir o que a tela já sabe.
-            if (tipoPorNome === 'nome' && finalidade.length < FINALIDADE_MIN) {
+            var porSemente = ehTipoSemente(tipoPorNome) && !!sementeAtual;
+            var exigeFinalidade = tipoPorNome === 'nome' || porSemente;
+
+            if (exigeFinalidade && finalidade.length < FINALIDADE_MIN) {
                 erroModalNome('Descreva a finalidade desta investigação (mínimo de '
-                    + FINALIDADE_MIN + ' caracteres) antes de pesquisar uma pessoa pelo nome.');
+                    + FINALIDADE_MIN + ' caracteres) antes de '
+                    + (porSemente ? 'descobrir de quem é ' + estaSemente(tipoPorNome) : 'pesquisar uma pessoa pelo nome') + '.');
                 if (porNomeFinalidade) { porNomeFinalidade.focus(); }
                 return;
             }
@@ -895,11 +1201,16 @@
             var quadro = null;
 
             try {
-                quadro = await postJson('/app/investigacao', {
-                    alvo_tipo: tipoPorNome,
-                    nome: nome,
-                    finalidade: tipoPorNome === 'nome' ? finalidade : null,
-                });
+                // 🔴 Semente vai em `semente`, não em `nome`: é o campo que `criarPorSemente`
+                // valida. Até 2026-09-25 a tela mandava `nome` e a abertura por telefone/placa
+                // morria num 422 que ninguém via — o backend estava pronto e nunca foi usado.
+                quadro = await postJson('/app/investigacao', porSemente
+                    ? { alvo_tipo: tipoPorNome, semente: sementeAtual.valor, finalidade: finalidade }
+                    : {
+                        alvo_tipo: tipoPorNome,
+                        nome: nome,
+                        finalidade: tipoPorNome === 'nome' ? finalidade : null,
+                    });
             } catch (e) {
                 if (['nome', 'documento', 'semente'].indexOf(e.campo) !== -1) {
                     devolverAoCampoDeAbertura(e.message);
@@ -913,13 +1224,15 @@
             }
 
             // Origem desligada: nada a procurar, o quadro abre como antes.
-            if (tipoPorNome === 'nome' && !buscaNomeAtiva) {
+            if ((tipoPorNome === 'nome' && !buscaNomeAtiva) || (porSemente && !sementeDisponivel(tipoPorNome))) {
                 irPara(quadro.url);
                 return;
             }
 
             if (confirmar) {
-                confirmar.textContent = tipoPorNome === 'nome' ? 'Buscando o CPF…' : 'Procurando o CNPJ…';
+                confirmar.textContent = porSemente
+                    ? 'Consultando ' + estaSemente(tipoPorNome) + '…'
+                    : (tipoPorNome === 'nome' ? 'Buscando o CPF…' : 'Procurando o CNPJ…');
             }
 
             if (!chaveBuscaNome) {
@@ -938,8 +1251,10 @@
             var navegandoNome = false;
 
             try {
-                var busca = await postJson('/app/investigacao/' + quadro.id + '/alvo/buscar',
-                    tipoPorNome === 'nome' ? { idempotency_key: chaveBuscaNome } : {});
+                var busca = porSemente
+                    ? await postJson('/app/investigacao/' + quadro.id + '/alvo/resolver', { idempotency_key: chaveBuscaNome })
+                    : await postJson('/app/investigacao/' + quadro.id + '/alvo/buscar',
+                        tipoPorNome === 'nome' ? { idempotency_key: chaveBuscaNome } : {});
 
                 // Resultado único: o servidor já promoveu o alvo. Não há pergunta a fazer.
                 if (busca.definido) {
@@ -957,7 +1272,9 @@
                     erroModalNome(busca.status === 'base_indisponivel'
                         ? 'A base da Receita está indisponível agora — ninguém foi procurado. '
                             + 'O quadro está aberto: informe o CNPJ direto ou tente de novo lá dentro.'
-                        : 'Nada encontrado para este nome.'
+                        : (porSemente
+                            ? 'A origem não encontrou dono para ' + estaSemente(tipoPorNome) + '.'
+                            : 'Nada encontrado para este nome.')
                             + (busca.aviso ? ' ' + busca.aviso : '')
                             + ' O quadro está aberto: você ainda pode informar o documento direto.');
                     mostrarAtalhoQuadro(quadro.url, 'Abrir o quadro assim mesmo');
@@ -965,7 +1282,7 @@
                     return;
                 }
 
-                mostrarCandidatosNome(quadro, candidatos, busca.aviso);
+                mostrarCandidatosNome(quadro, candidatos, busca.aviso, porSemente ? busca.contexto : null);
             } catch (e) {
                 erroModalNome(e.message);
                 mostrarAtalhoQuadro(quadro.url, 'Abrir o quadro mesmo assim');
@@ -975,15 +1292,25 @@
             }
         }
 
+        /**
+         * Resultado e erro nascem no FIM do corpo do modal, que rola por dentro. No celular eles
+         * caíam abaixo da dobra e a busca paga parecia não ter voltado.
+         */
+        function mostrarNoModal(el) {
+            if (el && typeof el.scrollIntoView === 'function') {
+                el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
         /** O quadro EXISTE mesmo quando a busca não deu em nada — e o usuário precisa do caminho. */
         function mostrarAtalhoQuadro(url, rotulo) {
             if (!candidatosNome) { return; }
 
             candidatosNome.hidden = false;
             candidatosNome.innerHTML = '<button type="button" data-alvo-nome-ir="' + esc(url) + '" '
-                + 'class="invl-escolha-tipo text-left rounded px-3 py-2.5 border border-gray-300 bg-white w-full">'
-                + '<span class="block text-sm font-semibold text-gray-900">' + esc(rotulo) + '</span>'
-                + '</button>';
+                + 'class="invl-modal-nome-btn invl-modal-nome-btn-cancelar" style="width:100%">'
+                + esc(rotulo) + '</button>';
+            mostrarNoModal(candidatosNome);
         }
 
         /**
@@ -993,30 +1320,79 @@
          * no canvas seria uma tela a mais entre ele e a resposta que acabou de comprar. Escolher
          * aqui chama o MESMO `/alvo/definir` do painel do quadro — o caminho de escrita é um só.
          */
-        function mostrarCandidatosNome(quadro, candidatos, aviso) {
+        function mostrarCandidatosNome(quadro, candidatos, aviso, contexto) {
             if (!candidatosNome) { return; }
 
-            candidatosNome.hidden = false;
-            candidatosNome.innerHTML = '<p class="text-sm text-gray-600 mb-1.5">'
-                + candidatos.length + ' resultados para este nome. Escolha quem é o alvo:'
-                + (aviso ? ' ' + esc(aviso) : '')
-                + '</p>'
-                + candidatos.map(function (c) {
-                    var extra = [c.nascimento, c.sexo].filter(Boolean).join(' · ');
+            var cabeca = contexto
+                ? (candidatos.length === 1 ? 'Confirme se é quem você procura' : candidatos.length + ' pessoas no registro. Escolha o alvo')
+                : candidatos.length + ' resultados para este nome. Escolha o alvo';
 
-                    return '<button type="button" class="invl-escolha-tipo text-left rounded px-3 py-2.5 '
-                        + 'border border-gray-300 bg-white w-full mb-1.5" '
+            // A busca já foi paga: o que sobra é ESCOLHER. Resumo, finalidade e o botão de buscar
+            // saem de cena (CSS `.is-escolhendo`); editar o dado lá em cima devolve tudo.
+            modalNome.classList.add('is-escolhendo');
+            candidatosNome.hidden = false;
+            candidatosNome.innerHTML = resumoContextoSemente(contexto)
+                + (aviso ? '<p class="invl-semente-aviso">' + esc(aviso) + '</p>' : '')
+                + '<p class="invl-candidatos-cabeca">' + esc(cabeca) + '</p>'
+                + candidatos.map(function (c) {
+                    var pj = c.tipo_pessoa === 'PJ';
+                    var etiquetas = [
+                        c.papel ? '<span class="invl-etiqueta">' + esc(c.papel) + '</span>' : '',
+                        pj ? '<span class="invl-etiqueta is-empresa">Empresa</span>' : '',
+                        c.nascimento ? '<span class="invl-etiqueta">' + esc(c.nascimento) + '</span>' : '',
+                        c.sexo ? '<span class="invl-etiqueta">' + esc(c.sexo) + '</span>' : '',
+                    ].join('');
+
+                    return '<button type="button" class="invl-candidato" '
                         + 'data-alvo-nome-escolher="' + esc(c.documento) + '" '
                         + 'data-alvo-nome-quadro="' + esc(quadro.id) + '" '
                         + 'data-alvo-nome-url="' + esc(quadro.url) + '" '
                         + 'data-alvo-nome-candidato="' + esc(c.nome || '') + '" '
                         + 'data-alvo-nome-nascimento="' + esc(c.nascimento_iso || '') + '">'
-                        + '<span class="block text-sm font-semibold text-gray-900">'
-                        + esc(c.nome || c.documento_formatado) + '</span>'
-                        + '<span class="block text-sm text-gray-600 mt-0.5">'
-                        + esc(c.documento_formatado) + (extra ? ' · ' + esc(extra) : '') + '</span>'
+                        + '<span class="invl-candidato-selo' + (pj ? ' is-pj' : '') + '" aria-hidden="true">' + (pj ? 'PJ' : 'PF') + '</span>'
+                        + '<span class="invl-candidato-texto">'
+                        + '<span class="invl-candidato-nome">' + esc(c.nome || c.documento_formatado) + '</span>'
+                        + '<span class="invl-candidato-doc">' + esc(c.documento_formatado) + '</span>'
+                        + (etiquetas ? '<span class="invl-candidato-etiquetas">' + etiquetas + '</span>' : '')
+                        + '</span>'
+                        + '<span class="invl-candidato-seta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">'
+                        + '<path d="m9 6 6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
                         + '</button>';
                 }).join('');
+            // O começo da lista (contexto do carro/linha) é o que precisa aparecer primeiro.
+            if (candidatosNome.scrollIntoView) { candidatosNome.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+        }
+
+        /**
+         * O que veio junto da busca e não é candidato: o carro (modelo, cor, cidade) ou o endereço
+         * da linha. É com isto que o usuário reconhece o caso dele antes de escolher quem investigar.
+         */
+        function resumoContextoSemente(contexto) {
+            if (!contexto) { return ''; }
+
+            var veiculo = [contexto.marca_modelo, contexto.ano_modelo, contexto.cor].filter(Boolean).join(', ');
+            var endereco = contexto.logradouro
+                ? [contexto.logradouro, contexto.numero, contexto.bairro].filter(Boolean).join(', ')
+                : '';
+            var lugar = [contexto.municipio, contexto.uf].filter(Boolean).join('/');
+            var titulo = veiculo || endereco || lugar;
+            var linhas = [
+                veiculo && endereco ? endereco : '',
+                titulo !== lugar ? lugar : '',
+                contexto.emissao_ultimo_crv ? 'Último CRV emitido em ' + contexto.emissao_ultimo_crv : '',
+            ].filter(Boolean);
+
+            if (!titulo) { return ''; }
+
+            var placa = contexto.placa
+                ? '<span class="invl-placa-mini" aria-label="Placa ' + esc(contexto.placa) + '"><span>'
+                    + esc(String(contexto.placa).slice(0, 3) + '-' + String(contexto.placa).slice(3)) + '</span></span>'
+                : '';
+
+            return '<div class="invl-semente-contexto">' + placa
+                + '<span class="invl-contexto-texto"><strong>' + esc(titulo) + '</strong>'
+                + linhas.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('')
+                + '</span></div>';
         }
 
         /** Promove o candidato escolhido e entra no quadro já com o documento no lugar. */
@@ -1967,6 +2343,16 @@
                 return;
             }
 
+            // 🔴 Semente ANTES do teste de documento. `(67) 99999-9999` tem 11 dígitos e caía como
+            // CPF inválido; `ABC1D23` tem quatro dígitos e caía no "informe o nome completo". O
+            // `detectarSemente` já devolve `null` para 11 dígitos sem separador (CPF colado),
+            // então documento nenhum é desviado para cá.
+            if (!mascarado && detectarSemente(entrada)) {
+                mostrarErro('');
+                abrirModalNome();
+                return;
+            }
+
             if (mascarado && documento.length !== 6) {
                 mostrarErro('Use a máscara publicada pela Receita: ***123456**.');
                 campo.focus();
@@ -1994,8 +2380,10 @@
                 // dump exigem nome completo — com uma palavra só a busca devolve meio país e
                 // queima a chamada paga.
                 mostrarErro(pareceDocumento(entrada)
-                    ? 'Documento incompleto: informe um CPF (11 dígitos), um CNPJ (14) ou a máscara ***123456**.'
-                    : 'Informe o nome completo — pelo menos duas palavras — ou cole um CPF/CNPJ.');
+                    ? 'Não reconhecemos este número. Use um CPF (11 dígitos), um CNPJ (14), a máscara ***123456** '
+                        + 'ou um telefone com DDD, como (67) 99999-9999.'
+                    : 'Informe o nome completo (pelo menos duas palavras), um CPF/CNPJ, um telefone com DDD, '
+                        + 'uma placa (ABC1D23) ou um e-mail.');
                 campo.focus();
                 return;
             }
@@ -2171,6 +2559,43 @@
             }, { signal: sinal });
         }
 
+        // Porta clicada: troca o EXEMPLO do campo e dá foco. Não escreve nada no campo nem
+        // declara tipo — quem decide o caminho é o formato do que a pessoa digitar.
+        var portas = document.getElementById('inv-combo-ajuda');
+        var placeholderOriginal = campo.getAttribute('placeholder') || '';
+
+        if (portas) {
+            portas.addEventListener('click', function (ev) {
+                var porta = ev.target.closest('[data-inv-porta]');
+                if (!porta) { return; }
+
+                // Nome, telefone, placa e e-mail têm busca paga e decisão (finalidade, pessoa ou
+                // empresa, qual dono): o modal junta digitar, ver o preço, confirmar e escolher.
+                // CPF/CNPJ e máscara abrem de graça e mostram a prévia no próprio campo.
+                var chavePorta = porta.getAttribute('data-inv-porta');
+                if (PORTAS_MODAL[chavePorta]) {
+                    mostrarErro('');
+                    abrirModalNome(chavePorta);
+                    return;
+                }
+
+                campo.setAttribute('placeholder', porta.getAttribute('data-inv-porta-exemplo') || placeholderOriginal);
+                if (String(campo.value || '').trim() === '') {
+                    document.querySelectorAll('[data-inv-porta]').forEach(function (b) {
+                        b.classList.toggle('is-ativa', b === porta);
+                    });
+                }
+                campo.focus();
+            }, { signal: sinal });
+
+            campo.addEventListener('blur', function () {
+                if (String(campo.value || '').trim() === '') {
+                    campo.setAttribute('placeholder', placeholderOriginal);
+                    marcarPortaAtiva();
+                }
+            }, { signal: sinal });
+        }
+
         if (modalNome) {
             // 🔴 Escape registrado UMA vez, no `sinal` do SPA, e guardado pela visibilidade — não
             // adicionado ao abrir e removido ao fechar. Listener de `document` preso a um ciclo de
@@ -2181,6 +2606,42 @@
                     fecharModalNome();
                 }
             }, { signal: sinal });
+
+            var entradaPorta = entradaModal();
+
+            if (entradaPorta) {
+                entradaPorta.addEventListener('input', function () {
+                    if (portaModal === 'placa') {
+                        var pos = entradaPorta.selectionStart;
+                        entradaPorta.value = entradaPorta.value.toUpperCase();
+                        try { entradaPorta.setSelectionRange(pos, pos); } catch (e) { /* tipo sem seleção */ }
+                    }
+                    // Dado novo, busca nova: a lista e a chave da busca anterior não servem mais.
+                    limparCandidatosNome();
+                    erroModalNome('');
+                    chaveBuscaNome = null;
+                    lerEntradaDoModal();
+                }, { signal: sinal });
+
+                entradaPorta.addEventListener('keydown', function (ev) {
+                    if (ev.key !== 'Enter') { return; }
+                    ev.preventDefault();
+
+                    if (!podeConfirmarModal()) { return; }
+                    // Semente e pessoa ainda pedem a finalidade: Enter leva até ela antes de cobrar.
+                    var exigeFinalidade = tipoPorNome === 'nome' || ehTipoSemente(tipoPorNome);
+                    if (exigeFinalidade && porNomeFinalidade
+                        && porNomeFinalidade.value.trim().length < FINALIDADE_MIN) {
+                        porNomeFinalidade.focus();
+                        return;
+                    }
+                    abrirPorNome();
+                }, { signal: sinal });
+            }
+
+            if (porNomeFinalidade) {
+                porNomeFinalidade.addEventListener('input', atualizarContadorFinalidade, { signal: sinal });
+            }
 
             modalNome.addEventListener('click', function (ev) {
                 var tipo = ev.target.closest('[data-alvo-nome-tipo]');
@@ -2965,6 +3426,9 @@
                 st.descobertaCpf = dados.descoberta_cpf || {
                     disponivel: false, preco: 1, preco_cheio: 1, incluso_no_plano: false,
                 };
+                // Gate e preço da semente que abriu ESTE quadro, ou `null`. O painel da raiz
+                // provisória escreve o botão com ele — e chama `/alvo/resolver`, não `/alvo/buscar`.
+                st.semente = dados.semente || null;
 
                 // O card mudou de anatomia e largura. Coordenada da versão anterior é dado de
                 // apresentação, não preferência eterna: reaplicá-la colocaria as linhas no lugar
@@ -4976,6 +5440,9 @@
                 var informacoes = {
                     telefone: { tipo: 'Telefone', icone: ICONES.telefone, cor: '#0284c7' },
                     email: { tipo: 'E-mail', icone: ICONES.email, cor: '#0284c7' },
+                    // Só nasce como ponto de partida: a placa que abriu o caso e ainda não é bem
+                    // desenhado do alvo. Placa que já é bem é o próprio card do veículo.
+                    placa: { tipo: 'Placa', icone: ICONES.veiculo, cor: '#0284c7' },
                     localizacao: { tipo: 'Localização', icone: ICONES.localizacao, cor: '#0284c7' },
                     pessoa_relacionada: { tipo: 'Pessoa relacionada', icone: ICONES.pessoa, cor: '#be185d' },
                 };
@@ -8119,6 +8586,11 @@
                 html += blocoIdentidadeConfirmada(no);
             }
 
+            if (no.ponto_de_partida) {
+                html += '<div class="inv-secao"><div class="inv-aviso"><strong>Ponto de partida.</strong> '
+                    + esc(no.ponto_de_partida.explicacao || '') + '</div></div>';
+            }
+
             if (no.estado === 'manual') {
                 html += blocoManual(no);
             }
@@ -8444,6 +8916,8 @@
          * declarado na abertura, não é adivinhado aqui.
          */
         function blocoDescobrirAlvo(no) {
+            if (no.semente) { return blocoDescobrirDonoDaSemente(no); }
+
             var pj = no.tipo_pessoa === 'PJ';
             var preco = pj
                 ? precoPlanoHtml({ preco: 0, preco_cheio: 0 })
@@ -8467,6 +8941,42 @@
                 + '<button type="button" class="inv-btn inv-btn-primario" data-inv-descobrir-alvo'
                 + (indisponivel ? ' disabled' : '') + '>'
                 + (pj ? 'Procurar na Receita' : 'Procurar CPF') + ' · ' + preco + '</button>'
+                + (indisponivel ? '<p class="inv-dica">Busca temporariamente indisponível.</p>' : '')
+                + '<div data-inv-descobrir-alvo-resultado></div>'
+                + '</div>'
+                + '</div>';
+        }
+
+        /**
+         * A raiz que nasceu de um telefone, uma placa ou um e-mail: o passo é descobrir DE QUEM é.
+         *
+         * Irmã do painel só-nome, com o mesmo resultado (candidatos → escolha → quadro remontado),
+         * mas outra rota (`/alvo/resolver`) e outra força de indício — por isso o texto muda.
+         */
+        function blocoDescobrirDonoDaSemente(no) {
+            var sem = st.semente || {};
+            var tipo = (no.semente && no.semente.tipo) || sem.tipo;
+            var nomeDado = { placa: 'esta placa', telefone: 'este telefone', email: 'este e-mail' }[tipo] || 'este dado';
+            var quem = tipo === 'telefone' ? 'o titular' : 'o dono';
+            var explica = {
+                placa: 'Consulta o registro do veículo e devolve proprietário e possuidor. Um dono só, pessoa física, '
+                    + 'vira o alvo na hora; empresa (locadora, frota, financeira) ou dois nomes diferentes voltam '
+                    + 'para você escolher.',
+                telefone: 'Consulta a base agregada e devolve o titular da linha e o endereço cadastrado. A origem não '
+                    + 'diz desde quando a linha é dele: número portado ou reaproveitado aponta o titular antigo.',
+                email: 'Devolve os cadastros que a base liga a este endereço. ⚠️ Indício fraco: nenhum nome vira alvo '
+                    + 'sozinho — você escolhe e confere.',
+            }[tipo] || '';
+            var indisponivel = !sem.disponivel;
+
+            return '<div class="inv-secao">'
+                + '<div class="inv-aviso"><strong>Esta investigação começou por ' + esc(nomeDado) + '.</strong> '
+                + 'O quadro monta a rede depois que ' + quem + ' for descoberto.</div>'
+                + '<div class="inv-acao">'
+                + '<div class="inv-acao-titulo">Descobrir ' + quem + '</div>'
+                + '<p class="inv-acao-explica">' + esc(explica) + '</p>'
+                + '<button type="button" class="inv-btn inv-btn-primario" data-inv-descobrir-alvo'
+                + (indisponivel ? ' disabled' : '') + '>Descobrir ' + quem + ' · ' + precoPlanoHtml(sem) + '</button>'
                 + (indisponivel ? '<p class="inv-dica">Busca temporariamente indisponível.</p>' : '')
                 + '<div data-inv-descobrir-alvo-resultado></div>'
                 + '</div>'
@@ -8532,7 +9042,8 @@
                 saida.innerHTML = '';
 
                 try {
-                    var dados = await postJson('/app/investigacao/' + st.id + '/alvo/buscar', {
+                    var dados = await postJson('/app/investigacao/' + st.id
+                        + (no.semente ? '/alvo/resolver' : '/alvo/buscar'), {
                         idempotency_key: chave,
                     });
 
@@ -8553,18 +9064,32 @@
                             + (dados.status === 'base_indisponivel'
                                 ? 'A base da Receita está indisponível agora — ninguém foi procurado. '
                                     + 'Tente de novo mais tarde ou informe o documento direto.'
-                                : 'Nada encontrado para este nome.'
+                                : (no.semente ? 'A origem não encontrou dono para este dado.' : 'Nada encontrado para este nome.')
                                     + (dados.aviso ? ' ' + esc(dados.aviso) : '')
                                     + ' Você ainda pode informar o documento direto.')
                             + '</p>';
                         return;
                     }
 
-                    saida.innerHTML = '<p class="inv-dica">'
+                    var ctx = dados.contexto || {};
+                    var ctxLinhas = [
+                        [ctx.marca_modelo, ctx.ano_modelo, ctx.cor].filter(Boolean).join(' · '),
+                        [ctx.logradouro, ctx.numero, ctx.bairro].filter(Boolean).join(', '),
+                        [ctx.municipio, ctx.uf].filter(Boolean).join('/'),
+                    ].filter(Boolean);
+
+                    saida.innerHTML = (ctxLinhas.length
+                            ? '<p class="inv-dica">' + ctxLinhas.map(function (l, i) {
+                                return i === 0 ? '<strong>' + esc(l) + '</strong>' : esc(l);
+                            }).join('<br>') + '</p>'
+                            : '')
+                        + (dados.aviso && no.semente ? '<div class="inv-aviso">' + esc(dados.aviso) + '</div>' : '')
+                        + '<p class="inv-dica">'
                         + candidatos.length + (candidatos.length === 1 ? ' resultado' : ' resultados')
                         + '. Escolha quem é o alvo desta diligência:</p>'
                         + candidatos.map(function (c) {
-                            var extra = [c.nascimento, c.sexo].filter(Boolean).join(' · ');
+                            var extra = [c.papel, c.tipo_pessoa === 'PJ' ? 'Empresa' : null, c.nascimento, c.sexo]
+                                .filter(Boolean).join(' · ');
 
                             return '<button type="button" class="inv-btn inv-btn-bloco" '
                                 + 'data-inv-alvo-escolher="' + esc(c.documento) + '" '

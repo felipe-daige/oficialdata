@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-25 — Investigação abre por telefone, placa ou e-mail de ponta a ponta: tela ligada ao backend que nunca recebia pedido válido, portas com preço, placa de empresa pede confirmação e ponto de partida fica no quadro ([investigação §1.3](produtos/investigacao/README.md)).
+
 - [ ] 2026-09-24 — Cálculos: regime "Tema 810" cobra 1% a.m., o Tema manda juros da poupança (ponto (c)); trilha da topbar ignora `?fluxo=` do assistente ([atualização](produtos/calculos/atualizacao-judicial.md)).
 - [ ] 2026-09-24 — Cálculos parte 2/3: marcos processuais na linha do tempo + ponte processo→assistente ([spec](produtos/calculos/assistente.md)).
 - [x] 2026-09-24 — Cálculos: assistente em etapas (cumprimento de sentença com/sem art. 523 + atualização simples), editor atual vira modo avançado; depois marcos processuais na linha do tempo e ponte processo→assistente ([spec](produtos/calculos/assistente.md)).

@@ -147,10 +147,36 @@ class Investigacao extends Model
         return $semente !== '' ? $semente : null;
     }
 
+    /**
+     * Que tipo de identificador abriu a diligência — também DEPOIS da promoção.
+     *
+     * Promovido, o `alvo_tipo` vira `documento` e deixa de dizer se o caso começou por uma placa
+     * ou por um telefone. A semente continua em `alvo_semente`, já normalizada pelo
+     * `ComandoSkynet`, e o formato normalizado não é ambíguo: e-mail tem `@`, placa é
+     * `AAA9A99`, o resto são os 10 ou 11 dígitos do telefone. Deduzir daqui evita uma coluna
+     * que guardaria o que o próprio valor já diz.
+     */
+    public function tipoDaSemente(): ?string
+    {
+        if ($this->alvoEhSemente()) {
+            return $this->alvo_tipo;
+        }
+
+        $semente = $this->sementeDoAlvo();
+
+        return match (true) {
+            $semente === null => null,
+            str_contains($semente, '@') => self::ALVO_EMAIL,
+            (bool) preg_match('/^[A-Z]{3}[0-9][0-9A-Z][0-9]{2}$/', $semente) => self::ALVO_PLACA,
+            (bool) preg_match('/^\d{10,11}$/', $semente) => self::ALVO_TELEFONE,
+            default => null,
+        };
+    }
+
     /** Rótulo humano da semente, para o título do quadro e a linha de proveniência do dossiê. */
     public function rotuloDaSemente(): ?string
     {
-        return match ($this->alvo_tipo) {
+        return match ($this->tipoDaSemente()) {
             self::ALVO_EMAIL => 'E-mail',
             self::ALVO_TELEFONE => 'Telefone',
             self::ALVO_PLACA => 'Placa',

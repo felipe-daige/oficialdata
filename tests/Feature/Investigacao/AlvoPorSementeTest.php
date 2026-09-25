@@ -453,3 +453,137 @@ it('desenha uma raiz provisória de semente, sem consultar nem cobrar', function
 
     expect(round($user->refresh()->credits, 2))->toBe(10.00);
 });
+
+/**
+ * 🔴 Placa registrada em nome de EMPRESA não vira alvo sozinha.
+ *
+ * Locadora, frota e financeira aparecem no registro do Detran no lugar de quem usa o carro.
+ * Promover abriria a rede inteira da locadora em cima de uma pergunta que era sobre uma pessoa.
+ */
+it('placa com dono empresa devolve o candidato com aviso e não promove', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    $texto = str_replace('08502818813', '11222333000181', fixtureSkynet('placa.txt'));
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) use ($texto) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'placa', 'argumento' => 'OOU3291', 'respondeu' => true,
+            'texto' => $texto, 'respostas' => [],
+        ]);
+    }));
+
+    $resposta = $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('p', 20)])
+        ->assertOk()
+        ->assertJsonCount(1, 'candidatos')
+        ->assertJsonPath('candidatos.0.tipo_pessoa', 'PJ')
+        ->assertJsonPath('definido', null);
+
+    expect($resposta->json('aviso'))->toContain('empresa')
+        ->and($investigacao->refresh()->alvo_documento)->toBeNull();
+});
+
+/**
+ * O identificador que abriu o caso continua no quadro depois da promoção — é a resposta a "por
+ * que esta pessoa". A linha sai da placa para o dono, nunca do dono para a placa.
+ */
+it('mantém a placa no quadro como ponto de partida depois da promoção', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    fakeSkynet('placa.txt');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('q', 20)])
+        ->assertOk()
+        ->assertJsonPath('definido.documento', '08502818813');
+
+    $investigacao->refresh();
+    expect($investigacao->tipoDaSemente())->toBe(Investigacao::ALVO_PLACA)
+        ->and($investigacao->rotuloDaSemente())->toBe('Placa');
+
+    $grafo = $this->actingAs($user)->getJson('/app/investigacao/'.$investigacao->id.'/grafo')->assertOk();
+
+    $partida = collect($grafo->json('nos'))->first(fn ($no) => ! empty($no['ponto_de_partida']));
+    expect($partida)->not->toBeNull()
+        ->and($partida['ponto_de_partida']['tipo'])->toBe('placa')
+        ->and($partida['sub'])->toBe('OOU-3291');
+
+    $aresta = collect($grafo->json('arestas'))->first(fn ($a) => $a['de'] === $partida['id']);
+    expect($aresta)->not->toBeNull()
+        ->and($aresta['para'])->toBe('pf_08502818813')
+        ->and($aresta['vinculo'])->toBe('dono_pela_placa')
+        ->and($aresta['confianca'])->toBe('REGISTRO_OFICIAL');
+});
+
+it('mantém o telefone no quadro como indício depois da promoção', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_TELEFONE, '67999999999');
+    fakeSkynet('telefone.txt');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('r', 20)])
+        ->assertOk()
+        ->assertJsonPath('definido.documento', '11144477735');
+
+    $grafo = $this->actingAs($user)->getJson('/app/investigacao/'.$investigacao->id.'/grafo')->assertOk();
+
+    $aresta = collect($grafo->json('arestas'))
+        ->first(fn ($a) => $a['vinculo'] === 'titular_da_linha' && $a['para'] === 'pf_11144477735');
+    expect($aresta)->not->toBeNull()
+        ->and($aresta['confianca'])->toBe('INDICIO')
+        ->and(str_starts_with($aresta['de'], 'info_telefone_'))->toBeTrue();
+});
+
+// ── Tela de abertura ────────────────────────────────────────────────────────
+
+/**
+ * Todas as portas à vista, com preço. Até 2026-09-25 o campo dizia só "Nome, CPF, CNPJ ou
+ * ***123456**" e nenhuma investigação foi aberta por telefone, placa ou e-mail.
+ */
+it('mostra na abertura todas as portas de entrada, com o preço das pagas', function () {
+    $user = usuarioSemente();
+
+    $this->actingAs($user)->get('/app/investigacao')
+        ->assertOk()
+        ->assertSee('Nome, CPF, CNPJ, telefone, placa ou e-mail', false)
+        ->assertSee('data-inv-porta="telefone"', false)
+        ->assertSee('data-inv-porta="placa"', false)
+        ->assertSee('data-inv-porta="email"', false)
+        ->assertSee('data-inv-porta="mascara"', false);
+});
+
+it('esconde a porta da semente cuja busca está desligada', function () {
+    config()->set('telegram.skynet.comandos.placa', false);
+
+    $this->actingAs(usuarioSemente())->get('/app/investigacao')
+        ->assertOk()
+        ->assertDontSee('data-inv-porta="placa"', false)
+        ->assertSee('data-inv-porta="telefone"', false);
+});
+
+/**
+ * 🔴 O defeito que deixou o fluxo morto: a tela mandava `nome` (e não `semente`) e chamava
+ * `/alvo/buscar`, que recusa semente. O backend estava pronto e nunca recebeu um pedido válido.
+ */
+it('a tela abre a semente pelo campo certo e resolve pela rota da semente', function () {
+    $js = (string) file_get_contents(public_path('js/investigacao.js'));
+
+    expect($js)
+        ->toContain('{ alvo_tipo: tipoPorNome, semente: sementeAtual.valor, finalidade: finalidade }')
+        ->toContain("'/alvo/resolver', { idempotency_key: chaveBuscaNome }")
+        // O canvas também: a raiz provisória de semente resolve pela rota dela.
+        ->toContain("(no.semente ? '/alvo/resolver' : '/alvo/buscar')")
+        // "Abrir canvas" reconhece a semente antes do teste de documento.
+        ->toContain('if (!mascarado && detectarSemente(entrada)) {')
+        // Porta do "Comece por": nome e sementes abrem o modal com entrada própria.
+        ->toContain('if (PORTAS_MODAL[chavePorta]) {')
+        ->toContain('abrirModalNome(chavePorta);');
+});
+
+it('o modal tem entrada própria para quem começa por uma porta', function () {
+    $this->actingAs(usuarioSemente())->get('/app/investigacao')
+        ->assertOk()
+        ->assertSee('data-alvo-entrada-bloco', false)
+        ->assertSee('id="inv-modal-entrada"', false);
+});

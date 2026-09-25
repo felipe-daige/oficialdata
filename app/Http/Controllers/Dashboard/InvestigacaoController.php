@@ -1771,8 +1771,11 @@ class InvestigacaoController extends Controller
         // Placa com proprietário diferente do possuidor (leasing, alienação fiduciária) cai aqui
         // com dois candidatos e a escolha volta para quem sabe do caso.
         $definido = null;
+        $confirmar = count($candidatos) === 1
+            ? $this->resolverSemente->motivoParaConfirmar($tipo, $candidatos[0])
+            : null;
 
-        if (count($candidatos) === 1 && $this->resolverSemente->promoveSozinha($tipo)) {
+        if (count($candidatos) === 1 && $this->resolverSemente->promoveSozinha($tipo, $candidatos[0])) {
             $definido = $this->promoverAlvo(
                 $user,
                 $investigacao,
@@ -1794,11 +1797,13 @@ class InvestigacaoController extends Controller
             'definido' => $definido,
             // ⚠️ A ressalva do e-mail é do payload, não da tela: quem consome esta rota por outro
             // caminho (e o dossiê é um deles) precisa dela junto do dado, nunca ao lado.
-            'aviso' => $tipo === Investigacao::ALVO_EMAIL && $candidatos !== []
-                ? 'A origem não declara COMO ligou o endereço a cada cadastro: endereço compartilhado, '
+            'aviso' => match (true) {
+                $tipo === Investigacao::ALVO_EMAIL && $candidatos !== [] => 'A origem não declara COMO ligou o endereço a cada cadastro: endereço compartilhado, '
                     .'formulário preenchido por terceiro e dado antigo produzem o mesmo registro. '
-                    .'Nenhum dos nomes é apontado como titular do e-mail — confira antes de adotar um como alvo.'
-                : null,
+                    .'Nenhum dos nomes é apontado como titular do e-mail — confira antes de adotar um como alvo.',
+                $confirmar !== null => $confirmar,
+                default => null,
+            },
         ]);
     }
 
