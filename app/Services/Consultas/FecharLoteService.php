@@ -219,6 +219,12 @@ class FecharLoteService
             // continua em `consulta_resultados` e permite reprocessar.
             try {
                 $this->patrimonio->persistir($resultado);
+
+                // O resultado da prévia abre com o preço REAL de visualização e inteiro teor de cada
+                // matrícula; a cotação é da tabela pública do RI Digital e vai para a fila.
+                if (data_get($resultado->resultado_dados, 'pesquisa_previa_bens.imoveis')) {
+                    \App\Jobs\CotarMatriculasPreviaJob::dispatch((int) $resultado->getKey());
+                }
             } catch (\Throwable $e) {
                 Log::warning('Falha ao projetar os bens do alvo da consulta', [
                     'lote_id' => $loteId,

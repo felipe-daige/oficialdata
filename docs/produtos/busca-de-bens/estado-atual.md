@@ -1163,14 +1163,27 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
 
-- [x] **2026-09-24 — Atalho de cotação por matrícula no resultado da Pesquisa Prévia.** Cada linha de
-  "Matrículas encontradas" em `/app/consulta/lote/{id}` traz `Cotar visualização` e `Cotar certidão`
-  (preço "a partir de"), com o imóvel preenchido — as MESMAS ofertas do dossiê, via
+- [x] **2026-09-24 — Atalho de cotação por matrícula no resultado da Pesquisa Prévia, com o preço REAL.**
+  Cada linha de "Matrículas encontradas" em `/app/consulta/lote/{id}` traz `Cotar visualização` e
+  `Cotar certidão` com o imóvel preenchido — as MESMAS ofertas do dossiê, via
   `OfertasPatrimonio::paraBem()` (`ResultadoDetalhePresenter::atalhosMatriculaPrevia`); nada cobra, é
-  link para o painel. Documento já comprado vira `Abrir …`/`… em emissão`; linha sem número não
-  oferece nada. Só tela: a chave `acoes` da lista é ignorada por PDF e API. 🔴 O dono vem do LOTE — a
-  tela carrega o alvo sem `user_id` e o atalho sumia calado. Testes:
-  `tests/Feature/Advocacia/PesquisaPreviaAtalhoCotacaoTest.php` (4).
+  link para o painel. Documento já comprado vira `Abrir …`/`… em emissão`.
+  🔴 **A 1ª versão (mesmo dia) exibia o `precoReferencia()` como "a partir de R$ 96,83" na certidão, e
+  era falso:** medido na tabela pública do RI Digital, a mesma certidão custa R$ 72,56 em
+  Dourados/Campo Grande/Caarapó (MS) e R$ 96,28 na capital de SP — o "piso" é UM cartório medido
+  (Taquaritinga), não o menor preço; a visualização dizia "a partir de R$ 12,84" contra R$ 28–57 reais.
+  Agora `App\Services\Patrimonio\CartorioDaPrevia` tira município e nº do RI do NOME da serventia
+  (13 de 13 grafias reais lidas; o CNS não resolve local) e só aceita o que confere na lista de
+  cartórios do RI Digital — sem ordinal, só onde o município tem um RI. O preço sai do
+  `precificar()` do checkout, com a margem do plano de quem compra (lote 654, Araçatuba: R$ 23,84 e
+  R$ 78,37 = emolumento + R$ 0,48, margem 0% do plano ao custo). Cotação a frio custa ~1,6 s por
+  cartório e serviço, então a tela só lê cache (`CotacaoRiDigital::jaCotado`/`cartoriosEmCache`) e o
+  `CotarMatriculasPreviaJob` aquece na fila — disparado ao fechar o lote e, de reserva, pela tela.
+  Sem cotação: "calculando o preço deste cartório"; cartório não identificado: "preço conforme o
+  cartório" — nunca número inventado. 🔴 O dono vem do LOTE (a tela carrega o alvo sem `user_id`).
+  **Pendente:** o dossiê de `/app/bens` e a vitrine seguem com o mesmo "a partir de" falso da
+  certidão. Testes: `tests/Feature/Advocacia/PesquisaPreviaAtalhoCotacaoTest.php` (6) +
+  `tests/Unit/Patrimonio/CartorioDaPreviaTest.php` (15).
 - [x] **2026-09-13 — BCB: o caminho até o valor.** O lote 628 foi o primeiro positivo da base e o
   cliente pediu o valor. Apurado (R$ 0, manual do BCB + código do SVR): a consulta pública só diz se
   existe; valor, banco, tipo e contato ficam no SVR logado, que só o titular abre, e o BCB veda

@@ -203,16 +203,7 @@ class CotacaoRiDigital
         string $servico = self::SERVICO_VISUALIZACAO,
         ?string $tipo = null,
     ): ?array {
-        $chave = sprintf(
-            // `v2` porque o payload deixou de ser float: sem a versão, a semana de cache já gravada
-            // devolveria número onde o código passou a esperar array.
-            'ridigital:taxa:v2:%s:%s:%s:%d%s',
-            $servico,
-            strtoupper(trim($uf)),
-            \Illuminate\Support\Str::slug($municipio),
-            $cartorio,
-            $tipo === null ? '' : ':'.\Illuminate\Support\Str::slug($tipo),
-        );
+        $chave = self::chaveCacheTaxa($uf, $municipio, $cartorio, $servico, $tipo);
 
         $ttl = (int) config('consultas.registradores.cotacao_cache_horas', 168);
 
@@ -254,6 +245,48 @@ class CotacaoRiDigital
         }
 
         return ['valor' => (float) $cotacao['valor'], 'prazo' => $cotacao['prazo'] ?? null];
+    }
+
+    private static function chaveCacheTaxa(string $uf, string $municipio, int $cartorio, string $servico, ?string $tipo): string
+    {
+        return sprintf(
+            // `v2` porque o payload deixou de ser float: sem a versão, a semana de cache já gravada
+            // devolveria número onde o código passou a esperar array.
+            'ridigital:taxa:v2:%s:%s:%s:%d%s',
+            $servico,
+            strtoupper(trim($uf)),
+            \Illuminate\Support\Str::slug($municipio),
+            $cartorio,
+            $tipo === null ? '' : ':'.\Illuminate\Support\Str::slug($tipo),
+        );
+    }
+
+    /**
+     * Se {@see cotacao()} responderia SEM ir à origem — taxa e lista de municípios já em cache.
+     *
+     * Para quem renderiza tela: cotar a frio custa ~1,6 s por cartório e serviço (medido em
+     * 2026-09-24), e uma prévia com 5 cartórios travaria a página 15 s. A tela pergunta isto
+     * antes; o que não está quente vai para a fila (`CotarMatriculasPreviaJob`).
+     */
+    public function jaCotado(string $uf, string $municipio, int $cartorio, string $servico, ?string $tipo = null): bool
+    {
+        $taxa = Cache::get(self::chaveCacheTaxa($uf, $municipio, $cartorio, $servico, $tipo));
+
+        return is_array($taxa) && isset($taxa['valor'])
+            && is_array(Cache::get(self::chaveCacheMunicipios($uf, $servico)));
+    }
+
+    /**
+     * A lista de {@see cartorios()} se já estiver em cache; `null` quando ainda não foi buscada.
+     * Não vai à origem.
+     *
+     * @return list<array{numero:int, rotulo:string}>|null
+     */
+    public function cartoriosEmCache(string $uf, string $municipio, string $servico = self::SERVICO_VISUALIZACAO): ?array
+    {
+        $lista = Cache::get(self::chaveCacheCartorios($uf, $municipio, $servico));
+
+        return is_array($lista) ? $lista : null;
     }
 
     /**
