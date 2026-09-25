@@ -261,3 +261,30 @@ it('a tela entrega ao js os enderecos, o vinculo padrao e o religamento do spa',
         ->assertSee('data-spa-init="initConsultaAlvos"', false)
         ->assertSee('/css/consulta-alvos.css', false);
 });
+
+// Handoff da etapa 1: "Escolher consultas" leva a `/app/consultas?alvo=…`, e a tela atual tem de
+// abrir com esses alvos já marcados. O contrato é o `data-prefill` que a view entrega ao JS — a
+// asserção lê o JSON renderizado, não o array do controller, para pegar quebra na view também.
+it('o handoff para /app/consultas abre com os alvos da relacao e descarta alvo alheio', function () {
+    config(['consulta_alvo.publico' => false]);
+    $admin = User::factory()->create(['is_admin' => true]);
+    $outro = User::factory()->create();
+    $cli = Cliente::forceCreate(['user_id' => $admin->id, 'nome' => 'Horizonte', 'documento' => '11222333000181']);
+    $par = Participante::forceCreate([
+        'user_id' => $admin->id, 'cliente_id' => donoTeste($admin->id), 'documento' => '44555666000181',
+        'razao_social' => 'Fornecedor Norte', 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL',
+    ]);
+    $alheio = Cliente::forceCreate(['user_id' => $outro->id, 'nome' => 'Alheio', 'documento' => '88999000000181']);
+
+    $html = $this->actingAs($admin)
+        ->get("/app/consultas?alvo=cliente:{$cli->id},participante:{$par->id},cliente:{$alheio->id}")
+        ->assertOk()
+        ->getContent();
+
+    expect(preg_match("/data-prefill='([^']*)'/", $html, $m))->toBe(1);
+    $alvos = collect(json_decode(html_entity_decode($m[1], ENT_QUOTES), true)['alvos'] ?? [])
+        ->map(fn (array $a) => $a['tipo'].':'.$a['id'])
+        ->sort()->values()->all();
+
+    expect($alvos)->toBe(collect(["cliente:{$cli->id}", "participante:{$par->id}"])->sort()->values()->all());
+});
