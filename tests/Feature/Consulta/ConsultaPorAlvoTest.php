@@ -242,6 +242,8 @@ it('a tela traz as tres entradas, os atalhos e a relacao', function () {
         ->get('/app/consultas/alvos', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('id="ca-campo"', false)
+        ->assertSee('role="combobox"', false)
+        ->assertSee('aria-controls="ca-sug"', false)
         ->assertSee('data-modo="colar"', false)
         ->assertSee('id="ca-atalhos"', false)
         ->assertSee('id="ca-relacao"', false)

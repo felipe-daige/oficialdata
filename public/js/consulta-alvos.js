@@ -254,6 +254,7 @@
             campo.value = '';
             previa.innerHTML = '';
             previaSeq++;
+            fecharSugestoes();
             renderTipos(null);
         }
         function resolver(documento, extra) {
@@ -391,56 +392,166 @@
                 previa.dataset.nomeSugerido = nome;
             });
         }
-        function mostrarDicaCpf(doc) {
-            previaSeq++;
-            previa.dataset.nomeSugerido = '';
-            previa.innerHTML = '<div class="ca-previa"><div class="ca-previa-rod">'
-                + '<span class="ca-sub">CPF reconhecido. Aperte <span class="ca-kbd">Enter</span> ou use o botão para pôr na relação.</span>'
-                + '<button type="button" class="ca-btn-pri" data-add-doc="' + esc(doc) + '">Adicionar à relação</button></div></div>';
+        // ---------- Sugestões enquanto digita ----------
+        // A lista abre desde o começo da digitação: 2 letras de nome ou 4 dígitos de documento. O
+        // trecho de documento casa em qualquer posição (raiz do CNPJ, final do CPF), como no
+        // BuscaAlvos do servidor. Documento COMPLETO de CNPJ continua indo para a prévia da Receita.
+        var MIN_LETRAS = 2;
+        var MIN_DIGITOS = 4;
+        var sugHits = [];
+        var sugAtivo = -1;
+
+        function letras(v) { return String(v || '').replace(/[^a-zA-ZÀ-ÿ]/g, ''); }
+        function modoSugestao(v) {
+            var d = digitos(v);
+            if (letras(v).length >= MIN_LETRAS) return 'texto';
+            if (!letras(v).length && d.length >= MIN_DIGITOS) return 'doc';
+            return null;
         }
-        function buscarPorNome(termo) {
+        function semAcento(c) { return c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+        // Destaca o trecho digitado. Documento: casa só os dígitos, pulando ponto, barra e traço.
+        function destacar(texto, termo, soDigitos) {
+            texto = String(texto || '');
+            var alvo = soDigitos ? digitos(termo) : semAcento(String(termo || '').trim());
+            if (!alvo) return esc(texto);
+            var chars = [];
+            var mapa = [];
+            for (var i = 0; i < texto.length; i++) {
+                var n = soDigitos ? (/\d/.test(texto[i]) ? texto[i] : '') : semAcento(texto[i]);
+                for (var k = 0; k < n.length; k++) { chars.push(n[k]); mapa.push(i); }
+            }
+            var pos = chars.join('').indexOf(alvo);
+            if (pos === -1) return esc(texto);
+            var ini = mapa[pos];
+            var fim = mapa[pos + alvo.length - 1] + 1;
+            return esc(texto.slice(0, ini)) + '<mark class="ca-marca">' + esc(texto.slice(ini, fim)) + '</mark>' + esc(texto.slice(fim));
+        }
+        function fecharSugestoes() {
+            sugHits = [];
+            sugAtivo = -1;
+            campo.setAttribute('aria-expanded', 'false');
+            campo.removeAttribute('aria-activedescendant');
+        }
+        function marcarAtivo(i) {
+            var itens = $$('.ca-sug-item');
+            if (!itens.length) return;
+            sugAtivo = (i + itens.length) % itens.length;
+            itens.forEach(function (el, k) { el.setAttribute('aria-selected', String(k === sugAtivo)); });
+            campo.setAttribute('aria-activedescendant', itens[sugAtivo].id);
+            itens[sugAtivo].scrollIntoView({ block: 'nearest' });
+        }
+        function faltamDigitos(n) {
+            if (n < 11) return 'Faltam ' + (11 - n) + ' dígitos para um CPF e ' + (14 - n) + ' para um CNPJ.';
+            if (n < 14) return 'Faltam ' + (14 - n) + ' dígitos para um CNPJ.';
+            return '';
+        }
+        // `cpfCompleto`: o CPF inteiro também procura na carteira; se não achar, oferece guardar.
+        function sugerir(termo, cpfCompleto) {
             var seq = ++previaSeq;
-            var q = encodeURIComponent(termo);
+            var modo = cpfCompleto ? 'doc' : modoSugestao(termo);
+            var q = encodeURIComponent(modo === 'doc' ? digitos(termo) : termo.trim());
+            var soDigitos = modo === 'doc';
             Promise.all([
                 req('/app/consulta/nova/clientes?busca=' + q),
-                req('/app/consulta/nova/participantes?per_page=10&busca=' + q),
+                req('/app/consulta/nova/participantes?per_page=8&busca=' + q),
             ]).then(function (rs) {
                 if (seq !== previaSeq) return;
                 var hits = (rs[0].data || []).map(linhaCliente).concat((rs[1].data || []).map(linhaParticipante));
-                var t = termo.toLowerCase();
-                grupos.forEach(function (g) { if (String(g.nome).toLowerCase().indexOf(t) !== -1) hits.push(linhaGrupo(g)); });
+                if (!soDigitos) {
+                    var t = semAcento(termo.trim());
+                    grupos.forEach(function (g) { if (semAcento(String(g.nome)).indexOf(t) !== -1) hits.push(linhaGrupo(g)); });
+                }
                 hits.forEach(conhecer);
-                hits = hits.slice(0, 6);
-                previa.innerHTML = hits.length
-                    ? '<div class="ca-previa">' + hits.map(function (h) {
-                        var on = naRelacao(h.ref);
-                        var mono = h.grupoId
-                            ? '<span class="ca-monograma" data-tipo="grupo" aria-hidden="true">' + ICO.grupo + '</span>'
-                            : '<span class="ca-monograma" data-tipo="' + esc(h.tipoPessoa) + '" aria-hidden="true">' + esc(iniciais(h.nome)) + '</span>';
-                        return '<div class="ca-previa-top">' + mono
-                            + '<div class="ca-previa-id"><div class="ca-previa-nome is-menor">' + esc(h.nome) + '</div>'
-                            + '<div class="ca-sub">' + esc([h.doc, h.local].filter(Boolean).join(' · ')) + '</div></div>'
-                            + '<button type="button" class="ca-btn" data-add-ref="' + esc(h.ref) + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Na relação' : 'Adicionar') + '</button></div>';
-                    }).join('') + '</div>'
-                    : '<p class="ca-dica">Ninguém com esse nome na carteira. Para alguém de fora, digite o CNPJ ou o CPF.</p>';
-                nomeHits = hits;
+                hits = hits.slice(0, 8);
+                sugHits = hits;
+                sugAtivo = -1;
+                var aproximada = ((rs[0].busca || {}).aproximada || (rs[1].busca || {}).aproximada) && !soDigitos;
+                var n = digitos(termo).length;
+                var achouExato = cpfCompleto && hits.some(function (h) { return digitos(h.doc) === digitos(termo); });
+
+                var html = '';
+                if (hits.length) {
+                    html += '<div class="ca-sugestoes" role="listbox" id="ca-sug" aria-label="Alvos da sua carteira">'
+                        + '<div class="ca-sug-cab">' + (aproximada
+                            ? 'Nada exato com “' + esc(termo.trim()) + '”. Parecidos na sua carteira:'
+                            : (soDigitos ? 'Documentos da sua carteira com “' + esc(digitos(termo)) + '”' : 'Na sua carteira')) + '</div>'
+                        + hits.map(function (h, i) {
+                            var on = naRelacao(h.ref);
+                            var mono = h.grupoId
+                                ? '<span class="ca-monograma" data-tipo="grupo" aria-hidden="true">' + ICO.grupo + '</span>'
+                                : '<span class="ca-monograma" data-tipo="' + esc(h.tipoPessoa) + '" aria-hidden="true">' + esc(iniciais(h.nome)) + '</span>';
+                            var tipo = h.grupoId ? 'Grupo' : (h.ref.indexOf('cliente:') === 0 ? (h.propria ? 'Sua empresa' : 'Cliente') : 'Participante');
+                            var selos = badge(h.grupoId ? 'mute' : (h.ref.indexOf('cliente:') === 0 ? 'info' : 'mute'), tipo)
+                                + (h.uf ? badge('mute', h.uf) : '')
+                                + (on ? badge('ok', 'Já na relação') : '');
+                            return '<div class="ca-sug-item" role="option" id="ca-sug-' + i + '" aria-selected="false"'
+                                + (on ? ' aria-disabled="true"' : '') + ' data-sug-ref="' + esc(h.ref) + '">'
+                                + mono
+                                + '<div class="ca-sug-id"><div class="ca-sug-nome">' + (soDigitos ? esc(h.nome) : destacar(h.nome, termo, false)) + '</div>'
+                                + '<div class="ca-sub">' + (h.grupoId ? esc(h.doc) : '<span class="ca-mono">' + destacar(h.doc, soDigitos ? termo : '', soDigitos) + '</span>')
+                                + (h.local ? ' · ' + esc(h.local) : '') + '</div></div>'
+                                + '<div class="ca-sug-selos">' + selos + '</div>'
+                                + '<span class="ca-sug-acao" aria-hidden="true">' + (on ? '' : 'Adicionar') + '</span></div>';
+                        }).join('')
+                        + '<div class="ca-sug-rod ca-sub"><span class="ca-kbd">↑</span><span class="ca-kbd">↓</span> escolhe · <span class="ca-kbd">Enter</span> adiciona · <span class="ca-kbd">Esc</span> fecha</div>'
+                        + '</div>';
+                    campo.setAttribute('aria-expanded', 'true');
+                } else {
+                    fecharSugestoes();
+                }
+
+                if (cpfCompleto && !achouExato) {
+                    html += '<div class="ca-previa"><div class="ca-previa-rod">'
+                        + '<span class="ca-sub">CPF ' + esc(fmtDoc(termo)) + ' fora da sua carteira. Na hora de adicionar, você escolhe como guardar.</span>'
+                        + '<button type="button" class="ca-btn-pri" data-add-doc="' + esc(digitos(termo)) + '">Adicionar à relação</button></div></div>';
+                } else if (!hits.length) {
+                    html += '<p class="ca-dica">' + (soDigitos
+                        ? 'Nenhum documento da sua carteira tem “' + esc(digitos(termo)) + '”. ' + esc(faltamDigitos(n)) + ' Com o número completo dá para consultar alguém de fora.'
+                        : 'Ninguém na carteira com “' + esc(termo.trim()) + '”. Para alguém de fora, digite o CNPJ ou o CPF completo.') + '</p>';
+                }
+                previa.dataset.nomeSugerido = '';
+                previa.innerHTML = html;
+                if (hits.length === 1 && !naRelacao(hits[0].ref)) marcarAtivo(0);
             });
         }
-        var nomeHits = [];
+        function escolherSugestao(ref) {
+            if (!ref || naRelacao(ref)) return;
+            alternarPorRef(ref, true);
+            fecharSugestoes();
+        }
+        previa.addEventListener('mousemove', function (e) {
+            var it = e.target.closest('.ca-sug-item');
+            if (!it) return;
+            var i = $$('.ca-sug-item').indexOf(it);
+            if (i !== sugAtivo) marcarAtivo(i);
+        });
 
         campo.addEventListener('input', function () {
-            var t = tipoDe(campo.value);
+            var v = campo.value;
+            var t = tipoDe(v);
             renderTipos(t);
             clearTimeout(nomeTimer);
-            if (t === 'CNPJ') { mostrarPreviaCnpj(digitos(campo.value)); return; }
-            if (t === 'CPF') { mostrarDicaCpf(digitos(campo.value)); return; }
+            fecharSugestoes();
+            if (t === 'CNPJ') { mostrarPreviaCnpj(digitos(v)); return; }
             previaSeq++;
             previa.innerHTML = '';
-            nomeHits = [];
-            if (t === 'Nome') { var termo = campo.value.trim(); nomeTimer = setTimeout(function () { buscarPorNome(termo); }, 300); }
+            if (t === 'CPF') { nomeTimer = setTimeout(function () { sugerir(v, true); }, 150); return; }
+            if (modoSugestao(v)) { nomeTimer = setTimeout(function () { sugerir(v, false); }, 250); }
         });
         campo.addEventListener('keydown', function (e) {
+            var itens = $$('.ca-sug-item');
+            if (e.key === 'ArrowDown' && itens.length) { e.preventDefault(); marcarAtivo(sugAtivo + 1); return; }
+            if (e.key === 'ArrowUp' && itens.length) { e.preventDefault(); marcarAtivo(sugAtivo < 0 ? itens.length - 1 : sugAtivo - 1); return; }
+            if (e.key === 'Escape') {
+                if (itens.length || previa.innerHTML) { e.preventDefault(); previaSeq++; previa.innerHTML = ''; fecharSugestoes(); }
+                return;
+            }
             if (e.key !== 'Enter') return;
+            if (sugAtivo >= 0 && itens[sugAtivo]) {
+                e.preventDefault();
+                escolherSugestao(itens[sugAtivo].dataset.sugRef);
+                return;
+            }
             var t = tipoDe(campo.value);
             if (t === 'CNPJ' || t === 'CPF') {
                 e.preventDefault();
@@ -450,9 +561,6 @@
                 // entraria num card que a prévia vai substituir.
                 if (!b || b.disabled) return;
                 adicionarDocumento(digitos(campo.value));
-            } else if (t === 'Nome' && nomeHits.length === 1) {
-                e.preventDefault();
-                alternarPorRef(nomeHits[0].ref, true);
             }
         });
         function adicionarDocumento(doc) {
@@ -763,7 +871,7 @@
             $$('[data-painel]').forEach(function (p) { p.hidden = p.dataset.painel !== m; });
         }
         raiz.addEventListener('click', function (e) {
-            var t = e.target.closest('[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-atalho],[data-levar],#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver');
+            var t = e.target.closest('[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-sug-ref],[data-atalho],[data-levar],#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver');
             if (!t || !raiz.contains(t)) return;
             if (t.dataset.modo) { trocarModo(t.dataset.modo); return; }
             if (t.dataset.seg) {
@@ -776,6 +884,7 @@
             if (t.dataset.rm) { remover(t.dataset.rm); return; }
             if (t.dataset.addDoc) { adicionarDocumento(t.dataset.addDoc); return; }
             if (t.dataset.addRef) { alternarPorRef(t.dataset.addRef, true); return; }
+            if (t.dataset.sugRef) { escolherSugestao(t.dataset.sugRef); return; }
             if (t.dataset.atalho) { usarAtalho(t.dataset.atalho); return; }
             if (t.dataset.levar) {
                 trocarModo('digitar');

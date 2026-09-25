@@ -46,7 +46,7 @@
                     <div class="ca-campo">
                         <label for="ca-campo">CNPJ, CPF ou nome de alguém da carteira</label>
                         <div class="ca-campo-linha">
-                            <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="Comece a digitar" inputmode="text" aria-describedby="ca-tipos">
+                            <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="Comece a digitar" inputmode="text" aria-describedby="ca-tipos" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
                             <span class="ca-kbd" aria-hidden="true">Enter</span>
                         </div>
                     </div>

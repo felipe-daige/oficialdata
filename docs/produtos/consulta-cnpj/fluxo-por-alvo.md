@@ -102,3 +102,4 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 
 - 2026-09-25 — Piloto F1 no ar só para admin: gate, rota, atalhos, prévia e tela da etapa 1. Validação manual pendente (roteiro acima).
 - 2026-09-25 — Ajustes da revisão final: roteiro corrigido (passos 4 e 6), nomes nos atalhos, contagem de grupo, clientes inativos fora dos atalhos.
+- 2026-09-25 — Sugestões enquanto digita: a partir de 2 letras ou 4 dígitos o campo lista os alvos da carteira (trecho do documento casa em qualquer posição), com destaque, ↑/↓, Enter e Esc. CPF completo procura na carteira antes de oferecer guardar.
