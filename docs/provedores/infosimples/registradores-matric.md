@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-09-25
 owner: Claude
 tags: [provedor, infosimples, registradores, imovel, contrato]
 ---
@@ -208,6 +208,14 @@ protocolo ⇒ o valor fica e a etapa 2 entrega; não achou ⇒ estorno com a fra
 casamento é conservador de propósito — matrícula + cartório + município/UF + janela do dia +
 protocolo ainda sem dono em `cartorio_documentos_pedidos` —, porque **a conta no portal é uma só
 para toda a carteira** e casar frouxo entregaria o documento de um cliente a outro.
+
+**Resposta muda (`code 0`) é o mesmo caso (2026-09-25, lote #773).** O `matric/pedido` voltou em
+~98 s com um corpo que não era JSON — o balanceador da InfoSimples (`via: 1.1 google`) respondeu
+no lugar da API. Sem `code` no corpo o provider devolve `0`, que o classificador chama de `fatal`, e
+a reconciliação (só no `retry`) e o sweep (só no `605`) deixavam passar: estorno sem ninguém
+perguntar ao portal. Desde então, em fonte não idempotente, `code 0` sem `header` vira `retry` e
+entra nas duas redes, e o log `InfoSimples consulta` grava `http_status` + `corpo_inicio`. No #773
+a conferência posterior (`matric/lista`) confirmou que nada foi protocolado — o estorno estava certo.
 
 O `620` de saldo é o gatilho da fila represada (`FilaCreditoService`). Casar por MENSAGEM, nunca
 pelo código: `620` é o mesmo código de cartório fora do ar.

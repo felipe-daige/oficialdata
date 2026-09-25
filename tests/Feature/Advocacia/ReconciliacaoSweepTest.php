@@ -194,3 +194,11 @@ it('uma chamada confere a fila inteira', function () {
     expect(Http::recorded()->count())->toBe(1)
         ->and(app(DuvidasReconciliacaoCartorio::class)->abertas())->toBeEmpty();
 });
+
+it('resposta muda (codigo 0) também é dúvida — o ato pode ter sido protocolado', function () {
+    // Lote #773: corpo sem JSON, `codigo 0`, gravado como `fatal`. Ficava fora da fila e o
+    // emolumento, se saiu, ficava órfão para sempre.
+    duvidaDeCartorio(marcas: ['codigo' => 0, 'status' => 'fatal']);
+
+    expect(app(DuvidasReconciliacaoCartorio::class)->abertas())->toHaveCount(1);
+});

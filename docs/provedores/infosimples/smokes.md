@@ -558,3 +558,10 @@ false`, `emissao_data`, `validade_data`, `mensagem` ("…foram encontrados os se
 `nome` e `site_receipt`. A relação (número CNJ + classe, agrupada por vara) existe apenas no PDF da
 certidão. Desde então `CeatTrtFonte::completarComComprovante()` lê os números do comprovante
 arquivado. Lote 763, conta 595.
+
+## 2026-09-25 · `registradores/matric/lista` — `200` BILLABLE R$ 0,15
+
+Conferência do lote #773 (matrícula 98244, 1º RI de Campo Grande/MS), cujo `matric/pedido` voltou
+com corpo sem JSON (`code 0`, `billable: null`) depois de ~98 s. Pelo `consulta:reconciliar-cartorio
+--lote=773`: lista respondeu `200` e **nenhum protocolo casou** — nenhum emolumento saiu, o estorno
+de R$ 22,40 ao cliente estava correto. Preço cobrado pela lista foi R$ 0,15 (não os R$ 0,20 do doc).

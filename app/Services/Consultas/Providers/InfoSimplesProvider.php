@@ -73,6 +73,10 @@ class InfoSimplesProvider implements ConsultaProvider
             // sem isso o diagnóstico de fonte nova exige re-consulta paga só pra ler o erro.
             'errors' => $code !== 200 ? ($body['errors'] ?? null) : null,
             'code_message' => $code !== 200 ? ($body['code_message'] ?? null) : null,
+            // Corpo sem `code` = quem respondeu não foi a API (balanceador, gateway). Sem o status
+            // HTTP e o começo do corpo, o `code 0` do lote #773 não tinha como ser diagnosticado.
+            'http_status' => $code === 0 ? $resp->status() : null,
+            'corpo_inicio' => $code === 0 ? mb_substr($resp->body(), 0, 200) : null,
         ]);
 
         $mensagem = $body['code_message'] ?? null;

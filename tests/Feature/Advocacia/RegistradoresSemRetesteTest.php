@@ -358,3 +358,43 @@ it('reexecução do job não reprotocola o ato — reconcilia', function () {
     $dados = (array) ConsultaResultado::where('consulta_lote_id', $loteId)->first()->resultado_dados;
     expect($dados['registradores_matricula']['identificadores']['numero_pedido'])->toBe('VM030158741');
 });
+
+/**
+ * Lote #773 (2026-09-25): o `matric/pedido` voltou depois de ~98 s com um corpo que não era JSON
+ * (o balanceador da InfoSimples respondeu no lugar da API). Sem `code` no corpo o provider devolve
+ * `0`, o classificador chama de `fatal` — e a reconciliação, que só olhava `retry`, nem rodou. O
+ * cliente foi estornado sem ninguém perguntar ao portal se o ato tinha sido protocolado.
+ */
+it('resposta MUDA (corpo sem JSON) também reconcilia antes de estornar', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+
+    Http::fake([
+        'api.infosimples.com/*/matric/lista' => Http::response(respostaListaOnr([[
+            'protocolo' => 'VM030999001',
+            'data' => now('America/Sao_Paulo')->format('d/m/Y'),
+            'matricula' => '21916',
+            'cartorio' => '01º - TAQUARITINGA - SP',
+            'valor_total' => 'R$ 23,08',
+        ]]), 200),
+        'api.infosimples.com/*/info-conta' => Http::response(respostaTimeoutOnr(), 200),
+        'api.infosimples.com/*' => Http::response('<html><body>502 Server Error</body></html>', 502),
+    ]);
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
+        tabId: 'tab-test', consultasIncluidas: ['registradores_matricula'],
+        alvo: [
+            'cnpj' => '19131243000197', 'documento' => '19131243000197',
+            'imovel_matricula' => '21916', 'imovel_cartorio' => '1',
+            'imovel_municipio' => 'Taquaritinga', 'imovel_uf' => 'SP',
+        ],
+        etapas: ['Preparando consulta', 'Matrícula do imóvel'],
+    );
+
+    expect(pedidosProtocolados())->toBe(1);
+
+    $dados = (array) ConsultaResultado::where('consulta_lote_id', $loteId)->first()->resultado_dados;
+
+    expect($dados['_fontes_erro']['registradores_matricula'] ?? null)->toBeNull()
+        ->and($dados['registradores_matricula']['identificadores']['numero_pedido'])->toBe('VM030999001');
+});

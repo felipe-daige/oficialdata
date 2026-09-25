@@ -81,9 +81,10 @@ class DuvidasReconciliacaoCartorio
                         continue;
                     }
 
-                    // Só o `605` é ambíguo quanto ao emolumento. Um `620` de recusa já declarou que
-                    // não houve desconto de créditos, e um `608` nunca chegou a protocolar.
-                    if ((int) ($erro['codigo'] ?? 0) !== 605) {
+                    // Só o `605` e a resposta muda (`0`, corpo sem JSON — lote #773) são ambíguos
+                    // quanto ao emolumento. Um `620` de recusa já declarou que não houve desconto
+                    // de créditos, e um `608` nunca chegou a protocolar.
+                    if (! in_array((int) ($erro['codigo'] ?? -1), [605, 0], true)) {
                         continue;
                     }
 

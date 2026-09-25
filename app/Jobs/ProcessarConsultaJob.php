@@ -1254,6 +1254,16 @@ class ProcessarConsultaJob implements ShouldQueue
             // segunda não pode ser dita como se fosse a primeira.
             $reconciliacaoConclusiva = false;
 
+            // Resposta MUDA — corpo sem `code`, sem `header` — é tão ambígua quanto o `605`: a
+            // chamada saiu e a resposta da API não voltou. Lote #773 (2026-09-25): depois de ~98 s o
+            // balanceador da InfoSimples respondeu HTML no lugar dela, o classificador chamou o
+            // `code 0` de `fatal` e o cliente foi estornado sem ninguém perguntar ao portal se o
+            // ato tinha sido protocolado. Como `retry`, cai na mesma reconciliação abaixo e no sweep.
+            if ($naoIdempotente && ! $represado && $statusFonte === 'fatal'
+                && $resp->httpCode === 0 && $resp->billable === null) {
+                $statusFonte = 'retry';
+            }
+
             if ($naoIdempotente && $statusFonte === 'retry') {
                 // 🔴 ANTES de estornar, PERGUNTAR. O `605` de `matric/pedido` diz que a resposta não
                 // chegou, não que o cartório deixou de processar — e o motor tratava os dois mundos
