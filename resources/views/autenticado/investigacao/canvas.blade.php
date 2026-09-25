@@ -25,324 +25,9 @@
     $legenda = $legenda ?? ['confiancas' => [], 'estados' => []];
 @endphp
 
-<div class="inv-page bg-gray-100" id="inv-page">
-<div class="inv-page-inner w-full px-4 sm:px-6 lg:px-8 py-4">
-
-    {{-- ═══ Barra do caso ═══ --}}
-    <header class="inv-casebar">
-        <div class="inv-casebar-identidade">
-            <a href="/app/investigacao" data-link class="inv-casebar-voltar" aria-label="Voltar para a lista">
-                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <div class="inv-casebar-texto">
-                <p class="inv-casebar-kicker">Caso em investigação</p>
-                <input id="inv-nome" type="text" value="{{ $investigacao['nome'] }}" maxlength="120"
-                       class="inv-casebar-nome" aria-label="Nome da investigação">
-                {{-- Diligência aberta só pelo nome não tem documento: dizer QUAL é o estado é
-                     mais honesto do que um espaço em branco antes do separador. --}}
-                <p class="inv-casebar-sub">
-                    @if($investigacao['documento_formatado'] !== '')
-                        <span class="inv-mono">{{ $investigacao['documento_formatado'] }}</span>
-                    @else
-                        <span class="inv-casebar-sem-doc">documento a descobrir</span>
-                    @endif
-                    · <span id="inv-status">carregando…</span>
-                </p>
-            </div>
-        </div>
-    </header>
-
-    @if($investigacao['mascarado'])
-        {{-- Confirmação da hipótese, não da identidade. O clique não muda `INDICIO`, não descobre
-             CPF e não cria participante; apenas registra a decisão de trabalho do usuário. --}}
-        <div id="inv-hipotese" class="mb-3 rounded px-3 py-2 flex flex-wrap items-center gap-3"
-             style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
-            <div class="flex-1 min-w-[260px]">
-                <p class="text-base font-semibold">Identidade provisória</p>
-                <p class="text-sm mt-0.5 leading-relaxed" data-inv-hipotese-texto>
-                    @if($investigacao['hipotese_confirmada_em'])
-                        Hipótese aceita por você em {{ $investigacao['hipotese_confirmada_em']->format('d/m/Y H:i') }}.
-                        Os vínculos continuam sendo indícios da RFB; nenhum CPF foi identificado ou cadastrado.
-                    @else
-                        A rede cruza <strong>{{ $investigacao['documento_formatado'] }}</strong> com
-                        <strong>{{ $investigacao['alvo_nome'] }}</strong>. Confirme apenas se máscara e
-                        nome descrevem o alvo desta diligência; os vínculos continuarão como indício.
-                    @endif
-                </p>
-                <p class="hidden text-sm mt-1" style="color: var(--ui-tint-red-text)" data-inv-hipotese-erro></p>
-            </div>
-            @if(!$investigacao['hipotese_confirmada_em'])
-                <button type="button" id="inv-confirmar-hipotese"
-                        class="inv-btn whitespace-nowrap" style="border-color: var(--ui-tint-amber-text); color: var(--ui-tint-amber-text)">
-                    Confirmar como hipótese
-                </button>
-            @endif
-        </div>
-    @endif
-
-    {{-- ═══ Quadro ═══ --}}
-    <div class="inv-shell" id="inv-app"
-         data-id="{{ $investigacao['id'] }}"
-         data-documento="{{ $investigacao['documento'] }}">
-
-        <div class="inv-canvas" id="inv-canvas" tabindex="0" aria-label="Rede da investigação">
-            <div class="inv-world" id="inv-world">
-                <svg class="inv-edges" id="inv-edges" aria-label="Vínculos da investigação"></svg>
-                <div class="inv-nodes" id="inv-nodes"></div>
-            </div>
-
-            {{-- Busca e ferramentas já nascem dentro do canvas. Nada é movido depois pelo JS. --}}
-            <label class="inv-canvas-search" for="inv-busca">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke-width="2" stroke-linecap="round"/></svg>
-                <input type="search" id="inv-busca" class="inv-busca" placeholder="Localizar pessoa, empresa ou bem"
-                       aria-label="Buscar nó no quadro" autocomplete="off">
-            </label>
-
-            <nav class="inv-toolbar" aria-label="Ferramentas do quadro">
-                <button type="button" id="inv-add-nota" class="inv-tool" data-label="Adicionar anotação" aria-label="Adicionar anotação">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="2" stroke-linecap="round"/></svg>
-                </button>
-                <button type="button" id="inv-add-imagem" class="inv-tool" data-label="Inserir imagem" aria-label="Inserir imagem">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.8"/><circle cx="9" cy="10" r="2" stroke-width="1.8"/><path d="m5 18 4.5-4 3.2 2.7 2.8-2.5L19 18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <input id="inv-imagem-arquivo" type="file" accept="image/jpeg,image/png" hidden>
-                <button type="button" id="inv-ocultos" class="inv-tool" data-label="Mostrar nós ocultos" aria-label="Mostrar nós ocultos" hidden>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" stroke-width="1.8" stroke-linejoin="round"/>
-                        <circle cx="12" cy="12" r="2.7" stroke-width="1.8"/>
-                    </svg>
-                    <span id="inv-ocultos-total" class="inv-tool-badge" style="background-color: #b45309">0</span>
-                </button>
-                <button type="button" id="inv-removidos" class="inv-tool" data-label="Itens removidos" aria-label="Itens removidos"
-                        aria-controls="inv-removidos-painel" aria-expanded="false" hidden>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                        <path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <span id="inv-removidos-total" class="inv-tool-badge" style="background-color: var(--ui-action)">0</span>
-                </button>
-                <span class="inv-tool-separador" aria-hidden="true"></span>
-                <button type="button" id="inv-reorganizar" class="inv-tool" data-label="Reorganizar a rede (R)" aria-label="Reorganizar a rede">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <button type="button" id="inv-ajustar" class="inv-tool" data-label="Enquadrar tudo (0)" aria-label="Enquadrar tudo">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M8 21H4a1 1 0 0 1-1-1v-4M16 21h4a1 1 0 0 0 1-1v-4" stroke-width="1.8" stroke-linecap="round"/></svg>
-                </button>
-                <button type="button" id="inv-tela-inteira" class="inv-tool" data-label="Tela inteira" aria-label="Abrir quadro em tela inteira"
-                        aria-pressed="false">
-                    <svg data-inv-fullscreen-abrir viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <svg data-inv-fullscreen-fechar viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" hidden><path d="M9 15H4v5M4 20l7-7m4-4h5V4m0 0-7 7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <button type="button" id="inv-exportar" class="inv-tool" data-label="Exportar PNG" aria-label="Exportar o quadro como PNG">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                {{-- 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO. São coisas diferentes e
-                     ficam juntas de propósito: quem termina de arrumar a rede é quem quer o
-                     relatório. O preço vai no rótulo porque este é o único botão pago da barra. --}}
-                @php
-                    // 🔴 O dossiê tem gate PRÓPRIO: o canvas abriu ao público em 2026-08-30 e ele
-                    // não. Mesmo padrão do `?` da topbar — o botão CONTINUA na barra, apagado e
-                    // com o selo "breve", porque sumir com ele mentiria por omissão sobre uma
-                    // função que existe e vai abrir. As três rotas recusam no servidor; isto aqui
-                    // é a tela, não a trava.
-                    // Pode CLICAR (o admin pode, mesmo com a janela fechada).
-                    $dossieAberto = \App\Support\BuscaBens::dossieLiberado();
-                    // A JANELA está aberta para a base? É o que o selo anuncia — ele descreve o
-                    // estado do produto, não o privilégio de quem olha, então o admin também o vê.
-                    $dossieJanelaAberta = \App\Support\BuscaBens::janelaDossiePublica();
-                @endphp
-                <button type="button" id="inv-dossie" class="inv-tool @unless($dossieAberto) is-breve @endunless"
-                        data-label="{{ $dossieAberto
-                            ? ($dossiePreco > 0 ? 'Gerar dossiê ('.\App\Support\Dinheiro::brl($dossiePreco).')' : 'Gerar dossiê (incluso no plano)')
-                            : 'Gerar dossiê — em breve' }}"
-                        @if($dossieAberto)
-                        data-preco="{{ $dossiePreco }}"
-                        data-url="{{ route('app.investigacao.dossie', ['id' => $investigacao['id']]) }}"
-                        data-status-url="{{ route('app.investigacao.dossie.status', ['id' => $investigacao['id'], 'pedido' => 0]) }}"
-                        @if(!empty($dossiePedido)) data-pedido="{{ json_encode($dossiePedido) }}" @endif
-                        aria-label="Gerar o dossiê completo desta investigação"
-                        @else
-                        {{-- `aria-disabled` e não `disabled`: o botão precisa continuar focável para
-                             o leitor de tela anunciar POR QUE ele não age. `disabled` o tira da
-                             ordem de tabulação e o silencia. Mesmo padrão do tour da topbar. --}}
-                        aria-disabled="true"
-                        aria-label="Gerar o dossiê completo desta investigação — em breve"
-                        @endif
-                        >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke-width="1.7" stroke-linecap="round"/></svg>
-                    @if($dossieAberto)
-                        <span id="inv-dossie-badge" class="inv-tool-badge" style="background-color:#0f766e" hidden></span>
-                    @endif
-                    @unless($dossieJanelaAberta)
-                        {{-- Convive com o badge de status acima quando o admin tem um pedido em
-                             curso: são coisas diferentes — um é o andamento, o outro é o estado do
-                             produto para a base. --}}
-                        <span class="inv-tool-badge" style="background-color:#b45309">breve</span>
-                    @endunless
-                </button>
-            </nav>
-
-            {{-- Retângulo do Shift+arrasto. Fica em px de tela, fora do transform do mundo. --}}
-            <div class="inv-laco" id="inv-laco" aria-hidden="true" hidden></div>
-
-            {{-- Só ações LOCAIS de layout. Consultar e guardar continuam sendo clique explícito,
-                 nó a nó: um alvo com centenas de participações viraria centenas de reais num
-                 clique só (§5 de docs/produtos/investigacao/README.md). --}}
-            <div class="inv-lote" id="inv-lote" role="toolbar" aria-label="Ações do bloco selecionado" hidden>
-                <span class="inv-lote-total" id="inv-lote-total" aria-live="polite">0 selecionados</span>
-                <span class="inv-lote-separador" aria-hidden="true"></span>
-                <span class="inv-lote-rotulo">Alinhar</span>
-                <button type="button" id="inv-lote-alinhar-esquerda" class="inv-lote-acao" aria-label="Alinhar o bloco à esquerda">Esquerda</button>
-                <button type="button" id="inv-lote-alinhar-topo" class="inv-lote-acao" aria-label="Alinhar o bloco ao topo">Topo</button>
-                <button type="button" id="inv-lote-distribuir" class="inv-lote-acao" aria-label="Distribuir o bloco em espaços iguais">Distribuir</button>
-                <span class="inv-lote-separador" aria-hidden="true"></span>
-                <button type="button" id="inv-lote-fixar" class="inv-lote-acao">Fixar</button>
-                <button type="button" id="inv-lote-ocultar" class="inv-lote-acao" aria-label="Ocultar os cards do bloco">Ocultar</button>
-                <button type="button" id="inv-lote-remover" class="inv-lote-acao is-perigo" aria-label="Remover do quadro os cards do bloco">Remover</button>
-                <span class="inv-lote-separador" aria-hidden="true"></span>
-                <button type="button" id="inv-lote-limpar" class="inv-lote-acao is-discreta">Limpar</button>
-            </div>
-
-            <section id="inv-removidos-painel" class="inv-removidos-painel" aria-labelledby="inv-removidos-titulo" hidden>
-                <div class="inv-removidos-topo">
-                    <div>
-                        <strong id="inv-removidos-titulo">Itens removidos</strong>
-                        <span>Saíram apenas deste quadro; os fatos de origem continuam preservados.</span>
-                    </div>
-                    <button type="button" class="inv-removidos-fechar" data-inv-removidos-fechar aria-label="Fechar itens removidos">×</button>
-                </div>
-                <div id="inv-removidos-lista" class="inv-removidos-lista"></div>
-            </section>
-
-            <div class="inv-filtros" aria-label="Filtros das relações">
-                <span class="inv-filtros-titulo">Relações</span>
-                <div class="inv-filtros-opcoes" id="inv-filtros-opcoes"></div>
-                <details class="inv-confianca">
-                    <summary>Confiança</summary>
-                    <div class="inv-confianca-popover">
-                        @foreach($legenda['confiancas'] as $c)
-                            <p title="{{ $c['explicacao'] }}">
-                                <span style="background-color: {{ $c['cor'] }}"></span>{{ $c['rotulo'] }}
-                            </p>
-                        @endforeach
-                        @foreach($legenda['estados'] as $e)
-                            <p class="is-tracejado" title="{{ $e['explicacao'] }}">
-                                <span></span>{{ $e['rotulo'] }}
-                            </p>
-                        @endforeach
-                    </div>
-                </details>
-            </div>
-
-            {{-- Fantasma do quadro: a SILHUETA da rede enquanto o servidor a monta.
-                 Até 2026-08-29 a única pista de que algo acontecia era a palavra "carregando…" na
-                 barra de cima, e o quadro ficava um retângulo pontilhado vazio por segundos —
-                 numa rede grande, o enriquecimento cadastral sozinho leva ~2 s. Tela parada sem
-                 forma lê como tela quebrada, e o usuário recarregava (pagando outra montagem).
-
-                 A silhueta é a do layout real: raiz à esquerda, ramos numa coluna à direita,
-                 linhas saindo da raiz para cada um. Quando o dado chega, o que aparece já está no
-                 formato que o olho estava esperando. `aria-hidden` porque quem usa leitor de tela
-                 ouve o `role="status"` da faixa, não doze divs sem texto. --}}
-            {{-- Nasce VISÍVEL, ao contrário do painel de estado vazio logo abaixo: entre a pintura
-                 do HTML e a primeira linha do `investigacao.js` cabe um quadro de tela, e é
-                 exatamente ali que o retângulo pontilhado vazio aparecia. Quem apaga é o `finally`
-                 de `carregar()` — inclusive no ramo de erro, onde a mensagem precisa ficar à
-                 vista. --}}
-            <div class="inv-carregando" id="inv-carregando">
-                <div class="inv-carregando-palco" aria-hidden="true">
-                    <svg class="inv-carregando-linhas" viewBox="0 0 520 400" preserveAspectRatio="none" focusable="false">
-                        <path d="M270 200 C 330 200, 330 70, 390 70" fill="none" stroke="#cdd9e6" stroke-width="2"/>
-                        <path d="M270 200 C 330 200, 330 157, 390 157" fill="none" stroke="#cdd9e6" stroke-width="2"/>
-                        <path d="M270 200 C 330 200, 330 244, 390 244" fill="none" stroke="#cdd9e6" stroke-width="2"/>
-                        <path d="M270 200 C 330 200, 330 331, 390 331" fill="none" stroke="#cdd9e6" stroke-width="2"/>
-                    </svg>
-                    <div class="inv-no-fantasma is-raiz" style="left: 0; top: 158px">
-                        <span class="inv-esqueleto-marca"></span>
-                        <span class="inv-esqueleto-texto">
-                            <span class="inv-esqueleto-linha" style="width: 78%"></span>
-                            <span class="inv-esqueleto-linha" style="width: 46%; height: 7px"></span>
-                        </span>
-                    </div>
-                    <div class="inv-no-fantasma" style="left: 390px; top: 28px">
-                        <span class="inv-esqueleto-marca"></span>
-                        <span class="inv-esqueleto-texto">
-                            <span class="inv-esqueleto-linha" style="width: 66%"></span>
-                            <span class="inv-esqueleto-linha" style="width: 40%; height: 7px"></span>
-                        </span>
-                    </div>
-                    <div class="inv-no-fantasma" style="left: 390px; top: 115px">
-                        <span class="inv-esqueleto-marca"></span>
-                        <span class="inv-esqueleto-texto">
-                            <span class="inv-esqueleto-linha" style="width: 84%"></span>
-                            <span class="inv-esqueleto-linha" style="width: 34%; height: 7px"></span>
-                        </span>
-                    </div>
-                    <div class="inv-no-fantasma" style="left: 390px; top: 202px">
-                        <span class="inv-esqueleto-marca"></span>
-                        <span class="inv-esqueleto-texto">
-                            <span class="inv-esqueleto-linha" style="width: 58%"></span>
-                            <span class="inv-esqueleto-linha" style="width: 44%; height: 7px"></span>
-                        </span>
-                    </div>
-                    <div class="inv-no-fantasma" style="left: 390px; top: 289px">
-                        <span class="inv-esqueleto-marca"></span>
-                        <span class="inv-esqueleto-texto">
-                            <span class="inv-esqueleto-linha" style="width: 72%"></span>
-                            <span class="inv-esqueleto-linha" style="width: 38%; height: 7px"></span>
-                        </span>
-                    </div>
-                </div>
-
-                <p class="inv-carregando-faixa" id="inv-carregando-faixa" role="status">
-                    <span class="inv-spinner" aria-hidden="true"></span>
-                    <span id="inv-carregando-texto">Montando a rede deste caso…</span>
-                </p>
-            </div>
-
-            <div class="inv-vazio" id="inv-vazio" hidden>
-                <p class="inv-vazio-titulo">Nada consultado neste documento ainda</p>
-                <p class="inv-vazio-texto">
-                    O quadro desenha o que as consultas já trouxeram. Rode uma consulta neste
-                    CPF/CNPJ e a rede aparece aqui — a ficha cadastral, que já vem inclusa, traz o
-                    quadro societário de um CNPJ.
-                </p>
-                <a class="inv-vazio-link" data-link href="/app/consultas">Ir para consultas</a>
-            </div>
-
-            <div class="inv-zoom">
-                <button type="button" id="inv-zoom-menos" class="inv-zoom-btn" aria-label="Diminuir zoom">−</button>
-                <span id="inv-zoom-valor" class="inv-zoom-valor">100%</span>
-                <button type="button" id="inv-zoom-mais" class="inv-zoom-btn" aria-label="Aumentar zoom">+</button>
-            </div>
-
-        </div>
-
-        {{-- Molde do cartão de espera: o painel de execução CLONA daqui em vez de montar markup
-             em JS (markup em duas fontes divergiria, e o primeiro a divergir seria um id de que o
-             módulo depende). `<template>` é inerte — não pinta, não custa layout.
-             Spec: docs/plataforma/design-system/progresso-card.md --}}
-        <x-progresso-card-molde />
-
-        {{-- Painel do nó. Sobrepõe o canto direito do canvas: como o quadro é espacial, abrir uma
-             ação não pode encolher a área e deslocar toda a rede. No mobile vira folha inferior. --}}
-        <aside class="inv-drawer" id="inv-drawer" role="region"
-               aria-labelledby="inv-drawer-titulo" hidden>
-            <div class="inv-drawer-topo">
-                <span class="inv-drawer-icone" id="inv-drawer-icone" aria-hidden="true"></span>
-                <div class="inv-drawer-identidade">
-                    <p class="inv-drawer-modo" id="inv-drawer-modo"></p>
-                    <p class="inv-drawer-titulo" id="inv-drawer-titulo">—</p>
-                    <p class="inv-drawer-sub inv-mono" id="inv-drawer-sub"></p>
-                </div>
-                <button type="button" id="inv-drawer-fechar" class="inv-drawer-x" aria-label="Fechar painel">×</button>
-            </div>
-            <div class="inv-drawer-corpo" id="inv-drawer-corpo"></div>
-        </aside>
-    </div>
-
-</div>
-</div>
-
+{{-- 🔴 O <style> vem ANTES da marcação do quadro. No fim do arquivo (onde morava até
+     2026-09-25) o navegador pintava faixa, toolbar e busca SEM estilo enquanto o resto dos ~75 KB
+     da página ainda chegava — o "HTML solto que pisca" no F5 do canvas. --}}
 <style>
 /* Canvas de investigação — uma única camada de apresentação, nativa desta view. */
 html.inv-view-fixa,
@@ -351,29 +36,39 @@ body.inv-view-fixa { height: 100%; overflow: hidden; overscroll-behavior: none; 
     height: var(--inv-view-height, calc(100dvh - 56px)); min-height: 0; overflow: hidden;
 }
 .inv-page-inner { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+/* Faixa do caso, dentro do quadro. Translúcida para a rede continuar aparecendo por baixo; a
+   altura é `--inv-casebar-h`, que a toolbar, a barra de bloco e o painel de removidos usam para
+   nascer logo abaixo dela. */
+.inv-canvas { --inv-casebar-h: 52px; }
 .inv-casebar {
-    min-height: 64px; display: flex; flex: 0 0 auto; align-items: center; margin-bottom: 10px; padding: 8px 10px;
-    background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px;
+    position: absolute; z-index: 15; top: 0; left: 0; right: 0; height: var(--inv-casebar-h); box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; padding: 0 340px 0 14px;
+    background: color-mix(in srgb, var(--ui-surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border-bottom: 1px solid color-mix(in srgb, var(--ui-border-soft) 80%, transparent);
+    cursor: default;
 }
-.inv-casebar-identidade { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .inv-casebar-voltar {
-    display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto;
-    color: var(--ui-text-muted); border: 1px solid var(--ui-border-soft); border-radius: 8px; background: var(--ui-surface);
+    display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto;
+    color: var(--ui-text-muted); border-radius: 7px;
 }
-.inv-casebar-voltar:hover { color: var(--ui-action); border-color: var(--ui-border-strong); background: var(--ui-tint-action-bg); }
-.inv-casebar-texto { min-width: 0; }
-.inv-casebar-kicker { margin: 0 0 1px; color: var(--ui-text-muted); font-size: 14px; font-weight: 700; letter-spacing: .1em; }
+.inv-casebar-voltar:hover, .inv-casebar-voltar:focus-visible { color: var(--ui-action); background: var(--ui-tint-action-bg); outline: none; }
+.inv-casebar-texto { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .inv-casebar-nome {
-    display: block; width: min(620px, calc(100vw - 230px)); padding: 0 3px; margin-left: -3px;
+    display: block; width: min(420px, 40vw); min-width: 120px; padding: 1px 4px; margin-left: -4px;
     color: var(--ui-text); background: transparent; border: 1px solid transparent; border-radius: 5px;
     /* `font: 700 16px/1.3 inherit` era declaração INVÁLIDA: `inherit` não vale como família dentro
        do atalho, e o browser descartava a linha inteira — o nome do caso saía no tamanho e no peso
        padrão do `<input>`. Em propriedades separadas cada uma vale por si. */
-    font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.3;
+    font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.3;
+    text-overflow: ellipsis;
 }
-.inv-casebar-nome:hover { border-color: var(--ui-border-soft); }
-.inv-casebar-nome:focus { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 2px rgba(30,70,121,.12); }
-.inv-casebar-sub { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 14px; }
+.inv-casebar-nome:hover { border-color: var(--ui-border-soft); background: color-mix(in srgb, var(--ui-surface) 70%, transparent); }
+.inv-casebar-nome:focus { outline: none; border-color: var(--ui-action); background: var(--ui-surface); box-shadow: 0 0 0 2px rgba(30,70,121,.12); }
+.inv-casebar-sub {
+    margin: 0; min-width: 0; overflow: hidden; color: var(--ui-text-muted); font-size: 14px;
+    white-space: nowrap; text-overflow: ellipsis;
+}
 /* Estado, não dado: itálico separa "ainda não sei o documento" de um documento em falha. */
 .inv-casebar-sem-doc { font-style: italic; }
 
@@ -396,7 +91,8 @@ body.inv-view-fixa { height: 100%; overflow: hidden; overscroll-behavior: none; 
 body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webkit-user-select: none !important; }
 
 /* O elemento fullscreen é o #app para manter modais e previews da investigação disponíveis.
-   Visualmente só o quadro ocupa a tela: barras globais e a barra do caso ficam fora do modo. */
+   Visualmente só o quadro ocupa a tela: barras globais e o aviso de hipótese ficam fora do modo.
+   A barra do caso mora dentro do quadro e continua visível. */
 #app:fullscreen,
 #app.inv-fullscreen-fallback {
     width: 100vw; height: 100dvh; margin: 0; padding: 0; overflow: hidden; background: var(--ui-surface-muted);
@@ -406,9 +102,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 #app.inv-fullscreen-fallback .inv-page { height: 100dvh; }
 #app:fullscreen .inv-page-inner,
 #app.inv-fullscreen-fallback .inv-page-inner { padding: 0; }
-#app:fullscreen .inv-casebar,
 #app:fullscreen #inv-hipotese,
-#app.inv-fullscreen-fallback .inv-casebar,
 #app.inv-fullscreen-fallback #inv-hipotese { display: none; }
 #app:fullscreen .inv-canvas,
 #app.inv-fullscreen-fallback .inv-canvas { border: 0; border-radius: 0; box-shadow: none; }
@@ -923,8 +617,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 
 /* ── Controles ────────────────────────────────────────────────────────── */
 .inv-canvas-search {
-    position: absolute; z-index: 15; top: 14px; right: 14px; display: flex; align-items: center; gap: 8px;
-    width: min(310px, calc(100% - 88px)); min-height: 38px; padding: 0 11px; color: var(--ui-text-muted);
+    position: absolute; z-index: 16; top: calc((var(--inv-casebar-h) - 38px) / 2); right: 14px; display: flex; align-items: center; gap: 8px;
+    width: min(310px, calc(100% - 88px)); min-height: 38px; box-sizing: border-box; padding: 0 11px; color: var(--ui-text-muted);
     background: color-mix(in srgb, var(--ui-surface) 96%, transparent); border: 1px solid var(--ui-border-soft); border-radius: 8px;
     box-shadow: 0 4px 14px rgba(15,23,42,.08);
 }
@@ -934,7 +628,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-canvas-search .inv-busca:focus { border: 0; box-shadow: none; }
 
 .inv-toolbar {
-    position: absolute; z-index: 15; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 3px;
+    position: absolute; z-index: 15; top: calc(var(--inv-casebar-h) + 12px); left: 14px; display: flex; flex-direction: column; gap: 3px;
     padding: 5px; background: color-mix(in srgb, var(--ui-surface) 97%, transparent); border: 1px solid var(--ui-border-soft); border-radius: 12px;
     box-shadow: 0 5px 16px rgba(15,23,42,.1);
 }
@@ -974,8 +668,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 
 .inv-removidos-painel {
-    position: absolute; z-index: 18; top: 14px; left: 64px; width: min(360px, calc(100% - 132px));
-    max-height: min(460px, calc(100% - 28px)); overflow: hidden; color: var(--ui-text-soft);
+    position: absolute; z-index: 18; top: calc(var(--inv-casebar-h) + 12px); left: 64px; width: min(360px, calc(100% - 132px));
+    max-height: min(460px, calc(100% - var(--inv-casebar-h) - 26px)); overflow: hidden; color: var(--ui-text-soft);
     background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: 0 16px 38px rgba(15,23,42,.18);
 }
 .inv-removidos-painel[hidden] { display: none; }
@@ -1002,10 +696,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 .inv-laco[hidden] { display: none; }
 
-/* Barra de bloco: nasce no topo ao centro, entre a toolbar (esquerda) e a busca (direita). */
+/* Barra de bloco: nasce ao centro, logo abaixo da faixa do caso. */
 .inv-lote {
-    position: absolute; z-index: 16; top: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 2px; max-width: calc(100% - 400px);
+    position: absolute; z-index: 16; top: calc(var(--inv-casebar-h) + 12px); left: 50%; transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px; max-width: calc(100% - 160px);
     padding: 5px 7px; background: color-mix(in srgb, var(--ui-surface) 97%, transparent); border: 1px solid var(--ui-border-soft); border-radius: 10px;
     box-shadow: 0 5px 16px rgba(15,23,42,.12);
 }
@@ -1550,17 +1244,19 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 /* Em tela estreita, 380px laterais cobririam praticamente o quadro inteiro. A mesma peça vira
    folha inferior: ainda preserva o canvas e deixa uma faixa da rede visível para manter contexto. */
 @media (max-width: 760px) {
-    .inv-casebar { min-height: 58px; padding: 7px 8px; }
-    .inv-casebar-nome { width: calc(100vw - 130px); font-size: 14px; }
-    .inv-casebar-kicker { display: none; }
+    /* Faixa do caso ocupa a linha inteira; a busca desce para a linha de baixo e o resto segue. */
+    .inv-canvas { --inv-casebar-h: 50px; }
+    .inv-casebar { padding: 0 10px 0 6px; gap: 6px; }
+    .inv-casebar-texto { flex-direction: column; align-items: stretch; gap: 0; flex: 1 1 auto; }
+    .inv-casebar-nome { width: 100%; min-width: 0; font-size: 14px; }
     .inv-canvas { height: auto; min-height: 0; border-radius: 8px; }
-    .inv-canvas-search { left: 10px; right: 10px; width: auto; }
+    .inv-canvas-search { top: calc(var(--inv-casebar-h) + 8px); left: 10px; right: 10px; width: auto; }
     /* 🔴 A coluna de ferramentas custava 48px de LARGURA sobre um quadro de ~358px — 13% da rede
        tapada o tempo inteiro, e a busca começava em x=62 para desviar dela. Em faixa horizontal o
        custo vira altura, que é o que sobra no celular, e a busca recupera a linha inteira. Rola
        lateralmente quando os ícones não couberem, em vez de espremer o alvo de toque. */
     .inv-toolbar {
-        left: 10px; top: 58px; flex-direction: row; align-items: center;
+        left: 10px; top: calc(var(--inv-casebar-h) + 54px); flex-direction: row; align-items: center;
         /* Do tamanho dos ícones, não da tela: uma faixa branca de ponta a ponta taparia meia
            largura de rede para nada. Só encosta na borda quando os ícones exigirem. */
         width: max-content; max-width: calc(100% - 20px);
@@ -1574,8 +1270,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
        faz para quem lê por leitor de tela. */
     .inv-tool::after { content: none; }
     .inv-tool-separador { width: 1px; height: 22px; margin: 0 3px; }
-    .inv-lote { top: 106px; left: 10px; right: 10px; max-width: none; transform: none; }
-    .inv-removidos-painel { top: 106px; left: 10px; width: calc(100% - 20px); max-height: calc(100% - 116px); }
+    .inv-lote { top: calc(var(--inv-casebar-h) + 102px); left: 10px; right: 10px; max-width: none; transform: none; }
+    .inv-removidos-painel { top: calc(var(--inv-casebar-h) + 102px); left: 10px; width: calc(100% - 20px); max-height: calc(100% - var(--inv-casebar-h) - 112px); }
     .inv-filtros { left: 10px; right: 10px; bottom: 10px; max-width: none; }
     .inv-filtros-titulo { display: none; }
     .inv-confianca { display: none; }
@@ -1846,6 +1542,326 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     .inv-carregando { transition: none; }
 }
 </style>
+
+<div class="inv-page bg-gray-100" id="inv-page">
+<div class="inv-page-inner w-full px-4 sm:px-6 lg:px-8 py-4">
+
+    @if($investigacao['mascarado'])
+        {{-- Confirmação da hipótese, não da identidade. O clique não muda `INDICIO`, não descobre
+             CPF e não cria participante; apenas registra a decisão de trabalho do usuário. --}}
+        <div id="inv-hipotese" class="mb-3 rounded px-3 py-2 flex flex-wrap items-center gap-3"
+             style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+            <div class="flex-1 min-w-[260px]">
+                <p class="text-base font-semibold">Identidade provisória</p>
+                <p class="text-sm mt-0.5 leading-relaxed" data-inv-hipotese-texto>
+                    @if($investigacao['hipotese_confirmada_em'])
+                        Hipótese aceita por você em {{ $investigacao['hipotese_confirmada_em']->format('d/m/Y H:i') }}.
+                        Os vínculos continuam sendo indícios da RFB; nenhum CPF foi identificado ou cadastrado.
+                    @else
+                        A rede cruza <strong>{{ $investigacao['documento_formatado'] }}</strong> com
+                        <strong>{{ $investigacao['alvo_nome'] }}</strong>. Confirme apenas se máscara e
+                        nome descrevem o alvo desta diligência; os vínculos continuarão como indício.
+                    @endif
+                </p>
+                <p class="hidden text-sm mt-1" style="color: var(--ui-tint-red-text)" data-inv-hipotese-erro></p>
+            </div>
+            @if(!$investigacao['hipotese_confirmada_em'])
+                <button type="button" id="inv-confirmar-hipotese"
+                        class="inv-btn whitespace-nowrap" style="border-color: var(--ui-tint-amber-text); color: var(--ui-tint-amber-text)">
+                    Confirmar como hipótese
+                </button>
+            @endif
+        </div>
+    @endif
+
+    {{-- ═══ Quadro ═══ --}}
+    <div class="inv-shell" id="inv-app"
+         data-id="{{ $investigacao['id'] }}"
+         data-documento="{{ $investigacao['documento'] }}">
+
+        <div class="inv-canvas" id="inv-canvas" tabindex="0" aria-label="Rede da investigação">
+            <div class="inv-world" id="inv-world">
+                <svg class="inv-edges" id="inv-edges" aria-label="Vínculos da investigação"></svg>
+                <div class="inv-nodes" id="inv-nodes"></div>
+            </div>
+
+            {{-- ═══ Barra do caso ═══
+                 Mora DENTRO do quadro desde 2026-09-25: faixa translúcida no topo, no mesmo
+                 vocabulário da toolbar. Antes era um card acima do canvas que roubava ~74px de
+                 altura da rede só para dizer o nome do caso. O pan e a pinça ignoram esta faixa
+                 (lista de `closest` em investigacao.js). --}}
+            <header class="inv-casebar" aria-label="Caso em investigação">
+                <a href="/app/investigacao" data-link class="inv-casebar-voltar" aria-label="Voltar para a lista">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </a>
+                <div class="inv-casebar-texto">
+                    <input id="inv-nome" type="text" value="{{ $investigacao['nome'] }}" maxlength="120"
+                           class="inv-casebar-nome" aria-label="Nome da investigação">
+                    {{-- Diligência aberta só pelo nome não tem documento: dizer QUAL é o estado é
+                         mais honesto do que um espaço em branco antes do separador. --}}
+                    <p class="inv-casebar-sub">
+                        @if($investigacao['documento_formatado'] !== '')
+                            <span class="inv-mono">{{ $investigacao['documento_formatado'] }}</span>
+                        @else
+                            <span class="inv-casebar-sem-doc">documento a descobrir</span>
+                        @endif
+                        · <span id="inv-status">carregando…</span>
+                    </p>
+                </div>
+            </header>
+
+            {{-- Busca e ferramentas já nascem dentro do canvas. Nada é movido depois pelo JS. --}}
+            <label class="inv-canvas-search" for="inv-busca">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="search" id="inv-busca" class="inv-busca" placeholder="Localizar pessoa, empresa ou bem"
+                       aria-label="Buscar nó no quadro" autocomplete="off">
+            </label>
+
+            <nav class="inv-toolbar" aria-label="Ferramentas do quadro">
+                <button type="button" id="inv-add-nota" class="inv-tool" data-label="Adicionar anotação" aria-label="Adicionar anotação">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" id="inv-add-imagem" class="inv-tool" data-label="Inserir imagem" aria-label="Inserir imagem">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.8"/><circle cx="9" cy="10" r="2" stroke-width="1.8"/><path d="m5 18 4.5-4 3.2 2.7 2.8-2.5L19 18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <input id="inv-imagem-arquivo" type="file" accept="image/jpeg,image/png" hidden>
+                <button type="button" id="inv-ocultos" class="inv-tool" data-label="Mostrar nós ocultos" aria-label="Mostrar nós ocultos" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" stroke-width="1.8" stroke-linejoin="round"/>
+                        <circle cx="12" cy="12" r="2.7" stroke-width="1.8"/>
+                    </svg>
+                    <span id="inv-ocultos-total" class="inv-tool-badge" style="background-color: #b45309">0</span>
+                </button>
+                <button type="button" id="inv-removidos" class="inv-tool" data-label="Itens removidos" aria-label="Itens removidos"
+                        aria-controls="inv-removidos-painel" aria-expanded="false" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span id="inv-removidos-total" class="inv-tool-badge" style="background-color: var(--ui-action)">0</span>
+                </button>
+                <span class="inv-tool-separador" aria-hidden="true"></span>
+                <button type="button" id="inv-reorganizar" class="inv-tool" data-label="Reorganizar a rede (R)" aria-label="Reorganizar a rede">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" id="inv-ajustar" class="inv-tool" data-label="Enquadrar tudo (0)" aria-label="Enquadrar tudo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M8 21H4a1 1 0 0 1-1-1v-4M16 21h4a1 1 0 0 0 1-1v-4" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" id="inv-tela-inteira" class="inv-tool" data-label="Tela inteira" aria-label="Abrir quadro em tela inteira"
+                        aria-pressed="false">
+                    <svg data-inv-fullscreen-abrir viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg data-inv-fullscreen-fechar viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" hidden><path d="M9 15H4v5M4 20l7-7m4-4h5V4m0 0-7 7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" id="inv-exportar" class="inv-tool" data-label="Exportar PNG" aria-label="Exportar o quadro como PNG">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                {{-- 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO. São coisas diferentes e
+                     ficam juntas de propósito: quem termina de arrumar a rede é quem quer o
+                     relatório. O preço vai no rótulo porque este é o único botão pago da barra. --}}
+                @php
+                    // 🔴 O dossiê tem gate PRÓPRIO: o canvas abriu ao público em 2026-08-30 e ele
+                    // não. Mesmo padrão do `?` da topbar — o botão CONTINUA na barra, apagado e
+                    // com o selo "breve", porque sumir com ele mentiria por omissão sobre uma
+                    // função que existe e vai abrir. As três rotas recusam no servidor; isto aqui
+                    // é a tela, não a trava.
+                    // Pode CLICAR (o admin pode, mesmo com a janela fechada).
+                    $dossieAberto = \App\Support\BuscaBens::dossieLiberado();
+                    // A JANELA está aberta para a base? É o que o selo anuncia — ele descreve o
+                    // estado do produto, não o privilégio de quem olha, então o admin também o vê.
+                    $dossieJanelaAberta = \App\Support\BuscaBens::janelaDossiePublica();
+                @endphp
+                <button type="button" id="inv-dossie" class="inv-tool @unless($dossieAberto) is-breve @endunless"
+                        data-label="{{ $dossieAberto
+                            ? ($dossiePreco > 0 ? 'Gerar dossiê ('.\App\Support\Dinheiro::brl($dossiePreco).')' : 'Gerar dossiê (incluso no plano)')
+                            : 'Gerar dossiê — em breve' }}"
+                        @if($dossieAberto)
+                        data-preco="{{ $dossiePreco }}"
+                        data-url="{{ route('app.investigacao.dossie', ['id' => $investigacao['id']]) }}"
+                        data-status-url="{{ route('app.investigacao.dossie.status', ['id' => $investigacao['id'], 'pedido' => 0]) }}"
+                        @if(!empty($dossiePedido)) data-pedido="{{ json_encode($dossiePedido) }}" @endif
+                        aria-label="Gerar o dossiê completo desta investigação"
+                        @else
+                        {{-- `aria-disabled` e não `disabled`: o botão precisa continuar focável para
+                             o leitor de tela anunciar POR QUE ele não age. `disabled` o tira da
+                             ordem de tabulação e o silencia. Mesmo padrão do tour da topbar. --}}
+                        aria-disabled="true"
+                        aria-label="Gerar o dossiê completo desta investigação — em breve"
+                        @endif
+                        >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    @if($dossieAberto)
+                        <span id="inv-dossie-badge" class="inv-tool-badge" style="background-color:#0f766e" hidden></span>
+                    @endif
+                    @unless($dossieJanelaAberta)
+                        {{-- Convive com o badge de status acima quando o admin tem um pedido em
+                             curso: são coisas diferentes — um é o andamento, o outro é o estado do
+                             produto para a base. --}}
+                        <span class="inv-tool-badge" style="background-color:#b45309">breve</span>
+                    @endunless
+                </button>
+            </nav>
+
+            {{-- Retângulo do Shift+arrasto. Fica em px de tela, fora do transform do mundo. --}}
+            <div class="inv-laco" id="inv-laco" aria-hidden="true" hidden></div>
+
+            {{-- Só ações LOCAIS de layout. Consultar e guardar continuam sendo clique explícito,
+                 nó a nó: um alvo com centenas de participações viraria centenas de reais num
+                 clique só (§5 de docs/produtos/investigacao/README.md). --}}
+            <div class="inv-lote" id="inv-lote" role="toolbar" aria-label="Ações do bloco selecionado" hidden>
+                <span class="inv-lote-total" id="inv-lote-total" aria-live="polite">0 selecionados</span>
+                <span class="inv-lote-separador" aria-hidden="true"></span>
+                <span class="inv-lote-rotulo">Alinhar</span>
+                <button type="button" id="inv-lote-alinhar-esquerda" class="inv-lote-acao" aria-label="Alinhar o bloco à esquerda">Esquerda</button>
+                <button type="button" id="inv-lote-alinhar-topo" class="inv-lote-acao" aria-label="Alinhar o bloco ao topo">Topo</button>
+                <button type="button" id="inv-lote-distribuir" class="inv-lote-acao" aria-label="Distribuir o bloco em espaços iguais">Distribuir</button>
+                <span class="inv-lote-separador" aria-hidden="true"></span>
+                <button type="button" id="inv-lote-fixar" class="inv-lote-acao">Fixar</button>
+                <button type="button" id="inv-lote-ocultar" class="inv-lote-acao" aria-label="Ocultar os cards do bloco">Ocultar</button>
+                <button type="button" id="inv-lote-remover" class="inv-lote-acao is-perigo" aria-label="Remover do quadro os cards do bloco">Remover</button>
+                <span class="inv-lote-separador" aria-hidden="true"></span>
+                <button type="button" id="inv-lote-limpar" class="inv-lote-acao is-discreta">Limpar</button>
+            </div>
+
+            <section id="inv-removidos-painel" class="inv-removidos-painel" aria-labelledby="inv-removidos-titulo" hidden>
+                <div class="inv-removidos-topo">
+                    <div>
+                        <strong id="inv-removidos-titulo">Itens removidos</strong>
+                        <span>Saíram apenas deste quadro; os fatos de origem continuam preservados.</span>
+                    </div>
+                    <button type="button" class="inv-removidos-fechar" data-inv-removidos-fechar aria-label="Fechar itens removidos">×</button>
+                </div>
+                <div id="inv-removidos-lista" class="inv-removidos-lista"></div>
+            </section>
+
+            <div class="inv-filtros" aria-label="Filtros das relações">
+                <span class="inv-filtros-titulo">Relações</span>
+                <div class="inv-filtros-opcoes" id="inv-filtros-opcoes"></div>
+                <details class="inv-confianca">
+                    <summary>Confiança</summary>
+                    <div class="inv-confianca-popover">
+                        @foreach($legenda['confiancas'] as $c)
+                            <p title="{{ $c['explicacao'] }}">
+                                <span style="background-color: {{ $c['cor'] }}"></span>{{ $c['rotulo'] }}
+                            </p>
+                        @endforeach
+                        @foreach($legenda['estados'] as $e)
+                            <p class="is-tracejado" title="{{ $e['explicacao'] }}">
+                                <span></span>{{ $e['rotulo'] }}
+                            </p>
+                        @endforeach
+                    </div>
+                </details>
+            </div>
+
+            {{-- Fantasma do quadro: a SILHUETA da rede enquanto o servidor a monta.
+                 Até 2026-08-29 a única pista de que algo acontecia era a palavra "carregando…" na
+                 barra de cima, e o quadro ficava um retângulo pontilhado vazio por segundos —
+                 numa rede grande, o enriquecimento cadastral sozinho leva ~2 s. Tela parada sem
+                 forma lê como tela quebrada, e o usuário recarregava (pagando outra montagem).
+
+                 A silhueta é a do layout real: raiz à esquerda, ramos numa coluna à direita,
+                 linhas saindo da raiz para cada um. Quando o dado chega, o que aparece já está no
+                 formato que o olho estava esperando. `aria-hidden` porque quem usa leitor de tela
+                 ouve o `role="status"` da faixa, não doze divs sem texto. --}}
+            {{-- Nasce VISÍVEL, ao contrário do painel de estado vazio logo abaixo: entre a pintura
+                 do HTML e a primeira linha do `investigacao.js` cabe um quadro de tela, e é
+                 exatamente ali que o retângulo pontilhado vazio aparecia. Quem apaga é o `finally`
+                 de `carregar()` — inclusive no ramo de erro, onde a mensagem precisa ficar à
+                 vista. --}}
+            <div class="inv-carregando" id="inv-carregando">
+                <div class="inv-carregando-palco" aria-hidden="true">
+                    <svg class="inv-carregando-linhas" viewBox="0 0 520 400" preserveAspectRatio="none" focusable="false">
+                        <path d="M270 200 C 330 200, 330 70, 390 70" fill="none" stroke="#cdd9e6" stroke-width="2"/>
+                        <path d="M270 200 C 330 200, 330 157, 390 157" fill="none" stroke="#cdd9e6" stroke-width="2"/>
+                        <path d="M270 200 C 330 200, 330 244, 390 244" fill="none" stroke="#cdd9e6" stroke-width="2"/>
+                        <path d="M270 200 C 330 200, 330 331, 390 331" fill="none" stroke="#cdd9e6" stroke-width="2"/>
+                    </svg>
+                    <div class="inv-no-fantasma is-raiz" style="left: 0; top: 158px">
+                        <span class="inv-esqueleto-marca"></span>
+                        <span class="inv-esqueleto-texto">
+                            <span class="inv-esqueleto-linha" style="width: 78%"></span>
+                            <span class="inv-esqueleto-linha" style="width: 46%; height: 7px"></span>
+                        </span>
+                    </div>
+                    <div class="inv-no-fantasma" style="left: 390px; top: 28px">
+                        <span class="inv-esqueleto-marca"></span>
+                        <span class="inv-esqueleto-texto">
+                            <span class="inv-esqueleto-linha" style="width: 66%"></span>
+                            <span class="inv-esqueleto-linha" style="width: 40%; height: 7px"></span>
+                        </span>
+                    </div>
+                    <div class="inv-no-fantasma" style="left: 390px; top: 115px">
+                        <span class="inv-esqueleto-marca"></span>
+                        <span class="inv-esqueleto-texto">
+                            <span class="inv-esqueleto-linha" style="width: 84%"></span>
+                            <span class="inv-esqueleto-linha" style="width: 34%; height: 7px"></span>
+                        </span>
+                    </div>
+                    <div class="inv-no-fantasma" style="left: 390px; top: 202px">
+                        <span class="inv-esqueleto-marca"></span>
+                        <span class="inv-esqueleto-texto">
+                            <span class="inv-esqueleto-linha" style="width: 58%"></span>
+                            <span class="inv-esqueleto-linha" style="width: 44%; height: 7px"></span>
+                        </span>
+                    </div>
+                    <div class="inv-no-fantasma" style="left: 390px; top: 289px">
+                        <span class="inv-esqueleto-marca"></span>
+                        <span class="inv-esqueleto-texto">
+                            <span class="inv-esqueleto-linha" style="width: 72%"></span>
+                            <span class="inv-esqueleto-linha" style="width: 38%; height: 7px"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <p class="inv-carregando-faixa" id="inv-carregando-faixa" role="status">
+                    <span class="inv-spinner" aria-hidden="true"></span>
+                    <span id="inv-carregando-texto">Montando a rede deste caso…</span>
+                </p>
+            </div>
+
+            <div class="inv-vazio" id="inv-vazio" hidden>
+                <p class="inv-vazio-titulo">Nada consultado neste documento ainda</p>
+                <p class="inv-vazio-texto">
+                    O quadro desenha o que as consultas já trouxeram. Rode uma consulta neste
+                    CPF/CNPJ e a rede aparece aqui — a ficha cadastral, que já vem inclusa, traz o
+                    quadro societário de um CNPJ.
+                </p>
+                <a class="inv-vazio-link" data-link href="/app/consultas">Ir para consultas</a>
+            </div>
+
+            <div class="inv-zoom">
+                <button type="button" id="inv-zoom-menos" class="inv-zoom-btn" aria-label="Diminuir zoom">−</button>
+                <span id="inv-zoom-valor" class="inv-zoom-valor">100%</span>
+                <button type="button" id="inv-zoom-mais" class="inv-zoom-btn" aria-label="Aumentar zoom">+</button>
+            </div>
+
+        </div>
+
+        {{-- Molde do cartão de espera: o painel de execução CLONA daqui em vez de montar markup
+             em JS (markup em duas fontes divergiria, e o primeiro a divergir seria um id de que o
+             módulo depende). `<template>` é inerte — não pinta, não custa layout.
+             Spec: docs/plataforma/design-system/progresso-card.md --}}
+        <x-progresso-card-molde />
+
+        {{-- Painel do nó. Sobrepõe o canto direito do canvas: como o quadro é espacial, abrir uma
+             ação não pode encolher a área e deslocar toda a rede. No mobile vira folha inferior. --}}
+        <aside class="inv-drawer" id="inv-drawer" role="region"
+               aria-labelledby="inv-drawer-titulo" hidden>
+            <div class="inv-drawer-topo">
+                <span class="inv-drawer-icone" id="inv-drawer-icone" aria-hidden="true"></span>
+                <div class="inv-drawer-identidade">
+                    <p class="inv-drawer-modo" id="inv-drawer-modo"></p>
+                    <p class="inv-drawer-titulo" id="inv-drawer-titulo">—</p>
+                    <p class="inv-drawer-sub inv-mono" id="inv-drawer-sub"></p>
+                </div>
+                <button type="button" id="inv-drawer-fechar" class="inv-drawer-x" aria-label="Fechar painel">×</button>
+            </div>
+            <div class="inv-drawer-corpo" id="inv-drawer-corpo"></div>
+        </aside>
+    </div>
+
+</div>
+</div>
+
 
 {{-- 🔴 O modal de associação do painel de consultas NÃO entra aqui. Documento que aparece numa
      rede é diligência: guardar é um clique no próprio painel do nó, e o alvo nasce participante

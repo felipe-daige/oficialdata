@@ -6344,7 +6344,7 @@
             if (ev.pointerType !== 'touch') { return; }
 
             // Painéis sobrepostos rolam com o dedo; a pinça é do quadro, não deles.
-            if (ev.target.closest('.inv-drawer, .inv-removidos-painel, .inv-canvas-search, .inv-toolbar, .inv-filtros, .inv-lote, .inv-zoom')) {
+            if (ev.target.closest('.inv-drawer, .inv-removidos-painel, .inv-canvas-search, .inv-toolbar, .inv-filtros, .inv-lote, .inv-zoom, .inv-casebar')) {
                 return;
             }
 
@@ -6404,7 +6404,7 @@
             // `.inv-info-card` entra na lista porque ela é o único painel do quadro com
             // `user-select: text`: sem isto, apertar o texto da ficha começava um pan E uma
             // seleção nativa ao mesmo tempo, e arrastar deixava a descrição pintada de azul.
-            if (ev.target.closest('.inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco')) {
+            if (ev.target.closest('.inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco, .inv-casebar')) {
                 return;
             }
 
@@ -6914,9 +6914,14 @@
 
             var area = canvas.getBoundingClientRect();
             var margem = 48;
+            // A faixa do caso mora dentro do quadro, por cima do topo: enquadrar centraliza a
+            // rede na área ABAIXO dela, senão a primeira fileira de cards nasce atrás do nome.
+            var faixa = canvas.querySelector('.inv-casebar');
+            var topo = faixa ? faixa.offsetHeight : 0;
+            var alturaUtil = Math.max(area.height - topo, 1);
             var zoomCalculado = Math.min(
                 (area.width - margem * 2) / Math.max(caixa.w, 1),
-                (area.height - margem * 2) / Math.max(caixa.h, 1)
+                (alturaUtil - margem * 2) / Math.max(caixa.h, 1)
             );
             var compacto = modoCompacto();
             // Em uma cadeia horizontal longa, "mostrar tudo" no celular deixaria os cards com
@@ -6931,10 +6936,10 @@
                 }) || st.nos.find(function (no) { return !no.oculto; });
 
                 st.view.x = 24 - (raiz.x || 0) * zoom;
-                st.view.y = (area.height - alturaDe(raiz) * zoom) / 2 - (raiz.y || 0) * zoom;
+                st.view.y = topo + (alturaUtil - alturaDe(raiz) * zoom) / 2 - (raiz.y || 0) * zoom;
             } else {
                 st.view.x = (area.width - caixa.w * zoom) / 2 - caixa.minX * zoom;
-                st.view.y = (area.height - caixa.h * zoom) / 2 - caixa.minY * zoom;
+                st.view.y = topo + (alturaUtil - caixa.h * zoom) / 2 - caixa.minY * zoom;
             }
             aplicarView();
             agendarSalvar();
@@ -13951,7 +13956,18 @@
 
     // ═════════════════════════════════════════════════════════════════════════
 
+    // Conteúdo do `#app` que já foi ligado. No F5 o próprio script inicia no `DOMContentLoaded`
+    // e, 150 ms depois, o `carregarJavaScriptInicial` do spa.js chama este init DE NOVO sobre o
+    // MESMO DOM: abortava tudo, redesenhava o esqueleto e buscava o `/grafo` outra vez — o
+    // quadro piscava no carregamento. Navegação do SPA troca o conteúdo do `#app`, então o nó
+    // é outro e o init roda normalmente.
+    var conteudoLigado = null;
+
     window.initInvestigacao = function () {
+        var conteudo = document.querySelector('#app > *');
+        if (conteudo && conteudo === conteudoLigado && escopoAtual && !escopoAtual.signal.aborted) { return; }
+        conteudoLigado = conteudo;
+
         if (escopoAtual) { escopoAtual.abort(); }
         escopoAtual = new AbortController();
 

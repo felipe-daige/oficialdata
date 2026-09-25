@@ -2403,6 +2403,17 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- **2026-09-25 (barra do caso dentro do quadro)** — o card "Caso em investigação" acima do canvas
+  virou faixa translúcida (`backdrop-filter`) no topo do próprio `.inv-canvas`: voltar · nome
+  editável · documento/status, com a busca na mesma linha. A rede ganha ~74px de altura; toolbar,
+  barra de bloco e removidos nascem abaixo via `--inv-casebar-h`; pan/pinça ignoram a faixa e
+  `ajustarATela()` centraliza na área abaixo dela. Continua visível em tela inteira. Kicker
+  "Caso em investigação" virou `aria-label`. Teste: `CanvasInvestigacaoTest` (barra do caso).
+  Mesmo dia: o `<style>` da view saiu do FIM do arquivo para ANTES da marcação — no F5 o navegador
+  pintava faixa/toolbar/busca crus enquanto o resto da página chegava (o "HTML solto que pisca").
+  E o init rodava 2× no F5 (script no `DOMContentLoaded` + `carregarJavaScriptInicial` do spa.js
+  150 ms depois), abortando e redesenhando o quadro: `initInvestigacao` agora ignora a 2ª chamada
+  sobre o mesmo conteúdo do `#app`.
 - **2026-09-25 (ficha editável + nome solto)** — §25. Testes:
   `tests/Feature/Investigacao/EditarFichaPeloCanvasTest.php` (7),
   `tests/Feature/Investigacao/NomeIncompletoTest.php` (11). Canvas segue com 5 falhas antigas de

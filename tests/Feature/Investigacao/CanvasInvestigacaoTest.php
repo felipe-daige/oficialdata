@@ -623,7 +623,7 @@ it('não deixa o pan do canvas capturar os cliques da toolbar', function () {
     $blade = (string) file_get_contents(resource_path('views/autenticado/investigacao/canvas.blade.php'));
 
     expect($javascript)
-        ->toContain("ev.target.closest('.inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco')")
+        ->toContain("ev.target.closest('.inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco, .inv-casebar')")
         ->toContain("botaoOcultos.addEventListener('click', mostrarOcultos")
         ->toContain('contador.textContent = String(quantos)')
         ->and($blade)->toContain('id="inv-ocultos-total"')
@@ -6802,4 +6802,37 @@ it('o card da consulta carrega o que a fonte RESPONDEU, sem abrir o lote', funct
         ->and($resumo['listas'][0]['total'])->toBe(3)
         ->and($resumo['listas'][0]['linhas'])->toHaveCount(3)
         ->and($resumo['listas'][0]['linhas'][0])->toContain('NRR-3935');
+});
+
+it('põe a barra do caso DENTRO do quadro, como faixa translúcida acima da rede', function () {
+    $blade = (string) file_get_contents(resource_path('views/autenticado/investigacao/canvas.blade.php'));
+    $javascript = (string) file_get_contents(public_path('js/investigacao.js'));
+
+    $canvas = strpos($blade, 'id="inv-canvas"');
+    $faixa = strpos($blade, '<header class="inv-casebar"');
+    $busca = strpos($blade, 'class="inv-canvas-search"');
+
+    expect($canvas)->not->toBeFalse()
+        ->and($faixa)->toBeGreaterThan($canvas)
+        ->and($faixa)->toBeLessThan($busca)
+        ->and($blade)->toContain('backdrop-filter: blur(8px)')
+        ->toContain('top: calc(var(--inv-casebar-h) + 12px); left: 14px;')
+        ->not->toContain('#app:fullscreen .inv-casebar')
+        // A pinça também ignora a faixa: senão arrastar o dedo no nome movia a rede.
+        ->and($javascript)->toContain(".inv-lote, .inv-zoom, .inv-casebar'))")
+        ->toContain('st.view.y = topo + (alturaUtil - caixa.h * zoom) / 2 - caixa.minY * zoom;');
+});
+
+it('carrega o CSS do quadro antes da marcação, senão o F5 pisca HTML sem estilo', function () {
+    $blade = (string) file_get_contents(resource_path('views/autenticado/investigacao/canvas.blade.php'));
+
+    expect(strpos($blade, "\n<style>"))->toBeLessThan(strpos($blade, 'id="inv-page"'));
+});
+
+it('não reinicia o canvas quando o SPA chama o init de novo sobre o mesmo DOM do F5', function () {
+    $javascript = (string) file_get_contents(public_path('js/investigacao.js'));
+
+    expect($javascript)
+        ->toContain("var conteudo = document.querySelector('#app > *');")
+        ->toContain('if (conteudo && conteudo === conteudoLigado && escopoAtual && !escopoAtual.signal.aborted) { return; }');
 });
