@@ -558,6 +558,36 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
 
     // ---------------------------------------------------------------- mapeamento
 
+    /**
+     * 🔴 A etapa 1 NÃO entregou a matrícula — ela só protocolou.
+     *
+     * A base carimba `SUCESSO` + `comprovante` com o `site_receipt`, que no `matric/pedido` é um
+     * print da tela do portal. Lote #774 (2026-09-25): o card disse "concluído" e o botão abriu esse
+     * print no lugar da matrícula até a etapa 2 (`matric/download`) chegar. É o mesmo override da
+     * {@see RegistradoresCertidaoFonte::normalizar()}.
+     *
+     * O discriminador é o `numero_pedido`, que só vem na etapa 1; a etapa 2 não passa por aqui
+     * (o `CertidaoPedidoService` chama `mapearObter()`).
+     */
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        $protocolo = trim((string) ($raw['data'][0]['numero_pedido'] ?? ''));
+
+        if ($status !== 'sucesso' || $protocolo === '') {
+            return parent::normalizar($raw, $status);
+        }
+
+        return [$this->chave() => [
+            'status_consulta' => 'EM_EMISSAO',
+            'identificadores' => ['numero_pedido' => $protocolo],
+            'consultado_em' => $raw['header']['requested_at'] ?? null,
+            'mensagem' => 'Pedido protocolado no cartório sob o número '.$protocolo.'. A matrícula '
+                .'aparece aqui assim que o cartório liberar o documento, normalmente em minutos. '
+                .'Não é preciso pedir de novo: um segundo pedido da mesma matrícula é recusado pelo '
+                .'cartório. Se a entrega falhar, o valor volta integralmente para o seu saldo.',
+        ]];
+    }
+
     protected function mapearSucesso(array $data): array
     {
         return [

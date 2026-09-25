@@ -209,6 +209,13 @@ casamento é conservador de propósito — matrícula + cartório + município/U
 protocolo ainda sem dono em `cartorio_documentos_pedidos` —, porque **a conta no portal é uma só
 para toda a carteira** e casar frouxo entregaria o documento de um cliente a outro.
 
+**Etapa 1 nunca é `SUCESSO` (2026-09-25, lote #774).** O `200` do `matric/pedido` traz o
+`numero_pedido` e um `site_receipt` que é **print da tela do portal**, não a matrícula. A fonte
+herdava o `normalizar()` da base e o card dizia "concluído" com esse print no botão até a etapa 2
+chegar (~2 min no #774, ~48 min no #355). Desde então `RegistradoresMatriculaFonte::normalizar()`
+espelha a certidão: com protocolo, `EM_EMISSAO`, sem `comprovante`, e a mensagem diz o protocolo e
+que a matrícula chega sozinha.
+
 **Resposta muda (`code 0`) é o mesmo caso (2026-09-25, lote #773).** O `matric/pedido` voltou em
 ~98 s com um corpo que não era JSON — o balanceador da InfoSimples (`via: 1.1 google`) respondeu
 no lugar da API. Sem `code` no corpo o provider devolve `0`, que o classificador chama de `fatal`, e

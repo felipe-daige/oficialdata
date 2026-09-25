@@ -7,6 +7,12 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-25 — Matrícula ONR: resposta sem JSON (`code 0`) passa pela conferência no portal antes do estorno, e o pedido aceito fica "Em emissão" até a matrícula chegar, sem o print do portal como documento (lotes #773/#774, [contrato](provedores/infosimples/registradores-matric.md)).
+
+- [ ] 2026-09-25 — Tempo por fonte: gravar a duração de toda chamada no `ProviderObservado` e mostrar média/mediana/p95 por fonte na tela admin (pedido do Felipe; hoje nenhuma duração é guardada).
+
+- [ ] 2026-09-25 — Pesquisa prévia de bens não grava o emolumento em `provedor_custos` (`PesquisaPreviaService` não chama `registrarEmolumento`): R$ 24,52 dos lotes #630/#654 saíram do ONR sem linha no ledger, e o saldo derivado fica maior que o real.
+
 - [ ] 2026-09-25 — Consulta pelo alvo F2: etapa 2 com catálogo filtrado por aplicavelPara() — [spec](produtos/consulta-cnpj/fluxo-por-alvo.md)
 
 - [x] 2026-09-25 — Investigação abre por telefone, placa ou e-mail de ponta a ponta: tela ligada ao backend que nunca recebia pedido válido, portas com preço, placa de empresa pede confirmação e ponto de partida fica no quadro ([investigação §1.3](produtos/investigacao/README.md)).

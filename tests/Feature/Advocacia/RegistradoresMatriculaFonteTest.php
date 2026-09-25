@@ -208,3 +208,25 @@ it('chama o arquivo de matrícula, não de comprovante', function () {
     expect($card['comprovante_rotulo'])->toBe('Ver matrícula (PDF)')
         ->and($card['comprovante_entrega'])->toBeTrue();
 });
+
+/**
+ * Lote #774 (2026-09-25): o `matric/pedido` respondeu `200` com o protocolo, e a base carimbou
+ * SUCESSO + `comprovante` com o `site_receipt` — que nesta etapa é um print da tela do portal. O
+ * card disse "concluído" e o botão abriu esse print no lugar da matrícula até a etapa 2 chegar.
+ */
+it('a etapa 1 NÃO diz que a matrícula está pronta nem oferece o recibo do pedido', function () {
+    $bloco = $this->fonte->normalizar([
+        'code' => 200,
+        'header' => ['requested_at' => '2026-09-25T16:06:44-03:00'],
+        'data' => [[
+            'numero_pedido' => 'VM030996113',
+            'informacoes_conta' => ['creditos' => 'R$ 51,30'],
+            'site_receipt' => 'https://storage/print-do-portal.html',
+        ]],
+    ], 'sucesso')['registradores_matricula'];
+
+    expect($bloco['status_consulta'])->toBe('EM_EMISSAO')
+        ->and($bloco)->not->toHaveKey('comprovante')
+        ->and($bloco['identificadores']['numero_pedido'])->toBe('VM030996113')
+        ->and($bloco['mensagem'])->toContain('VM030996113');
+});
