@@ -5518,6 +5518,12 @@
                         var acao = botao.getAttribute('data-inv-menu');
 
                         if (acao === 'detalhes') { abrirQuadroInformacoes(no); }
+                        if (acao === 'ficha') {
+                            // A ficha chega com o dossiê (assíncrono): quem abre o grupo e põe o
+                            // foco é `pintarFichaEditavel`, quando o formulário existir.
+                            st.fichaAbrir = { no: no.id, focar: true };
+                            abrirQuadroInformacoes(no);
+                        }
                         if (acao === 'anotar') {
                             abrirQuadroInformacoes(no);
                             var nota = drawerCorpo ? drawerCorpo.querySelector('[data-inv-nota]') : null;
@@ -5636,6 +5642,7 @@
                 + '</div>'
                 + '<div class="inv-no-menu" hidden>'
                 + '<button type="button" data-inv-menu="detalhes">Ver detalhes</button>'
+                + (no.documento ? '<button type="button" data-inv-menu="ficha">Editar ficha do cadastro</button>' : '')
                 + '<button type="button" data-inv-menu="anotar">Adicionar anotação</button>'
                 + '<button type="button" data-inv-menu="remover">Remover do quadro</button>'
                 + '</div>';
@@ -8171,6 +8178,12 @@
                 return linhaDl(a.rotulo || 'Relação', identificaVizinho(vizinho.no), contexto.join(' · '));
             }).join('');
 
+            // A ficha do cadastro vem ANTES das relações: é o próprio nó, e as relações são o
+            // entorno. Preenchida por `pintarFichaEditavel` quando o dossiê responde.
+            if (no.documento) {
+                html += '<div class="inv-detalhes-grupo" data-inv-ficha-slot hidden></div>';
+            }
+
             if (ligacoes) {
                 var contatosOcultos = vizinhos.length - relacoesQuadro.length;
                 html += '<div class="inv-detalhes-grupo">'
@@ -9254,6 +9267,8 @@
             var totais = dados.totais || {};
             var grupos = [];
 
+            pintarFichaEditavel(dados.ficha_editavel || null, noId);
+
             if (!ficha && !identidade && !relacoes.length && !certidoes.length && !pendentes.length
                 && !consultas.length && !bens.length && !processos.length && !correlacoes.length) {
                 caixa.innerHTML = '<div class="inv-aviso">Ainda não há acervo salvo para este documento. '
@@ -9301,12 +9316,6 @@
 
             if (totalSinais) {
                 grupos.push(grupoDetalhe('Vigilância e risco', totalSinais, blocoSinais(sinais)));
-            }
-
-            // A ficha do documento, editável daqui (só os campos alterados vão ao servidor — ver
-            // EditarFichaDoNo). Recolhida: quem abre o drawer quer ler o alvo, não editar cadastro.
-            if (dados.ficha_editavel) {
-                grupos.push(grupoDetalhe('Ficha no seu cadastro', null, blocoFichaEditavel(dados.ficha_editavel, noId)));
             }
 
             // Título distinto de "Relações no quadro": aqui são os registros do acervo do próprio
@@ -9688,6 +9697,40 @@
                 + '</form>';
         }
 
+        /**
+         * Pinta a ficha no espaço reservado acima de "Relações no quadro". Recolhida por padrão
+         * (quem abre o drawer quer ler o alvo); aberta e com foco quando veio do atalho "Editar
+         * ficha do cadastro" das reticências, ou aberta depois de salvar.
+         */
+        function pintarFichaEditavel(fichaEditavel, noId) {
+            var slot = drawerCorpo ? drawerCorpo.querySelector('[data-inv-ficha-slot]') : null;
+            var pedido = st.fichaAbrir && st.fichaAbrir.no === noId ? st.fichaAbrir : null;
+
+            if (!slot) { return; }
+
+            st.fichaAbrir = null;
+
+            if (!fichaEditavel) {
+                // Sem ficha só se avisa a quem PEDIU para editar: no drawer comum, um grupo vazio
+                // seria ruído.
+                slot.innerHTML = pedido
+                    ? '<div class="inv-aviso">Este documento ainda não está no seu cadastro. '
+                        + 'Guarde o nó para poder editar a ficha.</div>'
+                    : '';
+                slot.hidden = !pedido;
+                return;
+            }
+
+            slot.innerHTML = grupoDetalhe('Ficha no seu cadastro', null, blocoFichaEditavel(fichaEditavel, noId), !!pedido);
+            slot.hidden = false;
+
+            if (pedido && pedido.focar) {
+                var primeiro = slot.querySelector('input[name]');
+                slot.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                if (primeiro) { primeiro.focus({ preventScroll: true }); }
+            }
+        }
+
         function ligarFichaEditavelDelegada() {
             if (!drawerCorpo || drawerCorpo.dataset.invFicha) { return; }
 
@@ -9736,11 +9779,14 @@
                     status('ficha salva');
 
                     var noId = form.getAttribute('data-no-id');
-                    var caixa = form.closest('[data-informacoes-remotas]');
+                    // A ficha mora no espaço acima das relações, fora da caixa remota: procurar
+                    // a caixa pelo drawer, não por `closest` do formulário.
+                    var caixa = drawerCorpo ? drawerCorpo.querySelector('[data-informacoes-remotas]') : null;
                     // O card mostra o nome da ficha: redesenhar a rede é o que troca o rótulo.
                     await recarregar();
 
                     if (caixa && caixa.isConnected && drawerCorpo && st.porId[noId]) {
+                        st.fichaAbrir = { no: noId, focar: false };
                         carregarInformacoes(st.porId[noId], drawerCorpo);
                     }
                 } catch (e) {

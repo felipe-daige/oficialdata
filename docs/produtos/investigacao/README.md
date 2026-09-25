@@ -2376,8 +2376,11 @@ tem nome — os três últimos sem tocar no saldo).
 
 ## 25. A ficha do documento se edita no drawer, e nome solto não é identidade (2026-09-25)
 
-**Editar a ficha pelo canvas.** O drawer **Informações** ganhou o grupo recolhido *Ficha no seu
-cadastro* (`ficha_editavel` no payload do `DossieDoNo`): nome/razão, fantasia (PJ), telefone,
+**Editar a ficha pelo canvas.** O drawer **Informações** ganhou o grupo *Ficha no seu cadastro*
+(`ficha_editavel` no payload do `DossieDoNo`), num espaço reservado **acima de "Relações no
+quadro"** — é o próprio nó; as relações são o entorno. Recolhido por padrão; o atalho **Editar ficha
+do cadastro** no menu das reticências do card abre o drawer com o grupo aberto e foco no primeiro
+campo (nó sem ficha mostra "guarde o nó antes"). Campos: nome/razão, fantasia (PJ), telefone,
 e-mail (só cliente), endereço completo e, para PF, nascimento, mãe e UF de nascimento. Salva por
 `POST /app/investigacao/{id}/ficha` (`EditarFichaDoNo`), que grava **só as chaves recebidas** — o
 formulário manda só o que mudou. 🔴 Não reusa `PUT /app/cliente|participante/{id}`: aqueles

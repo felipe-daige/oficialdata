@@ -149,3 +149,10 @@ it('o painel Informações entrega a ficha editável quando o documento está no
         ->assertOk()
         ->assertJsonPath('ficha_editavel', null);
 });
+
+it('as reticências do card levam à ficha, e a ficha vem antes das relações no quadro', function () {
+    $js = file_get_contents(public_path('js/investigacao.js'));
+
+    expect($js)->toContain('data-inv-menu="ficha">Editar ficha do cadastro')
+        ->and(strpos($js, 'data-inv-ficha-slot hidden'))->toBeLessThan(strpos($js, "grupoDetalhe('Relações no quadro'"));
+});
