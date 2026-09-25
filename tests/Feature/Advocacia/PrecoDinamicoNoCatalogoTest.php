@@ -92,7 +92,12 @@ it('marca a fonte como "a partir de" na vitrine', function () {
 
     expect($fonte)->not->toBeNull()
         ->and($fonte['preco_a_partir_de'])->toBeTrue()
-        ->and($fonte['preco'])->toBe(12.84)
+        // O piso é o MENOR emolumento medido no país (`onr:medir-emolumentos`), não uma praça
+        // escolhida: até 2026-09-25 era BH (R$ 12,84), e a varredura achou Aiuruoca/MG mais barata.
+        ->and($fonte['preco'])->toBe(app(\App\Services\Consultas\Cartorio\PrecoDocumentoCartorio::class)->aplicarMargem(
+            \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('visualizacao')['valor'],
+            \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT,
+        ))
         // O rótulo não pode ser o padrão "CPF e CNPJ": sugeriria que a busca parte do documento da
         // pessoa, quando o que endereça a matrícula é cartório + município + UF + número.
         // O texto exato é decisão de produto (`advocacia.catalogo_fontes.*.documentos_label`);

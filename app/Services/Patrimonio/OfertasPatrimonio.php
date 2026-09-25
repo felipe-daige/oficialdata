@@ -2,8 +2,10 @@
 
 namespace App\Services\Patrimonio;
 
+use App\Jobs\CotarCartoriosRiJob;
 use App\Models\BemEncontrado;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Support\Bem;
 
 /**
@@ -219,6 +221,10 @@ class OfertasPatrimonio
 
             $oferta['url'] = $this->url($oferta, $bem, $registro);
 
+            if (isset(CartorioDaPrevia::servicos()[$chave])) {
+                $oferta = $this->comPrecoDoCartorio($oferta, $chave, $bem, $registro, $documento);
+            }
+
             // O que a execução em linha precisa mandar no POST canônico: a chave da fonte e o
             // parâmetro que o painel perguntaria. Sai do BEM, nunca de digitação — é o identificador
             // que a descoberta gravou, já canônico.
@@ -285,6 +291,76 @@ class OfertasPatrimonio
         }
 
         return $saida;
+    }
+
+    /**
+     * Troca o piso nacional pelo preço REAL do cartório deste bem, quando dá para saber qual é.
+     *
+     * 🔴 Até 2026-09-24 as três telas que vendem visualização e inteiro teor (dossiê, canvas,
+     * resultado da prévia) mostravam o `precoReferencia()` como "a partir de" — e o piso da certidão
+     * era UM cartório de SP, acima do preço real no MS. Agora:
+     *   - cartório identificado (município + nº do RI conferidos em `CartorioDaPrevia`) e cotação em
+     *     cache → o valor do `precificar()`, o MESMO do checkout, com a margem do plano do dono;
+     *     `preco_variavel = false`, e a URL leva município e cartório;
+     *   - identificado mas sem cotação → segue o piso (agora o mínimo MEDIDO no país) e a cotação
+     *     vai para a fila; a tela seguinte já mostra o valor;
+     *   - não identificado → piso, e o painel cota depois da escolha. Nunca um número inventado.
+     *
+     * @param  array<string, mixed>  $oferta
+     * @param  array<string, mixed>  $registro
+     * @return array<string, mixed>
+     */
+    private function comPrecoDoCartorio(array $oferta, string $chave, BemEncontrado $bem, array $registro, string $documento): array
+    {
+        $uf = strtoupper(trim((string) $bem->uf));
+        $municipio = trim((string) $bem->municipio);
+        $numero = (int) ($registro['cartorio_numero'] ?? 0);
+
+        if ($uf === '' || $municipio === '' || $numero <= 0) {
+            $local = app(CartorioDaPrevia::class)->resolver($uf, (string) ($registro['cartorio'] ?? ''));
+            if ($local['estado'] === CartorioDaPrevia::PENDENTE) {
+                CotarCartoriosRiJob::dispatch([['uf' => $uf, 'nome' => (string) ($registro['cartorio'] ?? '')]]);
+            }
+            if ($local['estado'] !== CartorioDaPrevia::RESOLVIDO) {
+                return $oferta;
+            }
+            [$municipio, $numero] = [(string) $local['municipio'], (int) $local['numero']];
+        }
+
+        $query = [];
+        parse_str((string) parse_url((string) $oferta['url'], PHP_URL_QUERY), $query);
+        $query += ['imovel_municipio' => $municipio, 'imovel_cartorio' => $numero];
+        $oferta['url'] = strtok((string) $oferta['url'], '?').'?'.http_build_query($query);
+
+        $servico = CartorioDaPrevia::servicos()[$chave];
+        if (! app(CotacaoRiDigital::class)->jaCotado($uf, $municipio, $numero, $servico['servico'], $servico['tipo'])) {
+            CotarCartoriosRiJob::dispatch([['uf' => $uf, 'municipio' => $municipio, 'numero' => $numero]]);
+
+            return $oferta;
+        }
+
+        if (! $bem->user_id) {
+            return $oferta;
+        }
+
+        try {
+            $preco = $this->catalogo->precificar([$chave], (int) $bem->user_id, [
+                'documento' => $documento,
+                'imovel_uf' => $uf,
+                'imovel_municipio' => $municipio,
+                'imovel_cartorio' => $numero,
+                'imovel_matricula' => (string) ($registro['matricula'] ?? ''),
+            ])['precos'][$chave] ?? null;
+        } catch (\Throwable) {
+            $preco = null;
+        }
+
+        if ($preco !== null) {
+            $oferta['preco'] = (float) $preco;
+            $oferta['preco_variavel'] = false;
+        }
+
+        return $oferta;
     }
 
     /**

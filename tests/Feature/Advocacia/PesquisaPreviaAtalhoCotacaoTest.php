@@ -69,26 +69,21 @@ function atalhoPreviaLista(ConsultaResultado $resultado): array
 }
 
 /**
- * Cotação do RI Digital sem rede: a lista de cartórios e a taxa "em cache" são as que o teste
- * declara. `emolumento`/`prazoTexto` passam pelo `cotacao()` stubado (mock parcial).
- *
- * @param  array<string, list<int>>  $cartoriosPorMunicipio  "UF|MUNICÍPIO" => ordinais
+ * Cotação do RI Digital sem rede: `jaCotado` diz se a taxa está "em cache" e `cotacao` devolve o
+ * emolumento (mock parcial — `emolumento`/`prazoTexto` passam por ele). O nº do RI é conferido no
+ * snapshot versionado de cartórios (Dourados/MS: 1º e 2º RI).
  */
-function atalhoPreviaCotacaoFalsa(array $cartoriosPorMunicipio, bool $cotado = true, float $emolumento = 57.00): void
+function atalhoPreviaCotacaoFalsa(bool $cotado = true, float $emolumento = 57.00): void
 {
     $mock = Mockery::mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class)->makePartial();
-    $mock->shouldReceive('cartoriosEmCache')->andReturnUsing(function ($uf, $municipio) use ($cartoriosPorMunicipio) {
-        $numeros = $cartoriosPorMunicipio[mb_strtoupper($uf.'|'.$municipio)] ?? null;
-
-        return $numeros === null ? null : array_map(fn ($n) => ['numero' => $n, 'rotulo' => $n.'º RI'], $numeros);
-    });
+    $mock->shouldReceive('cartoriosEmCache')->andReturn(null);
     $mock->shouldReceive('jaCotado')->andReturn($cotado);
     $mock->shouldReceive('cotacao')->andReturn(['valor' => $emolumento, 'prazo' => null]);
     app()->instance(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class, $mock);
 }
 
-it('com o cartório identificado, o botão mostra o preço REAL daquele cartório — nunca o piso', function () {
-    atalhoPreviaCotacaoFalsa(['MS|DOURADOS' => [1, 2], 'MS|MARACAJU' => [1]]);
+it('com o cartório identificado e cotado, o botão mostra o preço REAL daquele cartório', function () {
+    atalhoPreviaCotacaoFalsa();
     ['user' => $user, 'resultado' => $resultado] = atalhoPreviaCenario();
     $lista = atalhoPreviaLista($resultado);
 
@@ -108,8 +103,7 @@ it('com o cartório identificado, o botão mostra o preço REAL daquele cartóri
 
         // O preço da tela É o do checkout, e carrega o emolumento cotado (R$ 57) — não o piso.
         expect($acoes[$fonte]['preco_label'])->toBe(\App\Support\Dinheiro::brl($real))
-            ->and($real)->toBeGreaterThan(57.0)
-            ->and($acoes[$fonte]['preco_label'])->not->toContain('a partir de');
+            ->and($real)->toBeGreaterThan(57.0);
     }
 
     parse_str((string) parse_url($acoes['registradores_matricula']['url'], PHP_URL_QUERY), $q);
@@ -124,34 +118,54 @@ it('com o cartório identificado, o botão mostra o preço REAL daquele cartóri
     parse_str((string) parse_url($lista['acoes'][1][0]['url'], PHP_URL_QUERY), $q2);
     expect($q2['imovel_matricula'])->toBe('10142');
 
-    \Illuminate\Support\Facades\Queue::assertNotPushed(\App\Jobs\CotarMatriculasPreviaJob::class);
+    \Illuminate\Support\Facades\Queue::assertNotPushed(\App\Jobs\CotarCartoriosRiJob::class);
 });
 
-it('cotação fora do cache: sem número na tela e o job de cotação na fila', function () {
-    atalhoPreviaCotacaoFalsa(['MS|DOURADOS' => [1, 2]], cotado: false);
+it('cotação fora do cache: o piso MEDIDO com "a partir de", e a cotação na fila', function () {
+    atalhoPreviaCotacaoFalsa(cotado: false);
     ['resultado' => $resultado] = atalhoPreviaCenario();
 
     $acao = collect(atalhoPreviaLista($resultado)['acoes'][0])->firstWhere('fonte', 'registradores_certidao');
+    $piso = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('registradores_certidao', ['documento' => '01540022838']);
 
-    expect($acao['preco_label'])->toBeNull()
-        ->and($acao['preco_nota'])->toBe('calculando o preço deste cartório');
+    expect($acao['preco_label'])->toBe('a partir de '.\App\Support\Dinheiro::brl($piso));
     \Illuminate\Support\Facades\Queue::assertPushed(
-        \App\Jobs\CotarMatriculasPreviaJob::class,
-        fn ($job) => $job->resultadoId === $resultado->id,
+        \App\Jobs\CotarCartoriosRiJob::class,
+        fn ($job) => $job->locais === [['uf' => 'MS', 'municipio' => 'DOURADOS', 'numero' => 1]],
     );
 });
 
-it('ordinal que não existe no município não vira pedido: sem número, sem cartório no link', function () {
-    // O nome diz "1º", mas Dourados, nesta lista, só tem o 2º: chutar protocolaria no errado.
-    atalhoPreviaCotacaoFalsa(['MS|DOURADOS' => [2]]);
+it('ordinal que não existe no município não vira pedido: piso, sem cartório no link', function () {
+    atalhoPreviaCotacaoFalsa();
     ['resultado' => $resultado] = atalhoPreviaCenario();
+    // O nome diz "7º", e Dourados só tem o 1º e o 2º RI: chutar protocolaria no errado.
+    $dados = $resultado->resultado_dados;
+    $dados['pesquisa_previa_bens']['imoveis'][0]['cartorio'] = 'DOURADOS - REGISTRO DE IMÓVEIS DA 7° CIRCUNSCRIÇÃO';
+    $resultado->update(['resultado_dados' => $dados]);
 
     $acao = collect(atalhoPreviaLista($resultado)['acoes'][0])->firstWhere('fonte', 'registradores_certidao');
     parse_str((string) parse_url($acao['url'], PHP_URL_QUERY), $q);
 
-    expect($acao['preco_label'])->toBeNull()
-        ->and($acao['preco_nota'])->toBe('preço conforme o cartório')
-        ->and($q)->not->toHaveKey('imovel_municipio');
+    expect($acao['preco_label'])->toStartWith('a partir de ')
+        ->and($q)->not->toHaveKey('imovel_municipio')
+        ->and($q)->not->toHaveKey('imovel_cartorio');
+});
+
+it('o "a partir de" das duas fontes é o MENOR emolumento medido no país, não uma praça escolhida', function () {
+    $preco = app(\App\Services\Consultas\Cartorio\PrecoDocumentoCartorio::class);
+    $padrao = \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT;
+
+    foreach ([
+        'visualizacao' => \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte::class,
+        'certidao' => \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte::class,
+    ] as $servico => $classe) {
+        $medidos = collect(\App\Services\Consultas\Cartorio\EmolumentosOnr::ufs())
+            ->flatMap(fn ($uf) => array_column((array) $uf['municipios'], $servico))
+            ->filter(fn ($v) => is_numeric($v) && $v > 0);
+
+        expect($medidos)->not->toBeEmpty()
+            ->and(app($classe)->precoReferencia())->toBe($preco->aplicarMargem((float) $medidos->min(), $padrao));
+    }
 });
 
 it('linha sem matrícula não oferece pedido — não há o que protocolar', function () {

@@ -159,25 +159,18 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
     }
 
     /**
-     * Piso da vitrine, sempre rotulado "a partir de", passado pela MESMA fórmula da cobrança.
+     * Piso da vitrine, sempre rotulado "a partir de": o MENOR emolumento de inteiro teor medido no
+     * país (`onr:medir-emolumentos`, município a município), pela MESMA fórmula da cobrança.
      *
-     * 🔴 Sai do **emolumento MEDIDO** (Taquaritinga/SP, R$ 76,98), não de derivação.
-     *
-     * A primeira versão dividia o emolumento de visualização mais barato conhecido (Belo Horizonte,
-     * R$ 9,79) pela proporção legal de 30% — e produzia um piso de **R$ 54,00** contra os R$ 98,00
-     * que o checkout cobra. Um piso R$ 44 abaixo do preço real não é conservador, é propaganda
-     * enganosa: o cliente escolhe pelo número da vitrine e descobre o dobro no carrinho. Foi
-     * apanhado no primeiro teste de tela.
-     *
-     * Enquanto só houver um cartório medido, o piso É esse cartório. Quando aparecer certidão mais
-     * barata em outra praça, mover para lá — via config, sem deploy.
+     * 🔴 Até 2026-09-25 saía de UM cartório medido (Taquaritinga/SP, R$ 76,98 → "a partir de
+     * R$ 96,83"), e a mesma certidão custa R$ 55,52 de emolumento em Aparecida do Taboado/MS. Um
+     * "a partir de" acima do preço real é tão falso quanto um abaixo — o cliente de MS lia um valor
+     * que não ia pagar. Sem medição (arquivo ausente), cai no cartório de config, sem inventar praça.
      */
     public function precoReferencia(): float
     {
-        $emolumento = (float) config(
-            'consultas.registradores.emolumento_referencia_certidao',
-            76.98,
-        );
+        $emolumento = \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('certidao')['valor']
+            ?? (float) config('consultas.registradores.emolumento_referencia_certidao', 76.98);
 
         return app(PrecoDocumentoCartorio::class)->aplicarMargem(
             $emolumento,

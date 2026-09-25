@@ -1,7 +1,8 @@
 {{-- O passo seguinte DAQUELE registro, dentro da linha dele. Hoje: visualização e inteiro teor de
      cada matrícula da Pesquisa Prévia (`ResultadoDetalhePresenter::atalhosMatriculaPrevia`).
      🔴 Nada aqui cobra — "Cotar" é link para o painel à la carte com o imóvel preenchido, e quem cota
-     e debita é ele. O preço é o REAL daquele cartório (mesmo cálculo do checkout) ou nenhum — nunca piso de vitrine. --}}
+     e debita é ele. O preço é o REAL daquele cartório (mesmo cálculo do checkout) ou o piso nacional MEDIDO, com
+     "a partir de" — os dois vêm do `OfertasPatrimonio`. --}}
 @if(! empty($acoesRegistro))
     <div class="mt-2.5 flex flex-wrap items-center gap-2" data-previa-atalho>
         @foreach($acoesRegistro as $acao)
@@ -13,8 +14,6 @@
                     {{ $acao['rotulo'] }}
                     @if($acao['preco_label'])
                         <span class="font-normal" style="color: var(--ui-tint-action-text)">· {{ $acao['preco_label'] }}</span>
-                    @elseif(! empty($acao['preco_nota']))
-                        <span class="font-normal" style="color: var(--ui-tint-action-text)">· {{ $acao['preco_nota'] }}</span>
                     @endif
                 </a>
                 @if(! empty($acao['alerta']))

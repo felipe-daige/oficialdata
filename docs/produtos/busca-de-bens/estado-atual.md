@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -1163,6 +1163,19 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
 
+- [x] **2026-09-25 — Preço de visualização e inteiro teor honesto em TODAS as telas.** Duas regras:
+  (1) **imóvel conhecido** → o preço do cartório dele, em `OfertasPatrimonio::comPrecoDoCartorio()`
+  (dossiê, canvas de investigação e resultado da prévia herdam do mesmo lugar): município e nº do
+  RI conferidos no snapshot `cartorios-onr.php` (sem rede), valor do `precificar()` com a margem do
+  dono; sem cotação em cache, `CotarCartoriosRiJob` na fila e o piso até lá. (2) **sem imóvel**
+  (catálogo, `/precos`, `/apis`, PDF comercial, recomendações) → o "a partir de" virou o MENOR
+  emolumento MEDIDO: `onr:medir-emolumentos` cotou os 3.369 municípios na tabela pública (R$ 0,
+  ~45 min em 3 fatias) e gravou `app/Services/Consultas/Cartorio/dados/emolumentos-onr.php`.
+  Piso de emolumento: visualização **R$ 9,45** (Aiuruoca/MG; era BH R$ 9,79), inteiro teor
+  **R$ 33,82** (Jaraguá do Sul/SC; era Taquaritinga R$ 76,98). Vitrine: **R$ 12,41** e **R$ 42,88**
+  (eram R$ 12,84 e R$ 96,83). Faixa medida por UF no log de `docs/plataforma/rpa/onr-ridigital.md`.
+  AC, CE, MA e RR não publicam preço de inteiro teor ("CÁLCULO CARTÓRIO *") — a fonte já não
+  vendia ali, e o piso as exclui.
 - [x] **2026-09-24 — Atalho de cotação por matrícula no resultado da Pesquisa Prévia, com o preço REAL.**
   Cada linha de "Matrículas encontradas" em `/app/consulta/lote/{id}` traz `Cotar visualização` e
   `Cotar certidão` com o imóvel preenchido — as MESMAS ofertas do dossiê, via
@@ -1181,8 +1194,7 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
   `CotarMatriculasPreviaJob` aquece na fila — disparado ao fechar o lote e, de reserva, pela tela.
   Sem cotação: "calculando o preço deste cartório"; cartório não identificado: "preço conforme o
   cartório" — nunca número inventado. 🔴 O dono vem do LOTE (a tela carrega o alvo sem `user_id`).
-  **Pendente:** o dossiê de `/app/bens` e a vitrine seguem com o mesmo "a partir de" falso da
-  certidão. Testes: `tests/Feature/Advocacia/PesquisaPreviaAtalhoCotacaoTest.php` (6) +
+  Testes: `tests/Feature/Advocacia/PesquisaPreviaAtalhoCotacaoTest.php` (6) +
   `tests/Unit/Patrimonio/CartorioDaPreviaTest.php` (15).
 - [x] **2026-09-13 — BCB: o caminho até o valor.** O lote 628 foi o primeiro positivo da base e o
   cliente pediu o valor. Apurado (R$ 0, manual do BCB + código do SVR): a consulta pública só diz se

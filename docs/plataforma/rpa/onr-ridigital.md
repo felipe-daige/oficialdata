@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-12
+atualizado: 2026-09-25
 owner: OficialData
 tags: [plataforma, rpa, onr, ridigital, busca-de-bens]
 ---
@@ -703,6 +703,8 @@ docker exec oficialdata-app-1 sh -c "curl -s -X POST -H 'Authorization: Bearer $
 # Municípios cobertos por serviço (matrícula × certidão) e o rol NOMINAL de cartórios
 docker exec -u www-data oficialdata-app-1 php artisan onr:medir-cobertura
 docker exec -u www-data oficialdata-app-1 php artisan onr:medir-cartorios --uf=AP
+# Emolumento de visualização e inteiro teor em cada município → piso do "a partir de" (~2 s/município)
+docker exec -u www-data oficialdata-app-1 php artisan onr:medir-emolumentos --uf=MS
 ```
 
 ⚠️ Caminho inexistente no PNB responde **401**, igual a token recusado — sondar às cegas devolve
@@ -714,6 +716,22 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
 
 ## 8. Log
 
+- **2026-09-25 (emolumentos, os 3.369 municípios)** — `onr:medir-emolumentos` (R$ 0, tabela pública
+  de taxas, 1º RI de cada município, 3 fatias paralelas em ~45 min) → `dados/emolumentos-onr.php`,
+  de onde sai o "a partir de" de `registradores_matricula`/`registradores_certidao` (`EmolumentosOnr::piso`).
+  Motivo: o piso anterior era praça escolhida (BH na visualização, Taquaritinga na certidão), e o
+  da certidão ficava ACIMA do preço real em MS e SC. Emolumento (sem margem), mín–máx por UF —
+  visualização / inteiro teor: MG 9,45–9,92 / 41,08–43,13 · AC 9,60–10,08 / — · RR 10,29–10,80 / — ·
+  CE 12,22–12,83 / — · RO 12,45 / 41,14 · DF 12,90 / 44,28 · PR 15,40–16,02 / 59,28–83,39 ·
+  SC 16,91–17,60 / **33,82**–35,20 · TO 16,93–17,78 / 59,01–61,96 · PE 18,02–18,92 / 60,08–63,08 ·
+  SP 22,95–23,86 / 76,52–79,58 · ES 24,40–25,39 / 92,36–96,06 · SE 24,43–25,45 / 76,42–79,60 ·
+  MT 24,98–26,23 / 74,95–78,70 · RS 27,40–28,77 / 81,00–85,05 · PI 31,50–33,08 / 51,98–54,58 ·
+  PA 33,05–34,70 / 64,75–67,99 · MA 33,96–35,66 / — · GO 38,44–40,36 / 135,29–142,05 ·
+  BA 39,58–40,54 / 118,78–121,65 · AL 43,56–45,74 / 112,30–117,92 · AM 49,48–51,95 / 142,44–149,56 ·
+  RJ 50,37–52,88 / 186,88–196,06 · RN 51,16–53,72 / 142,70–149,84 · MS 21,11–21,92 / 55,52–57,57 ·
+  AP 36,60 / 91,47 · PB 71,59–75,17 / 173,80–182,49. **Dentro da UF a variação é pequena** (ISS
+  municipal, ≤ 5%), exceto PR na certidão (59–83). "—" = a tabela diz `CÁLCULO CARTÓRIO *`, sem
+  preço publicado: a certidão não é cotável ali, e `aplicavelPara()` já a recusava.
 - **2026-09-12 (o portal sumiu por 3 h, e a corrida do dia foi desperdiçada)** — Das **05:00 às
   08:00 de São Paulo** o `ridigital.org.br` ficou inalcançável do contêiner: quatro rotas seguidas
   (`sessao/manter` às 08:01, 09:01, 10:01 UTC e `onr/canario` às 10:20 UTC) morreram em

@@ -53,26 +53,17 @@ class CotarMatriculasPreviaJob implements ShouldBeUnique, ShouldQueue
     public function handle(CartorioDaPrevia $cartorios, CotacaoRiDigital $cotacao): void
     {
         $resultado = ConsultaResultado::find($this->resultadoId);
-        $imoveis = (array) data_get($resultado?->resultado_dados, 'pesquisa_previa_bens.imoveis', []);
-        $vistos = [];
+        $locais = [];
 
-        foreach ($imoveis as $imovel) {
+        foreach ((array) data_get($resultado?->resultado_dados, 'pesquisa_previa_bens.imoveis', []) as $imovel) {
             $uf = strtoupper(trim((string) ($imovel['uf'] ?? '')));
             $nome = trim((string) ($imovel['cartorio'] ?? ''));
 
-            if ($uf === '' || $nome === '' || isset($vistos[$uf.'|'.$nome])) {
-                continue;
-            }
-            $vistos[$uf.'|'.$nome] = true;
-
-            $local = $cartorios->resolver($uf, $nome, podeBuscar: true);
-            if ($local['estado'] !== CartorioDaPrevia::RESOLVIDO) {
-                continue;
-            }
-
-            foreach (CartorioDaPrevia::servicos() as $s) {
-                $cotacao->cotacao($uf, $local['municipio'], $local['numero'], $s['servico'], $s['tipo']);
+            if ($uf !== '' && $nome !== '') {
+                $locais[$uf.'|'.$nome] = ['uf' => $uf, 'nome' => $nome];
             }
         }
+
+        (new CotarCartoriosRiJob(array_values($locais)))->handle($cartorios, $cotacao);
     }
 }

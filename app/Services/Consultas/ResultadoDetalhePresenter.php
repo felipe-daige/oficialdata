@@ -4650,19 +4650,14 @@ class ResultadoDetalhePresenter
      * O passo seguinte de cada matrícula da Pesquisa Prévia — visualização e inteiro teor —, uma
      * lista de ações por linha, na MESMA ordem das linhas de "Matrículas encontradas".
      *
-     * 🔴 A oferta vem do `OfertasPatrimonio`, que é quem o dossiê de `/app/bens` e o canvas de
-     * investigação já usam. Prefill errado protocola no cartório errado e emolumento pago não volta
-     * — uma segunda cópia da regra é onde isso nasce. Nada aqui cobra: a oferta é link para o painel
-     * à la carte.
+     * 🔴 A oferta — URL, cartório E PREÇO — vem do `OfertasPatrimonio`, o mesmo que o dossiê de
+     * `/app/bens` e o canvas de investigação usam. Prefill errado protocola no cartório errado e
+     * emolumento pago não volta; preço copiado diverge do checkout. Nada aqui cobra: a oferta é link
+     * para o painel à la carte.
      *
-     * 🔴 **Preço: o REAL daquele cartório, ou nenhum.** A versão de 2026-09-24 manhã exibia o
-     * `precoReferencia()` como "a partir de R$ 96,83" para a certidão — e a certidão custa R$ 72,56
-     * em Dourados/MS e R$ 96,28 na capital de SP: o "piso" é UM cartório medido, não o menor preço.
-     * Agora `CartorioDaPrevia` tira município e nº do RI do nome da serventia, conferidos na lista do
-     * RI Digital, e o valor sai do `precificar()` — o mesmo cálculo do checkout, com a margem do
-     * plano de quem compra. Cotação fora do cache vai para a fila (`CotarMatriculasPreviaJob`, ~1,6 s
-     * por cartório a frio) e a linha fica sem número até lá; cartório que o nome não identifica com
-     * segurança fica sem número de vez, e o painel cota depois que o usuário o escolhe.
+     * Preço: o do cartório daquela matrícula quando `OfertasPatrimonio::comPrecoDoCartorio()` o
+     * identifica e já cotou; senão o piso nacional MEDIDO, com "a partir de". A 1ª versão (2026-09-24)
+     * exibia um piso que era UM cartório de SP — "certidão a partir de R$ 96,83" contra R$ 72,56 no MS.
      *
      * O bem vem de `bens_encontrados` quando a prévia já foi projetada (é o que carrega o veredito
      * CONFIRMADO de um inteiro teor comprado, e aí não há mais o que oferecer); sem a linha, um bem
@@ -4711,11 +4706,6 @@ class ResultadoDetalhePresenter
             fn (array $o) => in_array($o['chave'], ['registradores_matricula', 'registradores_certidao'], true),
         ));
         $comprados = $patrimonio->documentosRegistrais($userId)[$alvoTipo.':'.$documento]['matriculas'] ?? [];
-        $cartorios = app(\App\Services\Patrimonio\CartorioDaPrevia::class);
-        $cotacao = app(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class);
-        $precificador = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        $servicos = \App\Services\Patrimonio\CartorioDaPrevia::servicos();
-        $faltaCotar = false;
 
         $saida = [];
 
@@ -4730,6 +4720,7 @@ class ResultadoDetalhePresenter
             }
 
             $bem = $gravados->get($identidade($i)) ?? new \App\Models\BemEncontrado([
+                'user_id' => $userId,
                 'tipo' => \App\Support\Bem::TIPO_IMOVEL_MATRICULADO,
                 'confianca' => \App\Support\Bem::CONFIANCA_INDICIO,
                 'uf' => strtoupper(trim((string) ($i['uf'] ?? ''))) ?: null,
@@ -4739,18 +4730,6 @@ class ResultadoDetalhePresenter
                     'cartorio' => $i['cartorio'] ?? null,
                 ]),
             ]);
-
-            $uf = strtoupper(trim((string) ($i['uf'] ?? '')));
-            $local = $cartorios->resolver($uf, (string) ($i['cartorio'] ?? ''));
-            $resolvido = $local['estado'] === \App\Services\Patrimonio\CartorioDaPrevia::RESOLVIDO;
-            $faltaCotar = $faltaCotar || $local['estado'] === \App\Services\Patrimonio\CartorioDaPrevia::PENDENTE;
-            $alvoPedido = $resolvido ? [
-                'documento' => $documento,
-                'imovel_uf' => $uf,
-                'imovel_municipio' => $local['municipio'],
-                'imovel_cartorio' => $local['numero'],
-                'imovel_matricula' => $matricula,
-            ] : null;
 
             $chaveMatricula = mb_strtoupper(preg_replace('/[^\pL\pN]/u', '', $matricula) ?? '');
             $docs = collect($comprados[$chaveMatricula] ?? [])->keyBy('fonte');
@@ -4785,76 +4764,18 @@ class ResultadoDetalhePresenter
                         'estado' => 'cotar',
                         'rotulo' => (string) ($oferta['botao'] ?? 'Cotar'),
                         'titulo' => $oferta['titulo'],
-                        'url' => $this->urlComCartorio((string) $oferta['url'], $alvoPedido),
-                        'preco_label' => null,
-                        // Sem número inventado: ou o cartório não foi identificado (o painel cota
-                        // depois da escolha), ou a cotação está na fila e aparece ao recarregar.
-                        'preco_nota' => $alvoPedido === null
-                            ? 'preço conforme o cartório'
-                            : 'calculando o preço deste cartório',
+                        'url' => (string) $oferta['url'],
+                        'preco_label' => (($oferta['preco_variavel'] ?? false) ? 'a partir de ' : '')
+                            .\App\Support\Dinheiro::brl((float) $oferta['preco']),
                         'alerta' => $oferta['alerta'] ?? null,
                     ],
                 };
-
-                $ultima = array_key_last($acoes);
-                if ($acoes[$ultima]['estado'] !== 'cotar') {
-                    continue;
-                }
-
-                $servico = $servicos[$fonte] ?? null;
-                $cotado = $alvoPedido !== null && $servico !== null && $cotacao->jaCotado(
-                    $uf, $local['municipio'], $local['numero'], $servico['servico'], $servico['tipo'],
-                );
-
-                if ($alvoPedido !== null && ! $cotado) {
-                    $faltaCotar = true;
-                }
-
-                if ($cotado) {
-                    try {
-                        $preco = $precificador->precificar([$fonte], $userId, $alvoPedido)['precos'][$fonte] ?? null;
-                    } catch (\Throwable) {
-                        $preco = null;
-                    }
-
-                    if ($preco !== null) {
-                        $acoes[$ultima]['preco_label'] = \App\Support\Dinheiro::brl((float) $preco);
-                        $acoes[$ultima]['preco_nota'] = null;
-                    }
-                }
             }
 
             $saida[] = $acoes;
         }
 
-        if ($faltaCotar) {
-            \App\Jobs\CotarMatriculasPreviaJob::dispatch((int) $resultado->getKey());
-        }
-
         return $saida;
-    }
-
-    /**
-     * Completa a URL da oferta com o município e o nº do RI que `CartorioDaPrevia` CONFERIU. O
-     * `OfertasPatrimonio` só manda o que o bem já tem, e o bem da prévia nasce sem município e,
-     * quando o nome não começa pelo ordinal, sem número. Campo que a oferta já trouxe não é trocado.
-     *
-     * @param  array<string, mixed>|null  $alvoPedido
-     */
-    private function urlComCartorio(string $url, ?array $alvoPedido): string
-    {
-        if ($alvoPedido === null) {
-            return $url;
-        }
-
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-
-        $query += [
-            'imovel_municipio' => $alvoPedido['imovel_municipio'],
-            'imovel_cartorio' => $alvoPedido['imovel_cartorio'],
-        ];
-
-        return strtok($url, '?').'?'.http_build_query($query);
     }
 
     /**

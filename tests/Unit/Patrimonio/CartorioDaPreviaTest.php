@@ -27,19 +27,18 @@ it('lê município e ordinal das grafias reais do ONR', function (string $nome, 
     ['RI MARACAJU', 'MS', null, null],
 ]);
 
-it('sem ordinal, só resolve onde o município tem um cartório só', function () {
+it('confere no snapshot de cartórios: sem ordinal só resolve onde o município tem um RI', function () {
+    // O snapshot versionado responde sem rede; o portal nem é consultado.
     $cot = Mockery::mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class);
-    $cot->shouldReceive('cartoriosEmCache')->andReturnUsing(fn ($uf, $m) => match ($m) {
-        'AVARÉ' => [['numero' => 1, 'rotulo' => '01º RI - AVARÉ - SP']],
-        'CAMPINAS' => [['numero' => 1, 'rotulo' => '1'], ['numero' => 2, 'rotulo' => '2']],
-        default => null,
-    });
+    $cot->shouldNotReceive('cartorios', 'cartoriosEmCache');
     $r = new CartorioDaPrevia($cot);
 
     expect($r->resolver('SP', 'OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE AVARÉ - SP'))
         ->toBe(['estado' => 'resolvido', 'municipio' => 'AVARÉ', 'numero' => 1])
+        // Grafia sem acento na prévia, com acento no portal: vale a do PORTAL, que é o que a cotação casa.
+        ->and($r->resolver('AL', '1° OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE MACEIO - AL')['municipio'])->toBe('MACEIÓ')
         ->and($r->resolver('SP', 'OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE CAMPINAS - SP')['estado'])->toBe('indefinido')
         ->and($r->resolver('SP', '2º OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE CAMPINAS - SP')['numero'])->toBe(2)
         ->and($r->resolver('SP', '9º OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE CAMPINAS - SP')['estado'])->toBe('indefinido')
-        ->and($r->resolver('SP', 'OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE PIRAJUÍ - SP')['estado'])->toBe('pendente');
+        ->and($r->resolver('SP', 'OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE ATLÂNTIDA - SP')['estado'])->toBe('indefinido');
 });

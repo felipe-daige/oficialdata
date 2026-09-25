@@ -81,17 +81,22 @@ class CartorioDaPrevia
             return $indefinido;
         }
 
-        // A lista da CERTIDÃO: alcança mais municípios que a da visualização (3.347 × 3.090,
-        // medido em 2026-08-14) e o ordinal de um RI é o mesmo nos dois serviços.
-        $lista = $podeBuscar
-            ? $this->cotacao->cartorios($uf, $lido['municipio'], CotacaoRiDigital::SERVICO_CERTIDAO)
-            : $this->cotacao->cartoriosEmCache($uf, $lido['municipio'], CotacaoRiDigital::SERVICO_CERTIDAO);
+        // 1º o snapshot versionado (`onr:medir-cartorios`, os 3.369 municípios): sem rede, e é a
+        // lista da CERTIDÃO, que alcança mais municípios que a da visualização (3.347 × 3.090,
+        // medido em 2026-08-14) — o ordinal de um RI é o mesmo nos dois serviços.
+        [$municipio, $numeros] = $this->doSnapshot($uf, $lido['municipio']) ?? [$lido['municipio'], null];
 
-        if ($lista === null) {
-            return ['estado' => self::PENDENTE, 'municipio' => null, 'numero' => null];
+        if ($numeros === null) {
+            $lista = $podeBuscar
+                ? $this->cotacao->cartorios($uf, $lido['municipio'], CotacaoRiDigital::SERVICO_CERTIDAO)
+                : $this->cotacao->cartoriosEmCache($uf, $lido['municipio'], CotacaoRiDigital::SERVICO_CERTIDAO);
+
+            if ($lista === null) {
+                return ['estado' => self::PENDENTE, 'municipio' => null, 'numero' => null];
+            }
+
+            $numeros = array_map(fn (array $c) => (int) $c['numero'], $lista);
         }
-
-        $numeros = array_map(fn (array $c) => (int) $c['numero'], $lista);
 
         $numero = match (true) {
             $lido['numero'] !== null => in_array($lido['numero'], $numeros, true) ? $lido['numero'] : null,
@@ -102,7 +107,42 @@ class CartorioDaPrevia
 
         return $numero === null
             ? $indefinido
-            : ['estado' => self::RESOLVIDO, 'municipio' => $lido['municipio'], 'numero' => $numero];
+            : ['estado' => self::RESOLVIDO, 'municipio' => $municipio, 'numero' => $numero];
+    }
+
+    /**
+     * Ordinais do município no snapshot, com o nome GRAFADO como o portal grafa (é o que a cotação
+     * casa). `null` quando a UF não foi medida — aí quem responde é o portal. UF medida sem o
+     * município devolve lista vazia: o ONR não tem cartório ali, e o resultado é indefinido.
+     *
+     * @return array{0: string, 1: list<int>}|null
+     */
+    private function doSnapshot(string $uf, string $municipio): ?array
+    {
+        $daUf = \App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDaUf($uf);
+        if ($daUf === []) {
+            return null;
+        }
+
+        $chave = fn (string $nome) => mb_strtoupper(\Illuminate\Support\Str::ascii(trim($nome)));
+        $procurado = $chave($municipio);
+
+        foreach ($daUf as $nome => $rotulos) {
+            if ($chave((string) $nome) !== $procurado) {
+                continue;
+            }
+
+            $numeros = [];
+            foreach ((array) $rotulos as $rotulo) {
+                if (preg_match('/^\s*0*(\d+)\s*º/u', (string) $rotulo, $m) === 1 && (int) $m[1] > 0) {
+                    $numeros[] = (int) $m[1];
+                }
+            }
+
+            return [(string) $nome, $numeros];
+        }
+
+        return [$municipio, []];
     }
 
     /**

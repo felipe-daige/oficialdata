@@ -123,14 +123,19 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     }
 
     /**
-     * Piso da vitrine, sempre rotulado "a partir de". Sai do cartório mais barato conhecido —
-     * Belo Horizonte, R$ 9,79 de emolumento — passado pela MESMA fórmula da cobrança, com a margem
-     * do tier "demais" (piso conservador, não o melhor tier), para que o número anunciado não
-     * descole do que o checkout vai pedir para quem não tem plano de desconto.
+     * Piso da vitrine, sempre rotulado "a partir de": o MENOR emolumento medido no país
+     * (`onr:medir-emolumentos`, município a município), passado pela MESMA fórmula da cobrança, com
+     * a margem do tier "demais", para o número anunciado não descolar do que o checkout pede a quem
+     * não tem plano de desconto.
+     *
+     * 🔴 Até 2026-09-25 saía de `EMOLUMENTOS_REFERENCIA` — 3 praças escolhidas para mostrar a FAIXA
+     * (BH, SP, RJ), não o mínimo. "A partir de" só é verdade se for o menor preço que existe.
+     * Sem medição (arquivo ausente), cai nelas: é o único número que resta, e não inventa praça.
      */
     public function precoReferencia(): float
     {
-        $maisBarato = min(ComercialParametroService::EMOLUMENTOS_REFERENCIA);
+        $maisBarato = \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('visualizacao')['valor']
+            ?? min(ComercialParametroService::EMOLUMENTOS_REFERENCIA);
 
         return app(PrecoDocumentoCartorio::class)->aplicarMargem(
             (float) $maisBarato,
