@@ -187,3 +187,29 @@ it('TODA fonte de 2 etapas pesquisada por conferência tem a regra — não só 
             ->toBeInstanceOf(\App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria::class, $chave);
     }
 });
+
+/**
+ * Lote #774 (2026-09-25): o `matric/download` entrou no ledger com `consulta_lote_id` nulo, e a
+ * Trilha de consultas — que soma custo por lote — não mostrava a conferência da etapa 2.
+ */
+it('a conferência da etapa 2 grava o custo no ledger COM o lote do pedido', function () {
+    $user = User::factory()->create();
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1,
+        'creditos_cobrados' => 98.0, 'fontes_selecionadas' => ['registradores_certidao'],
+    ]);
+    $pedido = pedidoAberto($user);
+    $pedido->update(['consulta_lote_id' => $lote->id]);
+
+    responderEtapa2([
+        'code' => 608,
+        'header' => ['billable' => true, 'price' => '0.2'],
+        'errors' => ['Não foi possível realizar o login.'],
+        'data' => [],
+    ]);
+
+    app(CertidaoPedidoService::class)->verificar($pedido);
+
+    expect(\App\Models\ProvedorCusto::where('slug', 'registradores/certid/download')->sole()->consulta_lote_id)
+        ->toBe($lote->id);
+});

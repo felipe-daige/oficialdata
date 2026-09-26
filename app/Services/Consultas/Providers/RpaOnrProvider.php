@@ -83,6 +83,8 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
             $user, $consulta,
             $params['referencia_tipo'] ?? null,
             $params['referencia_id'] ?? null,
+            // O lote que está rodando esta fonte: o débito acontece em outro job, sem contexto.
+            app(\App\Services\Provedores\RegistroCustoProvedor::class)->loteAtual(),
         );
 
         // Já resolvido (idempotência devolveu uma linha antiga): responde o que ela sabe.

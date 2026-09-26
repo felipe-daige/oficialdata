@@ -3,7 +3,7 @@
 namespace App\Services\Consultas\Cartorio;
 
 use App\Models\CartorioDocumentoPedido;
-use App\Services\Consultas\Providers\InfoSimplesProvider;
+use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Support\DataBr;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -39,7 +39,12 @@ class ReconciliacaoMatriculaOnr
     /** O rótulo do portal: `01º - TAQUARITINGA - SP`. */
     private const REGEX_CARTORIO = '/^\s*(\d+)\s*º?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/u';
 
-    public function __construct(private InfoSimplesProvider $provider) {}
+    /**
+     * A INTERFACE, não a `InfoSimplesProvider`: o container a resolve já envolvida em
+     * `ProviderObservado`, o único ponto que grava `provedor_custos`. Com a classe crua cada chamada
+     * paga daqui (R$ 0,15) sumia do ledger — medido em 2026-09-25, nenhuma linha em setembro.
+     */
+    public function __construct(private ConsultaProvider $provider) {}
 
     /**
      * O que a origem sabe sobre este imóvel.

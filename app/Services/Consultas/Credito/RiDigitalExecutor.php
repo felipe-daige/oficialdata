@@ -3,10 +3,10 @@
 namespace App\Services\Consultas\Credito;
 
 use App\Models\ProvedorPedidoRepresado;
+use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Credito\Contracts\ExecutorRepresado;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Fontes\Concerns\CredencialRegistradores;
-use App\Services\Consultas\Providers\InfoSimplesProvider;
 
 /**
  * Executor do portal RI Digital do ONR (`docs/verticais/advocacia/expansao-endpoints-sp-brasil.md` §F6).
@@ -25,7 +25,12 @@ class RiDigitalExecutor implements ExecutorRepresado
 {
     use CredencialRegistradores;
 
-    public function __construct(private InfoSimplesProvider $provider) {}
+    /**
+     * A INTERFACE, não a `InfoSimplesProvider`: o container a resolve já envolvida em
+     * `ProviderObservado`, o único ponto que grava `provedor_custos`. Com a classe crua cada chamada
+     * paga daqui (R$ 0,15) sumia do ledger — medido em 2026-09-25, nenhuma linha em setembro.
+     */
+    public function __construct(private ConsultaProvider $provider) {}
 
     public function provedor(): string
     {

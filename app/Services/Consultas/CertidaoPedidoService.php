@@ -360,6 +360,14 @@ class CertidaoPedidoService
             // A conferência também gasta (cada `obter` da revenda é chamada paga), e o slug não
             // distingue a competência dentro da família — ver `RegistroCustoProvedor::$fonteChave`.
             $ledger = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+            // O LOTE também: sem ele o `matric/download` do lote #774 (2026-09-25) entrou no ledger
+            // com `consulta_lote_id` nulo e sumiu da Trilha de consultas, que soma custo por lote.
+            // Seguro limpar no `finally`: este método só roda no `VerificarCertidaoPedidoJob`.
+            $ledger->contexto(
+                'consulta',
+                $pedido->consulta_lote_id,
+                $pedido->user?->accountOwner()->ownedAccount?->id,
+            );
             $ledger->fonte($fonte->chave());
 
             try {
@@ -369,7 +377,7 @@ class CertidaoPedidoService
                     $fonte->paramsObter($alvo, $pedido->correlacao ?? []),
                 );
             } finally {
-                $ledger->fonte(null);
+                $ledger->esquecerContexto();
             }
         } catch (\Throwable $e) {
             // Exceção do provider (DNS/TLS, resposta não-classificável) é transitória: trata como

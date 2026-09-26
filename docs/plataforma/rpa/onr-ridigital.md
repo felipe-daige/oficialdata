@@ -720,7 +720,15 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
   gravava o emolumento em `provedor_custos` (só a matrícula gravava, pelo `CertidaoPedidoService`).
   Os pedidos #12/#13 (R$ 16,90 + R$ 7,62) saíram do portal sem linha, e o marco conferido de
   2026-09-25 (R$ 51,30) deu divergência de **−R$ 24,52 exatos**. Agora grava no débito: `valor_pago`
-  no sucesso, e a queda de saldo quando o portal erra mas debita (`DIVERGENTE`).
+  no sucesso, e a queda de saldo quando o portal erra mas debita (`DIVERGENTE`). **Com o lote**:
+  `pesquisa_previa_pedidos.consulta_lote_id` (coluna nova, `ALTER` aplicado em produção no mesmo
+  dia), preenchida pelo `RpaOnrProvider` a partir do contexto do ledger — sem ela o custo sumia da
+  Trilha de consultas, que soma por lote. Os pedidos #12/#13 foram religados aos lotes #630/#654 e
+  ganharam a linha retroativa (datada no `pago_em`, antes do marco #7, sem mexer no derivado).
+  No mesmo dia: `ReconciliacaoMatriculaOnr` e `RiDigitalExecutor` passaram a receber a
+  `ConsultaProvider` (observada) em vez da `InfoSimplesProvider` crua — `matric/lista`, `info-conta`
+  e o pedido represado não gravavam custo nenhum; e a conferência da etapa 2 (`CertidaoPedidoService::
+  verificar`) passou a marcar o lote no ledger.
 - **2026-09-25 (emolumentos, os 3.369 municípios)** — `onr:medir-emolumentos` (R$ 0, tabela pública
   de taxas, 1º RI de cada município, 3 fatias paralelas em ~45 min) → `dados/emolumentos-onr.php`,
   de onde sai o "a partir de" de `registradores_matricula`/`registradores_certidao` (`EmolumentosOnr::piso`).

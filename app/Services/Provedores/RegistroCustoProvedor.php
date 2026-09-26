@@ -78,6 +78,15 @@ class RegistroCustoProvedor
         $this->fonteChave = $chave;
     }
 
+    /**
+     * O lote marcado pelo {@see contexto()}, para quem precisa carregá-lo para FORA deste processo
+     * — a pesquisa prévia debita o emolumento num job da fila `rpa`, onde o contexto não existe.
+     */
+    public function loteAtual(): ?int
+    {
+        return $this->loteId;
+    }
+
     public function esquecerContexto(): void
     {
         $this->origem = null;

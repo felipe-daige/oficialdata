@@ -218,3 +218,29 @@ it('pagamento recusado SEM débito não grava nada', function () {
 
     expect(\App\Models\ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(0);
 });
+
+it('o emolumento vai para o ledger com o LOTE que pediu — é por ele que a Trilha soma', function () {
+    $user = User::factory()->create();
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $user->id, 'status' => 'processando', 'total_participantes' => 1,
+        'creditos_cobrados' => 7.62, 'fontes_selecionadas' => ['pesquisa_previa_bens'],
+    ]);
+
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $pedido = app(PesquisaPreviaService::class)->enfileirar($user, consultaTeste(), 'cliente', 1, $lote->id);
+    $pedido->update([
+        'estado' => PesquisaPreviaPedido::CRIADO, 'protocolo' => 'PB2609000LOTE',
+        'pesquisa_slug' => '3520a964-fd5a-46de-8e3a-6f5cc66c283f',
+        'cobranca_uuid' => 'e70c1bc9-b494-47cf-bb95-d709a8e018b3',
+    ]);
+
+    Http::fake(['rpa:3000/onr/pnb/pagar' => Http::response([
+        'estado' => 'SUCESSO', 'status' => 'Respondido', 'respondido' => true,
+        'pagamento' => ['status' => 'Efetivada', 'valor' => 7.62],
+    ], 200)]);
+
+    app(PesquisaPreviaService::class)->pagar($pedido->refresh());
+
+    expect(\App\Models\ProvedorCusto::where('provedor', 'ridigital')->sole()->consulta_lote_id)->toBe($lote->id);
+});

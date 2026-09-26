@@ -45,6 +45,7 @@ class PesquisaPreviaService
         PesquisaPreviaConsulta $consulta,
         ?string $referenciaTipo = null,
         ?int $referenciaId = null,
+        ?int $consultaLoteId = null,
     ): PesquisaPreviaPedido {
         $documento = Documento::normalizar($consulta->cpfCnpj) ?? '';
         $chave = PesquisaPreviaPedido::chaveIdempotencia($user->id, $documento, $consulta->uf, $referenciaTipo, $referenciaId);
@@ -60,6 +61,7 @@ class PesquisaPreviaService
             'conta' => $this->conta(),
             'valor_orcado' => $this->emolumento($consulta->uf),
             'enfileirado_em' => now(),
+            'consulta_lote_id' => $consultaLoteId,
         ]);
 
         ProcessarPesquisaPreviaRpaJob::dispatch($pedido->id)->onQueue('rpa');
@@ -265,6 +267,7 @@ class PesquisaPreviaService
                 // O dinheiro saiu, com ou sem confirmação: no ledger vale a QUEDA DE SALDO, que é a
                 // prova de débito desta tela inteira.
                 $this->registrarEmolumento(
+                    $pedido,
                     (float) ($ctx['saldoAntes'] ?? 0) - (float) ($ctx['saldoDepois'] ?? 0),
                 );
 
@@ -293,7 +296,7 @@ class PesquisaPreviaService
             'respondido_em' => ($r['respondido'] ?? false) ? now() : null,
         ]);
 
-        $this->registrarEmolumento((float) ($pedido->valor_pago ?? 0));
+        $this->registrarEmolumento($pedido, (float) ($pedido->valor_pago ?? 0));
 
         return $pedido->refresh();
     }
@@ -304,14 +307,16 @@ class PesquisaPreviaService
      * 🔴 Até 2026-09-25 só a matrícula registrava (`CertidaoPedidoService`): os R$ 24,52 dos
      * pedidos #12/#13 saíram do portal sem linha nenhuma, e o saldo derivado do admin ficou esse
      * valor acima do real — o alerta de caixa baixo dispararia tarde. Valor zero ou negativo é
-     * desconhecido, e o `registrarEmolumento()` recusa com log.
+     * desconhecido, e o `registrarEmolumento()` recusa com log. O lote vem do PEDIDO: este passo
+     * roda no job da fila `rpa`, onde o ledger não tem contexto de lote nenhum.
      */
-    private function registrarEmolumento(float $valor): void
+    private function registrarEmolumento(PesquisaPreviaPedido $pedido, float $valor): void
     {
         app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrarEmolumento(
             \App\Services\Provedores\SaldoProvedorService::RIDIGITAL,
             'pesquisa_previa_bens',
             round($valor, 2),
+            $pedido->consulta_lote_id,
         );
     }
 
