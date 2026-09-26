@@ -6,6 +6,8 @@ use App\Models\Certidao;
 use App\Models\Cliente;
 use App\Models\Participante;
 use App\Support\Documento;
+use App\Support\FonteSemVeredito;
+use App\Support\NomeFonte;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +20,14 @@ use Illuminate\Support\Facades\DB;
  *   é apontamento).
  * - nunca_consultados: cliente ATIVO (sem a empresa própria) sem nenhuma linha em consulta_resultados.
  *   Participante fica de fora de propósito: a maioria vem do SPED e nunca foi alvo de ninguém.
+ *
+ * 🔴 `atencao` é o que a tela mostra: UMA lista, alvo a alvo, com o MOTIVO escrito (qual certidão
+ * vence e quando, qual saiu positiva). A primeira versão eram 3 cards com um número e "Adicionar
+ * os N" — o usuário punha na relação gente que não sabia quem era, por um motivo que não via.
+ * Os conjuntos por chave continuam só como contagem.
+ *
+ * 🔴 Fonte de {@see FonteSemVeredito} não entra: nelas "Positiva" é "encontrei" (a parcela do
+ * SIGEF, a marca do INPI), não apontamento — e não é certidão que se renova.
  */
 class AtalhosCarteira
 {
@@ -25,9 +35,12 @@ class AtalhosCarteira
 
     public const LIMITE_REFS = 50;
 
+    public const LIMITE_ATENCAO = 150;
+
     public function montar(int $userId, CarbonImmutable $hojeSp): array
     {
         $ultimas = $this->ultimasPorAlvoETipo($userId);
+        $nunca = $this->clientesNuncaConsultados($userId);
 
         $fim = $hojeSp->addDays(self::JANELA_DIAS)->toDateString();
         $hoje = $hojeSp->toDateString();
@@ -43,16 +56,57 @@ class AtalhosCarteira
         $conjuntos = [
             'vencendo' => $this->conjunto($vencendo->map(fn ($c) => $this->ref($c))) + ['dias_mais_proximo' => $diasMaisProximo],
             'com_apontamento' => $this->conjunto($apontamento->map(fn ($c) => $this->ref($c))),
-            'nunca_consultados' => $this->conjunto($this->clientesNuncaConsultados($userId)),
+            'nunca_consultados' => $this->conjunto($nunca),
         ];
 
-        $refs = array_merge(...array_map(fn ($c) => $c['refs'], array_values($conjuntos)));
+        $atencao = $this->atencao($vencendo, $apontamento, $nunca, $hojeSp);
+        $refs = array_merge(
+            array_column($atencao['itens'], 'ref'),
+            ...array_map(fn ($c) => $c['refs'], array_values($conjuntos)),
+        );
 
-        return $conjuntos + ['nomes' => $this->nomes($userId, $refs)];
+        return $conjuntos + ['atencao' => $atencao, 'nomes' => $this->nomes($userId, $refs)];
     }
 
     /**
-     * Nome e documento de cada ref dos atalhos (até 3 × LIMITE_REFS), em 2 queries escopadas ao
+     * Um item por alvo, com todos os motivos dele, na ordem de urgência: quem tem certidão
+     * vencendo (a mais próxima primeiro), depois quem tem apontamento, depois o nunca consultado.
+     * Corta em LIMITE_ATENCAO itens; `total` é o número real.
+     */
+    private function atencao($vencendo, $apontamento, $nuncaConsultados, CarbonImmutable $hojeSp): array
+    {
+        $itens = [];
+
+        foreach ($vencendo as $c) {
+            $ref = $this->ref($c);
+            $itens[$ref] ??= ['ref' => $ref, 'rank' => [9, 0], 'motivos' => []];
+            $validaAte = CarbonImmutable::parse($c->valida_ate)->toDateString();
+            $dias = (int) $hojeSp->diffInDays(CarbonImmutable::parse($validaAte));
+            $itens[$ref]['motivos'][] = ['tipo' => 'vencendo', 'fonte' => NomeFonte::de($c->tipo), 'data' => $validaAte, 'dias' => $dias];
+            $itens[$ref]['rank'] = min($itens[$ref]['rank'], [0, $dias]);
+        }
+        foreach ($apontamento as $c) {
+            $ref = $this->ref($c);
+            $itens[$ref] ??= ['ref' => $ref, 'rank' => [9, 0], 'motivos' => []];
+            $itens[$ref]['motivos'][] = ['tipo' => 'apontamento', 'fonte' => NomeFonte::de($c->tipo), 'data' => $c->emitida_em ? CarbonImmutable::parse($c->emitida_em)->toDateString() : null];
+            $itens[$ref]['rank'] = min($itens[$ref]['rank'], [1, 0]);
+        }
+        foreach ($nuncaConsultados as $ref) {
+            $itens[$ref] ??= ['ref' => $ref, 'rank' => [9, 0], 'motivos' => []];
+            $itens[$ref]['motivos'][] = ['tipo' => 'nunca'];
+            $itens[$ref]['rank'] = min($itens[$ref]['rank'], [2, 0]);
+        }
+
+        $ordenados = collect($itens)->sortBy('rank')->values();
+
+        return [
+            'total' => $ordenados->count(),
+            'itens' => $ordenados->take(self::LIMITE_ATENCAO)->map(fn ($i) => ['ref' => $i['ref'], 'motivos' => $i['motivos']])->all(),
+        ];
+    }
+
+    /**
+     * Nome e documento de cada ref dos atalhos (até 3 × LIMITE_REFS + LIMITE_ATENCAO), em 2 queries escopadas ao
      * usuário: a tela só conhece a primeira página da carteira, e sem isto o alvo de fora dela
      * entrava na relação como "Participante #id".
      */
@@ -102,6 +156,7 @@ class AtalhosCarteira
         return Certidao::query()
             ->where('certidoes.user_id', $userId)
             ->where(fn ($q) => $q->whereNotNull('cliente_id')->orWhereNotNull('participante_id'))
+            ->whereNotIn('certidoes.tipo', FonteSemVeredito::CHAVES)
             ->whereNotExists(function ($q) {
                 $q->select(DB::raw(1))->from('certidoes as mais_nova')
                     ->whereColumn('mais_nova.user_id', 'certidoes.user_id')
@@ -116,7 +171,7 @@ class AtalhosCarteira
                     ->whereColumn('clientes.id', 'certidoes.cliente_id')
                     ->where('clientes.is_empresa_propria', true);
             })
-            ->get(['certidoes.id', 'alvo_tipo', 'cliente_id', 'participante_id', 'tipo', 'status', 'valida_ate'])
+            ->get(['certidoes.id', 'alvo_tipo', 'cliente_id', 'participante_id', 'tipo', 'status', 'valida_ate', 'emitida_em'])
             ->each(fn ($c) => $c->valida_ate = $c->valida_ate ? CarbonImmutable::parse($c->valida_ate)->toDateString() : null);
     }
 

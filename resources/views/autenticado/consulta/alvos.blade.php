@@ -70,21 +70,10 @@
                 </div>
             </section>
 
-            <section id="ca-atalhos" class="ca-atalhos-sec" aria-label="Da sua carteira, quem pede atenção">
-                <div class="ca-sec-h">
-                    <h2>Da sua carteira, quem pede atenção</h2>
-                    <span class="ca-sub">Calculado das certidões que você já tem</span>
-                </div>
-                <div class="ca-atalhos" id="ca-atalhos-lista">
-                    <div class="ca-atalho ca-esqueleto" aria-hidden="true"></div>
-                    <div class="ca-atalho ca-esqueleto" aria-hidden="true"></div>
-                    <div class="ca-atalho ca-esqueleto" aria-hidden="true"></div>
-                </div>
-            </section>
-
             <section class="ca-carteira" aria-label="Carteira">
                 <div class="ca-cart-bar">
                     <div class="ca-seg" id="ca-seg" role="group" aria-label="Parte da carteira">
+                        <button type="button" aria-pressed="false" data-seg="atencao" title="Certidão vencendo em 15 dias, certidão positiva ou cliente nunca consultado">Pedem atenção<span class="ca-seg-c" data-seg-c="atencao"></span></button>
                         <button type="button" aria-pressed="true" data-seg="clientes">Clientes<span class="ca-seg-c" data-seg-c="clientes"></span></button>
                         <button type="button" aria-pressed="false" data-seg="participantes">Participantes<span class="ca-seg-c" data-seg-c="participantes"></span></button>
                         <button type="button" aria-pressed="false" data-seg="grupos">Grupos<span class="ca-seg-c" data-seg-c="grupos"></span></button>
@@ -113,7 +102,7 @@
                 <ol>
                     <li>Digite ou cole um CNPJ ou CPF no campo ao lado.</li>
                     <li>Marque clientes e grupos na carteira.</li>
-                    <li>Use um atalho, como <b>Certidões vencendo</b>.</li>
+                    <li>Abra <b>Pedem atenção</b> na carteira: certidões vencendo e positivas.</li>
                 </ol>
             </div>
             <div class="ca-rel-resumo" id="ca-rel-resumo" hidden>

@@ -209,26 +209,9 @@
 .ca-opcao .ca-sub { grid-column: 2; }
 .ca-novo-acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
-/* Atalhos da carteira */
-.ca-sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.ca-sec-h h2 { font-size: 17px; font-weight: 700; }
-.ca-atalhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.ca .ca-atalho {
-    border: 1px solid var(--ca-line); background: var(--ca-surface); border-radius: 10px; padding: 12px 14px; text-align: left;
-    display: grid; gap: 4px; align-content: start; transition: border-color .15s, box-shadow .15s; min-height: 132px;
-}
-.ca .ca-atalho:hover:not(:disabled) { border-color: var(--ca-primary); box-shadow: var(--ca-shadow); }
-.ca .ca-atalho:disabled { cursor: default; }
-.ca .ca-atalho:disabled .ca-atalho-n { color: var(--ca-ink-3) !important; }
-.ca-atalho-n { font-family: var(--ca-mono); font-size: 26px; font-weight: 600; line-height: 1.1; }
-[data-theme="dark"] .ca .ca-atalho-n[data-tom="warn"] { color: var(--ca-warn) !important; }
-[data-theme="dark"] .ca .ca-atalho-n[data-tom="bad"] { color: var(--ca-bad) !important; }
-[data-theme="dark"] .ca .ca-atalho-n[data-tom="info"] { color: var(--ca-primary) !important; }
-.ca-atalho-t { font-weight: 700; font-size: 15px; }
-.ca-atalho-acao { margin-top: 4px; color: var(--ca-primary); font-weight: 600; }
-.ca-atalho-acao.is-feito { color: var(--ca-ok); }
-.ca-esqueleto { background: linear-gradient(90deg, var(--ca-surface) 0%, var(--ca-surface-2) 50%, var(--ca-surface) 100%); background-size: 200% 100%; animation: ca-brilho 1.2s linear infinite; }
-@keyframes ca-brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Segmento "Pedem atenção": o motivo, escrito, embaixo do nome. */
+.ca-motivo[data-motivo="vencendo"] { color: var(--ca-warn); }
+.ca-motivo[data-motivo="apontamento"] { color: var(--ca-bad); }
 
 /* Carteira */
 .ca-carteira { background: var(--ca-surface); border: 1px solid var(--ca-line); border-radius: 12px; overflow: hidden; }
@@ -353,22 +336,22 @@ tr.is-on .ca-cx svg { display: block; }
     .ca .ca-modo { padding: 7px 10px; }
     .ca .ca-campo input { font-size: 19px; }
     .ca-kbd { display: none; }
-    .ca-atalhos { grid-template-columns: minmax(0, 1fr); }
-    .ca .ca-atalho { min-height: 0; }
     .ca-previa-campos { grid-template-columns: 1fr 1fr; }
     .ca-previa-campos > div:nth-child(2n) { border-right: 0; }
     .ca-previa-campos > div:nth-child(-n+2) { border-bottom: 1px solid var(--ca-line); }
     .ca-col-doc { display: none; }
     .ca-tabela td, .ca-tabela th { padding-left: 10px; padding-right: 10px; }
-    .ca-seg { width: 100%; }
-    .ca .ca-seg button { flex: 1; padding: 7px 8px; }
+    /* Quatro segmentos não cabem numa linha em 358px: vira grade 2×2. */
+    .ca-seg { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .ca .ca-seg button { padding: 7px 8px; border-bottom: 1px solid var(--ca-line); }
+    .ca .ca-seg button:nth-child(2n) { border-right: 0; }
+    .ca .ca-seg button:nth-last-child(-n+2) { border-bottom: 0; }
     .ca-previa-rod .ca-btn-pri { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .ca *, .ca *::before, .ca *::after { animation: none !important; transition: none !important; }
 }
-[data-theme="dark"] .ca .ca-atalho:disabled .ca-atalho-n { color: var(--ca-ink-3) !important; }
 
 /* Sugestões enquanto digita (combobox do campo). */
 .ca .ca-sugestoes { margin-top: 12px; border: 1px solid var(--ca-line-strong); border-radius: 10px; background: var(--ca-surface); box-shadow: var(--ca-shadow); overflow: hidden; max-height: 460px; overflow-y: auto; }

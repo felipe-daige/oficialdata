@@ -30,8 +30,12 @@ mensurável** hoje.
   `config('consulta_alvo.publico')` (`CONSULTA_ALVO_PUBLICO`, default `false`) **ou** ator admin.
   Mesmo desenho de `App\Support\BuscaBens` — lê o **ator**, nunca o dono da conta.
   Quem não passa é redirecionado para `/app/consultas`.
-- Tela da etapa 1: campo único (CNPJ/CPF/nome), colar lista, carteira (clientes · participantes ·
-  grupos), atalhos "quem pede atenção" e a **Relação de alvos**.
+- Tela da etapa 1: campo único (CNPJ/CPF/nome), colar lista, carteira (**pedem atenção** ·
+  clientes · participantes · grupos) e a **Relação de alvos**.
+- **"Pedem atenção" é segmento da carteira, não painel de cards.** Cada alvo aparece com o motivo
+  escrito embaixo do nome ("CNDT saiu positiva em 02/09/2026", "CND Federal vence em 3 dias"),
+  do mais urgente ao nunca consultado. A primeira versão eram 3 cards com número e "Adicionar os
+  N": o usuário punha na relação quem não via, por um motivo que não sabia. Não voltar aos cards.
 - **Handoff**: "Escolher consultas" leva para `/app/consultas?alvo=cliente:1,participante:2`, que o
   fluxo atual já aceita (máx. 50 refs, ownership conferido). Cobrança, motor e lote seguem o
   caminho de hoje — o piloto não cria endpoint que cobra.
@@ -52,7 +56,7 @@ na etapa 2, planilha `.xlsx` (o modo aparece como "em breve").
 ## Desenho
 
 Protótipo aprovado em 2026-09-25 (artifact "Consulta · etapa Alvos"). Relação de alvos no
-idioma do DANFE (canhoto com picote, numeração 01, 02…), atalhos com número grande, prévia da
+idioma do DANFE (canhoto com picote, numeração 01, 02…), prévia da
 ficha ao digitar um CNPJ completo. Celular: a relação vira barra grudada no rodapé (`position:
 sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquerdo e uma barra
 `fixed` passaria por cima dele).
@@ -63,8 +67,9 @@ sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquer
 - `config/consulta_alvo.php` — `publico` (`CONSULTA_ALVO_PUBLICO`).
 - `app/Http/Controllers/Dashboard/ConsultaAlvosController.php` — tela, atalhos e prévia.
 - `app/Services/Consultas/AtalhosCarteira.php` — "quem pede atenção" (vencendo, com apontamento,
-  clientes ativos nunca consultados), mais `nomes`: nome e documento de cada ref, para o alvo fora
-  da primeira página da carteira não entrar na relação sem nome.
+  clientes ativos nunca consultados). `atencao` é a lista que a tela mostra: um item por alvo, com
+  os motivos (fonte + data), ordenada por urgência. `nomes`: nome e documento de cada ref. Fonte de
+  `FonteSemVeredito` fica de fora — "Positiva" nela é "encontrei" (parcela do SIGEF, marca do INPI).
 - `resources/views/autenticado/consulta/alvos.blade.php` — tela da etapa 1.
 - `public/js/consulta-alvos.js` e `public/css/consulta-alvos.css` — comportamento e estilo próprios
   (sem classe Tailwind nova, sem build).
@@ -76,7 +81,8 @@ sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquer
 Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam consulta de verdade
 (o 8 cobra saldo): só rodar com o dono da conta de acordo.
 
-1. Abrir `/app/consultas/alvos`. Os atalhos carregam com números reais da carteira.
+1. Abrir `/app/consultas/alvos`. O segmento "Pedem atenção" mostra a contagem real; aberto, cada
+   linha diz qual certidão vence ou saiu positiva, e quando.
 2. Digitar um CNPJ que já está na carteira. A prévia mostra "Já está na sua carteira". Adicionar:
    ele entra na relação como 01.
 3. Digitar um CNPJ que não está na carteira. A prévia traz a ficha da Receita. Adicionar, preencher
@@ -103,3 +109,4 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 - 2026-09-25 — Piloto F1 no ar só para admin: gate, rota, atalhos, prévia e tela da etapa 1. Validação manual pendente (roteiro acima).
 - 2026-09-25 — Ajustes da revisão final: roteiro corrigido (passos 4 e 6), nomes nos atalhos, contagem de grupo, clientes inativos fora dos atalhos.
 - 2026-09-25 — Sugestões enquanto digita: a partir de 2 letras ou 4 dígitos o campo lista os alvos da carteira (trecho do documento casa em qualquer posição), com destaque, ↑/↓, Enter e Esc. CPF completo procura na carteira antes de oferecer guardar.
+- 2026-09-25 — Atalhos viram o segmento "Pedem atenção" da carteira, alvo a alvo com o motivo escrito (feedback: os cards marcavam gente sem dizer o que tinha). Fonte sem veredito (SIGEF, INPI…) deixou de contar como apontamento.

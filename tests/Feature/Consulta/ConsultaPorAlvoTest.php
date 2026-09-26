@@ -133,6 +133,44 @@ it('atalhos nunca devolvem alvo de outra conta nem a empresa propria', function 
         ->and($r['com_apontamento']['total'])->toBe(0);
 });
 
+it('pedem atencao lista alvo a alvo com o motivo escrito, do mais urgente ao nunca consultado', function () {
+    $u = User::factory()->create();
+    $hoje = CarbonImmutable::parse('2026-09-25');
+    $nunca = Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Nunca', 'documento' => '11222333000181']);
+    $par = fn (string $doc) => Participante::forceCreate(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => $doc, 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL']);
+    $positiva = $par('22333444000181');
+    $vence10 = $par('33444555000181');
+    $vence3 = $par('44555666000181');
+    certidaoPara($u, 'participante', $positiva->id, 'cndt', 'Positiva', '2026-12-01');
+    certidaoPara($u, 'participante', $vence10->id, 'cnd_federal', 'Negativa', '2026-10-05');
+    certidaoPara($u, 'participante', $vence3->id, 'cnd_federal', 'Negativa', '2026-09-28');
+    certidaoPara($u, 'participante', $vence3->id, 'cndt', 'Positiva', '2026-12-01');
+
+    $r = app(AtalhosCarteira::class)->montar($u->id, $hoje)['atencao'];
+
+    expect(array_column($r['itens'], 'ref'))->toBe([
+        "participante:{$vence3->id}", "participante:{$vence10->id}", "participante:{$positiva->id}", "cliente:{$nunca->id}",
+    ])
+        ->and($r['total'])->toBe(4)
+        ->and($r['itens'][0]['motivos'])->toBe([
+            ['tipo' => 'vencendo', 'fonte' => \App\Support\NomeFonte::de('cnd_federal'), 'data' => '2026-09-28', 'dias' => 3],
+            ['tipo' => 'apontamento', 'fonte' => \App\Support\NomeFonte::de('cndt'), 'data' => '2026-09-01'],
+        ])
+        ->and($r['itens'][3]['motivos'])->toBe([['tipo' => 'nunca']]);
+});
+
+it('achado de fonte sem veredito nao vira apontamento', function () {
+    $u = User::factory()->create();
+    $p = Participante::forceCreate(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => '44555666000181', 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL']);
+    certidaoPara($u, 'participante', $p->id, 'sigef_parcelas', 'Positiva', '2026-09-28');
+
+    $r = app(AtalhosCarteira::class)->montar($u->id, CarbonImmutable::parse('2026-09-25'));
+
+    expect($r['com_apontamento']['refs'])->toBe([])
+        ->and($r['vencendo']['refs'])->toBe([])
+        ->and($r['atencao']['itens'])->toBe([]);
+});
+
 it('endpoint de atalhos fecha para quem nao e admin', function () {
     config(['consulta_alvo.publico' => false]);
     $this->actingAs(User::factory()->create(['is_admin' => false]))
@@ -235,7 +273,7 @@ it('atalhos da empresa propria nao aparecem em vencendo nem em com apontamento m
         ->and($r['com_apontamento']['refs'])->toBe([]);
 });
 
-it('a tela traz as tres entradas, os atalhos e a relacao', function () {
+it('a tela traz as tres entradas, o segmento pedem atencao e a relacao', function () {
     config(['consulta_alvo.publico' => false]);
     // Fragmento AJAX: só a view entra na checagem de `text-xs` — o layout não é escopo da tela.
     $this->actingAs(User::factory()->create(['is_admin' => true]))
@@ -245,7 +283,8 @@ it('a tela traz as tres entradas, os atalhos e a relacao', function () {
         ->assertSee('role="combobox"', false)
         ->assertSee('aria-controls="ca-sug"', false)
         ->assertSee('data-modo="colar"', false)
-        ->assertSee('id="ca-atalhos"', false)
+        ->assertSee('data-seg="atencao"', false)
+        ->assertDontSee('id="ca-atalhos"', false)
         ->assertSee('id="ca-relacao"', false)
         ->assertSee('Nada é cobrado nesta etapa', false)
         ->assertSee('/js/consulta-alvos.js', false)

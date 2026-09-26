@@ -104,8 +104,8 @@
         // Relação: {ref:'cliente:1'|'participante:2'|'grupo:3', nome, doc, tipoPessoa, uf,
         //           refsGrupo?:[...], provisorio?:bool, novo?:bool}
         var relacao = [];
-        // Tudo que a tela já viu da carteira, por ref — é daqui que o atalho (que só traz refs)
-        // tira nome e documento sem outra ida ao servidor.
+        // Tudo que a tela já viu da carteira, por ref — é daqui que a relação tira nome e
+        // documento de quem entrou por ref, sem outra ida ao servidor.
         var conhecidos = {};
         var clientesTodos = null;
         var participantesIniciais = null;
@@ -134,12 +134,12 @@
         function adicionar(item, silencioso) {
             if (naRelacao(item.ref)) return false;
             relacao.push(item);
-            if (!silencioso) { renderRelacao(); renderCarteira(); renderAtalhos(); }
+            if (!silencioso) { renderRelacao(); renderCarteira(); }
             return true;
         }
         function remover(ref) {
             relacao = relacao.filter(function (i) { return i.ref !== ref; });
-            renderRelacao(); renderCarteira(); renderAtalhos();
+            renderRelacao(); renderCarteira();
         }
         function itemDeResposta(j) {
             var item = {
@@ -651,7 +651,7 @@
                 var b = contagem.querySelector('#ca-colar-add');
                 if (b) b.addEventListener('click', function () {
                     novos.forEach(function (a) { adicionar(a, true); });
-                    renderRelacao(); renderCarteira(); renderAtalhos();
+                    renderRelacao(); renderCarteira();
                     var aviso = plural(novos.length, 'adicionado', 'adicionados') + ' à relação.';
                     if (!fora.length && !invalidos.length) {
                         lista.value = '';
@@ -664,69 +664,54 @@
             });
         }
 
-        // ---------- Atalhos ----------
-        var atalhos = null;
-        var CARDS = [
-            ['vencendo', 'Certidões vencendo', 'warn'],
-            ['com_apontamento', 'Com apontamento', 'bad'],
-            ['nunca_consultados', 'Clientes nunca consultados', 'info'],
-        ];
-        var COR_N = { warn: '#a4520a', bad: '#9f1239', info: '#1e4fa0' };
-        function descricaoAtalho(chave, s) {
-            if (chave === 'vencendo') {
-                if (!s.total) return 'Nenhuma certidão vence nos próximos 15 dias.';
-                var d = s.dias_mais_proximo;
-                return 'Vencem nos próximos 15 dias.' + (d == null ? '' : d === 0 ? ' A mais próxima vence hoje.' : ' A mais próxima em ' + plural(d, 'dia', 'dias') + '.');
-            }
-            if (chave === 'com_apontamento') return s.total ? 'A certidão mais recente de algum tipo saiu positiva.' : 'Nenhuma certidão positiva nas consultas mais recentes.';
-            return s.total ? 'Clientes cadastrados sem nenhuma consulta.' : 'Todos os clientes já foram consultados.';
+        // ---------- Pedem atenção ----------
+        // Segmento da carteira, não painel à parte: cada alvo aparece com o MOTIVO escrito (qual
+        // certidão vence e quando, qual saiu positiva). A versão de cards só dava um número e
+        // "Adicionar os N" — punha na relação gente que o usuário não via.
+        // null = calculando · false = falhou · {total, linhas}
+        var atencao = null;
+        var EXIBIR_ATENCAO = 50;
+        function textoMotivo(m) {
+            if (m.tipo === 'vencendo') return m.fonte + (m.dias === 0 ? ' vence hoje' : ' vence em ' + plural(m.dias, 'dia', 'dias')) + ' (' + fmtData(m.data) + ')';
+            if (m.tipo === 'apontamento') return m.fonte + ' saiu positiva' + (m.data ? ' em ' + fmtData(m.data) : '');
+            return 'Cliente nunca consultado';
         }
-        function carregarAtalhos() {
+        function badgeMotivo(m) {
+            if (m.tipo === 'vencendo') return badge('warn', m.dias === 0 ? 'Vence hoje' : 'Vence em ' + plural(m.dias, 'dia', 'dias'));
+            if (m.tipo === 'apontamento') return badge('bad', 'Certidão positiva');
+            return badge('info', 'Nunca consultado');
+        }
+        function carregarAtencao() {
             req(raiz.dataset.urlAtalhos).then(function (j) {
-                if (!j.success || !j.atalhos) {
-                    $('#ca-atalhos-lista').innerHTML = '<p class="ca-sub">Não deu para calcular os atalhos agora.</p>';
-                    return;
+                var a = j.success && j.atalhos && j.atalhos.atencao;
+                if (!a) {
+                    atencao = false;
+                } else {
+                    var nomes = j.atalhos.nomes || {};
+                    Object.keys(nomes).forEach(function (ref) {
+                        var n = nomes[ref];
+                        if (n && n.nome) conhecer({ ref: ref, nome: n.nome, doc: fmtDoc(n.doc), tipoPessoa: n.tipo_pessoa, uf: n.uf || null });
+                    });
+                    atencao = {
+                        total: a.total,
+                        linhas: (a.itens || []).map(function (i) {
+                            var n = nomes[i.ref] || {};
+                            return { ref: i.ref, nome: n.nome || rotuloProvisorio(i.ref), doc: fmtDoc(n.doc), tipoPessoa: n.tipo_pessoa || null, uf: n.uf || null, motivos: i.motivos || [] };
+                        }),
+                    };
+                    contarSeg('atencao', a.total);
+                    renderRelacao();
                 }
-                atalhos = j.atalhos;
-                // O servidor manda nome e documento de cada ref dos atalhos: quem está fora da
-                // primeira página da carteira não vira "Participante #id" na relação.
-                var nomes = j.atalhos.nomes || {};
-                Object.keys(nomes).forEach(function (ref) {
-                    var n = nomes[ref];
-                    if (n && n.nome) conhecer({ ref: ref, nome: n.nome, doc: fmtDoc(n.doc), tipoPessoa: n.tipo_pessoa, uf: n.uf || null });
-                });
-                renderRelacao();
-                renderAtalhos();
+                if (seg === 'atencao') carregarCarteira();
             });
         }
-        function renderAtalhos() {
-            if (!atalhos) return;
-            $('#ca-atalhos-lista').innerHTML = CARDS.map(function (c) {
-                var s = atalhos[c[0]] || { total: 0, refs: [] };
-                var refs = s.refs || [];
-                var faltam = refs.filter(function (r) { return !naRelacao(r); }).length;
-                var acao = '';
-                if (s.total && !faltam) {
-                    acao = '<span class="ca-atalho-acao is-feito">Todos já estão na relação</span>';
-                } else if (s.total) {
-                    acao = '<span class="ca-atalho-acao">Adicionar ' + (s.total > refs.length ? 'os primeiros ' + refs.length : (s.total === 1 ? 'este' : 'os ' + s.total)) + '</span>';
-                }
-                return '<button type="button" class="ca-atalho" data-atalho="' + c[0] + '"' + (s.total && faltam ? '' : ' disabled') + '>'
-                    + '<span class="ca-atalho-n" data-tom="' + c[2] + '" style="color:' + COR_N[c[2]] + '">' + s.total + '</span>'
-                    + '<span class="ca-atalho-t">' + c[1] + '</span><span class="ca-sub">' + esc(descricaoAtalho(c[0], s)) + '</span>'
-                    + acao + '</button>';
-            }).join('');
-        }
-        function usarAtalho(chave) {
-            var s = atalhos && atalhos[chave];
-            if (!s) return;
-            (s.refs || []).forEach(function (ref) {
-                var c = conhecidos[ref];
-                adicionar(c && c.nome
-                    ? { ref: ref, nome: c.nome, doc: c.doc, tipoPessoa: c.tipoPessoa, uf: c.uf }
-                    : { ref: ref, nome: null, doc: null, tipoPessoa: null, uf: null, provisorio: true }, true);
+        function adicionarAtencaoVisiveis() {
+            var n = 0;
+            linhas.slice(0, EXIBIR_ATENCAO).forEach(function (l) {
+                if (adicionar({ ref: l.ref, nome: l.nome, doc: l.doc, tipoPessoa: l.tipoPessoa, uf: l.uf }, true)) n++;
             });
-            renderRelacao(); renderCarteira(); renderAtalhos();
+            renderRelacao(); renderCarteira();
+            return n;
         }
 
         // ---------- Carteira ----------
@@ -757,6 +742,18 @@
         function carregarCarteira() {
             var busca = $('#ca-filtro').value.trim();
             var seq = ++cartSeq;
+            if (seg === 'atencao') {
+                if (atencao === null) { linhas = []; $('#ca-tbody').innerHTML = '<tr><td colspan="4" class="ca-vazio">Conferindo as certidões da carteira…</td></tr>'; $('#ca-cart-info').textContent = ''; return; }
+                if (atencao === false) { linhas = []; $('#ca-tbody').innerHTML = '<tr><td colspan="4" class="ca-vazio">Não deu para conferir as certidões agora.</td></tr>'; $('#ca-cart-info').textContent = ''; return; }
+                var bA = busca.toLowerCase();
+                var dA = digitos(busca);
+                linhas = atencao.linhas.filter(function (l) {
+                    return !bA || String(l.nome).toLowerCase().indexOf(bA) !== -1 || (dA.length >= 3 && digitos(l.doc).indexOf(dA) !== -1);
+                });
+                totalSeg = busca ? linhas.length : atencao.total;
+                renderCarteira();
+                return;
+            }
             if (seg === 'grupos') {
                 var b = busca.toLowerCase();
                 var todos = grupos.map(linhaGrupo);
@@ -803,15 +800,21 @@
             });
         }
         function renderCarteira() {
-            var visiveis = linhas.slice(0, EXIBIR_CARTEIRA);
+            var visiveis = linhas.slice(0, seg === 'atencao' ? EXIBIR_ATENCAO : EXIBIR_CARTEIRA);
             var busca = $('#ca-filtro').value.trim();
             $('#ca-tbody').innerHTML = visiveis.length ? visiveis.map(function (l) {
                 var on = naRelacao(l.ref);
-                var nome = l.grupoId
+                var nome = l.motivos
+                    ? '<div class="ca-nome-cel"><b>' + esc(l.nome) + '</b>'
+                        + l.motivos.slice(0, 3).map(function (m) { return '<span class="ca-sub ca-motivo" data-motivo="' + m.tipo + '">' + esc(textoMotivo(m)) + '</span>'; }).join('')
+                        + (l.motivos.length > 3 ? '<span class="ca-sub">e mais ' + (l.motivos.length - 3) + '</span>' : '') + '</div>'
+                    : l.grupoId
                     ? '<div class="ca-nome-grupo"><span class="ca-grupo-ico" aria-hidden="true">' + ICO.grupo + '</span><span class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">Grupo · ' + esc(l.doc) + '</span></span></div>'
                     : '<div class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">'
                         + esc([l.propria ? 'Sua empresa' : (l.tipoPessoa === 'PF' ? 'Pessoa física' : 'Empresa'), l.local].filter(Boolean).join(' · ')) + '</span></div>';
-                var situ = l.alerta
+                var situ = l.motivos && l.motivos.length
+                    ? badgeMotivo(l.motivos[0])
+                    : l.alerta
                     ? badge('mute', l.alerta, '<span class="ca-dot" style="background-color:' + hexSeguro(l.alertaHex, '#9ca3af') + '"></span>')
                     : '';
                 return '<tr data-ref="' + esc(l.ref) + '" tabindex="0" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">'
@@ -820,7 +823,9 @@
                     + '<td class="ca-col-doc ca-mono">' + (l.grupoId ? '<span class="ca-sub">' + esc(l.doc) + '</span>' : esc(l.doc)) + '</td>'
                     + '<td>' + situ + '</td></tr>';
             }).join('') : '<tr><td colspan="4" class="ca-vazio">'
-                + (seg === 'grupos' && !grupos.length
+                + (seg === 'atencao' && !busca
+                    ? 'Nada pede atenção agora: nenhuma certidão vence nos próximos 15 dias, nenhuma saiu positiva e todo cliente já foi consultado.'
+                    : seg === 'grupos' && !grupos.length
                     ? 'Você ainda não tem grupos de participantes.'
                     : busca ? 'Ninguém na carteira com “' + esc(busca) + '”. Para alguém de fora, digite o CNPJ ou o CPF no campo acima.'
                         : 'Ninguém aqui ainda. Para alguém de fora, digite o CNPJ ou o CPF no campo acima.')
@@ -833,7 +838,9 @@
                     : 'Mostrando ' + plural(visiveis.length, 'registro', 'registros') + '.';
                 if (naRel) info += ' ' + naRel + ' na relação.';
             }
-            $('#ca-cart-info').textContent = info;
+            var faltam = seg === 'atencao' ? visiveis.filter(function (l) { return !naRelacao(l.ref); }).length : 0;
+            $('#ca-cart-info').innerHTML = esc(info)
+                + (faltam ? ' <button type="button" class="ca-link" id="ca-atencao-add">Adicionar ' + (faltam === 1 ? 'o que falta' : 'os ' + faltam + ' que faltam') + ' à relação</button>' : '');
         }
         function alternarPorRef(ref, deBusca) {
             if (naRelacao(ref)) { if (!deBusca) remover(ref); return; }
@@ -871,7 +878,7 @@
             $$('[data-painel]').forEach(function (p) { p.hidden = p.dataset.painel !== m; });
         }
         raiz.addEventListener('click', function (e) {
-            var t = e.target.closest('[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-sug-ref],[data-atalho],[data-levar],#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver');
+            var t = e.target.closest('[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-sug-ref],[data-levar],#ca-atencao-add,#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver');
             if (!t || !raiz.contains(t)) return;
             if (t.dataset.modo) { trocarModo(t.dataset.modo); return; }
             if (t.dataset.seg) {
@@ -885,7 +892,7 @@
             if (t.dataset.addDoc) { adicionarDocumento(t.dataset.addDoc); return; }
             if (t.dataset.addRef) { alternarPorRef(t.dataset.addRef, true); return; }
             if (t.dataset.sugRef) { escolherSugestao(t.dataset.sugRef); return; }
-            if (t.dataset.atalho) { usarAtalho(t.dataset.atalho); return; }
+            if (t.id === 'ca-atencao-add') { adicionarAtencaoVisiveis(); return; }
             if (t.dataset.levar) {
                 trocarModo('digitar');
                 campo.value = fmtDoc(t.dataset.levar);
@@ -893,7 +900,7 @@
                 campo.focus();
                 return;
             }
-            if (t.id === 'ca-limpar') { relacao = []; renderRelacao(); renderCarteira(); renderAtalhos(); return; }
+            if (t.id === 'ca-limpar') { relacao = []; renderRelacao(); renderCarteira(); return; }
             if (t.id === 'ca-mob-ver') { $('#ca-relacao').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
             if (t.id === 'ca-continuar' || t.id === 'ca-mob-continuar') continuar();
         });
@@ -918,9 +925,9 @@
         contarSeg('grupos', grupos.length);
         renderTipos(null);
         renderRelacao();
-        carregarAtalhos();
+        carregarAtencao();
         carregarCarteira();
-        // Contagem do segmento Participantes e nomes para os atalhos, sem esperar o clique.
+        // Contagem do segmento Participantes e nomes para a relação, sem esperar o clique.
         req('/app/consulta/nova/participantes?per_page=' + EXIBIR_CARTEIRA).then(function (j) {
             if (!j.success || participantesIniciais) return;
             var ls = (j.data || []).map(linhaParticipante);
