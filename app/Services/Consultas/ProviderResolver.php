@@ -202,6 +202,7 @@ class ProviderResolver
             app(FonteSaudeService::class),
             app(FonteRegistry::class),
             app(\App\Services\Provedores\RegistroCustoProvedor::class),
+            app(\App\Services\Provedores\RegistroTempoChamada::class),
         );
     }
 }

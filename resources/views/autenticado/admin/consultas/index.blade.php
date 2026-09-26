@@ -291,6 +291,9 @@
                             </td>
                             <td class="px-3 py-2 align-top text-sm text-gray-500 whitespace-nowrap trilha-cel--data" data-label="Última fonte">
                                 {{ optional($lote->ultima)->format('d/m/Y H:i') ?: '—' }}
+                                @if($lote->duracao_ms !== null)
+                                    <div title="Do pedido ao fechamento do lote. Em fonte de duas etapas o lote fecha no protocolo; a entrega do documento está em Tempo por fonte.">levou {{ \App\Support\Duracao::humana($lote->duracao_ms) }}</div>
+                                @endif
                             </td>
                         </tr>
                         <tr class="trilha-fontes" @if(! $_expandir) hidden @endif>
@@ -312,6 +315,9 @@
                                         <tr>
                                             <td class="px-2 py-1.5 text-sm text-gray-500 whitespace-nowrap trilha-fcel--data" data-label="Data">
                                                 {{ optional($linha->consultado_em)->format('d/m/Y H:i') ?: '—' }}
+                                                @if(($linha->tempo_ms ?? null) !== null)
+                                                    <div title="Soma das chamadas desta fonte à origem neste pedido (medido desde 25/09/2026).">{{ \App\Support\Duracao::humana($linha->tempo_ms) }}</div>
+                                                @endif
                                             </td>
                                             @if($lote->alvos > 1)
                                                 <td class="px-2 py-1.5 text-sm trilha-fcel--alvo" data-label="Alvo">

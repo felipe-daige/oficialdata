@@ -76,10 +76,35 @@ return new class extends Migration
             $table->index(['fonte_chave', 'created_at']);
             $table->index('consulta_lote_id');
         });
+
+        // O TEMPO de cada chamada externa (2026-09-25), irmão do ledger de custo e escrito pelo
+        // mesmo `ProviderObservado`. Aqui entra TODA chamada, faturada ou não, e inclusive a que
+        // estourou em exceção: um timeout de 9 min é justamente o dado que a média precisa ver.
+        // Antes disto nenhuma duração era guardada em lugar nenhum — o "quanto demora a matrícula?"
+        // era respondido reconstruindo datas de lote à mão. Ver
+        // docs/plataforma/camada-consultas/tempo-por-fonte.md.
+        Schema::create('fonte_chamadas', function (Blueprint $table) {
+            $table->id();
+            $table->string('provedor', 40);
+            $table->string('slug', 120);
+            $table->string('fonte_chave', 80)->nullable();
+            $table->string('status', 30)->nullable();   // do RespostaProvider; `excecao` = estourou
+            $table->integer('code')->nullable();
+            $table->unsignedInteger('duracao_ms');
+            $table->unsignedBigInteger('consulta_lote_id')->nullable();
+            $table->string('origem', 30)->nullable();
+            // Sem `useCurrent()`: o default do BANCO carimba em horário de SP, e a convenção dos
+            // timestamps persistidos é UTC. Quem grava passa o `now()` do Laravel.
+            $table->timestamp('created_at');
+
+            $table->index(['fonte_chave', 'created_at']);
+            $table->index('consulta_lote_id');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('fonte_chamadas');
         Schema::dropIfExists('provedor_custos');
     }
 };

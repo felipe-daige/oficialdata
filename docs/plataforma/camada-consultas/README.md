@@ -82,6 +82,7 @@ DirectData/cadastral/derivada.
 | **Saúde da origem** — breaker, pendura, entrega diferida, retenção de dinheiro | [`saude-fontes.md`](saude-fontes.md) |
 | **A pausa entre consultas** — throttle global × `pausa_ms`, o precipício do lock e o e-SAJ sem teto | [`pausa-entre-consultas.md`](pausa-entre-consultas.md) |
 | **Diagnóstico por (código, FONTE)** — mesma taxonomia, mensagem por origem | [`diagnostico-por-fonte.md`](diagnostico-por-fonte.md) |
+| **Tempo por fonte** — duração de cada chamada, entrega de duas etapas, tela admin e trilha | [`tempo-por-fonte.md`](tempo-por-fonte.md) |
 | Auto-retry grátis in-job + dedup de chamadas intra-lote | [`auto-retry-e-dedup-intra-lote.md`](auto-retry-e-dedup-intra-lote.md) |
 | Reuso da certidão vigente do acervo (entrega sem reemitir; cobra) | [`reuso-certidao-vigente.md`](reuso-certidao-vigente.md) |
 | Re-falha faturada pelo provedor **não** estorna | [`estorno-retry-fonte-faturada.md`](estorno-retry-fonte-faturada.md) |

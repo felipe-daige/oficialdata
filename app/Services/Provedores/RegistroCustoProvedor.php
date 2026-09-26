@@ -87,6 +87,18 @@ class RegistroCustoProvedor
         return $this->loteId;
     }
 
+    /** A origem marcada pelo {@see contexto()} — lida também pelo `RegistroTempoChamada`. */
+    public function origemAtual(): ?string
+    {
+        return $this->origem;
+    }
+
+    /** A fonte marcada pelo {@see fonte()} — lida também pelo `RegistroTempoChamada`. */
+    public function fonteAtual(): ?string
+    {
+        return $this->fonteChave;
+    }
+
     public function esquecerContexto(): void
     {
         $this->origem = null;

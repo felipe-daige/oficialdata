@@ -683,3 +683,25 @@ it('mostra a hora da fonte, não a da última mexida na linha', function () {
 
     expect($linha->consultado_em->equalTo(\Illuminate\Support\Carbon::parse($em)))->toBeTrue();
 });
+
+it('mostra quanto o pedido levou e quanto cada fonte demorou na origem', function () {
+    \App\Models\ConsultaLote::whereKey($this->loteId)->update([
+        'status' => 'concluido', 'created_at' => now()->subMinutes(10), 'processado_em' => now()->subMinutes(10)->addSeconds(399),
+    ]);
+    \App\Models\FonteChamada::create([
+        'provedor' => 'infosimples', 'slug' => 'receita-federal/pgfn', 'fonte_chave' => 'cnd_federal',
+        'status' => 'sucesso', 'code' => 200, 'duracao_ms' => 125000, 'consulta_lote_id' => $this->loteId,
+        'created_at' => now(),
+    ]);
+
+    $lote = app(TrilhaConsultasService::class)->lotes([])->getCollection()->firstWhere('id', $this->loteId);
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([])->firstWhere('fonte_chave', 'cnd_federal');
+
+    expect($lote->duracao_ms)->toBe(399000)
+        ->and($linha->tempo_ms)->toBe(125000);
+
+    $this->actingAs($this->admin)->get('/app/admin/consultas')
+        ->assertOk()
+        ->assertSee('levou 6 min 39 s')
+        ->assertSee('2 min 5 s');
+});

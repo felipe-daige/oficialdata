@@ -11,7 +11,7 @@ tags: [backlog]
 
 - [x] 2026-09-25 — Matrícula ONR: resposta sem JSON (`code 0`) passa pela conferência no portal antes do estorno, e o pedido aceito fica "Em emissão" até a matrícula chegar, sem o print do portal como documento (lotes #773/#774, [contrato](provedores/infosimples/registradores-matric.md)).
 
-- [ ] 2026-09-25 — Tempo por fonte: gravar a duração de toda chamada no `ProviderObservado` e mostrar média/mediana/p95 por fonte na tela admin (pedido do Felipe; hoje nenhuma duração é guardada).
+- [x] 2026-09-25 — Tempo por fonte: duração de toda chamada gravada no `ProviderObservado` (`fonte_chamadas`), tela `/app/admin/fontes/tempos` com mediana/média/p95 e entrega de duas etapas, e tempo por lote e por fonte na trilha ([spec](plataforma/camada-consultas/tempo-por-fonte.md)).
 
 - [x] 2026-09-25 — Pesquisa prévia de bens passa a gravar o emolumento em `provedor_custos` no débito: R$ 24,52 dos lotes #630/#654 tinham saído do ONR sem linha no ledger, e o saldo derivado ficava maior que o real ([ONR §8](plataforma/rpa/onr-ridigital.md)).
 

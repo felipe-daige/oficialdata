@@ -31,6 +31,7 @@ final class AdminNav
             'fontes' => ['rotulo' => 'Fontes', 'href' => '/app/admin/fontes', 'filhos' => [
                 'fontes' => ['Catálogo e saúde', '/app/admin/fontes'],
                 'pendencias-fontes' => ['Consultas penduradas', '/app/admin/pendencias-fontes'],
+                'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/planos', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],

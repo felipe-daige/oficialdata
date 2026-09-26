@@ -2,11 +2,13 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Models\FonteChamada;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Saude\FonteSaudeService;
 use App\Services\Provedores\RegistroCustoProvedor;
+use App\Services\Provedores\RegistroTempoChamada;
 
 /**
  * Decorator que observa a SAÚDE da origem em toda chamada ao provedor
@@ -32,6 +34,7 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
         private FonteSaudeService $saude,
         private FonteRegistry $registry,
         private RegistroCustoProvedor $custo,
+        private ?RegistroTempoChamada $tempo = null,
     ) {}
 
     public function nome(): string
@@ -41,11 +44,28 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        $resposta = $this->interno->consultar($slug, $params);
-
         // Slug sem fonte conhecida (endpoint chamado fora do catálogo, ex.: probe de descoberta)
         // não tem linha em `integracao_statuses` — não há status a publicar.
         $chave = $this->registry->chavePorSlug($slug, $this->interno->nome());
+
+        // Tempo de TODA chamada, inclusive a que estoura: o timeout é o caso que mais pesa na
+        // espera do cliente, e medir só as que responderam mostraria a origem mais rápida do que
+        // ela é. Ver docs/plataforma/camada-consultas/tempo-por-fonte.md.
+        $inicio = hrtime(true);
+
+        try {
+            $resposta = $this->interno->consultar($slug, $params);
+        } catch (\Throwable $e) {
+            $this->tempo?->registrar(
+                $this->interno->nome(), $slug, $chave, FonteChamada::STATUS_EXCECAO, null, $this->msDesde($inicio),
+            );
+
+            throw $e;
+        }
+
+        $this->tempo?->registrar(
+            $this->interno->nome(), $slug, $chave, $resposta->status, $resposta->httpCode, $this->msDesde($inicio),
+        );
 
         if ($chave !== null) {
             $this->saude->registrar($chave, $resposta, $this->documentoDe($params));
@@ -85,6 +105,11 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
      * de guardar). Sem documento nos params — caso de fonte endereçada por número de processo ou
      * chave de acesso — devolve o identificador do próprio alvo, que serve igual para o dedup.
      */
+    private function msDesde(int|float $inicio): int
+    {
+        return (int) round((hrtime(true) - $inicio) / 1_000_000);
+    }
+
     private function documentoDe(array $params): string
     {
         foreach (['cnpj', 'cpf', 'documento', 'numero_processo', 'nfe', 'cte', 'placa', 'sql'] as $campo) {

@@ -1247,6 +1247,9 @@ Route::middleware([
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'index'])->name('index');
+            // Quanto cada fonte demora (chamada à origem e entrega de duas etapas). Antes do
+            // `/{chave}` para o literal não ser lido como chave de fonte.
+            Route::get('/tempos', \App\Http\Controllers\Dashboard\AdminTemposFontesController::class)->name('tempos');
             // Painel de edição sob demanda: o índice só traz inline o form da fonte com problema.
             Route::get('/{chave}/edicao', [\App\Http\Controllers\Dashboard\AdminFontesController::class, 'edicao'])
                 ->name('edicao')->where('chave', '[a-z0-9_\-]+');

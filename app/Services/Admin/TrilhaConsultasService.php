@@ -73,6 +73,8 @@ class TrilhaConsultasService
                 l.status,
                 l.origem,
                 l.creditos_cobrados,
+                l.created_at AS lote_criado_em,
+                l.processado_em AS lote_processado_em,
                 u.name AS user_nome,
                 u.email AS user_email,
                 count(*) AS fontes,
@@ -82,7 +84,7 @@ class TrilhaConsultasService
                 bool_or(x.meta->>'billable' = 'true') AS teve_billable,
                 max(r.consultado_em) AS ultima
             {$base}
-            GROUP BY l.id, l.user_id, l.status, l.origem, l.creditos_cobrados, u.name, u.email
+            GROUP BY l.id, l.user_id, l.status, l.origem, l.creditos_cobrados, l.created_at, l.processado_em, u.name, u.email
             ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC
             LIMIT {$porPagina} OFFSET {$offset}", $bind);
 
@@ -171,6 +173,7 @@ class TrilhaConsultasService
     private function atribuirCusto(\Illuminate\Support\Collection $linhas): \Illuminate\Support\Collection
     {
         $custos = $this->custoDoProvedor($linhas->pluck('lote_id')->unique()->values()->all());
+        $tempos = $this->tempoDasChamadas($linhas->pluck('lote_id')->unique()->values()->all());
 
         // Quantas linhas disputam o mesmo par (lote, fonte). Uma só → atribuição exata.
         $disputa = $linhas->countBy(fn ($l) => $l->lote_id.'|'.$l->fonte_chave);
@@ -185,9 +188,43 @@ class TrilhaConsultasService
             // A sequência só diz algo quando houve MAIS DE UMA chamada: uma só já está na coluna
             // Código, e repeti-la ali viraria ruído em toda linha da tela.
             $linha->codigos_chamadas = $exato && count($doPar['codigos']) > 1 ? $doPar['codigos'] : null;
+
+            // Tempo pela MESMA regra do custo: `fonte_chamadas` também só tem (lote, fonte). Num lote
+            // de vários alvos a linha fica `null` em vez de ratear.
+            $tempoDoPar = $tempos[$linha->lote_id][$linha->fonte_chave] ?? null;
+            $linha->tempo_ms = $tempoDoPar !== null && $disputa[$linha->lote_id.'|'.$linha->fonte_chave] === 1
+                ? $tempoDoPar
+                : null;
         }
 
         return $linhas;
+    }
+
+    /**
+     * Quanto as chamadas de cada (lote, fonte) somaram em `fonte_chamadas` — medido só a partir de
+     * 2026-09-25, quando a tabela nasceu.
+     *
+     * @param  list<int>  $loteIds
+     * @return array<int, array<string, int>>
+     */
+    private function tempoDasChamadas(array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        $porLote = [];
+
+        foreach (DB::table('fonte_chamadas')
+            ->selectRaw('consulta_lote_id, fonte_chave, SUM(duracao_ms) AS soma')
+            ->whereIn('consulta_lote_id', $loteIds)
+            ->whereNotNull('fonte_chave')
+            ->groupBy('consulta_lote_id', 'fonte_chave')
+            ->get() as $linha) {
+            $porLote[(int) $linha->consulta_lote_id][$linha->fonte_chave] = (int) $linha->soma;
+        }
+
+        return $porLote;
     }
 
     /**
@@ -282,6 +319,14 @@ class TrilhaConsultasService
             'estornado' => $estornado,
             'margem' => $medido ? round($cobrado - $custo, 2) : null,
             'ultima' => $r->ultima ? \Illuminate\Support\Carbon::parse($r->ultima) : null,
+            // Do pedido ao fechamento do lote — existe para trás, porque as duas datas sempre foram
+            // gravadas. Lote em andamento fica `null`: medir até "agora" seria um número que muda
+            // a cada recarga. Fonte de duas etapas fecha o lote no protocolo, então isto é a espera
+            // da tela; a entrega do documento está em /app/admin/fontes/tempos.
+            'duracao_ms' => ($r->lote_criado_em && $r->lote_processado_em)
+                ? max(0, (int) \Illuminate\Support\Carbon::parse($r->lote_criado_em)
+                    ->diffInMilliseconds(\Illuminate\Support\Carbon::parse($r->lote_processado_em)))
+                : null,
         ];
     }
 
