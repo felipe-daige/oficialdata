@@ -343,11 +343,6 @@ tr.is-on .ca-cx svg { display: block; }
     .ca-previa-campos > div:nth-child(-n+2) { border-bottom: 1px solid var(--ca-line); }
     .ca-col-doc { display: none; }
     .ca-tabela td, .ca-tabela th { padding-left: 10px; padding-right: 10px; }
-    /* Quatro segmentos não cabem numa linha em 358px: vira grade 2×2. */
-    .ca-seg { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-    .ca .ca-seg button { padding: 7px 8px; border-bottom: 1px solid var(--ca-line); }
-    .ca .ca-seg button:nth-child(2n) { border-right: 0; }
-    .ca .ca-seg button:nth-last-child(-n+2) { border-bottom: 0; }
     .ca-previa-rod .ca-btn-pri { width: 100%; }
 }
 
