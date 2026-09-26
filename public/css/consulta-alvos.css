@@ -416,3 +416,10 @@ tr.is-on .ca-cx svg { display: block; }
     .ca-tabela tbody tr[data-ref] .ca-motivo { margin-top: 2px; }
     .ca-tabela tbody tr[data-ref] .ca-identificacao-ver { order: 5; }
 }
+
+/* Celular: os segmentos da carteira em GRADE 2×2, todos à vista. Faixa com rolagem lateral
+   escondia "Participantes" e "Grupos" sem nada indicando que havia mais para o lado. */
+@media (max-width: 640px) {
+    .ca-seg { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+    .ca .ca-seg button { flex: none; min-height: 44px; white-space: normal; }
+}
