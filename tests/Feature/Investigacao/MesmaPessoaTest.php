@@ -83,8 +83,105 @@ it('a declaração de pessoa citada carrega o sentinela, nunca uma máscara', fu
 
     expect($renomeados)->toBe(['info_pessoa_relacionada_x' => 'pf_16823362987'])
         ->and($nos)->not->toHaveKey('info_pessoa_relacionada_x')
-        ->and($nos['pf_16823362987']['meta']['mesma_pessoa'])
-        ->toBe('Também citada como LENITA ATANAZIO DE CAMPOS');
+        // O card fica com o nome mais completo das duas origens, e o outro não some.
+        ->and($nos['pf_16823362987']['rotulo'])->toBe('LENITA ATANAZIO DE CAMPOS')
+        ->and($nos['pf_16823362987']['meta']['tambem_aparece_como'])->toBe('LENITA DE CAMPOS')
+        // O nome veio do AGREGADOR: rotulá-lo "Nome na Receita" seria procedência falsa.
+        ->and($nos['pf_16823362987']['meta'])->not->toHaveKey('nome_origem');
+});
+
+/**
+ * O caso Lenita pelo lado do QSA: a Receita publica a sócia MASCARADA, e o CPF inteiro dela já
+ * está no quadro porque o agregador a trouxe como mãe da investigada.
+ *
+ * @return array{0: array<string, array<string,mixed>>, 1: array<string, array<string,mixed>>}
+ */
+function quadroSociaMascarada(string $nomeSocia = 'LENITA DE CAMPOS', string $nomeMae = 'LENITA ATANAZIO DE CAMPOS', bool $mesmaEmpresa = false): array
+{
+    $mascara = ParticipacaoSocietaria::mascara('16823362987');
+    $socia = app(GrafoService::class)->idMascarado($mascara, $nomeSocia);
+
+    $nos = [
+        $socia => [
+            'id' => $socia, 'estado' => GrafoService::NO_INCOMPLETO, 'tipo_informacao' => null,
+            'documento' => null, 'rotulo' => $nomeSocia, 'sub' => 'CPF '.$mascara,
+            'meta' => ['qualificacao' => 'Sócio-Administrador'], 'nivel' => 2,
+            'mascara' => $mascara, 'tipo_pessoa' => 'PF', 'alvo' => null, 'bem' => null,
+        ],
+        'pf_16823362987' => nosMesmaPessoa(nomeComCpf: $nomeMae)['pf_16823362987'],
+        'pj_45675379000178' => [
+            'id' => 'pj_45675379000178', 'estado' => 'consultavel', 'documento' => '45675379000178',
+            'rotulo' => 'DEVECCHI & CAMPOS LTDA', 'meta' => [], 'mascara' => null, 'tipo_pessoa' => 'PJ',
+        ],
+    ];
+
+    $arestas = [
+        'a1' => ['id' => 'a1', 'de' => $socia, 'para' => 'pj_45675379000178', 'vinculo' => 'socio'],
+    ];
+
+    if ($mesmaEmpresa) {
+        $arestas['a2'] = ['id' => 'a2', 'de' => 'pf_16823362987', 'para' => 'pj_45675379000178', 'vinculo' => 'socio'];
+    }
+
+    return [$nos, $arestas];
+}
+
+it('identifica sozinho a sócia mascarada cujo CPF já está no quadro com nome compatível', function () {
+    [$nos, $arestas] = quadroSociaMascarada();
+    $socia = array_key_first($nos);
+
+    [$nos, $renomeados] = chamarPrivado('promoverPeloQuadro', [$nos, $arestas, []]);
+
+    expect($renomeados)->toBe([$socia => 'pf_16823362987'])
+        ->and($nos)->not->toHaveKey($socia)
+        ->and($nos['pf_16823362987']['identificacao']['origem'])->toBe('automatica')
+        ->and($nos['pf_16823362987']['identificacao']['no_id'])->toBe($socia)
+        ->and($nos['pf_16823362987']['identificacao']['nome'])->toBe('LENITA DE CAMPOS')
+        ->and($nos['pf_16823362987']['rotulo'])->toBe('LENITA ATANAZIO DE CAMPOS')
+        ->and($nos['pf_16823362987']['meta']['nome_origem'])->toBe('LENITA DE CAMPOS')
+        ->and($nos['pf_16823362987']['meta']['tambem_aparece_como'])->toBe('LENITA DE CAMPOS');
+});
+
+it('identifica pela mesma sociedade mesmo quando o cadastro abrevia o nome a um token', function () {
+    // "Lucia" não passa em `abreviacao()` (um nome só casaria com toda Lucia do país). O que
+    // decide aqui é a SOCIEDADE: a base da Receita já aponta este CPF como sócio da empresa.
+    [$nos, $arestas] = quadroSociaMascarada('LENITA ATANAZIO DE CAMPOS', 'Lenita', mesmaEmpresa: true);
+
+    [$nos, $renomeados] = chamarPrivado('promoverPeloQuadro', [$nos, $arestas, []]);
+
+    expect($renomeados)->toHaveCount(1)
+        ->and($nos['pf_16823362987']['rotulo'])->toBe('LENITA ATANAZIO DE CAMPOS')
+        ->and($nos['pf_16823362987']['meta']['tambem_aparece_como'])->toBe('Lenita');
+});
+
+it('não identifica sozinho quando só a máscara bate', function () {
+    // Nome incompatível e nenhuma sociedade em comum: sobra ~1 em 1.000, e a tela pergunta.
+    [$nos, $arestas] = quadroSociaMascarada('LENITA DE CAMPOS', 'MARIA SOUZA');
+
+    [$nos, $renomeados] = chamarPrivado('promoverPeloQuadro', [$nos, $arestas, []]);
+
+    expect($renomeados)->toBe([])
+        ->and($nos['pf_16823362987'])->not->toHaveKey('identificacao');
+});
+
+it('não identifica sozinho quando dois CPFs do quadro têm a mesma máscara', function () {
+    [$nos, $arestas] = quadroSociaMascarada();
+    $nos['pf_99923362930'] = ['id' => 'pf_99923362930', 'documento' => '99923362930', 'rotulo' => 'LENITA DE CAMPOS']
+        + $nos['pf_16823362987'];
+
+    [, $renomeados] = chamarPrivado('promoverPeloQuadro', [$nos, $arestas, []]);
+
+    expect($renomeados)->toBe([]);
+});
+
+it('não identifica sozinho o CPF que o usuário já recusou para aquela sócia', function () {
+    [$nos, $arestas] = quadroSociaMascarada();
+    $socia = $nos[array_key_first($nos)];
+    $chave = $socia['mascara'].'|'.NomeCanonico::normalizar($socia['rotulo']);
+
+    [, $renomeados] = chamarPrivado('promoverPeloQuadro', [$nos, $arestas, [$chave => ['16823362987']]]);
+
+    expect($renomeados)->toBe([]);
 });
 
 it('declaração de sócio mascarado não funde citação homônima', function () {

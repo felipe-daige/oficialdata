@@ -9405,6 +9405,17 @@
         }
 
         function blocoIdentidadeConfirmada(no) {
+            if (no.identificacao.origem === 'automatica') {
+                return '<div class="inv-secao">'
+                    + '<div class="inv-secao-titulo">Identidade</div>'
+                    + '<p class="inv-dica">O sócio que a Receita publica como '
+                    + esc(no.identificacao.nome || '') + ' foi reconhecido como este CPF. '
+                    + esc(no.identificacao.motivo || '') + '</p>'
+                    + '<button type="button" class="inv-btn" data-inv-desfazer-identidade>Não é a mesma pessoa</button>'
+                    + '<p class="inv-erro" data-inv-desfazer-erro hidden></p>'
+                    + '</div>';
+            }
+
             if (no.identificacao.origem !== 'confirmada') { return ''; }
 
             return '<div class="inv-secao">'
@@ -9739,10 +9750,11 @@
                 erro.hidden = true;
 
                 try {
-                    await postJson('/app/investigacao/' + st.id + '/identificar', {
-                        no_id: no.identificacao.no_id,
-                        acao: 'desfazer',
-                    });
+                    // Inferência automática não tem declaração para apagar: a resposta é a recusa,
+                    // guardada, que devolve o sócio ao incompleto e não volta a inferir.
+                    await postJson('/app/investigacao/' + st.id + '/identificar', no.identificacao.origem === 'automatica'
+                        ? { no_id: no.identificacao.no_id, documento: no.identificacao.documento, acao: 'recusar' }
+                        : { no_id: no.identificacao.no_id, acao: 'desfazer' });
                     fecharQuadroInformacoes(no.id);
                     await recarregar();
                     status('identificação desfeita');
@@ -13906,6 +13918,7 @@
                 identificado: 'Identidade',
                 sugestao_identidade: 'Possível identidade',
                 nome_origem: 'Nome na Receita',
+                tambem_aparece_como: 'Também aparece como',
                 obito: 'Óbito',
                 conferencia_qsa: 'Conferência',
             };

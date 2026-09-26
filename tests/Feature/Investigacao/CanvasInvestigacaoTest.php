@@ -1526,20 +1526,23 @@ it('caminha pelo sócio identificado durante a derivação e traz as outras empr
  * chama a pessoa de "Lucia"; a Receita publica "LUCIA ELIZABETE DEVECCHI". Nome não é chave de
  * identidade — e enquanto foi, o nó ficou incompleto para sempre com o CPF desenhado ao lado.
  */
-function redeComSocioMascaradoDaRaiz(User $user): void
+function redeComSocioMascaradoDaRaiz(User $user, string $nomeNoCadastro = 'Beth'): void
 {
+    // O padrão é um APELIDO ("Beth"), não o primeiro nome: com "Lucia" o quadro identifica o sócio
+    // sozinho (`GrafoService::promoverPeloQuadro`), e os testes que exercitam a pergunta, a
+    // confirmação e a expansão do nó mascarado precisam dele incompleto.
     $cliente = Cliente::create([
         'user_id' => $user->id,
         'tipo_pessoa' => 'PF',
         'documento' => '08403652178',
-        'razao_social' => 'Lucia',
+        'razao_social' => $nomeNoCadastro,
     ]);
 
     $participante = Participante::create([
         'cliente_id' => $cliente->id,
         'user_id' => $user->id,
         'documento' => '08403652178',
-        'razao_social' => 'Lucia',
+        'razao_social' => $nomeNoCadastro,
     ]);
 
     BemEncontrado::create([
@@ -1581,21 +1584,87 @@ function investigacaoDaRede(User $user): Investigacao
     ]);
 }
 
-it('sugere o CPF que já está no quadro quando a máscara bate e o nome não, sem promover sozinho', function () {
+it('identifica sozinho o sócio mascarado quando o CPF do quadro é sócio da mesma empresa', function () {
+    // A máscara sozinha vale ~1 em 1.000. Aqui ela vem com a SOCIEDADE: a base da Receita já diz
+    // que a raiz é sócia desta empresa, e o QSA da empresa publica um sócio com a máscara da raiz.
+    // Perguntar isso ao usuário era pedir que ele confirmasse o que o próprio quadro já prova.
+    $user = usuarioInvestigacao();
+    redeComSocioMascaradoDaRaiz($user, 'Lucia');
+    $noId = app(GrafoService::class)->idMascarado('***036521**', 'LUCIA ELIZABETE DEVECCHI');
+
+    $grafo = app(GrafoService::class)->montar($user->id, '08403652178', investigacaoDaRede($user));
+    $porId = collect($grafo['nos'])->keyBy('id');
+    $raiz = $porId->get('pf_08403652178');
+
+    expect($porId->has($noId))->toBeFalse()
+        ->and(collect($grafo['nos'])->where('estado', GrafoService::NO_INCOMPLETO))->toBeEmpty()
+        ->and($raiz['identificacao']['origem'])->toBe('automatica')
+        ->and($raiz['identificacao']['no_id'])->toBe($noId)
+        // O card mostra o nome civil da Receita; o apelido do cadastro continua visível.
+        ->and($raiz['rotulo'])->toBe('LUCIA ELIZABETE DEVECCHI')
+        ->and($raiz['meta']['tambem_aparece_como'])->toBe('Lucia')
+        // Nada foi declarado em nome do usuário: a inferência é refeita a cada abertura.
+        ->and(IdentidadeDeclarada::count())->toBe(0);
+
+    // A sociedade continua desenhada — e uma vez só.
+    expect($grafo['arestas'])->toHaveCount(1)
+        ->and($grafo['arestas'][0]['de'])->toBe('pf_08403652178')
+        ->and($grafo['arestas'][0]['para'])->toBe('pj_18191717000123');
+});
+
+it('"não é a mesma pessoa" no sócio identificado sozinho devolve o nó ao incompleto e não volta a inferir', function () {
+    $user = usuarioInvestigacao();
+    redeComSocioMascaradoDaRaiz($user, 'Lucia');
+    $investigacao = investigacaoDaRede($user);
+    $noId = app(GrafoService::class)->idMascarado('***036521**', 'LUCIA ELIZABETE DEVECCHI');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/identificar', [
+            'no_id' => $noId, 'documento' => '08403652178', 'acao' => 'recusar',
+        ])->assertOk();
+
+    $porId = collect(app(GrafoService::class)->montar($user->id, '08403652178', $investigacao->fresh())['nos'])->keyBy('id');
+
+    expect($porId->get($noId)['estado'])->toBe(GrafoService::NO_INCOMPLETO)
+        ->and($porId->get($noId)['sugestoes'] ?? [])->toBe([])
+        ->and($porId->get('pf_08403652178'))->not->toHaveKey('identificacao');
+});
+
+it('o QSA vazio de uma consulta mais nova não apaga os sócios que a anterior publicou', function () {
+    // Investigação 4 (2026-09-25): a CND Federal de setembro gravou `qsa: []` para a empresa da
+    // família, e o quadro perdeu as duas sócias — com elas, o cruzamento mãe-sócia.
+    $user = usuarioInvestigacao();
+    config()->set('rfb.enriquecimento_max', 0);
+    redeComSocioMascaradoDaRaiz($user, 'Lucia');
+    $empresa = Cliente::where('documento', '18191717000123')->firstOrFail();
+
+    resultadoDeConsultaNoCanvas($user, null, $empresa, [
+        'razao_social' => 'SOCIEDADE ALVO',
+        'qsa' => [],
+    ])->update(['consultado_em' => now()->addMinute()]);
+
+    $grafo = app(GrafoService::class)->montar($user->id, '08403652178', investigacaoDaRede($user));
+    $empresaNo = collect($grafo['nos'])->firstWhere('id', 'pj_18191717000123');
+
+    expect($empresaNo['qsa_total'])->toBe(1)
+        ->and(collect($grafo['nos'])->firstWhere('id', 'pf_08403652178')['identificacao']['origem'])->toBe('automatica');
+});
+
+it('só sugere o CPF do quadro quando o cadastro chama a pessoa por outro nome', function () {
+    // "Beth" não é abreviação de LUCIA ELIZABETE DEVECCHI: sem o mesmo primeiro nome, máscara e
+    // sociedade não bastam para afirmar identidade — a tela pergunta.
     $user = usuarioInvestigacao();
     redeComSocioMascaradoDaRaiz($user);
 
     $grafo = app(GrafoService::class)->montar($user->id, '08403652178', investigacaoDaRede($user));
     $mascarado = collect($grafo['nos'])->first(fn ($no) => $no['estado'] === GrafoService::NO_INCOMPLETO);
 
-    // 🔴 Continua incompleto: máscara sozinha vale ~1 em 1.000 e este quadro decide penhora.
     expect($mascarado)->not->toBeNull()
         ->and($mascarado['documento'])->toBeNull()
         ->and($mascarado['sugestoes'])->toHaveCount(1)
         ->and($mascarado['sugestoes'][0]['documento'])->toBe('08403652178')
-        ->and($mascarado['sugestoes'][0]['nome'])->toBe('Lucia')
         ->and($mascarado['sugestoes'][0]['origem'])->toBe('raiz')
-        ->and($mascarado['meta']['sugestao_identidade'])->toBe('Pode ser Lucia');
+        ->and($mascarado['meta']['sugestao_identidade'])->toBe('Pode ser Beth');
 });
 
 it('promove o nó ao confirmar a identidade, junta com o nó que já existia e leva a aresta junto', function () {

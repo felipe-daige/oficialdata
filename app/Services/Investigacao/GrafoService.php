@@ -58,7 +58,10 @@ use Illuminate\Support\Facades\DB;
  *      investigação e re-conferido contra a máscara a cada abertura);
  *   2. **o cadastro dele já tem** alguém com a mesma máscara E o mesmo nome canônico
  *      (`promoverMascarados()`, automático porque o par é inequívoco);
- *   3. **a máscara bate com alguém conhecido, mas o nome não** — aí ninguém promove nada:
+ *   2b. **o CPF inteiro já está desenhado no quadro**, com a mesma máscara, e a evidência fecha:
+ *      é sócio da MESMA empresa pela base da RFB, ou o nome é a mesma pessoa abreviada
+ *      (`promoverPeloQuadro()`, automático e desfazível por recusa — 2026-09-25);
+ *   3. **a máscara bate com alguém conhecido, mas o resto não fecha** — aí ninguém promove nada:
  *      `sugerirIdentidades()` anexa a sugestão ao nó e a tela pergunta. Nome não é chave de
  *      identidade: a mesma pessoa é `LUCIA ELIZABETE DEVECCHI` na RFB e `Lucia` no cadastro do
  *      usuário, e exigir igualdade deixava o nó incompleto para sempre — inclusive quando o CPF
@@ -1938,6 +1941,8 @@ class GrafoService
 
         [$nos, $declarados] = $this->aplicarIdentificacoes($nos, $declaracoes['confirmadas']);
         [$nos, $promovidos] = $this->promoverMascarados($nos, $cadastro);
+        [$nos, $inferidos] = $this->promoverPeloQuadro($nos, $arestas, $declaracoes['recusadas']);
+        $promovidos += $inferidos;
         $nos = $this->sugerirIdentidades($nos, $cadastro, $declaracoes['recusadas']);
 
         // Pessoa CITADA sem documento (parente, filiação) que é alguém já desenhado com CPF. Roda
@@ -4530,6 +4535,27 @@ class GrafoService
             $temCadastro = array_key_exists('razao_social', $dados) || array_key_exists('qsa', $dados);
             $temSintegra = is_array($dados['sintegra'] ?? null);
 
+            // 🔴 QSA vazio no snapshot mais novo NÃO apaga o QSA publicado num snapshot anterior.
+            //
+            // Investigação 4 (2026-09-25): a CND Federal de 04/09 rodou o cadastro de base num
+            // worker que ainda recortava o "bloco enriquecido" da Análise Fiscal, e gravou
+            // `qsa: []` para a DEVECCHI & CAMPOS. Esta leitura pega o mais recente — e o quadro
+            // perdeu as duas sócias de uma vez: a Lenita sumiu, e com ela o cruzamento
+            // mãe-sócia que o usuário tinha confirmado. Sociedade limitada não fica sem sócio;
+            // lista vazia depois de lista cheia é snapshot mutilado, não saída de sócio. Sócio que
+            // SAIU de verdade some quando a origem publica um QSA não vazio sem ele — esse caminho
+            // continua valendo, porque só o `[]` é tratado como lacuna.
+            if ($temCadastro
+                && isset($cadastrosLidos[$doc])
+                && $mapa[$doc]['qsa'] === []
+                && is_array($dados['qsa'] ?? null)) {
+                $anterior = array_values(array_filter((array) $dados['qsa'], fn ($s) => is_array($s)));
+
+                if ($anterior !== []) {
+                    $mapa[$doc]['qsa'] = $anterior;
+                }
+            }
+
             if ($temCadastro && ! isset($cadastrosLidos[$doc])) {
                 $fichaCadastro = $this->fichasPublicas->paraGrafo($dados);
 
@@ -4588,10 +4614,13 @@ class GrafoService
 
                 $ficha = (array) ($cadastros[$cnpj]['ficha'] ?? []);
 
+                // QSA `[]` também é lacuna: é o que um snapshot mutilado deixa (ver
+                // `cadastrosPorDocumento()`), e a ficha pública desfaz a dúvida de graça.
                 return empty($ficha['razao_social'])
                     || (empty($ficha['telefone_1']) && empty($ficha['telefone_2']))
                     || empty($ficha['email'])
-                    || empty($ficha['endereco']);
+                    || empty($ficha['endereco'])
+                    || ($cadastros[$cnpj]['qsa'] ?? null) === [];
             },
         ));
         // O orçamento vai INTEIRO para o lote, que o decrementa pelo que gastar de fato. Contar
@@ -4610,16 +4639,18 @@ class GrafoService
                 }
             }
 
+            $qsaPublico = array_key_exists('qsa', $dados)
+                ? array_values(array_filter((array) $dados['qsa'], fn ($socio) => is_array($socio)))
+                : null;
+            $qsaLocal = $cadastros[$cnpj]['qsa'] ?? null;
+
             $cadastros[$cnpj] = [
                 'ficha' => $existente,
-                'qsa' => is_array($cadastros[$cnpj]['qsa'] ?? null)
-                    ? $cadastros[$cnpj]['qsa']
-                    : (array_key_exists('qsa', $dados)
-                    ? array_values(array_filter(
-                        (array) $dados['qsa'],
-                        fn ($socio) => is_array($socio),
-                    ))
-                    : null),
+                // O local vence, menos quando é `[]` e a origem publica sócios: aí o local é o
+                // snapshot mutilado, não a empresa sem sócio.
+                'qsa' => is_array($qsaLocal) && ($qsaLocal !== [] || ! $qsaPublico)
+                    ? $qsaLocal
+                    : $qsaPublico,
             ];
         }
 
@@ -4818,10 +4849,7 @@ class GrafoService
                 // nome que a Receita publica entra como observação — os dois costumam divergir.
                 $nos[$novoId]['identificacao'] = $identificacao;
                 $nos[$novoId]['meta']['identificado'] = 'Identidade confirmada por você';
-
-                if (NomeCanonico::normalizar((string) $no['rotulo']) !== NomeCanonico::normalizar((string) $nos[$novoId]['rotulo'])) {
-                    $nos[$novoId]['meta']['nome_origem'] = (string) $no['rotulo'];
-                }
+                $nos[$novoId] = $this->adotarNomeMaisCompleto($nos[$novoId], (string) $no['rotulo'], true);
             } else {
                 $nos[$novoId] = $no;
                 $nos[$novoId]['id'] = $novoId;
@@ -4903,6 +4931,174 @@ class GrafoService
         }
 
         return [$nos, $renomeados];
+    }
+
+    /**
+     * Sócio mascarado cujo CPF inteiro JÁ ESTÁ DESENHADO no quadro vira aquele nó sem perguntar —
+     * quando a evidência fecha sozinha.
+     *
+     * A máscara esconde 5 dígitos (2 deles verificadores): sozinha, vale ~1 em 1.000. O que a
+     * torna prova é o que vem junto, e são duas combinações:
+     *
+     * 1. **Máscara + a mesma sociedade.** A base da RFB já diz que o CPF do quadro é sócio desta
+     *    empresa, e o QSA da empresa publica um sócio com a máscara desse CPF. É o caso da
+     *    investigação 4: a raiz (Lucia) reaparecendo no QSA da DEVECCHI & CAMPOS como `LUCIA
+     *    ELIZABETE DEVECCHI`. Exige também o mesmo primeiro nome e a mesma marca geracional — pai e
+     *    filho sócios da mesma empresa com máscaras iguais é improvável, mas não impossível.
+     * 2. **Máscara + nome compatível** ({@see NomeCompativel::abreviacao()}): a Lenita que o
+     *    agregador trouxe COM CPF como mãe da investigada e a `LENITA DE CAMPOS` do QSA.
+     *
+     * O candidato tem de ser ÚNICO e tem de estar no QUADRO. Candidato só do cadastro do usuário
+     * não entra aqui: fora da rede, sobra máscara + nome, e isso continua sendo pergunta
+     * ({@see sugerirIdentidades()}).
+     *
+     * Não grava nada: a inferência é refeita a cada abertura, como todo fato do quadro. Recusa
+     * guardada vence ("não é ela" uma vez basta), e o nó sai marcado `origem: automatica` para a
+     * tela oferecer o desfazer.
+     *
+     * @param  array<string, array<string,mixed>>  $nos
+     * @param  array<string, array<string,mixed>>  $arestas
+     * @param  array<string, list<string>>  $recusadas  `máscara|nome canônico` => documentos descartados
+     * @return array{0: array<string, array<string,mixed>>, 1: array<string, string>}
+     */
+    private function promoverPeloQuadro(array $nos, array $arestas, array $recusadas): array
+    {
+        $mascarados = array_filter(
+            $nos,
+            fn ($n) => $n['estado'] === self::NO_INCOMPLETO
+                && $n['mascara']
+                && ($n['tipo_pessoa'] ?? null) !== 'PJ'
+                && ($n['exige_confirmacao'] ?? false) !== true,
+        );
+
+        if ($mascarados === []) {
+            return [$nos, []];
+        }
+
+        $doQuadro = [];
+
+        foreach ($nos as $id => $outro) {
+            $documento = $outro['documento'] ?? null;
+
+            if (! is_string($documento) || strlen($documento) !== 11 || $this->texto($outro['rotulo'] ?? null) === null) {
+                continue;
+            }
+
+            $mascara = ParticipacaoSocietaria::mascara($documento);
+
+            if ($mascara !== null) {
+                $doQuadro[$mascara][$documento] = (string) $id;
+            }
+        }
+
+        // Quem é ligado a quem por vínculo SOCIETÁRIO, nos dois sentidos. A caminhada desenha
+        // pessoa → empresa (dump da RFB) e sócio → empresa (QSA); o sentido não importa aqui.
+        $societarios = [
+            Bem::VINCULO_SOCIO, Bem::VINCULO_EX_SOCIO,
+            Bem::VINCULO_ADMINISTRADOR, Bem::VINCULO_EX_ADMINISTRADOR,
+        ];
+        $empresasDe = [];
+
+        foreach ($arestas as $aresta) {
+            if (! in_array($aresta['vinculo'] ?? null, $societarios, true)) {
+                continue;
+            }
+
+            $empresasDe[(string) $aresta['de']][(string) $aresta['para']] = true;
+            $empresasDe[(string) $aresta['para']][(string) $aresta['de']] = true;
+        }
+
+        $renomeados = [];
+
+        foreach ($mascarados as $id => $no) {
+            $candidatos = $doQuadro[$no['mascara']] ?? [];
+
+            foreach ($recusadas[$this->chaveMascarado($no)] ?? [] as $recusado) {
+                unset($candidatos[$recusado]);
+            }
+
+            if (count($candidatos) !== 1) {
+                continue;
+            }
+
+            $documento = (string) array_key_first($candidatos);
+            $alvoId = (string) reset($candidatos);
+
+            if (! isset($nos[$alvoId]) || isset($nos[$alvoId]['identificacao'])) {
+                continue;
+            }
+
+            $nomeMascarado = (string) $no['rotulo'];
+            $nomeQuadro = (string) $nos[$alvoId]['rotulo'];
+
+            $mesmaSociedade = array_intersect_key($empresasDe[(string) $id] ?? [], $empresasDe[$alvoId] ?? []) !== []
+                && NomeCompativel::maisCompleto($nomeMascarado, $nomeQuadro) !== null;
+            $nomeCompativel = NomeCanonico::normalizar($nomeMascarado) === NomeCanonico::normalizar($nomeQuadro)
+                || NomeCompativel::abreviacao($nomeMascarado, $nomeQuadro);
+
+            if (! $mesmaSociedade && ! $nomeCompativel) {
+                continue;
+            }
+
+            $motivo = $mesmaSociedade
+                ? 'O CPF parcial que a Receita publica no quadro societário bate com este CPF, e a base da Receita já o aponta como sócio da mesma empresa.'
+                : 'O CPF parcial que a Receita publica bate com este CPF, e os nomes são a mesma pessoa escrita de formas diferentes.';
+
+            $nos[$alvoId]['identificacao'] = [
+                'no_id' => (string) $id,
+                'documento' => $documento,
+                'origem' => 'automatica',
+                'mascara' => (string) $no['mascara'],
+                'nome' => $nomeMascarado,
+                'motivo' => $motivo,
+            ];
+            $nos[$alvoId]['meta']['identificado'] = 'Identificado automaticamente pelo CPF parcial';
+            $nos[$alvoId] = $this->adotarNomeMaisCompleto($nos[$alvoId], $nomeMascarado, true);
+
+            $renomeados[(string) $id] = $alvoId;
+            unset($nos[$id]);
+        }
+
+        return [$nos, $renomeados];
+    }
+
+    /**
+     * Duas grafias da MESMA pessoa, já identificada: o card mostra a mais completa e guarda a
+     * outra como "também aparece como". Nunca decide identidade — só nome exibido.
+     *
+     * `nome_origem` ("Nome na Receita") só é escrito quando o outro nome É o da Receita — o QSA.
+     * O agregador também escreve nomes, e rotulá-los como Receita era afirmar procedência falsa.
+     * Some quando coincide com o nome exibido: repetir o título do card não informa nada.
+     *
+     * @param  array<string,mixed>  $no
+     * @return array<string,mixed>
+     */
+    private function adotarNomeMaisCompleto(array $no, string $outroNome, bool $daReceita): array
+    {
+        $atual = (string) ($no['rotulo'] ?? '');
+
+        if (NomeCanonico::normalizar($atual) === NomeCanonico::normalizar($outroNome)) {
+            return $no;
+        }
+
+        if ($daReceita) {
+            $no['meta']['nome_origem'] ??= $outroNome;
+        }
+
+        $maisCompleto = NomeCompativel::maisCompleto($atual, $outroNome);
+
+        if ($maisCompleto !== null && NomeCanonico::normalizar($maisCompleto) !== NomeCanonico::normalizar($atual)) {
+            $no['rotulo'] = $maisCompleto;
+            $no['meta']['tambem_aparece_como'] = $atual;
+        } else {
+            $no['meta']['tambem_aparece_como'] ??= $outroNome;
+        }
+
+        if (NomeCanonico::normalizar((string) ($no['meta']['nome_origem'] ?? '')) === NomeCanonico::normalizar((string) $no['rotulo'])) {
+            unset($no['meta']['nome_origem']);
+        }
+
+        return $no;
     }
 
     /**
@@ -5068,12 +5264,9 @@ class GrafoService
                 // completo, e o nome por extenso do agregador entra como observação — as duas
                 // origens escrevem o mesmo nome de formas diferentes, e a mais longa costuma ser a
                 // que o investigador reconhece.
-                $nos[$novoId]['meta']['mesma_pessoa'] = 'Também citada como '.$citada['rotulo'];
-
-                if (NomeCanonico::normalizar((string) $citada['rotulo'])
-                    !== NomeCanonico::normalizar((string) $nos[$novoId]['rotulo'])) {
-                    $nos[$novoId]['meta']['nome_origem'] ??= (string) $citada['rotulo'];
-                }
+                // A fusão é declarada pelo `identificado`; o outro nome vai em "também aparece
+                // como" — `mesma_pessoa` repetia a mesma frase numa segunda linha do painel.
+                $nos[$novoId] = $this->adotarNomeMaisCompleto($nos[$novoId], (string) $citada['rotulo'], false);
             } else {
                 // Declarada antes, num quadro em que a pessoa aparecia — e agora ela não está
                 // desenhada. A citação vira nó consultável em vez de continuar beco sem saída.

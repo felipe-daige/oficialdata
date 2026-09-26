@@ -266,7 +266,7 @@ e há teste para isso.
 
 | Arquivo | Papel |
 |---|---|
-| `app/Services/Investigacao/GrafoService.php` | `derivar()` (BFS em lote, 1 query por classe de dado por nível) · `aplicarExpansoesMascaradas()` · `adicionarConsultas()` (§14-16, com `imovelDaConsulta()` e `bensPorLoteEFonte()`) · `mesclar()` (layout sobre fato) · `aplicarIdentificacoes()` · `promoverMascarados()` · `sugerirIdentidades()` · `reapontarArestas()` |
+| `app/Services/Investigacao/GrafoService.php` | `derivar()` (BFS em lote, 1 query por classe de dado por nível) · `aplicarExpansoesMascaradas()` · `adicionarConsultas()` (§14-16, com `imovelDaConsulta()` e `bensPorLoteEFonte()`) · `mesclar()` (layout sobre fato) · `aplicarIdentificacoes()` · `promoverMascarados()` · `promoverPeloQuadro()` · `sugerirIdentidades()` · `reapontarArestas()` |
 | `app/Models/Investigacao.php` | `layoutPorNo()`, `viewport()` (zoom sempre em 0,10–2,5 — ver §17.9), `expansoesMascaradas()` |
 | `app/Models/IdentidadeDeclarada.php` | tabela `identidades_declaradas`: a identidade do sócio mascarado declarada pelo usuário, com escopo de conta |
 | `app/Http/Controllers/Dashboard/InvestigacaoController.php` | index · criar · show · grafo (JSON) · salvar · excluir · **acoes** · **expandirMascarado** · **informacoes** · **identificar** |
@@ -793,13 +793,20 @@ Nenhuma quantidade de confirmação resolvia, e o botão "Conferir" — que só 
 sensação certeira de que **clicar não fazia nada**. Não fazia mesmo: não existia onde guardar
 "este nó mascarado é este CPF".
 
-**A identidade agora tem três caminhos, em ordem de força:**
+**A identidade tem quatro caminhos, em ordem de força:**
 
 | Caminho | Quem decide | Automático? |
 |---|---|---|
 | declaração do usuário (`aplicarIdentificacoes`) | quem investiga | sim, nas aberturas seguintes |
 | máscara **+** nome canônico no cadastro (`promoverMascarados`) | o par, que é inequívoco | sim |
-| máscara bate, nome não (`sugerirIdentidades`) | **ninguém** — a tela pergunta | não |
+| máscara **+** CPF único já no QUADRO **+** (mesma empresa pela RFB **ou** nome compatível) (`promoverPeloQuadro`, 2026-09-25) | a evidência somada | sim, desfazível por "Não é a mesma pessoa" (grava recusa) |
+| máscara bate, resto não fecha (`sugerirIdentidades`) | **ninguém** — a tela pergunta | não |
+
+`promoverPeloQuadro` não grava nada: o nó sai com `identificacao.origem = automatica` a cada
+abertura. "Mesma empresa" exige ainda o mesmo primeiro nome e a mesma marca geracional; candidato
+só do cadastro (fora da rede) continua sendo pergunta. Toda fusão de identidade exibe o **nome mais
+completo** das origens (`NomeCompativel::maisCompleto`) e guarda o outro em `tambem_aparece_como`;
+`nome_origem` ("Nome na Receita") só recebe nome que veio do QSA.
 
 Os candidatos vêm do **próprio quadro primeiro** (CPF inteiro já desenhado; a raiz é o caso
 comum) e do cadastro depois. O nó continua `incompleto` — não consulta, não vira cadastro — e
@@ -807,7 +814,8 @@ ganha `sugestoes` + a meta `Pode ser …`, que aparece no card. O botão inline 
 **Identificar** em vez de *Informações* quando há pergunta pendente.
 
 ⚠️ **Máscara sozinha não promove.** Ela esconde 3 dígitos e o DV: vale ~1 em 1.000 — evidência forte
-demais para calar, fraca demais para um quadro que decide penhora. Por isso o clique existe.
+demais para calar, fraca demais para um quadro que decide penhora. Por isso o clique existe — e só
+é dispensado quando outra prova do próprio quadro se soma a ela (`promoverPeloQuadro`, acima).
 
 **Onde a declaração mora, e por que isso não fura a regra de ouro (§3):** na tabela
 `identidades_declaradas` — chave `(user_id, máscara, nome canônico)` → CPF, com `decisao`
@@ -2453,6 +2461,16 @@ sobrenome. Vale para a descoberta na abertura, o prefill da consulta nova e o `d
 quadro (que também troca o título da investigação quando ele era o nome abreviado).
 
 ## Log de progresso
+
+- **2026-09-25 (sócio identificado sozinho + rastro mãe-sócia de volta)** — Investigação 4: a CND
+  Federal de 04/09 rodou o cadastro num worker que ainda recortava o bloco da Análise Fiscal e
+  gravou `qsa: []` para a DEVECCHI & CAMPOS; o grafo lia o snapshot mais novo e a Lenita (mãe E
+  sócia) sumiu junto com o cruzamento. `cadastrosPorDocumento()` não deixa mais `[]` apagar QSA
+  publicado antes, e `comFichasPublicas()` trata QSA vazio como lacuna. Novo
+  `promoverPeloQuadro()` identifica o sócio mascarado sem perguntar quando o CPF já está no quadro
+  e a evidência fecha; fusões exibem o nome mais completo. Testes em `MesmaPessoaTest`,
+  `CanvasInvestigacaoTest` (fixture da Lucia ganhou apelido "Beth" para seguir cobrindo a pergunta)
+  e `NomeCompativelTest`.
 
 - **2026-09-25 (abrir por telefone, placa ou e-mail de verdade)** — §1.3. O backend de semente
   existia e nunca foi usado porque o navegador mandava o campo errado para a rota errada. Tela

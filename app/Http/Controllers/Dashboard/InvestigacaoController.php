@@ -3855,6 +3855,25 @@ class InvestigacaoController extends Controller
         $grafo = $this->grafo->derivarInvestigacao($user->id, $investigacao);
         $no = collect($grafo['nos'])->firstWhere('id', $noId);
 
+        // Sócio que o quadro identificou SOZINHO (`GrafoService::promoverPeloQuadro`) já não existe
+        // como `masc_…`: virou o nó do CPF. A única resposta que cabe é "não é ela", e a máscara e
+        // o nome dela vêm da identificação re-derivada — nunca do payload.
+        if (! $no && $acao === 'recusar') {
+            $inferido = collect($grafo['nos'])->first(
+                fn (array $n) => ($n['identificacao']['no_id'] ?? null) === $noId
+                    && ($n['identificacao']['origem'] ?? null) === 'automatica'
+                    && ($n['identificacao']['documento'] ?? null) === $documento,
+            );
+
+            if ($inferido) {
+                $no = [
+                    'estado' => GrafoService::NO_INCOMPLETO,
+                    'mascara' => $inferido['identificacao']['mascara'],
+                    'rotulo' => $inferido['identificacao']['nome'],
+                ];
+            }
+        }
+
         if (! $no || $no['estado'] !== GrafoService::NO_INCOMPLETO) {
             return response()->json([
                 'success' => false,

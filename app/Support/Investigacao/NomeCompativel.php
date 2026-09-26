@@ -9,6 +9,9 @@ use App\Services\Rfb\NomeCanonico;
  *
  * 🔴 A resposta nunca é "sim, é a mesma": é "vale perguntar ao usuário". Nome não é chave de
  * identidade (é a regra do `GrafoService`), e nada aqui promove, funde ou cria vínculo sozinho.
+ * O único lugar em que um "sim" daqui pesa numa identificação automática é
+ * `GrafoService::promoverPeloQuadro()`, e lá ele vem SOMADO à máscara de CPF publicada pela
+ * Receita e a um CPF único já desenhado no quadro — nunca sozinho.
  *
  * O caso que originou a classe (investigação 4, 2026-08-26): a Receita publica a sócia como
  * `LENITA DE CAMPOS` e o agregador devolve a mãe como `LENITA ATANAZIO DE CAMPOS`. É a mesma
@@ -64,6 +67,38 @@ final class NomeCompativel
             : [$tokensB, $tokensA];
 
         return self::subsequencia($curto, $longo);
+    }
+
+    /**
+     * O nome mais completo entre duas grafias da MESMA pessoa — só para exibir, depois que a
+     * identidade já foi resolvida por outra prova (CPF, máscara + sociedade, confirmação).
+     *
+     * Mais frouxo que {@see abreviacao()} de propósito, porque aqui ninguém está decidindo se é a
+     * mesma pessoa: `Lucia` (o apelido do cadastro) e `LUCIA ELIZABETE DEVECCHI` (a Receita) têm
+     * de devolver o nome civil, e `abreviacao()` recusa nome de um token só. Continua exigindo o
+     * mesmo primeiro nome, a mesma marca geracional e os nomes do curto na mesma ordem no longo —
+     * sem isso "o mais longo" trocaria o nome da pessoa pelo de outra.
+     *
+     * `null` quando nenhum dos dois estende o outro: aí o nome exibido não muda.
+     */
+    public static function maisCompleto(?string $a, ?string $b): ?string
+    {
+        $tokensA = self::nucleo($a);
+        $tokensB = self::nucleo($b);
+
+        if ($tokensA === [] || $tokensB === [] || $tokensA[0] !== $tokensB[0]) {
+            return null;
+        }
+
+        if (self::geracao($a) !== self::geracao($b)) {
+            return null;
+        }
+
+        [$curto, $longo, $nomeLongo] = count($tokensA) <= count($tokensB)
+            ? [$tokensA, $tokensB, (string) $b]
+            : [$tokensB, $tokensA, (string) $a];
+
+        return self::subsequencia($curto, $longo) ? trim($nomeLongo) : null;
     }
 
     /** Marca geracional presente, se houver — comparada entre os dois lados. */

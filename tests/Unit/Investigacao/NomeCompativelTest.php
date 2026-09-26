@@ -47,3 +47,15 @@ it('explica a diferença só quando ela existe', function () {
         ->toContain('forma abreviada')
         ->and(NomeCompativel::explicar('LENITA DE CAMPOS', 'lenita de campos'))->toBeNull();
 });
+
+it('escolhe o nome mais completo entre duas grafias da mesma pessoa', function () {
+    expect(NomeCompativel::maisCompleto('Lucia', 'LUCIA ELIZABETE DEVECCHI'))->toBe('LUCIA ELIZABETE DEVECCHI')
+        ->and(NomeCompativel::maisCompleto('LENITA ATANAZIO DE CAMPOS', 'LENITA DE CAMPOS'))->toBe('LENITA ATANAZIO DE CAMPOS');
+});
+
+it('não troca o nome por outro que não o estende', function () {
+    // Primeiro nome diferente, geração diferente, ou sobrenomes fora de ordem: nome de outra pessoa.
+    expect(NomeCompativel::maisCompleto('Beth', 'LUCIA ELIZABETE DEVECCHI'))->toBeNull()
+        ->and(NomeCompativel::maisCompleto('JOSE DA SILVA', 'JOSE DA SILVA JUNIOR'))->toBeNull()
+        ->and(NomeCompativel::maisCompleto('MARIA SOUZA SILVA', 'MARIA SILVA SOUZA COSTA'))->toBeNull();
+});
