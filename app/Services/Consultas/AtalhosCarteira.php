@@ -88,7 +88,12 @@ class AtalhosCarteira
         foreach ($apontamento as $c) {
             $ref = $this->ref($c);
             $itens[$ref] ??= ['ref' => $ref, 'rank' => [9, 0], 'motivos' => []];
-            $itens[$ref]['motivos'][] = ['tipo' => 'apontamento', 'fonte' => NomeFonte::de($c->tipo), 'data' => $c->emitida_em ? CarbonImmutable::parse($c->emitida_em)->toDateString() : null];
+            $itens[$ref]['motivos'][] = [
+                'tipo' => 'apontamento', 'fonte' => NomeFonte::de($c->tipo),
+                'data' => $c->emitida_em ? CarbonImmutable::parse($c->emitida_em)->toDateString() : null,
+                'explica' => self::significadoPositiva($c->tipo),
+                'lote_id' => $c->consulta_lote_id ? (int) $c->consulta_lote_id : null,
+            ];
             $itens[$ref]['rank'] = min($itens[$ref]['rank'], [1, 0]);
         }
         foreach ($nuncaConsultados as $ref) {
@@ -150,6 +155,26 @@ class AtalhosCarteira
         ];
     }
 
+    /**
+     * O que "positiva" quer dizer naquela certidão, em uma frase. Sem isto a tela dizia "CNDT saiu
+     * positiva" e parava — o usuário via o alerta sem saber se era dívida, processo ou o quê. O
+     * detalhe (valor, processo, órgão) mora no resultado do lote, que a linha linka.
+     */
+    public static function significadoPositiva(string $tipo): string
+    {
+        return match (true) {
+            str_starts_with($tipo, 'cnd_federal') => 'Consta débito com a Receita Federal ou na Dívida Ativa da União.',
+            str_starts_with($tipo, 'cnd_estadual') => 'Consta débito com a Fazenda estadual.',
+            str_starts_with($tipo, 'cnd_municipal') => 'Consta débito com a prefeitura.',
+            $tipo === 'cndt' => 'Consta débito trabalhista em execução na Justiça do Trabalho.',
+            $tipo === 'ceat_trt' => 'Consta ação trabalhista no TRT.',
+            $tipo === 'crf_fgts' => 'FGTS em situação irregular na Caixa.',
+            str_starts_with($tipo, 'certidao_mp') => 'Consta procedimento no Ministério Público.',
+            str_starts_with($tipo, 'certidao_') => 'Consta processo em nome dele neste tribunal.',
+            default => 'O órgão encontrou registro em nome dele.',
+        };
+    }
+
     /** Uma linha por (alvo, tipo): a de maior `valida_ate`, desempatada por id. */
     private function ultimasPorAlvoETipo(int $userId)
     {
@@ -171,7 +196,7 @@ class AtalhosCarteira
                     ->whereColumn('clientes.id', 'certidoes.cliente_id')
                     ->where('clientes.is_empresa_propria', true);
             })
-            ->get(['certidoes.id', 'alvo_tipo', 'cliente_id', 'participante_id', 'tipo', 'status', 'valida_ate', 'emitida_em'])
+            ->get(['certidoes.id', 'alvo_tipo', 'cliente_id', 'participante_id', 'tipo', 'status', 'valida_ate', 'emitida_em', 'consulta_lote_id'])
             ->each(fn ($c) => $c->valida_ate = $c->valida_ate ? CarbonImmutable::parse($c->valida_ate)->toDateString() : null);
     }
 

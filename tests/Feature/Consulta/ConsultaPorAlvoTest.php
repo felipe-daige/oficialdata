@@ -154,9 +154,19 @@ it('pedem atencao lista alvo a alvo com o motivo escrito, do mais urgente ao nun
         ->and($r['total'])->toBe(4)
         ->and($r['itens'][0]['motivos'])->toBe([
             ['tipo' => 'vencendo', 'fonte' => \App\Support\NomeFonte::de('cnd_federal'), 'data' => '2026-09-28', 'dias' => 3],
-            ['tipo' => 'apontamento', 'fonte' => \App\Support\NomeFonte::de('cndt'), 'data' => '2026-09-01'],
+            [
+                'tipo' => 'apontamento', 'fonte' => \App\Support\NomeFonte::de('cndt'), 'data' => '2026-09-01',
+                'explica' => 'Consta débito trabalhista em execução na Justiça do Trabalho.', 'lote_id' => null,
+            ],
         ])
         ->and($r['itens'][3]['motivos'])->toBe([['tipo' => 'nunca']]);
+});
+
+it('apontamento explica o que a certidao positiva quer dizer, sem cair na chave crua', function () {
+    expect(AtalhosCarteira::significadoPositiva('cnd_estadual_direta_mg'))->toBe('Consta débito com a Fazenda estadual.')
+        ->and(AtalhosCarteira::significadoPositiva('certidao_tjsp_falencias'))->toBe('Consta processo em nome dele neste tribunal.')
+        ->and(AtalhosCarteira::significadoPositiva('certidao_mpt'))->toBe('Consta procedimento no Ministério Público.')
+        ->and(AtalhosCarteira::significadoPositiva('fonte_nova_qualquer'))->toBe('O órgão encontrou registro em nome dele.');
 });
 
 it('achado de fonte sem veredito nao vira apontamento', function () {

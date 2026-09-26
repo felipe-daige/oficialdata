@@ -720,7 +720,7 @@
                 ref: 'cliente:' + x.id, nome: x.razao_social || x.nome || fmtDoc(x.documento), doc: fmtDoc(x.documento),
                 tipoPessoa: x.tipo_pessoa || (digitos(x.documento).length === 11 ? 'PF' : 'PJ'), uf: x.uf || null,
                 local: [x.municipio, x.uf].filter(Boolean).join('/'), propria: !!x.is_empresa_propria,
-                alerta: x.alerta_label, alertaHex: x.alerta_hex, id: x.id,
+                alerta: x.alerta_label, alertaHex: x.alerta_hex, alertaMotivo: x.alerta_motivo_curto || null, alertaDetalhe: x.alerta_detalhe || null, id: x.id,
             };
         }
         function linhaParticipante(x) {
@@ -729,7 +729,7 @@
                 doc: x.documento_formatado || fmtDoc(x.documento),
                 tipoPessoa: x.tipo_documento === 'PF' || x.is_cpf ? 'PF' : 'PJ', uf: x.uf || null,
                 local: [x.municipio, x.uf].filter(Boolean).join('/'),
-                alerta: x.alerta_label, alertaHex: x.alerta_hex,
+                alerta: x.alerta_label, alertaHex: x.alerta_hex, alertaMotivo: x.alerta_motivo_curto || null, alertaDetalhe: x.alerta_detalhe || null,
             };
         }
         function linhaGrupo(g) {
@@ -806,16 +806,25 @@
                 var on = naRelacao(l.ref);
                 var nome = l.motivos
                     ? '<div class="ca-nome-cel"><b>' + esc(l.nome) + '</b>'
-                        + l.motivos.slice(0, 3).map(function (m) { return '<span class="ca-sub ca-motivo" data-motivo="' + m.tipo + '">' + esc(textoMotivo(m)) + '</span>'; }).join('')
+                        + l.motivos.slice(0, 3).map(function (m) {
+                            return '<span class="ca-sub ca-motivo" data-motivo="' + m.tipo + '">' + esc(textoMotivo(m)) + '</span>'
+                                + (m.explica ? '<span class="ca-sub ca-motivo-exp">' + esc(m.explica)
+                                    // Aba nova: navegar aqui perderia a relação, que vive só nesta tela.
+                                    + (m.lote_id ? ' <a class="ca-link" href="/app/consulta/lote/' + Number(m.lote_id) + '" target="_blank" rel="noopener">Ver o resultado</a>' : '')
+                                    + '</span>' : '');
+                        }).join('')
                         + (l.motivos.length > 3 ? '<span class="ca-sub">e mais ' + (l.motivos.length - 3) + '</span>' : '') + '</div>'
                     : l.grupoId
                     ? '<div class="ca-nome-grupo"><span class="ca-grupo-ico" aria-hidden="true">' + ICO.grupo + '</span><span class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">Grupo · ' + esc(l.doc) + '</span></span></div>'
                     : '<div class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">'
-                        + esc([l.propria ? 'Sua empresa' : (l.tipoPessoa === 'PF' ? 'Pessoa física' : 'Empresa'), l.local].filter(Boolean).join(' · ')) + '</span></div>';
+                        + esc([l.propria ? 'Sua empresa' : (l.tipoPessoa === 'PF' ? 'Pessoa física' : 'Empresa'), l.local].filter(Boolean).join(' · ')) + '</span>'
+                        // O selo de risco sozinho não diz o porquê, e no celular não há hover.
+                        + (l.alertaMotivo ? '<span class="ca-sub ca-motivo" data-motivo="apontamento">' + esc(l.alertaMotivo) + '</span>' : '')
+                        + '</div>';
                 var situ = l.motivos && l.motivos.length
                     ? badgeMotivo(l.motivos[0])
                     : l.alerta
-                    ? badge('mute', l.alerta, '<span class="ca-dot" style="background-color:' + hexSeguro(l.alertaHex, '#9ca3af') + '"></span>')
+                    ? '<span title="' + esc(l.alertaDetalhe || '') + '">' + badge('mute', l.alerta, '<span class="ca-dot" style="background-color:' + hexSeguro(l.alertaHex, '#9ca3af') + '"></span>') + '</span>'
                     : '';
                 return '<tr data-ref="' + esc(l.ref) + '" tabindex="0" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">'
                     + '<td><span class="ca-cx" aria-hidden="true">' + ICO.check + '</span></td>'
@@ -878,6 +887,8 @@
             $$('[data-painel]').forEach(function (p) { p.hidden = p.dataset.painel !== m; });
         }
         raiz.addEventListener('click', function (e) {
+            // Link dentro da linha (ex.: "Ver o resultado") abre o destino, não marca a linha.
+            if (e.target.closest('a[href]')) return;
             var t = e.target.closest('[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-sug-ref],[data-levar],#ca-atencao-add,#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver');
             if (!t || !raiz.contains(t)) return;
             if (t.dataset.modo) { trocarModo(t.dataset.modo); return; }
@@ -913,7 +924,7 @@
                 e.preventDefault();
                 return;
             }
-            var tr = e.target.closest && e.target.closest('tr[data-ref]');
+            var tr = e.target.closest && !e.target.closest('a[href]') && e.target.closest('tr[data-ref]');
             if (tr && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); alternarPorRef(tr.dataset.ref); }
         });
         var filtroTimer = null;

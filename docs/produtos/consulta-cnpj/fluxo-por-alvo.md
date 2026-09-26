@@ -36,6 +36,10 @@ mensurável** hoje.
   escrito embaixo do nome ("CNDT saiu positiva em 02/09/2026", "CND Federal vence em 3 dias"),
   do mais urgente ao nunca consultado. A primeira versão eram 3 cards com número e "Adicionar os
   N": o usuário punha na relação quem não via, por um motivo que não sabia. Não voltar aos cards.
+  Apontamento traz também o que "positiva" quer dizer naquela certidão
+  (`AtalhosCarteira::significadoPositiva`) e "Ver o resultado" (lote, em aba nova para não perder
+  a relação). Nos segmentos Clientes/Participantes o selo de risco vem com `alerta_motivo_curto`
+  escrito embaixo do nome — no celular não existe hover.
 - **Handoff**: "Escolher consultas" leva para `/app/consultas?alvo=cliente:1,participante:2`, que o
   fluxo atual já aceita (máx. 50 refs, ownership conferido). Cobrança, motor e lote seguem o
   caminho de hoje — o piloto não cria endpoint que cobra.
@@ -110,3 +114,4 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 - 2026-09-25 — Ajustes da revisão final: roteiro corrigido (passos 4 e 6), nomes nos atalhos, contagem de grupo, clientes inativos fora dos atalhos.
 - 2026-09-25 — Sugestões enquanto digita: a partir de 2 letras ou 4 dígitos o campo lista os alvos da carteira (trecho do documento casa em qualquer posição), com destaque, ↑/↓, Enter e Esc. CPF completo procura na carteira antes de oferecer guardar.
 - 2026-09-25 — Atalhos viram o segmento "Pedem atenção" da carteira, alvo a alvo com o motivo escrito (feedback: os cards marcavam gente sem dizer o que tinha). Fonte sem veredito (SIGEF, INPI…) deixou de contar como apontamento.
+- 2026-09-25 — Alerta explicado: apontamento diz o que a certidão positiva significa e linka o resultado; selo de risco da carteira ganha o motivo por escrito (feedback: no celular não orientava).
