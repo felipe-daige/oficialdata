@@ -16,8 +16,8 @@
      data-grupos='@json($grupos)'>
     <header class="ca-head">
         <div>
-            <h1 class="ca-titulo">Quem você vai consultar?</h1>
-            <p class="ca-sub ca-sub-titulo">Monte a relação de alvos. Na próxima etapa você escolhe as consultas para eles.</p>
+            {{-- Título só para leitor de tela: o texto visível ocupava o topo do celular dizendo o que a trilha já diz. --}}
+            <h1 class="ca-sr">Quem você vai consultar?</h1>
         </div>
         <ol class="ca-trilha" aria-label="Etapas">
             <li aria-current="step"><span class="ca-trilha-n">1</span><span class="ca-trilha-l">Alvos</span></li>
