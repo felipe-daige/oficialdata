@@ -666,7 +666,16 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     {
         $vigente = $this->pedidoVigente($alvo);
 
-        return $vigente === null ? null : $this->motivoBloqueio($vigente);
+        if ($vigente !== null) {
+            return $this->motivoBloqueio($vigente);
+        }
+
+        // Caixa do ONR abaixo do emolumento cotado: recusa antes de cobrar (decisão de 2026-09-25).
+        // A cotação vem do cache de 7 dias aquecido pela tela; `null` (sem cotação) não bloqueia.
+        $emolumento = $this->contextoPedido($alvo)['preco']['emolumento'] ?? null;
+
+        return app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
+            ->motivoSemCaixa($emolumento === null ? null : (float) $emolumento);
     }
 
     /** Pedido vigente deste imóvel na nossa conta PJ, ou `null` se a venda está livre. */

@@ -7,6 +7,7 @@ use App\Services\Consultas\Contracts\FonteDocumentoEntrega;
 use App\Services\Consultas\Contracts\FonteEsperaCurta;
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
+use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Support\Cnpj;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Cpf;
@@ -34,7 +35,7 @@ use App\Support\Documento;
  * de sessão forte, disponibilidade e dinheiro; isso limita quando pode executar, não a capacidade
  * do produto de localizar o imóvel e encadear a prova registral.
  */
-class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEsperaCurta, FonteNaoIdempotente, FontePrecoDinamico
+class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEsperaCurta, FonteNaoIdempotente, FontePrecoDinamico, FonteVendaBloqueada
 {
     /** Chave da fonte como CONST: quem só precisa nomeá-la (tela, recomendação) não instancia. */
     public const CHAVE = 'pesquisa_previa_bens';
@@ -210,6 +211,13 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
     }
 
     /** Emolumento medido na UF. `0` = não medido (a origem devolve o MA assim) — nunca "grátis". */
+    /** Caixa do ONR abaixo do emolumento da UF: recusa antes de cobrar (decisão de 2026-09-25). */
+    public function motivoVendaBloqueada(array $alvo): ?string
+    {
+        return app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
+            ->motivoSemCaixa($this->emolumentoDe((string) ($alvo['uf'] ?? '')) ?: null);
+    }
+
     private function emolumentoDe(string $uf): float
     {
         return (float) (config('rpa.onr.cobertura_por_uf.'.strtoupper(trim($uf)).'.valor') ?? 0);

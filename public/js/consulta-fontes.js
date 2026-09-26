@@ -149,6 +149,9 @@
         var resultados = document.getElementById('fontes-resultados-alvo');
         var selecionados = document.getElementById('fontes-selecionados');
         var btnExecutar = document.getElementById('fontes-executar');
+        // Cotação de cartório recusada porque o caixa do ONR não cobre o emolumento (`bloqueado` do
+        // preco-cartorio). Guarda a FRASE: é ela que substitui o motivo embaixo do botão travado.
+        var bloqueioOnr = '';
         var avisoSaldo = document.getElementById('fontes-saldo-aviso');
 
         // ===== Janela de dados do alvo (híbrida com o card da lista) =====
@@ -2446,6 +2449,10 @@
             var finalidadeOk = sensivelOk();
             btnExecutar.disabled = !(fontes.length > 0 && nAlvos > 0 && pfCompleto && finalidadeOk);
 
+            // O servidor recusaria de qualquer jeito (`CaixaOnr`); travar aqui é não deixar o
+            // cliente clicar num pedido que vai voltar com erro.
+            if (bloqueioOnr && fonteCartorioSelecionada()) btnExecutar.disabled = true;
+
             // Feedback do que ainda falta quando já há fontes+alvos mas o botão segue travado. A
             // finalidade sensível e os dados PF são gates independentes (a fonte sensível pede AMBOS).
             var motivoEl = document.getElementById('fontes-executar-motivo');
@@ -2455,6 +2462,7 @@
                     if (!finalidadeOk) motivo = 'Declare a finalidade da consulta a dado sensível (mínimo ' + minimoFinalidade() + ' caracteres) para liberar.';
                     else if (!pfCompleto) motivo = 'Complete os dados da pessoa física nos alvos (campos marcados com *) para liberar.';
                 }
+                if (bloqueioOnr && fonteCartorioSelecionada()) motivo = bloqueioOnr;
                 motivoEl.textContent = motivo;
                 motivoEl.classList.toggle('hidden', motivo === '');
             }
@@ -3541,6 +3549,8 @@
                             var pedido = uf + '|' + municipio + '|' + cartorio + '|' + fonteCotada;
                             if (pedido === ultimoPedido) return;
                             ultimoPedido = pedido;
+                            // Imóvel ou documento novo: a recusa anterior era de outra cotação.
+                            if (bloqueioOnr) { bloqueioOnr = ''; atualizarResumo(); }
 
                             mostrar('Consultando a tabela de emolumentos do cartório…', '#6b7280');
 
@@ -3555,6 +3565,12 @@
                                     if (pedido !== ultimoPedido) return;
 
                                     if (!res.ok || !res.data.success) {
+                                        bloqueioOnr = res.data && res.data.bloqueado ? (res.data.error || '') : '';
+                                        if (bloqueioOnr) {
+                                            mostrar(bloqueioOnr, '#dc2626');
+                                            atualizarResumo();
+                                            return;
+                                        }
                                         mostrar(res.data.error || 'Não foi possível cotar este cartório.', '#b45309');
                                         return;
                                     }

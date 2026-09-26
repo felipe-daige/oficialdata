@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-25 — Sem caixa no ONR para o emolumento cotado, a tela trava o Executar e manda o cliente ao suporte ("problema com o ONR"), sem expor o motivo ([ONR §8](plataforma/rpa/onr-ridigital.md)).
+
 - [x] 2026-09-25 — Trilha de consultas mostra o custo do ONR: emolumento da pesquisa prévia e conferência da matrícula com lote, e reconciliação/fila de crédito passando pelo ledger ([ONR §8](plataforma/rpa/onr-ridigital.md)).
 
 - [x] 2026-09-25 — Matrícula ONR: resposta sem JSON (`code 0`) passa pela conferência no portal antes do estorno, e o pedido aceito fica "Em emissão" até a matrícula chegar, sem o print do portal como documento (lotes #773/#774, [contrato](provedores/infosimples/registradores-matric.md)).

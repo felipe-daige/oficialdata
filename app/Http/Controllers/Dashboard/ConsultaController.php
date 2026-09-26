@@ -1619,6 +1619,20 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        // Caixa do ONR abaixo do emolumento: a tela recusa ANTES do clique, com a mesma frase do
+        // gate do servidor (`CaixaOnr`). `bloqueado` é o que faz o JS travar o botão — sem ele o
+        // aviso seria só mais uma linha âmbar ao lado de um botão que continua clicável.
+        $semCaixa = app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
+            ->motivoSemCaixa(isset($detalhe['emolumento']) ? (float) $detalhe['emolumento'] : null);
+
+        if ($semCaixa !== null) {
+            return response()->json([
+                'success' => false,
+                'bloqueado' => true,
+                'error' => $semCaixa,
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         // Só o total. `detalharPreco()` devolve emolumento, custo de API e margem — despejar isso
         // num JSON de tela é publicar a nossa margem para quem abrir o devtools.
         return response()->json(array_filter([

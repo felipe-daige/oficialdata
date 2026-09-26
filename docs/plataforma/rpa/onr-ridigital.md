@@ -716,6 +716,15 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
 
 ## 8. Log
 
+- **2026-09-25 (venda recusada sem caixa)** — `CaixaOnr`: quando o saldo DERIVADO do `ridigital`
+  (marco − ledger) fica abaixo do emolumento cotado, matrícula, certidão de inteiro teor e pesquisa
+  prévia recusam a venda (`FonteVendaBloqueada`) e a cotação da tela (`preco-cartorio`) devolve
+  `bloqueado: true`, que trava o botão Executar. O cliente lê só *"problema com o Operador Nacional
+  do Registro Eletrônico de Imóveis (ONR). Entre em contato com o suporte"* — decisão do Felipe: o
+  motivo interno (caixa) não vai para ele. O operador descobre pelo `Log::warning` e pelo alerta de
+  saldo baixo. Saldo desconhecido (sem marco) não bloqueia; a fila de crédito segue por baixo. ⚠️ O
+  gate só é tão bom quanto o derivado: **registrar marco a cada depósito** em `/app/admin/provedores`,
+  senão o depósito não destrava a venda.
 - **2026-09-25 (emolumento da pesquisa prévia no ledger)** — `PesquisaPreviaService::pagar()` não
   gravava o emolumento em `provedor_custos` (só a matrícula gravava, pelo `CertidaoPedidoService`).
   Os pedidos #12/#13 (R$ 16,90 + R$ 7,62) saíram do portal sem linha, e o marco conferido de
