@@ -18,6 +18,15 @@
         <div>
             {{-- Título só para leitor de tela: o texto visível ocupava o topo do celular dizendo o que a trilha já diz. --}}
             <h1 class="ca-sr">Quem você vai consultar?</h1>
+            {{-- Mesmos destinos da consulta atual (Histórico) e da sidebar (Monitoramento), com o mesmo nome. --}}
+            <nav class="ca-acoes-topo" aria-label="Atalhos da consulta">
+                <a href="/app/consulta/historico" class="ca-btn" data-link>
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Histórico
+                </a>
+                <a href="/app/monitoramento" class="ca-btn" data-link>
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>Monitoramento
+                </a>
+            </nav>
         </div>
         <ol class="ca-trilha" aria-label="Etapas">
             <li aria-current="step"><span class="ca-trilha-n">1</span><span class="ca-trilha-l">Alvos</span></li>

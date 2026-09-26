@@ -294,6 +294,8 @@ it('a tela traz as tres entradas, o segmento pedem atencao e a relacao', functio
         ->assertSee('aria-controls="ca-sug"', false)
         ->assertSee('data-modo="colar"', false)
         ->assertSee('data-seg="atencao"', false)
+        ->assertSee('href="/app/consulta/historico"', false)
+        ->assertSee('href="/app/monitoramento"', false)
         ->assertDontSee('id="ca-atalhos"', false)
         ->assertSee('id="ca-relacao"', false)
         ->assertSee('Nada é cobrado nesta etapa', false)

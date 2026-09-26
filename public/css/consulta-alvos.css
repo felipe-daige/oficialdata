@@ -431,3 +431,11 @@ tr.is-on .ca-cx svg { display: block; }
     .ca:not(:has(#ca-rel-lista > *)) .ca-barra-mob,
     .ca:not(:has(#ca-rel-lista > *)) .ca-relacao { display: none; }
 }
+
+/* Atalhos do topo: Histórico e Monitoramento, no lugar do título. */
+.ca-acoes-topo { display: flex; gap: 8px; flex-wrap: wrap; }
+.ca .ca-acoes-topo .ca-btn { color: var(--ca-ink-2); text-decoration: none; }
+@media (max-width: 640px) {
+    .ca-head > div:first-child { width: 100%; }
+    .ca .ca-acoes-topo .ca-btn { flex: 1; min-height: 44px; }
+}
