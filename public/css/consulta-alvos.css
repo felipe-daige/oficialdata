@@ -417,11 +417,28 @@ tr.is-on .ca-cx svg { display: block; }
     .ca-tabela tbody tr[data-ref] .ca-identificacao-ver { order: 5; }
 }
 
-/* Celular: os segmentos da carteira em GRADE 2×2, todos à vista. Faixa com rolagem lateral
-   escondia "Participantes" e "Grupos" sem nada indicando que havia mais para o lado. */
+/* Celular: os segmentos da carteira em FAIXA de pílulas que se arrasta para o lado — e que diz
+   isso sozinha. A faixa lisa anterior escondia "Participantes" e "Grupos" sem sinal nenhum. Os
+   sinais: a pílula da borda sai CORTADA (o tamanho garante o corte em 360–414px) e esmaecida
+   pela máscara; o `padding-right` deixa a última pílula inteira fora do esmaecimento quando a
+   faixa chega ao fim. Sem snap (puxava a faixa de volta e escondia "Grupos") e sem barra. */
 @media (max-width: 640px) {
-    .ca-seg { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
-    .ca .ca-seg button { flex: none; min-height: 44px; white-space: normal; }
+    .ca-seg {
+        /* Largura EXATA da linha (+ as margens negativas que a levam até a borda do cartão): com
+           `width: auto` a faixa passava da borda e o fim dela — o "Grupos" — ficava cortado. */
+        display: flex; gap: 6px; flex: 0 0 calc(100% + 28px); width: calc(100% + 28px); max-width: none; box-sizing: border-box;
+        margin: 0 -14px; padding: 2px 36px 2px 14px;
+        border: 0; border-radius: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    }
+    .ca-seg::-webkit-scrollbar { display: none; }
+    .ca .ca-seg button {
+        flex: 0 0 auto; min-height: 44px; padding: 8px 12px; white-space: nowrap;
+        border: 1px solid var(--ca-line-strong); border-radius: 999px;
+    }
+    .ca .ca-seg button:last-child { border-right: 1px solid var(--ca-line-strong); }
+    .ca .ca-seg button[aria-pressed="true"] { background: var(--ca-navy); border-color: var(--ca-navy); color: var(--ca-navy-ink); }
 }
 
 /* Celular: a barra "Continuar" só aparece quando há alvo na relação. Vazia, ela ocupava o pé da
