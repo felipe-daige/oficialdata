@@ -42,7 +42,7 @@ class RiskScoreXlsxBuilder
         $xlsx->linhaKV('Médio risco', (int) $kpis['medio'], XlsxReport::FMT_INT, ReportTheme::ALERTA);
         $xlsx->linhaKV('Alto risco', (int) $kpis['alto'], XlsxReport::FMT_INT, ReportTheme::riscoHex('alto'));
         $xlsx->linhaKV('Risco crítico', (int) $kpis['critico'], XlsxReport::FMT_INT, ReportTheme::riscoHex('critico'));
-        $xlsx->linhaKV('Risco não conclusivo', (int) $kpis['inconclusivo'], XlsxReport::FMT_INT, ReportTheme::NEUTRO);
+        $xlsx->linhaKV('Consulta incompleta', (int) $kpis['inconclusivo'], XlsxReport::FMT_INT, ReportTheme::NEUTRO);
         $xlsx->linhaKV('Não consultados', (int) $kpis['nao_consultados'], XlsxReport::FMT_INT);
 
         $xlsx->addSheet('Score Fiscal')

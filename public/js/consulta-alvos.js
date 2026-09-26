@@ -720,7 +720,7 @@
                 ref: 'cliente:' + x.id, nome: x.razao_social || x.nome || fmtDoc(x.documento), doc: fmtDoc(x.documento),
                 tipoPessoa: x.tipo_pessoa || (digitos(x.documento).length === 11 ? 'PF' : 'PJ'), uf: x.uf || null,
                 local: [x.municipio, x.uf].filter(Boolean).join('/'), propria: !!x.is_empresa_propria,
-                alerta: x.alerta_label, alertaHex: x.alerta_hex, alertaMotivo: x.alerta_motivo_curto || null, alertaDetalhe: x.alerta_detalhe || null, id: x.id,
+                alerta: x.alerta_label, alertaHex: x.alerta_hex, alertaMotivo: x.alerta_motivo_curto || null, alertaNivel: x.alerta_nivel || null, alertaDetalhe: x.alerta_detalhe || null, id: x.id,
             };
         }
         function linhaParticipante(x) {
@@ -729,7 +729,7 @@
                 doc: x.documento_formatado || fmtDoc(x.documento),
                 tipoPessoa: x.tipo_documento === 'PF' || x.is_cpf ? 'PF' : 'PJ', uf: x.uf || null,
                 local: [x.municipio, x.uf].filter(Boolean).join('/'),
-                alerta: x.alerta_label, alertaHex: x.alerta_hex, alertaMotivo: x.alerta_motivo_curto || null, alertaDetalhe: x.alerta_detalhe || null,
+                alerta: x.alerta_label, alertaHex: x.alerta_hex, alertaMotivo: x.alerta_motivo_curto || null, alertaNivel: x.alerta_nivel || null, alertaDetalhe: x.alerta_detalhe || null,
             };
         }
         function linhaGrupo(g) {
@@ -819,7 +819,8 @@
                     : '<div class="ca-nome-cel"><b>' + esc(l.nome) + '</b><span class="ca-sub">'
                         + esc([l.propria ? 'Sua empresa' : (l.tipoPessoa === 'PF' ? 'Pessoa física' : 'Empresa'), l.local].filter(Boolean).join(' · ')) + '</span>'
                         // O selo de risco sozinho não diz o porquê, e no celular não há hover.
-                        + (l.alertaMotivo ? '<span class="ca-sub ca-motivo" data-motivo="apontamento">' + esc(l.alertaMotivo) + '</span>' : '')
+                        // Incompleta não é apontamento: o texto diz o que falta consultar, sem o vermelho.
+                        + (l.alertaMotivo ? '<span class="ca-sub ca-motivo" data-motivo="' + (l.alertaNivel === 'inconclusivo' ? 'falta' : 'apontamento') + '">' + esc(l.alertaMotivo) + '</span>' : '')
                         + '</div>';
                 var situ = l.motivos && l.motivos.length
                     ? badgeMotivo(l.motivos[0])

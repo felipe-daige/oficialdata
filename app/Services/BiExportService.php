@@ -284,7 +284,7 @@ class BiExportService
                 $this->brl((float) $k['saidas_valor']),
                 $p->situacao_cadastral ?? '—',
                 $scores[$p->id]['score_total'] ?? '—',
-                $classificacao ? ($classificacao === 'inconclusivo' ? 'não conclusivo' : $classificacao) : \App\Support\Documento::rotuloSemConsulta((string) $p->documento, 'nunca consultado'),
+                $classificacao ? ($classificacao === 'inconclusivo' ? 'consulta incompleta' : $classificacao) : \App\Support\Documento::rotuloSemConsulta((string) $p->documento, 'nunca consultado'),
             ];
         }
 
@@ -397,7 +397,7 @@ class BiExportService
                 $modoCliente ? ($it['papel'] ?? '—') : null,
                 $it['cnpj'],
                 $it['razao'],
-                $it['classificacao'] ? ($it['classificacao'] === 'inconclusivo' ? 'não conclusivo' : $it['classificacao']) : \App\Support\Documento::rotuloSemConsulta((string) $it['cnpj'], 'nunca consultado'),
+                $it['classificacao'] ? ($it['classificacao'] === 'inconclusivo' ? 'consulta incompleta' : $it['classificacao']) : \App\Support\Documento::rotuloSemConsulta((string) $it['cnpj'], 'nunca consultado'),
                 $it['score_total'] ?? '—',
                 $it['volume_brl'],
                 $it['notas'],

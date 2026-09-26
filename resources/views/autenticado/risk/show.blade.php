@@ -69,7 +69,7 @@
                                 {{ $riskSvc->getLabelClassificacao($classif) }}
                             </span>
                             @if($inconclusivo)
-                                <p class="mt-1 text-sm text-gray-500 leading-tight max-w-[190px]">Cobertura insuficiente — exige CND Federal + 2 certidões avaliadas.</p>
+                                <p class="mt-1 text-sm text-gray-500 leading-tight max-w-[190px]">{{ $riskSvc->faltaParaConcluir(['cnd_federal' => $score->score_cnd_federal, 'cnd_estadual' => $score->score_cnd_estadual, 'fgts' => $score->score_fgts, 'trabalhista' => $score->score_trabalhista]) }}</p>
                             @elseif($pisoAplicado)
                                 <p class="mt-1 text-sm leading-tight max-w-[190px]" style="color: {{ $hex }}">Classificação elevada por irregularidade conhecida (certidão positiva ou situação cadastral) — o piso vence a média.</p>
                             @endif

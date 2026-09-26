@@ -213,6 +213,7 @@
 .ca-motivo[data-motivo="vencendo"] { color: var(--ca-warn); }
 .ca-motivo[data-motivo="apontamento"] { color: var(--ca-bad); }
 .ca-motivo-exp { font-size: 13px; }
+.ca-motivo[data-motivo="falta"] { color: var(--ca-ink-2); }
 
 /* Carteira */
 .ca-carteira { background: var(--ca-surface); border: 1px solid var(--ca-line); border-radius: 12px; overflow: hidden; }

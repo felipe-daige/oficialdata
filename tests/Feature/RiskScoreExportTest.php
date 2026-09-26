@@ -194,7 +194,7 @@ it('PDF traz o motivo da conclusão por CNPJ, cobrindo risco, baixo e não consu
 });
 
 it('motivo_conclusao explica cada classificação a partir dos subscores', function () {
-    // Inconclusivo: só cadastral consultada, sem CND Federal + 2 certidões.
+    // Inconclusivo: só cadastral consultada, sem CND Federal + mais 1 certidão.
     $p = Participante::create([
         'user_id' => $this->user->id,
         'cliente_id' => $this->clienteB->id,

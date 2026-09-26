@@ -64,10 +64,11 @@ it('cadastral-only nunca ganha check verde: classifica inconclusivo e pede mais 
     $linha = alertaDoPainel($this, $user, $part);
 
     expect($linha['alerta_nivel'])->toBe('inconclusivo')
-        ->and($linha['alerta_label'])->toBe('Risco Não Conclusivo')
+        ->and($linha['alerta_label'])->toBe('Consulta incompleta')
         ->and($linha['alerta_detalhe'])->toContain('situação cadastral')
-        ->and($linha['alerta_detalhe'])->toContain('Consulte')
-        ->and($linha['alerta_motivo_curto'])->toBeNull();
+        ->and($linha['alerta_detalhe'])->toContain('consulte a CND Federal')
+        // O selo cinza nunca chega sozinho: o motivo curto diz o que falta consultar.
+        ->and($linha['alerta_motivo_curto'])->toBe('Para saber o risco, consulte a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).');
 });
 
 it('CND Estadual positiva puxa o ícone para alto risco mesmo com federal negativa (regressão do check verde)', function () {

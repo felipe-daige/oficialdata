@@ -153,8 +153,8 @@ class RiskScoreService
 
     /**
      * Classificação com limiar de cobertura: 'nao_avaliado' se nada foi avaliado; 'inconclusivo'
-     * se algo foi avaliado mas sem cobertura mínima (ex.: só cadastro, ou sem CND Federal + 2
-     * certidões) — evita dizer "Baixo Risco" sem regularidade fiscal consultada; caso contrário,
+     * se algo foi avaliado mas sem cobertura mínima (ex.: só cadastro, ou sem CND Federal + mais 1
+     * certidão) — evita dizer "Baixo Risco" sem regularidade fiscal consultada; caso contrário,
      * a classificação numérica normal.
      *
      * @param  array<string, int|null>  $scores
@@ -250,6 +250,29 @@ class RiskScoreService
      *
      * @param  array<string, int|null>  $scores  saída de calcularScores()
      */
+    /**
+     * O que falta consultar para o risco sair, em linguagem de gente — é o que acompanha o selo
+     * "Consulta incompleta" (que antes se chamava "Risco Não Conclusivo" e soava como alerta,
+     * quando é só falta de dado). Mesma regra de coberturaSuficiente(): CND Federal + mais 1.
+     *
+     * @param  array<string, int|null>  $scores  saída de calcularScores()
+     */
+    public function faltaParaConcluir(array $scores): string
+    {
+        $temFederal = ($scores['cnd_federal'] ?? null) !== null;
+        $outras = count(array_filter(
+            ['cnd_estadual', 'fgts', 'trabalhista'],
+            fn (string $c) => ($scores[$c] ?? null) !== null
+        ));
+        $maisUma = 'mais uma certidão (CND Estadual, FGTS ou CNDT)';
+
+        return match (true) {
+            ! $temFederal && $outras === 0 => "Para saber o risco, consulte a CND Federal e {$maisUma}.",
+            ! $temFederal => 'Para saber o risco, falta consultar a CND Federal.',
+            default => "Para saber o risco, falta consultar {$maisUma}.",
+        };
+    }
+
     public function resumoCobertura(array $scores): string
     {
         $avaliadas = array_filter(
@@ -267,7 +290,7 @@ class RiskScoreService
             return 'CND Federal ainda não consultada';
         }
 
-        return 'Apenas '.count($avaliadas).' de 2 certidões de regularidade consultadas';
+        return 'Só a CND Federal foi consultada';
     }
 
     /**
@@ -387,7 +410,7 @@ class RiskScoreService
             'medio' => 'Médio Risco',
             'alto' => 'Alto Risco',
             'critico' => 'Risco Crítico',
-            'inconclusivo' => 'Risco Não Conclusivo',
+            'inconclusivo' => 'Consulta incompleta',
             default => 'Não Avaliado',
         };
     }
@@ -667,7 +690,7 @@ class RiskScoreService
             'categorias' => $categorias,
             'faixas' => $faixas,
             'pisos' => $pisos,
-            'cobertura' => 'CND Federal avaliada + ao menos 2 certidões de regularidade avaliadas; abaixo disso a classificação é Inconclusivo (nunca "Baixo" sem regularidade consultada).',
+            'cobertura' => 'CND Federal + mais uma certidão de regularidade (CND Estadual, FGTS ou CNDT) avaliadas; abaixo disso a classificação é Consulta incompleta (nunca "Baixo" sem regularidade consultada).',
         ];
     }
 

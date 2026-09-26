@@ -85,7 +85,7 @@
                 @if($isCpf)
                     <div style="margin-top:4px;font-size:7.5px;color:#6b7280;">A movimentação abaixo é evidência comercial e não foi convertida em nota de crédito.</div>
                 @elseif($scoreInconclusivo)
-                    <div style="margin-top:4px;font-size:7.5px;color:#6b7280;">Cobertura insuficiente — score conclusivo exige CND Federal + 2 certidões avaliadas.</div>
+                    <div style="margin-top:4px;font-size:7.5px;color:#6b7280;">Consulta incompleta: o risco só sai com a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).</div>
                 @elseif(! $scoreNaoAvaliado)
                     {{-- Barra = intensidade do risco: regular (0) cheia verde; crítico (100) cheia vermelha. --}}
                     <div class="score-bar" style="margin-top:4px;"><div style="background-color:{{ $scoreHex }};width:{{ $scoreBarraPct }}%;height:14px;"></div></div>

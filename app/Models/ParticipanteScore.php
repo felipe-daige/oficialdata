@@ -114,7 +114,7 @@ class ParticipanteScore extends Model
             'medio' => 'Medio Risco',
             'alto' => 'Alto Risco',
             'critico' => 'Risco Critico',
-            'inconclusivo' => 'Risco Não Conclusivo',
+            'inconclusivo' => 'Consulta incompleta',
             default => 'Nao Avaliado',
         };
     }

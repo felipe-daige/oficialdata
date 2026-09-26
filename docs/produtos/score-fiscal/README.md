@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-15
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, score-fiscal]
 ---
@@ -130,7 +130,12 @@ Federal `20`, Estadual `15`, FGTS `7`, CNDT `6` (limiar baixo = ≤20).
 **Correção — piso, não reponderação** (`RiskScoreService::pisoPorCertidoes` + `classificarComCobertura`):
 o **score numérico continua igual** (para ranking/detalhe), mas a **classificação** recebe um piso.
 `classificação_final = max(classificação_ponderada, piso)`. O piso também vence "inconclusivo" — um
-débito conhecido nunca é "não conclusivo". Fonte única da gravidade: `RiskScoreService::GRAVIDADE_CERTIDAO`
+débito conhecido nunca é "Consulta incompleta".
+
+**`inconclusivo` se lê "Consulta incompleta" (2026-09-25; antes "Risco Não Conclusivo").** Cobertura
+mínima = CND Federal **+ mais 1** certidão (Estadual, FGTS ou CNDT) — não "+2", como vários textos
+diziam. O nome antigo soava como alerta quando é falta de dado. O selo nunca vai sozinho:
+`RiskScoreService::faltaParaConcluir()` diz o que consultar, e é o `alerta_motivo_curto` do painel. Fonte única da gravidade: `RiskScoreService::GRAVIDADE_CERTIDAO`
 (reusada pela severidade do alerta `certidao_positiva`).
 
 | Sinal irregular (avaliado) | Piso de classificação |

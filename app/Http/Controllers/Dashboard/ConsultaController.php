@@ -713,8 +713,7 @@ class ConsultaController extends Controller
         $detalhe = match ($classificacao) {
             'critico', 'alto', 'medio' => trim($motivosTexto.($total !== null ? ' Score '.$total.'/100.' : '')),
             'baixo' => 'Score '.$total.'/100 — fontes avaliadas regulares.',
-            'inconclusivo' => $this->riskScore->resumoCobertura($scores)
-                .'. Consulte as certidões (CND Federal + 2 fontes) para um score de risco real.',
+            'inconclusivo' => $this->riskScore->resumoCobertura($scores).'. '.$this->riskScore->faltaParaConcluir($scores),
             default => 'Consulta sem dados avaliáveis para o score de risco.',
         };
 
@@ -733,7 +732,11 @@ class ConsultaController extends Controller
                 'baixo' => 'check-circle',
                 default => 'info-circle',
             },
-            'motivo_curto' => $motivos !== [] ? implode(' · ', array_slice($motivos, 0, 2)) : null,
+            // Consulta incompleta não tem irregularidade para citar: o motivo curto é o que falta
+            // consultar — senão o selo cinza chegava sozinho, sem dizer o que fazer.
+            'motivo_curto' => $motivos !== []
+                ? implode(' · ', array_slice($motivos, 0, 2))
+                : ($classificacao === 'inconclusivo' ? $this->riskScore->faltaParaConcluir($scores) : null),
             'score_total' => $total,
             'consultas_realizadas' => $this->normalizeConsultasRealizadas($dados, $resultado),
             'dados' => $dados,

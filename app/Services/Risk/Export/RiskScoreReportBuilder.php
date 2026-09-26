@@ -47,7 +47,7 @@ class RiskScoreReportBuilder
         'medio' => 'Médio Risco',
         'alto' => 'Alto Risco',
         'critico' => 'Risco Crítico',
-        'inconclusivo' => 'Risco Não Conclusivo',
+        'inconclusivo' => 'Consulta incompleta',
     ];
 
     /**

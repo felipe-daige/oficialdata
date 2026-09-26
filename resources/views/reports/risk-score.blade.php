@@ -9,11 +9,11 @@
     $visiveis = $truncado ? array_slice($registros, 0, Builder::LIMITE_PDF) : $registros;
     $inteiro = fn ($valor) => $valor === null ? '—' : (string) $valor;
 
-    // Rótulo curto do badge — o rótulo longo ("Risco Não Conclusivo") vazava pra coluna
+    // Rótulo curto do badge — o rótulo longo ("Consulta incompleta") vazava pra coluna
     // vizinha; o cabeçalho "Classificação" já dá o contexto.
     $labelCurto = [
         'baixo' => 'Baixo', 'medio' => 'Médio', 'alto' => 'Alto',
-        'critico' => 'Crítico', 'inconclusivo' => 'Inconclusivo',
+        'critico' => 'Crítico', 'inconclusivo' => 'Incompleta',
     ];
 @endphp
 

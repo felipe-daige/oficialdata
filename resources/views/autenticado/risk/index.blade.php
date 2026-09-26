@@ -95,7 +95,7 @@
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #b45309"></span><span class="text-gray-600">21–50 Médio</span></span>
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #dc2626"></span><span class="text-gray-600">51–80 Alto</span></span>
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #b91c1c"></span><span class="text-gray-600">81–100 Crítico</span></span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #9ca3af"></span><span class="text-gray-600">Risco Não Conclusivo (cobertura insuficiente)</span></span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #9ca3af"></span><span class="text-gray-600">Consulta incompleta (faltam certidões)</span></span>
                     </div>
                 </div>
 
@@ -140,11 +140,11 @@
 
                 <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2">
                     <p class="text-sm text-amber-800 leading-relaxed">
-                        <strong>Cobertura mínima — por que aparece "Risco Não Conclusivo":</strong> o score só é conclusivo
-                        quando a <strong>CND Federal</strong> + pelo menos <strong>2 certidões</strong> de regularidade
-                        (federal/estadual/FGTS/CNDT) foram consultadas. Uma consulta só cadastral (ex.: Gratuito) confirma
-                        que a empresa está ativa, mas <strong>não mede regularidade fiscal</strong> — então aparece como
-                        <strong>Risco Não Conclusivo</strong> (cinza), e <strong>não "Baixo"</strong>, pra evitar falso conforto.
+                        <strong>Por que aparece "Consulta incompleta":</strong> o risco só é calculado quando a
+                        <strong>CND Federal</strong> e <strong>mais uma certidão</strong> (CND Estadual, FGTS ou CNDT) foram
+                        consultadas. Uma consulta só cadastral (ex.: Gratuito) confirma que a empresa está ativa, mas
+                        <strong>não diz se ela tem dívida</strong> — então aparece como <strong>Consulta incompleta</strong>
+                        (cinza), e <strong>não "Baixo"</strong>, para não passar uma segurança que ninguém verificou.
                         Para um score real, use um plano que consulta as certidões (Licitação, Compliance ou Due Diligence).
                     </p>
                 </div>

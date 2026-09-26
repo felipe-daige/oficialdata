@@ -2323,7 +2323,7 @@
         }
 
         if (nivel === 'inconclusivo') {
-            return '<div class="mt-1 text-sm text-gray-500">Score não conclusivo — consulte certidões para um score real</div>';
+            return '<div class="mt-1 text-sm text-gray-500">' + escapeHtml(p.alerta_motivo_curto || 'Consulta incompleta: faltam certidões para saber o risco.') + '</div>';
         }
 
         return '';

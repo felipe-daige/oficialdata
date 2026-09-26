@@ -47,8 +47,20 @@ it('nao_avaliado quando nada foi avaliado', function () {
 });
 
 it('label e cor do inconclusivo são explícitos e cinza', function () {
-    expect($this->svc->getLabelClassificacao('inconclusivo'))->toBe('Risco Não Conclusivo')
+    expect($this->svc->getLabelClassificacao('inconclusivo'))->toBe('Consulta incompleta')
         ->and($this->svc->getCorClassificacao('inconclusivo'))->toBe('#9ca3af');
+});
+
+it('diz em linguagem de gente o que falta consultar para o risco sair', function () {
+    $nada = ['cadastral' => 0, 'cnd_federal' => null, 'cnd_estadual' => null, 'fgts' => null, 'trabalhista' => null];
+    $semFederal = ['cadastral' => 0, 'cnd_federal' => null, 'cnd_estadual' => 0, 'fgts' => 0, 'trabalhista' => null];
+    $soFederal = ['cadastral' => 0, 'cnd_federal' => 0, 'cnd_estadual' => null, 'fgts' => null, 'trabalhista' => null];
+
+    expect($this->svc->faltaParaConcluir($nada))->toBe('Para saber o risco, consulte a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).')
+        ->and($this->svc->faltaParaConcluir($semFederal))->toBe('Para saber o risco, falta consultar a CND Federal.')
+        ->and($this->svc->faltaParaConcluir($soFederal))->toBe('Para saber o risco, falta consultar mais uma certidão (CND Estadual, FGTS ou CNDT).')
+        // Os três casos são mesmo incompletos pela regra — a frase não pode prometer menos que ela.
+        ->and(array_map(fn ($s) => $this->svc->coberturaSuficiente($s), [$nada, $semFederal, $soFederal]))->toBe([false, false, false]);
 });
 
 // ---------- Piso de classificação por certidão positiva ----------

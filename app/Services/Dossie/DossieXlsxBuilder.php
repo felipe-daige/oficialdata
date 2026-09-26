@@ -64,10 +64,10 @@ class DossieXlsxBuilder
         $scoreRotulo = $isCpf ? 'Risco de crédito (CPF)' : 'Score fiscal';
         $scoreValor = $isCpf || $naoAvaliado
             ? 'Não avaliado'
-            : ($inconclusivo ? 'Não conclusivo' : (int) $score['score_total']);
+            : ($inconclusivo ? 'Consulta incompleta' : (int) $score['score_total']);
         $classificacaoValor = $isCpf || $naoAvaliado
             ? 'não avaliado'
-            : ($inconclusivo ? 'não conclusivo' : (string) $classificacao);
+            : ($inconclusivo ? 'consulta incompleta' : (string) $classificacao);
 
         $xlsx->addSheet('Resumo')
             ->larguras(30, 44)
