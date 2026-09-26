@@ -378,3 +378,14 @@ tr.is-on .ca-cx svg { display: block; }
 }
 .ca .ca-sug-item[aria-selected="true"] .ca-badge[data-tom="info"],
 .ca .ca-sug-item[aria-selected="true"] .ca-badge[data-tom="mute"] { background-color: var(--ca-surface) !important; }
+
+/* 🔴 O MOTIVO nunca é cortado no celular. É ele que diz por que o alvo pede atenção ("Para saber o
+   risco, falta consultar a CND Federal", "CNDT saiu positiva…") — cortado no meio, a linha vira
+   ruído. Compactar é tarefa da cidade (uma linha, reticências) e da explicação longa (atrás do
+   "Ver detalhes"); o motivo quebra linha quanto precisar. */
+@media (max-width: 640px) {
+    .ca-identificacao-apoio { max-height: none; overflow: visible; }
+    .ca-nome-cel .ca-motivo { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+    /* Sem explicação escondida, "Ver detalhes" não teria o que abrir. */
+    .ca-nome-cel:not(:has(.ca-motivo-exp)) .ca-identificacao-ver { display: none; }
+}
