@@ -389,3 +389,30 @@ tr.is-on .ca-cx svg { display: block; }
     /* Sem explicação escondida, "Ver detalhes" não teria o que abrir. */
     .ca-nome-cel:not(:has(.ca-motivo-exp)) .ca-identificacao-ver { display: none; }
 }
+
+/* Celular: a linha da carteira vira PILHA — nome, cidade, selo e, abaixo do selo, o motivo por
+   extenso, tudo na largura toda. Em colunas o motivo ficava espremido à esquerda e o selo sozinho
+   à direita. `display: contents` dissolve a célula do nome para os pedaços entrarem na mesma
+   grade do selo (que está em outra célula) e poderem ser ordenados; só no celular. */
+@media (max-width: 640px) {
+    .ca-tabela thead { display: none; }
+    .ca-tabela tbody tr[data-ref] {
+        display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; row-gap: 0;
+        padding: 12px 10px; border-bottom: 1px solid var(--ca-line);
+    }
+    .ca-tabela tbody tr[data-ref] > td { padding: 0; border-bottom: 0; }
+    .ca-tabela tbody tr[data-ref] > td:first-child { grid-row: 1 / span 20; order: 0; align-self: start; padding-top: 2px; }
+    .ca-tabela tbody tr[data-ref] > td:nth-child(2),
+    .ca-tabela tbody tr[data-ref] > td:nth-child(2) > .ca-nome-cel,
+    .ca-tabela tbody tr[data-ref] .ca-identificacao-apoio { display: contents; }
+    .ca-tabela tbody tr[data-ref] .ca-nome-cel > b,
+    .ca-tabela tbody tr[data-ref] .ca-nome-grupo { order: 1; }
+    .ca-tabela tbody tr[data-ref] .ca-identificacao-local { order: 2; }
+    .ca-tabela tbody tr[data-ref] > td:nth-child(4) { order: 3; margin: 4px 0 2px; }
+    .ca-tabela tbody tr[data-ref] > td:nth-child(4):empty { display: none; }
+    .ca-tabela tbody tr[data-ref] .ca-motivo,
+    .ca-tabela tbody tr[data-ref] .ca-motivo-exp,
+    .ca-tabela tbody tr[data-ref] .ca-nome-cel > .ca-sub:not(.ca-identificacao-local) { order: 4; }
+    .ca-tabela tbody tr[data-ref] .ca-motivo { margin-top: 2px; }
+    .ca-tabela tbody tr[data-ref] .ca-identificacao-ver { order: 5; }
+}
