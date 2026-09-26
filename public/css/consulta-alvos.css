@@ -423,3 +423,11 @@ tr.is-on .ca-cx svg { display: block; }
     .ca-seg { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
     .ca .ca-seg button { flex: none; min-height: 44px; white-space: normal; }
 }
+
+/* Celular: a barra "Continuar" só aparece quando há alvo na relação. Vazia, ela ocupava o pé da
+   tela para dizer "Nenhum alvo" com um botão desligado. Some também o painel da relação que a
+   barra abre — senão, ao remover o último alvo com ele aberto, ficava sem como fechar. */
+@media (max-width: 1000px) {
+    .ca:not(:has(#ca-rel-lista > *)) .ca-barra-mob,
+    .ca:not(:has(#ca-rel-lista > *)) .ca-relacao { display: none; }
+}
