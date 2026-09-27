@@ -1,0 +1,11 @@
+# Override da MÁQUINA DEDICADA do nó juris (Hetzner 178.104.14.138, arm64, 4 vCPU, 7,7 GB, 75 GB).
+#
+# Ativado pelo `.env` de lá: COMPOSE_FILE=docker-compose.yml:docker-compose.no-dedicado.yml
+#
+# A API escuta SÓ em 127.0.0.1 — nada exposto na internet (o firewall só abre o SSH). A VPS BR chega
+# por túnel SSH com usuário restrito (`tunel`, permitopen=127.0.0.1:8080): ver juris-tunel.service.
+# Os tetos do banco vêm do `.env` (JURIS_DB_CPUS / JURIS_DB_MEM / JURIS_DB_SHARED_BUFFERS).
+services:
+  juris-api:
+    ports:
+      - "127.0.0.1:8080:8080"

@@ -1,0 +1,24 @@
+# Túnel da VPS BR até o nó juris dedicado (Hetzner). Instalar em /etc/systemd/system/ da VPS BR.
+#
+# Escuta em 172.18.0.1:18080 — o gateway da rede Docker `postgres-internal`, alcançável pelo
+# oficialdata-app-1 e não exposto na internet — e entrega em 127.0.0.1:8080 da Hetzner, onde a
+# juris-api escuta. No .env do app: JURIS_BASE_URL=http://172.18.0.1:18080
+#
+# Chave e usuário DEDICADOS: `tunel` só pode abrir 127.0.0.1:8080 (restrict,port-forwarding,permitopen)
+# — vazar esta chave não dá shell na máquina.
+[Unit]
+Description=Tunel SSH para o no juris (Hetzner)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -i /root/.ssh/juris_tunel \
+  -o BatchMode=yes -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o StrictHostKeyChecking=yes \
+  -L 172.18.0.1:18080:127.0.0.1:8080 tunel@178.104.14.138
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

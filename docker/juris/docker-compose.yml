@@ -1,10 +1,11 @@
 # Nó de jurisprudência — spec: docs/produtos/jurisprudencia/README.md
 #
-# Projeto PRÓPRIO (não entra no docker-compose.yml da raiz): o destino é uma máquina dedicada, e a
-# VPS de produção só hospeda isto provisoriamente na F0, com teto de CPU e RAM. Mudar de máquina =
-# subir este arquivo lá e trocar JURIS_BASE_URL no .env do app.
+# Projeto PRÓPRIO (não entra no docker-compose.yml da raiz). Roda na MÁQUINA DEDICADA (Hetzner,
+# /opt/juris), com o override docker-compose.no-dedicado.yml ativado pelo COMPOSE_FILE do .env de lá.
+# A VPS BR chega por túnel (juris-tunel.service). Os tetos padrão abaixo são os da F0 provisória;
+# na máquina dedicada o .env os sobe.
 #
-# Sobe com:  cd docker/juris && docker compose up -d
+# Sobe com:  cd /opt/juris && docker compose up -d
 name: oficialdata-juris
 
 services:

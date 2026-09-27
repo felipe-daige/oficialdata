@@ -187,7 +187,7 @@ Cada fase tem plano de implementação próprio.
 
 | Fase | Entrega | Quem vê | Status |
 |---|---|---|---|
-| **F0** | Nó dedicado + pgvector + bucket B2 + API de busca vazia | ninguém | em-andamento — nó provisório na VPS no ar; máquina dedicada e B2 pendentes ([plano](plano-f0.md)) |
+| **F0** | Nó dedicado + pgvector + bucket B2 + API de busca vazia | ninguém | concluido — nó na Hetzner (arm64) por túnel; B2 pendente (aguarda chaves) ([plano](plano-f0.md)) |
 | **F1** | STJ completo: coleta, indexação, motor, base de avaliação | ninguém | pendente |
 | **F2** | IA + tela | só admin | pendente |
 | **F3** | TJRS, TJPR, TJSP | abre para advocacia | pendente |
@@ -219,3 +219,4 @@ Cada fase tem plano de implementação próprio.
 - 2026-09-27 — Preços de LLM conferidos (OpenAI, Anthropic, Google, DeepSeek) e bancada de 7 modelos OpenAI: `gpt-5.6-luna` escolhido para a indexação.
 - 2026-09-27 — F0 no ar provisoriamente na VPS: banco `juris` (pgvector 0.8.6, 7 partições), API `/vivo` `/saude` `/buscar` (vazio), cliente Laravel + `juris:saude`. Código em `docker/juris/`. Plano: [plano-f0.md](plano-f0.md).
 - 2026-09-27 — Revisão final da F0: corrigidos pool sem ouvinte de erro (derrubava o processo), volume do bruto sem escrita, 4xx tratado como pedido inválido no cliente e guarda do banco de teste enganável pela URL. Imagem `oficialdata-juris:0.1.1`.
+- 2026-09-27 — Nó movido para a máquina dedicada (Hetzner 178.104.14.138, arm64, 4 vCPU, 7,7 GB, 75 GB): API só em localhost, túnel `juris-tunel.service` da VPS BR (usuário restrito `tunel`), `JURIS_BASE_URL=http://172.18.0.1:18080`. Nó provisório da VPS BR desligado. ⚠️ 75 GB não comportam STJ com voto (~85 GB): decidir disco no plano da F1.
