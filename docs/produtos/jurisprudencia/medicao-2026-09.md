@@ -80,6 +80,52 @@ PDF do TJSP (3 amostras): 4–9 páginas, 340–460 KB, 3,7–18,9 mil caractere
 **Descartado:** DJEN (`comunicaapi.pje.jus.br`) — no TJSP, 299 de 300 comunicações eram de 1º grau,
 e a consulta trava em `count = 10000` por dia.
 
+## LLM
+
+### Bancada de análise (2026-09-27)
+
+Tarefa real da indexação: dado o acórdão (12 mil caracteres), devolver `julgou_merito`, `resultado`,
+teses e ramo em JSON estrito. Amostra: 30 acórdãos STJ 2025, 10 por `teor`. **Gabarito do resultado =
+campo `teor` do próprio STJ** (Negando → desprovido/denegado, Não Conhecendo → não conhecido,
+Concedendo → provido/concedido/parcial). `julgou_merito` e teses comparados com o `gpt-5.4`.
+
+| Modelo | Resultado | Mérito = `gpt-5.4` | Teses (total) | US$/acórdão (standard) | Latência |
+|---|---|---|---|---|---|
+| `gpt-5-nano` | 29/30 | 25/30 | 63 | 0,00049 | 5,7 s |
+| **`gpt-5.6-luna`** | **29/30** | **29/30** | **27** | **0,00070** | **1,5 s** |
+| `gpt-5.4-nano` | 21/30 | 28/30 | 60 | 0,00089 | 1,7 s |
+| `gpt-5-mini` | 29/30 | 30/30 | 77 | 0,00172 | 4,3 s |
+| `gpt-5.4-mini` | 30/30 | 30/30 | 22 | 0,00299 | 1,5 s |
+| `gpt-5.4` | 30/30 | — | 20 | 0,01019 | 2,0 s |
+| `gpt-4o-mini` | 28/30 | 28/30 | 24 | 0,00049 | 0,8 s |
+
+- O resultado é fácil (o dispositivo está escrito no acórdão). O que separa os modelos é o **mérito** e
+  a **disciplina nas teses**: `gpt-5-nano` e `gpt-5-mini` geram 2–3× mais teses, com repetição.
+- As teses do `gpt-5.6-luna` saíram praticamente com as mesmas palavras das do `gpt-5.4`.
+- Nenhum modelo marcou "Não Conhecendo" como mérito (0/10 em todos).
+
+**Escolha:** `gpt-5.6-luna` via Batch para a indexação (~US$ 0,00038 por acórdão → ~US$ 350 para 5 anos
+de STJ). Para a etapa de seleção da pesquisa (interativa, onde qualidade pesa mais), testar
+`gpt-5.6-luna` × `gpt-5.4-mini` na F2 — ~US$ 0,014 × ~US$ 0,06 por pesquisa.
+
+### Preço de outros provedores (oficial, 2026-09-27) — qualidade NÃO medida
+
+Custo estimado por acórdão com ~3 000 tokens de entrada e ~150 de saída, no modo mais barato de cada um:
+
+| Provedor · modelo | In / out (US$/1 M) | Modo | US$/acórdão |
+|---|---|---|---|
+| OpenAI `gpt-5.6-luna` | 0,10 / 0,60 | Batch | 0,00039 |
+| DeepSeek `deepseek-flash` | 0,15 / 0,60 | fora do pico (sem Batch) | 0,00054 |
+| Google `gemini-3.5-flash-lite` | 0,15 / 1,25 | Batch | 0,00064 |
+| Google `gemini-3.8-flash` | 0,375 / 1,875 (até 2026-12-31; dobra em 2027) | Batch | 0,00140 |
+| Anthropic Claude Haiku 4.5 | 0,50 / 2,50 | Batch | 0,00190 |
+| Anthropic Claude Sonnet 5 | 1,00 / 5,00 (+~30% tokens pelo tokenizador novo) | Batch | ~0,00490 |
+
+Tokenizadores diferem entre provedores; os números acima usam a contagem da OpenAI, exceto o ajuste
+declarado pela Anthropic. DeepSeek processa na China: para acórdão público serve, para a pergunta do
+advogado (sigilo) não. Para medir qualidade dos outros é preciso chave de cada um — a bancada
+(`/root/juris-medicao/bancada.py`) roda igual trocando o cliente.
+
 ## Projeção (5 anos)
 
 - Medido: ~2,26 mi acórdãos/ano (STJ + TJSP + TJRS + TJPR). Estimado TJMG + TJRJ: 0,6–1,2 mi/ano.

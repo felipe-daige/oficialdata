@@ -26,7 +26,7 @@ Medição que sustenta os números desta spec: [`medicao-2026-09.md`](medicao-20
 | Preço | Grátis no começo, com **teto de custo por conta** e custo medido por pesquisa desde o dia 1 |
 | Peça enviada | **Nunca é gravada** — nem ela, nem as teses extraídas dela |
 | Texto livre | **É gravado**, com controles: só o autor vê, apagar a qualquer momento, retenção de 12 meses |
-| LLM | GPT (OpenAI) |
+| LLM | GPT (OpenAI). Indexação: `gpt-5.6-luna` via Batch (bancada de 2026-09-27: iguala o `gpt-5.4` a 1/15 do custo). Seleção da pesquisa: `gpt-5.6-luna` × `gpt-5.4-mini`, decidir na F2 |
 | Embeddings | OpenAI `text-embedding-3-small`, 1024 dimensões, via Batch API. Modelo local em CPU foi medido e é inviável |
 | Infra | **Nó dedicado** com Postgres 16 + pgvector (banco `juris`). A VPS de produção não comporta. Bruto no bucket Backblaze B2 |
 | Plano B do motor | OpenSearch, só se a medição reprovar o pgvector. A coleta não muda |
@@ -207,8 +207,8 @@ Cada fase tem plano de implementação próprio.
 
 - **Bloqueio de IP / termos de uso** nos portais com captcha (TJSP, TJMG, TJRJ). Mitigação: ritmo por
   tribunal, pausa automática, coleta só no nó dedicado — nunca na VPS de produção.
-- **Custo da análise por GPT** em escala nacional: preço atual dos modelos da OpenAI não foi conferido.
-  Medir numa amostra na F1 antes de rodar em massa.
+- **Custo da análise por GPT:** preços conferidos e bancada feita em 2026-09-27 (`gpt-5.6-luna`, ~US$ 350
+  para 5 anos de STJ via Batch). Outros provedores têm só preço, sem qualidade medida.
 - **Volume nacional** (~50–60 milhões de decisões em 5 anos) é **estimativa**, não medida. TJMG e TJRJ
   ficaram sem contagem.
 - **STF** não foi sondado.
@@ -216,3 +216,4 @@ Cada fase tem plano de implementação próprio.
 ## Log
 
 - 2026-09-27 — Spec escrita a partir do brainstorming e da medição de STJ, TJSP, TJRS e TJPR.
+- 2026-09-27 — Preços de LLM conferidos (OpenAI, Anthropic, Google, DeepSeek) e bancada de 7 modelos OpenAI: `gpt-5.6-luna` escolhido para a indexação.
