@@ -188,6 +188,7 @@ dentro.
 | [`provedores/infosimples/`](provedores/infosimples/README.md) | Provedor principal hoje. Contrato + catálogo + ledger de smokes |
 | [`provedores/directdata/`](provedores/directdata/README.md) | Contrato levantado do OpenAPI 2026-08-14 (146 endpoints, 721 schemas) + cardápio comercial |
 | [`provedores/cndt-tst/`](provedores/cndt-tst/README.md) | CNDT própria por RPA sobre `cndt-certidao.tst.jus.br` (TST). F3 ativa em produção desde 2026-09-01; OCR por 2Captcha. Fallback InfoSimples reversível por `CONSULTAS_CNDT_PROVIDER` |
+| [`provedores/openai/`](provedores/openai/README.md) | LLM (GPT) e embeddings da Jurisprudência com IA. Chave no `.env`, ainda não ligada a config; 1 smoke (US$ 0,019) |
 
 **A divisão de 3 camadas vale para todo provedor** — ver [`provedores/`](provedores/README.md):
 `catalogo.md` (localizar e precificar, **nunca inferir contrato**) · `README.md` (contrato: auth,
@@ -209,6 +210,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 | [`produtos/catalogo-itens/`](produtos/catalogo-itens/README.md) | Catálogo EFD × itens de nota |
 | [`produtos/bi/`](produtos/bi/README.md) | Cruzamentos analíticos |
 | [`produtos/score-fiscal/`](produtos/score-fiscal/README.md) | Score + alertas |
+| [`produtos/jurisprudencia/`](produtos/jurisprudencia/README.md) | IA de jurisprudência — spec + medição de volume/custo (pendente, F0) |
 | [`produtos/calculos/`](produtos/calculos/README.md) | Calculadoras jurídicas |
 | [`produtos/arquivos/`](produtos/arquivos/README.md) | Central de uploads, comprovantes, quota |
 | [`produtos/cadastros/`](produtos/cadastros/) | Minha empresa, clientes, participantes |

@@ -32,6 +32,7 @@ Estado **medido no código em 2026-08-26**, não declarado.
 | **Skynet** | [`skynet/`](skynet/README.md) | Agregador privado de descoberta via bot Telegram; nome e ficha investigativa PF | **Em produção na investigação.** `/nome` e `/cpf3` ligados; R$ 1,00 cada |
 | **MinhaReceita** | *(sem dir)* | Cadastral gratuito (`minhareceita.org`) | **Em produção** via `MinhaReceitaProvider`. Sem contrato pago a documentar — se um dia cobrar, ganha dir |
 | **CNDT/TST** | [`cndt-tst/`](cndt-tst/README.md) | CNDT própria, por RPA sobre `cndt-certidao.tst.jus.br` — no lugar da revenda InfoSimples | **F2 provada 2026-09-01** (`RpaCndtProvider`, emissão real). Origem gratuita; custo = OCR (`RPA_CNDT_OCR_PROVIDER=2captcha`, o CapSolver só acerta ~25%). Gate `CONSULTAS_CNDT_PROVIDER` ainda em `infosimples` até a F3 |
+| **OpenAI** | [`openai/`](openai/README.md) | LLM (GPT) + embeddings da [Jurisprudência com IA](../produtos/jurisprudencia/README.md) — não é fonte de dado | **Só spike (2026-09-26).** Chave no `.env`, não ligada a config; 1 smoke de US$ 0,019 |
 
 ### DirectData — o que existe hoje (medido 2026-08-27)
 

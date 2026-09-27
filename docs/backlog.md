@@ -547,3 +547,5 @@ tags: [backlog]
 - 2026-09-24 — IE pelo CCC (todas as UFs, R$ 0): botão na ficha + fonte `ccc_ie` no catálogo, janela só admin; falta medir a duração da sessão gov.br do CCC e decidir preço antes de abrir ([sintegra.md](plataforma/rpa/sintegra.md)).
 
 - [x] 2026-09-24 — Troca obrigatória de senha inicial por usuário, com bloqueio do app até concluir ([segurança](plataforma/seguranca/README.md)).
+
+- 2026-09-27 — Jurisprudência com IA: spec escrita (aguarda revisão) e medição feita (STJ, TJSP, TJRS, TJPR); próximo passo é o plano da F0 — nó dedicado ([spec](produtos/jurisprudencia/README.md)).
