@@ -1,0 +1,37 @@
+# Nó de jurisprudência — spec: docs/produtos/jurisprudencia/README.md
+#
+# Projeto PRÓPRIO (não entra no docker-compose.yml da raiz): o destino é uma máquina dedicada, e a
+# VPS de produção só hospeda isto provisoriamente na F0, com teto de CPU e RAM. Mudar de máquina =
+# subir este arquivo lá e trocar JURIS_BASE_URL no .env do app.
+#
+# Sobe com:  cd docker/juris && docker compose up -d
+name: oficialdata-juris
+
+services:
+  juris-db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    # O HNSW paralelo usa memória compartilhada; 64 MB (padrão) estoura — medido em 2026-09-26.
+    shm_size: 1g
+    environment:
+      POSTGRES_DB: juris
+      POSTGRES_USER: juris
+      POSTGRES_PASSWORD: ${JURIS_DB_SENHA:?defina JURIS_DB_SENHA em docker/juris/.env}
+      TZ: America/Sao_Paulo
+    command: ["postgres", "-c", "shared_buffers=${JURIS_DB_SHARED_BUFFERS:-768MB}", "-c", "max_wal_size=4GB"]
+    volumes:
+      - juris-db:/var/lib/postgresql/data
+    networks:
+      - postgres-internal
+    deploy:
+      resources:
+        limits:
+          cpus: "${JURIS_DB_CPUS:-1}"
+          memory: ${JURIS_DB_MEM:-3g}
+
+volumes:
+  juris-db: {}
+
+networks:
+  postgres-internal:
+    external: true

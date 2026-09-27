@@ -100,3 +100,6 @@ yarn-error.log
 
 # Planilhas-modelo do vertical imobiliária (binário; idem acima).
 /*.xlsx
+
+# Nó de jurisprudência: dependências instaladas pelo container de teste
+/docker/juris/node_modules

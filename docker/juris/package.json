@@ -1,0 +1,14 @@
+{
+  "name": "oficialdata-juris",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Nó de jurisprudência da OficialData — banco juris, coleta, indexação e API de busca. Spec: docs/produtos/jurisprudencia/README.md",
+  "main": "src/servidor.js",
+  "scripts": {
+    "start": "node src/servidor.js",
+    "test": "node --test --test-concurrency=1 \"testes/*.test.js\""
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": { "pg": "8.13.1" }
+}
