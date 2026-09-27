@@ -549,3 +549,4 @@ tags: [backlog]
 - [x] 2026-09-24 — Troca obrigatória de senha inicial por usuário, com bloqueio do app até concluir ([segurança](plataforma/seguranca/README.md)).
 
 - 2026-09-27 — Jurisprudência com IA: spec escrita (aguarda revisão) e medição feita (STJ, TJSP, TJRS, TJPR); próximo passo é o plano da F0 — nó dedicado ([spec](produtos/jurisprudencia/README.md)).
+- 2026-09-27 — Jurisprudência F0 no ar (provisória na VPS). Próximo: plano da F1 (coleta + indexação do STJ); pendentes: chaves B2 e máquina dedicada ([spec](produtos/jurisprudencia/README.md)).
