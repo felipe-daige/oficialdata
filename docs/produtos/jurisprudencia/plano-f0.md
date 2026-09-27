@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-09-27
 owner: OficialData
 tags: [jurisprudencia, plano, f0, pgvector, node, infra]

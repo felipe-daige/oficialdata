@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-27
 owner: OficialData
 tags: [jurisprudencia, ia, advocacia, busca-semantica, pgvector, openai, rpa]
@@ -187,7 +187,7 @@ Cada fase tem plano de implementação próprio.
 
 | Fase | Entrega | Quem vê | Status |
 |---|---|---|---|
-| **F0** | Nó dedicado + pgvector + bucket B2 + API de busca vazia | ninguém | pendente |
+| **F0** | Nó dedicado + pgvector + bucket B2 + API de busca vazia | ninguém | concluido (provisória na VPS; B2 e máquina dedicada pendentes — [plano](plano-f0.md)) |
 | **F1** | STJ completo: coleta, indexação, motor, base de avaliação | ninguém | pendente |
 | **F2** | IA + tela | só admin | pendente |
 | **F3** | TJRS, TJPR, TJSP | abre para advocacia | pendente |
@@ -217,3 +217,4 @@ Cada fase tem plano de implementação próprio.
 
 - 2026-09-27 — Spec escrita a partir do brainstorming e da medição de STJ, TJSP, TJRS e TJPR.
 - 2026-09-27 — Preços de LLM conferidos (OpenAI, Anthropic, Google, DeepSeek) e bancada de 7 modelos OpenAI: `gpt-5.6-luna` escolhido para a indexação.
+- 2026-09-27 — F0 no ar provisoriamente na VPS: banco `juris` (pgvector 0.8.6, 7 partições), API `/vivo` `/saude` `/buscar` (vazio), cliente Laravel + `juris:saude`. Código em `docker/juris/`. Plano: [plano-f0.md](plano-f0.md).
