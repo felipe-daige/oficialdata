@@ -32,7 +32,7 @@ services:
   juris-api:
     build: .
     # SUBA ESTE NÚMERO A CADA BUILD — mesma regra do rpa no compose da raiz.
-    image: oficialdata-juris:0.1.0
+    image: oficialdata-juris:0.1.1
     restart: unless-stopped
     environment:
       JURIS_DB_URL: postgres://juris:${JURIS_DB_SENHA}@juris-db:5432/juris

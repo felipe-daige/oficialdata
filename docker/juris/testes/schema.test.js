@@ -89,3 +89,14 @@ test('slug malicioso é recusado antes de virar SQL', async () => {
 test('os sete tribunais iniciais são slugs válidos', () => {
   assert.deepEqual(TRIBUNAIS_INICIAIS, ['stj', 'stf', 'tjsp', 'tjrj', 'tjmg', 'tjrs', 'tjpr']);
 });
+
+test('guarda do banco de teste confere o banco CONECTADO, não o texto da URL', async () => {
+  const original = process.env.JURIS_DB_URL_TESTE;
+  // Aponta para o banco de manutenção `postgres` (vazio): se a guarda falhar, o estrago é inócuo.
+  process.env.JURIS_DB_URL_TESTE = original.replace(/\/juris_test$/, '/postgres?application_name=/juris_test');
+  try {
+    await assert.rejects(poolTeste(), /juris_test/);
+  } finally {
+    process.env.JURIS_DB_URL_TESTE = original;
+  }
+});

@@ -57,7 +57,22 @@ it('401, 500 e conexão recusada viram JurisIndisponivel', function ($resposta) 
     'token recusado' => fn () => Http::response(['erro' => 'token inválido'], 401),
     'falha interna' => fn () => Http::response(['erro' => 'falha interna'], 500),
     'sem conexão' => fn () => Http::failedConnection(),
+    'rota inexistente (base_url errada)' => fn () => Http::response(['erro' => 'rota inexistente'], 404),
+    'proxy recusando' => fn () => Http::response('Forbidden', 403),
 ]);
+
+it('413 do nó também é pedido mal formado', function () {
+    Http::fake(['*' => Http::response(['erro' => 'corpo acima de 64 KB'], 413)]);
+
+    expect(fn () => app(JurisClient::class)->buscar('x'))
+        ->toThrow(InvalidArgumentException::class, 'corpo acima de 64 KB');
+});
+
+it('juris:saude com nó respondendo 404 sai 1 com mensagem, sem stack trace', function () {
+    Http::fake(['*' => Http::response('not found', 404)]);
+
+    $this->artisan('juris:saude')->assertExitCode(1);
+});
 
 it('juris:saude sai 0 com o nó saudável e 1 sem ele', function () {
     Http::fake(['*' => Http::response(['ok' => true, 'db' => true, 'pgvector' => '0.8.6'], 200)]);

@@ -62,7 +62,7 @@ decisoes            PARTITION BY LIST (tribunal) — tribunal novo é partição
   coletado_em
 
 analises            1:1 com decisoes, gerada pelo GPT
-  decisao_id, julgou_merito, resultado (provido|desprovido|parcial|nao_conhecido)
+  decisao_id, julgou_merito, resultado (provido|desprovido|parcial|nao_conhecido|concedido|denegado)
   teses jsonb [{tese, a_favor_de}], ramo, temas[]
   leis_citadas jsonb, precedentes_citados jsonb
   modelo, versao
@@ -187,7 +187,7 @@ Cada fase tem plano de implementação próprio.
 
 | Fase | Entrega | Quem vê | Status |
 |---|---|---|---|
-| **F0** | Nó dedicado + pgvector + bucket B2 + API de busca vazia | ninguém | concluido (provisória na VPS; B2 e máquina dedicada pendentes — [plano](plano-f0.md)) |
+| **F0** | Nó dedicado + pgvector + bucket B2 + API de busca vazia | ninguém | em-andamento — nó provisório na VPS no ar; máquina dedicada e B2 pendentes ([plano](plano-f0.md)) |
 | **F1** | STJ completo: coleta, indexação, motor, base de avaliação | ninguém | pendente |
 | **F2** | IA + tela | só admin | pendente |
 | **F3** | TJRS, TJPR, TJSP | abre para advocacia | pendente |
@@ -218,3 +218,4 @@ Cada fase tem plano de implementação próprio.
 - 2026-09-27 — Spec escrita a partir do brainstorming e da medição de STJ, TJSP, TJRS e TJPR.
 - 2026-09-27 — Preços de LLM conferidos (OpenAI, Anthropic, Google, DeepSeek) e bancada de 7 modelos OpenAI: `gpt-5.6-luna` escolhido para a indexação.
 - 2026-09-27 — F0 no ar provisoriamente na VPS: banco `juris` (pgvector 0.8.6, 7 partições), API `/vivo` `/saude` `/buscar` (vazio), cliente Laravel + `juris:saude`. Código em `docker/juris/`. Plano: [plano-f0.md](plano-f0.md).
+- 2026-09-27 — Revisão final da F0: corrigidos pool sem ouvinte de erro (derrubava o processo), volume do bruto sem escrita, 4xx tratado como pedido inválido no cliente e guarda do banco de teste enganável pela URL. Imagem `oficialdata-juris:0.1.1`.

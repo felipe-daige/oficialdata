@@ -117,3 +117,21 @@ test('rota desconhecida com token: 404', async () => {
     await pool.end();
   }
 });
+
+test('banco derruba conexão ociosa: processo não morre e /saude segue respondendo', async () => {
+  const pool = await poolTeste();
+  await aplicarSchema(pool);
+  const alvo = criarPool(`${process.env.JURIS_DB_URL_TESTE}?application_name=juris_ocioso`);
+  try {
+    await comServidor(alvo, async (base) => {
+      assert.equal((await fetch(`${base}/saude`, { headers: AUTH })).status, 200);
+      await pool.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'juris_ocioso'");
+      await new Promise((ok) => setTimeout(ok, 300));
+      assert.equal((await fetch(`${base}/vivo`)).status, 200);
+      assert.equal((await fetch(`${base}/saude`, { headers: AUTH })).status, 200);
+    });
+  } finally {
+    await alvo.end();
+    await pool.end();
+  }
+});

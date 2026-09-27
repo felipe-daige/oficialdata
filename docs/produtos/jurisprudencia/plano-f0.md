@@ -113,7 +113,7 @@ apagaria o do outro.
   nome da variável quando falta ou quando o token tem < 32 caracteres);
   `tokenValido(cabecalho: string|undefined, token: string) → boolean`.
 
-- [ ] **Step 1: Criar `docker/juris/package.json`**
+- [x] **Step 1: Criar `docker/juris/package.json`**
 
 ```json
 {
@@ -132,7 +132,7 @@ apagaria o do outro.
 }
 ```
 
-- [ ] **Step 2: Gerar o lock e ignorar `node_modules`**
+- [x] **Step 2: Gerar o lock e ignorar `node_modules`**
 
 ```bash
 cd /var/www/html/docker/juris && docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim \
@@ -144,7 +144,7 @@ git check-ignore -v docker/juris/node_modules/x docker/juris/.env
 
 Expected: `package-lock.json` criado; as duas linhas do `check-ignore` apontam regras do `.gitignore`.
 
-- [ ] **Step 3: Criar `docker/juris/.env` com segredos gerados (hex, seguro em URL)**
+- [x] **Step 3: Criar `docker/juris/.env` com segredos gerados (hex, seguro em URL)**
 
 ```bash
 cd /var/www/html/docker/juris && umask 077 && {
@@ -155,7 +155,7 @@ cd /var/www/html/docker/juris && umask 077 && {
 
 Expected: `2 .env`.
 
-- [ ] **Step 4: Criar `docker/juris/docker-compose.yml` (só o banco nesta task)**
+- [x] **Step 4: Criar `docker/juris/docker-compose.yml` (só o banco nesta task)**
 
 ```yaml
 # Nó de jurisprudência — spec: docs/produtos/jurisprudencia/README.md
@@ -197,7 +197,7 @@ networks:
     external: true
 ```
 
-- [ ] **Step 5: Subir o banco e criar o banco de teste**
+- [x] **Step 5: Subir o banco e criar o banco de teste**
 
 ```bash
 cd /var/www/html/docker/juris && docker compose up -d juris-db && sleep 8
@@ -207,7 +207,7 @@ docker exec oficialdata-juris-juris-db-1 createdb -U juris juris_test && echo cr
 
 Expected: linha `PostgreSQL 16.x` e `criado`.
 
-- [ ] **Step 6: Escrever o teste que falha — `docker/juris/testes/config-auth.test.js`**
+- [x] **Step 6: Escrever o teste que falha — `docker/juris/testes/config-auth.test.js`**
 
 ```js
 import assert from 'node:assert/strict';
@@ -250,12 +250,12 @@ test('tokenValido com token configurado vazio recusa tudo, inclusive Bearer vazi
 });
 ```
 
-- [ ] **Step 7: Rodar e ver falhar**
+- [x] **Step 7: Rodar e ver falhar**
 
 Run: o **comando de teste do Node** (topo do plano).
 Expected: FAIL — `Cannot find module '/app/src/config.js'`.
 
-- [ ] **Step 8: Implementar `docker/juris/src/config.js`**
+- [x] **Step 8: Implementar `docker/juris/src/config.js`**
 
 ```js
 /**
@@ -285,7 +285,7 @@ export const lerConfig = (env = process.env) => {
 };
 ```
 
-- [ ] **Step 9: Implementar `docker/juris/src/auth.js`**
+- [x] **Step 9: Implementar `docker/juris/src/auth.js`**
 
 ```js
 import { timingSafeEqual } from 'node:crypto';
@@ -304,12 +304,12 @@ export const tokenValido = (cabecalho, token) => {
 };
 ```
 
-- [ ] **Step 10: Rodar e ver passar**
+- [x] **Step 10: Rodar e ver passar**
 
 Run: o **comando de teste do Node**.
 Expected: `# pass 5`, `# fail 0`.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 cd /var/www/html
@@ -342,7 +342,7 @@ não funciona neste ambiente.
   `TRIBUNAIS_INICIAIS: string[]`; helper de teste `poolTeste() → Promise<pg.Pool>` (zera o schema de
   `juris_test`).
 
-- [ ] **Step 1: Escrever o helper `docker/juris/testes/_banco.js`**
+- [x] **Step 1: Escrever o helper `docker/juris/testes/_banco.js`**
 
 ```js
 import { criarPool } from '../src/db.js';
@@ -362,7 +362,7 @@ export const poolTeste = async () => {
 };
 ```
 
-- [ ] **Step 2: Escrever o teste que falha — `docker/juris/testes/schema.test.js`**
+- [x] **Step 2: Escrever o teste que falha — `docker/juris/testes/schema.test.js`**
 
 ```js
 import assert from 'node:assert/strict';
@@ -458,12 +458,12 @@ test('os sete tribunais iniciais são slugs válidos', () => {
 });
 ```
 
-- [ ] **Step 3: Rodar e ver falhar**
+- [x] **Step 3: Rodar e ver falhar**
 
 Run: o **comando de teste do Node**.
 Expected: FAIL — `Cannot find module '/app/src/db.js'`.
 
-- [ ] **Step 4: Implementar `docker/juris/src/db.js`** (o `pg` já está no `package.json` e o comando de teste roda `npm ci`)
+- [x] **Step 4: Implementar `docker/juris/src/db.js`** (o `pg` já está no `package.json` e o comando de teste roda `npm ci`)
 
 ```js
 import pg from 'pg';
@@ -476,7 +476,7 @@ export const criarPool = (url) =>
   new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 3000 });
 ```
 
-- [ ] **Step 5: Criar `docker/juris/sql/schema.sql`**
+- [x] **Step 5: Criar `docker/juris/sql/schema.sql`**
 
 ```sql
 -- Schema do banco `juris` — spec: docs/produtos/jurisprudencia/README.md § Modelo de dados.
@@ -569,7 +569,7 @@ CREATE TABLE IF NOT EXISTS coletas (
 );
 ```
 
-- [ ] **Step 6: Implementar `docker/juris/src/schema.js`**
+- [x] **Step 6: Implementar `docker/juris/src/schema.js`**
 
 ```js
 import { readFile } from 'node:fs/promises';
@@ -608,12 +608,12 @@ export const particoes = async (pool) => {
 };
 ```
 
-- [ ] **Step 7: Rodar e ver passar**
+- [x] **Step 7: Rodar e ver passar**
 
 Run: o **comando de teste do Node**.
 Expected: `# pass 11`, `# fail 0` (5 da Task 1 + 6 desta).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 cd /var/www/html
@@ -637,7 +637,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   Promise<string /* caminho */>, ler(chave): Promise<string> }`. Ambos lançam `Error('chave de bruto
   inválida: …')`. O backend B2 (Fora da F0) implementará a mesma interface `{ guardar, ler }`.
 
-- [ ] **Step 1: Escrever o teste que falha — `docker/juris/testes/armazem-bruto.test.js`**
+- [x] **Step 1: Escrever o teste que falha — `docker/juris/testes/armazem-bruto.test.js`**
 
 ```js
 import assert from 'node:assert/strict';
@@ -686,12 +686,12 @@ test('chave com .. nunca escreve fora da raiz', async () => {
 
 (O `tmpdir()` aqui é o `/tmp` **do container de teste**, não o do host — o container é descartável.)
 
-- [ ] **Step 2: Rodar e ver falhar**
+- [x] **Step 2: Rodar e ver falhar**
 
 Run: o **comando de teste do Node**.
 Expected: FAIL — `Cannot find module '/app/src/armazem-bruto.js'`.
 
-- [ ] **Step 3: Implementar `docker/juris/src/armazem-bruto.js`**
+- [x] **Step 3: Implementar `docker/juris/src/armazem-bruto.js`**
 
 ```js
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -735,12 +735,12 @@ export const criarArmazemDisco = (raiz) => ({
 });
 ```
 
-- [ ] **Step 4: Rodar e ver passar**
+- [x] **Step 4: Rodar e ver passar**
 
 Run: o **comando de teste do Node**.
 Expected: `# pass 15`, `# fail 0`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /var/www/html
@@ -769,7 +769,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     - `POST /buscar` → 200 `{ resultados: [], total: 0, consulta, motor: 'f0-vazio' }` · 400 `{ erro }` · 413 `{ erro }`
     - sem token válido → 401 `{ erro }` · rota desconhecida → 404 `{ erro }`
 
-- [ ] **Step 1: Escrever o teste que falha — `docker/juris/testes/busca.test.js`**
+- [x] **Step 1: Escrever o teste que falha — `docker/juris/testes/busca.test.js`**
 
 ```js
 import assert from 'node:assert/strict';
@@ -820,7 +820,7 @@ test('entradas inválidas devolvem erro legível, nunca exceção', () => {
 });
 ```
 
-- [ ] **Step 2: Escrever o teste que falha — `docker/juris/testes/servidor.test.js`**
+- [x] **Step 2: Escrever o teste que falha — `docker/juris/testes/servidor.test.js`**
 
 ```js
 import assert from 'node:assert/strict';
@@ -944,12 +944,12 @@ test('rota desconhecida com token: 404', async () => {
 });
 ```
 
-- [ ] **Step 3: Rodar e ver falhar**
+- [x] **Step 3: Rodar e ver falhar**
 
 Run: o **comando de teste do Node**.
 Expected: FAIL — `Cannot find module '/app/src/busca.js'`.
 
-- [ ] **Step 4: Implementar `docker/juris/src/busca.js`**
+- [x] **Step 4: Implementar `docker/juris/src/busca.js`**
 
 ```js
 /**
@@ -1009,7 +1009,7 @@ export const validarBusca = (corpo) => {
 };
 ```
 
-- [ ] **Step 5: Implementar `docker/juris/src/servidor-app.js`**
+- [x] **Step 5: Implementar `docker/juris/src/servidor-app.js`**
 
 ```js
 import { createServer } from 'node:http';
@@ -1111,12 +1111,12 @@ export const criarServidor = ({ pool, token }) =>
   });
 ```
 
-- [ ] **Step 6: Rodar e ver passar**
+- [x] **Step 6: Rodar e ver passar**
 
 Run: o **comando de teste do Node**.
 Expected: `# pass 25`, `# fail 0` (15 anteriores + 4 de busca + 6 de servidor).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 cd /var/www/html
@@ -1140,7 +1140,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Produces: serviço `juris-api` na rede `postgres-internal`, porta 8080, alcançável como
   `http://juris-api:8080` a partir do `oficialdata-app-1`.
 
-- [ ] **Step 1: Implementar `docker/juris/src/servidor.js`**
+- [x] **Step 1: Implementar `docker/juris/src/servidor.js`**
 
 ```js
 import { lerConfig } from './config.js';
@@ -1175,7 +1175,7 @@ criarServidor({ pool, token: config.token }).listen(config.porta, () =>
 );
 ```
 
-- [ ] **Step 2: Criar `docker/juris/Dockerfile` e `.dockerignore`**
+- [x] **Step 2: Criar `docker/juris/Dockerfile` e `.dockerignore`**
 
 ```dockerfile
 # API do nó de jurisprudência — spec: docs/produtos/jurisprudencia/README.md
@@ -1203,7 +1203,7 @@ testes
 .env
 ```
 
-- [ ] **Step 3: Acrescentar `juris-api` ao `docker/juris/docker-compose.yml`**
+- [x] **Step 3: Acrescentar `juris-api` ao `docker/juris/docker-compose.yml`**
 
 Inserir no bloco `services:`, depois de `juris-db`:
 
@@ -1239,7 +1239,7 @@ Inserir no bloco `services:`, depois de `juris-db`:
 
 E no bloco `volumes:` do fim, acrescentar `juris-bruto: {}` abaixo de `juris-db: {}`.
 
-- [ ] **Step 4: Construir, subir e conferir o boot**
+- [x] **Step 4: Construir, subir e conferir o boot**
 
 ```bash
 cd /var/www/html/docker/juris && docker compose build juris-api && docker compose up -d juris-api && sleep 10
@@ -1250,7 +1250,7 @@ docker inspect oficialdata-juris-juris-api-1 --format '{{.State.Health.Status}}'
 Expected: log com `"evento":"juris-api-no-ar","porta":8080,"particoes":7`; health `healthy` (se ainda
 `starting`, esperar 30 s e repetir).
 
-- [ ] **Step 5: Smoke a partir do container da aplicação (a rede é a prova)**
+- [x] **Step 5: Smoke a partir do container da aplicação (a rede é a prova)**
 
 ```bash
 docker exec oficialdata-app-1 curl -s -o /dev/null -w '%{http_code}\n' http://juris-api:8080/saude
@@ -1261,7 +1261,7 @@ docker exec oficialdata-app-1 curl -s -H "Authorization: Bearer $T" http://juris
 Expected: `401`, depois JSON com `"ok":true`, `"pgvector":"0.8.x"`, `"schema":true` e
 `"particoes":["stf","stj","tjmg","tjpr","tjrj","tjrs","tjsp"]`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 cd /var/www/html
@@ -1289,7 +1289,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   saúde); `\InvalidArgumentException` com a mensagem do nó em 400/413. Comando `juris:saude` (exit 0
   só com `ok: true`).
 
-- [ ] **Step 1: Escrever o teste que falha — `tests/Feature/Juris/JurisClientTest.php`**
+- [x] **Step 1: Escrever o teste que falha — `tests/Feature/Juris/JurisClientTest.php`**
 
 ```php
 <?php
@@ -1362,12 +1362,12 @@ it('juris:saude sai 0 com o nó saudável e 1 sem ele', function () {
 });
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
+- [x] **Step 2: Rodar e ver falhar**
 
 Run: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Juris'`
 Expected: FAIL — `Class "App\Services\Juris\JurisClient" not found`.
 
-- [ ] **Step 3: Criar `config/juris.php`**
+- [x] **Step 3: Criar `config/juris.php`**
 
 ```php
 <?php
@@ -1387,7 +1387,7 @@ return [
 ];
 ```
 
-- [ ] **Step 4: Criar `app/Services/Juris/JurisIndisponivel.php`**
+- [x] **Step 4: Criar `app/Services/Juris/JurisIndisponivel.php`**
 
 ```php
 <?php
@@ -1400,7 +1400,7 @@ use RuntimeException;
 class JurisIndisponivel extends RuntimeException {}
 ```
 
-- [ ] **Step 5: Criar `app/Services/Juris/JurisClient.php`**
+- [x] **Step 5: Criar `app/Services/Juris/JurisClient.php`**
 
 ```php
 <?php
@@ -1477,7 +1477,7 @@ class JurisClient
 }
 ```
 
-- [ ] **Step 6: Criar `app/Console/Commands/JurisSaude.php`**
+- [x] **Step 6: Criar `app/Console/Commands/JurisSaude.php`**
 
 ```php
 <?php
@@ -1511,7 +1511,7 @@ class JurisSaude extends Command
 }
 ```
 
-- [ ] **Step 7: Rodar e ver passar; Pint**
+- [x] **Step 7: Rodar e ver passar; Pint**
 
 Run:
 ```bash
@@ -1521,7 +1521,7 @@ docker exec oficialdata-app-test-1 sh -c './vendor/bin/pint config/juris.php app
 Expected: `Tests: 10 passed` (1 + 1 + 2 + 1 + 1 + 3 + 1); Pint sem alteração pendente (se alterar, rodar
 Pest de novo).
 
-- [ ] **Step 8: Ligar em produção — `.env`, `config:cache`, reinício do worker**
+- [x] **Step 8: Ligar em produção — `.env`, `config:cache`, reinício do worker**
 
 ```bash
 cd /var/www/html
@@ -1539,12 +1539,12 @@ sleep 15; docker top oficialdata-worker-1 -eo pid,etimes,cmd | grep queue:work
 Expected: `root:www-data 640`; 5× `ok`; o PID do `queue:work` **muda** depois do `queue:restart`. Se não
 mudar: `docker restart oficialdata-worker-1 oficialdata-worker-2 oficialdata-worker-3`.
 
-- [ ] **Step 9: Prova de ponta a ponta**
+- [x] **Step 9: Prova de ponta a ponta**
 
 Run: `docker exec -u www-data oficialdata-app-1 php artisan juris:saude; echo "exit=$?"`
 Expected: JSON com `"ok": true`, `"pgvector": "0.8.x"`, as 7 partições, e `exit=0`.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 cd /var/www/html
@@ -1564,21 +1564,21 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `docs/produtos/jurisprudencia/plano-f0.md` (frontmatter `status: concluido`)
 - Modify: `docs/backlog.md` (1 linha)
 
-- [ ] **Step 1: Atualizar a spec**
+- [x] **Step 1: Atualizar a spec**
 
 No `README.md` da jurisprudência: frontmatter `status: em-andamento`, `atualizado:` com a data do dia;
 linha **F0** da tabela *Fases* com status `concluido (provisória na VPS; B2 e máquina dedicada pendentes)`;
 no *Log*, uma linha: `- AAAA-MM-DD — F0 no ar provisoriamente na VPS: banco juris (pgvector 0.8.x, 7
 partições), API /vivo /saude /buscar (vazio), cliente Laravel + juris:saude. Plano: plano-f0.md.`
 
-- [ ] **Step 2: Backlog (1 linha) e plano concluído**
+- [x] **Step 2: Backlog (1 linha) e plano concluído**
 
 Anexar em `docs/backlog.md`:
 `- AAAA-MM-DD — Jurisprudência F0 no ar (provisória na VPS). Próximo: plano da F1 (coleta + indexação do STJ); pendentes: chaves B2 e máquina dedicada ([spec](produtos/jurisprudencia/README.md)).`
 
 No `plano-f0.md`, frontmatter `status: concluido`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 cd /var/www/html

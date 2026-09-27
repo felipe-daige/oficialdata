@@ -59,12 +59,15 @@ class JurisClient
 
     private function interpretar(Response $resposta): array
     {
-        if ($resposta->status() === 401 || $resposta->serverError()) {
-            throw new JurisIndisponivel("nó juris respondeu HTTP {$resposta->status()}");
+        // Só 400/413 são "pedido mal formado" — é o que o nó devolve para contrato inválido. Qualquer
+        // outro não-2xx (401, 403 de proxy, 404 de base_url errada, 429, 5xx) é o nó indisponível
+        // para nós, e quem chama tem de tratar como tal.
+        if (in_array($resposta->status(), [400, 413], true)) {
+            throw new InvalidArgumentException((string) ($resposta->json('erro') ?? "HTTP {$resposta->status()}"));
         }
 
-        if ($resposta->failed()) {
-            throw new InvalidArgumentException((string) ($resposta->json('erro') ?? "HTTP {$resposta->status()}"));
+        if (! $resposta->successful()) {
+            throw new JurisIndisponivel("nó juris respondeu HTTP {$resposta->status()}");
         }
 
         return $resposta->json() ?? [];
