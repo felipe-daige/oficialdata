@@ -29,8 +29,37 @@ services:
           cpus: "${JURIS_DB_CPUS:-1}"
           memory: ${JURIS_DB_MEM:-3g}
 
+  juris-api:
+    build: .
+    # SUBA ESTE NÚMERO A CADA BUILD — mesma regra do rpa no compose da raiz.
+    image: oficialdata-juris:0.1.0
+    restart: unless-stopped
+    environment:
+      JURIS_DB_URL: postgres://juris:${JURIS_DB_SENHA}@juris-db:5432/juris
+      JURIS_API_TOKEN: ${JURIS_API_TOKEN:?defina JURIS_API_TOKEN em docker/juris/.env}
+      JURIS_PORTA: "8080"
+      JURIS_BRUTO_DIR: /dados/bruto
+      TZ: America/Sao_Paulo
+    volumes:
+      - juris-bruto:/dados/bruto
+    networks:
+      - postgres-internal
+    depends_on:
+      - juris-db
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+
 volumes:
   juris-db: {}
+  juris-bruto: {}
 
 networks:
   postgres-internal:
