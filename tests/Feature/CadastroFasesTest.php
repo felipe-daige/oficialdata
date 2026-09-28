@@ -245,6 +245,9 @@ it('nao guarda o dado pessoal apagado na trilha da anonimizacao', function () {
         'email' => 'titular@example.com',
         'cpf' => '11144477735',
         'telefone' => '67999844366',
+        'oab_numero' => '12345',
+        'oab_uf' => 'MS',
+        'origem_utm' => ['utm_source' => 'google'],
     ]);
 
     app(App\Services\Admin\AdminAcaoService::class)->anonimizarUsuario($admin, $alvo, 'pedido do titular');
@@ -254,12 +257,16 @@ it('nao guarda o dado pessoal apagado na trilha da anonimizacao', function () {
         ->firstOrFail();
 
     expect($alvo->fresh()->cpf)->toBeNull();
+    expect($alvo->fresh()->oab_numero)->toBeNull();
+    expect($alvo->fresh()->origem_utm)->toBeNull();
     // O log prova que o campo tinha valor, sem repetir o valor em outra tabela.
     expect($log->detalhe['antes']['cpf'])->toBe('[preenchido]');
     expect($log->detalhe['antes']['email'])->toBe('[preenchido]');
     expect($log->detalhe['antes']['telefone'])->toBe('[preenchido]');
+    expect($log->detalhe['antes']['oab_numero'])->toBe('[preenchido]');
     expect(json_encode($log->detalhe))->not->toContain('11144477735');
     expect(json_encode($log->detalhe))->not->toContain('titular@example.com');
+    expect(json_encode($log->detalhe))->not->toContain('12345');
 });
 
 // ----------------------------------------------------------------- funil e painel

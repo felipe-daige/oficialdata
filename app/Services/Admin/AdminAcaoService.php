@@ -487,6 +487,7 @@ class AdminAcaoService
             // o log desfazia o efeito do próprio ato que ele documenta.
             $antes = self::mascararTrilha($alvo->only([
                 'name', 'sobrenome', 'email', 'telefone', 'empresa', 'cargo', 'cnpj', 'cpf',
+                'oab_numero', 'oab_uf', 'origem_utm',
                 'faturamento_anual', 'persona_outro', 'desafio_principal', 'desafio_secundario',
                 'marketing_opt_in', 'deletion_requested_at', 'anonimizado_em', 'bloqueado_em',
             ]));
@@ -502,6 +503,11 @@ class AdminAcaoService
                 // Mesmo motivo do comando de exclusão: CPF do responsável é dado pessoal e
                 // sobrevivia à anonimização.
                 'cpf' => null,
+                // Inscrição na OAB identifica a pessoa tanto quanto o CPF; UTM/referrer pode
+                // carregar querystring com dado dela.
+                'oab_numero' => null,
+                'oab_uf' => null,
+                'origem_utm' => null,
                 'faturamento_anual' => null,
                 'persona_outro' => null,
                 'desafio_principal' => null,
@@ -571,7 +577,7 @@ class AdminAcaoService
      */
     private static function mascararTrilha(array $dados): array
     {
-        $pessoais = ['name', 'sobrenome', 'email', 'telefone', 'empresa', 'cargo', 'cnpj', 'cpf', 'persona_outro'];
+        $pessoais = ['name', 'sobrenome', 'email', 'telefone', 'empresa', 'cargo', 'cnpj', 'cpf', 'oab_numero', 'oab_uf', 'origem_utm', 'persona_outro'];
 
         foreach ($pessoais as $campo) {
             if (! array_key_exists($campo, $dados)) {

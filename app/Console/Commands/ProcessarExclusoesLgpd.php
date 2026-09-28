@@ -143,6 +143,11 @@ class ProcessarExclusoesLgpd extends Command
                 // CPF do responsável: dado pessoal direto, e ficava de fora desta lista — a conta
                 // anonimizada continuava carregando o CPF do solicitante das certidões.
                 'cpf' => null,
+                // Inscrição na OAB identifica a pessoa tanto quanto o CPF; UTM/referrer pode
+                // carregar querystring com dado dela.
+                'oab_numero' => null,
+                'oab_uf' => null,
+                'origem_utm' => null,
                 'faturamento_anual' => null,
                 'persona_outro' => null,
                 'desafio_principal' => null,
