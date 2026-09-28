@@ -704,6 +704,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Mede bytes por saída paga × origem (docs/plataforma/egresso-e-proxies.md §5.3).
+        \Illuminate\Support\Facades\Http::globalMiddleware(\App\Support\Egresso\ContadorBytes::middleware());
+
         // Força https na geração de URLs/Assets em produção (evita Mixed Content
         // quando o TLS termina no Traefik e a app recebe HTTP internamente).
         if (config('app.env') === 'production') {
