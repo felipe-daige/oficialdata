@@ -835,3 +835,39 @@ it('mostra quanto o pedido levou e quanto cada fonte demorou na origem', functio
         ->assertSee('levou 6 min 39 s')
         ->assertSee('2 min 5 s');
 });
+
+it('🔴 200 com só parte dos TRFs emitidos é PARCIAL, e a linha diz quais', function () {
+    // Lote 782 (2026-09-28): a Certidão Unificada voltou 200 com o PDF de TRF1, TRF3 e TRF5. O
+    // código é da CHAMADA; lido sozinho, dizia que a certidão da Justiça Federal tinha saído.
+    $regioes = fn (array $faltam) => array_map(fn ($s) => [
+        'sigla' => $s, 'resultado' => in_array($s, $faltam, true) ? 'nao_emitida' : 'nada_consta',
+    ], ['TRF1', 'TRF2', 'TRF3', 'TRF4', 'TRF5']);
+
+    $p = new PersistenciaCnpj;
+    $p->gravar($this->loteId, 'participante', $this->participanteId, new ResultadoFonte(
+        chave: 'certidao_trf_direta',
+        dados: ['certidao_trf_direta' => ['status' => 'INDETERMINADO', 'regioes' => $regioes(['TRF2', 'TRF4'])]],
+        status: 'sucesso', custoCreditos: 1.0, billable: false, codigo: 200,
+    ));
+    $p->gravar($this->loteId, 'participante', $this->participanteId, new ResultadoFonte(
+        chave: 'certidao_trf_criminal_direta',
+        dados: ['certidao_trf_criminal_direta' => ['status' => 'Negativa', 'regioes' => $regioes([])]],
+        status: 'sucesso', custoCreditos: 1.0, billable: false, codigo: 200,
+    ));
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])->keyBy('fonte_chave');
+
+    expect($linhas['certidao_trf_direta']->codigo)->toBe(200)
+        ->and($linhas['certidao_trf_direta']->status)->toBe('parcial')
+        ->and(array_column($linhas['certidao_trf_direta']->partes, 'entregou', 'sigla'))
+        ->toBe(['TRF1' => true, 'TRF2' => false, 'TRF3' => true, 'TRF4' => false, 'TRF5' => true])
+        ->and($linhas['certidao_trf_criminal_direta']->status)->toBe('sucesso')
+        // Fonte sem partes não ganha coluna nova.
+        ->and($linhas['cnd_federal']->partes)->toBe([]);
+
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()
+        ->assertSee('3 de 5 emitidas')
+        ->assertSee('5 de 5 emitidas')
+        ->assertSee('TRF4 ✗', false);
+});

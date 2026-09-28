@@ -39,7 +39,10 @@ class TrilhaConsultasService
     public const ESCOPO_PESSOA = 'pessoa';
 
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
-    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'indeterminado', 'erro_participante', 'retry', 'fatal'];
+    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'erro_participante', 'retry', 'fatal'];
+
+    /** Resultado de parte (região/tribunal) que NÃO entregou — ver `parcial` em `montarBase()`. */
+    private const PARTES_SEM_ENTREGA = ['nao_emitida', 'ilegivel'];
 
     public function __construct(private FonteRegistry $registry) {}
 
@@ -140,6 +143,7 @@ class TrilhaConsultasService
                 f.chave AS fonte_chave,
                 x.codigo,
                 x.status,
+                x.regioes,
                 x.alvo_documento,
                 x.alvo_nome,
                 x.meta->>'billable' AS billable,
@@ -867,10 +871,28 @@ class TrilhaConsultasService
                         (r.resultado_dados->'_fontes_meta'->f.chave->>'codigo')::int,
                         (r.resultado_dados->'_fontes_erro'->f.chave->>'codigo')::int
                     ) AS codigo,
-                    coalesce(
-                        r.resultado_dados->'_fontes_meta'->f.chave->>'status',
-                        r.resultado_dados->'_fontes_erro'->f.chave->>'status'
-                    ) AS status
+                    -- 🔴 `200` da fonte não é todos-os-tribunais-responderam. A Certidão Unificada do
+                    -- CJF volta `200` com o PDF de 3 das 5 regiões (lote 782): o código fala da
+                    -- CHAMADA, e a trilha lia como se falasse da certidão. Fonte com partes
+                    -- (`regioes` no bloco) em que alguma não entregou vira desfecho `parcial`.
+                    CASE
+                        WHEN coalesce(
+                                r.resultado_dados->'_fontes_meta'->f.chave->>'status',
+                                r.resultado_dados->'_fontes_erro'->f.chave->>'status',
+                                'sucesso'
+                             ) = 'sucesso'
+                         AND EXISTS (
+                             SELECT 1 FROM jsonb_array_elements(
+                                 CASE WHEN jsonb_typeof(r.resultado_dados->f.chave->'regioes') = 'array'
+                                      THEN r.resultado_dados->f.chave->'regioes' ELSE '[]'::jsonb END) e
+                             WHERE e->>'resultado' IN ('nao_emitida', 'ilegivel'))
+                        THEN 'parcial'
+                        ELSE coalesce(
+                            r.resultado_dados->'_fontes_meta'->f.chave->>'status',
+                            r.resultado_dados->'_fontes_erro'->f.chave->>'status'
+                        )
+                    END AS status,
+                    r.resultado_dados->f.chave->'regioes' AS regioes
             ) x
             WHERE {$filtro}";
 
@@ -923,6 +945,9 @@ class TrilhaConsultasService
             'codigo' => $codigo,
             'codigo_derivado' => $derivado,
             'status' => $status,
+            // O resultado de CADA parte (hoje: TRF1–TRF5 da Certidão Unificada do CJF). É o que
+            // separa "a chamada deu 200" de "todos os tribunais emitiram".
+            'partes' => $this->partes($r->regioes ?? null),
             'alvo_documento' => $r->alvo_documento,
             'alvo_nome' => $r->alvo_nome,
             'billable' => $r->billable === null ? null : $r->billable === 'true',
@@ -959,6 +984,22 @@ class TrilhaConsultasService
             // consulta concluiu, com razão, que não podia confiar em nenhuma das 17 linhas.
             'error_message' => $r->tem_erro ? Str::limit((string) $r->error_message, 140) : null,
         ];
+    }
+
+    /**
+     * `regioes` do bloco como lista `{sigla, entregou, resultado}`; vazio quando a fonte não tem partes.
+     *
+     * @return list<array{sigla: string, entregou: bool, resultado: string}>
+     */
+    private function partes(mixed $bruto): array
+    {
+        $lista = is_string($bruto) ? json_decode($bruto, true) : $bruto;
+
+        return array_values(array_map(fn ($p) => [
+            'sigla' => (string) ($p['sigla'] ?? '?'),
+            'resultado' => (string) ($p['resultado'] ?? ''),
+            'entregou' => ! in_array($p['resultado'] ?? null, self::PARTES_SEM_ENTREGA, true),
+        ], array_filter(is_array($lista) ? $lista : [], 'is_array')));
     }
 
     /**

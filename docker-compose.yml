@@ -683,6 +683,44 @@ services:
     profiles:
       - rpa
 
+  # Nó SÓ da Certidão Unificada do CJF (`POST /cjf/certidao`), roteado por rota em
+  # `RpaClient::baseUrlDe()` (`rpa.cjf.base_url`). Existe porque a rota não cabe no `rpa` sem
+  # recriá-lo, e recriar o `rpa` mata o Chrome do login humano gov.br (keep-alive das juntas e do
+  # CCC) e a sessão eproc — relogin humano com captcha. A imagem é DELTA sobre a que o `rpa` serve
+  # (`rpa-20260923-a-amostra-amd64` + `src/cjf/` + a rota no `servidor.js` dela): a do ar não foi
+  # construída do working tree (tem `src/pje/`, que a árvore não tem), e um build normal a reverteria.
+  # Receita do delta: docs/plataforma/rpa/cjf-certidao-unificada.md §Deploy.
+  #
+  # 🔴 SEM o volume `rpa_estado`, de propósito: este nó não pode enxergar jar de ONR/eproc — a
+  # manutenção eproc que o `servidor.js` roda no boot não acha sessão e não toca em nada.
+  # Quando o `rpa` for reconstruído COM a rota, apagar este serviço e `RPA_CJF_BASE_URL`.
+  rpa-cjf:
+    image: felipedaige/oficialdata:rpa-20260928-cjf-e-amd64
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    shm_size: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
+      RPA_PROXY_ATIVO: "false"
+      RPA_A1_PFX: ""
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
   # Nó SÓ do CRF FGTS (`POST /crf-fgts/consultar`), roteado por rota em `RpaClient::baseUrlDe()`
   # (`rpa.crf_fgts.base_url`). Mesmo motivo do `rpa-cjf`: recriar o `rpa` mata o login humano gov.br.
   # Imagem DELTA sobre a do `rpa-cjf` (+ `src/crf-fgts/` + a rota no `servidor.js` dela) — receita em

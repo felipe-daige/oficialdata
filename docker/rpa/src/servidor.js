@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { capturar } from './captura.js';
 import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
+import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
 import { emitirCndFederal } from './cnd-federal/emissao.js';
@@ -179,6 +180,11 @@ const rotas = {
   // é trabalho curto de navegador e não pode esperar atrás de um pedido de cartório de minutos.
   // O token do reCAPTCHA vem PRONTO no corpo — quem resolve é a corrida de solvers do Laravel.
   'POST /mpsp/certidao': async (corpo) => emFila('captura', 'mpsp-certidao', () => pedirCertidaoMpsp(corpo)),
+
+  // Certidão Unificada da Justiça Federal (CJF), cível/criminal, sem login e sem captcha pago.
+  // Fila `captura`: navegação curta (10–30 s medidos), não pode esperar atrás de cartório. O POST
+  // sai de DENTRO da página porque o F5 da borda recusa o mesmo POST feito por HTTP puro.
+  'POST /cjf/certidao': async (corpo) => emFila('captura', 'cjf-certidao', () => pedirCertidaoCjf(corpo)),
 
   // CRF FGTS direto na CAIXA. Fila PRÓPRIA: cada consulta sobe um Chrome honesto só dela, saindo pelo
   // proxy ISP da rota (`RPA_CRF_PROXY_*`) — o Azion da CAIXA recusa o IP do contêiner. Serial de

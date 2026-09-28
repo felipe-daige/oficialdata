@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas;
 
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Models\Cliente;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
@@ -107,6 +108,10 @@ class ResultadoDetalhePresenter
         'certidao_stj_direta',
         'certidao_trf',
         'certidao_trf_criminal',
+        // Caminho DIRETO das duas acima (robô no CJF): mesmo produto, ao lado delas.
+        'certidao_trf_direta',
+        'certidao_trf_criminal_direta',
+        'certidao_trf_eleitoral',
         'certidao_trf3',
         'ceat_trt',
         'ceat_trt_digital',
@@ -504,6 +509,9 @@ class ResultadoDetalhePresenter
         'certidao_stj_direta' => 'STJ',
         'certidao_trf' => 'TRF',
         'certidao_trf_criminal' => 'TRF-CRI',
+        'certidao_trf_direta' => 'TRF',
+        'certidao_trf_criminal_direta' => 'TRF-CRI',
+        'certidao_trf_eleitoral' => 'TRF-ELE',
         'ceat_trt' => 'CEAT',
         'ceat_trt_digital' => 'CEAT-E',
         'certidao_tjms' => 'TJMS',
@@ -743,6 +751,9 @@ class ResultadoDetalhePresenter
         'certidao_stj_direta' => 'O Superior Tribunal de Justiça (STJ)',
         'certidao_trf' => 'A Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'A Justiça Federal (TRFs), no criminal',
+        'certidao_trf_direta' => 'A Justiça Federal (TRFs)',
+        'certidao_trf_criminal_direta' => 'A Justiça Federal (TRFs), no criminal',
+        'certidao_trf_eleitoral' => 'A Justiça Federal (TRFs), para fins eleitorais',
         'ceat_trt' => 'O Tribunal Regional do Trabalho (TRT)',
         'ceat_trt_digital' => 'O Tribunal Regional do Trabalho (TRT), no acervo eletrônico',
         'certidao_tjms' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
@@ -2141,6 +2152,10 @@ class ResultadoDetalhePresenter
 
                 continue;
             }
+
+            // Certidão Unificada do CJF: o chip diz QUANTAS regiões já responderam, não "Indeterminada".
+            $badge = $this->badgeTrfUnificada($d) ?? $badge;
+            $estado = $this->bucketHex($badge['hex'] ?? null);
 
             $strip[] = [
                 'chave' => $chave,
@@ -6060,6 +6075,8 @@ class ResultadoDetalhePresenter
         int|string|null $resultadoId = null,
     ): array {
         $badge = CertidaoBadge::classificar($d, true);
+        $trfUnificada = $this->badgeTrfUnificada($d);
+        $badge = $trfUnificada ?? $badge;
 
         // CND Estadual/Municipal: a resposta pode vir sem UF — completa com a UF do alvo.
         $uf = trim((string) ($d['uf'] ?? '')) ?: (in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true) ? $ufFallback : null);
@@ -6074,6 +6091,11 @@ class ResultadoDetalhePresenter
         $situacaoInformada = ! empty($badge['indeterminado'])
             ? ($this->ehCertidaoDuasEtapas($chave) ? 'Não emitida pelo tribunal' : 'Sem emissão online')
             : ($d['status'] ?? null);
+
+        // Na unificada por região a situação é a CONTAGEM, e o detalhe vai na tabela por TRF.
+        if ($trfUnificada !== null) {
+            $situacaoInformada = $trfUnificada['situacao'];
+        }
 
         $itens = [
             $this->item('Situação informada', $situacaoInformada),
@@ -6196,7 +6218,7 @@ class ResultadoDetalhePresenter
             $nota = trim(($nota ? $nota.' ' : '').$notaSemEmissao) ?: null;
         }
 
-        return $this->bloco(
+        $bloco = $this->bloco(
             $chave,
             $this->tituloCertidao($chave, $uf),
             $badge,
@@ -6206,6 +6228,129 @@ class ResultadoDetalhePresenter
             $this->comprovanteUrl($resultadoId, $chave, $d),
             $nota,
         );
+
+        if ($trfUnificada !== null) {
+            $bloco['regioes_trf'] = $this->regioesTrf($d);
+            $bloco['itens'] = $this->numerosDaUnificada($bloco['itens'], $d);
+        }
+
+        return $bloco;
+    }
+
+    /**
+     * Badge da Certidão Unificada do CJF lido POR REGIÃO — `null` para qualquer outra certidão.
+     *
+     * "Indeterminada" sozinho escondia que 3 de 5 regiões já tinham dito "nada consta" (lote 782,
+     * 2026-09-28). O badge conta as regiões; a tabela do card diz qual é qual.
+     *
+     * @return array{label: string, hex: string, situacao: string}|null
+     */
+    private function badgeTrfUnificada(array $d): ?array
+    {
+        $regioes = array_values(array_filter((array) ($d['regioes'] ?? []), 'is_array'));
+
+        if ($regioes === []) {
+            return null;
+        }
+
+        $conta = fn (string $r) => count(array_filter($regioes, fn ($x) => ($x['resultado'] ?? null) === $r));
+        $total = count($regioes);
+        $consta = $conta(CertidaoTrfDiretaFonteBase::CONSTA);
+        $nada = $conta(CertidaoTrfDiretaFonteBase::NADA_CONSTA);
+
+        return match (true) {
+            $consta > 0 => [
+                'label' => 'Consta processo',
+                'hex' => CertidaoBadge::HEX_IRREGULAR,
+                'situacao' => "Constam processos em {$consta} de {$total} regiões",
+            ],
+            $nada === $total => [
+                'label' => 'Nada consta',
+                'hex' => CertidaoBadge::HEX_REGULAR,
+                'situacao' => "Nada consta nas {$total} regiões (TRF1 a TRF5)",
+            ],
+            default => [
+                'label' => "Parcial ({$nada} de {$total})",
+                'hex' => CertidaoBadge::HEX_INDETERMINADO,
+                'situacao' => "Nada consta em {$nada} de {$total} regiões; ".($total - $nada).' sem certidão ainda',
+            ],
+        };
+    }
+
+    /**
+     * "Certidão nº" com TODOS os números da unificada, não só o primeiro.
+     *
+     * Cada pedido ao CJF tem número próprio: depois de uma reconsulta o PDF junta dois (lote 782:
+     * 4405094/2026 para TRF1 e TRF5, 4405115/2026 para o TRF3). Mostrar só o primeiro fazia parecer
+     * que ele certificava as cinco regiões. Com mais de um, cada número leva as regiões que cobre.
+     */
+    private function numerosDaUnificada(array $itens, array $d): array
+    {
+        $porNumero = [];
+        foreach ((array) ($d['regioes'] ?? []) as $r) {
+            if (filled($r['certidao_codigo'] ?? null)) {
+                $porNumero[$r['certidao_codigo']][] = $r['sigla'];
+            }
+        }
+
+        if (count($porNumero) < 2) {
+            return $itens;
+        }
+
+        $valor = implode(' · ', array_map(
+            fn ($numero, $siglas) => $numero.' ('.CertidaoTrfDiretaFonteBase::enumerar($siglas).')',
+            array_keys($porNumero),
+            $porNumero,
+        ));
+
+        return array_map(
+            fn ($i) => ($i['label'] ?? null) === 'Certidão nº' ? ['label' => 'Certidões nº'] + ['valor' => $valor] + $i : $i,
+            $itens,
+        );
+    }
+
+    /**
+     * Uma linha por TRF para a tabela do card: estados cobertos, resultado com cor, certidão, e —
+     * na região que faltou — quando o OficialData tenta de novo, ou onde pedir quando desistiu.
+     *
+     * @return list<array{sigla: string, ufs: string, rotulo: string, hex: string, detalhe: ?string, link: ?string}>
+     */
+    private function regioesTrf(array $d): array
+    {
+        $cobertura = \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase::coberturaPorRegiao();
+        $complemento = (array) ($d['complemento'] ?? []);
+        $proxima = $this->instante($complemento['proxima_em'] ?? null)?->setTimezone('America/Sao_Paulo');
+        $pendente = ! empty($complemento['pendente']);
+
+        $linhas = [];
+        foreach ((array) ($d['regioes'] ?? []) as $r) {
+            $sigla = (string) ($r['sigla'] ?? '');
+            $ufs = implode(', ', array_column((array) ($cobertura[$sigla]['ufs'] ?? []), 'sigla'));
+
+            [$rotulo, $hex, $detalhe, $link] = match ($r['resultado'] ?? null) {
+                CertidaoTrfDiretaFonteBase::NADA_CONSTA => [
+                    'Nada consta', CertidaoBadge::HEX_REGULAR,
+                    filled($r['certidao_codigo'] ?? null) ? 'Certidão nº '.$r['certidao_codigo'] : null, null,
+                ],
+                CertidaoTrfDiretaFonteBase::CONSTA => [
+                    'Consta processo', CertidaoBadge::HEX_IRREGULAR,
+                    filled($r['certidao_codigo'] ?? null) ? 'Certidão nº '.$r['certidao_codigo'].' — veja os processos no PDF' : 'Veja os processos no PDF', null,
+                ],
+                default => [
+                    'Sem certidão', CertidaoBadge::HEX_INDETERMINADO,
+                    $pendente
+                        ? 'O CJF não gerou esta região. O OficialData pede de novo sozinho'
+                            .($proxima !== null ? ' às '.$proxima->format('H:i').($proxima->isSameDay(now('America/Sao_Paulo')) ? '' : ' de '.$proxima->format('d/m')) : '')
+                            .', sem custo.'
+                        : 'O CJF não gerou esta região mesmo depois de novas tentativas. Ela pode ser pedida direto no site do tribunal.',
+                    $pendente ? null : (CertidaoTrfDiretaFonteBase::SITE_DO_TRF[$sigla] ?? null),
+                ],
+            };
+
+            $linhas[] = compact('sigla', 'ufs', 'rotulo', 'hex', 'detalhe', 'link');
+        }
+
+        return $linhas;
     }
 
     /** Linha-resumo do CRF FGTS (a Caixa não devolve frase pronta como as demais certidões). */

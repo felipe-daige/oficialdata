@@ -7,6 +7,8 @@ use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
@@ -87,6 +89,13 @@ class CaminhoDiretoResolver
         'certidao_tjsp' => 'certidao_tjsp_direta',
         'certidao_tjsp_civel_2grau' => 'certidao_tjsp_civel_2grau_direta',
         'certidao_tjsp_criminal_eproc' => 'certidao_tjsp_criminal_eproc_direta',
+        // Justiça Federal, Certidão Unificada do CJF (2026-09-27). A revenda cobrava R$ 0,23 médio
+        // (33 chamadas no ledger) por uma certidão GRATUITA na origem, cujo reCAPTCHA v3 está
+        // desligado no próprio front. Ao contrário das do SAJ/eproc acima, estas são de UMA etapa
+        // (PDF pelo SSE em 10–24 s; o que atrasa vem por e-mail), então não são
+        // `FonteCertidaoDireta`: a troca é o ramo explícito em `efetiva()`, só para CNPJ.
+        'certidao_trf' => 'certidao_trf_direta',
+        'certidao_trf_criminal' => 'certidao_trf_criminal_direta',
         // STJ (2026-09-28). A revenda cobrava R$ 0,187 médio (30 chamadas) pelo MESMO PDF que o
         // formulário público do tribunal devolve em ~0,4 s, sem captcha e sem login. Uma etapa,
         // PF e PJ — troca pelo ramo explícito em `efetiva()`, como a do CJF.
@@ -169,6 +178,20 @@ class CaminhoDiretoResolver
             && ! $fonte instanceof JucespNireSocioDiretaFonte
             && $this->jucespSocio->pronta()) {
             return $this->jucespSocio;
+        }
+
+        //  - Justiça Federal (CJF): exige `pronta()` — liberação em `advocacia.fontes_publicas_liberadas`
+        //    mais RPA configurado —, e o alvo PJ. Mesma saída de emergência do TJSP: a revenda segue
+        //    registrada, e tirar a direta da lista devolve a certidão a ela sem deploy. A direta é
+        //    achada pela CHAVE no registry, pelo mapa acima — sem instância nova por família.
+        if ($fonte instanceof CertidaoTrfFonteBase) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()] ?? '');
+
+            if ($direta instanceof CertidaoTrfDiretaFonteBase
+                && $direta->pronta()
+                && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
         }
 
         //  - STJ: exige `pronta()` (liberação em `advocacia.fontes_publicas_liberadas`). Mesma saída de

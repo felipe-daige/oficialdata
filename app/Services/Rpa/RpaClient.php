@@ -308,6 +308,52 @@ class RpaClient
     }
 
     /**
+     * Certidão Unificada da Justiça Federal (CJF), cível ou criminal — sem login, sem captcha pago.
+     *
+     * O `email` é o endereço DE SISTEMA do pedido (`EmailPedidoCertidao::gerar()`), nunca o do
+     * cliente: quando a certidão não sai na hora, é por ele que o PDF tardio casa de volta.
+     * Devolve `{estado, pdf, arquivo?, texto?, orgaos_pedidos, orgaos_emitidos, tentativas}`.
+     *
+     * `$orgaos` + `$anexarA` são a RECONSULTA das regiões que faltaram: pede só elas e junta o PDF
+     * novo ao que o cliente já tem (caminho relativo a `storage/app`), devolvendo UM documento.
+     *
+     * @param  'CIV'|'CRIM'|'ELE'  $tipo
+     * @param  list<string>  $orgaos  siglas da API (`TRF-3`…); vazio = todas as disponíveis
+     */
+    public function cjfCertidao(
+        string $tipo,
+        string $documento,
+        string $email,
+        ?string $nomeSocial = null,
+        array $orgaos = [],
+        ?string $anexarA = null,
+    ): array {
+        return $this->chamar('post', '/cjf/certidao', array_filter([
+            'tipo' => $tipo,
+            'documento' => $documento,
+            'email' => $email,
+            'nome_social' => $nomeSocial,
+            'orgaos' => array_values($orgaos),
+            'anexar_a' => $anexarA,
+        ], static fn ($v) => $v !== null && $v !== '' && $v !== []), (int) config('rpa.cjf.timeout', 120));
+    }
+
+    /**
+     * Várias certidões unificadas do MESMO documento de uma vez (`[{tipo, email}]`), em paralelo na
+     * mesma página do robô. Medido em 2026-09-28: 3 tipos em ~10–14 s contra ~35 s em sequência.
+     * Devolve `{estado, resultados: {CIV: {...}, CRIM: {...}}}` — cada tipo com o próprio desfecho.
+     *
+     * @param  list<array{tipo: string, email: string}>  $pedidos
+     */
+    public function cjfCertidoes(string $documento, array $pedidos): array
+    {
+        return $this->chamar('post', '/cjf/certidao', [
+            'documento' => $documento,
+            'pedidos' => array_values($pedidos),
+        ], (int) config('rpa.cjf.timeout', 120));
+    }
+
+    /**
      * TJBA — o PDF OFICIAL de uma certidão JÁ EMITIDA, pelo fluxo "Consultar Certidão" do portal.
      *
      * Não emite nada: a emissão é HTTP direto na API (`TjbaCertidoesProvider`). O robô abre o portal,
@@ -834,6 +880,16 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        // Certidão Unificada do CJF: nó próprio até o `rpa` ser reconstruído com a rota (ver
+        // `rpa.cjf.base_url` e o serviço `rpa-cjf` no compose).
+        if (str_starts_with($rota, '/cjf/')) {
+            $proprio = (string) config('rpa.cjf.base_url', '');
+
+            if ($proprio !== '') {
+                return $proprio;
+            }
+        }
+
         // CRF FGTS: nó próprio (`rpa-crf`), pelo mesmo motivo do CJF — a rota não cabe no `rpa` sem
         // recriá-lo. Vazio = cai no `base_url` normal.
         if (str_starts_with($rota, '/crf-fgts/')) {

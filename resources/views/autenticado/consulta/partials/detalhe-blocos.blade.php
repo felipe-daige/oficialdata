@@ -796,6 +796,36 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         </div>
                                     @endif
 
+                                    @if(!empty($bloco['regioes_trf']))
+                                        {{-- Certidão Unificada do CJF: o resultado de CADA TRF. Sem esta tabela o
+                                             card dizia só "Indeterminada" quando 3 de 5 regiões já tinham dito
+                                             "nada consta" (lote 782). --}}
+                                        <div class="mt-3 rounded border border-gray-200">
+                                            <div class="border-b border-gray-200 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                                Resultado por tribunal
+                                            </div>
+                                            <ul class="divide-y divide-gray-200">
+                                                @foreach($bloco['regioes_trf'] as $regiao)
+                                                    <li class="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
+                                                        <span class="w-12 shrink-0 font-mono text-sm font-semibold text-gray-900">{{ $regiao['sigla'] }}</span>
+                                                        <span class="inline-flex shrink-0 items-center rounded px-2 py-0.5 text-xs font-semibold text-white"
+                                                              style="background-color: {{ $regiao['hex'] }}">{{ $regiao['rotulo'] }}</span>
+                                                        <span class="min-w-0 flex-1 text-sm text-gray-600">
+                                                            <span class="block text-xs text-gray-500">{{ $regiao['ufs'] }}</span>
+                                                            @if(!empty($regiao['detalhe']))
+                                                                <span class="block">{{ $regiao['detalhe'] }}</span>
+                                                            @endif
+                                                            @if(!empty($regiao['link']))
+                                                                <a href="{{ $regiao['link'] }}" target="_blank" rel="noopener"
+                                                                   class="text-sm font-semibold hover:underline" style="color:var(--ui-action)">Pedir no site do {{ $regiao['sigla'] }}</a>
+                                                            @endif
+                                                        </span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    @endif
+
                                     @foreach(($bloco['listas'] ?? []) as $lista)
                                         {{-- Lista longa (relação processual passa de 100 linhas) empurra tudo o que
                                              vem depois — inclusive a compra de páginas — para fora da tela. Acima do

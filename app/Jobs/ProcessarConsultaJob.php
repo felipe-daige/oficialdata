@@ -307,6 +307,12 @@ class ProcessarConsultaJob implements ShouldQueue
         // Resolvido aqui, e não no construtor: o job é serializado na fila, e instância de fonte no
         // payload viajaria a cada tentativa sem necessidade nenhuma.
         $caminhoDireto = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
+
+        // ⚡ Certidões do CJF do mesmo alvo (cível, criminal, eleitoral) pedidas JUNTAS, em paralelo,
+        // antes do laço: ~35 s em sequência viram ~14 s. O laço abaixo não muda — cada fonte recebe
+        // do provider a resposta já pronta. Ver `AnteciparCertidoesCjf`.
+        app(\App\Services\Consultas\Cjf\AnteciparCertidoesCjf::class)->executar($fontes, $alvo, $jaPersistidas);
+
         $creditosFalhos = 0.0;
         $retentaveis = [];
         /** @var array<string, array{valor: float, resultado: ResultadoFonte}> candidatas a pendura */
@@ -1374,6 +1380,17 @@ class ProcessarConsultaJob implements ShouldQueue
                 \App\Jobs\BaixarDocumentoTjbaJob::dispatch(
                     $this->loteId, $this->alvoTipo, $this->alvoId, $this->userId, $fonte->chave(),
                 )->onQueue('rpa');
+            }
+
+            // Certidão Unificada do CJF que saiu sem alguma região: a reconsulta SÓ delas fica para
+            // horas depois, juntando ao mesmo PDF. Ler o docblock de `ComplementarCertidaoCjfJob`.
+            if ($statusFonte === 'sucesso'
+                && $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase
+                && ! empty($dados[$fonte->chave()]['complemento']['pendente'])) {
+                \App\Jobs\ComplementarCertidaoCjfJob::agendar(
+                    $this->loteId, $this->alvoTipo, $this->alvoId, $this->userId, $fonte->chave(),
+                    (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
+                );
             }
 
             $resultado = new ResultadoFonte(

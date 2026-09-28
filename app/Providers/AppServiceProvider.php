@@ -112,6 +112,12 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfCriminalFonte,
+            // Caminho DIRETO das duas acima (robô no portal do CJF, R$ 0). Não aparecem na vitrine: o
+            // `CaminhoDiretoResolver` troca a instância no job quando `pronta()` e o alvo é PJ.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfCivelDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfCriminalDiretaFonte,
+            // Eleitoral: sem gêmea paga, entra na vitrine como fonte própria (só CPF).
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfEleitoralFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeatTrtFonte,
             // Acervo ELETRÔNICO (PJe) do TRT — endpoint e cobrança separados do físico acima.
             // Só TRT2/TRT7/TRT10 publicam; nos demais fica indisponível sem cobrar.

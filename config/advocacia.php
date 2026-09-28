@@ -629,6 +629,23 @@ $fontesPublicasValidadas = [
     // diagnóstico errado de "parede permanente". Medir com o código de PRODUÇÃO é o que separou
     // máquina, origem e cota.
     // 'cnd_federal_direta',
+
+    // Justiça Federal pelo robô próprio no portal do CJF (2026-09-27), caminho direto das
+    // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/plataforma/rpa/cjf-certidao-unificada.md),
+    // mas DESLIGADA até dois passos que não são código:
+    //   1. rebuild da imagem do `rpa-1` com a rota `POST /cjf/certidao` — a imagem no ar é de
+    //      2026-09-23 e não a tem; recriar o contêiner derruba a sessão gov.br do eproc e o
+    //      keep-alive das juntas (relogin humano), então é janela combinada;
+    //   2. `queue:restart` + conferir PID dos workers (a fonte nova só existe no registry deles
+    //      depois do restart).
+    // Ligar = descomentar + `config:cache` em app/worker/scheduler. Desligar é o caminho inverso, e
+    // a revenda volta a rodar sozinha (o resolver só troca com `pronta()`).
+    // ✅ LIGADAS em 2026-09-28 pelo nó `rpa-cjf` (compose), sem recriar o `rpa` — os passos 1 e 2
+    // acima deixaram de ser pré-requisito. E2E pelo `RpaClient` do app-1: PDF em 3 s.
+    'certidao_trf_direta',
+    'certidao_trf_criminal_direta',
+    // Eleitoral (só CPF), sem gêmea paga — provada em 2026-09-28 no pedido 4405113/2026.
+    'certidao_trf_eleitoral',
     // STJ pelo formulário público (2026-09-28): HTTP puro, sem captcha, ~0,4 s, PF e PJ. Tirar
     // daqui devolve a `certidao_stj` à revenda sem deploy. docs/plataforma/camada-consultas/stj-certidao-direta.md
     'certidao_stj_direta',
@@ -1598,6 +1615,9 @@ return [
         'certidao_stj_direta' => 'federal',
         'certidao_trf' => 'federal',
         'certidao_trf_criminal' => 'federal',
+        'certidao_trf_eleitoral' => 'federal',
+        'certidao_trf_direta' => 'federal',
+        'certidao_trf_criminal_direta' => 'federal',
         'ceat_trt' => 'federal',
         'ceat_trt_digital' => 'federal',
         'certidao_mpt' => 'federal',
@@ -2223,6 +2243,20 @@ return [
         ],
         // Par da linha acima. Existe como card separado porque `tipo` é escalar na origem: cível e
         // criminal são duas chamadas pagas, e um toggle cobraria uma e entregaria uma.
+        // Sem gêmea paga: nasceu no robô próprio do CJF (2026-09-28). Só CPF — o CJF recusa CNPJ.
+        'certidao_trf_eleitoral' => [
+            'descricao' => 'Certidão da Justiça Federal para fins eleitorais: atesta se há processos com '
+                .'potencial de gerar inelegibilidade nas regiões 1 a 5, com uma folha por região.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'modal' => 'trf',
+                'texto' => 'É a certidão que o candidato junta ao registro de candidatura. O CJF só a '
+                    .'emite para CPF. Cobre os TRFs 1 a 5, com Minas Gerais (TRF6) fora, como as '
+                    .'certidões cível e criminal ao lado.',
+            ]],
+        ],
         'certidao_trf_criminal' => [
             'descricao' => 'Certidão de distribuição criminal da Justiça Federal, emitida numa única chamada '
                 .'pelo CJF, com uma folha por região.',
@@ -5672,8 +5706,14 @@ return [
         // R$ 0,00 de provedor. Ledger da revenda até ali: 30 chamadas, média R$ 0,187, máx R$ 0,20.
         'certidao_stj' => 0.20, // 5 chamada(s) paga(s)
         'certidao_tcu' => 0.20, // 2 chamada(s) paga(s)
+        // 🟢 Caminho direto medido em 2026-09-27 (`certidao_trf_direta`, robô no portal do CJF):
+        // R$ 0,00 de provedor — certidão gratuita, reCAPTCHA v3 desligado no front, sem proxy.
+        // Ledger da revenda até ali: 33 chamadas, média R$ 0,228, máx R$ 0,24. Estas duas linhas
+        // caem para 0,00 quando as `*_direta` entrarem em `fontes_publicas_liberadas` — mas só para
+        // CNPJ: PF segue pela revenda até ser provada (`CertidaoTrfDiretaFonteBase`).
         'certidao_trf' => 0.24, // 10 chamada(s) paga(s)
         'certidao_trf_criminal' => 0.24, // mesmo `tribunal/trf/cert-unificada` da cível
+        'certidao_trf_eleitoral' => 0.00, // robô próprio no portal do CJF, sem captcha nem proxy (2026-09-28)
         'certidao_trf3' => 0.24, // 1 chamada(s) paga(s)
         'certidao_trf6_civel' => 0.24, // 4 chamada(s) paga(s)
         'cgu_cnc' => 0.24, // 9 chamada(s) paga(s)
@@ -7216,6 +7256,7 @@ return [
         'svma_certidao_ambiental' => 'certidao ambiental multa denuncia auto de infracao meio ambiente svma prefeitura sao paulo imovel',
         'pref_sp_multas_unai' => 'certidao auto de multa unai unicai multas administrativas extrato debitos muro calcada limpeza obra subprefeitura codigo contribuinte iptu prefeitura sao paulo imovel',
         'certidao_mpsp_civel' => 'certidao civel ministerio publico sao paulo improbidade inquerito procedimento extrajudicial mpsp',
+        'certidao_trf_eleitoral' => 'certidao eleitoral justica federal candidato candidatura inelegibilidade registro trf cjf',
         'certidao_mpsp_criminal' => 'certidao criminal ministerio publico sao paulo noticia de fato procedimento investigatorio mpsp caocrim',
         'certidao_tjsp_criminal_2grau' => 'certidao criminal segundo grau segunda instancia distribuicao tribunal de justica sao paulo tjsp depro recursal antecedentes',
         'certidao_tjsp_criminal_eproc' => 'certidao criminal primeiro grau distribuicao eproc tribunal de justica sao paulo tjsp comarcas turmas recursais antecedentes acoes criminais',
@@ -7447,7 +7488,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

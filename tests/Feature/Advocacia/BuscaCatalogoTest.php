@@ -206,6 +206,7 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
         'jucesp_nire_socio_direta',
         'certidao_tjsp_falencias_direta', 'certidao_tjsp_inventarios_direta', 'certidao_tjsp_civel_direta',
         'certidao_tjsp_criminal_direta', 'certidao_tjsp_execucao_penal_direta', 'certidao_tjms_direta',
+        'certidao_trf_direta', 'certidao_trf_criminal_direta',
         // Complemento por número: o DataJud confere UM processo, não descobre acervo de parte.
         'datajud_historico',
         // Ficou fora da vitrine quando o TRF6 ainda tinha card pela leitura do PJe (dois cards

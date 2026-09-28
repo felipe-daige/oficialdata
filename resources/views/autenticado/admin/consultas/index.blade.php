@@ -8,6 +8,8 @@
         return match ($status) {
             'sucesso' => ['#047857', '#ecfdf5'],
             'nao_encontrado', 'indeterminado' => ['#1d4ed8', '#eff6ff'],
+            // A chamada deu certo, mas nem todas as partes (TRFs) emitiram — ver `partes` na linha.
+            'parcial' => ['#b45309', '#fffbeb'],
             'erro_participante' => ['#b45309', '#fffbeb'],
             'retry' => ['#b45309', '#fffbeb'],
             'fatal' => ['#dc2626', '#fef2f2'],
@@ -18,6 +20,7 @@
         'sucesso' => 'sucesso',
         'nao_encontrado' => 'nada consta',
         'indeterminado' => 'indeterminado',
+        'parcial' => 'parcial',
         // Fonte que não vale para o tipo do alvo (ex.: mandado de prisão para CNPJ). Sem rótulo, o
         // selo saía com a chave crua "nao_aplicavel".
         'nao_aplicavel' => 'não se aplica',
@@ -414,6 +417,21 @@
                                                 <span style="color:{{ $_cor }}">{{ $linha->codigo ?? '—' }}</span>
                                                 {{-- Um número inferido citado à InfoSimples como se tivesse sido lido é
                                                      uma discussão perdida: a linha diz quando não viu o código. --}}
+                                                {{-- 🔴 O código é da CHAMADA. Fonte com partes (TRF1–TRF5 do CJF) pode
+                                                     voltar 200 com só algumas emitidas — a linha diz quais. --}}
+                                                @if(!empty($linha->partes))
+                                                    @php($_ok = count(array_filter($linha->partes, fn ($p) => $p['entregou'])))
+                                                    <div class="mt-0.5 font-sans text-sm" style="color:{{ $_ok === count($linha->partes) ? '#047857' : '#b45309' }}">
+                                                        {{ $_ok }} de {{ count($linha->partes) }} emitidas
+                                                    </div>
+                                                    <div class="flex flex-wrap gap-1 font-sans">
+                                                        @foreach($linha->partes as $_p)
+                                                            <span class="rounded px-1 text-xs font-semibold"
+                                                                  style="color:{{ $_p['entregou'] ? '#047857' : '#b45309' }};background-color:{{ $_p['entregou'] ? '#ecfdf5' : '#fffbeb' }}"
+                                                                  title="{{ $_p['sigla'] }}: {{ str_replace('_', ' ', $_p['resultado']) }}">{{ $_p['sigla'] }} {{ $_p['entregou'] ? '✓' : '✗' }}</span>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
                                                 @if($linha->codigo_derivado)
                                                     <div class="text-sm text-gray-500" title="Resultado anterior ao registro do código; inferido do desfecho.">derivado</div>
                                                 @elseif($linha->billable === false)

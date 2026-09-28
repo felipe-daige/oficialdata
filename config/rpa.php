@@ -636,6 +636,17 @@ return [
         ],
     ],
 
+    'cjf' => [
+        // Certidão Unificada da Justiça Federal. Até DOIS pedidos por execução (o cheio e, se o PDF
+        // vier sem alguma região, um só das que faltaram), cada um esperando no máximo 28 s o SSE
+        // que o gateway deles corta aos 30 s. Medido em 2026-09-27: 17–61 s de ponta a ponta.
+        'timeout' => (int) env('RPA_CJF_TIMEOUT', 120),
+
+        // Nó próprio (`rpa-cjf` no compose) enquanto o `rpa` não for reconstruído com a rota:
+        // recriá-lo derruba o login humano gov.br. Vazio = cai no `base_url` normal.
+        'base_url' => env('RPA_CJF_BASE_URL', 'http://rpa-cjf:3000'),
+    ],
+
     'crf_fgts' => [
         // CRF FGTS direto na CAIXA. Um Chrome por consulta, saindo pelo proxy ISP do nó (a CAIXA
         // recusa IP de datacenter no Azion). Medido em 2026-09-28: 10–18 s de ponta a ponta.

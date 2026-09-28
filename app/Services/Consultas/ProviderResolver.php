@@ -22,6 +22,7 @@ use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
 use App\Services\Consultas\Providers\RfbDumpProvider;
 use App\Services\Consultas\Providers\RpaCndtProvider;
+use App\Services\Consultas\Providers\RpaCjfProvider;
 use App\Services\Consultas\Providers\RpaMpspProvider;
 use App\Services\Consultas\Providers\RpaOnrProvider;
 use App\Services\Consultas\Providers\RpaTjmgProvider;
@@ -162,6 +163,9 @@ class ProviderResolver
             // MPSP (certidões cível/criminal) direto no portal do Ministério Público, sem login.
             // Origem GRATUITA: o único custo é o captcha (~R$ 0,02) e o nó de RPA.
             'rpa_mpsp' => app(RpaMpspProvider::class),
+            // Certidão Unificada da Justiça Federal (CJF), caminho direto das `certidao_trf*`. Origem
+            // GRATUITA e sem captcha a pagar (o reCAPTCHA v3 do portal está desligado no front).
+            'rpa_cjf' => app(RpaCjfProvider::class),
             // CRF FGTS direto na CAIXA, caminho próprio da `crf_fgts`. Troca STAGED como a da CNDT:
             // `CrfFgtsFonte::provider()` lê `consultas.crf_fgts_provider` (default `infosimples`).
             // Devolve o envelope no formato da InfoSimples, então a fonte não ganha ramo novo.
