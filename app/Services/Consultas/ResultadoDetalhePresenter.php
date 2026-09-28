@@ -115,6 +115,8 @@ class ResultadoDetalhePresenter
         'certidao_trf3',
         'ceat_trt',
         'ceat_trt_digital',
+        // Caminho DIRETO dela (app de certidões do PJe): mesmo produto, ao lado.
+        'ceat_trt_digital_direta',
         'certidao_mpt',
         // Caminho DIRETO dela (site da PRT): mesmo produto, ao lado.
         'certidao_mpt_direta',
@@ -518,6 +520,7 @@ class ResultadoDetalhePresenter
         'certidao_trf_eleitoral' => 'TRF-ELE',
         'ceat_trt' => 'CEAT',
         'ceat_trt_digital' => 'CEAT-E',
+        'ceat_trt_digital_direta' => 'CEAT-E',
         'certidao_tjms' => 'TJMS',
         'certidao_tjms_direta' => 'TJMS',
         'certidao_tjms_criminal' => 'TJMS',
@@ -762,6 +765,7 @@ class ResultadoDetalhePresenter
         'certidao_trf_eleitoral' => 'A Justiça Federal (TRFs), para fins eleitorais',
         'ceat_trt' => 'O Tribunal Regional do Trabalho (TRT)',
         'ceat_trt_digital' => 'O Tribunal Regional do Trabalho (TRT), no acervo eletrônico',
+        'ceat_trt_digital_direta' => 'O Tribunal Regional do Trabalho (TRT), no acervo eletrônico',
         'certidao_tjms' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
         'certidao_tjms_direta' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
         'certidao_tjms_criminal' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
@@ -6201,7 +6205,7 @@ class ResultadoDetalhePresenter
         // CEAT positiva: QUAIS ações. Os processos eram gravados e nunca exibidos — o card dizia
         // "Irregular" sem dizer do quê (lote 763, 2026-09-24). Por vara quando a origem manda a
         // vara (família PJe); senão a lista simples, que no TRT15 vem lida da própria certidão.
-        if (in_array($chave, ['ceat_trt', 'ceat_trt_digital'], true)) {
+        if (in_array($chave, ['ceat_trt', 'ceat_trt_digital', 'ceat_trt_digital_direta'], true)) {
             $porVara = array_filter((array) ($d['processos_por_vara'] ?? []), 'is_array');
 
             if ($porVara !== []) {

@@ -5,6 +5,8 @@ namespace App\Services\Consultas;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
+use App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMptDiretaFonte;
@@ -110,6 +112,11 @@ class CaminhoDiretoResolver
         // MPT (2026-09-28). A revenda cobrava R$ 0,22 médio pelo MESMO HTML que o site da PRT
         // devolve; aqui o custo é só o reCAPTCHA comprado (~R$ 0,01–0,02). PF e PJ, uma etapa.
         'certidao_mpt' => 'certidao_mpt_direta',
+        // CEAT Digital (2026-09-28). A revenda cobrava R$ 0,24 e publicava o acervo eletrônico só em
+        // 3 TRTs; o app de certidões do PJe de cada tribunal emite a MESMA certidão por HTTP + captcha
+        // de imagem comprado (~R$ 0,015). Uma etapa, PF e PJ. 🔴 Só a DIGITAL: a certidão imprime
+        // "não contempla processos físicos", então a `ceat_trt` física não tem par aqui.
+        'ceat_trt_digital' => 'ceat_trt_digital_direta',
     ];
 
     public function __construct(
@@ -228,6 +235,16 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
             if ($direta instanceof CertidaoMptDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        //  - CEAT Digital: mesma regra — `pronta()` exige a liberação e o 2Captcha. A direta cobre MAIS
+        //    TRTs que a vendida; onde ela não se aplica, a vendida segue (revenda ou indisponível).
+        if ($fonte instanceof CeatDigitalTrtFonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof CeatDigitalTrtDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }

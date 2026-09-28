@@ -37,6 +37,11 @@ $fontesPublicasValidadas = [
     // 🔴 A origem conta VARAS em `total_processos` (57 sobre 76 processos): a fonte reconta pelo
     // que a certidão lista. Fecha A64/A130 do Anexo III de antecessores.
     'ceat_trt_digital',
+    // Caminho DIRETO dela (app de certidões do PJe de cada TRT), LIGADO em 2026-09-28: 5 emissões
+    // reais pelo provider, 5 captchas aceitos de primeira (TRT3, 10, 15, 23 + 1 manual), 9–29 s,
+    // R$ 0,015 cada. Cobre 11 TRTs pelo IPv4 da VPS — a revenda publicava o digital só em 3. Tirar
+    // daqui devolve a CEAT Digital à revenda sem deploy. Ver docs/plataforma/camada-consultas/ceat-trt-direta.md.
+    'ceat_trt_digital_direta',
     // GeoSampa — melhoramento viário por SQL. PROVADA contra a origem viva em 2026-09-08, nos TRÊS
     // desfechos e a custo R$ 0: incide (SQL 001.001.0002 → Decreto-Lei 105/1941), não incide
     // (099.024.0025) e lote fora da base (999.999.9999 → `erro_participante`, que estorna).
@@ -1623,6 +1628,7 @@ return [
         'certidao_stj_direta' => 'federal',
         'certidao_mpf_direta' => 'federal',
         'certidao_mpt_direta' => 'federal',
+        'ceat_trt_digital_direta' => 'federal',
         'certidao_trf' => 'federal',
         'certidao_trf_criminal' => 'federal',
         'certidao_trf_eleitoral' => 'federal',

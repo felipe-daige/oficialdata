@@ -141,6 +141,26 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
      */
     public function trtPara(array $alvo): ?int
     {
+        $trt = static::trtDaJurisdicao($alvo);
+
+        if ($trt === null || $trt === 2 || $trt === 15) {
+            return $trt; // SP: a pausa e a ausência nunca se aplicaram às duas regiões paulistas
+        }
+
+        if (in_array($trt, self::SEM_CEAT, true) || $this->indisponivel($trt)) {
+            return null;
+        }
+
+        return $trt;
+    }
+
+    /**
+     * Só a JURISDIÇÃO — UF, e em SP o município —, sem as listas do provedor (`SEM_CEAT`, TRT fora
+     * do ar). É o que o caminho direto (`CeatDigitalTrtDiretaFonte`) precisa: aquelas listas foram
+     * medidas na revenda e não dizem nada sobre o app de certidões do próprio tribunal.
+     */
+    public static function trtDaJurisdicao(array $alvo): ?int
+    {
         $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
 
         if ($uf === 'SP') {
@@ -153,13 +173,7 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
             return in_array($cidade, self::SP_TRT2_MUNICIPIOS, true) ? 2 : 15;
         }
 
-        $trt = self::UF_TRT[$uf] ?? null;
-
-        if ($trt === null || in_array($trt, self::SEM_CEAT, true) || $this->indisponivel($trt)) {
-            return null;
-        }
-
-        return $trt;
+        return self::UF_TRT[$uf] ?? null;
     }
 
     /**

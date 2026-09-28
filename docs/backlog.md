@@ -9,6 +9,7 @@ tags: [backlog]
 
 - [x] 2026-09-28 — Certidão TRF (CJF) por robô próprio NO AR para CPF e CNPJ (nó `rpa-cjf`, R$ 0 contra R$ 0,23), com resultado por TRF, reconsulta automática e a nova eleitoral ([doc](plataforma/rpa/cjf-certidao-unificada.md)).
 
+- [x] 2026-09-28 — CEAT Digital direto no app de certidões do PJe NO AR em 11 TRTs (HTTP + captcha de imagem, R$ 0,015 contra R$ 0,24; a física segue na revenda) ([doc](plataforma/camada-consultas/ceat-trt-direta.md)).
 - [x] 2026-09-28 — Certidão MPT direto nos sites das PRTs NO AR para CPF e CNPJ (HTTP + reCAPTCHA comprado, ~R$ 0,02 contra R$ 0,22) ([doc](plataforma/camada-consultas/mpt-certidao-direta.md)).
 - [x] 2026-09-28 — Certidão MPF por robô próprio NO AR para CPF e CNPJ (Turnstile pelo Chrome honesto, R$ 0 contra R$ 0,25) ([doc](plataforma/rpa/mpf-certidao.md)).
 - [x] 2026-09-28 — Certidão STJ pelo formulário público do tribunal NO AR para CPF e CNPJ (HTTP puro, sem captcha, R$ 0 contra R$ 0,19) ([doc](plataforma/camada-consultas/stj-certidao-direta.md)).

@@ -122,6 +122,9 @@ class AppServiceProvider extends ServiceProvider
             // Acervo ELETRÔNICO (PJe) do TRT — endpoint e cobrança separados do físico acima.
             // Só TRT2/TRT7/TRT10 publicam; nos demais fica indisponível sem cobrar.
             new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtFonte,
+            // Caminho DIRETO da acima (app de certidões do PJe + captcha de imagem comprado). Fora da
+            // vitrine: o `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
+            new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
             // Caminho DIRETO da acima (site da PRT + reCAPTCHA comprado). Fora da vitrine: o
             // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.

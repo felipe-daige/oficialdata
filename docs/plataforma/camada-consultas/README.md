@@ -97,6 +97,7 @@ DirectData/cadastral/derivada.
 | Regime tributário estimado (RFB não publica) | [`regime-estimado.md`](regime-estimado.md) |
 | CRT × regime tributário no cadastro | [`crt-e-regime-tributario.md`](crt-e-regime-tributario.md) |
 | **Certidão do STJ direto no formulário do tribunal** — HTTP puro, sem captcha, R$ 0; caminho direto da `certidao_stj` | [`stj-certidao-direta.md`](stj-certidao-direta.md) |
+| **CEAT Digital direto no app de certidões do PJe** — NO AR desde 2026-09-28 em 11 TRTs (IPv4): HTTP + captcha de imagem (R$ 0,015 contra R$ 0,24); só o acervo eletrônico | [`ceat-trt-direta.md`](ceat-trt-direta.md) |
 | **Certidão do MPT direto nos sites das PRTs** — NO AR desde 2026-09-28: HTTP + reCAPTCHA v2 pago (~R$ 0,01–0,02 contra R$ 0,22), 19/20 tokens aceitos, PF e PJ | [`mpt-certidao-direta.md`](mpt-certidao-direta.md) |
 | **CND municipal direto na prefeitura** — WebCidadão, captcha pelo CapSolver, município fora do provedor | [`webcidadao.md`](webcidadao.md) |
 | **CND estadual direto na SEFAZ-MG** — CDT por mTLS com o certificado A1, sem provedor e sem RPA; a consulta é um `GET` que já devolve o PDF. **NO AR desde 2026-08-28** | [`sefaz-mg-cdt.md`](sefaz-mg-cdt.md) |

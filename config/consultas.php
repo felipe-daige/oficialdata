@@ -649,6 +649,24 @@ return [
             'timeout' => (int) env('MPT_CERTIDOES_TIMEOUT', 60),
         ],
 
+        // CEAT do acervo ELETRÔNICO no app de certidões do PJe (caminho direto da `ceat_trt_digital`).
+        // POST captcha → solução comprada → emissão → conteúdo em HTML, que vira PDF pelo dompdf.
+        // Ver docs/plataforma/camada-consultas/ceat-trt-direta.md.
+        'pje_certidoes' => [
+            // Emissão de alvo grande é lenta: 23 s para a raiz do Banco do Brasil no TRT15.
+            'timeout' => (int) env('PJE_CERTIDOES_TIMEOUT', 60),
+            'custo_captcha' => (float) env('PJE_CERTIDOES_CUSTO_CAPTCHA', 0.015),
+            // TRTs que respondem ao IPv4 da VPS com captcha INTERNO (censo de 2026-09-28, `curl -4`).
+            // 🔴 Medir SEMPRE em IPv4: o host sai por IPv6 quando o tribunal tem AAAA, os containers
+            // não — o 1º censo, feito do host, dava 4, 12, 13, 19 e 22 como abertos e eles barram o
+            // nosso IPv4. Fora daqui: 1, 2, 4, 5, 7, 12, 13, 14, 17, 19, 21, 22 (403/405 no IPv4 —
+            // falta egresso) e o TRT16 (reCAPTCHA).
+            'trts' => array_values(array_filter(array_map('intval', explode(',', (string) env(
+                'PJE_CERTIDOES_TRTS',
+                '3,6,8,9,10,11,15,18,20,23,24',
+            ))))),
+        ],
+
         'stj_certidoes' => [
             'url' => env('STJ_CERTIDOES_URL', 'https://processo.stj.jus.br'),
             'timeout' => (int) env('STJ_CERTIDOES_TIMEOUT', 60),
@@ -1881,6 +1899,7 @@ return [
         'certidao_stj_direta' => 'certidoes_judiciais',
         'certidao_mpf_direta' => 'certidoes_judiciais',
         'certidao_mpt_direta' => 'certidoes_judiciais',
+        'ceat_trt_digital_direta' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
         'certidao_trf_criminal' => 'certidoes_judiciais',
         'certidao_trf_direta' => 'certidoes_judiciais',
@@ -2137,6 +2156,7 @@ return [
         'certidao_stj_direta' => 'Certidão STJ',
         'certidao_mpf_direta' => 'Certidão MPF',
         'certidao_mpt_direta' => 'Certidão MPT',
+        'ceat_trt_digital_direta' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
@@ -2916,6 +2936,8 @@ return [
         'certidao_mpf_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPF', 1.00),
         // Caminho direto (site da PRT): MESMA env da vendida — o preço é do produto.
         'certidao_mpt_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPT', 1.00),
+        // Caminho direto (app de certidões do PJe): MESMA env da vendida — o preço é do produto.
+        'ceat_trt_digital_direta' => (float) env('CONSULTA_CREDITOS_CEAT_TRT_DIGITAL', 1.00),
         'certidao_trf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF', 1.00),
         'certidao_trf_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF_CRIMINAL', 1.00),
         // Caminho direto (robô CJF): MESMA env da vendida — o preço é do produto, não do caminho.
