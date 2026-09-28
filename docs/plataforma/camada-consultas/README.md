@@ -97,6 +97,7 @@ DirectData/cadastral/derivada.
 | Regime tributário estimado (RFB não publica) | [`regime-estimado.md`](regime-estimado.md) |
 | CRT × regime tributário no cadastro | [`crt-e-regime-tributario.md`](crt-e-regime-tributario.md) |
 | **Certidão do STJ direto no formulário do tribunal** — HTTP puro, sem captcha, R$ 0; caminho direto da `certidao_stj` | [`stj-certidao-direta.md`](stj-certidao-direta.md) |
+| **Certidão do MPT direto nos sites das PRTs** — viabilidade medida: HTTP + reCAPTCHA v2 pago (~R$ 0,01–0,02 contra R$ 0,22); a construir | [`mpt-certidao-direta.md`](mpt-certidao-direta.md) |
 | **CND municipal direto na prefeitura** — WebCidadão, captcha pelo CapSolver, município fora do provedor | [`webcidadao.md`](webcidadao.md) |
 | **CND estadual direto na SEFAZ-MG** — CDT por mTLS com o certificado A1, sem provedor e sem RPA; a consulta é um `GET` que já devolve o PDF. **NO AR desde 2026-08-28** | [`sefaz-mg-cdt.md`](sefaz-mg-cdt.md) |
 | **Fontes de sanção por caminho próprio** — CEIS/CNEP/CEPIM/leniência/CEAF (API CGU) + TCU; qual provider está ativo, tiers de dificuldade das 21 restantes, comprovante oficial impresso do Portal da Transparência | [`fontes-sancao-caminho-proprio.md`](fontes-sancao-caminho-proprio.md) |
