@@ -122,6 +122,11 @@ curl -u 'YggdBLfdninEJX9:' -X PROPFIND -H 'Depth: 1' \
 projeção de contatos; `Empresas*.zip` (1,4 GB) continua fora porque razão social e situação
 cadastral já chegam de graça pela minhareceita, e a mediana de participações por pessoa é **1**.
 
+**Exceção (2026-09-28):** `rfb:cnpj-indexavel-sync` lê `Empresas*` (porte, capital, natureza) e
+`Estabelecimentos*` (matriz, situação) só para montar a lista curada `cnpj_indexavel` do sitemap
+de empresas — as projeções de trabalho morrem no fim e fica uma tabela de 100 mil linhas. Ver
+[`../produtos/consulta-publica/README.md`](../produtos/consulta-publica/README.md) §9.
+
 ## Medições (2026-08-18, nesta VPS)
 
 | O quê | Medida |

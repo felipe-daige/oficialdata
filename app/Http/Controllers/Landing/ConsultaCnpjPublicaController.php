@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Landing;
 
 use App\Http\Controllers\Controller;
 use App\Services\Publico\ConsultaCnpjPublicaService;
+use App\Services\Publico\RemocaoSocioPublico;
 use App\Support\Cnpj;
 use App\Support\CsvExport;
 use App\Support\HoraBr;
 use App\Support\Marca;
 use App\Support\PdfReport;
+use App\Support\Seo\RastreadorVerificado;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 
 /**
  * Consulta CNPJ pública. Diferente das outras páginas da landing, esta NÃO redireciona quem está
@@ -20,7 +24,10 @@ class ConsultaCnpjPublicaController extends Controller
 {
     private const THEME = 'theme-default';
 
-    public function __construct(private readonly ConsultaCnpjPublicaService $service) {}
+    public function __construct(
+        private readonly ConsultaCnpjPublicaService $service,
+        private readonly RastreadorVerificado $rastreador,
+    ) {}
 
     /**
      * Formulário. `?cnpj=` vira redirect para a URL canônica — o resultado precisa de endereço
@@ -51,6 +58,10 @@ class ConsultaCnpjPublicaController extends Controller
 
     public function show(Request $request, string $cnpj)
     {
+        if ($adiada = $this->adiarRoboSemOrcamento($request, $cnpj)) {
+            return $adiada;
+        }
+
         $resultado = $this->service->consultar($cnpj);
 
         if ($resultado['status'] === 'nao_encontrado') {
@@ -94,6 +105,102 @@ class ConsultaCnpjPublicaController extends Controller
             'consultadoEm' => $resultado['consultado_em'],
             'cnpjInformado' => $cnpj,
         ]);
+    }
+
+    /**
+     * Pedido LGPD (art. 18) de quem aparece como sócio pessoa física nesta página. Anônimo — quem
+     * pede não tem conta —, então o pedido só registra; quem esconde é o operador, ao aceitar em
+     * `/app/admin/remocoes-lgpd`. A lista oferece só os sócios PF DESTE CNPJ: pedido para nome que
+     * não está no quadro não tem o que remover.
+     */
+    public function remocao(Request $request, string $cnpj)
+    {
+        $socios = $this->sociosPessoaFisica($cnpj);
+
+        return $this->pagina('paginas.consulta-remocao', [
+            'title' => 'Pedido de remoção de dados de sócio — CNPJ '.Cnpj::formatar($cnpj).' | '.Marca::nome(),
+            'description' => 'Canal para o titular pedir a remoção do próprio nome da página pública deste CNPJ.',
+            'canonical' => Marca::url('/consulta/'.$cnpj.'/remocao'),
+            'robots' => 'noindex,nofollow',
+        ], [
+            'cnpj' => $cnpj,
+            'socios' => $socios,
+        ]);
+    }
+
+    public function solicitarRemocao(Request $request, string $cnpj, RemocaoSocioPublico $remocoes)
+    {
+        $socios = $this->sociosPessoaFisica($cnpj);
+        $dados = $request->validate([
+            'socio' => ['required', 'string', Rule::in($socios)],
+            'solicitante_nome' => ['required', 'string', 'min:3', 'max:200'],
+            'solicitante_email' => ['required', 'email', 'max:200'],
+            'relacao' => ['required', Rule::in(['titular', 'representante'])],
+            'mensagem' => ['nullable', 'string', 'max:2000'],
+            'declaracao' => ['accepted'],
+        ], [
+            'socio.in' => 'Escolha um dos sócios pessoa física que aparecem neste CNPJ.',
+            'declaracao.accepted' => 'Confirme que o pedido é seu ou de quem você representa.',
+        ]);
+
+        $remocoes->solicitar($cnpj, $dados, $request->ip(), $request->userAgent());
+
+        return redirect()->route('consulta.remocao', ['cnpj' => $cnpj])->with('remocao_enviada', true);
+    }
+
+    /** @return list<string> nomes dos sócios PF que a página mostra hoje (já sem os removidos) */
+    private function sociosPessoaFisica(string $cnpj): array
+    {
+        $resultado = $this->service->consultar($cnpj);
+
+        if ($resultado['status'] !== 'sucesso') {
+            abort($resultado['status'] === 'indisponivel' ? 503 : 404);
+        }
+
+        return collect($this->service->paraVisitante($resultado['dados'])['qsa'] ?? [])
+            ->filter(fn (array $socio) => ($socio['tipo'] ?? null) === 'PF' && filled($socio['nome'] ?? null))
+            ->pluck('nome')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Orçamento de chamadas à minhareceita para ROBÔS. Cada `/consulta/{cnpj}` fora do cache é uma
+     * chamada a um serviço gratuito e voluntário — o mesmo que sustenta a fonte paga `cadastro` —,
+     * e o sitemap de empresas oferece dezenas de milhares dessas páginas. Sem teto, um rastreio
+     * derrubaria a origem (ou nos faria ser bloqueados) para os clientes pagantes junto.
+     *
+     * Dois baldes globais por minuto: buscador verificado por DNS e "qualquer outro robô", para que
+     * um rastreador de SEO agressivo não consuma o orçamento do Googlebot. Esgotado, 503 com
+     * `Retry-After`: o buscador entende como "volte depois" e desacelera, sem desindexar. Visitante
+     * humano nunca passa por aqui.
+     */
+    private function adiarRoboSemOrcamento(Request $request, string $cnpj)
+    {
+        $verificado = $this->rastreador->verificado($request);
+
+        if ((! $verificado && ! $this->rastreador->pareceRobo($request)) || $this->service->emCache($cnpj)) {
+            return null;
+        }
+
+        [$balde, $limite] = $verificado
+            ? ['buscador', (int) config('consultas.publico.origem_por_minuto_robos', 10)]
+            : ['outros', (int) config('consultas.publico.origem_por_minuto_outros_robos', 3)];
+
+        if ($limite > 0 && RateLimiter::attempt('consulta-publica:origem:'.$balde, $limite, fn () => true, 60)) {
+            return null;
+        }
+
+        return $this->pagina('paginas.consulta', [
+            'title' => 'Consulta CNPJ temporariamente indisponível — '.Marca::nome(),
+            'description' => 'Muitas consultas neste momento.',
+            'canonical' => Marca::url('/consulta/'.$cnpj),
+            'robots' => 'noindex,follow',
+        ], [
+            'erro' => 'Muitas consultas neste momento. Tente de novo em alguns minutos.',
+            'cnpjInformado' => $cnpj,
+        ], status: 503)->header('Retry-After', '120');
     }
 
     /**

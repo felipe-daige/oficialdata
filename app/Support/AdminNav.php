@@ -43,6 +43,7 @@ final class AdminNav
             'operacao' => ['rotulo' => 'Operação', 'href' => '/app/admin/pendencias', 'filhos' => [
                 'pendencias' => ['Pendências', '/app/admin/pendencias'],
                 'certidoes-quarentena' => ['Certidões por e-mail', '/app/admin/certidoes-quarentena'],
+                'remocoes-lgpd' => ['Remoções LGPD', '/app/admin/remocoes-lgpd'],
                 'atendimento-assistido' => ['Atendimento assistido', '/app/admin/atendimento-assistido'],
                 'provedores' => ['Caixa nos provedores', '/app/admin/provedores'],
                 'fila-credito' => ['Fila de crédito', '/app/admin/fila-credito'],

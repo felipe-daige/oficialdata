@@ -191,6 +191,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `account_activity_logs` | 6 | `AccountActivityLog` | Trilha da conta. Desde 2026-08-20 recebe também **página aberta, download, escrita e 403** (`RegistrarAtividadeConta`), além dos eventos de equipe — cresce por navegação, e a poda diária `trilha:podar` tem duas réguas |
 | `admin_action_logs` | 6 | `AdminActionLog` | Ação de admin sobre usuário — auditada |
 | `consent_logs` | 16 | `ConsentLog` | Consentimento e aceite |
+| `consulta_publica_remocoes` | 0 | `ConsultaPublicaRemocao` | Pedido LGPD (art. 18) de quem aparece como sócio PF na página pública de um CNPJ (2026-09-28). Anônimo — quem pede não tem conta —, por isso só `status = aceita` (decisão do admin em `/app/admin/remocoes-lgpd`) esconde o sócio, casando por `nome_canonico` dentro do `cnpj`. Fonte única do corte: `RemocaoSocioPublico`. Entrou por edição da migration `0001_01_01_000000_create_users_table.php`; prod recebeu o `CREATE TABLE` manual no mesmo dia. [`../produtos/consulta-publica/`](../produtos/consulta-publica/README.md) |
 | `priv_cpf_cadastro` | 8 | `PrivCpfCadastro` | Perfil PF durável |
 | `priv_cpf_operacoes` · `priv_cpf_relacionamentos` · `priv_docs` | 0 | | Estruturas LGPD ainda sem uso |
 
@@ -236,6 +237,8 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `rfb_qualificacao` | ~60 | *(sem model)* | Domínio da origem: `49` → *Sócio-Administrador* |
 | `estabelecimentos_contatos` | variável | `ContatoEstabelecimento` | View publicada: CNPJ → e-mail e até dois telefones oficiais |
 | `estabelecimentos_contatos_c<id>` | variável | *(sem model)* | Projeção compacta mensal de `Estabelecimentos*.zip`, `unlogged`; só linhas com contato |
+| `cnpj_indexavel` | 100 mil | `CnpjIndexavel` *(leitor)* | View publicada: a lista curada de CNPJs que `/sitemap-empresas.xml` oferece ao buscador — matriz ativa, porte "demais", natureza que não é pessoa física, as N maiores por capital (`rfb.cnpj_indexavel.limite`, padrão 100 mil). `posicao` é a ordem estável (desempate por CNPJ). Carga `rfb:cnpj-indexavel-sync`. [`../produtos/consulta-publica/`](../produtos/consulta-publica/README.md) |
+| `cnpj_indexavel_c<id>` · `_emp_c<id>` · `_mat_c<id>` | 100 mil · transitórias | *(sem model)* | Snapshot final e as duas projeções de trabalho (empresas elegíveis de `Empresas*.zip`, matrizes ativas de `Estabelecimentos*.zip`), `unlogged`. As transitórias somam ~1 GB e são apagadas no fim da carga — sobrando alguma, a carga seguinte descarta |
 
 Migrations em `database/migrations-rfb/`, path próprio:
 

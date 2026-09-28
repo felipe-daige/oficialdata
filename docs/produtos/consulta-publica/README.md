@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-24
+atualizado: 2026-09-28
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -183,16 +183,7 @@ no caminho. É da sessão do cadastro; ver `routes/web.php` e `AuthController::s
 
 ## 8. O que falta
 
-0. 🔴 **Sitemap de CNPJs (SEO programático) bloqueado por origem — medido em 2026-09-28.** Decisão do
-   dono: expor um subconjunto curado (~50–200 mil) + canal de remoção para sócio PF. Três fatos
-   impedem fazer isso sobre a página atual: (a) cada `/consulta/{cnpj}` busca **ao vivo** na
-   `minhareceita.org` — serviço gratuito e voluntário que também sustenta a fonte paga `cadastro`;
-   cada URL do sitemap vira uma chamada lá por rastreio, e ser bloqueado derrubaria as duas;
-   (b) `throttle:30,1` por IP devolveria `429` ao Googlebot; (c) não há de onde CURAR a lista: a
-   base `rfb` só tem contatos e sócios (`Empresas*`/situação ficaram fora da carga), e o cache
-   público teve 144 CNPJs no total. Caminho: carregar `Empresas*` + situação dos `Estabelecimentos*`
-   na base `rfb` e renderizar a página indexada a partir dela, com a minhareceita só de
-   complemento; então sitemap-índice gerado por comando agendado.
+0. ✅ ~~Sitemap de CNPJs bloqueado por origem~~ — resolvido em 2026-09-28, ver §9.
 
 1. ~~Testes automatizados~~ — **feitos**: `tests/Feature/Landing/ConsultaPublicaTest.php`, 16 casos
    (37 asserções), sem banco, com a origem mockada. Prendem os dois achados do review, o CPF de
@@ -260,3 +251,49 @@ duas frentes, nenhuma delas nesta view:
 - **2026-08-24** — O e-mail cadastral passou a alimentar somente superfícies autenticadas; a
   remoção ficou em `paraVisitante()` (HTML e exports), com teste simultâneo de preservação interna
   e não exposição pública.
+
+## 9. Indexação das páginas de CNPJ e canal LGPD (2026-09-28)
+
+Decisão do dono: oferecer ao buscador um **subconjunto curado** das páginas `/consulta/{cnpj}` e
+abrir um **canal de remoção** para sócio pessoa física, que passa a aparecer no Google.
+
+| Peça | Onde |
+|---|---|
+| Lista curada (view `cnpj_indexavel`, banco `rfb`) | `App\Services\Rfb\ImportadorCnpjIndexavel` + `SincronizacaoCnpjIndexavel`, comando `rfb:cnpj-indexavel-sync` |
+| Sitemap-índice + arquivos de 50 mil | `/sitemap-empresas.xml`, `/sitemap-empresas-{n}.xml` — `SitemapEmpresasController` + leitor `CnpjIndexavel` |
+| Anúncio | `Sitemap:` na rota `/robots.txt` **e** no `public/robots.txt` estático (bind de arquivo `:ro` — acrescentar sem trocar o inode) |
+| Robô verificado | `App\Support\Seo\RastreadorVerificado` (DNS reverso + direto, cache de 1 dia por IP) |
+| Limite por IP | limiter nomeado `consulta-publica` (AppServiceProvider): 30/min por IP, **sem limite** para buscador verificado |
+| Orçamento da origem | `ConsultaCnpjPublicaController::adiarRoboSemOrcamento` |
+| Pedido LGPD | `/consulta/{cnpj}/remocao` (noindex) → tabela `consulta_publica_remocoes` → `/app/admin/remocoes-lgpd` |
+| Corte | `App\Services\Publico\RemocaoSocioPublico::aplicar`, chamado em `paraVisitante` (página e os três exports) |
+| Poda do cache | `cache:limpar-vencidas`, diário 02:10 |
+
+**Critério da lista:** matriz (`identificador = 1`) ATIVA (`situação = 02`), porte `05` ("demais" —
+nem ME nem EPP), natureza que não é empresário individual (`2135`) nem pessoa física (`4xxx`),
+ordenada por capital social com desempate por CNPJ; ficam as `rfb.cnpj_indexavel.limite` maiores
+(padrão 100 mil). `lastmod` = fim da carga publicada. A carga baixa `Empresas*.zip` (~1,3 GB) e
+`Estabelecimentos*.zip` (~5,3 GB) um por vez, apagando cada zip; a view só troca no fim.
+
+**Por que a página continua lendo a minhareceita** (e não a base local): a base `rfb` não tem regime
+tributário, CNAEs secundários nem endereço, e reconstruir o dossiê inteiro offline é outro projeto.
+O que protege a origem é o **orçamento de robôs**: cada robô que chega a um CNPJ fora do cache gasta
+uma unidade de um balde GLOBAL por minuto — buscador verificado 10/min
+(`consultas.publico.origem_por_minuto_robos`), qualquer outro robô 3/min (`…_outros_robos`, para que
+um rastreador de SEO não consuma o do Googlebot). Esgotado: `503` + `Retry-After: 120`, que o
+buscador entende como "volte depois", sem desindexar. Teto: ~19 mil chamadas/dia à minhareceita.
+Visitante humano não passa pelo orçamento; página já em cache também não.
+
+🔴 **Não trocar o orçamento por "confiar no User-Agent".** O UA é texto livre; sem a verificação por
+DNS, qualquer um fura o limite por IP escrevendo "Googlebot".
+
+**Canal LGPD:** o formulário é anônimo, então **pedido pendente não esconde nada** — só o aceite do
+operador. O pedido só aceita um sócio PF que está na página daquele CNPJ. Aceito, o nome sai da
+página e dos exports, e a página diz "N sócio(s) oculto(s) a pedido do titular" em vez de fingir
+quadro completo. O corte casa por nome canônico dentro do CNPJ — a página não tem CPF para casar.
+Prazo legal de resposta: 15 dias (a tela do admin marca o vencido). ⚠️ Em 2026-09-28
+`oficialdata.com.br` **não tinha MX**: a resposta ao titular tem de sair de uma caixa que recebe.
+
+Testes: `tests/Unit/Rfb/ImportadorCnpjIndexavelTest.php`, `tests/Feature/Landing/SitemapEmpresasTest.php`,
+`ConsultaPublicaRastreamentoTest.php`, `RemocaoSocioPublicoTest.php`, `tests/Feature/Cache/LimparCacheVencidoTest.php`.
+

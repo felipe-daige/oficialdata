@@ -231,6 +231,29 @@ return new class extends Migration
             $table->timestamps();
             $table->index('email');
         });
+
+        // Pedido LGPD de quem aparece como sócio numa página pública de CNPJ (`/consulta/{cnpj}`).
+        // Anônimo por natureza — quem pede não tem conta —, por isso mora ao lado de `landing_leads`.
+        // `aceita` esconde o sócio da página e dos exports; `nome_canonico` é a chave do corte.
+        Schema::create('consulta_publica_remocoes', function (Blueprint $table) {
+            $table->id();
+            $table->string('cnpj', 14);
+            $table->string('nome_socio');
+            $table->string('nome_canonico');
+            $table->string('solicitante_nome');
+            $table->string('solicitante_email');
+            $table->string('relacao', 20);
+            $table->text('mensagem')->nullable();
+            $table->string('status', 20)->default('pendente');
+            $table->text('resposta')->nullable();
+            $table->foreignId('decidido_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('decidido_em')->nullable();
+            $table->ipAddress('ip')->nullable();
+            $table->string('user_agent', 500)->nullable();
+            $table->timestamps();
+            $table->index(['cnpj', 'status']);
+            $table->index('status');
+        });
     }
 
     /**
@@ -238,6 +261,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('consulta_publica_remocoes');
         Schema::dropIfExists('landing_leads');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');

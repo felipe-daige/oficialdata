@@ -73,6 +73,9 @@ Schedule::command('consulta:reconciliar-cartorio')->everyThirtyMinutes()->withou
 // equipe passou a cobrir navegação. Duas réguas dentro do comando (navegação curta, equipe e
 // consumo longos) — docs/plataforma/multiusuario.md.
 Schedule::command('trilha:podar')->dailyAt('02:20');
+// O store `database` só apaga chave vencida quando ela é relida — sem isto a tabela `cache` cresce
+// para sempre (44% de linhas mortas em 2026-09-28) e vai inteira para o backup.
+Schedule::command('cache:limpar-vencidas')->dailyAt('02:10');
 // Trilha de saúde ganha 1 linha por falha de origem — sem poda a tabela só cresce.
 Schedule::command('saude:podar-eventos')->dailyAt('02:40');
 // Solta fonte presa em INDISPONÍVEL com evidência vencida. Sem isto ela fica presa para SEMPRE:

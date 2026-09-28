@@ -462,6 +462,16 @@
                     </p>
                 @endif
 
+                {{-- Canal LGPD do titular: a página é indexável, então o nome do sócio pessoa física
+                     aparece no buscador. O corte só acontece depois que o operador aceita o pedido. --}}
+                <p style="margin-top:.9rem;font-size:.875rem;color:#6b7280;">
+                    @if(($dados['socios_ocultos'] ?? 0) > 0)
+                        {{ $dados['socios_ocultos'] }} {{ $dados['socios_ocultos'] === 1 ? 'sócio oculto' : 'sócios ocultos' }} a pedido do titular (LGPD).
+                    @endif
+                    Seu nome aparece aqui e você não quer que ele seja exibido?
+                    <a href="{{ route('consulta.remocao', ['cnpj' => $cnpjInformado]) }}" rel="nofollow" style="color:#133a73;text-decoration:underline;">Peça a remoção</a>.
+                </p>
+
                 @if($catalogo)
                     {{-- Faixa de ação, não um link discreto no rodapé da seção: o botão anterior era
                          uma linha de texto sublinhada e ninguém enxergava que dava para ir adiante. --}}

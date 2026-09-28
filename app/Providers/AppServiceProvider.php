@@ -741,6 +741,16 @@ class AppServiceProvider extends ServiceProvider
             Sanctum::usePersonalAccessTokenModel(\App\Models\ApiToken::class);
         }
 
+        // Consulta pública de CNPJ: 30/min por IP para visitante, SEM limite por IP para robô de
+        // buscador verificado por DNS — o sitemap de empresas oferece dezenas de milhares dessas
+        // páginas, e o Googlebot tomando 429 tornaria o sitemap inútil. Quem protege a origem do
+        // rastreio é o orçamento de robôs no controller, não este limite.
+        RateLimiter::for('consulta-publica', function (Request $request) {
+            return app(\App\Support\Seo\RastreadorVerificado::class)->verificado($request)
+                ? Limit::none()
+                : Limit::perMinute(30)->by('consulta-publica:'.$request->ip());
+        });
+
         // 🔴 Rate limit da API é POR TOKEN, não por IP. Dez clientes atrás do mesmo NAT
         // dividiriam um balde só, e um deles derrubaria os outros nove. O fallback por IP
         // existe só para a requisição que nem chegou a se autenticar.

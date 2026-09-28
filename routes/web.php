@@ -63,8 +63,19 @@ Route::get('/consulta', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaContro
     ->name('consulta');
 Route::get('/consulta/{cnpj}', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaController::class, 'show'])
     ->where('cnpj', '[0-9]{14}')
-    ->middleware('throttle:30,1,consulta-publica')
+    // Limiter nomeado (AppServiceProvider): robô de buscador verificado não entra no limite por IP.
+    ->middleware('throttle:consulta-publica')
     ->name('consulta.show');
+// Pedido LGPD de sócio pessoa física (canal do titular). noindex; o POST só registra — quem esconde
+// é o operador em /app/admin/remocoes-lgpd.
+Route::get('/consulta/{cnpj}/remocao', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaController::class, 'remocao'])
+    ->where('cnpj', '[0-9]{14}')
+    ->middleware('throttle:30,1,consulta-remocao')
+    ->name('consulta.remocao');
+Route::post('/consulta/{cnpj}/remocao', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaController::class, 'solicitarRemocao'])
+    ->where('cnpj', '[0-9]{14}')
+    ->middleware('throttle:5,60,consulta-remocao-envio')
+    ->name('consulta.remocao.enviar');
 Route::get('/consulta/{cnpj}/export/{formato}', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaController::class, 'exportar'])
     ->where('cnpj', '[0-9]{14}')
     ->whereIn('formato', ['pdf', 'csv', 'json'])
@@ -114,6 +125,10 @@ Route::get('/v/{codigo}', \App\Http\Controllers\Landing\ConferenciaDocumentoCont
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/sitemap.xsl', [SitemapController::class, 'stylesheet'])->name('sitemap.xsl');
+// Páginas públicas de CNPJ: lista curada (`rfb:cnpj-indexavel-sync`), em arquivos de 50 mil.
+Route::get('/sitemap-empresas.xml', [\App\Http\Controllers\Landing\SitemapEmpresasController::class, 'indice'])->name('sitemap.empresas');
+Route::get('/sitemap-empresas-{pagina}.xml', [\App\Http\Controllers\Landing\SitemapEmpresasController::class, 'pagina'])
+    ->whereNumber('pagina')->name('sitemap.empresas.pagina');
 
 // robots.txt servido pelo Laravel (era arquivo estático em `public/`, que anunciava o sitemap num
 // host legado incorreto — e só saía do ar com rebuild de imagem, já que `public/` não
@@ -126,6 +141,7 @@ Route::get('/robots.txt', function () {
         'Allow: /',
         '',
         'Sitemap: '.\App\Support\Marca::url('/sitemap.xml'),
+        'Sitemap: '.\App\Support\Marca::url('/sitemap-empresas.xml'),
         '',
     ];
 
@@ -1218,6 +1234,14 @@ Route::middleware([
             Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
             Route::post('/{id}', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'save'])->name('update')->where('id', '[0-9]+');
             Route::post('/{id}/excluir', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'destroy'])->name('destroy')->where('id', '[0-9]+');
+        });
+
+    // Painel admin — pedidos LGPD de sócio na consulta pública de CNPJ (docs/produtos/consulta-publica).
+    Route::prefix('app/admin/remocoes-lgpd')->name('app.admin.remocoes-lgpd.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            Route::get('/', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'index'])->name('index');
+            Route::post('/{id}/aceitar', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'aceitar'])->name('aceitar')->where('id', '[0-9]+');
+            Route::post('/{id}/recusar', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'recusar'])->name('recusar')->where('id', '[0-9]+');
         });
 
     // Painel admin — quarentena das certidões por e-mail (fase 4 advocacia, somente operador)

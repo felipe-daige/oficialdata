@@ -34,6 +34,7 @@ final class ConsultaCnpjPublicaService
     public function __construct(
         private readonly MinhaReceitaProvider $provider,
         private readonly CadastroFonte $fonte,
+        private readonly RemocaoSocioPublico $remocoes,
     ) {}
 
     /**
@@ -229,6 +230,9 @@ final class ConsultaCnpjPublicaService
         // pertence a esta fronteira anônima, não a `derivar()`: removê-lo antes fazia o e-mail
         // desaparecer também do canvas privado, embora nunca saísse pela rota pública.
         unset($dados['email']);
+        // Corte LGPD ANTES do early-return do CPF: o sócio que pediu para sair some em qualquer
+        // configuração, inclusive na que um dia voltar a exibir o documento.
+        $dados = $this->remocoes->aplicar($dados);
 
         if (config('consultas.publico.exibir_cpf_socio', false)) {
             return $dados;
