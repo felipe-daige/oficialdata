@@ -120,6 +120,9 @@ playbook).
 
 ## Log
 
+- 2026-09-28: sessão encerrada com Chrome, `manter` (jucees, jucemg, ccc, mte) e atendente de pé,
+  sessão VIVA; VNC fechado (`fechar --so-vnc`). Medição do teto da sessão do eProcesso segue pelo
+  `manter-status --rotulo govbr` (a 1ª queda do `mte` dá o número).
 - 2026-09-28: NO AR. Provider `mte_sit` + atendente na aba logada + alerta de queda; CPF provado
   (NEGATIVA). Liberada sem fallback por decisão do dono. R$ 0,00.
 - 2026-09-28: Fase 0 + login pelo e-CNPJ (humano resolveu só o captcha do gov.br, sem 2FA) + emissão
