@@ -30,7 +30,31 @@ gratuita na origem. Faz parte da ordem (1) da escada nova de planos (memory
       novo. E2E: `RpaClient` do app-1 (Petrobras, positiva, 5 procedimentos, 16 s) e
       fonte→provider→normalizar no `worker-2` (CNPJ da casa, negativa, 17 s)
 - [ ] 1ª consulta de cliente pelo `ProcessarConsultaJob` (conferir PDF adotado no card)
-- [ ] Latência: 8,5 s no contêiner descartável × 16–17 s no nó — medir a repartição antes de mexer
+- [x] Latência medida (2026-09-28, ~20 emissões no nó, carga do host 8–11 em 4 núcleos) — ver
+      "Repartição da latência"; ganho possível ~16 → ~13 s, adiado para o próximo rebuild do `rpa-cjf`
+
+## Repartição da latência (medida 2026-09-28)
+
+| Fase | Tempo | Nosso? |
+|---|---|---|
+| Chrome frio (spawn + connect) | 1,5–2,5 s | sim |
+| `goto` + botão Emitir + widget | 3–4 s | rede/origem |
+| Turnstile aceitar o clique (frame ocupado) | **7–10 s** | não — desafio invisível, CPU-bound |
+| `emitir` | 0,3–0,5 s | origem |
+| Download do PDF | **2–5 s** | não — o servidor leva 1,2–1,5 s até para recusar selo inválido |
+| Fechar o Chrome | 0,5 s | sim |
+
+- O clique fica PRESO no CDP enquanto o frame do Turnstile processa; o token chega ~0,3 s depois de
+  o clique completar. Clicar mais cedo não adianta (clique perdido, 2º clique necessário), e os 20
+  passos de `mouse.move` só somam espera. **Clique direto, sem movimento, passou em 8/8.**
+- A diferença 8,5 s × 16–17 s é sobretudo CARGA DO HOST (suíte de teste alheia + Postgres).
+- A/B (n=4 cada, ruidoso): flags que desligam o trabalho de 1ª execução do Chrome
+  (`--disable-background-networking`, `--disable-component-update`, `--disable-sync`,
+  `--disable-extensions`, `--disable-features=OptimizationHints,OptimizationGuideModelDownloading,…`)
+  → token em 13,7 s × 16,1 s. Provável, não provado.
+- **Pendente (sem rebuild dedicado):** no próximo rebuild do `rpa-cjf`, aplicar as flags leves
+  (perfil é descartável por pedido) e responder antes de fechar o Chrome. Token pré-aquecido NÃO vale
+  (validade 5 min × ~26 usos/mês).
 
 ## Contrato (medido no bundle `certidao/certidao.controller.js`, AngularJS)
 
@@ -57,7 +81,7 @@ Envelope: `{total, success, messages[], error:{errorCode, message}, data}`.
 | PJ | ✅ Petrobras: **CONSTA**, 5 procedimentos (etiqueta + ofício/membro), 2 páginas |
 | PF | ✅ CPF autorizado: NADA CONSTA |
 | Documento ruim no `emitir` | DV errado → `"Parametros inválidos."`; DV certo fora da Receita → `"CPF/CNPJ inexistente/inválido"` → `fatal`, sem cobrar, origem respondeu |
-| Latência | 8,5 s (contêiner descartável) · 16–17 s no nó `rpa-cjf` (Chrome frio por pedido) |
+| Latência | 8,5 s (contêiner descartável) · 13–22 s no nó `rpa-cjf` conforme a carga do host (ver Repartição) |
 
 Texto do PDF (JasperReports `CertidaoNegativa`): "…Ministério Público Federal, que: **NADA CONSTA**
 contra NOME (CPF nº …)" ou "que: **CONSTA** contra NOME (CNPJ nº …) os seguintes registros:
@@ -127,3 +151,4 @@ como pesquisa, nunca certidão.
 ## Log
 
 - 2026-09-28 — Recon, viabilidade, robô, fonte direta e testes. NO AR no nó `rpa-cjf` (imagem f).
+- 2026-09-28 — Latência repartida: Turnstile (CPU) e download da origem dominam; otimização nossa ~3 s, adiada.
