@@ -650,8 +650,13 @@
 
             @if($temResultadosNoLote)
                 @php
-                    $autoAbrirDetalhe = $resultados->total() === 1;
-                    $resultadoUnico = $autoAbrirDetalhe ? $resultados->getCollection()->first() : null;
+                    // Todo alvo abre com o resultado completo à mostra — e, dentro dele, a 1ª fonte
+                    // consultada já nasce expandida (`detalhe-blocos`). Antes só abria em lote de
+                    // UM alvo: no lote 785 (2 alvos) as duas fichas nasciam fechadas e a certidão
+                    // positiva do STJ ficava atrás de dois cliques (pedido do Felipe, 2026-09-28).
+                    $autoAbrirDetalhe = true;
+                    $alvoUnico = $resultados->total() === 1;
+                    $resultadoUnico = $alvoUnico ? $resultados->getCollection()->first() : null;
                 @endphp
                 <div id="consulta-lote-resultados" class="consulta-resultado__resultados">
                     @if(!empty($resultadoResumoTela))
@@ -720,7 +725,9 @@
                                 'resultado' => $resultado,
                                 'indice' => $loop->index,
                                 'detalheAberto' => $autoAbrirDetalhe,
-                                'exibirStatusResultado' => ! $autoAbrirDetalhe,
+                                // Com vários alvos o status de cada um segue no cabeçalho da ficha,
+                                // que é o que permite comparar sem rolar as respostas inteiras.
+                                'exibirStatusResultado' => ! $alvoUnico,
                             ])
                         @endforeach
                     </div>

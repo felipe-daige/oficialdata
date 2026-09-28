@@ -6186,6 +6186,21 @@ class ResultadoDetalhePresenter
             $itens[] = $this->item('Processos encontrados', $d['total_processos'] ?? null);
         }
 
+        // STJ positiva (caminho direto): mesmo padrão da CEAT — a contagem e QUAIS processos,
+        // lidos do próprio PDF. Sem isto o card dizia "Irregular" e mandava abrir o anexo para
+        // saber do quê (lote 785, 2026-09-28).
+        if ($chave === 'certidao_stj_direta') {
+            $itens[] = $this->item('Processos em trâmite', $d['quantidade_processos'] ?? null);
+
+            if (($d['segredo_justica'] ?? false) === true) {
+                $itens[] = $this->item('Segredo de justiça', 'Há processo(s) não identificados pelo STJ');
+            }
+
+            if (($numeros = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
+                $listas[] = $this->lista('Processos encontrados', $numeros);
+            }
+        }
+
         // SPU — certidão de imóvel da União: os campos do imóvel não existem em nenhuma outra
         // certidão, e sem estes rótulos a linha sairia só com "Situação" num card pago.
         if ($chave === 'spu_certidao_imoveis') {

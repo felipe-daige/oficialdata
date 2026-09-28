@@ -220,7 +220,8 @@ it('mantem uma unica pagina quando o lote tiver menos de 20 participantes', func
         ->assertDontSee('20 por página')
         ->assertSee('Mostrando 1–12 de 12 participantes')
         ->assertSee('Página 1 de 1')
-        ->assertSee('Ver resultado completo')
+        // Toda ficha nasce com o resultado completo aberto, também em lote de vários alvos.
+        ->assertSee('Ocultar resultado completo')
         ->assertSee('Fornecedor 01')
         ->assertSee('Fornecedor 12')
         ->assertDontSee('page_resultados=2', false)
@@ -808,4 +809,28 @@ test('lote sem fonte processual nao ganha o atalho no historico', function () {
         ->get(route('app.consulta.historico'))
         ->assertOk()
         ->assertDontSee(route('app.processos.busca', ['loteId' => $lote->id]), false);
+});
+
+it('todo alvo abre com o resultado completo, e a 1ª fonte de cada um já expandida (lote 785)', function () {
+    $user = User::factory()->create();
+    $lote = criarLoteDetalhe($user, [
+        'status' => ConsultaLote::STATUS_FINALIZADO,
+        'total_participantes' => 2,
+        'processado_em' => now(),
+    ]);
+
+    adicionarResultadosDetalhe($lote, $user, 2);
+
+    $html = actingAs($user)->get("/app/consulta/lote/{$lote->id}")->assertOk()->getContent();
+
+    foreach (['consulta-detalhe-r-0', 'consulta-detalhe-r-1'] as $id) {
+        expect($html)->toContain('aria-controls="'.$id.'" aria-expanded="true"')
+            ->and($html)->toContain('id="'.$id.'" class="consulta-ficha__detalhe"')
+            ->and($html)->not->toContain('id="'.$id.'" class="hidden consulta-ficha__detalhe"');
+    }
+
+    // Dentro de cada ficha, o 1º card de fonte nasce aberto (`detalhe-blocos`): um por alvo.
+    expect(substr_count($html, 'class="consulta-fontes-mosaic-card"'))->toBeGreaterThanOrEqual(2);
+    preg_match_all('/data-fonte-chave="[a-z0-9_]+"[^>]*>\s*<div[^>]*consulta-fonte-leitura[^>]*>\s*<button type="button" aria-expanded="(true|false)"/', $html, $m);
+    expect(array_count_values($m[1])['true'] ?? 0)->toBe(2);
 });

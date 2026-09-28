@@ -29,7 +29,8 @@ gratuita na origem. Faz parte da ordem (1) da escada nova de planos (memory `pro
 - [x] **NO AR em 2026-09-28**: `certidao_stj_direta` em `advocacia.fontes_publicas_liberadas`,
       `config:cache` em app/workers/scheduler, workers com PID novo. E2E do `worker-1`: certidão
       5206640 em 1,4 s (com as pausas); resolver e registry conferidos no `worker-2`
-- [ ] 1ª consulta de cliente pelo `ProcessarConsultaJob` (conferir PDF em Meus Arquivos e card)
+- [x] 1ª consulta de cliente pelo `ProcessarConsultaJob` (lote 785, positiva e negativa, PDF arquivado)
+- [x] Positiva lista os processos no card (padrão CEAT)
 
 ## Contrato medido (2026-09-28, IP `179.199.144.223`)
 
@@ -73,6 +74,12 @@ Campos do PDF: `Número da Certidão: 5206629` · `Código de Segurança: F6DC.7
 - Veredito pela frase ordenada ("certifica que NÃO CONSTAM PROCESSOS" × "certifica CONSTAR"); nada
   casou → INDETERMINADO. Documento certificado ≠ consultado → INDETERMINADO.
 - `data_validade` = geração + 90 dias (o documento declara). A revenda gravava nula.
+- **Positiva lista os processos** (`processos`, um texto por processo: classe, número, registro,
+  autuação), no padrão da CEAT: item "Processos em trâmite" + lista "Processos encontrados". Lido do
+  PDF: 575/575 na positiva da Petrobras. Armadilhas: o rodapé de página cai no meio do item (inclusive
+  entre classe e número — "Página 4 de 2901825/RJ", e o número NÃO é total de páginas), registro
+  quebra na linha (`0092361- 8`), processo recém-registrado vem sem número (`AREsp/SP (2026/…)`).
+  Processos em **segredo de justiça** não entram na lista: `segredo_justica` + aviso no card.
 - Recusa com `idMensagem_*` → `fatal` com `origemRespondeu` (não cobra, não vota no breaker); HTML
   mudo ou erro de rede → `retry`.
 - Fixtures: PDFs reais da negativa própria e da positiva da Petrobras em `tests/Fixtures/Stj/`; a PF
@@ -86,3 +93,5 @@ Certidões 5206629 (PJ própria), 5206630 (Petrobras, positiva), 5206631 (PF aut
 ## Log
 
 - 2026-09-28 — recon e viabilidade (HTTP puro); provider, fonte, resolver e testes; no ar.
+- 2026-09-28 — 1ª consulta de cliente (lote 785): positiva (3 processos) e negativa, PDF arquivado.
+  Card da positiva passou a listar os processos; o bloco do 785 foi completado a partir do PDF arquivado.

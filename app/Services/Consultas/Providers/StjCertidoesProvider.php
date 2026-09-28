@@ -94,6 +94,8 @@ class StjCertidoesProvider implements ConsultaProvider
             'codigo_seguranca' => $doc->codigoSeguranca(),
             'emissao_data' => $doc->emissao(),
             'quantidade_processos' => $doc->quantidadeProcessos(),
+            'processos' => $doc->processos(),
+            'segredo_justica' => $doc->segredoDeJustica(),
             'documento_certidao' => $doc->documento(),
             'documento_consultado' => $documento,
             'nome_origem' => $doc->nome(),

@@ -54,6 +54,47 @@ it('documento: positiva conta os processos em trâmite', function () {
         ->and($doc->numero())->toBe('5206630');
 });
 
+it('documento: positiva lista TODOS os processos — rodapé de página no meio do item não come nenhum', function () {
+    $doc = CertidaoStjDocumento::dePdf(pdfStj('positiva_pj.pdf'));
+    $processos = $doc->processos();
+
+    // 575 declarados, 575 lidos. O rodapé ("… Página 4 de") cai entre a classe e o número e já
+    // engoliu o número como "total de páginas" — foram 573 até isso ser corrigido.
+    expect($processos)->toHaveCount(575)
+        ->and(array_unique($processos))->toHaveCount(575)
+        ->and($processos[0])->toBe('ExeMS 7200/DF · registro 2006/0092361-8 · autuado em 08/05/2006')
+        ->and($processos)->toContain('AREsp 2901825/RJ · registro 2025/0119340-1 · autuado em 04/04/2025')
+        // Registrado e ainda sem número: sai sem autuação, não some.
+        ->and($processos)->toContain('AREsp/SP · registro 2026/0409736-8')
+        ->and($doc->segredoDeJustica())->toBeTrue();
+});
+
+it('documento: negativa não tem lista nem segredo', function () {
+    $doc = CertidaoStjDocumento::dePdf(pdfStj('negativa_pj.pdf'));
+
+    expect($doc->processos())->toBe([])->and($doc->segredoDeJustica())->toBeFalse();
+});
+
+it('card: positiva mostra a contagem e QUAIS processos, no padrão da CEAT', function () {
+    $bloco = (new CertidaoStjDiretaFonte)->normalizar(['data' => [[
+        'veredito' => CertidaoStjDocumento::POSITIVA,
+        'quantidade_processos' => 2,
+        'processos' => ['REsp 1/RJ · registro 2020/0000001-1 · autuado em 01/01/2020', 'AREsp/SP · registro 2026/0000002-2'],
+        'segredo_justica' => true,
+        'emissao_data' => '28/09/2026',
+        'documento_certidao' => '33000167000101',
+        'documento_consultado' => '33000167000101',
+    ]]])['certidao_stj_direta'];
+
+    $card = (fn () => $this->blocoCertidao('certidao_stj_direta', $bloco))->call(app(\App\Services\Consultas\ResultadoDetalhePresenter::class));
+    $itens = collect($card['itens'])->pluck('valor', 'label');
+
+    expect($itens['Processos em trâmite'] ?? null)->toBe('2')
+        ->and($itens->has('Segredo de justiça'))->toBeTrue()
+        ->and($card['listas'][0]['titulo'] ?? null)->toBe('Processos encontrados')
+        ->and($bloco['mensagem'])->toContain('segredo de justiça');
+});
+
 it('documento: PF lê o CPF e para o nome antes do CPF', function () {
     $doc = CertidaoStjDocumento::deTexto(pdfStj('negativa_pf.txt'));
 

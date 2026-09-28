@@ -70,6 +70,55 @@ final class CertidaoStjDocumento
         return preg_match('/(\d+)\s+processo\(s\)/iu', $this->texto, $m) ? (int) $m[1] : null;
     }
 
+    /**
+     * Processos listados na positiva, um texto por processo: `REsp 2129227/RJ · registro
+     * 2015/0227572-9 · autuado em 18/09/2015`.
+     *
+     * Medido na positiva da Petrobras (575 declarados, 13 páginas):
+     *  - o rodapé de página ("Certidão de número …, gerada em …. Página N de") cai NO MEIO de um
+     *    item — entre o registro e o "autuado em", ou entre a classe e o número — e sai antes de
+     *    casar. 🔴 O total de páginas quase nunca vem ("Página 4 de 2901825/RJ"): o número depois
+     *    do "de" é do PROCESSO seguinte, e só é total quando outro número vem atrás;
+     *  - o registro quebra na virada de linha (`2006/0092361- 8`);
+     *  - os mais novos vêm sem número nem autuação (`AREsp/SP (2026/0409736-8)`): o STJ registrou
+     *    mas ainda não distribuiu;
+     *  - os em SEGREDO DE JUSTIÇA entram na contagem e não na lista — ver `segredoDeJustica()`.
+     *    Por isso a lista pode ser MENOR que `quantidadeProcessos()`, e isso não é leitura falha.
+     *
+     * @return list<string>
+     */
+    public function processos(): array
+    {
+        if ($this->veredito() !== self::POSITIVA) {
+            return [];
+        }
+
+        $semRodape = (string) preg_replace(
+            '/Certid[ãa]o de n[úu]mero \d+, de c[óo]digo de seguran[çc]a [0-9A-F.]+,\s*gerada em [\d\/]+ [\d:]+\.?\s*(?:P[áa]gina \d+ de(?:\s+\d{1,3}(?=\s+\d))?)?/iu',
+            ' ',
+            $this->texto,
+        );
+
+        preg_match_all(
+            '/(?<id>[A-Za-z][A-Za-z\/]*\s+\d+\/[A-Z]{2}|[A-Za-z][A-Za-z\/]*\/[A-Z]{2})\s*\((?<reg>\d{4}\/\d{7}-\s*\d)\)(?:\s*autuad[oa] em\s*(?<data>\d{2}\/\d{2}\/\d{4}))?/u',
+            $semRodape,
+            $casados,
+            PREG_SET_ORDER,
+        );
+
+        return array_map(function (array $m): string {
+            $linha = preg_replace('/\s+/u', ' ', trim($m['id'])).' · registro '.preg_replace('/\s+/u', '', $m['reg']);
+
+            return ($m['data'] ?? '') !== '' ? $linha.' · autuado em '.$m['data'] : $linha;
+        }, $casados);
+    }
+
+    /** A certidão declara processos em segredo de justiça, que ela conta mas não lista. */
+    public function segredoDeJustica(): bool
+    {
+        return (bool) preg_match('/processo\(s\) em segredo de justi[çc]a/iu', $this->texto);
+    }
+
     public function numero(): ?string
     {
         return preg_match('/N[úu]mero da Certid[ãa]o:\s*(\d+)/iu', $this->texto, $m) ? $m[1] : null;

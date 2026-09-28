@@ -132,6 +132,7 @@ class CertidaoStjDiretaFonte implements Fonte, FonteDocumentoVigente
         }
 
         $quantos = $dados['quantidade_processos'] ?? null;
+        $segredo = ($dados['segredo_justica'] ?? false) === true;
 
         return $this->bloco([
             'status' => $veredito === CertidaoStjDocumento::NEGATIVA ? 'Negativa' : 'Positiva',
@@ -140,13 +141,18 @@ class CertidaoStjDiretaFonte implements Fonte, FonteDocumentoVigente
             'emissao_data' => $dados['emissao_data'] ?? null,
             'data_validade' => $this->validade($dados['emissao_data'] ?? null),
             'quantidade_processos' => $quantos,
+            // Um texto por processo (classe, número, registro, autuação), lido do PDF — é o que o
+            // card lista, no mesmo padrão da CEAT positiva.
+            'processos' => array_values((array) ($dados['processos'] ?? [])),
+            'segredo_justica' => $segredo,
             'comprovante' => null,
             'comprovante_bytes_base64' => $dados['comprovante_bytes_base64'] ?? null,
             'mensagem' => $veredito === CertidaoStjDocumento::NEGATIVA
                 ? 'O Superior Tribunal de Justiça certificou que NÃO CONSTAM processos em trâmite em nome da parte.'
                 : 'O Superior Tribunal de Justiça certificou que CONSTAM'
                     .(is_int($quantos) && $quantos > 0 ? " {$quantos} processo".($quantos > 1 ? 's' : '') : ' processos')
-                    .' em trâmite em nome da parte, listados no documento anexo com classe, número e data de autuação.',
+                    .' em trâmite em nome da parte, listados abaixo com classe, número, registro e data de autuação.'
+                    .($segredo ? ' A certidão declara também processo(s) em segredo de justiça, que o STJ não identifica.' : ''),
         ]);
     }
 

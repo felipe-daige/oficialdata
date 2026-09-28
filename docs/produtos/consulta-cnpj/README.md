@@ -32,7 +32,7 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 - [x] Redesign de `/app/consulta/lote/{id}`: identificação em destaque, leitura rápida e sinalizações ao lado dos dados essenciais; respostas e comprovantes em uma seção própria.
 - Exportar acompanha o cabeçalho dos resultados. Nova consulta, reconsulta e monitoramento ficam em “Próximos passos”, depois das fichas. As ações somem com o resultado durante um retry.
-- Um único alvo abre o resultado completo e a primeira fonte; a ficha também pode ser recolhida. Lotes mantêm a prévia por alvo e paginação existente. A ficha única dispensa a grade de certidões duplicada antes das respostas completas.
+- **Todo alvo** abre o resultado completo, com a primeira fonte já expandida (desde 2026-09-28; antes só lote de um alvo — no lote 785, de 2 alvos, as fichas nasciam fechadas). A ficha pode ser recolhida. Lotes mantêm o status por alvo no cabeçalho e a paginação existente. A ficha única dispensa a grade de certidões duplicada antes das respostas completas.
 - Com mais de três fontes, “Ir para uma fonte” abre o cartão correspondente dentro da própria ficha e leva o foco para ele. Navegação de Meus Arquivos e estados de falha, pendência e estorno permanecem disponíveis.
 - O painel de movimentação fiscal só aparece quando há dados no acervo para o alvo.
 - Estilos restritos à tela, usando tokens dos temas claro/escuro; nomes das fontes quebram linha, texto mínimo de 14 px e controles responsivos.
@@ -600,6 +600,8 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 - Era n8n (workflow de consulta CNPJ) **removida em 2026-06-07** — consultas rodam 100% no Laravel (`app/Services/Consultas/`, skill `consultas-advisor`). Specs/plans `2026-04-07-cnd-federal-infosimples*` arquivados fora do repo.
 
 ### Log de progresso — interface
+
+- 2026-09-28 — Resultado do lote: todo alvo abre com o resultado completo e a 1ª fonte expandida (antes só lote de um alvo).
 
 - 2026-09-24 — "Município da consulta" virou escolha da lista do IBGE e passou a ser obrigatório para CND Municipal (qualquer UF) e CEAT em SP; o servidor recusa município que não existe na UF.
 
