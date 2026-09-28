@@ -18,7 +18,7 @@
 @push('structured-data')
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'CollectionPage',
     'name' => 'Central de Conteúdo Fiscal',
     'description' => 'Guias e análises para contadores sobre SPED, EFD, consultas CNPJ, regularidade fiscal, compliance e validação de documentos.',
@@ -38,7 +38,7 @@
 </script>
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'BreadcrumbList',
     'itemListElement' => [
         ['@type' => 'ListItem', 'position' => 1, 'name' => 'Início', 'item' => \App\Support\Marca::url().'/'],

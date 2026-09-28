@@ -62,6 +62,21 @@ class LandingPageController extends Controller
         ]);
     }
 
+    public function sobre()
+    {
+        // Referência institucional acessível também a clientes autenticados.
+        return view('landing_page.layouts.public', [
+            'initialView' => 'paginas.sobre',
+            'themeClass' => $this->themeClass,
+            'seo' => [
+                'title' => 'Sobre a OficialData — consultas e monitoramento no Brasil',
+                'description' => 'O que é a OficialData, para quem serve, como funcionam as consultas em fontes oficiais e onde conferir preços, cobertura e contato.',
+                'canonical' => Marca::url('/sobre'),
+            ],
+            'verticais' => VerticaisSolucoes::all(),
+        ]);
+    }
+
     public function solucoes(Request $request)
     {
         return $this->renderLanding($request, 'solucoes.index', [

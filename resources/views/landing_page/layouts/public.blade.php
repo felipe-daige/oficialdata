@@ -248,7 +248,8 @@
                     <div>
                         <h3 class="lp-footer-h">Navegação</h3>
                         <div class="grid grid-cols-2 gap-x-8 gap-y-3">
-                            <a href="/inicio" class="lp-footer-link">Home</a>
+                            <a href="/" class="lp-footer-link">Home</a>
+                            <a href="/sobre" class="lp-footer-link">Sobre a OficialData</a>
                             <a href="/solucoes" class="lp-footer-link">Soluções</a>
                             <a href="/precos" class="lp-footer-link">Preços</a>
                             <a href="/apis" class="lp-footer-link">APIs</a>
@@ -296,6 +297,7 @@
     @include('landing_page.partials.cookie-consent')
     @include('partials.tracking-events')
 
+    @include('landing_page.partials.identidade-schema')
     @stack('structured-data')
 </body>
 </html>

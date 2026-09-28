@@ -1,0 +1,71 @@
+<?php
+
+use App\Support\Marca;
+
+use function Pest\Laravel\get;
+
+it('publica referência institucional com identidade estruturada conectada', function () {
+    $response = get('/sobre')->assertOk()
+        ->assertSee('O que é a OficialData?')
+        ->assertSee('plataforma privada e independente')
+        ->assertSee('href="'.Marca::url('/sobre').'"', false);
+
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches);
+    $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    $organization = $schemas->firstWhere('@type', 'Organization');
+    $about = $schemas->firstWhere('@type', 'AboutPage');
+    expect($organization['@id'])->toBe(Marca::url('/#organization'))
+        ->and($about['mainEntity']['@id'])->toBe($organization['@id'])
+        ->and($about['about']['publisher']['@id'])->toBe($organization['@id'])
+        ->and($schemas->firstWhere('@type', 'BreadcrumbList')['itemListElement'])->toHaveCount(2);
+});
+
+it('descobre referência e catálogo pelo sitemap e pelo resumo textual', function () {
+    get('/sitemap.xml')->assertOk()
+        ->assertSee(Marca::url('/sobre').'</loc>', false)
+        ->assertSee(Marca::url('/apis').'</loc>', false);
+
+    config(['trial.saldo_reais' => 37, 'trial.validade_dias' => 14]);
+    get('/llms.txt')->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=utf-8')
+        ->assertSee(Marca::url('/sobre'), false)
+        ->assertSee(Marca::url('/consulta'), false)
+        ->assertSee(Marca::url('/apis'), false)
+        ->assertSee('R$ 37 de saldo inicial e 14 dias', false)
+        ->assertSee('Trial não é assinatura paga', false);
+});
+
+it('mantém a identidade do editor e o link institucional nos artigos', function () {
+    $response = get('/conteudos/checklist-de-revisao-da-efd-antes-da-entrega')->assertOk()
+        ->assertSee('href="/sobre"', false);
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches);
+    $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    $article = $schemas->firstWhere('@type', 'Article');
+    expect($article['publisher']['@id'])->toBe(Marca::url('/#organization'))
+        ->and($article['author']['url'])->toBe(Marca::url('/sobre'))
+        ->and($schemas->where('@type', 'Organization'))->toHaveCount(1);
+});
+
+// Blade 12 tem a diretiva @context: a string '@context' dentro de {!! json_encode(...) !!} virava
+// código PHP como CHAVE do JSON, que continuava decodificando — só o @context sumia, e com ele
+// todo o JSON-LD do site deixava de valer para o Google. Nas views a chave se escreve '@@context'.
+it('publica todo bloco JSON-LD com @context de schema.org', function (string $uri) {
+    $html = get($uri)->assertOk()->getContent();
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $matches);
+
+    expect($matches[1])->not->toBeEmpty();
+    foreach ($matches[1] as $json) {
+        $schema = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        expect($schema)->toHaveKey('@context', 'https://schema.org')
+            ->and(array_filter(array_keys($schema), fn ($k) => str_contains((string) $k, '<?php')))->toBeEmpty();
+    }
+})->with(['/', '/sobre', '/precos', '/duvidas', '/solucoes', '/solucoes/advogados', '/conteudos', '/consulta']);
+
+it('declara a grafia separada da marca como nome alternativo do site', function () {
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', get('/')->getContent(), $matches);
+    $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+
+    expect($schemas->firstWhere('@type', 'WebSite')['alternateName'])->toContain('Oficial Data')
+        ->and($schemas->firstWhere('@type', 'Organization')['alternateName'])->toContain('Oficial Data');
+    get('/sobre')->assertSee('também aparece escrito como Oficial Data');
+});

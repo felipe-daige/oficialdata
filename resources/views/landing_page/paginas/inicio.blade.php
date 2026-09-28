@@ -4,41 +4,7 @@
     $trialDias = (int) config('trial.validade_dias');
 @endphp
 
-@push('structured-data')
-<script type="application/ld+json">
-{!! json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'Organization',
-    'name' => \App\Support\Marca::nome(),
-    'url' => \App\Support\Marca::url(),
-    'logo' => asset('binary_files/logo/oficialdata-icon-512.png'),
-    'description' => 'Plataforma brasileira de consultas e monitoramento contínuo para operações contábeis, jurídicas e imobiliárias.',
-    'areaServed' => ['@type' => 'Country', 'name' => 'Brasil'],
-    'knowsAbout' => [
-        'Consultas em fontes oficiais', 'Monitoramento de CNPJ e CPF', 'Monitoramento processual',
-        'Certidões', 'Due diligence', 'SPED', 'EFD ICMS/IPI', 'EFD PIS/COFINS',
-        'BI fiscal', 'Reforma tributária', 'Matrícula de imóveis',
-    ],
-    'contactPoint' => [
-        '@type' => 'ContactPoint',
-        'telephone' => '+55'.\App\Support\TelefoneBr::canonico(config('support.comercial_telefone')),
-        'email' => \App\Support\Marca::emailContato(),
-        'contactType' => 'customer support',
-        'areaServed' => 'BR',
-        'availableLanguage' => 'Portuguese',
-    ],
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-</script>
-<script type="application/ld+json">
-{!! json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'WebSite',
-    'name' => \App\Support\Marca::nome(),
-    'url' => \App\Support\Marca::url(),
-    'inLanguage' => 'pt-BR',
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-</script>
-@endpush
+
 
 <div class="od-home">
     <section class="od-hero" aria-labelledby="od-hero-title">

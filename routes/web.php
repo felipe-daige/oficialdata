@@ -40,6 +40,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingPageController::class, 'inicio'])->name('home');
 
 Route::get('/inicio', [LandingPageController::class, 'inicio'])->name('inicio');
+Route::get('/sobre', [LandingPageController::class, 'sobre'])->name('sobre');
 Route::get('/solucoes', [LandingPageController::class, 'solucoes'])->name('solucoes');
 
 // Páginas por vertical. O slug é restrito ao catálogo em `VerticaisSolucoes` para que

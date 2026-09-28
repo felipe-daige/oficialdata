@@ -1,7 +1,7 @@
 @push('structured-data')
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'Article',
     'headline' => $post['title'],
     'description' => $post['meta_description'],
@@ -14,9 +14,10 @@
     ],
     'image' => asset('binary_files/logo/oficialdata-icon-512.png'),
     'articleSection' => $post['categoria'],
-    'author' => ['@type' => 'Organization', 'name' => \App\Support\Marca::nome()],
+    'author' => ['@type' => 'Organization', '@id' => \App\Support\Marca::url('/#organization'), 'name' => \App\Support\Marca::nome(), 'url' => \App\Support\Marca::url('/sobre')],
     'publisher' => [
         '@type' => 'Organization',
+        '@id' => \App\Support\Marca::url('/#organization'),
         'name' => \App\Support\Marca::nome(),
         'logo' => [
             '@type' => 'ImageObject',
@@ -27,7 +28,7 @@
 </script>
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'BreadcrumbList',
     'itemListElement' => [
         ['@type' => 'ListItem', 'position' => 1, 'name' => 'Início', 'item' => \App\Support\Marca::url().'/'],

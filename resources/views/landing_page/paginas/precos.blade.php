@@ -57,7 +57,7 @@
 ])
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'Product',
     'name' => \App\Support\Marca::nome().' — Consultas e monitoramento contínuo',
     'description' => 'Planos de assinatura e saldo em reais para consultas e monitoramento em operações contábeis, jurídicas e imobiliárias.',

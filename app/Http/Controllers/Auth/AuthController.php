@@ -104,7 +104,9 @@ class AuthController extends Controller
                 'title' => 'Contato Comercial — OficialData',
                 'description' => 'Fale com a OficialData por WhatsApp ou e-mail e entenda como a plataforma se encaixa na sua operação contábil, jurídica ou imobiliária.',
                 'canonical' => Marca::url().'/agendar',
-                'robots' => 'noindex,follow',
+                // Está no sitemap: `noindex` aqui fazia o Search Console acusar "URL enviada marcada
+                // como noindex". Página de contato também responde à busca pela marca.
+                'robots' => 'index,follow',
                 'og_type' => 'website',
                 'og_title' => 'Contato comercial — OficialData',
             ],

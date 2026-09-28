@@ -45,7 +45,7 @@
 ])
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'ItemList',
     'name' => 'OficialData para contadores',
     'itemListElement' => collect($solutionCatalog)->map(fn ($solution, $index) => [

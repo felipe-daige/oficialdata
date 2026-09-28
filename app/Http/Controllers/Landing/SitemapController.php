@@ -14,9 +14,9 @@ class SitemapController extends Controller
 
     public function __invoke()
     {
-        // v5: entrada de /agendar + folha de estilo. O bump é obrigatório a cada mudança de saída —
+        // v6: referência institucional /sobre e catálogo /apis. O bump é obrigatório a cada mudança de saída —
         // sem ele o sitemap cacheado continuaria servindo a versão antiga por até uma hora.
-        $xml = Cache::remember('sitemap_xml_conteudos_v5', self::CACHE_TTL, fn () => $this->buildXml());
+        $xml = Cache::remember('sitemap_xml_conteudos_v6', self::CACHE_TTL, fn () => $this->buildXml());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
@@ -61,6 +61,8 @@ class SitemapController extends Controller
 
         $urls = [
             ['loc' => '/', 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/inicio.blade.php')],
+            ['loc' => '/sobre', 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/sobre.blade.php')],
+            ['loc' => '/apis', 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/apis.blade.php')],
             ['loc' => '/solucoes', 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/solucoes/index.blade.php')],
             // Páginas por vertical. Prioridade acima do hub porque cada uma responde a uma
             // intenção de busca própria ("sistema para escritório de advocacia"), enquanto o hub

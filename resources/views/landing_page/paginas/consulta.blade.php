@@ -108,7 +108,7 @@
 @if($dados)
 <script type="application/ld+json">
 {!! json_encode(array_filter([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'Organization',
     'name' => $dados['razao_social'] ?? null,
     'alternateName' => $dados['nome_fantasia'] ?: null,
@@ -127,7 +127,7 @@
 </script>
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'FAQPage',
     'mainEntity' => array_map(fn ($item) => [
         '@type' => 'Question',
