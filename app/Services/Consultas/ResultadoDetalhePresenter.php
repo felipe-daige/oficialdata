@@ -1538,7 +1538,7 @@ class ResultadoDetalhePresenter
                     $blocos[] = $this->comParametros(
                         isset($errosFonte[$chave])
                             ? $this->blocoFalhou($chave, $errosFonte[$chave])
-                            : $this->blocoNaoConsultada($chave),
+                            : $this->blocoNaoConsultada($chave, $dados['_fontes_excluidas'][$chave] ?? null),
                         $chave,
                         $dados,
                     );
@@ -2068,17 +2068,19 @@ class ResultadoDetalhePresenter
                     continue;
                 }
 
-                // Sem registro de erro = nunca consultada (neutra), não falha.
+                // Sem registro de erro = nunca consultada (neutra), não falha. Excluída pela compra
+                // (tipo de pessoa, dado faltando) diz POR QUÊ — não é pendência.
                 if (! isset($errosFonte[$chave])) {
+                    $naoSeAplica = $this->naoSeAplica($dados['_fontes_excluidas'][$chave] ?? null);
                     $strip[] = [
                         'chave' => $chave,
                         'sigla' => $sigla,
                         'titulo' => $this->tituloCertidao($chave),
-                        'label' => 'Não consultada',
+                        'label' => $naoSeAplica !== null ? 'Não se aplica' : 'Não consultada',
                         'hex' => '#9ca3af',
                         'estado' => 'neutro',
                         'motivo' => null,
-                        'descricao' => 'Esta consulta ainda não foi realizada para este documento.',
+                        'descricao' => $naoSeAplica ?? 'Esta consulta ainda não foi realizada para este documento.',
                     ];
 
                     continue;
@@ -2490,16 +2492,36 @@ class ResultadoDetalhePresenter
      * Card NEUTRO de fonte que nunca foi consultada (esperada no universo "todas as consultas",
      * mas sem registro de resultado nem de erro). Diferente de FALHA: é oferta, não problema.
      */
-    private function blocoNaoConsultada(string $chave): array
+    private function blocoNaoConsultada(string $chave, ?array $exclusao = null): array
     {
+        $naoSeAplica = $this->naoSeAplica($exclusao);
+
         return $this->bloco(
             $chave,
             $this->tituloCertidao($chave),
-            ['label' => 'Não consultada', 'hex' => '#9ca3af'],
+            ['label' => $naoSeAplica !== null ? 'Não se aplica' : 'Não consultada', 'hex' => '#9ca3af'],
             [],
             [],
-            'Esta consulta ainda não foi realizada para este documento.',
+            $naoSeAplica ?? 'Esta consulta ainda não foi realizada para este documento.',
         );
+    }
+
+    /**
+     * Frase para a fonte que a COMPRA excluiu deste alvo (`_fontes_excluidas`, gravado pela matriz
+     * de aplicabilidade) — `null` quando não houve exclusão.
+     *
+     * "Não consultada — ainda não foi realizada" sugeria pendência: no lote 786 a eleitoral do CNPJ
+     * aparecia assim, quando o CJF só emite para CPF e ela nem foi pedida nem cobrada.
+     */
+    private function naoSeAplica(?array $exclusao): ?string
+    {
+        if ($exclusao === null) {
+            return null;
+        }
+
+        $detalhe = rtrim(trim((string) ($exclusao['detalhe'] ?? '')), '.');
+
+        return ($detalhe !== '' ? $detalhe.'. ' : '').'Por isso não foi pedida nem cobrada para este documento.';
     }
 
     /** Buckets canônicos por cor do badge (usados na análise agregada e no rollup por CNPJ). */
@@ -6278,6 +6300,12 @@ class ResultadoDetalhePresenter
                 'label' => 'Consta processo',
                 'hex' => CertidaoBadge::HEX_IRREGULAR,
                 'situacao' => "Constam processos em {$consta} de {$total} regiões",
+            ],
+            // O CJF não emitiu região nenhuma (recusa sem PDF, lote 786): não é "parcial", é recusa.
+            $nada === 0 => [
+                'label' => 'Não emitida',
+                'hex' => CertidaoBadge::HEX_NEUTRO,
+                'situacao' => 'O CJF não emitiu esta certidão pela internet em nenhuma região',
             ],
             $nada === $total => [
                 'label' => 'Nada consta',

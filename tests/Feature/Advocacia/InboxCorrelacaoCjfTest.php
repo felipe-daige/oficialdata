@@ -296,3 +296,95 @@ test('cível × criminal do mesmo alvo: a classe lida no PDF desempata sem human
         ->and($civel->refresh()->estado)->toBe(CertidaoPedido::SOLICITADA)
         ->and(CertidaoEmailQuarentena::count())->toBe(0);
 });
+
+// ─── o CJF recusa emitir: fecha na hora e devolve (lote 786) ───
+
+/** Parte html do e-mail de RECUSA do CJF, como chegou em 2026-09-28 (pedido 4405157/2026). */
+function parteHtmlCjfRecusa(): array
+{
+    return [
+        'nome' => '5649e53a',
+        'mime' => 'text/html',
+        'conteudo' => "------=_Part_1\r\nContent-Type: text/html;charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
+            .'<html><body><p>Prezado(a), Informamos que n=C3=A3o foi poss=C3=ADvel gerar a certid=C3=A3o solicitada '
+            .'para os tribunais abaixo especificados pelo site da Certid=C3=A3o Unificada.</p>'
+            .'<p>Tribunal Regional Federal da 1=C2=AA Regi=C3=A3o</p><p>N=C3=BAmero da solicita=C3=A7=C3=A3o: 4405157/2026</p>'
+            ."<p>CPF/CNPJ consultado: 47.960.950/0001-21</p></body></html>\r\n------=_Part_1--\r\n",
+    ];
+}
+
+test('🔴 o CJF recusa emitir (sem PDF): pedido fecha na hora, o valor volta e o card diz o site de cada TRF', function () {
+    $user = User::factory()->create();
+    $pedido = pedidoTrfComEndereco($user->id, 'certidoes-3baa77ea@oficialdata.com.br');
+    $loteId = DB::table('consulta_lotes')->insertGetId([
+        'user_id' => $user->id, 'cliente_id' => donoTeste($user->id), 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 1,
+        'fontes_selecionadas' => json_encode(['certidao_trf']),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('consulta_resultados')->insert([
+        'consulta_lote_id' => $loteId, 'participante_id' => $pedido->participante_id, 'status' => 'sucesso',
+        'resultado_dados' => json_encode(['certidao_trf' => ['status' => 'Em andamento']]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $pedido->update(['consulta_lote_id' => $loteId, 'alvo_contexto' => ['preco' => ['total' => 1.0]]]);
+    \App\Models\SaldoTransacao::create([
+        'user_id' => $user->id, 'amount' => -1.0, 'balance_after' => 10, 'type' => 'consulta_lote',
+        'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $loteId,
+    ]);
+
+    $dto = (new ImapInboxReader)->montarDto(mensagemWebklex(
+        ['certidoes-3baa77ea@oficialdata.com.br'],
+        anexos: [parteHtmlCjfRecusa()],
+        msgId: 'cjf-recusa-1',
+    ));
+
+    expect(app(CertidaoEmailIngestor::class)->processar($dto))->toBe('nao_emitida')
+        ->and($pedido->refresh()->estado)->toBe(CertidaoPedido::FALHOU)
+        ->and(DB::table('credit_transactions')->where('source_type', CertidaoPedido::class)
+            ->where('source_id', $pedido->id)->where('type', 'consulta_refund')->sum('amount'))->toEqual(1.0)
+        // Registro do e-mail fica como evidência, fora da fila do operador.
+        ->and(CertidaoEmailQuarentena::whereNull('resolvido_em')->count())->toBe(0);
+
+    $bloco = json_decode(DB::table('consulta_resultados')->where('consulta_lote_id', $loteId)->value('resultado_dados'), true)['certidao_trf'];
+    expect($bloco['status_consulta'])->toBe('INDISPONIVEL')
+        ->and($bloco['mensagem'])->toContain('valor já voltou')
+        ->and(array_unique(array_column($bloco['regioes'], 'resultado')))->toBe(['nao_emitida'])
+        ->and($bloco['complemento']['pendente'])->toBeFalse();
+
+    // Reentrega do mesmo e-mail não devolve duas vezes.
+    app(CertidaoEmailIngestor::class)->processar($dto);
+    expect(DB::table('credit_transactions')->where('source_id', $pedido->id)->where('type', 'consulta_refund')->count())->toBe(1);
+});
+
+test('recusa do CJF sem pedido identificado pelo ENDEREÇO não fecha nada (nunca por heurística)', function () {
+    $user = User::factory()->create();
+    $pedido = pedidoTrfComEndereco($user->id, 'certidoes-11112222@oficialdata.com.br');
+
+    // Chegou na caixa fixa, não no sub-endereço do pedido — mesmo documento, mas sem correlação exata.
+    $dto = (new ImapInboxReader)->montarDto(mensagemWebklex(
+        ['certidoes@oficialdata.com.br'],
+        anexos: [parteHtmlCjfRecusa()],
+        msgId: 'cjf-recusa-2',
+    ));
+    app(CertidaoEmailIngestor::class)->processar($dto);
+
+    expect($pedido->refresh()->estado)->toBe(CertidaoPedido::SOLICITADA);
+});
+
+test('lote que não cobrou nada (cortesia/admin) fecha na recusa do CJF SEM devolver — dinheiro não se inventa', function () {
+    $user = User::factory()->create();
+    $pedido = pedidoTrfComEndereco($user->id, 'certidoes-00aa00aa@oficialdata.com.br');
+    $loteId = DB::table('consulta_lotes')->insertGetId([
+        'user_id' => $user->id, 'cliente_id' => donoTeste($user->id), 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'fontes_selecionadas' => json_encode(['certidao_trf']), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $pedido->update(['consulta_lote_id' => $loteId]);
+
+    $dto = (new ImapInboxReader)->montarDto(mensagemWebklex(['certidoes-00aa00aa@oficialdata.com.br'], anexos: [parteHtmlCjfRecusa()], msgId: 'cjf-recusa-3'));
+
+    expect(app(CertidaoEmailIngestor::class)->processar($dto))->toBe('nao_emitida')
+        ->and($pedido->refresh()->estado)->toBe(CertidaoPedido::FALHOU)
+        ->and(DB::table('credit_transactions')->where('source_id', $pedido->id)->where('type', 'consulta_refund')->count())->toBe(0);
+});

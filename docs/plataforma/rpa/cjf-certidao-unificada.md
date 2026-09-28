@@ -174,3 +174,9 @@ antecipado. Testes: `tests/Unit/Advocacia/CertidaoTrfParaleloTest.php` (8).
 - 2026-09-28 — Lote 784 (CPF, cível + criminal + eleitoral): **17 s de ponta a ponta**, as 3 num pedido
   paralelo (16,3 s), 5/5 regiões nas três. Trilha do admin passa a mostrar o resultado por TRF e o
   desfecho `parcial` quando a chamada deu 200 mas alguma região não foi emitida.
+- 2026-09-28 — Lote 786 (CNPJ Magazine Luiza): o CJF recusou o cível para os 5 TRFs por e-mail sem PDF em
+  28 s (mesmo caso da Petrobras), e o pedido ficava 3 dias "em andamento". Agora o leitor de e-mail
+  reconhece a recusa (só pelo sub-endereço do pedido), fecha na hora, devolve o que foi COBRADO (lote
+  sem débito não devolve — nada se inventa) e o card mostra "Não emitida" com o site de cada TRF
+  (`CertidaoPedidoService::naoEmitidaPelaOrigem`). Fonte excluída pela compra (eleitoral p/ CNPJ)
+  aparece "Não se aplica" com o motivo, não "Não consultada".

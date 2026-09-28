@@ -103,6 +103,21 @@ class CertidaoEmailIngestor
         /** @var CertidaoPedido $pedido */
         $pedido = $candidatos->first();
 
+        // 3.3 O CJF RECUSOU emitir: e-mail sem PDF dizendo "não foi possível gerar a certidão" para
+        // os TRFs. Só com o pedido identificado pelo ENDEREÇO (correlação exata) — nunca por
+        // heurística, porque aqui o desfecho é fechar o pedido e devolver o dinheiro.
+        if ($leitura === null && $pedidoDoEndereco !== null && $this->cjfNaoGerou($email)) {
+            $this->pedidos->naoEmitidaPelaOrigem(
+                $pedidoDoEndereco,
+                'A Justiça Federal (CJF) informou que não consegue gerar esta certidão pela internet para '
+                    .'este documento, em nenhum dos TRFs (1 a 5). Ela pode ser pedida direto no site de cada tribunal.',
+                \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase::blocoNenhumaRegiao(),
+            );
+            $this->quarentenar($email, CertidaoEmailQuarentena::MOTIVO_SEM_ANEXO, acionavel: false);
+
+            return 'nao_emitida';
+        }
+
         // 4. PDF anexo é o comprovante. Sem PDF não dá pra finalizar (o veredito real vem no doc) —
         // quarentena p/ revisão (pode ser um e-mail intermediário do tribunal, ex.: "recebemos").
         if ($leitura === null) {
@@ -117,6 +132,19 @@ class CertidaoEmailIngestor
         $this->pedidos->finalizarPorEmail($pedido, $bloco, (string) $pdf['conteudo']);
 
         return 'finalizado';
+    }
+
+    /**
+     * O e-mail do CJF que recusa a emissão. Medido em 2026-09-27/28 (pedidos 4404988 e 4405157/2026):
+     * remetente `nao-responda@cjf.jus.br`, sem PDF, corpo "Informamos que não foi possível gerar a
+     * certidão solicitada para os tribunais abaixo especificados".
+     */
+    private function cjfNaoGerou(EmailRecebido $email): bool
+    {
+        $texto = strtr($email->textoBusca(), ['ã' => 'a', 'í' => 'i', 'é' => 'e', 'ç' => 'c']);
+
+        return str_ends_with($email->dominioRemetente(), 'cjf.jus.br')
+            && str_contains($texto, 'nao foi possivel gerar a certidao');
     }
 
     /**

@@ -82,7 +82,10 @@ it('🔴 cível que veio sem TRF2 e TRF4 NÃO é Negativa — é INDETERMINADO c
         ->and($bloco['regioes'][0]['certidao_codigo'])->toBe('4404996/2026')
         ->and($bloco['regioes'][0]['codigo_validacao'])->toBe('CYUT.OLIF.6LTD.9BEM.S66C')
         // Região que faltou não é dada por perdida: o motor agenda a reconsulta só dela.
-        ->and($bloco['complemento'])->toBe(['pendente' => true, 'tentativas' => 0])
+        ->and($bloco['complemento']['pendente'])->toBeTrue()
+        ->and($bloco['complemento']['tentativas'])->toBe(0)
+        // O card diz QUANDO tenta de novo desde a 1ª gravação (lote 786 prometia sem hora).
+        ->and($bloco['complemento']['proxima_em'])->toBe(now()->addMinutes(30)->toIso8601String())
         ->and($bloco['certidao_codigo'])->toBe('4404996/2026');
 });
 
@@ -264,4 +267,18 @@ it('card: depois da reconsulta são DOIS números, e cada um diz quais regiões 
     expect(collect($card['itens'])->firstWhere('label', 'Certidões nº')['valor'])
         ->toBe('4404996/2026 (TRF1 e TRF5) · 4405115/2026 (TRF3)')
         ->and(collect($card['itens'])->firstWhere('label', 'Certidão nº'))->toBeNull();
+});
+
+it('card: fonte excluída pela compra diz "Não se aplica" e por quê, não "Não consultada"', function () {
+    // Lote 786: eleitoral selecionada num lote com CNPJ. O CJF só emite para CPF; a matriz tirou a
+    // fonte deste alvo e gravou o motivo — a tela dizia "ainda não foi realizada".
+    $r = new \App\Models\ConsultaResultado(['resultado_dados' => [
+        '_fontes_excluidas' => ['certidao_trf_eleitoral' => ['motivo' => 'incompativel_tipo', 'detalhe' => 'Certidão Eleitoral da Justiça Federal (TRFs) não aceita CNPJ.', 'campos' => []]],
+    ]]);
+    $presenter = app(\App\Services\Consultas\ResultadoDetalhePresenter::class);
+
+    $chip = collect($presenter->certidoes($r, ['certidao_trf_eleitoral']))->firstWhere('chave', 'certidao_trf_eleitoral');
+
+    expect($chip['label'])->toBe('Não se aplica')
+        ->and($chip['descricao'])->toBe('Certidão Eleitoral da Justiça Federal (TRFs) não aceita CNPJ. Por isso não foi pedida nem cobrada para este documento.');
 });

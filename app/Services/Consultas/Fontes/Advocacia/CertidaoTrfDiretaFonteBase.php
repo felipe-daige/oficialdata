@@ -190,7 +190,9 @@ abstract class CertidaoTrfDiretaFonteBase implements Fonte, FonteDocumentoVigent
             // Região que o CJF não gerou não é dada por perdida: o `ProcessarConsultaJob` agenda a
             // reconsulta SÓ dela. Com feito achado não há o que completar — o veredito já é esse.
             'complemento' => $leitura['status'] === 'INDETERMINADO' && $leitura['regioes_indisponiveis'] !== []
-                ? ['pendente' => true, 'tentativas' => 0]
+                // `proxima_em` já na 1ª gravação: sem ele o card prometia "pede de novo sozinho" sem
+                // dizer quando (lote 786). É a mesma espera que `ComplementarCertidaoCjfJob::agendar()` usa.
+                ? ['pendente' => true, 'tentativas' => 0, 'proxima_em' => now()->addMinutes(\App\Jobs\ComplementarCertidaoCjfJob::ESPERAS_MIN[0])->toIso8601String()]
                 : null,
             'certidao_codigo' => preg_match('/N[ºo°]\s*(\d+\/\d{4})/u', $texto, $m) ? $m[1] : null,
             'codigo_validacao' => preg_match('/C[óo]digo de valida[çc][ãa]o:\s*([A-Z0-9]{4}(?:\.[A-Z0-9]{4}){3,4})/u', $texto, $m) ? $m[1] : null,
@@ -289,6 +291,23 @@ abstract class CertidaoTrfDiretaFonteBase implements Fonte, FonteDocumentoVigent
         }
 
         return $frases === [] ? null : implode(' ', $frases);
+    }
+
+    /**
+     * Bloco de quando o CJF não emitiu NENHUMA região (recusa por e-mail, sem PDF): as cinco linhas
+     * "sem certidão" já encerradas, para o card mostrar o site de cada TRF em vez de prometer espera.
+     */
+    public static function blocoNenhumaRegiao(): array
+    {
+        $siglas = array_map(fn ($r) => str_replace('-', '', $r), self::REGIOES);
+
+        return [
+            'status' => 'INDETERMINADO',
+            'regioes' => array_map(fn ($s) => ['sigla' => $s, 'resultado' => self::NAO_EMITIDA, 'certidao_codigo' => null, 'codigo_validacao' => null], $siglas),
+            'regioes_indisponiveis' => $siglas,
+            'tribunais_com_feitos' => [],
+            'complemento' => ['pendente' => false, 'tentativas' => 0],
+        ];
     }
 
     /** "TRF1", "TRF1 e TRF3", "TRF1, TRF3 e TRF4". */

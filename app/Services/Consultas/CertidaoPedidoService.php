@@ -859,6 +859,56 @@ class CertidaoPedidoService
         $pedido->update(['proxima_verificacao_em' => $prox]);
     }
 
+    /**
+     * A ORIGEM disse que não emite — fecha o pedido já, devolve o valor e diz isso no card.
+     *
+     * Existe pela Certidão Unificada do CJF: para CNPJ com processos (Petrobras, Magazine Luiza — lote
+     * 786) o CJF responde em ~30 s, por e-mail e sem PDF, que "não foi possível gerar a certidão" para
+     * os TRFs 1 a 5. Sem isto o pedido ficava 3 dias prometendo "chega em até ~6 h" um documento que o
+     * próprio emissor já tinha recusado, e só então o valor voltava.
+     *
+     * Mesma devolução do `falhar()` do prazo vencido (idempotente pela trilha de saldo). `$blocoExtra`
+     * é o que a fonte sabe dizer além do motivo — no CJF, a tabela por TRF com o site de cada um.
+     */
+    public function naoEmitidaPelaOrigem(CertidaoPedido $pedido, string $motivo, array $blocoExtra = []): bool
+    {
+        if (! in_array($pedido->estado, CertidaoPedido::ABERTOS, true)) {
+            return false;
+        }
+
+        $pedido->update([
+            'estado' => CertidaoPedido::FALHOU,
+            'erro' => $motivo,
+            'proxima_verificacao_em' => null,
+            'concluido_em' => now(),
+        ]);
+
+        // 🔴 Só devolve o que SAIU do saldo. Lote de cortesia/admin (lote 786: R$ 0,00 cobrado) não
+        // tem o que devolver — o `estornar()` usa o preço de tabela e inventaria R$ 1,00. Os dois
+        // sinais juntos: débito amarrado ao lote (desde 2026-09-12) e o bruto do lote, porque lote de
+        // monitoramento debita por outra origem.
+        $debitou = \App\Models\SaldoTransacao::where('source_type', \App\Models\ConsultaLote::class)
+            ->where('source_id', $pedido->consulta_lote_id)
+            ->where('amount', '<', 0)
+            ->exists();
+        $cobradoNoLote = (float) \App\Models\ConsultaLote::whereKey($pedido->consulta_lote_id)->value('creditos_cobrados');
+
+        $cobrou = $debitou || $cobradoNoLote > 0;
+        if ($cobrou) {
+            $this->estornar($pedido, $motivo);
+        }
+
+        $this->atualizarResultadoLote($pedido, $pedido->tipo, $blocoExtra + [
+            'status_consulta' => 'INDISPONIVEL',
+            'consultado_em' => now()->toIso8601String(),
+            'mensagem' => $motivo.($cobrou
+                ? ' O valor já voltou integralmente para o seu saldo — não é preciso pedir estorno.'
+                : ' Nada foi cobrado por ela.'),
+        ]);
+
+        return true;
+    }
+
     private function falhar(CertidaoPedido $pedido, string $erro): void
     {
         $pedido->update([
