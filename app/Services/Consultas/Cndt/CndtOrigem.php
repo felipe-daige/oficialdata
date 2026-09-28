@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Cndt;
 
 use App\Services\Rpa\EstadoLeitura;
+use App\Support\Egresso\Egresso;
 use App\Support\ProxyResidencial;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -111,13 +112,8 @@ class CndtOrigem
                 'Accept' => 'application/json, application/pdf, */*',
             ]);
 
-        if (! config('rpa.cndt.via_proxy_residencial')) {
-            return $http;
-        }
-
-        $proxy = ProxyResidencial::url($this->sessao.$this->no);
-
-        return $proxy !== null ? $http->withOptions(['proxy' => $proxy]) : $http;
+        // Por qual saída: App\Support\Egresso (declarada por RPA_CNDT_VIA_PROXY_RESIDENCIAL).
+        return Egresso::para('cndt', $this->sessao.$this->no)->aplicar($http);
     }
 
     /**
@@ -207,7 +203,7 @@ class CndtOrigem
      */
     private function trocaDeNoResolve(Response $resposta): bool
     {
-        return (bool) config('rpa.cndt.via_proxy_residencial')
+        return Egresso::para('cndt')->tipo !== 'direto'
             && ($resposta->serverError() || in_array($resposta->status(), [403, 408, 429], true));
     }
 
