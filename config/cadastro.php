@@ -171,4 +171,25 @@ return [
             ],
         ],
     ],
+    /*
+     * "Como nos conheceu?" — obrigatório no cadastro v2 (2026-09-28). O slug persiste em
+     * `users.origem_cadastro` (varchar 20). Complementa `users.origem_utm`, que é o que o
+     * navegador trouxe da landing sem perguntar nada: a pessoa diz o canal, o UTM diz a campanha.
+     */
+    'origens' => [
+        'google' => 'Busca no Google',
+        'instagram' => 'Instagram',
+        'linkedin' => 'LinkedIn',
+        'youtube' => 'YouTube',
+        'indicacao' => 'Indicação de alguém',
+        'evento' => 'Evento ou palestra',
+        'outro' => 'Outro',
+    ],
+
+    // CNAE principal (prefixo) → persona pré-marcada no cadastro. Ver App\Support\Cadastro\PersonaPorCnae.
+    'persona_por_cnae' => [
+        '6920' => 'contador',     // atividades de contabilidade, consultoria e auditoria contábil
+        '6911' => 'advogado',     // atividades jurídicas (advocacia)
+        '68' => 'imobiliaria',    // atividades imobiliárias (compra/venda, corretagem, gestão)
+    ],
 ];
