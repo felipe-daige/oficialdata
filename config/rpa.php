@@ -680,4 +680,14 @@ return [
         // login humano gov.br. Vazio = cai no `base_url` normal.
         'base_url' => env('RPA_CRF_FGTS_BASE_URL', 'http://rpa-crf:3000'),
     ],
+
+    'mpf' => [
+        // Certidão Negativa do MPF. Um Chrome honesto por pedido, só para ganhar o token do
+        // Turnstile; emitir + baixar o PDF são HTTP. Medido em 2026-09-28: ~8,5 s de ponta a ponta.
+        'timeout' => (int) env('RPA_MPF_TIMEOUT', 90),
+
+        // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/mpf/`) — não precisa de nó próprio:
+        // não usa proxy nem sessão. Vazio = cai no `base_url` normal.
+        'base_url' => env('RPA_MPF_BASE_URL', 'http://rpa-cjf:3000'),
+    ],
 ];

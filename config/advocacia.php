@@ -649,6 +649,10 @@ $fontesPublicasValidadas = [
     // STJ pelo formulário público (2026-09-28): HTTP puro, sem captcha, ~0,4 s, PF e PJ. Tirar
     // daqui devolve a `certidao_stj` à revenda sem deploy. docs/plataforma/camada-consultas/stj-certidao-direta.md
     'certidao_stj_direta',
+    // MPF pelo robô próprio (2026-09-28): Chrome honesto só para o token do Turnstile, ~8–16 s, PF e
+    // PJ, no nó `rpa-cjf`. Tirar daqui devolve a `certidao_mpf` à revenda sem deploy.
+    // docs/plataforma/rpa/mpf-certidao.md
+    'certidao_mpf_direta',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1613,6 +1617,7 @@ return [
         // Justiça FEDERAL — só a Justiça Comum é que se divide entre federal (TRF) e estadual (TJ).
         'certidao_stj' => 'federal',
         'certidao_stj_direta' => 'federal',
+        'certidao_mpf_direta' => 'federal',
         'certidao_trf' => 'federal',
         'certidao_trf_criminal' => 'federal',
         'certidao_trf_eleitoral' => 'federal',
@@ -5700,6 +5705,8 @@ return [
         'ceis' => 0.24, // 5 chamada(s) paga(s)
         'cenprot_sp_protestos' => 0.30, // 6 chamada(s) paga(s)
         'cepim' => 0.24, // 1 chamada(s) paga(s)
+        // 🟢 Caminho direto medido em 2026-09-28 (`certidao_mpf_direta`, robô no portal do MPF):
+        // R$ 0,00 de provedor. Ledger da revenda até ali: 26 chamadas, média R$ 0,252, máx R$ 0,26.
         'certidao_mpf' => 0.26, // 5 chamada(s) paga(s)
         'certidao_mpt' => 0.24, // 4 chamada(s) paga(s)
         // 🟢 Caminho direto LIGADO em 2026-09-28 (`certidao_stj_direta`, formulário público do STJ):

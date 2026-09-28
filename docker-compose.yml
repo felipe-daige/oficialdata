@@ -699,7 +699,7 @@ services:
   # manutenção eproc que o `servidor.js` roda no boot não acha sessão e não toca em nada.
   # Quando o `rpa` for reconstruído COM a rota, apagar este serviço e `RPA_CJF_BASE_URL`.
   rpa-cjf:
-    image: felipedaige/oficialdata:rpa-20260928-cjf-e-amd64
+    image: felipedaige/oficialdata:rpa-20260928-cjf-f-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g

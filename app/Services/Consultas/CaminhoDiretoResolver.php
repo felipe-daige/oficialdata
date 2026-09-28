@@ -5,6 +5,8 @@ namespace App\Services\Consultas;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
@@ -100,6 +102,9 @@ class CaminhoDiretoResolver
         // formulário público do tribunal devolve em ~0,4 s, sem captcha e sem login. Uma etapa,
         // PF e PJ — troca pelo ramo explícito em `efetiva()`, como a do CJF.
         'certidao_stj' => 'certidao_stj_direta',
+        // MPF (2026-09-28). A revenda cobrava R$ 0,25 médio (26 chamadas) pelo MESMO PDF que o
+        // portal do MPF emite de graça — o robô só ganha o token do Turnstile. PF e PJ, uma etapa.
+        'certidao_mpf' => 'certidao_mpf_direta',
     ];
 
     public function __construct(
@@ -200,6 +205,15 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
             if ($direta instanceof CertidaoStjDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        //  - MPF: mesma regra do STJ — `pronta()` exige a liberação e o nó de RPA.
+        if ($fonte instanceof CertidaoMpfFonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof CertidaoMpfDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }

@@ -93,6 +93,9 @@ volume `rpa_estado`). O Laravel roteia `/cjf/*` para ele por `rpa.cjf.base_url`
 (`RpaClient::baseUrlDe`). Quando o `rpa` for reconstruído com a rota, apagar o serviço e zerar
 `RPA_CJF_BASE_URL`. Subir/recriar só ele: `docker compose --profile rpa up -d --no-deps rpa-cjf`.
 
+⚠️ Desde 2026-09-28 a imagem do nó é `rpa-20260928-cjf-f-amd64`, que soma a certidão do MPF
+(`src/mpf/`, [`mpf-certidao.md`](mpf-certidao.md)). Rebuild do CJF parte dela, não da `e`.
+
 Ajuste achado no delta: disparar o `fetch` assim que o Angular monta dava `Failed to fetch` (recusa do
 F5 sem CORS). O robô agora espera a própria chamada do front a `/orgaos` responder.
 

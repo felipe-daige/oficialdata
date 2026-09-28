@@ -117,6 +117,8 @@ class ResultadoDetalhePresenter
         'ceat_trt_digital',
         'certidao_mpt',
         'certidao_mpf',
+        // Caminho DIRETO dela (robô no portal do MPF): mesmo produto, ao lado.
+        'certidao_mpf_direta',
         'certidao_tjms',
         'certidao_tjms_direta',
         'certidao_tjms_criminal',
@@ -581,6 +583,7 @@ class ResultadoDetalhePresenter
         'certidao_tjsc' => 'TJSC',
         'certidao_mpt' => 'MPT',
         'certidao_mpf' => 'MPF',
+        'certidao_mpf_direta' => 'MPF',
         'certidao_tcu' => 'TCU',
         'tcu_cnp' => 'TCU-CNP',
         'tcu_cni_inidoneo' => 'TCU-INID',
@@ -819,6 +822,7 @@ class ResultadoDetalhePresenter
         'certidao_tjsc' => 'O Tribunal de Justiça de Santa Catarina (TJSC)',
         'certidao_mpt' => 'O Ministério Público do Trabalho (MPT)',
         'certidao_mpf' => 'O Ministério Público Federal (MPF)',
+        'certidao_mpf_direta' => 'O Ministério Público Federal (MPF)',
         'certidao_tcu' => 'O Tribunal de Contas da União (TCU)',
         'tcu_cnp' => 'O Tribunal de Contas da União (TCU)',
         'tcu_cni_inidoneo' => 'O Tribunal de Contas da União (TCU)',
@@ -6221,6 +6225,14 @@ class ResultadoDetalhePresenter
             if (($numeros = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
                 $listas[] = $this->lista('Processos encontrados', $numeros);
             }
+        }
+
+        // MPF positiva (caminho direto): QUAIS procedimentos, com o ofício e o membro responsável,
+        // lidos do próprio PDF — mesmo padrão do STJ.
+        if ($chave === 'certidao_mpf_direta'
+            && ($procedimentos = array_values(array_filter(array_map('strval', (array) ($d['procedimentos'] ?? []))))) !== []) {
+            $itens[] = $this->item('Procedimentos em tramitação', count($procedimentos));
+            $listas[] = $this->lista('Procedimentos encontrados', $procedimentos);
         }
 
         // SPU — certidão de imóvel da União: os campos do imóvel não existem em nenhuma outra

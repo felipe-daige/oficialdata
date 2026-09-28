@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -1871,6 +1871,7 @@ return [
         // Vertical advocacia (grupos novos do strip — só aparecem em lote avulso).
         'certidao_stj' => 'certidoes_judiciais',
         'certidao_stj_direta' => 'certidoes_judiciais',
+        'certidao_mpf_direta' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
         'certidao_trf_criminal' => 'certidoes_judiciais',
         'certidao_trf_direta' => 'certidoes_judiciais',
@@ -2125,6 +2126,7 @@ return [
         'certidao_stj' => 'Certidão STJ',
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
         'certidao_stj_direta' => 'Certidão STJ',
+        'certidao_mpf_direta' => 'Certidão MPF',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
@@ -2900,6 +2902,8 @@ return [
         'certidao_stj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
         // Caminho direto (formulário do STJ): MESMA env da vendida — o preço é do produto.
         'certidao_stj_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
+        // Caminho direto (robô no portal do MPF): MESMA env da vendida — o preço é do produto.
+        'certidao_mpf_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPF', 1.00),
         'certidao_trf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF', 1.00),
         'certidao_trf_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF_CRIMINAL', 1.00),
         // Caminho direto (robô CJF): MESMA env da vendida — o preço é do produto, não do caminho.

@@ -98,6 +98,9 @@ class ProviderResolver
             // STJ, certidão de distribuição pelo formulário público: um GET e um POST devolvem o
             // PDF em ~0,4 s, R$ 0,00, sem captcha e sem login. Caminho direto da `certidao_stj`.
             'stj_certidoes' => app(\App\Services\Consultas\Providers\StjCertidoesProvider::class),
+            // MPF, certidão negativa pelo robô próprio: Chrome honesto só para o token do Turnstile,
+            // ~8,5 s, R$ 0,00. Caminho direto da `certidao_mpf`.
+            'rpa_mpf' => app(\App\Services\Consultas\Providers\RpaMpfProvider::class),
             // TJBA pelo Portal de Certidões: API REST aberta, R$ 0,00, sem captcha no contrato e
             // SEM CUSTAS. 🔴 O reCAPTCHA da SPA não entra no corpo do POST — ver o docblock do
             // provider antes de reintroduzir navegador aqui.

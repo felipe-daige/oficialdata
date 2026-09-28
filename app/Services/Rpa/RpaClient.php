@@ -354,6 +354,20 @@ class RpaClient
     }
 
     /**
+     * Certidão Negativa do MPF (Sala de Atendimento ao Cidadão), PF ou PJ, sem login.
+     *
+     * Devolve `{estado, selo, arquivo, texto, tipo_pessoa}` — ou `{estado: SUCESSO, selo: null,
+     * documento_recusado: true, mensagem}` quando o MPF recusa o documento. O robô só ganha o token
+     * do Turnstile e emite; quem lê o veredito é `CertidaoMpfDocumento`.
+     */
+    public function mpfCertidao(string $documento): array
+    {
+        return $this->chamar('post', '/mpf/certidao', [
+            'documento' => $documento,
+        ], (int) config('rpa.mpf.timeout', 90));
+    }
+
+    /**
      * TJBA — o PDF OFICIAL de uma certidão JÁ EMITIDA, pelo fluxo "Consultar Certidão" do portal.
      *
      * Não emite nada: a emissão é HTTP direto na API (`TjbaCertidoesProvider`). O robô abre o portal,
@@ -894,6 +908,15 @@ class RpaClient
         // recriá-lo. Vazio = cai no `base_url` normal.
         if (str_starts_with($rota, '/crf-fgts/')) {
             $proprio = (string) config('rpa.crf_fgts.base_url', '');
+
+            if ($proprio !== '') {
+                return $proprio;
+            }
+        }
+
+        // Certidão do MPF: mora no nó do CJF (imagem delta com `src/mpf/`).
+        if (str_starts_with($rota, '/mpf/')) {
+            $proprio = (string) config('rpa.mpf.base_url', '');
 
             if ($proprio !== '') {
                 return $proprio;

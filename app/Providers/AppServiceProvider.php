@@ -124,6 +124,9 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte,
+            // Caminho DIRETO da acima (robô no portal do MPF, R$ 0). Fora da vitrine: o
+            // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,

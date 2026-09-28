@@ -9,6 +9,7 @@ tags: [backlog]
 
 - [x] 2026-09-28 — Certidão TRF (CJF) por robô próprio NO AR para CPF e CNPJ (nó `rpa-cjf`, R$ 0 contra R$ 0,23), com resultado por TRF, reconsulta automática e a nova eleitoral ([doc](plataforma/rpa/cjf-certidao-unificada.md)).
 
+- [x] 2026-09-28 — Certidão MPF por robô próprio NO AR para CPF e CNPJ (Turnstile pelo Chrome honesto, R$ 0 contra R$ 0,25) ([doc](plataforma/rpa/mpf-certidao.md)).
 - [x] 2026-09-28 — Certidão STJ pelo formulário público do tribunal NO AR para CPF e CNPJ (HTTP puro, sem captcha, R$ 0 contra R$ 0,19) ([doc](plataforma/camada-consultas/stj-certidao-direta.md)).
 
 - [x] 2026-09-25 — Sem caixa no ONR para o emolumento cotado, a tela trava o Executar e manda o cliente ao suporte ("problema com o ONR"), sem expor o motivo ([ONR §8](plataforma/rpa/onr-ridigital.md)).

@@ -5,6 +5,7 @@ import { capturar } from './captura.js';
 import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
+import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
 import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
 import { emitirCndFederal } from './cnd-federal/emissao.js';
@@ -185,6 +186,9 @@ const rotas = {
   // Fila `captura`: navegação curta (10–30 s medidos), não pode esperar atrás de cartório. O POST
   // sai de DENTRO da página porque o F5 da borda recusa o mesmo POST feito por HTTP puro.
   'POST /cjf/certidao': async (corpo) => emFila('captura', 'cjf-certidao', () => pedirCertidaoCjf(corpo)),
+  // Certidão Negativa do MPF, PF e PJ. Fila PRÓPRIA: cada pedido sobe um Chrome honesto só dele
+  // (o compartilhado, com stealth, não ganha o token do Turnstile) — serial para nunca haver dois.
+  'POST /mpf/certidao': async (corpo) => emFila('mpf', 'mpf-certidao', () => pedirCertidaoMpf(corpo)),
 
   // CRF FGTS direto na CAIXA. Fila PRÓPRIA: cada consulta sobe um Chrome honesto só dela, saindo pelo
   // proxy ISP da rota (`RPA_CRF_PROXY_*`) — o Azion da CAIXA recusa o IP do contêiner. Serial de
