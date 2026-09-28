@@ -350,6 +350,10 @@ services:
       - /var/www/html/routes:/var/www/html/routes
       - /var/www/html/resources:/var/www/html/resources
       - /var/www/html/tests:/var/www/html/tests
+      # Só leitura: o ArquiteturaEgressoTest confere a §1.1 de docs/plataforma/egresso-e-proxies.md
+      # contra `egresso:tabela` e o egresso dos nós Node contra este compose.
+      - /var/www/html/docs:/var/www/html/docs:ro
+      - /var/www/html/docker-compose.yml:/var/www/html/docker-compose.yml:ro
       - /var/www/html/public/js:/var/www/html/public/js
       - /var/www/html/public/css:/var/www/html/public/css
       - /var/www/html/public/images:/var/www/html/public/images:ro

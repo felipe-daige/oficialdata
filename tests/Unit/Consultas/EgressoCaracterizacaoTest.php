@@ -468,3 +468,39 @@ it('Portal da Transparência: o captcha AWS WAF recebe rpa.proxy sem olhar ativo
 
     expect((new PortalWafToken($solver))->renovar())->toBe('tok');
 });
+
+// ------------------------------------------------------------------ 3. pronta() — quem nasce sem saída
+
+/*
+ * ⚠️ Esquisitice congelada: o PJe exige o residencial LIGADO até no TRT que sai direto (trt24),
+ * porque o `pronta()` da base olha `rpa.proxy_residencial.ativo` sem olhar o flag do tribunal.
+ */
+it('pronta(): PJe exige residencial ligado até em TRT direto; eproc só com flag; Projudi sempre', function (bool $residencial, array $esperado) {
+    egcSaidas($residencial, oracle: true);
+    config()->set('advocacia.fontes_em_manutencao', []);
+    config()->set('advocacia.fontes_publicas_liberadas', [
+        'trt24_pje_consulta_api_primeiro_grau', 'trt15_pje_consulta_api_primeiro_grau',
+        'tjrj_eproc_segundo_grau', 'tjrs_eproc_primeiro_grau',
+        'tjpr_projudi_primeiro_grau', 'tjgo_projudi_processos',
+    ]);
+    config()->set('consultas.providers.pje_consulta_api.portais.trt24', ['url' => 'https://trt24.test', 'via_proxy_residencial' => false]);
+    config()->set('consultas.providers.pje_consulta_api.portais.trt15', ['url' => 'https://trt15.test', 'via_proxy_residencial' => true]);
+    config()->set('consultas.providers.eproc.portais.tjrj.segundo-grau', ['url' => 'https://x.test', 'app' => 'eproc', 'via_proxy_residencial' => true]);
+    config()->set('consultas.providers.eproc.portais.tjrs.primeiro-grau', ['url' => 'https://y.test', 'app' => 'eproc']);
+    config()->set('consultas.providers.projudi.portais.tjpr.primeiro-grau', ['habilitado' => true, 'url' => 'https://p.test', 'opcao' => '1']);
+    config()->set('consultas.providers.projudi_tjgo.habilitado', true);
+
+    $fontes = [
+        'trt24' => new App\Services\Consultas\Fontes\Advocacia\Trt24PjeConsultaApiPrimeiroGrauFonte,
+        'trt15' => new App\Services\Consultas\Fontes\Advocacia\Trt15PjeConsultaApiPrimeiroGrauFonte,
+        'tjrj2' => new App\Services\Consultas\Fontes\Advocacia\TjrjEprocSegundoGrauFonte,
+        'tjrs1' => new App\Services\Consultas\Fontes\Advocacia\TjrsEprocPrimeiroGrauFonte,
+        'tjpr1' => new App\Services\Consultas\Fontes\Advocacia\TjprProjudiPrimeiroGrauFonte,
+        'tjgo' => new App\Services\Consultas\Fontes\Advocacia\TjgoProjudiProcessosFonte,
+    ];
+
+    expect(array_map(fn ($f) => $f->pronta(), $fontes))->toBe($esperado);
+})->with([
+    'residencial ligado' => [true, ['trt24' => true, 'trt15' => true, 'tjrj2' => true, 'tjrs1' => true, 'tjpr1' => true, 'tjgo' => true]],
+    'residencial fora' => [false, ['trt24' => false, 'trt15' => false, 'tjrj2' => false, 'tjrs1' => true, 'tjpr1' => false, 'tjgo' => false]],
+]);
