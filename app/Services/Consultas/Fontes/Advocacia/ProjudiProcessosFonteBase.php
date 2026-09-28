@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
 
 /**
  * Base das consultas PROCESSUAIS sobre o **Projudi** (TJPR), lidas por HTTP da consulta pública.
@@ -74,7 +75,7 @@ abstract class ProjudiProcessosFonteBase extends EsajProcessosFonteBase
             return false;
         }
 
-        if (! (bool) config('rpa.proxy_residencial.ativo', false)) {
+        if (! Egresso::pronto($this->chave())) {
             return false;
         }
 

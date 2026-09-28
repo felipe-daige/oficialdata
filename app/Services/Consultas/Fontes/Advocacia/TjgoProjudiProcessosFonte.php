@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Support\Egresso\Egresso;
+
 /**
  * Pesquisa processual do TJGO (Projudi "de fábrica", não o fork SCMPP), por CPF/CNPJ/nome/número
  * — sem login, achado em 2026-09-22 sondando o link "Pública processual" da landing.
@@ -80,7 +82,7 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
             return false;
         }
 
-        if (! (bool) config('rpa.proxy_residencial.ativo', false)) {
+        if (! Egresso::pronto($this->chave())) {
             return false;
         }
 

@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\ParteConsultada;
 use App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser;
-use App\Support\ProxyResidencial;
+use App\Support\Egresso\Egresso;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -44,6 +44,9 @@ use Illuminate\Support\Str;
  */
 class ProjudiTjgoProvider implements ConsultaProvider
 {
+    /** Ponto de egresso (chave da fonte) em `App\Support\Egresso`. */
+    private const PONTO = 'tjgo_projudi_processos';
+
     public function __construct(
         private readonly ProjudiTjgoResultadoParser $parser = new ProjudiTjgoResultadoParser,
         private ?ParteConsultada $parteConsultada = null,
@@ -100,7 +103,7 @@ class ProjudiTjgoProvider implements ConsultaProvider
             return $this->falha('A consulta ao TJGO ainda não está habilitada.');
         }
 
-        if (ProxyResidencial::url() === null) {
+        if (Egresso::para(self::PONTO)->recusa()) {
             return $this->falha('A consulta ao TJGO exige a saída residencial, que está desligada.');
         }
 
@@ -138,7 +141,7 @@ class ProjudiTjgoProvider implements ConsultaProvider
     /** @param array{proxy: string, cookies: array, token: string, faixas?: list<array>} $guardada */
     private function naSessaoGuardada(array $guardada, int $pagina, string $base, string $chaveSessao): ?RespostaProvider
     {
-        $proxyUrl = ProxyResidencial::url((string) ($guardada['proxy'] ?? ''));
+        $proxyUrl = Egresso::para(self::PONTO, (string) ($guardada['proxy'] ?? ''))->url();
         $token = (string) ($guardada['token'] ?? '');
         if ($proxyUrl === null || $token === '') {
             return null;
@@ -166,9 +169,10 @@ class ProjudiTjgoProvider implements ConsultaProvider
     private function buscaCompleta(array $config, ?string $numero, ?string $documento, string $nome, int $pagina, string $base, string $chaveSessao): RespostaProvider
     {
         $sessao = Str::random(10);
-        $proxyUrl = ProxyResidencial::url($sessao);
-        $proxyCampos = ProxyResidencial::campos($sessao);
-        if ($proxyUrl === null || $proxyCampos === null) {
+        $saida = Egresso::para(self::PONTO, $sessao);
+        $proxyUrl = $saida->url();
+        $proxyCampos = $saida->campos();
+        if ($saida->recusa() || $proxyUrl === null || $proxyCampos === null) {
             return $this->falha('A consulta ao TJGO exige a saída residencial, que está desligada.');
         }
 

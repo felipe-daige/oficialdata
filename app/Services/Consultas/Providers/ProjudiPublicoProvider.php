@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\ParteConsultada;
 use App\Services\Consultas\Projudi\ProjudiResultadoParser;
-use App\Support\ProxyResidencial;
+use App\Support\Egresso\Egresso;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -54,6 +54,9 @@ class ProjudiPublicoProvider implements ConsultaProvider
         return 'projudi';
     }
 
+    /** Ponto de egresso da consulta corrente, para `App\Support\Egresso`. */
+    private string $ponto = '';
+
     private function parteConsultada(): ParteConsultada
     {
         return $this->parteConsultada ??= app(ParteConsultada::class);
@@ -98,6 +101,10 @@ class ProjudiPublicoProvider implements ConsultaProvider
         if ($portal === null) {
             return $this->falha('Grau do Projudi sem portal configurado.');
         }
+
+        // Ponto de egresso = chave da fonte: projudi/tjpr/primeiro-grau → tjpr_projudi_primeiro_grau.
+        $partes = explode('/', trim($slug, '/'));
+        $this->ponto = $partes[1].'_projudi_'.str_replace('-', '_', $partes[2]);
         if (! $portal['habilitado']) {
             return $this->falha('A consulta a este grau do TJPR ainda não está habilitada.');
         }
@@ -126,9 +133,10 @@ class ProjudiPublicoProvider implements ConsultaProvider
         // Saída residencial OBRIGATÓRIA: sem ela o reCAPTCHA Enterprise reprova por score e a
         // consulta só saberia dar retry — recusar aqui poupa o token de captcha e a requisição.
         $sessao = Str::random(10);
-        $proxyUrl = ProxyResidencial::url($sessao);
-        $proxyCampos = ProxyResidencial::campos($sessao);
-        if ($proxyUrl === null || $proxyCampos === null) {
+        $saida = Egresso::para($this->ponto, $sessao);
+        $proxyUrl = $saida->url();
+        $proxyCampos = $saida->campos();
+        if ($saida->recusa() || $proxyUrl === null || $proxyCampos === null) {
             return $this->falha('A consulta ao TJPR exige a saída residencial, que está desligada.');
         }
 
@@ -230,7 +238,7 @@ class ProjudiPublicoProvider implements ConsultaProvider
      */
     private function naSessaoGuardada(array $guardada, int $pagina, string $base, array $portal, string $chaveSessao): ?RespostaProvider
     {
-        $proxyUrl = ProxyResidencial::url((string) ($guardada['proxy'] ?? ''));
+        $proxyUrl = Egresso::para($this->ponto, (string) ($guardada['proxy'] ?? ''))->url();
         $acao = (string) ($guardada['acao'] ?? '');
         if ($proxyUrl === null || $acao === '') {
             return null;
