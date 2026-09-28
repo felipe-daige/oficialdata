@@ -48,7 +48,7 @@ Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
 |---|---|
 | **isp** | `crf_fgts` (compose) |
 | **oracle** | `portal_transparencia_waf` |
-| **residencial** | `cndt` · `tjgo_projudi_processos` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjsp_esaj_porta_eproc` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
+| **residencial** | `cndt` · `tjgo_projudi_processos` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
 | **direto** | todo o resto |
 <!-- /egresso:tabela -->
 
@@ -349,6 +349,8 @@ próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do ep
 conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
 
 ## 6. Log
+
+- **2026-09-28** — CEAT Digital pelo app de certidões do PJe: um ponto por TRT (`trt{n}_pje_certidoes`, grupo `trts`). Os 12 que barram o IPv4 da VPS (1, 2, 4, 5, 7, 12, 13, 14, 17, 19, 21, 22) saem pelo residencial e RECUSAM sem ele; o resto sai direto. Censo com `curl -4`: o host sai por IPv6 onde há AAAA e mascarava 5 deles. Ver `camada-consultas/ceat-trt-direta.md`.
 
 - **2026-09-28** — Corte conjunto por falta de saldo no IPRoyal passa a incluir o Projudi (furo 2 da §1.1) e os 11 TRTs sem flag declarado (default do PJe é `true`): 7 → 29 fontes.
 

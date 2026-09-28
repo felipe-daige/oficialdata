@@ -6,6 +6,7 @@ use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\PjeCertidoes\CeatPjeDocumento;
 use App\Services\Consultas\Providers\PjeCertidoesProvider;
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
 
 /**
  * Caminho DIRETO da `ceat_trt_digital`: o app de certidões do PJe do próprio TRT em vez da
@@ -18,7 +19,7 @@ use App\Support\Documento;
  * Por isso substitui a `ceat_trt_digital` e NUNCA a `ceat_trt` (física).
  *
  * Cobertura MAIOR que a da vendida: a revenda publica o digital só nos TRTs 2, 7 e 10; aqui vale
- * todo TRT de `consultas.providers.pje_certidoes.trts`. Fora deles `aplicavelPara()` é falso e o
+ * todo TRT de `consultas.providers.pje_certidoes.trts` (os 24) cujo egresso esteja de pé. Fora deles `aplicavelPara()` é falso e o
  * resolver devolve a vendida — que responde ou fica INDISPONÍVEL sem cobrar, como sempre.
  *
  * Mesmas regras da vendida onde elas vêm do produto: PJ consulta pela RAIZ (grupo econômico) e o
@@ -79,9 +80,13 @@ class CeatDigitalTrtDiretaFonte implements Fonte
     {
         $trt = CeatTrtFonte::trtDaJurisdicao($alvo);
 
+        // O egresso do TRT tem de estar de pé: nos 12 que barram o IPv4 da VPS isso é o residencial
+        // ligado. Sem ele a direta não se aplica e o resolver devolve a vendida — nunca uma chamada
+        // fadada ao 403.
         return in_array(strlen($this->documento($alvo)), [11, 14], true)
             && $trt !== null
-            && in_array($trt, PjeCertidoesProvider::trtsAtendidos(), true);
+            && in_array($trt, PjeCertidoesProvider::trtsAtendidos(), true)
+            && Egresso::pronto(PjeCertidoesProvider::ponto($trt));
     }
 
     public function motivoIndisponivel(array $alvo): string

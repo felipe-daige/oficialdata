@@ -25,6 +25,14 @@ function htmlCeatPjePositiva(): string
     return (string) file_get_contents(base_path('tests/Fixtures/PjeCertidoes/positiva_pj.html'));
 }
 
+function residencialCeatPje(bool $ativo): void
+{
+    config()->set('rpa.proxy_residencial', [
+        'ativo' => $ativo, 'host' => 'res.proxy.test', 'porta' => 12321, 'usuario' => 'u', 'senha' => 's',
+        'tipo' => 'http', 'pais' => 'country-br', 'sessao_ttl' => 'lifetime-30m',
+    ]);
+}
+
 function solverCeatPjeFalso(?string $resposta = 'ABC123'): TwoCaptcha
 {
     return new class($resposta) extends TwoCaptcha
@@ -42,11 +50,12 @@ function solverCeatPjeFalso(?string $resposta = 'ABC123'): TwoCaptcha
     };
 }
 
-/** A origem fingida nos quatro passos; `$acesso` vazio = captcha recusado. */
-function fakeTrtCertidoes(int $trt, string $html, string $acesso = 'tok-acesso'): void
+/** A origem fingida nos cinco passos; `$acesso` vazio = captcha recusado. */
+function fakeTrtCertidoes(int $trt, string $html, string $acesso = 'tok-acesso', string $tipo = 'INTERNO'): void
 {
     $base = "pje.trt{$trt}.jus.br/pje-certidoes-api/api";
     Http::fake([
+        "{$base}/propriedades" => Http::response(['tipoDeCaptcha' => $tipo, 'chaveDeSiteDoReCaptcha' => $tipo === 'RECAPTCHA' ? 'site-key' : null]),
         "{$base}/captcha/solucao" => Http::response('', 200, $acesso !== '' ? ['PJe-Captcha-Token-Acesso' => $acesso] : []),
         "{$base}/captcha" => Http::response(['token' => 'tok-desafio', 'imagem' => base64_encode('jpeg')]),
         "{$base}/certidoes/trabalhistas/emissao" => Http::response(['codigo' => 81367725861], 201),
@@ -57,7 +66,9 @@ function fakeTrtCertidoes(int $trt, string $html, string $acesso = 'tok-acesso')
 beforeEach(function () {
     config()->set('services.twocaptcha.key', 'k');
     config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt_digital', 'ceat_trt_digital_direta']);
-    config()->set('consultas.providers.pje_certidoes.trts', [3, 6, 8, 9, 10, 11, 15, 18, 20, 23, 24]);
+    config()->set('consultas.providers.pje_certidoes.trts', range(1, 24));
+    config()->set('consultas.providers.pje_certidoes.trts_residencial', [1, 2, 4, 5, 7, 12, 13, 14, 17, 19, 21, 22]);
+    residencialCeatPje(false);
 });
 
 it('documento: negativa real — "NÃO CONSTAM", código, TRT, CPF pesquisado e emissão', function () {
@@ -150,7 +161,7 @@ it('provider: solver sem resposta é retry sem custo, e TRT fora da lista é fat
     expect($semSolucao->status)->toBe('retry')->and($semSolucao->price)->toBe(0.0);
 
     Http::fake();
-    $foraDaLista = (new PjeCertidoesProvider(solverCeatPjeFalso()))->consultar('pje-certidoes/ceat', ['documento' => '52998224725', 'trt' => 2]);
+    $foraDaLista = (new PjeCertidoesProvider(solverCeatPjeFalso()))->consultar('pje-certidoes/ceat', ['documento' => '52998224725', 'trt' => 25]);
     expect($foraDaLista->status)->toBe('fatal');
     Http::assertNothingSent();
 });
@@ -209,11 +220,56 @@ it('fonte: aplicável pela jurisdição — SP por município, e TRT sem caminho
     expect($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'SP', 'municipio' => 'Campinas']))->toBeTrue()
         ->and($fonte->params(['documento' => '00000000000191', 'uf' => 'SP', 'municipio' => 'Campinas'])['trt'])->toBe(15)
         ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'SP', 'municipio' => 'Sao Paulo']))->toBeFalse()
+        ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'CE']))->toBeFalse()
         ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'SP']))->toBeFalse()
         ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'MT']))->toBeTrue()
-        // TRT22 (PI) barra o IPv4 da VPS: fora da lista, a vendida segue.
+        // TRT22 (PI) barra o IPv4 da VPS: sem o residencial, a direta não se aplica.
         ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'PI']))->toBeFalse()
-        ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'MA']))->toBeFalse();
+        ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'MA']))->toBeTrue();
+
+    // Residencial ligado: os que barram o IPv4 entram.
+    residencialCeatPje(true);
+    expect($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'PI']))->toBeTrue()
+        ->and($fonte->aplicavelPara(['documento' => '00000000000191', 'uf' => 'SP', 'municipio' => 'Sao Paulo']))->toBeTrue();
+});
+
+it('🔴 egresso: TRT que barra o IPv4 sai pelo residencial, e sem ele RECUSA sem requisição', function () {
+    residencialCeatPje(true);
+
+    expect(\App\Support\Egresso\Egresso::para(PjeCertidoesProvider::ponto(22))->tipo)->toBe('residencial')
+        ->and(\App\Support\Egresso\Egresso::para(PjeCertidoesProvider::ponto(23))->tipo)->toBe('direto');
+
+    residencialCeatPje(false);
+    expect(\App\Support\Egresso\Egresso::para(PjeCertidoesProvider::ponto(22))->recusa())->toBeTrue()
+        ->and(\App\Support\Egresso\Egresso::pronto(PjeCertidoesProvider::ponto(22)))->toBeFalse()
+        ->and(\App\Support\Egresso\Egresso::pronto(PjeCertidoesProvider::ponto(23)))->toBeTrue();
+});
+
+it('provider: TRT com reCAPTCHA manda o token NO CORPO e não passa pelo captcha interno', function () {
+    fakeTrtCertidoes(16, htmlCeatPjeNegativa(), tipo: 'RECAPTCHA');
+    $recaptcha = new class extends \App\Services\Captcha\RecaptchaV2Cascata
+    {
+        public array $pedidos = [];
+
+        public function __construct() {}
+
+        public function resolver(string $siteKey, string $pageUrl, ?array $solvers = null, ?int $tetoSegundos = null): ?string
+        {
+            $this->pedidos[] = compact('siteKey', 'pageUrl');
+
+            return 'tok-recaptcha';
+        }
+    };
+    $solver = solverCeatPjeFalso();
+
+    $r = (new PjeCertidoesProvider($solver, $recaptcha))->consultar('pje-certidoes/ceat', ['documento' => '52998224725', 'trt' => 16]);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.02)
+        ->and($solver->chamadas)->toBe(0)
+        ->and($recaptcha->pedidos)->toBe([['siteKey' => 'site-key', 'pageUrl' => 'https://pje.trt16.jus.br/certidoes/trabalhista/emissao']]);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/emissao') && ($req->data()['respostaDoReCaptcha'] ?? null) === 'tok-recaptcha');
+    Http::assertNotSent(fn ($req) => str_ends_with($req->url(), '/captcha'));
 });
 
 it('a jurisdição extraída não mudou o roteamento da vendida (SEM_CEAT e SP intactos)', function () {
@@ -233,7 +289,8 @@ it('resolver: a vendida troca pela direta só com pronta() e alvo coberto', func
 
     expect($vendida)->toBeInstanceOf(CeatDigitalTrtFonte::class)
         ->and($resolver->efetiva($vendida, $alvoMt)->chave())->toBe('ceat_trt_digital_direta')
-        ->and($resolver->efetiva($vendida, [...$alvoMt, 'uf' => 'MA'])->chave())->toBe('ceat_trt_digital');
+        // PI = TRT22, que barra o IPv4: sem residencial, a vendida segue.
+        ->and($resolver->efetiva($vendida, [...$alvoMt, 'uf' => 'PI'])->chave())->toBe('ceat_trt_digital');
 
     config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt_digital']);
     expect($resolver->efetiva($vendida, $alvoMt)->chave())->toBe('ceat_trt_digital');

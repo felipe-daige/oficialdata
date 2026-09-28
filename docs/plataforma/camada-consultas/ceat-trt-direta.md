@@ -14,17 +14,22 @@ e `…/ceat-digital`, R$ 0,20–0,24, `607` billable em metade dos TRTs; o digit
 Meta da escada nova (R$ 47/99/247/899): certidão inclusa perto de R$ 0. Volume em
 `provedor_custos` até 2026-09-28: ~35 chamadas, quase todas smoke de 2026-09-11.
 
-## Estado atual — NO AR desde 2026-09-28 (só a DIGITAL)
+## Estado atual — NO AR nos 24 TRTs desde 2026-09-28 (só a DIGITAL)
 
 `ceat_trt_digital_direta` (`CeatDigitalTrtDiretaFonte`, provider `pje_certidoes` =
 `PjeCertidoesProvider`, parser `PjeCertidoes\CeatPjeDocumento`), liberada em
 `advocacia.fontes_publicas_liberadas`. O `CaminhoDiretoResolver` troca a vendida pela direta quando
-o TRT competente está em `consultas.providers.pje_certidoes.trts` (env `PJE_CERTIDOES_TRTS`).
-Fora deles a vendida segue como antes (revenda em TRT2/7; indisponível sem cobrar no resto).
+o TRT competente está em `consultas.providers.pje_certidoes.trts` (env `PJE_CERTIDOES_TRTS`) e o
+egresso dele está de pé (`Egresso::pronto('trt{n}_pje_certidoes')`). Senão a vendida segue.
 
-- **Cobertura:** 11 TRTs — 3, 6, 8, 9, 10, 11, 15, 18, 20, 23, 24. A revenda cobria 3.
-- **Custo:** 1 captcha de imagem no 2Captcha, R$ 0,015 (contra R$ 0,24). Preço de venda = o da
+- **Cobertura:** os 24 TRTs. 11 saem direto; 12 pelo residencial (`trts_residencial`), que RECUSAM
+  sem ele; o TRT16 usa reCAPTCHA v2 (`RecaptchaV2Cascata`). A revenda cobria 3.
+- **Captcha:** o provider lê `tipoDeCaptcha` do `/propriedades` a cada emissão — INTERNO (imagem,
+  2Captcha, R$ 0,015), RECAPTCHA (token no corpo em `respostaDoReCaptcha`, ~R$ 0,02) ou NENHUM.
+- **Custo:** R$ 0,015–0,02 + banda do residencial nos 12 (contra R$ 0,24). Preço de venda = o da
   vendida (`CONSULTA_CREDITOS_CEAT_TRT_DIGITAL`).
+- **Tempo:** alvo grande é lento — BB = 9 s (TRT23) a 110 s (TRT1, residencial, 7.932 processos).
+  `timeout` por chamada HTTP = 150 s.
 - **Saída de emergência:** tirar `ceat_trt_digital_direta` da lista de liberadas + `config:cache`
   em app/worker/scheduler + `queue:restart` (conferir PID). Sem deploy.
 
@@ -73,10 +78,13 @@ TRT22 denunciou: `200` no curl do host e `403` no PHP do container, com o mesmo 
 
 | Desfecho no IPv4 | TRTs |
 |---|---|
-| `200`, captcha INTERNO — **no ar** | 3, 6, 8, 9, 10, 11, 15, 18, 20, 23, 24 |
-| `200`, reCAPTCHA v2 (`6Lc3gIwUAAAAAJbnu7WMdqYXdpfGJGynnwNGpr7h`) | 16 |
-| `403`/`405` no IPv4, `200` no IPv6 | 4, 12, 13, 19, 22 |
-| `403` nos dois | 1, 2, 5, 7, 14, 17, 21 |
+| `200`, captcha INTERNO — direto | 3, 6, 8, 9, 10, 11, 15, 18, 20, 23, 24 |
+| `200`, reCAPTCHA v2 (`6Lc3gIwUAAAAAJbnu7WMdqYXdpfGJGynnwNGpr7h`) — direto | 16 |
+| `403`/`405` no IPv4, `200` no IPv6 — residencial | 4, 12, 13, 19, 22 |
+| `403` nos dois — residencial | 1, 2, 5, 7, 14, 17, 21 |
+
+Residencial IPRoyal: `200` nos 12 (2026-09-28); o proxy ISP passa em só 4 deles. Nó do residencial
+cai às vezes (TRT13 deu `ConnectionException` numa volta) — o provider repete a chamada uma vez.
 
 ⚠️ `CeatTrtFonte::SEM_CEAT = [22]` é verdade só para a revenda: o TRT22 tem o app e emite pelo
 mesmo contrato, só barra o nosso IPv4.
@@ -85,9 +93,9 @@ mesmo contrato, só barra o nosso IPv4.
 
 - [ ] Primeiro lote real de cliente pelo worker (motor provado em teste; troca do resolver provada
       no processo de prod).
-- [ ] Os 12 TRTs que barram o IPv4: egresso pelo `App\Support\Egresso` (grupo `trts`) ou IPv6 nos
-      containers (abriria 4, 12, 13, 19, 22 sem proxy). Alinhar com a sessão do egresso antes.
-- [ ] TRT16: reCAPTCHA v2 (`RecaptchaV2Cascata`, como a MPT).
+- [x] Os 12 TRTs que barram o IPv4: residencial pelo `App\Support\Egresso` (ponto por TRT).
+      Alternativa não feita: IPv6 nos containers abriria 4, 12, 13, 19, 22 sem proxy.
+- [x] TRT16: reCAPTCHA v2 pela `RecaptchaV2Cascata`.
 - [ ] Vitrine da `ceat_trt_digital` ainda descreve a cobertura da revenda (TRT2/7/10 —
       `EscopoConsulta`, textos da fonte vendida).
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
@@ -108,3 +116,6 @@ derruba 3.
 - **2026-09-28** — Construído e LIGADO: provider + parser + fonte direta + resolver. 5 emissões
   reais pelo provider com 2Captcha (TRT3, 10, 15, 23 sucesso; TRT22 recusado no IPv4), 4 de 4
   captchas aceitos, R$ 0,015 cada. Censo refeito pelo IPv4: 11 TRTs.
+- **2026-09-28** — Os 24 TRTs: egresso residencial por tribunal nos 12 que barram o IPv4 e captcha
+  lido do `/propriedades` (reCAPTCHA no TRT16). Smoke real, raiz do BB: TRT16 (reCAPTCHA, 49 s),
+  TRT1, 2, 4, 13, 22 (residencial, 17–110 s) — 6 de 6 emitidas.

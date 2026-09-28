@@ -653,17 +653,23 @@ return [
         // POST captcha → solução comprada → emissão → conteúdo em HTML, que vira PDF pelo dompdf.
         // Ver docs/plataforma/camada-consultas/ceat-trt-direta.md.
         'pje_certidoes' => [
-            // Emissão de alvo grande é lenta: 23 s para a raiz do Banco do Brasil no TRT15.
-            'timeout' => (int) env('PJE_CERTIDOES_TIMEOUT', 60),
+            // Emissão de alvo grande é LENTA: raiz do Banco do Brasil = 29 s no TRT15 e 110 s no TRT1
+            // (7.932 processos, pelo residencial). O teto é por chamada HTTP; o job tem 600 s.
+            'timeout' => (int) env('PJE_CERTIDOES_TIMEOUT', 150),
             'custo_captcha' => (float) env('PJE_CERTIDOES_CUSTO_CAPTCHA', 0.015),
-            // TRTs que respondem ao IPv4 da VPS com captcha INTERNO (censo de 2026-09-28, `curl -4`).
-            // 🔴 Medir SEMPRE em IPv4: o host sai por IPv6 quando o tribunal tem AAAA, os containers
-            // não — o 1º censo, feito do host, dava 4, 12, 13, 19 e 22 como abertos e eles barram o
-            // nosso IPv4. Fora daqui: 1, 2, 4, 5, 7, 12, 13, 14, 17, 19, 21, 22 (403/405 no IPv4 —
-            // falta egresso) e o TRT16 (reCAPTCHA).
+            // Censo de 2026-09-28 (`curl -4` — 🔴 o host sai por IPv6 onde há AAAA, os containers
+            // não; o 1º censo, feito do host, mascarou 5 TRTs). O tipo de captcha (imagem, reCAPTCHA)
+            // o provider lê do `/propriedades` a cada emissão; aqui só quem atende e por onde.
             'trts' => array_values(array_filter(array_map('intval', explode(',', (string) env(
                 'PJE_CERTIDOES_TRTS',
-                '3,6,8,9,10,11,15,18,20,23,24',
+                '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24',
+            ))))),
+            // Os que barram o IPv4 da VPS (403/405) e respondem pelo residencial — egresso declarado
+            // por tribunal em `App\Support\Egresso\Catalogo` (ponto `trt{n}_pje_certidoes`). Sem o
+            // residencial ligado, o ponto RECUSA e a vendida segue: nunca sair direto para levar 403.
+            'trts_residencial' => array_values(array_filter(array_map('intval', explode(',', (string) env(
+                'PJE_CERTIDOES_TRTS_RESIDENCIAL',
+                '1,2,4,5,7,12,13,14,17,19,21,22',
             ))))),
         ],
 

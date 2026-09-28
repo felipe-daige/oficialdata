@@ -15,6 +15,12 @@ final class Catalogo
     {
         $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts', 'jucer_smoke'];
 
+        // CEAT Digital pelo app de certidões do PJe: um ponto por TRT, porque a borda decide por
+        // tribunal (ver `PjeCertidoesProvider::ponto`).
+        foreach ((array) config('consultas.providers.pje_certidoes.trts', []) as $trt) {
+            $pontos[] = 'trt'.(int) $trt.'_pje_certidoes';
+        }
+
         foreach ((array) config('consultas.providers.esaj.portais', []) as $tribunal => $portal) {
             if (is_array($portal) && isset($portal['consulta_unificada'])) {
                 $pontos[] = $tribunal.'_esaj_porta_eproc';
@@ -36,6 +42,16 @@ final class Catalogo
 
             // O pronta() do PJe exige o residencial ligado mesmo em TRT direto (congelado).
             return new Declaracao('trts', $flag ? ['residencial'] : [], 'direto', prontaExige: 'residencial');
+        }
+
+        if (preg_match('/^trt(\d+)_pje_certidoes$/', $ponto, $m)) {
+            // Medido no IPv4 em 2026-09-28: quem barra o datacenter só responde pelo residencial,
+            // então sem ele RECUSA (não sai direto para levar 403); os demais saem direto.
+            $residencial = in_array((int) $m[1], array_map('intval', (array) config('consultas.providers.pje_certidoes.trts_residencial', [])), true);
+
+            return $residencial
+                ? new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial')
+                : new Declaracao('trts');
         }
 
         if (preg_match('/^(\w+?)_esaj_porta_eproc$/', $ponto)) {
