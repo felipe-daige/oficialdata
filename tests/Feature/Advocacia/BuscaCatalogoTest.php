@@ -172,6 +172,13 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
             continue;
         }
 
+        // Caminho DIRETO não tem card: o cliente compra a vendida e o `CaminhoDiretoResolver`
+        // troca a instância por baixo — dois cards seriam o mesmo produto duas vezes. Derivado do
+        // mapa, não de lista à mão.
+        if (in_array($chave, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true)) {
+            continue;
+        }
+
         // 🔴 Fonte que NÃO busca por documento não precisa de card, e isso é DERIVADO — não uma
         // lista à mão. A vitrine vende por CPF/CNPJ: quem só aceita número de processo (as 44 da
         // Justiça do Trabalho, medido — sem login a origem devolve `400 SJT-004`) serve o

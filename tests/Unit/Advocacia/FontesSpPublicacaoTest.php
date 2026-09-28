@@ -510,6 +510,12 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjsp_direta',
         'certidao_tjsp_civel_2grau_direta',
         'certidao_tjsp_criminal_eproc_direta',
+        // CEAT (2026-09-28): os caminhos DIRETOS da digital (app de certidões do PJe, 24 TRTs) e
+        // da física (roteador por TRT). Provados com emissões reais — ver
+        // docs/plataforma/camada-consultas/ceat-trt-direta.md. Não são cards: a vitrine segue com
+        // `ceat_trt` e `ceat_trt_digital`, e `CAMINHOS_DIRETOS` troca a instância por baixo.
+        'ceat_trt_digital_direta',
+        'ceat_trt_direta',
     ];
 
     expect(config('advocacia.fontes_publicas_liberadas'))->toEqualCanonicalizing($liberadas);
@@ -590,6 +596,9 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjsp_criminal_direta',
         'certidao_tjsp_execucao_penal_direta',
         'certidao_tjms_direta',
+        // CEAT digital e física por caminho direto (2026-09-28): mesmo critério, um card por produto.
+        'ceat_trt_digital_direta',
+        'ceat_trt_direta',
         /*
          * TRF6 pelo eproc: ficou fora da vitrine em 2026-09-02 porque o tribunal já tinha card
          * pela leitura do PJe, e dois cards "TRF6" fariam o cliente escolher entre sistemas que
