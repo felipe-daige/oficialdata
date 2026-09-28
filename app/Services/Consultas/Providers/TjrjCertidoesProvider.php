@@ -7,6 +7,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Tjrj\CertidaoTjrjDocumento;
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -65,7 +66,7 @@ use Illuminate\Support\Facades\Log;
  * 🔴 **Captcha e navegação saem pelo MESMO endereço, por construção.** O token do hCaptcha nasce
  * amarrado ao IP de quem o resolveu; resolver por um endereço e postar por outro devolve token bem
  * formado que a origem recusa, com sintoma indistinguível de "captcha errado". Aqui não há como
- * divergirem: {@see self::proxy()} é lido UMA vez e vai ao cliente HTTP e ao 2Captcha juntos.
+ * divergirem: {@see \App\Support\Egresso} resolve o cliente HTTP e o 2Captcha pela mesma declaração.
  * O CapSolver não serve: descontinuou o hCaptcha (medido contra este mesmo sitekey em 2026-09-14).
  *
  * ⚠️ **`CompFinalidade` é texto simples.** "Habilitacao em licitacao - art. 69 II Lei 14.133/2021"
@@ -499,7 +500,7 @@ class TjrjCertidoesProvider implements ConsultaProvider
         $token = $this->captcha()->resolverHCaptcha(
             $siteKey,
             $pagina,
-            proxy: $this->proxy(),
+            proxy: Egresso::para('tjrj_certidoes_captcha')->campos() ?? [],
             invisivel: true,
             userAgent: self::UA,
             // Espera MAIOR que o padrão de 180 s: medido em 2026-09-17, este sitekey resolve entre
@@ -510,24 +511,6 @@ class TjrjCertidoesProvider implements ConsultaProvider
         );
 
         return filled($token) ? $token : null;
-    }
-
-    /**
-     * O endereço de saída — o mesmo para o navegador e para o captcha.
-     *
-     * Quando o proxy BR não está ligado, os dois vão diretos: a produção fica em São Paulo e o CJE
-     * responde a ela sem barreira (medido em 2026-09-17, 0,1 s). O que não pode é um ir por um lado
-     * e o outro por outro.
-     *
-     * @return array{ativo?:bool,host?:string,porta?:int,usuario?:string,senha?:string,tipo?:string}
-     */
-    private function proxy(): array
-    {
-        if (! (bool) config('consultas.providers.tjrj_certidoes.via_proxy', false)) {
-            return [];
-        }
-
-        return (array) config('rpa.proxy', []);
     }
 
     /** URL absoluta a partir do que o HTML trouxe — o portal escreve o link com caminho da raiz. */
@@ -594,20 +577,9 @@ class TjrjCertidoesProvider implements ConsultaProvider
             ->timeout((int) config('consultas.providers.tjrj_certidoes.timeout', 45))
             ->withOptions(['cookies' => $jar]);
 
-        $proxy = $this->proxy();
-
-        return ($proxy['ativo'] ?? false) && filled($proxy['host'] ?? null)
-            ? $cliente->withOptions(['proxy' => $this->enderecoProxy($proxy)])
-            : $cliente;
-    }
-
-    private function enderecoProxy(array $proxy): string
-    {
-        $credencial = filled($proxy['usuario'] ?? null)
-            ? rawurlencode((string) $proxy['usuario']).':'.rawurlencode((string) ($proxy['senha'] ?? '')).'@'
-            : '';
-
-        return ($proxy['tipo'] ?? 'http').'://'.$credencial.$proxy['host'].':'.((int) ($proxy['porta'] ?? 0));
+        // Oracle quando `TJRJ_CERTIDOES_VIA_PROXY` e a Oracle estão ligados; senão direto — o 2Captcha
+        // recebe o mesmo endereço (ponto `tjrj_certidoes_captcha`). Ver App\Support\Egresso.
+        return Egresso::para('tjrj_certidoes')->aplicar($cliente);
     }
 
     /** O `<select>` que prova que o assistente avançou para a tela esperada. */

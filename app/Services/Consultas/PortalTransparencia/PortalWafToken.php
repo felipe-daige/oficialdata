@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\PortalTransparencia;
 
 use App\Services\Captcha\CapSolver;
+use App\Support\Egresso\Egresso;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -54,7 +55,7 @@ class PortalWafToken
             return null;
         }
 
-        $token = $this->solver()->resolverAwsWaf(self::PAGINA, (array) config('rpa.proxy'));
+        $token = $this->solver()->resolverAwsWaf(self::PAGINA, Egresso::para('portal_transparencia_waf')->campos() ?? []);
 
         if (! is_string($token) || $token === '') {
             Log::warning('portal da transparência: AWS WAF não resolvido');
