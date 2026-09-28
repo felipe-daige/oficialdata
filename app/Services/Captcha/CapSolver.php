@@ -254,7 +254,8 @@ class CapSolver
      *
      * 🔴 **O proxy tem de ser o MESMO por onde o navegador sai.** Token de hCaptcha nasce amarrado
      * ao endereço: resolver por um IP e navegar por outro devolve token bem formado que a origem
-     * recusa — falha silenciosa, cara de "senha errada". Quem chama passa `config('rpa.proxy')`.
+     * recusa — falha silenciosa, cara de "senha errada". Quem chama passa os campos da MESMA saída
+     * por onde navega (`App\Support\Egresso::para(...)->campos()`).
      *
      * `$invisivel` espelha o `render=explicit` da origem: no gov.br o widget não aparece até o
      * submit, e marcar errado muda o desafio que o CapSolver resolve.

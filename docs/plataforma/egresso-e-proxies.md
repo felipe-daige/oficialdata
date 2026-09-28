@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-27
+atualizado: 2026-09-28
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -15,17 +15,62 @@ tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 > Foi exatamente o que a migração de 2026-09-06 (Hetzner/Alemanha → Hostinger/São Paulo) provou, e
 > as duas surpresas vieram em direções opostas.
 
-## 1. Os dois proxies, que não são a mesma coisa
+## 1. Os quatro egressos, que não são a mesma coisa
 
-Confundi-los custa tempo: eles servem camadas diferentes e se ligam por variáveis diferentes.
+Confundi-los custa tempo: cada um serve uma camada, tem variáveis próprias no `.env` e passa (ou
+não) em origens diferentes. Os três do IPRoyal são **produtos distintos, com credenciais distintas**,
+mesmo quando o host é o mesmo.
 
-| | **Proxy do NAVEGADOR** | **Proxy RESIDENCIAL** |
+| | **Navegador** | **IPRoyal residencial** | **IPRoyal mobile** | **IPRoyal ISP (estático)** |
+|---|---|---|---|---|
+| Variáveis | `RPA_PROXY_ATIVO`, `RPA_PROXY_SERVIDOR` | `RPA_PROXY_RESIDENCIAL_*` | `RPA_PROXY_MOBILE_*` | `RPA_PROXY_ISP_*` |
+| Endereço | nó Oracle de IP fixo em SP | `geo.iproyal.com:12321`, IP rotativo | `geo.iproyal.com:12321`, IP de operadora 4G/5G | **IP fixo** `85.120.13.46:12323` (1 IP shared, Reino Unido) |
+| Quem usa | o Chrome do contêiner de RPA (navegador inteiro) | o cliente HTTP do Laravel (`App\Support\ProxyResidencial`), por requisição | **ninguém ainda**, sem chave em `config/` | o nó `rpa-crf` (CRF FGTS), via `RPA_CRF_PROXY_*` no compose |
+| País/sessão | — | sufixo da senha (`_country-br_session-…`) | sufixo da senha, igual ao residencial | não tem: o IP é fixo |
+| `.gov` / banco | — | 🔴 `.gov` barrado (nível 2: KYC + US$ 500); bancos liberados pelo KYC | 🔴 igual ao residencial | ✅ **o KYC sozinho libera `.gov` e bancos** |
+| Chrome com senha | — | ❌ derruba o CONNECT anônimo: exige a ponte `proxy-local.js` | não medido (mesmo host do residencial: provavelmente igual) | ✅ `page.authenticate` funciona |
+| Estado hoje | **DESLIGADO** desde 2026-09-06 | **LIGADO** (CNDT, TRTs — §3) | reserva, sem consumidor | **LIGADO** (CRF FGTS — §3.4); renova em 2026-10-27 |
+
+**Qual usar numa fonte nova:** HTTP simples que só precisa de IP brasileiro → residencial.
+Origem `.gov` que barra datacenter → ISP. O mobile fica de reserva para o dia em que uma origem
+barrar também o IP de provedor do ISP. Não criar uma quinta montagem: residencial e mobile
+reaproveitam `ProxyResidencial` (chave própria em `config/rpa.php`), e o ISP é endereço fixo.
+
+### 1.1 Quem sai por qual egresso — FONTE ÚNICA (gerada do código em 2026-09-28)
+
+**Regra: nenhuma consulta monta proxy fora de `App\Support\Egresso`** (§5). A tabela abaixo é
+gerada por `php artisan egresso:tabela --markdown` no `app-1`, e o `ArquiteturaEgressoTest` falha se
+ela divergir do código ou se algum arquivo de `app/` montar proxy por conta própria. Mudou egresso?
+Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
+
+<!-- egresso:tabela -->
+| Saída efetiva | Pontos |
+|---|---|
+| **isp** | `crf_fgts` (compose) |
+| **oracle** | `portal_transparencia_waf` |
+| **residencial** | `cndt` · `tjgo_projudi_processos` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjsp_esaj_porta_eproc` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
+| **direto** | todo o resto |
+<!-- /egresso:tabela -->
+
+| Saída | Cobrança | Onde se declara |
 |---|---|---|
-| Variáveis | `RPA_PROXY_ATIVO`, `RPA_PROXY_SERVIDOR` | `RPA_PROXY_RESIDENCIAL_*` |
-| Quem usa | o Chrome dentro do contêiner de RPA | o cliente HTTP do Laravel |
-| Como se aplica | flag `--proxy-server` no lançamento — vale para **o navegador inteiro**, não dá para escolher por fonte | por requisição, decidido em código |
-| Fornecedor | nó Oracle de IP fixo em São Paulo | IPRoyal, saída residencial `country-br` |
-| Estado hoje | **DESLIGADO** desde 2026-09-06 | **LIGADO**, e necessário — ver §4 |
+| **residencial** (IPRoyal) | por GB — `php artisan egresso:consumo` mostra o gasto por origem | `RPA_CNDT_VIA_PROXY_RESIDENCIAL`; `via_proxy_residencial` por portal (eproc, PJe — default ligado no PJe); Projudi e porta do eproc do TJSP no `Catalogo` |
+| **isp** (IPRoyal estático) | por IP/mês (US$ 2,80, renova 2026-10-27) | compose: `RPA_PROXY_ISP_*` → `RPA_CRF_PROXY_*` do nó `rpa-crf` |
+| **mobile** (IPRoyal) | por GB | nenhuma fonte — só via `EGRESSO_SOBREPOR` |
+| **oracle** (navegador, SP) | fixo | `via_proxy` por portal (e-SAJ, eproc) e `TJRJ_CERTIDOES_VIA_PROXY` — **desligada** (`RPA_PROXY_ATIVO=false`), então esses saem direto. O captcha do WAF do Portal da Transparência a usa sem olhar `ativo` (congelado, §5.3) |
+
+⚠️ **Furos, conferidos em 2026-09-28:**
+
+1. ~~Banda paga desnecessária no e-SAJ~~ — **não existe.** O `via_proxy` do e-SAJ é a ORACLE, não o
+   residencial; com a Oracle desligada desde 2026-09-06, os seis e-SAJ já saem direto. Só a porta
+   do eproc do TJSP gasta residencial.
+2. **`ProxyResidencial::fontesDependentes()` não lista Projudi.** O corte conjunto por falta de saldo
+   no IPRoyal (`RECUSA_SEM_SALDO`) deixa o Projudi de fora: ele falharia um a um em vez de sair junto
+   da vitrine. Correção em andamento (derivar do `Egresso`).
+3. **Token do WAF resolvido por um IP e usado por outro.** O CapSolver resolve o `aws-waf-token`
+   pela Oracle, mas quem navega com ele é o Chrome do `rpa-1`, que sai direto. Pelo próprio
+   docblock do `PortalWafToken`, token de IP diferente é recusado em silêncio — o comprovante
+   oficial da CGU pode estar falhando desde 2026-09-06. Não medido.
 
 🔴 **No IPRoyal, país, sessão e validade são SUFIXOS DA SENHA**
 (`<senha>_country-br_session-<id>_lifetime-30m`), não parâmetros de URL. Mandados como querystring
@@ -92,7 +137,8 @@ trava a tabela para ninguém a mudar sem medir.
 
 `www2.tjal`, `esaj.tjce`, `esaj.tjac`, `consultasaj.tjam`, `esaj.tjms`, `esaj.tjsp`, `eproc1g.trf6`
 e `eproc2g.trf6` responderam `200` **direto** no caminho de consulta. Eles ainda carregam
-`via_proxy => true` na config por medição antiga; **não foram alterados**.
+`via_proxy => true` na config por medição antiga — e, como `via_proxy` é a Oracle (desligada desde
+2026-09-06), **já saem direto na prática** (conferido no código em 2026-09-28, §1.1).
 
 🔴 **`eproc1g.tjrj.jus.br` (2026-09-17): `403` que parece de egresso e é de NÓ.** Direto e pelo
 proxy residencial a resposta alternava `200`/`403` na mesma proporção. Testando cada IP do DNS com
@@ -192,7 +238,7 @@ Depois de mexer em qualquer gate: `config:cache` em **todos** os contêineres (a
 worker — `bootstrap/cache` não é bind-mount) e `queue:restart`. Mexeu no `.env` do navegador?
 `docker compose up -d --force-recreate rpa`, porque a env vem do compose, não do arquivo.
 
-## 5. Componente central de egresso — spec (2026-09-28, em implementação)
+## 5. Componente central de egresso — spec (2026-09-28, implementado)
 
 **Problema.** Cada provider decide o proxy do seu jeito: `via_proxy` no e-SAJ e no eproc (que é a
 **Oracle**, não o residencial), `via_proxy_residencial` no eproc/PJe, env na CNDT, obrigatório no
@@ -295,6 +341,10 @@ próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do ep
 conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
 
 ## 6. Log
+
+- **2026-09-28** — Componente central (`App\Support\Egresso`, §5) no ar: CNDT, PJe, eproc, e-SAJ, Projudi, TJRJ certidões e WAF migrados sem mudar egresso (caracterização + tabela idêntica ao baseline de produção). §1.1 passa a ser gerada; e-SAJ confirmado direto; contador de bytes por origem (`egresso:consumo`).
+
+- **2026-09-28** — §1 passa a listar os QUATRO egressos (navegador + residencial, mobile e ISP do IPRoyal), cada um com variáveis próprias no `.env`, e o que cada um alcança.
 
 - **2026-09-27** — CRF FGTS (§3.4): CAIXA barra datacenter (VPS SP e Hetzner) no Azion, e o IPRoyal
   (residencial e mobile) recusa o domínio no próprio proxy. Proxy mobile registrado no `.env`, sem consumidor. Mesmo dia: destravado pelo proxy ISP (Chrome real passa Azion + ShieldSquare, fluxo sem captcha).

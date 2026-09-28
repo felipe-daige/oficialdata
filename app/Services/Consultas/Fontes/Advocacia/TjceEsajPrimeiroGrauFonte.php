@@ -29,8 +29,9 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *
  * ✅ **Remedido em 2026-09-10, do host de São Paulo: responde DIRETO, sem proxy.** A produção saiu
  * da Alemanha em 2026-09-06, e a relação por `DOCPARTE` sai idêntica pelas duas rotas (TJCE 431 e
- * TJAC 10, exatos, batendo com a medição de 2026-09-02). `via_proxy` segue LIGADO por decisão de
- * operação — desligar é mudança de comportamento e o proxy funciona —, não por falta de rota.
+ * TJAC 10, exatos, batendo com a medição de 2026-09-02). `via_proxy` segue declarado, mas aponta
+ * para a Oracle (`RPA_PROXY_*`), desligada desde 2026-09-06: na prática sai DIRETO (conferido em
+ * 2026-09-28 — `App\Support\Egresso`, `docs/plataforma/egresso-e-proxies.md` §1.1).
  */
 class TjceEsajPrimeiroGrauFonte extends EsajProcessosFonteBase
 {

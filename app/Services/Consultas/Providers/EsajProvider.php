@@ -46,8 +46,9 @@ use Illuminate\Support\Str;
  * 2026-09-06 a produção está em São Paulo, e remedido em 2026-09-10 **sem proxy nenhum**, do host
  * novo: os quatro portais respondem `200` com DNS em 0,02–0,37 s, e a relação por `DOCPARTE` sai
  * igual pelas duas rotas (TJCE 431 e TJAC 10, exatos, batendo com a medição paga de 2026-09-02).
- * O `via_proxy => true` continua ligado por decisão consciente: desligar é mudar comportamento de
- * produção, e o proxy funciona. Ver `docs/produtos/monitoramento-processos/esaj-direto.md`.
+ * O `via_proxy => true` continua declarado, mas aponta para a Oracle (`RPA_PROXY_*`), desligada
+ * desde 2026-09-06: na prática os seis saem DIRETO (conferido em 2026-09-28 — `App\Support\Egresso`).
+ * Ver `docs/produtos/monitoramento-processos/esaj-direto.md`.
  *
  * ⚠️ **Não generalize "somos BR agora, tira o proxy".** A CNDT mede o INVERSO: o TST responde ao IP
  * alemão e dá 5/5 timeouts ao IP do datacenter brasileiro. O eixo é o ASN de saída, não o país —
@@ -1231,23 +1232,6 @@ class EsajProvider implements ConsultaProvider
         return preg_match('/^[a-z0-9]+$/i', $caderno) === 1 ? $caderno : $padrao;
     }
 
-    /**
-     * Saída pelo BRASIL, reusando a MESMA VM do RPA (`config/rpa.php` → `RPA_PROXY_*`).
-     *
-     * 🔴 **Medido em 2026-09-01, e é o motivo de este método existir:** o TJSP aceita IP
-     * estrangeiro (`200` direto do host alemão), mas os demais e-SAJ NÃO. `www2.tjal.jus.br` e
-     * `consultasaj.tjam.jus.br` RESOLVEM o DNS daqui e depois estouram o tempo na conexão; pelo
-     * proxy de São Paulo, os dois respondem `200` na hora (TJAL: 2.000 processos, mesmo parser).
-     * É o mesmo padrão que `docs/plataforma/rpa/junta-comercial-ro.md` já registrou para portal de
-     * governo estadual.
-     *
-     * ⚠️ Por isso o proxy é **por tribunal** (`via_proxy` na config), não global: pendurar o TJSP
-     * — que responde direto e é o maior acervo do país — numa VM que pode cair seria trocar
-     * disponibilidade por nada.
-     *
-     * Devolve `null` quando o proxy está desligado; quem chamou segue direto, e o tribunal que
-     * precisava dele vira `retry` em vez de "nada consta".
-     */
     /**
      * Roda uma chamada à porta do eproc com a saída de rede presa a ela, e solta no fim.
      *

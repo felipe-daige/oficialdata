@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\Captcha\TwoCaptcha;
 use App\Services\Jucer\JucerLoginService;
 use App\Services\Rpa\RpaClient;
+use App\Support\Egresso\Egresso;
 use Illuminate\Console\Command;
 
 /**
@@ -36,9 +37,8 @@ class JucerSmokeLoginCommand extends Command
 
     public function handle(RpaClient $rpa, TwoCaptcha $captcha, JucerLoginService $login): int
     {
-        $proxy = config('rpa.proxy');
-
-        if (! ($proxy['ativo'] ?? false) || blank($proxy['host'] ?? null)) {
+        // Exige a saída BR (Oracle) ligada — ponto `jucer_smoke` em App\Support\Egresso.
+        if (Egresso::para('jucer_smoke')->tipo !== 'oracle') {
             $this->error('RPA_PROXY_* não está configurado. Sem saída de rede no Brasil este login não passa.');
 
             return self::FAILURE;

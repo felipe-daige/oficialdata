@@ -9,7 +9,8 @@ namespace App\Services\Api;
  * vendia, ABRE um estado que não havia a preço nenhum. Primeiro tribunal da família aberto assim
  * (2026-09-02).
  *
- * ⚠️ Sai pelo proxy BR (`via_proxy` na config do portal). A razão original — do host ALEMÃO a conexão não
+ * ⚠️ Declara `via_proxy` (a Oracle, desligada desde 2026-09-06 — na prática sai direto; ver
+ * `App\Support\Egresso`). A razão original — do host ALEMÃO a conexão não
  * completa. O parsing é o mesmo do TJSP — markup idêntico, nenhum ajuste no `ProcessoParser`.
  */
 class EspecificacaoProcessosTjalPrimeiroGrau extends EspecificacaoEsajProcessos

@@ -13,7 +13,7 @@ final class Catalogo
     /** Pontos que não são fonte do FonteRegistry mas saem para a rede. */
     public static function auxiliares(): array
     {
-        $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts'];
+        $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts', 'jucer_smoke'];
 
         foreach ((array) config('consultas.providers.esaj.portais', []) as $tribunal => $portal) {
             if (is_array($portal) && isset($portal['consulta_unificada'])) {
@@ -73,6 +73,8 @@ final class Catalogo
             // O CapSolver recebe `rpa.proxy` CRU e NÃO olha `ativo` (congelado — decisão pendente).
             'portal_transparencia_waf' => new Declaracao('captcha', ['oracle'], exigeAtivo: false),
             'crf_fgts' => new Declaracao('certidoes', ['isp'], onde: 'compose'),
+            // `jucer:smoke-login` só roda com a saída BR ligada (gate, não requisição própria).
+            'jucer_smoke' => new Declaracao('rpa', ['oracle']),
             'rpa_navegador' => new Declaracao('rpa', ['oracle'], onde: 'compose'),
             default => new Declaracao('outros'),
         };

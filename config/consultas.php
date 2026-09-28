@@ -192,9 +192,9 @@ return [
              * ⚠️ **Essa justificativa caducou em 2026-09-06**, quando a produção mudou para São
              * Paulo. Remedido em 2026-09-10 do host novo, SEM proxy: TJAL, TJCE, TJAC e TJAM
              * respondem `200` com DNS em 0,02–0,37 s, e a relação por `DOCPARTE` sai idêntica pelas
-             * duas rotas (TJCE 431 · TJAC 10, exatos). Os `via_proxy => true` abaixo seguem ligados
-             * de propósito — desligar é mudança de comportamento e o proxy funciona —, mas quem os
-             * ler não deve procurar DNS quebrado: não há mais.
+             * duas rotas (TJCE 431 · TJAC 10, exatos). Os `via_proxy => true` abaixo apontam para
+             * a Oracle (`RPA_PROXY_*`), desligada desde 2026-09-06 — na prática saem DIRETO
+             * (`App\Support\Egresso`, §1.1 de docs/plataforma/egresso-e-proxies.md).
              *
              * 🔴 **Estar no Brasil NÃO dispensa proxy em geral.** A CNDT mede o inverso (TST aceita
              * o IP alemão e dá 5/5 timeouts ao IP do datacenter BR): o eixo é o ASN de saída, não o

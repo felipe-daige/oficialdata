@@ -464,7 +464,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte,
             // TJAL: aqui a família não troca origem, ABRE cobertura — Alagoas não existe no
             // catálogo da InfoSimples, então não havia como monitorar processo daqui a preço
-            // nenhum. Exige o proxy BR (`via_proxy` na config); o TJSP não.
+            // nenhum. Declara `via_proxy` (Oracle, desligada: sai direto — App\Support\Egresso).
             new \App\Services\Consultas\Fontes\Advocacia\TjalEsajPrimeiroGrauFonte,
             /*
              * TJCE, TJAC e TJAM — 2026-09-02, mesmo motor e mesma natureza do TJAL: cobertura

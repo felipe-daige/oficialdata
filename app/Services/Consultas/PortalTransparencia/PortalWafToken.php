@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\Log;
  *
  * ⚠️ **O proxy é o mesmo dos dois lados.** O token nasce amarrado ao endereço que o resolveu
  * (mesma regra do hCaptcha da JUCER e do Turnstile do TJSP, ver `config/rpa.php`), então quem
- * resolve e quem navega saem por `config('rpa.proxy')`. Endereços diferentes dão token bem formado
+ * resolve e quem navega deveriam sair pela mesma saída (ponto `portal_transparencia_waf` em
+ * `App\Support\Egresso`). Endereços diferentes dão token bem formado
  * que a origem recusa em silêncio.
  */
 class PortalWafToken
