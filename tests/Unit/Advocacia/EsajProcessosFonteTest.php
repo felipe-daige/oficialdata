@@ -279,17 +279,15 @@ it('não afirma um total que não tem quando a relação está truncada', functi
  * (maior acervo do país) numa VM que pode cair seria trocar disponibilidade por nada, então o
  * proxy é declarado POR TRIBUNAL e não globalmente.
  *
- * ⚠️ Testado por reflexão porque `Http::fake` **não grava as options** da requisição: o segundo
- * argumento do callback de `assertSent` é a RESPONSE, não o array de opções. Como a montagem da
- * URL do proxy é função pura, exercitá-la direto é mais honesto que inferi-la de um efeito que o
- * fake não expõe.
+ * A montagem da URL é função pura de App\Support\Egresso (por onde a requisição realmente sai
+ * está travado em `EgressoCaracterizacaoTest`, que lê o `proxy` de cada requisição no fake).
  */
 function esajProxyDe(EsajProvider $provider): ?string
 {
-    $metodo = new ReflectionMethod($provider, 'proxyBr');
-    $metodo->setAccessible(true);
+    // Desde 2026-09-28 a URL sai de App\Support\Egresso: o `via_proxy` do portal declara a Oracle.
+    config()->set('consultas.providers.esaj.portais.tjal', ['url' => 'https://tjal.test', 'via_proxy' => true]);
 
-    return $metodo->invoke($provider);
+    return App\Support\Egresso\Egresso::para('tjal_esaj_primeiro_grau')->url();
 }
 
 it('monta a URL do proxy escapando a credencial', function () {

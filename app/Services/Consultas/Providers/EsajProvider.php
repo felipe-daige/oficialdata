@@ -9,7 +9,7 @@ use App\Services\Consultas\Eproc\FichaParser;
 use App\Services\Consultas\Esaj\ProcessoParser;
 use App\Services\Consultas\Providers\Concerns\ColetaPaginasDaOrigem;
 use App\Support\Documento;
-use App\Support\ProxyResidencial;
+use App\Support\Egresso\Egresso;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -38,7 +38,7 @@ use Illuminate\Support\Str;
  * paga 1 GB de VPS e uma fila por uma requisição de 1,8 s.
  *
  * ⚠️ **Proxy é POR TRIBUNAL, e a maioria não precisa dele.** Quem precisa declara `via_proxy` na
- * config. Ver `proxyBr()`.
+ * config. Ver `App\Support\Egresso`.
  *
  * 🔴 **A justificativa original do `via_proxy` MORREU com a migração, e a config ainda não sabe.**
  * Ela dizia que `www2.tjal.jus.br` e `consultasaj.tjam.jus.br` não resolviam o DNS "daqui" e
@@ -122,6 +122,9 @@ class EsajProvider implements ConsultaProvider
      */
     private ?array $saidaEproc = null;
 
+    /** Ponto de egresso da consulta corrente (chave da fonte), para `App\Support\Egresso`. */
+    private string $ponto = '';
+
     public function __construct(
         private ProcessoParser $parser = new ProcessoParser,
         private FichaParser $eproc = new FichaParser,
@@ -151,6 +154,10 @@ class EsajProvider implements ConsultaProvider
             // ciclo de retry contra um endereço que não existe.
             return new RespostaProvider('fatal', 0, [], "e-SAJ sem portal configurado para `{$slug}`.", billable: false, price: 0.0);
         }
+
+        // Ponto de egresso no formato da chave da fonte: esaj/tjsp/primeiro-grau → tjsp_esaj_primeiro_grau.
+        $partes = explode('/', trim($slug, '/'));
+        $this->ponto = $partes[1].'_esaj_'.str_replace('-', '_', $partes[2]);
 
         $this->timeoutPortal = self::timeoutDoPortal($portal);
 
@@ -606,7 +613,7 @@ class EsajProvider implements ConsultaProvider
                 ->asForm()
                 ->withOptions(['cookies' => $jar]);
 
-            if (($proxy = $this->saidaEproc['url'] ?? $this->proxyBr()) !== null) {
+            if (($proxy = $this->saidaEproc['url'] ?? Egresso::para($this->ponto)->url()) !== null) {
                 $cliente = $cliente->withOptions(['proxy' => $proxy]);
             }
 
@@ -1081,7 +1088,7 @@ class EsajProvider implements ConsultaProvider
                 // não pode é o jar sobreviver à requisição seguinte.
                 ->withOptions(['cookies' => $jar ?? new CookieJar]);
 
-            if ($viaProxy && ($proxy = $this->saidaEproc['url'] ?? $this->proxyBr()) !== null) {
+            if ($viaProxy && ($proxy = $this->saidaEproc['url'] ?? Egresso::para($this->ponto)->url()) !== null) {
                 $cliente = $cliente->withOptions(['proxy' => $proxy]);
             }
 
@@ -1285,41 +1292,12 @@ class EsajProvider implements ConsultaProvider
      */
     private function saidaDoEproc(): ?array
     {
-        if (($url = $this->proxyBr()) !== null) {
-            return ['url' => $url, 'campos' => [
-                'tipo' => (string) config('rpa.proxy.tipo', 'http'),
-                'host' => (string) config('rpa.proxy.host'),
-                'porta' => (int) config('rpa.proxy.porta'),
-                'usuario' => (string) config('rpa.proxy.usuario', ''),
-                'senha' => (string) config('rpa.proxy.senha', ''),
-            ]];
-        }
+        // A cadeia (Oracle se ligada, senão residencial com sessão NOVA por chamada, senão recusa)
+        // mora no App\Support\Egresso\Catalogo, ponto `<tribunal>_esaj_porta_eproc`.
+        $tribunal = explode('_esaj_', $this->ponto)[0];
+        $saida = Egresso::para($tribunal.'_esaj_porta_eproc', Str::random(10));
 
-        $sessao = Str::random(10);
-        $url = ProxyResidencial::url($sessao);
-        $campos = ProxyResidencial::campos($sessao);
-
-        return ($url === null || $campos === null) ? null : ['url' => $url, 'campos' => $campos];
-    }
-
-    private function proxyBr(): ?string
-    {
-        if (! (bool) config('rpa.proxy.ativo', false)) {
-            return null;
-        }
-
-        $host = (string) config('rpa.proxy.host', '');
-        $porta = (int) config('rpa.proxy.porta', 0);
-
-        if ($host === '' || $porta === 0) {
-            return null;
-        }
-
-        $usuario = (string) config('rpa.proxy.usuario', '');
-        $senha = (string) config('rpa.proxy.senha', '');
-        $credencial = $usuario === '' ? '' : rawurlencode($usuario).':'.rawurlencode($senha).'@';
-
-        return sprintf('%s://%s%s:%d', (string) config('rpa.proxy.tipo', 'http'), $credencial, $host, $porta);
+        return ($saida->recusa() || ($url = $saida->url()) === null) ? null : ['url' => $url, 'campos' => $saida->campos()];
     }
 
     /** Pausa entre requisições à mesma origem pública. */
