@@ -5,7 +5,7 @@ owner: Claude
 tags: [ceat, trt, pje, certidao, caminho-direto]
 ---
 
-# CEAT Digital dos TRTs por caminho direto
+# CEAT dos TRTs por caminho direto (digital e física)
 
 ## Contexto
 
@@ -33,7 +33,44 @@ egresso dele está de pé (`Egresso::pronto('trt{n}_pje_certidoes')`). Senão a 
 - **Saída de emergência:** tirar `ceat_trt_digital_direta` da lista de liberadas + `config:cache`
   em app/worker/scheduler + `queue:restart` (conferir PID). Sem deploy.
 
-## 🔴 Só o acervo ELETRÔNICO — a `ceat_trt` física segue na revenda
+## CEAT "física" (`ceat_trt`) — `ceat_trt_direta`, um sistema por TRT
+
+A `ceat_trt` não tem contrato único: cada TRT emite a CEAT oficial no SEU sistema. A fonte direta
+é uma só (`CeatTrtDiretaFonte`, preço da vendida) e o provider `ceat_direta`
+(`CeatDiretaProvider`) roteia por tribunal. Todas as estratégias devolvem o mesmo `data[0]`
+(veredito, número, código, emissão, validade, `acervo`, documento certificado × consultado,
+processos por vara, PDF). TRT sem estratégia = a revenda segue.
+
+| Estratégia | TRTs | Sistema | Acervo | Captcha / egresso |
+|---|---|---|---|---|
+| `pje` | 4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 23, 24 | app de certidões do PJe (a CEAT oficial do tribunal É ele; a revenda já entregava esse documento). TRT24: selo "100% PJe" — não há acervo físico | eletrônico | como a digital |
+| `legado` | 1 | `ceat.trt1.jus.br` (JSF "feitosTrabalhistas") | **só físico** (SAPWeb) | reCAPTCHA Enterprise caixa visível, CapSolver pela mesma sessão residencial |
+| `legado` | 3 | `certidao.trt3.jus.br` (mesmo sistema) | físico (SIAP1/2) + PJe | imagem 5 chars, direto |
+| `trt2` | 2 | `aplicacoes10.trt2.jus.br/certidao_trabalhista_eletronica` | **só físico** | sem captcha, direto; exige o NOME do alvo |
+| `trt15` | 15 | `ceat.trt15.jus.br/ceat/certidaoAction.seam` (RichFaces) | físico + eletrônico | CONTA em imagem; residencial |
+
+- 🔴 **Seção "só pelo nome" = possível homônimo** (TRT1 e TRT2 imprimem processos de réus SEM
+  CPF/CNPJ achados pela grafia do nome). Fica fora do total e de `processos_cnpj`, num grupo
+  rotulado, e a mensagem avisa.
+- TRT15: POST na URL LIMPA — o `;jsessionid=` do action conflita com o cookie do balanceador (302
+  e sessão perdida). O OCR da conta devolve ora a expressão, ora o resultado.
+- PDFs lidos pelo extrator PHP (texto achatado, acento vira `?`) — regex tolerante, sem depender
+  da ordem das linhas.
+
+### Faltam (sistema próprio com o físico)
+
+| TRT | Achado em 2026-09-28 |
+|---|---|
+| 5 | `trt5.jus.br/certidao-eletronica/1` — `403` no IPv4 e `202` vazio pelo residencial: desafio JS do AWS WAF |
+| 7 | `portaldeservicos.trt7.jus.br` (físicos) — `200` pelo residencial |
+| 8 | "Autos Físicos" no portal (2025) — URL a achar |
+| 11 | portal → Sociedade/Serviços/CEAT — URL a achar |
+| 18 | página do portal não respondeu |
+| 20 | `trt20.jus.br` certidões — `200` pelo residencial, reCAPTCHA v2 |
+| 21 | `apps.trt21.jus.br/certidao-web/` — `405` com captcha |
+| 22 | `siscle.trt22.jus.br/CEAT/` (APT físico + PJe) — `404` nesse caminho |
+
+## 🔴 CEAT Digital: só o acervo ELETRÔNICO
 
 A certidão imprime *"Esta certidão não contempla processos físicos, nem processos arquivados
 definitivamente"*, e lista as classes do polo passivo cobertas no 1º e 2º grau. Por isso o par do
@@ -99,7 +136,8 @@ mesmo contrato, só barra o nosso IPv4.
 - [ ] Vitrine da `ceat_trt_digital` ainda descreve a cobertura da revenda (TRT2/7/10 —
       `EscopoConsulta`, textos da fonte vendida).
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
-- [ ] Física (`ceat_trt`): sem caminho direto; cada TRT guarda o físico em sistema próprio.
+- [x] Física: `ceat_trt_direta` no ar em 16 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
+- [ ] Física nos TRTs 5, 7, 8, 11, 18, 20, 21, 22 (tabela acima).
 
 ## Testes
 
@@ -119,3 +157,7 @@ derruba 3.
 - **2026-09-28** — Os 24 TRTs: egresso residencial por tribunal nos 12 que barram o IPv4 e captcha
   lido do `/propriedades` (reCAPTCHA no TRT16). Smoke real, raiz do BB: TRT16 (reCAPTCHA, 49 s),
   TRT1, 2, 4, 13, 22 (residencial, 17–110 s) — 6 de 6 emitidas.
+- **2026-09-28** — CEAT física direta (`ceat_trt_direta` + roteador `ceat_direta`): app do PJe nos
+  11 TRTs em que ele é a CEAT oficial; legado JSF no TRT1 (só físico, reCAPTCHA Enterprise) e TRT3
+  (físico + PJe); sistema próprio do TRT2 (físico, sem captcha) e do TRT15 (físico + eletrônico,
+  captcha de conta). Smokes reais com o BB e o CNPJ da casa em todos.

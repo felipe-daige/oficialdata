@@ -673,10 +673,11 @@ return [
             ))))),
             // TRTs cuja CEAT OFICIAL (a `ceat_trt`, "física") é o próprio app do PJe — a revenda já
             // entregava ele (4, 6, 10, 12, 17, 23 medidos nas respostas reais; 9, 13, 14, 16, 19 pela
-            // página oficial do tribunal). Os de sistema próprio com físico ficam fora.
+            // página oficial do tribunal) — ou cujo acervo É todo PJe (24: selo "100% PJe" no portal;
+            // a certidão própria dele pesquisa o mesmo acervo). Os de sistema próprio com físico ficam fora.
             'trts_ceat_oficial' => array_values(array_filter(array_map('intval', explode(',', (string) env(
                 'PJE_CERTIDOES_TRTS_CEAT_OFICIAL',
-                '4,6,9,10,12,13,14,16,17,19,23',
+                '4,6,9,10,12,13,14,16,17,19,23,24',
             ))))),
         ],
 
