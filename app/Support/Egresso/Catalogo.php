@@ -20,6 +20,10 @@ final class Catalogo
         foreach ((array) config('consultas.providers.pje_certidoes.trts', []) as $trt) {
             $pontos[] = 'trt'.(int) $trt.'_pje_certidoes';
         }
+        if (config('consultas.providers.ceat_trt2_fisico.ativo')) {
+            $pontos[] = 'trt2_ceat_fisico';
+        }
+
         foreach (array_keys((array) config('consultas.providers.ceat_legado.portais', [])) as $trt) {
             $pontos[] = 'trt'.(int) $trt.'_ceat_legado';
         }

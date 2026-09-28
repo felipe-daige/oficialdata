@@ -12,6 +12,7 @@ use App\Support\Egresso\Egresso;
  *
  *   `legado` — sistema "feitosTrabalhistas" que alcança o físico ({@see CeatLegadoProvider})
  *   `pje`    — TRT cuja CEAT oficial É o app de certidões do PJe ({@see PjeCertidoesProvider})
+ *   `trt2`   — sistema próprio do TRT2 com o acervo físico ({@see CeatTrt2FisicoProvider})
  *
  * Todas as estratégias devolvem o MESMO `data[0]` (veredito, código, emissão, validade, trt, acervo,
  * documento certificado × consultado, processos por vara, comprovante), então a fonte normaliza uma
@@ -29,6 +30,7 @@ class CeatDiretaProvider implements ConsultaProvider
     {
         return match (true) {
             isset(CeatLegadoProvider::portais()[$trt]) => 'legado',
+            $trt === 2 && (bool) config('consultas.providers.ceat_trt2_fisico.ativo', false) => 'trt2',
             in_array($trt, array_map('intval', (array) config('consultas.providers.pje_certidoes.trts_ceat_oficial', [])), true)
                 && in_array($trt, PjeCertidoesProvider::trtsAtendidos(), true) => 'pje',
             default => null,
@@ -40,6 +42,7 @@ class CeatDiretaProvider implements ConsultaProvider
     {
         return match (self::estrategia($trt)) {
             'legado' => Egresso::pronto(CeatLegadoProvider::ponto($trt)),
+            'trt2' => Egresso::pronto(CeatTrt2FisicoProvider::PONTO),
             'pje' => Egresso::pronto(PjeCertidoesProvider::ponto($trt)),
             default => false,
         };
@@ -51,6 +54,7 @@ class CeatDiretaProvider implements ConsultaProvider
 
         return match (self::estrategia($trt)) {
             'legado' => app(CeatLegadoProvider::class)->consultar('ceat-legado/emitir', $params),
+            'trt2' => app(CeatTrt2FisicoProvider::class)->consultar('ceat-trt2/emitir', $params),
             'pje' => app(PjeCertidoesProvider::class)->consultar('pje-certidoes/ceat', $params),
             default => new RespostaProvider('fatal', 0, ['errors' => ['TRT sem caminho direto para a CEAT.'], 'data' => []],
                 'TRT sem caminho direto para a CEAT. Nada foi cobrado.', billable: false, price: 0.0),

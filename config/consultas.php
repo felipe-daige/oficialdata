@@ -698,6 +698,14 @@ return [
             'trts_residencial' => [1],
         ],
 
+        // CEAT do acervo FÍSICO do TRT2 no sistema próprio do tribunal (sem captcha, IPv4 direto).
+        // Medido em 2026-09-28. Ver docs/plataforma/camada-consultas/ceat-trt-direta.md.
+        'ceat_trt2_fisico' => [
+            'ativo' => (bool) env('CEAT_TRT2_FISICO_ATIVO', true),
+            'base' => env('CEAT_TRT2_FISICO_URL', 'https://aplicacoes10.trt2.jus.br'),
+            'timeout' => (int) env('CEAT_TRT2_FISICO_TIMEOUT', 120),
+        ],
+
         'stj_certidoes' => [
             'url' => env('STJ_CERTIDOES_URL', 'https://processo.stj.jus.br'),
             'timeout' => (int) env('STJ_CERTIDOES_TIMEOUT', 60),

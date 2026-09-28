@@ -49,7 +49,19 @@ class CeatTrtDiretaFonte extends CeatDigitalTrtDiretaFonte
 
         return $trt !== null
             && in_array(strlen($documento), [11, 14], true)
-            && CeatDiretaProvider::pronta($trt);
+            && CeatDiretaProvider::pronta($trt)
+            // O sistema do TRT2 pesquisa pelo documento E pelo nome — sem nome, não há pedido.
+            && (CeatDiretaProvider::estrategia($trt) !== 'trt2' || $this->nomeDoAlvo($alvo) !== '');
+    }
+
+    public function params(array $alvo): array
+    {
+        return parent::params($alvo) + ['nome' => $this->nomeDoAlvo($alvo)];
+    }
+
+    private function nomeDoAlvo(array $alvo): string
+    {
+        return trim((string) ($alvo['razao_social'] ?? $alvo['nome'] ?? ''));
     }
 
     public function motivoIndisponivel(array $alvo): string

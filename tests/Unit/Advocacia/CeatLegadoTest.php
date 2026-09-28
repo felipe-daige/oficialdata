@@ -190,3 +190,43 @@ it('roteador: legado vence onde existe; app do PJe onde a CEAT oficial é ele; r
         ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'RJ'])->chave())->toBe('ceat_trt_direta')
         ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'SP', 'municipio' => 'Campinas'])->chave())->toBe('ceat_trt');
 });
+
+it('TRT2 físico: positiva separa raiz do CNPJ (85) do nome (12), número CNJ formatado, validade de 90 dias', function () {
+    $doc = \App\Services\Consultas\PjeCertidoes\CeatTrt2Documento::deTexto(textoLegado2('positiva'));
+
+    expect($doc->ehCertidao())->toBeTrue()
+        ->and($doc->veredito())->toBe(CeatPjeDocumento::POSITIVA)
+        ->and($doc->documento())->toBe('00000000000191')
+        ->and($doc->processosPeloDocumento())->toHaveCount(85)
+        ->and($doc->processosPeloDocumento()[0])->toBe('0278300-45.2006.5.02.0472')
+        ->and($doc->processosPeloNome())->toHaveCount(12)
+        ->and($doc->validade())->toBe(\Carbon\CarbonImmutable::createFromFormat('d/m/Y', (string) $doc->emissao())->addDays(90)->format('d/m/Y'));
+});
+
+it('🔴 TRT2 físico: "NÃO CONSTA" é negativa — o "CONSTAM" não aparece nela', function () {
+    $doc = \App\Services\Consultas\PjeCertidoes\CeatTrt2Documento::deTexto(textoLegado2('negativa'));
+
+    expect($doc->veredito())->toBe(CeatPjeDocumento::NEGATIVA)
+        ->and($doc->numero())->toBe('738549/2026')
+        ->and($doc->documento())->toBe('63112970000107')
+        ->and($doc->processosPeloDocumento())->toBe([]);
+});
+
+it('TRT2 físico: roteador só com o ativo, e a fonte exige o nome do alvo', function () {
+    config()->set('consultas.providers.ceat_trt2_fisico.ativo', true);
+    $fonte = new CeatTrtDiretaFonte;
+    $alvo = ['documento' => '00000000000191', 'uf' => 'SP', 'municipio' => 'Sao Paulo'];
+
+    expect(CeatDiretaProvider::estrategia(2))->toBe('trt2')
+        ->and($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->aplicavelPara([...$alvo, 'razao_social' => 'BANCO DO BRASIL SA']))->toBeTrue()
+        ->and($fonte->params([...$alvo, 'razao_social' => 'BANCO DO BRASIL SA'])['nome'])->toBe('BANCO DO BRASIL SA');
+
+    config()->set('consultas.providers.ceat_trt2_fisico.ativo', false);
+    expect(CeatDiretaProvider::estrategia(2))->toBeNull();
+});
+
+function textoLegado2(string $tipo): string
+{
+    return (string) file_get_contents(base_path("tests/Fixtures/PjeCertidoes/trt2_fisico_{$tipo}.txt"));
+}
