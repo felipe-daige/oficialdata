@@ -671,6 +671,31 @@ return [
                 'PJE_CERTIDOES_TRTS_RESIDENCIAL',
                 '1,2,4,5,7,12,13,14,17,19,21,22',
             ))))),
+            // TRTs cuja CEAT OFICIAL (a `ceat_trt`, "física") é o próprio app do PJe — a revenda já
+            // entregava ele (4, 6, 10, 12, 17, 23 medidos nas respostas reais; 9, 13, 14, 16, 19 pela
+            // página oficial do tribunal). Os de sistema próprio com físico ficam fora.
+            'trts_ceat_oficial' => array_values(array_filter(array_map('intval', explode(',', (string) env(
+                'PJE_CERTIDOES_TRTS_CEAT_OFICIAL',
+                '4,6,9,10,12,13,14,16,17,19,23',
+            ))))),
+        ],
+
+        // CEAT pelo sistema LEGADO "feitosTrabalhistas" (JSF), o que alcança o acervo FÍSICO. Um portal
+        // por TRT, com o captcha e o acervo que a certidão declara (medido em 2026-09-28).
+        // Ver docs/plataforma/camada-consultas/ceat-trt-direta.md.
+        'ceat_legado' => [
+            'timeout' => (int) env('CEAT_LEGADO_TIMEOUT', 150),
+            'custo_captcha_imagem' => 0.015,
+            'custo_captcha_recaptcha' => 0.02,
+            'portais' => [
+                // Só o físico (SAPWeb) — "válido somente se acompanhada da referente às em meio
+                // eletrônico". reCAPTCHA Enterprise caixa visível: token pelo residencial.
+                1 => ['base' => 'https://ceat.trt1.jus.br', 'captcha' => 'recaptcha_enterprise', 'acervo' => 'fisico'],
+                // Físico (SIAP1/SIAP2) + PJe numa certidão só. Captcha de imagem, 5 caracteres.
+                3 => ['base' => 'https://certidao.trt3.jus.br', 'captcha' => 'imagem', 'acervo' => 'fisico_eletronico'],
+            ],
+            // Portais cujo captcha só passa pelo residencial (score do reCAPTCHA Enterprise).
+            'trts_residencial' => [1],
         ],
 
         'stj_certidoes' => [
@@ -1906,6 +1931,7 @@ return [
         'certidao_mpf_direta' => 'certidoes_judiciais',
         'certidao_mpt_direta' => 'certidoes_judiciais',
         'ceat_trt_digital_direta' => 'certidoes_judiciais',
+        'ceat_trt_direta' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
         'certidao_trf_criminal' => 'certidoes_judiciais',
         'certidao_trf_direta' => 'certidoes_judiciais',
@@ -2163,6 +2189,7 @@ return [
         'certidao_mpf_direta' => 'Certidão MPF',
         'certidao_mpt_direta' => 'Certidão MPT',
         'ceat_trt_digital_direta' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
+        'ceat_trt_direta' => 'CEAT — Ações Trabalhistas (TRT da sede)',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
@@ -2944,6 +2971,7 @@ return [
         'certidao_mpt_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPT', 1.00),
         // Caminho direto (app de certidões do PJe): MESMA env da vendida — o preço é do produto.
         'ceat_trt_digital_direta' => (float) env('CONSULTA_CREDITOS_CEAT_TRT_DIGITAL', 1.00),
+        'ceat_trt_direta' => (float) env('CONSULTA_CREDITOS_CEAT_TRT', 1.00),
         'certidao_trf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF', 1.00),
         'certidao_trf_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF_CRIMINAL', 1.00),
         // Caminho direto (robô CJF): MESMA env da vendida — o preço é do produto, não do caminho.

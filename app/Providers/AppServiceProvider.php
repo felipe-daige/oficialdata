@@ -125,6 +125,8 @@ class AppServiceProvider extends ServiceProvider
             // Caminho DIRETO da acima (app de certidões do PJe + captcha de imagem comprado). Fora da
             // vitrine: o `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
             new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtDiretaFonte,
+            // Caminho DIRETO da `ceat_trt` nos TRTs cuja CEAT oficial é o próprio app do PJe.
+            new \App\Services\Consultas\Fontes\Advocacia\CeatTrtDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
             // Caminho DIRETO da acima (site da PRT + reCAPTCHA comprado). Fora da vitrine: o
             // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.

@@ -42,6 +42,9 @@ $fontesPublicasValidadas = [
     // R$ 0,015 cada. Cobre 11 TRTs pelo IPv4 da VPS — a revenda publicava o digital só em 3. Tirar
     // daqui devolve a CEAT Digital à revenda sem deploy. Ver docs/plataforma/camada-consultas/ceat-trt-direta.md.
     'ceat_trt_digital_direta',
+    // Caminho DIRETO da `ceat_trt` (a "física") nos 11 TRTs cuja CEAT oficial é o próprio app do PJe
+    // — mesmo documento que a revenda entregava ali. Os TRTs com sistema próprio seguem na revenda.
+    'ceat_trt_direta',
     // GeoSampa — melhoramento viário por SQL. PROVADA contra a origem viva em 2026-09-08, nos TRÊS
     // desfechos e a custo R$ 0: incide (SQL 001.001.0002 → Decreto-Lei 105/1941), não incide
     // (099.024.0025) e lote fora da base (999.999.9999 → `erro_participante`, que estorna).
@@ -1629,6 +1632,7 @@ return [
         'certidao_mpf_direta' => 'federal',
         'certidao_mpt_direta' => 'federal',
         'ceat_trt_digital_direta' => 'federal',
+        'ceat_trt_direta' => 'federal',
         'certidao_trf' => 'federal',
         'certidao_trf_criminal' => 'federal',
         'certidao_trf_eleitoral' => 'federal',

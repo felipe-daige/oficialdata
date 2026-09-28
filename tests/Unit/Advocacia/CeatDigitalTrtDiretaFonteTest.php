@@ -299,3 +299,30 @@ it('resolver: a vendida troca pela direta só com pronta() e alvo coberto', func
     $fisica = app(FonteRegistry::class)->get('ceat_trt');
     expect($resolver->efetiva($fisica, $alvoMt)->chave())->toBe('ceat_trt');
 });
+
+it('CEAT "física": troca pelo app do PJe SÓ onde a CEAT oficial do TRT é ele; sistema próprio segue na vendida', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt', 'ceat_trt_direta']);
+    config()->set('consultas.providers.pje_certidoes.trts_ceat_oficial', [4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 23]);
+    residencialCeatPje(true);
+    $fisica = app(FonteRegistry::class)->get('ceat_trt');
+    $resolver = app(CaminhoDiretoResolver::class);
+    $pj = ['documento' => '00000000000191', 'tipo_pessoa' => 'PJ'];
+
+    $mt = $resolver->efetiva($fisica, [...$pj, 'uf' => 'MT']);
+    expect($mt->chave())->toBe('ceat_trt_direta')
+        ->and($mt->custoCreditos())->toBe((float) config('consultas.fontes.ceat_trt', 1.00))
+        // TRT5 (BA), TRT2 (SP capital) e TRT15 (Campinas): sistema próprio com o físico, ainda sem caminho direto.
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'BA'])->chave())->toBe('ceat_trt')
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'SP', 'municipio' => 'Sao Paulo'])->chave())->toBe('ceat_trt')
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'SP', 'municipio' => 'Campinas'])->chave())->toBe('ceat_trt')
+        // A digital não é afetada pelo par da física (a direta dela não está liberada aqui).
+        ->and($resolver->efetiva(app(FonteRegistry::class)->get('ceat_trt_digital'), [...$pj, 'uf' => 'MT'])->chave())->toBe('ceat_trt_digital');
+
+    // Bloco com a chave da física, e mensagem que diz o acervo de verdade.
+    $bloco = (new \App\Services\Consultas\Fontes\Advocacia\CeatTrtDiretaFonte)->normalizar(['data' => [[
+        'veredito' => CeatPjeDocumento::NEGATIVA, 'trt' => 23,
+        'documento_certidao' => '00000000', 'documento_consultado' => '00000000',
+    ]]]);
+    expect($bloco)->toHaveKey('ceat_trt_direta')
+        ->and($bloco['ceat_trt_direta']['mensagem'])->toContain('acervo eletrônico (PJe)');
+});

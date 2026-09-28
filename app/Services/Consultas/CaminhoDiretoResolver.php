@@ -7,6 +7,8 @@ use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtFonte;
+use App\Services\Consultas\Fontes\Advocacia\CeatTrtDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CeatTrtFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMptDiretaFonte;
@@ -117,6 +119,9 @@ class CaminhoDiretoResolver
         // de imagem comprado (~R$ 0,015). Uma etapa, PF e PJ. 🔴 Só a DIGITAL: a certidão imprime
         // "não contempla processos físicos", então a `ceat_trt` física não tem par aqui.
         'ceat_trt_digital' => 'ceat_trt_digital_direta',
+        // CEAT "física" (2026-09-28) — SÓ nos TRTs cuja CEAT oficial é o próprio app do PJe, onde a
+        // revenda já entregava esse documento. Os de sistema próprio seguem na vendida.
+        'ceat_trt' => 'ceat_trt_direta',
     ];
 
     public function __construct(
@@ -245,6 +250,15 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
             if ($direta instanceof CeatDigitalTrtDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        //  - CEAT (a vendida "física"): só a `CeatTrtFonte` exata — a digital estende ela e tem par próprio acima.
+        if ($fonte instanceof CeatTrtFonte && ! $fonte instanceof CeatDigitalTrtFonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof CeatTrtDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }

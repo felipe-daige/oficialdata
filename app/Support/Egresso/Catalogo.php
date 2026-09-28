@@ -20,6 +20,9 @@ final class Catalogo
         foreach ((array) config('consultas.providers.pje_certidoes.trts', []) as $trt) {
             $pontos[] = 'trt'.(int) $trt.'_pje_certidoes';
         }
+        foreach (array_keys((array) config('consultas.providers.ceat_legado.portais', [])) as $trt) {
+            $pontos[] = 'trt'.(int) $trt.'_ceat_legado';
+        }
 
         foreach ((array) config('consultas.providers.esaj.portais', []) as $tribunal => $portal) {
             if (is_array($portal) && isset($portal['consulta_unificada'])) {
@@ -42,6 +45,14 @@ final class Catalogo
 
             // O pronta() do PJe exige o residencial ligado mesmo em TRT direto (congelado).
             return new Declaracao('trts', $flag ? ['residencial'] : [], 'direto', prontaExige: 'residencial');
+        }
+
+        if (preg_match('/^trt(\d+)_ceat_legado$/', $ponto, $m)) {
+            // O reCAPTCHA Enterprise do TRT1 reprova o score do datacenter: token e pedido saem pela
+            // MESMA sessão residencial, e sem ela o ponto recusa. O TRT3 (captcha de imagem) sai direto.
+            return in_array((int) $m[1], array_map('intval', (array) config('consultas.providers.ceat_legado.trts_residencial', [])), true)
+                ? new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial')
+                : new Declaracao('trts');
         }
 
         if (preg_match('/^trt(\d+)_pje_certidoes$/', $ponto, $m)) {

@@ -616,6 +616,7 @@ return [
         'certidao_mpf_direta' => 'mpf',
         'certidao_mpt_direta' => 'mpt',
         'ceat_trt_digital_direta' => 'tst',
+        'ceat_trt_direta' => 'tst',
         'certidao_trf' => 'cjf',
         'certidao_trf_criminal' => 'cjf',
         'certidao_trf_direta' => 'cjf',

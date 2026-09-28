@@ -141,6 +141,15 @@ class CeatDigitalTrtDiretaFonte implements Fonte
 
         $negativa = $veredito === CeatPjeDocumento::NEGATIVA;
         [$porVara, $total] = $this->limitar((array) ($dados['processos_por_vara'] ?? []));
+        // O legado DECLARA o total pelo DOCUMENTO; ele vale sobre a contagem da lista, que no TRT1
+        // inclui a seção "só pelo nome" (possível homônimo, fora do total).
+        $homonimos = (int) ($dados['processos_por_nome'] ?? 0);
+        $total = isset($dados['total_declarado']) ? (int) $dados['total_declarado'] : $total;
+        $noAcervo = match ($dados['acervo'] ?? 'eletronico') {
+            'fisico' => 'no acervo físico',
+            'fisico_eletronico' => 'nos acervos físico e eletrônico',
+            default => 'no acervo eletrônico (PJe)',
+        };
         $numeros = array_merge(...array_values(array_map(fn (array $g) => $g['processos'], $porVara)) ?: [[]]);
         $regional = $trt !== null ? " da {$trt}ª Região" : '';
 
@@ -148,24 +157,34 @@ class CeatDigitalTrtDiretaFonte implements Fonte
             'status' => $negativa ? 'Negativa' : 'Positiva',
             'certidao_codigo' => $dados['certidao_codigo'] ?? null,
             'emissao_data' => $dados['emissao_data'] ?? null,
-            // A certidão do PJe não imprime validade — como na revenda, que também não a lê daqui.
-            'data_validade' => null,
+            // O app do PJe não imprime validade; o sistema legado imprime ("Válida até").
+            'data_validade' => $dados['data_validade'] ?? null,
+            'certidao_numero' => $dados['certidao_numero'] ?? null,
+            'acervo' => $dados['acervo'] ?? 'eletronico',
             'nada_consta' => $negativa,
             'trt' => $trt,
             'total_processos' => $total,
             'processos_cnpj_quantidade' => $total,
-            'processos_cnpj' => array_slice($numeros, 0, 20),
+            // Só os achados pelo documento: o grupo "só pelo nome" (TRT1) é possível homônimo.
+            'processos_cnpj' => array_slice(array_merge(...array_values(array_map(
+                fn (array $g) => str_contains($g['vara'], 'homônimo') ? [] : $g['processos'],
+                $porVara,
+            )) ?: [[]]), 0, 20),
             'processos_por_vara' => $porVara,
-            'processos_truncados' => $total > count($numeros),
+            'processos_truncados' => $total + $homonimos > count($numeros),
+            'processos_por_nome' => $homonimos,
             'nomes_associados' => array_values((array) ($dados['nomes_associados'] ?? [])),
             'comprovante' => null,
             'comprovante_bytes_base64' => $dados['comprovante_bytes_base64'] ?? null,
             'mensagem' => $negativa
-                ? "O Tribunal Regional do Trabalho{$regional} certificou que não constam ações trabalhistas no acervo eletrônico (PJe)."
-                : "O Tribunal Regional do Trabalho{$regional} certificou {$total} ".($total === 1 ? 'ação trabalhista' : 'ações trabalhistas').' no acervo eletrônico (PJe)'
-                    .($total > count($numeros)
+                ? "O Tribunal Regional do Trabalho{$regional} certificou que não constam ações trabalhistas {$noAcervo}."
+                : "O Tribunal Regional do Trabalho{$regional} certificou {$total} ".($total === 1 ? 'ação trabalhista' : 'ações trabalhistas')." {$noAcervo}"
+                    .($total + $homonimos > count($numeros)
                         ? '. Abaixo, as '.count($numeros).' primeiras; a relação completa está no documento anexo.'
-                        : ', listadas abaixo.'),
+                        : ', listadas abaixo.')
+                    .($homonimos > 0
+                        ? " Outras {$homonimos} aparecem só pela busca por nome e podem ser de homônimo — conferir antes de atribuir ao consultado."
+                        : ''),
         ]);
     }
 

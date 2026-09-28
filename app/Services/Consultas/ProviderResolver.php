@@ -107,6 +107,9 @@ class ProviderResolver
             // CEAT do acervo eletrônico no app de certidões do PJe de cada TRT: HTTP + captcha de
             // imagem comprado (~R$ 0,015). Caminho direto da `ceat_trt_digital`.
             'pje_certidoes' => app(\App\Services\Consultas\Providers\PjeCertidoesProvider::class),
+            // CEAT "física": roteador por TRT (legado feitosTrabalhistas ou app do PJe) e o legado.
+            'ceat_direta' => app(\App\Services\Consultas\Providers\CeatDiretaProvider::class),
+            'ceat_legado' => app(\App\Services\Consultas\Providers\CeatLegadoProvider::class),
             // TJBA pelo Portal de Certidões: API REST aberta, R$ 0,00, sem captcha no contrato e
             // SEM CUSTAS. 🔴 O reCAPTCHA da SPA não entra no corpo do POST — ver o docblock do
             // provider antes de reintroduzir navegador aqui.

@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Support\Egresso\Egresso;
+
+/**
+ * Roteador da CEAT "física" direta (`ceat_trt_direta`): cada TRT tem o SEU sistema de certidão, e a
+ * fonte vendida é uma só. Quem decide por onde sai é o TRT — nunca o cliente.
+ *
+ *   `legado` — sistema "feitosTrabalhistas" que alcança o físico ({@see CeatLegadoProvider})
+ *   `pje`    — TRT cuja CEAT oficial É o app de certidões do PJe ({@see PjeCertidoesProvider})
+ *
+ * Todas as estratégias devolvem o MESMO `data[0]` (veredito, código, emissão, validade, trt, acervo,
+ * documento certificado × consultado, processos por vara, comprovante), então a fonte normaliza uma
+ * vez só. TRT sem estratégia = a fonte não se aplica e a revenda segue.
+ */
+class CeatDiretaProvider implements ConsultaProvider
+{
+    public function nome(): string
+    {
+        return 'ceat_direta';
+    }
+
+    /** Estratégia do TRT, ou null. O legado vence: ele alcança o físico que o app do PJe não vê. */
+    public static function estrategia(int $trt): ?string
+    {
+        return match (true) {
+            isset(CeatLegadoProvider::portais()[$trt]) => 'legado',
+            in_array($trt, array_map('intval', (array) config('consultas.providers.pje_certidoes.trts_ceat_oficial', [])), true)
+                && in_array($trt, PjeCertidoesProvider::trtsAtendidos(), true) => 'pje',
+            default => null,
+        };
+    }
+
+    /** A estratégia do TRT existe E o egresso dela está de pé. */
+    public static function pronta(int $trt): bool
+    {
+        return match (self::estrategia($trt)) {
+            'legado' => Egresso::pronto(CeatLegadoProvider::ponto($trt)),
+            'pje' => Egresso::pronto(PjeCertidoesProvider::ponto($trt)),
+            default => false,
+        };
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $trt = (int) ($params['trt'] ?? 0);
+
+        return match (self::estrategia($trt)) {
+            'legado' => app(CeatLegadoProvider::class)->consultar('ceat-legado/emitir', $params),
+            'pje' => app(PjeCertidoesProvider::class)->consultar('pje-certidoes/ceat', $params),
+            default => new RespostaProvider('fatal', 0, ['errors' => ['TRT sem caminho direto para a CEAT.'], 'data' => []],
+                'TRT sem caminho direto para a CEAT. Nada foi cobrado.', billable: false, price: 0.0),
+        };
+    }
+}

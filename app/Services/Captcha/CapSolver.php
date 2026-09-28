@@ -176,6 +176,9 @@ class CapSolver
         string $pageUrl,
         string $pageAction,
         array $proxy,
+        // CEAT do TRT1 (2026-09-28): caixa VISÍVEL com `data-action`. Mandar `isInvisible: true` ali
+        // devolve "Invalid input, please check captcha type or pageUrl and invisible".
+        bool $invisivel = true,
     ): ?string {
         $host = trim((string) ($proxy['host'] ?? ''));
         $porta = (int) ($proxy['porta'] ?? 0);
@@ -190,7 +193,7 @@ class CapSolver
             'type' => 'ReCaptchaV2EnterpriseTask',
             'websiteURL' => $pageUrl,
             'websiteKey' => $siteKey,
-            'isInvisible' => true,
+            'isInvisible' => $invisivel,
             'pageAction' => $pageAction,
             'proxyType' => $proxy['tipo'] ?? 'http',
             'proxyAddress' => $host,
