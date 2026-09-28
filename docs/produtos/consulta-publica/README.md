@@ -183,6 +183,17 @@ no caminho. É da sessão do cadastro; ver `routes/web.php` e `AuthController::s
 
 ## 8. O que falta
 
+0. 🔴 **Sitemap de CNPJs (SEO programático) bloqueado por origem — medido em 2026-09-28.** Decisão do
+   dono: expor um subconjunto curado (~50–200 mil) + canal de remoção para sócio PF. Três fatos
+   impedem fazer isso sobre a página atual: (a) cada `/consulta/{cnpj}` busca **ao vivo** na
+   `minhareceita.org` — serviço gratuito e voluntário que também sustenta a fonte paga `cadastro`;
+   cada URL do sitemap vira uma chamada lá por rastreio, e ser bloqueado derrubaria as duas;
+   (b) `throttle:30,1` por IP devolveria `429` ao Googlebot; (c) não há de onde CURAR a lista: a
+   base `rfb` só tem contatos e sócios (`Empresas*`/situação ficaram fora da carga), e o cache
+   público teve 144 CNPJs no total. Caminho: carregar `Empresas*` + situação dos `Estabelecimentos*`
+   na base `rfb` e renderizar a página indexada a partir dela, com a minhareceita só de
+   complemento; então sitemap-índice gerado por comando agendado.
+
 1. ~~Testes automatizados~~ — **feitos**: `tests/Feature/Landing/ConsultaPublicaTest.php`, 16 casos
    (37 asserções), sem banco, com a origem mockada. Prendem os dois achados do review, o CPF de
    sócio fora do HTML e do JSON, os três formatos de export e o 301 com query string.
