@@ -164,3 +164,33 @@ it('continua aceitando o formulario antigo (aba aberta durante o deploy)', funct
     expect($user->origem_cadastro)->toBeNull();
     expect($user->objetivo_inicial)->toBe('regularidade-propria');
 });
+
+it('valida a etapa conta com nome completo e senha juntos', function () {
+    $resposta = test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->postJson('/cadastro/validar-etapa', [
+        'etapa' => 'conta',
+        'nome' => 'Joana',
+        'email' => 'nao-e-email',
+        'telefone' => '67999844366',
+        'senha' => 'curta',
+        'senha_confirmation' => 'curta',
+    ]);
+
+    $resposta->assertStatus(422);
+    expect(array_keys($resposta->json('errors')))->toEqualCanonicalizing(['nome', 'email', 'senha']);
+});
+
+it('valida a etapa perfil exigindo cpf e origem', function () {
+    test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->postJson('/cadastro/validar-etapa', [
+        'etapa' => 'perfil',
+        'documento' => '11222333000181',
+    ])->assertStatus(422)->assertJsonStructure(['errors' => ['cpf', 'origem_cadastro']]);
+});
+
+it('conta criada pelo formulario novo entra no funil do painel', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    User::factory()->create(['objetivo_inicial' => null, 'origem_cadastro' => null]); // convidado
+    User::factory()->create(['objetivo_inicial' => null, 'origem_cadastro' => 'google']); // v2
+    User::factory()->create(['objetivo_inicial' => 'regularidade-propria']); // v1
+
+    expect($this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->viewData('contasCriadas'))->toBe(2);
+});

@@ -138,3 +138,15 @@ it('fica em silêncio quando a origem está fora do ar', function () {
     expect($response->json('status'))->toBe('indisponivel')
         ->and($response->json('aviso'))->toBeNull();
 });
+
+it('sugere a area de atuacao pelo CNAE principal', function () {
+    Http::fake(['*' => Http::response(respostaRfbDoPrefill(), 200)]);
+
+    pedirPrefill(['documento' => '11222333000181'])->assertOk()->assertJsonPath('persona_sugerida', 'contador');
+});
+
+it('nao sugere area quando o CNAE nao e de nenhuma vertical', function () {
+    Http::fake(['*' => Http::response(respostaRfbDoPrefill(['cnae_fiscal' => 4711302]), 200)]);
+
+    pedirPrefill(['documento' => '11222333000181'])->assertOk()->assertJsonPath('persona_sugerida', null);
+});

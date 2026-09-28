@@ -24,7 +24,8 @@ final class PrefillCadastroService
 
     /**
      * @return array{ok:bool, tipo_pessoa:?string, status:?string, razao_social:?string,
-     *               situacao:?string, ativa:?bool, local:?string, socio_confere:?bool, aviso:?string}
+     *               situacao:?string, ativa:?bool, local:?string, socio_confere:?bool, aviso:?string,
+     *               persona_sugerida:?string}
      */
     public function execute(string $documento, ?string $cpfResponsavel = null): array
     {
@@ -68,6 +69,9 @@ final class PrefillCadastroService
             aviso: $ativa ? null : ($situacao === null
                 ? null
                 : 'Situação cadastral na Receita Federal: '.$situacao.'. Você pode seguir com o cadastro.'),
+            personaSugerida: \App\Support\Cadastro\PersonaPorCnae::sugerir(
+                collect($dados['cnaes'] ?? [])->firstWhere('principal', true)['codigo'] ?? null
+            ),
         );
     }
 
@@ -127,6 +131,7 @@ final class PrefillCadastroService
         ?string $local = null,
         ?bool $socioConfere = null,
         ?string $aviso = null,
+        ?string $personaSugerida = null,
     ): array {
         return [
             'ok' => $ok,
@@ -138,6 +143,7 @@ final class PrefillCadastroService
             'local' => $local,
             'socio_confere' => $socioConfere,
             'aviso' => $aviso,
+            'persona_sugerida' => $personaSugerida,
         ];
     }
 }

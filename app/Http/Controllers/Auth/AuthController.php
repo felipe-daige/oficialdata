@@ -514,6 +514,21 @@ class AuthController extends Controller
                 'cpf' => ['nullable', 'string', 'max:14', Rule::requiredIf($persona === 'advogado'), new \App\Rules\CpfValido],
                 'volume_consultas_mes' => ['required', 'string', Rule::in(array_keys($this->opcoes->volumes()))],
             ],
+            'conta' => [
+                'nome' => ['required', 'string', 'max:255', 'regex:/^\S+\s+\S+/u'],
+                'email' => 'required|email|max:255',
+                'telefone' => 'required|string|max:20',
+                'senha' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()],
+            ],
+            'perfil' => [
+                'cpf' => ['required', 'string', 'max:14', new \App\Rules\CpfValido],
+                'documento' => $request->boolean('sem_cnpj')
+                    ? ['nullable']
+                    : ['required', 'string', 'max:18', new \App\Rules\DocumentoValido],
+                'oab_numero' => ['nullable', 'string', 'regex:/^\d{1,7}[A-Za-z]?$/', 'required_with:oab_uf'],
+                'oab_uf' => ['nullable', 'string', 'size:2', Rule::in(\App\Support\Uf::TODAS), 'required_with:oab_numero'],
+                'origem_cadastro' => ['required', 'string', Rule::in(array_keys(config('cadastro.origens', [])))],
+            ],
             default => null,
         };
 
@@ -524,6 +539,14 @@ class AuthController extends Controller
         $mensagens = [
             'cpf.required' => 'Informe o CPF do responsável — ele é o solicitante das certidões judiciais.',
             'volume_consultas_mes.required' => 'Selecione quantas consultas você espera por mês.',
+            'nome.regex' => 'Informe nome e sobrenome.',
+            'documento.required' => 'Informe o CNPJ ou marque que não tem CNPJ.',
+            'oab_numero.regex' => 'Informe só o número da OAB (ex.: 123456).',
+            'oab_numero.required_with' => 'Informe o número da OAB.',
+            'oab_uf.required_with' => 'Informe a UF da OAB.',
+            'oab_uf.in' => 'UF da OAB inválida.',
+            'origem_cadastro.required' => 'Conte como nos conheceu.',
+            'origem_cadastro.in' => 'Escolha uma das opções da lista.',
             'senha.required' => 'Informe uma senha.',
             'senha.confirmed' => 'A confirmação de senha não confere.',
             'senha.min' => 'A senha deve ter pelo menos 8 caracteres.',
@@ -533,10 +556,18 @@ class AuthController extends Controller
             'senha.password.uncompromised' => 'Esta senha apareceu em vazamentos públicos de dados. Por segurança, escolha outra.',
         ];
 
+        // A OAB chega com máscara/pontos; normaliza como o POST final.
+        if ($etapa === 'perfil') {
+            $request->merge([
+                'oab_numero' => preg_replace('/[^0-9A-Za-z]/', '', (string) $request->input('oab_numero')) ?: null,
+                'oab_uf' => strtoupper(trim((string) $request->input('oab_uf'))) ?: null,
+            ]);
+        }
+
         $validator = validator($request->all(), $regras, $mensagens);
         $erros = $validator->errors()->toArray();
 
-        if ($etapa === 'dados' && ! isset($erros['email'])) {
+        if (in_array($etapa, ['dados', 'conta'], true) && ! isset($erros['email'])) {
             $conflito = $this->detectSignupConflict(['email' => (string) $request->input('email')]);
             if ($conflito) {
                 $erros['email'] = [$conflito];

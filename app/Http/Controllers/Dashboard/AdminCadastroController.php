@@ -56,14 +56,12 @@ class AdminCadastroController extends Controller
             ->map(fn ($linhas) => $linhas->pluck('total', 'etapa')->all())
             ->all();
 
-        // Contas criadas PELO CADASTRO no período: o fim do funil não está na tabela de etapas
-        // (quem termina vira `users`), e sem este número a etapa 5 pareceria o último degrau.
-        // `objetivo_inicial` só é preenchido pelo formulário público — sem esse filtro, membro
-        // convidado e usuário criado pelo admin entravam na conta e uma conta de 20 assentos
-        // fazia a barra de conversão passar de 100%.
+        // Contas criadas PELO CADASTRO no período. v1 marcava com `objetivo_inicial`; o v2
+        // (2026-09-28) não pergunta objetivo e marca com `origem_cadastro`. Membro convidado e
+        // usuário criado pelo admin não têm nenhum dos dois.
         $contasCriadas = User::query()
             ->where('created_at', '>=', $desde)
-            ->whereNotNull('objetivo_inicial')
+            ->where(fn ($q) => $q->whereNotNull('objetivo_inicial')->orWhereNotNull('origem_cadastro'))
             ->count();
 
         $data = [
@@ -72,12 +70,13 @@ class AdminCadastroController extends Controller
             'porEtapa' => $porEtapa,
             'porPersona' => $porPersona,
             'contasCriadas' => $contasCriadas,
+            // Desde 2026-09-28 o cadastro tem 2 etapas; as 3-5 são dias antigos do período.
             'etapas' => [
-                1 => 'Perfil',
-                2 => 'Seus dados',
-                3 => 'Senha',
-                4 => 'Empresa',
-                5 => 'Objetivo',
+                1 => 'Crie sua conta',
+                2 => 'Quem é você',
+                3 => 'Senha (formulário antigo)',
+                4 => 'Empresa (formulário antigo)',
+                5 => 'Objetivo (formulário antigo)',
             ],
             'opcoes' => CadastroOpcao::query()->orderBy('tipo')->orderBy('persona')->orderBy('ordem')->orderBy('id')->get()->groupBy('tipo'),
             'usandoPadrao' => CadastroOpcao::query()->count() === 0,
