@@ -192,7 +192,109 @@ Depois de mexer em qualquer gate: `config:cache` em **todos** os contêineres (a
 worker — `bootstrap/cache` não é bind-mount) e `queue:restart`. Mexeu no `.env` do navegador?
 `docker compose up -d --force-recreate rpa`, porque a env vem do compose, não do arquivo.
 
-## 5. Log
+## 5. Componente central de egresso — spec (2026-09-28, em implementação)
+
+**Problema.** Cada provider decide o proxy do seu jeito: `via_proxy` no e-SAJ e no eproc (que é a
+**Oracle**, não o residencial), `via_proxy_residencial` no eproc/PJe, env na CNDT, obrigatório no
+código do Projudi, compose no `rpa-crf`, `rpa.proxy` cru no captcha do Portal da Transparência.
+Resultado medido em 2026-09-28: a §1.1 afirmava e-SAJ pelo residencial, e os seis saem **direto**
+desde 2026-09-06 — ninguém sabia, porque não havia um lugar onde perguntar.
+
+**Objetivo.** Toda consulta, existente ou futura, pergunta a UMA peça "saio por qual egresso?", e
+a §1.1 passa a ser gerada dessa peça. Migração **sem mudar o egresso de ninguém**.
+
+### 5.1 Vocabulário
+
+- **Saída** — `direto` · `residencial` · `mobile` · `isp` · `oracle`. Cada uma (menos `direto`)
+  aponta para uma chave de config já existente ou nova, lendo o env que já está no `.env`:
+  `rpa.proxy_residencial`, `rpa.proxy_mobile` (nova, `RPA_PROXY_MOBILE_*`), `rpa.proxy_isp` (nova,
+  `RPA_PROXY_ISP_*`), `rpa.proxy` (Oracle). Nenhuma credencial é duplicada.
+- **Ponto de egresso** — quem pergunta. É a chave da fonte no `FonteRegistry`
+  (`cndt`, `trt15_pje_consulta_api_primeiro_grau`, `tjsp_esaj_primeiro_grau`…) ou um ponto
+  AUXILIAR que não é fonte, listado explicitamente: `tjsp_esaj_porta_eproc`, `tjrj_certidoes`,
+  `tjrj_certidoes_captcha`, `portal_transparencia_waf`.
+- **Grupo** — cada ponto pertence a um: `certidoes` (CNDT, TJRJ certidões), `trts` (PJe), `eproc`,
+  `esaj`, `projudi`, `captcha` (WAF).
+- **Cadeia** — lista ordenada de saídas; a primeira disponível vence. Só a porta do eproc do TJSP
+  tem cadeia de 2 (`oracle` → `residencial`), como hoje.
+- **Sem saída** — `direto` (cai para direto: CNDT, PJe, e-SAJ, eproc via Oracle) ou `recusa` (não
+  sai nenhuma requisição nem captcha: Projudi, eproc residencial, porta do eproc).
+
+### 5.2 Resolução — o mais específico vence
+
+1. **Sobreposição de FONTE** — `EGRESSO_SOBREPOR="cndt=direto"`.
+2. **Sobreposição de GRUPO** — `EGRESSO_SOBREPOR="@esaj=residencial"`.
+3. **Sobreposição GLOBAL** — `EGRESSO_SOBREPOR="*=direto"`.
+4. **Declarada** — a MEDIDA, lida das flags que já existem e não se movem: `via_proxy_residencial`
+   e `via_proxy` por portal em `config/consultas.php`, `RPA_CNDT_VIA_PROXY_RESIDENCIAL`,
+   `TJRJ_CERTIDOES_VIA_PROXY`, obrigatório do Projudi.
+
+Os três primeiros níveis são UM env só (`;` separa entradas), lido em `config/egresso.php`. Mudar é
+editar `.env` + `config:cache` em app/scheduler/worker-1..3 + `queue:restart` com PID novo — sem
+deploy de código. Entrada inválida (saída inexistente, ponto desconhecido) é **ignorada com log**,
+nunca derruba a consulta. Sobrepor para `direto` um ponto `recusa` o faz recusar (é o desliga).
+
+Por que as flags ficam onde estão: movê-las reescreveria ~15 testes que as configuram, e o teste
+de caracterização deixaria de provar o "sem mudança". Declarada = medição por portal; sobreposição
+= alavanca de operação. São duas perguntas diferentes, e ficam em dois lugares por isso.
+
+### 5.3 A peça
+
+```php
+App\Support\Egresso\Egresso::para(string $ponto, string $sessao = ''): Saida
+
+Saida::tipo(): string            // direto | residencial | mobile | isp | oracle
+Saida::recusa(): bool            // não sair (ponto obrigatório sem saída)
+Saida::url(): ?string            // pronta para withOptions(['proxy' => …])
+Saida::campos(): ?array          // host/porta/usuario/senha p/ CapSolver/2Captcha
+Saida::aplicar(PendingRequest): PendingRequest   // proxy, quando houver
+
+Egresso::tabela(): array         // ponto → [grupo, declarada, efetiva, origem da decisão]
+Egresso::dependentesDe(string $saida): list<string>   // substitui fontesDependentes()
+```
+
+- **Montagem dos sufixos da senha** (país, sessão, validade) sai de `ProxyResidencial` para a
+  `Saida`, e vale para residencial E mobile. `ProxyResidencial::url()/campos()/recusaPropria()`
+  continuam como fachada fina — nenhum consumidor quebra no meio da migração.
+- **Esquisitices congeladas, com nome:** o captcha do WAF e do TJRJ certidões usam a Oracle SEM
+  olhar `ativo` (`exige_ativo: false` no ponto). Não é endosso: o teste de caracterização as trava
+  até decisão explícita.
+- **Contador de bytes** — middleware Guzzle GLOBAL (`Http::globalMiddleware`): toda requisição com
+  `proxy`, migrada ou não, soma `size_download + size_upload` em cache por dia × saída × **host de
+  origem** (a saída é reconhecida pela credencial — residencial e mobile dividem o host).
+  `php artisan egresso:consumo --dias=7`. É aproximação (não vê overhead TLS nem o tráfego que o
+  CapSolver faz pelo NOSSO proxy), mas é a primeira vez que dá para dizer quanto cada origem gasta.
+
+### 5.4 Nós Node (fora do alcance do Laravel)
+
+`rpa-crf` (ISP), o Chrome do `rpa-1` (Oracle, `RPA_PROXY_ATIVO`) e `RPA_CND_PROXY` são decididos
+pelo **compose**. Entram na tabela como pontos **declarativos** (`crf_fgts`, `rpa_navegador`,
+`cnd_federal_direta`), com teste que confere contra o `docker-compose.yml`. Trocar a saída deles
+continua exigindo recriar o nó — nunca o `rpa-1`/`scheduler-1` (sessão gov.br). Passar proxy por
+requisição ao Node mexeria na imagem do RPA, que diverge da working tree: fora de escopo.
+
+### 5.5 Testes que seguram a migração
+
+1. **Caracterização** (`tests/Unit/Consultas/EgressoCaracterizacaoTest.php`, commit `14216ae`) —
+   matriz de produção + `proxy` real de cada requisição por provider. **Não se edita durante a
+   migração**; verde nele a cada passo é a prova de "mesmo egresso".
+2. **Baseline vivo** — script só de leitura em app-1, worker-1..3, scheduler-1; depois de cada passo
+   em produção, `Egresso::tabela()` tem de dar o mesmo efetivo que o baseline de 2026-09-28.
+3. **Resolução** — os três níveis, precedência, entrada inválida ignorada, `recusa` × `direto`.
+4. **Arquitetura** — falha se `app/` montar proxy fora de `App\Support\Egresso`
+   (`ProxyResidencial::url(`, `config('rpa.proxy`, `'proxy' =>`).
+5. **Doc = código** — a tabela entre `<!-- egresso:tabela -->` na §1.1 é idêntica à saída de
+   `egresso:tabela --markdown`. Exige montar `./docs` e `./docker-compose.yml` (`:ro`) no
+   `app-test`, que hoje não os vê.
+
+### 5.6 Fora do escopo desta entrega
+
+Religar/desligar egresso de qualquer fonte (é a tarefa de economia, que vem depois com números do
+contador) e corrigir as esquisitices da Oracle. Única mudança de comportamento prevista, em commit
+próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do eproc no corte
+conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
+
+## 6. Log
 
 - **2026-09-27** — CRF FGTS (§3.4): CAIXA barra datacenter (VPS SP e Hetzner) no Azion, e o IPRoyal
   (residencial e mobile) recusa o domínio no próprio proxy. Proxy mobile registrado no `.env`, sem consumidor. Mesmo dia: destravado pelo proxy ISP (Chrome real passa Azion + ShieldSquare, fluxo sem captcha).
