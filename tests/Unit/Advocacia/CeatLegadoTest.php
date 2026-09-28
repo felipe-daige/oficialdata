@@ -185,10 +185,10 @@ it('roteador: legado vence onde existe; app do PJe onde a CEAT oficial é ele; r
     expect(CeatDiretaProvider::estrategia(1))->toBe('legado')
         ->and(CeatDiretaProvider::estrategia(3))->toBe('legado')
         ->and(CeatDiretaProvider::estrategia(23))->toBe('pje')
-        ->and(CeatDiretaProvider::estrategia(15))->toBeNull()
+        ->and(CeatDiretaProvider::estrategia(5))->toBeNull()
         ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'MG'])->chave())->toBe('ceat_trt_direta')
         ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'RJ'])->chave())->toBe('ceat_trt_direta')
-        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'SP', 'municipio' => 'Campinas'])->chave())->toBe('ceat_trt');
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'BA'])->chave())->toBe('ceat_trt');
 });
 
 it('TRT2 físico: positiva separa raiz do CNPJ (85) do nome (12), número CNJ formatado, validade de 90 dias', function () {
@@ -230,3 +230,39 @@ function textoLegado2(string $tipo): string
 {
     return (string) file_get_contents(base_path("tests/Fixtures/PjeCertidoes/trt2_fisico_{$tipo}.txt"));
 }
+
+it('TRT15: positiva e negativa reais — número, código verificador, validade, documento, processos', function () {
+    $pos = \App\Services\Consultas\PjeCertidoes\CeatTrt15Documento::deTexto((string) file_get_contents(base_path('tests/Fixtures/PjeCertidoes/trt15_positiva.txt')));
+    $neg = \App\Services\Consultas\PjeCertidoes\CeatTrt15Documento::deTexto((string) file_get_contents(base_path('tests/Fixtures/PjeCertidoes/trt15_negativa.txt')));
+
+    expect($pos->veredito())->toBe(CeatPjeDocumento::POSITIVA)
+        ->and($pos->numero())->toBe('2281447/2026')
+        ->and($pos->documento())->toBe('00000000000191')
+        ->and($pos->processos()[0])->toBe('0010570-37.2016.5.15.0068')
+        ->and($neg->ehCertidao())->toBeTrue()
+        ->and($neg->veredito())->toBe(CeatPjeDocumento::NEGATIVA)
+        ->and($neg->codigo())->toBe('6-09430-00002-90623-42017-71159')
+        ->and($neg->validade())->toBe('28/10/2026')
+        ->and($neg->processos())->toBe([]);
+});
+
+it('🔴 TRT15: o captcha é CONTA — expressão vira resultado, número passa, lixo é null', function () {
+    expect(\App\Services\Consultas\Providers\CeatTrt15Provider::respostaDaConta('13+18='))->toBe('31')
+        ->and(\App\Services\Consultas\Providers\CeatTrt15Provider::respostaDaConta('9 - 4'))->toBe('5')
+        ->and(\App\Services\Consultas\Providers\CeatTrt15Provider::respostaDaConta('34'))->toBe('34')
+        ->and(\App\Services\Consultas\Providers\CeatTrt15Provider::respostaDaConta('ab#'))->toBeNull()
+        ->and(\App\Services\Consultas\Providers\CeatTrt15Provider::respostaDaConta(null))->toBeNull();
+});
+
+it('TRT15: estratégia própria, e sem o residencial a direta não se aplica', function () {
+    config()->set('consultas.providers.ceat_trt15.ativo', true);
+    $fonte = new CeatTrtDiretaFonte;
+    $alvo = ['documento' => '00000000000191', 'uf' => 'SP', 'municipio' => 'Campinas'];
+
+    residencialLegado(false);
+    expect(CeatDiretaProvider::estrategia(15))->toBe('trt15')
+        ->and($fonte->aplicavelPara($alvo))->toBeFalse();
+
+    residencialLegado(true);
+    expect($fonte->aplicavelPara($alvo))->toBeTrue();
+});

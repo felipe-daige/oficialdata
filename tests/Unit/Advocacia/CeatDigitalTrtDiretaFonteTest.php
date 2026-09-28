@@ -314,7 +314,7 @@ it('CEAT "física": troca pelo app do PJe SÓ onde a CEAT oficial do TRT é ele;
         // TRT5 (BA), TRT2 (SP capital) e TRT15 (Campinas): sistema próprio com o físico, ainda sem caminho direto.
         ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'BA'])->chave())->toBe('ceat_trt')
         ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'SP', 'municipio' => 'Sao Paulo'])->chave())->toBe('ceat_trt')
-        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'SP', 'municipio' => 'Campinas'])->chave())->toBe('ceat_trt')
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'CE'])->chave())->toBe('ceat_trt')
         // A digital não é afetada pelo par da física (a direta dela não está liberada aqui).
         ->and($resolver->efetiva(app(FonteRegistry::class)->get('ceat_trt_digital'), [...$pj, 'uf' => 'MT'])->chave())->toBe('ceat_trt_digital');
 

@@ -706,6 +706,15 @@ return [
             'timeout' => (int) env('CEAT_TRT2_FISICO_TIMEOUT', 120),
         ],
 
+        // CEAT do TRT15 no sistema próprio (físico + eletrônico), captcha de CONTA em imagem. Barra o
+        // IPv4 da VPS — sai pelo residencial (`trt15_ceat_fisico`). Medido em 2026-09-28.
+        'ceat_trt15' => [
+            'ativo' => (bool) env('CEAT_TRT15_ATIVO', true),
+            'base' => env('CEAT_TRT15_URL', 'https://ceat.trt15.jus.br'),
+            'timeout' => (int) env('CEAT_TRT15_TIMEOUT', 150),
+            'custo_captcha' => 0.015,
+        ],
+
         'stj_certidoes' => [
             'url' => env('STJ_CERTIDOES_URL', 'https://processo.stj.jus.br'),
             'timeout' => (int) env('STJ_CERTIDOES_TIMEOUT', 60),

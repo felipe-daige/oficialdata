@@ -24,6 +24,10 @@ final class Catalogo
             $pontos[] = 'trt2_ceat_fisico';
         }
 
+        if (config('consultas.providers.ceat_trt15.ativo')) {
+            $pontos[] = 'trt15_ceat_fisico';
+        }
+
         foreach (array_keys((array) config('consultas.providers.ceat_legado.portais', [])) as $trt) {
             $pontos[] = 'trt'.(int) $trt.'_ceat_legado';
         }
@@ -49,6 +53,11 @@ final class Catalogo
 
             // O pronta() do PJe exige o residencial ligado mesmo em TRT direto (congelado).
             return new Declaracao('trts', $flag ? ['residencial'] : [], 'direto', prontaExige: 'residencial');
+        }
+
+        // CEAT do TRT15 (sistema próprio): barra o IPv4 da VPS — residencial, e sem ele recusa.
+        if ($ponto === 'trt15_ceat_fisico') {
+            return new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial');
         }
 
         if (preg_match('/^trt(\d+)_ceat_legado$/', $ponto, $m)) {
