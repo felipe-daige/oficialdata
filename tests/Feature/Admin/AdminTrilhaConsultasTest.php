@@ -31,6 +31,34 @@ it('inclui lotes executados em conta compartilhada sem duplicar contagens ou dep
     expect($trilha->emAndamento($filtro)->pluck('id')->all())->toContain($this->loteId)->not->toContain($outroLote);
 });
 
+it('no card do celular diz QUEM consultou, e de quem é a conta só quando é outra pessoa', function () {
+    $dono = User::findOrFail($this->clienteUserId);
+    $dono->update(['name' => 'Mariana Titular']);
+    $quem = function () {
+        $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()->getContent();
+        preg_match('/<div class="trilha-quem">(.*?)<\/div>\s*<div class="trilha-quem-desktop">/s', $html, $bloco);
+        expect($bloco)->not->toBeEmpty();
+
+        return preg_replace('/\s+/', ' ', strip_tags($bloco[1]));
+    };
+
+    // Sem rastro de autoria: a tela não promove o dono a autor.
+    expect($quem())->toContain('Autor não registrado')->toContain('na conta de Mariana Titular')
+        ->not->toContain('Consultado por');
+
+    $executor = User::factory()->create(['name' => 'Cecília Assento']);
+    \App\Models\SaldoTransacao::create([
+        'user_id' => $dono->id, 'actor_user_id' => $executor->id,
+        'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $this->loteId,
+        'amount' => -3.0, 'balance_after' => 20, 'type' => 'consulta_lote',
+    ]);
+    expect($quem())->toContain('Consultado por Cecília Assento')->toContain('na conta de Mariana Titular');
+
+    // Quem executou foi o próprio dono: a conta não se repete.
+    DB::table('credit_transactions')->where('actor_user_id', $executor->id)->update(['actor_user_id' => $dono->id]);
+    expect($quem())->toContain('Consultado por Mariana Titular')->not->toContain('na conta de');
+});
+
 it('registra autoria de consultas sem débito e permite encontrá-las após sair da equipe', function () {
     $owner = User::findOrFail($this->clienteUserId);
     $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($owner)->account;
@@ -68,6 +96,20 @@ function lancarCustoProvedor(int $loteId, string $fonte, float $reais): void
         'provedor' => 'infosimples', 'slug' => 'x/'.$fonte, 'fonte_chave' => $fonte,
         'custo_reais' => $reais, 'billable' => true, 'code' => 200, 'status' => 'sucesso',
         'consulta_lote_id' => $loteId, 'origem' => 'consulta', 'created_at' => now(),
+    ]);
+}
+
+/**
+ * O débito do lote no ledger, com a fatia promocional já rateada. Sem ele a receita do lote não
+ * é medida: `creditos_cobrados` diz quanto saiu do saldo, não se esse saldo era dinheiro.
+ */
+function debitarLoteNaTrilha(int $loteId, int $userId, float $valor, float $promocional = 0.0): void
+{
+    DB::table('credit_transactions')->insert([
+        'user_id' => $userId, 'amount' => -$valor, 'balance_after' => 0, 'type' => 'consulta_lote',
+        'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $loteId,
+        'valor_promocional' => -$promocional, 'saldo_promocional_apos' => 0,
+        'created_at' => now(), 'updated_at' => now(),
     ]);
 }
 
@@ -365,6 +407,7 @@ it('sem ledger, o código anterior vem do meta do backfill', function () {
 
 it('soma o custo do ledger do provedor, não o preço de tabela da fonte', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    debitarLoteNaTrilha($this->loteId, $this->clienteUserId, 11.0);
     lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
 
     $resumo = app(TrilhaConsultasService::class)->resumo([]);
@@ -418,11 +461,12 @@ it('trata como medido o lote em que a origem não faturou nada', function () {
  */
 it('desconta o estorno do cobrado', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    debitarLoteNaTrilha($this->loteId, $this->clienteUserId, 11.0);
     lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
     DB::table('credit_transactions')->insert([
         'user_id' => $this->clienteUserId, 'amount' => 4, 'balance_after' => 0,
         'type' => 'consulta_refund', 'source_type' => \App\Models\ConsultaLote::class,
-        'source_id' => $this->loteId, 'created_at' => now(), 'updated_at' => now(),
+        'source_id' => $this->loteId, 'valor_promocional' => 0, 'saldo_promocional_apos' => 0, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
     $resumo = app(TrilhaConsultasService::class)->resumo([]);
@@ -442,6 +486,91 @@ it('não multiplica o cobrado quando o lote tem várias fontes', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
 
     expect(app(TrilhaConsultasService::class)->resumo(['fonte' => 'cnd_federal'])->cobrado)->toBe(11.0);
+});
+
+/**
+ * Consulta paga com saldo de trial, de ajuste do admin ou do plano não gera lucro nenhum: o
+ * dinheiro nunca entrou. Receita é só o que veio do Mercado Pago, e a margem desse lote é o custo
+ * com sinal trocado — é quanto o bônus custou para a OficialData.
+ */
+it('não conta bônus como receita: lote pago com trial tem margem = −custo', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    debitarLoteNaTrilha($this->loteId, $this->clienteUserId, 11.0, promocional: 11.0);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+    $resumo = app(TrilhaConsultasService::class)->resumo([]);
+
+    expect($lote->cobrado)->toBe(11.0)
+        ->and($lote->bonus)->toBe(11.0)
+        ->and($lote->receita)->toBe(0.0)
+        ->and($lote->margem)->toBe(-0.26)
+        ->and($resumo->receita)->toBe(0.0)
+        ->and($resumo->bonus)->toBe(11.0)
+        ->and($resumo->margem)->toBe(-0.26);
+
+    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+        ->assertSee('bônus')->assertSee('receita');
+});
+
+it('separa a parte paga da parte bônus no mesmo lote, descontando o estorno', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 10]);
+    debitarLoteNaTrilha($this->loteId, $this->clienteUserId, 10.0, promocional: 4.0);
+    // Estorno de metade, na mesma proporção: 2 de bônus voltam.
+    DB::table('credit_transactions')->insert([
+        'user_id' => $this->clienteUserId, 'amount' => 5, 'balance_after' => 0, 'type' => 'consulta_refund',
+        'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $this->loteId,
+        'valor_promocional' => 2, 'saldo_promocional_apos' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    expect($lote->cobrado)->toBe(5.0)
+        ->and($lote->bonus)->toBe(2.0)
+        ->and($lote->receita)->toBe(3.0)
+        ->and($lote->margem)->toBe(2.74);
+});
+
+/**
+ * O monitoramento de CNPJ debita contra a `MonitoramentoConsulta` (tipo `monitoramento_assinatura`),
+ * não contra o lote — e o lote nasce depois, apontado por `monitoramento_consultas.consulta_lote_id`.
+ * Sem seguir essa amarra, todo lote de monitoramento caía em "receita não medida" (19 de 20 em
+ * prod, 2026-09-27).
+ */
+it('mede a receita do lote de monitoramento pelo débito da MonitoramentoConsulta', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 4.4]);
+    $mc = DB::table('monitoramento_consultas')->insertGetId([
+        'user_id' => $this->clienteUserId, 'tipo' => 'assinatura', 'status' => 'sucesso',
+        'consulta_lote_id' => $this->loteId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('credit_transactions')->insert([
+        'user_id' => $this->clienteUserId, 'amount' => -4.4, 'balance_after' => 0, 'type' => 'monitoramento_assinatura',
+        'source_type' => \App\Models\MonitoramentoConsulta::class, 'source_id' => $mc,
+        'valor_promocional' => -4.4, 'saldo_promocional_apos' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+    $resumo = app(TrilhaConsultasService::class)->resumo([]);
+
+    expect($lote->bonus)->toBe(4.4)
+        ->and($lote->receita)->toBe(0.0)
+        ->and($lote->margem)->toBe(-0.26)
+        ->and($resumo->receita_medida)->toBeTrue();
+});
+
+it('não inventa receita para lote cobrado sem débito no ledger', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+    $resumo = app(TrilhaConsultasService::class)->resumo([]);
+
+    expect($lote->receita)->toBeNull()
+        ->and($lote->margem)->toBeNull()
+        ->and($resumo->receita_medida)->toBeFalse()
+        ->and($resumo->lotes_sem_receita)->toBe(1);
 });
 
 it('filtra por lote', function () {
@@ -482,6 +611,7 @@ it('quebra o desfecho das fontes no cabeçalho do lote', function () {
 
 it('soma o custo do provedor e o cobrado no cabeçalho do lote', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    debitarLoteNaTrilha($this->loteId, $this->clienteUserId, 11.0);
     lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
 
     $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();

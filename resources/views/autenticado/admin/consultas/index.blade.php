@@ -166,11 +166,15 @@
                 {{-- Os dois lados do dinheiro na mesma faixa: o custo vem do ledger `provedor_custos`
                      (o que o fornecedor faturou), o cobrado é do LOTE inteiro e já LÍQUIDO de estorno. --}}
                 <span class="text-sm text-gray-500 trilha-resumo__dinheiro"
-                      title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado.">
+                      title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado. Bônus: a parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano). Receita: o resto — só o que entrou pelo Mercado Pago. Margem = receita − custo.">
                     {{-- Cada par rótulo/valor num `trilha-kpi`: no celular os três viram blocos
                          lado a lado em vez de uma frase que quebrava no meio do valor. --}}
                     <span class="trilha-kpi">custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo) }}</strong></span>
                     <span class="trilha-sep">·</span> <span class="trilha-kpi">cobrado nos lotes <strong class="text-gray-900">{{ Dinheiro::brl($resumo->cobrado) }}</strong></span>
+                    {{-- Cobrado não é receita: consulta paga com trial ou ajuste do admin não trouxe
+                         dinheiro. O bônus sai do cobrado antes da margem. --}}
+                    <span class="trilha-sep">·</span> <span class="trilha-kpi">bônus <strong class="text-gray-900">{{ Dinheiro::brl($resumo->bonus) }}</strong></span>
+                    <span class="trilha-sep">·</span> <span class="trilha-kpi">receita <strong class="text-gray-900">{{ Dinheiro::brl($resumo->receita) }}</strong></span>
                     <span class="trilha-sep">·</span> <span class="trilha-kpi">margem <strong style="color:{{ $resumo->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($resumo->margem) }}</strong></span>
                     {{-- Margem cheia por falta de medição é a mentira mais convincente que uma tela
                          de dinheiro conta. Enquanto houver lote faturado sem linha no ledger, a
@@ -180,6 +184,13 @@
                               style="color:#b45309;background-color:#fef3c7"
                               title="Estes lotes têm chamada faturada pela origem e nenhuma linha em provedor_custos — o custo real é MAIOR que o exibido, e a margem, menor.">
                             {{ $resumo->lotes_sem_custo }} lote(s) sem custo medido
+                        </span>
+                    @endif
+                    @if(! $resumo->receita_medida)
+                        <span class="ml-1 px-1.5 py-0.5 rounded font-semibold trilha-resumo__alerta"
+                              style="color:#b45309;background-color:#fef3c7"
+                              title="Estes lotes cobraram e não têm débito rateado no ledger — não dá para separar receita de bônus, e ficam fora da receita e da margem.">
+                            {{ $resumo->lotes_sem_receita }} lote(s) sem receita medida
                         </span>
                     @endif
                 </span>
@@ -218,21 +229,39 @@
                                 </button>
                                 <div class="text-sm text-gray-500 trilha-status">{{ $lote->status }}@if($lote->origem) · {{ $lote->origem }}@endif</div>
                             </td>
-                            {{-- No celular a mesma conta se repete em TODO card: eram 4 linhas por
-                                 pedido, duas delas e-mails inteiros, e um lote comia meia tela só
-                                 dizendo de quem é a conta. O `trilha-so-desktop` some abaixo de
-                                 768px e o nome — que é o que identifica e é o link do filtro —
-                                 fica. O e-mail continua a um toque de distância, no próprio lote. --}}
+                            {{-- Celular: QUEM consultou vem numa frase só, logo abaixo do número e
+                                 acima do alvo. Antes o card dizia "Pedido por <dono>" em 13px cinza
+                                 e escondia o executor quando era o próprio dono — então o nome à
+                                 vista era o da CONTA, não o de quem clicou, e ficava miúdo ao lado
+                                 do alvo em 17px negrito. A conta só aparece quando é de outra
+                                 pessoa (ou quando não há autoria registrada, e aí ela é o único
+                                 dado honesto). Sem autoria, a tela diz isso em vez de promover o
+                                 dono a autor. O desktop segue com a coluna completa. --}}
+                            @php($_soDono = $lote->executores->isNotEmpty() && $lote->executores->every(fn ($e) => (int) $e->id === (int) $lote->user_id))
                             <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
-                                <span class="trilha-rotulo-mobile">Pedido por </span><a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
-                                <div class="text-sm text-gray-500 trilha-so-desktop">{{ $lote->user_email }}</div>
-                                <div class="text-sm text-gray-500 trilha-so-desktop">Conta responsável</div>
-                                @foreach($lote->executores as $executor)
-                                    {{-- No celular some quando o executor É o dono: "Felipe / Executor: Felipe" repetia o nome em todo card sem dizer nada novo. --}}
-                                    <div class="text-sm text-gray-600 {{ (int) $executor->id === (int) $lote->user_id ? 'trilha-executor--dono' : '' }}">Executor:
-                                        <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }}<span class="trilha-so-desktop-inline"> — {{ $executor->email }}</span></a>
-                                    </div>
-                                @endforeach
+                                <div class="trilha-quem">
+                                    @if($lote->executores->isNotEmpty())
+                                        <span class="trilha-quem__rotulo">Consultado por</span>
+                                        @foreach($lote->executores as $executor)
+                                            <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="trilha-quem__nome hover:underline">{{ $executor->name }}</a>@if(! $loop->last),@endif
+                                        @endforeach
+                                    @else
+                                        <span class="trilha-quem__rotulo">Autor não registrado</span>
+                                    @endif
+                                    @unless($_soDono)
+                                        <div class="trilha-quem__conta">na conta de <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="hover:underline">{{ $lote->user_nome }}</a></div>
+                                    @endunless
+                                </div>
+                                <div class="trilha-quem-desktop">
+                                    <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
+                                    <div class="text-sm text-gray-500">{{ $lote->user_email }}</div>
+                                    <div class="text-sm text-gray-500">Conta responsável</div>
+                                    @foreach($lote->executores as $executor)
+                                        <div class="text-sm text-gray-600">Executor:
+                                            <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a>
+                                        </div>
+                                    @endforeach
+                                </div>
                             </td>
                             {{-- O alvo é o ASSUNTO do pedido: no celular vira o bloco de destaque do
                                  card, com rótulo próprio (lá não existe cabeçalho de coluna). --}}
@@ -282,7 +311,16 @@
                                             <span class="text-gray-500" title="Bruto de {{ Dinheiro::brl($lote->cobrado + $lote->estornado) }} menos {{ Dinheiro::brl($lote->estornado) }} estornados por fonte que não entregou.">(líq.)</span>
                                         @endif
                                     </div>
-                                    @if($lote->custo_medido)
+                                    {{-- A margem sai da RECEITA, não do cobrado: o que foi pago com
+                                         trial/ajuste/saldo do plano não trouxe dinheiro. --}}
+                                    @if($lote->receita === null)
+                                        <div class="text-gray-500" title="Lote cobrado sem débito rateado no ledger: não dá para separar o que foi dinheiro do que foi bônus.">— <span>receita não medida</span></div>
+                                    @elseif($lote->bonus > 0)
+                                        <div class="text-gray-900">{{ Dinheiro::brl($lote->receita) }} <span class="text-gray-500">receita</span>
+                                            <span class="px-1.5 rounded font-semibold" style="color:#1d4ed8;background-color:#dbeafe" title="Parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano).">{{ Dinheiro::brl($lote->bonus) }} bônus</span>
+                                        </div>
+                                    @endif
+                                    @if($lote->custo_medido && $lote->margem !== null)
                                         <div style="color:{{ $lote->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($lote->margem) }} <span class="text-gray-500">margem</span></div>
                                     @else
                                         <div class="text-gray-500">— <span>margem</span></div>
@@ -469,8 +507,8 @@
             margin: 0; border: 0; border-radius: 0; background: transparent; padding: .5rem 0;
             grid-template-areas:
                 "pedido   data"
-                "alvo     alvo"
                 "usuario  usuario"
+                "alvo     alvo"
                 "fontes   fontes"
                 "dinheiro dinheiro";
             gap: .125rem .5rem;
@@ -483,7 +521,6 @@
         }
         .trilha-pagina .trilha-lotes .trilha-cel--data { font-size: .8125rem; }
         .trilha-pagina .trilha-rotulo-mobile { display: block; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-text-faint); }
-        .trilha-pagina .trilha-cel--usuario .trilha-rotulo-mobile { display: inline; font-size: .8125rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ui-text-muted); }
         .trilha-pagina .trilha-lotes .trilha-cel--alvo { padding: .25rem .75rem .375rem !important; }
         .trilha-pagina .trilha-alvo {
             padding: .5rem .625rem; border-radius: .375rem;
@@ -493,8 +530,11 @@
         .trilha-pagina .trilha-lotes .trilha-cel--alvo .font-mono { font-size: .875rem; color: var(--ui-text-soft); }
         .trilha-pagina .trilha-alvo-fonte .text-gray-900 { font-weight: 700; }
         .trilha-pagina .trilha-lotes .trilha-cel--alvo .trilha-alvo__doc-principal { font-size: 1rem; color: var(--ui-text); }
-        .trilha-pagina .trilha-lotes .trilha-cel--usuario { font-size: .8125rem; }
-        .trilha-pagina .trilha-executor--dono { display: none; }
+        .trilha-pagina .trilha-quem { display: block; font-size: .9375rem; line-height: 1.35; }
+        .trilha-pagina .trilha-quem-desktop { display: none; }
+        .trilha-pagina .trilha-quem__rotulo { font-size: .8125rem; color: var(--ui-text-muted); }
+        .trilha-pagina .trilha-quem__nome { font-weight: 700; color: var(--ui-text); }
+        .trilha-pagina .trilha-quem__conta { font-size: .8125rem; color: var(--ui-text-muted); }
         .trilha-pagina .trilha-lotes .trilha-cel--fontes { padding-top: .375rem !important; }
         .trilha-pagina .trilha-lotes .trilha-cel--fontes > div:first-child { display: none; }
         .trilha-pagina .trilha-lotes .trilha-cel--dinheiro,
@@ -538,14 +578,8 @@
     }
 
     .trilha-rotulo-mobile { display: none; }
+    .trilha-quem { display: none; }
     .trilha-cel--alvo .text-gray-900, .trilha-alvo-fonte .text-gray-900 { font-weight: 600; }
-
-    /* O que só o desktop tem espaço para repetir em todo card. Não é "detalhe escondido": é a
-       MESMA conta em todas as linhas, e no celular o nome já responde de quem é. */
-    @media (max-width: 767px) {
-        .trilha-so-desktop { display: none; }
-        .trilha-so-desktop-inline { display: none; }
-    }
 
     /* Dedo não é ponteiro fino: a linha volta ao alvo de 44px que o design system pede, sem
        inflar o desktop, onde a lista precisa caber sem virar rolagem infinita. */

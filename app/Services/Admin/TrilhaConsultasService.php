@@ -92,12 +92,14 @@ class TrilhaConsultasService
         $desfechos = $this->desfechosPorLote($filtros, $loteIds);
         $custos = $this->custoDoProvedor($loteIds);
         $estornos = $this->estornosPorLote($loteIds);
+        $bonus = $this->bonusPorLote($loteIds);
 
         $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
             $r,
             $desfechos[(int) $r->id] ?? [],
             $custos[(int) $r->id] ?? null,
             (float) ($estornos[(int) $r->id] ?? 0),
+            $bonus[(int) $r->id] ?? null,
         ));
 
         return new LengthAwarePaginator($this->comExecutores($itens), $total, $porPagina, $pagina, [
@@ -280,8 +282,10 @@ class TrilhaConsultasService
      * @param  array{total: float, por_fonte: array<string, array{soma: float, chamadas: int}>}|null  $custos
      *                                                                                                         linhas de `provedor_custos` deste lote; `null` = nenhuma
      * @param  float  $estornado  o que voltou para o cliente (`credit_transactions`)
+     * @param  float|null  $bonus  quanto do cobrado líquido saiu de saldo promocional; `null` =
+     *                             débito sem rateio no ledger (receita não medida)
      */
-    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado): object
+    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado, ?float $bonus): object
     {
         $alvos = (int) $r->alvos;
 
@@ -298,6 +302,15 @@ class TrilhaConsultasService
         // origem — aí o zero é real, e é o caso do pedido só de fontes gratuitas.
         $medido = $custos !== null || ! (bool) $r->teve_billable;
         $custo = $custos !== null ? round($custos['total'], 2) : 0.0;
+
+        // 🔴 Cobrado NÃO é receita. Consulta paga com saldo de trial, ajuste do admin ou saldo do
+        // plano não trouxe dinheiro nenhum — e a margem mostrava lucro nela. Receita é só a parte
+        // do débito que veio do Mercado Pago (`RateioPromocional`). Lote sem débito rateado no
+        // ledger fica "não medido", pela mesma razão do custo: zero inventado mente.
+        if ($cobrado == 0.0) {
+            $bonus ??= 0.0;
+        }
+        $receita = $bonus !== null ? round($cobrado - $bonus, 2) : null;
 
         return (object) [
             'id' => (int) $r->id,
@@ -317,7 +330,9 @@ class TrilhaConsultasService
             'custo_medido' => $medido,
             'cobrado' => $cobrado,
             'estornado' => $estornado,
-            'margem' => $medido ? round($cobrado - $custo, 2) : null,
+            'bonus' => $bonus,
+            'receita' => $receita,
+            'margem' => $medido && $receita !== null ? round($receita - $custo, 2) : null,
             'ultima' => $r->ultima ? \Illuminate\Support\Carbon::parse($r->ultima) : null,
             // Do pedido ao fechamento do lote — existe para trás, porque as duas datas sempre foram
             // gravadas. Lote em andamento fica `null`: medir até "agora" seria um número que muda
@@ -368,7 +383,31 @@ class TrilhaConsultasService
 
         $custos = $this->custoDoProvedor($ids);
         $custoTotal = round(array_sum(array_column($custos, 'total')), 2);
-        $cobradoTotal = round((float) ($cobrado->cobrado ?? 0) - array_sum($this->estornosPorLote($ids)), 2);
+        $estornos = $this->estornosPorLote($ids);
+        $cobradoTotal = round((float) ($cobrado->cobrado ?? 0) - array_sum($estornos), 2);
+
+        // Receita = cobrado − bônus. Lote que cobrou e não tem débito rateado no ledger fica de
+        // fora da receita e é CONTADO, para a tela dizer que a receita está subestimada.
+        $bonusPorLote = $this->bonusPorLote($ids);
+        $cobradoPorLote = $ids === [] ? [] : DB::table('consulta_lotes')->whereIn('id', $ids)
+            ->pluck('creditos_cobrados', 'id')->map(fn ($v) => (float) $v)->all();
+        $bonusTotal = 0.0;
+        $receitaTotal = 0.0;
+        $semReceita = 0;
+        foreach ($cobradoPorLote as $id => $bruto) {
+            $liquido = round($bruto - (float) ($estornos[$id] ?? 0), 2);
+            if ($liquido == 0.0) {
+                continue;
+            }
+            if (! array_key_exists($id, $bonusPorLote) || $bonusPorLote[$id] === null) {
+                $semReceita++;
+
+                continue;
+            }
+            $bonusTotal += $bonusPorLote[$id];
+            $receitaTotal += $liquido - $bonusPorLote[$id];
+        }
+        $receitaTotal = round($receitaTotal, 2);
 
         // Quantos lotes do recorte queimaram chamada faturada e não têm linha no ledger. Enquanto
         // for > 0 o custo está SUBESTIMADO, e a tela precisa dizer isso — margem cheia por falta de
@@ -393,7 +432,11 @@ class TrilhaConsultasService
             'custo_medido' => $semCusto === 0,
             'lotes_sem_custo' => $semCusto,
             'cobrado' => $cobradoTotal,
-            'margem' => $cobradoTotal - $custoTotal,
+            'bonus' => round($bonusTotal, 2),
+            'receita' => $receitaTotal,
+            'receita_medida' => $semReceita === 0,
+            'lotes_sem_receita' => $semReceita,
+            'margem' => round($receitaTotal - $custoTotal, 2),
             'lotes' => (int) ($agregado->lotes ?? 0),
             'alvos' => (int) ($agregado->alvos ?? 0),
         ];
@@ -455,6 +498,52 @@ class TrilhaConsultasService
      * @param  list<int>  $loteIds
      * @return array<int, float>
      */
+    /**
+     * Quanto do cobrado líquido de cada lote saiu de saldo PROMOCIONAL (trial, ajuste, plano),
+     * lido de `credit_transactions.valor_promocional` — débito menos o que o estorno devolveu.
+     *
+     * Duas pernas de débito: a consulta avulsa debita contra o LOTE (`consulta_lote`), e o
+     * monitoramento de CNPJ debita contra a `MonitoramentoConsulta` (`monitoramento_assinatura`),
+     * que só depois aponta o lote em `consulta_lote_id`. O estorno das duas é `consulta_refund`
+     * contra o lote. Sem a segunda perna todo lote de monitoramento ficava "não medido".
+     *
+     * `null` quando o lote tem lançamento sem rateio ou não tem débito amarrado: aí não dá para
+     * separar receita de bônus, e quem chama trata como "não medido".
+     *
+     * @param  list<int>  $loteIds
+     * @return array<int, float|null>
+     */
+    private function bonusPorLote(array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        $ids = implode(',', array_map('intval', $loteIds));
+
+        return collect(DB::select("
+            SELECT lote_id,
+                   -SUM(valor_promocional) AS bonus,
+                   COUNT(*) FILTER (WHERE amount < 0) AS debitos,
+                   COUNT(*) - COUNT(valor_promocional) AS sem_rateio
+            FROM (
+                SELECT t.source_id AS lote_id, t.amount, t.valor_promocional
+                FROM credit_transactions t
+                WHERE t.source_type = ? AND t.type IN ('consulta_lote', 'consulta_refund')
+                  AND t.source_id IN ({$ids})
+                UNION ALL
+                SELECT mc.consulta_lote_id, t.amount, t.valor_promocional
+                FROM credit_transactions t
+                JOIN monitoramento_consultas mc ON mc.id = t.source_id
+                WHERE t.source_type = ? AND t.type = 'monitoramento_assinatura'
+                  AND mc.consulta_lote_id IN ({$ids})
+            ) pernas
+            GROUP BY lote_id", [\App\Models\ConsultaLote::class, \App\Models\MonitoramentoConsulta::class]))
+            ->mapWithKeys(fn ($r) => [(int) $r->lote_id => ((int) $r->debitos > 0 && (int) $r->sem_rateio === 0)
+                ? round((float) $r->bonus, 2) : null])
+            ->all();
+    }
+
     private function estornosPorLote(array $loteIds): array
     {
         if ($loteIds === []) {

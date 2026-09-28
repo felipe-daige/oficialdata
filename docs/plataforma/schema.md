@@ -36,7 +36,7 @@ tags: [plataforma, schema, banco, referencia]
 | `consulta_kit_usuarios` | 0 | *(sem model)* | ⚠️ Pivô de kit personalizado. Nunca preenchida |
 | `consulta_pendencias` | 0 | `ConsultaPendencia` | Pendura da saúde das fontes |
 | `fonte_precos` | 0 | `FontePreco` | Override de preço por fonte (admin). Vazia = todos no preço do catálogo |
-| `monitoramento_consultas` | 0 | `MonitoramentoConsulta` | ⚠️ **Legada e vazia em prod.** As consultas migraram para `consulta_lotes`/`consulta_resultados` |
+| `monitoramento_consultas` | 23 | `MonitoramentoConsulta` | ⚠️ **Viva, não legada** (a doc dizia "vazia em prod" até 2026-09-27). Uma linha por disparo do monitoramento de CNPJ (`DispararConsultaMonitoramento`): o débito `monitoramento_assinatura` é amarrado a ELA, e ela aponta o lote em `consulta_lote_id`. O resultado mora em `consulta_lotes`/`consulta_resultados`; o estorno sai como `consulta_refund` contra o lote. Quem soma dinheiro por lote precisa das duas pernas (ver `TrilhaConsultasService::bonusPorLote`) |
 
 ## Saúde das fontes
 
@@ -55,7 +55,7 @@ tags: [plataforma, schema, banco, referencia]
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `credit_transactions` | 181 | `SaldoTransacao` | ⚠️ **Nome legado.** É o ledger de saldo **em R$**, não em créditos — a re-base converteu 1:1. `user_id` é o DONO da conta (tenant key do caixa); `actor_user_id` (2026-08-20) é **quem apertou o botão** — nulo em job/scheduler, e é dele que a cota por membro deriva o consumo |
+| `credit_transactions` | 181 | `SaldoTransacao` | ⚠️ **Nome legado.** É o ledger de saldo **em R$**, não em créditos — a re-base converteu 1:1. `user_id` é o DONO da conta (tenant key do caixa); `actor_user_id` (2026-08-20) é **quem apertou o botão** — nulo em job/scheduler, e é dele que a cota por membro deriva o consumo. 🔴 **Cobrado ≠ receita (2026-09-27):** `valor_promocional` diz quanto de cada lançamento é saldo PROMOCIONAL (trial, `manual_add`, saldo do plano, `purchase` sem `MercadoPagoPayment`) e `saldo_promocional_apos` espelha `balance_after` para essa fatia. Só entrada com `source_type = MercadoPagoPayment` é dinheiro. Regra em `RateioPromocional` (débito gasta o bônus primeiro; estorno devolve na proporção do débito de origem), aplicada pelo `SaldoService::logTransaction` e reproduzida no histórico por `saldo:ratear-promocional`. Em 2026-09-27: R$ 3.700 creditados, só R$ 400 via MP; dos R$ 894,54 consumidos em consultas, R$ 607,91 eram bônus. Entrou por edição da migration + `ALTER` manual em prod |
 | `mercado_pago_payments` | 1 | `MercadoPagoPayment` | Pagamento do MP. Idempotência por `mp_payment_id` + `idempotency_key`; `credited_at` trava liberação dupla |
 | `recarga_automaticas` | 0 | `RecargaAutomatica` | Auto top-up. `gatilho` = `tempo` \| `saldo`; status `pendente`/`ativa`/`inadimplente`/`cancelada` |
 

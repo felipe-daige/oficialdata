@@ -23,6 +23,14 @@ return new class extends Migration
             // Fonte única do consumo por membro: a cota de `account_members` soma daqui, sem
             // contador paralelo para divergir. Estorno herda o ator do débito de mesma origem.
             $table->foreignId('actor_user_id')->nullable()->constrained('users')->nullOnDelete();
+            // Quanto do `amount` é saldo PROMOCIONAL (trial, ajuste do admin, saldo do plano) e
+            // não dinheiro que entrou pelo Mercado Pago. Mesmo sinal do `amount`. É o que separa
+            // receita de bônus na margem: consulta paga com trial não gera lucro nenhum.
+            // `saldo_promocional_apos` é o espelho de `balance_after` para essa fatia.
+            // Regra em `App\Support\Financeiro\RateioPromocional`; histórico por
+            // `saldo:ratear-promocional`. Nulo = linha anterior ao rateio.
+            $table->decimal('valor_promocional', 12, 2)->nullable();
+            $table->decimal('saldo_promocional_apos', 12, 2)->nullable();
             $table->timestamps();
 
             $table->index(['user_id', 'created_at']);

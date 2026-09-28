@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-09-27
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -133,9 +133,11 @@ some. Escolher uma linha já aplica o filtro, levando fonte, período e busca qu
 
 **Celular (2026-09-12).** O painel ocupa a largura toda da barra abaixo de 768px, a linha volta a
 44px em `(pointer: coarse)` e o card do pedido deixa de repetir a conta: o e-mail do titular, o
-rótulo "Conta responsável" e o e-mail do executor são `trilha-so-desktop`. Eram 4 linhas iguais em
-todo card — o card caiu de **305px para 240px** num viewport de 390, e o que identifica (o nome,
-que é o link do filtro) ficou.
+rótulo "Conta responsável" e o e-mail do executor ficam só no desktop. Eram 4 linhas iguais em
+todo card — o card caiu de **305px para 240px** num viewport de 390. **Desde 2026-09-27** a coluna
+inteira troca, no celular, por uma frase só (`.trilha-quem`, acima do alvo): "Consultado por
+**executor** · na conta de dono", com a conta omitida quando o executor É o dono e "Autor não
+registrado" quando não há autoria — nunca o dono promovido a autor.
 
 🔴 **Hidden não conta como filtro por padrão** — `_token`, `page` e `tab_id` não são filtro —, e o
 seletor guarda a pessoa escolhida exatamente num hidden. O acordeão do celular passou a mostrar só
@@ -273,6 +275,8 @@ Nenhuma.
 
 ## Log de progresso
 
+- 2026-09-27 — `/app/admin/consultas`: **margem sai da RECEITA, não do cobrado.** Consulta paga com trial, ajuste do admin ou saldo do plano não trouxe dinheiro, e a tela mostrava lucro nela. Receita = só o que entrou pelo Mercado Pago; o resto aparece como selo `bônus` no lote e KPI no resumo, e lote pago com bônus tem margem = −custo (o que o bônus custou). Lote cobrado sem débito rateado no ledger fica "receita não medida" e é contado no aviso do resumo. O lote de monitoramento de CNPJ é medido pelo débito da `MonitoramentoConsulta` (via `consulta_lote_id`) — eram 19 dos 20 "não medidos" em prod; depois disso, zero. Base: `credit_transactions.valor_promocional` (ver `docs/plataforma/schema.md`). Testes: `AdminTrilhaConsultasTest`, `SaldoPromocionalTest`, `RateioPromocionalTest`.
+- 2026-09-27 — `/app/admin/consultas` no celular: o card agora diz **quem consultou** numa frase logo abaixo do número e acima do alvo — "Consultado por **Cecília** · na conta de Mariana". Antes a linha era "Pedido por <dono>" em 13px cinza, e o executor sumia quando era o dono: o nome à vista era o da CONTA, não o de quem clicou. "Na conta de" só aparece quando a conta é de outra pessoa; sem autoria registrada o card diz "Autor não registrado" em vez de promover o dono. Desktop inalterado. Teste: `AdminTrilhaConsultasTest` ("no card do celular diz QUEM consultou").
 - 2026-09-24 — `/app/admin/consultas` no celular: um card por pedido sem a moldura em volta (era card dentro de card), status como selo colado ao número, documento no lugar do "—" quando o alvo não tem nome, "Executor" oculto quando é o próprio dono, dinheiro numa linha e resumo em 3 blocos; no card de fonte, data e custo não se sobrepõem mais e o código não quebra. CSS local em `.trilha-pagina` (sem `npm run build`). Página inicial em 390px: 6.725 → 5.772px de rolagem. Desktop inalterado.
 - 2026-09-24 — `/app/admin/fontes` redesenhada (só a view; controller e rotas intactos): tiles do Panorama viram filtro, busca por nome/chave (sem acento) + família numa barra fixa abaixo da topbar (só md+), linha em grade Fonte · Venda · Origem com cor só no ponto de status e nos alertas, edição em 2 colunas (comercial × disponibilidade) que empilha no celular, e a linha salva reabre sozinha depois do redirect (`sessionStorage`). CSS local em tokens `--ui-*`, tema escuro coberto. Mesmo dia: o form de cada fonte virou partial (`admin/partials/fonte-edicao`) servido por `GET /app/admin/fontes/{chave}/edicao` na 1ª abertura da linha; só a fonte com problema (que já nasce aberta) vem inline. Índice caiu de ~4 MB para ~0,9 MB de HTML.
 - 2026-09-14 — Assinatura de provedor entrou no painel de caixa: bot do Telegram (R$ 40/30 dias) com data de corte, lembrete diário e registro de pagamento que destrava as fontes. O aviso de "plano expirado" da origem passou a travar a venda e avisar, em vez de estornar em silêncio (lote 629).

@@ -375,6 +375,8 @@ class SaldoService
      */
     private function logTransaction(User $user, float $amount, float $balanceAfter, string $type, ?string $description = null, ?Model $source = null): SaldoTransacao
     {
+        [$valorPromocional, $promocionalApos] = $this->ratearPromocional($user, $amount, $balanceAfter, $type, $source);
+
         $transacao = SaldoTransacao::create([
             'user_id' => $user->id,
             'amount' => round($amount, 2),
@@ -384,11 +386,52 @@ class SaldoService
             'source_type' => $source ? get_class($source) : null,
             'source_id' => $source?->id,
             'actor_user_id' => $ator = $this->atorDaTransacao($amount, $source),
+            'valor_promocional' => $valorPromocional,
+            'saldo_promocional_apos' => $promocionalApos,
         ]);
 
         $this->registrarNaTrilha($user, $ator, $amount, $type, $description);
 
         return $transacao;
+    }
+
+    /**
+     * Quanto deste lançamento é saldo promocional, e quanto sobra de promocional depois dele.
+     * Regra em `RateioPromocional`. Roda dentro do lock do usuário que todo chamador já segura,
+     * então "a última linha" é de fato o estado anterior.
+     *
+     * Saldo sem rateio anterior — linha antiga ainda não reproduzida, ou saldo que nunca passou
+     * pelo ledger — conta inteiro como promocional: pagamento no Mercado Pago sempre deixa linha,
+     * e o erro, se houver, subestima a receita, nunca a infla.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function ratearPromocional(User $user, float $amount, float $balanceAfter, string $type, ?Model $source): array
+    {
+        $saldoAntes = round($balanceAfter - $amount, 2);
+        $anterior = SaldoTransacao::where('user_id', $user->id)->orderByDesc('id')
+            ->first(['saldo_promocional_apos']);
+        $promocionalAntes = (float) ($anterior?->saldo_promocional_apos ?? max(0.0, $saldoAntes));
+
+        $origem = null;
+        if ($amount > 0 && $source !== null
+            && \App\Support\Financeiro\TipoSaldo::natureza($type) === \App\Support\Financeiro\TipoSaldo::NATUREZA_ESTORNO) {
+            $debitos = SaldoTransacao::where('user_id', $user->id)
+                ->where('source_type', get_class($source))->where('source_id', $source->id)
+                ->where('amount', '<', 0)
+                ->selectRaw('coalesce(-sum(amount), 0) AS debitado, -sum(valor_promocional) AS promocional, count(*) - count(valor_promocional) AS sem_rateio')
+                ->first();
+            // Débito de origem sem rateio não diz a proporção: cai no "sem origem" (promocional).
+            if ((float) $debitos->debitado > 0 && (int) $debitos->sem_rateio === 0) {
+                $origem = ['debitado' => (float) $debitos->debitado, 'promocional' => (float) $debitos->promocional];
+            }
+        }
+
+        $valor = \App\Support\Financeiro\RateioPromocional::ratear(
+            $amount, $type, $source ? get_class($source) : null, $promocionalAntes, $saldoAntes, $origem,
+        );
+
+        return [$valor, \App\Support\Financeiro\RateioPromocional::saldoApos($promocionalAntes, $valor, $balanceAfter)];
     }
 
     /**

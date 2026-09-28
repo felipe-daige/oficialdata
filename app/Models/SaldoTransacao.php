@@ -17,11 +17,15 @@ class SaldoTransacao extends Model
         'source_type',
         'source_id',
         'actor_user_id',
+        'valor_promocional',
+        'saldo_promocional_apos',
     ];
 
     protected $casts = [
         'amount' => 'float',
         'balance_after' => 'float',
+        'valor_promocional' => 'float',
+        'saldo_promocional_apos' => 'float',
     ];
 
     public function user()

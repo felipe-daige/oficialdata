@@ -17,6 +17,7 @@ tags: [backlog]
 
 - [x] 2026-09-25 — Pesquisa prévia de bens passa a gravar o emolumento em `provedor_custos` no débito: R$ 24,52 dos lotes #630/#654 tinham saído do ONR sem linha no ledger, e o saldo derivado ficava maior que o real ([ONR §8](plataforma/rpa/onr-ridigital.md)).
 
+- [ ] 2026-09-27 — Margem por fonte (`MargemFonteService`) e "vendidos" do console admin (`AdminAnalyticsService`) ainda contam bônus/`purchase` sem Mercado Pago como receita; a trilha de consultas já separa via `credit_transactions.valor_promocional` ([admin](produtos/admin/README.md)).
 - [ ] 2026-09-25 — Consulta pelo alvo F2: etapa 2 com catálogo filtrado por aplicavelPara() — [spec](produtos/consulta-cnpj/fluxo-por-alvo.md)
 
 - [x] 2026-09-25 — Investigação abre por telefone, placa ou e-mail de ponta a ponta: tela ligada ao backend que nunca recebia pedido válido, portas com preço, placa de empresa pede confirmação e ponto de partida fica no quadro ([investigação §1.3](produtos/investigacao/README.md)).
