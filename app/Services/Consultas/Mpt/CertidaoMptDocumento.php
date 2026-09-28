@@ -15,7 +15,11 @@ use App\Support\Documento;
  * frase-modelo do cabeçalho, e vem ANTES do resultado. Quem decide é o que vem depois dela:
  * "NADA FOI ENCONTRADO COM O PARÂMETRO APRESENTADO" é negativa; uma tabela com linhas é positiva.
  * Nenhum dos dois → `null`, e quem lê trata como documento ilegível, nunca "nada consta".
- * ⚠️ A positiva ainda NÃO foi vista na origem: a leitura da tabela é conservadora de propósito.
+ *
+ * O TÍTULO muda com o resultado (medido na positiva da Petrobras/PRT1, 954 procedimentos):
+ * "CERTIDÃO NEGATIVA DE FEITOS PARA FINS GERAIS" × "CERTIDÃO DE FEITOS PARA FINS GERAIS". A tabela
+ * tem cinco colunas — ano de autuação, classe, número, partes no polo passivo, situação —, e as
+ * partes vêm separadas por `</br>`.
  */
 final class CertidaoMptDocumento
 {
@@ -54,7 +58,7 @@ final class CertidaoMptDocumento
 
     public function ehCertidao(): bool
     {
-        return (bool) preg_match('/CERTID[ÃA]O NEGATIVA DE FEITOS PARA FINS GERAIS/u', $this->texto);
+        return (bool) preg_match('/CERTID[ÃA]O (?:NEGATIVA )?DE FEITOS PARA FINS GERAIS/u', $this->texto);
     }
 
     public function texto(): string
@@ -77,8 +81,8 @@ final class CertidaoMptDocumento
     }
 
     /**
-     * Um texto por procedimento — as células da linha da tabela, na ordem do documento. Sem a
-     * positiva medida, não se tenta dar nome às colunas.
+     * Um texto por procedimento, na ordem do documento: "NF 001322.2026.01.004/3 · autuado em 2026 ·
+     * ATIVO · polo passivo: A; B". Tabela com outro cabeçalho cai no formato cru (células em ordem).
      *
      * @return list<string>
      */
@@ -119,7 +123,7 @@ final class CertidaoMptDocumento
 
     private static function textoDe(string $html): string
     {
-        $semTags = strip_tags((string) preg_replace('/<(br|\/p|\/li|\/tr|\/td|\/th)\b[^>]*>/i', ' ', $html));
+        $semTags = strip_tags((string) preg_replace('/<(br|\/br|\/p|\/li|\/tr|\/td|\/th)\b[^>]*>/i', ' ', $html));
 
         return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($semTags, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
@@ -131,18 +135,58 @@ final class CertidaoMptDocumento
             return [];
         }
 
+        $cabecalho = [];
         $itens = [];
         foreach ($linhas[1] as $linha) {
-            // Cabeçalho (`<th>`) não é procedimento.
+            if (preg_match_all('/<th\b[^>]*>(.*?)<\/th>/is', $linha, $titulos)) {
+                $cabecalho = array_map(fn ($t) => mb_strtolower(self::textoDe($t)), $titulos[1]);
+
+                continue;
+            }
             if (! preg_match_all('/<td\b[^>]*>(.*?)<\/td>/is', $linha, $celulas)) {
                 continue;
             }
-            $partes = array_values(array_filter(array_map(fn ($c) => self::textoDe($c), $celulas[1]), fn ($t) => $t !== ''));
-            if ($partes !== []) {
-                $itens[] = implode(' · ', $partes);
+
+            $item = self::procedimento($cabecalho, $celulas[1]);
+            if ($item !== '') {
+                $itens[] = $item;
             }
         }
 
         return $itens;
+    }
+
+    /**
+     * @param  list<string>  $cabecalho
+     * @param  list<string>  $celulas  HTML de cada `<td>`
+     */
+    private static function procedimento(array $cabecalho, array $celulas): string
+    {
+        $coluna = function (string $prefixo) use ($cabecalho, $celulas): string {
+            foreach ($cabecalho as $i => $titulo) {
+                if (str_starts_with($titulo, $prefixo)) {
+                    return self::textoDe((string) ($celulas[$i] ?? ''));
+                }
+            }
+
+            return '';
+        };
+
+        $numero = $coluna('número');
+        if ($numero === '') {
+            return implode(' · ', array_values(array_filter(array_map(fn ($c) => self::textoDe($c), $celulas), fn ($t) => $t !== '')));
+        }
+
+        $partes = implode('; ', array_values(array_filter(array_map(
+            fn ($p) => trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($p), ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
+            preg_split('/<\/?br\s*\/?>/i', (string) ($celulas[array_search('partes no polo passivo', $cabecalho, true)] ?? '')) ?: [],
+        ))));
+
+        return implode(' · ', array_filter([
+            trim($coluna('classe').' '.$numero),
+            ($ano = $coluna('ano')) !== '' ? "autuado em {$ano}" : '',
+            $coluna('situa'),
+            $partes !== '' ? "polo passivo: {$partes}" : '',
+        ]));
     }
 }

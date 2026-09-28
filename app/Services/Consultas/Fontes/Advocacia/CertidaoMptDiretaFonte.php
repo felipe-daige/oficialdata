@@ -144,8 +144,10 @@ class CertidaoMptDiretaFonte implements Fonte
             'comprovante_bytes_base64' => $dados['comprovante_bytes_base64'] ?? null,
             'mensagem' => $veredito === CertidaoMptDocumento::NEGATIVA
                 ? "A Procuradoria Regional do Trabalho{$regional} certificou que nada foi encontrado em nome da parte (notícias de fato, procedimentos preparatórios, inquéritos civis e procedimentos finalísticos, em andamento ou arquivados)."
-                : "A Procuradoria Regional do Trabalho{$regional} certificou procedimentos em nome da parte"
-                    .($procedimentos !== [] ? ', listados abaixo.' : '. Leia o documento anexo.'),
+                : "A Procuradoria Regional do Trabalho{$regional} certificou "
+                    .(count($procedimentos) === 1 ? '1 procedimento' : (count($procedimentos) > 1 ? count($procedimentos).' procedimentos' : 'procedimentos'))
+                    .' em nome da parte, em andamento ou arquivados'
+                    .($procedimentos !== [] ? ', listados abaixo com classe, número, ano, situação e polo passivo.' : '. Leia o documento anexo.'),
         ]);
     }
 

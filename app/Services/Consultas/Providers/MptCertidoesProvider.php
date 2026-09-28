@@ -47,6 +47,17 @@ class MptCertidoesProvider implements ConsultaProvider
         17 => 'servicos/certidao-positiva-negativa-2',
     ];
 
+    /**
+     * Acima disto a certidão sai SEM anexo (veredito e lista completa no card). Medido em
+     * 2026-09-28: a positiva da Petrobras na PRT1 (954 procedimentos) levou 26 s e 148 MB no dompdf,
+     * e o worker roda com `memory_limit` de 256 MB — estourar é erro FATAL, que nenhum `catch` pega
+     * e que derrubaria o job inteiro. 2.500 linhas ≈ 400 MB, dentro do teto temporário abaixo.
+     */
+    public const LIMITE_LINHAS_PDF = 2500;
+
+    /** `memory_limit` só durante a geração do PDF; o anterior volta logo depois. */
+    private const MEMORIA_PDF = '768M';
+
     public function __construct(private ?RecaptchaV2Cascata $captcha = null) {}
 
     public function nome(): string
@@ -139,6 +150,16 @@ class MptCertidoesProvider implements ConsultaProvider
     /** O documento em PDF, a partir do recorte da certidão — mesmo motor que a revenda usa. */
     private function pdf(string $html): ?string
     {
+        $linhas = substr_count(strtolower(CertidaoMptDocumento::recorte($html)), '<tr');
+        if ($linhas > self::LIMITE_LINHAS_PDF) {
+            Log::warning('mpt: certidão grande demais para virar PDF — segue sem anexo', ['linhas' => $linhas]);
+
+            return null;
+        }
+
+        $memoriaAntes = ini_get('memory_limit');
+        ini_set('memory_limit', self::MEMORIA_PDF);
+
         try {
             $documento = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:"DejaVu Sans",sans-serif;font-size:11pt}</style></head><body>'
                 .CertidaoMptDocumento::recorte($html).'</body></html>';
@@ -154,6 +175,8 @@ class MptCertidoesProvider implements ConsultaProvider
             Log::warning('mpt: falha ao gerar o PDF da certidão', ['erro' => $e->getMessage()]);
 
             return null;
+        } finally {
+            ini_set('memory_limit', (string) $memoriaAntes);
         }
     }
 

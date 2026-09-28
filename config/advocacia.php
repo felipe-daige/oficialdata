@@ -653,6 +653,10 @@ $fontesPublicasValidadas = [
     // PJ, no nó `rpa-cjf`. Tirar daqui devolve a `certidao_mpf` à revenda sem deploy.
     // docs/plataforma/rpa/mpf-certidao.md
     'certidao_mpf_direta',
+    // MPT no site da PRT (2026-09-28): HTTP + reCAPTCHA v2 comprado (~R$ 0,01–0,02), PF e PJ. 19 de 20
+    // tokens aceitos em 17 PRTs. Tirar daqui devolve a `certidao_mpt` à revenda sem deploy.
+    // docs/plataforma/camada-consultas/mpt-certidao-direta.md
+    'certidao_mpt_direta',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é

@@ -10,25 +10,18 @@ use App\Services\Consultas\Providers\MptCertidoesProvider;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Caminho direto da certidão do MPT (site de cada PRT). A negativa é o HTML REAL emitido em
- * 2026-09-28 pela PRT2 para o CNPJ da casa (logo trocado por um pixel). A positiva ainda não foi
- * vista na origem: `htmlMptPositivaSintetica()` é a negativa com a frase trocada por uma tabela —
- * prova só que a leitura é conservadora, não o formato real.
+ * Caminho direto da certidão do MPT (site de cada PRT). HTML REAL emitido em 2026-09-28, logo
+ * trocado por um pixel: negativa da PRT2 para o CNPJ da casa, e positiva da PRT1 para a Petrobras
+ * (954 procedimentos na origem; a fixture guarda as 5 primeiras linhas da tabela e o resto intacto).
  */
 function htmlMpt(): string
 {
     return (string) file_get_contents(base_path('tests/Fixtures/Mpt/negativa_pj.html'));
 }
 
-function htmlMptPositivaSintetica(): string
+function htmlMptPositiva(): string
 {
-    return (string) preg_replace(
-        '/NADA FOI ENCONTRADO COM O PAR&Acirc;METRO APRESENTADO/',
-        '<table><tr><th>Procedimento</th><th>Situação</th></tr>'
-            .'<tr><td>IC 000123.2024.02.000/1</td><td>Em andamento</td></tr>'
-            .'<tr><td>NF 000456.2025.02.000/7</td><td>Arquivado</td></tr></table>',
-        htmlMpt(),
-    );
+    return (string) file_get_contents(base_path('tests/Fixtures/Mpt/positiva_pj_prt1.html'));
 }
 
 function captchaMptFalso(?string $token = 'tok-captcha'): RecaptchaV2Cascata
@@ -78,11 +71,33 @@ it('🔴 documento: a frase-modelo "foram encontrados os procedimentos" NÃO é 
         ->and(CertidaoMptDocumento::deHtml('<html>erro</html>')->veredito())->toBeNull();
 });
 
-it('documento: tabela com linhas é positiva, e o cabeçalho da tabela não vira procedimento', function () {
-    $doc = CertidaoMptDocumento::deHtml(htmlMptPositivaSintetica());
+it('documento: positiva real ("CERTIDÃO DE FEITOS", sem NEGATIVA) lista cada procedimento pelas colunas', function () {
+    $doc = CertidaoMptDocumento::deHtml(htmlMptPositiva());
 
-    expect($doc->veredito())->toBe(CertidaoMptDocumento::POSITIVA)
-        ->and($doc->procedimentos())->toBe(['IC 000123.2024.02.000/1 · Em andamento', 'NF 000456.2025.02.000/7 · Arquivado']);
+    // As partes vêm separadas por `</br>`: sem tratá-lo, os nomes saíam colados.
+    expect($doc->ehCertidao())->toBeTrue()
+        ->and($doc->veredito())->toBe(CertidaoMptDocumento::POSITIVA)
+        ->and($doc->prt())->toBe(1)
+        ->and($doc->documento())->toBe('33000167000101')
+        ->and($doc->codigo())->toBe('2273188796abaaab31b7fc')
+        ->and($doc->procedimentos())->toHaveCount(5)
+        ->and($doc->procedimentos()[0])->toBe('NF 001322.2026.01.004/3 · autuado em 2026 · ATIVO · polo passivo: PETROLEO BRASILEIRO S.A (PETROBRAS); SONDA PROCWORK INFORMATICA LTDA')
+        ->and($doc->procedimentos()[2])->toContain('ARQUIVADO');
+});
+
+it('fonte: positiva real diz quantos procedimentos e lista cada um', function () {
+    $bloco = (new CertidaoMptDiretaFonte)->normalizar(['data' => [[
+        'veredito' => CertidaoMptDocumento::POSITIVA,
+        'prt' => 1,
+        'procedimentos' => CertidaoMptDocumento::deHtml(htmlMptPositiva())->procedimentos(),
+        'documento_certidao' => '33000167000101',
+        'documento_consultado' => '33000167000101',
+    ]]])['certidao_mpt_direta'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['procedimentos'])->toHaveCount(5)
+        ->and($bloco['mensagem'])->toContain('1ª Região')
+        ->and($bloco['mensagem'])->toContain('5 procedimentos');
 });
 
 it('provider: GET da PRT da UF, captcha comprado, POST com o CSRF e o documento mascarado, PDF gerado', function () {
@@ -201,4 +216,22 @@ it('resolver: liberada troca a vendida pela direta; fora da lista, ou sem solver
     config()->set('services.twocaptcha.key', 'k');
     config()->set('advocacia.fontes_publicas_liberadas', []);
     expect(app(CaminhoDiretoResolver::class)->efetiva($vendida, $alvo))->toBe($vendida);
+});
+
+it('provider: certidão acima do teto de linhas sai SEM anexo, com o veredito intacto', function () {
+    $linha = '<tr style="text-align: center;"><td>2026</td><td>NF</td><td>000001.2026.01.000/1</td><td>X</br></br></td><td>ATIVO</td></tr>';
+    $grande = str_replace('</table>', str_repeat($linha, MptCertidoesProvider::LIMITE_LINHAS_PDF + 1).'</table>', htmlMptPositiva());
+    Http::fake([
+        '*?task=*' => Http::response($grande),
+        '*' => Http::response(paginaPrtFalsa()),
+    ]);
+
+    $r = (new MptCertidoesProvider(captchaMptFalso()))->consultar('mpt-certidoes/emitir', ['documento' => '33000167000101', 'uf' => 'RJ']);
+    $d = $r->raw['data'][0];
+
+    expect($r->status)->toBe('sucesso')
+        ->and($d['veredito'])->toBe(CertidaoMptDocumento::POSITIVA)
+        ->and($d['procedimentos'])->toHaveCount(MptCertidoesProvider::LIMITE_LINHAS_PDF + 6)
+        ->and($d['comprovante_bytes_base64'])->toBeNull()
+        ->and(ini_get('memory_limit'))->not->toBe('768M');
 });
