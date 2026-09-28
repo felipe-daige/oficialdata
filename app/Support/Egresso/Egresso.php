@@ -19,7 +19,9 @@ final class Egresso
         $d = Catalogo::declaracao($ponto);
         $valor = self::sobreposicaoDe($ponto, $d)[1];
 
-        if ($valor === 'bloqueado') {
+        // `bloqueado`, ou `direto` num ponto que não funciona direto (recusa declarada: captcha
+        // amarrado ao IP, 403 do datacenter) — o desliga é recusar, nunca sair e falhar.
+        if ($valor === 'bloqueado' || ($valor === 'direto' && self::obrigatorio($d))) {
             return Saida::recusada($ponto);
         }
 
@@ -41,7 +43,11 @@ final class Egresso
         $valor = self::sobreposicaoDe($ponto, $d)[1];
 
         if ($valor !== null) {
-            return $valor !== 'bloqueado' && ($valor === 'direto' || Saida::ativa($valor));
+            if ($valor === 'bloqueado' || ($valor === 'direto' && self::obrigatorio($d))) {
+                return false;
+            }
+
+            return $valor === 'direto' || Saida::ativa($valor);
         }
 
         return $d->prontaExige === null || Saida::ativa($d->prontaExige);
@@ -92,6 +98,12 @@ final class Egresso
         }
 
         return $linhas;
+    }
+
+    /** Ponto que recusa sem saída declarada: não existe versão "direto" dele. */
+    private static function obrigatorio(Declaracao $d): bool
+    {
+        return $d->semSaida === 'recusa' && $d->cadeia !== [];
     }
 
     /** @return array{0: ?string, 1: ?string} [chave que decidiu, valor] — compose nunca é sobreposto */

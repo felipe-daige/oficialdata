@@ -281,7 +281,12 @@ a §1.1 passa a ser gerada dessa peça. Migração **sem mudar o egresso de ning
 Os três primeiros níveis são UM env só (`;` separa entradas), lido em `config/egresso.php`. Mudar é
 editar `.env` + `config:cache` em app/scheduler/worker-1..3 + `queue:restart` com PID novo — sem
 deploy de código. Entrada inválida (saída inexistente, ponto desconhecido) é **ignorada com log**,
-nunca derruba a consulta. Sobrepor para `direto` um ponto `recusa` o faz recusar (é o desliga).
+nunca derruba a consulta. Valores: `direto`, `residencial`, `mobile`, `isp`, `oracle` e
+**`bloqueado`** — este recusa: nenhuma requisição sai (o `aplicar()` falha na conexão antes do envio)
+e a fonte sai da vitrine (`Egresso::pronto()` falso). **`direto` num ponto que só funciona com
+saída** (Projudi, TJRJ 2º grau, porta do eproc do TJSP — captcha amarrado ao IP ou `403` do
+datacenter) também recusa: não existe versão direta dele, e liberar daria fonte à venda que sempre
+falha. Nos demais, `direto` é direto.
 
 Por que as flags ficam onde estão: movê-las reescreveria ~15 testes que as configuram, e o teste
 de caracterização deixaria de provar o "sem mudança". Declarada = medição por portal; sobreposição

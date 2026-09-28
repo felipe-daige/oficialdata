@@ -606,6 +606,11 @@ class EsajProvider implements ConsultaProvider
      */
     private function postar(string $titulo, string $url, array $dados, CookieJar $jar): ?Response
     {
+        // Ponto recusado no Egresso (`bloqueado`): nada sai — o chamador vê "sem resposta" e dá retry.
+        if ($this->saidaEproc === null && $this->ponto !== '' && Egresso::para($this->ponto)->recusa()) {
+            return null;
+        }
+
         $timeout = (int) config('consultas.providers.esaj.timeout', 30);
 
         try {
@@ -1071,6 +1076,11 @@ class EsajProvider implements ConsultaProvider
     /** GET com User-Agent de browser, coletando a página para o comprovante. */
     private function pegar(string $titulo, string $url, array $params, bool $principal = true, bool $viaProxy = false, ?CookieJar $jar = null): ?Response
     {
+        // Ponto recusado no Egresso (`bloqueado`): nada sai — o chamador vê "sem resposta" e dá retry.
+        if ($this->saidaEproc === null && $this->ponto !== '' && Egresso::para($this->ponto)->recusa()) {
+            return null;
+        }
+
         $timeout = $this->timeoutPortal ?? (int) config('consultas.providers.esaj.timeout', 30);
 
         try {

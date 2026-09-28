@@ -2,6 +2,7 @@
 
 namespace App\Support\Egresso;
 
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\PendingRequest;
 
 /**
@@ -113,6 +114,16 @@ final class Saida
     /** Proxy, quando houver. Direto devolve o cliente intocado. (Bytes: `ContadorBytes`, global.) */
     public function aplicar(PendingRequest $http): PendingRequest
     {
+        // Recusada: nenhuma requisição sai — falha de CONEXÃO antes do envio, que todo provider já
+        // trata como "sem resposta" (retry, sem cobrar), em vez de escapar direto do datacenter.
+        if ($this->recusada) {
+            $ponto = $this->ponto;
+
+            return $http->withMiddleware(static fn () => static function ($request) use ($ponto) {
+                throw new ConnectException("Egresso recusado para `{$ponto}` (sem saída permitida).", $request);
+            });
+        }
+
         return ($url = $this->url()) === null ? $http : $http->withOptions(['proxy' => $url]);
     }
 

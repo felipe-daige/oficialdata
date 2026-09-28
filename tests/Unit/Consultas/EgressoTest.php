@@ -84,13 +84,13 @@ it('saída declarada indisponível: recusa quem é obrigatório, direto quem nã
         ->and(Egresso::pronto('tjpr_projudi_primeiro_grau'))->toBeTrue();
 });
 
-it('bloqueado recusa; direto explícito libera até ponto obrigatório', function () {
-    egtSaidas(['tjpr_projudi_primeiro_grau' => 'direto', 'cndt' => 'bloqueado']);
+it('bloqueado recusa; direto num ponto NÃO obrigatório libera', function () {
+    egtSaidas(['trt2_pje_consulta_api_primeiro_grau' => 'direto', 'cndt' => 'bloqueado']);
     config()->set('rpa.proxy_residencial.ativo', false);
 
-    expect(Egresso::para('tjpr_projudi_primeiro_grau')->tipo)->toBe('direto')
-        ->and(Egresso::para('tjpr_projudi_primeiro_grau')->recusa())->toBeFalse()
-        ->and(Egresso::pronto('tjpr_projudi_primeiro_grau'))->toBeTrue()
+    expect(Egresso::para('trt2_pje_consulta_api_primeiro_grau')->tipo)->toBe('direto')
+        ->and(Egresso::para('trt2_pje_consulta_api_primeiro_grau')->recusa())->toBeFalse()
+        ->and(Egresso::pronto('trt2_pje_consulta_api_primeiro_grau'))->toBeTrue()
         ->and(Egresso::para('cndt')->recusa())->toBeTrue()
         ->and(Egresso::pronto('cndt'))->toBeFalse();
 });
@@ -131,4 +131,55 @@ it('a tabela lista toda fonte do registro e os pontos auxiliares', function () {
     foreach (App\Support\Egresso\Catalogo::auxiliares() as $ponto) {
         expect($tabela)->toHaveKey($ponto);
     }
+});
+
+// ------------------------------------------------------------------ revisão final (2026-09-28)
+
+it('saída bloqueada não deixa sair requisição nenhuma, nem pelo aplicar()', function () {
+    egtSaidas(['cndt' => 'bloqueado']);
+    // O stub faz o papel da REDE. (`assertNothingSent` não serve: o gravador do fake registra a
+    // tentativa antes dos middlewares.)
+    $chegou = 0;
+    Illuminate\Support\Facades\Http::fake(function () use (&$chegou) {
+        $chegou++;
+
+        return Illuminate\Support\Facades\Http::response('ok');
+    });
+
+    $saida = Egresso::para('cndt');
+
+    expect(fn () => $saida->aplicar(Illuminate\Support\Facades\Http::timeout(5))->get('https://origem.test/'))
+        ->toThrow(Illuminate\Http\Client\ConnectionException::class)
+        ->and($chegou)->toBe(0);
+});
+
+it('direto sobreposto a ponto obrigatório recusa e tira a fonte da vitrine', function () {
+    egtSaidas(['tjpr_projudi_primeiro_grau' => 'direto']);
+
+    expect(Egresso::para('tjpr_projudi_primeiro_grau')->recusa())->toBeTrue()
+        ->and(Egresso::pronto('tjpr_projudi_primeiro_grau'))->toBeFalse()
+        // Ponto NÃO obrigatório: direto é direto.
+        ->and(Egresso::para('cndt')->recusa())->toBeFalse();
+});
+
+it('CNDT e e-SAJ saem da vitrine quando bloqueados', function () {
+    egtSaidas(['cndt' => 'bloqueado', '@esaj' => 'bloqueado']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau']);
+    config()->set('consultas.providers.esaj.portais.tjsp', ['url' => 'https://esaj.test']);
+
+    expect((new App\Services\Consultas\Fontes\CndtFonte)->pronta())->toBeFalse()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte)->pronta())->toBeFalse();
+});
+
+it('e-SAJ bloqueado não manda requisição', function () {
+    egtSaidas(['@esaj' => 'bloqueado']);
+    config()->set('consultas.providers.esaj.portais.tjx', 'https://esaj.egt.test');
+    config()->set('consultas.providers.esaj.pausa_ms', 0);
+    Illuminate\Support\Facades\Http::fake();
+
+    $r = (new App\Services\Consultas\Providers\EsajProvider(capsolver: Mockery::mock(App\Services\Captcha\CapSolver::class)))
+        ->consultar('esaj/tjx/primeiro-grau', ['processo' => '00000000020208260001']);
+
+    Illuminate\Support\Facades\Http::assertNothingSent();
+    expect($r->status)->not->toBe('sucesso');
 });

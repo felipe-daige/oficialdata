@@ -11,6 +11,7 @@ use App\Services\Consultas\Contracts\FonteTetoDeRelacao;
 use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
 
 /**
  * Base das consultas PROCESSUAIS sobre o e-SAJ, lidas por HTTP DIRETO do portal público.
@@ -166,6 +167,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         $url = is_array($portal) ? (string) ($portal['url'] ?? '') : (string) $portal;
 
         return $url !== ''
+            && Egresso::pronto($this->chave())
             && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
     }
 

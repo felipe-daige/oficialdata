@@ -9,6 +9,7 @@ use App\Services\Consultas\Dto\CndtResultadoV1;
 use App\Services\Consultas\Manifesto\ManifestoCodigo;
 use App\Services\Consultas\Manifesto\ManifestoFonte;
 use App\Services\Rpa\CndtDisponibilidade;
+use App\Support\Egresso\Egresso;
 
 class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, FonteComercial
 {
@@ -57,7 +58,8 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
     public function pronta(): bool
     {
         if ($this->provider() === 'rpa_cndt') {
-            return ! (new CndtDisponibilidade)->degradada();
+            // O caminho próprio fala com o TST pelo App\Support\Egresso (ponto `cndt`).
+            return Egresso::pronto('cndt') && ! (new CndtDisponibilidade)->degradada();
         }
 
         return parent::pronta();
