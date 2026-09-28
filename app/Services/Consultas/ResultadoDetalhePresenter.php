@@ -260,6 +260,8 @@ class ResultadoDetalhePresenter
         // Verticais São Paulo F7–F10. Mesmo gated, toda fonte já implementada precisa nascer
         // renderizável: ao abrir o gate, 200/611/612 e falhas não podem sumir do detalhe pago.
         'mte_certidao_debitos',
+        // Caminho DIRETO dela (eProcesso da SIT pela aba logada): mesmo produto, ao lado.
+        'mte_certidao_debitos_direta',
         'sit_trabalho_escravo',
         // Integridade (Portal da Transparência + TCE-SP), 2026-07-29/30.
         'cepim',
@@ -626,6 +628,7 @@ class ResultadoDetalhePresenter
         'antecedentes_pf' => 'ANT',
         'mandado_prisao' => 'BNMP',
         'mte_certidao_debitos' => 'MTE',
+        'mte_certidao_debitos_direta' => 'MTE',
         'sit_trabalho_escravo' => 'SIT',
         'pref_sp_divida_ativa' => 'DA-SP',
         'pref_sp_cadin' => 'CADIN',
@@ -902,6 +905,7 @@ class ResultadoDetalhePresenter
         'antecedentes_pf' => 'A Polícia Federal',
         'mandado_prisao' => 'O Conselho Nacional de Justiça (CNJ/BNMP)',
         'mte_certidao_debitos' => 'O Ministério do Trabalho e Emprego (MTE)',
+        'mte_certidao_debitos_direta' => 'O Ministério do Trabalho e Emprego (MTE)',
         'sit_trabalho_escravo' => 'A Secretaria de Inspeção do Trabalho (SIT/MTE)',
         'pref_sp_ccm' => 'A Prefeitura de São Paulo',
         'pref_sp_divida_ativa' => 'A Prefeitura de São Paulo',
@@ -6244,6 +6248,14 @@ class ResultadoDetalhePresenter
             && ($procedimentos = array_values(array_filter(array_map('strval', (array) ($d['procedimentos'] ?? []))))) !== []) {
             $itens[] = $this->item('Procedimentos em tramitação', count($procedimentos));
             $listas[] = $this->lista('Procedimentos encontrados', $procedimentos);
+        }
+
+        // MTE positiva (caminho direto): QUAIS processos de multa, com estabelecimento, situação e
+        // capitulação, lidos do anexo do próprio PDF.
+        if ($chave === 'mte_certidao_debitos_direta'
+            && ($processos = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
+            $itens[] = $this->item('Processos com débito', count($processos));
+            $listas[] = $this->lista('Processos encontrados', $processos);
         }
 
         // MPT positiva (caminho direto): a regional e QUAIS procedimentos, lidos da própria certidão.

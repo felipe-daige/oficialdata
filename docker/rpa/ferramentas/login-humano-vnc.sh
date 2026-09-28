@@ -22,6 +22,7 @@
 #   ./login-humano-vnc.sh atendente --rotulo govbr         # consulta IE no CCC a pedido do Laravel
 #   ./login-humano-vnc.sh atendente-status --rotulo govbr
 #   ./login-humano-vnc.sh atendente-parar  --rotulo govbr
+#   ./login-humano-vnc.sh atendente --rotulo govbr --qual mte   # certidão do MTE (eProcesso SIT)
 #
 # `atendente` (2026-09-24): consome `storage/app/private/rpa/ccc/pedidos` e consulta o CCC na aba
 # logada do Chrome de `abrir` — o cookie nunca sai do Chrome. Pré-requisito: `encadear --alvos ccc`
@@ -62,6 +63,7 @@ ALVOS=""
 ESPERA="180"
 INTERVALO="10"
 SO_VNC=""
+QUAL="ccc"
 
 uso() {
   echo "uso: $0 {abrir|encadear|sonda|sonda-status|sonda-parar|manter|manter-status|manter-parar|atendente|atendente-status|atendente-parar|fechar} --rotulo NOME [--url URL] [--alvos LISTA] [--espera SEG] [--container NOME] [--porta PORTA_VNC]" >&2
@@ -81,6 +83,7 @@ while [ $# -gt 0 ]; do
     --espera) ESPERA="$2"; shift 2 ;;
     --intervalo) INTERVALO="$2"; shift 2 ;;
     --so-vnc) SO_VNC=1; shift ;;
+    --qual) QUAL="$2"; shift 2 ;;
     *) echo "opção desconhecida: $1" >&2; uso ;;
   esac
 done
@@ -272,22 +275,31 @@ manter_parar() {
   docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_MANTER}' 2>/dev/null && echo 'keep-alive parado' || echo 'nenhum keep-alive rodando'"
 }
 
-DIR_ATENDENTE="/estado/ccc-atendente"
-PADRAO_ATENDENTE="ccc-atendente/[a]tendente.mjs"
+# `--qual` escolhe o atendente (2026-09-28): `ccc` (padrão) ou `mte` (certidão do MTE, eProcesso da
+# SIT — docs/plataforma/rpa/mte-certidao.md). Cada um tem diretório, processo e fila próprios.
+case "$QUAL" in
+  ccc|mte) ;;
+  *) echo "--qual deve ser ccc ou mte" >&2; exit 1 ;;
+esac
+DIR_ATENDENTE="/estado/${QUAL}-atendente"
+PADRAO_ATENDENTE="${QUAL}-atendente/[a]tendente.mjs"
 
 atendente() {
   PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
-  [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear --alvos ccc' antes" >&2; exit 1; }
+  [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear --alvos ${QUAL}' antes" >&2; exit 1; }
   AQUI="$(cd "$(dirname "$0")" && pwd)"
   docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_ATENDENTE}' 2>/dev/null || true"
   docker exec -u www-data "$CONTAINER" sh -c "mkdir -p ${DIR_ATENDENTE}"
-  docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_ATENDENTE}/atendente.mjs && [ -s ${DIR_ATENDENTE}/atendente.mjs ]" < "$AQUI/ccc-atendente.mjs" \
-    || { echo "falha ao copiar ccc-atendente.mjs" >&2; exit 1; }
+  docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_ATENDENTE}/atendente.mjs && [ -s ${DIR_ATENDENTE}/atendente.mjs ]" < "$AQUI/${QUAL}-atendente.mjs" \
+    || { echo "falha ao copiar ${QUAL}-atendente.mjs" >&2; exit 1; }
+  # O do MTE fala CDP cru (o `puppeteer.connect` trava no Chrome 153): vai junto o cliente.
+  docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_ATENDENTE}/cdp-cru.mjs" < "$AQUI/cdp-cru.mjs" \
+    || { echo "falha ao copiar cdp-cru.mjs" >&2; exit 1; }
   docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
     "node ${DIR_ATENDENTE}/atendente.mjs --atender --porta ${PORTA_CDP} >> ${DIR_ATENDENTE}/atendente.log 2>&1"
   sleep 3
   docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_ATENDENTE}' >/dev/null" \
-    && echo "atendente do CCC rodando; acompanhe com: $0 atendente-status --rotulo $ROTULO" >&2 \
+    && echo "atendente ${QUAL} rodando; acompanhe com: $0 atendente-status --rotulo $ROTULO --qual ${QUAL}" >&2 \
     || { echo "atendente não subiu — veja ${DIR_ATENDENTE}/atendente.log no container" >&2; exit 1; }
 }
 

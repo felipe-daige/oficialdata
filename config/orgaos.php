@@ -695,6 +695,7 @@ return [
         // Inspeção do Trabalho, órgão do ministério.
         'sit_trabalho_escravo' => 'mte',
         'mte_certidao_debitos' => 'mte',
+        'mte_certidao_debitos_direta' => 'mte',
 
         'cade_processos' => 'cade',
         'carf_processo' => 'carf',

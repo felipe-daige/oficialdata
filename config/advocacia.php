@@ -665,6 +665,11 @@ $fontesPublicasValidadas = [
     // tokens aceitos em 17 PRTs. Tirar daqui devolve a `certidao_mpt` à revenda sem deploy.
     // docs/plataforma/camada-consultas/mpt-certidao-direta.md
     'certidao_mpt_direta',
+    // MTE pelo eProcesso da SIT (2026-09-28): emitida na aba logada do login humano (gov.br pelo e-CNPJ
+    // + Turnstile invisível), R$ 0, PF e PJ, ~8–14 s. SEM fallback: sessão caída = indisponível sem
+    // cobrar. Tirar daqui devolve a `mte_certidao_debitos` à revenda sem deploy.
+    // docs/plataforma/rpa/mte-certidao.md
+    'mte_certidao_debitos_direta',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1878,6 +1883,7 @@ return [
         'historico_veicular' => 'federal',
         'falencias' => 'federal',
         'mte_certidao_debitos' => 'federal',
+        'mte_certidao_debitos_direta' => 'federal',
         'pge_sp_divida_ativa' => 'estadual',
         'pge_sp_cndt' => 'estadual',
 

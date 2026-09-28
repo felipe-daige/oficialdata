@@ -25,9 +25,12 @@ execuções trabalhistas.
       `docker/rpa/ferramentas/govbr-encadear.mjs`), sem login próprio
 - [x] **Emite para QUALQUER documento**, não só para o da conta logada. Provado com CNPJ de terceiro
 - [x] Keep-alive da sessão da aplicação ligado (`manter --alvos …,mte`), medição do teto em curso
-- [ ] Provider no Laravel (caminho direto da fonte, via `CaminhoDiretoResolver`)
-- [ ] PF provada (o formulário tem `CPF Empregador`; ainda não emitimos para CPF)
+- [x] PF provada (CPF do dono, NEGATIVA)
+- [x] **NO AR desde 2026-09-28** — `mte_certidao_debitos_direta` (provider `mte_sit`) liberada em
+      `advocacia.fontes_publicas_liberadas`; o `CaminhoDiretoResolver` troca a vendida por ela no job
+- [x] Queda da sessão avisa o admin (`JuntasSessaoVigia::JUNTAS` + relato do `govbr-manter`)
 - [ ] Teto da sessão da aplicação medido
+- [ ] 1º lote real de cliente
 
 ## Contrato medido
 
@@ -74,16 +77,42 @@ estabelecimento: `PROCESSO` (eletrônico/físico), `SITUAÇÃO` (ex.: *Ag. pagam
 | `02558157000162` (terceiro; gabarito da InfoSimples em 2026-07-28 = POSITIVA) | CNPJ | **POSITIVA**, anexo com 2 processos (1 eletrônico, 1 físico enviado à PFN) | `5JWDKZBCRT` |
 | `63112970000107` (nosso) | CNPJ | **NEGATIVA** | — |
 
-## Desenho proposto (não construído)
+## Como está construído
 
-1. **Onde roda:** no Chrome do login humano (`rotulo govbr`, `rpa-1`), no molde do
-   `ccc-atendente.mjs`: pedido em arquivo → aba logada → `fetch` do mesmo POST com token do
-   Turnstile gerado na página → PDF de volta. O cookie nunca sai do Chrome.
-2. **Provider** novo atrás da mesma chave `mte_certidao_debitos` (o cliente continua comprando
-   "Certidão MTE"). Veredito pelo texto do PDF (a lição da `vereditoDe()` atual continua valendo:
-   sinal em conflito nunca cai para o lado favorável).
-3. **Sem sessão** (restart do `rpa-1`, gov.br expirado) → INDISPONÍVEL sem cobrar. A decisão
-   "fallback para a InfoSimples ou não" é do dono, como foi na CND Federal.
+```
+job → CaminhoDiretoResolver (mte_certidao_debitos → mte_certidao_debitos_direta)
+    → MteCertidoesProvider ('mte_sit') → MteCertidaoService
+    → storage/app/private/rpa/mte/pedidos/<uuid>.json
+    → mte-atendente.mjs (rpa-1, aba própria no Chrome do login humano, CDP cru)
+       preenche a tela, clica Emitir; a PÁGINA faz o POST com o token do Turnstile
+       PDF → storage/app/rpa/mte/mte-<doc>-<ts>.pdf + pdftotext
+    → respostas/<uuid>.json → CertidaoMteDocumento (veredito, código, processos do anexo)
+    → job adota o PDF (`arquivoDoRpa`) como comprovante e registra em `certidoes`
+```
+
+- **Atendente:** `docker/rpa/ferramentas/mte-atendente.mjs` (teste `docker/rpa/testes/mte-atendente.test.js`).
+  O servidor recebe só os DÍGITOS (`raw()` do campo); o tipo CPF/CNPJ só troca a máscara, e sem a
+  máscara certa o CPF entra truncado na de CNPJ e a tela recusa sem enviar nada. Sessão `EXPIRADA`
+  → o Laravel para de mandar pedido, e o atendente sonda a tela a cada 60 s (sem emitir) para voltar
+  a `VIVA` sozinho depois do relogin.
+- **Laravel:** `App\Services\Consultas\Mte\{MteCertidaoService, CertidaoMteDocumento}`,
+  `Providers\MteCertidoesProvider`, `Fontes\Advocacia\MteCertidaoDebitosDiretaFonte`. Teste
+  `tests/Unit/Advocacia/MteCertidaoDebitosDiretaFonteTest.php` (fixtures em `tests/Fixtures/Mte/`).
+- **Preço é do PRODUTO** (`consultas.fontes.mte_certidao_debitos`); gratuidade é decisão de plano.
+- 🔴 **SEM FALLBACK** (decisão do dono, 2026-09-28: "não quero pagar o custo"). `pronta()` olha só a
+  liberação: com a sessão caída a direta responde `fatal` (INDISPONÍVEL, sem cobrar) e a revenda
+  paga NÃO volta sozinha. Tirar `mte_certidao_debitos_direta` da liberação devolve à revenda sem deploy.
+- Medido ponta a ponta pelo Laravel de produção: **~8 s** (positiva, 2 processos, `billable=false`).
+
+## Operação
+
+```bash
+# depois de restart do rpa-1 ou do alerta "sessão caiu" (login humano no VNC, e-CNPJ + captcha):
+docker/rpa/ferramentas/login-humano-vnc.sh encadear  --rotulo govbr --alvos mte,jucees,jucemg,ccc
+docker/rpa/ferramentas/login-humano-vnc.sh manter    --rotulo govbr --alvos jucees,jucemg,ccc,mte --intervalo 5
+docker/rpa/ferramentas/login-humano-vnc.sh atendente --rotulo govbr --qual mte
+docker/rpa/ferramentas/login-humano-vnc.sh atendente-status --rotulo govbr --qual mte   # batimento + log
+```
 
 ⚠️ **Fragilidade herdada:** depende da mesma sessão humana que JUCEES/JUCEMG/CCC. Restart do `rpa-1`
 derruba tudo, e relogar exige humano (1 clique no certificado + captcha do gov.br, sem 2FA, §1.1.5 do
@@ -91,6 +120,8 @@ playbook).
 
 ## Log
 
+- 2026-09-28: NO AR. Provider `mte_sit` + atendente na aba logada + alerta de queda; CPF provado
+  (NEGATIVA). Liberada sem fallback por decisão do dono. R$ 0,00.
 - 2026-09-28: Fase 0 + login pelo e-CNPJ (humano resolveu só o captcha do gov.br, sem 2FA) + emissão
   para CNPJ de terceiro provada (POSITIVA igual à InfoSimples) e NEGATIVA no nosso. Alvo `mte` no
   encadear/keep-alive. R$ 0,00.

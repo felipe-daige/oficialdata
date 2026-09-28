@@ -73,10 +73,10 @@ export const resumirManter = (medicoes) => {
  * cookie ou HTML. Quem decide avisar o operador é o Laravel (`JuntasSessaoVigia`).
  */
 export const montarRelato = (linhas) => ({
-  // Só o que `JuntasSessaoVigia::JUNTAS` conhece (juntas + `ccc`): o endpoint recusa o corpo INTEIRO
+  // Só o que `JuntasSessaoVigia::JUNTAS` conhece (juntas + `ccc` + `mte`): o endpoint recusa o corpo INTEIRO
   // (422) se vier outra chave, e a vigilância de todos ficaria cega por causa de um alvo só.
   alvos: Object.fromEntries(linhas
-    .filter((l) => ['sigfacil', 'portal-servicos', 'ccc'].includes(ALVOS[l.alvo]?.familia))
+    .filter((l) => ['sigfacil', 'portal-servicos', 'ccc', 'mte'].includes(ALVOS[l.alvo]?.familia))
     .map((l) => [l.alvo, { estado: l.estado, reentrou: Boolean(l.reentrou) }])),
 });
 

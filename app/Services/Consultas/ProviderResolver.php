@@ -101,6 +101,9 @@ class ProviderResolver
             // MPF, certidão negativa pelo robô próprio: Chrome honesto só para o token do Turnstile,
             // ~8,5 s, R$ 0,00. Caminho direto da `certidao_mpf`.
             'rpa_mpf' => app(\App\Services\Consultas\Providers\RpaMpfProvider::class),
+            // MTE, certidão de débitos trabalhistas pelo eProcesso da SIT, emitida na aba logada do
+            // login humano (atendente em arquivo, como o CCC). R$ 0,00. Caminho direto da `mte_certidao_debitos`.
+            'mte_sit' => app(\App\Services\Consultas\Providers\MteCertidoesProvider::class),
             // MPT, certidão negativa de feitos no site da PRT: HTTP + reCAPTCHA v2 comprado
             // (~R$ 0,01–0,02). Caminho direto da `certidao_mpt`.
             'mpt_certidoes' => app(\App\Services\Consultas\Providers\MptCertidoesProvider::class),

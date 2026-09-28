@@ -21,6 +21,8 @@ use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte;
+use App\Services\Consultas\Fontes\Advocacia\MteCertidaoDebitosDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\MteCertidaoDebitosFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspPrimeiroGrauFonte;
@@ -122,6 +124,11 @@ class CaminhoDiretoResolver
         // CEAT "física" (2026-09-28) — SÓ nos TRTs cuja CEAT oficial é o próprio app do PJe, onde a
         // revenda já entregava esse documento. Os de sistema próprio seguem na vendida.
         'ceat_trt' => 'ceat_trt_direta',
+        // MTE, certidão de débitos trabalhistas (2026-09-28). A revenda cobrava R$ 0,275 médio (20
+        // chamadas) pela MESMA certidão gratuita que o eProcesso da SIT emite para qualquer CPF/CNPJ
+        // na tela logada. Emite pela aba do login humano (gov.br + Turnstile invisível). Uma etapa,
+        // PF e PJ. 🔴 SEM fallback: `pronta()` olha só a liberação.
+        'mte_certidao_debitos' => 'mte_certidao_debitos_direta',
     ];
 
     public function __construct(
@@ -259,6 +266,17 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
             if ($direta instanceof CeatTrtDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        //  - MTE: `pronta()` é SÓ a liberação (sem fallback, decisão do dono em 2026-09-28): com a
+        //    sessão do login humano caída, a direta responde `fatal` sem cobrar, e a revenda paga
+        //    não volta sozinha. Tirar da liberação é a saída de emergência sem deploy.
+        if ($fonte instanceof MteCertidaoDebitosFonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof MteCertidaoDebitosDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }

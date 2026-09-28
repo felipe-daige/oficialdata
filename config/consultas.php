@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -2137,6 +2137,7 @@ return [
         'receita_situacao_fiscal' => 'cadastrais',
         // Verticais São Paulo F7–F10.
         'mte_certidao_debitos' => 'passivo',
+        'mte_certidao_debitos_direta' => 'passivo',
         'sit_trabalho_escravo' => 'integridade',
         'pref_sp_ccm' => 'cadastrais',
         'jucesp_ficha' => 'cadastrais',
@@ -2533,6 +2534,7 @@ return [
         'receita_situacao_fiscal' => 'Receita Federal — Situação Fiscal',
         // Verticais São Paulo F7–F10 — scaffolds de veredito.
         'mte_certidao_debitos' => 'MTE — Certidão de Débitos Trabalhistas',
+        'mte_certidao_debitos_direta' => 'MTE — Certidão de Débitos Trabalhistas',
         'sit_trabalho_escravo' => 'SIT — Trabalho Escravo',
         'pref_sp_divida_ativa' => 'Prefeitura de São Paulo — Dívida Ativa',
         'pref_sp_cadin' => 'Prefeitura de São Paulo — CADIN',
@@ -3247,6 +3249,7 @@ return [
         'datajud_historico' => (float) env('CONSULTA_CREDITOS_DATAJUD_HISTORICO', 1.00),
         // Verticais São Paulo F7–F10: stub R$ 1,00, salvo `header.price` confirmado em smoke.
         'mte_certidao_debitos' => (float) env('CONSULTA_CREDITOS_MTE_CERTIDAO_DEBITOS', 1.00),
+        'mte_certidao_debitos_direta' => (float) env('CONSULTA_CREDITOS_MTE_CERTIDAO_DEBITOS', 1.00),
         'sit_trabalho_escravo' => (float) env('CONSULTA_CREDITOS_SIT_TRABALHO_ESCRAVO', 1.00),
         'pref_sp_ccm' => (float) env('CONSULTA_CREDITOS_PREF_SP_CCM', 0.20),
         // O painel ecoa `price: "0.00001"` no exemplo do 200 — implausível para o padrão da casa

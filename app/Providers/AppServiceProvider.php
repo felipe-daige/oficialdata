@@ -167,6 +167,9 @@ class AppServiceProvider extends ServiceProvider
             // Verticais São Paulo F7–F10: scaffolds de veredito. Contratos ainda pendentes;
             // `pronta()` exige liberação explícita por chave após smoke autorizado.
             new \App\Services\Consultas\Fontes\Advocacia\MteCertidaoDebitosFonte,
+            // Caminho DIRETO da acima (eProcesso da SIT pela aba do login humano, R$ 0). Fora da
+            // vitrine: o `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
+            new \App\Services\Consultas\Fontes\Advocacia\MteCertidaoDebitosDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SitTrabalhoEscravoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PrefSpValorReferenciaFonte,

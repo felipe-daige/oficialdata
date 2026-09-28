@@ -516,6 +516,10 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // `ceat_trt` e `ceat_trt_digital`, e `CAMINHOS_DIRETOS` troca a instância por baixo.
         'ceat_trt_digital_direta',
         'ceat_trt_direta',
+        // MTE (2026-09-28): caminho DIRETO da `mte_certidao_debitos` pelo eProcesso da SIT, emitido
+        // na aba logada do login humano. Provado com emissões reais PF e PJ, negativa e positiva —
+        // ver docs/plataforma/rpa/mte-certidao.md. Não é card: a vitrine segue com a vendida.
+        'mte_certidao_debitos_direta',
     ];
 
     expect(config('advocacia.fontes_publicas_liberadas'))->toEqualCanonicalizing($liberadas);
@@ -599,6 +603,8 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // CEAT digital e física por caminho direto (2026-09-28): mesmo critério, um card por produto.
         'ceat_trt_digital_direta',
         'ceat_trt_direta',
+        // MTE por caminho direto (2026-09-28): mesmo critério, um card por produto.
+        'mte_certidao_debitos_direta',
         /*
          * TRF6 pelo eproc: ficou fora da vitrine em 2026-09-02 porque o tribunal já tinha card
          * pela leitura do PJe, e dois cards "TRF6" fariam o cliente escolher entre sistemas que

@@ -56,6 +56,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             .'https://certidoes.tjsp.jus.br/identificarSolicitante` (ou religar o VNC no Chrome que já está aberto), '
             .'logar no gov.br, e depois `encadear --rotulo govbr --alvos '.$alvos.'` e `manter --rotulo govbr --alvos '
             .$alvos.'`'.(in_array('ccc', $this->juntas, true) ? ' e `atendente --rotulo govbr` (o CCC só responde com o atendente de pé)' : '')
+            .(in_array('mte', $this->juntas, true) ? ' e `atendente --rotulo govbr --qual mte` (a certidão do MTE só sai com ele de pé)' : '')
             .'. Passo a passo em docs/plataforma/rpa/playbook-rpa-novo.md §1.1.4.';
     }
 

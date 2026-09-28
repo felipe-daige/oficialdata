@@ -1,0 +1,258 @@
+/**
+ * Atendente da Certidão de Débitos Trabalhistas do MTE (SIT/eProcesso) — caminho direto da
+ * `mte_certidao_debitos`, que a revenda cobrava a R$ 0,275 médio. Na origem a certidão é gratuita.
+ *
+ * Por que existe (2026-09-28, docs/plataforma/rpa/mte-certidao.md): emitir exige login gov.br, e a
+ * sessão vive no Chrome do login humano (`login-humano-vnc.sh`, rótulo `govbr`), aberta pelo
+ * `encadear --alvos mte` e mantida pelo `manter`. O POST de emissão leva um token do Cloudflare
+ * Turnstile INVISÍVEL que só a página ganha. Por isso a emissão acontece NA PRÓPRIA ABA logada, pelo
+ * botão da tela, e o cookie nunca sai do Chrome. O que volta ao Laravel: PDF no volume + texto dele.
+ *
+ * Roda DENTRO do `rpa-1` sem estar na imagem, como o atendente do CCC: o
+ * `login-humano-vnc.sh atendente --qual mte` copia este arquivo e o `cdp-cru.mjs` para
+ * `/estado/mte-atendente/` e o sobe com `docker exec -d`. Nenhum rebuild nem restart do `rpa-1`.
+ * CDP CRU, não Puppeteer: `puppeteer.connect` trava no Chrome 153 (ver `cdp-cru.mjs`).
+ *
+ * Contrato de arquivo (o Laravel é o outro lado, `App\Services\Consultas\Mte\MteCertidaoService`):
+ *   pedidos/<id>.json   {id, documento: "só dígitos", criado_em}           (escrita atômica: tmp + rename)
+ *   respostas/<id>.json {id, status, arquivo, texto, mensagem, consultado_em} (idem)
+ *   status.json         batimento a cada 30 s: {ts, sessao, atendidos}
+ * `status`: sucesso · documento_recusado · sessao_expirada · erro.
+ * `arquivo` é relativo a `storage/app` (começa em `rpa/`), como o do MPF: o job o adota.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const ORIGEM = 'https://eprocesso.sit.trabalho.gov.br';
+const ENTRADA = `${ORIGEM}/Certidao/Emitir`;
+const CAMINHO_EMITIR = /^\/certidao\/emitir\/?$/i;
+
+/** Pedido que não passa daqui nunca chega à origem. Devolve o pedido normalizado ou `{erro}`. */
+export const validarPedido = (p) => {
+  const documento = String(p?.documento ?? '').replace(/\D/g, '');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(String(p?.id ?? ''))) return { erro: 'id inválido' };
+  if (documento.length !== 14 && documento.length !== 11) return { erro: 'documento deve ser CNPJ ou CPF' };
+  return { id: String(p.id), documento, tipo: documento.length === 14 ? '0' : '1' };
+};
+
+/**
+ * Lê o desfecho da tela. `resposta` = o que o XHR de emissão devolveu (`{status, corpo}`), ou nulo
+ * se nenhum saiu. `erroTela` = recado que a própria página mostrou (validação local ou Turnstile).
+ * Não decide veredito — isso é do Laravel, pelo texto do PDF.
+ */
+export const interpretar = ({ caminho, resposta = null, erroTela = '' }) => {
+  if (!CAMINHO_EMITIR.test(String(caminho ?? ''))) {
+    return { status: 'sessao_expirada', mensagem: 'A sessão do eProcesso (MTE) não está ativa.' };
+  }
+
+  if (resposta) {
+    let corpo = null;
+    try { corpo = JSON.parse(String(resposta.corpo ?? '')); } catch { /* corpo não-JSON */ }
+
+    if (resposta.status === 200 && typeof corpo?.docPdfBase64 === 'string' && corpo.docPdfBase64.startsWith('JVBER')) {
+      return { status: 'sucesso', pdfBase64: corpo.docPdfBase64, mensagem: null };
+    }
+    // 401/403 ou redirecionado para o login no meio do POST: a sessão caiu entre a tela e o envio.
+    if ([401, 403].includes(resposta.status)) {
+      return { status: 'sessao_expirada', mensagem: 'A sessão do eProcesso (MTE) caiu durante a emissão.' };
+    }
+    const recado = String(corpo?.erro ?? '').trim();
+    // 4xx com recado = a origem FALOU sobre o documento (não é pane nossa, não vale retry).
+    if (resposta.status >= 400 && resposta.status < 500 && recado !== '') {
+      return { status: 'documento_recusado', mensagem: recado };
+    }
+    return { status: 'erro', mensagem: recado !== '' ? recado : `eProcesso respondeu HTTP ${resposta.status} sem certidão.` };
+  }
+
+  // Nenhum XHR saiu. A tela recusou antes (validação do número) ou o Turnstile falhou.
+  const recado = String(erroTela ?? '').trim();
+  if (/n[uú]mero do CPF\/CNPJ informado n[aã]o [eé] v[aá]lido/i.test(recado)) {
+    return { status: 'documento_recusado', mensagem: recado };
+  }
+  return { status: 'erro', mensagem: recado !== '' ? recado : 'A tela do MTE não enviou o pedido (Turnstile ou tela alterada).' };
+};
+
+const argumento = (argv, nome, padrao = null) => {
+  const i = argv.indexOf(`--${nome}`);
+  return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
+};
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const comTeto = (promessa, ms, reserva) => Promise.race([promessa, new Promise((r) => { setTimeout(() => r(reserva), ms).unref?.(); })]);
+const gravarAtomico = async (arquivo, dados) => {
+  await writeFile(`${arquivo}.tmp`, JSON.stringify(dados), { mode: 0o640 });
+  await rename(`${arquivo}.tmp`, arquivo);
+};
+
+/**
+ * Prepara a tela e dispara o botão Emitir. O `ajaxComplete` do jQuery guarda o desfecho do XHR em
+ * `window.__mteEmissao` — é a página que faz o POST (com o token do Turnstile que só ela ganha).
+ * O servidor recebe só os DÍGITOS (`raw()` do campo), e o tipo apenas troca a máscara; sem a máscara
+ * certa o CPF entra truncado na de CNPJ e a tela recusa sem enviar nada (medido 2026-09-28).
+ */
+const scriptEmitir = (documento, tipo) => `(() => {
+  const campo = $("input[name='Consulta.NrInscricao']").data('kendoMaskedTextBox');
+  const lista = $('#inscricaoEmpregadorDropdownList').data('kendoDropDownList');
+  if (!campo || !lista) return { pronto: false };
+  window.__mteEmissao = null;
+  $(document).off('ajaxComplete.mte').on('ajaxComplete.mte', (e, xhr, opcoes) => {
+    if (String(opcoes.type).toUpperCase() !== 'POST') return;
+    window.__mteEmissao = { status: xhr.status, corpo: xhr.responseText };
+  });
+  document.querySelectorAll('.k-notification').forEach((n) => n.remove());
+  lista.value('${tipo}');
+  campo.setOptions({ mask: '${tipo}' === '1' ? '000\\\\.000\\\\.000-00' : '00\\\\.000\\\\.000/0000-00' });
+  campo.value('${documento}');
+  const lido = campo.raw();
+  if (lido !== '${documento}') return { pronto: true, lido };
+  document.getElementById('btnConsultarInscricaoCertidao').click();
+  return { pronto: true, lido };
+})()`;
+
+const LER_DESFECHO = `(() => ({
+  resposta: window.__mteEmissao,
+  erroTela: [...document.querySelectorAll('.k-notification, .field-validation-error, .k-invalid-msg')]
+    .map((n) => n.innerText.trim()).filter(Boolean).join(' | ').slice(0, 500),
+}))()`;
+
+/** Uma emissão na aba dedicada. Teto de 60 s pelo XHR — o Turnstile invisível resolve em segundos. */
+const emitir = async (page, pedido) => {
+  await page.goto(ENTRADA, { timeout: 45000 });
+  const caminho = new URL(page.url()).pathname;
+  if (!CAMINHO_EMITIR.test(caminho)) return interpretar({ caminho });
+
+  let preparo = { pronto: false };
+  for (let i = 0; i < 20 && !preparo?.pronto; i++) {
+    preparo = await page.avaliar(scriptEmitir(pedido.documento, pedido.tipo)).catch(() => ({ pronto: false }));
+    if (!preparo?.pronto) await dormir(500);
+  }
+  if (!preparo?.pronto) return { status: 'erro', mensagem: 'A tela de emissão do MTE não carregou os campos.' };
+  if (preparo.lido !== pedido.documento) return { status: 'erro', mensagem: 'O campo do MTE não aceitou o documento (máscara alterada?).' };
+
+  let desfecho = { resposta: null, erroTela: '' };
+  const limite = Date.now() + 60000;
+  while (Date.now() < limite) {
+    await dormir(700);
+    desfecho = await page.avaliar(LER_DESFECHO).catch(() => desfecho) ?? desfecho;
+    if (desfecho.resposta) break;
+    // Recado de validação local aparece e nenhum XHR sai: não adianta esperar os 60 s.
+    if (desfecho.erroTela && Date.now() > limite - 55000) break;
+  }
+  return interpretar({ caminho: new URL(await page.lerUrl()).pathname, ...desfecho });
+};
+
+/** Grava o PDF no volume compartilhado (`/dados` = storage/) e devolve caminho relativo + texto. */
+const gravarPdf = async (dados, documento, pdfBase64) => {
+  const bytes = Buffer.from(pdfBase64, 'base64');
+  if (bytes.subarray(0, 4).toString('latin1') !== '%PDF') throw new Error('corpo não é PDF');
+  const relativo = join('rpa', 'mte');
+  await mkdir(join(dados, 'app', relativo), { recursive: true });
+  const nome = `mte-${documento}-${Date.now()}.pdf`;
+  const absoluto = join(dados, 'app', relativo, nome);
+  await writeFile(absoluto, bytes, { mode: 0o640 });
+  let texto = '';
+  try {
+    texto = execFileSync('pdftotext', ['-layout', absoluto, '-'], { encoding: 'utf8', timeout: 20000, maxBuffer: 8 * 1024 * 1024 });
+  } catch { /* sem texto o Laravel devolve INDETERMINADO, com o PDF anexo */ }
+  return { arquivo: join(relativo, nome), texto: texto.replace(/[ \t]+/g, ' ').trim().slice(0, 30000) };
+};
+
+export const executar = async (argv) => {
+  const porta = Number(argumento(argv, 'porta'));
+  if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
+  const dados = argumento(argv, 'dados', '/dados');
+  const fila = argumento(argv, 'fila', join(dados, 'app', 'private', 'rpa', 'mte'));
+  const dirEstado = argumento(argv, 'saida', '/estado/mte-atendente');
+  const pedidos = join(fila, 'pedidos');
+  const respostas = join(fila, 'respostas');
+  for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
+  const { conectar } = await import('./cdp-cru.mjs');
+
+  let browser = null;
+  let page = null;
+  let sessao = 'DESCONHECIDA';
+  let atendidos = 0;
+  let ultimoBatimento = 0;
+  let ultimaSonda = 0;
+
+  for (;;) {
+    if (Date.now() - ultimoBatimento > 30000) {
+      const batimento = { ts: new Date().toISOString(), sessao, atendidos };
+      await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
+      // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
+      await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
+      ultimoBatimento = Date.now();
+    }
+
+    const nomes = (await readdir(pedidos).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
+    if (nomes.length === 0) {
+      // Sessão expirada: o Laravel para de mandar pedido (`atendenteVivo()` = falso), então ninguém
+      // mais emitiria e o estado nunca voltaria a VIVA depois do relogin. Sonda a tela a cada 60 s,
+      // SEM emitir — só confere se `/Certidao/Emitir` abre logado.
+      if (sessao !== 'VIVA' && Date.now() - ultimaSonda > 60000) {
+        ultimaSonda = Date.now();
+        try {
+          if (!browser) browser = await conectar({ porta, tetoMs: 20000 });
+          if (!page) page = await browser.newPage();
+          await page.goto(ENTRADA, { timeout: 45000 });
+          sessao = CAMINHO_EMITIR.test(new URL(page.url()).pathname) ? 'VIVA' : 'EXPIRADA';
+          ultimoBatimento = 0; // publica o estado novo já
+        } catch {
+          browser = null;
+          page = null;
+        }
+      }
+      await dormir(500);
+      continue;
+    }
+
+    for (const nome of nomes) {
+      const arquivo = join(pedidos, nome);
+      const emAtendimento = `${arquivo}.atendendo`;
+      try { await rename(arquivo, emAtendimento); } catch { continue; }
+
+      let bruto = null;
+      try { bruto = JSON.parse(await readFile(emAtendimento, 'utf8')); } catch { /* pedido ilegível */ }
+      const pedido = validarPedido(bruto);
+      const id = pedido.id ?? String(bruto?.id ?? nome.replace(/\.json$/, '')).replace(/[^A-Za-z0-9-]/g, '');
+
+      // Pedido velho: o Laravel já desistiu de esperar. Não emite por ninguém.
+      const idade = Date.now() - ((await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now());
+      let resultado;
+      if (pedido.erro) {
+        resultado = { status: 'erro', mensagem: pedido.erro };
+      } else if (idade > 120000) {
+        resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
+      } else {
+        try {
+          if (!browser) browser = await conectar({ porta, tetoMs: 20000 });
+          if (!page) page = await browser.newPage();
+          resultado = await comTeto(emitir(page, pedido), 120000, { status: 'erro', mensagem: 'emissão travou' });
+          if (resultado.status === 'sucesso') {
+            const { arquivo: pdf, texto } = await gravarPdf(dados, pedido.documento, resultado.pdfBase64);
+            resultado = { status: 'sucesso', arquivo: pdf, texto, mensagem: null };
+          }
+        } catch (e) {
+          resultado = { status: 'erro', mensagem: `Chrome do login indisponível (${String(e.message).slice(0, 80)})` };
+          // Aba/conexão pode ter morrido: reabre tudo no próximo pedido (a aba velha, se viva, fecha).
+          await page?.close().catch(() => undefined);
+          browser = null;
+          page = null;
+        }
+        sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
+        atendidos += 1;
+      }
+
+      delete resultado.pdfBase64;
+      if (id) await gravarAtomico(join(respostas, `${id}.json`), { id, ...resultado, consultado_em: new Date().toISOString() }).catch(() => undefined);
+      await rm(emAtendimento, { force: true });
+      console.log(`[mte] ${new Date().toISOString()} ${pedido.tipo === '1' ? 'CPF' : 'CNPJ'} → ${resultado.status}`);
+    }
+  }
+};
+
+// Flag PRÓPRIA: o teste importa este módulo e não pode entrar no laço.
+if (process.argv.includes('--atender')) {
+  executar(process.argv).catch((e) => { console.error(`[mte] parou: ${e.message}`); process.exit(1); });
+}

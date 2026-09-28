@@ -38,6 +38,8 @@ class JuntasSessaoVigia
         // Não é junta, mas vive do MESMO keep-alive gov.br (`govbr-manter.mjs`) e cai do mesmo jeito:
         // o CCC da SVRS, que atende a fonte `ccc_ie` (IE de qualquer UF). 2026-09-24.
         'ccc' => 'CCC · Inscrição Estadual (SVRS)',
+        // Idem: o eProcesso da SIT, que emite a `mte_certidao_debitos` sem fallback. 2026-09-28.
+        'mte' => 'MTE · Certidão de Débitos Trabalhistas (eProcesso SIT)',
     ];
 
     /** Estados que o `govbr-manter.mjs` emite. */
