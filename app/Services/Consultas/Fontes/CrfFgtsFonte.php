@@ -15,6 +15,34 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
     }
 
     /**
+     * De quem o CRF vem HOJE: `infosimples` (revenda, default) ou `rpa_crf_fgts` (robô próprio na
+     * CAIXA, R$ 0 de provedor). Troca STAGED como a da CNDT, reversível sem deploy.
+     *
+     * A chave `crf_fgts`, o preço e o veredito são os MESMOS nos dois ramos: o `RpaCrfFgtsProvider`
+     * devolve o envelope no formato da InfoSimples, e as regras abaixo (`620` sem empregador estorna,
+     * `620` com PGFN vira INDETERMINADO) valem para os dois sem cópia. Ver docs/plataforma/rpa/crf-fgts.md.
+     */
+    public function provider(): string
+    {
+        return (string) config('consultas.crf_fgts_provider', 'infosimples');
+    }
+
+    /**
+     * O gate segue o provider ativo. No ramo do robô, depender do token da InfoSimples seria tirar a
+     * fonte da venda por um fornecedor que ela não usa — a lição da CNDT (2026-09-05). O proxy ISP
+     * mora no nó, então aqui só dá para exigir o RPA configurado; nó sem proxy devolve
+     * `CREDENCIAL_AUSENTE` (fatal) na primeira consulta, e o breaker faz o resto.
+     */
+    public function pronta(): bool
+    {
+        if ($this->provider() === 'rpa_crf_fgts') {
+            return app(\App\Services\Rpa\RpaClient::class)->configurado();
+        }
+
+        return parent::pronta();
+    }
+
+    /**
      * O contrato do painel (colado 2026-08-24) aceita `cnpj`, `cpf` **e** `cei` — o exemplo de `200`
      * é literalmente por CPF, devolvendo `nome`, `data_nascimento`, `inscricao` e `situacao`. Em PF
      * o titular é o **empregador doméstico/individual inscrito no FGTS**, não o cidadão comum.
@@ -148,7 +176,7 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
 
     protected function mapearSucesso(array $data): array
     {
-        return [
+        $bloco = [
             'status' => $data['situacao'] ?? ($data['tipo'] ?? null), // Regular / Irregular
             'certidao_codigo' => $data['numero_certificado'] ?? null,
             'emissao_data' => $data['emissao_data'] ?? null,
@@ -156,5 +184,36 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
             'conseguiu_emitir' => (bool) ($data['conseguiu_emitir_certidao_negativa'] ?? false),
             'mensagem' => $data['mensagem'] ?? null,
         ];
+
+        // Só o ramo do robô traz o PDF no volume. Condicional para o ramo InfoSimples não persistir
+        // `arquivo_rpa: null` em todo resultado.
+        if (filled($data['arquivo_rpa'] ?? null)) {
+            $bloco['arquivo_rpa'] = trim((string) $data['arquivo_rpa']);
+        }
+
+        return $bloco;
+    }
+
+    /**
+     * Onde o nó de RPA deixou o PDF, relativo a `storage/app` (começa em `rpa/`). O job adota o
+     * arquivo e escreve o `arquivo_path` de verdade. `null` no ramo InfoSimples, que arquiva pelo
+     * `site_receipt`.
+     */
+    public function arquivoDoRpa(array $bloco): ?string
+    {
+        return $bloco['arquivo_rpa'] ?? null;
+    }
+
+    /**
+     * Bloco no vocabulário do `CertidaoRegistro` — igual à CNDT: no ramo do robô o PDF adotado vira
+     * `comprovante_arquivo`; no ramo InfoSimples o job já preencheu a partir do `site_receipt`.
+     */
+    public function blocoCertidao(array $bloco): array
+    {
+        if (! empty($bloco['arquivo_path'])) {
+            return $bloco + ['comprovante_arquivo' => $bloco['arquivo_path']];
+        }
+
+        return $bloco;
     }
 }

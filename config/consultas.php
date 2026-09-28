@@ -1728,6 +1728,11 @@ return [
     // este valor é `infosimples`. ENV: CONSULTAS_CNDT_PROVIDER.
     'cndt_provider' => env('CONSULTAS_CNDT_PROVIDER', 'infosimples'),
 
+    // De quem o CRF FGTS vem HOJE: `infosimples` (revenda, default) ou `rpa_crf_fgts` (robô próprio
+    // na CAIXA, R$ 0 de provedor). Mesma fonte e mesma chave `crf_fgts` nos dois — reversível sem
+    // deploy. O robô depende do nó `rpa-crf` e do proxy ISP dele (a CAIXA barra IP de datacenter).
+    // Ver docs/plataforma/rpa/crf-fgts.md. ENV: CONSULTAS_CRF_FGTS_PROVIDER.
+    'crf_fgts_provider' => env('CONSULTAS_CRF_FGTS_PROVIDER', 'infosimples'),
     // Troca STAGED da fonte `improbidade`: qual provider a `ImprobidadeFonte` usa. `infosimples`
     // (default) é a revenda atual; `cnj_improbidade` é a emissão própria do portal do CNJ
     // (docs/plataforma/rpa/cnj-improbidade.md). Reversível sem deploy — flip para CNJ só vira

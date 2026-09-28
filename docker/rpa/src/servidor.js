@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { capturar } from './captura.js';
 import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
+import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
 import { emitirCndFederal } from './cnd-federal/emissao.js';
 import {
@@ -178,6 +179,12 @@ const rotas = {
   // é trabalho curto de navegador e não pode esperar atrás de um pedido de cartório de minutos.
   // O token do reCAPTCHA vem PRONTO no corpo — quem resolve é a corrida de solvers do Laravel.
   'POST /mpsp/certidao': async (corpo) => emFila('captura', 'mpsp-certidao', () => pedirCertidaoMpsp(corpo)),
+
+  // CRF FGTS direto na CAIXA. Fila PRÓPRIA: cada consulta sobe um Chrome honesto só dela, saindo pelo
+  // proxy ISP da rota (`RPA_CRF_PROXY_*`) — o Azion da CAIXA recusa o IP do contêiner. Serial de
+  // propósito: um IP estático compartilhado com rajada é o jeito mais rápido de queimá-lo na
+  // ShieldSquare. 10–18 s medidos por consulta.
+  'POST /crf-fgts/consultar': async (corpo) => emFila('crf-fgts', 'crf-fgts-consultar', () => consultarCrf(corpo)),
 
   // Login gov.br exclusivamente humano; manutenção HTTP com trava própria por tribunal.
   'POST /tjsp-eproc/sessao/importar': async (corpo) => eprocImportarSessao(corpo),

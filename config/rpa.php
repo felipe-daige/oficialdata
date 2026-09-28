@@ -635,4 +635,14 @@ return [
             ),
         ],
     ],
+
+    'crf_fgts' => [
+        // CRF FGTS direto na CAIXA. Um Chrome por consulta, saindo pelo proxy ISP do nó (a CAIXA
+        // recusa IP de datacenter no Azion). Medido em 2026-09-28: 10–18 s de ponta a ponta.
+        'timeout' => (int) env('RPA_CRF_FGTS_TIMEOUT', 90),
+
+        // Nó próprio (`rpa-crf` no compose) — mesmo motivo do CJF: recriar o `rpa` derruba o
+        // login humano gov.br. Vazio = cai no `base_url` normal.
+        'base_url' => env('RPA_CRF_FGTS_BASE_URL', 'http://rpa-crf:3000'),
+    ],
 ];

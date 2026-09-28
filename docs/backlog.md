@@ -551,3 +551,4 @@ tags: [backlog]
 
 - 2026-09-27 — Jurisprudência com IA: spec escrita (aguarda revisão) e medição feita (STJ, TJSP, TJRS, TJPR); próximo passo é o plano da F0 — nó dedicado ([spec](produtos/jurisprudencia/README.md)).
 - 2026-09-27 — Jurisprudência F0 no ar (provisória na VPS). Próximo: plano da F1 (coleta + indexação do STJ); pendentes: chaves B2 e máquina dedicada ([spec](produtos/jurisprudencia/README.md)).
+- 2026-09-28 — CRF FGTS por robô próprio NO AR (nó `rpa-crf`, provider `rpa_crf_fgts`); pendente: amostra de IRREGULAR, canário do egresso, `scheduler-1` em `.env` antigo ([spec](plataforma/rpa/crf-fgts.md)).

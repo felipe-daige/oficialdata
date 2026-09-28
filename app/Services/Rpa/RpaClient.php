@@ -293,6 +293,21 @@ class RpaClient
     }
 
     /**
+     * CRF FGTS direto na CAIXA: situação do empregador e, se REGULAR, o certificado em PDF.
+     *
+     * Devolve `{estado, situacao, frase, inscricao, razao_social, certificado?, arquivo?, texto}`.
+     * `situacao` ∈ `REGULAR` · `NAO_VERIFICADA` · `IRREGULAR`; o robô não decide veredito, quem
+     * decide é `RpaCrfFgtsProvider` → `CrfFgtsFonte`. Timeout próprio: sobe um Chrome por consulta,
+     * atrás de proxy, e o fluxo tem três telas (10–18 s medidos em 2026-09-28).
+     */
+    public function crfFgtsConsultar(string $documento): array
+    {
+        return $this->chamar('post', '/crf-fgts/consultar', [
+            'documento' => $documento,
+        ], (int) config('rpa.crf_fgts.timeout', 90));
+    }
+
+    /**
      * TJBA — o PDF OFICIAL de uma certidão JÁ EMITIDA, pelo fluxo "Consultar Certidão" do portal.
      *
      * Não emite nada: a emissão é HTTP direto na API (`TjbaCertidoesProvider`). O robô abre o portal,
@@ -819,6 +834,16 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        // CRF FGTS: nó próprio (`rpa-crf`), pelo mesmo motivo do CJF — a rota não cabe no `rpa` sem
+        // recriá-lo. Vazio = cai no `base_url` normal.
+        if (str_starts_with($rota, '/crf-fgts/')) {
+            $proprio = (string) config('rpa.crf_fgts.base_url', '');
+
+            if ($proprio !== '') {
+                return $proprio;
+            }
+        }
+
         if (str_starts_with($rota, '/cnd-federal/')) {
             $proprio = (string) config('rpa.cnd_federal.base_url', '');
 

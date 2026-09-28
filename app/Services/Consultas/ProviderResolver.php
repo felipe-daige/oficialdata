@@ -159,6 +159,10 @@ class ProviderResolver
             // MPSP (certidões cível/criminal) direto no portal do Ministério Público, sem login.
             // Origem GRATUITA: o único custo é o captcha (~R$ 0,02) e o nó de RPA.
             'rpa_mpsp' => app(RpaMpspProvider::class),
+            // CRF FGTS direto na CAIXA, caminho próprio da `crf_fgts`. Troca STAGED como a da CNDT:
+            // `CrfFgtsFonte::provider()` lê `consultas.crf_fgts_provider` (default `infosimples`).
+            // Devolve o envelope no formato da InfoSimples, então a fonte não ganha ramo novo.
+            'rpa_crf_fgts' => app(\App\Services\Consultas\Providers\RpaCrfFgtsProvider::class),
             // CNDT/TST: emissão direta no portal do tribunal, captcha PRÓPRIO de imagem resolvido
             // por OCR no Laravel. Origem GRATUITA — o preço cobre automação + OCR + arquivamento.
             // Troca STAGED: `CndtFonte::provider()` lê `config('consultas.cndt_provider')`, default

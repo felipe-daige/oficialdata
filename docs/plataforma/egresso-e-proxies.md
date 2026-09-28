@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-25
+atualizado: 2026-09-27
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -130,6 +130,39 @@ TJAC 573 ms · TJAM 395 ms). **Desligar o `via_proxy` desses portais é economia
 a ser decisão de operação, não de medição. Continua sem ser feito de propósito: é mudança de
 comportamento em produção e o proxy funciona.
 
+### 3.4 CAIXA (CRF FGTS) — nenhuma saída nossa alcança (2026-09-27)
+
+`consulta-crf.caixa.gov.br` responde **`403` do WAF Azion** a IP de datacenter, de qualquer país:
+VPS SP (`179.199.144.223`) e Hetzner (Alemanha) dão o mesmo `403`, com curl ou com Google Chrome
+real (a página de erro exibe o IP do servidor — é bloqueio de ENDEREÇO, não de fingerprint).
+`www.caixa.gov.br` abre (`302`) dos dois: a regra é do subdomínio do CRF.
+
+🔴 **E o IPRoyal não serve de saída para a CAIXA, em produto nenhum.** O `CONNECT` é recusado pelo
+próprio proxy (`403`, cabeçalho `X-Response-Origin: proxy-server`) para `consulta-crf.caixa.gov.br`
+**e** `www.caixa.gov.br`, no residencial e no **mobile**, por HTTP e por SOCKS5, com `country-br`. O
+mesmo túnel abre `cndt-certidao.tst.jus.br` normalmente — é lista de domínio restrito (banco) do
+fornecedor, não defeito de credencial. Destravar exige pedido ao suporte do IPRoyal ou outra saída
+residencial/móvel. Até lá, o caminho direto do CRF FGTS não tem como ser medido.
+
+**Destravado em 2026-09-27 pelo proxy ISP (estático) do IPRoyal.** Com KYC feito, o residencial e o
+mobile liberaram bancos mas seguiram barrando `.gov` (nível 2 deles: KYC + US$ 500 gastos). No
+produto **ISP** o KYC sozinho libera `.gov`. Comprado 1 IP shared (Reino Unido, AS25369 Hydra —
+o país não importou), variáveis `RPA_PROXY_ISP_*` no `.env`. Medido:
+- o Azion aceita (`302` em vez de `403`);
+- 🔴 atrás dele há uma **segunda camada, ShieldSquare/Radware** (`validate.perfdrive.com`): `curl`
+  cai num desafio **hCaptcha**; **Google Chrome real passa direto**, sem desafio;
+- pelo Chrome, o fluxo inteiro é **sem captcha**: tipo (CNPJ=1/CPF=3) + inscrição + UF opcional →
+  "Consultar" (RichFaces/A4J, clique por `page.mouse`) → "Obtenha o Certificado" → "Visualizar"
+  devolve a página imprimível com número e validade do CRF. Provado com o CNPJ da própria CAIXA.
+- robô, provider e nó `rpa-crf` (egresso `RPA_CRF_PROXY_*` ← `RPA_PROXY_ISP_*`) em
+  [`rpa/crf-fgts.md`](rpa/crf-fgts.md) (2026-09-28).
+
+**Proxy MOBILE (IPRoyal, 4G/5G):** credencial própria no `.env` — `RPA_PROXY_MOBILE_HOST`,
+`RPA_PROXY_MOBILE_PORTA`, `RPA_PROXY_MOBILE_USUARIO`, `RPA_PROXY_MOBILE_SENHA` — mesmo host/porta do
+residencial e mesma regra de sufixo na senha. **Ainda sem consumidor no código nem chave em
+`config/`**: quem for usar cria a chave em `config/rpa.php` e reaproveita a montagem de
+`ProxyResidencial`, nunca uma cópia.
+
 ## 4. Como REFAZER a medição depois de trocar de servidor
 
 Esta é a parte que importa: a tabela acima envelhece no dia em que o IP mudar.
@@ -160,6 +193,9 @@ worker — `bootstrap/cache` não é bind-mount) e `queue:restart`. Mexeu no `.e
 `docker compose up -d --force-recreate rpa`, porque a env vem do compose, não do arquivo.
 
 ## 5. Log
+
+- **2026-09-27** — CRF FGTS (§3.4): CAIXA barra datacenter (VPS SP e Hetzner) no Azion, e o IPRoyal
+  (residencial e mobile) recusa o domínio no próprio proxy. Proxy mobile registrado no `.env`, sem consumidor. Mesmo dia: destravado pelo proxy ISP (Chrome real passa Azion + ShieldSquare, fluxo sem captcha).
 
 - **2026-09-10** — e-SAJ remedido pelo FLUXO REAL (§3.3), não mais pela borda: TJCE, TJAC e TJAM
   devolvem a mesma relação por `DOCPARTE` com e sem proxy, e o total do TJCE (431 no 2º grau) e do
