@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Support\Egresso;
+
+/**
+ * Ponto de egresso → Declaracao, derivada das flags de hoje. Uma regra por família.
+ *
+ * 🔴 Cada ramo é a tradução LITERAL do que o provider fazia antes de migrar — o
+ * `EgressoCaracterizacaoTest` é quem prova. Mudar um ramo é mudar o egresso de alguém.
+ */
+final class Catalogo
+{
+    /** Pontos que não são fonte do FonteRegistry mas saem para a rede. */
+    public static function auxiliares(): array
+    {
+        $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts'];
+
+        foreach ((array) config('consultas.providers.esaj.portais', []) as $tribunal => $portal) {
+            if (is_array($portal) && isset($portal['consulta_unificada'])) {
+                $pontos[] = $tribunal.'_esaj_porta_eproc';
+            }
+        }
+
+        return $pontos;
+    }
+
+    public static function declaracao(string $ponto): Declaracao
+    {
+        if ($ponto === 'cndt') {
+            return new Declaracao('certidoes', config('rpa.cndt.via_proxy_residencial') ? ['residencial'] : []);
+        }
+
+        if (preg_match('/^(trt\d+)_pje_consulta_api_(primeiro|segundo)_grau$/', $ponto, $m)) {
+            $portal = config("consultas.providers.pje_consulta_api.portais.{$m[1]}");
+            $flag = is_array($portal) ? (bool) ($portal['via_proxy_residencial'] ?? true) : true;
+
+            // O pronta() do PJe exige o residencial ligado mesmo em TRT direto (congelado).
+            return new Declaracao('trts', $flag ? ['residencial'] : [], 'direto', prontaExige: 'residencial');
+        }
+
+        if (preg_match('/^(\w+?)_esaj_porta_eproc$/', $ponto)) {
+            return new Declaracao('esaj', ['oracle', 'residencial'], 'recusa');
+        }
+
+        if (preg_match('/^(\w+?)_esaj_\w+$/', $ponto, $m)) {
+            $portal = config("consultas.providers.esaj.portais.{$m[1]}");
+
+            // `via_proxy` do e-SAJ é a ORACLE, não o residencial.
+            return new Declaracao('esaj', is_array($portal) && ($portal['via_proxy'] ?? false) ? ['oracle'] : []);
+        }
+
+        if (preg_match('/^(\w+?)_eproc_(\w+)$/', $ponto, $m)) {
+            $portal = config('consultas.providers.eproc.portais.'.$m[1].'.'.str_replace('_', '-', $m[2]));
+            $portal = is_array($portal) ? $portal : [];
+
+            if ($portal['via_proxy_residencial'] ?? false) {
+                return new Declaracao('eproc', ['residencial'], 'recusa', prontaExige: 'residencial');
+            }
+
+            return new Declaracao('eproc', ($portal['via_proxy'] ?? false) ? ['oracle'] : []);
+        }
+
+        if ($ponto === 'tjgo_projudi_processos' || preg_match('/^\w+?_projudi_\w+$/', $ponto)) {
+            return new Declaracao('projudi', ['residencial'], 'recusa', prontaExige: 'residencial');
+        }
+
+        $tjrjViaProxy = (bool) config('consultas.providers.tjrj_certidoes.via_proxy', false);
+
+        return match ($ponto) {
+            'tjrj_certidoes' => new Declaracao('certidoes', $tjrjViaProxy ? ['oracle'] : []),
+            // O 2Captcha recebe `rpa.proxy` CRU e decide por `ativo` lá dentro (congelado).
+            'tjrj_certidoes_captcha' => new Declaracao('certidoes', $tjrjViaProxy ? ['oracle'] : [], exigeAtivo: false),
+            // O CapSolver recebe `rpa.proxy` CRU e NÃO olha `ativo` (congelado — decisão pendente).
+            'portal_transparencia_waf' => new Declaracao('captcha', ['oracle'], exigeAtivo: false),
+            'crf_fgts' => new Declaracao('certidoes', ['isp'], onde: 'compose'),
+            'rpa_navegador' => new Declaracao('rpa', ['oracle'], onde: 'compose'),
+            default => new Declaracao('outros'),
+        };
+    }
+}

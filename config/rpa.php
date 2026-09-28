@@ -210,6 +210,30 @@ return [
         'sessao_ttl' => env('RPA_PROXY_RESIDENCIAL_SESSAO_TTL', 'lifetime-30m'),
     ],
 
+    /*
+     * IPRoyal MOBILE (4G/5G) e ISP (estático) — ver docs/plataforma/egresso-e-proxies.md §1.
+     * Credenciais que já estavam no .env; quem escolhe quem sai por aqui é o App\Support\Egresso.
+     * Mobile tem a mesma regra de sufixo na senha do residencial. ISP é IP fixo: sem sufixo.
+     */
+    'proxy_mobile' => [
+        'ativo' => (bool) env('RPA_PROXY_MOBILE_ATIVO', true),
+        'host' => env('RPA_PROXY_MOBILE_HOST', ''),
+        'porta' => (int) env('RPA_PROXY_MOBILE_PORTA', 0),
+        'usuario' => env('RPA_PROXY_MOBILE_USUARIO'),
+        'senha' => env('RPA_PROXY_MOBILE_SENHA'),
+        'tipo' => env('RPA_PROXY_MOBILE_TIPO', 'http'),
+        'pais' => env('RPA_PROXY_MOBILE_PAIS', 'country-br'),
+        'sessao_ttl' => env('RPA_PROXY_MOBILE_SESSAO_TTL', 'lifetime-30m'),
+    ],
+    'proxy_isp' => [
+        'ativo' => (bool) env('RPA_PROXY_ISP_ATIVO', true),
+        'host' => env('RPA_PROXY_ISP_HOST', ''),
+        'porta' => (int) env('RPA_PROXY_ISP_PORTA', 0),
+        'usuario' => env('RPA_PROXY_ISP_USUARIO'),
+        'senha' => env('RPA_PROXY_ISP_SENHA'),
+        'tipo' => env('RPA_PROXY_ISP_TIPO', 'http'),
+    ],
+
     // Junta Comercial de RO (JUCER), pelo Sigfácil. Contrato medido e as paredes:
     // docs/plataforma/rpa/junta-comercial-ro.md
     //
