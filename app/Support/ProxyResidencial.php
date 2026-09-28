@@ -167,10 +167,20 @@ class ProxyResidencial
 
         // O flag do PJe é por TRIBUNAL (a config não separa grau ali), e os dois graus saem pelo
         // mesmo endereço — então os dois caem juntos.
+        // Default `true`, igual ao `PjeConsultaApiProvider`: portal sem o flag SAI pelo residencial.
         foreach ((array) config('consultas.providers.pje_consulta_api.portais', []) as $trt => $portal) {
-            if (is_array($portal) && ($portal['via_proxy_residencial'] ?? false)) {
+            if (is_array($portal) && ($portal['via_proxy_residencial'] ?? true)) {
                 $fontes[] = $trt.'_pje_consulta_api_primeiro_grau';
                 $fontes[] = $trt.'_pje_consulta_api_segundo_grau';
+            }
+        }
+
+        // Projudi (TJPR, TJGO): residencial obrigatório declarado no App\Support\Egresso\Catalogo, sem flag
+        // de config — ficava fora do corte e falhava um a um (furo 2 da §1.1, 2026-09-28).
+        foreach (array_keys(app(\App\Services\Consultas\FonteRegistry::class)->todas()) as $chave) {
+            $d = \App\Support\Egresso\Catalogo::declaracao((string) $chave);
+            if ($d->grupo === 'projudi' && in_array('residencial', $d->cadeia, true)) {
+                $fontes[] = (string) $chave;
             }
         }
 

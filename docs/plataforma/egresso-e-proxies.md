@@ -64,9 +64,12 @@ Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
 1. ~~Banda paga desnecessária no e-SAJ~~ — **não existe.** O `via_proxy` do e-SAJ é a ORACLE, não o
    residencial; com a Oracle desligada desde 2026-09-06, os seis e-SAJ já saem direto. Só a porta
    do eproc do TJSP gasta residencial.
-2. **`ProxyResidencial::fontesDependentes()` não lista Projudi.** O corte conjunto por falta de saldo
-   no IPRoyal (`RECUSA_SEM_SALDO`) deixa o Projudi de fora: ele falharia um a um em vez de sair junto
-   da vitrine. Correção em andamento (derivar do `Egresso`).
+2. ~~`ProxyResidencial::fontesDependentes()` não lista Projudi~~ — **corrigido em 2026-09-28**: o
+   Projudi (TJPR 1º/2º e TJGO) entra no corte conjunto por falta de saldo pelo `Catalogo` do Egresso.
+   Segue fora só a porta do eproc do TJSP, que não é fonte do registro (falha sozinha, sem cobrar).
+   No mesmo dia: a derivação do PJe lia o flag com default `false` (o provider usa `true`), e 11 TRTs
+   que saem pelo residencial ficavam fora do corte — corrigido. Hoje o corte cobre 29 fontes, todas
+   com saída efetiva residencial na §1.1.
 3. **Token do WAF resolvido por um IP e usado por outro.** O CapSolver resolve o `aws-waf-token`
    pela Oracle, mas quem navega com ele é o Chrome do `rpa-1`, que sai direto. Pelo próprio
    docblock do `PortalWafToken`, token de IP diferente é recusado em silêncio — o comprovante
@@ -341,6 +344,8 @@ próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do ep
 conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
 
 ## 6. Log
+
+- **2026-09-28** — Corte conjunto por falta de saldo no IPRoyal passa a incluir o Projudi (furo 2 da §1.1) e os 11 TRTs sem flag declarado (default do PJe é `true`): 7 → 29 fontes.
 
 - **2026-09-28** — Componente central (`App\Support\Egresso`, §5) no ar: CNDT, PJe, eproc, e-SAJ, Projudi, TJRJ certidões e WAF migrados sem mudar egresso (caracterização + tabela idêntica ao baseline de produção). §1.1 passa a ser gerada; e-SAJ confirmado direto; contador de bytes por origem (`egresso:consumo`).
 

@@ -260,6 +260,10 @@ it('deriva do config quais fontes dependem da saida residencial', function () {
 
     expect(ProxyResidencial::fontesDependentes())->toBe([
         'cndt',
+        // Projudi entra pelo Catalogo do Egresso (residencial obrigatório, sem flag de config).
+        'tjgo_projudi_processos',
+        'tjpr_projudi_primeiro_grau',
+        'tjpr_projudi_segundo_grau',
         'tjrj_eproc_segundo_grau',
         'trt15_pje_consulta_api_primeiro_grau',
         'trt15_pje_consulta_api_segundo_grau',
@@ -282,4 +286,28 @@ it('toda fonte derivada existe mesmo no registry', function () {
     foreach (ProxyResidencial::fontesDependentes() as $chave) {
         expect($existentes)->toContain($chave);
     }
+});
+
+/**
+ * Furo 2 da §1.1 (2026-09-28): o Projudi (TJPR e TJGO) só sai pelo residencial e ficava FORA do corte
+ * conjunto por falta de saldo — falharia um a um em vez de sair junto da vitrine.
+ */
+it('o corte conjunto por falta de saldo inclui o Projudi', function () {
+    expect(ProxyResidencial::fontesDependentes())
+        ->toContain('tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau', 'tjgo_projudi_processos');
+});
+
+/**
+ * O PJe sai pelo residencial quando o portal NÃO declara o flag (default do provider é `true`). A
+ * derivação lia `?? false` e deixava 11 TRTs fora do corte conjunto por falta de saldo (2026-09-28).
+ */
+it('TRT sem o flag declarado entra no corte, como o provider o trata', function () {
+    config([
+        'consultas.providers.pje_consulta_api.portais' => [
+            'trt2' => ['url' => 'https://pje.trt2.jus.br'],
+        ],
+    ]);
+
+    expect(ProxyResidencial::fontesDependentes())
+        ->toContain('trt2_pje_consulta_api_primeiro_grau', 'trt2_pje_consulta_api_segundo_grau');
 });
