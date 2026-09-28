@@ -641,6 +641,14 @@ return [
         // STJ — certidão de distribuição pelo formulário público (caminho direto da `certidao_stj`).
         // GET + POST, PDF no corpo da resposta, sem captcha nem login (medido 2026-09-28).
         // Ver docs/plataforma/camada-consultas/stj-certidao-direta.md.
+        // MPT — certidão negativa de feitos no site de cada PRT (caminho direto da `certidao_mpt`).
+        // GET + reCAPTCHA v2 comprado + POST; a certidão volta em HTML e vira PDF pelo dompdf.
+        // Ver docs/plataforma/camada-consultas/mpt-certidao-direta.md.
+        'mpt_certidoes' => [
+            // O captcha sozinho leva 5–45 s; o teto aqui é das chamadas HTTP à PRT.
+            'timeout' => (int) env('MPT_CERTIDOES_TIMEOUT', 60),
+        ],
+
         'stj_certidoes' => [
             'url' => env('STJ_CERTIDOES_URL', 'https://processo.stj.jus.br'),
             'timeout' => (int) env('STJ_CERTIDOES_TIMEOUT', 60),
@@ -1872,6 +1880,7 @@ return [
         'certidao_stj' => 'certidoes_judiciais',
         'certidao_stj_direta' => 'certidoes_judiciais',
         'certidao_mpf_direta' => 'certidoes_judiciais',
+        'certidao_mpt_direta' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
         'certidao_trf_criminal' => 'certidoes_judiciais',
         'certidao_trf_direta' => 'certidoes_judiciais',
@@ -2127,6 +2136,7 @@ return [
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
         'certidao_stj_direta' => 'Certidão STJ',
         'certidao_mpf_direta' => 'Certidão MPF',
+        'certidao_mpt_direta' => 'Certidão MPT',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
@@ -2904,6 +2914,8 @@ return [
         'certidao_stj_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
         // Caminho direto (robô no portal do MPF): MESMA env da vendida — o preço é do produto.
         'certidao_mpf_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPF', 1.00),
+        // Caminho direto (site da PRT): MESMA env da vendida — o preço é do produto.
+        'certidao_mpt_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPT', 1.00),
         'certidao_trf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF', 1.00),
         'certidao_trf_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF_CRIMINAL', 1.00),
         // Caminho direto (robô CJF): MESMA env da vendida — o preço é do produto, não do caminho.

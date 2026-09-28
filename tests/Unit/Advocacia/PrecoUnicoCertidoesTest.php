@@ -28,8 +28,8 @@ it('toda certidão de tribunal cobra exatamente R$ 1,00', function () {
         // 67 → 69 em 2026-09-27: `certidao_trf_direta` e `certidao_trf_criminal_direta` (robô CJF),
         // que herdam o preço da vendida. → 70 em 2026-09-28: `certidao_trf_eleitoral`. → 71 no mesmo
         // dia: `certidao_stj_direta` (formulário público do STJ), que também herda o preço. → 72:
-        // `certidao_mpf_direta` (robô no portal do MPF), idem.
-        ->and(certidoesDeTribunal())->toHaveCount(72);
+        // `certidao_mpf_direta` (robô no portal do MPF), idem. → 73: `certidao_mpt_direta` (site da PRT).
+        ->and(certidoesDeTribunal())->toHaveCount(73);
 });
 
 it('🔴 a vitrine anuncia o MESMO que a execução cobra', function () {

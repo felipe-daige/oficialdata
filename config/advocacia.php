@@ -1618,6 +1618,7 @@ return [
         'certidao_stj' => 'federal',
         'certidao_stj_direta' => 'federal',
         'certidao_mpf_direta' => 'federal',
+        'certidao_mpt_direta' => 'federal',
         'certidao_trf' => 'federal',
         'certidao_trf_criminal' => 'federal',
         'certidao_trf_eleitoral' => 'federal',
@@ -5708,6 +5709,8 @@ return [
         // 🟢 Caminho direto medido em 2026-09-28 (`certidao_mpf_direta`, robô no portal do MPF):
         // R$ 0,00 de provedor. Ledger da revenda até ali: 26 chamadas, média R$ 0,252, máx R$ 0,26.
         'certidao_mpf' => 0.26, // 5 chamada(s) paga(s)
+        // 🟢 Caminho direto medido em 2026-09-28 (`certidao_mpt_direta`, site da PRT): só o reCAPTCHA
+        // comprado, ~R$ 0,01–0,02. Ledger da revenda até ali: 5 chamadas, média R$ 0,22.
         'certidao_mpt' => 0.24, // 4 chamada(s) paga(s)
         // 🟢 Caminho direto LIGADO em 2026-09-28 (`certidao_stj_direta`, formulário público do STJ):
         // R$ 0,00 de provedor. Ledger da revenda até ali: 30 chamadas, média R$ 0,187, máx R$ 0,20.

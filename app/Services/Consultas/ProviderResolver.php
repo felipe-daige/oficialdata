@@ -101,6 +101,9 @@ class ProviderResolver
             // MPF, certidão negativa pelo robô próprio: Chrome honesto só para o token do Turnstile,
             // ~8,5 s, R$ 0,00. Caminho direto da `certidao_mpf`.
             'rpa_mpf' => app(\App\Services\Consultas\Providers\RpaMpfProvider::class),
+            // MPT, certidão negativa de feitos no site da PRT: HTTP + reCAPTCHA v2 comprado
+            // (~R$ 0,01–0,02). Caminho direto da `certidao_mpt`.
+            'mpt_certidoes' => app(\App\Services\Consultas\Providers\MptCertidoesProvider::class),
             // TJBA pelo Portal de Certidões: API REST aberta, R$ 0,00, sem captcha no contrato e
             // SEM CUSTAS. 🔴 O reCAPTCHA da SPA não entra no corpo do POST — ver o docblock do
             // provider antes de reintroduzir navegador aqui.

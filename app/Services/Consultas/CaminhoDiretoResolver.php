@@ -7,6 +7,8 @@ use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoMptDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
@@ -105,6 +107,9 @@ class CaminhoDiretoResolver
         // MPF (2026-09-28). A revenda cobrava R$ 0,25 médio (26 chamadas) pelo MESMO PDF que o
         // portal do MPF emite de graça — o robô só ganha o token do Turnstile. PF e PJ, uma etapa.
         'certidao_mpf' => 'certidao_mpf_direta',
+        // MPT (2026-09-28). A revenda cobrava R$ 0,22 médio pelo MESMO HTML que o site da PRT
+        // devolve; aqui o custo é só o reCAPTCHA comprado (~R$ 0,01–0,02). PF e PJ, uma etapa.
+        'certidao_mpt' => 'certidao_mpt_direta',
     ];
 
     public function __construct(
@@ -214,6 +219,15 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
             if ($direta instanceof CertidaoMpfDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        //  - MPT: mesma regra — `pronta()` exige a liberação e um solver de captcha com chave.
+        if ($fonte instanceof CertidaoMptFonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof CertidaoMptDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }

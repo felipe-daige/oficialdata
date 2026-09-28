@@ -614,6 +614,7 @@ return [
         'certidao_stj' => 'stj',
         'certidao_stj_direta' => 'stj',
         'certidao_mpf_direta' => 'mpf',
+        'certidao_mpt_direta' => 'mpt',
         'certidao_trf' => 'cjf',
         'certidao_trf_criminal' => 'cjf',
         'certidao_trf_direta' => 'cjf',

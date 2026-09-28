@@ -116,6 +116,8 @@ class ResultadoDetalhePresenter
         'ceat_trt',
         'ceat_trt_digital',
         'certidao_mpt',
+        // Caminho DIRETO dela (site da PRT): mesmo produto, ao lado.
+        'certidao_mpt_direta',
         'certidao_mpf',
         // Caminho DIRETO dela (robô no portal do MPF): mesmo produto, ao lado.
         'certidao_mpf_direta',
@@ -582,6 +584,7 @@ class ResultadoDetalhePresenter
         'certidao_tjsp_execucao_penal_direta' => 'TJSP-EXEC',
         'certidao_tjsc' => 'TJSC',
         'certidao_mpt' => 'MPT',
+        'certidao_mpt_direta' => 'MPT',
         'certidao_mpf' => 'MPF',
         'certidao_mpf_direta' => 'MPF',
         'certidao_tcu' => 'TCU',
@@ -821,6 +824,7 @@ class ResultadoDetalhePresenter
         'certidao_tjsp_execucao_penal_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsc' => 'O Tribunal de Justiça de Santa Catarina (TJSC)',
         'certidao_mpt' => 'O Ministério Público do Trabalho (MPT)',
+        'certidao_mpt_direta' => 'O Ministério Público do Trabalho (MPT)',
         'certidao_mpf' => 'O Ministério Público Federal (MPF)',
         'certidao_mpf_direta' => 'O Ministério Público Federal (MPF)',
         'certidao_tcu' => 'O Tribunal de Contas da União (TCU)',
@@ -6233,6 +6237,17 @@ class ResultadoDetalhePresenter
             && ($procedimentos = array_values(array_filter(array_map('strval', (array) ($d['procedimentos'] ?? []))))) !== []) {
             $itens[] = $this->item('Procedimentos em tramitação', count($procedimentos));
             $listas[] = $this->lista('Procedimentos encontrados', $procedimentos);
+        }
+
+        // MPT positiva (caminho direto): a regional e QUAIS procedimentos, lidos da própria certidão.
+        if ($chave === 'certidao_mpt_direta') {
+            if (is_int($d['prt'] ?? null)) {
+                $itens[] = $this->item('Procuradoria Regional', 'PRT '.$d['prt'].'ª Região');
+            }
+
+            if (($procedimentos = array_values(array_filter(array_map('strval', (array) ($d['procedimentos'] ?? []))))) !== []) {
+                $listas[] = $this->lista('Procedimentos encontrados', $procedimentos);
+            }
         }
 
         // SPU — certidão de imóvel da União: os campos do imóvel não existem em nenhuma outra

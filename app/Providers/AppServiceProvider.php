@@ -123,6 +123,9 @@ class AppServiceProvider extends ServiceProvider
             // Só TRT2/TRT7/TRT10 publicam; nos demais fica indisponível sem cobrar.
             new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
+            // Caminho DIRETO da acima (site da PRT + reCAPTCHA comprado). Fora da vitrine: o
+            // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte,
             // Caminho DIRETO da acima (robô no portal do MPF, R$ 0). Fora da vitrine: o
             // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.

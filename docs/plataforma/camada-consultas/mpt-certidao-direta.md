@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-28
 owner: OficialData
 tags: [mpt, certidao, caminho-direto, recaptcha, http]
@@ -16,8 +16,15 @@ origem. Ordem (1) da escada nova de planos (memory `project_planos_vs_jusfy_2026
 ## Estado atual
 
 - [x] Viabilidade medida do IP de produção (2026-09-28) — **VIÁVEL**, 1 teste pago autorizado (~R$ 0,02)
-- [ ] Provider + fonte direta + par no `CaminhoDiretoResolver`
-- [ ] Decidir: corrida de 2 solvers (~R$ 0,02, latência do mais rápido) × um só (~R$ 0,01)
+- [x] Decidido (usuário, 2026-09-28): corrida de 2 solvers (`RecaptchaV2Cascata`)
+- [x] `MptCertidoesProvider` (`mpt_certidoes`, HTTP + captcha + PDF pelo dompdf),
+      `CertidaoMptDocumento`, `CertidaoMptDiretaFonte` (`certidao_mpt_direta`, preço da vendida, mesma
+      regra de UF), par no `CaminhoDiretoResolver`, card com a regional e os procedimentos
+- [x] Testes: `tests/Unit/Advocacia/CertidaoMptDiretaFonteTest.php` (13) e, pelo motor,
+      `tests/Feature/Advocacia/CertidaoMptDiretaMotorTest.php` (2). Mutação derruba 4
+- [x] Código em produção, **NÃO liberado** (`certidao_mpt_direta` fora de `fontes_publicas_liberadas`)
+- [ ] 🔴 **Taxa de aceite do token** — 1 de 2 emissões reais passou (ver Medições). Medir antes de liberar
+- [ ] Positiva real (a leitura da tabela é conservadora: sem tabela reconhecida, INDETERMINADO)
 
 ## Contrato medido
 
@@ -53,11 +60,24 @@ não vista.
 O PDF que a revenda entrega é o MESMO HTML passado pelo dompdf (Producer `dompdf 3.1.4`) — a imagem de
 produção tem `barryvdh/laravel-dompdf`, e o `ComprovanteArquivador` já converte HTML → PDF.
 
-## Desenho proposto
+## Medições pagas (2026-09-28)
+
+| # | PRT | Solver vencedor | Tempo do captcha | Resultado |
+|---|---|---|---|---|
+| 1 | 2 (SP), CNPJ da casa | CapSolver | 42,7 s | ✅ certidão |
+| 2 | 1 (RJ), Petrobras, pelo `worker-1` | CapSolver | 42,8 s | ❌ "Erro na validacao do recaptcha" |
+
+O 2Captcha não respondeu dentro dos 42 s em nenhuma das duas (saldo ok: US$ 10,90), embora a
+mediana dele no CNJ seja ~5 s. O widget se anuncia "reCAPTCHA **Enterprise**"; a hipótese é que o
+token de v2 comum passe só às vezes. Falta medir: taxa de aceite por solver (2Captcha sozinho ×
+CapSolver sozinho) e, se ruim, a task Enterprise do CapSolver (`resolverRecaptchaV2Enterprise` hoje
+exige proxy e modo invisível — não é este widget).
+
+## Desenho
 
 - **Não é RPA.** Provider HTTP no Laravel (`mpt_certidoes`): GET → `RecaptchaV2Cascata` → POST →
   HTML → veredito pela frase → PDF pelo dompdf, arquivado como comprovante.
-- UF → PRT (a conferir na implementação): 1 RJ · 2 SP capital · 15 SP interior (Campinas) · 3 MG ·
+- UF → PRT (conferido na página de cada PRT, 2026-09-28): 1 RJ · 2 SP capital · 15 SP interior (Campinas) · 3 MG ·
   4 RS · 5 BA · 6 PE · 7 CE · 8 PA/AP · 9 PR · 10 DF/TO · 11 AM/RR · 12 SC · 13 PB · 14 RO/AC ·
   16 MA · 17 ES · 18 GO · 19 AL · 20 SE · 21 RN · 22 PI · 23 MT · 24 MS. SP interior × capital é
   a mesma limitação que a fonte vendida já tem.
