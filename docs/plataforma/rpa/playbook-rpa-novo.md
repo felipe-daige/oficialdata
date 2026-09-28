@@ -102,6 +102,19 @@ cliente. Aí o caminho é imprimir a tela (§3.4).
 Gateway costuma devolver 401 para rota inexistente. Então sondar caminhos às cegas **não conclui
 nada**: nem a ausência, nem a falta de permissão. Só o bundle conclui.
 
+### 0.7 🟢 Antes de montar robô, tente HTTP puro com o corpo INTEIRO do navegador
+
+Medido no STJ (2026-09-28, `docs/plataforma/camada-consultas/stj-certidao-direta.md`): a primeira
+tentativa por `curl` devolveu o formulário em branco, **sem erro**, e parecia exigir navegador. Uma
+rodada no Chrome da casa capturando o `postData` do envio mostrou o que faltava: dois campos VAZIOS
+(`parteCPF`, `parteNome`) que o servidor exige presentes. Com o corpo idêntico ao do navegador, o
+`curl` recebeu o PDF em 0,4 s — virou provider HTTP no Laravel, sem RPA, sem nó, sem imagem.
+
+Regra: **copie o corpo que o navegador manda, campo a campo, antes de concluir que precisa de
+navegador.** Recusa muda (mesma página de volta, sem mensagem) é sintoma de corpo incompleto tanto
+quanto de bloqueio. O contrário também existe — no CJF a borda F5 recusou o MESMO POST por HTTP e só
+o Chrome passou —, então a conclusão sai da medição com corpo completo, nunca da primeira recusa.
+
 ---
 
 ## Fase 1 — Sessão, o recurso mais caro
