@@ -81,6 +81,22 @@ const ccc = () => ({
   importar: null,
 });
 
+// eProcesso da SIT/MTE (Certidão de Débitos Trabalhistas — multas da fiscalização, ≠ CNDT do TST).
+// ASP.NET Core + OIDC direto no gov.br (`client_id=eprocesso.sit.trabalho.gov.br`, form_post),
+// medido anônimo em 2026-09-28. A entrada é o `/login/Gov_Br` porque `/Certidao/Emitir` anônimo cai
+// em `/Entrar`, tela que só tem o botão. Anônimo NUNCA fica em `/Certidao/Emitir` (302 → `/Entrar`),
+// então estar lá é a prova de login. O 1º acesso pede "Autorizar" no gov.br (o `620` da InfoSimples).
+const mte = () => ({
+  familia: 'mte',
+  rotulo: 'MTE · Certidão de Débitos Trabalhistas (eProcesso SIT)',
+  host: 'eprocesso.sit.trabalho.gov.br',
+  entrada: 'https://eprocesso.sit.trabalho.gov.br/login/Gov_Br?returnUrl=%2FCertidao%2FEmitir',
+  depois: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir',
+  manter: ['https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir'],
+  autenticado: (caminho) => /^\/certidao\/emitir\/?$/i.test(caminho),
+  importar: null,
+});
+
 // Tela logada do `certidao-online` da Sigfácil: o texto "Solicitar nova certidão" vem partido em
 // tags e a tela não traz "Sair" no corpo; o botão e o link de acompanhamento só existem logado.
 const SIGFACIL_LOGADO = /botao-certidao-simplificada|certidao-online\/lista-solicitacao/;
@@ -112,6 +128,7 @@ export const ALVOS = Object.freeze({
   jucea: portalServicos('jucea.am'),
   jucap: portalServicos('jucap.ap'),
   ccc: ccc(),
+  mte: mte(),
 });
 
 const daFamilia = (familia) => Object.keys(ALVOS).filter((k) => ALVOS[k].familia === familia);

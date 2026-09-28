@@ -93,3 +93,14 @@ test('CCC da SVRS: Soe/Login e LOGIN; a tela do CCC e AUTENTICADO', () => {
   assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/Nfe/CCC?origem=2', html: '' }), 'AUTENTICADO');
   assert.ok(ccc.manter.length > 0, 'CCC declara pagina de manutencao');
 });
+
+test('MTE: /Entrar nao e autenticado; /Certidao/Emitir e (anonimo e redirecionado de la)', () => {
+  const mte = ALVOS.mte;
+  assert.ok(mte, 'mte no catalogo');
+  assert.deepEqual(resolverAlvos('mte'), ['mte']);
+  assert.match(mte.entrada, /\/login\/Gov_Br\?returnUrl=%2FCertidao%2FEmitir$/);
+  assert.notEqual(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Entrar?ReturnUrl=%2FCertidao%2FEmitir', html: 'Entrar com GOV.BR' }), 'AUTENTICADO');
+  assert.equal(classificar(mte, { url: 'https://sso.acesso.gov.br/authorize?client_id=eprocesso.sit.trabalho.gov.br', html: '' }), 'GOVBR');
+  assert.equal(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir', html: '<form></form>' }), 'AUTENTICADO');
+  assert.ok(mte.manter.length > 0, 'MTE declara pagina de manutencao');
+});
