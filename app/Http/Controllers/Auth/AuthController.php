@@ -294,10 +294,19 @@ class AuthController extends Controller
     {
         $persona = $this->personaDoPedido($request);
 
+        // Formulário enxuto (2026-09-28) manda `form_versao=2`. O v1 continua aceito enquanto
+        // houver aba aberta com o JS antigo — a working tree É produção e o blade troca no save.
+        $v2 = $request->input('form_versao') === '2';
+        $semCnpj = $v2 && $request->boolean('sem_cnpj');
+        if ($v2) {
+            $request->merge([
+                'oab_numero' => strtoupper(preg_replace('/[^0-9A-Za-z]/', '', (string) $request->input('oab_numero'))) ?: null,
+                'oab_uf' => strtoupper(trim((string) $request->input('oab_uf'))) ?: null,
+            ]);
+        }
+
         try {
-            $validated = $request->validate([
-                'nome' => 'required|string|max:255',
-                'sobrenome' => 'required|string|max:255',
+            $regrasComuns = [
                 'email' => 'required|email|max:255',
                 'telefone' => 'required|string|max:20',
                 'senha' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()],
@@ -305,31 +314,42 @@ class AuthController extends Controller
                 // Área digitada por quem escolhe "outra área". É o único jeito de descobrir a
                 // próxima vertical com dado do funil em vez de palpite.
                 'persona_outro' => ['nullable', 'string', 'max:120', Rule::requiredIf($persona === 'outro')],
-                // CPF do solicitante das certidões judiciais (CEAT exige). Obrigatório pra
-                // advogado (persona que usa Contencioso); opcional pros demais (sem fricção no
-                // funil fiscal). DV validado quando presente — tribunal/InfoSimples rejeita inválido.
-                'cpf' => ['nullable', 'string', 'max:14', 'required_if:perfil_conta,advogado', new \App\Rules\CpfValido],
-                'empresa' => 'required|string|max:255',
-                // Cargo deixou de bloquear em 2026-08-16: texto livre que só o admin lê não vale
-                // travar uma fase do cadastro.
-                'cargo' => 'nullable|string|max:255',
-                // DV conferido aqui (e não por strlen mais abaixo, como até 2026-09-08): o
-                // dígito é a única parte da checagem que não depende de origem externa, então
-                // é a única que pode barrar. Entrou na produção o cliente #497 com
-                // `27845163000104` porque contar 14 dígitos não é validar.
-                'documento' => ['required', 'string', 'max:18', new \App\Rules\DocumentoValido],
-                // Vale para as cinco personas e é o único campo do cadastro que prevê recarga.
-                'volume_consultas_mes' => ['required', 'string', Rule::in(array_keys($this->opcoes->volumes()))],
-                // O que o titular quer fazer primeiro. Dirige o destino pós-cadastro por
-                // whitelist (CadastroOpcoesService::destino) — o cliente nunca manda URL.
-                'objetivo_inicial' => ['required', 'string', Rule::in($this->opcoes->objetivosConhecidos())],
-                // LEGADO: saiu do formulário em 2026-08-16, continua aceito para não invalidar
-                // integração antiga nem o histórico de quem respondeu.
-                'desafio_principal' => 'nullable|string|max:100',
-                'desafio_secundario' => 'nullable|string|max:100|different:desafio_principal',
                 'terms_aceitos' => 'accepted',
                 'marketing_opt_in' => 'nullable|boolean',
-            ], [
+            ];
+
+            $regras = $v2 ? $regrasComuns + [
+                // Nome completo num campo só; `users.sobrenome` é NOT NULL, então exige 2 palavras.
+                'nome' => ['required', 'string', 'max:255', 'regex:/^\S+\s+\S+/u'],
+                'cpf' => ['required', 'string', 'max:14', new \App\Rules\CpfValido],
+                'documento' => $semCnpj
+                    ? ['nullable']
+                    : ['required', 'string', 'max:18', new \App\Rules\DocumentoValido],
+                'empresa' => 'nullable|string|max:255',
+                'oab_numero' => ['nullable', 'string', 'regex:/^\d{1,7}[A-Z]?$/', 'required_with:oab_uf'],
+                'oab_uf' => ['nullable', 'string', 'size:2', Rule::in(\App\Support\Uf::TODAS), 'required_with:oab_numero'],
+                'origem_cadastro' => ['required', 'string', Rule::in(array_keys(config('cadastro.origens', [])))],
+                'origem_utm' => 'nullable|string|max:4000',
+            ] : $regrasComuns + [
+                'nome' => 'required|string|max:255',
+                'sobrenome' => 'required|string|max:255',
+                // CPF do solicitante das certidões judiciais (CEAT exige). Obrigatório pra
+                // advogado; opcional pros demais. DV validado quando presente.
+                'cpf' => ['nullable', 'string', 'max:14', 'required_if:perfil_conta,advogado', new \App\Rules\CpfValido],
+                'empresa' => 'required|string|max:255',
+                'cargo' => 'nullable|string|max:255',
+                // DV conferido aqui (e não por strlen): entrou o cliente #497 com
+                // `27845163000104` porque contar 14 dígitos não é validar.
+                'documento' => ['required', 'string', 'max:18', new \App\Rules\DocumentoValido],
+                // Volume e objetivo saíram do formulário v2; o v1 ainda os manda.
+                'volume_consultas_mes' => ['nullable', 'string', Rule::in(array_keys($this->opcoes->volumes()))],
+                'objetivo_inicial' => ['nullable', 'string', Rule::in($this->opcoes->objetivosConhecidos())],
+                // LEGADO: saiu do formulário em 2026-08-16, continua aceito.
+                'desafio_principal' => 'nullable|string|max:100',
+                'desafio_secundario' => 'nullable|string|max:100|different:desafio_principal',
+            ];
+
+            $validated = $request->validate($regras, [
                 'terms_aceitos.accepted' => 'Você precisa aceitar os Termos de Uso e a Política de Privacidade.',
                 'desafio_secundario.different' => 'O desafio secundário precisa ser diferente do principal.',
                 'cpf.required_if' => 'Informe o CPF do responsável — ele é o solicitante das certidões judiciais.',
@@ -337,6 +357,15 @@ class AuthController extends Controller
                 'volume_consultas_mes.required' => 'Selecione quantas consultas você espera por mês.',
                 'objetivo_inicial.required' => 'Escolha o que você quer fazer primeiro.',
                 'objetivo_inicial.in' => 'Escolha uma das opções da lista.',
+                'nome.regex' => 'Informe nome e sobrenome.',
+                'cpf.required' => 'Informe seu CPF.',
+                'documento.required' => 'Informe o CNPJ ou marque que não tem CNPJ.',
+                'oab_numero.regex' => 'Informe só o número da OAB (ex.: 123456).',
+                'oab_numero.required_with' => 'Informe o número da OAB.',
+                'oab_uf.required_with' => 'Informe a UF da OAB.',
+                'oab_uf.in' => 'UF da OAB inválida.',
+                'origem_cadastro.required' => 'Conte como nos conheceu.',
+                'origem_cadastro.in' => 'Escolha uma das opções da lista.',
                 // Mensagens claras em pt-BR para a senha (locale do app é "en";
                 // a regra Password emite falhas nas chaves password.letters/numbers/uncompromised).
                 'senha.required' => 'Informe uma senha.',
@@ -347,6 +376,15 @@ class AuthController extends Controller
                 'senha.password.numbers' => 'A senha deve conter pelo menos um número.',
                 'senha.password.uncompromised' => 'Esta senha apareceu em vazamentos públicos de dados. Por segurança, escolha outra.',
             ]);
+
+            if ($v2) {
+                [$validated['nome'], $validated['sobrenome']] = $this->dividirNome($validated['nome']);
+                if ($semCnpj) {
+                    $validated['documento'] = $validated['cpf'];
+                }
+                $validated['empresa'] = $this->empresaDoCadastro($validated, $semCnpj);
+                $validated['origem_utm'] = \App\Support\Cadastro\OrigemUtm::sanitizar($validated['origem_utm'] ?? null);
+            }
 
             $validated['telefone'] = $this->normalizePhone($validated['telefone']);
             $validated['documento'] = $this->normalizeDocument($validated['documento']);
@@ -370,6 +408,40 @@ class AuthController extends Controller
         }
 
         return $this->createTrialAccount($request, $validated);
+    }
+
+    /** "Joana Prado Lima" → ['Joana', 'Prado Lima']. A regra do v2 já garantiu duas palavras. */
+    private function dividirNome(string $completo): array
+    {
+        $partes = preg_split('/\s+/u', trim($completo), 2);
+
+        return [$partes[0], $partes[1] ?? ''];
+    }
+
+    /**
+     * Empresa do cadastro v2: o que a pessoa corrigiu na tela vence; senão a razão social da
+     * Receita (mesma ficha grátis, cache de 12h, que a tela já consultou); senão o nome completo.
+     * Receita fora do ar NUNCA trava o cadastro — ver PrefillCadastroService.
+     */
+    private function empresaDoCadastro(array $validated, bool $semCnpj): string
+    {
+        $digitada = trim((string) ($validated['empresa'] ?? ''));
+        $nomeCompleto = trim($validated['nome'].' '.$validated['sobrenome']);
+
+        if ($digitada !== '') {
+            return $digitada;
+        }
+        if ($semCnpj) {
+            return $nomeCompleto;
+        }
+
+        try {
+            $ficha = app(\App\Services\Publico\PrefillCadastroService::class)->execute($validated['documento']);
+        } catch (\Throwable) {
+            $ficha = [];
+        }
+
+        return trim((string) ($ficha['razao_social'] ?? '')) ?: $nomeCompleto;
     }
 
     /**
@@ -542,8 +614,12 @@ class AuthController extends Controller
                 'persona_outro' => $persona === 'outro' ? ($validated['persona_outro'] ?? null) : null,
                 'cnpj' => $validated['documento'],
                 'cpf' => \App\Support\Cpf::digitos($validated['cpf'] ?? '') ?: null,
-                'volume_consultas_mes' => $validated['volume_consultas_mes'],
-                'objetivo_inicial' => $validated['objetivo_inicial'],
+                'volume_consultas_mes' => $validated['volume_consultas_mes'] ?? null,
+                'objetivo_inicial' => $validated['objetivo_inicial'] ?? null,
+                'oab_numero' => $validated['oab_numero'] ?? null,
+                'oab_uf' => $validated['oab_uf'] ?? null,
+                'origem_cadastro' => $validated['origem_cadastro'] ?? null,
+                'origem_utm' => $validated['origem_utm'] ?? null,
                 // Visão da sidebar carimbada no cadastro em vez de derivada a cada request:
                 // quem escolheu advogado na fase 1 entra com DIREITO aberto na primeira visita.
                 // Persona sem visão própria ('empresa', 'outro') fica sem preferência e cai no

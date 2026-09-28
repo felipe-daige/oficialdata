@@ -173,7 +173,12 @@ class CadastroOpcoesService
         $padrao = '/app/dashboard';
 
         if (! is_string($objetivo) || $objetivo === '') {
-            return $padrao;
+            // Cadastro v2 não pergunta objetivo: a persona leva ao PRIMEIRO objetivo dela — a
+            // ordem da lista (config ou painel) passa a ser a decisão do destino padrão.
+            $objetivo = array_key_first($this->objetivos($persona));
+            if ($objetivo === null) {
+                return $padrao;
+            }
         }
 
         $mapa = $this->objetivosPorPersona();

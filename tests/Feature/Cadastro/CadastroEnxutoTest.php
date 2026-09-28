@@ -1,0 +1,166 @@
+<?php
+
+use App\Models\Cliente;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Cache::flush();
+    // Receita "fora do ar" por padrão: o cadastro nunca pode depender dela. Um único fake com
+    // closure (o primeiro `Http::fake` casa primeiro, então um segundo nunca valeria): o teste
+    // que precisa de resposta a põe em `$GLOBALS['receitaEnxuto']`.
+    $GLOBALS['receitaEnxuto'] = null;
+    Http::fake(fn () => $GLOBALS['receitaEnxuto'] !== null
+        ? Http::response($GLOBALS['receitaEnxuto'], 200)
+        : Http::response([], 503));
+});
+
+// Nome próprio: helper Pest é GLOBAL e `cadastroPayload` já existe no CadastroFasesTest.
+function payloadEnxuto(array $overrides = []): array
+{
+    return array_merge([
+        'form_versao' => '2',
+        'nome' => 'Joana Prado Lima',
+        'email' => 'joana.enxuto@escritorio.com.br',
+        'telefone' => '67999844366',
+        'senha' => 'Xk9382mZqp01',
+        'senha_confirmation' => 'Xk9382mZqp01',
+        'cpf' => '11144477735',
+        'documento' => '11222333000181',
+        'perfil_conta' => 'advogado',
+        'oab_numero' => '12345',
+        'oab_uf' => 'MS',
+        'origem_cadastro' => 'instagram',
+        'origem_utm' => json_encode(['utm_source' => 'instagram', 'utm_campaign' => 'setembro']),
+        'terms_aceitos' => '1',
+    ], $overrides);
+}
+
+function postEnxuto(array $payload)
+{
+    return test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->postJson('/cadastro', $payload);
+}
+
+it('cria a conta so com os campos do formulario novo', function () {
+    postEnxuto(payloadEnxuto())->assertOk()->assertJsonPath('success', true);
+
+    $user = User::where('email', 'joana.enxuto@escritorio.com.br')->firstOrFail();
+
+    expect($user->name)->toBe('Joana');
+    expect($user->sobrenome)->toBe('Prado Lima');
+    expect($user->cpf)->toBe('11144477735');
+    expect($user->oab_numero)->toBe('12345');
+    expect($user->oab_uf)->toBe('MS');
+    expect($user->persona)->toBe('advogado');
+    expect($user->origem_cadastro)->toBe('instagram');
+    expect($user->origem_utm)->toBe(['utm_source' => 'instagram', 'utm_campaign' => 'setembro']);
+    expect($user->objetivo_inicial)->toBeNull();
+    expect($user->volume_consultas_mes)->toBeNull();
+    expect($user->cargo)->toBeNull();
+});
+
+it('exige cpf e origem no formulario novo', function () {
+    postEnxuto(payloadEnxuto(['cpf' => '', 'origem_cadastro' => '']))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['cpf', 'origem_cadastro']);
+});
+
+it('recusa origem fora do vocabulario', function () {
+    postEnxuto(payloadEnxuto(['origem_cadastro' => 'tiktok-hack']))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['origem_cadastro']);
+});
+
+it('recusa nome de uma palavra so no formulario novo', function () {
+    postEnxuto(payloadEnxuto(['nome' => 'Joana']))
+        ->assertStatus(422)
+        ->assertJsonPath('errors.nome.0', 'Informe nome e sobrenome.');
+});
+
+it('exige a UF quando a OAB vem preenchida e recusa OAB mal formada', function () {
+    postEnxuto(payloadEnxuto(['oab_uf' => '']))->assertStatus(422)->assertJsonValidationErrors(['oab_uf']);
+    postEnxuto(payloadEnxuto(['oab_numero' => 'abc']))->assertStatus(422)->assertJsonValidationErrors(['oab_numero']);
+    postEnxuto(payloadEnxuto(['oab_uf' => 'XX']))->assertStatus(422)->assertJsonValidationErrors(['oab_uf']);
+});
+
+it('normaliza a OAB (pontos fora, letra maiuscula)', function () {
+    postEnxuto(payloadEnxuto(['oab_numero' => '12.345-a', 'oab_uf' => 'ms']))->assertOk();
+
+    $user = User::where('email', 'joana.enxuto@escritorio.com.br')->firstOrFail();
+    expect($user->oab_numero)->toBe('12345A');
+    expect($user->oab_uf)->toBe('MS');
+});
+
+it('usa a razao social da Receita quando a empresa nao vem', function () {
+    $GLOBALS['receitaEnxuto'] = [
+        'cnpj' => '11222333000181',
+        'razao_social' => 'PRADO ADVOGADOS ASSOCIADOS',
+        'descricao_situacao_cadastral' => 'ATIVA',
+        'situacao_cadastral' => 2,
+        'cnae_fiscal' => 6911701,
+    ];
+
+    postEnxuto(payloadEnxuto())->assertOk();
+
+    $user = User::where('email', 'joana.enxuto@escritorio.com.br')->firstOrFail();
+    expect($user->empresa)->toBe('PRADO ADVOGADOS ASSOCIADOS');
+    expect(Cliente::where('user_id', $user->id)->where('is_empresa_propria', true)->value('razao_social'))
+        ->toBe('PRADO ADVOGADOS ASSOCIADOS');
+});
+
+it('cai no nome completo quando a Receita esta fora do ar', function () {
+    postEnxuto(payloadEnxuto())->assertOk();
+
+    expect(User::where('email', 'joana.enxuto@escritorio.com.br')->value('empresa'))->toBe('Joana Prado Lima');
+});
+
+it('sem CNPJ usa o CPF como documento e o nome como empresa', function () {
+    postEnxuto(payloadEnxuto(['documento' => '', 'sem_cnpj' => '1']))->assertOk();
+
+    $user = User::where('email', 'joana.enxuto@escritorio.com.br')->firstOrFail();
+    expect($user->cnpj)->toBe('11144477735');
+    expect($user->empresa)->toBe('Joana Prado Lima');
+    expect(Cliente::where('user_id', $user->id)->where('is_empresa_propria', true)->value('tipo_pessoa'))->toBe('PF');
+});
+
+it('exige CNPJ quando a caixa sem CNPJ nao foi marcada', function () {
+    postEnxuto(payloadEnxuto(['documento' => '']))->assertStatus(422)->assertJsonValidationErrors(['documento']);
+});
+
+it('manda para o primeiro objetivo da persona quando nao ha objetivo', function () {
+    $esperado = collect(config('cadastro.objetivos.advogado'))->first()['destino'];
+
+    postEnxuto(payloadEnxuto())->assertOk()->assertJsonPath('redirect', $esperado);
+});
+
+it('descarta utm forjado sem derrubar o cadastro', function () {
+    postEnxuto(payloadEnxuto(['origem_utm' => '{"hack":"x"']))->assertOk();
+
+    expect(User::where('email', 'joana.enxuto@escritorio.com.br')->value('origem_utm'))->toBeNull();
+});
+
+it('continua aceitando o formulario antigo (aba aberta durante o deploy)', function () {
+    postEnxuto([
+        'nome' => 'Joana',
+        'sobrenome' => 'Prado',
+        'email' => 'joana.v1@escritorio.com.br',
+        'telefone' => '67999844366',
+        'senha' => 'Xk9382mZqp01',
+        'senha_confirmation' => 'Xk9382mZqp01',
+        'perfil_conta' => 'empresa',
+        'empresa' => 'Prado Servicos Ltda',
+        'documento' => '11222333000181',
+        'volume_consultas_mes' => 'ate-10',
+        'objetivo_inicial' => 'regularidade-propria',
+        'terms_aceitos' => '1',
+    ])->assertOk();
+
+    $user = User::where('email', 'joana.v1@escritorio.com.br')->firstOrFail();
+    expect($user->sobrenome)->toBe('Prado');
+    expect($user->origem_cadastro)->toBeNull();
+    expect($user->objetivo_inicial)->toBe('regularidade-propria');
+});

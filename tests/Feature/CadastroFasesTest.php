@@ -118,17 +118,11 @@ it('ignora o campo faturamento se um cliente antigo ainda mandar', function () {
 
 // ----------------------------------------------------------------- volume e objetivo
 
-it('exige o volume de consultas de todas as personas', function () {
-    postCadastro(cadastroPayload(['volume_consultas_mes' => null]))
-        ->assertStatus(422)
-        ->assertJsonPath('errors.volume_consultas_mes.0', 'Selecione quantas consultas você espera por mês.');
+it('aceita cadastro v1 sem volume de consultas', function () {
+    postCadastro(cadastroPayload(['volume_consultas_mes' => null]))->assertOk();
 });
 
-it('exige objetivo inicial e recusa slug inventado', function () {
-    postCadastro(cadastroPayload(['objetivo_inicial' => null]))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('objetivo_inicial');
-
+it('recusa objetivo inicial inventado', function () {
     postCadastro(cadastroPayload(['objetivo_inicial' => 'roubar-o-banco']))
         ->assertStatus(422)
         ->assertJsonValidationErrors('objetivo_inicial');
