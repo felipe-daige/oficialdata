@@ -612,6 +612,7 @@ return [
         'mandado_prisao' => 'cnj',
 
         'certidao_stj' => 'stj',
+        'certidao_stj_direta' => 'stj',
         'certidao_trf' => 'cjf',
         'certidao_trf_criminal' => 'cjf',
         'ceat_trt' => 'tst',

@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -636,6 +636,15 @@ return [
             // São 3 requisições por emissão (identificar, pedir, baixar). A origem é gratuita e
             // não declara limite; a pausa é educação com serviço público, como no TJRS.
             'pausa_ms' => (int) env('TJDFT_CERTIDOES_PAUSA_MS', 400),
+        ],
+
+        // STJ — certidão de distribuição pelo formulário público (caminho direto da `certidao_stj`).
+        // GET + POST, PDF no corpo da resposta, sem captcha nem login (medido 2026-09-28).
+        // Ver docs/plataforma/camada-consultas/stj-certidao-direta.md.
+        'stj_certidoes' => [
+            'url' => env('STJ_CERTIDOES_URL', 'https://processo.stj.jus.br'),
+            'timeout' => (int) env('STJ_CERTIDOES_TIMEOUT', 60),
+            'pausa_ms' => (int) env('STJ_CERTIDOES_PAUSA_MS', 400),
         ],
 
         // TJRJ/CJE — a Certidão Judicial Eletrônica da Corregedoria Geral da Justiça do RJ, por
@@ -1861,6 +1870,7 @@ return [
         'ccc_ie' => 'certidoes_estaduais',
         // Vertical advocacia (grupos novos do strip — só aparecem em lote avulso).
         'certidao_stj' => 'certidoes_judiciais',
+        'certidao_stj_direta' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
         'certidao_trf_criminal' => 'certidoes_judiciais',
         'ceat_trt' => 'certidoes_judiciais',
@@ -2110,6 +2120,8 @@ return [
         'sintegra' => 'SINTEGRA',
         'ccc_ie' => 'Inscrição Estadual (CCC)',
         'certidao_stj' => 'Certidão STJ',
+        // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
+        'certidao_stj_direta' => 'Certidão STJ',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         'ceat_trt' => 'CEAT — Ações Trabalhistas (TRT da sede)',
@@ -2879,6 +2891,8 @@ return [
         // header.price real ser observado no smoke — essas fontes só rodam em lote avulso,
         // cujo estorno usa precosVenda (não este valor); aqui é fallback/consistência.
         'certidao_stj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
+        // Caminho direto (formulário do STJ): MESMA env da vendida — o preço é do produto.
+        'certidao_stj_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
         'certidao_trf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF', 1.00),
         'certidao_trf_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF_CRIMINAL', 1.00),
         'ceat_trt' => (float) env('CONSULTA_CREDITOS_CEAT_TRT', 1.00),

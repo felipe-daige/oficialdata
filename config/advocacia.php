@@ -629,6 +629,9 @@ $fontesPublicasValidadas = [
     // diagnóstico errado de "parede permanente". Medir com o código de PRODUÇÃO é o que separou
     // máquina, origem e cota.
     // 'cnd_federal_direta',
+    // STJ pelo formulário público (2026-09-28): HTTP puro, sem captcha, ~0,4 s, PF e PJ. Tirar
+    // daqui devolve a `certidao_stj` à revenda sem deploy. docs/plataforma/camada-consultas/stj-certidao-direta.md
+    'certidao_stj_direta',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1592,6 +1595,7 @@ return [
         // Certidões judiciais. Justiça do Trabalho (TRT/TST) e Eleitoral (TSE) são ramos da
         // Justiça FEDERAL — só a Justiça Comum é que se divide entre federal (TRF) e estadual (TJ).
         'certidao_stj' => 'federal',
+        'certidao_stj_direta' => 'federal',
         'certidao_trf' => 'federal',
         'certidao_trf_criminal' => 'federal',
         'ceat_trt' => 'federal',
@@ -5664,6 +5668,8 @@ return [
         'cepim' => 0.24, // 1 chamada(s) paga(s)
         'certidao_mpf' => 0.26, // 5 chamada(s) paga(s)
         'certidao_mpt' => 0.24, // 4 chamada(s) paga(s)
+        // 🟢 Caminho direto LIGADO em 2026-09-28 (`certidao_stj_direta`, formulário público do STJ):
+        // R$ 0,00 de provedor. Ledger da revenda até ali: 30 chamadas, média R$ 0,187, máx R$ 0,20.
         'certidao_stj' => 0.20, // 5 chamada(s) paga(s)
         'certidao_tcu' => 0.20, // 2 chamada(s) paga(s)
         'certidao_trf' => 0.24, // 10 chamada(s) paga(s)

@@ -94,6 +94,9 @@ class ProviderResolver
             // emitir e uma para baixar, R$ 0,00, sem captcha e sem login. 🔴 O link do PDF expira
             // em 900s — ver o docblock do provider antes de mexer no fluxo.
             'tjdft_certidoes' => app(TjdftCertidoesProvider::class),
+            // STJ, certidão de distribuição pelo formulário público: um GET e um POST devolvem o
+            // PDF em ~0,4 s, R$ 0,00, sem captcha e sem login. Caminho direto da `certidao_stj`.
+            'stj_certidoes' => app(\App\Services\Consultas\Providers\StjCertidoesProvider::class),
             // TJBA pelo Portal de Certidões: API REST aberta, R$ 0,00, sem captcha no contrato e
             // SEM CUSTAS. 🔴 O reCAPTCHA da SPA não entra no corpo do POST — ver o docblock do
             // provider antes de reintroduzir navegador aqui.

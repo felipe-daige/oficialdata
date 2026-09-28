@@ -103,6 +103,8 @@ class ResultadoDetalhePresenter
         'ccc_ie',
         // Vertical advocacia (lote avulso) — shape de certidão/lista normalizado p/ o mesmo pipeline.
         'certidao_stj',
+        // Caminho DIRETO dela (formulário público do STJ): mesmo produto, ao lado.
+        'certidao_stj_direta',
         'certidao_trf',
         'certidao_trf_criminal',
         'certidao_trf3',
@@ -499,6 +501,7 @@ class ResultadoDetalhePresenter
         'cndt' => 'CNDT',
         'sintegra' => 'SINT',
         'certidao_stj' => 'STJ',
+        'certidao_stj_direta' => 'STJ',
         'certidao_trf' => 'TRF',
         'certidao_trf_criminal' => 'TRF-CRI',
         'ceat_trt' => 'CEAT',
@@ -737,6 +740,7 @@ class ResultadoDetalhePresenter
         'crf_fgts' => 'A Caixa Econômica Federal',
         'sintegra' => 'O SINTEGRA (SEFAZ)',
         'certidao_stj' => 'O Superior Tribunal de Justiça (STJ)',
+        'certidao_stj_direta' => 'O Superior Tribunal de Justiça (STJ)',
         'certidao_trf' => 'A Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'A Justiça Federal (TRFs), no criminal',
         'ceat_trt' => 'O Tribunal Regional do Trabalho (TRT)',

@@ -107,6 +107,9 @@ class AppServiceProvider extends ServiceProvider
             // Vertical advocacia (consulta à la carte) — docs/verticais/advocacia/certidoes.md.
             // Fora de consultas_incluidas de qualquer plano: só entram em lote via seleção avulsa.
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte,
+            // Caminho DIRETO da acima (formulário público do STJ, R$ 0). Fora da vitrine: o
+            // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeatTrtFonte,

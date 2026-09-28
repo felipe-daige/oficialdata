@@ -25,7 +25,9 @@ it('toda certidão de tribunal cobra exatamente R$ 1,00', function () {
         ->values()->all();
 
     expect($fora)->toBe([])
-        ->and(certidoesDeTribunal())->toHaveCount(67);
+        // 67 → 68 em 2026-09-28: `certidao_stj_direta` (formulário público do STJ), que herda o
+        // preço da vendida.
+        ->and(certidoesDeTribunal())->toHaveCount(68);
 });
 
 it('🔴 a vitrine anuncia o MESMO que a execução cobra', function () {

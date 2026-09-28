@@ -5,6 +5,8 @@ namespace App\Services\Consultas;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
@@ -85,6 +87,10 @@ class CaminhoDiretoResolver
         'certidao_tjsp' => 'certidao_tjsp_direta',
         'certidao_tjsp_civel_2grau' => 'certidao_tjsp_civel_2grau_direta',
         'certidao_tjsp_criminal_eproc' => 'certidao_tjsp_criminal_eproc_direta',
+        // STJ (2026-09-28). A revenda cobrava R$ 0,187 médio (30 chamadas) pelo MESMO PDF que o
+        // formulário público do tribunal devolve em ~0,4 s, sem captcha e sem login. Uma etapa,
+        // PF e PJ — troca pelo ramo explícito em `efetiva()`, como a do CJF.
+        'certidao_stj' => 'certidao_stj_direta',
     ];
 
     public function __construct(
@@ -163,6 +169,16 @@ class CaminhoDiretoResolver
             && ! $fonte instanceof JucespNireSocioDiretaFonte
             && $this->jucespSocio->pronta()) {
             return $this->jucespSocio;
+        }
+
+        //  - STJ: exige `pronta()` (liberação em `advocacia.fontes_publicas_liberadas`). Mesma saída de
+        //    emergência: a revenda segue registrada e volta sozinha se a direta sair da lista.
+        if ($fonte instanceof CertidaoStjFonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof CertidaoStjDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
         }
 
         //  - TJSP, certidões de distribuição (SAJ): exige `protocoloPronto()`, e não só `pronta()`.

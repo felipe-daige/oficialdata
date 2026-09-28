@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-28 — Certidão STJ pelo formulário público do tribunal NO AR para CPF e CNPJ (HTTP puro, sem captcha, R$ 0 contra R$ 0,19) ([doc](plataforma/camada-consultas/stj-certidao-direta.md)).
+
 - [x] 2026-09-25 — Sem caixa no ONR para o emolumento cotado, a tela trava o Executar e manda o cliente ao suporte ("problema com o ONR"), sem expor o motivo ([ONR §8](plataforma/rpa/onr-ridigital.md)).
 
 - [x] 2026-09-25 — Trilha de consultas mostra o custo do ONR: emolumento da pesquisa prévia e conferência da matrícula com lote, e reconciliação/fila de crédito passando pelo ledger ([ONR §8](plataforma/rpa/onr-ridigital.md)).
