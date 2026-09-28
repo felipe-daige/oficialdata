@@ -8,7 +8,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\FichaParser;
 use App\Services\Consultas\Eproc\ParteConsultada;
-use App\Support\ProxyResidencial;
+use App\Support\Egresso\Egresso;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -191,7 +191,7 @@ class EprocProvider implements ConsultaProvider
 
         // Origem que só fala com a saída residencial: sem ela, toda requisição levaria `403` do
         // balanceador. Recusar aqui poupa a requisição E o token de captcha que viria depois.
-        if ($portal['via_proxy_residencial'] && ProxyResidencial::url($portal['proxy_sessao']) === null) {
+        if (Egresso::para($portal['ponto'], $portal['proxy_sessao'])->recusa()) {
             return $this->falha('A consulta a este tribunal exige a saída residencial, que está desligada.');
         }
 
@@ -848,44 +848,15 @@ class EprocProvider implements ConsultaProvider
             $opcoes['curl'] = [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$no}"]];
         }
 
-        if ($portal['via_proxy_residencial']) {
-            // A montagem (sufixos de senha, país, sessão) vive num lugar só desde 2026-09-06 —
-            // sufixo mandado como querystring não dá erro, dá saída em outro país.
-            $opcoes['proxy'] = ProxyResidencial::url($portal['proxy_sessao']);
-
-            return Http::withOptions($opcoes)
-                ->timeout((int) config('consultas.providers.eproc.timeout', 40))
-                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')]);
-        }
-
         $http = Http::withOptions($opcoes)
             ->timeout((int) config('consultas.providers.eproc.timeout', 40))
             // User-Agent de navegador: a origem fica atrás de balanceador, e requisição sem
             // identificação é a primeira coisa que uma regra de borda recusa.
             ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')]);
 
-        return ($proxy = $this->proxyBr($portal)) !== null ? $http->withOptions(['proxy' => $proxy]) : $http;
-    }
-
-    /** Saída pelo Brasil, reusando a mesma VM do RPA. Ver `EsajProvider::proxyBr()`. */
-    private function proxyBr(array $portal): ?string
-    {
-        if (! $portal['via_proxy'] || ! config('rpa.proxy.ativo')) {
-            return null;
-        }
-
-        $host = (string) config('rpa.proxy.host');
-        $porta = (int) config('rpa.proxy.porta');
-
-        if ($host === '' || $porta === 0) {
-            return null;
-        }
-
-        $usuario = rawurlencode((string) config('rpa.proxy.usuario'));
-        $senha = rawurlencode((string) config('rpa.proxy.senha'));
-        $credencial = $usuario !== '' ? "{$usuario}:{$senha}@" : '';
-
-        return sprintf('%s://%s%s:%d', config('rpa.proxy.tipo', 'http'), $credencial, $host, $porta);
+        // Residencial com sessão pegajosa (`-cp` do TJRJ) ou Oracle (`via_proxy`) — a cadeia é
+        // declarada pelos flags do portal e resolvida em App\Support\Egresso.
+        return Egresso::para($portal['ponto'], $portal['proxy_sessao'])->aplicar($http);
     }
 
     private function url(array $portal, string $caminho): string
@@ -1083,6 +1054,8 @@ class EprocProvider implements ConsultaProvider
             // balanceador da AWS (`403` de 520 b) e responde `200` pelo IPRoyal. Sessão pegajosa,
             // porque a sessão do captcha e as fichas que vêm depois têm de sair do mesmo endereço.
             'via_proxy_residencial' => (bool) ($portal['via_proxy_residencial'] ?? false),
+            // Ponto de egresso = chave da fonte (`tjrj_eproc_segundo_grau`).
+            'ponto' => $partes[1].'_eproc_'.str_replace('-', '_', $partes[2]),
             'proxy_sessao' => Str::random(10),
             'grau_slug' => $partes[2],
             'chave' => $partes[1].'/'.$partes[2],

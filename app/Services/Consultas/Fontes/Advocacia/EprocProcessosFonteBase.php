@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteFichaCompletavel;
+use App\Support\Egresso\Egresso;
 
 /**
  * Base das consultas PROCESSUAIS sobre o **eproc** padrão, lidas por HTTP da consulta pública.
@@ -87,7 +88,7 @@ abstract class EprocProcessosFonteBase extends EsajProcessosFonteBase implements
         // Portal que só responde pela saída residencial (o `-cp` do TJRJ recusa o nosso datacenter
         // no balanceador) não nasce sem ela: a fonte só saberia dar `retry`, e tribunal "coberto"
         // que nunca responde é pior que tribunal descoberto. Mesma trava das 44 do `pjekz`.
-        if (($portal['via_proxy_residencial'] ?? false) && ! (bool) config('rpa.proxy_residencial.ativo', false)) {
+        if (! Egresso::pronto($this->chave())) {
             return false;
         }
 
