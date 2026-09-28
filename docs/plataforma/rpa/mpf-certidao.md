@@ -98,6 +98,32 @@ docker compose --profile rpa up -d --no-deps rpa-cjf
 docker exec oficialdata-rpa-cjf-1 sh -c 'cd /app && node --test testes/mpf.test.js testes/cjf.test.js'
 ```
 
+## Outras fontes do MPF — recon 2026-09-28 (R$ 0)
+
+InfoSimples tem 3 slugs `mpf/`: `certidao-negativa` (esta), `processos` e `amazonia-protege`.
+
+**Consulta processual (Aptus, `apps.mpf.mp.br/aptusmpf`)** — provável origem do `mpf/processos`
+(não verificado). **HTTP puro, anônimo, sem captcha, 0,4–0,8 s:**
+
+1. `GET /aptusmpf/portal?servidor=portal` (cookie de sessão)
+2. `POST /aptusmpf/sistemas?modulo=portal` corpo `{}` → módulos e bases. Módulo público `portal`:
+   bases `portal` (Todos), `portal-eleitoral`, `-pic`, `-ipl`, `-pp`, `-ic`, `-reco`, `-tac`,
+   `-audiencia`
+3. `POST /aptusmpf/protected/requisicao?modulo=0&sistema=portal&qOriginal=…&query_fields=idx_partes …`
+   corpo `[]` → `{quantidadeDocumentos, documentos[], facets[]}`. Aspas da frase exata vão como
+   `##§§ªªºº!!` (o front troca)
+
+Medido: **as partes vêm SÓ com nome e polo** (`Autor - … / Réu - …`), nenhum CPF/CNPJ — CNPJ como
+termo dá 0. Busca solta por nome é por palavra (11.307 para "PETROLEO BRASILEIRO"); frase exata dá
+7.154 para a Petrobras, e **7.117 são AUTO JUDICIAL** (manifestação do MPF em processo judicial),
+só 2 extrajudiciais. Ou seja: não é a lista de procedimentos do MPF contra a parte (isso a certidão
+já dá — 5 para a Petrobras), é pesquisa de processos judiciais com atuação do MPF, por nome, com
+risco de homônimo e sem documento para conferir. Sobrepõe a pesquisa processual por tribunal que o
+catálogo já tem. **Decisão: não construir agora**; se vier, é HTTP no Laravel (sem RPA), vendido
+como pesquisa, nunca certidão.
+
+`mpf/amazonia-protege` não foi sondado (nicho ambiental).
+
 ## Log
 
 - 2026-09-28 — Recon, viabilidade, robô, fonte direta e testes. NO AR no nó `rpa-cjf` (imagem f).
