@@ -28,7 +28,7 @@ planos: tirar da revenda toda certidão inclusa.
 - [x] Consulta real pelo `ProcessarConsultaJob`: lotes 782 (CNPJ, parcial → reconsulta recuperou TRF3) e 784 (CPF, 3 tipos em paralelo, 17 s, 5/5)
 - [x] Pedido em paralelo das certidões do mesmo alvo (`AnteciparCertidoesCjf`) e trilha com resultado por TRF
 - [ ] Commit (arquivos compartilhados com WIP de outras sessões — separar por hunk)
-- [ ] Acompanhar a reconsulta automática de TRF2/TRF4 do lote 782 (agendada para 05:02–05:03 SP)
+- [ ] TRF4 (e TRF2 no cível) não saem para CNPJ desde 27/09 à noite (CPF sai 5/5); reconsultas de 05:02 também falharam. Próximo: ver 28/09 17:03/18:39; se falhar, comparar com 1 smoke InfoSimples (R$ 0,24) no mesmo CNPJ — ela entregou TRF4 em 25/30 PJs
 - [x] PF provada (CPF autorizado `08403652178`, 2026-09-28): cível, criminal e eleitoral, 5/5 regiões, 7–9 s
 - [x] **Eleitoral** (`certidao_trf_eleitoral`, `tipo=ELE`) — fonte nova, sem gêmea paga, **só CPF** (CJF: `400` "Não é
       possível emitir uma certidão eleitoral para um CNPJ"). No catálogo e liberada
