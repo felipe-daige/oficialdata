@@ -46,10 +46,11 @@ class EnviarBoasVindasLeadJob implements ShouldQueue
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
-     * Baixo de propósito: quase toda parada é um `release()` barato (janela/teto), que não gasta
-     * tentativa porque `release()` não conta como falha. O que resta são erros de verdade.
+     * 🔴 Sem `$tries`: ele conta TODO `release()` — o da janela, o do teto e o do
+     * `WithoutOverlapping` —, e um lote de 50 às 08:00 queimava as 3 voltas só esperando a vez
+     * do lock. Quem limita é o prazo ({@see retryUntil()}) e o número de EXCEÇÕES de verdade.
      */
-    public int $tries = 3;
+    public int $maxExceptions = 3;
 
     /**
      * Quando este envio foi ADIADO, e para quando. Fica público porque é o que distingue
@@ -63,6 +64,15 @@ class EnviarBoasVindasLeadJob implements ShouldQueue
         public int $atorId,
         public string $texto,
     ) {}
+
+    /**
+     * Folga para atravessar uma noite e um fim de semana de teto batido. Passou disso, a
+     * boas-vindas já não é boas-vindas.
+     */
+    public function retryUntil(): \DateTimeInterface
+    {
+        return now()->addDays(3);
+    }
 
     /**
      * 🔴 Chave pela INSTÂNCIA do WhatsApp, que é o recurso serial de verdade — não pelo lead (dois
@@ -96,7 +106,10 @@ class EnviarBoasVindasLeadJob implements ShouldQueue
 
         if ($espera !== null) {
             $this->reagendadoPara = $espera;
-            $this->release($espera->diffInSeconds(CarbonImmutable::now()) ?: 60);
+            // 🔴 Nesta ordem: no Carbon 3 `diffInSeconds` é ASSINADO, e `$espera->diffInSeconds(now)`
+            // dava negativo — `release(-7740)` devolvia o job na hora e ele morria em segundos
+            // (lote das 05:51 de 2026-09-28, nenhuma mensagem saiu).
+            $this->release(max(60, (int) ceil(CarbonImmutable::now()->diffInSeconds($espera))));
 
             return;
         }

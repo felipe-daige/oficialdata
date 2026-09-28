@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-09-28
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
@@ -325,6 +325,12 @@ ter entregue, e retentar duplica).
 `MensagensMarketing::agente()` lê o ator do contexto para assinar a mensagem, e no worker não existe
 ator: resolver o modelo lá assinaria o lote inteiro como "a equipe". Por isso o job recebe
 `string $texto`, nunca um slug de modelo.
+
+🔴 **Adiar não pode gastar tentativa (bug de 2026-09-28).** Lote disparado às 05:51 de SP não
+enviou nada: `$espera->diffInSeconds(now())` é **assinado** no Carbon 3, o `release()` saía com
+`-7740`, o job voltava na hora e morria em `MaxAttemptsExceeded` em segundos. O cálculo agora é
+`now()->diffInSeconds($espera)` com piso de 60s, e o job não tem `$tries` — que conta TODO
+`release()`, inclusive o do lock — e sim `retryUntil()` (3 dias) + `$maxExceptions = 3`.
 
 ⚠️ **Job novo exige `queue:restart` nos 3 workers** — sem isso o worker não conhece a classe.
 

@@ -219,3 +219,29 @@ it('serializa os envios com lock, para 3 workers não virarem rajada', function 
 
     expect($lock)->not->toBeNull();
 });
+
+it('fora da janela adia para o INÍCIO da próxima, com atraso positivo', function () {
+    // 🔴 Bug de 2026-09-28: lote disparado às 05:51 de SP. `$espera->diffInSeconds(now())` no
+    // Carbon 3 é ASSINADO — dava -7740, e `release(-7740)` devolvia o job na hora. Três voltas em
+    // segundos, `MaxAttemptsExceeded`, e nenhuma boas-vindas saiu. O teste antigo só olhava
+    // `reagendadoPara`, que estava certo; o que ia para a fila era o número errado.
+    Carbon::setTestNow(Carbon::parse('2026-10-05 05:51:00', 'America/Sao_Paulo')->utc());
+    Http::fake();
+
+    $job = (new EnviarBoasVindasLeadJob($this->lead->id, $this->ator->id, 'Olá!'))->withFakeQueueInteractions();
+    $job->handle();
+
+    // 05:51 → 08:00 = 2h09min.
+    $job->assertReleased(delay: 7740);
+});
+
+it('esperar a janela ou o lock não mata o job — o limite é de tempo, não de voltas', function () {
+    // `$tries` conta TODO `release()`, inclusive o da janela e o do `WithoutOverlapping`: um lote
+    // de 50 às 08:00 queimava as 3 tentativas só esperando a vez. O que limita é o prazo e o
+    // número de EXCEÇÕES de verdade.
+    $job = new EnviarBoasVindasLeadJob($this->lead->id, $this->ator->id, 'Olá!');
+
+    expect(property_exists($job, 'tries') ? $job->tries : null)->toBeNull();
+    expect($job->maxExceptions)->toBe(3);
+    expect($job->retryUntil()->greaterThan(now()->addDay()))->toBeTrue();
+});
