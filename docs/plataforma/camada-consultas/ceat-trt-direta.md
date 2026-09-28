@@ -43,11 +43,12 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 
 | Estratégia | TRTs | Sistema | Acervo | Captcha / egresso |
 |---|---|---|---|---|
-| `pje` | 4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 23, 24 | app de certidões do PJe (a CEAT oficial do tribunal É ele; a revenda já entregava esse documento). TRT24: selo "100% PJe" — não há acervo físico | eletrônico | como a digital |
+| `pje` | 4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 20, 23, 24 | app de certidões do PJe (a CEAT oficial do tribunal É ele; a revenda já entregava esse documento). TRT24: selo "100% PJe" — não há acervo físico. TRT20: a página oficial de certidões só leva ao app do PJe | eletrônico | como a digital |
 | `legado` | 1 | `ceat.trt1.jus.br` (JSF "feitosTrabalhistas") | **só físico** (SAPWeb) | reCAPTCHA Enterprise caixa visível, CapSolver pela mesma sessão residencial |
 | `legado` | 3 | `certidao.trt3.jus.br` (mesmo sistema) | físico (SIAP1/2) + PJe | imagem 5 chars, direto |
 | `trt2` | 2 | `aplicacoes10.trt2.jus.br/certidao_trabalhista_eletronica` | **só físico** | sem captcha, direto; exige o NOME do alvo |
 | `trt15` | 15 | `ceat.trt15.jus.br/ceat/certidaoAction.seam` (RichFaces) | físico + eletrônico | CONTA em imagem; residencial |
+| `trt21` | 21 | `apps.trt21.jus.br/certidao-web` — `GET service/certidao/portipo/{CPF\|CNPJ}?documento=…&tipoNome=R` → PDF | físico (SAP1/2) + PJe | AWS WAF com captcha: `aws-waf-token` do CapSolver na mesma sessão residencial, ~1 em 2 não abre (até 3 voltas); o reCAPTCHA v3 do app está desligado |
 
 - 🔴 **Seção "só pelo nome" = possível homônimo** (TRT1 e TRT2 imprimem processos de réus SEM
   CPF/CNPJ achados pela grafia do nome). Fica fora do total e de `processos_cnpj`, num grupo
@@ -66,8 +67,6 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 | 8 | "Autos Físicos" no portal (2025) — URL a achar |
 | 11 | portal → Sociedade/Serviços/CEAT — URL a achar |
 | 18 | página do portal não respondeu |
-| 20 | `trt20.jus.br` certidões — `200` pelo residencial, reCAPTCHA v2 |
-| 21 | `apps.trt21.jus.br/certidao-web/` — `405` com captcha |
 | 22 | `siscle.trt22.jus.br/CEAT/` (APT físico + PJe) — `404` nesse caminho |
 
 ## 🔴 CEAT Digital: só o acervo ELETRÔNICO
@@ -136,8 +135,8 @@ mesmo contrato, só barra o nosso IPv4.
 - [ ] Vitrine da `ceat_trt_digital` ainda descreve a cobertura da revenda (TRT2/7/10 —
       `EscopoConsulta`, textos da fonte vendida).
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
-- [x] Física: `ceat_trt_direta` no ar em 16 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
-- [ ] Física nos TRTs 5, 7, 8, 11, 18, 20, 21, 22 (tabela acima).
+- [x] Física: `ceat_trt_direta` no ar em 18 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
+- [ ] Física nos TRTs 5, 7, 8, 11, 18, 22 (tabela acima).
 
 ## Testes
 

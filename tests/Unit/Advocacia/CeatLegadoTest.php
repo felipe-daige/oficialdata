@@ -266,3 +266,34 @@ it('TRT15: estratégia própria, e sem o residencial a direta não se aplica', f
     residencialLegado(true);
     expect($fonte->aplicavelPara($alvo))->toBeTrue();
 });
+
+it('TRT21: positiva declara o total e lista; negativa "NÃO CONSTAM"; validade e código impressos', function () {
+    $pos = \App\Services\Consultas\PjeCertidoes\CeatTrt21Documento::deTexto((string) file_get_contents(base_path('tests/Fixtures/PjeCertidoes/trt21_positiva.txt')));
+    $neg = \App\Services\Consultas\PjeCertidoes\CeatTrt21Documento::deTexto((string) file_get_contents(base_path('tests/Fixtures/PjeCertidoes/trt21_negativa.txt')));
+
+    expect($pos->veredito())->toBe(CeatPjeDocumento::POSITIVA)
+        ->and($pos->documento())->toBe('00000000000191')
+        ->and($pos->processos())->not->toBe([])
+        ->and($neg->ehCertidao())->toBeTrue()
+        ->and($neg->veredito())->toBe(CeatPjeDocumento::NEGATIVA)
+        ->and($neg->numero())->toBe('194715/2026')
+        ->and($neg->validade())->toBe('28/10/2026')
+        ->and($neg->codigo())->toBe('1033814A317D')
+        ->and($neg->documento())->toBe('63112970000107');
+});
+
+it('TRT21 e TRT20: o 21 tem estratégia própria (exige residencial e CapSolver); o 20 vai ao app do PJe', function () {
+    config()->set('consultas.providers.ceat_trt21.ativo', true);
+    config()->set('services.capsolver.key', 'cs');
+    config()->set('consultas.providers.pje_certidoes.trts_ceat_oficial', [4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 20, 23, 24]);
+
+    expect(CeatDiretaProvider::estrategia(21))->toBe('trt21')
+        ->and(CeatDiretaProvider::estrategia(20))->toBe('pje');
+
+    residencialLegado(false);
+    expect(CeatDiretaProvider::pronta(21))->toBeFalse();
+    residencialLegado(true);
+    expect(CeatDiretaProvider::pronta(21))->toBeTrue();
+    config()->set('services.capsolver.key', '');
+    expect(CeatDiretaProvider::pronta(21))->toBeFalse();
+});

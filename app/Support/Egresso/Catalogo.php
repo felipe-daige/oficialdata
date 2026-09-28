@@ -28,6 +28,10 @@ final class Catalogo
             $pontos[] = 'trt15_ceat_fisico';
         }
 
+        if (config('consultas.providers.ceat_trt21.ativo')) {
+            $pontos[] = 'trt21_ceat';
+        }
+
         foreach (array_keys((array) config('consultas.providers.ceat_legado.portais', [])) as $trt) {
             $pontos[] = 'trt'.(int) $trt.'_ceat_legado';
         }
@@ -56,7 +60,8 @@ final class Catalogo
         }
 
         // CEAT do TRT15 (sistema próprio): barra o IPv4 da VPS — residencial, e sem ele recusa.
-        if ($ponto === 'trt15_ceat_fisico') {
+        // TRT21: o token do AWS WAF é amarrado ao IP que o resolveu — residencial dos dois lados.
+        if ($ponto === 'trt15_ceat_fisico' || $ponto === 'trt21_ceat') {
             return new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial');
         }
 

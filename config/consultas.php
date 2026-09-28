@@ -674,10 +674,11 @@ return [
             // TRTs cuja CEAT OFICIAL (a `ceat_trt`, "física") é o próprio app do PJe — a revenda já
             // entregava ele (4, 6, 10, 12, 17, 23 medidos nas respostas reais; 9, 13, 14, 16, 19 pela
             // página oficial do tribunal) — ou cujo acervo É todo PJe (24: selo "100% PJe" no portal;
-            // a certidão própria dele pesquisa o mesmo acervo). Os de sistema próprio com físico ficam fora.
+            // a certidão própria dele pesquisa o mesmo acervo). 20: a página oficial de certidões do
+            // TRT20 só leva ao app do PJe (2026-09-28). Os de sistema próprio com físico ficam fora.
             'trts_ceat_oficial' => array_values(array_filter(array_map('intval', explode(',', (string) env(
                 'PJE_CERTIDOES_TRTS_CEAT_OFICIAL',
-                '4,6,9,10,12,13,14,16,17,19,23,24',
+                '4,6,9,10,12,13,14,16,17,19,20,23,24',
             ))))),
         ],
 
@@ -714,6 +715,15 @@ return [
             'base' => env('CEAT_TRT15_URL', 'https://ceat.trt15.jus.br'),
             'timeout' => (int) env('CEAT_TRT15_TIMEOUT', 150),
             'custo_captcha' => 0.015,
+        ],
+
+        // CEAT do TRT21 (físico SAP1/SAP2 + PJe) — atrás do AWS WAF: token pelo CapSolver na mesma
+        // sessão residencial (`trt21_ceat`), depois UM GET devolve o PDF. Medido em 2026-09-28.
+        'ceat_trt21' => [
+            'ativo' => (bool) env('CEAT_TRT21_ATIVO', true),
+            'base' => env('CEAT_TRT21_URL', 'https://apps.trt21.jus.br/certidao-web'),
+            'timeout' => (int) env('CEAT_TRT21_TIMEOUT', 150),
+            'custo_waf' => 0.012,
         ],
 
         'stj_certidoes' => [
