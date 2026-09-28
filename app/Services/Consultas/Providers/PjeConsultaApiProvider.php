@@ -6,7 +6,7 @@ use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeConsultaApi\FichaParser;
-use App\Support\ProxyResidencial;
+use App\Support\Egresso\Egresso;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -124,7 +124,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
         }
     }
 
-    /** @param array{base: string, grau: int, via_proxy_residencial: bool} $portal */
+    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string} $portal */
     private function consultarProcesso(array $portal, string $numero): RespostaProvider
     {
         $basicos = $this->dadosBasicos($portal, $numero);
@@ -210,7 +210,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * origem, `null` é falha nossa, e confundi-los transformaria indisponibilidade em "nada
      * consta".
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
      * @return array<string, mixed>|null
      */
     private function dadosBasicos(array $portal, string $numero): ?array
@@ -263,7 +263,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
     /**
      * Passo 2 — o desafio para ESTE processo.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
      * @return array{token: string, imagem: string}|null
      */
     private function captcha(array $portal, int $id): ?array
@@ -287,7 +287,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * ⚠️ Pelo NÚMERO a origem devolve `500 ARQ-505 "Tipo de argumento inválido"`. O `id` é interno
      * do tribunal e sai do passo 1 — é por isso que os três saltos não podem virar dois.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
      * @return array<string, mixed>|null
      */
     private function fichaCompleta(array $portal, int $id, string $token, string $resposta): ?array
@@ -332,7 +332,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * `403` não entra no laço: é veredito de borda, e insistir só queima banda residencial, que é
      * cobrada por GB.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
      * @param  array<string, mixed>  $query
      */
     private function tentar(array $portal, string $caminho, array $query = []): ?Response
@@ -357,7 +357,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
     }
 
     /**
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
      * @param  int  $tentativa  entra na sessão pegajosa: nó novo a cada volta
      */
     private function cliente(array $portal, int $tentativa)
@@ -380,34 +380,12 @@ class PjeConsultaApiProvider implements ConsultaProvider
                 'Referer' => $portal['base'].'/consultaprocessual/',
             ]);
 
-        $proxy = $this->proxyResidencial($portal, $tentativa);
-
-        return $proxy !== null ? $http->withOptions(['proxy' => $proxy]) : $http;
+        // Saída residencial com sessão pegajosa por tentativa (nó novo a cada volta) — declarada
+        // pelo `via_proxy_residencial` do portal e resolvida em App\Support\Egresso.
+        return Egresso::para($portal['ponto'], $this->sessao.$tentativa)->aplicar($http);
     }
 
-    /**
-     * A saída residencial, com a sessão pegajosa ANEXADA À SENHA.
-     *
-     * 🔴 O IPRoyal não usa querystring: país e sessão são sufixos da senha
-     * (`<senha>_country-br_session-<id>_lifetime-30m`). Mandar como parâmetro de URL não dá erro —
-     * dá uma saída em outro país, que a origem recusa igual.
-     *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool}  $portal
-     */
-    private function proxyResidencial(array $portal, int $tentativa): ?string
-    {
-        if (! $portal['via_proxy_residencial']) {
-            return null;
-        }
-
-        // A montagem (sufixos de senha, escape, gate de credencial) vive em {@see ProxyResidencial}
-        // desde 2026-09-06, quando a CNDT passou a precisar da mesma saída: eram duas cópias da
-        // mesma regra frágil, e a segunda erraria em silêncio — sufixo mandado como querystring não
-        // dá erro, dá saída em outro país.
-        return ProxyResidencial::url($this->sessao.$tentativa);
-    }
-
-    /** @param array{base: string, grau: int, via_proxy_residencial: bool} $portal */
+    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string} $portal */
     private function url(array $portal, string $caminho): string
     {
         return $portal['base'].'/pje-consulta-api/api/'.ltrim($caminho, '/');
@@ -415,7 +393,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
 
     // ------------------------------------------------------------------ config
 
-    /** @return array{base: string, grau: int, via_proxy_residencial: bool}|null */
+    /** @return array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}|null */
     private function portalDe(string $slug): ?array
     {
         $partes = explode('/', trim($slug, '/'));
@@ -434,6 +412,8 @@ class PjeConsultaApiProvider implements ConsultaProvider
             'base' => rtrim($base, '/'),
             'grau' => $partes[2] === 'segundo-grau' ? 2 : 1,
             'via_proxy_residencial' => (bool) ($portal['via_proxy_residencial'] ?? true),
+            // Ponto de egresso = chave da fonte (`trt15_pje_consulta_api_primeiro_grau`).
+            'ponto' => $partes[1].'_pje_consulta_api_'.str_replace('-', '_', $partes[2]),
         ];
     }
 

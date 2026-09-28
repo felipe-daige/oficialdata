@@ -7,6 +7,7 @@ use App\Services\Consultas\Contracts\FonteAutoDescrita;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
+use App\Support\Egresso\Egresso;
 
 /**
  * Base das consultas processuais sobre a **API pública do PJe da Justiça do Trabalho**.
@@ -148,7 +149,7 @@ abstract class PjeConsultaApiProcessosFonteBase implements Fonte, FonteAutoDescr
 
         return is_array($portal)
             && (string) ($portal['url'] ?? '') !== ''
-            && (bool) config('rpa.proxy_residencial.ativo', false)
+            && Egresso::pronto($this->chave())
             && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
     }
 

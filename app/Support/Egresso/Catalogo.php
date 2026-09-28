@@ -30,7 +30,7 @@ final class Catalogo
             return new Declaracao('certidoes', config('rpa.cndt.via_proxy_residencial') ? ['residencial'] : []);
         }
 
-        if (preg_match('/^(trt\d+)_pje_consulta_api_(primeiro|segundo)_grau$/', $ponto, $m)) {
+        if (preg_match('/^(\w+?)_pje_consulta_api_(\w+)$/', $ponto, $m)) {
             $portal = config("consultas.providers.pje_consulta_api.portais.{$m[1]}");
             $flag = is_array($portal) ? (bool) ($portal['via_proxy_residencial'] ?? true) : true;
 
