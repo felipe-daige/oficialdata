@@ -115,3 +115,5 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 - **2026-09-29** — Modal redesenhado com CSS próprio por token (dark mode): bottom sheet no celular
   com ação fixa no rodapé, pílula de status, ficha em grade, preço em destaque. Linha da certidão do
   TRF3 passa a sair rotulada (Classe · Situação · Juízo · Posição da parte), inclusive nas já gravadas.
+- **2026-09-29** — Carregamento visível: spinner + esqueleto com a forma do resultado enquanto a
+  prévia calcula (aviso após 6 s), e spinner no botão de confirmar enquanto liga/assina.

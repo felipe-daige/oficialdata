@@ -95,9 +95,17 @@
         '#' + ID + ' .mdc-retorno p{font-size:14px;font-weight:500;padding:10px 12px;border-radius:8px;border:1px solid}' +
         '#' + ID + ' .mdc-esqueleto{height:14px;border-radius:6px;background:var(--ui-surface-strong,#e5e7eb);animation:mdc-pulsa 1.2s ease-in-out infinite}' +
         '#' + ID + ' .mdc-esqueleto+.mdc-esqueleto{margin-top:10px}' +
+        '#' + ID + ' .mdc-spin{display:inline-block;flex-shrink:0;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:mdc-gira .7s linear infinite}' +
+        '#' + ID + ' .mdc-carregando{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--ui-action,#1e4679);margin-bottom:16px}' +
+        '#' + ID + ' .mdc-esq-grade{display:grid;grid-template-columns:1fr;gap:12px;border:1px solid var(--ui-border-soft,#e5e7eb);border-radius:10px;padding:12px;margin-top:16px}' +
+        '#' + ID + ' .mdc-esq-grade>div>.mdc-esqueleto:first-child{height:10px;width:40%}' +
+        '#' + ID + ' .mdc-esq-botao{height:48px;border-radius:8px;width:100%}' +
         '@keyframes mdc-fade{from{opacity:0}}' +
         '@keyframes mdc-sobe{from{transform:translateY(24px);opacity:0}}' +
         '@keyframes mdc-pulsa{50%{opacity:.45}}' +
+        '@keyframes mdc-gira{to{transform:rotate(360deg)}}' +
+        '@media (min-width:480px){#' + ID + ' .mdc-esq-grade{grid-template-columns:1fr 1fr}}' +
+        '@media (min-width:640px){#' + ID + ' .mdc-esq-botao{width:200px}}' +
         '@media (min-width:480px){#' + ID + ' .mdc-ficha{grid-template-columns:1fr 1fr}#' + ID + ' .mdc-ficha>div:nth-child(odd){border-right:1px solid var(--ui-border-soft,#e5e7eb)}}' +
         '@media (min-width:640px){' +
             '#' + ID + '{align-items:center;padding:24px}' +
@@ -110,7 +118,7 @@
             '#' + ID + ' .mdc-rodape .mdc-retorno{flex-basis:100%}' +
             '#' + ID + ' .mdc-btn{width:auto}' +
         '}' +
-        '@media (prefers-reduced-motion:reduce){#' + ID + ',#' + ID + ' .mdc-painel,#' + ID + ' .mdc-esqueleto{animation:none}}';
+        '@media (prefers-reduced-motion:reduce){#' + ID + ',#' + ID + ' .mdc-painel,#' + ID + ' .mdc-esqueleto{animation:none}#' + ID + ' .mdc-spin{animation-duration:1.6s}}';
 
     function garantirCss() {
         if (document.getElementById(ID + '-css')) return;
@@ -156,12 +164,19 @@
                     '</div>' +
                 '</header>' +
                 '<div class="mdc-corpo" data-corpo aria-busy="true">' +
-                    '<p class="mdc-texto" style="margin-bottom:14px">Verificando o que dá para acompanhar…</p>' +
-                    '<div class="mdc-esqueleto" style="width:70%"></div>' +
-                    '<div class="mdc-esqueleto" style="width:90%"></div>' +
-                    '<div class="mdc-esqueleto" style="width:55%"></div>' +
+                    // Esqueleto com a FORMA do resultado (status, texto, ficha): o conteúdo entra no
+                    // lugar sem o modal pular de altura.
+                    '<p class="mdc-carregando" role="status"><span class="mdc-spin" aria-hidden="true"></span><span data-carregando-texto>Calculando cobertura e preço…</span></p>' +
+                    '<div class="mdc-esqueleto" style="width:9rem;height:26px;border-radius:999px;margin-bottom:16px"></div>' +
+                    '<div class="mdc-esqueleto" style="width:92%"></div>' +
+                    '<div class="mdc-esqueleto" style="width:68%"></div>' +
+                    '<div class="mdc-esq-grade">' +
+                        [60, 80, 50, 70].map(function (w) {
+                            return '<div><div class="mdc-esqueleto"></div><div class="mdc-esqueleto" style="width:' + w + '%"></div></div>';
+                        }).join('') +
+                    '</div>' +
                 '</div>' +
-                '<footer class="mdc-rodape" data-rodape></footer>' +
+                '<footer class="mdc-rodape" data-rodape><div class="mdc-esqueleto mdc-esq-botao"></div></footer>' +
             '</div>';
 
         caixa.addEventListener('click', function (e) {
@@ -341,8 +356,19 @@
     }
 
     function confirmar(corpo, d, qual, botaoEl) {
+        var rotuloOriginal = botaoEl.innerHTML;
         botaoEl.disabled = true;
-        botaoEl.style.opacity = '0.6';
+        botaoEl.setAttribute('aria-busy', 'true');
+        botaoEl.innerHTML = '<span class="mdc-spin" aria-hidden="true"></span>' + (qual === 'processo' ? 'Ligando o monitoramento…' : 'Assinando a vigilância…');
+        var sel = corpo.querySelector('[data-destino]');
+        if (sel) sel.disabled = true;
+
+        function destravar() {
+            botaoEl.disabled = false;
+            botaoEl.removeAttribute('aria-busy');
+            botaoEl.innerHTML = rotuloOriginal;
+            if (sel) sel.disabled = false;
+        }
 
         var pedido = qual === 'processo'
             ? postar('/app/processos/monitorar', {
@@ -368,23 +394,17 @@
                 retorno(corpo, qual, qual === 'processo'
                     ? 'Monitoramento ligado. <a href="/app/processos/' + encodeURIComponent(r.json.processo_id) + '" data-link data-fechar class="mdc-link">Abrir o processo</a>'
                     : 'Vigilância assinada. A primeira verificação já foi agendada.', 'green');
-                if (qual === 'vigilancia') {
-                    var sel = corpo.querySelector('[data-destino]');
-                    if (sel) sel.disabled = true;
-                }
                 if (typeof window.showToast === 'function') {
                     window.showToast(qual === 'processo' ? 'Processo em monitoramento.' : 'Vigilância assinada.', 'success');
                 }
                 return;
             }
 
-            botaoEl.disabled = false;
-            botaoEl.style.opacity = '';
+            destravar();
             var msg = (r.json && (r.json.erro || r.json.message)) || 'Não foi possível concluir. Tente de novo.';
             retorno(corpo, qual, esc(msg), 'red');
         }).catch(function () {
-            botaoEl.disabled = false;
-            botaoEl.style.opacity = '';
+            destravar();
             retorno(corpo, qual, 'Falha de conexão. Tente de novo.', 'red');
         });
     }
@@ -407,10 +427,17 @@
             rodape.innerHTML = '<button type="button" data-fechar class="mdc-btn mdc-secundario">Fechar</button>';
         }
 
+        // Prévia que demora (cobertura de tribunal lenta): avisa que segue calculando, sem prometer prazo.
+        var lento = setTimeout(function () {
+            var t = painel.querySelector('[data-carregando-texto]');
+            if (t) t.textContent = 'Ainda calculando — alguns tribunais demoram a responder…';
+        }, 6000);
+
         postar('/app/processos/opcoes-do-card', {
             numero: foco === 'processo' ? numero : (numero || null),
             resultado_id: resultadoId ? Number(resultadoId) : null,
         }).then(function (r) {
+            clearTimeout(lento);
             if (!document.getElementById(ID)) return;
 
             if (!r.ok) {
@@ -441,6 +468,7 @@
                 });
             });
         }).catch(function () {
+            clearTimeout(lento);
             if (document.getElementById(ID)) falha('Falha de conexão. Tente de novo.');
         });
     };
