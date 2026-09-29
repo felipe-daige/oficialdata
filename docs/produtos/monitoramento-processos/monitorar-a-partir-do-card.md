@@ -112,3 +112,6 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
   cobrimos: o que falta pode ser aberto sob demanda.
 - **2026-09-29** — Ficha do processo no modal (justiça, tribunal, estado, ano + campos da linha),
   exibida mesmo sem cobertura.
+- **2026-09-29** — Modal redesenhado com CSS próprio por token (dark mode): bottom sheet no celular
+  com ação fixa no rodapé, pílula de status, ficha em grade, preço em destaque. Linha da certidão do
+  TRF3 passa a sair rotulada (Classe · Situação · Juízo · Posição da parte), inclusive nas já gravadas.

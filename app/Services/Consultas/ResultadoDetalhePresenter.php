@@ -1909,6 +1909,33 @@ class ResultadoDetalhePresenter
      *
      * @return list<array{rotulo:string,valor:string}>
      */
+    /**
+     * Linha posicional da certidão do TRF3 (`número · classe · situação · juízo · posição`) em
+     * CAMPOS rotulados — sem rótulo, `_registro-estruturado` cai no texto corrido e o card virava
+     * uma fila de cinco dados sem nome (lote 796). Feito na leitura, não na fonte, para valer
+     * também para as certidões já gravadas. Formato diferente de 5 trechos passa intacto.
+     */
+    private function linhaProcessoTrf3(string $linha): string
+    {
+        $partes = array_map('trim', preg_split('/\s+·\s+/u', $linha) ?: []);
+
+        if (count($partes) !== 5 || str_contains($linha, ': ')) {
+            return $linha;
+        }
+
+        [$numero, $classe, $situacao, $juizo, $posicao] = $partes;
+        $frase = fn (string $t) => $t === '' ? '' : mb_strtoupper(mb_substr($t, 0, 1)).mb_substr(mb_strtolower($t), 1);
+
+        return $this->camposEmLinha([
+            'Processo' => $numero,
+            // "7 - PROCEDIMENTO COMUM CÍVEL": o código da tabela do CNJ não diz nada ao cliente.
+            'Classe' => $frase((string) preg_replace('/^\d+\s*-\s*/', '', $classe)),
+            'Situação' => mb_strtoupper($situacao) === 'ANDAMENTO' ? 'Em andamento' : $frase($situacao),
+            'Juízo' => $juizo,
+            'Posição da parte' => ['REU' => 'Réu', 'AUTOR' => 'Autor'][mb_strtoupper($posicao)] ?? $frase($posicao),
+        ]);
+    }
+
     private function camposDaLinha(string $linha): array
     {
         $campos = [];
@@ -6375,7 +6402,7 @@ class ResultadoDetalhePresenter
 
             if (($processos = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
                 $itens[] = $this->item('Processos cíveis', count($processos));
-                $listas[] = $this->lista('Processos encontrados', $processos);
+                $listas[] = $this->lista('Processos encontrados', array_map(fn (string $l) => $this->linhaProcessoTrf3($l), $processos));
             }
         }
 

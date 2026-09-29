@@ -126,6 +126,29 @@ test('linha com numero CNJ sai ESTRUTURADA e a do TCU sai marcada como nao CNJ',
         ->and($tcu['vigilancia_resultado_id'])->toBe(99);
 });
 
+test('linha posicional da certidao do TRF3 sai com rotulos, e a fora do formato passa intacta', function () {
+    $resultado = new ConsultaResultado(['resultado_dados' => [
+        'certidao_trf3_direta' => [
+            'status' => 'Positiva',
+            'processos' => [
+                '5001870-66.2025.4.03.6121 · 7 - PROCEDIMENTO COMUM CÍVEL · ANDAMENTO · 2ª Vara Federal de Taubaté · REU',
+                '0028128-35.2013.4.03.6182 · 1116 - EXECUÇÃO FISCAL · SOBRESTADO · 4ª Vara de Execuções Fiscais Federal de São Paulo · EXECUTADO',
+                'linha · fora do formato',
+            ],
+        ],
+    ]]);
+    $resultado->id = 98;
+
+    $lista = collect(app(ResultadoDetalhePresenter::class)->blocos($resultado))->keyBy('chave')['certidao_trf3_direta']['listas'][0];
+
+    expect($lista['linhas'][0])->toBe('Processo: 5001870-66.2025.4.03.6121 · Classe: Procedimento comum cível · Situação: Em andamento · Juízo: 2ª Vara Federal de Taubaté · Posição da parte: Réu')
+        ->and($lista['linhas'][1])->toContain('Classe: Execução fiscal · Situação: Sobrestado')
+        ->and($lista['linhas'][1])->toEndWith('Posição da parte: Executado')
+        ->and($lista['linhas'][2])->toBe('linha · fora do formato')
+        ->and($lista['processos'][0]['numero_formatado'])->toBe('5001870-66.2025.4.03.6121')
+        ->and($lista['processos'][0]['campos'][0])->toBe(['rotulo' => 'Classe', 'valor' => 'Procedimento comum cível']);
+});
+
 // ── Prévia ──────────────────────────────────────────────────────────────────────────────────
 
 test('previa devolve as DUAS opcoes quando o tribunal cobre e nada cobra', function () {

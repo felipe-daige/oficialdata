@@ -49,6 +49,77 @@
         });
     }
 
+    // CSS próprio, injetado uma vez: classe nova em `public/js` só existe no Tailwind depois de
+    // `npm run build`, e classe ausente falha em silêncio. Cor vem de token para o dark mode seguir
+    // junto (docs/plataforma/design-system/README.md); fixa só sobre a faixa navy.
+    var CSS =
+        '#' + ID + '{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:var(--ui-overlay,rgba(15,23,42,.55));animation:mdc-fade .15s ease-out}' +
+        '#' + ID + ' .mdc-painel{background:var(--ui-surface,#fff);color:var(--ui-text,#111827);width:100%;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.3);animation:mdc-sobe .22s cubic-bezier(.2,.8,.2,1)}' +
+        '#' + ID + ' .mdc-alca{display:block;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.45);margin:0 auto 10px}' +
+        '#' + ID + ' .mdc-topo{flex-shrink:0;background:var(--ui-action-solido,#1e4679);color:#fff;padding:10px 16px 16px}' +
+        '#' + ID + ' .mdc-topo-linha{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}' +
+        '#' + ID + ' .mdc-rotulo{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#bfd4ec}' +
+        '#' + ID + ' .mdc-titulo{margin-top:4px;font-size:18px;font-weight:700;line-height:1.3;color:#fff;word-break:break-word}' +
+        '#' + ID + ' .mdc-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.01em}' +
+        '#' + ID + ' .mdc-x{flex-shrink:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;background:transparent;cursor:pointer}' +
+        '#' + ID + ' .mdc-x:hover{background:rgba(255,255,255,.1)}' +
+        '#' + ID + ' .mdc-corpo{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px}' +
+        '#' + ID + ' .mdc-rodape{flex-shrink:0;border-top:1px solid var(--ui-border-soft,#e5e7eb);background:var(--ui-surface-muted,#f9fafb);padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}' +
+        '#' + ID + ' .mdc-rodape:empty{display:none}' +
+        '#' + ID + ' .mdc-status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid;font-size:13px;font-weight:600}' +
+        '#' + ID + ' .mdc-status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}' +
+        '#' + ID + ' .mdc-ok{background:var(--ui-tint-green-bg);border-color:var(--ui-tint-green-border);color:var(--ui-tint-green-text)}' +
+        '#' + ID + ' .mdc-alerta{background:var(--ui-tint-amber-bg);border-color:var(--ui-tint-amber-border);color:var(--ui-tint-amber-text)}' +
+        '#' + ID + ' .mdc-info{background:var(--ui-tint-action-bg);border-color:var(--ui-tint-action-border);color:var(--ui-tint-action-text)}' +
+        '#' + ID + ' .mdc-secao+.mdc-secao{margin-top:16px}' +
+        '#' + ID + ' .mdc-h{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ui-text-muted,#6b7280);margin-bottom:8px}' +
+        '#' + ID + ' .mdc-texto{font-size:14px;line-height:1.55;color:var(--ui-text-soft,#374151)}' +
+        '#' + ID + ' .mdc-texto+.mdc-texto{margin-top:6px}' +
+        '#' + ID + ' .mdc-ficha{display:grid;grid-template-columns:1fr;border:1px solid var(--ui-border-soft,#e5e7eb);border-radius:10px;overflow:hidden;margin:0}' +
+        '#' + ID + ' .mdc-ficha>div{padding:10px 12px;border-bottom:1px solid var(--ui-border-soft,#e5e7eb);min-width:0;background:var(--ui-surface,#fff)}' +
+        '#' + ID + ' .mdc-ficha dt{font-size:12px;font-weight:600;color:var(--ui-text-muted,#6b7280)}' +
+        '#' + ID + ' .mdc-ficha dd{margin:2px 0 0;font-size:14px;font-weight:500;color:var(--ui-text,#111827);overflow-wrap:anywhere}' +
+        '#' + ID + ' .mdc-precos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}' +
+        '#' + ID + ' .mdc-preco{border:1px solid var(--ui-border-soft,#e5e7eb);border-radius:10px;padding:10px 12px;background:var(--ui-surface-muted,#f9fafb)}' +
+        '#' + ID + ' .mdc-preco span{display:block;font-size:12px;font-weight:600;color:var(--ui-text-muted,#6b7280)}' +
+        '#' + ID + ' .mdc-preco strong{display:block;margin-top:2px;font-size:18px;font-weight:700;color:var(--ui-text,#111827)}' +
+        '#' + ID + ' .mdc-select{display:block;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--ui-border,#d1d5db);border-radius:8px;background:var(--ui-surface,#fff);color:var(--ui-text,#111827);font-size:16px}' +
+        '#' + ID + ' .mdc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 16px;border-radius:8px;font-size:15px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;border:1px solid transparent}' +
+        '#' + ID + ' .mdc-btn:disabled{opacity:.6;cursor:wait}' +
+        '#' + ID + ' .mdc-primario{background:var(--ui-action-solido,#1e4679);color:#fff}' +
+        '#' + ID + ' .mdc-primario:hover{background:var(--ui-action-hover,#285990)}' +
+        '#' + ID + ' .mdc-secundario{background:var(--ui-surface,#fff);border-color:var(--ui-border,#d1d5db);color:var(--ui-text,#111827)}' +
+        '#' + ID + ' .mdc-secundario:hover{border-color:var(--ui-border-strong,#9ca3af)}' +
+        '#' + ID + ' .mdc-link{color:var(--ui-action,#1e4679);font-weight:600;text-decoration:underline;text-underline-offset:2px}' +
+        '#' + ID + ' .mdc-retorno:empty{display:none}' +
+        '#' + ID + ' .mdc-retorno p{font-size:14px;font-weight:500;padding:10px 12px;border-radius:8px;border:1px solid}' +
+        '#' + ID + ' .mdc-esqueleto{height:14px;border-radius:6px;background:var(--ui-surface-strong,#e5e7eb);animation:mdc-pulsa 1.2s ease-in-out infinite}' +
+        '#' + ID + ' .mdc-esqueleto+.mdc-esqueleto{margin-top:10px}' +
+        '@keyframes mdc-fade{from{opacity:0}}' +
+        '@keyframes mdc-sobe{from{transform:translateY(24px);opacity:0}}' +
+        '@keyframes mdc-pulsa{50%{opacity:.45}}' +
+        '@media (min-width:480px){#' + ID + ' .mdc-ficha{grid-template-columns:1fr 1fr}#' + ID + ' .mdc-ficha>div:nth-child(odd){border-right:1px solid var(--ui-border-soft,#e5e7eb)}}' +
+        '@media (min-width:640px){' +
+            '#' + ID + '{align-items:center;padding:24px}' +
+            '#' + ID + ' .mdc-painel{max-width:34rem;border-radius:12px;max-height:88vh;box-shadow:0 20px 50px rgba(15,23,42,.28)}' +
+            '#' + ID + ' .mdc-alca{display:none}' +
+            '#' + ID + ' .mdc-topo{padding:18px 24px}' +
+            '#' + ID + ' .mdc-titulo{font-size:20px}' +
+            '#' + ID + ' .mdc-corpo{padding:20px 24px}' +
+            '#' + ID + ' .mdc-rodape{flex-direction:row-reverse;flex-wrap:wrap;align-items:center;padding:14px 24px}' +
+            '#' + ID + ' .mdc-rodape .mdc-retorno{flex-basis:100%}' +
+            '#' + ID + ' .mdc-btn{width:auto}' +
+        '}' +
+        '@media (prefers-reduced-motion:reduce){#' + ID + ',#' + ID + ' .mdc-painel,#' + ID + ' .mdc-esqueleto{animation:none}}';
+
+    function garantirCss() {
+        if (document.getElementById(ID + '-css')) return;
+        var st = document.createElement('style');
+        st.id = ID + '-css';
+        st.textContent = CSS;
+        document.head.appendChild(st);
+    }
+
     function fechar() {
         var caixa = document.getElementById(ID);
         if (caixa) caixa.remove();
@@ -61,33 +132,36 @@
         if (e.key === 'Escape') fechar();
     }
 
-    function abrir(titulo, subtitulo) {
+    function abrir(rotulo, titulo, tituloMono) {
         fechar();
+        garantirCss();
 
         var caixa = document.createElement('div');
         caixa.id = ID;
         caixa.setAttribute('role', 'dialog');
         caixa.setAttribute('aria-modal', 'true');
         caixa.setAttribute('aria-labelledby', ID + '-titulo');
-        caixa.className = 'fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4';
-        caixa.style.zIndex = '60';
-        caixa.style.backgroundColor = 'rgba(17, 24, 39, 0.55)';
         caixa.innerHTML =
-            '<div class="bg-white w-full flex flex-col overflow-hidden rounded-t sm:rounded" ' +
-            'style="max-width: 32rem; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: 92vh; max-height: 92dvh">' +
-                '<div class="flex items-start justify-between gap-3 shrink-0 px-4 sm:px-5 py-3" style="background-color: var(--ui-action)">' +
-                    '<div class="min-w-0">' +
-                        '<h2 id="' + ID + '-titulo" class="text-sm font-bold text-white leading-tight">' + esc(titulo) + '</h2>' +
-                        '<p class="text-sm leading-relaxed mt-0.5 font-mono" style="color: #bfd4ec">' + esc(subtitulo) + '</p>' +
+            '<div class="mdc-painel">' +
+                '<header class="mdc-topo">' +
+                    '<span class="mdc-alca" aria-hidden="true"></span>' +
+                    '<div class="mdc-topo-linha">' +
+                        '<div style="min-width:0">' +
+                            '<p class="mdc-rotulo">' + esc(rotulo) + '</p>' +
+                            '<h2 id="' + ID + '-titulo" class="mdc-titulo' + (tituloMono ? ' mdc-num' : '') + '">' + esc(titulo) + '</h2>' +
+                        '</div>' +
+                        '<button type="button" aria-label="Fechar" data-fechar class="mdc-x">' +
+                            '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>' +
+                        '</button>' +
                     '</div>' +
-                    '<button type="button" aria-label="Fechar" data-fechar ' +
-                    'class="shrink-0 w-10 h-10 -mr-2 -mt-1 inline-flex items-center justify-center rounded transition-opacity hover:opacity-70" style="color: #bfd4ec">' +
-                        '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>' +
-                    '</button>' +
+                '</header>' +
+                '<div class="mdc-corpo" data-corpo aria-busy="true">' +
+                    '<p class="mdc-texto" style="margin-bottom:14px">Verificando o que dá para acompanhar…</p>' +
+                    '<div class="mdc-esqueleto" style="width:70%"></div>' +
+                    '<div class="mdc-esqueleto" style="width:90%"></div>' +
+                    '<div class="mdc-esqueleto" style="width:55%"></div>' +
                 '</div>' +
-                '<div class="flex-1 overflow-y-auto px-4 sm:px-5 py-4" data-corpo>' +
-                    '<p class="text-sm text-gray-600">Verificando o que dá para acompanhar…</p>' +
-                '</div>' +
+                '<footer class="mdc-rodape" data-rodape></footer>' +
             '</div>';
 
         caixa.addEventListener('click', function (e) {
@@ -97,31 +171,37 @@
         document.body.appendChild(caixa);
         document.body.style.overflow = 'hidden';
         document.addEventListener('keydown', aoTeclar);
+        var x = caixa.querySelector('.mdc-x');
+        if (x) x.focus();
 
         // O SPA troca só o `#app`: sem isto o modal sobreviveria à navegação por cima da tela nova.
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.monitorarDoCard = fechar;
 
-        return caixa.querySelector('[data-corpo]');
+        return caixa.querySelector('.mdc-painel');
     }
 
-    function cartao(conteudo) {
-        return '<section class="rounded border border-gray-200 bg-white px-4 py-3">' + conteudo + '</section>';
+    function secao(titulo, conteudo) {
+        return '<section class="mdc-secao">' + (titulo ? '<h3 class="mdc-h">' + esc(titulo) + '</h3>' : '') + conteudo + '</section>';
+    }
+
+    function status(tipo, texto) {
+        return '<div class="mdc-secao"><span class="mdc-status mdc-' + tipo + '">' + esc(texto) + '</span></div>';
     }
 
     function botao(acao, rotulo) {
-        return '<button type="button" data-acao="' + acao + '" ' +
-            'class="mt-3 inline-flex min-h-11 w-full sm:w-auto items-center justify-center rounded px-4 py-2 text-sm font-semibold text-white hover:opacity-90" ' +
-            'style="background-color: var(--ui-action)">' + esc(rotulo) + '</button>';
+        return '<button type="button" data-acao="' + acao + '" class="mdc-btn mdc-primario">' + esc(rotulo) + '</button>';
+    }
+
+    function retornoVazio(qual) {
+        return '<div class="mdc-retorno" data-retorno="' + qual + '"></div>';
     }
 
     // Link para pedir cobertura. Rota EXTERNA (WhatsApp): sem `data-link` (docs/plataforma/spa.md).
-    function linkSuporte(d, rotulo) {
+    function linkSuporte(d, rotulo, primario) {
         if (!d.suporte_url) return '';
         return '<a href="' + esc(d.suporte_url) + '" target="_blank" rel="noopener" data-suporte-cobertura ' +
-            'class="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-semibold hover:underline" ' +
-            'style="border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg); color: var(--ui-action)">' +
-            esc(rotulo) + '</a>';
+            'class="mdc-btn ' + (primario ? 'mdc-primario' : 'mdc-secundario') + '">' + esc(rotulo) + '</a>';
     }
 
     // Ficha do processo: o que o número diz (servidor) + o que a linha do card já trazia. Aparece
@@ -136,48 +216,54 @@
         });
         if (!campos.length) return '';
 
-        return '<dl class="mb-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded border border-gray-100 bg-gray-50 px-3 py-2.5 sm:grid-cols-2">' +
+        return secao('Sobre o processo', '<dl class="mdc-ficha">' +
             campos.map(function (c) {
-                return '<div class="min-w-0"><dt class="text-sm font-medium text-gray-600">' + esc(c.rotulo) + '</dt>' +
-                    '<dd class="mt-0.5 break-words text-sm font-medium text-gray-900">' + esc(c.valor) + '</dd></div>';
+                return '<div><dt>' + esc(c.rotulo) + '</dt><dd>' + esc(c.valor) + '</dd></div>';
             }).join('') +
-            '</dl>';
+            '</dl>');
     }
 
+    // Cada bloco devolve o corpo (rola) e o rodapé (fixo, com a ação) — no celular o botão fica
+    // sempre ao alcance do polegar, por mais longa que seja a ficha.
     function blocoProcesso(d) {
         var p = d.processo || {};
-        var titulo = ficha(d) + '<h3 class="text-sm font-semibold text-gray-900">Monitorar este processo</h3>';
 
         if (p.ja_monitorado && p.processo_id) {
-            return cartao(titulo +
-                '<p class="mt-1 text-sm text-gray-600">Este processo já está no seu monitoramento.</p>' +
-                '<a href="/app/processos/' + encodeURIComponent(p.processo_id) + '" data-link data-fechar ' +
-                'class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold hover:underline" style="color: var(--ui-action)">Abrir o processo</a>');
+            return {
+                corpo: status('ok', 'Já monitorado') + ficha(d) +
+                    secao('', '<p class="mdc-texto">Este processo já está no seu monitoramento. Avisamos a cada movimentação.</p>'),
+                rodape: '<a href="/app/processos/' + encodeURIComponent(p.processo_id) + '" data-link data-fechar class="mdc-btn mdc-primario">Abrir o processo</a>',
+            };
         }
 
         if (!p.coberto) {
             var portal = p.portal_oficial_url
                 // Rota EXTERNA: sem `data-link` (docs/plataforma/spa.md).
-                ? '<a href="' + esc(p.portal_oficial_url) + '" target="_blank" rel="noopener" ' +
-                  'class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold hover:underline" style="color: var(--ui-action)">Consultar no portal do tribunal</a>'
+                ? '<a href="' + esc(p.portal_oficial_url) + '" target="_blank" rel="noopener" class="mdc-btn mdc-secundario">Consultar no portal do tribunal</a>'
                 : '';
-            return cartao(titulo +
-                '<p class="mt-1 text-sm text-gray-600">' + esc(p.motivo || 'Ainda não cobrimos este tribunal.') + '</p>' +
-                '<p class="mt-2 text-sm text-gray-600">Fale com a gente: dependendo do tribunal ou órgão, conseguimos abrir a cobertura.</p>' +
-                '<div class="flex flex-wrap items-center gap-x-4">' + linkSuporte(d, 'Pedir cobertura ao suporte') + portal + '</div>');
+            return {
+                corpo: status('alerta', 'Ainda sem cobertura' + (d.tribunal_sigla ? ' no ' + d.tribunal_sigla : '')) +
+                    secao('', '<p class="mdc-texto">' + esc(p.motivo || 'Ainda não cobrimos este tribunal.') + '</p>' +
+                        '<p class="mdc-texto">Fale com a gente: dependendo do tribunal ou órgão, conseguimos abrir a cobertura.</p>') +
+                    ficha(d),
+                rodape: linkSuporte(d, 'Pedir cobertura ao suporte', true) + portal,
+            };
         }
 
         var inicial = Number(p.preco_inicial || 0);
         var cada = Number(p.preco_verificacao || 0);
-        var precos = p.consulta_inicial
-            ? 'Consulta inicial: <strong>' + esc(reais(inicial)) + '</strong> · cada próxima verificação: <strong>' + esc(reais(cada)) + '</strong>'
-            : 'Cada verificação: <strong>' + esc(reais(cada)) + '</strong>';
+        var precos = '<div class="mdc-precos">' +
+            (p.consulta_inicial ? '<div class="mdc-preco"><span>Consulta inicial</span><strong>' + esc(reais(inicial)) + '</strong></div>' : '') +
+            '<div class="mdc-preco"><span>' + (p.consulta_inicial ? 'Cada próxima verificação' : 'Cada verificação') + '</span><strong>' + esc(reais(cada)) + '</strong></div>' +
+            '</div>';
 
-        return cartao(titulo +
-            '<p class="mt-1 text-sm text-gray-600">Avisamos a cada movimentação deste processo no ' + esc(d.tribunal_sigla || 'tribunal') + '.</p>' +
-            '<p class="mt-2 text-sm text-gray-700">' + precos + '</p>' +
-            '<div data-retorno="processo"></div>' +
-            botao('processo', 'Monitorar este processo'));
+        return {
+            corpo: status('ok', 'Coberto' + (d.tribunal_sigla ? ' no ' + d.tribunal_sigla : '')) +
+                secao('', '<p class="mdc-texto">Avisamos a cada movimentação deste processo no ' + esc(d.tribunal_sigla || 'tribunal') + '.</p>') +
+                secao('Quanto custa', precos) +
+                ficha(d),
+            rodape: retornoVazio('processo') + botao('processo', 'Monitorar este processo'),
+        };
     }
 
     function rotuloDestino(dest) {
@@ -194,12 +280,13 @@
 
     function blocoVigilancia(d) {
         var v = d.vigilancia || {};
-        var titulo = '<h3 class="text-sm font-semibold text-gray-900">Vigiar ' + esc(v.parte || 'a parte') + '</h3>';
 
         if (!v.disponivel) {
-            return cartao('<h3 class="text-sm font-semibold text-gray-900">Vigiar a parte</h3>' +
-                '<p class="mt-1 text-sm text-gray-600">' + esc(v.motivo || 'Indisponível para esta consulta.') + '</p>' +
-                linkSuporte(d, 'Falar com o suporte'));
+            return {
+                corpo: status('alerta', 'Indisponível') +
+                    secao('', '<p class="mdc-texto">' + esc(v.motivo || 'Indisponível para esta consulta.') + '</p>'),
+                rodape: linkSuporte(d, 'Falar com o suporte', true),
+            };
         }
 
         var destinos = v.destinos || [];
@@ -210,8 +297,8 @@
         }
 
         var aviso = v.tribunal_do_processo_coberto === false && d.tribunal_sigla
-            ? '<p class="mt-2 text-sm" style="color: var(--ui-tint-amber-text)">No ' + esc(d.tribunal_sigla) +
-              ' ainda não vigiamos por CPF/CNPJ. Escolha outro tribunal.</p>'
+            ? '<div class="mdc-secao"><p class="mdc-texto mdc-status mdc-alerta" style="display:block;border-radius:8px;font-weight:500">No ' + esc(d.tribunal_sigla) +
+              ' ainda não vigiamos por CPF/CNPJ. Escolha outro tribunal.</p></div>'
             : '';
 
         var opcoes = destinos.map(function (x) {
@@ -219,19 +306,20 @@
             return '<option value="' + esc(chave) + '"' + (chave === sugerido ? ' selected' : '') + '>' + esc(rotuloDestino(x)) + '</option>';
         }).join('');
 
-        return cartao(titulo +
-            '<p class="mt-1 text-sm text-gray-600">Avisamos quando surgir processo NOVO com este CPF/CNPJ no tribunal escolhido. Verificação ' + esc(v.cadencia || '') + '. Assinatura mensal por tribunal e instância.</p>' +
-            aviso +
-            '<label class="mt-3 block text-sm font-medium text-gray-700" for="' + ID + '-destino">Tribunal</label>' +
-            '<select id="' + ID + '-destino" data-destino class="mt-1 block w-full min-h-11 rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">' + opcoes + '</select>' +
-            '<p class="mt-2 text-sm text-gray-700" data-destino-preco></p>' +
-            '<div data-retorno="vigilancia"></div>' +
-            botao('vigilancia', 'Vigiar este CPF/CNPJ') +
-            (d.suporte_url
-                ? '<p class="mt-3 text-sm text-gray-600">O tribunal que você precisa não está na lista? ' +
-                  '<a href="' + esc(d.suporte_url) + '" target="_blank" rel="noopener" data-suporte-cobertura class="font-semibold underline" style="color: var(--ui-action)">Peça ao suporte</a>' +
-                  ' — dependendo do tribunal, conseguimos abrir a cobertura.</p>'
-                : ''));
+        return {
+            corpo: secao('Parte', '<p class="mdc-texto" style="font-weight:600;color:var(--ui-text,#111827)">' + esc(v.parte || 'Parte da consulta') + '</p>' +
+                    '<p class="mdc-texto">Avisamos quando surgir processo NOVO com este CPF/CNPJ no tribunal escolhido. Verificação ' + esc(v.cadencia || '') + '. Assinatura mensal por tribunal e instância.</p>') +
+                aviso +
+                secao('', '<label class="mdc-h" style="display:block" for="' + ID + '-destino">Tribunal</label>' +
+                    '<select id="' + ID + '-destino" data-destino class="mdc-select">' + opcoes + '</select>' +
+                    '<div class="mdc-preco" style="margin-top:8px"><span>Mensalidade</span><strong data-destino-preco style="font-size:15px;font-weight:600"></strong></div>') +
+                (d.suporte_url
+                    ? secao('', '<p class="mdc-texto">O tribunal que você precisa não está na lista? ' +
+                      '<a href="' + esc(d.suporte_url) + '" target="_blank" rel="noopener" data-suporte-cobertura class="mdc-link">Peça ao suporte</a>' +
+                      ' — dependendo do tribunal, conseguimos abrir a cobertura.</p>')
+                    : ''),
+            rodape: retornoVazio('vigilancia') + botao('vigilancia', 'Vigiar este CPF/CNPJ'),
+        };
     }
 
     function atualizarDestino(corpo, d) {
@@ -242,14 +330,14 @@
 
         var preco = Number(dest.preco_mensal || 0);
         precoEl.innerHTML = dest.ja_ativa
-            ? 'Você já vigia este CPF/CNPJ no ' + esc(dest.sigla) + '. <a href="/app/vigilancia" data-link data-fechar class="font-semibold underline" style="color: var(--ui-action)">Ver vigilâncias</a>'
-            : (preco === 0 ? '<strong>Sem custo</strong> no seu plano' : '<strong>' + esc(reais(preco)) + '/mês</strong> no ' + esc(dest.sigla));
-        if (botaoEl) botaoEl.classList.toggle('hidden', !!dest.ja_ativa);
+            ? 'Você já vigia este CPF/CNPJ no ' + esc(dest.sigla) + '. <a href="/app/vigilancia" data-link data-fechar class="mdc-link">Ver vigilâncias</a>'
+            : (preco === 0 ? 'Sem custo no seu plano' : esc(reais(preco)) + '/mês no ' + esc(dest.sigla));
+        if (botaoEl) botaoEl.style.display = dest.ja_ativa ? 'none' : '';
     }
 
     function retorno(corpo, qual, html, cor) {
         var alvo = corpo.querySelector('[data-retorno="' + qual + '"]');
-        if (alvo) alvo.innerHTML = '<p class="mt-2 text-sm font-medium" style="color: ' + cor + '">' + html + '</p>';
+        if (alvo) alvo.innerHTML = '<p style="background: var(--ui-tint-' + cor + '-bg); border-color: var(--ui-tint-' + cor + '-border); color: var(--ui-tint-' + cor + '-text)">' + html + '</p>';
     }
 
     function confirmar(corpo, d, qual, botaoEl) {
@@ -278,8 +366,8 @@
             if (r.ok && (qual !== 'processo' || r.json.ok)) {
                 botaoEl.remove();
                 retorno(corpo, qual, qual === 'processo'
-                    ? 'Monitoramento ligado. <a href="/app/processos/' + encodeURIComponent(r.json.processo_id) + '" data-link data-fechar class="underline">Abrir o processo</a>'
-                    : 'Vigilância assinada. A primeira verificação já foi agendada.', '#047857');
+                    ? 'Monitoramento ligado. <a href="/app/processos/' + encodeURIComponent(r.json.processo_id) + '" data-link data-fechar class="mdc-link">Abrir o processo</a>'
+                    : 'Vigilância assinada. A primeira verificação já foi agendada.', 'green');
                 if (qual === 'vigilancia') {
                     var sel = corpo.querySelector('[data-destino]');
                     if (sel) sel.disabled = true;
@@ -293,11 +381,11 @@
             botaoEl.disabled = false;
             botaoEl.style.opacity = '';
             var msg = (r.json && (r.json.erro || r.json.message)) || 'Não foi possível concluir. Tente de novo.';
-            retorno(corpo, qual, esc(msg), '#b91c1c');
+            retorno(corpo, qual, esc(msg), 'red');
         }).catch(function () {
             botaoEl.disabled = false;
             botaoEl.style.opacity = '';
-            retorno(corpo, qual, 'Falha de conexão. Tente de novo.', '#b91c1c');
+            retorno(corpo, qual, 'Falha de conexão. Tente de novo.', 'red');
         });
     }
 
@@ -307,9 +395,17 @@
         // `processo`: a linha pediu o monitoramento DAQUELE processo; `vigilancia`: o atalho da lista
         // pediu a vigilância da parte. Cada botão abre só a sua oferta — o nome do botão é a promessa.
         var foco = botaoCard.getAttribute('data-foco') === 'vigilancia' ? 'vigilancia' : 'processo';
-        var corpo = foco === 'processo'
-            ? abrir('Cotar monitoramento processual', botaoCard.getAttribute('data-numero-formatado') || numero)
-            : abrir('Cotar monitoramento de partes', 'Processos novos deste CPF/CNPJ');
+        var painel = foco === 'processo'
+            ? abrir('Cotar monitoramento processual', botaoCard.getAttribute('data-numero-formatado') || numero, true)
+            : abrir('Cotar monitoramento de partes', 'Processos novos deste CPF/CNPJ', false);
+        var corpo = painel.querySelector('[data-corpo]');
+        var rodape = painel.querySelector('[data-rodape]');
+
+        function falha(msg) {
+            corpo.removeAttribute('aria-busy');
+            corpo.innerHTML = status('alerta', 'Não deu para verificar') + secao('', '<p class="mdc-texto">' + esc(msg) + '</p>');
+            rodape.innerHTML = '<button type="button" data-fechar class="mdc-btn mdc-secundario">Fechar</button>';
+        }
 
         postar('/app/processos/opcoes-do-card', {
             numero: foco === 'processo' ? numero : (numero || null),
@@ -318,8 +414,7 @@
             if (!document.getElementById(ID)) return;
 
             if (!r.ok) {
-                corpo.innerHTML = '<p class="text-sm" style="color: #b91c1c">' +
-                    esc((r.json && r.json.erro) || 'Não foi possível verificar agora.') + '</p>';
+                falha((r.json && r.json.erro) || 'Não foi possível verificar agora.');
                 return;
             }
 
@@ -329,21 +424,24 @@
             } catch (_) {
                 d.campos_linha = [];
             }
-            corpo.innerHTML = foco === 'processo' ? blocoProcesso(d) : blocoVigilancia(d);
+            var bloco = foco === 'processo' ? blocoProcesso(d) : blocoVigilancia(d);
+            corpo.removeAttribute('aria-busy');
+            corpo.innerHTML = bloco.corpo;
+            rodape.innerHTML = bloco.rodape || '';
 
-            var sel = corpo.querySelector('[data-destino]');
+            var sel = painel.querySelector('[data-destino]');
             if (sel) {
-                sel.addEventListener('change', function () { atualizarDestino(corpo, d); });
-                atualizarDestino(corpo, d);
+                sel.addEventListener('change', function () { atualizarDestino(painel, d); });
+                atualizarDestino(painel, d);
             }
 
-            corpo.querySelectorAll('[data-acao]').forEach(function (el) {
+            painel.querySelectorAll('[data-acao]').forEach(function (el) {
                 el.addEventListener('click', function () {
-                    confirmar(corpo, d, el.getAttribute('data-acao'), el);
+                    confirmar(painel, d, el.getAttribute('data-acao'), el);
                 });
             });
         }).catch(function () {
-            corpo.innerHTML = '<p class="text-sm" style="color: #b91c1c">Falha de conexão. Tente de novo.</p>';
+            if (document.getElementById(ID)) falha('Falha de conexão. Tente de novo.');
         });
     };
 })();
