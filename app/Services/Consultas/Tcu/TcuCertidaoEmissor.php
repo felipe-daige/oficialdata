@@ -22,10 +22,11 @@ use Illuminate\Support\Facades\Log;
  * Fluxo medido ao vivo em 2026-09-05 (três chamadas, todas públicas e gratuitas):
  *
  *  1. `GET {base}/captcha` → desafio Altcha (prova de trabalho, ver `AltchaPow`);
- *  2. `POST {base}/certidoes/licitantes-inidoneos/{pessoa-juridica|pessoa-fisica}` (corpo
+ *  2. `POST {base}/certidoes/{licitantes-inidoneos|processos}/{pessoa-juridica|pessoa-fisica}` (corpo
  *     `{cnpj|cpf, captcha, nome}`) ou `POST {base}/certidoes/inabilitados` (corpo `{cpf, …}`)
  *     → `dadosCertidao` com `codigoControle`, `dataEmissao`, `dataValidade` e `modeloCertidao`
- *     (`NEGATIVA`/`POSITIVA`);
+ *     (`NEGATIVA`/`POSITIVA`; na de processos, `POSITIVA_COM_EFEITO_NEGATIVA` = consta em
+ *     processos sem pendência);
  *  3. `GET {base}/certidoes/{tipo}/{codigoControle}?download=true` → o PDF.
  *
  * ⚠️ Sem captcha válido o passo 2 devolve `412 captchaInvalidoException`, e o mesmo payload não
@@ -37,12 +38,18 @@ class TcuCertidaoEmissor
     private const CAMINHO = [
         1 => 'licitantes-inidoneos',
         2 => 'inabilitados',
+        // Certidão de Processos (`tcu_cnp`, 2026-09-29) — mesmo contrato do inidôneo, com rota
+        // por tipo de pessoa. Não tem `tipo_relacao` na revenda; o número é só nosso.
+        3 => 'processos',
     ];
+
+    /** Famílias cuja rota de emissão termina em `/pessoa-juridica` ou `/pessoa-fisica`. */
+    private const POR_TIPO_DE_PESSOA = [1, 3];
 
     public function __construct(private AltchaPow $pow = new AltchaPow) {}
 
     /**
-     * @param  int  $tipoRelacao  1 = licitantes inidôneos · 2 = responsáveis inabilitados
+     * @param  int  $tipoRelacao  1 = licitantes inidôneos · 2 = responsáveis inabilitados · 3 = processos
      * @param  string  $chaveDoc  `cpf` ou `cnpj` (como a fonte resolveu o alvo)
      * @return array{codigo: ?string, emissao: ?string, validade: ?string, modelo: ?string, pdf_base64: ?string, erro: ?string}
      */
@@ -81,7 +88,7 @@ class TcuCertidaoEmissor
             return $this->falha('prova de trabalho do captcha não fechou no orçamento');
         }
 
-        $url = $tipoRelacao === 1
+        $url = in_array($tipoRelacao, self::POR_TIPO_DE_PESSOA, true)
             ? "{$base}/certidoes/{$familia}/".($chaveDoc === 'cnpj' ? 'pessoa-juridica' : 'pessoa-fisica')
             : "{$base}/certidoes/{$familia}";
 
@@ -111,6 +118,7 @@ class TcuCertidaoEmissor
             'emissao' => $this->iso($dados['dataEmissao'] ?? null),
             'validade' => $this->iso($dados['dataValidade'] ?? null),
             'modelo' => is_string($dados['modeloCertidao'] ?? null) ? $dados['modeloCertidao'] : null,
+            'nome' => is_string($dados['nome'] ?? null) ? $dados['nome'] : null,
             'pdf_base64' => null,
             'erro' => null,
         ];

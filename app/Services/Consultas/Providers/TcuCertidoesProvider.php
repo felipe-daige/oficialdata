@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * TCU — API pública dos webservices de certidão, no lugar da revenda InfoSimples de
- * `certidao_tcu`, `tcu_cni_inidoneo` e `tcu_cni_inabilitado`. Contrato medido AO VIVO em
- * 2026-09-04, sem qualquer autenticação/chave:
+ * `certidao_tcu`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado` e (desde 2026-09-29) `tcu_cnp`.
+ * Contrato medido AO VIVO em 2026-09-04, sem qualquer autenticação/chave:
  *
  *  - **Consolidada** (`tcu/consolidada-pj`): `GET
  *    certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/{cnpj}` — devolve `certidoes[]`,
@@ -63,6 +63,7 @@ class TcuCertidoesProvider implements ConsultaProvider
         return match ($slug) {
             'tcu/consolidada-pj' => $this->consultarConsolidada($params),
             'tcu/cni' => $this->consultarCni($params),
+            'tcu/cnp' => $this->consultarCnp($params),
             default => $this->retry("slug fora do mapa do TCU: {$slug}"),
         };
     }
@@ -253,6 +254,53 @@ class TcuCertidoesProvider implements ConsultaProvider
             'sucesso', 200, ['data' => [$data0]], null,
             billable: false, price: 0.0,
             paginas: [$this->procedencia($url, 'POST', [$chave => $doc], $resp)],
+        );
+    }
+
+    /**
+     * Certidão de Processos (`tcu_cnp`) — só existe pela EMISSÃO: não há lista pública de
+     * "responsáveis em processos" para decidir o veredito antes, como no CNI. Então, ao contrário
+     * dele, emissão que falha aqui é `retry` sem cobrança — nunca `sucesso` sem certidão.
+     *
+     * Medido ao vivo em 2026-09-29 (R$ 0, 7,5–9,7 s, quase tudo a prova de trabalho do Altcha):
+     * `NEGATIVA` no nosso CNPJ e CPF; `POSITIVA_COM_EFEITO_NEGATIVA` na Petrobras ("consta como
+     * responsável ou interessado em processos … nos quais não constam pendências", 965 processos,
+     * PDF de 12 páginas com a lista — só os 100 primeiros).
+     */
+    private function consultarCnp(array $params): RespostaProvider
+    {
+        $cnpj = preg_replace('/\D/', '', (string) ($params['cnpj'] ?? ''));
+        $cpf = preg_replace('/\D/', '', (string) ($params['cpf'] ?? ''));
+
+        if (strlen($cnpj) === 14) {
+            [$chave, $doc] = ['cnpj', $cnpj];
+        } elseif (strlen($cpf) === 11) {
+            [$chave, $doc] = ['cpf', $cpf];
+        } else {
+            return $this->docInvalido();
+        }
+
+        $base = rtrim((string) config('consultas.providers.tcu_certidoes.base_url_cni'), '/');
+        $timeout = (int) config('consultas.providers.tcu_certidoes.timeout', 30);
+
+        $certidao = $this->emissor->emitir(3, $chave, $doc, $base, $timeout);
+
+        if ($certidao['codigo'] === null || $certidao['modelo'] === null) {
+            return $this->retry('emissão da certidão de processos: '.($certidao['erro'] ?? 'sem modelo'));
+        }
+
+        return new RespostaProvider(
+            'sucesso', 200, ['data' => [[
+                'modelo_certidao' => $certidao['modelo'],
+                'conseguiu_emitir_certidao_negativa' => $certidao['modelo'] === 'NEGATIVA',
+                'nome' => $certidao['nome'] ?? null,
+                'normalizado_cpf_cnpj' => $doc,
+                'codigo_controle' => $certidao['codigo'],
+                'data_emissao' => $certidao['emissao'],
+                'data_validade' => $certidao['validade'],
+                'certidao_pdf_base64' => $certidao['pdf_base64'],
+            ]]], null,
+            billable: false, price: 0.0,
         );
     }
 

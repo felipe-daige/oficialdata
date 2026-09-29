@@ -43,6 +43,7 @@ oficial do CNJ) — contrato em
 `TcuCniInidoneoFonte`, `TcuCniInabilitadoFonte` (`provider() === 'tcu_certidoes'`, API pública do TCU
 sem autenticação) e `CeafFonte` (`provider() === 'portal_transparencia'`, 5ª fonte da família CGU) —
 ver §6 e §7 abaixo pro detalhe de implementação, e o banner no topo pro estado do flip.
+`TcuCnpFonte` (`tcu_cnp`) entrou em 2026-09-29 pelo mesmo provider — ver o Log.
 
 🔴 **Lição que gerou este doc:** `extends FonteListaInfoSimples` na declaração da classe NÃO diz
 quem serve o dado — é só o shape do envelope. O provider real só aparece rodando
@@ -81,7 +82,7 @@ o resto = **zero**.
 
 | Slug | Achado | Pendência |
 |---|---|---|
-| `tcu_cnp` | Provável endpoint gêmeo na mesma plataforma do TCU | WAF bloqueou o teste ao vivo — confirmar de dentro da rede antes de codar |
+| `tcu_cnp` | ✅ **Implementada 2026-09-29** — `POST certidoes.apps.tcu.gov.br/api/publico/certidoes/processos/{pessoa-juridica\|pessoa-fisica}` + Altcha, R$ 0 | Ver Log de 2026-09-29 |
 | `pgfn_devedores` | Portal público `listadevedores.pgfn.gov.br`, sem login (API Serpro existe mas é paga) | Achar o endpoint JSON por trás da SPA — recon tipo `CndFederalDiretaFonte` |
 | `cenprot_sp_protestos` | `protestosp.com.br/consulta-gratuita-de-protesto`, público, sem captcha aparente | Confirmar se o payload grátis tem a mesma profundidade (endereço/telefone/cartório) que a InfoSimples paga |
 | `sefaz_mg_protesto` | SIARE (`fazenda.mg.gov.br/empresas/consulta_protesto`) sem captcha na tela de consulta | ⚠️ a consulta irmã do mesmo sistema tem `CAPTCHA=1` na URL, e `sefaz_mg_cadin` (mesma stack) nunca foi migrada — sinal de alerta, não de facilidade |
@@ -418,3 +419,13 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
   controle nas CNI, R$ 0. 🔴 **A família TCU NÃO está fechada:** `tcu_cnp` (`tcu/cnp`) segue na
   InfoSimples e cobrou 2 chamadas no mesmo lote (R$ 0,38) — é a única do TCU sem caminho próprio
   (linha da §3: o WAF barrou o teste ao vivo; conferir de dentro da rede antes de codar).
+- **2026-09-29** — **`tcu_cnp` NO AR pelo caminho próprio — as 4 do TCU fechadas.** O bundle do
+  portal (`certidoes.apps.tcu.gov.br/assets/index-*.js`) publica `POST /api/publico/certidoes/
+  processos/{pessoa-juridica|pessoa-fisica}`, o mesmo contrato do inidôneo (`{cnpj|cpf, captcha,
+  nome}` → `dadosCertidao`). `TcuCertidaoEmissor` ganhou a família 3 (`processos`) e o provider o
+  slug `tcu/cnp`. Aqui a EMISSÃO é o veredito (não há lista de responsáveis): falha = `retry` sem
+  cobrança. Medido ao vivo, R$ 0, 7–12 s (quase tudo o PoW): `NEGATIVA` no nosso CNPJ/CPF,
+  `POSITIVA_COM_EFEITO_NEGATIVA` na Petrobras ("consta … em processos, nos quais não constam
+  pendências", 965 processos, PDF de 12 páginas) → status "Positiva com efeitos de negativa"
+  (badge Regular). `consultas.tcu_cnp_provider` nasce `tcu_certidoes`; revenda volta com
+  `CONSULTAS_TCU_CNP_PROVIDER=infosimples`. 11 testes (`TcuCnpNativoTest`, incluindo o motor).

@@ -1861,6 +1861,10 @@ return [
     'certidao_tcu_provider' => env('CONSULTAS_CERTIDAO_TCU_PROVIDER', 'infosimples'),
     'tcu_cni_inidoneo_provider' => env('CONSULTAS_TCU_CNI_INIDONEO_PROVIDER', 'infosimples'),
     'tcu_cni_inabilitado_provider' => env('CONSULTAS_TCU_CNI_INABILITADO_PROVIDER', 'infosimples'),
+    // `tcu_cnp` (Certidão de Processos, 2026-09-29) nasce JÁ no caminho próprio: medido ao vivo
+    // antes de ligar (PF e PJ, negativa e positiva com efeito de negativa, R$ 0). A revenda volta
+    // sem deploy com CONSULTAS_TCU_CNP_PROVIDER=infosimples.
+    'tcu_cnp_provider' => env('CONSULTAS_TCU_CNP_PROVIDER', 'tcu_certidoes'),
 
     // GUARD DE TESTE: se NÃO vazio, só estes CNPJs (14 dígitos, CSV) realmente chamam o
     // InfoSimples — qualquer outro é bloqueado ANTES da chamada (sem cobrança). Use durante os
