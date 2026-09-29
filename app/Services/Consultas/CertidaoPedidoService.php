@@ -8,6 +8,7 @@ use App\Models\ConsultaResultado;
 use App\Services\Consultas\Cartorio\ConferenciaOnr;
 use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Services\Consultas\Cartorio\RegistroPedidosCartorio;
+use App\Services\Consultas\Contracts\FonteAvisaProximaConferencia;
 use App\Services\Consultas\Contracts\FonteCodigoNoPdf;
 use App\Services\Consultas\Contracts\FonteContextoPedido;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
@@ -775,6 +776,42 @@ class CertidaoPedidoService
 
         $prox = $this->agendar($fonte, $fonte->intervaloVerificacaoMinutos($pedido->tentativas));
         $pedido->update(['proxima_verificacao_em' => $prox, 'erro' => $erro]);
+
+        if ($fonte instanceof FonteAvisaProximaConferencia) {
+            $this->avisarProximaConferencia($pedido, $fonte, $prox);
+        }
+    }
+
+    /**
+     * Reescreve só o TEXTO do card "Em andamento": quando é a próxima conferência e até quando a
+     * origem tem para emitir. Status, número do pedido e comprovante ficam como estão.
+     *
+     * Best-effort: o reagendamento já foi gravado, e um card desatualizado não pode derrubar a
+     * conferência seguinte.
+     */
+    private function avisarProximaConferencia(CertidaoPedido $pedido, FonteAvisaProximaConferencia $fonte, \Carbon\CarbonInterface $prox): void
+    {
+        try {
+            $resultado = $this->resultadoDoLote($pedido);
+            $atual = $resultado !== null ? (($resultado->resultado_dados ?? [])[$pedido->tipo] ?? null) : null;
+
+            if (! is_array($atual)) {
+                return;
+            }
+
+            $solicitado = $pedido->solicitado_em ?? $pedido->created_at ?? now();
+            $atual['mensagem'] = $fonte->mensagemAguardando($prox, $solicitado);
+            $atual['proxima_conferencia_em'] = $prox->toIso8601String();
+
+            $dados = (array) $resultado->resultado_dados;
+            $dados[$pedido->tipo] = $atual;
+            $resultado->resultado_dados = $dados;
+            $resultado->save();
+        } catch (\Throwable $e) {
+            Log::warning('CertidaoPedido: não atualizou o aviso de próxima conferência', [
+                'pedido' => $pedido->id, 'erro' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -1079,11 +1116,11 @@ class CertidaoPedidoService
         return $valor > 0 ? (float) $valor : null;
     }
 
-    /** Mescla o bloco final no resultado_dados do lote original (a tela do lote passa a mostrá-lo). */
-    private function atualizarResultadoLote(CertidaoPedido $pedido, string $chave, array $bloco): void
+    /** A linha do lote que mostra o card deste pedido, ou `null` quando o pedido não veio de lote. */
+    private function resultadoDoLote(CertidaoPedido $pedido): ?ConsultaResultado
     {
         if (! $pedido->consulta_lote_id) {
-            return;
+            return null;
         }
 
         $query = ConsultaResultado::where('consulta_lote_id', $pedido->consulta_lote_id);
@@ -1091,7 +1128,13 @@ class CertidaoPedidoService
             ? $query->where('cliente_id', $pedido->cliente_id)
             : $query->where('participante_id', $pedido->participante_id);
 
-        $resultado = $query->first();
+        return $query->first();
+    }
+
+    /** Mescla o bloco final no resultado_dados do lote original (a tela do lote passa a mostrá-lo). */
+    private function atualizarResultadoLote(CertidaoPedido $pedido, string $chave, array $bloco): void
+    {
+        $resultado = $this->resultadoDoLote($pedido);
         if (! $resultado) {
             return;
         }

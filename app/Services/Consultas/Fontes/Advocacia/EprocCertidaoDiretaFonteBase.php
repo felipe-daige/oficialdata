@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteAvisaProximaConferencia;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
@@ -10,6 +11,7 @@ use App\Support\CertidaoBadge;
 use App\Support\Consultas\MunicipiosEprocTjsp;
 use App\Support\Documento;
 use App\Support\EmailPedidoCertidao;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -44,7 +46,7 @@ use Illuminate\Support\Facades\Log;
  * 🔴 **Preço é do PRODUTO.** `custoCreditos()` lê a MESMA env da vendida — zero aqui daria a
  * certidão de graça a todo plano, o de entrada inclusive.
  */
-abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, FonteDocumentoVigente, FonteEtapa2Processando
+abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferencia, FonteCertidaoDireta, FonteDocumentoVigente, FonteEtapa2Processando
 {
     /** Sigla do tribunal no portal e no slug. Só `tjsp` está exercido. */
     protected function tribunal(): string
@@ -416,6 +418,29 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
         // pedido aceito, lote 801): a cível de quem tem processos vai para análise manual. 14
         // conferências = ~9 dias corridos na escada acima, cobrindo fim de semana e feriado.
         return (int) config('advocacia.eproc_certidoes.max_verificacoes', 14);
+    }
+
+    /**
+     * 🔴 O prazo é o que o TJSP escreve no e-mail de pedido aceito: "até 5 (cinco) dias úteis,
+     * excluindo a data da solicitação". Conta dias de semana; feriado não entra na conta, e por isso
+     * o texto diz "previsto", não "garantido".
+     */
+    public function mensagemAguardando(CarbonInterface $proxima, CarbonInterface $solicitado): string
+    {
+        $fuso = 'America/Sao_Paulo';
+        $prox = $proxima->copy()->setTimezone($fuso);
+        $prazo = $solicitado->copy()->setTimezone($fuso)->startOfDay();
+
+        for ($uteis = 0; $uteis < 5;) {
+            $prazo = $prazo->addDay();
+            if (! $prazo->isWeekend()) {
+                $uteis++;
+            }
+        }
+
+        return 'O '.strtoupper($this->tribunal()).' ainda não emitiu a certidão — o prazo previsto dele é '
+            .'até '.$prazo->format('d/m').' (5 dias úteis). Próxima conferência automática: '
+            .$prox->format('d/m').' às '.$prox->format('H:i').'. Você será avisado quando ela sair.';
     }
 
     public function documentoComVigencia(): bool
