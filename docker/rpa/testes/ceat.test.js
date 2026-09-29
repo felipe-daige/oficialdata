@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import test from 'node:test';
 
 import { pedirCertidao, trtsAtendidos } from '../src/ceat/certidao.js';
-import { abrirPonte, comPonte, exigirProxy, formatarDocumento, guardarPdf, proxyResidencial } from '../src/ceat/comum.js';
+import { abrirPonte, comPonte, exigirProxy, formatarDocumento, guardarPdf, proxyDoTrt, proxyResidencial } from '../src/ceat/comum.js';
 import { emitirTrt18 } from '../src/ceat/trt18.js';
 
 /**
@@ -48,7 +48,20 @@ test('proxy residencial: sessão NOVA por pedido, país e TTL na senha; sem env 
   });
   await comEnv({ RPA_CEAT_PROXY_HOST: null }, () => {
     assert.equal(proxyResidencial(), null);
-    assert.throws(() => exigirProxy(), (e) => e.codigo === 'CREDENCIAL_AUSENTE');
+    assert.throws(() => exigirProxy(5), (e) => e.codigo === 'CREDENCIAL_AUSENTE');
+  });
+});
+
+const ISP = { RPA_CEAT_ISP_HOST: 'isp.proxy.test', RPA_CEAT_ISP_PORTA: '12323', RPA_CEAT_ISP_USUARIO: 'i', RPA_CEAT_ISP_SENHA: 'fixa' };
+
+test('🔴 saída por TRT: 11 pelo ISP (senha PURA); 5 pelo residencial (bloqueia IP de fora do Brasil)', async () => {
+  await comEnv({ ...PROXY, ...ISP, RPA_CEAT_ISP_TRTS: null }, () => {
+    assert.deepEqual(proxyDoTrt(11), { host: 'isp.proxy.test', porta: 12323, usuario: 'i', senha: 'fixa', tipo: 'isp' });
+    assert.equal(proxyDoTrt(5).tipo, 'residencial');
+  });
+  // Sem ISP configurado, o 11 cai no residencial em vez de ficar sem saída.
+  await comEnv({ ...PROXY, RPA_CEAT_ISP_HOST: null }, () => {
+    assert.equal(proxyDoTrt(11).tipo, 'residencial');
   });
 });
 

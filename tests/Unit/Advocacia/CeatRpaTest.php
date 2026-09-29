@@ -131,18 +131,23 @@ it('texto que não é CEAT do TRT pedido não é certidão', function () {
         ->and(CeatRpaDocumento::de(7, textoCeatRpa('trt5_negativa'))->ehCertidao())->toBeFalse();
 });
 
-it('roteador: 5, 7, 11 e 18 vão ao nó; fora da lista a revenda segue; 5 e 11 exigem o residencial', function () {
+it('roteador: 5, 7, 11 e 18 vão ao nó; fora da lista a revenda segue; 5 exige o residencial e 11 o ISP', function () {
     foreach ([5, 7, 11, 18] as $trt) {
         expect(CeatDiretaProvider::estrategia($trt))->toBe('rpa');
     }
     expect(CeatDiretaProvider::pronta(7))->toBeTrue()
         ->and(CeatDiretaProvider::pronta(5))->toBeTrue();
 
+    config()->set('rpa.proxy_isp', ['ativo' => true, 'host' => 'isp.proxy.test', 'porta' => 12323, 'usuario' => 'u', 'senha' => 's', 'tipo' => 'http']);
     config()->set('rpa.proxy_residencial.ativo', false);
+    // TRT5 só pelo residencial (bloqueia IP de fora do Brasil); TRT11 pelo ISP.
     expect(CeatDiretaProvider::pronta(5))->toBeFalse()
-        ->and(CeatDiretaProvider::pronta(11))->toBeFalse()
+        ->and(CeatDiretaProvider::pronta(11))->toBeTrue()
         ->and(CeatDiretaProvider::pronta(7))->toBeTrue()
         ->and(CeatDiretaProvider::pronta(18))->toBeTrue();
+
+    config()->set('rpa.proxy_isp.ativo', false);
+    expect(CeatDiretaProvider::pronta(11))->toBeFalse();
 
     configCeatRpa([5, 7, 18]);
     expect(CeatDiretaProvider::estrategia(11))->toBeNull();

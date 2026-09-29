@@ -23,7 +23,7 @@ const aceitarCookies = async (page) => {
 };
 
 export const emitirTrt5 = async ({ documento }) => {
-  const proxy = exigirProxy();
+  const proxy = exigirProxy(5);
   return comPonte(proxy, (args) => comChromeHonesto('ceat-trt5', async (page) => {
       const t0 = Date.now();
       await page.goto(PAGINA, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});

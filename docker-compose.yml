@@ -770,7 +770,8 @@ services:
   # dela) — receita em docs/plataforma/camada-consultas/ceat-trt-direta.md §Deploy.
   #
   # 🔴 Egresso PRÓPRIO: TRT5 e TRT11 barram o IPv4 e o voucher da AWS WAF é amarrado ao IP — o nó
-  # sobe uma ponte local por pedido para o RESIDENCIAL do IPRoyal (ele derruba o CONNECT anônimo).
+  # sobe uma ponte local por pedido: TRT5 pelo RESIDENCIAL do IPRoyal (derruba o CONNECT anônimo;
+  # só IP brasileiro passa), TRT11 pelo ISP.
   # `402` do proxy = nosso saldo acabou. 2Captcha (`AmazonTask`, reCAPTCHA, imagem) pela chave da casa.
   # Até 3 Chromes simultâneos (uma fila por TRT) — daí os 2 GB. Sem `rpa_estado`.
   rpa-ceat:
@@ -797,6 +798,12 @@ services:
       RPA_CEAT_PROXY_SENHA: ${RPA_PROXY_RESIDENCIAL_SENHA:-}
       RPA_CEAT_PROXY_PAIS: ${RPA_PROXY_RESIDENCIAL_PAIS:-country-br}
       RPA_CEAT_PROXY_SESSAO_TTL: ${RPA_PROXY_RESIDENCIAL_SESSAO_TTL:-lifetime-30m}
+      # TRT11 sai pelo ISP (IP fixo, custo fixo); o TRT5 NÃO pode (bloqueia IP de fora do Brasil).
+      RPA_CEAT_ISP_HOST: ${RPA_PROXY_ISP_HOST:-}
+      RPA_CEAT_ISP_PORTA: ${RPA_PROXY_ISP_PORTA:-}
+      RPA_CEAT_ISP_USUARIO: ${RPA_PROXY_ISP_USUARIO:-}
+      RPA_CEAT_ISP_SENHA: ${RPA_PROXY_ISP_SENHA:-}
+      RPA_CEAT_ISP_TRTS: "11"
       TWOCAPTCHA_KEY: ${TWOCAPTCHA_KEY:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

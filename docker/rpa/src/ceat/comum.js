@@ -41,14 +41,34 @@ export const proxyResidencial = () => {
     (process.env.RPA_CEAT_PROXY_SESSAO_TTL ?? 'lifetime-30m').trim(),
   ].filter(Boolean);
 
-  return { host, porta, usuario, senha: [senhaBase, ...sufixos].join('_') };
+  return { host, porta, usuario, senha: [senhaBase, ...sufixos].join('_'), tipo: 'residencial' };
 };
 
-/** Exige o residencial; sem ele a rota falha ANTES de abrir navegador (a origem recusa o IPv4). */
-export const exigirProxy = () => {
-  const p = proxyResidencial();
+/** Proxy ISP (IPRoyal estático, por IP/mês — sem franquia de GB). Senha PURA, sem sufixo. */
+export const proxyIsp = () => {
+  const host = (process.env.RPA_CEAT_ISP_HOST ?? '').trim();
+  const porta = Number(process.env.RPA_CEAT_ISP_PORTA ?? 0);
+  const usuario = (process.env.RPA_CEAT_ISP_USUARIO ?? '').trim();
+  const senha = (process.env.RPA_CEAT_ISP_SENHA ?? '').trim();
+  return host && porta && usuario && senha ? { host, porta, usuario, senha, tipo: 'isp' } : null;
+};
+
+/**
+ * Saída de cada TRT. Medido em 2026-09-29: o TRT11 aceita o ISP (IP fixo, custo fixo); o TRT5 NÃO —
+ * bloqueia por geolocalização (`/acesso-localizacao-atual`, o IP do ISP não é brasileiro) e exige o
+ * residencial `country-br`. `RPA_CEAT_ISP_TRTS` (padrão `11`) diz quem vai pelo ISP; sem ISP
+ * configurado, o TRT cai no residencial.
+ */
+export const proxyDoTrt = (trt) => {
+  const trtsIsp = String(process.env.RPA_CEAT_ISP_TRTS ?? '11').split(',').map((t) => Number(t.trim())).filter(Boolean);
+  return (trtsIsp.includes(Number(trt)) ? proxyIsp() : null) ?? proxyResidencial();
+};
+
+/** Exige a saída do TRT; sem ela a rota falha ANTES de abrir navegador (a origem recusa o IPv4). */
+export const exigirProxy = (trt) => {
+  const p = proxyDoTrt(trt);
   if (!p) {
-    throw new FalhaRpa(CODIGO.CREDENCIAL_AUSENTE, 'RPA_CEAT_PROXY_* vazio — este TRT recusa o IP do contêiner sem o residencial.');
+    throw new FalhaRpa(CODIGO.CREDENCIAL_AUSENTE, `Sem proxy para o TRT${trt ?? ''} (RPA_CEAT_PROXY_* / RPA_CEAT_ISP_*) — ele recusa o IP do contêiner.`);
   }
   return p;
 };
@@ -105,7 +125,7 @@ export const comPonte = async (proxy, tarefa) => {
     return await tarefa([`--proxy-server=${ponte.url}`]);
   } catch (e) {
     if (ponte.semSaldo()) {
-      throw new FalhaRpa(CODIGO.CREDENCIAL_RECUSADA, 'O proxy residencial recusou por falta de saldo (402 do IPRoyal). Recarregar em /app/admin/provedores.', { recuperavel: true });
+      throw new FalhaRpa(CODIGO.CREDENCIAL_RECUSADA, 'O proxy do nó recusou por falta de saldo (402 do IPRoyal). Recarregar em /app/admin/provedores.', { recuperavel: true });
     }
     throw e;
   } finally {
@@ -224,7 +244,13 @@ export const passarAws = async (page, proxy, { voltas = 5, rotulo = 'ceat' } = {
 
 /** Clique de MOUSE no centro do elemento — `element.click()` sintético não conta como gente. */
 export const clicar = async (page, alvo) => {
-  const el = typeof alvo === 'string' ? await page.waitForSelector(alvo, { visible: true, timeout: 30000 }) : alvo;
+  // Seletor que não aparece (desafio da AWS no meio, página trocada) é recuperável: o despachante
+  // refaz o pedido com outra saída. Erro cru do puppeteer passaria direto, sem nova volta.
+  const el = typeof alvo === 'string'
+    ? await page.waitForSelector(alvo, { visible: true, timeout: 30000 }).catch(() => {
+      throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, `elemento ${alvo} não apareceu`, { recuperavel: true });
+    })
+    : alvo;
   await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await dormir(300);
   const b = await el.boundingBox();
@@ -341,7 +367,9 @@ export const depurar = async (page, nome) => {
  * tem de conter exatamente os dígitos pedidos — senão limpa e tenta de novo, e depois falha.
  */
 export const digitarComMascara = async (page, seletor, digitos) => {
-  const el = await page.waitForSelector(seletor, { visible: true, timeout: 30000 });
+  const el = await page.waitForSelector(seletor, { visible: true, timeout: 30000 }).catch(() => {
+    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, `campo ${seletor} não apareceu`, { recuperavel: true });
+  });
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     await el.click();
     await el.evaluate((e) => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); e.setSelectionRange?.(0, 0); });

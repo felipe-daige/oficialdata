@@ -110,13 +110,16 @@ final class Catalogo
             return new Declaracao('eproc', ($portal['via_proxy'] ?? false) ? ['oracle'] : []);
         }
 
-        // CEAT física pelo nó `rpa-ceat`: TRT5 e TRT11 barram o IPv4 (`403`) e o voucher da AWS WAF
-        // é amarrado ao IP — residencial pela ponte do nó (`RPA_CEAT_PROXY_*`), e sem ele a rota
-        // recusa antes de abrir navegador. TRT7 (API) e TRT18 (Seam) respondem ao IPv4 direto.
+        // CEAT física pelo nó `rpa-ceat` (a saída é do compose, pela ponte local do nó). TRT5 e TRT11
+        // barram o IPv4 (`403`). TRT5 bloqueia também IP de fora do Brasil (`/acesso-localizacao-atual`)
+        // — só o residencial `country-br` passa. TRT11 aceita o ISP (IP fixo, custo fixo, sem GB).
+        // TRT7 (API) e TRT18 (Seam) respondem ao IPv4 direto. Medido em 2026-09-29.
         if (preg_match('/^trt(\d+)_ceat_rpa$/', $ponto, $m)) {
-            return in_array((int) $m[1], [5, 11], true)
-                ? new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial', onde: 'compose')
-                : new Declaracao('trts', [], onde: 'compose');
+            return match ((int) $m[1]) {
+                5 => new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial', onde: 'compose'),
+                11 => new Declaracao('trts', ['isp'], 'recusa', prontaExige: 'isp', onde: 'compose'),
+                default => new Declaracao('trts', [], onde: 'compose'),
+            };
         }
 
         if ($ponto === 'tjgo_projudi_processos' || preg_match('/^\w+?_projudi_\w+$/', $ponto)) {

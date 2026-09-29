@@ -75,7 +75,7 @@ texto do `pdftotext -layout`; o Laravel decide o veredito, lê e APAGA o PDF (a 
 |---|---|---|---|
 | 5 | `www.trt5.jus.br/certidao-eletronica/1` (Drupal) | residencial; desafio JS da AWS (o Chrome passa) → captcha VISUAL → 2Captcha `AmazonTask` com o nosso proxy → `ChallengeScript.submitCaptcha(voucher)` + reload (até 5). Formulário → "Verificar" → `#trt5-ceat-emitir`. 🔴 O "relatório" (`/exibe-relatorio`) é **HTML** para imprimir: o robô abre na mesma aba e gera o PDF pelo `page.pdf()` | negativa 146 s (2 vouchers) · positiva **2.910** processos, 133 s (1 voucher). 2 de 4 corridas morreram no desafio: por isso o despachante refaz com IP novo |
 | 7 | API `api-servicos.trt7.jus.br/api/processos-fisicos/certidao/acoes-trabalhistas?cpfCnpj=` | 🟢 **HTTP puro, sem captcha, IPv4 direto** — o front Angular devolve o mesmo `index` para toda URL, mas a API que ele chama é aberta (contrato lido do bundle `main.*.js`). No nó só pelo `pdftotext`: a positiva usa fonte com glifos que o extrator PHP da casa não decodifica (a frase do veredito vira `????`) | negativa 3,5 s · positiva **3.205**, 16–19 s, 760 KB. A tabela lista co-réus (inclusive PF com CPF) e parte o número CNJ em duas linhas — o parser casa as metades pela ordem |
-| 11 | `certtrab.trt11.jus.br/ceat` (PrimeFaces) | residencial (direto = `403` do CloudFront); desafio AWS em CADA navegação; rádio → documento (máscara) → blur monta o reCAPTCHA v2 (`6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr`, token do 2Captcha no `g-recaptcha-response`) → "Confirmar" (AJAX) → "Baixar" (anexo, pasta de download do Chrome). 🔴 A borda também barra o AJAX com `405` + captcha no CORPO: o robô compra o voucher desse corpo, carrega o `challenge.js` na página e reenvia (o token do reCAPTCHA não foi gasto) | negativa 50–94 s ✅. ⚠️ Reaproveita certidão ainda válida (veio a de 10/09). **Positiva NÃO provada**: BB e Petrobras ficaram em "Aguarde… 10%" (pesquisa longa) e o residencial zerou (`402`) no meio — TRT11 fica FORA de `CEAT_RPA_TRTS` até uma positiva real |
+| 11 | `certtrab.trt11.jus.br/ceat` (PrimeFaces) | **ISP** do IPRoyal (IP fixo; direto = `403` do CloudFront). Desafio AWS em cada navegação (com recarga quando o botão seguinte não aparece); rádio → documento (máscara) → blur monta o reCAPTCHA v2 (`6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr`, token do 2Captcha no `g-recaptcha-response`) → "Confirmar" (AJAX) → "Baixar" (anexo, pasta de download do Chrome). A borda também barra o AJAX com `405` + captcha no CORPO: voucher desse corpo, `challenge.js` carregado na página, reenvio. 🔴 **Toda emissão NOVA dá `504`** no "Confirmar" (limite de 60 s do CloudFront), até de CNPJ sem processo; a origem termina depois e guarda a certidão, e o pedido seguinte a devolve — o robô espera 60 s/120 s e pede de novo | negativa 50–104 s ✅ (CNPJ novo de SC: `504` na 1ª, certidão na 2ª). **Positiva: não sai por caminho nenhum** — BB, Petrobras (repetida 1 h depois), Ambev, Atacadão e Renner dão `504` sempre e nunca ficam guardadas. TRT11 FORA de `CEAT_RPA_TRTS`; segue na revenda |
 | 18 | `sistemas.trt18.jus.br/consultasPortal/pages/Processuais/Certidao.seam` (Seam) | IPv4 direto, Chrome (HTTP puro não rende o formulário). Requerente = **dono da conta** (`SolicitanteConta`: `nome_solicitante` + `cpf_solicitante`; sem ele a fonte não se aplica — nunca identidade inventada). Captcha numérico de 5 dígitos (imagem por `fetch` na página → 2Captcha) → "Verificar" → painel "Confirma emissão para <nome na Receita>?" → download. 🔴 A aba "em andamento" emite UM grau por vez (`procs1G`/`procs2G`): o robô pede os DOIS e junta com `pdfunite` | negativa 27 s (1º grau) / 53 s (dois graus) · positiva BB **243** (1º grau + originárias do 2º), 55–77 s |
 
 🔴 **Armadilhas pagas nesta rota:**
@@ -84,6 +84,9 @@ texto do `pdftotext -layout`; o Laravel decide o veredito, lê e APAGA o PDF (a 
   `31.129.700/0010-76` no lugar de `63.112.970/0001-07` — veredito de outra empresa. `digitarComMascara`
   põe o cursor em 0 e confere o valor final; a fonte ainda recusa certidão de outro documento
   (INDETERMINADO), e o teste cobre os dois lados.
+- **Saída por TRT:** o TRT5 bloqueia IP de fora do Brasil (`/acesso-localizacao-atual`) — o ISP do
+  IPRoyal não passa, só o residencial `country-br`; o TRT11 aceita o ISP (IP fixo, custo fixo, sem
+  franquia de GB). `RPA_CEAT_ISP_TRTS` (padrão `11`) escolhe; sem ISP, cai no residencial.
 - **`402` do IPRoyal = nosso saldo**, não a origem. A ponte registra e o erro sai como
   `CREDENCIAL_RECUSADA` "sem saldo" — sem isso o sintoma era "o TRT não abriu".
 - O semáforo global do nó é 1: a rota NÃO usa `emFila`; há uma fila por TRT (até 3 Chromes, 2 GB).
@@ -185,7 +188,7 @@ mesmo contrato, só barra o nosso IPv4.
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
 - [x] Física: `ceat_trt_direta` no ar em 18 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
 - [x] Física nos TRTs 5, 7 e 18 pela rota de navegador `rpa-ceat` (2026-09-29).
-- [ ] TRT11: negativa provada; falta uma positiva real (alvo que caiba na pesquisa da origem) com o residencial de volta — depois, `CEAT_RPA_TRTS=5,7,11,18`.
+- [ ] TRT11: negativa provada (pelo ISP); positiva NÃO sai — toda pesquisa com processo estoura o `504` da borda e a origem não guarda. Reverificar de tempos em tempos; enquanto isso, revenda.
 - [ ] 8 (origem em 500) e 22 (fora do ar) dependem do tribunal.
 
 ## Testes
@@ -229,3 +232,7 @@ TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (v
 - **2026-09-29** — Reverificados: TRT8 segue `500` na emissão (`cnt.trt8.jus.br/certidao/emitir`,
   critérios `RAIZ_CNPJ` e `CPF`, token reCAPTCHA v3 do próprio Chrome — o front está no ar); TRT22
   segue `404 default backend`.
+- **2026-09-29** — TRT11 pelo **ISP** (o residencial seguia `402`): negativa ok. Achado: toda emissão
+  NOVA dá `504` na borda e a certidão fica guardada para o pedido seguinte — o robô agora espera e
+  repete. Positivas (BB, Petrobras 1 h depois, Ambev, Atacadão, Renner) nunca completam: TRT11 segue
+  fora. TRT5 pelo ISP: recusado por geolocalização (IP fora do Brasil) — fica no residencial.

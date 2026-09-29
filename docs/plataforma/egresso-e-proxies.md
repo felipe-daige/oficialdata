@@ -58,8 +58,8 @@ Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
 
 | Saída | Cobrança | Onde se declara |
 |---|---|---|
-| **residencial** (IPRoyal) | por GB — `php artisan egresso:consumo` mostra o gasto por origem | `RPA_CNDT_VIA_PROXY_RESIDENCIAL`; `via_proxy_residencial` por portal (eproc, PJe — default ligado no PJe); Projudi e porta do eproc do TJSP no `Catalogo`; compose: `RPA_PROXY_RESIDENCIAL_*` → `RPA_CEAT_PROXY_*` do nó `rpa-ceat` (CEAT física TRT5/TRT11, ponte local por pedido — essa banda NÃO passa pelo `ContadorBytes`) |
-| **isp** (IPRoyal estático) | por IP/mês (US$ 2,80, renova 2026-10-27) | compose: `RPA_PROXY_ISP_*` → `RPA_CRF_PROXY_*` do nó `rpa-crf` |
+| **residencial** (IPRoyal) | por GB — `php artisan egresso:consumo` mostra o gasto por origem | `RPA_CNDT_VIA_PROXY_RESIDENCIAL`; `via_proxy_residencial` por portal (eproc, PJe — default ligado no PJe); Projudi e porta do eproc do TJSP no `Catalogo`; compose: `RPA_PROXY_RESIDENCIAL_*` → `RPA_CEAT_PROXY_*` do nó `rpa-ceat` (CEAT física do TRT5 — que bloqueia IP de fora do Brasil —, ponte local por pedido; essa banda NÃO passa pelo `ContadorBytes`) |
+| **isp** (IPRoyal estático) | por IP/mês (US$ 2,80, renova 2026-10-27) | compose: `RPA_PROXY_ISP_*` → `RPA_CRF_PROXY_*` do nó `rpa-crf` e `RPA_CEAT_ISP_*` do nó `rpa-ceat` (CEAT física do TRT11, `RPA_CEAT_ISP_TRTS`). ⚠️ O IP dele **não é brasileiro**: o TRT5 recusa por geolocalização |
 | **mobile** (IPRoyal) | por GB | nenhuma fonte — só via `EGRESSO_SOBREPOR` |
 | **oracle** (navegador, SP) | fixo | `via_proxy` por portal (e-SAJ, eproc) e `TJRJ_CERTIDOES_VIA_PROXY` — **desligada** (`RPA_PROXY_ATIVO=false`), então esses saem direto. O captcha do WAF do Portal da Transparência a usa sem olhar `ativo` (congelado, §5.3) |
 
