@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-19
+atualizado: 2026-09-29
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
@@ -960,6 +960,63 @@ de omitir a chave inteira.
 verde. **Ainda não testado com envio real** — a próxima autorização de envio (7º) é o teste desse
 fix.
 
+## 4.2.3 🟢 Envio 7 (2026-09-29, autorizado) — PROTOCOLOU, e o ciclo fecha em segundos
+
+**A causa do 500 era `certidao_terceiros`.** Lido no JS do formulário real (GET autenticado, nenhum
+ato): sem o botão *"Solicitar Certidão para outra pessoa"*, `nome`/`cpf` vêm **travados no titular
+do gov.br** e `tipo_pessoa` não sai de PF (`alert(...)` se tentar). O botão grava
+`$('#certidao_terceiros').val(true)` — a **string `"true"`**. Os envios #1–#6 mandavam `''` junto de
+PJ, combinação que navegador nenhum produz. Junto, por fidelidade ao POST do navegador:
+`firstLoad=1` e `oldIdMunicipio=<município>` (o JS os preenche antes de qualquer submit),
+`telefone=''`, `enviar=Enviar` (o submit tem nome); e **não** `outros_dados_endereco`, que
+`endereco_nao_tem` desabilita.
+
+Resultado (CNPJ da casa, cível 1º grau, instrumento que segue o redirect):
+
+| Etapa | Medido |
+|---|---|
+| `POST /processaCertidao` | **`200`**, página "Informações": *"O seu pedido foi cadastrado com sucesso"* + `<strong>Número do Pedido</strong>: 2678909` + tipo + resumo + *"Esta certidão foi solicitada por <titular>"* |
+| E-mails do tribunal | `eproc@tjsp.jus.br`: *"Pedido de Certidão Aceito"* e *"Certidão n. 2678909 gerada"* — **5 s** depois do envio |
+| Etapa 2 (download público) | PDF Negativa, "AÇÕES CÍVEIS EM GERAL", 1º grau, raiz confere — minutos depois |
+
+A página inteira (13 KB) cabe na `amostraResposta` de 40k do RPA → **nenhum rebuild do `rpa-1`**:
+o classificador mora no Laravel (`EprocCertidoesProvider::classificarProtocolo()`, fixture
+`tests/Fixtures/EprocCertidoes/tjsp-protocolo-sucesso.html` com o titular redigido). Só frase **e**
+número viram `sucesso`; `alert-danger` vira `fatal` com a mensagem da origem (nada foi criado); todo
+o resto (500, redirect, `200` sem a frase) é `fatal` ambíguo com a amostra no log.
+
+**O que entrou para o protocolo poder atender cliente, não só o CNPJ da casa:**
+
+- **Endereço do ALVO, nunca padrão.** O pedido sai sob `declaracaoVeracidadeDados`, e o SP/São
+  Paulo cravado só era verdade para a casa. `estado` = código IBGE da UF; `municipio` = id INTERNO do
+  TJSP, que só `GET /municipios/{uf}` **autenticado** publica (`401` anônimo). Snapshot das 27 UFs
+  (5.568 municípios, 27 GETs pela sessão) em `resources/data/tjsp-eproc-municipios.json`, lido por
+  `App\Support\Consultas\MunicipiosEprocTjsp`. 34 grafias divergem do IBGE (ex.: "PARATI"): esses
+  alvos, e todo alvo sem UF/município, ficam com a revenda (`aplicavelPara()` falso) — nunca chute.
+- **Sub-endereço por pedido** (`EmailPedidoCertidao::gerar()`, como no SAJ), gravado em
+  `correlacao.email_envio`: os 2 e-mails do TJSP casam com o pedido e o ingestor os ignora, em vez
+  de cada pedido virar 2 itens de quarentena acionável.
+- **`protocoloPronto()` amarrado à sessão gov.br.** `tjsp-eproc:sessao-manter` e
+  `sessao-importar` gravam a janela declarada em cache (`App\Services\Rpa\SessaoEprocGovbr`);
+  `protocoloPronto()` = liberação + `eproc_certidoes.protocolo_direto` + sessão viva com folga de
+  5 min. `SESSAO_EXPIRADA` no pedido marca caída na hora, e o retry (que re-resolve `efetiva()`) sai
+  pela revenda. Sessão caída = revenda protocola, sem deploy e sem `fatal` para o cliente.
+- **Etapa 1 aceita vira `EM ANDAMENTO`** com o número do pedido; 1ª conferência em **1 min** (era 15).
+
+**Ainda não exercido por envio real:** criminal (`modelo[]=2`) e 2º grau (`instancia=2`), e alvo PF
+(`cpf` + os `*_nao_tem`). Mesmo formulário; se a origem recusar, é `alert-danger` → `fatal` com
+estorno. Acompanhar os primeiros lotes.
+
+**Ligar** (trava nasce `false`; a env é o interruptor e desligar devolve tudo à revenda):
+
+```bash
+printf '\nEPROC_CERTIDOES_PROTOCOLO_DIRETO=true\n' >> .env   # append preserva o inode do bind
+for c in app-1 scheduler-1 worker-1 worker-2 worker-3; do
+  docker exec -u www-data oficialdata-$c php artisan config:cache; done
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan queue:restart  # conferir PID!
+docker exec -u www-data oficialdata-app-1 php artisan tjsp-eproc:sessao-manter    # grava o estado
+```
+
 ## 5. O que herdar do SAJ (não redescobrir)
 
 A frente do SAJ deixou padrões que valem aqui inteiros — leia
@@ -1004,6 +1061,10 @@ existe.
 ⚠️ Enquanto isso, **nada muda para o cliente**: as 4 seguem vendendo pela revenda, normalmente.
 
 ## 6. Estado para quem pega
+
+> 🟢 **2026-09-29:** protocolo direto PROVADO (envio #7, pedido 2678909) e construído para cliente
+> (§4.2.3). Liga por `EPROC_CERTIDOES_PROTOCOLO_DIRETO=true` e só age com a sessão gov.br viva. O
+> texto abaixo é o histórico da sessão persistida — continua valendo.
 
 📌 **Se achar `SESSAO_EXPIRADA`, não é bug — é esperado acontecer.** A janela de 1h é frágil a
 restart de `scheduler-1`/`app-1`/`rpa-1` por QUALQUER motivo, mesmo alheio a esta frente. Memory
@@ -1058,6 +1119,12 @@ Se devolver `SESSAO_EXPIRADA`, é só repetir o §"Operação: importar uma sess
 infra toda já existe, o login humano é a única parte que não se automatiza.
 
 ## Log de progresso
+
+- 2026-09-29 — **Envio real #7 protocolou** (pedido 2678909, gerado em 5 s): o 500 era
+  `certidao_terceiros` vazio. Classificador de resposta, endereço real do alvo (snapshot dos
+  municípios do TJSP), sub-endereço por pedido e `protocoloPronto()` amarrado à sessão gov.br
+  (`SessaoEprocGovbr`). Sem rebuild do RPA. Trava `EPROC_CERTIDOES_PROTOCOLO_DIRETO` pronta, ainda
+  desligada em produção (§4.2.3).
 
 - 2026-09-19 (noite) — **ATIVAÇÃO em produção:** 2ª sessão de VNC do dia (a 1ª morreu no
   `--force-recreate` que instalou o mecanismo), jar TJSP importado via `--arquivo`/STDIN (achado:

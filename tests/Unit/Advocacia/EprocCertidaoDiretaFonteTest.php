@@ -34,6 +34,12 @@ it('🔴 protocoloPronto exige a trava explícita ligada — falsa por padrão',
     }
 
     config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
+    // 🔴 Trava ligada, mas sem sessão gov.br viva: protocolar daria `SESSAO_EXPIRADA` certo. A
+    // vendida (revenda) segue protocolando até a manutenção registrar a sessão de pé.
+    \App\Services\Rpa\SessaoEprocGovbr::registrarCaida('tjsp');
+    expect((new TjspCivelEprocDiretaFonte)->protocoloPronto())->toBeFalse();
+
+    \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjsp', now()->addMinutes(40)->toIso8601String());
     // Ainda falsa pras que não estão liberadas na vitrine — protocoloPronto() carrega pronta().
     expect((new TjspCivelEprocDiretaFonte)->protocoloPronto())->toBeTrue()
         ->and((new TjspCivelSegundoGrauEprocDiretaFonte)->protocoloPronto())->toBeFalse();
@@ -46,12 +52,28 @@ it('aplicavelPara exige nome e documento; PF exige aceite dos termos e finalidad
 
     expect($fonte->aplicavelPara([]))->toBeFalse()
         ->and($fonte->aplicavelPara(['cnpj' => '63112970000107']))->toBeFalse('falta nome')
-        ->and($fonte->aplicavelPara(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA']))->toBeTrue();
+        ->and($fonte->aplicavelPara(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA']))->toBeFalse('falta endereço')
+        ->and($fonte->aplicavelPara(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA', 'uf' => 'SP', 'municipio' => 'SAO PAULO']))->toBeTrue();
+});
+
+it('🔴 o endereço declarado é o do ALVO, nunca um padrão — e sem ele a direta não se aplica', function () {
+    // O formulário exige país/estado/município mesmo com "declaro não conhecer o endereço", e o
+    // pedido sai sob `declaracaoVeracidadeDados`. Cravar São Paulo servia enquanto só o CNPJ da
+    // casa era alvo; para cliente seria declarar endereço falso. Estado é o código IBGE da UF;
+    // município é o id interno do TJSP (`resources/data/tjsp-eproc-municipios.json`).
+    $fonte = new TjspCivelEprocDiretaFonte;
+    $params = $fonte->params(['cnpj' => '11222333000181', 'razao_social' => 'ACME LTDA', 'uf' => 'go', 'municipio' => 'GOIANIA']);
+
+    expect($params['estado_endereco'])->toBe('52')
+        ->and($params['municipio_endereco'])->toBe('1272')
+        ->and($params['oldIdMunicipio'])->toBe('1272')
+        ->and($fonte->aplicavelPara(['cnpj' => '11222333000181', 'razao_social' => 'ACME LTDA', 'uf' => 'GO', 'municipio' => 'Cidade Inventada']))
+        ->toBeFalse('município que o TJSP não lista não vira chute');
 });
 
 it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, com aceite dos termos', function () {
     $params = (new TjspCivelEprocDiretaFonte)->params([
-        'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA',
+        'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA', 'uf' => 'SP', 'municipio' => 'SAO PAULO',
     ]);
 
     // 🔴 Medido em TRÊS envios reais de 2026-09-22 (nenhum protocolou — os 3 bloquearam na
@@ -77,13 +99,30 @@ it('params monta o POST do 1º grau cível PJ: modelo Cível, sem instância, co
         ->and($params['declaracaoLGPD'])->toBe('1')
         ->and($params['declaracaoVeracidadeDados'])->toBe('1')
         ->and($params['email'])->not->toBeEmpty()
-        // 🔴 Lidos no HTML real (envio #6, 2026-09-23): 3 campos hidden sem valor default —
-        // `certidao_terceiros`, `oldIdMunicipio`, `firstLoad`. Propósito exato desconhecido (não
-        // são exigidos por nenhum erro de validação visto até aqui), mas um navegador real SEMPRE
-        // os manda (vazios); mandamos também, por fidelidade, em vez de omitir a chave inteira.
-        ->and($params['certidao_terceiros'])->toBe('')
-        ->and($params['oldIdMunicipio'])->toBe('')
-        ->and($params['firstLoad'])->toBe('');
+        // Os hidden que o JS da página preenche antes de o navegador submeter — ver o teste de
+        // `certidao_terceiros` abaixo.
+        ->and($params['oldIdMunicipio'])->toBe('5347')
+        ->and($params['firstLoad'])->toBe('1');
+});
+
+it('🔴 params declara certidão para TERCEIRO, como o botão da tela faz — senão o pedido é do titular logado', function () {
+    // Lido no JS do formulário real em 2026-09-29 (GET autenticado, nenhum ato): sem clicar em
+    // "Solicitar Certidão para outra pessoa", `nome`/`cpf` vêm TRAVADOS no titular do gov.br e o
+    // `tipo_pessoa` não sai de PF. O botão faz `$('#certidao_terceiros').val(true)` — a string
+    // "true". Os envios #1–#6 mandavam `''` com PJ: combinação que navegador nenhum produz, e o
+    // candidato mais forte para o 500 dos envios #5/#6.
+    $pj = (new TjspCivelEprocDiretaFonte)->params(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA']);
+    $pf = (new TjspCivelEprocDiretaFonte)->params(['cpf' => '08403652178', 'nome' => 'Fulano de Tal']);
+
+    expect($pj['certidao_terceiros'])->toBe('true')
+        ->and($pf['certidao_terceiros'])->toBe('true')
+        // O botão de submit tem `name="enviar" value="Enviar"`, e navegador manda o botão clicado.
+        ->and($pj['enviar'])->toBe('Enviar')
+        // Campo de texto vazio viaja vazio; campo DESABILITADO não viaja — `endereco_nao_tem`
+        // desabilita `outros_dados_endereco`.
+        ->and($pj['telefone'])->toBe('')
+        ->and($pj)->not->toHaveKey('outros_dados_endereco')
+        ->and($pf)->not->toHaveKey('outros_dados_endereco');
 });
 
 it('params do 2º grau manda instancia=2; da criminal manda modelo Criminal', function () {
@@ -236,4 +275,32 @@ it('🔴 preço é do PRODUTO: a direta lê a mesma escada da vendida', function
     config()->set('consultas.fontes.certidao_tjsp_direta', 2.00);
 
     expect((new TjspCivelEprocDiretaFonte)->custoCreditos())->toBe(2.00);
+});
+
+it('🟢 pedido cadastrado vira certidão EM ANDAMENTO com o número do pedido, e a etapa 2 começa em minutos', function () {
+    $fonte = new TjspCivelEprocDiretaFonte;
+    $raw = ['data' => [['numero_pedido' => '2678909', 'tipo_certidao' => 'Comarcas e Turmas Recursais (Primeiro Grau) - Cível']]];
+
+    $bloco = $fonte->normalizar($raw, 'sucesso')[$fonte->chave()];
+
+    expect($bloco['status'])->toBe(\App\Support\CertidaoBadge::STATUS_EM_ANDAMENTO)
+        ->and($bloco['certidao_codigo'])->toBe('2678909')
+        ->and($bloco['mensagem'])->toContain('TJSP')
+        ->and($fonte->extrairCorrelacao($raw['data'][0]))->toBe(['numero_pedido' => '2678909'])
+        // Medido no envio #7 (2026-09-29): o TJSP gerou a certidão 5 s depois do protocolo. Esperar os 15
+        // min antigos seria deixar o cliente olhando para um card que já podia estar pronto.
+        ->and($fonte->prazoInicialMinutos())->toBe(1);
+});
+
+it('🔴 cada pedido usa um sub-endereço próprio, gravado na correlação — senão a cópia do TJSP cai na quarentena', function () {
+    // Medido no envio #7: o TJSP manda 2 e-mails por pedido ("Pedido Aceito" e "Certidão gerada").
+    // Na caixa fixa eles não casariam com pedido nenhum (a entrega é pela etapa 2) e virariam
+    // quarentena acionável. No sub-endereço, o ingestor acha o pedido e os ignora.
+    config()->set('advocacia.catchall_pedidos', true);
+    $fonte = new TjspCivelEprocDiretaFonte;
+    $email = $fonte->params(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA', 'uf' => 'SP', 'municipio' => 'SAO PAULO'])['email'];
+
+    expect(\App\Support\EmailPedidoCertidao::ehSubEndereco($email))->toBeTrue()
+        ->and($fonte->extrairCorrelacao(['numero_pedido' => '2678909', 'email_envio' => strtoupper($email)]))
+        ->toBe(['numero_pedido' => '2678909', 'email_envio' => $email]);
 });

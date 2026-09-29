@@ -403,10 +403,11 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjmsCrimeMilitarFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmsInventariosFonte,
 
-            // 🔴 Caminho direto das TRÊS certidões do EPROC do TJSP (2026-09-18). Elas CONFEREM por
-            // aqui e continuam PROTOCOLANDO pela revenda: baixar é HTTP público, pedir exige conta
-            // GOV.BR prata/ouro, que é outra frente. `protocoloPronto()` é `false` cravado, então o
-            // `CaminhoDiretoResolver` só troca o conferente da etapa 2.
+            // 🔴 Caminho direto das TRÊS certidões do EPROC do TJSP. CONFEREM por aqui desde
+            // 2026-09-18 (download HTTP público); PROTOCOLAM por aqui desde 2026-09-29 quando
+            // `protocoloPronto()` fecha — trava `eproc_certidoes.protocolo_direto` + sessão gov.br
+            // viva (`SessaoEprocGovbr`). Sessão caída, o `CaminhoDiretoResolver` devolve o pedido
+            // à revenda e só troca o conferente da etapa 2.
             new \App\Services\Consultas\Fontes\Advocacia\TjspCivelEprocDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspCivelSegundoGrauEprocDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalEprocDiretaFonte,

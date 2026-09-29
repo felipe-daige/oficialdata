@@ -777,6 +777,11 @@ return [
             // confere é um AJAX que só governa o submit no navegador). Vira env para que uma
             // mudança da origem se responda sem deploy — ver o docblock do provider.
             'turnstile_token' => (string) env('EPROC_CERTIDOES_TURNSTILE_TOKEN', 'nao-verificado'),
+            // 🔴 PROTOCOLO direto (etapa 1) — ato jurídico em nome do consultado, pela conta gov.br
+            // do dono. Contrato medido no envio real #7 (2026-09-29, pedido 2678909). Mesmo ligado,
+            // só vale com a sessão gov.br viva (`SessaoEprocGovbr`); desligar devolve o pedido à
+            // revenda sem deploy. Ver `docs/verticais/advocacia/certidoes-govbr-eproc.md` §4.2.3.
+            'protocolo_direto' => (bool) env('EPROC_CERTIDOES_PROTOCOLO_DIRETO', false),
         ],
 
         'tjrj_certidoes' => [

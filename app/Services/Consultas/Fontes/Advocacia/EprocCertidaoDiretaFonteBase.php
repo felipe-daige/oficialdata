@@ -5,21 +5,25 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
+use App\Services\Rpa\SessaoEprocGovbr;
+use App\Support\CertidaoBadge;
+use App\Support\Consultas\MunicipiosEprocTjsp;
 use App\Support\Documento;
+use App\Support\EmailPedidoCertidao;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Certidões do **eproc** conferidas POR NÓS — caminho de execução das três que ainda protocolam
- * pela revenda (`certidao_tjsp`, `certidao_tjsp_civel_2grau`, `certidao_tjsp_criminal_eproc`).
+ * Certidões do **eproc** pedidas e conferidas POR NÓS — caminho de execução das três que a revenda
+ * vendia (`certidao_tjsp`, `certidao_tjsp_civel_2grau`, `certidao_tjsp_criminal_eproc`).
  *
- * 🔴 **Esta família CONFERE e não PROTOCOLA, e a assimetria é o desenho, não uma etapa faltando.**
- * Baixar a certidão em `certidoes.tjsp.jus.br/certidao/download` é HTTP puro: quem tem o número do
- * pedido e o documento do titular recebe o PDF, sem login — medido em 2026-09-18 nos TRÊS pedidos
- * que a revenda protocolou (2502822 · 2515707 · 2488753), que baixaram por aqui. **Pedir** a
- * certidão é outra coisa: exige conta GOV.BR nível prata ou ouro a cada pedido, e essa frente não
- * existe (`docs/verticais/advocacia/certidoes-govbr-eproc.md`). Por isso
- * {@see self::protocoloPronto()} devolve `false` cravado: o cliente compra o mesmo card, a revenda
- * protocola como sempre, e só a conferência — R$ 0,20 do ciclo de R$ 0,52 — passa a ser nossa.
+ * **Conferir** (etapa 2) é HTTP puro: quem tem o número do pedido e o documento do titular baixa o
+ * PDF em `certidoes.tjsp.jus.br/certidao/download`, sem login — medido em 2026-09-18 nos três
+ * pedidos que a revenda protocolou (2502822 · 2515707 · 2488753). Por isso só `pronta()` basta.
+ *
+ * **Pedir** (etapa 1) exige a conta GOV.BR prata/ouro do dono, mantida pela sessão persistida.
+ * {@see self::protocoloPronto()} só abre com a trava `protocolo_direto` E a sessão viva; o contrato
+ * foi medido no envio real #7 (2026-09-29, pedido 2678909, emitido minutos depois) —
+ * `docs/verticais/advocacia/certidoes-govbr-eproc.md` §4.2.3. Sessão caída, a revenda protocola.
  *
  * 🔴 **Não é a família do SAJ com outro nome.** O TJSP tem dois acervos que não se enxergam, e os
  * próprios documentos mandam somar um com o outro. Ver {@see SajDistribuicaoDiretaFonteBase}, que é
@@ -138,10 +142,16 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
      * Também exige `pronta()`: sem o portal configurado e a chave liberada na vitrine, protocolar
      * não faz sentido — `CaminhoDiretoResolver::efetiva()` só troca a instância quando os dois
      * gates fecham juntos.
+     *
+     * 🔴 E exige a sessão gov.br VIVA ({@see SessaoEprocGovbr}, gravada pela manutenção de 20 em
+     * 20 min). Pedir é a única etapa que precisa de login; com a sessão caída, a direta devolveria
+     * `SESSAO_EXPIRADA` a todo cliente. Assim, sessão caída = a revenda protocola, sem deploy.
      */
     public function protocoloPronto(): bool
     {
-        return $this->pronta() && (bool) config('consultas.providers.eproc_certidoes.protocolo_direto', false);
+        return $this->pronta()
+            && (bool) config('consultas.providers.eproc_certidoes.protocolo_direto', false)
+            && SessaoEprocGovbr::viva($this->tribunal());
     }
 
     /**
@@ -156,7 +166,8 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
     {
         return filled(config('advocacia.email_solicitante'))
             && $this->documentoDe($alvo) !== ''
-            && $this->nomeDe($alvo) !== '';
+            && $this->nomeDe($alvo) !== ''
+            && $this->enderecoDe($alvo) !== null;
     }
 
     public function motivoIndisponivel(array $alvo): string
@@ -165,7 +176,7 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
             return 'O pedido direto ao eproc do TJSP ainda não foi liberado — esta certidão é solicitada pelo caminho pago.';
         }
 
-        return 'Falta nome ou documento do consultado para protocolar diretamente no eproc.';
+        return 'Falta nome, documento, UF ou município do consultado para protocolar diretamente no eproc.';
     }
 
     /**
@@ -182,6 +193,8 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
     {
         $documento = $this->documentoDe($alvo);
         $ehPf = Documento::ehCpf($documento);
+        // `aplicavelPara()` já barrou o alvo sem endereço; o `?? ''` só evita o erro de tipo.
+        $endereco = $this->enderecoDe($alvo) ?? ['estado' => '', 'municipio' => ''];
 
         $params = [
             // 🔴 Medido no envio real de 2026-09-22: `<select id="tipo_pessoa">` vem `disabled` no
@@ -206,28 +219,38 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
             // RADIO obrigatório em qualquer grau — ver docblock de `instanciaFormulario()`.
             'instancia' => $this->instanciaFormulario(),
             'finalidade' => (string) config('advocacia.eproc_certidoes.finalidade_padrao', 'Diligência'),
-            'email' => (string) config('advocacia.email_solicitante'),
+            // Um endereço por pedido (catch-all), como no SAJ: o TJSP manda "Pedido Aceito" e
+            // "Certidão gerada" para ele, e o ingestor reconhece a cópia pelo pedido em vez de
+            // jogá-la na quarentena. O provider devolve o endereço e ele fica na correlação.
+            'email' => EmailPedidoCertidao::gerar(),
             'endereco_nao_tem' => '1',
             // 🔴 Medido no mesmo envio: `pais_endereco` NÃO é dispensado por `endereco_nao_tem=1`
             // — "Favor escolher o país" voltou mesmo com ele marcado. `1` = BRASIL no select real;
-            // seguro por padrão porque hoje só protocolamos alvo nosso, sempre brasileiro.
+            // alvo sem UF/município brasileiro nem chega aqui (`aplicavelPara()`).
             'pais_endereco' => '1',
             // 🔴 Medido no envio seguinte: `estado_endereco`/`municipio_endereco` TAMBÉM não são
-            // dispensados por `endereco_nao_tem=1`. `municipio_endereco` é populado por AJAX
-            // (`GET /municipios/{estado}`) — SP = `35`, capital SÃO PAULO = `5347`, endereço da
-            // PRÓPRIA empresa (hoje só protocolamos alvo nosso; alvo de terceiro exigiria ler o
-            // endereço real dele, não este padrão).
-            'estado_endereco' => '35',
-            'municipio_endereco' => '5347',
+            // dispensados por `endereco_nao_tem=1`. E o pedido sai sob `declaracaoVeracidadeDados`:
+            // o endereço é o do ALVO, lido de UF + município — ver `MunicipiosEprocTjsp`.
+            'estado_endereco' => $endereco['estado'],
+            'municipio_endereco' => $endereco['municipio'],
             'declaracaoLGPD' => '1',
             'declaracaoVeracidadeDados' => '1',
-            // 🔴 Lidos no HTML real do formulário (envio #6, 2026-09-23): existem, não têm valor
-            // default, e nenhum erro de validação visto até aqui os exigiu — mas um navegador real
-            // SEMPRE manda os 3 (vazios). Mandamos também, por fidelidade ao POST real, em vez de
-            // simplesmente omitir a chave (que é o que um `fetch` cru faz por padrão).
-            'certidao_terceiros' => '',
-            'oldIdMunicipio' => '',
-            'firstLoad' => '',
+            // 🔴 Lido no JS do formulário real em 2026-09-29 (GET autenticado, nenhum ato): sem o
+            // botão "Solicitar Certidão para outra pessoa", `nome`/`cpf` vêm TRAVADOS no titular
+            // do gov.br e `tipo_pessoa` não sai de PF. O botão grava `.val(true)` — a STRING
+            // "true". Os envios #1–#6 mandavam `''` junto de PJ, combinação que navegador nenhum
+            // produz: candidato mais forte para o 500 dos envios #5/#6. Todo alvo nosso é
+            // terceiro (a conta gov.br é do dono da casa, não do consultado).
+            'certidao_terceiros' => 'true',
+            // Os dois hidden que o JS da página preenche antes de qualquer submit: `firstLoad` no
+            // init e `oldIdMunicipio` ao escolher o município.
+            'oldIdMunicipio' => $endereco['municipio'],
+            'firstLoad' => '1',
+            // Texto vazio viaja vazio. `outros_dados_endereco` NÃO entra: `endereco_nao_tem` o
+            // desabilita, e campo desabilitado não é submetido.
+            'telefone' => '',
+            // O botão de submit tem nome — navegador manda o botão clicado.
+            'enviar' => 'Enviar',
         ];
 
         if ($ehPf) {
@@ -246,6 +269,23 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
+        // Etapa 1 aceita: o pedido existe no tribunal e a certidão ainda vai ser baixada.
+        if ($status === 'sucesso') {
+            $numero = $this->texto($raw['data'][0]['numero_pedido'] ?? null);
+
+            return [
+                $this->chave() => [
+                    'status' => CertidaoBadge::STATUS_EM_ANDAMENTO,
+                    'certidao_codigo' => $numero !== '' ? $numero : null,
+                    'emissao_data' => null,
+                    'data_validade' => null,
+                    'mensagem' => 'Certidão solicitada ao '.strtoupper($this->tribunal())
+                        .' no sistema eproc. Você será avisado quando ela estiver disponível.',
+                ],
+                'consultas_realizadas' => [$this->chave()],
+            ];
+        }
+
         if ($status === 'nao_aplicavel') {
             return [
                 $this->chave() => [
@@ -260,16 +300,20 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
     }
 
     /**
-     * A correlação do pedido, quando ele nasce por aqui — hoje nunca, porque não protocolamos.
-     *
-     * Fica declarada porque o contrato de 2 etapas a exige e porque o dia em que o GOV.BR abrir,
-     * é este o campo que a tela de resultado devolve.
+     * A correlação do pedido protocolado por aqui: o `Número do Pedido` da tela de sucesso, mais o
+     * endereço de e-mail do pedido — `CertidaoEmailIngestor` casa a cópia do tribunal por ele.
      */
     public function extrairCorrelacao(array $data): array
     {
         $numero = $this->texto($data['numero_pedido'] ?? null);
 
-        return $numero === '' ? [] : ['numero_pedido' => $numero];
+        if ($numero === '') {
+            return [];
+        }
+
+        $email = strtolower($this->texto($data['email_envio'] ?? null));
+
+        return $email !== '' ? ['numero_pedido' => $numero, 'email_envio' => $email] : ['numero_pedido' => $numero];
     }
 
     /**
@@ -352,7 +396,9 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
 
     public function prazoInicialMinutos(): int
     {
-        return (int) config('advocacia.eproc_certidoes.prazo_inicial_min', 15);
+        // Medido no envio real #7 (2026-09-29): o e-mail "Certidão n. 2678909 gerada" chegou 5 s
+        // depois do protocolo.
+        return (int) config('advocacia.eproc_certidoes.prazo_inicial_min', 1);
     }
 
     public function intervaloVerificacaoMinutos(int $tentativa): int
@@ -426,6 +472,12 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
     private function documentoDe(array $alvo): string
     {
         return Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''));
+    }
+
+    /** @return array{estado: string, municipio: string}|null */
+    private function enderecoDe(array $alvo): ?array
+    {
+        return MunicipiosEprocTjsp::endereco($this->texto($alvo['uf'] ?? null), $this->texto($alvo['municipio'] ?? null));
     }
 
     private function nomeDe(array $alvo): string

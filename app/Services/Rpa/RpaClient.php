@@ -134,7 +134,8 @@ class RpaClient
      * idempotente. Timeout maior que os outros (GET do formulário + POST do envio, sequencial).
      *
      * 🔴 A resposta NÃO traz um veredito de sucesso/erro — ver `docker/rpa/src/tjsp-eproc/login.js`.
-     * Quem chama recebe `http`/`amostraResposta` crus até o contrato real ser medido.
+     * Vêm `respostaOrigem`/`amostraResposta` crus, e quem classifica é o `EprocCertidoesProvider`
+     * (contrato medido no envio real #7, 2026-09-29).
      */
     public function protocolarEproc(string $tribunal, array $campos): array
     {

@@ -115,6 +115,13 @@ navegador.** Recusa muda (mesma página de volta, sem mensagem) é sintoma de co
 quanto de bloqueio. O contrário também existe — no CJF a borda F5 recusou o MESMO POST por HTTP e só
 o Chrome passou —, então a conclusão sai da medição com corpo completo, nunca da primeira recusa.
 
+🔴 **O corpo do navegador inclui o que o JS da página escreve ANTES do submit** — e o HTML estático
+não mostra. No eproc do TJSP (2026-09-29) seis envios reais bateram em validação e depois em `500`
+porque o hidden `certidao_terceiros` nasce vazio e só o botão *"Solicitar para outra pessoa"* grava
+`"true"` nele; sem isso o servidor espera o titular logado. Ler os handlers (`.val(...)`,
+`prop('disabled')`) do `<script>` inline antes do 1º envio: campo desabilitado não viaja, hidden
+preenchido por JS viaja, e botão de submit com `name` também viaja.
+
 ---
 
 ## Fase 1 — Sessão, o recurso mais caro

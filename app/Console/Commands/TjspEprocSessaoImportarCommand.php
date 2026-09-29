@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
+use App\Services\Rpa\SessaoEprocGovbr;
 use Illuminate\Console\Command;
 
 /** @see docs/verticais/advocacia/certidoes-govbr-eproc.md §3.4 */
@@ -71,6 +72,8 @@ class TjspEprocSessaoImportarCommand extends Command
             return self::FAILURE;
         }
 
+        // Já libera o protocolo direto — sem isto a revenda seguiria pedindo até a próxima manutenção.
+        SessaoEprocGovbr::registrarViva($tribunal, $r['sessao']['expiraEm'] ?? null);
         $this->info('Sessão importada e conferida: '.strtoupper($tribunal).'.');
         $this->line('Vence em: '.($r['sessao']['expiraEm'] ?? '?').'. Manutenção agendada a cada 20 minutos.');
 

@@ -17,6 +17,9 @@ it('importa pelo CDP local sem enviar senha nem cookies em argumento', function 
 
     $this->artisan('tjsp-eproc:sessao-importar', ['--tribunal' => 'tjsc', '--porta' => '9222'])
         ->expectsOutputToContain('Sessão importada e conferida: TJSC')->assertSuccessful();
+    // Importar já libera o protocolo direto — sem esperar a próxima manutenção.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-20T00:30:00Z'));
+    expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsc'))->toBeTrue();
     Http::assertSent(fn ($r) => $r->url() === 'http://rpa:3000/tjsp-eproc/sessao/importar'
         && $r->hasHeader('Authorization', 'Bearer token-de-teste')
         && $r->data() === ['tribunal' => 'tjsc', 'porta' => 9222]);
@@ -152,4 +155,36 @@ it('scheduler mantém intervalo de 20 minutos, lock menor que o intervalo e roda
         // background que morre no meio (recreate de container) some sem log — foi o que matou a
         // sessão do TJSP no mesmo dia. Inline garante 1 linha de log sempre, sucesso ou falha.
         ->and($evento->runInBackground)->toBeFalse();
+});
+
+it('🔴 a manutenção grava o estado da sessão que o protocolo direto consulta', function () {
+    // `protocoloPronto()` das certidões eproc lê este estado: sessão caída devolve o protocolo à
+    // revenda em vez de mandar o cliente para um `fatal` certo.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-29T09:00:00Z'));
+    Http::fakeSequence()
+        ->push(['estado' => 'SUCESSO', 'sessao' => ['expiraEm' => '2026-09-29T10:00:00.000Z']])
+        ->push(['estado' => 'FALHA', 'codigo' => 'SESSAO_EXPIRADA'], 500);
+
+    $this->artisan('tjsp-eproc:sessao-manter')->assertFailed();
+
+    expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsp'))->toBeTrue()
+        ->and(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsc'))->toBeFalse();
+
+    // A janela declarada vale sozinha: sem nova manutenção, a sessão morre na hora em que expira
+    // (com folga), mesmo que ninguém a marque caída.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-29T09:57:00Z'));
+    expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsp'))->toBeFalse();
+});
+
+it('RPA fora do ar não apaga o estado conhecido da sessão, e jar ausente é sessão morta', function () {
+    \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjsp', now()->addHour()->toIso8601String());
+    Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('recusou'));
+    $this->artisan('tjsp-eproc:sessao-manter', ['--tribunal' => 'tjsp'])->assertFailed();
+    expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsp'))->toBeTrue();
+
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    Http::preventStrayRequests();
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'semSessao' => true])]);
+    $this->artisan('tjsp-eproc:sessao-manter', ['--tribunal' => 'tjsp'])->assertSuccessful();
+    expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsp'))->toBeFalse();
 });

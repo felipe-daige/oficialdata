@@ -146,14 +146,14 @@ $fontesPublicasValidadas = [
     // caminho próprio: pedido 10678723 → certidão 596652, NEGATIVA, com o PDF aberto e conferido.
     'certidao_tjms',
     'certidao_tjms_direta',
-    // As 3 do EPROC do TJSP, liberadas em 2026-09-18 (pendência #38) — e SÓ para a CONFERÊNCIA.
+    // As 3 do EPROC do TJSP, liberadas em 2026-09-18 (pendência #38) para a CONFERÊNCIA.
     //
-    // 🔴 A assimetria é o desenho: `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem
-    // tem o número do pedido e o documento do titular, sem login e sem captcha efetivo — provado
-    // nos TRÊS pedidos que a REVENDA protocolou (2502822, 2515707 e 2488753), baixados por nós e
-    // lidos campo a campo. PROTOCOLAR, ali, exige conta GOV.BR prata/ouro por pedido, que é frente
-    // própria (`certidoes-govbr-eproc.md`) e não existe: `protocoloPronto()` é `false` cravado nas
-    // três, então a etapa 1 continua saindo pela revenda, intocada.
+    // `certidoes.tjsp.jus.br/certidao/download` entrega o PDF a quem tem o número do pedido e o
+    // documento do titular, sem login e sem captcha efetivo — provado nos TRÊS pedidos que a
+    // REVENDA protocolou (2502822, 2515707 e 2488753). PROTOCOLAR exige a conta GOV.BR prata/ouro
+    // do dono, e tem gate próprio além desta liberação: `eproc_certidoes.protocolo_direto` + sessão
+    // gov.br viva (`protocoloPronto()`, contrato medido em 2026-09-29, `certidoes-govbr-eproc.md`
+    // §4.2.3). Sem os dois, a etapa 1 sai pela revenda.
     //
     // Efeito no ciclo: R$ 0,52 → R$ 0,28 por certidão (some o `obter-cert-1grau` de R$ 0,24).
     // Saída de emergência: tirar daqui + `config:cache` devolve a conferência à revenda, sem deploy.

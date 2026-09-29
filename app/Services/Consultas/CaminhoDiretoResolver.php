@@ -94,12 +94,12 @@ class CaminhoDiretoResolver
         // TJMS (2026-09-11): o MESMO produto SAJ, com chave de captcha própria e modelos 91–95.
         // A vendida cobre só o cível, e é o que o caminho direto cobre.
         'certidao_tjms' => 'certidao_tjms_direta',
-        // TJSP, as 3 certidões do EPROC (2026-09-18, pendência #38). 🔴 Estas entram no mapa com
-        // uma assimetria que as anteriores não têm: a direta CONFERE e **não protocola**. Baixar em
+        // TJSP, as 3 certidões do EPROC (2026-09-18, pendência #38). Baixar em
         // `certidoes.tjsp.jus.br` é HTTP público (provado nos pedidos 2502822, 2515707 e 2488753,
-        // que a revenda protocolou e que baixaram por aqui); pedir exige conta GOV.BR prata/ouro,
-        // que é frente própria. `protocoloPronto()` é `false` cravado nas três, então `efetiva()`
-        // nunca troca a instância do protocolo e só `conferenteDaEtapa2()` age.
+        // que a revenda protocolou), então `conferenteDaEtapa2()` age só com `pronta()`. Pedir exige
+        // a conta GOV.BR prata/ouro do dono: `protocoloPronto()` exige a trava
+        // `eproc_certidoes.protocolo_direto` E a sessão gov.br viva — sessão caída, `efetiva()`
+        // mantém a revenda no protocolo (contrato medido em 2026-09-29, pedido 2678909).
         'certidao_tjsp' => 'certidao_tjsp_direta',
         'certidao_tjsp_civel_2grau' => 'certidao_tjsp_civel_2grau_direta',
         'certidao_tjsp_criminal_eproc' => 'certidao_tjsp_criminal_eproc_direta',
