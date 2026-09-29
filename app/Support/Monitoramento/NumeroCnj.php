@@ -57,6 +57,58 @@ final class NumeroCnj
         return preg_match('/\d/', $valor) ? mb_substr($valor, 0, 40) : null;
     }
 
+    /**
+     * O que o PRÓPRIO número diz do processo — mesmo onde não há cobertura.
+     *
+     * O número CNJ carrega justiça (`J`), tribunal (`TR`), ano e unidade de origem (`OOOO`); o do TCU
+     * carrega o ano. Mostrar isso no modal de "ainda não cobrimos" é o que deixa o cliente decidir se
+     * pede a cobertura, em vez de olhar um número mudo.
+     *
+     * @return list<array{rotulo:string,valor:string}>
+     */
+    public static function identificar(string $numero): array
+    {
+        $d = preg_replace('/\D/', '', $numero) ?? '';
+
+        if (strlen($d) === 20 && self::dvValido($d)) {
+            $segmento = $d[13].'.'.substr($d, 14, 2);
+            $origem = substr($d, 16, 4);
+
+            return array_values(array_filter([
+                ['rotulo' => 'Justiça', 'valor' => self::JUSTICAS[$d[13]] ?? 'Não identificada'],
+                ['rotulo' => 'Tribunal', 'valor' => TribunalCnj::sigla($segmento)],
+                ['rotulo' => 'Estado / jurisdição', 'valor' => TribunalCnj::descricao($segmento)],
+                ['rotulo' => 'Ano de ajuizamento', 'valor' => substr($d, 9, 4)],
+                // `0000` é a competência originária do próprio tribunal (ação que nasce no 2º grau).
+                ['rotulo' => 'Unidade de origem', 'valor' => $origem === '0000' ? 'Competência originária do tribunal' : 'Código '.$origem],
+            ]));
+        }
+
+        // TCU: `NNN.NNN/AAAA-D` (ex.: 015.398/2002-5, lista de contas irregulares).
+        if (preg_match('/^\d{3}\.\d{3}\/(\d{4})-\d$/', trim($numero), $m)) {
+            return [
+                ['rotulo' => 'Órgão', 'valor' => 'TCU — Tribunal de Contas da União'],
+                ['rotulo' => 'Natureza', 'valor' => 'Processo administrativo de controle externo (não é judicial)'],
+                ['rotulo' => 'Ano de autuação', 'valor' => $m[1]],
+            ];
+        }
+
+        return [['rotulo' => 'Órgão', 'valor' => 'Não identificado pelo número']];
+    }
+
+    /** Segmento `J` do número CNJ (Res. CNJ 65/2008, art. 1º, § 4º). */
+    private const JUSTICAS = [
+        '1' => 'Supremo Tribunal Federal',
+        '2' => 'Conselho Nacional de Justiça',
+        '3' => 'Superior Tribunal de Justiça',
+        '4' => 'Justiça Federal',
+        '5' => 'Justiça do Trabalho',
+        '6' => 'Justiça Eleitoral',
+        '7' => 'Justiça Militar da União',
+        '8' => 'Justiça Estadual',
+        '9' => 'Justiça Militar Estadual',
+    ];
+
     /** DV = 98 − (NNNNNNN AAAA J TR OOOO 00 mod 97). */
     public static function dvValido(string $digitos): bool
     {

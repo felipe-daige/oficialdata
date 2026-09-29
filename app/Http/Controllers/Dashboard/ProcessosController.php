@@ -1477,6 +1477,8 @@ class ProcessosController extends Controller
             'numero_formatado' => $tribunal !== null ? Processo::formatarNumero($numero) : ($bruto !== '' ? $bruto : null),
             'tribunal' => $tribunal,
             'tribunal_sigla' => $tribunal !== null ? TribunalCnj::sigla($tribunal) : null,
+            // O que o número diz do processo, com ou sem cobertura (justiça, tribunal, estado, ano).
+            'identificacao' => $bruto !== '' ? \App\Support\Monitoramento\NumeroCnj::identificar($bruto) : [],
             // Vínculo do processo com a mesma parte do card — o `monitorar()` confere a posse de novo.
             'cliente_id' => $parte instanceof Cliente ? $parte->id : null,
             'participante_id' => $parte instanceof Participante ? $parte->id : null,

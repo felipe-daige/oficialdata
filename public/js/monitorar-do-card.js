@@ -124,9 +124,29 @@
             esc(rotulo) + '</a>';
     }
 
+    // Ficha do processo: o que o número diz (servidor) + o que a linha do card já trazia. Aparece
+    // COM ou SEM cobertura — é o que deixa o cliente decidir se pede a cobertura.
+    function ficha(d) {
+        var vistos = {};
+        var campos = [].concat(d.identificacao || [], d.campos_linha || []).filter(function (c) {
+            var chave = String(c.rotulo || '').toLowerCase();
+            if (!c.valor || vistos[chave]) return false;
+            vistos[chave] = true;
+            return true;
+        });
+        if (!campos.length) return '';
+
+        return '<dl class="mb-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded border border-gray-100 bg-gray-50 px-3 py-2.5 sm:grid-cols-2">' +
+            campos.map(function (c) {
+                return '<div class="min-w-0"><dt class="text-sm font-medium text-gray-600">' + esc(c.rotulo) + '</dt>' +
+                    '<dd class="mt-0.5 break-words text-sm font-medium text-gray-900">' + esc(c.valor) + '</dd></div>';
+            }).join('') +
+            '</dl>';
+    }
+
     function blocoProcesso(d) {
         var p = d.processo || {};
-        var titulo = '<h3 class="text-sm font-semibold text-gray-900">Monitorar este processo</h3>';
+        var titulo = ficha(d) + '<h3 class="text-sm font-semibold text-gray-900">Monitorar este processo</h3>';
 
         if (p.ja_monitorado && p.processo_id) {
             return cartao(titulo +
@@ -304,6 +324,11 @@
             }
 
             var d = r.json;
+            try {
+                d.campos_linha = JSON.parse(botaoCard.getAttribute('data-campos') || '[]');
+            } catch (_) {
+                d.campos_linha = [];
+            }
             corpo.innerHTML = foco === 'processo' ? blocoProcesso(d) : blocoVigilancia(d);
 
             var sel = corpo.querySelector('[data-destino]');

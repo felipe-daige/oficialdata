@@ -1902,6 +1902,39 @@ class ResultadoDetalhePresenter
      * entrada. O que o botão pode oferecer (cobertura, preço, vigilância) NÃO é decidido aqui: a
      * prévia pergunta às fontes na hora do clique, e o card fica barato de montar.
      */
+    /**
+     * Os outros campos da linha (UF, município, classe, acórdão…) para o modal do botão — lidos da
+     * gramática que o próprio presenter escreve (`camposEmLinha`: `Rótulo: valor · …`). O número
+     * fica de fora: ele já é o título do modal.
+     *
+     * @return list<array{rotulo:string,valor:string}>
+     */
+    private function camposDaLinha(string $linha): array
+    {
+        $campos = [];
+
+        foreach (preg_split('/\s+[·;]\s+/u', $linha) ?: [] as $segmento) {
+            if (! preg_match('/^([^:]{1,60}):\s*(.+)$/u', trim($segmento), $m)) {
+                continue;
+            }
+
+            $rotulo = trim($m[1]);
+            $valor = trim($m[2]);
+
+            if ($valor === '' || preg_match('/^(n[ºo°]\s*(do\s+)?)?processo$/iu', $rotulo)) {
+                continue;
+            }
+
+            $campos[] = ['rotulo' => $rotulo, 'valor' => mb_substr($valor, 0, 160)];
+
+            if (count($campos) === 8) {
+                break;
+            }
+        }
+
+        return $campos;
+    }
+
     private function comProcessosMonitoraveis(array $bloco, ConsultaResultado $resultado): array
     {
         if (($bloco['chave'] ?? null) === 'cadastro') {
@@ -1924,6 +1957,7 @@ class ResultadoDetalhePresenter
                         'numero_formatado' => \App\Models\Processo::formatarNumero($numero),
                         'cnj' => true,
                         'resultado_id' => $resultado->getKey(),
+                        'campos' => $this->camposDaLinha($linha),
                     ];
 
                     continue;
@@ -1940,6 +1974,7 @@ class ResultadoDetalhePresenter
                         'numero_formatado' => $rotulado,
                         'cnj' => false,
                         'resultado_id' => $resultado->getKey(),
+                        'campos' => $this->camposDaLinha($linha),
                     ];
                 }
             }

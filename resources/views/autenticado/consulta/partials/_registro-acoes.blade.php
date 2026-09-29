@@ -17,6 +17,7 @@
                     data-foco="processo"
                     data-numero="{{ $processoRegistro['numero'] }}"
                     data-numero-formatado="{{ $processoRegistro['numero_formatado'] ?? $processoRegistro['numero'] }}"
+                    data-campos="{{ json_encode($processoRegistro['campos'] ?? [], JSON_UNESCAPED_UNICODE) }}"
                     @if(! empty($processoRegistro['resultado_id'])) data-resultado-id="{{ $processoRegistro['resultado_id'] }}" @endif
                     onclick="window.monitorarDoCard ? window.monitorarDoCard(this) : (window.location.href = '/app/processos')"
                     class="inline-flex min-h-10 items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-semibold hover:underline"

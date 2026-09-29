@@ -67,6 +67,7 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 | Modal | `public/js/monitorar-do-card.js`, carregado no LAYOUT (o card também chega por AJAX em perfil/clearance/EFD) — esqueleto do `modal-painel`, as duas opções lado a lado |
 | Confirmação | `/app/processos/monitorar` e `/app/vigilancia`, ambos com `preco_confirmado`. **A vigilância passou a aceitar `preco_confirmado`** (opcional; a tela de vigilância não manda) e devolve 409 quando o preço mudou |
 | Pedir cobertura | `suporte_url` da prévia: WhatsApp **comercial** (`support.comercial_whatsapp_url` — pedido de cobertura não é defeito, `config/support.php`) com o pedido já escrito (processo, órgão, parte). Aparece no processo não coberto e no rodapé da vigilância. O pedido é o sinal de qual tribunal abrir primeiro |
+| Ficha do processo | Topo do modal processual, COM ou SEM cobertura: `identificacao` da prévia (`NumeroCnj::identificar` — CNJ: justiça, tribunal, estado, ano, unidade de origem; TCU: órgão, natureza, ano) + `campos` da própria linha (`ResultadoDetalhePresenter::camposDaLinha`: UF, município, classe, vara…, até 8, via `data-campos`) |
 | Testes | `tests/Feature/Monitoramento/MonitorarDoCardTest.php` (13) |
 
 - Grau: o número CNJ não diz a instância. A prévia e a vigilância usam 1º grau, como `TribunalRouter::resolver()`.
@@ -109,3 +110,5 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
   tribunais cobertos por documento. 13 testes.
 - **2026-09-29** — Botão "Pedir cobertura ao suporte" (WhatsApp comercial, mensagem pronta) onde não
   cobrimos: o que falta pode ser aberto sob demanda.
+- **2026-09-29** — Ficha do processo no modal (justiça, tribunal, estado, ano + campos da linha),
+  exibida mesmo sem cobertura.

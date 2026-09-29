@@ -117,6 +117,9 @@ test('linha com numero CNJ sai ESTRUTURADA e a do TCU sai marcada como nao CNJ',
         ->and($lista['processos'])->not->toHaveKey(1)
         ->and($lista['vigilancia_resultado_id'])->toBe(99);
 
+    // Os outros campos da linha vão junto para o modal, sem o próprio número.
+    expect($lista['processos'][0]['campos'])->toBe([['rotulo' => 'Classe', 'valor' => 'Apelação']]);
+
     $tcu = $blocos['tcu_contas_irregulares']['listas'][0];
     expect($tcu['processos'][0]['numero'])->toBe('015.398/2002-5')
         ->and($tcu['processos'][0]['cnj'])->toBeFalse()
@@ -167,6 +170,10 @@ test('tribunal nao coberto devolve o motivo e o portal oficial, e a vigilancia o
         ->assertJsonPath('processo.coberto', false)
         ->assertJsonPath('vigilancia.sugerido', null)
         ->assertJsonPath('vigilancia.tribunal_do_processo_coberto', false)
+        // Tribunal fora da cobertura continua identificado: justiça, sigla, estado, ano.
+        ->assertJsonPath('identificacao.0.valor', 'Justiça Estadual')
+        ->assertJsonPath('identificacao.1.valor', 'TJBA')
+        ->assertJsonPath('identificacao.3.valor', '2024')
         ->assertJsonStructure(['processo' => ['motivo', 'portal_oficial_url'], 'vigilancia' => ['destinos']]);
 });
 
@@ -191,6 +198,10 @@ test('processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigi
         ->and(rawurldecode($url))->toContain('015.398/2002-5')
         ->and(rawurldecode($url))->toContain('Acme Ltda')
         ->and($url)->not->toContain(config('support.whatsapp_url'));
+
+    // Mesmo sem cobertura, o modal diz o que o número revela.
+    expect(collect($r->json('identificacao'))->pluck('valor', 'rotulo')->all())
+        ->toMatchArray(['Órgão' => 'TCU — Tribunal de Contas da União', 'Ano de autuação' => '2002']);
 
     expect($r->json('processo.motivo'))->toContain('TCU')
         ->and(collect($r->json('vigilancia.destinos'))->pluck('tribunal'))->toContain('8.26');
