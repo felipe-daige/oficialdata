@@ -12,8 +12,7 @@ use Illuminate\Http\Request;
  *
  * O formulário público é anônimo, então aceitar é decisão humana: conferir que o nome pedido é
  * pessoa física daquele CNPJ e que o pedido faz sentido, e responder ao e-mail informado em até 15
- * dias. ⚠️ Responder é fora daqui — e hoje `@oficialdata.com.br` NÃO recebe e-mail (sem MX em
- * 2026-09-28): a resposta tem de sair de uma caixa que funcione.
+ * dias. A resposta ao titular sai por e-mail, fora desta tela.
  * Gate: EnsureAdmin na rota. docs/produtos/consulta-publica/README.md.
  */
 class AdminRemocoesLgpdController extends Controller

@@ -299,8 +299,7 @@ DNS, qualquer um fura o limite por IP escrevendo "Googlebot".
 operador. O pedido só aceita um sócio PF que está na página daquele CNPJ. Aceito, o nome sai da
 página e dos exports, e a página diz "N sócio(s) oculto(s) a pedido do titular" em vez de fingir
 quadro completo. O corte casa por nome canônico dentro do CNPJ — a página não tem CPF para casar.
-Prazo legal de resposta: 15 dias (a tela do admin marca o vencido). ⚠️ Em 2026-09-28
-`oficialdata.com.br` **não tinha MX**: a resposta ao titular tem de sair de uma caixa que recebe.
+Prazo legal de resposta: 15 dias (a tela do admin marca o vencido); a resposta sai por e-mail.
 
 Testes: `tests/Unit/Rfb/ImportadorCnpjIndexavelTest.php`, `tests/Feature/Landing/SitemapEmpresasTest.php`,
 `ConsultaPublicaRastreamentoTest.php`, `RemocaoSocioPublicoTest.php`, `tests/Feature/Cache/LimparCacheVencidoTest.php`.
