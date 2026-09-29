@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-09-29
 owner: OficialData
 tags: [plataforma, camada-consultas, sancao, integridade, tcu, cgu, portal-transparencia, ibama, pgfn]
 ---
@@ -413,3 +413,8 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
   ~5,7 s em cada um e só às vezes serve o 2º do cache, então em série a consulta oscilava entre
   5,8 e 11,4 s; em paralelo, 5,7–5,8 s em 3 CNPJs frios, com o PDF. Testes da consolidada passam
   a responder pelo `Accept` (ordem de requisição concorrente não é garantida).
+- **2026-09-29** — E2E real (lote 792, CNPJ + CPF): `certidao_tcu`, `tcu_cni_inidoneo` e
+  `tcu_cni_inabilitado` entregaram Negativa com o PDF OFICIAL (14,8 KB / ~10,7 KB) e código de
+  controle nas CNI, R$ 0. 🔴 **A família TCU NÃO está fechada:** `tcu_cnp` (`tcu/cnp`) segue na
+  InfoSimples e cobrou 2 chamadas no mesmo lote (R$ 0,38) — é a única do TCU sem caminho próprio
+  (linha da §3: o WAF barrou o teste ao vivo; conferir de dentro da rede antes de codar).
