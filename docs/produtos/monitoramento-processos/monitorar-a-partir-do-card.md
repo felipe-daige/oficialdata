@@ -61,14 +61,15 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 |---|---|
 | Número CNJ no texto, com **dígito verificador** (mod 97) | `App\Support\Monitoramento\NumeroCnj::extrair()` — 20 dígitos que não fecham o DV (matrícula, protocolo) e número do TCU não viram botão |
 | Número estruturado por linha | `ResultadoDetalhePresenter::comProcessosMonitoraveis()` — passo FINAL do `blocos()`, não por construtor: `listas[i].processos[j] = {numero, numero_formatado, resultado_id}` (esparso, alinhado a `linhas`). Toda fonte que lista processo ganha o botão sem código novo |
-| Botão | `_registro-acoes.blade.php` (recebe `processoRegistro` de `detalhe-blocos`), `onclick` inline |
-| Prévia | `POST /app/processos/opcoes-do-card` (`ProcessosController::opcoesDoCard`) — `numero` + `resultado_id`; alvo lido do resultado com posse no WHERE (404 se alheio). `processo` = a própria resposta de `verificarCobertura`; `vigilancia` = `cobreDestinoPorDocumento` + `precoMensal` da cadência padrão + `ja_ativa` |
+| Botões | **"Cotar monitoramento processual"** por linha com processo (`_registro-acoes.blade.php`, recebe `processoRegistro`) e **"Cotar monitoramento de partes"** UMA vez por lista (`detalhe-blocos`, `vigilancia_resultado_id`) — a vigilância é do alvo, não da linha. `onclick` inline; cada um abre só a sua oferta |
+| Processo fora do CNJ | `NumeroCnj::rotulado()` lê o campo `Processo:` (TCU `015.398/2002-5`): a linha ganha o botão com `cnj: false`, e a prévia responde "ainda não acompanhamos esse órgão". Decisão do dono em 2026-09-29, a partir do lote 795 — sem isso o card do TCU ficava sem saída nenhuma |
+| Prévia | `POST /app/processos/opcoes-do-card` (`ProcessosController::opcoesDoCard`) — `numero` + `resultado_id`; alvo lido do resultado com posse no WHERE (404 se alheio). `numero` opcional (atalho de partes). `processo` = a própria resposta de `verificarCobertura`; `vigilancia.destinos` = TODOS os pares tribunal × instância de `coberturaPorDocumento()`, cada um com `precoMensal` da cadência padrão e `ja_ativa`; `sugerido` = o tribunal do processo (1º grau) quando está entre eles |
 | Modal | `public/js/monitorar-do-card.js`, carregado no LAYOUT (o card também chega por AJAX em perfil/clearance/EFD) — esqueleto do `modal-painel`, as duas opções lado a lado |
 | Confirmação | `/app/processos/monitorar` e `/app/vigilancia`, ambos com `preco_confirmado`. **A vigilância passou a aceitar `preco_confirmado`** (opcional; a tela de vigilância não manda) e devolve 409 quando o preço mudou |
 | Testes | `tests/Feature/Monitoramento/MonitorarDoCardTest.php` (11) |
 
 - Grau: o número CNJ não diz a instância. A prévia e a vigilância usam 1º grau, como `TribunalRouter::resolver()`.
-- Medido em prod (leitura, 2026-09-29): botão aparece em TJMG eproc, TJSP e-SAJ, TJMS e-SAJ e CEAT/TRT; no TRT a vigilância volta "só pelo número", como deve.
+- Medido em prod (leitura, 2026-09-29): botão aparece em TJMG eproc, TJSP e-SAJ, TJMS e-SAJ e CEAT/TRT; no TRT não há `sugerido` e a tela avisa que ali não se vigia por documento. Lote 795 (TCU): processual explica o órgão, partes oferece 25 destinos.
 
 ## Fora de escopo / depois
 
@@ -102,3 +103,6 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
   vigilância juntos.
 - **2026-09-29** — Implementado (presenter, prévia, botão, modal, `preco_confirmado` na vigilância).
   11 testes verdes. Pendente: conferência visual do modal no navegador.
+- **2026-09-29** — Dois botões ("Cotar monitoramento processual" por linha, "Cotar monitoramento de
+  partes" por lista), processo não-CNJ (TCU) também ganha botão, vigilância escolhe entre todos os
+  tribunais cobertos por documento. 13 testes.

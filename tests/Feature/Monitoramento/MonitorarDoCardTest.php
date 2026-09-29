@@ -83,11 +83,15 @@ test('extrai o numero CNJ formatado ou cru e confere o digito verificador', func
         ->and(NumeroCnj::extrair('Processo: 015.398/2002-5 · Acórdão: 1234/2005'))->toBeNull()
         // Número maior (chave de NF-e, 44 dígitos) não pode ser fatiado em processo.
         ->and(NumeroCnj::extrair('Chave: 35200114200166000187550010000000071000000079'))->toBeNull();
+
+    expect(NumeroCnj::rotulado('Processo: 015.398/2002-5 · Acórdão: 1386/2010-PL · UF: SP'))->toBe('015.398/2002-5')
+        ->and(NumeroCnj::rotulado('Processo: sem número · Classe: Outro'))->toBeNull()
+        ->and(NumeroCnj::rotulado('Nº do processo administrativo: 123'))->toBeNull();
 });
 
 // ── Presenter ───────────────────────────────────────────────────────────────────────────────
 
-test('linha com numero CNJ sai com o numero ESTRUTURADO e a do TCU nao', function () {
+test('linha com numero CNJ sai ESTRUTURADA e a do TCU sai marcada como nao CNJ', function () {
     $resultado = new ConsultaResultado(['resultado_dados' => [
         'tjsp_segundo_grau' => [
             'status_consulta' => 'SUCESSO',
@@ -109,9 +113,14 @@ test('linha com numero CNJ sai com o numero ESTRUTURADO e a do TCU nao', functio
     expect($lista['processos'][0]['numero'])->toBe($this->numero)
         ->and($lista['processos'][0]['numero_formatado'])->toBe('0041913-62.2006.8.26.0224')
         ->and($lista['processos'][0]['resultado_id'])->toBe(99)
-        ->and($lista['processos'])->not->toHaveKey(1);
+        ->and($lista['processos'][0]['cnj'])->toBeTrue()
+        ->and($lista['processos'])->not->toHaveKey(1)
+        ->and($lista['vigilancia_resultado_id'])->toBe(99);
 
-    expect($blocos['tcu_contas_irregulares']['listas'][0]['processos'] ?? [])->toBe([]);
+    $tcu = $blocos['tcu_contas_irregulares']['listas'][0];
+    expect($tcu['processos'][0]['numero'])->toBe('015.398/2002-5')
+        ->and($tcu['processos'][0]['cnj'])->toBeFalse()
+        ->and($tcu['vigilancia_resultado_id'])->toBe(99);
 });
 
 // ── Prévia ──────────────────────────────────────────────────────────────────────────────────
@@ -130,11 +139,13 @@ test('previa devolve as DUAS opcoes quando o tribunal cobre e nada cobra', funct
         ->assertJsonPath('processo.coberto', true)
         ->assertJsonPath('processo.ja_monitorado', false)
         ->assertJsonPath('vigilancia.disponivel', true)
-        ->assertJsonPath('vigilancia.ja_ativa', false)
+        ->assertJsonPath('vigilancia.sugerido', '8.26|1')
         ->assertJsonPath('vigilancia.alvo', 'participante:'.$resultado->participante_id)
         ->assertJsonPath('vigilancia.parte', 'Acme Ltda');
 
-    expect($r->json('vigilancia.preco_mensal'))->toBeNumeric()
+    $tjsp = collect($r->json('vigilancia.destinos'))->first(fn ($d) => $d['tribunal'] === '8.26' && $d['grau'] === 1);
+    expect($tjsp['preco_mensal'])->toBeNumeric()
+        ->and($tjsp['ja_ativa'])->toBeFalse()
         ->and($r->json('vigilancia.frequencia_dias'))->toBeInt()
         ->and($r->json('processo.preco_verificacao'))->toBeNumeric();
 
@@ -144,7 +155,7 @@ test('previa devolve as DUAS opcoes quando o tribunal cobre e nada cobra', funct
     Http::assertNothingSent();
 });
 
-test('tribunal nao coberto devolve o motivo e o portal oficial, sem vigilancia', function () {
+test('tribunal nao coberto devolve o motivo e o portal oficial, e a vigilancia oferece os outros', function () {
     ligarTjspDoCard();
     $resultado = resultadoDoCard($this->user);
 
@@ -154,8 +165,35 @@ test('tribunal nao coberto devolve o motivo e o portal oficial, sem vigilancia',
         'resultado_id' => $resultado->id,
     ])->assertOk()
         ->assertJsonPath('processo.coberto', false)
-        ->assertJsonPath('vigilancia.disponivel', false)
-        ->assertJsonStructure(['processo' => ['motivo', 'portal_oficial_url'], 'vigilancia' => ['motivo']]);
+        ->assertJsonPath('vigilancia.sugerido', null)
+        ->assertJsonPath('vigilancia.tribunal_do_processo_coberto', false)
+        ->assertJsonStructure(['processo' => ['motivo', 'portal_oficial_url'], 'vigilancia' => ['destinos']]);
+});
+
+test('processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigiar a parte', function () {
+    ligarTjspDoCard();
+    $resultado = resultadoDoCard($this->user);
+
+    $r = $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', [
+        'numero' => '015.398/2002-5', 'resultado_id' => $resultado->id,
+    ])->assertOk()
+        ->assertJsonPath('numero_formatado', '015.398/2002-5')
+        ->assertJsonPath('processo.coberto', false)
+        ->assertJsonPath('vigilancia.disponivel', true)
+        ->assertJsonPath('vigilancia.sugerido', null);
+
+    expect($r->json('processo.motivo'))->toContain('TCU')
+        ->and(collect($r->json('vigilancia.destinos'))->pluck('tribunal'))->toContain('8.26');
+});
+
+test('atalho da lista sem numero devolve so a vigilancia', function () {
+    ligarTjspDoCard();
+    $resultado = resultadoDoCard($this->user);
+
+    $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', ['resultado_id' => $resultado->id])
+        ->assertOk()
+        ->assertJsonPath('processo', null)
+        ->assertJsonPath('vigilancia.disponivel', true);
 });
 
 test('processo ja monitorado aparece com o id para abrir', function () {
@@ -185,7 +223,13 @@ test('vigilancia ativa daquele alvo naquele tribunal aparece como ja ativa', fun
 
     $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', [
         'numero' => $this->numero, 'resultado_id' => $resultado->id,
-    ])->assertOk()->assertJsonPath('vigilancia.ja_ativa', true);
+    ])->assertOk();
+
+    $r = $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', [
+        'numero' => $this->numero, 'resultado_id' => $resultado->id,
+    ]);
+    $tjsp = collect($r->json('vigilancia.destinos'))->first(fn ($d) => $d['tribunal'] === '8.26' && $d['grau'] === 1);
+    expect($tjsp['ja_ativa'])->toBeTrue();
 });
 
 test('cobertura vem do registry: liberar a fonte abre a oferta sem mudar o botao', function () {
@@ -194,15 +238,15 @@ test('cobertura vem do registry: liberar a fonte abre a oferta sem mudar o botao
     $resultado = resultadoDoCard($this->user);
     $payload = ['numero' => $this->numero, 'resultado_id' => $resultado->id];
 
-    $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', $payload)->assertOk()
-        ->assertJsonPath('processo.coberto', false)
-        ->assertJsonPath('vigilancia.disponivel', false);
+    $antes = $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', $payload)->assertOk()
+        ->assertJsonPath('processo.coberto', false);
+    expect($antes->json('vigilancia.sugerido'))->toBeNull();
 
     config(['advocacia.fontes_publicas_liberadas' => ['tjsp_primeiro_grau', 'tjsp_segundo_grau']]);
 
     $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', $payload)->assertOk()
         ->assertJsonPath('processo.coberto', true)
-        ->assertJsonPath('vigilancia.disponivel', true);
+        ->assertJsonPath('vigilancia.sugerido', '8.26|1');
 });
 
 test('alvo sem documento nao oferece vigilancia', function () {
@@ -235,6 +279,7 @@ test('vigilancia recusa quando o preco confirmado diverge do vigente', function 
     $previa = $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', [
         'numero' => $this->numero, 'resultado_id' => $resultado->id,
     ])->json('vigilancia');
+    $previa['preco_mensal'] = collect($previa['destinos'])->first(fn ($d) => $d['tribunal'] === '8.26' && $d['grau'] === 1)['preco_mensal'];
 
     $this->actingAs($this->user)->postJson('/app/vigilancia', [
         'alvo' => $alvo, 'tribunal' => '8.26', 'grau' => 1,
@@ -253,21 +298,26 @@ test('vigilancia recusa quando o preco confirmado diverge do vigente', function 
 
 // ── View ────────────────────────────────────────────────────────────────────────────────────
 
-test('o card desenha o botao Monitorar so na linha com numero CNJ', function () {
+test('o card desenha o processual por linha e o de partes uma vez por lista', function () {
     $html = view('autenticado.consulta.partials.detalhe-blocos', [
         'blocos' => [[
             'chave' => 'tjsp_segundo_grau', 'titulo' => 'TJSP', 'badge' => null, 'itens' => [],
             'listas' => [[
                 'titulo' => 'Processos',
                 'linhas' => ['Processo: 0041913-62.2006.8.26.0224 · Classe: Apelação', 'Processo: sem número · Classe: Outro'],
-                'processos' => [0 => ['numero' => $this->numero, 'numero_formatado' => '0041913-62.2006.8.26.0224', 'resultado_id' => 7]],
+                'processos' => [0 => ['numero' => $this->numero, 'numero_formatado' => '0041913-62.2006.8.26.0224', 'cnj' => true, 'resultado_id' => 7]],
+                'vigilancia_resultado_id' => 7,
             ]],
             'mensagem' => null, 'comprovante_url' => null, 'nota' => null,
         ]],
         'resumo' => null,
     ])->render();
 
-    expect(substr_count($html, 'data-monitorar-card'))->toBe(1)
+    // Um "processual" por linha com processo + um "de partes" por lista.
+    expect(substr_count($html, 'data-foco="processo"'))->toBe(1)
+        ->and(substr_count($html, 'data-foco="vigilancia"'))->toBe(1)
+        ->and($html)->toContain('Cotar monitoramento processual')
+        ->and($html)->toContain('Cotar monitoramento de partes')
         ->and($html)->toContain('data-numero="'.$this->numero.'"')
         ->and($html)->toContain('data-resultado-id="7"');
 });

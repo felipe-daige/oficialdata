@@ -883,6 +883,27 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                     Mostrar mais {{ $registrosRestantes }} {{ $registrosRestantes === 1 ? 'registro' : 'registros' }}
                                                 </button>
                                             @endif
+                                            @if(! empty($lista['vigilancia_resultado_id']))
+                                                {{-- A vigilância é do ALVO, não do processo: um atalho por lista. Abre
+                                                     a escolha do tribunal (todos os que vigiam por CPF/CNPJ, com o preço
+                                                     de cada um). Spec: docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md --}}
+                                                @php $primeiroCnj = collect($lista['processos'] ?? [])->firstWhere('cnj', true); @endphp
+                                                <div class="mt-2 border-t border-gray-200 pt-2.5">
+                                                    <button type="button"
+                                                            data-monitorar-card
+                                                            data-foco="vigilancia"
+                                                            data-resultado-id="{{ $lista['vigilancia_resultado_id'] }}"
+                                                            @if($primeiroCnj) data-numero="{{ $primeiroCnj['numero'] }}" @endif
+                                                            onclick="window.monitorarDoCard ? window.monitorarDoCard(this) : (window.location.href = '/app/vigilancia')"
+                                                            class="inline-flex min-h-10 items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-semibold hover:underline"
+                                                            style="border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg); color: var(--ui-action)">
+                                                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                                        </svg>
+                                                        Cotar monitoramento de partes
+                                                    </button>
+                                                </div>
+                                            @endif
                                         </div>
                                     @endforeach
 

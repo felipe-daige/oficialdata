@@ -40,6 +40,23 @@ final class NumeroCnj
         return null;
     }
 
+    /**
+     * Valor do campo `Processo:` de uma linha de card, quando não é CNJ (ex.: TCU `015.398/2002-5`).
+     *
+     * Só o rótulo exato — "Processo" como PRIMEIRA palavra do campo — para não pegar "Nº do
+     * processo administrativo" ou texto corrido. Null quando não há o campo.
+     */
+    public static function rotulado(?string $texto): ?string
+    {
+        if ($texto === null || ! preg_match('/(?:^|\s[·;]\s)Processo:\s*([^·;]+?)\s*(?=\s[·;]\s|$)/u', $texto, $m)) {
+            return null;
+        }
+
+        $valor = trim($m[1]);
+
+        return preg_match('/\d/', $valor) ? mb_substr($valor, 0, 40) : null;
+    }
+
     /** DV = 98 − (NNNNNNN AAAA J TR OOOO 00 mod 97). */
     public static function dvValido(string $digitos): bool
     {

@@ -1912,12 +1912,33 @@ class ResultadoDetalhePresenter
             $processos = [];
 
             foreach ((array) ($lista['linhas'] ?? []) as $j => $linha) {
-                $numero = is_string($linha) ? \App\Support\Monitoramento\NumeroCnj::extrair($linha) : null;
+                if (! is_string($linha)) {
+                    continue;
+                }
+
+                $numero = \App\Support\Monitoramento\NumeroCnj::extrair($linha);
 
                 if ($numero !== null) {
                     $processos[$j] = [
                         'numero' => $numero,
                         'numero_formatado' => \App\Models\Processo::formatarNumero($numero),
+                        'cnj' => true,
+                        'resultado_id' => $resultado->getKey(),
+                    ];
+
+                    continue;
+                }
+
+                // Processo fora do padrão CNJ (TCU: `015.398/2002-5`) ainda é processo: a linha
+                // ganha o botão, e a prévia diz com todas as letras que o órgão não é acompanhado.
+                // Sem isto o card do TCU ficava sem saída nenhuma — nem a vigilância da parte.
+                $rotulado = \App\Support\Monitoramento\NumeroCnj::rotulado($linha);
+
+                if ($rotulado !== null) {
+                    $processos[$j] = [
+                        'numero' => $rotulado,
+                        'numero_formatado' => $rotulado,
+                        'cnj' => false,
                         'resultado_id' => $resultado->getKey(),
                     ];
                 }
@@ -1925,6 +1946,8 @@ class ResultadoDetalhePresenter
 
             if ($processos !== []) {
                 $bloco['listas'][$i]['processos'] = $processos;
+                // A vigilância é do ALVO, não da linha: um atalho por lista, não um por processo.
+                $bloco['listas'][$i]['vigilancia_resultado_id'] = $resultado->getKey();
             }
         }
 

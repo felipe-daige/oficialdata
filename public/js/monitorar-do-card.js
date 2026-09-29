@@ -74,7 +74,7 @@
         caixa.style.backgroundColor = 'rgba(17, 24, 39, 0.55)';
         caixa.innerHTML =
             '<div class="bg-white w-full flex flex-col overflow-hidden rounded-t sm:rounded" ' +
-            'style="max-width: 40rem; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: 92vh; max-height: 92dvh">' +
+            'style="max-width: 32rem; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: 92vh; max-height: 92dvh">' +
                 '<div class="flex items-start justify-between gap-3 shrink-0 px-4 sm:px-5 py-3" style="background-color: var(--ui-action)">' +
                     '<div class="min-w-0">' +
                         '<h2 id="' + ID + '-titulo" class="text-sm font-bold text-white leading-tight">' + esc(titulo) + '</h2>' +
@@ -149,31 +149,65 @@
             botao('processo', 'Monitorar este processo'));
     }
 
+    function rotuloDestino(dest) {
+        var preco = Number(dest.preco_mensal || 0);
+        return dest.sigla + ' · ' + dest.grau + 'ª instância — ' +
+            (dest.ja_ativa ? 'já vigiado' : (preco === 0 ? 'sem custo' : reais(preco) + '/mês'));
+    }
+
+    function destinoEscolhido(corpo, d) {
+        var sel = corpo.querySelector('[data-destino]');
+        var chave = sel ? sel.value : '';
+        return (d.vigilancia.destinos || []).filter(function (x) { return x.tribunal + '|' + x.grau === chave; })[0] || null;
+    }
+
     function blocoVigilancia(d) {
         var v = d.vigilancia || {};
-        var sigla = d.tribunal_sigla || 'tribunal';
-        var titulo = '<h3 class="text-sm font-semibold text-gray-900">Vigiar ' +
-            esc(v.parte || 'a parte') + ' no ' + esc(sigla) + '</h3>';
+        var titulo = '<h3 class="text-sm font-semibold text-gray-900">Vigiar ' + esc(v.parte || 'a parte') + '</h3>';
 
         if (!v.disponivel) {
-            return cartao('<h3 class="text-sm font-semibold text-gray-900">Vigiar a parte no ' + esc(sigla) + '</h3>' +
-                '<p class="mt-1 text-sm text-gray-600">' + esc(v.motivo || 'Indisponível para este processo.') + '</p>');
+            return cartao('<h3 class="text-sm font-semibold text-gray-900">Vigiar a parte</h3>' +
+                '<p class="mt-1 text-sm text-gray-600">' + esc(v.motivo || 'Indisponível para esta consulta.') + '</p>');
         }
 
-        if (v.ja_ativa) {
-            return cartao(titulo +
-                '<p class="mt-1 text-sm text-gray-600">Você já vigia este CPF/CNPJ neste tribunal.</p>' +
-                '<a href="/app/vigilancia" data-link data-fechar ' +
-                'class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold hover:underline" style="color: var(--ui-action)">Ver vigilâncias</a>');
+        var destinos = v.destinos || [];
+        var sugerido = v.sugerido || '';
+        if (!sugerido) {
+            var livre = destinos.filter(function (x) { return !x.ja_ativa; })[0] || destinos[0];
+            sugerido = livre ? livre.tribunal + '|' + livre.grau : '';
         }
 
-        var preco = Number(v.preco_mensal || 0);
+        var aviso = v.tribunal_do_processo_coberto === false && d.tribunal_sigla
+            ? '<p class="mt-2 text-sm" style="color: var(--ui-tint-amber-text)">No ' + esc(d.tribunal_sigla) +
+              ' ainda não vigiamos por CPF/CNPJ. Escolha outro tribunal.</p>'
+            : '';
+
+        var opcoes = destinos.map(function (x) {
+            var chave = x.tribunal + '|' + x.grau;
+            return '<option value="' + esc(chave) + '"' + (chave === sugerido ? ' selected' : '') + '>' + esc(rotuloDestino(x)) + '</option>';
+        }).join('');
 
         return cartao(titulo +
-            '<p class="mt-1 text-sm text-gray-600">Avisamos quando surgir processo NOVO com este CPF/CNPJ no ' + esc(sigla) + ' (1ª instância). Verificação ' + esc(v.cadencia || '') + '.</p>' +
-            '<p class="mt-2 text-sm text-gray-700">' + (preco === 0 ? '<strong>Sem custo</strong> no seu plano' : '<strong>' + esc(reais(preco)) + '/mês</strong>') + '</p>' +
+            '<p class="mt-1 text-sm text-gray-600">Avisamos quando surgir processo NOVO com este CPF/CNPJ no tribunal escolhido. Verificação ' + esc(v.cadencia || '') + '. Assinatura mensal por tribunal e instância.</p>' +
+            aviso +
+            '<label class="mt-3 block text-sm font-medium text-gray-700" for="' + ID + '-destino">Tribunal</label>' +
+            '<select id="' + ID + '-destino" data-destino class="mt-1 block w-full min-h-11 rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">' + opcoes + '</select>' +
+            '<p class="mt-2 text-sm text-gray-700" data-destino-preco></p>' +
             '<div data-retorno="vigilancia"></div>' +
             botao('vigilancia', 'Vigiar este CPF/CNPJ'));
+    }
+
+    function atualizarDestino(corpo, d) {
+        var dest = destinoEscolhido(corpo, d);
+        var precoEl = corpo.querySelector('[data-destino-preco]');
+        var botaoEl = corpo.querySelector('[data-acao="vigilancia"]');
+        if (!dest || !precoEl) return;
+
+        var preco = Number(dest.preco_mensal || 0);
+        precoEl.innerHTML = dest.ja_ativa
+            ? 'Você já vigia este CPF/CNPJ no ' + esc(dest.sigla) + '. <a href="/app/vigilancia" data-link data-fechar class="font-semibold underline" style="color: var(--ui-action)">Ver vigilâncias</a>'
+            : (preco === 0 ? '<strong>Sem custo</strong> no seu plano' : '<strong>' + esc(reais(preco)) + '/mês</strong> no ' + esc(dest.sigla));
+        if (botaoEl) botaoEl.classList.toggle('hidden', !!dest.ja_ativa);
     }
 
     function retorno(corpo, qual, html, cor) {
@@ -192,13 +226,16 @@
                 participante_id: d.participante_id,
                 preco_confirmado: Number(d.processo.preco_verificacao || 0),
             })
-            : postar('/app/vigilancia', {
-                alvo: d.vigilancia.alvo,
-                tribunal: d.tribunal,
-                grau: d.vigilancia.grau,
-                frequencia_dias: d.vigilancia.frequencia_dias,
-                preco_confirmado: Number(d.vigilancia.preco_mensal || 0),
-            });
+            : (function () {
+                var dest = destinoEscolhido(corpo, d);
+                return postar('/app/vigilancia', {
+                    alvo: d.vigilancia.alvo,
+                    tribunal: dest ? dest.tribunal : null,
+                    grau: dest ? dest.grau : 1,
+                    frequencia_dias: d.vigilancia.frequencia_dias,
+                    preco_confirmado: Number(dest ? dest.preco_mensal : 0),
+                });
+            })();
 
         pedido.then(function (r) {
             if (r.ok && (qual !== 'processo' || r.json.ok)) {
@@ -206,6 +243,10 @@
                 retorno(corpo, qual, qual === 'processo'
                     ? 'Monitoramento ligado. <a href="/app/processos/' + encodeURIComponent(r.json.processo_id) + '" data-link data-fechar class="underline">Abrir o processo</a>'
                     : 'Vigilância assinada. A primeira verificação já foi agendada.', '#047857');
+                if (qual === 'vigilancia') {
+                    var sel = corpo.querySelector('[data-destino]');
+                    if (sel) sel.disabled = true;
+                }
                 if (typeof window.showToast === 'function') {
                     window.showToast(qual === 'processo' ? 'Processo em monitoramento.' : 'Vigilância assinada.', 'success');
                 }
@@ -224,25 +265,35 @@
     }
 
     window.monitorarDoCard = function (botaoCard) {
-        var numero = botaoCard.getAttribute('data-numero');
+        var numero = botaoCard.getAttribute('data-numero') || '';
         var resultadoId = botaoCard.getAttribute('data-resultado-id');
-        var corpo = abrir('Monitorar processo', botaoCard.getAttribute('data-numero-formatado') || numero);
+        // `processo`: a linha pediu o monitoramento DAQUELE processo; `vigilancia`: o atalho da lista
+        // pediu a vigilância da parte. Cada botão abre só a sua oferta — o nome do botão é a promessa.
+        var foco = botaoCard.getAttribute('data-foco') === 'vigilancia' ? 'vigilancia' : 'processo';
+        var corpo = foco === 'processo'
+            ? abrir('Cotar monitoramento processual', botaoCard.getAttribute('data-numero-formatado') || numero)
+            : abrir('Cotar monitoramento de partes', 'Processos novos deste CPF/CNPJ');
 
         postar('/app/processos/opcoes-do-card', {
-            numero: numero,
+            numero: foco === 'processo' ? numero : (numero || null),
             resultado_id: resultadoId ? Number(resultadoId) : null,
         }).then(function (r) {
             if (!document.getElementById(ID)) return;
 
             if (!r.ok) {
                 corpo.innerHTML = '<p class="text-sm" style="color: #b91c1c">' +
-                    esc((r.json && r.json.erro) || 'Não foi possível verificar este processo agora.') + '</p>';
+                    esc((r.json && r.json.erro) || 'Não foi possível verificar agora.') + '</p>';
                 return;
             }
 
             var d = r.json;
-            corpo.innerHTML = '<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">' +
-                blocoProcesso(d) + blocoVigilancia(d) + '</div>';
+            corpo.innerHTML = foco === 'processo' ? blocoProcesso(d) : blocoVigilancia(d);
+
+            var sel = corpo.querySelector('[data-destino]');
+            if (sel) {
+                sel.addEventListener('change', function () { atualizarDestino(corpo, d); });
+                atualizarDestino(corpo, d);
+            }
 
             corpo.querySelectorAll('[data-acao]').forEach(function (el) {
                 el.addEventListener('click', function () {

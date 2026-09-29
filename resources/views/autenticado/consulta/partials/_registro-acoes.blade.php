@@ -14,6 +14,7 @@
                  este partial também chega por AJAX (perfil, clearance, EFD), onde não há listener. --}}
             <button type="button"
                     data-monitorar-card
+                    data-foco="processo"
                     data-numero="{{ $processoRegistro['numero'] }}"
                     data-numero-formatado="{{ $processoRegistro['numero_formatado'] ?? $processoRegistro['numero'] }}"
                     @if(! empty($processoRegistro['resultado_id'])) data-resultado-id="{{ $processoRegistro['resultado_id'] }}" @endif
@@ -23,7 +24,7 @@
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
                 </svg>
-                Monitorar
+                Cotar monitoramento processual
             </button>
         @endif
         @foreach(($acoesRegistro ?? []) as $acao)

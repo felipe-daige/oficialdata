@@ -1437,7 +1437,8 @@ class ProcessosController extends Controller
     public function opcoesDoCard(Request $request, \App\Services\Monitoramento\VigilanciaPartes $vigilancias)
     {
         $validado = $request->validate([
-            'numero' => ['required', 'string', 'max:40'],
+            // Vazio = atalho "Cotar monitoramento de partes" da lista, sem processo específico.
+            'numero' => ['nullable', 'string', 'max:40'],
             'resultado_id' => ['nullable', 'integer'],
         ]);
 
@@ -1453,56 +1454,107 @@ class ProcessosController extends Controller
             }
         }
 
-        $numero = Processo::normalizarNumero($validado['numero']);
+        $bruto = trim((string) ($validado['numero'] ?? ''));
+        $numero = Processo::normalizarNumero($bruto);
         $tribunal = Processo::tribunalDoNumero($numero);
-        $processo = $this->verificarCobertura(new Request(['numero' => $numero]))->getData(true);
-        $alvo = $parte ? ($parte instanceof Cliente ? 'cliente' : 'participante').':'.$parte->id : null;
 
-        // Mesma instância do monitoramento: o número não diz o grau, e é no 1º que vive o volume
-        // (`TribunalRouter::resolver`). A vigilância nasce no mesmo destino que a prévia precificou.
-        $grau = 1;
-        $motivoVigilancia = match (true) {
-            ! $vigilancias->habilitada() => 'A vigilância de partes ainda não está disponível.',
-            $tribunal === null => 'Número de processo fora do padrão CNJ.',
-            $parte === null => 'Esta consulta não está ligada a um cliente ou participante do seu cadastro.',
-            \App\Support\Documento::normalizar((string) $parte->documento) === '' => 'Esta parte não tem CPF/CNPJ cadastrado.',
-            ! $this->router->cobreDestinoPorDocumento($tribunal, $grau) => $this->router->cobreDestino($tribunal, $grau)
-                ? 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.'
-                : 'Ainda não atendemos este tribunal para vigiar partes.',
-            default => null,
+        // Sem número (atalho de vigilância da lista) não há processo a precificar. Número fora do
+        // CNJ (TCU) também não: dizer o porquê em vez de "fora do padrão", que soa a erro do cliente.
+        $processo = match (true) {
+            $bruto === '' => null,
+            $tribunal === null => [
+                'coberto' => false,
+                'motivo' => 'Este processo não segue a numeração do CNJ (é de órgão como o TCU), e ainda não acompanhamos esse órgão.',
+                'portal_oficial_url' => null,
+                'ja_monitorado' => false,
+                'processo_id' => null,
+            ],
+            default => $this->verificarCobertura(new Request(['numero' => $numero]))->getData(true),
         };
 
-        $vigilancia = ['disponivel' => $motivoVigilancia === null, 'motivo' => $motivoVigilancia];
-
-        if ($motivoVigilancia === null) {
-            $frequencia = $vigilancias->cadenciaPadrao();
-            $vigilancia += [
-                'alvo' => $alvo,
-                'parte' => $parte->razao_social ?? $parte->nome ?? null,
-                'grau' => $grau,
-                'frequencia_dias' => $frequencia,
-                'cadencia' => $vigilancias->rotuloCadencia($frequencia),
-                // O mesmo cálculo que `assinarUma()` crava na linha — é o que a cobrança debita.
-                'preco_mensal' => $vigilancias->precoMensal($frequencia, $user, $tribunal, $grau),
-                'ja_ativa' => \App\Models\VigilanciaParte::where('user_id', $user->id)
-                    ->where($parte instanceof Cliente ? 'cliente_id' : 'participante_id', $parte->id)
-                    ->where('tribunal', $tribunal)->where('grau', $grau)
-                    ->where('status', '!=', \App\Models\VigilanciaParte::STATUS_CANCELADA)
-                    ->exists(),
-            ];
-        }
-
         return response()->json([
-            'numero' => $numero,
-            'numero_formatado' => Processo::formatarNumero($numero),
+            'numero' => $tribunal !== null ? $numero : ($bruto !== '' ? $bruto : null),
+            'numero_formatado' => $tribunal !== null ? Processo::formatarNumero($numero) : ($bruto !== '' ? $bruto : null),
             'tribunal' => $tribunal,
             'tribunal_sigla' => $tribunal !== null ? TribunalCnj::sigla($tribunal) : null,
             // Vínculo do processo com a mesma parte do card — o `monitorar()` confere a posse de novo.
             'cliente_id' => $parte instanceof Cliente ? $parte->id : null,
             'participante_id' => $parte instanceof Participante ? $parte->id : null,
             'processo' => $processo,
-            'vigilancia' => $vigilancia,
+            'vigilancia' => $this->opcoesVigilancia($vigilancias, $user, $parte, $tribunal),
         ]);
+    }
+
+    /**
+     * Vigilância do CPF/CNPJ do alvo: TODOS os destinos vendáveis por documento, com o preço de
+     * cada um, e o tribunal do processo pré-selecionado quando ele está entre eles.
+     *
+     * Todos, e não só o do processo, porque a vigilância é da PARTE: o card do TCU não tem tribunal
+     * judicial nenhum e ainda assim o cliente quer saber se o CNPJ aparece em processo novo. A
+     * lista sai de `coberturaPorDocumento()` (FonteRegistry) — tribunal novo entra sozinho.
+     *
+     * @return array<string,mixed>
+     */
+    private function opcoesVigilancia(\App\Services\Monitoramento\VigilanciaPartes $vigilancias, $user, $parte, ?string $tribunal): array
+    {
+        $motivo = match (true) {
+            ! $vigilancias->habilitada() => 'A vigilância de partes ainda não está disponível.',
+            $parte === null => 'Esta consulta não está ligada a um cliente ou participante do seu cadastro.',
+            \App\Support\Documento::normalizar((string) $parte->documento) === '' => 'Esta parte não tem CPF/CNPJ cadastrado.',
+            default => null,
+        };
+
+        if ($motivo !== null) {
+            return ['disponivel' => false, 'motivo' => $motivo];
+        }
+
+        $frequencia = $vigilancias->cadenciaPadrao();
+        $colunaParte = $parte instanceof Cliente ? 'cliente_id' : 'participante_id';
+        $ativas = \App\Models\VigilanciaParte::where('user_id', $user->id)
+            ->where($colunaParte, $parte->id)
+            ->where('status', '!=', \App\Models\VigilanciaParte::STATUS_CANCELADA)
+            ->get(['tribunal', 'grau'])
+            ->map(fn ($v) => $v->tribunal.'|'.$v->grau)
+            ->all();
+
+        $destinos = [];
+
+        foreach ($this->router->coberturaPorDocumento() as $linha) {
+            foreach ($linha['graus'] as $grau) {
+                $destinos[] = [
+                    'tribunal' => $linha['segmento'],
+                    'sigla' => $linha['sigla'],
+                    'descricao' => $linha['descricao'],
+                    'grau' => (int) $grau,
+                    // O mesmo cálculo que `assinarUma()` crava na linha — é o que a cobrança debita.
+                    'preco_mensal' => $vigilancias->precoMensal($frequencia, $user, $linha['segmento'], (int) $grau),
+                    'ja_ativa' => in_array($linha['segmento'].'|'.$grau, $ativas, true),
+                ];
+            }
+        }
+
+        if ($destinos === []) {
+            return ['disponivel' => false, 'motivo' => 'Nenhum tribunal atende vigilância por CPF/CNPJ agora.'];
+        }
+
+        // Mesma instância do monitoramento: o número não diz o grau, e é no 1º que vive o volume.
+        $sugerido = $tribunal !== null && collect($destinos)->contains(fn ($d) => $d['tribunal'] === $tribunal && $d['grau'] === 1)
+            ? $tribunal.'|1'
+            : null;
+
+        return [
+            'disponivel' => true,
+            'motivo' => null,
+            'alvo' => $parte instanceof Cliente ? 'cliente:'.$parte->id : 'participante:'.$parte->id,
+            'parte' => $parte->razao_social ?? $parte->nome ?? null,
+            'frequencia_dias' => $frequencia,
+            'cadencia' => $vigilancias->rotuloCadencia($frequencia),
+            'sugerido' => $sugerido,
+            // Tribunal do processo que NÃO se vigia por documento (TRT só por número, fora da
+            // cobertura): a tela avisa, e oferece os outros.
+            'tribunal_do_processo_coberto' => $tribunal === null ? null : $sugerido !== null,
+            'destinos' => $destinos,
+        ];
     }
 
     public function monitorar(Request $request)
