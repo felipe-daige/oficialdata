@@ -57,6 +57,10 @@
          view, e a navegação SPA anexa `<script src>` como tag async.
          Spec: docs/plataforma/design-system/progresso-card.md --}}
     <script src="{{ asset('js/progresso-card.js') }}?v={{ filemtime(public_path('js/progresso-card.js')) }}"></script>
+    {{-- Botão "Monitorar" dos processos listados nos cards de consulta. No LAYOUT porque o card
+         chega também por HTML via AJAX (perfil, clearance, nota EFD), onde script de view não roda.
+         Spec: docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md --}}
+    <script src="{{ asset('js/monitorar-do-card.js') }}?v={{ filemtime(public_path('js/monitorar-do-card.js')) }}"></script>
     {{-- Registro único dos parâmetros que uma fonte pode exigir (rótulo, tipo, máscara, janela
          das datas). Consumido pela etapa 2 de `/app/consultas` e pela fase 2 do drawer do canvas
          de investigação — por isso mora no layout, antes dos dois scripts de view. --}}

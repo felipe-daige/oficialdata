@@ -1420,6 +1420,91 @@ class ProcessosController extends Controller
         ]);
     }
 
+    /**
+     * O que o botão "Monitorar" de um processo listado num card de resultado pode oferecer.
+     *
+     * Leve e sem custo: não cria processo, não assina, não consulta. Responde as DUAS opções juntas
+     * (decisão de 2026-09-29) — monitorar AQUELE processo e vigiar o CPF/CNPJ do alvo no tribunal,
+     * que é quem avisa de processo NOVO. As duas perguntam ao `TribunalRouter`, cuja cobertura sai
+     * do `FonteRegistry`: fonte processual nova entra na oferta sem mexer aqui.
+     *
+     * 🔴 O alvo da vigilância é lido do RESULTADO, com a posse conferida no WHERE — nunca do
+     * payload. `consulta_resultados` não tem `user_id`; a dona é a ficha do alvo.
+     *
+     * Confirmar é pelas rotas de sempre (`/app/processos/monitorar`, `/app/vigilancia`), ambas com
+     * `preco_confirmado`. Spec: docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md
+     */
+    public function opcoesDoCard(Request $request, \App\Services\Monitoramento\VigilanciaPartes $vigilancias)
+    {
+        $validado = $request->validate([
+            'numero' => ['required', 'string', 'max:40'],
+            'resultado_id' => ['nullable', 'integer'],
+        ]);
+
+        $user = Auth::user();
+        $parte = null;
+
+        if (! empty($validado['resultado_id'])) {
+            $resultado = \App\Models\ConsultaResultado::with(['participante', 'cliente'])->find($validado['resultado_id']);
+            $parte = $resultado?->participante ?: $resultado?->cliente;
+
+            if (! $parte || (int) $parte->user_id !== (int) $user->id) {
+                return response()->json(['erro' => 'Resultado não encontrado.'], 404);
+            }
+        }
+
+        $numero = Processo::normalizarNumero($validado['numero']);
+        $tribunal = Processo::tribunalDoNumero($numero);
+        $processo = $this->verificarCobertura(new Request(['numero' => $numero]))->getData(true);
+        $alvo = $parte ? ($parte instanceof Cliente ? 'cliente' : 'participante').':'.$parte->id : null;
+
+        // Mesma instância do monitoramento: o número não diz o grau, e é no 1º que vive o volume
+        // (`TribunalRouter::resolver`). A vigilância nasce no mesmo destino que a prévia precificou.
+        $grau = 1;
+        $motivoVigilancia = match (true) {
+            ! $vigilancias->habilitada() => 'A vigilância de partes ainda não está disponível.',
+            $tribunal === null => 'Número de processo fora do padrão CNJ.',
+            $parte === null => 'Esta consulta não está ligada a um cliente ou participante do seu cadastro.',
+            \App\Support\Documento::normalizar((string) $parte->documento) === '' => 'Esta parte não tem CPF/CNPJ cadastrado.',
+            ! $this->router->cobreDestinoPorDocumento($tribunal, $grau) => $this->router->cobreDestino($tribunal, $grau)
+                ? 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.'
+                : 'Ainda não atendemos este tribunal para vigiar partes.',
+            default => null,
+        };
+
+        $vigilancia = ['disponivel' => $motivoVigilancia === null, 'motivo' => $motivoVigilancia];
+
+        if ($motivoVigilancia === null) {
+            $frequencia = $vigilancias->cadenciaPadrao();
+            $vigilancia += [
+                'alvo' => $alvo,
+                'parte' => $parte->razao_social ?? $parte->nome ?? null,
+                'grau' => $grau,
+                'frequencia_dias' => $frequencia,
+                'cadencia' => $vigilancias->rotuloCadencia($frequencia),
+                // O mesmo cálculo que `assinarUma()` crava na linha — é o que a cobrança debita.
+                'preco_mensal' => $vigilancias->precoMensal($frequencia, $user, $tribunal, $grau),
+                'ja_ativa' => \App\Models\VigilanciaParte::where('user_id', $user->id)
+                    ->where($parte instanceof Cliente ? 'cliente_id' : 'participante_id', $parte->id)
+                    ->where('tribunal', $tribunal)->where('grau', $grau)
+                    ->where('status', '!=', \App\Models\VigilanciaParte::STATUS_CANCELADA)
+                    ->exists(),
+            ];
+        }
+
+        return response()->json([
+            'numero' => $numero,
+            'numero_formatado' => Processo::formatarNumero($numero),
+            'tribunal' => $tribunal,
+            'tribunal_sigla' => $tribunal !== null ? TribunalCnj::sigla($tribunal) : null,
+            // Vínculo do processo com a mesma parte do card — o `monitorar()` confere a posse de novo.
+            'cliente_id' => $parte instanceof Cliente ? $parte->id : null,
+            'participante_id' => $parte instanceof Participante ? $parte->id : null,
+            'processo' => $processo,
+            'vigilancia' => $vigilancia,
+        ]);
+    }
+
     public function monitorar(Request $request)
     {
         $validado = $request->validate([

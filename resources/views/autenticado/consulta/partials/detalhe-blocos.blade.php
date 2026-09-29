@@ -857,6 +857,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                         'linha' => $linha,
                                                         'varianteRegistro' => 'resultado',
                                                         'acoesRegistro' => $lista['acoes'][$loop->index] ?? [],
+                                                        'processoRegistro' => $lista['processos'][$loop->index] ?? null,
                                                     ])
                                                 @endforeach
                                             </ul>
@@ -867,6 +868,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                             'linha' => $linha,
                                                             'varianteRegistro' => 'resultado',
                                                             'acoesRegistro' => $lista['acoes'][$limiteLinhas + $loop->index] ?? [],
+                                                            'processoRegistro' => $lista['processos'][$limiteLinhas + $loop->index] ?? null,
                                                         ])
                                                     @endforeach
                                                 </ul>

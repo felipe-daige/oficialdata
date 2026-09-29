@@ -1884,7 +1884,51 @@ class ResultadoDetalhePresenter
             }
         }
 
-        return array_map(fn (array $bloco) => $this->comDocumentoOficial($this->comLapide($bloco, $dados), $dados), $blocos);
+        return array_map(fn (array $bloco) => $this->comProcessosMonitoraveis(
+            $this->comDocumentoOficial($this->comLapide($bloco, $dados), $dados),
+            $resultado,
+        ), $blocos);
+    }
+
+    /**
+     * O número CNJ de cada linha de lista, ESTRUTURADO ao lado do texto — é o que desenha o botão
+     * "Monitorar" do card (docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md).
+     *
+     * Passa por AQUI, e não por cada `bloco*()`, pelo mesmo motivo da lápide: CNI do TCU, STJ,
+     * CEAT, certidões de TJ e TRF listam processo cada uma com seu construtor, e a pergunta "esta
+     * linha é um processo?" é a mesma em todas. Fonte nova que liste processo nasce com o botão.
+     *
+     * `processos` é esparso e indexado como `linhas` — linha sem número CNJ válido não tem
+     * entrada. O que o botão pode oferecer (cobertura, preço, vigilância) NÃO é decidido aqui: a
+     * prévia pergunta às fontes na hora do clique, e o card fica barato de montar.
+     */
+    private function comProcessosMonitoraveis(array $bloco, ConsultaResultado $resultado): array
+    {
+        if (($bloco['chave'] ?? null) === 'cadastro') {
+            return $bloco;
+        }
+
+        foreach ((array) ($bloco['listas'] ?? []) as $i => $lista) {
+            $processos = [];
+
+            foreach ((array) ($lista['linhas'] ?? []) as $j => $linha) {
+                $numero = is_string($linha) ? \App\Support\Monitoramento\NumeroCnj::extrair($linha) : null;
+
+                if ($numero !== null) {
+                    $processos[$j] = [
+                        'numero' => $numero,
+                        'numero_formatado' => \App\Models\Processo::formatarNumero($numero),
+                        'resultado_id' => $resultado->getKey(),
+                    ];
+                }
+            }
+
+            if ($processos !== []) {
+                $bloco['listas'][$i]['processos'] = $processos;
+            }
+        }
+
+        return $bloco;
     }
 
     /**

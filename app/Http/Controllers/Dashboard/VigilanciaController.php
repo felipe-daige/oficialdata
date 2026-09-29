@@ -144,9 +144,26 @@ class VigilanciaController extends Controller
             // Cadência = preço. Vem da tabela do config, então o `in` é gerado dela — hardcodar a
             // lista aqui faria a validação divergir do preço na primeira mudança comercial.
             'frequencia_dias' => ['nullable', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
+            // Preço que a tela MOSTROU. Opcional (a tela de vigilância não manda), mas quem manda
+            // é travado: o botão do card de consulta exibe o valor antes do clique, e a tabela pode
+            // mudar entre a prévia e a confirmação — mesma regra do `ProcessosController::monitorar`.
+            'preco_confirmado' => ['sometimes', 'numeric', 'min:0'],
         ]);
 
         [$tipo, $id] = explode(':', $validado['alvo']);
+
+        if (array_key_exists('preco_confirmado', $validado)) {
+            $vigente = $this->vigilancias->precoMensal(
+                isset($validado['frequencia_dias']) ? (int) $validado['frequencia_dias'] : null,
+                Auth::user(),
+                $validado['tribunal'],
+                (int) ($validado['grau'] ?? 1),
+            );
+
+            if (round((float) $validado['preco_confirmado'], 2) !== round($vigente, 2)) {
+                return response()->json(['erro' => 'O preço mudou. Confira o valor atualizado antes de confirmar.'], 409);
+            }
+        }
 
         try {
             $vigilancia = $this->vigilancias->assinar(

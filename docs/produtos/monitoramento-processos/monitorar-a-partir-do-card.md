@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-29
 owner: Felipe
 tags: [produtos, monitoramento-processos, vigilancia, consulta, card]
@@ -8,7 +8,7 @@ tags: [produtos, monitoramento-processos, vigilancia, consulta, card]
 # Monitorar a partir do card da consulta
 
 > Pedido do dono em 2026-09-29, a partir do lote 795 (contas irregulares do TCU listando processos).
-> Desenho aprovado; **nada implementado ainda**. Retomar numa sessão limpa.
+> Implementado em 2026-09-29 (ver "Como ficou"). Falta a conferência visual do modal no navegador.
 
 ## Contexto
 
@@ -55,6 +55,21 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 4. **Confirmar = rotas existentes** (`/app/processos/monitorar` e `/app/vigilancia`), com
    `preco_confirmado`. Nenhum caminho novo de cobrança.
 
+## Como ficou (2026-09-29)
+
+| Peça | Onde |
+|---|---|
+| Número CNJ no texto, com **dígito verificador** (mod 97) | `App\Support\Monitoramento\NumeroCnj::extrair()` — 20 dígitos que não fecham o DV (matrícula, protocolo) e número do TCU não viram botão |
+| Número estruturado por linha | `ResultadoDetalhePresenter::comProcessosMonitoraveis()` — passo FINAL do `blocos()`, não por construtor: `listas[i].processos[j] = {numero, numero_formatado, resultado_id}` (esparso, alinhado a `linhas`). Toda fonte que lista processo ganha o botão sem código novo |
+| Botão | `_registro-acoes.blade.php` (recebe `processoRegistro` de `detalhe-blocos`), `onclick` inline |
+| Prévia | `POST /app/processos/opcoes-do-card` (`ProcessosController::opcoesDoCard`) — `numero` + `resultado_id`; alvo lido do resultado com posse no WHERE (404 se alheio). `processo` = a própria resposta de `verificarCobertura`; `vigilancia` = `cobreDestinoPorDocumento` + `precoMensal` da cadência padrão + `ja_ativa` |
+| Modal | `public/js/monitorar-do-card.js`, carregado no LAYOUT (o card também chega por AJAX em perfil/clearance/EFD) — esqueleto do `modal-painel`, as duas opções lado a lado |
+| Confirmação | `/app/processos/monitorar` e `/app/vigilancia`, ambos com `preco_confirmado`. **A vigilância passou a aceitar `preco_confirmado`** (opcional; a tela de vigilância não manda) e devolve 409 quando o preço mudou |
+| Testes | `tests/Feature/Monitoramento/MonitorarDoCardTest.php` (11) |
+
+- Grau: o número CNJ não diz a instância. A prévia e a vigilância usam 1º grau, como `TribunalRouter::resolver()`.
+- Medido em prod (leitura, 2026-09-29): botão aparece em TJMG eproc, TJSP e-SAJ, TJMS e-SAJ e CEAT/TRT; no TRT a vigilância volta "só pelo número", como deve.
+
 ## Fora de escopo / depois
 
 - **Processos do TCU** (`015.398/2002-5`) não são CNJ: `tribunalDoNumero()` devolve `null` e o botão
@@ -85,3 +100,5 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 
 - **2026-09-29** — Spec criada (pedido do dono sobre o lote 795). Decisão: modal mostra processo e
   vigilância juntos.
+- **2026-09-29** — Implementado (presenter, prévia, botão, modal, `preco_confirmado` na vigilância).
+  11 testes verdes. Pendente: conferência visual do modal no navegador.

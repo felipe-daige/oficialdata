@@ -807,6 +807,10 @@ Route::middleware([
         ->name('app.processos.verificar-cobertura');
     Route::post('app/processos/monitorar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorar'])
         ->name('app.processos.monitorar');
+    // O que o botão "Monitorar" de um processo listado num card de consulta pode oferecer
+    // (processo + vigilância da parte). Não cobra; confirmar usa as duas rotas de sempre.
+    Route::post('app/processos/opcoes-do-card', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'opcoesDoCard'])
+        ->name('app.processos.opcoes-do-card');
     // Busca por documento: a consulta em si roda no motor à la carte (mesma cobrança de sempre);
     // estas rotas são só a espera, a tela de resultado e o desfecho — ligar em massa o que ela
     // trouxe.
