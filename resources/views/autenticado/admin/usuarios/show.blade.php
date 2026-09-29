@@ -585,6 +585,9 @@
                         {{-- Objetivo do cadastro: o slug é o mesmo em mais de uma persona, então o rótulo
                              sai da lista da persona do titular e cai no slug cru se ele mudou de perfil. --}}
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Objetivo inicial</dt><dd class="text-gray-900 text-right">{{ $objetivosDaPersona[$usuario->objetivo_inicial]['label'] ?? ($usuario->objetivo_inicial ?: '—') }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Como conheceu</dt><dd class="text-gray-900 text-right">{{ config('cadastro.origens.'.$usuario->origem_cadastro) ?? ($usuario->origem_cadastro ?: '—') }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Campanha</dt><dd class="text-gray-900 text-right">{{ collect([($usuario->origem_utm ?? [])['utm_source'] ?? null, ($usuario->origem_utm ?? [])['utm_campaign'] ?? null])->filter()->implode(' · ') ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">OAB</dt><dd class="text-gray-900 text-right">{{ $usuario->oab_numero ? $usuario->oab_numero.'/'.$usuario->oab_uf : '—' }}</dd></div>
                         {{-- LEGADO: só aparece para quem se cadastrou antes de 2026-08-16. --}}
                         @if($usuario->desafio_principal)
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">Desafio principal</dt><dd class="text-gray-900 text-right">{{ config('cadastro.desafios.'.$usuario->desafio_principal, $usuario->desafio_principal) }}</dd></div>

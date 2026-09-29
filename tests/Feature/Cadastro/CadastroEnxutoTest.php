@@ -194,3 +194,20 @@ it('conta criada pelo formulario novo entra no funil do painel', function () {
 
     expect($this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->viewData('contasCriadas'))->toBe(2);
 });
+
+it('mostra origem e OAB na ficha do usuario no admin', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $alvo = User::factory()->create([
+        'origem_cadastro' => 'instagram',
+        'origem_utm' => ['utm_source' => 'instagram', 'utm_campaign' => 'setembro'],
+        'oab_numero' => '12345',
+        'oab_uf' => 'MS',
+    ]);
+
+    $this->actingAs($admin)->get('/app/admin/usuarios/'.$alvo->id)
+        ->assertOk()
+        ->assertSee('Como conheceu')
+        ->assertSee('Instagram')
+        ->assertSee('setembro')
+        ->assertSee('12345/MS');
+});

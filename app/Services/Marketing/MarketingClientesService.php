@@ -36,6 +36,7 @@ class MarketingClientesService
         'id', 'name', 'sobrenome', 'email', 'telefone', 'empresa', 'cargo',
         'persona', 'persona_outro', 'objetivo_inicial', 'desafio_principal', 'desafio_secundario',
         'volume_consultas_mes', 'faturamento_anual',
+        'origem_cadastro', 'origem_utm', 'oab_numero', 'oab_uf',
         'marketing_opt_in', 'marketing_opt_in_at', 'email_verified_at', 'created_at',
         'trial_used', 'trial_started_at', 'trial_expires_at', 'trial_source',
     ];
@@ -379,7 +380,7 @@ class MarketingClientesService
     {
         yield [
             'id', 'nome', 'sobrenome', 'email', 'telefone', 'empresa', 'cargo',
-            'perfil_declarado', 'objetivo', 'consultas_mes', 'faturamento_anual',
+            'perfil_declarado', 'objetivo', 'consultas_mes', 'faturamento_anual', 'como_conheceu',
             'aceitou_marketing', 'email_confirmado', 'cadastrado_em',
             'contatos', 'ultimo_contato_em', 'ultimo_resultado', 'proximo_retorno_em',
         ];
@@ -403,6 +404,7 @@ class MarketingClientesService
                 (string) ($this->rotuloObjetivo($c->persona, $c->objetivo_inicial) ?? ''),
                 (string) ($this->opcoes->volumes()[$c->volume_consultas_mes] ?? $c->volume_consultas_mes),
                 (string) ($this->opcoes->faturamentos()[$c->faturamento_anual] ?? $c->faturamento_anual),
+                (string) (config('cadastro.origens.'.$c->origem_cadastro) ?? $c->origem_cadastro),
                 $c->marketing_opt_in ? 'sim' : 'não',
                 $c->email_verified_at ? 'sim' : 'não',
                 (string) HoraBr::de($c->created_at),
@@ -434,6 +436,8 @@ class MarketingClientesService
             'Quer fazer primeiro' => $objetivos[$cliente->objetivo_inicial]['label'] ?? ($cliente->objetivo_inicial ?: null),
             'Consultas por mês' => $this->opcoes->volumes()[$cliente->volume_consultas_mes] ?? ($cliente->volume_consultas_mes ?: null),
             'Faturamento anual' => $this->opcoes->faturamentos()[$cliente->faturamento_anual] ?? ($cliente->faturamento_anual ?: null),
+            'Como conheceu' => config('cadastro.origens.'.$cliente->origem_cadastro) ?? ($cliente->origem_cadastro ?: null),
+            'OAB' => $cliente->oab_numero ? $cliente->oab_numero.'/'.$cliente->oab_uf : null,
             'Desafio principal' => $cliente->desafio_principal
                 ? config('cadastro.desafios.'.$cliente->desafio_principal, $cliente->desafio_principal)
                 : null,
