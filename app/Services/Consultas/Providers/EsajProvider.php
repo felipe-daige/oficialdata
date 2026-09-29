@@ -10,6 +10,7 @@ use App\Services\Consultas\Esaj\ProcessoParser;
 use App\Services\Consultas\Providers\Concerns\ColetaPaginasDaOrigem;
 use App\Support\Documento;
 use App\Support\Egresso\Egresso;
+use App\Support\Oab;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -164,6 +165,7 @@ class EsajProvider implements ConsultaProvider
 
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? ''));
         $documento = Documento::normalizar((string) ($params['documento'] ?? $params['cnpj'] ?? $params['cpf'] ?? ''));
+        $oabInformada = trim((string) ($params['oab'] ?? ''));
 
         if ($numero !== '') {
             return $this->comPortalExclusivo($portal, function () use ($portal, $numero, $params) {
@@ -186,7 +188,20 @@ class EsajProvider implements ConsultaProvider
             );
         }
 
-        return new RespostaProvider('erro_participante', 0, [], 'Informe o número do processo ou o CPF/CNPJ da parte.', billable: false, price: 0.0);
+        // Terceiro eixo: a carteira do advogado. Mesma relação do documento, outro critério do
+        // `search.do` — ver `App\Support\Oab` para a grafia medida.
+        if ($oabInformada !== '') {
+            if (($oab = Oab::de($oabInformada)) === null) {
+                return new RespostaProvider('erro_participante', 0, [], 'OAB inválida: informe a UF e o número da inscrição.', billable: false, price: 0.0);
+            }
+
+            return $this->comPortalExclusivo(
+                $portal,
+                fn () => $this->porDocumento($portal, $oab->paraEsaj(), max(1, (int) ($params['pagina'] ?? 1)), 'NUMOAB'),
+            );
+        }
+
+        return new RespostaProvider('erro_participante', 0, [], 'Informe o número do processo, o CPF/CNPJ da parte ou a OAB do advogado.', billable: false, price: 0.0);
     }
 
     /**
@@ -720,9 +735,9 @@ class EsajProvider implements ConsultaProvider
      * Envelope fino sobre `porDocumentoEm()`: aqui só decide se a SEGUNDA porta do mesmo portal
      * (`colegio_recursal`) entra na jogada. Ver `comColegioRecursal()`.
      */
-    private function porDocumento(array $portal, string $documento, int $pagina): RespostaProvider
+    private function porDocumento(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE'): RespostaProvider
     {
-        return $this->comColegioRecursal($portal, $documento, $pagina, $this->porDocumentoEm($portal, $documento, $pagina));
+        return $this->comColegioRecursal($portal, $documento, $pagina, $this->porDocumentoEm($portal, $documento, $pagina, $criterio), $criterio);
     }
 
     /**
@@ -748,7 +763,7 @@ class EsajProvider implements ConsultaProvider
      *
      * @param  array<string, mixed>  $portal
      */
-    private function comColegioRecursal(array $portal, string $documento, int $pagina, RespostaProvider $principal): RespostaProvider
+    private function comColegioRecursal(array $portal, string $documento, int $pagina, RespostaProvider $principal, string $criterio = 'DOCPARTE'): RespostaProvider
     {
         $caderno = $portal['colegio_recursal'] ?? null;
 
@@ -765,7 +780,7 @@ class EsajProvider implements ConsultaProvider
         }
 
         $portalColegio = ['caderno' => $caderno] + $portal;
-        $secundario = $this->porDocumentoEm($portalColegio, $documento, 1);
+        $secundario = $this->porDocumentoEm($portalColegio, $documento, 1, $criterio);
 
         $itensSecundarios = $secundario->status === 'sucesso'
             ? ($secundario->raw['data'][0]['processos'] ?? [])
@@ -794,17 +809,21 @@ class EsajProvider implements ConsultaProvider
 
     /**
      * Caminho 2, de fato — a RELAÇÃO de processos de um CPF/CNPJ, e a ficha de cada um até o teto.
+     *
+     * `$criterio` é o `cbPesquisa` do `search.do`: `DOCPARTE` (documento, `$documento` = CPF/CNPJ) ou
+     * `NUMOAB` (`$documento` = OAB já na grafia do e-SAJ). A relação, o captcha e as fichas são os
+     * mesmos; só o vazio muda de leitura.
      */
-    private function porDocumentoEm(array $portal, string $documento, int $pagina): RespostaProvider
+    private function porDocumentoEm(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE'): RespostaProvider
     {
-        $relacao = $this->buscarPorDocumento($portal, $documento, $pagina);
+        $relacao = $this->buscarPorDocumento($portal, $documento, $pagina, criterio: $criterio);
 
         // 🔴 Portal com captcha (o `cpopg5` do TJMS) responde o FORMULÁRIO a um GET simples — e
         // formulário vira `retry` eterno. Quem pede captcha se declara no próprio HTML; refazer com
         // o token é o que transforma isso em relação. Medido em 2026-09-11: 500 processos do Itaú.
         if ($relacao !== null && ! $this->parser->reconhecida($this->corpo($relacao))
             && str_contains($this->corpo($relacao), 'recaptcha_response_token')) {
-            $relacao = $this->comCaptcha($portal, $documento, $pagina) ?? $relacao;
+            $relacao = $this->comCaptcha($portal, $documento, $pagina, $criterio) ?? $relacao;
         }
 
         if ($relacao === null || ! $this->parser->reconhecida($this->corpo($relacao))) {
@@ -812,13 +831,16 @@ class EsajProvider implements ConsultaProvider
         }
 
         if ($this->parser->semResultado($this->corpo($relacao))) {
-            if ($this->cegoParaZeroAEsquerda($portal, $documento)) {
+            // A cegueira ao zero à esquerda é do índice por DOCUMENTO; OAB não passa por ela.
+            if ($criterio === 'DOCPARTE' && $this->cegoParaZeroAEsquerda($portal, $documento)) {
                 return $this->naoIndexado($pagina);
             }
 
             return $this->vazio(
                 ['processos' => [], 'pagina_atual' => $pagina, 'paginas' => 1, 'total_encontrado' => 0],
-                'Nenhum processo deste documento consta neste tribunal.',
+                $criterio === 'NUMOAB'
+                    ? 'Nenhum processo desta OAB consta neste tribunal.'
+                    : 'Nenhum processo deste documento consta neste tribunal.',
             );
         }
 
@@ -934,13 +956,16 @@ class EsajProvider implements ConsultaProvider
      * `dePesquisa` + `localPesquisa.cdLocal` no 2º. Trocar os conjuntos devolve o formulário
      * com `200`.
      */
-    private function buscarPorDocumento(array $portal, string $documento, int $pagina, array $extra = [], ?CookieJar $jar = null): ?Response
+    private function buscarPorDocumento(array $portal, string $documento, int $pagina, array $extra = [], ?CookieJar $jar = null, string $criterio = 'DOCPARTE'): ?Response
     {
         $url = $portal['base'].'/'.$portal['caderno'].'/search.do';
 
+        // `NUMOAB` usa os MESMOS campos do documento nos dois graus (medido em 2026-09-29 no TJSP
+        // `cpopg` e `cposg`). Página 2 em diante pelo `search.do` numa sessão nova também serve —
+        // o "múltiplas consultas simultâneas" só aparece quando a MESMA sessão repete a busca.
         $params = [
             'conversationId' => '',
-            'cbPesquisa' => 'DOCPARTE',
+            'cbPesquisa' => $criterio,
             'paginaConsulta' => $pagina,
         ] + ($portal['grau_slug'] === 'segundo-grau'
             ? [
@@ -973,7 +998,7 @@ class EsajProvider implements ConsultaProvider
      *
      * @param  array{base: string, caderno: string, via_proxy: bool, custo_captcha?: float}  $portal
      */
-    private function comCaptcha(array $portal, string $documento, int $pagina): ?Response
+    private function comCaptcha(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE'): ?Response
     {
         $jar = new CookieJar;
         $abertura = $portal['base'].'/'.$portal['caderno'].'/open.do';
@@ -1011,7 +1036,7 @@ class EsajProvider implements ConsultaProvider
             '_csrf' => $csrf[1] ?? '',
             'uuidCaptcha' => $uuid,
             'recaptcha_response_token' => $token,
-        ], $jar);
+        ], $jar, $criterio);
     }
 
     /** `search.do` por número unificado — responde `302` para a ficha. */

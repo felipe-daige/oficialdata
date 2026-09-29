@@ -9,6 +9,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Eproc\FichaParser;
 use App\Services\Consultas\Eproc\ParteConsultada;
 use App\Support\Egresso\Egresso;
+use App\Support\Oab;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -244,20 +245,30 @@ class EprocProvider implements ConsultaProvider
             return new RespostaProvider('sucesso', $resposta->httpCode, $raw, billable: false, price: $resposta->price);
         }
 
-        if ($numero === null && $documento === null) {
-            return $this->falha('A consulta ao eproc precisa do número do processo ou do CPF/CNPJ da parte.');
+        // Terceiro eixo: a carteira do advogado, pelo `txtStrOAB` do mesmo formulário. OAB mal
+        // escrita é recusada AQUI — no portal ela viraria "Nenhum registro" depois de pagar o captcha.
+        $oab = null;
+        if (($oabInformada = trim((string) ($params['oab'] ?? ''))) !== '') {
+            if (($lida = Oab::de($oabInformada)) === null) {
+                return $this->falha('OAB inválida: informe a UF e o número da inscrição.');
+            }
+            $oab = $lida->paraEproc();
+        }
+
+        if ($numero === null && $documento === null && $oab === null) {
+            return $this->falha('A consulta ao eproc precisa do número do processo, do CPF/CNPJ da parte ou da OAB do advogado.');
         }
 
         $chave = $numero !== null && $portal['chave_habilitada']
             ? trim((string) ($params['eproc_chave'] ?? '')) : '';
 
-        $resposta = $this->buscarNaOrigem($portal, $numero, $documento, $chave);
+        $resposta = $this->buscarNaOrigem($portal, $numero, $documento, $chave, $oab);
 
         // Outra porta OFICIAL, com sessão própria. Não tenta outra origem para um resultado
         // válido (inclusive ausência), nem repassa a chave a um host diferente.
         if ($resposta->status === 'retry' && $portal['fallback_publico'] !== null) {
             $fallback = array_replace($portal, $portal['fallback_publico'], ['fallback_publico' => null]);
-            $alternativa = $this->buscarNaOrigem($fallback, $numero, $documento);
+            $alternativa = $this->buscarNaOrigem($fallback, $numero, $documento, oab: $oab);
             $raw = $alternativa->raw;
             if (isset($raw['data'][0]['processos'])) {
                 foreach ($raw['data'][0]['processos'] as &$processo) {
@@ -279,7 +290,7 @@ class EprocProvider implements ConsultaProvider
     }
 
     /** Formulário, captcha e POST — a consulta que gasta um token. */
-    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento, string $chave = ''): RespostaProvider
+    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null): RespostaProvider
     {
         // Um pote por consulta: o captcha é preso à sessão, e a ficha e o documento que vêm depois
         // só abrem dentro dela. Ver o cabeçalho da classe.
@@ -302,7 +313,7 @@ class EprocProvider implements ConsultaProvider
         }
 
         $custo = $this->custoCaptcha($portal);
-        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave);
+        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave, $oab);
 
         if ($resposta === null || ! $resposta->successful()) {
             return $this->retry('O eproc não respondeu à consulta.', $custo);
@@ -747,7 +758,8 @@ class EprocProvider implements ConsultaProvider
     // ------------------------------------------------------------------ HTTP
 
     /** @param  array<string, int|string>  $captcha  os campos que {@see self::resolverCaptcha()} devolveu */
-    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = ''): ?Response
+    /** @param  ?string  $oab  já na grafia do eproc (`App\Support\Oab::paraEproc()`) */
+    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null): ?Response
     {
         $campos = [
             'hdnInfraTipoPagina' => 1,
@@ -757,7 +769,7 @@ class EprocProvider implements ConsultaProvider
             'txtStrParte' => '',
             'chkFonetica' => 'N',
             'txtCpfCnpj' => $documento ?? '',
-            'txtStrOAB' => '',
+            'txtStrOAB' => $oab ?? '',
             'hdnInfraSelecoes' => 'Infra',
             'sbmNovo' => 'Consultar',
         ] + $captcha;

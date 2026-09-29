@@ -132,10 +132,31 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'codigo' => (string) ($alvo['codigo'] ?? ''),
             'foro' => (string) ($alvo['foro'] ?? ''),
             'documento' => Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? '')),
+            // Crua: quem conhece a grafia de cada portal é o provider (`App\Support\Oab`).
+            'oab' => $this->aceitaBuscaPorOab() ? trim((string) ($alvo['oab'] ?? '')) : '',
             'pagina' => (int) ($alvo['pagina'] ?? 1),
             // Chave de acesso do eproc, quando o cliente forneceu. Ver `EsajProvider::porChaveNoEproc`.
             'eproc_chave' => (string) ($alvo['eproc_chave'] ?? ''),
         ], fn ($v) => $v !== '' && $v !== null && $v !== 0);
+    }
+
+    /**
+     * Fontes em que a relação POR OAB foi medida contra OAB real, em 2026-09-29 — ver
+     * `docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md` §Busca por OAB.
+     *
+     * Lista fechada, e não "toda e-SAJ/eproc", porque o erro aqui é silencioso: o TJAM responde
+     * "Não existem informações" para OAB ATIVA, e a filha com outro provider (Projudi, PJe 2.x)
+     * não sabe o que fazer com o parâmetro. Entrar nesta lista exige medir.
+     */
+    private const BUSCA_POR_OAB_MEDIDA = [
+        'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
+        'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjal_esaj_primeiro_grau',
+        'tjmg_eproc_primeiro_grau', 'tjsc_eproc_primeiro_grau', 'tjrj_eproc_primeiro_grau',
+    ];
+
+    public function aceitaBuscaPorOab(): bool
+    {
+        return in_array($this->chave(), self::BUSCA_POR_OAB_MEDIDA, true);
     }
 
     public function aceitaPessoa(): array

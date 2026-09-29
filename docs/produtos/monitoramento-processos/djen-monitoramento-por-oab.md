@@ -222,6 +222,17 @@ ago/2023 e é contínuo desde mar–mai/2025); STJ, TST e TRTs a partir de 2024�
 | PJe 2.x | TJDFT | `OAB` + `estadoOAB` aceitos e **sempre 0**; `nomeAdvogado` funciona (teto 300, janela `dataAutuacao` ≤ 12 meses no front) | R$ 0; nome traz homônimo |
 | PJe TRTs | 22 TRTs | `oabAdvProcesso` exige login (`SJT-004`) | — |
 
+✅ **Construído em 2026-09-29 — a OAB é o 3º eixo do provider** (ao lado de `processo` e
+`documento`): `params['oab']` em qualquer grafia (`SP117177`, `117177/SP`, `OAB/SC 14.290`) →
+`App\Support\Oab` escreve a grafia de cada portal. `EsajProvider` usa o mesmo `search.do` do
+documento com `cbPesquisa=NUMOAB` (captcha do TJMS e colégio recursal inclusos); `EprocProvider`
+preenche `txtStrOAB`. OAB mal escrita é recusada antes da origem (nenhum captcha gasto). A fonte só
+repassa a OAB onde ela foi MEDIDA — `EsajProcessosFonteBase::aceitaBuscaPorOab()`: TJSP 1º/2º, TJCE,
+TJAC, TJAL, TJMG, TJSC e TJRJ 1º grau (TJAM fica fora: vazio falso). Smoke real: TJSP 155
+(= gabarito), TJCE 27, TJSC 1.000 (teto) a R$ 0,01. Testes: `tests/Unit/Support/OabTest.php`,
+`tests/Unit/Advocacia/BuscaPorOabTest.php`. **Falta:** medir os 2º graus restantes (e-SAJ AL/CE/AC/MS,
+eproc MG/SC/RJ), e o F3 (tipo de alvo OAB na tela, catálogo e preço) — nada chama `oab` ainda.
+
 ➡️ **Desenho decorrente:** DJEN por OAB = alerta diário em todo o país (R$ 0). Busca por OAB no
 tribunal = inventário da carteira (inclusive parados) onde existir — e-SAJ e eproc. Processo parado
 confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só o que for publicado".
