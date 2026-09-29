@@ -87,7 +87,7 @@
    confundia com o texto do corpo:
    em cinza 500 ele sumia; em 16px preto competia com o resultado. O `span` do
    título é marcado por `data-card-titulo` no `x-card-retratil`. */
-.consulta-fonte-leitura [data-card-titulo] { color:var(--ui-action, #1e4679); font-weight:600; letter-spacing:.01em; }
+.consulta-fonte-leitura [data-card-titulo] { display:block; line-height:1.3; color:var(--ui-action, #1e4679); font-weight:600; letter-spacing:.01em; }
 .consulta-fonte-leitura__resultado { display:block; margin-top:5px; font-size:22px; line-height:1.25; color:var(--ui-text, #111827); overflow-wrap:anywhere; }
 .consulta-fonte-leitura__resumo { padding:0 16px 14px; }
 .consulta-fonte-leitura__datas { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:14px; color:var(--ui-text-muted, #6b7280); }
