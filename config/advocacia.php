@@ -2341,13 +2341,14 @@ return [
                 .'físicos não enxerga.',
             'especificidades' => [
                 [
-                    'rotulo' => '3 TRTs',
+                    // 2026-09-28: emitida direto no app de certidões do PJe de cada tribunal
+                    // (`ceat_trt_digital_direta`) — antes eram só os 3 TRTs da revenda.
+                    'rotulo' => '24 TRTs',
                     'peso' => 3,
-                    'texto' => 'Só três tribunais publicam o acervo eletrônico: TRT2 (Grande São Paulo e '
-                        .'Baixada Santista), TRT7 (Ceará) e TRT10 (Distrito Federal e Tocantins). Fora '
-                        .'deles a consulta fica indisponível, sem cobrança — a CEAT de processos físicos '
-                        .'e a CNDT continuam respondendo. Em São Paulo a competência é por MUNICÍPIO: o '
-                        .'interior responde pelo TRT15, que não tem acervo eletrônico no provedor.',
+                    'texto' => 'Todos os 24 tribunais do trabalho, nas 27 UFs, emitida direto no sistema de '
+                        .'certidões do PJe do TRT da sede. Em São Paulo a competência é por MUNICÍPIO: '
+                        .'Grande São Paulo e Baixada Santista no TRT2, o interior no TRT15. Se o tribunal '
+                        .'não responder na hora, a consulta fica indisponível e não é cobrada.',
                 ],
                 [
                     'rotulo' => 'Grupo econômico',

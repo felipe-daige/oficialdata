@@ -68,6 +68,7 @@ it('marca o TRT22 como ausência permanente, não como queda temporária', funct
 
 it('o que está fora do ar no config sai fora do ar no painel — e some do roteamento junto', function () {
     config()->set('consultas.ceat.trts_indisponiveis', [5, 24]);
+    semCaminhoDiretoCeat();
 
     $cobertura = CeatTrtFonte::coberturaPorTrt();
 
@@ -88,6 +89,7 @@ it('o que está fora do ar no config sai fora do ar no painel — e some do rote
 it('SP continua contando como atendida quando só um dos seus TRTs cai', function () {
     // O estado não some do mapa: some o pedaço dele. Quem diz qual pedaço é o painel, não o resumo.
     config()->set('consultas.ceat.trts_indisponiveis', [2]);
+    semCaminhoDiretoCeat();
 
     $resumo = CeatTrtFonte::resumoCobertura();
 
@@ -97,6 +99,29 @@ it('SP continua contando como atendida quando só um dos seus TRTs cai', functio
 
     $fonte = new CeatTrtFonte;
     expect($fonte->trtPara(['uf' => 'SP', 'municipio' => 'CAMPINAS']))->toBe(15);
+});
+
+/** Os testes da PAUSA da revenda isolam o caminho direto, que desde 2026-09-28 atende por cima dela. */
+function semCaminhoDiretoCeat(): void
+{
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['ceat_trt_direta'],
+    )));
+}
+
+it('🔴 TRT pausado na revenda mas com caminho direto pronto aparece DISPONÍVEL — a consulta roda', function () {
+    config()->set('consultas.ceat.trts_indisponiveis', [16, 20]);
+    config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt', 'ceat_trt_direta']);
+    config()->set('services.twocaptcha.key', 'k');
+    config()->set('consultas.providers.pje_certidoes.trts', range(1, 24));
+    config()->set('consultas.providers.pje_certidoes.trts_residencial', []);
+    config()->set('consultas.providers.pje_certidoes.trts_ceat_oficial', [16]);
+
+    $cobertura = CeatTrtFonte::coberturaPorTrt();
+
+    expect($cobertura[16]['estado'])->toBe('disponivel')
+        ->and($cobertura[20]['estado'])->toBe('fora_do_ar');
 });
 
 it('o chip da vitrine declara a ausência permanente e abre o painel', function () {

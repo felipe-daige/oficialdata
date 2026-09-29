@@ -58,22 +58,36 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 - PDFs lidos pelo extrator PHP (texto achatado, acento vira `?`) — regex tolerante, sem depender
   da ordem das linhas.
 
-### Faltam (sistema próprio com o físico) — medido em 2026-09-28
+### Faltam (sistema próprio com o físico) — estado em 2026-09-29
 
-A revenda segue nesses TRTs (a direta não se aplica). O bloqueio comum é o **desafio JavaScript do
-AWS WAF** (`202` de corpo vazio): o CapSolver resolve o WAF com captcha visual (TRT21) mas não o
-desafio JS (`Failed to solve the captcha: 1006`, com ou sem `awsKey/awsIv/awsContext/awsChallengeJS`).
-O caminho que resta é um navegador de verdade — rota nova no RPA, que exige imagem delta em nó
-próprio (ver memória `project_rpa_imagem_diverge_working_tree`).
+**Cobertura publicada:** a vitrine e o `/app/status` leem `CeatTrtFonte::coberturaPorTrt()`, que desde
+2026-09-29 conta como DISPONÍVEL o TRT com caminho direto pronto (`CeatDiretaProvider::pronta`), mesmo
+com a revenda pausada. Produção: 25 de 27 UFs — fora só GO (TRT18: revenda pausada, sem direto) e PI
+(TRT22: sem sistema). Card da digital: "24 TRTs".
 
-| TRT | Sistema | Bloqueio |
-|---|---|---|
-| 5 | `www.trt5.jus.br/certidao-eletronica/1` (físico + PJe) | desafio JS do AWS WAF (`202`), CapSolver `1006` |
-| 7 | `portaldeservicos.trt7.jus.br/processos_fisicos/` (SPA Angular, só físico) | toda URL, inclusive os `.js`, devolve o mesmo `index` — anti-robô; precisa navegador |
-| 8 | `cnt.trt8.jus.br` — `POST /certidao/emitir?recaptchaToken=` (JSON `{usuarioCadastro:"SistemaCNT", tipoCertidao:"RECLAMADA", criterio:RAIZ_CNPJ\|CPF\|NOME, valor}`), reCAPTCHA v3 `6LcG3sYqAAAAAJbVqhLY4PjVbaDMHTUEcWSOMAh1`, resposta = PDF em base64 | o token v3 do CapSolver PASSA (sem ele: `400 Falha na validação do reCAPTCHA`), mas a origem devolve `500 Erro interno` nos três critérios, direto e pelo residencial — reverificar |
-| 11 | `certtrab.trt11.jus.br/ceat/certidaoTrabalhista/emiteCertidao.xhtml` (PrimeFaces; APT físico + PJe), reCAPTCHA v2 `6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr` | fluxo AJAX PROVADO até o veredito (negativa do CNPJ da casa: "não consta em tramitação"), mas o download (`idBaixar`) leva o desafio JS do AWS WAF; e positiva grande (BB, Samsung) estoura o `504` de 60 s do CloudFront |
-| 18 | `sistemas.trt18.jus.br/consultasPortal/pages/Processuais/Certidao.seam` (Seam/RichFaces, IPv4 direto) | a aba "Ações em andamento" (A4J) não devolve o formulário por HTTP — fluxo depende de JS; mapear num navegador |
-| 22 | `siscle.trt22.jus.br/CEAT/` (APT físico + PJe) | **fora do ar**: `404 default backend` (ingress sem rota) pelo IPv4 e pelo residencial; a revenda também não tem CEAT do TRT22 |
+Os 4 abaixo vão por **rota de navegador** (Chrome honesto) num nó próprio `rpa-ceat` — imagem DELTA
+sobre `rpa-20260928-cjf-h-amd64` (a do `rpa-1` diverge da árvore; ver `rpa/cjf-certidao-unificada.md`
+§Deploy). Script de reconhecimento que funcionou: Chrome `spawn`+`connect` dentro da imagem, com o
+entrypoint dela (Xvfb, `DISPLAY=:99`), ponte local para o proxy residencial (o IPRoyal derruba CONNECT
+anônimo) e `--disable-blink-features=AutomationControlled`. O script fica em `assets-privados/ceat-rpa/recon.mjs`
+(local, fora do git): `docker run --rm --init --shm-size=512m --env-file <PX_HOST/PX_PORTA/PX_USUARIO/
+PX_SENHA/TWOCAPTCHA_KEY> -e PASSOS='[...]' -v recon.mjs:/app/recon.mjs:ro -v <out>:/out <imagem> node
+/app/recon.mjs <url> "" 3000` — credenciais geradas por `Saida::por('sonda_ceat','residencial',…)->campos()`
+e apagadas depois.
+
+| TRT | Sistema | O que o reconhecimento PROVOU | Falta |
+|---|---|---|---|
+| 5 | `www.trt5.jus.br/certidao-eletronica/1` (Drupal; físico + PJe) | Pelo residencial: `202` (desafio JS da AWS) → o Chrome passa sozinho → `405` **captcha visual AWS**. O CapSolver falha (`1006` / "pass awsChallengeJs"). O **2Captcha `AmazonTask`** (com nosso proxy) devolve `captcha_voucher`; aplicado com `window.ChallengeScript.submitCaptcha(voucher)` + reload abre a página em ~1 de 2–3 vouchers (repetir até 5). Formulário: rádio `#edit-radios-cnpj` (AJAX, troca a máscara) → `[data-drupal-selector=edit-documento]` → `edit-verificar` (preenche `nomeReceita`) → `#trt5-ceat-emitir` (fica sob a faixa de cookies: aceitar + `scrollIntoView`) → `POST /ceat/backend?ajax_form=1` + `POST 303` + **abre aba nova** | capturar o PDF da aba nova; parser; negativa+positiva |
+| 18 | `sistemas.trt18.jus.br/consultasPortal/pages/Processuais/Certidao.seam` (Seam/RichFaces, IPv4 direto) | HTTP puro NÃO rende o formulário (mesmo corpo A4J do navegador). No Chrome, após clicar `#certidao:procsEmAnda`: `certidao:requerenteNomeDecorate:j_id110`, `certidao:requerenteCPFDecorate:j_id121`, `certidao:cpfCnpjDecorate:j_id135`, captcha numérico 5 dígitos (`img[id^=certidao:captchaImgDecorate]`, baixar pelo `fetch` na página — screenshot do elemento o 2Captcha recusa) → `#certidao:botaoEmitir` ("Verificar") | 🔴 exige **nome+CPF do REQUERENTE** — usar o do dono da conta (`SolicitanteConta`, como a revenda). O teste com requerente fictício foi BLOQUEADO pelo classificador de permissões em 2026-09-28 |
+| 7 | `portaldeservicos.trt7.jus.br/processos_fisicos/` (SPA Angular, só físico) | Por HTTP toda URL (inclusive `.js`) devolve o mesmo `index` — anti-robô | reconhecimento no Chrome pelo residencial |
+| 11 | `certtrab.trt11.jus.br/ceat/certidaoTrabalhista/emiteCertidao.xhtml` (PrimeFaces; APT físico + PJe) | Fluxo HTTP provado até o veredito: `index.xhtml` → botão "Emitir" (`j_idt13:j_idt19`) → AJAX `tipoBusca=cnpj` → AJAX `blur` em `idCNPJ` → reCAPTCHA v2 `6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr` (cascata) → AJAX `confirmar` → texto "não consta em tramitação" | o download (`idBaixar`, POST comum) leva o desafio JS da AWS (`202`) → fazer no Chrome; positiva grande (BB) estoura o `504` de 60 s do CloudFront |
+
+Não fazem parte da rota: **8** (`cnt.trt8.jus.br`, reCAPTCHA v3 aceito, mas a origem devolve `500` em
+todo critério — reverificar) e **22** (`siscle.trt22.jus.br/CEAT/` fora do ar, `404 default backend`).
+
+🔴 Dependência: TRT5, 7, 11 (e a digital de 12 TRTs, TRT1, TRT15, TRT21) saem pelo **residencial do
+IPRoyal**. Em 2026-09-28 o saldo zerou (`402`) e 45 pontos caíram juntos; vencimento e consumo agora
+em `/app/admin/provedores` (`provedores.mensalidades.iproyal_*`).
 
 ## 🔴 CEAT Digital: só o acervo ELETRÔNICO
 
@@ -138,11 +152,10 @@ mesmo contrato, só barra o nosso IPv4.
 - [x] Os 12 TRTs que barram o IPv4: residencial pelo `App\Support\Egresso` (ponto por TRT).
       Alternativa não feita: IPv6 nos containers abriria 4, 12, 13, 19, 22 sem proxy.
 - [x] TRT16: reCAPTCHA v2 pela `RecaptchaV2Cascata`.
-- [ ] Vitrine da `ceat_trt_digital` ainda descreve a cobertura da revenda (TRT2/7/10 —
-      `EscopoConsulta`, textos da fonte vendida).
+- [x] Vitrine: card da digital "24 TRTs"; painel da física conta o caminho direto (25 de 27 UFs).
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
 - [x] Física: `ceat_trt_direta` no ar em 18 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
-- [ ] Física nos TRTs 5, 7, 11, 18 (navegador para o desafio JS do AWS WAF / fluxo JS), 8 (origem em 500) e 22 (origem fora do ar).
+- [ ] Física nos TRTs 5, 7, 11, 18 — rota de navegador `rpa-ceat` (reconhecimento na tabela acima). 8 (origem em 500) e 22 (fora do ar) dependem do tribunal.
 
 ## Testes
 
@@ -168,3 +181,6 @@ derruba 3.
   captcha de conta). Smokes reais com o BB e o CNPJ da casa em todos.
 - **2026-09-28** — TRT21 (AWS WAF com captcha via CapSolver + GET) e TRT20 (app do PJe) no ar:
   física em 18 TRTs. Reconhecimento dos 6 restantes registrado na tabela "Faltam".
+- **2026-09-29** — Cobertura publicada corrigida (caminho direto conta como disponível: 25/27 UFs;
+  card da digital "24 TRTs"). Reconhecimento com Chrome real de TRT5 (voucher AWS via 2Captcha) e
+  TRT18 (campos do formulário) registrado para a rota `rpa-ceat`.

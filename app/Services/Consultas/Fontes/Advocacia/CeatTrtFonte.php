@@ -214,7 +214,12 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
         $cobertura = [];
 
         foreach ($ufsPorTrt as $trt => $ufs) {
+            // Caminho DIRETO pronto (`ceat_trt_direta`, 2026-09-28) atende o TRT mesmo com a revenda
+            // pausada ou sem o serviço — é o que o `CaminhoDiretoResolver` faz na execução, e o painel
+            // não pode dizer "indisponível" sobre uma consulta que roda.
+            $direta = static::diretaAtende($trt);
             $estado = match (true) {
+                $direta => 'disponivel',
                 in_array($trt, self::SEM_CEAT, true) => 'sem_ceat',
                 in_array($trt, $foraDoAr, true) => 'fora_do_ar',
                 default => 'disponivel',
@@ -240,6 +245,17 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
         }
 
         return $cobertura;
+    }
+
+    /** O caminho direto (`ceat_trt_direta`) está liberado e pronto para este TRT? */
+    private static function diretaAtende(int $trt): bool
+    {
+        try {
+            return in_array('ceat_trt_direta', (array) config('advocacia.fontes_publicas_liberadas', []), true)
+                && \App\Services\Consultas\Providers\CeatDiretaProvider::pronta($trt);
+        } catch (\Throwable) {
+            return false; // painel nunca quebra por causa do caminho direto
+        }
     }
 
     /**
