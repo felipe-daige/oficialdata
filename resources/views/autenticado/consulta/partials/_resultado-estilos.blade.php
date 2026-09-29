@@ -19,7 +19,8 @@
     .consulta-ficha__identidade { display:flex; align-items:center; gap:16px; padding:24px 28px; border-bottom:1px solid var(--ui-border); }
     .consulta-ficha__avatar { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; height:52px; border:1px solid var(--ui-tint-action-border); border-radius:12px; color:var(--ui-action); background:var(--ui-tint-action-bg); }
     .consulta-ficha__avatar svg { width:26px; height:26px; }
-    .consulta-ficha__nome { min-width:0; flex:1; overflow-wrap:anywhere; }
+    .consulta-ficha__nome { min-width:0; flex:1; overflow-wrap:break-word; }
+    .consulta-ficha__tipo { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .consulta-ficha__nome h3 { margin-top:4px; font-size:22px; line-height:1.35; }
     .consulta-ficha__nome h3 .truncate { white-space:normal; overflow:visible; text-overflow:clip; font-weight:600; }
     .consulta-ficha__documento { margin-top:6px; }
@@ -48,7 +49,7 @@
     .consulta-resultado .consulta-fontes-mosaic-card > div { border-radius:8px; }
     .consulta-resultado .consulta-fontes-mosaic-card > div > button { flex-wrap:wrap; gap:10px; padding:16px; }
     .consulta-resultado .consulta-fontes-mosaic-card > div > button > span:first-child { flex-basis:100%; }
-    .consulta-resultado .consulta-fontes-mosaic-card > div > button > span:first-child > span:first-child { white-space:normal; overflow:visible; font-size:16px; }
+    .consulta-resultado .consulta-fontes-mosaic-card [data-card-titulo] { white-space:normal; overflow:visible; font-size:14px; }
     .consulta-resultado .consulta-fontes-mosaic-card > div > button > span:nth-child(2) { flex:1; flex-wrap:wrap; justify-content:space-between; }
     .consulta-resultado :is(button,a,select):focus-visible { outline:2px solid var(--ui-action); outline-offset:3px; }
     @media(min-width:1280px) {
@@ -57,10 +58,9 @@
     @media(max-width:767px) {
         .consulta-resultado__acoes-topo { align-self:stretch; }
         .consulta-resultado__exportar { width:auto; flex-shrink:0; }
-        .consulta-ficha__identidade { padding:20px; gap:12px; flex-wrap:wrap; }
+        .consulta-ficha__identidade { padding:20px; gap:12px; }
         .consulta-ficha__avatar { width:44px; height:44px; border-radius:8px; }
         .consulta-ficha__nome h3 { font-size:18px; }
-        .consulta-ficha__status { margin-left:56px; }
         .consulta-ficha__visao { gap:8px; padding:12px 20px; }
         .consulta-ficha__respostas { padding:0 20px 20px; }
         .consulta-ficha__certidoes { grid-template-columns:minmax(0,1fr); }

@@ -10,7 +10,7 @@
      assim não couber nos 200px.
 
      Props: titulo, acento (hex — borda esquerda de status), id (auto).
-     Slots: badges (header, à direita antes do chevron), subheader (linhas sob o título).
+     Slots: icone (à esquerda do título), badges (header, à direita antes do chevron), subheader (linhas sob o título).
 
      🔴 CONTRATO DO TOGGLE — vale aqui E nas cópias montadas em JS (`alertas/central`,
      `monitoramento/historico`), que existem só porque o conteúdo delas chega por fetch:
@@ -32,12 +32,30 @@
     <button type="button" aria-expanded="{{ $aberto ? 'true' : 'false' }}" aria-controls="{{ $cardId }}"
             onclick="(function(b){var t=document.getElementById('{{ $cardId }}');if(!t)return;var h=t.classList.toggle('hidden');b.setAttribute('aria-expanded',h?'false':'true');var c=b.querySelector('.detalhe-chevron');if(c)c.style.transform=h?'':'rotate(90deg)';var l=b.querySelector('[data-toggle-ver]');if(l)l.textContent=h?'Ver detalhes':'Ocultar detalhes'})(this)"
             class="w-full min-h-12 flex flex-wrap items-start justify-between gap-3 gap-y-2 px-4 py-3 bg-gray-50 hover:bg-gray-100 text-left transition-colors">
+        @php
+            $tituloHtml = '<span data-card-titulo class="text-sm font-semibold text-gray-900 leading-snug break-words '.($truncarTitulo ? 'block truncate' : '').'"'.($truncarTitulo ? ' title="'.e($titulo).'"' : '').'>'.e($titulo).'</span>';
+        @endphp
+        @isset($icone)
+            {{-- Ícone na LINHA do nome, e o subheader (resultado) embaixo alinhado à esquerda do
+                 card, sob o ícone. Fica DENTRO do bloco de texto — nunca item próprio do cabeçalho:
+                 com `flex-wrap` e o `min-w-[200px]`, em coluna estreita ele caía sozinho numa linha. --}}
+            <span class="flex-1 min-w-[200px]">
+                <span class="flex items-center gap-2.5 min-w-0">
+                    {{ $icone }}
+                    <span class="min-w-0 flex-1">{!! $tituloHtml !!}</span>
+                </span>
+                @isset($subheader)
+                    <span class="block mt-2">{{ $subheader }}</span>
+                @endisset
+            </span>
+        @else
         <span class="flex-1 min-w-[200px]">
-            <span class="text-sm font-semibold text-gray-900 leading-snug break-words {{ $truncarTitulo ? 'block truncate' : '' }}"@if($truncarTitulo) title="{{ $titulo }}"@endif>{{ $titulo }}</span>
+            {!! $tituloHtml !!}
             @isset($subheader)
                 <span class="block mt-1">{{ $subheader }}</span>
             @endisset
         </span>
+        @endisset
         <span class="flex items-center gap-2.5 shrink-0 pt-0.5">
             @isset($badges){{ $badges }}@endisset
             <span class="flex items-center gap-1.5 text-gray-600">

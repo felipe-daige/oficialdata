@@ -83,7 +83,11 @@
 @once
 <style>
 .consulta-fonte-leitura > button { background:var(--ui-surface, #fff); }
-.consulta-fonte-leitura > button > span:first-child > span:first-child { color:var(--ui-text-muted, #6b7280); font-weight:500; }
+/* Título da fonte é RÓTULO (14px, azul da marca) e o resultado é a manchete (22px preto) — cinza
+   confundia com o texto do corpo:
+   em cinza 500 ele sumia; em 16px preto competia com o resultado. O `span` do
+   título é marcado por `data-card-titulo` no `x-card-retratil`. */
+.consulta-fonte-leitura [data-card-titulo] { color:var(--ui-action, #1e4679); font-weight:600; letter-spacing:.01em; }
 .consulta-fonte-leitura__resultado { display:block; margin-top:5px; font-size:22px; line-height:1.25; color:var(--ui-text, #111827); overflow-wrap:anywhere; }
 .consulta-fonte-leitura__resumo { padding:0 16px 14px; }
 .consulta-fonte-leitura__datas { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:14px; color:var(--ui-text-muted, #6b7280); }
@@ -420,8 +424,6 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
             </style>
         @endonce
         @php
-            // Chave da 1ª fonte na ordem do presenter — é ela que nasce expandida.
-            $primeiraFonteChave = $fontes->first()['chave'] ?? null;
             // Colunas vazias viram item de grid fantasma quando há poucas fontes — filtra.
             $fontesColunas = array_values(array_filter([
                 $fontes->filter(fn ($_, $index) => $index % 2 === 0),
@@ -455,12 +457,20 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                 };
                             }
                             $datasResumo = $itensResumo->filter(fn ($item) => in_array($item['label'] ?? '', ['Emissão', 'Validade'], true));
+                            // Todo card que TROUXE resposta nasce aberto (2026-09-29): o usuário abria um
+                            // por um para ler o que já tinha pago. Fecha só o que não concluiu — ali o
+                            // motivo já aparece no resumo, e o corpo não tem o que mostrar.
+                            $semResposta = in_array(strtoupper($bloco['status_consulta'] ?? ''), ['EM_EMISSAO', 'ERRO', 'FALHA', 'FATAL', 'INDISPONIVEL', 'NAO_CONSULTADA'], true);
+                            $cardAberto = ! $semResposta || ($bloco['chave'] ?? null) === ($fonteDestaque ?? null);
                         @endphp
                         {{-- `data-fonte-chave` (e não `id`) porque a partial se repete uma vez por alvo do
                              lote: id duplicado quebraria o âncora. O JS rola até a PRIMEIRA ocorrência. --}}
                         <div class="consulta-fontes-mosaic-card" data-fonte-chave="{{ $bloco['chave'] ?? '' }}" style="--consulta-mosaic-order: {{ $ordem }}">
                             <x-card-retratil :titulo="$bloco['titulo']" :acento="$acento" class="consulta-fonte-leitura"
-                                             :aberto="($bloco['chave'] ?? null) === $primeiraFonteChave || ($bloco['chave'] ?? null) === ($fonteDestaque ?? null)">
+                                             :aberto="$cardAberto">
+                                <x-slot:icone>
+                                    <x-icone-fonte :chave="$bloco['chave'] ?? ''" :nome="$bloco['titulo']" :px="32" />
+                                </x-slot:icone>
                                 <x-slot:subheader>
                                     <strong class="consulta-fonte-leitura__resultado" aria-label="{{ $bloco['titulo'] }} · {{ $resultadoEmDestaque }}">{{ $resultadoEmDestaque }}</strong>
                                 </x-slot:subheader>

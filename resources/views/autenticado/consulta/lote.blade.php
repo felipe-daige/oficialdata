@@ -238,7 +238,7 @@
                             @if(!empty($retryAlvos))
                                 <button type="button"
                                     id="btn-abrir-retry-{{ $lote->id }}"
-                                    onclick="modalPainel('modal-retry-{{ $lote->id }}', true)"
+                                    onclick="carregarRetry{{ $lote->id }}()"
                                     class="cursor-pointer text-sm font-semibold px-3 py-1.5 rounded text-white"
                                     style="background-color: #b45309">
                                     @if($retryPorFonte)
@@ -270,125 +270,60 @@
                      o abria) e, quando a porta foi criada, um "Confirmar reconsulta" que o backend
                      recusa com 422. Motivo de falha inelegível vive no CARD da fonte, não aqui. --}}
                 @if(!empty($retryPendentes['elegiveis']))
-                    <x-modal-painel id="modal-retry-{{ $lote->id }}" titulo="Reconsultar fontes com falha" largura="32rem">
+                    @php
+                        $retryQtd = $retryPorFonte ? count($retryElegiveis) : count($retryAlvos);
+                        $retryTitulo = $retryQtd.' '.($retryPorFonte ? ($retryQtd === 1 ? 'fonte com falha' : 'fontes com falha') : ($retryQtd === 1 ? 'alvo com falha' : 'alvos com falha'));
+                    @endphp
+                    <x-modal-painel id="modal-retry-{{ $lote->id }}" rotulo="Reconsultar com {{ $retryDescontoPct }}% off" :titulo="$retryTitulo" largura="34rem">
                         <x-slot:corpo>
-                            <form id="form-retry-{{ $lote->id }}" class="p-4 space-y-3">
-                                @if($retryPorFonte)
-                                    {{-- "preço atual da fonte", não "o que você pagou": o unitário é
-                                         recalculado no clique (preço/kit vigentes), então prometer o
-                                         valor histórico seria falso se o admin mexer na tabela. --}}
-                                    <p class="text-sm text-gray-500">Reconsulta <strong>só as fontes que falharam</strong> por instabilidade, cada uma com {{ $retryDescontoPct }}% de desconto sobre o preço atual da fonte. As fontes que já vieram não são cobradas de novo.</p>
-                                @else
-                                    <p class="text-sm text-gray-500">Reconsulta os CNPJs com fontes que falharam por instabilidade, no plano <strong>{{ $lote->plano?->nome ?? 'da consulta' }}</strong> com {{ $retryDescontoPct }}% de desconto. Reconsultamos apenas as fontes que falharam de cada CNPJ.</p>
-                                @endif
-                                @foreach($retryPendentes['alvos'] ?? [] as $a)
-                                    <div class="flex items-start justify-between gap-2 text-sm border border-gray-100 rounded p-2">
-                                        <div class="text-gray-700">
-                                            <strong>{{ $a['cnpj'] }}</strong> <span class="text-gray-500">({{ $a['razao'] }})</span>
-                                            {{-- Preço por fonte na linha: no lote à la carte o total do CNPJ é
-                                                 uma soma, e sem o detalhe o usuário não confere de onde veio. --}}
-                                            @if($retryPorFonte && !empty($a['fontes_detalhe']))
-                                                <span class="block text-sm text-gray-500 mt-0.5">
-                                                    @foreach($a['fontes_detalhe'] as $fd)
-                                                        {{ $fd['titulo'] }} ({{ \App\Support\Dinheiro::brl($fd['preco_creditos']) }}){{ $loop->last ? '' : ' · ' }}
-                                                    @endforeach
-                                                </span>
-                                            @else
-                                                <span class="block text-sm text-gray-500 mt-0.5">Reconsultaremos: {{ implode(', ', $a['fontes']) }}</span>
-                                            @endif
-                                        </div>
-                                        <span class="text-amber-700 font-medium whitespace-nowrap">{{ \App\Support\Dinheiro::brl($a['valor_reais']) }}</span>
-                                    </div>
-                                @endforeach
-                                @foreach($retryPendentes['inelegiveis'] as $i)
-                                    {{-- Pendurada ≠ "tente mais tarde": o valor já está retido e o reteste
-                                         automático está rodando. Cobrar de novo seria pagar 2× pelo mesmo dado. --}}
-                                    @if(($i['motivo'] ?? null) === 'pendurada')
-                                        <div class="flex items-start gap-2 text-sm" style="color: var(--ui-tint-amber-text)">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #b45309">Retestando sozinho</span>
-                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }} <span class="text-gray-500">· sem custo, o valor está retido até entregar</span></span>
-                                        </div>
-                                    {{-- Repetir GASTARIA na origem (emolumento de cartório). Aqui o texto
-                                         vem da própria fonte: tem que dizer que o dinheiro voltou e que
-                                         não ficou pedido pela metade, senão o cliente refaz por fora. --}}
-                                    @elseif(($i['motivo'] ?? null) === 'nao_idempotente')
-                                        <div class="flex items-start gap-2 text-sm" style="color: var(--ui-tint-amber-text)">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #b45309">Não repetimos sozinho</span>
-                                            <span>
-                                                {{ $i['titulo'] }} — {{ $i['cnpj'] }}@if(!empty($i['motivo_detalhe'])) <span class="text-gray-500">· {{ $i['motivo_detalhe'] }}</span>@endif
-                                                {{-- "Não repetimos SOZINHO" nunca quis dizer "você não pode
-                                                     repetir" — o próprio texto da fonte termina em "pode
-                                                     pedir de novo quando quiser". Faltava a porta: sem ela
-                                                     a regra que protege o cliente de pagar 2× virava um
-                                                     beco onde ele não podia fazer nada. Repetir é uma
-                                                     COMPRA NOVA (preço cheio, sem desconto de retry), por
-                                                     isso sai do fluxo de reconsulta e vai para o de nova
-                                                     consulta. --}}
-                                                {{-- Mesmo rótulo do botão do cabeçalho: é a MESMA ação (lote
-                                                     novo, preço cheio). Nome diferente para o mesmo destino faz
-                                                     o usuário procurar duas funções onde existe uma. --}}
-                                                @if(!empty($reconsultaTudo))
-                                                    <button type="button"
-                                                        onclick="modalPainel('modal-retry-{{ $lote->id }}', false); modalPainel('modal-reconsulta-{{ $lote->id }}', true)"
-                                                        class="cursor-pointer underline font-semibold"
-                                                        style="color: var(--ui-tint-amber-text)">Consultar novamente</button>
-                                                @else
-                                                    <a href="{{ route('app.consulta.nova') }}" data-link class="underline font-semibold" style="color: var(--ui-tint-amber-text)">Consultar novamente</a>
-                                                @endif
-                                            </span>
-                                        </div>
-                                    {{-- "Tente mais tarde" é falso nestes dois: esperar nunca resolve.
-                                         Sem o texto certo o usuário reabre o modal em looping. --}}
-                                    @elseif(in_array($i['motivo'] ?? null, ['sem_entrada', 'reconsulta_inutil'], true))
-                                        <div class="flex items-start gap-2 text-sm text-gray-500">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #6b7280">Não adianta repetir</span>
-                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }} <span class="text-gray-500">· {{ ($i['motivo'] ?? null) === 'sem_entrada' ? 'precisa de dados extras — refaça pela tela de consulta' : 'a origem devolveria o mesmo resultado' }}</span></span>
-                                        </div>
-                                    @else
-                                        <div class="flex items-start gap-2 text-sm text-gray-500">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #9ca3af">Tente mais tarde</span>
-                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }}</span>
-                                        </div>
-                                    @endif
-                                @endforeach
-                                @php
-                                    $valorRetryReais = (float) $retryPendentes['valor_total_reais'];
-                                    $saldoAposReais = (float) $saldoReais - $valorRetryReais;
-                                @endphp
-                                {{-- 🔴 Rodapé de LEITURA quando não há nada a reconsultar. O modal
-                                     passou a abrir também para explicar falha inelegível, e o rodapé
-                                     de compra veio junto: "Custo R$ 0,00" e um "Confirmar reconsulta"
-                                     que o backend recusa com `422 Nenhum CNPJ elegível` — botão que
-                                     só sabia falhar. Sem elegível, o modal informa e a única ação é
-                                     fechar; o caminho de repetir está no item, e é compra nova. --}}
-                            </form>
+                            {{-- Lazy: o corpo chega por fetch quando o modal abre (ver `carregarRetry`).
+                                 Até lá, spinner — o preço mostrado é sempre o da hora do clique. --}}
+                            <div id="retry-corpo-{{ $lote->id }}" aria-live="polite">
+                                @include('autenticado.consulta.partials._retry-carregando')
+                            </div>
                         </x-slot:corpo>
-
-                        {{-- Zona de compromisso: o custo fica COLADO no botão que cobra, e o rodapé
-                             não sai da tela por mais que a lista de CNPJs cresça. O `submit` alcança
-                             o formulário do corpo por `form=` (são divs irmãs no esqueleto). --}}
                         <x-slot:rodape>
-                            @if(empty($retryElegiveis))
-                                <x-acoes-modal fechar="modalPainel('modal-retry-{{ $lote->id }}', false)"
-                                               rotulo-cancelar="Fechar" class="justify-end" />
-                            @else
-                                <div class="text-sm text-gray-600 mb-2">
-                                    Custo: <strong>{{ \App\Support\Dinheiro::brl($valorRetryReais) }}</strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }} <span class="text-gray-500">→</span> <strong style="color: {{ $saldoAposReais < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ \App\Support\Dinheiro::brl($saldoAposReais) }}</strong>
-                                </div>
+                            <div id="retry-rodape-{{ $lote->id }}">
                                 <x-acoes-modal fechar="modalPainel('modal-retry-{{ $lote->id }}', false)">
-                                    <x-botao-modal tipo="submit" form="form-retry-{{ $lote->id }}"
-                                                   style="background-color: #047857">Confirmar reconsulta</x-botao-modal>
+                                    <x-botao-modal disabled style="background-color: #047857">Confirmar reconsulta</x-botao-modal>
                                 </x-acoes-modal>
-                            @endif
+                            </div>
                         </x-slot:rodape>
                     </x-modal-painel>
                     <script>
                     (function () {
-                        var form = document.getElementById('form-retry-{{ $lote->id }}');
-                        if (!form || form.dataset.bound) return;
-                        form.dataset.bound = '1';
+                        var modal = document.getElementById('modal-retry-{{ $lote->id }}');
+                        if (!modal || modal.dataset.bound) return;
+                        modal.dataset.bound = '1';
 
                         var abrirBtn = document.getElementById('btn-abrir-retry-{{ $lote->id }}');
+                        var corpo = document.getElementById('retry-corpo-{{ $lote->id }}');
+                        var rodape = document.getElementById('retry-rodape-{{ $lote->id }}');
+                        var carregandoHtml = corpo.innerHTML;
+                        var rodapeInicial = rodape.innerHTML;
+                        var pedido = 0;
+
+                        window['carregarRetry{{ $lote->id }}'] = function () {
+                            var meu = ++pedido;
+                            corpo.innerHTML = carregandoHtml;
+                            rodape.innerHTML = rodapeInicial;
+                            modalPainel('modal-retry-{{ $lote->id }}', true);
+                            fetch('{{ route('app.consulta.lote.retry.pendentes', ['id' => $lote->id]) }}?html=1', {
+                                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                            }).then(function (r) {
+                                if (!r.ok) throw new Error(r.status);
+                                return r.json();
+                            }).then(function (j) {
+                                if (meu !== pedido) return;
+                                corpo.innerHTML = j.corpo;
+                                rodape.innerHTML = j.rodape;
+                            }).catch(function () {
+                                if (meu !== pedido) return;
+                                corpo.innerHTML = '<div class="p-6 text-center text-sm text-gray-600 space-y-3">'
+                                    + '<p>Não foi possível carregar as fontes agora.</p>'
+                                    + '<button type="button" class="cursor-pointer underline font-semibold" style="color: var(--ui-action)" onclick="carregarRetry{{ $lote->id }}()">Tentar de novo</button></div>';
+                            });
+                        };
 
                         // Reaproveita o MESMO cartão do design system (x-progresso-card) e o mesmo JS
                         // (consulta-lote-detalhe.js) do processamento inicial, em vez de inventar uma
@@ -415,10 +350,20 @@
                             window.initConsultaLoteDetalhe();
                         }
 
-                        form.addEventListener('submit', function (ev) {
+                        // O <form> chega pelo fetch e é trocado a cada abertura: o submit é ouvido no
+                        // MODAL (o evento sobe), senão o listener ficaria preso ao form da 1ª carga.
+                        modal.addEventListener('submit', function (ev) {
+                            var form = ev.target;
+                            if (!form || form.id !== 'form-retry-{{ $lote->id }}') return;
                             ev.preventDefault();
-                            var btn = form.querySelector('button[type=submit]');
-                            if (btn) { btn.disabled = true; btn.textContent = 'Reconsultando…'; }
+                            // O botão mora no RODAPÉ (liga pelo `form=`), não dentro do <form>.
+                            var btn = modal.querySelector('button[form="form-retry-{{ $lote->id }}"]');
+                            var rotulo = btn ? btn.innerHTML : '';
+                            function destravar() { if (btn) { btn.disabled = false; btn.innerHTML = rotulo; } }
+                            if (btn) {
+                                btn.disabled = true;
+                                btn.innerHTML = '<span class="inline-block w-4 h-4 mr-2 rounded-full animate-spin" style="border: 2px solid rgba(255,255,255,.4); border-top-color: #fff"></span>Reconsultando…';
+                            }
                             fetch('{{ route('app.consulta.lote.retry', ['id' => $lote->id]) }}', {
                                 method: 'POST',
                                 headers: {
@@ -435,11 +380,11 @@
                                       iniciarAcompanhamentoRetry(res.j && res.j.tab_id);
                                   } else {
                                       alert((res.j && (res.j.message || res.j.error)) || 'Não foi possível reconsultar.');
-                                      if (btn) { btn.disabled = false; btn.textContent = 'Confirmar reconsulta'; }
+                                      destravar();
                                   }
                               }).catch(function () {
                                   alert('Falha de rede. Tente novamente.');
-                                  if (btn) { btn.disabled = false; btn.textContent = 'Confirmar reconsulta'; }
+                                  destravar();
                               });
                         });
                     })();

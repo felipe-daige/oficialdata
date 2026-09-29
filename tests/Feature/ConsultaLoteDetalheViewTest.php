@@ -145,8 +145,6 @@ it('renderiza resultado consolidado no detalhe para lote finalizado', function (
         ->assertSee('Fornecedor Final')
         ->assertSee('12.345.678/0001-99')
         ->assertDontSee('12345678000199')
-        ->assertSee('Regime tributário')
-        ->assertSee('Lucro Presumido')
         ->assertDontSee('>Regime: Lucro Presumido<', false)
         ->assertDontSee('Lucro Presumido/Real')
         ->assertSee('Sucesso')
@@ -155,7 +153,6 @@ it('renderiza resultado consolidado no detalhe para lote finalizado', function (
         ->assertSee('Respostas das fontes')
         ->assertSee('CND Federal (Receita/PGFN) · Regular', false)
         ->assertDontSee('>MEI<', false)
-        ->assertSee('Consultado em')
         // Os badges do cadastro mantêm geometria e texto em uma linha ao abrir/fechar o card.
         ->assertSee('flex-col items-start gap-2 mt-1 sm:flex-row sm:flex-nowrap', false)
         ->assertSee('min-h-7 flex-none items-center gap-1 whitespace-nowrap', false)
@@ -829,8 +826,9 @@ it('todo alvo abre com o resultado completo, e a 1ª fonte de cada um já expand
             ->and($html)->not->toContain('id="'.$id.'" class="hidden consulta-ficha__detalhe"');
     }
 
-    // Dentro de cada ficha, o 1º card de fonte nasce aberto (`detalhe-blocos`): um por alvo.
+    // Todo card de fonte que trouxe resposta nasce aberto (`detalhe-blocos`, 2026-09-29).
     expect(substr_count($html, 'class="consulta-fontes-mosaic-card"'))->toBeGreaterThanOrEqual(2);
     preg_match_all('/data-fonte-chave="[a-z0-9_]+"[^>]*>\s*<div[^>]*consulta-fonte-leitura[^>]*>\s*<button type="button" aria-expanded="(true|false)"/', $html, $m);
-    expect(array_count_values($m[1])['true'] ?? 0)->toBe(2);
+    expect($m[1])->not->toBeEmpty()
+        ->and(array_count_values($m[1])['false'] ?? 0)->toBe(0);
 });

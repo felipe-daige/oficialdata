@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-22
+atualizado: 2026-09-29
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -894,6 +894,7 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-09-29 — `x-modal-painel` ganhou o cabeçalho do "Cotar monitoramento" em TODO modal (título 18/20px, X de 44px com borda, alça no celular, cantos 16/12px; `rotulo` opcional em caixa-alta acima do título); `x-modal` segue o mesmo cabeçalho. Novo `x-icone-fonte` (logo do órgão/placa de sigla do catálogo) no slot `icone` do `x-card-retratil`, usado nos cards de fonte do resultado; nesses cards o título passou a texto cheio e todo card com resposta nasce aberto. Card de identificação do alvo: status subiu para a linha do tipo e o resumo textual + regime/consultado em saíram.
 - 2026-09-09 — Removido o badge de status durante a espera em consultas, Clearance e detalhes de importação EFD/XML; o cartão de progresso continua acompanhando a operação.
 
 - 2026-09-07 — O card **Relacionamento & Movimentação Fiscal** de `/app/consulta/lote/{id}` passou

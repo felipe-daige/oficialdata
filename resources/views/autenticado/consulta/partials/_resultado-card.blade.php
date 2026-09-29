@@ -4,7 +4,6 @@
     $exibirStatusResultado = $exibirStatusResultado ?? true;
     $detalheId = 'consulta-detalhe-r-'.$indice;
     $ehCpf = (bool) ($resultado['is_cpf'] ?? false);
-    $regimeTributario = trim((string) ($resultado['regime_tributario'] ?? ''));
     $certidoesResultado = $resultado['certidoes'] ?? [];
     $parecerResultado = $resultado['parecer'] ?? [];
     $resumoResultado = trim((string) ($resultado['resumo_texto'] ?? ''));
@@ -25,29 +24,33 @@
             </svg>
         </div>
         <div class="consulta-ficha__nome">
-            <p class="text-sm font-medium text-gray-500">{{ $ehCpf ? 'Pessoa física' : 'Pessoa jurídica' }}</p>
+            {{-- O status mora na linha do TIPO, não ao lado do nome: como item do mesmo flex ele
+                 espremia a coluna e nome e documento quebravam linha (o CPF no meio). --}}
+            <div class="consulta-ficha__tipo">
+                <p class="text-sm font-medium text-gray-500">{{ $ehCpf ? 'Pessoa física' : 'Pessoa jurídica' }}</p>
+                @if($exibirStatusResultado)
+                    <span class="consulta-ficha__status whitespace-nowrap px-2.5 py-1 rounded text-sm font-semibold text-white"
+                          style="background-color: {{ $resultado['status_hex'] }}"
+                          data-status-resultado-card>
+                        {{ $resultado['status_label'] }}
+                    </span>
+                @endif
+            </div>
             <h3 class="text-lg font-semibold text-gray-900 leading-snug">
                 @include('autenticado.consulta.partials._alvo-nome')
             </h3>
             <p class="consulta-ficha__documento text-base text-gray-600 font-mono">
-                {{ $resultado['documento_formatado'] ?: 'Documento não informado' }}@if(!empty($resultado['uf'])) <span class="font-sans text-gray-500">· {{ $resultado['uf'] }}</span>@endif
+                <span class="whitespace-nowrap">{{ $resultado['documento_formatado'] ?: 'Documento não informado' }}</span>@if(!empty($resultado['uf'])) <span class="font-sans text-gray-500">· {{ $resultado['uf'] }}</span>@endif
             </p>
         </div>
-        @if($exibirStatusResultado)
-            <span class="consulta-ficha__status whitespace-nowrap px-2.5 py-1 rounded text-sm font-semibold text-white"
-                  style="background-color: {{ $resultado['status_hex'] }}"
-                  data-status-resultado-card>
-                {{ $resultado['status_label'] }}
-            </span>
-        @endif
     </div>
 
+    {{-- O parágrafo-resumo ("Situação cadastral ATIVA… Pendências em: …") e a ficha de dados
+         (regime, consultado em) saíram em 2026-09-29: repetiam o que os cards de fonte, todos
+         abertos logo abaixo, já dizem. Ficam só as sinalizações e a mensagem da origem. --}}
+    @if(!empty($parecerResultado) || ($mensagemResultado !== '' && $mensagemResultado !== $resumoResultado))
     <div class="consulta-ficha__visao">
         <div class="consulta-ficha__sintese">
-            @if($resumoResultado !== '')
-                <p class="consulta-ficha__leitura text-base leading-relaxed text-gray-900">{{ $resumoResultado }}</p>
-            @endif
-
             @if(!empty($parecerResultado))
                 <section class="consulta-ficha__sinalizacoes" aria-label="Sinalizações">
                     <h4 class="text-sm font-semibold" style="color:var(--ui-tint-amber-text)">Sinalizações</h4>
@@ -68,22 +71,8 @@
                 <p class="consulta-ficha__mensagem text-sm leading-relaxed text-gray-600" style="overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($mensagemResultado, 260) }}</p>
             @endif
         </div>
-
-        <dl class="consulta-ficha__dados">
-            @if(! $ehCpf && $regimeTributario !== '')
-                <div>
-                    <dt>Regime tributário</dt>
-                    <dd>{{ $regimeTributario }}</dd>
-                </div>
-            @endif
-            @if(!empty($resultado['consultado_em_label']))
-                <div>
-                    <dt>Consultado em</dt>
-                    <dd>{{ $resultado['consultado_em_label'] }}</dd>
-                </div>
-            @endif
-        </dl>
     </div>
+    @endif
 
     {{-- Na ficha única as respostas completas já estão abertas logo abaixo. Em lote, esta
          prévia permite comparar alvos sem abrir todas as fichas. --}}

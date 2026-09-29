@@ -22,14 +22,21 @@
      onclick="if(event.target===this)this.classList.add('hidden')"
      onkeydown="if(event.key==='Escape')this.classList.add('hidden')"
      tabindex="-1">
-    <div class="motion-painel bg-white rounded border border-gray-300 w-full max-w-md"
+    {{-- Cabeçalho no padrão do `modal-painel` (2026-09-29): faixa navy, título 18px, X de 44px com
+         borda, cantos 12px. --}}
+    <div class="motion-painel bg-white w-full max-w-md overflow-hidden"
          role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-titulo"
-         style="box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
-            <h3 id="{{ $id }}-titulo" class="text-base font-semibold text-gray-600">{{ $titulo }}</h3>
+         style="border-radius: 12px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);">
+        <div class="flex items-center justify-between gap-3" style="background-color: var(--ui-action); padding: 14px 16px 14px 20px">
+            <h3 id="{{ $id }}-titulo" class="min-w-0" style="font-size: 18px; font-weight: 700; line-height: 1.3; color: #fff; word-break: break-word">{{ $titulo }}</h3>
             <button type="button" aria-label="Fechar"
-                    class="motion-pressiona text-gray-500 hover:text-gray-700 text-xl leading-none"
-                    onclick="document.getElementById('{{ $id }}').classList.add('hidden')">&times;</button>
+                    class="motion-pressiona shrink-0 inline-flex items-center justify-center"
+                    style="width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; color: #fff"
+                    onclick="document.getElementById('{{ $id }}').classList.add('hidden')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+            </button>
         </div>
         <div class="p-4">
             {{ $slot }}

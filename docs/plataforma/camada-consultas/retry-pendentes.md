@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-15
+atualizado: 2026-09-29
 owner: OficialData
 tags: [plataforma, camada-consultas, retry-pendentes]
 ---
@@ -180,3 +180,7 @@ public function retentar(Request $request, int $loteId)
 | 2 | Endpoint `pendentes` + `retentar` para Clearance, modal na view de resultado | [x] `GET/POST /app/clearance/notas/resultado/{id}/{pendentes,retentar}` + modal em `notas-resultado.blade.php` (2026-05-01) |
 | 3 | Indicação visual de "lote derivado" na listagem de histórico | [x] badges "↺ Retry de #X" / "+N retries" no `/app/consulta/historico` (desktop + mobile) e no header das views `lote.blade.php` e `notas-resultado.blade.php` (2026-05-01) |
 | 4 | Testes de concorrência, refund e cadeia de retries | [x] `tests/Feature/RetryPendentesTest.php` ⚠️ (não existe — conferido 2026-08-15; a cobertura viva de retry é `tests/Feature/RetryFontesFalhaTest.php`) — 12 testes (Compliance + Clearance: pendentes, retry happy path, refund em falha 502/503, ids cross-user 404, saldo insuficiente 402, ids fora do conjunto pendente 422, cadeia parent→retry→retry-do-retry, badges no histórico) (2026-05-01); 12/12 verde em 2026-05-02 após dois fixes infra: (a) `phpunit.xml` trocado de `<env>` para `<server force="true">` — `Env::getRepository()` lê `$_SERVER` antes de `$_ENV`, e o Dotenv estava sobrescrevendo `$_ENV['APP_ENV']=testing` por `production` do `.env`; sem `APP_ENV=testing` correto no boot, `runningUnitTests()` ficava falso e o middleware `ValidateCsrfToken` retornava 419 em todos os `postJson`. (b) `tipo_nota` no helper `retryCriarXmlNota` ajustado de string `'entrada'` para `0` (a coluna é smallint: `0=entrada, 1=saída`). |
+
+## Log de progresso
+
+- 2026-09-29 — modal "Reconsultar fontes com falha" (`lote.blade.php`) passou a ser LAZY: abre com spinner e busca corpo/rodapé em `GET /app/consulta/lote/{id}/retry/pendentes?html=1` (partials `_retry-corpo`, `_retry-rodape`, `_retry-carregando`). Card redesenhado: alvo com nome/documento formatado (sem "()" vazio), fonte a fonte com preço ou "Sem custo", inelegíveis agrupados em "Fora desta reconsulta", rodapé Custo · Saldo atual · Saldo depois.

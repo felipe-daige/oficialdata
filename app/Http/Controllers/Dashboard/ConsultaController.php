@@ -5106,15 +5106,9 @@ class ConsultaController extends Controller
         // Lote à la carte entrou na reconsulta manual em 2026-08-11: o preço vem POR FONTE com
         // erro (o unitário cobrado × desconto), não do plano — que nesse lote é null e fazia a
         // conta dar R$ 0,00. Ver RetryConsultaService.
-        $retryPendentes = $temResultadosNoLote
+        $retryPendentes = $this->comValoresRetry($temResultadosNoLote
             ? app(\App\Services\Consultas\RetryConsultaService::class)->pendentesRetry($lote)
-            : ['elegiveis' => [], 'inelegiveis' => [], 'total_preco_creditos' => 0];
-        $retryPendentes['valor_total_reais'] = (($retryPendentes['total_preco_creditos'] ?? 0));
-        $retryPendentes['alvos'] = collect($retryPendentes['alvos'] ?? [])->map(function (array $alvo) {
-            $alvo['valor_reais'] = (($alvo['preco_creditos'] ?? 0));
-
-            return $alvo;
-        })->all();
+            : ['elegiveis' => [], 'inelegiveis' => [], 'total_preco_creditos' => 0]);
 
         // Consultas PENDURADAS deste lote (docs/plataforma/camada-consultas/saude-fontes.md): a origem não entregou, o
         // valor está retido e o sistema retesta sozinho. Sem mostrar isso, o usuário vê a fonte
@@ -5537,10 +5531,35 @@ class ConsultaController extends Controller
         $lote = ConsultaLote::where('id', $id)->where('user_id', $user->id)->firstOrFail();
 
         $pend = app(\App\Services\Consultas\RetryConsultaService::class)->pendentesRetry($lote);
+        $saldo = $this->saldoService->getBalance($user);
+
+        // `?html=1`: o modal de reconsulta abre com spinner e busca aqui o corpo/rodapé já
+        // renderizados — lista e preço saem do estado da hora do clique, não do load da página.
+        if ($request->boolean('html')) {
+            $dados = ['lote' => $lote, 'retryPendentes' => $this->comValoresRetry($pend), 'saldoReais' => $saldo];
+
+            return response()->json([
+                'corpo' => view('autenticado.consulta.partials._retry-corpo', $dados)->render(),
+                'rodape' => view('autenticado.consulta.partials._retry-rodape', $dados)->render(),
+            ]);
+        }
 
         return response()->json(array_merge($pend, [
-            'saldo' => $this->saldoService->getBalance($user),
+            'saldo' => $saldo,
         ]));
+    }
+
+    /** Valores em R$ que as views do modal de reconsulta leem (total e por alvo). */
+    private function comValoresRetry(array $pend): array
+    {
+        $pend['valor_total_reais'] = $pend['total_preco_creditos'] ?? 0;
+        $pend['alvos'] = collect($pend['alvos'] ?? [])->map(function (array $alvo) {
+            $alvo['valor_reais'] = $alvo['preco_creditos'] ?? 0;
+
+            return $alvo;
+        })->all();
+
+        return $pend;
     }
 
     /**

@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Cache;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('não oferece retry de protestos nacionais enquanto o dono está em trial', function () {
+it('não oferece retry de protestos nacionais antes do primeiro depósito', function () {
+    config()->set('advocacia.fontes_exigem_deposito', ['protestos']);
     [$lote, $participante, $user] = montarLoteAlaCarte(['protestos']);
     $user->forceFill(['trial_used' => true, 'trial_expires_at' => now()->addDays(30)])->save();
     gravarFontesErroAvulso($lote->id, $participante->id, [
@@ -264,6 +265,24 @@ it('GET retry/pendentes de lote à la carte lista os elegíveis (antes voltava s
         ->assertJsonPath('por_fonte', true)
         ->assertJsonPath('total_preco_creditos', 0.5)
         ->assertJsonPath('elegiveis.0.fonte', 'cnd_federal');
+});
+
+it('GET retry/pendentes?html=1 devolve o corpo e o rodapé do modal renderizados', function () {
+    config()->set('consultas.retry.desconto_pct', 50);
+    config()->set('advocacia.preco_fonte_default', 1.00);
+    [$lote, $p, $user] = montarLoteAlaCarte();
+    app(SaldoService::class)->add($user, 10);
+
+    gravarFontesErroAvulso($lote->id, $p->id, [
+        'cnd_federal' => ['origem' => 'integracao', 'status' => 'retry', 'codigo' => 615, 'tentativas' => 0],
+    ]);
+
+    $res = $this->actingAs($user)
+        ->getJson(route('app.consulta.lote.retry.pendentes', ['id' => $lote->id, 'html' => 1]))
+        ->assertOk();
+
+    expect($res->json('corpo'))->toContain('form-retry-'.$lote->id)->toContain('Vai reconsultar')
+        ->and($res->json('rodape'))->toContain('Confirmar reconsulta')->toContain(\App\Support\Dinheiro::brl(0.5))->toContain(\App\Support\Dinheiro::brl(9.5));
 });
 
 it('POST retry de lote à la carte cobra e despacha (não é mais 422)', function () {
