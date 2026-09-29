@@ -2314,8 +2314,8 @@ return [
         // "Certidão Cível TJSP" era indistinguível da irmã do SAJ — e foi assim que ela passou por
         // duplicata e ficou fora da vitrine. Travado por `TjspPedidoCertidaoFonteTest`.
         'certidao_tjsp' => 'Certidão de Distribuição Cível — eproc (TJSP)',
-        'certidao_tjsp_civel_2grau' => 'Certidão de Distribuição Cível — 2º grau (TJSP)',
-        'certidao_tjsp_criminal_2grau' => 'Certidão de Distribuição Criminal — 2º grau (TJSP)',
+        'certidao_tjsp_civel_2grau' => 'Certidão de Distribuição Cível — 2º grau, eproc (TJSP)',
+        'certidao_tjsp_criminal_2grau' => 'Certidão de Distribuição Criminal — 2º grau, por e-mail ao DEPRO (TJSP)',
         'certidao_tjsp_criminal_eproc' => 'Certidão de Distribuição Criminal — eproc (TJSP)',
         // O rótulo diz o OBJETO da distribuição, não o modelo da origem: é por ele que o comprador
         // reconhece o documento que o cartório/contrato pede.

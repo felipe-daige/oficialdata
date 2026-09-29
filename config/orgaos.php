@@ -652,6 +652,11 @@ return [
         'certidao_tjsp_civel_direta' => 'tjsp',
         'certidao_tjsp_criminal_direta' => 'tjsp',
         'certidao_tjsp_execucao_penal_direta' => 'tjsp',
+        // As 3 do eproc: o card do resultado leva a chave da DIRETA quando ela protocola — sem estas
+        // linhas a certidão saía sem logo (lote 801, 2026-09-29).
+        'certidao_tjsp_direta' => 'tjsp',
+        'certidao_tjsp_civel_2grau_direta' => 'tjsp',
+        'certidao_tjsp_criminal_eproc_direta' => 'tjsp',
         // O SIAM lista processos de SEMAD, FEAM, IEF e IGAM, mas quem OPERA o sistema é a SEMAD —
         // as outras três são entidades vinculadas a ela. A marca do card é a do órgão que
         // responde, não a do sistema: o wordmark "SIAM" do portal só existe como GIF de 98x52,
@@ -790,6 +795,7 @@ return [
         // e o canvas caíam no monograma genérico apesar de a origem institucional ser inequívoca.
         'participacao_societaria' => 'receita_federal',
         'cnd_federal' => 'receita_federal',
+        'cnd_federal_direta' => 'receita_federal',
         'crf_fgts' => 'caixa',
         'cndt' => 'tst',
         'receita_situacao_fiscal' => 'receita_federal',
