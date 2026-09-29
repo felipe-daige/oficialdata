@@ -580,14 +580,16 @@ class FonteSaudeService
             $permanente = str_contains($motivo, 'permanente');
             $pendencias = \App\Models\ConsultaPendencia::aguardando()->where('fonte', $fonte);
 
-            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\FonteIndisponivelAdmin(
-                chave: $fonte,
-                nome: $linha->nome,
-                motivo: $motivo,
-                permanente: $permanente,
-                pendenciasAfetadas: (clone $pendencias)->count(),
-                valorRetido: (float) (clone $pendencias)->sum('valor_retido'),
-            ));
+            // Pela caixa, não direto: fontes que caem juntas (proxy sem saldo, provedor fora) saem num
+            // e-mail só. Ver `AvisosFonteAgrupados` — foram ~40 e-mails em 2026-09-28.
+            app(AvisosFonteAgrupados::class)->enfileirar(AvisosFonteAgrupados::SAIDA, [
+                'chave' => $fonte,
+                'nome' => $linha->nome,
+                'motivo' => $motivo,
+                'permanente' => $permanente,
+                'pendencias' => (clone $pendencias)->count(),
+                'valor_retido' => (float) (clone $pendencias)->sum('valor_retido'),
+            ]);
 
             if ($janela > 0) {
                 Cache::put($chaveThrottle, true, $janela * 60);
@@ -638,11 +640,11 @@ class FonteSaudeService
                 return;
             }
 
-            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\FonteVoltouAdmin(
-                chave: $linha->chave,
-                nome: $linha->nome,
-                foraDesde: \Illuminate\Support\Carbon::parse($desde),
-            ));
+            app(AvisosFonteAgrupados::class)->enfileirar(AvisosFonteAgrupados::RETORNO, [
+                'chave' => $linha->chave,
+                'nome' => $linha->nome,
+                'fora_desde' => \Illuminate\Support\Carbon::parse($desde)->toIso8601String(),
+            ]);
         } catch (\Throwable $e) {
             Log::warning('Falha ao avisar admin sobre retorno da fonte', [
                 'fonte' => $linha->chave,

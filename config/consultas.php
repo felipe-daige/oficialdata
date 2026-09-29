@@ -3372,6 +3372,9 @@ return [
         // volta, cai) mandaria e-mail a cada ciclo e o canal viraria ruído — e aí o aviso que
         // importa passa batido junto. 0 desliga o throttle (não recomendado).
         'aviso_admin_janela_minutos' => (int) env('CONSULTAS_SAUDE_AVISO_ADMIN_MINUTOS', 360),
+        // Espera antes de mandar o aviso de queda/retorno: o que cair junto nesse intervalo sai num
+        // e-mail só (2026-09-28: ~40 e-mails de cada lado quando o proxy residencial zerou).
+        'aviso_agrupar_segundos' => (int) env('CONSULTAS_SAUDE_AVISO_AGRUPAR_SEGUNDOS', 120),
     ],
 
     /*

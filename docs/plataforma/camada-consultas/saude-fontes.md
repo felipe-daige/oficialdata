@@ -696,6 +696,12 @@ Duas regras deliberadas:
   transitória treinaria o operador a ignorar o canal, e o aviso que importa passaria batido junto.
 - **Throttle de 6 h por fonte** (`CONSULTAS_SAUDE_AVISO_ADMIN_MINUTOS`). Origem que oscila mandaria
   e-mail a cada ciclo.
+- **Um aviso por INCIDENTE, não por fonte (2026-09-28).** O aviso de saída e o de retorno passam pela
+  caixa `AvisosFonteAgrupados`; o `EnviarAvisosFonteJob` descarrega depois de
+  `CONSULTAS_SAUDE_AVISO_AGRUPAR_SEGUNDOS` (120). Uma fonte = o e-mail de sempre; várias =
+  `FontesAgrupadasAdmin`, com a lista agrupada por motivo (a causa comum em cima). Motivo: o proxy
+  residencial zerou e ~45 fontes caíram juntas — foram ~40 e-mails na queda e ~40 na volta, porque o
+  throttle é por fonte.
 
 Código permanente (`602`/`603`) muda o tom e o assunto para `[AÇÃO]`: não se cura por sonda e exige
 mexer no painel da InfoSimples.
@@ -782,6 +788,7 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
 
 ## Log de progresso
 
+- 2026-09-28 — **Avisos agrupados por incidente.** Queda/retorno simultâneos saem num e-mail (e um Telegram) só, com a lista por motivo. Teste: `AvisosFonteAgrupadosTest`.
 - 2026-09-24 — **Linha de saúde nasce sozinha.** `integracoes:sincronizar` roda o
   `IntegracaoStatusSeeder` a cada 5 min (`routes/console.php`): não há passo de deploy aqui, salvar
   o arquivo já publica a fonte, então quem semeia é o agendador. Fonte nova fica no máximo 5 min
