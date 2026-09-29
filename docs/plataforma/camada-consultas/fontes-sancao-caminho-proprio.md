@@ -429,3 +429,8 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
   pendências", 965 processos, PDF de 12 páginas) → status "Positiva com efeitos de negativa"
   (badge Regular). `consultas.tcu_cnp_provider` nasce `tcu_certidoes`; revenda volta com
   `CONSULTAS_TCU_CNP_PROVIDER=infosimples`. 11 testes (`TcuCnpNativoTest`, incluindo o motor).
+- **2026-09-29** — E2E real do `tcu_cnp` (lote 793, CNPJ + CPF): Negativa nos dois, código de
+  controle, PDF oficial (~9,9 KB), 10 s, ZERO linha em `provedor_custos`. As 5 slugs `tcu/*` do
+  catálogo InfoSimples estão cobertas. Sem par na revenda e ainda não vendidas: certidão de
+  **contas julgadas irregulares** (`/certidoes/contas-julgadas-irregulares/{pessoa-*}` e a versão
+  eleitoral) — mesmo portal, candidata a fonte NOVA.
