@@ -100,13 +100,15 @@
 
         {{-- Sucesso Overlay (hidden) --}}
         <div id="ck-success-overlay" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-lg border border-gray-200 p-6 sm:p-8 max-w-sm w-full text-center ck-scale-in">
+            <div class="bg-white mc-caixa mc-caixa--centro max-w-sm w-full ck-scale-in">
+                {{-- Cabeçalho canônico sem X: a única saída é "Voltar", que leva ao saldo. --}}
+                <x-modal-cabecalho titulo="Pagamento aprovado" :alca="false" />
+                <div class="p-6 sm:p-8 text-center">
                 <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background-color: var(--ui-tint-green-bg)">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-1">Pagamento aprovado</h3>
                 <p class="text-sm text-gray-600 mb-1">
                     <span class="font-semibold" style="color: var(--ui-tint-green-text)">@brl($pacote['preco'])</span> adicionados ao seu saldo em instantes.
                 </p>
@@ -118,6 +120,7 @@
                    onmouseout="this.style.backgroundColor='#047857'">
                     Voltar
                 </a>
+                </div>
             </div>
         </div>
 

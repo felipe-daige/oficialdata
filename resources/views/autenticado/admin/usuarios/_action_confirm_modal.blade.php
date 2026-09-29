@@ -18,23 +18,22 @@
     aria-describedby="{{ $adminActionConfirmDescId }}"
     data-admin-action-confirm
 >
-    <div class="admin-modal-panel w-full max-w-xl max-h-[calc(100dvh-1rem)] rounded border border-gray-300 bg-white shadow-2xl overflow-hidden flex flex-col">
-        <div class="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-200" style="background-color:var(--ui-surface-muted)">
-            <div class="flex items-start gap-3">
-                <div
-                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white font-bold"
-                    style="background-color:#0b1f3a"
-                    data-admin-action-confirm-icon
-                >
-                    !
-                </div>
+    <x-modal-cabecalho-estilos />
+    <div class="admin-modal-panel mc-caixa mc-caixa--centro w-full max-w-xl max-h-[calc(100dvh-1rem)] bg-white shadow-2xl flex flex-col">
+        {{-- Cabeçalho canônico (`.mc-*`, ver x-modal-cabecalho). Rótulo, título e descrição são
+             preenchidos pelo admin-usuarios-acoes.js pelos `data-*` — não trocar os atributos. --}}
+        <div class="mc-topo mc-topo--sem-alca">
+            <div class="mc-linha">
                 <div class="min-w-0">
-                    <p class="text-sm font-bold" style="color:var(--ui-text-soft)" data-admin-action-confirm-kicker>Ação administrativa</p>
-                    <h3 id="{{ $adminActionConfirmTitleId }}" class="mt-1 text-lg font-bold text-gray-900" data-admin-action-confirm-title>Confirmar ação?</h3>
-                    <p id="{{ $adminActionConfirmDescId }}" class="mt-1 text-sm text-gray-700" data-admin-action-confirm-desc>
+                    <p class="mc-rotulo" data-admin-action-confirm-kicker>Ação administrativa</p>
+                    <h3 id="{{ $adminActionConfirmTitleId }}" class="mc-titulo" data-admin-action-confirm-title>Confirmar ação?</h3>
+                    <p id="{{ $adminActionConfirmDescId }}" class="mc-subtitulo" data-admin-action-confirm-desc>
                         Revise os dados antes de aplicar a alteração.
                     </p>
                 </div>
+                <button type="button" class="mc-x" aria-label="Fechar" data-admin-action-confirm-close>
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
             </div>
         </div>
 

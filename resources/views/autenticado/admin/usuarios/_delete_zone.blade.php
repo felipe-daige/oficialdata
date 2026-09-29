@@ -78,19 +78,21 @@
             aria-describedby="{{ $deleteDescId }}"
             data-admin-delete-modal
         >
-            <div class="admin-modal-panel w-full max-w-xl max-h-[calc(100dvh-1rem)] rounded border border-gray-300 bg-white shadow-2xl overflow-hidden flex flex-col">
-                <div class="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-200" style="background-color:var(--ui-tint-amber-bg)">
-                    <div class="flex items-start gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white font-bold" style="background-color:#b91c1c">
-                            !
-                        </div>
+            <x-modal-cabecalho-estilos />
+            <div class="admin-modal-panel mc-caixa mc-caixa--centro w-full max-w-xl max-h-[calc(100dvh-1rem)] bg-white shadow-2xl flex flex-col">
+                {{-- Cabeçalho canônico (`.mc-*`). O "irreversível" vai no rótulo em caixa-alta. --}}
+                <div class="mc-topo mc-topo--sem-alca">
+                    <div class="mc-linha">
                         <div class="min-w-0">
-                            <p class="text-sm font-bold" style="color:var(--ui-tint-red-text)">Confirmação irreversível</p>
-                            <h3 id="{{ $deleteTitleId }}" class="mt-1 text-lg font-bold text-gray-900">Anonimizar este usuário?</h3>
-                            <p id="{{ $deleteDescId }}" class="mt-1 text-sm text-gray-700">
-                                Esta ação bloqueia o acesso de <strong>{{ $deleteNome }}</strong>, remove dados pessoais da conta e cancela a assinatura local.
+                            <p class="mc-rotulo">Confirmação irreversível</p>
+                            <h3 id="{{ $deleteTitleId }}" class="mc-titulo">Anonimizar este usuário?</h3>
+                            <p id="{{ $deleteDescId }}" class="mc-subtitulo">
+                                Esta ação bloqueia o acesso de <strong style="color:#fff">{{ $deleteNome }}</strong>, remove dados pessoais da conta e cancela a assinatura local.
                             </p>
                         </div>
+                        <button type="button" class="mc-x" aria-label="Fechar" data-admin-delete-close>
+                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
                     </div>
                 </div>
 

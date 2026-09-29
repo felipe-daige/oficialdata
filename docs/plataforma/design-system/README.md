@@ -894,6 +894,7 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-09-29 — Cabeçalho de modal virou peça única: `x-modal-cabecalho` (+ `x-modal-cabecalho-estilos` para markup montado à mão, classes `.mc-*`). Usam: `x-modal-painel`, `x-modal`, admin (confirmar ação, anonimizar), `consulta/fontes` (corrigir CPF, excluir plano, sem alvo, aviso), `consulta/nova` (carrossel), expansão de páginas, exclusão de arquivo, checkout aprovado; investigação e `modal-cobertura` alinhados por CSS. Fora de propósito: overlay de download, preview/leitor legal, Ctrl+K, cookies, tooltip do lote e paywall do BI.
 - 2026-09-29 — `x-modal-painel` ganhou o cabeçalho do "Cotar monitoramento" em TODO modal (título 18/20px, X de 44px com borda, alça no celular, cantos 16/12px; `rotulo` opcional em caixa-alta acima do título); `x-modal` segue o mesmo cabeçalho. Novo `x-icone-fonte` (logo do órgão/placa de sigla do catálogo) no slot `icone` do `x-card-retratil`, usado nos cards de fonte do resultado; nesses cards o título passou a texto cheio e todo card com resposta nasce aberto. Card de identificação do alvo: status subiu para a linha do tipo e o resumo textual + regime/consultado em saíram.
 - 2026-09-09 — Removido o badge de status durante a espera em consultas, Clearance e detalhes de importação EFD/XML; o cartão de progresso continua acompanhando a operação.
 

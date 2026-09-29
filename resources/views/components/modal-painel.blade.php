@@ -31,24 +31,13 @@
 @endphp
 
 @once
-    {{-- Cabeçalho padrão de TODO modal (desde 2026-09-29, espelho do "Cotar monitoramento"): título
-         18/20px, X de 44px com borda, alça no celular, cantos 16px (folha) / 12px. CSS próprio porque as medidas (44px, 18/20px, cantos 16/12px) não
-         existem todas como utilitária compilada, e classe ausente falha em silêncio. --}}
+    {{-- Caixa e rodapé no padrão de 2026-09-29 (cantos 16px de folha / 12px, rodapé 24px no
+         desktop). A faixa do cabeçalho é o `x-modal-cabecalho` — fonte única do visual. --}}
     <style>
         .mp-rico { border-radius: 16px 16px 0 0 !important; }
-        .mp-rico .mp-alca { display: block; width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.45); margin: 0 auto 10px; }
-        .mp-rico .mp-topo { padding: 10px 16px 16px; }
-        .mp-rico .mp-rotulo { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #bfd4ec; }
-        .mp-rico .mp-titulo { margin-top: 4px; font-size: 18px; font-weight: 700; line-height: 1.3; color: #fff; word-break: break-word; }
-        .mp-rico .mp-titulo--so { margin-top: 0; }
-        .mp-rico .mp-x { width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; color: #fff; }
-        .mp-rico .mp-x:hover { background: rgba(255,255,255,.1); }
         .mp-rico .mp-rodape { padding-left: 16px; padding-right: 16px; }
         @media (min-width: 640px) {
             .mp-rico { border-radius: 12px !important; }
-            .mp-rico .mp-alca { display: none; }
-            .mp-rico .mp-topo { padding: 18px 24px; }
-            .mp-rico .mp-titulo { font-size: 20px; }
             .mp-rico .mp-rodape { padding: 14px 24px; }
         }
     </style>
@@ -152,24 +141,12 @@
         {{-- Faixa navy: é o mesmo cabeçalho da tela que abriu o modal, então ele lê como
              continuação da página e não como caixa de sistema. O rótulo cinza de 10px que estava
              aqui tinha o peso de qualquer legenda de dentro do próprio modal. --}}
-        <div class="mp-topo shrink-0" style="background-color: var(--ui-action)">
-            <span class="mp-alca" aria-hidden="true"></span>
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    @if($rotulo)<p class="mp-rotulo">{{ $rotulo }}</p>@endif
-                    <h2 id="{{ $id }}-titulo" @class(['mp-titulo', 'mp-titulo--so' => ! $rotulo])>{{ $titulo }} {{ $chip ?? '' }}</h2>
-                    @if($subtitulo)
-                        <p class="text-sm leading-relaxed mt-1" style="color: #bfd4ec">{{ $subtitulo }}</p>
-                    @endif
-                </div>
-                <button type="button" @if($fecharId) id="{{ $fecharId }}" @else onclick="{{ $fecharJs }}" @endif
-                        aria-label="Fechar" class="mp-x shrink-0 inline-flex items-center justify-center transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
+        <x-modal-cabecalho :titulo="$titulo" :rotulo="$rotulo" :subtitulo="$subtitulo"
+                           :titulo-id="$id.'-titulo'" :fechar="$fecharId ? null : $fecharJs" :fechar-id="$fecharId">
+            @isset($chip)
+                <x-slot:chip>{{ $chip }}</x-slot:chip>
+            @endisset
+        </x-modal-cabecalho>
 
         {{-- Única área rolável. Cabeçalho e rodapé ficam `shrink-0` para o custo e o botão nunca
              saírem da tela, por mais que o meio cresça. `padding` no slot `corpo` quando a tela

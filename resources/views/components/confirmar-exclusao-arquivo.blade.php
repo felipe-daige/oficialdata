@@ -34,33 +34,37 @@
              não no painel — assim, num celular baixo, o modal rola inteiro em vez de espremer o
              corpo do texto e esconder os botões abaixo da dobra. --}}
         <div class="relative flex items-center justify-center p-4" style="min-height: 100%">
-        <div class="relative mx-auto w-full bg-white border border-gray-300 rounded shadow-xl overflow-hidden"
+        <x-modal-cabecalho-estilos />
+        <div class="relative mx-auto w-full bg-white mc-caixa mc-caixa--centro shadow-xl"
              style="max-width: 30rem">
 
             {{-- CABEÇALHO. Três camadas de sinal, da mais rápida para a mais lenta: a barra
                  lateral colorida (periférica), o ícone (reconhecido antes de ler) e só então o
                  texto. Vermelho e o triângulo só na ENTREGA — gastar o sinal forte na exclusão de
                  um recibo reversível é o que faz ninguém acreditar nele quando importa. --}}
-            <div class="flex items-start gap-3 px-4 py-3.5 border-b border-gray-200"
-                 data-excluir-faixa style="background-color: var(--ui-surface-muted); border-left: 3px solid #6b7280">
-                <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" data-excluir-medalhao style="background-color: var(--ui-surface-strong)">
-                    <svg class="w-4 h-4 hidden" data-excluir-icone="alerta" fill="none" stroke="#b91c1c" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            {{-- 2026-09-29: faixa navy canônica (`.mc-*`). O sinal forte da ENTREGA mudou da faixa
+                 para a placa do ícone (vermelha) e o rótulo (rosado) — o resto do contrato fica. --}}
+            <div class="mc-topo mc-topo--sem-alca" data-excluir-faixa>
+            <div class="mc-linha" style="justify-content: flex-start">
+                <span class="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center" data-excluir-medalhao style="background-color: rgba(255,255,255,.14)">
+                    <svg class="w-4 h-4 hidden" data-excluir-icone="alerta" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                     </svg>
-                    <svg class="w-4 h-4 hidden" data-excluir-icone="lixeira" fill="none" stroke="#4b5563" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg class="w-4 h-4 hidden" data-excluir-icone="lixeira" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12m-10 0l1 12h6l1-12m-6 0V4h4v3"/>
                     </svg>
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold" data-excluir-tarja style="color: var(--ui-text-muted)">Excluir arquivo</p>
-                    <h2 id="excluir-arquivo-titulo" class="text-sm font-bold text-gray-900 mt-0.5 leading-snug" data-excluir-titulo>Excluir este arquivo?</h2>
+                    <p class="mc-rotulo" data-excluir-tarja>Excluir arquivo</p>
+                    <h2 id="excluir-arquivo-titulo" class="mc-titulo" data-excluir-titulo>Excluir este arquivo?</h2>
                 </div>
                 {{-- Fechar no canto: mesma convenção do `x-preview-arquivo`. Sem ele, sair daqui
                      dependia de acertar o backdrop ou de saber que Esc funciona. --}}
-                <button type="button" class="p-1.5 rounded text-gray-500 hover:text-gray-700 hover:bg-gray-200 shrink-0" aria-label="Fechar sem excluir"
+                <button type="button" class="mc-x" style="margin-left: auto" aria-label="Fechar sem excluir"
                     onclick="window.fecharExclusaoArquivo && window.fecharExclusaoArquivo(this)">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M6 18L18 6"/></svg>
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
+            </div>
             </div>
 
             {{-- QUAL arquivo — faixa de largura inteira, não um cartão com borda dentro do corpo.
@@ -231,14 +235,13 @@
                 destaque.textContent = d.exclusaoDestaque || '';
                 destaque.classList.toggle('hidden', !d.exclusaoDestaque);
 
-                var faixa = m.querySelector('[data-excluir-faixa]');
-                faixa.style.borderLeftColor = entrega ? '#b91c1c' : '#6b7280';
-                faixa.style.backgroundColor = entrega ? 'var(--ui-surface)' : 'var(--ui-surface-muted)';
-                m.querySelector('[data-excluir-tarja]').style.color = entrega ? 'var(--ui-tint-red-text)' : 'var(--ui-text-muted)';
+                // Faixa é navy nos dois casos (cabeçalho canônico); a entrega se distingue pelo
+                // rótulo rosado e pela placa vermelha do ícone.
+                m.querySelector('[data-excluir-tarja]').style.color = entrega ? '#fecaca' : '#bfd4ec';
 
                 // Ícone e medalhão: o triângulo de alerta é reconhecido antes do texto ser lido, e
                 // por isso fica reservado ao caso que não volta. O recibo leva a lixeira neutra.
-                m.querySelector('[data-excluir-medalhao]').style.backgroundColor = entrega ? 'var(--ui-tint-red-bg)' : 'var(--ui-surface-strong)';
+                m.querySelector('[data-excluir-medalhao]').style.backgroundColor = entrega ? '#b91c1c' : 'rgba(255,255,255,.14)';
                 m.querySelector('[data-excluir-icone="alerta"]').classList.toggle('hidden', !entrega);
                 m.querySelector('[data-excluir-icone="lixeira"]').classList.toggle('hidden', entrega);
 

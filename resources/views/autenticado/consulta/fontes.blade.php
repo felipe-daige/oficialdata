@@ -563,14 +563,9 @@
     <div id="modal-corrigir-cpf" class="fixed inset-0 z-[60] hidden">
         <div class="absolute inset-0 bg-black/50 overflow-y-auto">
             <div class="flex min-h-full items-start sm:items-center justify-center p-0 sm:p-4">
-                <div class="relative w-full max-w-md bg-white sm:rounded-lg shadow-2xl flex flex-col" style="max-height: 88vh">
-                    <div class="flex items-start justify-between px-5 py-3.5 border-b border-gray-200 flex-shrink-0">
-                        <div>
-                            <h3 class="text-sm font-bold text-gray-900">Corrigir CPF do cadastro</h3>
-                            <p class="mt-0.5 text-sm text-gray-500">Use somente quando o documento foi digitado errado ao criar este alvo.</p>
-                        </div>
-                        <button type="button" id="corrigir-cpf-fechar" class="text-gray-500 hover:text-gray-700 text-2xl leading-none -mt-1">&times;</button>
-                    </div>
+                <div class="relative w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-2xl flex flex-col" style="max-height: 88vh">
+                    <x-modal-cabecalho titulo="Corrigir CPF do cadastro" :alca="false" fecharId="corrigir-cpf-fechar"
+                                       subtitulo="Use somente quando o documento foi digitado errado ao criar este alvo." />
 
                     <div class="overflow-y-auto px-5 py-4 space-y-4 flex-1">
                         <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2">
@@ -690,19 +685,14 @@
     <div id="modal-excluir-plano" class="fixed inset-0 z-[60] hidden">
         <div class="absolute inset-0 bg-black/50" id="modal-excluir-backdrop"></div>
         <div class="absolute inset-0 flex items-center justify-center p-4">
-            <div class="relative w-full max-w-sm bg-white rounded-lg shadow-2xl">
+            <div class="relative w-full max-w-sm bg-white mc-caixa mc-caixa--centro shadow-2xl">
+                {{-- O X aciona o "Cancelar" existente: um handler só para desistir. --}}
+                <x-modal-cabecalho titulo="Excluir plano?" :alca="false"
+                                   fechar="document.getElementById('excluir-plano-cancelar').click()" />
                 <div class="p-5">
-                    <div class="flex items-start gap-3">
-                        <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full" style="background-color:var(--ui-tint-red-bg)">
-                            <svg class="h-5 w-5" style="color:var(--ui-tint-red-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        </span>
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-bold text-gray-900">Excluir plano?</h3>
-                            <p class="text-sm text-gray-500 mt-1">O plano <strong id="excluir-plano-nome" class="text-gray-800">—</strong> será removido dos seus planos salvos. As consultas continuam disponíveis avulsas.</p>
-                        </div>
-                    </div>
+                    <p class="text-sm text-gray-600">O plano <strong id="excluir-plano-nome" class="text-gray-800">—</strong> será removido dos seus planos salvos. As consultas continuam disponíveis avulsas.</p>
                 </div>
-                <div class="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+                <div class="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 bg-gray-50">
                     <button type="button" id="excluir-plano-cancelar" class="rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100">Cancelar</button>
                     <button type="button" id="excluir-plano-confirmar" class="rounded px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90" style="background-color:#dc2626">Excluir plano</button>
                 </div>
@@ -732,11 +722,12 @@
         <div class="absolute inset-0 bg-black/50" id="modal-sem-alvo-backdrop"></div>
         <div class="absolute inset-0 overflow-y-auto">
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative w-full max-w-md rounded-lg bg-white shadow-2xl">
-
-                    <div class="px-5 pt-5">
-                        <h3 class="text-base font-bold text-gray-900" id="modal-sem-alvo-titulo">Falta um CPF</h3>
-                        <p class="mt-1 text-sm leading-snug text-gray-600" id="modal-sem-alvo-texto">—</p>
+                <div class="relative w-full max-w-md mc-caixa mc-caixa--centro bg-white shadow-2xl">
+                    {{-- Título preenchido pelo JS (`#modal-sem-alvo-titulo`); o X aciona o fundo. --}}
+                    <x-modal-cabecalho titulo="Falta um CPF" titulo-id="modal-sem-alvo-titulo" :alca="false"
+                                       fechar="document.getElementById('modal-sem-alvo-backdrop').click()" />
+                    <div class="px-5 pt-4">
+                        <p class="text-sm leading-snug text-gray-600" id="modal-sem-alvo-texto">—</p>
                     </div>
 
                     {{-- O confronto, em duas linhas. É a parte que ensina: de um lado o que a
@@ -805,22 +796,25 @@
     <div id="modal-aviso" class="fixed inset-0 z-[70] hidden">
         <div class="absolute inset-0 bg-black/50" id="modal-aviso-backdrop"></div>
         <div class="absolute inset-0 flex items-center justify-center p-4">
-            <div class="relative w-full max-w-md bg-white rounded-lg shadow-2xl">
+            <div class="relative w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-2xl">
+                {{-- Título preenchido pelo JS (`#modal-aviso-titulo`). O ícone de TOM (alerta/sucesso)
+                     fica no corpo: é ele que diferencia "travou" de "pronto". --}}
+                <x-modal-cabecalho titulo="Não foi possível continuar" titulo-id="modal-aviso-titulo" :alca="false"
+                                   fechar="document.getElementById('modal-aviso-ok').click()" />
                 <div class="p-5">
                     <div class="flex items-start gap-3">
                         <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full" id="modal-aviso-icone" style="background-color:var(--ui-tint-amber-bg)">
                             <svg class="h-5 w-5" id="modal-aviso-svg" style="color:var(--ui-tint-amber-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path id="modal-aviso-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>
                         </span>
                         <div class="min-w-0">
-                            <h3 class="text-sm font-bold text-gray-900" id="modal-aviso-titulo">Não foi possível continuar</h3>
-                            <p class="text-sm text-gray-600 mt-1" id="modal-aviso-texto">—</p>
+                            <p class="text-sm text-gray-600 mt-2" id="modal-aviso-texto">—</p>
                             {{-- Lista dos campos faltantes, um por linha: em linha corrida, quatro
                                  rótulos separados por vírgula viram um parágrafo que ninguém lê. --}}
                             <ul class="mt-2 hidden space-y-1" id="modal-aviso-lista"></ul>
                         </div>
                     </div>
                 </div>
-                <div class="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+                <div class="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 bg-gray-50">
                     <button type="button" id="modal-aviso-ok" class="rounded px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90" style="background-color:#111827">Entendi</button>
                 </div>
             </div>

@@ -1004,19 +1004,13 @@
 
             {{-- Modal: Carousel de Planos --}}
             <div id="modal-planos-carousel-lote" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
-                <div class="bg-white rounded border border-gray-300 shadow-lg max-w-lg w-full mx-4 max-h-[90vh] flex flex-col relative overflow-visible">
-                    {{-- Modal Header (DANFE) --}}
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
-                        <span class="text-base font-semibold text-gray-900">Detalhes do Produto</span>
-                        <div class="flex items-center gap-2">
-                            <span id="carousel-counter-lote" class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">1 / {{ count($planosAtivos) }}</span>
-                            <button type="button" id="btn-fechar-carousel-lote" class="p-1 text-gray-500 hover:text-gray-700 transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
+                {{-- Sem `overflow:hidden` na caixa: as setas do carrossel ficam para fora dela. Por
+                     isso a faixa arredonda o próprio topo. --}}
+                <div class="bg-white shadow-lg max-w-lg w-full mx-4 max-h-[90vh] flex flex-col relative overflow-visible" style="border-radius: 12px">
+                    <x-modal-cabecalho titulo="Detalhes do produto" :alca="false" fecharId="btn-fechar-carousel-lote"
+                                       style="border-radius: 12px 12px 0 0">
+                        <p class="mt-2"><span id="carousel-counter-lote" class="inline-flex text-sm font-semibold px-2 py-0.5 rounded" style="background-color:#fff;color:var(--ui-action)">1 / {{ count($planosAtivos) }}</span></p>
+                    </x-modal-cabecalho>
 
                     {{-- Navigation arrows --}}
                     <button type="button" id="swiper-planos-prev-lote" class="absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white border border-gray-300 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors cursor-pointer">

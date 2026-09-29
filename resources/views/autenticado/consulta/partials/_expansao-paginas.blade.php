@@ -147,14 +147,9 @@ window.expandirPaginasEnviar = window.expandirPaginasEnviar || function (botao) 
          elemento de fora (display:none vs flex brigariam na mesma classe) e o wrapper rola
          sozinho se a tela for baixa demais para o card. --}}
     <div class="relative flex min-h-full items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-md bg-white border border-gray-300 rounded shadow-xl overflow-hidden">
-        <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 bg-gray-50">
-            <span id="expandir-modal-titulo" class="text-base font-bold text-gray-900">Carregar páginas adicionais</span>
-            <button type="button" class="auth-control inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-200" aria-label="Fechar"
-                    onclick="window.expandirPaginasFechar && window.expandirPaginasFechar()">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M6 18L18 6"></path></svg>
-            </button>
-        </div>
+    <div class="w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-xl">
+        <x-modal-cabecalho titulo="Carregar páginas adicionais" titulo-id="expandir-modal-titulo" :alca="false"
+                           fechar="window.expandirPaginasFechar && window.expandirPaginasFechar()" />
 
         <div class="px-5 py-4 space-y-4">
             <p id="expandir-modal-fonte" class="text-sm font-semibold text-gray-500"></p>

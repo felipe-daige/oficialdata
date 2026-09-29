@@ -140,18 +140,24 @@
     box-shadow: 0 20px 46px rgba(15,23,42,.24);
     animation: invl-modal-entra .14s ease-out;
 }
+/* Cabeçalho no padrão canônico de modal (`x-modal-cabecalho`, 2026-09-29): faixa navy, título
+   18/20px branco, X de 44px com borda. O ícone de contexto fica, em placa translúcida. */
 .invl-modal-nome-topo {
-    display: flex; align-items: flex-start; gap: 11px; padding: 15px 16px;
-    border-bottom: 1px solid var(--ui-border-soft); background: var(--ui-surface-muted);
+    display: flex; align-items: flex-start; gap: 12px; padding: 16px;
+    background: var(--ui-action, #1e4679);
 }
 .invl-modal-nome-icone {
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
-    width: 36px; height: 36px; color: var(--ui-action); background: var(--ui-tint-action-bg); border-radius: 9px;
+    width: 36px; height: 36px; color: #fff; background: rgba(255,255,255,.14); border-radius: 9px;
 }
 .invl-modal-nome-icone svg { width: 20px; height: 20px; }
 .invl-modal-nome-topo-texto { flex: 1 1 auto; min-width: 0; }
-.invl-modal-nome-titulo { margin: 1px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 750; line-height: 1.25; }
-.invl-modal-nome-subtitulo { margin: 3px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.4; }
+.invl-modal-nome-titulo { margin: 0; color: #fff; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.invl-modal-nome-subtitulo { margin: 4px 0 0; color: #bfd4ec; font-size: 14px; line-height: 1.5; }
+@media (min-width: 640px) {
+    .invl-modal-nome-topo { padding: 18px 24px; }
+    .invl-modal-nome-titulo { font-size: 20px; }
+}
 .invl-modal-nome-x { flex: 0 0 auto; }
 .invl-modal-nome-corpo {
     padding: 16px; display: flex; flex-direction: column; gap: 13px;
@@ -711,22 +717,21 @@
    seguro tem o dele (`data-inv-excluir-manter`). */
 #modal-alvo-por-nome .invl-modal-nome-x,
 #modal-excluir-investigacao .invl-modal-x {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: 40px; min-height: 40px; margin: -9px -12px -9px 0;
-    color: var(--ui-text-faint); font-size: 22px; line-height: 1; border-radius: 6px;
-    background: none; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 44px; height: 44px; color: #fff; font-size: 22px; line-height: 1;
+    border: 1px solid rgba(255,255,255,.3); border-radius: 8px; background: transparent; cursor: pointer;
 }
-#modal-alvo-por-nome .invl-modal-nome-x:hover { color: var(--ui-text); background: var(--ui-surface-strong); }
-#modal-alvo-por-nome .invl-modal-nome-x:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 1px; }
-#modal-excluir-investigacao .invl-modal-x:hover { color: var(--ui-text); background: var(--ui-surface-strong); }
-#modal-excluir-investigacao .invl-modal-x:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 1px; }
+#modal-alvo-por-nome .invl-modal-nome-x:hover,
+#modal-excluir-investigacao .invl-modal-x:hover { background: rgba(255,255,255,.1); }
+#modal-alvo-por-nome .invl-modal-nome-x:focus-visible,
+#modal-excluir-investigacao .invl-modal-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ── Modal de exclusão ────────────────────────────────────────────────────
    Peça própria (o design system não tem modal destrutivo) com os tokens dele:
    #b91c1c destrutivo, #b45309/#fffbeb âmbar de atenção, cor SEMPRE em hex. */
 .invl-modal-cartao {
     width: 100%; max-width: 34rem; background: var(--ui-surface);
-    border: 1px solid var(--ui-border); border-radius: 10px;
+    border: 1px solid var(--ui-border); border-radius: 12px; overflow: hidden;
     box-shadow: 0 18px 40px rgba(15,23,42,.22);
     animation: invl-modal-entra .14s ease-out;
 }
@@ -736,22 +741,26 @@
 }
 @media (prefers-reduced-motion: reduce) { .invl-modal-cartao { animation: none; } }
 
+/* Faixa navy como todo modal; o destrutivo fica na placa vermelha do ícone e no botão. */
 .invl-modal-topo {
-    display: flex; align-items: flex-start; gap: 10px;
-    padding: 12px 16px; border-bottom: 1px solid var(--ui-border-soft);
-    background: var(--ui-tint-red-bg); border-radius: 10px 10px 0 0;
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 16px; background: var(--ui-action, #1e4679);
 }
 .invl-modal-icone {
     flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-    width: 32px; height: 32px; border-radius: 8px;
-    background: var(--ui-tint-red-bg); color: var(--ui-tint-red-text);
+    width: 36px; height: 36px; border-radius: 9px;
+    background: #b91c1c; color: #fff;
 }
 .invl-modal-icone svg { width: 17px; height: 17px; }
 .invl-modal-topo-texto { flex: 1 1 auto; min-width: 0; }
 .invl-modal-titulo {
-    color: var(--ui-tint-red-text); font-size: 14px; font-weight: 700; line-height: 1.2;
+    color: #fff; font-size: 18px; font-weight: 700; line-height: 1.3;
 }
-.invl-modal-subtitulo { color: var(--ui-tint-red-text); font-size: 14px; margin-top: 1px; }
+.invl-modal-subtitulo { color: #bfd4ec; font-size: 14px; margin-top: 4px; }
+@media (min-width: 640px) {
+    .invl-modal-topo { padding: 18px 24px; }
+    .invl-modal-titulo { font-size: 20px; }
+}
 
 .invl-modal-corpo { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 
@@ -1543,7 +1552,7 @@
                 </p>
             </div>
             <button type="button" data-alvo-nome-fechar aria-label="Fechar"
-                    class="invl-modal-nome-x">&times;</button>
+                    class="invl-modal-nome-x"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
 
         <div class="invl-modal-nome-corpo">
@@ -1720,7 +1729,7 @@
                 <h3 id="modal-excluir-investigacao-titulo" class="invl-modal-titulo">Excluir investigação</h3>
                 <p class="invl-modal-subtitulo">Esta ação não pode ser desfeita</p>
             </div>
-            <button type="button" data-inv-excluir-x aria-label="Fechar" class="invl-modal-x">&times;</button>
+            <button type="button" data-inv-excluir-x aria-label="Fechar" class="invl-modal-x"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
 
         <div class="invl-modal-corpo">
