@@ -47,7 +47,12 @@ export const pedirCertidao = async (corpo) => {
   const documento = soDigitos(corpo.documento);
   if (![11, 14].includes(documento.length)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'A CEAT exige CPF (11) ou CNPJ (14 dígitos).');
 
+  // Prazo do pedido INTEIRO: abaixo do timeout HTTP do Laravel (`rpa.ceat.timeout`, 600 s), senão o
+  // nó segue comprando voucher para uma resposta que ninguém vai ler (medido 2026-09-29: 1ª volta do
+  // TRT5 com 5 vouchers recusados = ~4 min, e a 2ª estourou o Laravel).
+  const orcamentoMs = Math.max(60000, Number(process.env.RPA_CEAT_ORCAMENTO_MS ?? 540000));
   const pedido = {
+    limite: Date.now() + orcamentoMs,
     documento,
     requerenteNome: String(corpo.requerente_nome ?? '').trim(),
     requerenteCpf: soDigitos(corpo.requerente_cpf),
@@ -63,6 +68,8 @@ export const pedirCertidao = async (corpo) => {
       } catch (e) {
         ultima = e;
         if (!(e instanceof FalhaRpa) || !REPETIVEIS.has(e.codigo) || t === tentativas) break;
+      // Volta nova só se couber: o TRT5 leva ~2–3 min por volta.
+      if (pedido.limite - Date.now() < Number(process.env.RPA_CEAT_VOLTA_MIN_MS ?? 180000)) break;
         log.info('ceat: nova volta com outro IP', { trt, tentativa: t, codigo: e.codigo });
       }
     }

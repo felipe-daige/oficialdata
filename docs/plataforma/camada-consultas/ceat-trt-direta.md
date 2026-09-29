@@ -49,7 +49,7 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 | `trt2` | 2 | `aplicacoes10.trt2.jus.br/certidao_trabalhista_eletronica` | **só físico** | sem captcha, direto; exige o NOME do alvo |
 | `trt15` | 15 | `ceat.trt15.jus.br/ceat/certidaoAction.seam` (RichFaces) | físico + eletrônico | CONTA em imagem; residencial |
 | `trt21` | 21 | `apps.trt21.jus.br/certidao-web` — `GET service/certidao/portipo/{CPF\|CNPJ}?documento=…&tipoNome=R` → PDF | físico (SAP1/2) + PJe | AWS WAF com captcha: `aws-waf-token` do CapSolver na mesma sessão residencial, ~1 em 2 não abre (até 3 voltas); o reCAPTCHA v3 do app está desligado |
-| `rpa` | 5, 7, 18 (11 pronto, fora da lista) | nó `rpa-ceat` (`POST /ceat/emitir`, `CeatRpaProvider` + parser `CeatRpaDocumento`) — detalhe abaixo | 5, 11, 18: físico + eletrônico · 7: **só físico** (SPT-1/SPT-2) | ver §"Rota de navegador" |
+| `rpa` | 7, 18 (5 e 11 prontos, fora da lista) | nó `rpa-ceat` (`POST /ceat/emitir`, `CeatRpaProvider` + parser `CeatRpaDocumento`) — detalhe abaixo | 5, 11, 18: físico + eletrônico · 7: **só físico** (SPT-1/SPT-2) | ver §"Rota de navegador" |
 
 - 🔴 **Seção "só pelo nome" = possível homônimo** (TRT1 e TRT2 imprimem processos de réus SEM
   CPF/CNPJ achados pela grafia do nome). Fica fora do total e de `processos_cnpj`, num grupo
@@ -63,8 +63,8 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 
 **Cobertura publicada:** a vitrine e o `/app/status` leem `CeatTrtFonte::coberturaPorTrt()`, que conta
 como DISPONÍVEL o TRT com caminho direto pronto (`CeatDiretaProvider::pronta`). Com a rota no ar:
-**26 de 27 UFs** — fora só PI (TRT22, sem sistema). Lista de TRTs: `CEAT_RPA_TRTS` (padrão `5,7,18`);
-tirar um devolve ele à revenda, sem deploy (`config:cache` + `queue:restart`).
+**26 de 27 UFs** — fora só PI (TRT22, sem sistema). Lista de TRTs: `CEAT_RPA_TRTS`;
+tirar um devolve ele à revenda, sem deploy (`config:cache` + `queue:restart`). Padrão hoje: `7,18`.
 
 Código: robô em `docker/rpa/src/ceat/` (um arquivo por TRT + `comum.js` + despachante `certidao.js`),
 provider `CeatRpaProvider`, parser `PjeCertidoes\CeatRpaDocumento`, pontos de egresso
@@ -187,7 +187,8 @@ mesmo contrato, só barra o nosso IPv4.
 - [x] Vitrine: card da digital "24 TRTs"; painel da física conta o caminho direto (26 de 27 UFs desde a rota `rpa-ceat`).
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
 - [x] Física: `ceat_trt_direta` no ar em 18 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
-- [x] Física nos TRTs 5, 7 e 18 pela rota de navegador `rpa-ceat` (2026-09-29).
+- [x] Física nos TRTs 7 e 18 pela rota de navegador `rpa-ceat` (2026-09-29).
+- [ ] TRT5: provado (negativa + positiva), mas o voucher da AWS caiu para 1 em 5–7 na manhã de 2026-09-29 (~8 min por certidão, acima do prazo da consulta) — fora da lista, na revenda. Religar quando a taxa voltar (`CEAT_RPA_TRTS=5,7,18`); medir pelo log `ceat: voucher da AWS aplicado` do nó.
 - [ ] TRT11: negativa provada (pelo ISP); positiva NÃO sai — toda pesquisa com processo estoura o `504` da borda e a origem não guarda. Reverificar de tempos em tempos; enquanto isso, revenda.
 - [ ] 8 (origem em 500) e 22 (fora do ar) dependem do tribunal.
 
@@ -236,3 +237,9 @@ TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (v
   NOVA dá `504` na borda e a certidão fica guardada para o pedido seguinte — o robô agora espera e
   repete. Positivas (BB, Petrobras 1 h depois, Ambev, Atacadão, Renner) nunca completam: TRT11 segue
   fora. TRT5 pelo ISP: recusado por geolocalização (IP fora do Brasil) — fica no residencial.
+- **2026-09-29 (manhã)** — Residencial recarregado. TRT5 pelo caminho de produção estourou os 600 s
+  duas vezes: dos vouchers da AWS, só 2 de 14 abriram a página (de madrugada, 1 em 2), e ~8 min
+  por certidão. Correções: prazo do pedido no nó (`RPA_CEAT_ORCAMENTO_MS`, 540 s; não abre volta nem
+  compra voucher sem tempo), espera do 2Captcha limitada ao prazo, log por voucher, emissão que
+  tolera a navegação do `POST 303` (dava "não emitiu" com a certidão pronta), +300 s de orçamento
+  do job quando o lote tem `ceat_trt`. TRT5 saiu da lista (`CEAT_RPA_TRTS=7,18`) — segue na revenda.

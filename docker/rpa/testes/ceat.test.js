@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import test from 'node:test';
 
 import { pedirCertidao, trtsAtendidos } from '../src/ceat/certidao.js';
-import { abrirPonte, comPonte, exigirProxy, formatarDocumento, guardarPdf, proxyDoTrt, proxyResidencial } from '../src/ceat/comum.js';
+import { abrirPonte, comPonte, exigirProxy, formatarDocumento, guardarPdf, passarAws, proxyDoTrt, proxyResidencial } from '../src/ceat/comum.js';
 import { emitirTrt18 } from '../src/ceat/trt18.js';
 
 /**
@@ -112,4 +112,14 @@ test('🔴 402 do proxy vira CREDENCIAL_RECUSADA ("sem saldo"), não "o TRT não
     (e) => e.codigo === 'CREDENCIAL_RECUSADA' && /402/.test(e.message),
   );
   cima.srv.close();
+});
+
+test('🔴 sem prazo, não compra voucher: desiste na hora com DESAFIO_ANTIBOT e 0 vouchers', async () => {
+  let chamadas = 0;
+  const page = { evaluate: async () => { chamadas++; return 'captcha'; }, url: () => 'https://www.trt5.jus.br/' };
+  await assert.rejects(
+    passarAws(page, { host: 'x', porta: 1, usuario: 'u', senha: 's' }, { rotulo: 'TRT5', limite: Date.now() + 1000 }),
+    (e) => e.codigo === 'DESAFIO_ANTIBOT' && e.contexto.vouchers === 0,
+  );
+  assert.equal(chamadas, 1); // só a leitura final do estado — nenhuma volta, nenhum gokuProps
 });

@@ -22,12 +22,12 @@ const aceitarCookies = async (page) => {
   if (el) await clicar(page, el).catch(() => {});
 };
 
-export const emitirTrt5 = async ({ documento }) => {
+export const emitirTrt5 = async ({ documento, limite = Infinity }) => {
   const proxy = exigirProxy(5);
   return comPonte(proxy, (args) => comChromeHonesto('ceat-trt5', async (page) => {
       const t0 = Date.now();
       await page.goto(PAGINA, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
-      const vouchers = await passarAws(page, proxy, { rotulo: 'TRT5' });
+      const vouchers = await passarAws(page, proxy, { rotulo: 'TRT5', limite });
 
       const campo = '[data-drupal-selector="edit-documento"]';
       await page.waitForSelector(campo, { visible: true, timeout: 30000 }).catch(async () => {
@@ -61,11 +61,16 @@ export const emitirTrt5 = async ({ documento }) => {
       await clicar(page, '#trt5-ceat-emitir');
       // A emissão responde por AJAX com `window.open('/exibe-relatorio')`: o PDF é servido na sessão.
       // Buscar de dentro da página (mesmos cookies, mesmo IP) em vez de caçar a aba nova.
-      const pronta = await page.waitForFunction(() => /exibe-relatorio/.test(document.documentElement.innerHTML)
-        || /Emiss[aã]o realizada com sucesso/i.test(document.body.innerText)
-        || (document.querySelector('.trt5-ceat-erros, .messages--error')?.innerText ?? '').trim().length > 0,
-      { timeout: 150000, polling: 1000 }).then(() => true).catch(() => false);
-      const erroEmissao = await page.evaluate(() => (document.querySelector('.trt5-ceat-erros, .messages--error')?.innerText ?? '').trim());
+      // A emissão faz AJAX + `POST 303` (a página navega no meio): `waitForFunction` morre com o
+      // contexto destruído e parecia "não emitiu" com a certidão pronta. Laço que tolera navegação.
+      let pronta = false;
+      for (const fim = Date.now() + 150000; !pronta && Date.now() < fim;) {
+        pronta = await page.evaluate(() => /exibe-relatorio/.test(document.documentElement.innerHTML)
+          || /Emiss[aã]o realizada com sucesso/i.test(document.body?.innerText ?? '')
+          || (document.querySelector('#trt5-ceat-erros, .messages--error')?.innerText ?? '').trim().length > 0).catch(() => false);
+        if (!pronta) await dormir(1000);
+      }
+      const erroEmissao = await page.evaluate(() => (document.querySelector('#trt5-ceat-erros, .messages--error')?.innerText ?? '').trim());
       if (!pronta || (erroEmissao && !/exibe-relatorio/.test(await page.content()))) {
         await depurar(page, 'trt5-sem-pdf');
         throw new FalhaRpa(CODIGO.FONTE_EM_MANUTENCAO, `O TRT5 não emitiu a certidão${erroEmissao ? `: ${erroEmissao.slice(0, 200)}` : ''}.`, { recuperavel: true });

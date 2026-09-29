@@ -731,9 +731,11 @@ return [
         // requerente = dono da conta) e TRT7 (API sem captcha, no nó só pelo `pdftotext`). Medido em
         // 2026-09-29. Tirar um TRT da lista devolve ele à revenda — sem deploy. TRT11 fica FORA: a
         // negativa sai (pelo ISP), mas toda pesquisa com processo estoura o `504` de 60 s da borda e
-        // a origem não guarda a certidão — positiva não sai por caminho nenhum.
+        // a origem não guarda a certidão — positiva não sai por caminho nenhum. TRT5 também FORA desde
+        // 2026-09-29 manhã: o voucher da AWS passou a abrir 1 em 5–7 (era 1 em 2), ~8 min por
+        // certidão, acima do prazo da consulta — a revenda dele segue. Religar: `CEAT_RPA_TRTS=5,7,18`.
         'ceat_rpa' => [
-            'trts' => array_values(array_filter(array_map('intval', explode(',', (string) env('CEAT_RPA_TRTS', '5,7,18'))))),
+            'trts' => array_values(array_filter(array_map('intval', explode(',', (string) env('CEAT_RPA_TRTS', '7,18'))))),
             'custo_voucher_aws' => 0.008,  // 2Captcha AmazonTask, ~US$ 1,45/mil
             'custo_recaptcha' => 0.015,
             'custo_captcha_imagem' => 0.004,
@@ -2749,6 +2751,8 @@ return [
         'extra_por_fonte' => [
             'certidao_tjmg_civel' => 300,
             'certidao_tjmg_criminal' => 300,
+            // CEAT física pelo nó `rpa-ceat`: TRT5 com vouchers da AWS leva até ~9 min (prazo do nó).
+            'ceat_trt' => 300,
         ],
     ],
 

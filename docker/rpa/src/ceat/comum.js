@@ -193,9 +193,10 @@ const esperarAws = async (page, ms = 40000) => {
  * → reload. Medido em 2026-09-28/29: ~1 em 2–3 vouchers abre a página, por isso até `voltas`.
  * Devolve quantos vouchers foram comprados (custo) — lança se não abriu.
  */
-export const passarAws = async (page, proxy, { voltas = 5, rotulo = 'ceat' } = {}) => {
+export const passarAws = async (page, proxy, { voltas = 5, rotulo = 'ceat', limite = Infinity } = {}) => {
   let vouchers = 0;
-  for (let volta = 0; volta < voltas; volta++) {
+  // `limite` (timestamp): não compra voucher novo se o pedido não tem mais tempo para usá-lo.
+  for (let volta = 0; volta < voltas && Date.now() < limite - 60000; volta++) {
     const estado = await esperarAws(page);
     if (estado === 'pagina') return vouchers;
     if (estado !== 'captcha') break;
@@ -207,6 +208,7 @@ export const passarAws = async (page, proxy, { voltas = 5, rotulo = 'ceat' } = {
     if (!p.g?.key) break;
 
     vouchers++;
+    const t0 = Date.now();
     const sol = await resolver2Captcha({
       type: 'AmazonTask',
       websiteURL: page.url(),
@@ -220,13 +222,17 @@ export const passarAws = async (page, proxy, { voltas = 5, rotulo = 'ceat' } = {
       proxyPort: proxy.porta,
       proxyLogin: proxy.usuario,
       proxyPassword: proxy.senha,
-    });
-    if (!sol?.captcha_voucher) continue;
+    }, { tetoMs: Math.max(20000, Math.min(120000, limite - Date.now() - 45000)) });
+    if (!sol?.captcha_voucher) {
+      log.info('ceat: voucher da AWS não veio', { rotulo, volta, ms: Date.now() - t0 });
+      continue;
+    }
 
-    await page.evaluate(async (v) => {
-      try { await window.ChallengeScript.submitCaptcha(v); } catch { /* o reload diz se pegou */ }
+    const aplicado = await page.evaluate(async (v) => {
+      try { await window.ChallengeScript.submitCaptcha(v); return 'ok'; } catch (e) { return String(e?.message ?? e).slice(0, 120); }
     }, sol.captcha_voucher);
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+    log.info('ceat: voucher da AWS aplicado', { rotulo, volta, ms: Date.now() - t0, submit: aplicado, depois: await estadoAws(page) });
   }
 
   if ((await estadoAws(page)) === 'pagina') return vouchers;

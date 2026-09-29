@@ -22,7 +22,7 @@ const SITEKEY = '6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr';
  * Espera `seletor` na página atual; se não vier (o desafio da AWS às vezes fica no meio do caminho,
  * com a página em branco), recarrega, passa a AWS de novo e espera outra vez. Devolve os vouchers.
  */
-const garantir = async (page, proxy, seletor, url = null) => {
+const garantir = async (page, proxy, seletor, url = null, limite = Infinity) => {
   let vouchers = 0;
   for (let i = 0; i < 3; i++) {
     const el = await page.waitForSelector(seletor, { visible: true, timeout: 20000 }).catch(() => null);
@@ -30,20 +30,20 @@ const garantir = async (page, proxy, seletor, url = null) => {
     if (url) await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
     else await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
     await dormir(1500);
-    vouchers += await passarAws(page, proxy, { rotulo: 'TRT11' });
+    vouchers += await passarAws(page, proxy, { rotulo: 'TRT11', limite });
   }
   await depurar(page, 'trt11-sem-seletor');
   throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, `O TRT11 não mostrou ${seletor}.`, { recuperavel: true });
 };
 
 /** Clica, espera a navegação e passa a AWS de novo, se ela aparecer. */
-const clicarENavegar = async (page, proxy, alvo) => {
+const clicarENavegar = async (page, proxy, alvo, limite = Infinity) => {
   await Promise.all([
     page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => null),
     clicar(page, alvo),
   ]);
   await dormir(1500);
-  return passarAws(page, proxy, { rotulo: 'TRT11' });
+  return passarAws(page, proxy, { rotulo: 'TRT11', limite });
 };
 
 const resultado = (page) => page.evaluate(() => {
@@ -92,27 +92,29 @@ export const emitirTrt11 = async (pedido) => {
     } catch (e) {
       const borda = e instanceof FalhaRpa && e.contexto?.borda504 === true;
       if (!borda || volta >= ESPERAS_APOS_504_MS.length) throw e;
+      // Espera + nova volta (~90 s) têm de caber no prazo do pedido.
+      if (Date.now() + ESPERAS_APOS_504_MS[volta] + 90000 > (pedido.limite ?? Infinity)) throw e;
       vouchers += Number(e.contexto?.vouchers ?? 0);
       await dormir(ESPERAS_APOS_504_MS[volta]);
     }
   }
 };
 
-const emitirUmaVez = async ({ documento }) => {
+const emitirUmaVez = async ({ documento, limite = Infinity }) => {
   const proxy = exigirProxy(11);
   return comPonte(proxy, (args) => comChromeHonesto('ceat-trt11', async (page) => {
       const t0 = Date.now();
       let vouchers = 0;
       await page.goto(INICIO, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
-      vouchers += await passarAws(page, proxy, { rotulo: 'TRT11' });
+      vouchers += await passarAws(page, proxy, { rotulo: 'TRT11', limite });
 
       const LINK = 'a[id$="j_idt16"]';
       const EMITIR = 'button[id$="j_idt19"]';
-      vouchers += await garantir(page, proxy, LINK, INICIO);
-      vouchers += await clicarENavegar(page, proxy, LINK);
-      vouchers += await garantir(page, proxy, EMITIR, `${INICIO}certidaoTrabalhista/index.xhtml`);
-      vouchers += await clicarENavegar(page, proxy, EMITIR);
-      vouchers += await garantir(page, proxy, '[id="tipoBusca:1"]');
+      vouchers += await garantir(page, proxy, LINK, INICIO, limite);
+      vouchers += await clicarENavegar(page, proxy, LINK, limite);
+      vouchers += await garantir(page, proxy, EMITIR, `${INICIO}certidaoTrabalhista/index.xhtml`, limite);
+      vouchers += await clicarENavegar(page, proxy, EMITIR, limite);
+      vouchers += await garantir(page, proxy, '[id="tipoBusca:1"]', null, limite);
 
       const pj = documento.length === 14;
       await clicar(page, pj ? '[id="tipoBusca:1"]' : '[id="tipoBusca:0"]');
@@ -184,7 +186,7 @@ const emitirUmaVez = async ({ documento }) => {
         await dormir(2000);
         // O POST do download também pode cair no desafio da AWS; se a página trocou, passa e repete.
         if (!(await page.$('[id$="idBaixar"]'))) {
-          vouchers += await passarAws(page, proxy, { rotulo: 'TRT11' });
+          vouchers += await passarAws(page, proxy, { rotulo: 'TRT11', limite });
         }
         const bytes = await dl.esperar(150000);
         if (!bytes) {
