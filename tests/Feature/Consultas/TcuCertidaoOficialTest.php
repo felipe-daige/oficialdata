@@ -122,11 +122,23 @@ it('AltchaPow: orçamento estourado devolve null — o worker não fica preso', 
 // Consolidada — o PDF vem da MESMA URL, só muda o Accept
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Responde pela NEGOCIAÇÃO, não pela ordem: JSON e PDF saem em PARALELO (2026-09-28), e requisição
+ * concorrente não tem ordem garantida — um `Http::sequence()` aqui trocaria as respostas em silêncio.
+ */
+function fakeTcuConsolidadaPorAccept(\Closure|array|string $pdf, int $httpPdf = 200, array|string|null $json = null, int $httpJson = 200): void
+{
+    Http::fake([TCU_BASE_CERT.'/*' => function ($req) use ($pdf, $httpPdf, $json, $httpJson) {
+        if (str_contains((string) ($req->header('Accept')[0] ?? ''), 'application/pdf')) {
+            return $pdf instanceof \Closure ? $pdf() : Http::response($pdf, $httpPdf);
+        }
+
+        return Http::response($json ?? consolidadaBruta(), $httpJson);
+    }]);
+}
+
 it('consolidada: o PDF oficial sai da mesma URL com Accept: application/pdf', function () {
-    Http::fake([TCU_BASE_CERT.'/*' => Http::sequence()
-        ->push(consolidadaBruta(), 200)
-        ->push('%PDF-1.6 certidao', 200),
-    ]);
+    fakeTcuConsolidadaPorAccept('%PDF-1.6 certidao');
 
     $r = (new TcuCertidoesProvider)->consultar('tcu/consolidada-pj', ['cnpj' => '63112970000107']);
 
@@ -140,16 +152,32 @@ it('consolidada: o PDF oficial sai da mesma URL com Accept: application/pdf', fu
 });
 
 it('consolidada: PDF que não vem NÃO derruba a consulta', function () {
-    Http::fake([TCU_BASE_CERT.'/*' => Http::sequence()
-        ->push(consolidadaBruta(), 200)
-        ->push('página de erro', 500),
-    ]);
+    fakeTcuConsolidadaPorAccept('página de erro', 500);
 
     $r = (new TcuCertidoesProvider)->consultar('tcu/consolidada-pj', ['cnpj' => '63112970000107']);
 
     expect($r->status)->toBe('sucesso');
     expect($r->raw['data'][0]['certidao_pdf_base64'])->toBeNull();
     expect($r->raw['data'][0]['certidoes'])->toHaveCount(1);
+});
+
+it('consolidada: queda de rede SÓ no PDF não derruba a consulta', function () {
+    fakeTcuConsolidadaPorAccept(fn () => Http::failedConnection('timeout do PDF'));
+
+    $r = (new TcuCertidoesProvider)->consultar('tcu/consolidada-pj', ['cnpj' => '63112970000107']);
+
+    expect($r->status)->toBe('sucesso');
+    expect($r->raw['data'][0]['certidao_pdf_base64'])->toBeNull();
+    expect($r->raw['data'][0]['certidoes'])->toHaveCount(1);
+});
+
+it('consolidada: JSON que falha vira retry mesmo com o PDF chegando', function () {
+    fakeTcuConsolidadaPorAccept('%PDF-1.6 certidao', 200, 'erro', 503);
+
+    $r = (new TcuCertidoesProvider)->consultar('tcu/consolidada-pj', ['cnpj' => '63112970000107']);
+
+    expect($r->status)->toBe('retry');
+    expect($r->billable)->toBeFalse();
 });
 
 it('consolidada: com o kill-switch desligado, nem tenta o PDF', function () {

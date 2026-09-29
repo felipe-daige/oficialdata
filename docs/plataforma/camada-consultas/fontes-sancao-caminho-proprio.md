@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-09
+atualizado: 2026-09-28
 owner: OficialData
 tags: [plataforma, camada-consultas, sancao, integridade, tcu, cgu, portal-transparencia, ibama, pgfn]
 ---
@@ -194,7 +194,7 @@ serve o documento de graça pelas duas famílias**, medido ao vivo em 2026-09-05
 
 | Fonte | Como sai o PDF | Custo | Tempo |
 |---|---|---|---|
-| `certidao_tcu` | **MESMA URL do JSON**, só com `Accept: application/pdf` (`GET .../certidoes/{cnpj}`) | R$ 0 | ~6,5 s |
+| `certidao_tcu` | **MESMA URL do JSON**, só com `Accept: application/pdf` (`GET .../certidoes/{cnpj}`) | R$ 0 | ~5,7 s, **em paralelo com o JSON** desde 2026-09-28 |
 | `tcu_cni_inidoneo` · `tcu_cni_inabilitado` | portal SEPARADO (`certidoes.apps.tcu.gov.br/api/publico`), 3 passos com captcha | R$ 0 | ~15 s |
 
 **Os 3 passos do CNI** (`Tcu\TcuCertidaoEmissor`):
@@ -409,3 +409,7 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
 - **2026-09-09** — Parte 2 (comprovante no NEGATIVO) **congelada** por decisão de produto: só
   interessa PDF oficial ou print de POSITIVO; negativo fica no sintético. Spec congelada em
   [`comprovante-oficial-cgu-negativo.md`](comprovante-oficial-cgu-negativo.md).
+- **2026-09-28** — Consolidada: JSON e PDF saem em PARALELO (`Http::pool`). Medido: a origem gasta
+  ~5,7 s em cada um e só às vezes serve o 2º do cache, então em série a consulta oscilava entre
+  5,8 e 11,4 s; em paralelo, 5,7–5,8 s em 3 CNPJs frios, com o PDF. Testes da consolidada passam
+  a responder pelo `Accept` (ordem de requisição concorrente não é garantida).

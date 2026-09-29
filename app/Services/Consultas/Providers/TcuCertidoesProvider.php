@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Tcu\TcuCertidaoEmissor;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -34,8 +35,8 @@ use Illuminate\Support\Facades\Log;
  * dois caminhos diferentes, um por família:
  *
  *  - **Consolidada:** MESMA URL do JSON, trocando só o header — `Accept: application/pdf` devolve
- *    o relatório "Consulta Consolidada de Pessoa Jurídica" (~15 KB, ~6,5 s). É uma segunda
- *    consulta às 4 bases, não um render do JSON.
+ *    o relatório "Consulta Consolidada de Pessoa Jurídica" (~15 KB, ~5,7 s). É uma segunda
+ *    consulta às 4 bases, não um render do JSON — por isso sai em PARALELO com o JSON.
  *  - **CNI:** portal SEPARADO do endpoint de responsáveis, com captcha Altcha (prova de trabalho,
  *    resolvida em PHP puro — ver `Tcu\AltchaPow`) → `Tcu\TcuCertidaoEmissor`. Traz de brinde o
  *    `codigoControle` e a `dataValidade`, que o endpoint de responsáveis não tem.
@@ -78,10 +79,26 @@ class TcuCertidoesProvider implements ConsultaProvider
         $timeout = (int) config('consultas.providers.tcu_certidoes.timeout', 30);
         $url = "{$base}/{$doc}";
 
+        // JSON e PDF saem JUNTOS (2026-09-28). A origem gasta ~5,7 s em CADA um e só às vezes
+        // serve o segundo do cache (0,1 s) — em série a consulta oscilava entre 5,8 e 11,4 s; em
+        // paralelo fica no tempo de um. O custo é pedir o PDF à toa quando o JSON falha, e a
+        // origem é gratuita.
+        $emitir = (bool) config('consultas.providers.tcu_certidoes.emitir_certidao', true);
+
         try {
-            $resp = Http::timeout($timeout)->acceptJson()->get($url);
+            $respostas = Http::pool(fn (Pool $pool) => array_filter([
+                $pool->as('json')->timeout($timeout)->acceptJson()->get($url),
+                $emitir ? $pool->as('pdf')->timeout($timeout)
+                    ->withHeaders(['Accept' => 'application/pdf,application/json'])
+                    ->get($url) : null,
+            ]));
         } catch (\Throwable $e) {
             return $this->retry('exceção: '.$e->getMessage());
+        }
+
+        $resp = $respostas['json'] ?? null;
+        if (! $resp instanceof Response) {
+            return $this->retry('exceção: '.($resp instanceof \Throwable ? $resp->getMessage() : 'sem resposta'));
         }
 
         if (! $resp->successful()) {
@@ -108,7 +125,7 @@ class TcuCertidoesProvider implements ConsultaProvider
             'certidoes' => $certidoes,
             // O relatório do próprio TCU, quando ele sai. Vira `comprovante_bytes_base64` na
             // fonte; ausente, o comprovante sintético cobre.
-            'certidao_pdf_base64' => $this->pdfConsolidada($url, $timeout),
+            'certidao_pdf_base64' => $emitir ? $this->pdfConsolidada($respostas['pdf'] ?? null) : null,
             // A origem não tem código de controle na consolidada (só nas certidões do CNI), mas
             // carimba a hora da geração — é o que o cartão do resultado tem para datar a peça.
             'data_emissao' => $this->dataDaGeracao($body['dataHoraGeracaoInMillis'] ?? null),
@@ -122,23 +139,19 @@ class TcuCertidoesProvider implements ConsultaProvider
     }
 
     /**
-     * O PDF oficial da consolidada — MESMA URL do JSON, só com `Accept: application/pdf`.
+     * O PDF oficial da consolidada — MESMA URL do JSON, só com `Accept: application/pdf`, pedido em
+     * paralelo com ele por {@see consultarConsolidada()}.
      *
-     * Best-effort de propósito: são ~6,5 s e uma segunda passada nas 4 bases, e o veredito já foi
-     * decidido pelo JSON. Falhar aqui não pode derrubar consulta entregue.
+     * Best-effort de propósito: é uma segunda passada nas 4 bases, e o veredito já foi decidido pelo
+     * JSON. Falhar aqui (resposta ruim ou exceção devolvida pelo pool) não pode derrubar consulta
+     * entregue.
      */
-    private function pdfConsolidada(string $url, int $timeout): ?string
+    private function pdfConsolidada(mixed $resp): ?string
     {
-        if (! config('consultas.providers.tcu_certidoes.emitir_certidao', true)) {
-            return null;
-        }
-
-        try {
-            $resp = Http::timeout($timeout)
-                ->withHeaders(['Accept' => 'application/pdf,application/json'])
-                ->get($url);
-        } catch (\Throwable $e) {
-            Log::warning('tcu: PDF da consolidada inalcançável', ['erro' => $e->getMessage()]);
+        if (! $resp instanceof Response) {
+            Log::warning('tcu: PDF da consolidada inalcançável', [
+                'erro' => $resp instanceof \Throwable ? $resp->getMessage() : 'sem resposta',
+            ]);
 
             return null;
         }
