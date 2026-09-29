@@ -1033,6 +1033,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-09-29 — Medição DJEN × acervo por OAB (4 OABs reais + censo de busca por OAB nos tribunais): ilimitado por OAB é vendável como alerta de intimações, não como carteira completa; consultar com prefixo da UF. Detalhe: [`djen-monitoramento-por-oab.md`](djen-monitoramento-por-oab.md#acervo-por-oab--medição-de-2026-09-29-veredito-sobre-ilimitado-por-oab).
+
 - 2026-09-29 — Botão "Monitorar" nos processos listados nos cards de consulta: número CNJ estruturado no presenter, prévia `POST /app/processos/opcoes-do-card` (processo + vigilância), confirmação pelas rotas de sempre. Spec: [`monitorar-a-partir-do-card.md`](monitorar-a-partir-do-card.md).
 
 - 2026-09-25 — TJSP eproc (consulta unificada) voltou a abrir: sem o proxy da Oracle, sai pelo residencial com sessão pegajosa. Processo 215 relido com foro Matão; 2 testes novos em `EsajCoberturaTjspTest`.

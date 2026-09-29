@@ -1,14 +1,15 @@
 ---
-status: especificado-nao-construido
-atualizado: 2026-09-10
+status: pendente
+atualizado: 2026-09-29
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
 
 # DJEN — monitoramento por OAB e detecção de prazo
 
-> **NADA CONSTRUÍDO.** Este doc é a especificação. Toda medição citada foi feita em 2026-09-02 e
-> está reproduzível pelos comandos da §Medições.
+> **NADA CONSTRUÍDO.** Este doc é a especificação. Medições de 2026-09-02 (§A API) e de
+> 2026-09-29 (§Acervo por OAB — o veredito sobre "ilimitado por OAB"), reproduzíveis pelos comandos
+> e scripts citados.
 
 ## Por que isto existe
 
@@ -152,6 +153,78 @@ curl -s -x "$PX" "$B?numeroOab=95237&ufOab=RJ&itensPorPagina=3"    # 5.402
 curl -s -x "$PX" "$B?siglaTribunal=TJRS&itensPorPagina=1"          # dado do dia
 curl -s -x "$PX" "$B?parametroInvalidoXYZ=abc&itensPorPagina=3"    # prova do filtro ignorado
 ```
+
+## Acervo por OAB — medição de 2026-09-29 (veredito sobre "ilimitado por OAB")
+
+Pergunta: com OABs reais, quanto do acervo do advogado o DJEN traz, desde quando e que tribunais
+faltam — e dá para vender "monitoramento ilimitado por OAB" nos planos novos?
+
+**Veredito: vendável como ALERTA DE INTIMAÇÕES, não como "todo o seu acervo".** Promessa honesta:
+*"toda intimação publicada para a sua OAB, em todos os tribunais, no mesmo dia"*. Prometer a
+carteira completa exige somar a busca por OAB do próprio tribunal (§Busca por OAB direto no
+tribunal), que só existe em parte deles.
+
+### Método
+
+Gabarito = relação por OAB do e-SAJ TJSP (`cbPesquisa=NUMOAB`, 1º `cpopg` + 2º `cposg`, R$ 0, sem
+captcha), que lista processo antigo e parado. Contra ele, o DJEN INTEIRO da mesma OAB, paginado.
+Quarta OAB (MG) contra os processos da nossa base em que ela aparece em `processos.polos`.
+Scripts em `assets-privados/djen-oab-medicao/` (`djen_oab.py`, `esaj_oab.py`, `analise.py`,
+`faltantes.py`, `inicio.py`).
+
+| OAB | DJEN (com. / proc. / tribunais) | gabarito no DJEN | distrib. 2025–26 | 2024 | 2020–22 | ≤2019 |
+|---|---|---|---|---|---|---|
+| 222736/SP | 1.460 / 326 / 8 | 90/171 = 53% | **17/17** | 21/26 | 12/22 | 31/90 |
+| 216332/SP | 1.871 / 344 / 10 | 50/113 = 44% | **11/11** | 9/11 | 11/22 | 11/60 |
+| 117177/SP | 3.521 / 554 / 14 | 83/179 = 46% | **24/27** | 24/29 | 9/31 | 9/69 |
+| 125867/MG | 1.394 / 424 / 4 | 75/150 = 50% (base própria) | — | — | — | — |
+
+### O que explica o que falta
+
+- **Processo parado não publica.** Amostra de 20 ausentes da 222736/SP: 18 com ZERO comunicação no
+  DJEN (por `numeroProcesso`) — e 17 dos 18 estão `Suspenso`/`Extinto` no e-SAJ. Não é falha do
+  DJEN: não houve publicação.
+- **Intimação endereçada a OUTRO advogado da parte.** 2/20 na 222736/SP; **15/15** na 125867/MG
+  (advogado de grande litigante — a intimação sai para outro nome da banca). Escritório precisa
+  cadastrar TODAS as OABs da equipe — casa com o teto de OABs por plano.
+- **O DJEN traz MAIS do que o e-SAJ lista:** 218, 253 e 295 processos TJSP fora do gabarito —
+  eproc do TJSP (número `4…`, que o e-SAJ nem abre) e processos em que a OAB é intimada sem estar
+  cadastrada nas partes.
+
+### Desde quando (sondagem por tribunal, contagem numa semana de cada ano)
+
+**Todos os TJs e TRFs publicam continuamente desde ~jun/2025.** Antes é colcha: TJMA, TJPR, TJPA,
+TRF3 desde 2021; TJMG desde 2022; TJCE, TJMT, TJRN, TJRO desde 2023; TJDFT, TJPE, TJMS, TJBA
+desde 2024; **TJSP, TJES, TJGO, TJTO, TJRR, TJAC só a partir de 2025** (TJSP teve piloto em
+ago/2023 e é contínuo desde mar–mai/2025); STJ, TST e TRTs a partir de 2024–25.
+🔴 **STF não responde** (erro em todas as janelas) — confirma o "só o STF veio vazio" de 2026-09-02.
+
+### 🔴 Três correções para a implementação
+
+1. **Consultar a OAB COM o prefixo da UF** (`numeroOab=SP117177`). É superconjunto estrito:
+   `MG125867` = 1.394 contra 1.385 de `125867`, **0 perdidas e 9 a mais** (TJMG, set/2025, gravadas
+   no formato `MG125867`). SP: +10, +16, +5, +7. A grafia varia no próprio `numero_oab`
+   (`99455`, `MG099455`, `SP0254853N`) — casar destinatário normalizando dígitos.
+2. **Cancelamento acontece de verdade:** 60 comunicações `status=C` com `motivo_cancelamento` numa
+   OAB só (222736/SP), e nelas `destinatarioadvogados` vem **nulo**. A reconciliação de cancelados
+   não é opcional, e o código não pode supor lista de destinatários.
+3. **Vazão:** ~1 página de 50 por minuto sob carga (100/página responde `500 muito ocupado`),
+   `x-ratelimit-limit: 20`. Varredura diária por data cabe folgado; o backfill inicial de uma OAB
+   grande leva ~1 h e vai para fila.
+
+### Busca por OAB direto no tribunal (censo de 2026-09-29)
+
+| família | tribunais medidos | busca por OAB | limite / custo |
+|---|---|---|---|
+| e-SAJ | TJSP ✅ · TJCE ✅ · TJAC ✅ · TJAL ✅ · TJMS ⚠️ captcha · TJAM ❌ vazio | `cbPesquisa=NUMOAB`, valor `{num}{UF}`; página >1 **só por `trocarPagina.do`** (repetir `search.do` = "múltiplas consultas simultâneas") | relação trava em 1.000; R$ 0 (TJMS: captcha que o `EsajProvider` já compra) |
+| eproc | TJMG ✅ 16 · TJSC ✅ 1.000 · TJRJ ✅ 19 · TJRS não medido (residencial) · TRF6 formulário diferente | `txtStrOAB` = UF + número com **zeros até 6 dígitos** (`SC014290`; `SC14290` dá "Nenhum registro") | 1 captcha/consulta; teto 1.000. ⚠️ TJMG: só **4 de 47** processos 1º grau da nossa base — procurador de pessoa jurídica não entra na lista |
+| Projudi | TJPR | `oab` + `oabUF` existem, mas **"Comarca deve ser informada"** | 1 reCAPTCHA (R$ 0,03) POR COMARCA |
+| PJe 2.x | TJDFT | `OAB` + `estadoOAB` aceitos e **sempre 0**; `nomeAdvogado` funciona (teto 300, janela `dataAutuacao` ≤ 12 meses no front) | R$ 0; nome traz homônimo |
+| PJe TRTs | 22 TRTs | `oabAdvProcesso` exige login (`SJT-004`) | — |
+
+➡️ **Desenho decorrente:** DJEN por OAB = alerta diário em todo o país (R$ 0). Busca por OAB no
+tribunal = inventário da carteira (inclusive parados) onde existir — e-SAJ e eproc. Processo parado
+confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só o que for publicado".
 
 ## O que o DJEN NÃO faz
 
