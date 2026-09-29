@@ -949,6 +949,15 @@ function initCriarConta() {
     if (campoDocumento) {
         campoDocumento.addEventListener('change', consultarDocumento);
         campoDocumento.addEventListener('blur', consultarDocumento);
+        // Consulta no 14º dígito, com a pessoa ainda no campo: a razão social e a linha da
+        // Receita aparecem ANTES do próximo toque. Só no blur, o bloco surgia no instante em que
+        // ela tocava num chip de área, a página descia e o toque caía no chip vizinho.
+        // `ultimoConsultado` evita repetir a chamada quando o blur vier depois.
+        campoDocumento.addEventListener('input', () => {
+            if (soDigitos(valor('documento')).length === 14) {
+                consultarDocumento();
+            }
+        });
     }
 
     /*
