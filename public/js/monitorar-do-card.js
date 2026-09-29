@@ -115,6 +115,15 @@
             'style="background-color: var(--ui-action)">' + esc(rotulo) + '</button>';
     }
 
+    // Link para pedir cobertura. Rota EXTERNA (WhatsApp): sem `data-link` (docs/plataforma/spa.md).
+    function linkSuporte(d, rotulo) {
+        if (!d.suporte_url) return '';
+        return '<a href="' + esc(d.suporte_url) + '" target="_blank" rel="noopener" data-suporte-cobertura ' +
+            'class="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-semibold hover:underline" ' +
+            'style="border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg); color: var(--ui-action)">' +
+            esc(rotulo) + '</a>';
+    }
+
     function blocoProcesso(d) {
         var p = d.processo || {};
         var titulo = '<h3 class="text-sm font-semibold text-gray-900">Monitorar este processo</h3>';
@@ -133,7 +142,9 @@
                   'class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold hover:underline" style="color: var(--ui-action)">Consultar no portal do tribunal</a>'
                 : '';
             return cartao(titulo +
-                '<p class="mt-1 text-sm text-gray-600">' + esc(p.motivo || 'Ainda não cobrimos este tribunal.') + '</p>' + portal);
+                '<p class="mt-1 text-sm text-gray-600">' + esc(p.motivo || 'Ainda não cobrimos este tribunal.') + '</p>' +
+                '<p class="mt-2 text-sm text-gray-600">Fale com a gente: dependendo do tribunal ou órgão, conseguimos abrir a cobertura.</p>' +
+                '<div class="flex flex-wrap items-center gap-x-4">' + linkSuporte(d, 'Pedir cobertura ao suporte') + portal + '</div>');
         }
 
         var inicial = Number(p.preco_inicial || 0);
@@ -167,7 +178,8 @@
 
         if (!v.disponivel) {
             return cartao('<h3 class="text-sm font-semibold text-gray-900">Vigiar a parte</h3>' +
-                '<p class="mt-1 text-sm text-gray-600">' + esc(v.motivo || 'Indisponível para esta consulta.') + '</p>');
+                '<p class="mt-1 text-sm text-gray-600">' + esc(v.motivo || 'Indisponível para esta consulta.') + '</p>' +
+                linkSuporte(d, 'Falar com o suporte'));
         }
 
         var destinos = v.destinos || [];
@@ -194,7 +206,12 @@
             '<select id="' + ID + '-destino" data-destino class="mt-1 block w-full min-h-11 rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">' + opcoes + '</select>' +
             '<p class="mt-2 text-sm text-gray-700" data-destino-preco></p>' +
             '<div data-retorno="vigilancia"></div>' +
-            botao('vigilancia', 'Vigiar este CPF/CNPJ'));
+            botao('vigilancia', 'Vigiar este CPF/CNPJ') +
+            (d.suporte_url
+                ? '<p class="mt-3 text-sm text-gray-600">O tribunal que você precisa não está na lista? ' +
+                  '<a href="' + esc(d.suporte_url) + '" target="_blank" rel="noopener" data-suporte-cobertura class="font-semibold underline" style="color: var(--ui-action)">Peça ao suporte</a>' +
+                  ' — dependendo do tribunal, conseguimos abrir a cobertura.</p>'
+                : ''));
     }
 
     function atualizarDestino(corpo, d) {

@@ -182,6 +182,16 @@ test('processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigi
         ->assertJsonPath('vigilancia.disponivel', true)
         ->assertJsonPath('vigilancia.sugerido', null);
 
+    // O que não cobrimos pode virar cobertura: o pedido vai pelo WhatsApp COMERCIAL, já escrito.
+    config(['support.comercial_whatsapp_url' => 'https://wa.me/551151042175']);
+    $url = $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', [
+        'numero' => '015.398/2002-5', 'resultado_id' => $resultado->id,
+    ])->json('suporte_url');
+    expect($url)->toStartWith('https://wa.me/551151042175?text=')
+        ->and(rawurldecode($url))->toContain('015.398/2002-5')
+        ->and(rawurldecode($url))->toContain('Acme Ltda')
+        ->and($url)->not->toContain(config('support.whatsapp_url'));
+
     expect($r->json('processo.motivo'))->toContain('TCU')
         ->and(collect($r->json('vigilancia.destinos'))->pluck('tribunal'))->toContain('8.26');
 });

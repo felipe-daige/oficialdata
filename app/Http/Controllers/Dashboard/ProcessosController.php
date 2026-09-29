@@ -1482,7 +1482,36 @@ class ProcessosController extends Controller
             'participante_id' => $parte instanceof Participante ? $parte->id : null,
             'processo' => $processo,
             'vigilancia' => $this->opcoesVigilancia($vigilancias, $user, $parte, $tribunal),
+            // O que não cobrimos hoje pode virar cobertura: o pedido do cliente é o sinal de qual
+            // tribunal ou órgão abrir primeiro. Canal COMERCIAL (`config/support.php`): pedido de
+            // cobertura não é defeito da plataforma, e o técnico toca um celular pessoal.
+            'suporte_url' => $this->urlPedidoCobertura($bruto, $tribunal, $parte),
         ]);
+    }
+
+    /** WhatsApp comercial com o pedido já escrito: qual processo, qual órgão, de quem. */
+    private function urlPedidoCobertura(string $numero, ?string $tribunal, $parte): ?string
+    {
+        $base = trim((string) config('support.comercial_whatsapp_url'));
+
+        if ($base === '') {
+            return null;
+        }
+
+        $onde = $tribunal !== null ? ' no '.TribunalCnj::sigla($tribunal) : '';
+        $texto = $numero !== ''
+            ? "Olá! Quero acompanhar o processo {$numero}{$onde}, que a OficialData ainda não cobre. Conseguem incluir?"
+            : 'Olá! Quero vigiar processos novos de um CPF/CNPJ num tribunal que a OficialData ainda não cobre. Conseguem incluir?';
+
+        // Aspas e ponto final soltos vêm do cadastro importado (`'' SISTAL … LTDA.''`, lote 795) e
+        // estragariam a frase que o cliente envia.
+        $nome = rtrim(trim((string) ($parte->razao_social ?? $parte->nome ?? ''), " \t'\"`"), '.');
+
+        if ($nome !== '') {
+            $texto .= " Parte: {$nome}.";
+        }
+
+        return $base.(str_contains($base, '?') ? '&' : '?').'text='.rawurlencode($texto);
     }
 
     /**

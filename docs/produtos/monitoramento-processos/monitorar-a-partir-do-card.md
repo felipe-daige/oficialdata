@@ -66,7 +66,8 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 | Prévia | `POST /app/processos/opcoes-do-card` (`ProcessosController::opcoesDoCard`) — `numero` + `resultado_id`; alvo lido do resultado com posse no WHERE (404 se alheio). `numero` opcional (atalho de partes). `processo` = a própria resposta de `verificarCobertura`; `vigilancia.destinos` = TODOS os pares tribunal × instância de `coberturaPorDocumento()`, cada um com `precoMensal` da cadência padrão e `ja_ativa`; `sugerido` = o tribunal do processo (1º grau) quando está entre eles |
 | Modal | `public/js/monitorar-do-card.js`, carregado no LAYOUT (o card também chega por AJAX em perfil/clearance/EFD) — esqueleto do `modal-painel`, as duas opções lado a lado |
 | Confirmação | `/app/processos/monitorar` e `/app/vigilancia`, ambos com `preco_confirmado`. **A vigilância passou a aceitar `preco_confirmado`** (opcional; a tela de vigilância não manda) e devolve 409 quando o preço mudou |
-| Testes | `tests/Feature/Monitoramento/MonitorarDoCardTest.php` (11) |
+| Pedir cobertura | `suporte_url` da prévia: WhatsApp **comercial** (`support.comercial_whatsapp_url` — pedido de cobertura não é defeito, `config/support.php`) com o pedido já escrito (processo, órgão, parte). Aparece no processo não coberto e no rodapé da vigilância. O pedido é o sinal de qual tribunal abrir primeiro |
+| Testes | `tests/Feature/Monitoramento/MonitorarDoCardTest.php` (13) |
 
 - Grau: o número CNJ não diz a instância. A prévia e a vigilância usam 1º grau, como `TribunalRouter::resolver()`.
 - Medido em prod (leitura, 2026-09-29): botão aparece em TJMG eproc, TJSP e-SAJ, TJMS e-SAJ e CEAT/TRT; no TRT não há `sugerido` e a tela avisa que ali não se vigia por documento. Lote 795 (TCU): processual explica o órgão, partes oferece 25 destinos.
@@ -106,3 +107,5 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
 - **2026-09-29** — Dois botões ("Cotar monitoramento processual" por linha, "Cotar monitoramento de
   partes" por lista), processo não-CNJ (TCU) também ganha botão, vigilância escolhe entre todos os
   tribunais cobertos por documento. 13 testes.
+- **2026-09-29** — Botão "Pedir cobertura ao suporte" (WhatsApp comercial, mensagem pronta) onde não
+  cobrimos: o que falta pode ser aberto sob demanda.
