@@ -4,6 +4,7 @@ use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3CriminalFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3DiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3EleitoralFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelFonte;
@@ -81,7 +82,7 @@ beforeEach(function () {
     config()->set('rpa.token', 'test-token');
     config()->set('rpa.trf3.base_url', 'http://rpa-cjf:3000');
     config()->set('rpa.trf6.base_url', 'http://rpa-cjf:3000');
-    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_trf3_direta', 'certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta', 'certidao_trf3_criminal', 'certidao_trf6_eleitoral']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_trf3_direta', 'certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_trf6_eleitoral']);
 });
 
 // ── TRF3 ────────────────────────────────────────────────────────────────────────────────────────
@@ -348,6 +349,25 @@ it('TRF6 eleitoral: só CPF, pede "eleitoral" e a negativa fala em inelegibilida
         ->and($folha->negativa())->toBeTrue()
         ->and($folha->sistema())->toBe(CertidaoTrf6Documento::PJE)
         ->and($folha->numero())->toBe('17576103/2026')
+        ->and($bloco['status'])->toBe('Negativa')
+        ->and($bloco['mensagem'])->toContain('potencial de gerar inelegibilidade');
+});
+
+it('TRF3 eleitoral: só CPF, pede ELEITORAL e lê a negativa real de inelegibilidade', function () {
+    $fonte = app(FonteRegistry::class)->get('certidao_trf3_eleitoral');
+    $doc = CertidaoTrf3Documento::deTexto(textoTrf36('Trf3/eleitoral_negativa_pf.txt'));
+    $bloco = $fonte->normalizar(['data' => [[
+        'veredito' => $doc->veredito(), 'certidao_codigo' => $doc->numero(),
+        'documento_certidao' => $doc->documento(), 'documento_consultado' => '52998224725',
+    ]]])['certidao_trf3_eleitoral'];
+
+    expect($fonte)->toBeInstanceOf(CertidaoTrf3EleitoralFonte::class)
+        ->and($fonte->aceitaPessoa())->toBe(['PF'])
+        ->and($fonte->aplicavelPara(['documento' => '63112970000107']))->toBeFalse()
+        ->and($fonte->params(['documento' => '52998224725']))->toBe(['documento' => '52998224725', 'tipo' => 'ELEITORAL'])
+        ->and($doc->veredito())->toBe(CertidaoTrf3Documento::NEGATIVA)
+        ->and($doc->numero())->toBe('2026/000006733412')
+        ->and($doc->documento())->toBe('52998224725')
         ->and($bloco['status'])->toBe('Negativa')
         ->and($bloco['mensagem'])->toContain('potencial de gerar inelegibilidade');
 });

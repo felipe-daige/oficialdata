@@ -2053,6 +2053,7 @@ return [
         'certidao_tjmg_criminal' => 'certidoes_judiciais',
         'certidao_trf6_criminal' => 'certidoes_judiciais',
         'certidao_trf3_criminal' => 'certidoes_judiciais',
+        'certidao_trf3_eleitoral' => 'certidoes_judiciais',
         'certidao_trf6_eleitoral' => 'certidoes_judiciais',
         'tjmg_processos' => 'processual',
         /*
@@ -2343,6 +2344,7 @@ return [
         'certidao_tjmg_criminal' => 'Certidão Criminal Estadual de Minas Gerais (TJMG, por comarca)',
         'certidao_trf6_criminal' => 'Certidão Criminal da Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf3_criminal' => 'Certidão Criminal da Justiça Federal de SP e MS (TRF3)',
+        'certidao_trf3_eleitoral' => 'Certidão Eleitoral da Justiça Federal de SP e MS (TRF3)',
         'certidao_trf6_eleitoral' => 'Certidão Eleitoral da Justiça Federal de Minas Gerais (TRF6)',
         'tjmg_processos' => 'Processos no TJMG (Minas Gerais)',
         'sefaz_mg_cadin' => 'CADIN de Minas Gerais (SEFAZ-MG)',
@@ -3139,6 +3141,7 @@ return [
         'certidao_trf6_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF6_CRIMINAL', 1.00),
         // Robôs próprios sem gêmea paga (2026-09-29): o preço é da própria chave.
         'certidao_trf3_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF3_CRIMINAL', 1.00),
+        'certidao_trf3_eleitoral' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF3_ELEITORAL', 1.00),
         'certidao_trf6_eleitoral' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF6_ELEITORAL', 1.00),
         'tjmg_processos' => (float) env('CONSULTA_CREDITOS_TJMG_PROCESSOS', 1.00),
         // Certidões judiciais do TJMG (portal RUPE, via RPA). Origem GRATUITA: o preço paga a

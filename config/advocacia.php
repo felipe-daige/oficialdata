@@ -676,6 +676,7 @@ $fontesPublicasValidadas = [
     'certidao_trf6_criminal_direta',
     // Sem gêmea paga, vendidas por si (2026-09-29): TRF3 criminal e TRF6 eleitoral (só CPF).
     'certidao_trf3_criminal',
+    'certidao_trf3_eleitoral',
     'certidao_trf6_eleitoral',
     // MPT no site da PRT (2026-09-28): HTTP + reCAPTCHA v2 comprado (~R$ 0,01–0,02), PF e PJ. 19 de 20
     // tokens aceitos em 17 PRTs. Tirar daqui devolve a `certidao_mpt` à revenda sem deploy.
@@ -1713,6 +1714,7 @@ return [
         'certidao_trf6_civel' => 'federal',
         'certidao_trf6_criminal' => 'federal',
         'certidao_trf3_criminal' => 'federal',
+        'certidao_trf3_eleitoral' => 'federal',
         'certidao_trf6_eleitoral' => 'federal',
         // A certidão judicial do TJMG é ESTADUAL na esfera, mas emitida POR COMARCA (298) — não
         // existe "certidão cível de Minas Gerais". O próprio PDF diz: "abrange os processos apenas
@@ -3848,6 +3850,20 @@ return [
                     .'não atestado de antecedentes. A cível é a outra consulta do catálogo.',
             ]],
         ],
+        // Sem gêmea paga: robô próprio no formulário do TRF3 (2026-09-29). Só CPF.
+        'certidao_trf3_eleitoral' => [
+            'descricao' => 'Certidão da Justiça Federal da 3ª Região (SP e MS) para fins eleitorais: atesta se há '
+                .'processos com potencial de gerar inelegibilidade.',
+            'uf_escopo' => ['SP', 'MS'],
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'SP e MS · só pessoa física',
+                'peso' => 3,
+                'texto' => 'É a certidão que o candidato junta ao registro de candidatura. O TRF3 só a '
+                    .'emite para CPF. A certidão eleitoral unificada da Justiça Federal (regiões 1 a 5) '
+                    .'é a outra consulta do catálogo.',
+            ]],
+        ],
         // TJMS não tem entrada aqui até agora: só preço. A sigla não diz "Mato Grosso do Sul" para
         // quem não é do estado, e o pedido de 2 etapas custa espera antes de o erro aparecer.
         'certidao_tjal_civel' => [
@@ -5878,6 +5894,7 @@ return [
         // igual, só que colado à mão.
         'certidao_trf6_criminal' => 0.24,  // mesmo `tribunal/trf6/certidao` da cível
         'certidao_trf3_criminal' => 0.00, // robô próprio no formulário do TRF3 (2026-09-29)
+        'certidao_trf3_eleitoral' => 0.00, // idem, só CPF
         'certidao_trf6_eleitoral' => 0.00, // robô próprio nos dois portais do TRF6 (2026-09-29)
         'tcu_cni_inabilitado' => 0.24,     // mesmo `tcu/cni` da `tcu_cni_inidoneo`
         'ceat_trt' => 0.24,                // `tribunal/trt{n}/ceat`: 0,20 no TRT24 e 0,24 no TRT2/TRT23 — fica o pior
@@ -7476,6 +7493,7 @@ return [
         'certidao_trf6_civel' => 'mg minas gerais justica federal civel',
         'certidao_trf6_criminal' => 'mg minas gerais justica federal criminal',
         'certidao_trf3_criminal' => 'sp ms sao paulo mato grosso do sul justica federal criminal trf3',
+        'certidao_trf3_eleitoral' => 'sp ms sao paulo mato grosso do sul justica federal eleitoral candidato candidatura inelegibilidade trf3',
         'certidao_trf6_eleitoral' => 'mg minas gerais justica federal eleitoral candidato candidatura inelegibilidade trf6',
         'tjmg_pje_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
         'sefaz_mg_cadin' => 'mg cadin inadimplente divida estadual minas gerais',
@@ -7587,7 +7605,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

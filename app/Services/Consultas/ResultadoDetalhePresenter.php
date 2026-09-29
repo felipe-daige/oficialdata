@@ -116,6 +116,7 @@ class ResultadoDetalhePresenter
         // Caminho DIRETO dela (robô no formulário do TRF3): mesmo produto, ao lado.
         'certidao_trf3_direta',
         'certidao_trf3_criminal',
+        'certidao_trf3_eleitoral',
         'ceat_trt',
         'ceat_trt_digital',
         // Caminho DIRETO dela (app de certidões do PJe): mesmo produto, ao lado.
@@ -754,6 +755,7 @@ class ResultadoDetalhePresenter
         'certidao_trf3' => 'TRF3',
         'certidao_trf3_direta' => 'TRF3',
         'certidao_trf3_criminal' => 'TRF3-CRI',
+        'certidao_trf3_eleitoral' => 'TRF3-ELE',
         'trf2_processos' => 'TRF2-PROC',
         'trf5_processos' => 'TRF5-PROC',
         // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
@@ -898,6 +900,7 @@ class ResultadoDetalhePresenter
         'certidao_trf6_criminal_direta' => 'A Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf6_eleitoral' => 'A Justiça Federal de Minas Gerais (TRF6), para fins eleitorais',
         'certidao_trf3_criminal' => 'A Justiça Federal de São Paulo e Mato Grosso do Sul (TRF3)',
+        'certidao_trf3_eleitoral' => 'A Justiça Federal de São Paulo e Mato Grosso do Sul (TRF3), para fins eleitorais',
         'certidao_tjmg_civel' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'certidao_tjmg_criminal' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'tjmg_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
@@ -6401,7 +6404,7 @@ class ResultadoDetalhePresenter
 
         // TRF3 positiva (caminho direto): a contagem e QUAIS processos (número · classe · situação ·
         // juízo · parte), lidos da própria certidão — mesmo padrão do STJ.
-        if (in_array($chave, ['certidao_trf3_direta', 'certidao_trf3_criminal'], true)) {
+        if (in_array($chave, ['certidao_trf3_direta', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral'], true)) {
             if (is_string($d['abrangencia'] ?? null)) {
                 $itens[] = $this->item('Abrangência', $d['abrangencia']);
             }

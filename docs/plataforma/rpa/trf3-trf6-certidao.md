@@ -47,8 +47,16 @@ na própria chave, `consultas.fontes.*`, R$ 0 de provedor):
 
 - **TRF6 eleitoral só CPF por decisão de produto**: os backends dos dois portais emitem para CNPJ, mas a
   tela do PJe recusa CNPJ nesse tipo.
-- 🔴 **TRF3 eleitoral NÃO entrou**: com CNPJ o site exige CPF; com CPF o clique em "Emitir" **não envia**
-  o formulário (nenhum POST sai, validação do próprio site trava sem aviso). Pendente de investigação.
+| `certidao_trf3_eleitoral` | TRF3 `ELEITORAL` | **só PF** | 2026/000006733379 e 2026/000006733412 (CPF autorizado), 14–15 s |
+
+- 🔴 **TRF3 com CPF (qualquer tipo) não saía** até a imagem `cjf-i`: com CPF o campo "Nome" some, o
+  layout muda e o clique de MOUSE no `<a id="submit">` não envia (nenhum POST; o robô esperava 90 s e
+  desistia — foi o lote 797). Conserto: clique e, se em 3 s não saiu o `POST /Gerar`, o robô dispara o
+  handler do próprio site (`$('#submit').triggerHandler('click')`), que valida e chama
+  `document.forms[0].submit()`. O eleitoral (só CPF) nasceu desse conserto.
+- **Origem instável sob rajada:** depois de ~15 pedidos em minutos o `/Gerar` ficou em branco ou a Akamai
+  derrubou a conexão (`ERR_HTTP2_PROTOCOL_ERROR`). O robô agora desiste em 45 s (era 90) e devolve
+  `FONTE_EM_MANUTENCAO` (retry, sem cobrar). Visto 2 de 3 no eleitoral em sequência de testes.
 
 ## O achado que muda o produto: o TRF6 tem DOIS portais
 
@@ -130,7 +138,7 @@ duas metades negativas.
 
 ## Deploy
 
-Imagem **delta** no nó `rpa-cjf` (mesmo motivo do CJF/MPF — ver [`cjf-certidao-unificada.md`](cjf-certidao-unificada.md) §Deploy):
+Imagem **delta** no nó `rpa-cjf` (hoje `rpa-20260929-cjf-i-amd64`, sobre a `cjf-h`) (mesmo motivo do CJF/MPF — ver [`cjf-certidao-unificada.md`](cjf-certidao-unificada.md) §Deploy):
 `rpa-20260928-cjf-h-amd64` = `FROM rpa-20260928-cjf-f-amd64` + `src/trf3/` + `src/trf6/` + o
 `servidor.js` DELA com as duas rotas + `testes/trf3-trf6.test.js`. O Laravel roteia `/trf3/*` e
 `/trf6/*` por `rpa.trf3.base_url` / `rpa.trf6.base_url` (`RpaClient::baseUrlDe`).
@@ -191,4 +199,5 @@ cliente viu: a direta só foi liberada na `cjf-h`.
   seguintes), ao PJe (17571469/2026 e seguintes) e ao eproc (4707761/2026 e seguintes), CNPJs da casa,
   do Mercado Livre, da CAIXA e da Unimed-BH.
 - 2026-09-29 — no ar pelo nó `rpa-cjf` (`cjf-h`), liberadas as três diretas; E2E no `worker-2`.
-- 2026-09-29 — `certidao_trf3_criminal` e `certidao_trf6_eleitoral` no catálogo (sem gêmea paga); TRF3 eleitoral pendente.
+- 2026-09-29 — `certidao_trf3_criminal` e `certidao_trf6_eleitoral` no catálogo (sem gêmea paga).
+- 2026-09-29 — imagem `rpa-20260929-cjf-i-amd64`: TRF3 com CPF consertado, espera do Turnstile por sondagem (−2 a 3 s), desistência em 45 s; `certidao_trf3_eleitoral` no catálogo. Rota do comprovante aceitava só letras na chave → 404 em toda fonte com dígito (lote 797); corrigida.

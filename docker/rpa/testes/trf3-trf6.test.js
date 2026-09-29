@@ -52,6 +52,14 @@ test('TRF3: formulário de volta sem recado é recuperável, nunca "nada consta"
   assert.throws(() => lerResultado({ url: GERAR, texto: 'CERTIDÃO JUDICIAL CÍVEL' }), (e) => e.codigo === 'FORMA_INESPERADA');
 });
 
+test('TRF3: conexão derrubada ou /Gerar em branco é origem instável (retry), nunca certidão', () => {
+  assert.throws(
+    () => lerResultado({ url: 'chrome-error://chromewebdata/', texto: 'Não é possível acessar esse site ERR_HTTP2_PROTOCOL_ERROR' }),
+    (e) => e.codigo === 'FONTE_EM_MANUTENCAO' && e.recuperavel === true,
+  );
+  assert.throws(() => lerResultado({ url: GERAR, texto: '' }), (e) => e.codigo === 'FONTE_EM_MANUTENCAO');
+});
+
 test('TRF6: espécie, máscara e catálogo de tipos', () => {
   assert.equal(especie('08403652178'), 'PFS');
   assert.equal(especie('63112970000107'), 'PJS');

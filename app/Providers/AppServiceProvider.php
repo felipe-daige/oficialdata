@@ -285,6 +285,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3DiretaFonte,
             // Criminal do TRF3: robô próprio, sem gêmea paga — vendida por si (2026-09-29).
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3CriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3EleitoralFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbAreasContaminadasFonte,
             // IE de qualquer UF pelo CCC (SVRS), atendida no Chrome logado do rpa-1. Janela fechada.

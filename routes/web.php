@@ -1396,15 +1396,17 @@ Route::middleware([
     Route::prefix('app/consulta')->name('app.consulta.')->group(function () {
         Route::get('/resultado/{resultado}/comprovante/{fonte}', ConsultaComprovanteController::class)
             ->whereNumber('resultado')
-            ->where('fonte', '[a-z_]+')
+            // Com DÍGITO: `certidao_trf3_criminal`, `certidao_trf6_*`, `ceat_trt…`. Só letras dava 404
+            // no comprovante dessas fontes (lote 797, 2026-09-29).
+            ->where('fonte', '[a-z0-9_]+')
             ->name('comprovante');
 
         // Páginas adicionais de fonte paginada (TJSP): orçamento (grátis) e aceite (cobra o
         // valor exato). docs/plataforma/camada-consultas/paginacao-sob-demanda.md.
         Route::get('/resultado/{resultado}/paginas/{fonte}', [ConsultaPaginasController::class, 'orcamento'])
-            ->whereNumber('resultado')->where('fonte', '[a-z_]+')->name('paginas.orcamento');
+            ->whereNumber('resultado')->where('fonte', '[a-z0-9_]+')->name('paginas.orcamento');
         Route::post('/resultado/{resultado}/paginas/{fonte}', [ConsultaPaginasController::class, 'expandir'])
-            ->whereNumber('resultado')->where('fonte', '[a-z_]+')->name('paginas.expandir');
+            ->whereNumber('resultado')->where('fonte', '[a-z0-9_]+')->name('paginas.expandir');
 
         // Ficha da JUCESP por NIRE: a consulta por CNPJ só devolve os NIREs encontrados, então a
         // ficha é uma 2ª chamada paga — orçamento grátis + aceite com o NIRE escolhido pelo usuário

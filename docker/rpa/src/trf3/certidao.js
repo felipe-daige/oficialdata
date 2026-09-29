@@ -61,6 +61,12 @@ export const tipoDocumento = (documento) => {
 export const lerResultado = ({ url, texto, avisos = '' }) => {
   const t = String(texto ?? '');
 
+  // Página de erro do próprio Chrome: a conexão caiu (a Akamai derruba com `ERR_HTTP2_PROTOCOL_ERROR`
+  // sob rajada) ou o `/Gerar` travou. Origem instável, não defeito nosso nem do documento: retry.
+  if (String(url ?? '').startsWith('chrome-error:') || (/\/Gerar\b/.test(String(url ?? '')) && t.trim() === '')) {
+    throw new FalhaRpa(CODIGO.FONTE_EM_MANUTENCAO, 'O TRF3 não respondeu à emissão (conexão caiu ou página em branco).', { recuperavel: true });
+  }
+
   if (/\/Gerar\b/.test(String(url ?? '')) && /CERTID[ÃA]O JUDICIAL/i.test(t) && /CONSTAM/.test(t)) {
     return { estado: ESTADO.SUCESSO, emitida: true };
   }
@@ -128,8 +134,13 @@ const ganharToken = async (page) => {
   let token = await lerToken(page);
   const limite = Date.now() + ESPERA_TOKEN_MS;
   for (let clique = 0; !token && clique < 3 && Date.now() < limite; clique++) {
-    await dormir(2500 + Math.random() * 1500);
-    token = await lerToken(page);
+    // Olha a cada 250 ms em vez de dormir 2,5–4 s às cegas: na maioria das vezes o token chega
+    // sozinho em 1–2 s, e a espera fixa era tempo perdido do cliente.
+    const antesDoClique = Date.now() + 3000;
+    while (!token && Date.now() < antesDoClique) {
+      await dormir(250);
+      token = await lerToken(page);
+    }
     if (token) break;
     await clicar(page, widget, { dx: 21, dy: 32 });
     const ate = Math.min(limite, Date.now() + 8000);
@@ -188,15 +199,27 @@ export const pedirCertidao = async (corpo) => {
     if (!botao) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'O botão "Emitir certidão" do TRF3 sumiu.', { recuperavel: true });
     // O botão é `<a href="#">` que submete por JS: `waitForNavigation` resolve na troca de hash,
     // ANTES do POST. Espera-se o ESTADO da tela — certidão, recado de erro ou aviso de validação.
+    let enviou = false;
+    page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/Gerar')) enviou = true; });
     await clicar(page, botao);
+    // 🔴 Com CPF o clique de MOUSE não envia (medido em 2026-09-29, lote 797) — e a espera abaixo
+    // estourava 90 s por certidão. O handler do próprio site valida e chama
+    // `document.forms[0].submit()`; disparado direto, o POST sai. Só entra se o clique não enviou.
+    for (let i = 0; i < 12 && !enviou; i++) await dormir(250);
+    if (!enviou) {
+      await page.evaluate(() => window.$ && window.$('#submit').triggerHandler('click')).catch(() => null);
+    }
     // O bloco `#encapsula_validacao` existe SEMPRE, vazio e oculto — só conta aviso visível.
     await page.waitForFunction(() => {
       const t = document.body?.innerText ?? '';
       const avisos = [...document.querySelectorAll('#encapsula_validacao, .field-validation-error, .validation-summary-errors')]
           .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')
           .map((e) => e.innerText.trim()).filter(Boolean).join(' | ');
-      return (/\/Gerar\b/.test(location.pathname) && /CONSTAM/.test(t)) || /evento inesperado/i.test(t) || avisos !== '';
-    }, { timeout: 90000, polling: 500 }).catch(() => null);
+      return (/\/Gerar\b/.test(location.pathname) && /CONSTAM/.test(t)) || /evento inesperado/i.test(t) || avisos !== ''
+        || location.protocol === 'chrome-error:';
+    // 45 s: a certidão normal chega em ~5 s depois do POST. Passou disso, a origem travou (medido:
+    // `/Gerar` em branco, ou a Akamai derrubando a conexão com `ERR_HTTP2_PROTOCOL_ERROR`).
+    }, { timeout: 45000, polling: 250 }).catch(() => null);
 
     const tela = await page.evaluate(() => ({
       url: location.href,

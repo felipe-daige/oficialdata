@@ -37,10 +37,14 @@ class CertidaoTrf3DiretaFonte implements Fonte, FonteDocumentoVigente
         return 'certidao_trf3';
     }
 
-    /** "cíveis" | "criminais", como a certidão escreve. */
+    /** Como a certidão descreve os processos: "cíveis", "criminais" ou "com potencial de gerar inelegibilidade". */
     private function classes(): string
     {
-        return $this->tipo() === 'CRIMINAL' ? 'criminais' : 'cíveis';
+        return match ($this->tipo()) {
+            'CRIMINAL' => 'criminais',
+            'ELEITORAL' => 'com potencial de gerar inelegibilidade',
+            default => 'cíveis',
+        };
     }
 
     public function chave(): string
