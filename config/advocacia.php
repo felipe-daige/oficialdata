@@ -666,6 +666,14 @@ $fontesPublicasValidadas = [
     // PJ, no nó `rpa-cjf`. Tirar daqui devolve a `certidao_mpf` à revenda sem deploy.
     // docs/plataforma/rpa/mpf-certidao.md
     'certidao_mpf_direta',
+    // TRF3 e TRF6 pelos caminhos próprios (2026-09-29), no nó `rpa-cjf`. TRF3: Chrome honesto pelo
+    // Akamai + Turnstile, 13–18 s. TRF6: os DOIS portais (eproc por HTTP + PJe pelo robô), ~20 s — a
+    // revenda só consultava o PJe. R$ 0, PF e PJ. Tirar daqui devolve cada uma à vendida sem deploy
+    // (a do TRF3 volta a ficar fora da vitrine: a revenda dela está pausada).
+    // docs/plataforma/rpa/trf3-trf6-certidao.md
+    'certidao_trf3_direta',
+    'certidao_trf6_civel_direta',
+    'certidao_trf6_criminal_direta',
     // MPT no site da PRT (2026-09-28): HTTP + reCAPTCHA v2 comprado (~R$ 0,01–0,02), PF e PJ. 19 de 20
     // tokens aceitos em 17 PRTs. Tirar daqui devolve a `certidao_mpt` à revenda sem deploy.
     // docs/plataforma/camada-consultas/mpt-certidao-direta.md
@@ -1640,6 +1648,9 @@ return [
         'certidao_stj' => 'federal',
         'certidao_stj_direta' => 'federal',
         'certidao_mpf_direta' => 'federal',
+        'certidao_trf3_direta' => 'federal',
+        'certidao_trf6_civel_direta' => 'federal',
+        'certidao_trf6_criminal_direta' => 'federal',
         'certidao_mpt_direta' => 'federal',
         'ceat_trt_digital_direta' => 'federal',
         'ceat_trt_direta' => 'federal',
@@ -5762,6 +5773,8 @@ return [
         'certidao_trf' => 0.24, // 10 chamada(s) paga(s)
         'certidao_trf_criminal' => 0.24, // mesmo `tribunal/trf/cert-unificada` da cível
         'certidao_trf_eleitoral' => 0.00, // robô próprio no portal do CJF, sem captcha nem proxy (2026-09-28)
+        // 🟢 Caminhos diretos NO AR em 2026-09-29 (`certidao_trf3_direta`, `certidao_trf6_*_direta`): R$ 0,00
+        // de provedor. A revenda do TRF3 está pausada; a do TRF6 consultava só o portal do PJe.
         'certidao_trf3' => 0.24, // 1 chamada(s) paga(s)
         'certidao_trf6_civel' => 0.24, // 4 chamada(s) paga(s)
         'cgu_cnc' => 0.24, // 9 chamada(s) paga(s)

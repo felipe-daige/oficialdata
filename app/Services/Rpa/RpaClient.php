@@ -368,6 +368,41 @@ class RpaClient
     }
 
     /**
+     * Certidão da Justiça Federal da 3ª Região (SP/MS), PF ou PJ, sem login.
+     *
+     * Devolve `{estado, emitida: true, arquivo, texto}` — ou `{estado: SUCESSO, emitida: false,
+     * motivo|documento_recusado, mensagem}` quando o TRF3 não emite. Quem lê o veredito é
+     * `CertidaoTrf3Documento`.
+     *
+     * @param  string  $tipo  CIVEL | CRIMINAL | ELEITORAL
+     */
+    public function trf3Certidao(string $documento, string $tipo = 'CIVEL', string $abrangencia = 'REGIONAL'): array
+    {
+        return $this->chamar('post', '/trf3/certidao', [
+            'documento' => $documento,
+            'tipo' => $tipo,
+            'abrangencia' => $abrangencia,
+        ], (int) config('rpa.trf3.timeout', 150));
+    }
+
+    /**
+     * Certidão da Justiça Federal da 6ª Região (MG): o lado PJe pelo robô, juntado ao PDF do eproc
+     * que o Laravel já emitiu (`$eprocArquivo`, relativo a `storage/app`).
+     *
+     * Devolve `{estado, pje: {situacao: negativa|consta, pedido_id, texto}, eproc: {texto}|null, arquivo}`.
+     *
+     * @param  string  $tipo  civel | criminal | eleitoral
+     */
+    public function trf6Certidao(string $documento, string $tipo, ?string $eprocArquivo = null): array
+    {
+        return $this->chamar('post', '/trf6/certidao', array_filter([
+            'documento' => $documento,
+            'tipo' => $tipo,
+            'eproc_arquivo' => $eprocArquivo,
+        ]), (int) config('rpa.trf6.timeout', 120));
+    }
+
+    /**
      * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
      * conta) só o TRT18 exige, e ele NUNCA é inventado.
      *
@@ -942,6 +977,13 @@ class RpaClient
 
             if ($proprio !== '') {
                 return $proprio;
+            }
+        }
+
+        // Certidões do TRF3 e do TRF6: moram no nó do CJF (imagem delta com `src/trf3/` e `src/trf6/`).
+        foreach (['/trf3/' => 'rpa.trf3.base_url', '/trf6/' => 'rpa.trf6.base_url'] as $prefixo => $chave) {
+            if (str_starts_with($rota, $prefixo) && (string) config($chave, '') !== '') {
+                return (string) config($chave);
             }
         }
 

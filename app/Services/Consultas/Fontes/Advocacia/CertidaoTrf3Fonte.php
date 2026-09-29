@@ -30,9 +30,47 @@ class CertidaoTrf3Fonte extends FonteCertidaoInfoSimples
         return 'tribunal/trf3/certidao-distr';
     }
 
+    /**
+     * De pé por UM de dois caminhos: a revenda liberada, ou o caminho direto
+     * ({@see CertidaoTrf3DiretaFonte}, robô no formulário do TRF3) pronto — o resolver troca a
+     * instância no job. A revenda está PAUSADA na InfoSimples desde a validação de 2026-07-25.
+     */
     public function pronta(): bool
     {
+        return $this->revendaLiberada() || $this->diretaPronta();
+    }
+
+    /**
+     * 🔴 Sem a revenda liberada, esta instância só existe para ser TROCADA pela direta — que exige
+     * documento. Alvo sem documento chegando aqui iria para o slug pausado da InfoSimples.
+     */
+    public function aplicavelPara(array $alvo): bool
+    {
+        if (! $this->revendaLiberada()) {
+            return false;
+        }
+
+        return trim((string) ($alvo['razao_social'] ?? $alvo['nome'] ?? '')) !== '';
+    }
+
+    public function motivoIndisponivel(array $alvo): string
+    {
+        return $this->revendaLiberada()
+            ? 'A Certidão de Distribuição do TRF3 exige o nome/razão social do consultado.'
+            : 'A certidão do TRF3 exige o CPF ou o CNPJ do consultado. Nada foi cobrado.';
+    }
+
+    private function revendaLiberada(): bool
+    {
         return parent::pronta() && $this->validadaParaPublico();
+    }
+
+    private function diretaPronta(): bool
+    {
+        $direta = app(\App\Services\Consultas\FonteRegistry::class)
+            ->get(\App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$this->chave()] ?? '');
+
+        return $direta instanceof CertidaoTrf3DiretaFonte && $direta->pronta();
     }
 
     public function aceitaPessoa(): array
@@ -65,16 +103,6 @@ class CertidaoTrf3Fonte extends FonteCertidaoInfoSimples
         }
 
         return $params;
-    }
-
-    public function aplicavelPara(array $alvo): bool
-    {
-        return trim((string) ($alvo['razao_social'] ?? $alvo['nome'] ?? '')) !== '';
-    }
-
-    public function motivoIndisponivel(array $alvo): string
-    {
-        return 'A Certidão de Distribuição do TRF3 exige o nome/razão social do consultado.';
     }
 
     protected function mapearSucesso(array $data): array

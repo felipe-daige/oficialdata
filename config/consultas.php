@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -1974,6 +1974,9 @@ return [
         'certidao_stj' => 'certidoes_judiciais',
         'certidao_stj_direta' => 'certidoes_judiciais',
         'certidao_mpf_direta' => 'certidoes_judiciais',
+        'certidao_trf3_direta' => 'certidoes_judiciais',
+        'certidao_trf6_civel_direta' => 'certidoes_judiciais',
+        'certidao_trf6_criminal_direta' => 'certidoes_judiciais',
         'certidao_mpt_direta' => 'certidoes_judiciais',
         'ceat_trt_digital_direta' => 'certidoes_judiciais',
         'ceat_trt_direta' => 'certidoes_judiciais',
@@ -2235,6 +2238,10 @@ return [
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
         'certidao_stj_direta' => 'Certidão STJ',
         'certidao_mpf_direta' => 'Certidão MPF',
+        // Mesmos títulos das vendidas: o cliente comprou esta certidão e recebeu exatamente isso.
+        'certidao_trf3_direta' => 'Certidão de Distribuição TRF3',
+        'certidao_trf6_civel_direta' => 'Certidão Cível da Justiça Federal de Minas Gerais (TRF6)',
+        'certidao_trf6_criminal_direta' => 'Certidão Criminal da Justiça Federal de Minas Gerais (TRF6)',
         'certidao_mpt_direta' => 'Certidão MPT',
         'ceat_trt_digital_direta' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
         'ceat_trt_direta' => 'CEAT — Ações Trabalhistas (TRT da sede)',
@@ -3018,6 +3025,10 @@ return [
         'certidao_stj_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
         // Caminho direto (robô no portal do MPF): MESMA env da vendida — o preço é do produto.
         'certidao_mpf_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPF', 1.00),
+        // Caminhos diretos (TRF3 e TRF6): MESMA env da vendida — o preço é do produto.
+        'certidao_trf3_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF3', 1.00),
+        'certidao_trf6_civel_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF6_CIVEL', 1.00),
+        'certidao_trf6_criminal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF6_CRIMINAL', 1.00),
         // Caminho direto (site da PRT): MESMA env da vendida — o preço é do produto.
         'certidao_mpt_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPT', 1.00),
         // Caminho direto (app de certidões do PJe): MESMA env da vendida — o preço é do produto.

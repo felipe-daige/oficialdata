@@ -101,6 +101,12 @@ class ProviderResolver
             // MPF, certidão negativa pelo robô próprio: Chrome honesto só para o token do Turnstile,
             // ~8,5 s, R$ 0,00. Caminho direto da `certidao_mpf`.
             'rpa_mpf' => app(\App\Services\Consultas\Providers\RpaMpfProvider::class),
+            // TRF3 (SP/MS), certidão pelo robô próprio: Chrome honesto pelo Akamai + Turnstile,
+            // 13–18 s, R$ 0,00. Caminho direto da `certidao_trf3`.
+            'rpa_trf3' => app(\App\Services\Consultas\Providers\RpaTrf3Provider::class),
+            // TRF6 (MG), os dois portais: eproc por HTTP daqui + PJe pelo robô (reCAPTCHA v3 no
+            // navegador), ~20 s, R$ 0,00. Caminho direto da `certidao_trf6_civel`/`_criminal`.
+            'rpa_trf6' => app(\App\Services\Consultas\Providers\RpaTrf6Provider::class),
             // MTE, certidão de débitos trabalhistas pelo eProcesso da SIT, emitida na aba logada do
             // login humano (atendente em arquivo, como o CCC). R$ 0,00. Caminho direto da `mte_certidao_debitos`.
             'mte_sit' => app(\App\Services\Consultas\Providers\MteCertidoesProvider::class),

@@ -15,6 +15,10 @@ use App\Services\Consultas\Fontes\Advocacia\CertidaoMptDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3DiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6DiretaFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6FonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
@@ -113,6 +117,13 @@ class CaminhoDiretoResolver
         // MPF (2026-09-28). A revenda cobrava R$ 0,25 médio (26 chamadas) pelo MESMO PDF que o
         // portal do MPF emite de graça — o robô só ganha o token do Turnstile. PF e PJ, uma etapa.
         'certidao_mpf' => 'certidao_mpf_direta',
+        // TRF3 (2026-09-28). A revenda (`tribunal/trf3/certidao-distr`) está PAUSADA na InfoSimples e
+        // a certidão nunca chegou a vender; o robô passa o Akamai e o Turnstile do formulário público.
+        'certidao_trf3' => 'certidao_trf3_direta',
+        // TRF6 (2026-09-28). A revenda cobrava R$ 0,24 e consultava só o portal do PJe; a direta
+        // consulta os DOIS portais do tribunal (PJe + eproc), e por isso entrega mais que ela.
+        'certidao_trf6_civel' => 'certidao_trf6_civel_direta',
+        'certidao_trf6_criminal' => 'certidao_trf6_criminal_direta',
         // MPT (2026-09-28). A revenda cobrava R$ 0,22 médio pelo MESMO HTML que o site da PRT
         // devolve; aqui o custo é só o reCAPTCHA comprado (~R$ 0,01–0,02). PF e PJ, uma etapa.
         'certidao_mpt' => 'certidao_mpt_direta',
@@ -234,6 +245,24 @@ class CaminhoDiretoResolver
         }
 
         //  - MPF: mesma regra do STJ — `pronta()` exige a liberação e o nó de RPA.
+        //  - TRF3 e TRF6: mesma regra do STJ/MPF — `pronta()` exige a liberação e o nó de RPA. As
+        //    vendidas seguem registradas; tirar a direta da lista devolve a certidão a elas.
+        if ($fonte instanceof CertidaoTrf3Fonte) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
+
+            if ($direta instanceof CertidaoTrf3DiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        if ($fonte instanceof CertidaoTrf6FonteBase) {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()] ?? '');
+
+            if ($direta instanceof CertidaoTrf6DiretaFonteBase && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
         if ($fonte instanceof CertidaoMpfFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 

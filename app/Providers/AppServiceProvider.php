@@ -280,6 +280,9 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjscPedidoCertidaoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte,
+            // Caminho DIRETO da acima (robô no formulário do TRF3, R$ 0). Fora da vitrine: o
+            // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3DiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbAreasContaminadasFonte,
             // IE de qualquer UF pelo CCC (SVRS), atendida no Chrome logado do rpa-1. Janela fechada.
@@ -300,6 +303,10 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\GeoSampaVegetacaoSignificativaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalFonte,
+            // Caminho DIRETO das duas acima: os DOIS portais do TRF6 (PJe pelo robô + eproc por
+            // HTTP), R$ 0. A revenda só consulta o PJe. Fora da vitrine: troca pelo resolver.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalDiretaFonte,
             // TJMG/RUPE — a certidão ESTADUAL de Minas, que não existe em fornecedor nenhum. Roda
             // pelo contêiner de RPA e é POR COMARCA (298), não pelo estado. A criminal nasce em
             // `advocacia.fontes_sensiveis`. Provada em produção 2026-08-27 (R$ 0,00 de origem).

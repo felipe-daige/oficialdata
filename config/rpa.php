@@ -691,6 +691,24 @@ return [
         'base_url' => env('RPA_MPF_BASE_URL', 'http://rpa-cjf:3000'),
     ],
 
+    'trf3' => [
+        // Certidão da Justiça Federal da 3ª Região (SP/MS). Chrome honesto pelo Akamai + Turnstile,
+        // e a página da certidão impressa em PDF. Medido em 2026-09-28: 11–24 s de ponta a ponta.
+        'timeout' => (int) env('RPA_TRF3_TIMEOUT', 150),
+
+        // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/trf3/`). Vazio = `base_url` normal.
+        'base_url' => env('RPA_TRF3_BASE_URL', 'http://rpa-cjf:3000'),
+    ],
+
+    'trf6' => [
+        // Certidão da Justiça Federal da 6ª Região (MG), lado PJe (reCAPTCHA v3 no navegador) + a
+        // junção com o PDF do eproc que o Laravel emite. Medido em 2026-09-28: 6–10 s o PJe.
+        'timeout' => (int) env('RPA_TRF6_TIMEOUT', 120),
+
+        // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/trf6/`). Vazio = `base_url` normal.
+        'base_url' => env('RPA_TRF6_BASE_URL', 'http://rpa-cjf:3000'),
+    ],
+
     'ceat' => [
         // CEAT "física" pelo navegador (TRT5, 7, 11, 18) — `POST /ceat/emitir`. Medido em
         // 2026-09-29: TRT7 3–19 s; TRT18 27–55 s (dois graus); TRT11 50–95 s; TRT5 130–150 s (AWS

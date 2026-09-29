@@ -113,6 +113,8 @@ class ResultadoDetalhePresenter
         'certidao_trf_criminal_direta',
         'certidao_trf_eleitoral',
         'certidao_trf3',
+        // Caminho DIRETO dela (robô no formulário do TRF3): mesmo produto, ao lado.
+        'certidao_trf3_direta',
         'ceat_trt',
         'ceat_trt_digital',
         // Caminho DIRETO dela (app de certidões do PJe): mesmo produto, ao lado.
@@ -221,6 +223,9 @@ class ResultadoDetalhePresenter
         'cnd_obra',
         'certidao_trf6_civel',
         'certidao_trf6_criminal',
+        // Caminhos DIRETOS delas (os dois portais do TRF6): mesmo produto, ao lado.
+        'certidao_trf6_civel_direta',
+        'certidao_trf6_criminal_direta',
         // Certidão ESTADUAL de Minas (TJMG/RUPE) — vem logo depois da federal do mesmo estado, que
         // é como o advogado lê o par: primeiro a Justiça Federal, depois a Estadual.
         'certidao_tjmg_civel',
@@ -616,6 +621,8 @@ class ResultadoDetalhePresenter
         'ibama_autuacoes' => 'IBAMA-AUT',
         'certidao_trf6_civel' => 'TRF6-CIV',
         'certidao_trf6_criminal' => 'TRF6-CRI',
+        'certidao_trf6_civel_direta' => 'TRF6-CIV',
+        'certidao_trf6_criminal_direta' => 'TRF6-CRI',
         'certidao_tjmg_civel' => 'TJMG-CIV',
         'certidao_tjmg_criminal' => 'TJMG-CRI',
         'tjmg_processos' => 'TJMG',
@@ -742,6 +749,7 @@ class ResultadoDetalhePresenter
         // (`CONSULTAS_FONTES_PAUSADAS`), então nenhuma chegou a cobrar invisível. Guard novo em
         // `TodaFonteRenderizavelTest` impede a próxima.
         'certidao_trf3' => 'TRF3',
+        'certidao_trf3_direta' => 'TRF3',
         'trf2_processos' => 'TRF2-PROC',
         'trf5_processos' => 'TRF5-PROC',
         // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
@@ -882,6 +890,8 @@ class ResultadoDetalhePresenter
         'siam_processos' => 'O SIAM/MG (sistema ambiental de Minas Gerais)',
         'certidao_trf6_civel' => 'A Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf6_criminal' => 'A Justiça Federal de Minas Gerais (TRF6)',
+        'certidao_trf6_civel_direta' => 'A Justiça Federal de Minas Gerais (TRF6)',
+        'certidao_trf6_criminal_direta' => 'A Justiça Federal de Minas Gerais (TRF6)',
         'certidao_tjmg_civel' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'certidao_tjmg_criminal' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'tjmg_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
@@ -6251,6 +6261,33 @@ class ResultadoDetalhePresenter
 
             if (($numeros = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
                 $listas[] = $this->lista('Processos encontrados', $numeros);
+            }
+        }
+
+        // TRF3 positiva (caminho direto): a contagem e QUAIS processos (número · classe · situação ·
+        // juízo · parte), lidos da própria certidão — mesmo padrão do STJ.
+        if ($chave === 'certidao_trf3_direta') {
+            if (is_string($d['abrangencia'] ?? null)) {
+                $itens[] = $this->item('Abrangência', $d['abrangencia']);
+            }
+
+            if (($processos = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
+                $itens[] = $this->item('Processos cíveis', count($processos));
+                $listas[] = $this->lista('Processos encontrados', $processos);
+            }
+        }
+
+        // TRF6 (caminho direto): o que CADA metade do tribunal respondeu. A certidão de um portal não
+        // abrange o outro, e é por esta linha que o cliente vê que o eproc também foi olhado.
+        if (in_array($chave, ['certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta'], true)) {
+            $rotulos = ['negativa' => 'Nada consta', 'consta' => 'Há registro (certidão só por pedido de análise)', 'ilegivel' => 'Certidão ilegível', 'indisponivel' => 'Não respondeu'];
+            foreach (array_filter((array) ($d['sistemas'] ?? []), 'is_array') as $sistema) {
+                $situacao = (string) ($sistema['situacao'] ?? '');
+                $numero = trim((string) ($sistema['numero'] ?? ''));
+                $itens[] = $this->item(
+                    'Sistema '.($sistema['sistema'] ?? '?'),
+                    ($rotulos[$situacao] ?? $situacao).($numero !== '' ? " · nº {$numero}" : ''),
+                );
             }
         }
 
