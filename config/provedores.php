@@ -67,6 +67,28 @@ return [
             // A partir de quantos dias do vencimento o lembrete começa a tocar.
             'avisar_dias_antes' => 5,
         ],
+        // Proxies do IPRoyal (2026-09-28): os dois que a plataforma USA. O mobile não entra — não há
+        // consumidor (docs/plataforma/egresso-e-proxies.md §1). `egresso` liga o cartão às fontes que
+        // saem por aquela saída (derivadas do `App\Support\Egresso`, nunca listadas à mão).
+        'iproyal_residencial' => [
+            'rotulo' => 'IPRoyal residencial (proxy BR, por GB)',
+            'valor_reais' => (float) env('PROVEDOR_MENSALIDADE_IPROYAL_RESIDENCIAL', 7),
+            'moeda' => 'US$',
+            'dias' => 30,
+            'avisar_dias_antes' => 5,
+            'egresso' => 'residencial',
+            // O plano soma GB por mês; quem corta é o GB acabar (a origem devolve 402), não a data.
+            'franquia_mb' => (int) env('PROVEDOR_IPROYAL_RESIDENCIAL_MB', 1024),
+            'avisar_consumo_pct' => 80,
+        ],
+        'iproyal_isp' => [
+            'rotulo' => 'IPRoyal ISP (IP fixo, sites .gov — CRF FGTS)',
+            'valor_reais' => (float) env('PROVEDOR_MENSALIDADE_IPROYAL_ISP', 2.80),
+            'moeda' => 'US$',
+            'dias' => 30,
+            'avisar_dias_antes' => 5,
+            'egresso' => 'isp',
+        ],
     ],
 
     /*

@@ -31,6 +31,10 @@ mesmo quando o host é o mesmo.
 | Chrome com senha | — | ❌ derruba o CONNECT anônimo: exige a ponte `proxy-local.js` | não medido (mesmo host do residencial: provavelmente igual) | ✅ `page.authenticate` funciona |
 | Estado hoje | **DESLIGADO** desde 2026-09-06 | **LIGADO** (CNDT, TRTs — §3) | reserva, sem consumidor | **LIGADO** (CRF FGTS — §3.4); renova em 2026-10-27 |
 
+**O que assinar (2026-09-28):** residencial ✅ (45 pontos) e ISP ✅ (CRF FGTS). Mobile ❌ — sem
+consumidor, só custo. Vencimento e consumo dos dois ficam em `/app/admin/provedores` (cartões de
+assinatura), com lembrete diário e aviso a 80% do GB do residencial.
+
 **Qual usar numa fonte nova:** HTTP simples que só precisa de IP brasileiro → residencial.
 Origem `.gov` que barra datacenter → ISP. O mobile fica de reserva para o dia em que uma origem
 barrar também o IP de provedor do ISP. Não criar uma quinta montagem: residencial e mobile

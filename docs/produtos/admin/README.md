@@ -103,6 +103,15 @@ chega como texto de chat (*"Seu plano expirou"*), e foi ele que derrubou o lote 
 Lembrete diário pelo `provedores:verificar-mensalidades` (09:05, a 5 dias do corte), aviso de
 bloqueio por e-mail + Telegram de plantão. Teste: `MensalidadeSkynetTest`.
 
+**Proxies do IPRoyal no mesmo painel (2026-09-28).** Dois cartões novos, em US$: **residencial**
+(US$ 7/mês, +1 GB — 45 pontos de consulta dependem dele: CNDT, PJe dos TRTs, CEAT, Projudi, eproc) e
+**ISP** (US$ 2,80/mês, IP fixo — CRF FGTS, a única origem `.gov`). O **mobile não entra**: não tem
+consumidor, não precisa ser assinado. As fontes dependentes saem do `App\Support\Egresso` (saída
+DECLARADA), nunca de lista à mão. O residencial mostra também o **consumo em MB desde o último
+pagamento** (contador do egresso, aproximação para baixo) e fica "GB quase no fim" a 80% da franquia
+(`PROVEDOR_IPROYAL_RESIDENCIAL_MB`, 1024) — é o GB acabar que corta (`402`), não a data. Motivo:
+em 2026-09-28 o saldo zerou sem aviso e 45 fontes caíram juntas. Teste: `MensalidadeIproyalTest`.
+
 ### Trilha de consultas por usuário
 
 Em `/app/admin/consultas?user={id}`, o filtro reúne lotes da conta própria e os executados pelo usuário em outras contas. A autoria vem de `credit_transactions.actor_user_id` ligado ao lote ou do evento `consulta_criada` em `account_activity_logs`. Não depende do vínculo atual na equipe, nem atribui ao membro todas as consultas dos colegas.
@@ -279,8 +288,10 @@ Nenhuma.
 
 - 2026-09-27 — `/app/admin/consultas`: **margem sai da RECEITA, não do cobrado.** Consulta paga com trial, ajuste do admin ou saldo do plano não trouxe dinheiro, e a tela mostrava lucro nela. Receita = só o que entrou pelo Mercado Pago; o resto aparece como selo `bônus` no lote e KPI no resumo, e lote pago com bônus tem margem = −custo (o que o bônus custou). Lote cobrado sem débito rateado no ledger fica "receita não medida" e é contado no aviso do resumo. O lote de monitoramento de CNPJ é medido pelo débito da `MonitoramentoConsulta` (via `consulta_lote_id`) — eram 19 dos 20 "não medidos" em prod; depois disso, zero. Base: `credit_transactions.valor_promocional` (ver `docs/plataforma/schema.md`). Testes: `AdminTrilhaConsultasTest`, `SaldoPromocionalTest`, `RateioPromocionalTest`.
 - 2026-09-27 — `/app/admin/consultas` no celular: o card agora diz **quem consultou** numa frase logo abaixo do número e acima do alvo — "Consultado por **Cecília** · na conta de Mariana". Antes a linha era "Pedido por <dono>" em 13px cinza, e o executor sumia quando era o dono: o nome à vista era o da CONTA, não o de quem clicou. "Na conta de" só aparece quando a conta é de outra pessoa; sem autoria registrada o card diz "Autor não registrado" em vez de promover o dono. Desktop inalterado. Teste: `AdminTrilhaConsultasTest` ("no card do celular diz QUEM consultou").
+- 2026-09-25 — `/app/admin/usuarios`: coluna Plano mostra a data sob o chip — `expira dd/mm/aaaa · N dias` para trial e acordo personalizado (âmbar na última semana), `renova` para assinatura paga; Gratuito sem data. Resolvida do DONO em `AdminUsuariosService::planoExibido()`, então o assento herda a do acordo.
 - 2026-09-24 — `/app/admin/consultas` no celular: um card por pedido sem a moldura em volta (era card dentro de card), status como selo colado ao número, documento no lugar do "—" quando o alvo não tem nome, "Executor" oculto quando é o próprio dono, dinheiro numa linha e resumo em 3 blocos; no card de fonte, data e custo não se sobrepõem mais e o código não quebra. CSS local em `.trilha-pagina` (sem `npm run build`). Página inicial em 390px: 6.725 → 5.772px de rolagem. Desktop inalterado.
 - 2026-09-24 — `/app/admin/fontes` redesenhada (só a view; controller e rotas intactos): tiles do Panorama viram filtro, busca por nome/chave (sem acento) + família numa barra fixa abaixo da topbar (só md+), linha em grade Fonte · Venda · Origem com cor só no ponto de status e nos alertas, edição em 2 colunas (comercial × disponibilidade) que empilha no celular, e a linha salva reabre sozinha depois do redirect (`sessionStorage`). CSS local em tokens `--ui-*`, tema escuro coberto. Mesmo dia: o form de cada fonte virou partial (`admin/partials/fonte-edicao`) servido por `GET /app/admin/fontes/{chave}/edicao` na 1ª abertura da linha; só a fonte com problema (que já nasce aberta) vem inline. Índice caiu de ~4 MB para ~0,9 MB de HTML.
+- 2026-09-28 — IPRoyal residencial (por GB, com consumo medido) e ISP (IP fixo) no painel de assinaturas; mobile fora (sem consumidor).
 - 2026-09-14 — Assinatura de provedor entrou no painel de caixa: bot do Telegram (R$ 40/30 dias) com data de corte, lembrete diário e registro de pagamento que destrava as fontes. O aviso de "plano expirado" da origem passou a travar a venda e avisar, em vez de estornar em silêncio (lote 629).
 - 2026-09-12 — MRR auditável: regra movida para `AuditoriaReceitaService`, conta interna/vencida fora do card (R$ 9.799 → R$ 3.000 em produção) e modal de detalhamento em cada card de dinheiro.
 - 2026-09-11 — Console `/app/admin/acordos` (lista, concessão e nome próprio do acordo) e cortesia

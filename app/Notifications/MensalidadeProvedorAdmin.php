@@ -38,7 +38,25 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
         public ?int $diasRestantes = null,
         public array $fontes = [],
         public ?string $evidencia = null,
+        // Proxies do IPRoyal são cobrados em dólar e por GB (2026-09-28).
+        public ?string $moeda = null,
+        public ?float $consumoMb = null,
+        public ?int $franquiaMb = null,
     ) {}
+
+    private function valor(): string
+    {
+        return $this->moeda !== null
+            ? $this->moeda.' '.number_format($this->valorReais, 2, ',', '.')
+            : Dinheiro::brl($this->valorReais);
+    }
+
+    private function consumo(): ?string
+    {
+        return $this->franquiaMb !== null && $this->consumoMb !== null
+            ? number_format($this->consumoMb, 1, ',', '.').' MB de '.$this->franquiaMb.' MB ('.(int) round($this->consumoMb * 100 / max(1, $this->franquiaMb)).'%)'
+            : null;
+    }
 
     public function via(object $notifiable): array
     {
@@ -71,7 +89,8 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
 
         $mail->line(Blocos::ficha(array_filter([
             'Provedor' => $this->rotulo,
-            'Valor' => Dinheiro::brl($this->valorReais).' por mês',
+            'Valor' => $this->valor().' por mês',
+            'Consumo desde o pagamento' => $this->consumo() ?? '—',
             'Válida até' => $this->validoAte?->format('d/m/Y'),
             'Faltam' => $this->diasRestantes !== null && $this->diasRestantes >= 0 ? "{$this->diasRestantes} dia(s)" : null,
             'Fontes afetadas' => $this->fontes !== [] ? implode(', ', $this->fontes) : null,
@@ -98,7 +117,7 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
             : 'Ainda no ar. No dia do vencimento todas as fontes deste provedor param de uma vez.');
 
         $msg->ficha(array_filter([
-            'Valor' => Dinheiro::brl($this->valorReais).'/mês',
+            'Valor' => $this->valor().'/mês',
             'Válida até' => $this->validoAte?->format('d/m/Y'),
             'Faltam' => $this->diasRestantes !== null && $this->diasRestantes >= 0 ? "{$this->diasRestantes} dia(s)" : null,
             'Fontes' => $this->fontes !== [] ? implode(', ', $this->fontes) : null,

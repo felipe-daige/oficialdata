@@ -159,11 +159,15 @@
                             'sem_registro' => '#d1d5db',
                             default => '#d1d5db',
                         };
-                        [$selo, $seloFundo, $seloCor] = match ($m['estado']) {
+                        [$selo, $seloFundo, $seloCor] = match (true) {
+                            $m['estado'] === 'vencendo' && ($m['consumo_alto'] ?? false) && (int) $m['dias_restantes'] > (int) config("provedores.mensalidades.{$m['provedor']}.avisar_dias_antes", 5)
+                                => ['GB quase no fim', 'var(--ui-tint-amber-bg)', 'var(--ui-tint-amber-text)'],
+                            default => match ($m['estado']) {
                             'vencida' => ['vencida', 'var(--ui-tint-red-bg)', 'var(--ui-tint-red-text)'],
                             'vencendo' => ['vence em '.max(0, (int) $m['dias_restantes']).' dia(s)', 'var(--ui-tint-amber-bg)', 'var(--ui-tint-amber-text)'],
                             'sem_registro' => ['sem registro', 'var(--ui-canvas)', 'var(--ui-text-soft)'],
                             default => ['em dia', 'var(--ui-tint-green-bg)', 'var(--ui-tint-green-text)'],
+                            },
                         };
                     @endphp
                     <div class="bg-white border rounded" style="border-color: {{ $corBorda }};">
@@ -181,8 +185,18 @@
                                 <span class="text-2xl font-bold" style="color: {{ $m['bloqueado'] ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
                                     {{ $m['valido_ate'] ? $m['valido_ate']->format('d/m/Y') : '—' }}
                                 </span>
-                                <span class="text-sm text-gray-500">{{ $brl($m['valor_reais']) }}/mês</span>
+                                <span class="text-sm text-gray-500">{{ $m['moeda'] ? $m['moeda'].' '.number_format((float) $m['valor_reais'], 2, ',', '.') : $brl($m['valor_reais']) }}/mês</span>
                             </div>
+
+                            @if ($m['franquia_mb'])
+                                {{-- Plano por GB (IPRoyal residencial): quem corta é o GB acabar, não a data.
+                                     Consumo medido pelo contador do egresso — aproximação para baixo. --}}
+                                <p class="text-sm mt-1" style="color: {{ $m['consumo_alto'] ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)' }};">
+                                    {{ $m['consumo_alto'] ? '⚠️ ' : '' }}Consumo desde o pagamento:
+                                    <strong>{{ $m['consumo_mb'] === null ? '—' : number_format($m['consumo_mb'], 1, ',', '.').' MB' }}</strong>
+                                    de {{ $m['franquia_mb'] }} MB{{ $m['consumo_mb'] !== null ? ' ('.(int) round($m['consumo_mb'] * 100 / max(1, $m['franquia_mb'])).'%)' : '' }}
+                                </p>
+                            @endif
 
                             @if ($m['bloqueado'])
                                 {{-- Quem trava é a RESPOSTA do bot, não o calendário: o plano de lá pode
@@ -212,7 +226,7 @@
                                     @csrf
                                     <input type="hidden" name="provedor" value="{{ $m['provedor'] }}">
                                     <div>
-                                        <label class="block text-base font-semibold text-gray-600 mb-0.5">Valor pago</label>
+                                        <label class="block text-base font-semibold text-gray-600 mb-0.5">Valor pago{{ $m['moeda'] ? ' ('.$m['moeda'].')' : '' }}</label>
                                         <input type="number" step="0.01" min="0" name="valor_reais" required
                                                value="{{ number_format((float) $m['valor_reais'], 2, '.', '') }}"
                                                class="w-28 text-sm border border-gray-300 rounded px-2 py-1.5">

@@ -73,6 +73,16 @@ class MensalidadeProvedorService
      */
     public function fontesDe(string $provedor): array
     {
+        // Proxy pago (IPRoyal): dependem dele os pontos que o DECLARAM (e não só os que saem por ele
+        // agora — desligado, a efetiva vira "recusa" e a lista sumiria justo quando importa). Lidos
+        // da mesma tabela que o `egresso:tabela` imprime.
+        if (($egresso = config("provedores.mensalidades.{$provedor}.egresso")) !== null) {
+            return array_values(array_keys(array_filter(
+                \App\Support\Egresso\Egresso::tabela(),
+                fn (array $linha) => in_array($egresso, explode('→', (string) $linha['declarada']), true),
+            )));
+        }
+
         return array_values(array_map(
             fn ($fonte) => $fonte->chave(),
             array_filter($this->registry->todas(), fn ($fonte) => $fonte->provider() === $provedor),
@@ -184,10 +194,17 @@ class MensalidadeProvedorService
         // manhã anterior.
         $dias = $validoAte ? (int) floor(now()->diffInDays($validoAte, false)) : null;
 
+        // Plano por GB (IPRoyal residencial): o corte real é o GB acabar, então o consumo medido
+        // desde o último pagamento também põe o cartão em "vencendo".
+        $franquiaMb = config("provedores.mensalidades.{$provedor}.franquia_mb");
+        $consumoMb = $franquiaMb !== null ? $this->consumoMbDesde($provedor, $ultima?->referencia_em) : null;
+        $consumoAlto = $franquiaMb !== null && $consumoMb !== null
+            && $consumoMb >= $franquiaMb * (int) config("provedores.mensalidades.{$provedor}.avisar_consumo_pct", 80) / 100;
+
         $estado = match (true) {
             $validoAte === null => self::ESTADO_SEM_REGISTRO,
             $validoAte->isPast() => self::ESTADO_VENCIDA,
-            $dias !== null && $dias <= $avisarAntes => self::ESTADO_VENCENDO,
+            ($dias !== null && $dias <= $avisarAntes) || $consumoAlto => self::ESTADO_VENCENDO,
             default => self::ESTADO_EM_DIA,
         };
 
@@ -202,11 +219,41 @@ class MensalidadeProvedorService
             'valor_reais' => (float) ($ultima?->saldo_reais ?? config("provedores.mensalidades.{$provedor}.valor_reais", 0)),
             'pago_em' => $ultima?->referencia_em,
             'bloqueado' => $this->bloqueado($provedor),
+            'moeda' => config("provedores.mensalidades.{$provedor}.moeda"),
+            'franquia_mb' => $franquiaMb !== null ? (int) $franquiaMb : null,
+            'consumo_mb' => $consumoMb,
+            'consumo_alto' => $consumoAlto,
             'fontes' => $fontes,
             'fontes_fora' => IntegracaoStatus::whereIn('chave', $fontes)
                 ->where('status', IntegracaoStatus::STATUS_FORA)
                 ->count(),
         ];
+    }
+
+    /**
+     * MB que a saída paga gastou desde o pagamento, pelo `ContadorBytes` do egresso (40 dias de
+     * histórico). É APROXIMAÇÃO para baixo: o contador vê o payload, não o overhead TLS nem o que o
+     * CapSolver faz pelo nosso proxy — por isso o alerta toca a 80%, não a 100%.
+     */
+    private function consumoMbDesde(string $provedor, ?\DateTimeInterface $desde): ?float
+    {
+        $egresso = config("provedores.mensalidades.{$provedor}.egresso");
+
+        if ($egresso === null || $desde === null) {
+            return null;
+        }
+
+        $bytes = 0;
+        $dia = Carbon::instance($desde)->timezone('America/Sao_Paulo')->startOfDay();
+        $hoje = now('America/Sao_Paulo')->startOfDay();
+
+        for (; $dia->lte($hoje); $dia->addDay()) {
+            foreach (\App\Support\Egresso\ContadorBytes::ler($dia->format('Y-m-d'))[$egresso] ?? [] as $soma) {
+                $bytes += (int) $soma['bytes'];
+            }
+        }
+
+        return round($bytes / 1048576, 1);
     }
 
     /** @return list<array<string, mixed>> */
@@ -269,6 +316,9 @@ class MensalidadeProvedorService
                 rotulo: (string) $situacao['rotulo'],
                 estado: $estado,
                 valorReais: (float) $situacao['valor_reais'],
+                moeda: $situacao['moeda'] ?? null,
+                consumoMb: $situacao['consumo_mb'] ?? null,
+                franquiaMb: $situacao['franquia_mb'] ?? null,
                 validoAte: $situacao['valido_ate'],
                 diasRestantes: $situacao['dias_restantes'],
                 fontes: $fontes,
