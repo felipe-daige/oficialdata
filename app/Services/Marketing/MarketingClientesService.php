@@ -36,7 +36,9 @@ class MarketingClientesService
         'id', 'name', 'sobrenome', 'email', 'telefone', 'empresa', 'cargo',
         'persona', 'persona_outro', 'objetivo_inicial', 'desafio_principal', 'desafio_secundario',
         'volume_consultas_mes', 'faturamento_anual',
-        'origem_cadastro', 'origem_utm', 'oab_numero', 'oab_uf',
+        // `origem_utm` fica de fora: a tela não o exibe e o referrer pode carregar querystring
+        // com dado da pessoa (menor privilégio).
+        'origem_cadastro', 'oab_numero', 'oab_uf',
         'marketing_opt_in', 'marketing_opt_in_at', 'email_verified_at', 'created_at',
         'trial_used', 'trial_started_at', 'trial_expires_at', 'trial_source',
     ];

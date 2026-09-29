@@ -96,7 +96,7 @@
                                 <tbody class="divide-y divide-gray-200">
                                     @foreach($porPersona as $persona => $linha)
                                         <tr>
-                                            <td class="px-3 py-2 text-gray-700">{{ $persona }}</td>
+                                            <td class="px-3 py-2 text-gray-700">{{ $persona === 'nao_informado' ? 'Não informado' : $persona }}</td>
                                             @foreach($etapas as $numero => $rotulo)
                                                 <td class="px-3 py-2 text-right tabular-nums text-gray-700">{{ $formatar($linha[$numero] ?? 0) }}</td>
                                             @endforeach

@@ -40,6 +40,23 @@ it('--force anonimiza a PII do titular e marca anonimizado_em', function () {
     expect($fresh->cnpj)->toBeNull();
 });
 
+it('--force apaga OAB e UTM do cadastro enxuto', function () {
+    $user = User::factory()->create([
+        'oab_numero' => '12345A',
+        'oab_uf' => 'MS',
+        'origem_utm' => ['utm_source' => 'google', 'utm_campaign' => 'setembro'],
+        'deletion_requested_at' => now()->subDays(40),
+    ]);
+
+    $this->artisan('lgpd:processar-exclusoes --force')->assertExitCode(0);
+
+    $fresh = $user->fresh();
+    expect($fresh->anonimizado_em)->not->toBeNull();
+    expect($fresh->oab_numero)->toBeNull();
+    expect($fresh->oab_uf)->toBeNull();
+    expect($fresh->origem_utm)->toBeNull();
+});
+
 it('--force preserva os dados fiscais (clientes) do titular', function () {
     $user = User::factory()->create([
         'deletion_requested_at' => now()->subDays(40),

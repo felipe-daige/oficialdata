@@ -187,7 +187,7 @@
                         <div>
                             <span class="rotulo">OAB <span class="font-normal text-gray-500">(se for advogado)</span></span>
                             <div class="oab-linha">
-                                <input type="text" id="oab_numero" name="oab_numero" value="{{ old('oab_numero') }}" inputmode="numeric" maxlength="10" class="campo" placeholder="Número" aria-label="Número da OAB">
+                                <input type="text" id="oab_numero" name="oab_numero" value="{{ old('oab_numero') }}" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="10" class="campo" placeholder="Número" aria-label="Número da OAB">
                                 <select id="oab_uf" name="oab_uf" class="campo" aria-label="UF da OAB">
                                     <option value="">UF</option>
                                     @foreach(\App\Support\Uf::TODAS as $uf)

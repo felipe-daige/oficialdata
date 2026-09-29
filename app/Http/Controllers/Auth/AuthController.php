@@ -382,18 +382,22 @@ class AuthController extends Controller
                 if ($semCnpj) {
                     $validated['documento'] = $validated['cpf'];
                 }
-                $validated['empresa'] = $this->empresaDoCadastro($validated, $semCnpj);
                 $validated['origem_utm'] = \App\Support\Cadastro\OrigemUtm::sanitizar($validated['origem_utm'] ?? null);
             }
 
             $validated['telefone'] = $this->normalizePhone($validated['telefone']);
             $validated['documento'] = $this->normalizeDocument($validated['documento']);
 
+            // Conflito ANTES de resolver a empresa: e-mail repetido é recusado sem tocar em ficha.
             $conflictMessage = $this->detectSignupConflict($validated);
             if ($conflictMessage) {
                 throw ValidationException::withMessages([
                     'email' => $conflictMessage,
                 ]);
+            }
+
+            if ($v2) {
+                $validated['empresa'] = $this->empresaDoCadastro($validated, $semCnpj);
             }
         } catch (ValidationException $e) {
             if ($request->ajax()) {
@@ -420,8 +424,11 @@ class AuthController extends Controller
 
     /**
      * Empresa do cadastro v2: o que a pessoa corrigiu na tela vence; senão a razão social da
-     * Receita (mesma ficha grátis, cache de 12h, que a tela já consultou); senão o nome completo.
-     * Receita fora do ar NUNCA trava o cadastro — ver PrefillCadastroService.
+     * Receita que a tela já consultou ao sair do campo CNPJ; senão o nome completo.
+     *
+     * 🔴 Só LÊ o cache da ficha — nunca chama a origem aqui. A minhareceita tem timeout de 20s e
+     * falha não é cacheada: consultar no POST prendia o submit até 20s justamente quando a
+     * Receita estava lenta ou fora, e Receita fora do ar NUNCA trava o cadastro.
      */
     private function empresaDoCadastro(array $validated, bool $semCnpj): string
     {
@@ -436,12 +443,12 @@ class AuthController extends Controller
         }
 
         try {
-            $ficha = app(\App\Services\Publico\PrefillCadastroService::class)->execute($validated['documento']);
+            $ficha = app(\App\Services\Publico\ConsultaCnpjPublicaService::class)->doCache($validated['documento']);
         } catch (\Throwable) {
-            $ficha = [];
+            $ficha = null;
         }
 
-        return trim((string) ($ficha['razao_social'] ?? '')) ?: $nomeCompleto;
+        return trim((string) data_get($ficha, 'dados.razao_social', '')) ?: $nomeCompleto;
     }
 
     /**
@@ -479,7 +486,12 @@ class AuthController extends Controller
     public function registrarEtapaSignup(Request $request): \Illuminate\Http\Response
     {
         $etapa = (int) $request->input('etapa');
-        $persona = $this->personaDoPedido($request);
+        // No formulário v2 as etapas 1 e 2 são alcançadas ANTES de qualquer chip de persona ser
+        // marcado. Cair no default 'empresa' aqui inflava essa persona e esvaziava as outras; o
+        // balde neutro separa "ainda não disse" de "disse empresa". Cabe no varchar(20).
+        $persona = trim((string) $request->input('perfil_conta')) === ''
+            ? 'nao_informado'
+            : $this->personaDoPedido($request);
 
         if ($etapa >= 1 && $etapa <= 5) {
             try {

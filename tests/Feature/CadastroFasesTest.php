@@ -262,6 +262,7 @@ it('nao guarda o dado pessoal apagado na trilha da anonimizacao', function () {
 
     expect($alvo->fresh()->cpf)->toBeNull();
     expect($alvo->fresh()->oab_numero)->toBeNull();
+    expect($alvo->fresh()->oab_uf)->toBeNull();
     expect($alvo->fresh()->origem_utm)->toBeNull();
     // O log prova que o campo tinha valor, sem repetir o valor em outra tabela.
     expect($log->detalhe['antes']['cpf'])->toBe('[preenchido]');

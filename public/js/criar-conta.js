@@ -590,7 +590,9 @@ function initCriarConta() {
         $documento.mask(MASCARA_CNPJ);
         $('#telefone').mask('(00) 00000-0000');
         $('#cpf').mask('000.000.000-00');
-        $('#oab_numero').mask('0000000Z', { translation: { Z: { pattern: /[A-Za-z]/, optional: true } } });
+        // `9` é dígito OPCIONAL no jQuery Mask; com `0` (obrigatório) a letra final só entrava depois
+        // de 7 dígitos e "12345A" virava "12345". O servidor normaliza e aceita `^\d{1,7}[A-Z]?$`.
+        $('#oab_numero').mask('9999999Z', { translation: { Z: { pattern: /[A-Za-z]/, optional: true } } });
     }
 
     /*
@@ -889,13 +891,23 @@ function initCriarConta() {
             personaDoCnae = json.persona_sugerida || null;
             sugerirPersona();
             const campoEmpresa = campo('empresa');
+            // `data-auto` marca o valor que a RECEITA escreveu. Enquanto ninguém o editou, trocar
+            // de CNPJ troca a razão social junto — senão a do CNPJ anterior grudava no campo e
+            // ia para o cadastro como se fosse da empresa nova.
+            const automatico = !!campoEmpresa && campoEmpresa.dataset.auto === '1';
             const vazio = campoEmpresa && !campoEmpresa.value.trim();
             let preencheu = false;
 
-            if (json.razao_social && vazio) {
+            if (json.razao_social && (vazio || automatico)) {
                 campoEmpresa.value = json.razao_social;
+                campoEmpresa.dataset.auto = '1';
                 limparErro('empresa');
                 preencheu = true;
+            } else if (!json.razao_social && automatico) {
+                // CNPJ novo sem ficha: a razão social antiga não é dele. Vazio, o servidor usa a
+                // da Receita (se já consultada) ou o nome completo.
+                campoEmpresa.value = '';
+                delete campoEmpresa.dataset.auto;
             }
             // A razão social só aparece quando há o que mostrar — preenchida agora pela Receita
             // ou já digitada antes (a pessoa vê o nome dela ao lado do oficial).
@@ -927,6 +939,11 @@ function initCriarConta() {
             mostrarInfoDoc('');
         }
     }
+
+    // Editou a empresa à mão: o valor passa a ser da pessoa e nenhuma consulta o sobrescreve.
+    campo('empresa')?.addEventListener('input', (evento) => {
+        delete evento.currentTarget.dataset.auto;
+    });
 
     const campoDocumento = campo('documento');
     if (campoDocumento) {

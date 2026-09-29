@@ -104,6 +104,12 @@ it('usa a razao social da Receita quando a empresa nao vem', function () {
         'cnae_fiscal' => 6911701,
     ];
 
+    // Fluxo real: a tela consulta a ficha ao sair do campo CNPJ, e o POST só lê o cache dela.
+    test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->postJson('/cadastro/consultar-documento', ['documento' => '11222333000181'])
+        ->assertOk()
+        ->assertJsonPath('razao_social', 'PRADO ADVOGADOS ASSOCIADOS');
+
     postEnxuto(payloadEnxuto())->assertOk();
 
     $user = User::where('email', 'joana.enxuto@escritorio.com.br')->firstOrFail();
@@ -116,6 +122,52 @@ it('cai no nome completo quando a Receita esta fora do ar', function () {
     postEnxuto(payloadEnxuto())->assertOk();
 
     expect(User::where('email', 'joana.enxuto@escritorio.com.br')->value('empresa'))->toBe('Joana Prado Lima');
+});
+
+it('nunca chama a Receita no POST: sem ficha em cache usa o nome completo', function () {
+    // A Receita responderia — mas o submit não pode esperar por ela (timeout de 20s). Quem
+    // consulta é a tela, ao sair do campo; o POST só lê o que ficou no cache.
+    $GLOBALS['receitaEnxuto'] = [
+        'cnpj' => '11222333000181',
+        'razao_social' => 'PRADO ADVOGADOS ASSOCIADOS',
+        'descricao_situacao_cadastral' => 'ATIVA',
+        'situacao_cadastral' => 2,
+    ];
+
+    postEnxuto(payloadEnxuto())->assertOk();
+
+    expect(User::where('email', 'joana.enxuto@escritorio.com.br')->value('empresa'))->toBe('Joana Prado Lima');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '11222333000181'));
+});
+
+it('e-mail repetido recusa antes de qualquer consulta a Receita', function () {
+    User::factory()->create(['email' => 'joana.enxuto@escritorio.com.br']);
+
+    postEnxuto(payloadEnxuto())->assertStatus(422)->assertJsonValidationErrors(['email']);
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '11222333000181'));
+});
+
+it('funil grava persona neutra quando a etapa chega antes do chip', function () {
+    test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->post('/cadastro/etapa', ['etapa' => 1])->assertNoContent();
+    test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->post('/cadastro/etapa', ['etapa' => 2, 'perfil_conta' => ''])->assertNoContent();
+    test()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->post('/cadastro/etapa', ['etapa' => 2, 'perfil_conta' => 'advogado'])->assertNoContent();
+
+    $linhas = App\Models\SignupFunilDia::query()->orderBy('etapa')->orderBy('persona')
+        ->get(['etapa', 'persona', 'total'])
+        ->map(fn ($l) => $l->etapa.':'.$l->persona.':'.$l->total)->all();
+
+    expect($linhas)->toBe(['1:nao_informado:1', '2:advogado:1', '2:nao_informado:1']);
+});
+
+it('painel do cadastro mostra a persona neutra como Nao informado', function () {
+    App\Models\SignupFunilDia::registrar(1, 'nao_informado');
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->assertSee('Não informado');
 });
 
 it('sem CNPJ usa o CPF como documento e o nome como empresa', function () {

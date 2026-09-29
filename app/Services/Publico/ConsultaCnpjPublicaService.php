@@ -208,6 +208,28 @@ final class ConsultaCnpjPublicaService
         ];
     }
 
+    /**
+     * A mesma ficha de `consultar()`, SÓ se já estiver no cache — nunca chama a origem.
+     *
+     * Para caminho síncrono que não pode esperar a minhareceita (timeout de 20s), como o POST do
+     * /cadastro: a tela já consultou ao sair do campo CNPJ, então o cache está quente no fluxo
+     * normal, e sem ele o chamador segue com o próprio fallback.
+     *
+     * @return array{status:string, cnpj:string, dados:array, consultado_em:?string, do_cache:bool}|null
+     */
+    public function doCache(string $cnpjBruto): ?array
+    {
+        $cnpj = Cnpj::digitos($cnpjBruto);
+
+        if (! Cnpj::valido($cnpj)) {
+            return null;
+        }
+
+        $payload = Cache::get($this->chaveCache($cnpj));
+
+        return is_array($payload) ? $this->doPayload($cnpj, $payload, doCache: true) : null;
+    }
+
     /** A ficha já pode ser lida sem rede e, portanto, não deve consumir o teto do lote síncrono. */
     public function emCache(string $cnpjBruto): bool
     {
