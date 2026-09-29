@@ -55,7 +55,7 @@ class CertidaoEmailIngestor
             // cópia de cortesia do tribunal. Finalizar por aqui atropelaria a máquina de estados —
             // o pedido seguiria sendo pollado, ou seria fechado sem o documento que já foi pago.
             if (! $pedidoDoEndereco->entregaPorEmail()) {
-                return 'ignorado';
+                return $this->anteciparConferencia($email, $pedidoDoEndereco) ? 'antecipado' : 'ignorado';
             }
         }
 
@@ -145,6 +145,43 @@ class CertidaoEmailIngestor
 
         return str_ends_with($email->dominioRemetente(), 'cjf.jus.br')
             && str_contains($texto, 'nao foi possivel gerar a certidao');
+    }
+
+    /**
+     * O eproc avisa "Certidão n. X gerada" no endereço do pedido segundos depois de emitir. O
+     * aviso não finaliza nada — a etapa 2 continua sendo quem baixa, confere e arquiva —, só puxa a
+     * próxima conferência para agora, e o sweep de minuto a pega. Sem isto a certidão pronta
+     * esperava a conferência marcada (lote 801, 2026-09-29: até 1 h de expediente).
+     *
+     * "Pedido de Certidão Aceito" chega junto do protocolo e NÃO antecipa: a certidão ainda não
+     * existe, e cada conferência gasta uma das `maxVerificacoes()`.
+     */
+    private function anteciparConferencia(EmailRecebido $email, CertidaoPedido $pedido): bool
+    {
+        // 🔴 O assunto chega CRU do IMAP, em MIME: `=?utf-8?Q?Certid=C3=A3o?= n. 2678909 gerada`
+        // (laravel.log, envio real #7). Sem decodificar, o "ã" nunca casa.
+        // Só decodifica quando há palavra codificada: `iconv` sobre texto já em UTF-8 corrompe o "ã".
+        $assunto = str_contains($email->assunto, '=?')
+            ? (string) (iconv_mime_decode($email->assunto, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: $email->assunto)
+            : $email->assunto;
+
+        if (! preg_match('/certid[aã]o\s+n[º°o]?\.?\s*\d+\s+gerada/iu', $assunto)
+            || ! $this->remetentePermitido($email)) {
+            return false;
+        }
+
+        $antecipou = CertidaoPedido::whereKey($pedido->getKey())
+            ->whereIn('estado', CertidaoPedido::ABERTOS)
+            ->where(fn ($q) => $q->whereNull('proxima_verificacao_em')->orWhere('proxima_verificacao_em', '>', now()))
+            ->update(['proxima_verificacao_em' => now()]) > 0;
+
+        if ($antecipou) {
+            Log::info('Certidão: aviso de emissão por e-mail antecipou a conferência', [
+                'pedido' => $pedido->id, 'assunto' => $assunto,
+            ]);
+        }
+
+        return $antecipou;
     }
 
     /**

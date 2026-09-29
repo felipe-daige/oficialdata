@@ -257,6 +257,82 @@ test('pedido de PROTOCOLO não é finalizado pela cópia do tribunal — quem en
         ->and(CertidaoEmailQuarentena::count())->toBe(0);
 });
 
+// Lote 801 (2026-09-29): o eproc do TJSP avisa "Certidão n. X gerada" no endereço do pedido segundos
+// depois de emitir, mas a conferência só rodava na hora marcada — até 1 h depois. O aviso não
+// finaliza nada (quem entrega é a etapa 2), só puxa a próxima conferência para agora.
+
+function pedidoEprocProtocolo(int $userId): CertidaoPedido
+{
+    return pedidoEmail($userId, [
+        'tipo' => 'certidao_tjsp_direta',
+        'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO,
+        'slug_obter' => 'eproc-certidoes/tjsp/obter',
+        'estado' => CertidaoPedido::PROCESSANDO,
+        'tentativas' => 3,
+        'proxima_verificacao_em' => now()->addHour(),
+        'correlacao' => ['numero_pedido' => '2678940', 'email_envio' => 'certidoes-235a3d93@oficialdata.com.br'],
+    ]);
+}
+
+function avisoEproc(string $assunto, string $msgId = 'eproc-1'): EmailRecebido
+{
+    return new EmailRecebido(
+        $msgId, 'eproc@tjsp.jus.br', $assunto, 'Aviso do eproc.', [], now(),
+        ['certidoes-235a3d93@oficialdata.com.br'],
+    );
+}
+
+test('🔴 "Certidão n. X gerada" antecipa a conferência do pedido de protocolo, sem finalizá-lo', function () {
+    config()->set('advocacia.email_solicitante', 'certidoes@oficialdata.com.br');
+    config()->set('consultas.inbox.remetentes_permitidos', ['tjsp.jus.br']);
+    $pedido = pedidoEprocProtocolo(User::factory()->create()->id);
+
+    $desfecho = app(CertidaoEmailIngestor::class)->processar(avisoEproc('Certidão n. 2678940 gerada'));
+
+    $pedido->refresh();
+    expect($desfecho)->toBe('antecipado')
+        ->and($pedido->estado)->toBe(CertidaoPedido::PROCESSANDO)
+        ->and($pedido->tentativas)->toBe(3)
+        ->and($pedido->proxima_verificacao_em->lte(now()))->toBeTrue()
+        ->and(CertidaoEmailQuarentena::count())->toBe(0);
+});
+
+test('🔴 assunto chega codificado em MIME, como no log de produção — antecipa igual', function () {
+    config()->set('advocacia.email_solicitante', 'certidoes@oficialdata.com.br');
+    config()->set('consultas.inbox.remetentes_permitidos', ['tjsp.jus.br']);
+    $pedido = pedidoEprocProtocolo(User::factory()->create()->id);
+
+    // Copiado do laravel.log de 2026-09-29 09:35:14 (envio real #7).
+    $desfecho = app(CertidaoEmailIngestor::class)->processar(avisoEproc('=?utf-8?Q?Certid=C3=A3o?= n. 2678909 gerada'));
+
+    expect($desfecho)->toBe('antecipado')
+        ->and($pedido->refresh()->proxima_verificacao_em->lte(now()))->toBeTrue();
+});
+
+test('"Pedido de Certidão Aceito" não antecipa — a certidão ainda não existe', function () {
+    config()->set('advocacia.email_solicitante', 'certidoes@oficialdata.com.br');
+    config()->set('consultas.inbox.remetentes_permitidos', ['tjsp.jus.br']);
+    $pedido = pedidoEprocProtocolo(User::factory()->create()->id);
+    $marcada = $pedido->proxima_verificacao_em;
+
+    $desfecho = app(CertidaoEmailIngestor::class)->processar(avisoEproc('Pedido de Certidão Aceito'));
+
+    expect($desfecho)->toBe('ignorado')
+        ->and($pedido->refresh()->proxima_verificacao_em->equalTo($marcada))->toBeTrue();
+});
+
+test('aviso "gerada" de remetente fora da allowlist não antecipa', function () {
+    config()->set('advocacia.email_solicitante', 'certidoes@oficialdata.com.br');
+    config()->set('consultas.inbox.remetentes_permitidos', ['cjf.jus.br']);
+    $pedido = pedidoEprocProtocolo(User::factory()->create()->id);
+    $marcada = $pedido->proxima_verificacao_em;
+
+    $desfecho = app(CertidaoEmailIngestor::class)->processar(avisoEproc('Certidão n. 2678940 gerada'));
+
+    expect($desfecho)->toBe('ignorado')
+        ->and($pedido->refresh()->proxima_verificacao_em->equalTo($marcada))->toBeTrue();
+});
+
 test('e-mail para a caixa fixa segue o fluxo antigo (casa por documento)', function () {
     config()->set('advocacia.email_solicitante', 'certidoes@oficialdata.com.br');
     $user = User::factory()->create();

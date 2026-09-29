@@ -1043,6 +1043,12 @@ para análise manual. Consequências, todas já no código:
   (seg–sex 08–19 SP, feriado nacional fora, via `ExpedienteCartorio`), até 70 conferências (~6,4 dias
   úteis). Chaves opcionais em `advocacia.eproc_certidoes.*` (`intervalos_corridos_min`,
   `intervalo_expediente_min`, `max_verificacoes`, `expediente`) — ausentes, vale o default do código.
+- 🟢 **O aviso "Certidão n. X gerada" antecipa a conferência (2026-09-29).** O eproc manda esse
+  e-mail ao endereço do pedido segundos depois de emitir; o `certidoes:ler-inbox` (a cada 5 min)
+  antes o IGNORAVA por ser pedido de protocolo. Agora `CertidaoEmailIngestor::anteciparConferencia`
+  põe `proxima_verificacao_em = now()` e o sweep de minuto baixa pelo caminho normal — o e-mail não
+  finaliza nada. Latência: ≤ 5 min em vez de até 1 h. "Pedido de Certidão Aceito" não antecipa.
+  🔴 O assunto chega CRU em MIME (`=?utf-8?Q?Certid=C3=A3o?= n. … gerada`) — decodificar antes de casar.
 - **Card diz quando é a próxima conferência:** contrato opcional `FonteAvisaProximaConferencia`
   (só o eproc implementa); a cada conferência sem PDF, `CertidaoPedidoService` reescreve a
   `mensagem` do bloco e grava `proxima_conferencia_em`: *"Aguardando o TJSP — prazo até 06/10.

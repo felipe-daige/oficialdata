@@ -26,7 +26,7 @@ class LerInboxCertidoes extends Command
         }
 
         $limite = (int) $this->option('limite');
-        $contagem = ['finalizado' => 0, 'quarentena' => 0, 'arquivado' => 0, 'ignorado' => 0];
+        $contagem = ['finalizado' => 0, 'antecipado' => 0, 'quarentena' => 0, 'arquivado' => 0, 'ignorado' => 0];
 
         foreach ($reader->naoLidos($limite) as $email) {
             try {
@@ -40,8 +40,8 @@ class LerInboxCertidoes extends Command
         }
 
         $this->info(sprintf(
-            'Inbox certidões: %d finalizadas, %d em quarentena, %d arquivadas sem anexo, %d ignoradas.',
-            $contagem['finalizado'], $contagem['quarentena'], $contagem['arquivado'], $contagem['ignorado'],
+            'Inbox certidões: %d finalizadas, %d conferências antecipadas, %d em quarentena, %d arquivadas sem anexo, %d ignoradas.',
+            $contagem['finalizado'], $contagem['antecipado'], $contagem['quarentena'], $contagem['arquivado'], $contagem['ignorado'],
         ));
 
         return self::SUCCESS;
