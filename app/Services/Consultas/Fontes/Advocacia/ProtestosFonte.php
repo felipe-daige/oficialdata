@@ -71,27 +71,15 @@ class ProtestosFonte extends FonteDirectDataBase implements FonteSemComprovanteD
         return 'protestos';
     }
 
-    public const MOTIVO_TRIAL = 'Cenprot Nacional indisponível no seu período de avaliação ou acordo.';
-
-    public static function bloqueadaNoTrial(?int $userId): bool
-    {
-        $acordo = \App\Support\Consultas\AcordoComercial::para($userId);
-        if ($acordo !== null && array_key_exists('cenprot_liberado', $acordo)) {
-            return ! $acordo['cenprot_liberado'];
-        }
-
-        return $userId !== null
-            && (\App\Models\User::find($userId)?->accountOwner()->hasActiveTrial() ?? false);
-    }
-
+    /** Cenprot Nacional só depois do primeiro depósito — regra em `ExigeDeposito`. */
     public function aplicavelPara(array $alvo): bool
     {
-        return ! self::bloqueadaNoTrial(isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
+        return ! \App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return self::MOTIVO_TRIAL;
+        return \App\Support\Consultas\ExigeDeposito::MOTIVO;
     }
 
     public function slug(): string

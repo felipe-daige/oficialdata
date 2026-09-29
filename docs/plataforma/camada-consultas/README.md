@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-09-28
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -16,11 +16,12 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 
 ## Fluxo executável
 
-### Restrição de trial — Cenprot Nacional (2026-09-09)
+### Fontes que exigem o primeiro depósito — Cenprot Nacional e RI Digital (2026-09-28)
 
-- [x] A fonte `protestos` fica indisponível enquanto o dono da conta tem trial ativo, mesmo com saldo promocional zerado; membros herdam a restrição. Cenprot SP é uma fonte separada e não muda.
-- O catálogo mostra o motivo e exclui a fonte da seleção. `precificar()` recusa a compra (inclusive canal API); `ProtestosFonte::aplicavelPara()` impede a execução pelo job e o retry não oferece nova cobrança. Fora do trial, permanecem os gates e preços habituais.
-- Testes: `ProtestosTrialTest`, `RetryAlaCarteTest`, `ProtestosNacionalFonteTest`, `PrecoProtestosPorPlanoTest` e `CenprotSpProtestosFonteTest`.
+- [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono. Cenprot SP é outra fonte e não muda.
+- Lista em `config('advocacia.fontes_exigem_deposito')`, regra única em `App\Support\Consultas\ExigeDeposito`, lida pela vitrine (motivo + fora da seleção), por `precificar()` (recusa inclusive no canal API), pelo `aplicavelPara()` das 4 fontes (o job não executa) e pelo `RetryConsultaService` (não oferece reconsulta cobrada). Substituiu o bloqueio só-no-trial de 2026-09-09, que deixava o Gratuito sem depósito comprar.
+- 🔴 `tests/Pest.php` zera a lista em toda a suíte (usuário de factory nunca depositou). Quem testa o gate liga a lista no corpo; `ExigeDepositoTest` confere também que a chave mora no nível raiz do config.
+- Testes: `ExigeDepositoTest`, `RetryAlaCarteTest`, `AcordoComercialTest`.
 
 
 ```text
@@ -168,6 +169,8 @@ DirectData/cadastral/derivada.
 
 ## Log
 
+- 2026-09-28 — Cenprot Nacional e as 3 fontes do RI Digital passam a exigir o primeiro depósito (ou assinatura paga / acordo) — `ExigeDeposito`. Na virada, 30 das 62 contas donas ficaram bloqueadas.
+
 - 2026-09-24 — CEAT positiva mostra QUAIS processos: o card de certidão nunca exibia `processos_cnpj`/`processos_por_vara` (em TRT nenhum), e o TRT15 nem manda a lista — só o PDF a tem. Contrato novo `FonteLeComprovante`: o job entrega o comprovante arquivado e `CeatTrtFonte::completarComComprovante()` lê os números CNJ (PHP puro, os workers não têm `pdftotext`). Lote 763. Testes: `CeatProcessosDoComprovanteTest`, `CeatProcessosNaTelaTest`, `JobLeComprovanteTest`.
 
 - 2026-09-24 — `_fontes_erro` grava o status FINAL do resultado (`$resultado->status`), não o cru da origem: bloqueio reembolsável (FGTS sem empregador, dedup TJRJ/ONR) saía `erro_participante` e o `RetryConsultaService` oferecia e cobrava reconsulta (lote 751, R$ 0,50). Teste: `tests/Feature/Consultas/BloqueioReembolsavelFontesErroTest.php`. E `consultas:backfill-fonte` lê o veredito em `status` **ou** `status_consulta` — 33 fontes (JUCESP entre elas) só gravam o segundo, e o `--status=AUSENTE` descartava 200 com resultado (`BackfillFonteStatusConsultaTest`).
@@ -193,8 +196,8 @@ DirectData/cadastral/derivada.
 `precoDe`, `grupos` e `precificar` respeitam regras por fonte antes do piso público. O piso de R$ 1 incide
 no preço final das fontes pagas/sensíveis sem assinatura Corporativo ou exceção de acordo, após kits e descontos; fonte própria sem custo e não sensível
 pode continuar gratuita. Acordo explícito pode cobrar custo, preço fixo ou zero, inclusive emolumentos.
-Preço de custo desconhecido usa tabela. Cenprot no trial continua bloqueado, salvo liberação expressa
-no acordo vigente. Dados e custos de fornecedor não são alterados pela regra comercial.
+Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o primeiro depósito
+(ver seção acima), salvo liberação expressa no acordo vigente. Dados e custos de fornecedor não são alterados pela regra comercial.
 
 - [x] Vitrine, orçamento e API cobertos por testes de acordo misto e piso.
 - 2026-09-10 — Piso público e exceções de acordo integrados à cobrança final e ao retry do catálogo.

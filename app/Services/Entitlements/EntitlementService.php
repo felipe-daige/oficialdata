@@ -38,6 +38,47 @@ class EntitlementService
                     ->firstWhere('codigo', config('trial.plano_codigo', 'enterprise')));
         }
 
+        return $this->planoDaAssinatura($subscription);
+    }
+
+    /**
+     * O plano que a conta PAGA, sem o Corporativo emprestado pelo trial.
+     *
+     * Para toda condição que só se sustenta com a mensalidade entrando: preço de custo, margem ONR
+     * zero, fonte inclusa e franquia (`capabilityDePreco`). Trial não é assinatura: recebe os
+     * recursos do Corporativo, nunca o preço de custo dele (lotes 630, 654, 789 — 2026-09-28).
+     */
+    public function planoContratado(User $user): SubscriptionPlan
+    {
+        $user = $user->accountOwner();
+
+        // Relação já carregada é a MESMA linha (`account_subscriptions.user_id` é único): só falta
+        // o filtro de status. Sem isto, precificar N destinos repetia a busca N vezes (prévia do
+        // card de monitoramento, 2026-09-29).
+        if ($user->relationLoaded('subscription')) {
+            $assinatura = $user->subscription;
+
+            return $this->planoDaAssinatura($assinatura?->status === AccountSubscription::STATUS_ATIVA ? $assinatura : null);
+        }
+
+        return $this->planoDaAssinatura($user->subscription()
+            ->where('status', AccountSubscription::STATUS_ATIVA)
+            ->with('plan')
+            ->first());
+    }
+
+    /**
+     * Capability que decide PREÇO de custo ou consumo grátis: lê o plano contratado, nunca o trial.
+     * Preço de tabela com margem (`desconto_pct`, `preco_avulsa_infosimples`) segue em
+     * `capability()` e o trial usa o do Corporativo.
+     */
+    private function capabilityDePreco(User $user, string $key, mixed $default = null): mixed
+    {
+        return $this->planoContratado($user)->capability($key, $default);
+    }
+
+    private function planoDaAssinatura(?AccountSubscription $subscription): SubscriptionPlan
+    {
         if ($subscription === null || ! $subscription->vigente()) {
             return SubscriptionPlan::free();
         }
@@ -178,7 +219,9 @@ class EntitlementService
      */
     public function margemOnrPercentual(User $user): float
     {
-        $pct = (float) $this->capability($user, 'margem_onr_pct', \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT);
+        // 🔴 Plano CONTRATADO, não o efetivo: o trial resolve `enterprise` (margem 0) e vendia
+        // matrícula pelo emolumento puro a quem não paga mensalidade (lote 789, 2026-09-28).
+        $pct = (float) $this->capabilityDePreco($user, 'margem_onr_pct', \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT);
 
         return max(0.0, min(100.0, $pct));
     }
@@ -204,7 +247,7 @@ class EntitlementService
     public function planoAoCusto(User $user): bool
     {
         return in_array(
-            $this->planFor($user)->codigo,
+            $this->planoContratado($user)->codigo,
             (array) config('advocacia.planos_ao_custo', []),
             true,
         );
@@ -230,7 +273,7 @@ class EntitlementService
      */
     public function fontesInclusas(User $user): array
     {
-        $chaves = $this->capability($user, 'fontes_inclusas', []);
+        $chaves = $this->capabilityDePreco($user, 'fontes_inclusas', []);
 
         if (! is_array($chaves)) {
             return [];
@@ -254,7 +297,7 @@ class EntitlementService
      */
     public function precoVarreduraProcesso(User $user): float
     {
-        return (float) $this->capability($user, 'preco_varredura_processo', 1.00);
+        return (float) $this->capabilityDePreco($user, 'preco_varredura_processo', 1.00);
     }
 
     /**
@@ -269,7 +312,7 @@ class EntitlementService
      */
     public function consultasInclusasMes(User $user): ?int
     {
-        $valor = $this->capability($user, 'consultas_inclusas_mes');
+        $valor = $this->capabilityDePreco($user, 'consultas_inclusas_mes');
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
     }
@@ -283,7 +326,7 @@ class EntitlementService
      */
     public function processosMonitoradosInclusos(User $user): ?int
     {
-        $valor = $this->capability($user, 'processos_monitorados_inclusos');
+        $valor = $this->capabilityDePreco($user, 'processos_monitorados_inclusos');
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
     }

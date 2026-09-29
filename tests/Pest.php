@@ -21,6 +21,12 @@ pest()->extend(Tests\TestCase::class)
 pest()->beforeEach(fn () => config()->set('consultas.fontes_pausadas', []))
     ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
+// `advocacia.fontes_exigem_deposito` é gate COMERCIAL (1º depósito): o usuário de factory nunca
+// depositou e toda suíte de cartório/protesto cairia nele. Baseline = gate desligado; quem testa o
+// gate (`ExigeDepositoTest`, `AcordoComercialTest`) liga a lista no próprio corpo.
+pest()->beforeEach(fn () => config()->set('advocacia.fontes_exigem_deposito', []))
+    ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
+
 pest()->extend(Tests\TestCase::class)
     ->in('Unit/Admin');
 

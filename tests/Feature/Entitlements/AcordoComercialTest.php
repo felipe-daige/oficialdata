@@ -6,7 +6,6 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
-use App\Services\Consultas\Fontes\Advocacia\ProtestosFonte;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Consultas\AcordoComercial;
 use App\Support\Consultas\CustoFonte;
@@ -90,13 +89,14 @@ it('herda acordo da conta e encerra os benefícios exatamente no prazo', functio
 });
 
 it('admin libera Cenprot no acordo mesmo com trial e pode revogar', function () {
+    config()->set('advocacia.fontes_exigem_deposito', ['protestos']);
     $this->donoAcordo->update(['trial_used' => true, 'trial_expires_at' => now()->addDays(30)]);
-    expect(ProtestosFonte::bloqueadaNoTrial($this->donoAcordo->id))->toBeTrue();
+    expect(\App\Support\Consultas\ExigeDeposito::bloqueada('protestos', $this->donoAcordo->id))->toBeTrue();
     $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
-    expect(ProtestosFonte::bloqueadaNoTrial($this->donoAcordo->id))->toBeFalse();
+    expect(\App\Support\Consultas\ExigeDeposito::bloqueada('protestos', $this->donoAcordo->id))->toBeFalse();
     $this->payloadAcordo['condicoes']['cenprot_liberado'] = false;
     $this->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
-    expect(ProtestosFonte::bloqueadaNoTrial($this->donoAcordo->id))->toBeTrue();
+    expect(\App\Support\Consultas\ExigeDeposito::bloqueada('protestos', $this->donoAcordo->id))->toBeTrue();
 });
 
 it('rejeita fonte desconhecida, preço fixo vazio e término anterior ao início', function () {

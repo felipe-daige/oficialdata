@@ -192,6 +192,10 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
      */
     public function aplicavelPara(array $alvo): bool
     {
+        if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
+            return false;
+        }
+
         return $this->temCamposImovel($alvo)
             && $this->pedidoVigente($alvo) === null
             && $this->precoPara($alvo) !== null;
@@ -199,6 +203,10 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
 
     public function motivoIndisponivel(array $alvo): string
     {
+        if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
+            return \App\Support\Consultas\ExigeDeposito::MOTIVO;
+        }
+
         if (! $this->temCamposImovel($alvo)) {
             return 'A certidão de inteiro teor é pedida pelo imóvel, não pelo CPF/CNPJ. Informe cartório, '
                 .'município, UF e número da matrícula. O município é o do CARTÓRIO onde a matrícula está '

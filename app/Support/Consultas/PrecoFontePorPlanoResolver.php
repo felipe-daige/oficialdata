@@ -43,7 +43,7 @@ final class PrecoFontePorPlanoResolver
             return null;
         }
 
-        $codigo = app(EntitlementService::class)->planFor($user)->codigo;
+        $codigo = app(EntitlementService::class)->planoContratado($user)->codigo;
 
         return array_key_exists($codigo, $escada) ? (float) $escada[$codigo] : null;
     }

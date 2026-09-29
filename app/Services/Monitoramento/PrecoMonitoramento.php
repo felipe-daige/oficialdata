@@ -99,7 +99,7 @@ class PrecoMonitoramento
             return 0.0;
         }
 
-        $codigo = $this->entitlements->planFor($user)->codigo;
+        $codigo = $this->entitlements->planoContratado($user)->codigo;
 
         if ($chaveFonte !== null && $chaveFonte !== '') {
             $escada = (array) config("advocacia.precos_por_plano.{$chaveFonte}", []);

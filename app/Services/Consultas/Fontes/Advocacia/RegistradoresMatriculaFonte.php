@@ -164,6 +164,10 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
      */
     public function aplicavelPara(array $alvo): bool
     {
+        if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
+            return false;
+        }
+
         $temCampos = $this->matriculaDe($alvo) !== ''
             && $this->cartorioDe($alvo) !== ''
             && trim((string) ($alvo['imovel_municipio'] ?? '')) !== ''
@@ -179,6 +183,10 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
 
     public function motivoIndisponivel(array $alvo): string
     {
+        if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
+            return \App\Support\Consultas\ExigeDeposito::MOTIVO;
+        }
+
         $faltaCampo = $this->matriculaDe($alvo) === ''
             || $this->cartorioDe($alvo) === ''
             || trim((string) ($alvo['imovel_municipio'] ?? '')) === ''

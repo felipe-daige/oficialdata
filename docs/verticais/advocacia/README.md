@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-22
+atualizado: 2026-09-28
 owner: OficialData
 tags: [verticais, advocacia]
 ---
@@ -54,6 +54,14 @@ bloqueada por tier, e o Free compra qualquer uma delas.
 `CatalogoFontesAvulsas::precificar()`, por cima do desconto do kit. **Não incide em fonte de
 repasse** (`FontePrecoDinamico`: matrícula e certidão de inteiro teor), onde o valor é emolumento
 de cartório. Detalhe em [`comercial/precos-planos/README.md`](../../comercial/precos-planos/README.md).
+
+🔴 **Todo preço de custo ou grátis lê o plano CONTRATADO, nunca o do trial**
+(`EntitlementService::planoContratado`, desde 2026-09-28): margem ONR, `planoAoCusto`, fontes
+inclusas, escada `precos_por_plano`, varredura e franquias. Preço de tabela com margem
+(`desconto_pct`, `preco_avulsa_infosimples`) continua o do Corporativo no trial. O trial resolve `enterprise` em
+`planFor()`, e o Corporativo tem margem 0: de 2026-09-11 a 2026-09-28 conta em trial comprou
+pesquisa prévia e matrícula pelo emolumento puro (lotes 630, 654, 789 — R$ 12,07 abaixo dos 25%).
+Trial ganha os recursos do Corporativo, não o preço de custo dele.
 
 🔴 **Desde 2026-08-22, as fontes avulsas InfoSimples têm PREÇO FIXO por plano, que SUBSTITUI
 `desconto_pct` só nessa categoria** (todos os 6 tiers levam valor explícito, inclusive Pro — o
@@ -479,6 +487,11 @@ php artisan alertas:recalcular            # inclui o detector de certidão vence
 ```
 
 ## Log de progresso
+
+- **2026-09-28:** 🔴 Trial deixou de herdar preço de custo/grátis do Corporativo — margem ONR,
+  `planoAoCusto`, fontes inclusas, escada por plano, varredura e franquias passam por
+  `planoContratado()`. Varredura: 3 lotes afetados (630, 654, 789), R$ 12,07 a menos, não cobrados.
+  Cenprot Nacional + RI Digital passam a exigir o 1º depósito (`ExigeDeposito`).
 
 - **2026-09-22:** Vitrine ganhou o estado **`em_breve`** ("Em breve", selo índigo) para fonte sem
   classe no `FonteRegistry` — antes caía em "Em manutenção", igual a fonte com integração pronta

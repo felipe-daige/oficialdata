@@ -146,6 +146,10 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
     /** Precisa de documento válido e de uma UF com cobertura medida — uma UF por pedido. */
     public function aplicavelPara(array $alvo): bool
     {
+        if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
+            return false;
+        }
+
         $documento = $this->documento($alvo);
         $valido = strlen($documento) === 14 ? Cnpj::valido($documento) : Cpf::valido($documento);
 
@@ -154,6 +158,10 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
 
     public function motivoIndisponivel(array $alvo): string
     {
+        if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
+            return \App\Support\Consultas\ExigeDeposito::MOTIVO;
+        }
+
         $uf = strtoupper((string) ($alvo['uf'] ?? ''));
 
         if ($uf === '') {

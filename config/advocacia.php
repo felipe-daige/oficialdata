@@ -2027,6 +2027,14 @@ return [
     ],
 
     /*
+     * Fontes que só abrem depois do PRIMEIRO DEPÓSITO da conta (ou com assinatura paga / acordo
+     * vigente) — decisão de 2026-09-28. Gastam dinheiro de terceiro pela nossa conta PJ: Cenprot
+     * Nacional e a cadeia do RI Digital. Saldo de trial, bônus e crédito manual não liberam.
+     * Regra em `App\Support\Consultas\ExigeDeposito`.
+     */
+    'fontes_exigem_deposito' => ['protestos', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
+
+    /*
      * Fontes FORA DE VENDA por decisão NOSSA — manutenção comercial.
      *
      * 🔴 É o único dos quatro estados de "não vende" que exprime uma DECISÃO, e por isso precisava

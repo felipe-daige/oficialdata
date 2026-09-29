@@ -24,7 +24,7 @@ it('oferece limites e preços do Corporativo com apenas o saldo inicial, sem ass
     expect($plano->codigo)->toBe('enterprise')
         ->and($this->permissoes->can($this->usuario, 'api_tokens'))->toBeTrue()
         ->and($plano->assentos_inclusos)->toBe(25)
-        ->and($this->permissoes->planoAoCusto($this->usuario))->toBeTrue()
+        ->and($this->permissoes->planoAoCusto($this->usuario))->toBeFalse()
         ->and($this->usuario->fresh()->credits)->toBe(20.0)
         ->and(AccountSubscription::count())->toBe(0);
 
@@ -74,4 +74,42 @@ it('permite criar e usar API durante trial liberado e bloqueia token ao vencer',
     $this->travelTo($this->usuario->trial_expires_at);
     $this->withToken($emitido['texto'])->getJson('/v1/token')->assertForbidden();
     expect($conta->tokens()->count())->toBe(1);
+});
+
+it('não vende repasse de cartório ao custo durante o trial', function () {
+    // Lote 789 (2026-09-28): trial saiu com margem ONR 0% do Corporativo — matrícula de R$ 23,70
+    // pelo emolumento puro, quando sem assinatura o preço era R$ 29,63.
+    $alvo = ['user_id' => $this->usuario->id, '_fonte_acordo' => 'registradores_matricula'];
+
+    expect(\App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo))->toBe(25.0);
+
+    assinarPlanoTeste($this->usuario, 'escritorio');
+    expect(\App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo))->toBe(10.0);
+
+    assinarPlanoTeste($this->usuario, 'enterprise');
+    expect(\App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo))->toBe(0.0);
+});
+
+it('não vende nada ao custo nem de graça pelo Corporativo emprestado do trial', function () {
+    // Trial ganha os RECURSOS do Corporativo; preço de custo e R$ 0 são da assinatura paga.
+    $id = $this->usuario->id;
+    $varredura = app(\App\Services\Monitoramento\PrecoMonitoramento::class);
+
+    expect($this->permissoes->planoAoCusto($this->usuario))->toBeFalse()
+        ->and($this->permissoes->fontesInclusas($this->usuario))->toBe([])
+        ->and($this->permissoes->precoVarreduraProcesso($this->usuario))->toBeGreaterThan(0.0)
+        ->and($this->permissoes->consultasInclusasMes($this->usuario))->toBeNull()
+        ->and($this->permissoes->processosMonitoradosInclusos($this->usuario))->toBeNull()
+        ->and(\App\Support\Consultas\PrecoFontePorPlanoResolver::paraUsuario('tjmg_pje_processos', $id))->toBeNull()
+        ->and($varredura->porVarreduraDaFonte($this->usuario, 'tjmg_pje_processos'))->toBeGreaterThan(0.0);
+
+    assinarPlanoTeste($this->usuario, 'escritorio');
+    $u = $this->usuario->fresh();
+    expect(\App\Support\Consultas\PrecoFontePorPlanoResolver::paraUsuario('tjmg_pje_processos', $id))->toBe(0.3)
+        ->and($varredura->porVarreduraDaFonte($u, 'tjmg_pje_processos'))->toBe(0.3);
+
+    assinarPlanoTeste($this->usuario, 'enterprise');
+    $u = $this->usuario->fresh();
+    expect($this->permissoes->planoAoCusto($u))->toBeTrue()
+        ->and(\App\Support\Consultas\PrecoFontePorPlanoResolver::paraUsuario('tjmg_pje_processos', $id))->toBe(0.0);
 });

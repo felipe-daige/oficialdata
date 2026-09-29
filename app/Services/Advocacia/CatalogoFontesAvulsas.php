@@ -429,9 +429,9 @@ class CatalogoFontesAvulsas
 
                 // Pausada por env OU derrubada pelo breaker automático: a vitrine trata igual —
                 // some da seleção e aparece como indisponível, nunca vendida com a origem fora.
-                $bloqueadaTrial = $chave === 'protestos'
-                    && \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::bloqueadaNoTrial($userId);
-                $pausada = $this->registry->indisponivel($chave) || $bloqueadaTrial;
+                // Cenprot Nacional e RI Digital: só depois do primeiro depósito (`ExigeDeposito`).
+                $semDeposito = \App\Support\Consultas\ExigeDeposito::bloqueada($chave, $userId);
+                $pausada = $this->registry->indisponivel($chave) || $semDeposito;
                 // Manutenção comercial (`advocacia.fontes_em_manutencao`) vence o `pronta()`: é
                 // decisão nossa de não vender, e o gate de lançamento não pode revogá-la sozinho.
                 $pronta = $fonte !== null && $fonte->pronta() && ! $pausada && ! self::emManutencao($chave);
@@ -543,8 +543,8 @@ class CatalogoFontesAvulsas
                     'em_manutencao' => ! $pronta,
                     'pausada' => $pausada,
                     'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
-                    'motivo_manutencao' => $bloqueadaTrial
-                        ? \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::MOTIVO_TRIAL
+                    'motivo_manutencao' => $semDeposito
+                        ? \App\Support\Consultas\ExigeDeposito::MOTIVO
                         : $this->motivoManutencao($chave, $fonte, $meta, $pausada),
                     'descricao' => $meta['descricao'] ?? null,
                     'orgao_nome' => $marcaOrgao['nome'],
@@ -1589,10 +1589,9 @@ class CatalogoFontesAvulsas
      */
     public function precificar(array $chaves, int $userId, array $alvo = []): array
     {
-        if (in_array('protestos', $chaves, true)
-            && \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::bloqueadaNoTrial($userId)) {
+        if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada($chaves, $userId)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'fontes' => \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::MOTIVO_TRIAL,
+                'fontes' => \App\Support\Consultas\ExigeDeposito::MOTIVO,
             ]);
         }
 

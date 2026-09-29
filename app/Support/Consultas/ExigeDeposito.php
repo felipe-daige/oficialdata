@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Support\Consultas;
+
+use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
+use App\Services\PricingCatalogService;
+
+/**
+ * Fontes que só abrem depois do PRIMEIRO DEPÓSITO da conta (decisão de 2026-09-28).
+ *
+ * São as que gastam dinheiro de terceiro pela nossa conta PJ — Cenprot Nacional e a cadeia do RI
+ * Digital (pesquisa prévia, matrícula, inteiro teor), onde o emolumento sai na hora e ato
+ * registral não estorna. Saldo de trial, bônus e crédito manual NÃO liberam: a mesma regra que
+ * trava Compliance e Due Diligence (`PricingCatalogService::userHasFirstPurchase`).
+ *
+ * Liberam, nesta ordem: acordo personalizado vigente (no Cenprot, o flag `cenprot_liberado` do
+ * acordo decide nos dois sentidos) · assinatura paga vigente · compra confirmada do DONO da conta
+ * — membro herda o depósito de quem paga.
+ *
+ * A lista é config (`advocacia.fontes_exigem_deposito`); a regra é esta classe, lida pela vitrine,
+ * pelo `precificar()`, pela reconsulta e pelo `aplicavelPara()` de cada fonte — quem valida antes
+ * de cobrar e quem executa depois concordam.
+ */
+final class ExigeDeposito
+{
+    public const MOTIVO = 'Disponível depois do primeiro depósito de saldo na conta.';
+
+    public static function bloqueada(string $chave, ?int $userId): bool
+    {
+        if ($userId === null || ! in_array($chave, (array) config('advocacia.fontes_exigem_deposito', []), true)) {
+            return false;
+        }
+
+        $dono = User::find($userId)?->accountOwner();
+
+        if ($dono === null) {
+            return false;
+        }
+
+        $acordo = AcordoComercial::para($dono);
+
+        if ($acordo !== null) {
+            return $chave === 'protestos' && array_key_exists('cenprot_liberado', $acordo)
+                ? ! $acordo['cenprot_liberado']
+                : false;
+        }
+
+        if (app(EntitlementService::class)->planoContratado($dono)->codigo !== 'free') {
+            return false;
+        }
+
+        return ! app(PricingCatalogService::class)->userHasFirstPurchase($dono);
+    }
+
+    /** @param  array<int, string>  $chaves */
+    public static function algumaBloqueada(array $chaves, ?int $userId): bool
+    {
+        foreach ($chaves as $chave) {
+            if (self::bloqueada((string) $chave, $userId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
