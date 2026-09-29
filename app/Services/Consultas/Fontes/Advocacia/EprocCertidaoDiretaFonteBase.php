@@ -438,9 +438,15 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
             }
         }
 
-        return 'O '.strtoupper($this->tribunal()).' ainda não emitiu a certidão — o prazo previsto dele é '
-            .'até '.$prazo->format('d/m').' (5 dias úteis). Próxima conferência automática: '
-            .$prox->format('d/m').' às '.$prox->format('H:i').'. Você será avisado quando ela sair.';
+        $hoje = now()->setTimezone($fuso);
+        $dia = match (true) {
+            $prox->isSameDay($hoje) => 'hoje',
+            $prox->isSameDay($hoje->copy()->addDay()) => 'amanhã',
+            default => $prox->format('d/m'),
+        };
+
+        return 'Aguardando o '.strtoupper($this->tribunal()).' — prazo até '.$prazo->format('d/m').'. '
+            .'Próxima conferência: '.$dia.' às '.$prox->format('H:i').'.';
     }
 
     public function documentoComVigencia(): bool
