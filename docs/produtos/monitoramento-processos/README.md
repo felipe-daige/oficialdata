@@ -115,6 +115,7 @@ tags: [produtos, monitoramento-processos]
 | ⏳ `em-andamento` | [`eproc-direto.md`](eproc-direto.md) | TRF6, TJMG e TJRJ operacionais; RS/SC implementados, aguardando homologação |
 | ✅ `concluido` | [`espera-fora-do-modal.md`](espera-fora-do-modal.md) | A espera sai do modal |
 | ✅ `concluido` | [`linha-do-tempo.md`](linha-do-tempo.md) | Linha do tempo do processo (`/app/processos/{id}`) |
+| ⏸️ `pendente` | [`monitorar-a-partir-do-card.md`](monitorar-a-partir-do-card.md) | Botão "Monitorar" nos processos listados nos cards de consulta (processo e/ou vigilância, cobertura pelo `TribunalRouter`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |
 
 ## Contexto

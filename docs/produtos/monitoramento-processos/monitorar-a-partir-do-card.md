@@ -1,0 +1,87 @@
+---
+status: pendente
+atualizado: 2026-09-29
+owner: Felipe
+tags: [produtos, monitoramento-processos, vigilancia, consulta, card]
+---
+
+# Monitorar a partir do card da consulta
+
+> Pedido do dono em 2026-09-29, a partir do lote 795 (contas irregulares do TCU listando processos).
+> Desenho aprovado; **nada implementado ainda**. Retomar numa sessão limpa.
+
+## Contexto
+
+Vários cards de resultado já **listam processos** (CNI e contas irregulares do TCU, STJ direta,
+CEAT/TRT, certidões de TJ, TRF...), mas nenhum deles oferece acompanhar o que listou. O único atalho
+existente é o botão **"Monitorar processos encontrados"** em
+`resources/views/autenticado/consulta/partials/_resultado-acoes.blade.php`, que só aparece em lote de
+**pesquisa processual** (`ConsultaController::loteTemPesquisaProcessual` →
+`ResultadoDetalhePresenter::ehPesquisaProcessual`) e leva a `/app/processos/busca/{lote}`.
+
+O pedido: **um botão "Monitorar" em cada processo listado num card**, que descobre sozinho o que é
+possível — monitorar AQUELE processo e/ou vigiar o CPF/CNPJ do alvo no tribunal — perguntando às
+fontes que existem **hoje**, para que fonte nova entre na oferta sem código novo.
+
+## O que já existe (verificado no código em 2026-09-29)
+
+| Peça | Onde | O que dá |
+|---|---|---|
+| Cobertura derivada do registry | `App\Services\Monitoramento\TribunalRouter` | mapa `J.TR → fonte` montado varrendo `FonteProcessual` no `FonteRegistry` — **sem lista fixa**; fonte nova registrada no `AppServiceProvider` já passa a cobrir |
+| Processo coberto? | `TribunalRouter::cobre()` / `motivoNaoCobre()` | veredito por número CNJ (+ grau) |
+| Documento coberto no tribunal? | `TribunalRouter::cobreDestinoPorDocumento($tribunal, $grau)` | se a vigilância por CPF/CNPJ roda ali |
+| Prévia do processo | `POST /app/processos/verificar-cobertura` (`ProcessosController::verificarCobertura`) | `coberto`, `motivo`, `preco_verificacao`, `preco_inicial`, `ja_monitorado`, `processo_id`, `tribunal`, `portal_oficial_url` |
+| Ligar processo | `POST /app/processos/monitorar` (`numero`, `cliente_id?`, `participante_id?`, `periodo?`, `preco_confirmado`) | refaz a prévia e recusa se o preço mudou |
+| Tribunal do número | `Processo::tribunalDoNumero()`, `Processo::normalizarNumero()`, `Processo::formatarNumero()` | parse CNJ |
+| Vigilância de partes | `POST /app/vigilancia` (`alvo = participante:ID\|cliente:ID`, `tribunal`, `grau?`, `frequencia_dias?`) + `VigilanciaPartes::precos()/precoMensal()` | processos NOVOS do documento no tribunal |
+
+## Desenho aprovado
+
+1. **Onde:** em cada linha de processo das `listas` de um card (hoje montadas em
+   `ResultadoDetalhePresenter::blocoConsultaPublica` como STRING — `"Processo: X · Acórdão: …"`).
+   O presenter passa a entregar também o **número CNJ detectado** da linha (campo estruturado ao lado
+   do texto), e a view desenha o botão só quando há número.
+2. **Um endpoint de prévia só** (novo, GET/POST leve, não cobra): recebe `numero` + o alvo do
+   resultado (`participante_id`/`cliente_id`, que o card conhece) e devolve as OPÇÕES:
+   - `processo`: o que `verificarCobertura` já devolve (reusar, não duplicar);
+   - `vigilancia`: `cobreDestinoPorDocumento(tribunal, grau)` + preço mensal de `VigilanciaPartes`
+     + se já existe vigilância ativa daquele alvo naquele tribunal.
+3. **Modal** com só as opções reais, lado a lado (**decisão 2026-09-29: as duas JUNTAS**, não a
+   vigilância só como plano B — é ela que avisa de processo NOVO):
+   - *Monitorar este processo* — preço antes do clique;
+   - *Vigiar este CPF/CNPJ no {tribunal}* — preço mensal e cadência;
+   - *Já monitorado* → link para `/app/processos/{id}`;
+   - *Ainda não cobrimos este tribunal* → link `portal_oficial_url` (sem `data-link`: rota externa).
+4. **Confirmar = rotas existentes** (`/app/processos/monitorar` e `/app/vigilancia`), com
+   `preco_confirmado`. Nenhum caminho novo de cobrança.
+
+## Fora de escopo / depois
+
+- **Processos do TCU** (`015.398/2002-5`) não são CNJ: `tribunalDoNumero()` devolve `null` e o botão
+  mostra "ainda não cobrimos". Monitorar TCU exige uma origem nova (o `linkAcompanhamentoProcesso`
+  do `conecta-tcu` vem na lista pública — fazer reconhecimento R$ 0 antes). Quando existir, o parse
+  de número precisa reconhecer o formato TCU; o resto do botão não muda.
+- Seleção múltipla dentro do card: continua sendo papel de `/app/processos/busca/{lote}`.
+
+## Armadilhas conhecidas (ler antes de codar)
+
+- 🔴 `blocoConsultaPublica` descarta chave sem rótulo; a linha hoje é texto — não fazer regex no
+  Blade, o número sai ESTRUTURADO do presenter.
+- 🔴 Preço exibido tem de ser o que cobra (`preco_confirmado` já trava divergência).
+- 🔴 Alvo da vigilância é `participante:ID|cliente:ID` — ler do resultado, nunca do payload do
+  cliente sem conferir dono (`ResolveAccountContext`: ator × dono).
+- Botão/badge seguem o DS DANFE (cor por `style` hex, nunca classe Tailwind de cor em badge).
+- Link para rota pública/externa sem `data-link` (`docs/plataforma/spa.md`).
+- Listener JS novo registra cleanup em `window._cleanupFunctions` (SPA).
+
+## Testes planejados
+
+- Presenter: linha com CNJ expõe o número; linha TCU não expõe.
+- Prévia: tribunal coberto × não coberto × já monitorado × vigilância ativa; fonte processual
+  registrada em teste passa a aparecer SEM mudar código do botão (prova do "futuro").
+- Confirmação reaproveita as rotas e respeita `preco_confirmado`.
+
+## Log
+
+- **2026-09-29** — Spec criada (pedido do dono sobre o lote 795). Decisão: modal mostra processo e
+  vigilância juntos.
