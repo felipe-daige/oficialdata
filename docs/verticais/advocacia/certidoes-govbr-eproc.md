@@ -1033,12 +1033,20 @@ solicitação".** Negativa limpa sai em segundos (envio #7, a criminal do 801); 
 para análise manual. Consequências, todas já no código:
 
 - **Janela de conferência:** era 10 conferências (~3,5 dias corridos) e desistia antes do prazo do
-  tribunal, estornando com a certidão em produção. Agora `max_verificacoes` = 14 (~9 dias corridos),
-  com teste que trava a soma da escada ≥ 8 dias.
+  tribunal, estornando com a certidão em produção. Subiu para 14 e, no mesmo dia, virou a cadência
+  abaixo, com teste que trava a janela ≥ 8 dias corridos.
+- 🔴 **Cadência plana, não escada (2026-09-29, tarde).** A escada `30 → 120 → 360 → 720 → 1440` é de
+  conferência PAGA; a do eproc é gratuita (§2.1), então esperar só atrasava: no 801 a 3ª conferência
+  (09:46) marcou a próxima para 15:46, e as seguintes iriam a +12 h e +24 h. Hoje
+  (`EprocCertidaoDiretaFonteBase::intervaloVerificacaoMinutos`): 1 min → 10 min → 30 min em relógio
+  corrido (a negativa automática sai a qualquer hora, inclusive à noite), depois **1 h de expediente**
+  (seg–sex 08–19 SP, feriado nacional fora, via `ExpedienteCartorio`), até 70 conferências (~6,4 dias
+  úteis). Chaves opcionais em `advocacia.eproc_certidoes.*` (`intervalos_corridos_min`,
+  `intervalo_expediente_min`, `max_verificacoes`, `expediente`) — ausentes, vale o default do código.
 - **Card diz quando é a próxima conferência:** contrato opcional `FonteAvisaProximaConferencia`
   (só o eproc implementa); a cada conferência sem PDF, `CertidaoPedidoService` reescreve a
   `mensagem` do bloco e grava `proxima_conferencia_em`: *"Aguardando o TJSP — prazo até 06/10.
-  Próxima conferência: hoje às 15:46."* Prazo = 5 dias de SEMANA após o pedido (feriado não conta).
+  Próxima conferência: hoje às 11:38."* Prazo = 5 dias de SEMANA após o pedido (feriado não conta).
   🔴 Não usar `FonteEntregaEmHorasUteis`: aquele painel conta em minuto de EXPEDIENTE e jogaria para
   o dia útil seguinte a certidão que o eproc emite em segundos, à noite ou no fim de semana.
 - ⏳ **Falta destaque na TELA** (hoje o aviso mora na `mensagem` do card): mostrar

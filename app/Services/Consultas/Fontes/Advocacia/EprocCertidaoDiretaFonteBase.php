@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Services\Consultas\Contracts\FonteAvisaProximaConferencia;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
@@ -404,20 +405,58 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
         return (int) config('advocacia.eproc_certidoes.prazo_inicial_min', 1);
     }
 
+    /**
+     * 🔴 Cadência PLANA dentro do expediente do tribunal, não a escada 30 → 120 → 360 → 720 → 1440
+     * que vale para conferência paga. Aqui conferir é gratuito (2 GETs públicos, sem login — ver
+     * {@see \App\Services\Consultas\Providers\EprocCertidoesProvider}), e a escada só atrasava:
+     * no lote 801 a 3ª conferência, às 09:46, remarcou a próxima para 15:46, e as seguintes iam a
+     * +12 h e +24 h — certidão liberada às 10 h chegava ao cliente no fim da tarde ou no dia seguinte.
+     *
+     * Passadas as primeiras (relógio corrido), os minutos são de EXPEDIENTE
+     * ({@see expedienteConferencia()}): o que sobra é análise manual do TJSP, que só anda em dia
+     * útil, então nenhuma conferência dessas cai de madrugada ou no fim de semana. O valor
+     * devolvido é "minutos de relógio até a próxima", que é o que o `CertidaoPedidoService` soma.
+     */
     public function intervaloVerificacaoMinutos(int $tentativa): int
     {
-        $escala = (array) config('advocacia.eproc_certidoes.intervalos_min', [30, 120, 360, 720, 1440]);
-        $idx = max(0, min($tentativa - 1, count($escala) - 1));
+        // As primeiras correm no relógio: a emissão AUTOMÁTICA (negativa limpa) sai em segundos a
+        // qualquer hora, inclusive à noite e no fim de semana, e não pode esperar a manhã seguinte.
+        $corridos = (array) config('advocacia.eproc_certidoes.intervalos_corridos_min', [10, 30]);
+        if ($tentativa >= 1 && $tentativa <= count($corridos)) {
+            return max(1, (int) $corridos[$tentativa - 1]);
+        }
 
-        return (int) ($escala[$idx] ?? 1440);
+        $uteis = (int) config('advocacia.eproc_certidoes.intervalo_expediente_min', 60);
+
+        $agora = now();
+        $proxima = ExpedienteCartorio::de($this->expedienteConferencia())->somarMinutosUteis($agora, $uteis);
+
+        return max(1, (int) ceil(($proxima->getTimestamp() - $agora->getTimestamp()) / 60));
     }
 
     public function maxVerificacoes(): int
     {
         // 🔴 O TJSP declara "até 5 (cinco) dias úteis, excluindo a data da solicitação" (e-mail de
-        // pedido aceito, lote 801): a cível de quem tem processos vai para análise manual. 14
-        // conferências = ~9 dias corridos na escada acima, cobrindo fim de semana e feriado.
-        return (int) config('advocacia.eproc_certidoes.max_verificacoes', 14);
+        // pedido aceito, lote 801): a cível de quem tem processos vai para análise manual. 70
+        // conferências de 1 h de expediente (11 h/dia) = ~6,4 dias úteis — o prazo e mais um dia.
+        return (int) config('advocacia.eproc_certidoes.max_verificacoes', 70);
+    }
+
+    /**
+     * Janela em que vale conferir. Mais larga que o expediente forense de propósito: o PDF fica
+     * pronto quando o servidor do TJSP termina a análise, e errar para mais custa só uma chamada
+     * gratuita. Feriado nacional sai pela {@see ExpedienteCartorio}.
+     *
+     * @return array{timezone: string, inicio: string, fim: string, dias: array<int, int>}
+     */
+    protected function expedienteConferencia(): array
+    {
+        return array_merge([
+            'timezone' => 'America/Sao_Paulo',
+            'inicio' => '08:00',
+            'fim' => '19:00',
+            'dias' => [1, 2, 3, 4, 5],
+        ], (array) config('advocacia.eproc_certidoes.expediente', []));
     }
 
     /**

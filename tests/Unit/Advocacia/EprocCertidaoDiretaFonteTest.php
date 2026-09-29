@@ -309,12 +309,17 @@ it('🔴 a conferência espera os 5 dias ÚTEIS que o TJSP declara — não desi
     // Lote 801 (2026-09-29): a criminal saiu em 2 s, mas as cíveis de uma empresa com processos
     // voltaram "será atendido em até 5 (cinco) dias úteis, excluindo a data da solicitação". Com
     // 10 conferências a escada acabava em ~3,5 dias corridos e o pedido falhava com a certidão
-    // ainda em produção. 5 úteis + fim de semana + um feriado = 8 corridos.
+    // ainda em produção. Pedido na terça: 5 úteis + fim de semana = até a terça seguinte, 8 corridos.
+    // O intervalo anda no expediente, então a soma só faz sentido com o relógio andando junto.
     $fonte = new TjspCivelEprocDiretaFonte;
-    $minutos = $fonte->prazoInicialMinutos();
+    $inicio = \Illuminate\Support\Carbon::parse('2026-09-29 10:12:00', 'UTC');
+    \Illuminate\Support\Carbon::setTestNow($inicio);
+    \Illuminate\Support\Carbon::setTestNow(now()->addMinutes($fonte->prazoInicialMinutos()));
     for ($t = 1; $t < $fonte->maxVerificacoes(); $t++) {
-        $minutos += $fonte->intervaloVerificacaoMinutos($t);
+        \Illuminate\Support\Carbon::setTestNow(now()->addMinutes($fonte->intervaloVerificacaoMinutos($t)));
     }
+    $minutos = $inicio->diffInMinutes(now(), true);
+    \Illuminate\Support\Carbon::setTestNow();
 
     expect($minutos)->toBeGreaterThanOrEqual(8 * 24 * 60);
 
