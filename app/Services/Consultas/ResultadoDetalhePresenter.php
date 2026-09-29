@@ -1633,6 +1633,9 @@ class ResultadoDetalhePresenter
                 'tcu_cnp',
                 'tcu_cni_inidoneo',
                 'tcu_cni_inabilitado',
+                // Contas irregulares: a positiva lista os processos (lista pública do TCU, lote 795).
+                'tcu_contas_irregulares',
+                'tcu_contas_irregulares_eleitoral',
                 'pgfn_devedores',
                 'ibama_embargos',
                 'ibama_debitos',
@@ -4185,6 +4188,9 @@ class ResultadoDetalhePresenter
             'endereco_pais' => 'País/endereço',
             'entrada_cadastro' => 'Entrada',
             'saida_cadastro' => 'Saída',
+            // TCU, contas irregulares para fins eleitorais: até quando o julgamento produz efeito
+            // eleitoral (`dataFinalFinsEleitorais` da lista pública).
+            'efeito_eleitoral_ate' => 'Efeito eleitoral até',
         ];
         $linhas = array_map(function ($registro) use ($rotulos): string {
             $partes = [];
