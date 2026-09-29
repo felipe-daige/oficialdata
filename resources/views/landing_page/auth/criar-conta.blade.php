@@ -24,7 +24,11 @@
         lista por persona. A resposta vira o destino da primeira visita (whitelist no controller).
       · `cargo` deixou de ser obrigatório.
 
-    A leitura obrigatória dos documentos legais migrou do modal pós-cadastro para a etapa 5: a
+    2026-09-28 — cadastro enxuto: 2 etapas. Sai perfil isolado, sobrenome, cargo, volume e
+    objetivo; entram CPF para todos, OAB, origem e UTM. A área de atuação vira chips na etapa 2,
+    pré-marcados pela OAB/CNAE.
+
+    A leitura obrigatória dos documentos legais migrou do modal pós-cadastro para a última etapa: a
     evidência de que o texto foi APRESENTADO (rolado até o fim) passou a ser condição para
     criar a conta, e não algo pedido depois que ela já existe. O POST de reconfirmação
     (/app/onboarding/confirmar-termos) continua sendo disparado logo após o signup — é ele que
@@ -40,13 +44,13 @@
     // lê — divergir entre tela e servidor era como nascia campo obrigatório invisível.
     $opcoes = app(\App\Services\Cadastro\CadastroOpcoesService::class);
     $personas = $opcoes->personas();
-    $objetivos = $opcoes->objetivosPorPersona();
 
     $personaSelecionada = in_array(request()->query('persona'), $opcoes->slugsDePersona(), true)
         ? request()->query('persona')
-        : 'empresa';
+        : null;
+    $origens = config('cadastro.origens', []);
 
-    $totalEtapas = 5;
+    $totalEtapas = 2;
     $marca = \App\Support\Marca::nome();
 @endphp
 
@@ -65,7 +69,7 @@
                  deixaria o formulário meio-preenchido chegar no POST final. --}}
             <div class="flex items-center gap-4">
                 <div class="h-1 grow rounded-full bg-gray-200 overflow-hidden">
-                    <div id="wizard-barra" class="h-full rounded-full transition-all duration-300" style="width: 20%; background-color: #0b1f3a"></div>
+                    <div id="wizard-barra" class="h-full rounded-full transition-all duration-300" style="width: 50%; background-color: #0b1f3a"></div>
                 </div>
                 <span class="shrink-0 text-sm text-gray-500 tabular-nums">
                     Etapa <span data-fase-atual>1</span> de {{ $totalEtapas }}
@@ -85,62 +89,23 @@
                   data-url-etapa="{{ route('signup.etapa') }}"
                   data-url-documento="{{ route('signup.consultar-documento') }}">
                 @csrf
+                <input type="hidden" name="form_versao" value="2">
+                <input type="hidden" name="origem_utm" id="origem_utm" value="">
 
-                {{-- ───── Etapa 1 — perfil ───── --}}
-                <section class="fase" data-fase="1">
+                {{-- ───── Etapa 1 — crie sua conta ───── --}}
+                <section class="fase" data-fase="1" data-etapa-servidor="conta">
                     <h1 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">
-                        Bem-vindo à <span style="color: #0b1f3a">{{ $marca }}</span>!
+                        Crie sua conta na <span style="color: #0b1f3a">{{ $marca }}</span>
                     </h1>
                     <p class="mt-2 text-[15px] text-gray-500">
-                        Configure sua conta e comece com {{ \App\Support\TrialOferta::comCondicao() }}.
-                    </p>
-
-                    <p class="mt-7 mb-3 text-[15px] font-semibold text-slate-900">Você está cadastrando…</p>
-
-                    <div class="space-y-2.5" role="radiogroup" aria-label="Tipo de conta">
-                        @foreach($personas as $opcaoPersona)
-                            <label class="opt-card persona-opt" data-selecionado="{{ $personaSelecionada === $opcaoPersona['slug'] ? '1' : '0' }}">
-                                <span class="flex items-center gap-2.5">
-                                    <input type="radio" name="perfil_conta" value="{{ $opcaoPersona['slug'] }}" @checked($personaSelecionada === $opcaoPersona['slug']) class="h-4 w-4 shrink-0 accent-[#0b1f3a]">
-                                    <span class="opt-titulo">{{ $opcaoPersona['label'] }}</span>
-                                </span>
-                                <span class="opt-ajuda pl-[26px]">{{ $opcaoPersona['ajuda'] }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-
-                    {{-- Só para 'outro'. É por aqui que a próxima vertical aparece com dado real. --}}
-                    <div class="mt-4 hidden" data-campo="persona_outro">
-                        <label for="persona_outro" class="rotulo">Qual é a sua área?</label>
-                        <input type="text" id="persona_outro" name="persona_outro" value="{{ old('persona_outro') }}" maxlength="120" aria-required="true"
-                               class="campo" placeholder="Ex.: banco, seguradora, RH, cartório">
-                        <p class="field-error empty:hidden erro" data-error="persona_outro">@error('persona_outro'){{ $message }}@enderror</p>
-                    </div>
-
-                    <p class="field-error empty:hidden erro" data-error="perfil_conta">@error('perfil_conta'){{ $message }}@enderror</p>
-
-                    <button type="button" data-fase-avancar class="btn-principal mt-7">Continuar</button>
-                </section>
-
-                {{-- ───── Etapa 2 — dados de contato ───── --}}
-                <section class="fase" data-fase="2" data-etapa-servidor="dados" hidden>
-                    <h2 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">Seus dados</h2>
-                    <p class="mt-2 text-[15px] text-gray-500">
-                        O e-mail é o seu acesso e o canal do aviso quando uma consulta fica pronta.
+                        Comece com {{ \App\Support\TrialOferta::comCondicao() }}.
                     </p>
 
                     <div class="mt-7 space-y-5">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="nome" class="rotulo">Nome</label>
-                                <input type="text" id="nome" name="nome" value="{{ old('nome') }}" autocomplete="given-name" aria-required="true" class="campo" placeholder="João">
-                                <p class="field-error empty:hidden erro" data-error="nome">@error('nome'){{ $message }}@enderror</p>
-                            </div>
-                            <div>
-                                <label for="sobrenome" class="rotulo">Sobrenome</label>
-                                <input type="text" id="sobrenome" name="sobrenome" value="{{ old('sobrenome') }}" autocomplete="family-name" aria-required="true" class="campo" placeholder="Silva">
-                                <p class="field-error empty:hidden erro" data-error="sobrenome">@error('sobrenome'){{ $message }}@enderror</p>
-                            </div>
+                        <div>
+                            <label for="nome" class="rotulo">Nome completo</label>
+                            <input type="text" id="nome" name="nome" value="{{ old('nome') }}" autocomplete="name" aria-required="true" class="campo" placeholder="João da Silva">
+                            <p class="field-error empty:hidden erro" data-error="nome">@error('nome'){{ $message }}@enderror</p>
                         </div>
                         <div>
                             <label for="signup-email" class="rotulo">E-mail de acesso</label>
@@ -148,26 +113,10 @@
                             <p class="field-error empty:hidden erro" data-error="email">@error('email'){{ $message }}@enderror</p>
                         </div>
                         <div>
-                            <label for="telefone" class="rotulo">Telefone</label>
+                            <label for="telefone" class="rotulo">WhatsApp</label>
                             <input type="tel" id="telefone" name="telefone" value="{{ old('telefone') }}" autocomplete="tel" inputmode="tel" aria-required="true" class="campo" placeholder="(00) 00000-0000">
                             <p class="field-error empty:hidden erro" data-error="telefone">@error('telefone'){{ $message }}@enderror</p>
                         </div>
-                    </div>
-
-                    <button type="button" data-fase-avancar class="btn-principal mt-7">Continuar</button>
-                    <div class="mt-2 text-center">
-                        <button type="button" data-fase-voltar class="btn-voltar">Voltar</button>
-                    </div>
-                </section>
-
-                {{-- ───── Etapa 3 — senha ───── --}}
-                <section class="fase" data-fase="3" data-etapa-servidor="acesso" hidden>
-                    <h2 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">Crie sua senha</h2>
-                    <p class="mt-2 text-[15px] text-gray-500">
-                        Mínimo de 8 caracteres, com uma letra e um número. Senha que já apareceu em vazamento público é recusada.
-                    </p>
-
-                    <div class="mt-7 space-y-5">
                         <div>
                             <label for="senha" class="rotulo">Senha de acesso</label>
                             <div class="relative">
@@ -185,6 +134,7 @@
                                 </div>
                                 <span id="senha-forca-texto" class="w-16 text-right text-sm text-gray-500"></span>
                             </div>
+                            <p class="ajuda">Mínimo de 8 caracteres, com uma letra e um número.</p>
                             <p class="field-error empty:hidden erro" data-error="senha">@error('senha'){{ $message }}@enderror</p>
                         </div>
                         <div>
@@ -201,98 +151,86 @@
                     </div>
 
                     <button type="button" data-fase-avancar class="btn-principal mt-7">Continuar</button>
-                    <div class="mt-2 text-center">
-                        <button type="button" data-fase-voltar class="btn-voltar">Voltar</button>
-                    </div>
                 </section>
 
-                {{-- ───── Etapa 4 — empresa ───── --}}
-                <section class="fase" data-fase="4" data-etapa-servidor="empresa" hidden>
-                    <h2 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900" data-titulo-empresa>Dados da empresa</h2>
-                    <p class="mt-2 text-[15px] text-gray-500" id="persona-ajuda">
-                        Cadastre os dados da sua própria empresa — é ela que você vai monitorar.
-                    </p>
+                {{-- ───── Etapa 2 — quem é você ───── --}}
+                <section class="fase" data-fase="2" data-etapa-servidor="perfil" hidden>
+                    <h2 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">Quem é você</h2>
+                    <p class="mt-2 text-[15px] text-gray-500">Com o CNPJ a gente encontra o resto na Receita Federal.</p>
 
                     <div class="mt-7 space-y-5">
                         <div>
-                            <label for="empresa" class="rotulo">Empresa</label>
-                            <input type="text" id="empresa" name="empresa" value="{{ old('empresa') }}" aria-required="true" class="campo" placeholder="Nome da empresa">
-                            <p class="field-error empty:hidden erro" data-error="empresa">@error('empresa'){{ $message }}@enderror</p>
-                        </div>
-                        <div>
-                            <label for="documento" class="rotulo">CPF ou CNPJ</label>
-                            {{-- Placeholder curto: o exemplo com os dois formatos estourava a
-                                 largura do campo em tela de 390px e ficava cortado no meio. --}}
-                            <input type="text" id="documento" name="documento" value="{{ old('documento') }}" inputmode="numeric" aria-required="true" class="campo" placeholder="000.000.000-00">
-                            <p id="documento-ajuda" class="ajuda">CPF ou CNPJ da sua empresa.</p>
-                            {{-- Retorno da ficha pública da Receita (grátis, ver PrefillCadastroService).
-                                 NUNCA barra: `--aviso` é amarelo e informativo, `--ok` é confirmação.
-                                 Vazio e escondido por padrão — `empty:hidden` some sozinho quando o JS
-                                 limpa o texto, sem precisar mexer em classe. --}}
-                            <p class="ajuda-doc empty:hidden" data-doc-info role="status" aria-live="polite"></p>
-                            <p class="field-error empty:hidden erro" data-error="documento">@error('documento'){{ $message }}@enderror</p>
-                        </div>
-                        <div>
-                            <label for="cpf" class="rotulo">CPF do responsável</label>
-                            <input type="text" id="cpf" name="cpf" value="{{ old('cpf') }}" inputmode="numeric" class="campo" placeholder="000.000.000-00">
-                            <p id="cpf-ajuda" class="ajuda">Opcional. Solicitante das certidões judiciais, quando você pedir alguma.</p>
+                            <label for="cpf" class="rotulo">Seu CPF</label>
+                            <input type="text" id="cpf" name="cpf" value="{{ old('cpf') }}" inputmode="numeric" aria-required="true" class="campo" placeholder="000.000.000-00">
+                            <p class="ajuda">É quem solicita as certidões em seu nome.</p>
                             <p class="field-error empty:hidden erro" data-error="cpf">@error('cpf'){{ $message }}@enderror</p>
                         </div>
+
+                        <div data-bloco-cnpj>
+                            <label for="documento" class="rotulo">CNPJ da empresa ou escritório</label>
+                            <input type="text" id="documento" name="documento" value="{{ old('documento') }}" inputmode="numeric" aria-required="true" class="campo" placeholder="00.000.000/0000-00">
+                            <p class="ajuda-doc empty:hidden" data-doc-info role="status" aria-live="polite"></p>
+                            <p class="field-error empty:hidden erro" data-error="documento">@error('documento'){{ $message }}@enderror</p>
+                            {{-- Aparece preenchido pela Receita; a pessoa pode corrigir. Escondido até
+                                 haver o que mostrar — digitar razão social era o campo que sobrava. --}}
+                            <div class="mt-3 hidden" data-campo="empresa">
+                                <label for="empresa" class="rotulo">Razão social</label>
+                                <input type="text" id="empresa" name="empresa" value="{{ old('empresa') }}" class="campo">
+                            </div>
+                        </div>
+
+                        <label for="sem_cnpj" class="flex items-start gap-2.5 text-sm text-gray-600">
+                            <input type="checkbox" id="sem_cnpj" name="sem_cnpj" value="1" @checked(old('sem_cnpj')) class="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0b1f3a]">
+                            <span>Não tenho CNPJ (atuo como pessoa física)</span>
+                        </label>
+
                         <div>
-                            <label for="cargo" class="rotulo">Cargo <span class="font-normal text-gray-500">(opcional)</span></label>
-                            <input type="text" id="cargo" name="cargo" value="{{ old('cargo') }}" class="campo" placeholder="Ex.: Contador, Financeiro, Sócio">
-                            <p class="field-error empty:hidden erro" data-error="cargo">@error('cargo'){{ $message }}@enderror</p>
+                            <span class="rotulo">OAB <span class="font-normal text-gray-500">(se for advogado)</span></span>
+                            <div class="oab-linha">
+                                <input type="text" id="oab_numero" name="oab_numero" value="{{ old('oab_numero') }}" inputmode="numeric" maxlength="10" class="campo" placeholder="Número" aria-label="Número da OAB">
+                                <select id="oab_uf" name="oab_uf" class="campo" aria-label="UF da OAB">
+                                    <option value="">UF</option>
+                                    @foreach(\App\Support\Uf::TODAS as $uf)
+                                        <option value="{{ $uf }}" @selected(old('oab_uf') === $uf)>{{ $uf }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <p class="field-error empty:hidden erro" data-error="oab_numero">@error('oab_numero'){{ $message }}@enderror</p>
+                            <p class="field-error empty:hidden erro" data-error="oab_uf">@error('oab_uf'){{ $message }}@enderror</p>
                         </div>
 
                         <div>
-                            <label for="volume_consultas_mes" class="rotulo">Consultas por mês</label>
-                            <select id="volume_consultas_mes" name="volume_consultas_mes" aria-required="true" class="campo">
-                                <option value="">Selecione</option>
-                                @foreach($opcoes->volumes() as $valor => $label)
-                                    <option value="{{ $valor }}" @selected(old('volume_consultas_mes') === $valor)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            <p class="ajuda">Estimativa, só para dimensionar o saldo. Nada trava se você passar disso.</p>
-                            <p class="field-error empty:hidden erro" data-error="volume_consultas_mes">@error('volume_consultas_mes'){{ $message }}@enderror</p>
-                        </div>
-                    </div>
-
-                    <button type="button" data-fase-avancar class="btn-principal mt-7">Continuar</button>
-                    <div class="mt-2 text-center">
-                        <button type="button" data-fase-voltar class="btn-voltar">Voltar</button>
-                    </div>
-                </section>
-
-                {{-- ───── Etapa 5 — objetivo + documentos legais ───── --}}
-                <section class="fase" data-fase="5" hidden>
-                    <h2 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">O que você quer fazer primeiro?</h2>
-                    <p class="mt-2 text-[15px] text-gray-500">
-                        Abrimos essa tela assim que a conta existir. Todo o resto continua disponível.
-                    </p>
-
-                    {{-- Um bloco por persona; o JS mostra o da persona escolhida e DESABILITA os
-                         demais, para que nenhum valor de outra vertical seja enviado. --}}
-                    <div class="mt-7">
-                        {{-- `$opcoesDoObjetivo`, não `$opcoes`: `$opcoes` é o CadastroOpcoesService
-                             declarado no topo, e o @foreach do Blade escreve na MESMA escopo —
-                             sombrear aqui deixa fatal qualquer `$opcoes->…` acrescentado depois
-                             desta linha. --}}
-                        @foreach($objetivos as $personaObjetivo => $opcoesDoObjetivo)
-                            <div class="space-y-2.5 hidden" data-objetivos-persona="{{ $personaObjetivo }}">
-                                @foreach($opcoesDoObjetivo as $slug => $opcao)
-                                    <label class="opt-card objetivo-opt" data-selecionado="{{ old('objetivo_inicial') === $slug ? '1' : '0' }}">
-                                        <span class="flex items-center gap-2.5">
-                                            <input type="radio" name="objetivo_inicial" value="{{ $slug }}" disabled
-                                                   @checked(old('objetivo_inicial') === $slug)
-                                                   class="h-4 w-4 shrink-0 accent-[#0b1f3a]">
-                                            <span class="opt-titulo">{{ $opcao['label'] }}</span>
+                            <p class="rotulo">Área de atuação</p>
+                            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Área de atuação">
+                                @foreach($personas as $opcaoPersona)
+                                    <label class="opt-card opt-card--chip persona-opt" data-selecionado="{{ $personaSelecionada === $opcaoPersona['slug'] ? '1' : '0' }}">
+                                        <span class="flex items-center gap-2">
+                                            <input type="radio" name="perfil_conta" value="{{ $opcaoPersona['slug'] }}" @checked($personaSelecionada === $opcaoPersona['slug']) class="h-4 w-4 shrink-0 accent-[#0b1f3a]">
+                                            <span class="opt-titulo">{{ $opcaoPersona['label'] }}</span>
                                         </span>
-                                        <span class="opt-ajuda pl-[26px]">{{ $opcao['ajuda'] }}</span>
                                     </label>
                                 @endforeach
                             </div>
-                        @endforeach
-                        <p class="field-error empty:hidden erro" data-error="objetivo_inicial">@error('objetivo_inicial'){{ $message }}@enderror</p>
+                            <p class="ajuda empty:hidden" data-persona-motivo></p>
+                            <p class="field-error empty:hidden erro" data-error="perfil_conta">@error('perfil_conta'){{ $message }}@enderror</p>
+                        </div>
+
+                        <div class="hidden" data-campo="persona_outro">
+                            <label for="persona_outro" class="rotulo">Qual é a sua área?</label>
+                            <input type="text" id="persona_outro" name="persona_outro" value="{{ old('persona_outro') }}" maxlength="120" class="campo" placeholder="Ex.: banco, seguradora, RH, cartório">
+                            <p class="field-error empty:hidden erro" data-error="persona_outro">@error('persona_outro'){{ $message }}@enderror</p>
+                        </div>
+
+                        <div>
+                            <label for="origem_cadastro" class="rotulo">Como nos conheceu?</label>
+                            <select id="origem_cadastro" name="origem_cadastro" aria-required="true" class="campo">
+                                <option value="">Selecione</option>
+                                @foreach($origens as $slug => $rotulo)
+                                    <option value="{{ $slug }}" @selected(old('origem_cadastro') === $slug)>{{ $rotulo }}</option>
+                                @endforeach
+                            </select>
+                            <p class="field-error empty:hidden erro" data-error="origem_cadastro">@error('origem_cadastro'){{ $message }}@enderror</p>
+                        </div>
                     </div>
 
                     {{-- Leitura OBRIGATÓRIA: a caixa nasce travada e só o leitor em modal (que exige

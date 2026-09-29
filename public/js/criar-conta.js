@@ -1,18 +1,21 @@
 /*
  * Cadastro em fases (/cadastro).
  *
- * Cinco fases, uma pergunta de cada vez, numa tela sem header nem rodapé
+ * Duas fases desde 2026-09-28 (cadastro enxuto): conta (nome, contato, senha) e perfil (CPF,
+ * CNPJ, OAB, área, origem, termos), numa tela sem header nem rodapé
  * (landing_page/layouts/auth.blade.php). O que este arquivo carrega de regra:
  *
  *   · Nenhum input tem `required` nativo — campo obrigatório dentro de fase escondida trava o
  *     submit num controle não-focável. A obrigatoriedade é daqui (por fase) e do servidor.
- *   · Fases 2, 3 e 4 passam por /cadastro/validar-etapa ANTES de avançar. Sem isso, e-mail já
- *     cadastrado e senha vazada só apareciam no POST final, três fases depois.
- *   · Nada é guardado em localStorage/sessionStorage. O formulário tem CPF, CNPJ, telefone e
- *     senha; deixar isso em disco do navegador cria um alvo que não existia. Recarregar a
- *     página limpa tudo, e é por isso que existe o aviso de saída.
- *   · A leitura obrigatória dos documentos legais mora na fase 5 (antes era um modal depois da
- *     conta criada). O checkbox nasce desabilitado e só o leitor em modal libera.
+ *   · A fase 1 passa por /cadastro/validar-etapa ANTES de avançar. Sem isso, e-mail já
+ *     cadastrado e senha vazada só apareciam no POST final.
+ *   · Nenhum campo do formulário é guardado em localStorage/sessionStorage. O formulário tem
+ *     CPF, CNPJ, telefone e senha; deixar isso em disco do navegador cria um alvo que não
+ *     existia. Recarregar a página limpa tudo, e é por isso que existe o aviso de saída. A única
+ *     leitura de storage é a origem de primeiro toque (`od_origem`, UTM/referrer, gravada pelo
+ *     parcial partials/captura-origem), copiada para `origem_utm` no envio.
+ *   · A leitura obrigatória dos documentos legais mora na última fase (antes era um modal depois
+ *     da conta criada). O checkbox nasce desabilitado e só o leitor em modal libera.
  */
 function initCriarConta() {
     const form = document.getElementById('signup-form');
@@ -44,38 +47,35 @@ function initCriarConta() {
     let avancando = false;
 
     // Em que fase mora cada campo — o POST final valida tudo de uma vez, e é este mapa que
-    // leva o titular de volta ao lugar do erro em vez de deixá-lo na fase 5 lendo sobre um
+    // leva o titular de volta ao lugar do erro em vez de deixá-lo na última fase lendo sobre um
     // campo que ele não vê.
     const FASE_DO_CAMPO = {
-        perfil_conta: 1,
-        persona_outro: 1,
-        nome: 2,
-        sobrenome: 2,
-        email: 2,
-        telefone: 2,
-        senha: 3,
-        senha_confirmation: 3,
-        empresa: 4,
-        cargo: 4,
-        documento: 4,
-        cpf: 4,
-        volume_consultas_mes: 4,
-        objetivo_inicial: 5,
-        terms_aceitos: 5,
+        nome: 1,
+        email: 1,
+        telefone: 1,
+        senha: 1,
+        senha_confirmation: 1,
+        cpf: 2,
+        documento: 2,
+        empresa: 2,
+        oab_numero: 2,
+        oab_uf: 2,
+        perfil_conta: 2,
+        persona_outro: 2,
+        origem_cadastro: 2,
+        terms_aceitos: 2,
     };
 
-    // Campos que cada fase manda para a checagem no servidor. Só o que é da fase: a senha não
-    // viaja junto com o passo de contato, nem o contrário.
+    // Campos que cada fase manda para a checagem no servidor. Só o que é da fase.
     const CAMPOS_DA_ETAPA = {
-        dados: ['nome', 'sobrenome', 'email', 'telefone'],
-        acesso: ['senha', 'senha_confirmation'],
-        empresa: ['empresa', 'cargo', 'documento', 'cpf', 'volume_consultas_mes'],
+        conta: ['nome', 'email', 'telefone', 'senha', 'senha_confirmation'],
+        perfil: ['cpf', 'documento', 'sem_cnpj', 'oab_numero', 'oab_uf', 'origem_cadastro'],
     };
 
     const token = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const campo = (nome) => form.querySelector(`[name="${nome}"]`);
     const valor = (nome) => (campo(nome)?.value || '').trim();
-    const personaAtual = () => form.querySelector('input[name="perfil_conta"]:checked')?.value || 'empresa';
+    const personaAtual = () => form.querySelector('input[name="perfil_conta"]:checked')?.value || '';
     const secaoDaFase = (n) => form.querySelector(`.fase[data-fase="${n}"]`);
 
     // Para levar o foco a um erro: o marcado, senão o primeiro que esteja realmente na tela.
@@ -196,7 +196,9 @@ function initCriarConta() {
 
         const dados = new FormData();
         dados.append('etapa', String(numero));
-        dados.append('perfil_conta', personaAtual());
+        if (personaAtual()) {
+            dados.append('perfil_conta', personaAtual());
+        }
 
         try {
             fetch(urlEtapa, {
@@ -246,25 +248,11 @@ function initCriarConta() {
 
     function validarFaseLocal(numero) {
         const erros = {};
-        const persona = personaAtual();
 
         if (numero === 1) {
-            if (!form.querySelector('input[name="perfil_conta"]:checked')) {
-                erros.perfil_conta = 'Escolha uma opção para continuar.';
-            }
-            if (persona === 'outro' && valor('persona_outro') === '') {
-                erros.persona_outro = 'Diga em qual área você atua.';
-            }
-        }
-
-        if (numero === 2) {
-            if (valor('nome') === '') erros.nome = 'Informe seu nome.';
-            if (valor('sobrenome') === '') erros.sobrenome = 'Informe seu sobrenome.';
+            if (!/^\S+\s+\S+/.test(valor('nome'))) erros.nome = 'Informe nome e sobrenome.';
             if (!EMAIL_RE.test(valor('email'))) erros.email = 'Informe um e-mail válido.';
-            if (soDigitos(valor('telefone')).length < 10) erros.telefone = 'Informe um telefone com DDD.';
-        }
-
-        if (numero === 3) {
+            if (soDigitos(valor('telefone')).length < 10) erros.telefone = 'Informe um WhatsApp com DDD.';
             const senha = campo('senha')?.value || '';
             const confirmacao = campo('senha_confirmation')?.value || '';
             if (senha.length < 8) {
@@ -272,29 +260,24 @@ function initCriarConta() {
             } else if (!/[A-Za-z]/.test(senha) || !/\d/.test(senha)) {
                 erros.senha = 'A senha deve conter pelo menos uma letra e um número.';
             }
-            if (confirmacao !== senha) {
-                erros.senha_confirmation = 'A confirmação de senha não confere.';
-            }
+            if (confirmacao !== senha) erros.senha_confirmation = 'A confirmação de senha não confere.';
         }
 
-        if (numero === 4) {
-            if (valor('empresa') === '') erros.empresa = 'Informe o nome.';
-            const documento = soDigitos(valor('documento'));
-            if (documento.length !== 11 && documento.length !== 14) {
-                erros.documento = 'Informe um CPF ou CNPJ válido.';
+        if (numero === 2) {
+            if (soDigitos(valor('cpf')).length !== 11) erros.cpf = 'Informe seu CPF.';
+            const semCnpj = document.getElementById('sem_cnpj')?.checked;
+            if (!semCnpj && soDigitos(valor('documento')).length !== 14) {
+                erros.documento = 'Informe o CNPJ ou marque que não tem CNPJ.';
             }
-            if (persona === 'advogado' && soDigitos(valor('cpf')).length !== 11) {
-                erros.cpf = 'Informe o CPF do responsável — ele é o solicitante das certidões judiciais.';
+            const oab = valor('oab_numero');
+            const oabUf = valor('oab_uf');
+            if (oab && !oabUf) erros.oab_uf = 'Informe a UF da OAB.';
+            if (oabUf && !oab) erros.oab_numero = 'Informe o número da OAB.';
+            if (!personaAtual()) erros.perfil_conta = 'Escolha sua área de atuação.';
+            if (personaAtual() === 'outro' && valor('persona_outro') === '') {
+                erros.persona_outro = 'Diga em qual área você atua.';
             }
-            if (valor('volume_consultas_mes') === '') {
-                erros.volume_consultas_mes = 'Selecione quantas consultas você espera por mês.';
-            }
-        }
-
-        if (numero === 5) {
-            if (!form.querySelector('input[name="objetivo_inicial"]:checked')) {
-                erros.objetivo_inicial = 'Escolha o que você quer fazer primeiro.';
-            }
+            if (valor('origem_cadastro') === '') erros.origem_cadastro = 'Conte como nos conheceu.';
             // `disabled` entra na condição porque controle desabilitado NÃO vai no `FormData`:
             // uma caixa marcada e travada (o `old('terms_aceitos')` do blade repõe a marca, e o
             // gate a desabilita de novo) passava aqui e o POST saía sem `terms_aceitos` — o
@@ -325,11 +308,13 @@ function initCriarConta() {
 
         const dados = new FormData();
         dados.append('etapa', etapa);
-        dados.append('perfil_conta', personaAtual());
+        if (personaAtual()) {
+            dados.append('perfil_conta', personaAtual());
+        }
         CAMPOS_DA_ETAPA[etapa].forEach((nome) => {
             const el = campo(nome);
             if (el && !el.disabled) {
-                dados.append(nome, el.value);
+                dados.append(nome, el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value);
             }
         });
 
@@ -460,7 +445,7 @@ function initCriarConta() {
     });
 
     // Medidor local: comprimento e variedade. Não é o veredito — quem recusa senha vazada é o
-    // servidor, na checagem da fase 3.
+    // servidor, na checagem da fase 1.
     (function medidorDeSenha() {
         const input = document.getElementById('senha');
         const barraForca = document.getElementById('senha-forca-barra');
@@ -504,23 +489,18 @@ function initCriarConta() {
             return;
         }
 
-        const documentoBehavior = function (val) {
-            return val.replace(/\D/g, '').length <= 11 ? '000.000.000-009' : '00.000.000/0000-00';
-        };
-
-        const opcoesDocumento = {
-            onKeyPress: function (val, e, field, options) {
-                field.mask(documentoBehavior.apply({}, arguments), options);
-            },
-        };
+        // Só CNPJ desde o cadastro enxuto: o CPF tem campo próprio e "não tenho CNPJ" é caixa.
+        // Máscara fixa — a troca CPF/CNPJ por tecla era a origem do corte ao colar.
+        const MASCARA_CNPJ = '00.000.000/0000-00';
 
         const $documento = $('#documento');
         const documentoEl = document.getElementById('documento');
 
         /*
-         * `onKeyPress` é o ÚNICO lugar que troca a máscara de CPF pela de CNPJ, e nem colar nem
+         * Histórico (até 2026-09-28 o campo aceitava CPF ou CNPJ): `onKeyPress` era o ÚNICO
+         * lugar que trocava a máscara de CPF pela de CNPJ, e nem colar nem
          * autofill passam por tecla. Um CNPJ que chegava de uma dessas vias caía na máscara de
-         * CPF, que aceita 12 dígitos: o valor era CORTADO ("11.222.333/0001") e a fase 4 travava
+         * CPF, que aceita 12 dígitos: o valor era CORTADO ("11.222.333/0001") e a etapa travava
          * com "Informe um CPF ou CNPJ válido" apontando para um número que a própria tela
          * mutilou. Quem digitava nunca via isso; quem copiava do cartão CNPJ ficava preso.
          *
@@ -546,7 +526,7 @@ function initCriarConta() {
                         return;
                     }
                     restaurandoDocumento = true;
-                    $documento.mask(documentoBehavior(crus), opcoesDocumento);
+                    $documento.mask(MASCARA_CNPJ);
                     $documento.val(crus);
                     documentoEl.dispatchEvent(new Event('input', { bubbles: true }));
                     restaurandoDocumento = false;
@@ -580,7 +560,7 @@ function initCriarConta() {
                     + digitosAtuais.slice(digitosAntes + digitosSelecionados)
                 ).slice(0, 14);
 
-                $documento.mask(documentoBehavior(novos), opcoesDocumento);
+                $documento.mask(MASCARA_CNPJ);
                 $documento.val(novos);
 
                 // Cursor logo depois do que foi colado — no valor JÁ mascarado, então conta
@@ -607,74 +587,17 @@ function initCriarConta() {
             });
         }
 
-        $documento.mask(documentoBehavior, opcoesDocumento);
+        $documento.mask(MASCARA_CNPJ);
         $('#telefone').mask('(00) 00000-0000');
         $('#cpf').mask('000.000.000-00');
+        $('#oab_numero').mask('0000000Z', { translation: { Z: { pattern: /[A-Za-z]/, optional: true } } });
     }
 
     /*
-     * Persona: relabela a fase 4, mostra/esconde os campos que só existem para alguns perfis e
-     * troca a lista de objetivos da fase 5. O backend revalida tudo — aqui é empacotamento.
+     * Persona: pinta o chip escolhido e mostra/esconde o campo livre de 'outro'. O backend
+     * revalida tudo — aqui é empacotamento.
      */
     function aplicarPersona(persona) {
-        const COPY = {
-            empresa: {
-                titulo: 'Dados da empresa',
-                empresaLabel: 'Empresa',
-                empresaPlaceholder: 'Nome da empresa',
-                persona: 'Cadastre os dados da sua própria empresa — é ela que você vai monitorar.',
-                documento: 'CPF ou CNPJ da sua empresa.',
-            },
-            contador: {
-                titulo: 'Dados do escritório',
-                empresaLabel: 'Escritório de contabilidade',
-                empresaPlaceholder: 'Razão social do seu escritório',
-                persona: 'Cadastre o SEU escritório. Cada empresa que você atende entra depois em Cadastros › Clientes — não use os dados do cliente aqui.',
-                documento: 'CPF ou CNPJ do escritório — não o do cliente.',
-            },
-            advogado: {
-                titulo: 'Dados do escritório',
-                empresaLabel: 'Escritório de advocacia',
-                empresaPlaceholder: 'Razão social do seu escritório',
-                persona: 'Cadastre o SEU escritório. Clientes e partes que você consulta entram depois em Cadastros › Clientes — não use os dados deles aqui.',
-                documento: 'CPF ou CNPJ do escritório — não o do cliente.',
-            },
-            imobiliaria: {
-                titulo: 'Dados da imobiliária',
-                empresaLabel: 'Imobiliária',
-                empresaPlaceholder: 'Razão social da imobiliária',
-                persona: 'Cadastre a imobiliária. Vendedores, compradores e locatários que você avalia entram depois em Cadastros › Clientes — não use os dados deles aqui.',
-                documento: 'CPF ou CNPJ da imobiliária — não o da parte avaliada.',
-            },
-            outro: {
-                titulo: 'Dados de quem vai usar',
-                empresaLabel: 'Empresa ou escritório',
-                empresaPlaceholder: 'Razão social ou seu nome',
-                persona: 'Cadastre quem contrata o serviço. As pessoas e empresas que você consulta entram depois em Cadastros › Clientes.',
-                documento: 'CPF ou CNPJ de quem contrata — não o da parte consultada.',
-            },
-        };
-
-        const c = COPY[persona] || COPY.empresa;
-        const tituloEmpresa = form.querySelector('[data-titulo-empresa]');
-        const empresaLabel = form.querySelector('label[for="empresa"]');
-        const empresaInput = form.querySelector('#empresa');
-        const documentoAjuda = form.querySelector('#documento-ajuda');
-        const personaAjuda = form.querySelector('#persona-ajuda');
-        const cpfAjuda = form.querySelector('#cpf-ajuda');
-        const cargoInput = form.querySelector('#cargo');
-
-        if (tituloEmpresa) tituloEmpresa.textContent = c.titulo;
-        if (empresaLabel) empresaLabel.textContent = c.empresaLabel;
-        if (empresaInput) empresaInput.setAttribute('placeholder', c.empresaPlaceholder);
-        if (personaAjuda) personaAjuda.textContent = c.persona;
-        if (documentoAjuda) documentoAjuda.textContent = c.documento;
-        if (cpfAjuda) {
-            cpfAjuda.textContent = persona === 'advogado'
-                ? 'Obrigatório: é o solicitante das certidões judiciais nos tribunais.'
-                : 'Opcional. Solicitante das certidões judiciais, quando você pedir alguma.';
-        }
-
         // Seleção pintada por data-attribute (CSS em layouts/auth.blade.php): o script diz o
         // estado, a folha de estilo diz a cor.
         form.querySelectorAll('.persona-opt').forEach((opt) => {
@@ -694,45 +617,63 @@ function initCriarConta() {
                 if (!ehOutro) inputOutro.value = '';
             }
         }
-
-        // Objetivos: um bloco por persona. Os das outras ficam escondidos E desabilitados, para
-        // que nenhum valor de outra vertical seja enviado.
-        form.querySelectorAll('[data-objetivos-persona]').forEach((bloco) => {
-            const desta = bloco.dataset.objetivosPersona === persona;
-            bloco.classList.toggle('hidden', !desta);
-            bloco.querySelectorAll('input[name="objetivo_inicial"]').forEach((radio) => {
-                radio.disabled = !desta;
-                if (!desta) {
-                    radio.checked = false;
-                    const cartao = radio.closest('.objetivo-opt');
-                    if (cartao) cartao.dataset.selecionado = '0';
-                }
-            });
-        });
-
-        // Cargo é opcional, mas o óbvio da persona economiza digitação.
-        const cargoPadrao = { contador: 'Contador', advogado: 'Advogado(a)', imobiliaria: 'Corretor(a)' }[persona];
-        if (cargoPadrao && cargoInput && !cargoInput.value.trim()) {
-            cargoInput.value = cargoPadrao;
-        }
     }
 
     form.querySelectorAll('input[name="perfil_conta"]').forEach((radio) => {
         radio.addEventListener('change', () => aplicarPersona(radio.value));
     });
 
-    // Realce do objetivo escolhido (mesmo tratamento visual das opções de persona).
-    form.addEventListener('change', (e) => {
-        if (e.target.name !== 'objetivo_inicial') {
+    /*
+     * Pré-marca a área pela OAB ou pelo CNAE, SÓ enquanto a pessoa não clicou num chip. Clique
+     * é decisão; sugestão nunca a desfaz. OAB vence CNAE: advogado em empresa comum existe.
+     */
+    let personaEscolhidaPelaPessoa = !!form.querySelector('input[name="perfil_conta"]:checked');
+    let personaDoCnae = null;
+
+    function sugerirPersona() {
+        if (personaEscolhidaPelaPessoa) return;
+        const temOab = valor('oab_numero') !== '';
+        const sugerida = temOab ? 'advogado' : personaDoCnae;
+        const motivo = form.querySelector('[data-persona-motivo]');
+        const radio = sugerida && form.querySelector(`input[name="perfil_conta"][value="${sugerida}"]`);
+        if (!radio) {
+            if (motivo) motivo.textContent = '';
             return;
         }
-        form.querySelectorAll('.objetivo-opt').forEach((opt) => {
-            const input = opt.querySelector('input[name="objetivo_inicial"]');
-            opt.dataset.selecionado = input && input.checked ? '1' : '0';
+        radio.checked = true;
+        aplicarPersona(sugerida);
+        if (motivo) {
+            motivo.textContent = temOab ? 'Marcamos pela OAB. Pode trocar.' : 'Marcamos pela atividade do CNPJ. Pode trocar.';
+        }
+    }
+
+    form.querySelectorAll('input[name="perfil_conta"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+            if (e.isTrusted) {
+                personaEscolhidaPelaPessoa = true;
+                const motivo = form.querySelector('[data-persona-motivo]');
+                if (motivo) motivo.textContent = '';
+            }
         });
     });
+    campo('oab_numero')?.addEventListener('input', sugerirPersona);
 
-    /* ─────────────────── documentos legais (fase 5) ─────────────────── */
+    /* ─────────────────────────── não tenho CNPJ ─────────────────────────── */
+
+    const caixaSemCnpj = document.getElementById('sem_cnpj');
+    function aplicarSemCnpj() {
+        const sem = !!caixaSemCnpj?.checked;
+        const bloco = form.querySelector('[data-bloco-cnpj]');
+        if (bloco) bloco.classList.toggle('hidden', sem);
+        const doc = campo('documento');
+        if (doc) doc.disabled = sem;
+        const empresa = campo('empresa');
+        if (empresa) empresa.disabled = sem;
+        if (sem) limparErro('documento');
+    }
+    caixaSemCnpj?.addEventListener('change', aplicarSemCnpj);
+
+    /* ─────────────────── documentos legais (fase 2) ─────────────────── */
 
     // O leitor em modal (x-legal-leitor) marca o checkbox rastreador de cada documento depois
     // que o texto foi rolado até o fim. Enquanto faltar um, a confirmação segue travada — é
@@ -803,7 +744,7 @@ function initCriarConta() {
 
         limparErros();
 
-        const erros = validarFaseLocal(5);
+        const erros = validarFaseLocal(2);
         if (Object.keys(erros).length) {
             mostrarErros(erros);
             return;
@@ -813,6 +754,11 @@ function initCriarConta() {
             erroGeral('Sessão expirada. Recarregue a página e tente novamente.');
             return;
         }
+
+        try {
+            const origem = document.getElementById('origem_utm');
+            if (origem) origem.value = sessionStorage.getItem('od_origem') || '';
+        } catch (err) { /* sem storage: segue sem origem */ }
 
         enviando = true;
         submitBtn.disabled = true;
@@ -855,7 +801,7 @@ function initCriarConta() {
         if (form.dataset.enviado === '1' || enviando) {
             return;
         }
-        const preencheu = ['nome', 'email', 'telefone', 'empresa', 'documento']
+        const preencheu = ['nome', 'email', 'telefone', 'cpf', 'documento']
             .some((nome) => valor(nome) !== '');
         if (!preencheu) {
             return;
@@ -940,6 +886,8 @@ function initCriarConta() {
             }
 
             const json = await resposta.json();
+            personaDoCnae = json.persona_sugerida || null;
+            sugerirPersona();
             const campoEmpresa = campo('empresa');
             const vazio = campoEmpresa && !campoEmpresa.value.trim();
             let preencheu = false;
@@ -948,6 +896,11 @@ function initCriarConta() {
                 campoEmpresa.value = json.razao_social;
                 limparErro('empresa');
                 preencheu = true;
+            }
+            // A razão social só aparece quando há o que mostrar — preenchida agora pela Receita
+            // ou já digitada antes (a pessoa vê o nome dela ao lado do oficial).
+            if (json.razao_social) {
+                form.querySelector('[data-campo="empresa"]')?.classList.remove('hidden');
             }
 
             if (json.aviso) {
@@ -985,17 +938,16 @@ function initCriarConta() {
      * Ordem importa. Máscara é enfeite; persona e fase são o funcionamento da tela.
      *
      * Com `aplicarMascaras()` na frente, uma falha dela derrubava o init inteiro antes de
-     * `aplicarPersona()`: os 18 radios de `objetivo_inicial` nascem `disabled` no markup e é a
-     * persona que habilita os da vertical escolhida. Resultado observado com o CDN da
-     * jquery.mask bloqueado (adblock, proxy corporativo, queda do cdnjs): as fases 1 a 4 andam
-     * normalmente e a 5 fica impossível — nenhum objetivo visível, nenhum selecionável, e a
-     * validação repetindo "Escolha o que você quer fazer primeiro" para sempre. Sem erro na
-     * tela, porque a exceção morre no console.
+     * `aplicarPersona()` — foi observado com o CDN da jquery.mask bloqueado (adblock, proxy
+     * corporativo, queda do cdnjs), quando a última etapa ficava impossível de concluir sem erro
+     * na tela, porque a exceção morre no console. Hoje `aplicarSemCnpj()` também precisa rodar:
+     * é ele que desabilita o CNPJ quando a caixa "não tenho CNPJ" volta marcada pelo `old()`.
      *
      * Agora a máscara vem por último e dentro de try/catch: quem perder o script digita o CPF
      * sem pontuação — o servidor normaliza — em vez de não conseguir criar conta.
      */
     aplicarPersona(personaAtual());
+    aplicarSemCnpj();
     mostrarFase(1, { foco: false });
 
     try {

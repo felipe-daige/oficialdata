@@ -130,6 +130,10 @@
             background-color: rgba(11, 31, 58, .03);
             box-shadow: 0 0 0 1px var(--auth-tinta);
         }
+        /* Chip: a mesma escolha em formato compacto, várias numa linha que quebra no celular. */
+        .opt-card--chip { display: inline-block; width: auto; padding: .5rem .75rem; }
+        /* Número da OAB + UF lado a lado; a UF cabe em 6rem. */
+        .oab-linha { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: .75rem; }
         .opt-titulo { font-size: .9375rem; font-weight: 600; color: var(--auth-texto); }
         .opt-ajuda { display: block; font-size: 0.875rem; color: var(--auth-suave); margin-top: .125rem; }
 

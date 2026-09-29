@@ -18,6 +18,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.theme-head')
     @include('partials.tracking-base')
+    @include('partials.captura-origem')
     @php
         $brandName = \App\Support\Marca::nome();
         $ogImage = $seo['og_image'] ?? asset('binary_files/og/oficialdata-consulte-monitore-og.png');

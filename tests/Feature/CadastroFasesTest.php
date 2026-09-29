@@ -38,25 +38,29 @@ function postCadastro(array $payload)
 
 // ----------------------------------------------------------------- rota e tela
 
-it('serve o cadastro em /cadastro com as cinco etapas', function () {
-    $response = $this->get('/cadastro');
-
-    $response->assertOk();
-    $response->assertSee('Etapa');
-    $response->assertSee('Você está cadastrando…', false);
-    // As cinco etapas vêm no HTML; o JS mostra uma por vez.
-    foreach (range(1, 5) as $etapa) {
-        $response->assertSee('data-fase="'.$etapa.'"', false);
-    }
-    // Tela própria: o menu do site não vem junto — cada saída visível é chance de abandono.
-    $response->assertDontSee('id="mobile-menu-btn"', false);
-});
-
-it('oferece advogado antes de contador na escolha da profissão', function () {
+it('serve o cadastro em duas etapas com os campos novos', function () {
     $html = $this->get('/cadastro')->assertOk()->getContent();
 
-    expect(strpos($html, 'value="advogado"'))
-        ->toBeLessThan(strpos($html, 'value="contador"'));
+    expect($html)->toContain('data-fase="1"')->toContain('data-fase="2"')->not->toContain('data-fase="3"');
+    expect($html)->toContain('name="form_versao" value="2"');
+    foreach (['nome', 'email', 'telefone', 'senha', 'senha_confirmation', 'cpf', 'documento', 'sem_cnpj', 'oab_numero', 'oab_uf', 'origem_cadastro', 'origem_utm', 'perfil_conta', 'terms_aceitos'] as $campo) {
+        expect($html)->toContain('name="'.$campo.'"');
+    }
+    foreach (['sobrenome', 'cargo', 'volume_consultas_mes', 'objetivo_inicial'] as $campo) {
+        expect($html)->not->toContain('name="'.$campo.'"');
+    }
+    expect($html)->not->toContain('id="mobile-menu-btn"');
+});
+
+it('oferece advogado antes de contador nos chips de area', function () {
+    $html = $this->get('/cadastro')->assertOk()->getContent();
+
+    expect(strpos($html, 'value="advogado"'))->toBeLessThan(strpos($html, 'value="contador"'));
+});
+
+it('carrega a captura de origem na landing e no cadastro', function () {
+    expect($this->get('/cadastro')->getContent())->toContain("sessionStorage.setItem('od_origem'");
+    expect($this->get('/')->getContent())->toContain("sessionStorage.setItem('od_origem'");
 });
 
 it('mantem /criar-conta funcionando com 301 e preserva a persona da landing', function () {
@@ -289,15 +293,14 @@ it('ignora etapa fora da faixa sem estourar erro no visitante', function () {
     expect(App\Models\SignupFunilDia::where('etapa', 99)->exists())->toBeFalse();
 });
 
-it('opcao cadastrada pelo admin sobrepoe o padrao do codigo na tela e na validacao', function () {
+it('opcao cadastrada pelo admin sobrepoe o padrao do codigo na validacao', function () {
     App\Models\CadastroOpcao::create([
         'tipo' => 'objetivo', 'persona' => 'empresa', 'slug' => 'auditar-fornecedor',
         'label' => 'Auditar um fornecedor', 'destino' => '/app/consultas?kit=fiscal-compliance',
     ]);
     app(App\Services\Cadastro\CadastroOpcoesService::class)->esquecer();
 
-    $this->get('/cadastro')->assertOk()->assertSee('Auditar um fornecedor');
-
+    // Objetivo saiu da tela no cadastro enxuto (2026-09-28); segue valendo para cliente v1.
     postCadastro(cadastroPayload(['objetivo_inicial' => 'auditar-fornecedor']))
         ->assertOk()
         ->assertJsonPath('redirect', '/app/consultas?kit=fiscal-compliance');
@@ -442,13 +445,11 @@ it('avisa quando a regra do faturamento aponta para perfil que nao existe mais',
     $this->actingAs($admin)->get('/app/admin/cadastro')->assertOk()->assertSee('Faturamento sem dono');
 });
 
-it('a etapa 5 nao sombreia o servico de opcoes no blade', function () {
-    // Regressão: `@foreach($objetivos as ... => $opcoes)` reescrevia `$opcoes` (o
-    // CadastroOpcoesService do topo da view) com um array. Inerte enquanto nenhuma chamada ao
-    // serviço vier depois do loop — e fatal na primeira que vier. Aqui a tela é renderizada com
-    // uma chamada ao serviço DEPOIS do bloco de objetivos, que é o que quebraria.
+it('o blade nao sombreia o servico de opcoes', function () {
+    // Regressão: um `@foreach(... => $opcoes)` reescrevia `$opcoes` (o CadastroOpcoesService do
+    // topo da view) com um array — inerte até a primeira chamada ao serviço depois do loop.
     expect(file_get_contents(resource_path('views/landing_page/auth/criar-conta.blade.php')))
-        ->not->toContain('$personaObjetivo => $opcoes)');
+        ->not->toContain('=> $opcoes)');
 
     $this->get('/cadastro')->assertOk();
 });
