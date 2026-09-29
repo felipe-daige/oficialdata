@@ -7,6 +7,10 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-28 — Busca pela marca e indexação: JSON-LD do site inteiro restaurado (`'@@context'` no Blade), `alternateName` "Oficial Data", sitemap de empresas (100 mil CNPJs, `rfb:cnpj-indexavel-sync`), Googlebot verificado fora do limite por IP, orçamento de robôs para a minhareceita, canal LGPD de sócio e sitemaps processados no Search Console ([detalhes](produtos/consulta-publica/README.md#9-indexação-das-páginas-de-cnpj-e-canal-lgpd-2026-09-28)).
+
+- [ ] 2026-09-28 — Pendências da indexação: (1) agendamento mensal de `rfb:cnpj-indexavel-sync` (dia 16 03:00) e a linha no painel `bases-locais` estão em `AgendaCargas`/`PainelBasesLocais`/`routes/console.php` ainda não commitados por outra sessão — sem eles a lista não se renova; (2) cargas de sócios/contatos 2026-09 falharam por config cache VELHO (6 faixas/3 tentativas), não pela origem: a carga indexável de 28/09 baixou 6,4 GB com 2 conexões sem erro — basta rodar de novo; (3) `rfb_carga.iniciada_em` grava 3 h adiantado (timestamptz recebendo UTC naive); (4) dono cria Bing Webmaster, Perfil da Empresa no Google, LinkedIn/Instagram → entrar em `sameAs` ([detalhes](comercial/landing/README.md)).
+
 - [x] 2026-09-28 — Certidão TRF (CJF) por robô próprio NO AR para CPF e CNPJ (nó `rpa-cjf`, R$ 0 contra R$ 0,23), com resultado por TRF, reconsulta automática e a nova eleitoral ([doc](plataforma/rpa/cjf-certidao-unificada.md)).
 
 - [x] 2026-09-28 — Certidão MTE (débitos trabalhistas) direto no eProcesso NO AR para CPF e CNPJ, emitida na aba logada do login humano (gov.br pelo e-CNPJ + Turnstile invisível), R$ 0 contra R$ 0,275, sem fallback ([doc](plataforma/rpa/mte-certidao.md)).
