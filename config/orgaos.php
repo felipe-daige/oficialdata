@@ -714,6 +714,8 @@ return [
         'tcu_cnp' => 'tcu',
         'tcu_cni_inidoneo' => 'tcu',
         'tcu_cni_inabilitado' => 'tcu',
+        'tcu_contas_irregulares' => 'tcu',
+        'tcu_contas_irregulares_eleitoral' => 'tcu',
         'improbidade' => 'cnj',
         'cgu_cnc' => 'cgu',
         'cgu_cnc_agente_publico' => 'cgu',

@@ -154,6 +154,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TcuCnpFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TcuCniInidoneoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TcuCniInabilitadoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TcuContasIrregularesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TcuContasIrregularesEleitoralFonte,
             new \App\Services\Consultas\Fontes\Advocacia\BcbValoresReceberFonte,
             new \App\Services\Consultas\Fontes\Advocacia\InpiMarcasTitularFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ParticipacaoSocietariaFonte,

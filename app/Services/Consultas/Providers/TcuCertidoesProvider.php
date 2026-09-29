@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * TCU — API pública dos webservices de certidão, no lugar da revenda InfoSimples de
- * `certidao_tcu`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado` e (desde 2026-09-29) `tcu_cnp`.
+ * `certidao_tcu`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado` e (desde 2026-09-29) `tcu_cnp` — e das
+ * certidões de contas julgadas irregulares, que a revenda nem oferece.
  * Contrato medido AO VIVO em 2026-09-04, sem qualquer autenticação/chave:
  *
  *  - **Consolidada** (`tcu/consolidada-pj`): `GET
@@ -63,7 +64,9 @@ class TcuCertidoesProvider implements ConsultaProvider
         return match ($slug) {
             'tcu/consolidada-pj' => $this->consultarConsolidada($params),
             'tcu/cni' => $this->consultarCni($params),
-            'tcu/cnp' => $this->consultarCnp($params),
+            'tcu/cnp' => $this->consultarPelaEmissao(TcuCertidaoEmissor::PROCESSOS, $params),
+            'tcu/contas-irregulares' => $this->consultarPelaEmissao(TcuCertidaoEmissor::CONTAS_IRREGULARES, $params),
+            'tcu/contas-irregulares-eleitoral' => $this->consultarPelaEmissao(TcuCertidaoEmissor::CONTAS_IRREGULARES_ELEITORAL, $params, soCpf: true),
             default => $this->retry("slug fora do mapa do TCU: {$slug}"),
         };
     }
@@ -258,21 +261,25 @@ class TcuCertidoesProvider implements ConsultaProvider
     }
 
     /**
-     * Certidão de Processos (`tcu_cnp`) — só existe pela EMISSÃO: não há lista pública de
-     * "responsáveis em processos" para decidir o veredito antes, como no CNI. Então, ao contrário
-     * dele, emissão que falha aqui é `retry` sem cobrança — nunca `sucesso` sem certidão.
+     * Certidões que só existem pela EMISSÃO — processos (`tcu_cnp`) e contas julgadas irregulares
+     * (`tcu_contas_irregulares`, e a de fins eleitorais, só CPF): não há consulta prévia que decida
+     * o veredito, como a lista de responsáveis do CNI. Então, ao contrário dele, emissão que falha
+     * aqui é `retry` sem cobrança — nunca `sucesso` sem certidão.
+     *
+     * Contas irregulares medidas ao vivo em 2026-09-29 (R$ 0, 8–12 s): `NEGATIVA` no nosso CNPJ e
+     * CPF (inclusive a eleitoral) e `POSITIVA` na SISTAL, que está na lista pública do TCU.
      *
      * Medido ao vivo em 2026-09-29 (R$ 0, 7,5–9,7 s, quase tudo a prova de trabalho do Altcha):
      * `NEGATIVA` no nosso CNPJ e CPF; `POSITIVA_COM_EFEITO_NEGATIVA` na Petrobras ("consta como
      * responsável ou interessado em processos … nos quais não constam pendências", 965 processos,
      * PDF de 12 páginas com a lista — só os 100 primeiros).
      */
-    private function consultarCnp(array $params): RespostaProvider
+    private function consultarPelaEmissao(int $familia, array $params, bool $soCpf = false): RespostaProvider
     {
         $cnpj = preg_replace('/\D/', '', (string) ($params['cnpj'] ?? ''));
         $cpf = preg_replace('/\D/', '', (string) ($params['cpf'] ?? ''));
 
-        if (strlen($cnpj) === 14) {
+        if (strlen($cnpj) === 14 && ! $soCpf) {
             [$chave, $doc] = ['cnpj', $cnpj];
         } elseif (strlen($cpf) === 11) {
             [$chave, $doc] = ['cpf', $cpf];
@@ -283,10 +290,10 @@ class TcuCertidoesProvider implements ConsultaProvider
         $base = rtrim((string) config('consultas.providers.tcu_certidoes.base_url_cni'), '/');
         $timeout = (int) config('consultas.providers.tcu_certidoes.timeout', 30);
 
-        $certidao = $this->emissor->emitir(3, $chave, $doc, $base, $timeout);
+        $certidao = $this->emissor->emitir($familia, $chave, $doc, $base, $timeout);
 
         if ($certidao['codigo'] === null || $certidao['modelo'] === null) {
-            return $this->retry('emissão da certidão de processos: '.($certidao['erro'] ?? 'sem modelo'));
+            return $this->retry("emissão da certidão (família {$familia}): ".($certidao['erro'] ?? 'sem modelo'));
         }
 
         return new RespostaProvider(

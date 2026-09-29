@@ -189,6 +189,8 @@ class ResultadoDetalhePresenter
         'tcu_cnp',
         'tcu_cni_inidoneo',
         'tcu_cni_inabilitado',
+        'tcu_contas_irregulares',
+        'tcu_contas_irregulares_eleitoral',
         'improbidade',
         'cgu_cnc',
         'cgu_cnc_agente_publico',
@@ -598,6 +600,8 @@ class ResultadoDetalhePresenter
         'tcu_cnp' => 'TCU-CNP',
         'tcu_cni_inidoneo' => 'TCU-INID',
         'tcu_cni_inabilitado' => 'TCU-INAB',
+        'tcu_contas_irregulares' => 'TCU-CJI',
+        'tcu_contas_irregulares_eleitoral' => 'TCU-ELEIT',
         'improbidade' => 'IMPR',
         'cgu_cnc' => 'CGU-CNC',
         'cgu_cnc_agente_publico' => 'CGU-AGP',
@@ -841,6 +845,8 @@ class ResultadoDetalhePresenter
         'tcu_cnp' => 'O Tribunal de Contas da União (TCU)',
         'tcu_cni_inidoneo' => 'O Tribunal de Contas da União (TCU)',
         'tcu_cni_inabilitado' => 'O Tribunal de Contas da União (TCU)',
+        'tcu_contas_irregulares' => 'O Tribunal de Contas da União (TCU)',
+        'tcu_contas_irregulares_eleitoral' => 'O Tribunal de Contas da União (TCU)',
         // Quem emite a certidão de inteiro teor é o CARTÓRIO, não um tribunal — o ONR só é o portal
         // por onde ela é pedida. Sem esta linha, o registro canônico ficava sem órgão e o aviso de
         // "origem fora do ar" dizia "o órgão oficial responsável".

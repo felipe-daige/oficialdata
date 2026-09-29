@@ -520,6 +520,10 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // na aba logada do login humano. Provado com emissões reais PF e PJ, negativa e positiva —
         // ver docs/plataforma/rpa/mte-certidao.md. Não é card: a vitrine segue com a vendida.
         'mte_certidao_debitos_direta',
+        // TCU (2026-09-29): contas julgadas irregulares e o recorte eleitoral, fontes NOVAS pelo
+        // portal do TCU (R$ 0), provadas ao vivo com negativa e positiva.
+        'tcu_contas_irregulares',
+        'tcu_contas_irregulares_eleitoral',
     ];
 
     expect(config('advocacia.fontes_publicas_liberadas'))->toEqualCanonicalizing($liberadas);

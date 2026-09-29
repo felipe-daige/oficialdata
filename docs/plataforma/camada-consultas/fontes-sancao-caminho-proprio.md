@@ -434,3 +434,12 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
   catálogo InfoSimples estão cobertas. Sem par na revenda e ainda não vendidas: certidão de
   **contas julgadas irregulares** (`/certidoes/contas-julgadas-irregulares/{pessoa-*}` e a versão
   eleitoral) — mesmo portal, candidata a fonte NOVA.
+- **2026-09-29** — **Catálogo do TCU completo: +2 fontes NOVAS**, sem par na revenda —
+  `tcu_contas_irregulares` (contas julgadas irregulares, PF/PJ) e `tcu_contas_irregulares_eleitoral`
+  (recorte enviado à Justiça Eleitoral, só CPF). Mesmo portal/Altcha; a emissão é o veredito.
+  🔴 Emissão e download têm nomes DIFERENTES (`contas-julgadas-irregulares…` emite,
+  `contas-irregulares/{codigo}` baixa) — `TcuCertidaoEmissor` virou tabela de famílias. Base comum
+  `TcuCertidaoEmitidaFonteBase` (CNP também). Ao vivo, R$ 0, 8–10 s: SISTAL (na lista pública)
+  `POSITIVA` → Irregular; nosso CPF/CNPJ `NEGATIVA` nas duas. Preço R$ 1,00 (padrão das irmãs),
+  grupo Integridade, liberadas em `$fontesPublicasValidadas`. Fora: certidões AVULSAS (emitidas
+  por servidor do TCU, rota autenticada — não é consulta). 8 testes (`TcuContasIrregularesTest`).

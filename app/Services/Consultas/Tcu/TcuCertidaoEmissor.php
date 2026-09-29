@@ -34,37 +34,52 @@ use Illuminate\Support\Facades\Log;
  */
 class TcuCertidaoEmissor
 {
-    /** `tipo_relacao` da fonte → caminho da família de certidão no portal. */
-    private const CAMINHO = [
-        1 => 'licitantes-inidoneos',
-        2 => 'inabilitados',
-        // Certidão de Processos (`tcu_cnp`, 2026-09-29) — mesmo contrato do inidôneo, com rota
-        // por tipo de pessoa. Não tem `tipo_relacao` na revenda; o número é só nosso.
-        3 => 'processos',
+    /**
+     * Família de certidão no portal, por número nosso (1 e 2 são o `tipo_relacao` da revenda).
+     *
+     * - `emite`: caminho do POST de emissão;
+     * - `baixa`: família do download — ⚠️ nas contas irregulares o nome é OUTRO
+     *   (`contas-julgadas-irregulares…` emite, `contas-irregulares/{codigo}` baixa: medido no bundle
+     *   do portal e ao vivo em 2026-09-29);
+     * - `por_pessoa`: a rota de emissão termina em `/pessoa-juridica` ou `/pessoa-fisica`;
+     * - `so_cpf`: cadastro de PESSOA — CNPJ devolveria 4xx, então nem gasta o PoW.
+     */
+    private const FAMILIAS = [
+        1 => ['emite' => 'licitantes-inidoneos', 'baixa' => 'licitantes-inidoneos', 'por_pessoa' => true, 'so_cpf' => false],
+        2 => ['emite' => 'inabilitados', 'baixa' => 'inabilitados', 'por_pessoa' => false, 'so_cpf' => true],
+        // Certidão de Processos (`tcu_cnp`, 2026-09-29).
+        3 => ['emite' => 'processos', 'baixa' => 'processos', 'por_pessoa' => true, 'so_cpf' => false],
+        // Contas julgadas irregulares (`tcu_contas_irregulares`, 2026-09-29).
+        4 => ['emite' => 'contas-julgadas-irregulares', 'baixa' => 'contas-irregulares', 'por_pessoa' => true, 'so_cpf' => false],
+        // A mesma, para fins eleitorais (`tcu_contas_irregulares_eleitoral`, 2026-09-29).
+        5 => ['emite' => 'contas-julgadas-irregulares-com-implicacoes-eleitorais', 'baixa' => 'contas-irregulares', 'por_pessoa' => false, 'so_cpf' => true],
     ];
 
-    /** Famílias cuja rota de emissão termina em `/pessoa-juridica` ou `/pessoa-fisica`. */
-    private const POR_TIPO_DE_PESSOA = [1, 3];
+    public const PROCESSOS = 3;
+
+    public const CONTAS_IRREGULARES = 4;
+
+    public const CONTAS_IRREGULARES_ELEITORAL = 5;
 
     public function __construct(private AltchaPow $pow = new AltchaPow) {}
 
     /**
-     * @param  int  $tipoRelacao  1 = licitantes inidôneos · 2 = responsáveis inabilitados · 3 = processos
+     * @param  int  $tipoRelacao  chave de {@see self::FAMILIAS} (1 inidôneos · 2 inabilitados · 3 processos · 4 contas irregulares · 5 contas irregulares p/ fins eleitorais)
      * @param  string  $chaveDoc  `cpf` ou `cnpj` (como a fonte resolveu o alvo)
      * @return array{codigo: ?string, emissao: ?string, validade: ?string, modelo: ?string, pdf_base64: ?string, erro: ?string}
      */
     public function emitir(int $tipoRelacao, string $chaveDoc, string $doc, string $base, int $timeout): array
     {
-        $familia = self::CAMINHO[$tipoRelacao] ?? null;
+        $familia = self::FAMILIAS[$tipoRelacao] ?? null;
 
         if ($familia === null) {
             return $this->falha("tipo_relacao sem certidão no portal: {$tipoRelacao}");
         }
 
-        // Inabilitados é cadastro de PESSOA (responsável), e o portal só expõe a rota de CPF.
+        // Cadastro de PESSOA (inabilitados, fins eleitorais): o portal só expõe a rota de CPF.
         // Pedir com CNPJ devolveria 4xx — melhor não gastar o PoW.
-        if ($tipoRelacao === 2 && $chaveDoc !== 'cpf') {
-            return $this->falha('certidão de inabilitados só existe para CPF');
+        if ($familia['so_cpf'] && $chaveDoc !== 'cpf') {
+            return $this->falha("certidão {$familia['emite']} só existe para CPF");
         }
 
         $base = rtrim($base, '/');
@@ -88,9 +103,9 @@ class TcuCertidaoEmissor
             return $this->falha('prova de trabalho do captcha não fechou no orçamento');
         }
 
-        $url = in_array($tipoRelacao, self::POR_TIPO_DE_PESSOA, true)
-            ? "{$base}/certidoes/{$familia}/".($chaveDoc === 'cnpj' ? 'pessoa-juridica' : 'pessoa-fisica')
-            : "{$base}/certidoes/{$familia}";
+        $url = $familia['por_pessoa']
+            ? "{$base}/certidoes/{$familia['emite']}/".($chaveDoc === 'cnpj' ? 'pessoa-juridica' : 'pessoa-fisica')
+            : "{$base}/certidoes/{$familia['emite']}";
 
         try {
             $emissao = Http::timeout($timeout)->acceptJson()->asJson()->post($url, [
@@ -124,7 +139,7 @@ class TcuCertidaoEmissor
         ];
 
         try {
-            $pdf = Http::timeout($timeout)->get("{$base}/certidoes/{$familia}/{$codigo}", ['download' => 'true']);
+            $pdf = Http::timeout($timeout)->get("{$base}/certidoes/{$familia['baixa']}/{$codigo}", ['download' => 'true']);
         } catch (\Throwable $e) {
             $resultado['erro'] = 'download inalcançável: '.$e->getMessage();
 

@@ -4,6 +4,11 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // TCU — contas julgadas irregulares (PF/PJ) e o recorte eleitoral (só CPF), fontes NOVAS sem
+    // par na revenda. Portal público do TCU, R$ 0 de provedor, medido ao vivo em 2026-09-29
+    // (negativas no nosso CNPJ/CPF, positiva na SISTAL, que consta da lista pública).
+    'tcu_contas_irregulares',
+    'tcu_contas_irregulares_eleitoral',
     // CETESB — Certidão Negativa de Débitos Financeiros (A28/A94 do Anexo III). Contrato MEDIDO em
     // 2026-09-09 (R$ 0) na página do serviço no SIGAM: 4 UFESP, requerente obrigatoriamente PESSOA
     // FÍSICA, busca pelo CNPJ base, autenticidade pública.
@@ -1812,6 +1817,8 @@ return [
         'tcu_cnp' => 'federal',
         'tcu_cni_inidoneo' => 'federal',
         'tcu_cni_inabilitado' => 'federal',
+        'tcu_contas_irregulares' => 'federal',
+        'tcu_contas_irregulares_eleitoral' => 'federal',
         'improbidade' => 'federal',
         'cgu_cnc' => 'federal',
         'cgu_cnc_agente_publico' => 'federal',
@@ -2452,6 +2459,16 @@ return [
         'tcu_cni_inabilitado' => [
             'tipos_pessoa' => ['PF'],
             'descricao' => 'Relação de inabilitados do TCU (tipo de relação 2).',
+        ],
+        'tcu_contas_irregulares' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão do TCU que diz se a pessoa ou empresa teve contas julgadas irregulares '
+                .'pelo Tribunal, com o PDF oficial e código de controle.',
+        ],
+        'tcu_contas_irregulares_eleitoral' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Contas julgadas irregulares com implicação eleitoral: o recorte que o TCU envia à '
+                .'Justiça Eleitoral, base da inelegibilidade. Só CPF.',
         ],
         'bcb_valores_receber' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -7368,6 +7385,8 @@ return [
         'leniencia' => 'acordo de leniencia delacao corrupcao cgu',
         'improbidade' => 'improbidade administrativa condenacao cnj agente publico',
         'certidao_tcu' => 'licitacao inidoneo inabilitado tribunal de contas',
+        'tcu_contas_irregulares' => 'contas irregulares julgadas tcu tribunal de contas gestor recurso publico',
+        'tcu_contas_irregulares_eleitoral' => 'contas irregulares eleitoral inelegivel inelegibilidade candidato tcu tribunal de contas',
         'tce_sp_apenados' => 'licitacao apenado inidoneo tribunal de contas sao paulo',
 
         // Pessoa e identificação — o grupo em que a busca por palavra rende mais.
@@ -7525,6 +7544,7 @@ return [
             'label' => 'Integridade e sanções',
             'fontes' => [
                 'certidao_tcu', 'tcu_cnp', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado',
+                'tcu_contas_irregulares', 'tcu_contas_irregulares_eleitoral',
                 'improbidade', 'cgu_cnc', 'cgu_cnc_agente_publico', 'ceis', 'cnep', 'cepim',
                 'leniencia', 'ceaf', 'tce_sp_apenados', 'sit_trabalho_escravo',
                 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks',
