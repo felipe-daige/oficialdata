@@ -275,6 +275,14 @@ ordenada por capital social com desempate por CNPJ; ficam as `rfb.cnpj_indexavel
 (padrão 100 mil). `lastmod` = fim da carga publicada. A carga baixa `Empresas*.zip` (~1,3 GB) e
 `Estabelecimentos*.zip` (~5,3 GB) um por vez, apagando cada zip; a view só troca no fim.
 
+**Primeira carga (2026-09-28, competência 2026-09):** 100.000 CNPJs publicados, 20 zips, 6.447 MB,
+43 min (`rfb_carga` id 12). Elegíveis em `Empresas*`: ~7,5 milhões; matrizes ativas em
+`Estabelecimentos*`: ~26,9 milhões. A 100.000ª tem R$ 5,6 milhões de capital — o critério equivale
+a "empresa ativa com capital ≥ R$ 5,6 mi". ⚠️ **Capital social é declaratório e tem lixo:** o topo
+da lista é de empresas obscuras com capital absurdo (a 3ª declara R$ 450.980.480.001,12, os
+próprios dígitos do CNPJ). Não afeta o sitemap — a ordem não importa, só quem entra, e o lixo é
+uma fração pequena —, mas **não usar `posicao` como ranking de relevância** em nenhuma tela.
+
 **Por que a página continua lendo a minhareceita** (e não a base local): a base `rfb` não tem regime
 tributário, CNAEs secundários nem endereço, e reconstruir o dossiê inteiro offline é outro projeto.
 O que protege a origem é o **orçamento de robôs**: cada robô que chega a um CNPJ fora do cache gasta
