@@ -165,3 +165,83 @@ it('pelo ProcessarConsultaJob: as duas rodam, gravam e arquivam o PDF do TCU', f
         ->toHaveCount(2);
     Http::assertNotSent(fn ($req) => str_contains($req->url(), 'infosimples'));
 });
+
+// ---------------------------------------------------------------------------------------------
+// Positiva mostra OS PROCESSOS (lote 795): a lista pública do TCU filtrada pelo documento
+// ---------------------------------------------------------------------------------------------
+
+function itemContasIrregulares(string $registro = '01.785.999/0001-94', array $extra = []): array
+{
+    return $extra + [
+        'numeroProcessoFormatado' => '015.398/2002-5', 'nome' => 'SISTAL', 'tipoRegistro' => 'CNPJ',
+        'numeroRegistro' => $registro, 'municipio' => 'SAO PAULO', 'uf' => 'SP',
+        'dataTransitoEmJulgado' => '10/12/2010', 'numeroAcordaoFormatado' => '1386/2010-PL',
+        'linkAcompanhamentoProcesso' => 'https://conecta-tcu.apps.tcu.gov.br/tvp/3761856',
+    ];
+}
+
+function fakeCjiPositiva(array $elementos, int $httpLista = 200): void
+{
+    Http::fake([
+        TCU_CJI_BASE.'/captcha' => Http::response(desafioAltchaCji(), 200),
+        TCU_CJI_BASE.'/certidoes/contas-julgadas-irregulares*' => Http::response(cjiEmitida('POSITIVA', 'EULI20260929003703'), 200),
+        TCU_CJI_BASE.'/certidoes/contas-irregulares/*' => Http::response('%PDF-1.7 contas', 200),
+        TCU_CJI_BASE.'/eleicoes/ultimoAno' => Http::response(['ano' => 2026], 200),
+        TCU_CJI_BASE.'/responsaveis-*' => Http::response(['totalElementos' => count($elementos), 'elementos' => $elementos], $httpLista),
+    ]);
+}
+
+it('positiva: traz os processos da lista pública, filtrada pelo documento do alvo', function () {
+    fakeCjiPositiva([itemContasIrregulares()]);
+
+    $r = (new TcuCertidoesProvider)->consultar('tcu/contas-irregulares', ['cnpj' => '01785999000194']);
+    $bloco = (new TcuContasIrregularesFonte)->normalizar($r->raw, $r->status)['tcu_contas_irregulares'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['total_processos'])->toBe(1)
+        ->and($bloco['registros'][0])->toMatchArray([
+            'processo' => '015.398/2002-5', 'acordao' => '1386/2010-PL',
+            'data_transito_julgado' => '10/12/2010', 'municipio' => 'SAO PAULO', 'uf' => 'SP',
+        ]);
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), '/responsaveis-contas-irregulares-com-paginacao')
+        && $req['cnpj'] === '01785999000194');
+});
+
+it('fins eleitorais: lista do ano de eleição que o TCU publica, com a data final do efeito', function () {
+    fakeCjiPositiva([itemContasIrregulares('599.981.481-20', ['dataFinalFinsEleitorais' => '09/05/2032'])]);
+
+    $r = (new TcuCertidoesProvider)->consultar('tcu/contas-irregulares-eleitoral', ['cpf' => '59998148120']);
+    $bloco = (new TcuContasIrregularesEleitoralFonte)->normalizar($r->raw, $r->status)['tcu_contas_irregulares_eleitoral'];
+
+    expect($bloco['registros'][0]['efeito_eleitoral_ate'])->toBe('09/05/2032');
+    Http::assertSent(fn ($req) => str_contains($req->url(), '/responsaveis-fins-eleitorais-com-paginacao')
+        && str_contains($req->url(), 'anoEleicao=2026') && $req['cpf'] === '59998148120');
+});
+
+it('🔴 registro de OUTRO documento é descartado — filtro ignorado traria a lista nacional', function () {
+    fakeCjiPositiva([itemContasIrregulares(), itemContasIrregulares('05.468.317/0001-70')]);
+
+    $r = (new TcuCertidoesProvider)->consultar('tcu/contas-irregulares', ['cnpj' => '01785999000194']);
+
+    expect($r->raw['data'][0]['processos'])->toHaveCount(1)
+        ->and($r->raw['data'][0]['processos'][0]['processo'])->toBe('015.398/2002-5');
+});
+
+it('lista que falha não muda o veredito — a certidão já foi emitida', function () {
+    fakeCjiPositiva([], 500);
+
+    $r = (new TcuCertidoesProvider)->consultar('tcu/contas-irregulares', ['cnpj' => '01785999000194']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['modelo_certidao'])->toBe('POSITIVA')
+        ->and($r->raw['data'][0]['processos'])->toBeNull();
+});
+
+it('negativa nem consulta a lista', function () {
+    fakeCji(cjiEmitida());
+
+    (new TcuCertidoesProvider)->consultar('tcu/contas-irregulares', ['cnpj' => '63112970000107']);
+
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), '/responsaveis-'));
+});

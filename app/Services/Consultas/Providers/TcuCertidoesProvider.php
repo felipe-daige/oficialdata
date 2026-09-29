@@ -296,8 +296,15 @@ class TcuCertidoesProvider implements ConsultaProvider
             return $this->retry("emissão da certidão (família {$familia}): ".($certidao['erro'] ?? 'sem modelo'));
         }
 
+        // Positiva mostra OS PROCESSOS (pedido do lote 795): a certidão só os traz no PDF. Só as
+        // contas irregulares têm lista pública filtrável; processos (CNP) não tem.
+        $processos = $certidao['modelo'] !== 'NEGATIVA' && isset(self::LISTA_RESPONSAVEIS[$familia])
+            ? $this->processosDaLista($familia, $chave, $doc, $base, $timeout)
+            : null;
+
         return new RespostaProvider(
             'sucesso', 200, ['data' => [[
+                'processos' => $processos,
                 'modelo_certidao' => $certidao['modelo'],
                 'conseguiu_emitir_certidao_negativa' => $certidao['modelo'] === 'NEGATIVA',
                 'nome' => $certidao['nome'] ?? null,
@@ -309,6 +316,65 @@ class TcuCertidoesProvider implements ConsultaProvider
             ]]], null,
             billable: false, price: 0.0,
         );
+    }
+
+    /** Família de certidão → lista pública de responsáveis que a sustenta (filtrável por documento). */
+    private const LISTA_RESPONSAVEIS = [
+        TcuCertidaoEmissor::CONTAS_IRREGULARES => 'responsaveis-contas-irregulares-com-paginacao',
+        TcuCertidaoEmissor::CONTAS_IRREGULARES_ELEITORAL => 'responsaveis-fins-eleitorais-com-paginacao',
+    ];
+
+    /**
+     * Os processos por trás de uma certidão positiva, lidos da lista pública do TCU filtrada pelo
+     * documento (`{cnpj|cpf}` em dígitos — medido em 2026-09-29: SISTAL = 1, alvo limpo = 0). A
+     * eleitoral exige `anoEleicao`, que o próprio portal publica em `/eleicoes/ultimoAno`.
+     *
+     * 🔴 Sem filtro a origem devolve a lista NACIONAL (47.886 registros): por isso todo item cujo
+     * `numeroRegistro` não é o documento do alvo é DESCARTADO — filtro ignorado nunca vira
+     * "processos do cliente". Best-effort: falhar devolve `null` e o veredito (que veio da
+     * emissão) não muda.
+     *
+     * @return list<array<string, ?string>>|null
+     */
+    private function processosDaLista(int $familia, string $chave, string $doc, string $base, int $timeout): ?array
+    {
+        try {
+            $query = ['paginaAtual' => 1, 'tamanhoPagina' => 100];
+
+            if ($familia === TcuCertidaoEmissor::CONTAS_IRREGULARES_ELEITORAL) {
+                $ano = Http::timeout($timeout)->acceptJson()->get("{$base}/eleicoes/ultimoAno")->json('ano');
+                if (! is_numeric($ano)) {
+                    return null;
+                }
+                $query['anoEleicao'] = (int) $ano;
+            }
+
+            $resp = Http::timeout($timeout)->acceptJson()->asJson()
+                ->post("{$base}/".self::LISTA_RESPONSAVEIS[$familia].'?'.http_build_query($query), [$chave => $doc]);
+        } catch (\Throwable $e) {
+            Log::warning('tcu: lista de responsáveis inalcançável', ['erro' => $e->getMessage()]);
+
+            return null;
+        }
+
+        $elementos = $resp->successful() ? $resp->json('elementos') : null;
+        if (! is_array($elementos)) {
+            Log::warning('tcu: lista de responsáveis sem elementos', ['http' => $resp->status()]);
+
+            return null;
+        }
+
+        $doAlvo = array_filter($elementos, fn ($i) => is_array($i)
+            && preg_replace('/\D/', '', (string) ($i['numeroRegistro'] ?? '')) === $doc);
+
+        return array_values(array_map(fn (array $i) => array_filter([
+            'processo' => $i['numeroProcessoFormatado'] ?? null,
+            'acordao' => $i['numeroAcordaoFormatado'] ?? null,
+            'data_transito_julgado' => $i['dataTransitoEmJulgado'] ?? null,
+            'efeito_eleitoral_ate' => $i['dataFinalFinsEleitorais'] ?? null,
+            'municipio' => $i['municipio'] ?? null,
+            'uf' => $i['uf'] ?? null,
+        ], fn ($v) => $v !== null), $doAlvo));
     }
 
     private function dataBrParaIso(?string $data): ?string

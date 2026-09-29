@@ -443,3 +443,10 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
   `POSITIVA` → Irregular; nosso CPF/CNPJ `NEGATIVA` nas duas. Preço R$ 1,00 (padrão das irmãs),
   grupo Integridade, liberadas em `$fontesPublicasValidadas`. Fora: certidões AVULSAS (emitidas
   por servidor do TCU, rota autenticada — não é consulta). 8 testes (`TcuContasIrregularesTest`).
+- **2026-09-29** — Positiva das contas irregulares mostra OS PROCESSOS (pedido do lote 795): a
+  lista pública `responsaveis-contas-irregulares-com-paginacao` (e a `…fins-eleitorais…`, com
+  `anoEleicao` de `/eleicoes/ultimoAno`) filtra pelo `{cnpj|cpf}` em dígitos — SISTAL = 1, alvo
+  limpo = 0. 🔴 Sem filtro ela devolve a lista NACIONAL (47.886): item de outro documento é
+  descartado. Best-effort (falha = sem lista, veredito intacto). Card: processo, acórdão,
+  trânsito em julgado, município/UF e, na eleitoral, "Efeito eleitoral até". A CNP não tem lista
+  pública — os processos dela seguem só no PDF oficial.

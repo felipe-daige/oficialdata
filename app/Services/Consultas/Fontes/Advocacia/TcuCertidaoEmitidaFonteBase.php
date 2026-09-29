@@ -61,16 +61,25 @@ abstract class TcuCertidaoEmitidaFonteBase extends FonteCertidaoInfoSimples impl
             'requerente' => $data['requerente'] ?? null,
             'nome' => $data['nome'] ?? null,
             'mensagem' => $data['mensagem'] ?? null,
+            // Os processos da positiva (contas irregulares), lidos da lista pública do TCU. Mesma
+            // chave que o card de lista e o comprovante sintético leem.
+            'registros' => array_slice(is_array($data['processos'] ?? null) ? $data['processos'] : [], 0, 50),
+            'total_processos' => is_array($data['processos'] ?? null) ? count($data['processos']) : null,
             // A certidão do próprio TCU (caminho nativo). O job arquiva os bytes e tira a chave do
             // bloco; nula, a revenda traz `site_receipt` ou o comprovante sintético cobre.
             'comprovante_bytes_base64' => $data['certidao_pdf_base64'] ?? null,
         ];
     }
 
-    /** A origem não devolve tabela: o comprovante sintético (só sem PDF) sai sem linhas. */
+    /** Colunas do comprovante sintético (só sai sem o PDF do TCU) — uma linha por processo. */
     public function colunasComprovante(): array
     {
-        return [];
+        return [
+            'processo' => 'Processo',
+            'acordao' => 'Acórdão',
+            'data_transito_julgado' => 'Trânsito em julgado',
+            'efeito_eleitoral_ate' => 'Efeito eleitoral até',
+        ];
     }
 
     private function statusDoModelo(array $data): ?string
