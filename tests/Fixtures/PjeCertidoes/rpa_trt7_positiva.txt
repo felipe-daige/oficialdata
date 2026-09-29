@@ -1,0 +1,180 @@
+Poder Judiciário
+ Tribunal Regional do Trabalho da 7ª Região
+
+ CERTIDÃO DE AÇÕES TRABALHISTAS NOS PROCESSOS FÍSICOS
+
+CERTIDÃO Nº: 61677
+CÓDIGO DE VALIDAÇÃO: CA78785780
+DATA EMISSÃO: 29/09/2026 01:32:12
+VALIDA ATÉ: 29/10/2026 01:32:12 (30 DIAS)
+
+Certifica-se, conforme pesquisa nos Sistemas de Administração Processual Físicos de 1º e 2º Instâncias (SPT-1 e SPT-2), que
+até a presente data, HÁ 3205 processo(s) tramitando, arquivados provisoriamente ou arquivados com dívida, em que a
+pessoa jurídica, inscrito(a) no CNPJ sob o nº 00.000.000/0001-91 figura no polo passivo processual.
+
+OBSERVAÇÕES:
+
+1. Por problemas técnicos, esta certidão não contempla os débitos registrados no Banco Nacional de Devedores Trabalhistas
+(BNDT), que podem ser consultados no sítio eletrônico do Tribunal Superior do Trabalho (TST) disponível em:
+http://tst.jus.br/certidao.
+2. A pesquisa nos Sistemas de Administração Processual Físicos de 1ª e 2ª Instâncias (SPT-1 e SPT-2) é realizada pelo CPF ou
+CNPJ registrado na Secretaria da Receita Federal do Brasil, sendo opcional, consulta adicional pela exata grafia do nome
+informado pelo requerente.
+3. No caso em que o requerente seja pessoa jurídica, a consulta é feita em relação a todos os seus estabelecimentos, agências ou
+filiais.
+4. A busca empreendida contempla somente em processos físicos com as seguintes classes processuais:
+1º Grau - Execução Fiscal, Ação Trabalhista - Rito Sumário, Ação Trabalhista - Rito Sumaríssimo, Ação Trabalhista - Rito
+Ordinário, Petição, Carta Precatória, Monitória, Ação Civil Coletiva, Ação Civil Pública, Ação de Cumprimento, Execução de
+Título Extrajudicial, Execução de Termo de Ajuste de Conduta, Execução de Termo de Conciliação de CCP, Execução de
+Certidão de Crédito Judicial;
+2º Grau - Arguição de Inconstitucionalidade, Mandado de Segurança Coletivo, Mandado de Segurança, Habeas Data, Suspensão
+de Liminar ou Antecipação de Tutela, Contraprotesto Judicial, Arresto, Atentado, Busca e Apreensão, Caução, Cautelar
+Inominada, Protesto, Habeas Corpus, Embargos de Terceiro, Ação Rescisória, Ação Anulatória de Cláusulas Convencionais,
+Dissídio Coletivo, Dissídio Coletivo de Greve.
+5. Casos de HOMÔNIMOS: nas certidões em que houver lista de processos que não associa número de CPF/CNPJ ao nome do
+requerente e ao número de um processo, cabe ao interessado dirigir-se à unidade judiciária mais próxima para dirimir a dúvida.
+6. Os dados constantes desta certidão são buscados na base de dados de processos a partir de 10/05/1967.
+
+ # PROCESSO NOME CPF/CNPJ STATUS
+
+ 0001647- 00.000.000/0001- EM
+ 1 BANCO DO BRASIL S/A
+ 63.2012.5.07.0010 91 ANDAMENTO
+
+ 0058100- PESSOA FISICA EM
+ 2 000.000.000-00
+ PESSOA FISICA ANDAMENTO
+# PROCESSO NOME CPF/CNPJ STATUS
+
+ 57.2007.5.07.0009
+
+ 0124600- EM
+3 PESSOA FISICA 000.000.000-00
+ 13.2004.5.07.0009 ANDAMENTO
+
+ 0124600- EM
+4 PESSOA FISICA 000.000.000-00
+ 13.2004.5.07.0009 ANDAMENTO
+
+ 0092100- PESSOA FISICA EM
+5 000.000.000-00
+ 82.2004.5.07.0011 ANDAMENTO
+
+ 0193500- PESSOA FISICA EM
+6 000.000.000-00
+ 62.2001.5.07.0006 ANDAMENTO
+
+ 0204600- 00.000.000/0000- ARQUIVADO
+7 TUTTO MASSAS
+ 59.1997.5.07.0004 00 NA VARA
+
+ 0123200- 00.000.000/0001- EM
+8 BANCO DO BRASIL S.A.
+ 05.1997.5.07.0010 91 ANDAMENTO
+
+ 0015700- 00.000.000/0000- ARQUIVADO
+9 SCORPION SERV.DE LIMPEZA
+ 92.1997.5.07.0004 00 NA VARA
+
+ 0212300- MAR BLU IND. E COM. DE CONFEC. 00.000.000/0000- ARQUIVADO
+10
+ 23.1996.5.07.0004 DA MODA 00 NA VARA
+
+ 0190400- 00.000.000/0000- ARQUIVADO
+11 CAJUVITA INDUSTRIAL LTDA
+ 66.1996.5.07.0009 00 NA VARA
+
+ DER-DEPATAMENTO DE
+ 0259900- 00.000.000/0000- EM
+12 EDIFICAÇÕES E RODOVIAS
+ 85.1992.5.07.0002 00 ANDAMENTO
+ (ANTIGO DERT)
+
+ 0125900- PROCURADORIA GERAL DO 00.000.000/0000- EM
+13
+ 42.1992.5.07.0005 ESTADO (CEPA) 00 ANDAMENTO
+
+ 0123100- 00.000.000/0000- EM
+14 CIA DE ELETRICIDADE DO CEARA
+ 26.1987.5.07.0002 00 ANDAMENTO
+
+ 0101800- BRASIL OITICICA S/A-MASSA 00.000.000/0000- ARQUIVADO
+15
+ 05.1987.5.07.0003 FALIDA 00 NA VARA
+# PROCESSO NOME CPF/CNPJ STATUS
+
+ 0025100- COMP. DE ELETRICIDADE DO 00.000.000/0000- EM
+16
+ 88.1987.5.07.0002 CEARA E OUTROS 00 ANDAMENTO
+
+ 0103400- BANCO BAMERINDUS DO BRASIL 00.000.000/0000- EM
+17
+ 04.1986.5.07.0001 S/A 00 ANDAMENTO
+
+ 0001753- PESSOA FISICA ARQUIVADO
+18 000.000.000-00
+ 49.2012.5.07.0002 PESSOA FISICA FÓRUM
+
+ 0001038- ARQUIVADO
+19 PESSOA FISICA 000.000.000-00
+ 07.2012.5.07.0002 FÓRUM
+
+ 0000497- ARQUIVADO
+20 PESSOA FISICA 000.000.000-00
+ 71.2012.5.07.0002 FÓRUM
+
+ 0001743- PESSOA FISICA ARQUIVADO
+21 000.000.000-00
+ 39.2011.5.07.0002 SILVEIRA FÓRUM
+
+ 0001587- PESSOA FISICA ARQUIVADO
+22 000.000.000-00
+ 51.2011.5.07.0002 CRUZ FÓRUM
+
+ 0001281- ARQUIVADO
+23 PESSOA FISICA 000.000.000-00
+ 82.2011.5.07.0002 FÓRUM
+
+ 0001059- ARQUIVADO
+24 PESSOA FISICA 000.000.000-00
+ 17.2011.5.07.0002 FÓRUM
+
+ 0000924- PESSOA FISICA ARQUIVADO
+25 000.000.000-00
+ 05.2011.5.07.0002 FILHO FÓRUM
+
+ 0000832- PESSOA FISICA ARQUIVADO
+26 000.000.000-00
+ 27.2011.5.07.0002 LIMA FÓRUM
+
+ 0000832- PESSOA FISICA ARQUIVADO
+27 000.000.000-00
+ 27.2011.5.07.0002 CARVALHO FÓRUM
+
+ 0000577- ARQUIVADO
+28 PESSOA FISICA 000.000.000-00
+ 69.2011.5.07.0002 FÓRUM
+
+ 0000146- ARQUIVADO
+29 PESSOA FISICA 000.000.000-00
+ 35.2011.5.07.0002 FÓRUM
+ 0073300- MUNIC. DE FORTALEZA (SEC. 00.000.000/0000- ARQUIVADO
+3203
+ 49.1989.5.07.0005 SAUDE MUNCIPIO 00 FÓRUM
+
+ 0117400- IND. DE COMPONENTES NEO LIFE 00.000.000/0000- ARQUIVADO
+3204
+ 32.1988.5.07.0003 DA A. LTDA 00 TRT
+
+ 0113800- 00.000.000/0001-
+3205 BANCO DO BRASIL S.A. ARQUIVADO
+ 11.2008.5.07.0000 91
+ 
+Para validar, utilize o link abaixo:
+
+ https://servicos.trt7.jus.br/processos_fisicos/certidao-acoes-trabalhistas?hash=fea8e18f127c70a31b30146ec6e425df5248cce0
+
+ Página 1 de 1
+
+Tribunal Regional do Trabalho 7ª Região.
+Av. Santos Dumont, 3384 - Aldeota - Cep. 60150.162 - Fortaleza/CE - Fone (85) 3388.9400 (85) 3388.9300

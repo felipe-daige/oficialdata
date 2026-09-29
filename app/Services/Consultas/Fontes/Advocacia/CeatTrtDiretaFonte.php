@@ -51,12 +51,24 @@ class CeatTrtDiretaFonte extends CeatDigitalTrtDiretaFonte
             && in_array(strlen($documento), [11, 14], true)
             && CeatDiretaProvider::pronta($trt)
             // O sistema do TRT2 pesquisa pelo documento E pelo nome — sem nome, não há pedido.
-            && (CeatDiretaProvider::estrategia($trt) !== 'trt2' || $this->nomeDoAlvo($alvo) !== '');
+            && (CeatDiretaProvider::estrategia($trt) !== 'trt2' || $this->nomeDoAlvo($alvo) !== '')
+            // O TRT18 exige o REQUERENTE (dono da conta, `SolicitanteConta`) — nunca inventado.
+            && ($trt !== 18 || $this->temRequerente($alvo));
     }
 
     public function params(array $alvo): array
     {
-        return parent::params($alvo) + ['nome' => $this->nomeDoAlvo($alvo)];
+        return parent::params($alvo) + [
+            'nome' => $this->nomeDoAlvo($alvo),
+            'nome_solicitante' => trim((string) ($alvo['nome_solicitante'] ?? '')),
+            'cpf_solicitante' => preg_replace('/\D/', '', (string) ($alvo['cpf_solicitante'] ?? '')),
+        ];
+    }
+
+    private function temRequerente(array $alvo): bool
+    {
+        return trim((string) ($alvo['nome_solicitante'] ?? '')) !== ''
+            && strlen((string) preg_replace('/\D/', '', (string) ($alvo['cpf_solicitante'] ?? ''))) === 11;
     }
 
     private function nomeDoAlvo(array $alvo): string

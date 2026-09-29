@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-28
+atualizado: 2026-09-29
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -40,7 +40,7 @@ Origem `.gov` que barra datacenter → ISP. O mobile fica de reserva para o dia 
 barrar também o IP de provedor do ISP. Não criar uma quinta montagem: residencial e mobile
 reaproveitam `ProxyResidencial` (chave própria em `config/rpa.php`), e o ISP é endereço fixo.
 
-### 1.1 Quem sai por qual egresso — FONTE ÚNICA (gerada do código em 2026-09-28)
+### 1.1 Quem sai por qual egresso — FONTE ÚNICA (gerada do código em 2026-09-29)
 
 **Regra: nenhuma consulta monta proxy fora de `App\Support\Egresso`** (§5). A tabela abaixo é
 gerada por `php artisan egresso:tabela --markdown` no `app-1`, e o `ArquiteturaEgressoTest` falha se
@@ -52,13 +52,13 @@ Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
 |---|---|
 | **isp** | `crf_fgts` (compose) |
 | **oracle** | `portal_transparencia_waf` |
-| **residencial** | `cndt` · `tjgo_projudi_processos` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_ceat_fisico` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_ceat_legado` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_ceat` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
+| **residencial** | `cndt` · `tjgo_projudi_processos` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_ceat_fisico` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_ceat_legado` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_ceat` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_ceat_rpa` (compose) · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
 | **direto** | todo o resto |
 <!-- /egresso:tabela -->
 
 | Saída | Cobrança | Onde se declara |
 |---|---|---|
-| **residencial** (IPRoyal) | por GB — `php artisan egresso:consumo` mostra o gasto por origem | `RPA_CNDT_VIA_PROXY_RESIDENCIAL`; `via_proxy_residencial` por portal (eproc, PJe — default ligado no PJe); Projudi e porta do eproc do TJSP no `Catalogo` |
+| **residencial** (IPRoyal) | por GB — `php artisan egresso:consumo` mostra o gasto por origem | `RPA_CNDT_VIA_PROXY_RESIDENCIAL`; `via_proxy_residencial` por portal (eproc, PJe — default ligado no PJe); Projudi e porta do eproc do TJSP no `Catalogo`; compose: `RPA_PROXY_RESIDENCIAL_*` → `RPA_CEAT_PROXY_*` do nó `rpa-ceat` (CEAT física TRT5/TRT11, ponte local por pedido — essa banda NÃO passa pelo `ContadorBytes`) |
 | **isp** (IPRoyal estático) | por IP/mês (US$ 2,80, renova 2026-10-27) | compose: `RPA_PROXY_ISP_*` → `RPA_CRF_PROXY_*` do nó `rpa-crf` |
 | **mobile** (IPRoyal) | por GB | nenhuma fonte — só via `EGRESSO_SOBREPOR` |
 | **oracle** (navegador, SP) | fixo | `via_proxy` por portal (e-SAJ, eproc) e `TJRJ_CERTIDOES_VIA_PROXY` — **desligada** (`RPA_PROXY_ATIVO=false`), então esses saem direto. O captcha do WAF do Portal da Transparência a usa sem olhar `ativo` (congelado, §5.3) |

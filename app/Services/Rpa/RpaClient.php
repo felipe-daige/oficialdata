@@ -368,6 +368,23 @@ class RpaClient
     }
 
     /**
+     * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
+     * conta) só o TRT18 exige, e ele NUNCA é inventado.
+     *
+     * Devolve `{estado, trt, arquivo, texto, ms, vouchers, tentativas}` ou `{estado: SUCESSO,
+     * documento_recusado: true, mensagem}`. Quem lê o veredito é `CeatRpaDocumento`.
+     */
+    public function ceatEmitir(int $trt, string $documento, ?string $requerenteNome = null, ?string $requerenteCpf = null): array
+    {
+        return $this->chamar('post', '/ceat/emitir', array_filter([
+            'trt' => $trt,
+            'documento' => $documento,
+            'requerente_nome' => $requerenteNome,
+            'requerente_cpf' => $requerenteCpf,
+        ], fn ($v) => $v !== null && $v !== ''), (int) config('rpa.ceat.timeout', 600));
+    }
+
+    /**
      * TJBA — o PDF OFICIAL de uma certidão JÁ EMITIDA, pelo fluxo "Consultar Certidão" do portal.
      *
      * Não emite nada: a emissão é HTTP direto na API (`TjbaCertidoesProvider`). O robô abre o portal,
@@ -912,6 +929,11 @@ class RpaClient
             if ($proprio !== '') {
                 return $proprio;
             }
+        }
+
+        // CEAT física dos TRTs 5/7/11/18: nó próprio (`rpa-ceat`), com proxy residencial e 2Captcha.
+        if (str_starts_with($rota, '/ceat/') && (string) config('rpa.ceat.base_url', '') !== '') {
+            return (string) config('rpa.ceat.base_url');
         }
 
         // Certidão do MPF: mora no nó do CJF (imagem delta com `src/mpf/`).

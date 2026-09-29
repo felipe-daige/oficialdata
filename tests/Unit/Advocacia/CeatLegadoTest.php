@@ -177,6 +177,7 @@ it('🔴 provider: TRT1 (reCAPTCHA Enterprise caixa visível) — token pela mes
 
 it('roteador: legado vence onde existe; app do PJe onde a CEAT oficial é ele; resto fica na vendida', function () {
     residencialLegado(true);
+    config()->set('consultas.providers.ceat_rpa.trts', []); // o nó do navegador (TRT5…) em CeatRpaTest
     config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt', 'ceat_trt_direta']);
     $fisica = app(FonteRegistry::class)->get('ceat_trt');
     $resolver = app(CaminhoDiretoResolver::class);

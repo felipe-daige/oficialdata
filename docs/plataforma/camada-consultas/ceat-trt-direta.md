@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-09-29
 owner: Claude
 tags: [ceat, trt, pje, certidao, caminho-direto]
 ---
@@ -49,6 +49,7 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 | `trt2` | 2 | `aplicacoes10.trt2.jus.br/certidao_trabalhista_eletronica` | **só físico** | sem captcha, direto; exige o NOME do alvo |
 | `trt15` | 15 | `ceat.trt15.jus.br/ceat/certidaoAction.seam` (RichFaces) | físico + eletrônico | CONTA em imagem; residencial |
 | `trt21` | 21 | `apps.trt21.jus.br/certidao-web` — `GET service/certidao/portipo/{CPF\|CNPJ}?documento=…&tipoNome=R` → PDF | físico (SAP1/2) + PJe | AWS WAF com captcha: `aws-waf-token` do CapSolver na mesma sessão residencial, ~1 em 2 não abre (até 3 voltas); o reCAPTCHA v3 do app está desligado |
+| `rpa` | 5, 7, 18 (11 pronto, fora da lista) | nó `rpa-ceat` (`POST /ceat/emitir`, `CeatRpaProvider` + parser `CeatRpaDocumento`) — detalhe abaixo | 5, 11, 18: físico + eletrônico · 7: **só físico** (SPT-1/SPT-2) | ver §"Rota de navegador" |
 
 - 🔴 **Seção "só pelo nome" = possível homônimo** (TRT1 e TRT2 imprimem processos de réus SEM
   CPF/CNPJ achados pela grafia do nome). Fica fora do total e de `processos_cnpj`, num grupo
@@ -58,36 +59,64 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 - PDFs lidos pelo extrator PHP (texto achatado, acento vira `?`) — regex tolerante, sem depender
   da ordem das linhas.
 
-### Faltam (sistema próprio com o físico) — estado em 2026-09-29
+### Rota de navegador — nó `rpa-ceat` (TRT5, 7, 11, 18) — 2026-09-29
 
-**Cobertura publicada:** a vitrine e o `/app/status` leem `CeatTrtFonte::coberturaPorTrt()`, que desde
-2026-09-29 conta como DISPONÍVEL o TRT com caminho direto pronto (`CeatDiretaProvider::pronta`), mesmo
-com a revenda pausada. Produção: 25 de 27 UFs — fora só GO (TRT18: revenda pausada, sem direto) e PI
-(TRT22: sem sistema). Card da digital: "24 TRTs".
+**Cobertura publicada:** a vitrine e o `/app/status` leem `CeatTrtFonte::coberturaPorTrt()`, que conta
+como DISPONÍVEL o TRT com caminho direto pronto (`CeatDiretaProvider::pronta`). Com a rota no ar:
+**26 de 27 UFs** — fora só PI (TRT22, sem sistema). Lista de TRTs: `CEAT_RPA_TRTS` (padrão `5,7,18`);
+tirar um devolve ele à revenda, sem deploy (`config:cache` + `queue:restart`).
 
-Os 4 abaixo vão por **rota de navegador** (Chrome honesto) num nó próprio `rpa-ceat` — imagem DELTA
-sobre `rpa-20260928-cjf-h-amd64` (a do `rpa-1` diverge da árvore; ver `rpa/cjf-certidao-unificada.md`
-§Deploy). Script de reconhecimento que funcionou: Chrome `spawn`+`connect` dentro da imagem, com o
-entrypoint dela (Xvfb, `DISPLAY=:99`), ponte local para o proxy residencial (o IPRoyal derruba CONNECT
-anônimo) e `--disable-blink-features=AutomationControlled`. O script fica em `assets-privados/ceat-rpa/recon.mjs`
-(local, fora do git): `docker run --rm --init --shm-size=512m --env-file <PX_HOST/PX_PORTA/PX_USUARIO/
-PX_SENHA/TWOCAPTCHA_KEY> -e PASSOS='[...]' -v recon.mjs:/app/recon.mjs:ro -v <out>:/out <imagem> node
-/app/recon.mjs <url> "" 3000` — credenciais geradas por `Saida::por('sonda_ceat','residencial',…)->campos()`
-e apagadas depois.
+Código: robô em `docker/rpa/src/ceat/` (um arquivo por TRT + `comum.js` + despachante `certidao.js`),
+provider `CeatRpaProvider`, parser `PjeCertidoes\CeatRpaDocumento`, pontos de egresso
+`trt{n}_ceat_rpa` (onde = compose). O robô emite, grava o PDF em `storage/app/rpa/ceat/` e devolve o
+texto do `pdftotext -layout`; o Laravel decide o veredito, lê e APAGA o PDF (a fonte o arquiva).
 
-| TRT | Sistema | O que o reconhecimento PROVOU | Falta |
+| TRT | Sistema | Como sai | Medido (CNPJ da casa · Banco do Brasil) |
 |---|---|---|---|
-| 5 | `www.trt5.jus.br/certidao-eletronica/1` (Drupal; físico + PJe) | Pelo residencial: `202` (desafio JS da AWS) → o Chrome passa sozinho → `405` **captcha visual AWS**. O CapSolver falha (`1006` / "pass awsChallengeJs"). O **2Captcha `AmazonTask`** (com nosso proxy) devolve `captcha_voucher`; aplicado com `window.ChallengeScript.submitCaptcha(voucher)` + reload abre a página em ~1 de 2–3 vouchers (repetir até 5). Formulário: rádio `#edit-radios-cnpj` (AJAX, troca a máscara) → `[data-drupal-selector=edit-documento]` → `edit-verificar` (preenche `nomeReceita`) → `#trt5-ceat-emitir` (fica sob a faixa de cookies: aceitar + `scrollIntoView`) → `POST /ceat/backend?ajax_form=1` + `POST 303` + **abre aba nova** | capturar o PDF da aba nova; parser; negativa+positiva |
-| 18 | `sistemas.trt18.jus.br/consultasPortal/pages/Processuais/Certidao.seam` (Seam/RichFaces, IPv4 direto) | HTTP puro NÃO rende o formulário (mesmo corpo A4J do navegador). No Chrome, após clicar `#certidao:procsEmAnda`: `certidao:requerenteNomeDecorate:j_id110`, `certidao:requerenteCPFDecorate:j_id121`, `certidao:cpfCnpjDecorate:j_id135`, captcha numérico 5 dígitos (`img[id^=certidao:captchaImgDecorate]`, baixar pelo `fetch` na página — screenshot do elemento o 2Captcha recusa) → `#certidao:botaoEmitir` ("Verificar") | 🔴 exige **nome+CPF do REQUERENTE** — usar o do dono da conta (`SolicitanteConta`, como a revenda). O teste com requerente fictício foi BLOQUEADO pelo classificador de permissões em 2026-09-28 |
-| 7 | `portaldeservicos.trt7.jus.br/processos_fisicos/` (SPA Angular, só físico) | Por HTTP toda URL (inclusive `.js`) devolve o mesmo `index` — anti-robô | reconhecimento no Chrome pelo residencial |
-| 11 | `certtrab.trt11.jus.br/ceat/certidaoTrabalhista/emiteCertidao.xhtml` (PrimeFaces; APT físico + PJe) | Fluxo HTTP provado até o veredito: `index.xhtml` → botão "Emitir" (`j_idt13:j_idt19`) → AJAX `tipoBusca=cnpj` → AJAX `blur` em `idCNPJ` → reCAPTCHA v2 `6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr` (cascata) → AJAX `confirmar` → texto "não consta em tramitação" | o download (`idBaixar`, POST comum) leva o desafio JS da AWS (`202`) → fazer no Chrome; positiva grande (BB) estoura o `504` de 60 s do CloudFront |
+| 5 | `www.trt5.jus.br/certidao-eletronica/1` (Drupal) | residencial; desafio JS da AWS (o Chrome passa) → captcha VISUAL → 2Captcha `AmazonTask` com o nosso proxy → `ChallengeScript.submitCaptcha(voucher)` + reload (até 5). Formulário → "Verificar" → `#trt5-ceat-emitir`. 🔴 O "relatório" (`/exibe-relatorio`) é **HTML** para imprimir: o robô abre na mesma aba e gera o PDF pelo `page.pdf()` | negativa 146 s (2 vouchers) · positiva **2.910** processos, 133 s (1 voucher). 2 de 4 corridas morreram no desafio: por isso o despachante refaz com IP novo |
+| 7 | API `api-servicos.trt7.jus.br/api/processos-fisicos/certidao/acoes-trabalhistas?cpfCnpj=` | 🟢 **HTTP puro, sem captcha, IPv4 direto** — o front Angular devolve o mesmo `index` para toda URL, mas a API que ele chama é aberta (contrato lido do bundle `main.*.js`). No nó só pelo `pdftotext`: a positiva usa fonte com glifos que o extrator PHP da casa não decodifica (a frase do veredito vira `????`) | negativa 3,5 s · positiva **3.205**, 16–19 s, 760 KB. A tabela lista co-réus (inclusive PF com CPF) e parte o número CNJ em duas linhas — o parser casa as metades pela ordem |
+| 11 | `certtrab.trt11.jus.br/ceat` (PrimeFaces) | residencial (direto = `403` do CloudFront); desafio AWS em CADA navegação; rádio → documento (máscara) → blur monta o reCAPTCHA v2 (`6LewexUTAAAAAN9UITeiyvGLBUBx3OeHRENSQEbr`, token do 2Captcha no `g-recaptcha-response`) → "Confirmar" (AJAX) → "Baixar" (anexo, pasta de download do Chrome). 🔴 A borda também barra o AJAX com `405` + captcha no CORPO: o robô compra o voucher desse corpo, carrega o `challenge.js` na página e reenvia (o token do reCAPTCHA não foi gasto) | negativa 50–94 s ✅. ⚠️ Reaproveita certidão ainda válida (veio a de 10/09). **Positiva NÃO provada**: BB e Petrobras ficaram em "Aguarde… 10%" (pesquisa longa) e o residencial zerou (`402`) no meio — TRT11 fica FORA de `CEAT_RPA_TRTS` até uma positiva real |
+| 18 | `sistemas.trt18.jus.br/consultasPortal/pages/Processuais/Certidao.seam` (Seam) | IPv4 direto, Chrome (HTTP puro não rende o formulário). Requerente = **dono da conta** (`SolicitanteConta`: `nome_solicitante` + `cpf_solicitante`; sem ele a fonte não se aplica — nunca identidade inventada). Captcha numérico de 5 dígitos (imagem por `fetch` na página → 2Captcha) → "Verificar" → painel "Confirma emissão para <nome na Receita>?" → download. 🔴 A aba "em andamento" emite UM grau por vez (`procs1G`/`procs2G`): o robô pede os DOIS e junta com `pdfunite` | negativa 27 s (1º grau) / 53 s (dois graus) · positiva BB **243** (1º grau + originárias do 2º), 55–77 s |
 
-Não fazem parte da rota: **8** (`cnt.trt8.jus.br`, reCAPTCHA v3 aceito, mas a origem devolve `500` em
-todo critério — reverificar) e **22** (`siscle.trt22.jus.br/CEAT/` fora do ar, `404 default backend`).
+🔴 **Armadilhas pagas nesta rota:**
 
-🔴 Dependência: TRT5, 7, 11 (e a digital de 12 TRTs, TRT1, TRT15, TRT21) saem pelo **residencial do
-IPRoyal**. Em 2026-09-28 o saldo zerou (`402`) e 45 pontos caíram juntos; vencimento e consumo agora
-em `/app/admin/provedores` (`provedores.mensalidades.iproyal_*`).
+- **Máscara comendo dígito:** no TRT11 o 1º dígito foi parar no fim e a certidão saiu para
+  `31.129.700/0010-76` no lugar de `63.112.970/0001-07` — veredito de outra empresa. `digitarComMascara`
+  põe o cursor em 0 e confere o valor final; a fonte ainda recusa certidão de outro documento
+  (INDETERMINADO), e o teste cobre os dois lados.
+- **`402` do IPRoyal = nosso saldo**, não a origem. A ponte registra e o erro sai como
+  `CREDENCIAL_RECUSADA` "sem saldo" — sem isso o sintoma era "o TRT não abriu".
+- O semáforo global do nó é 1: a rota NÃO usa `emFila`; há uma fila por TRT (até 3 Chromes, 2 GB).
+- Custo de captcha por certidão (em `provedor_custos` pelo `price`): voucher AWS ~R$ 0,008, reCAPTCHA
+  ~R$ 0,015, imagem ~R$ 0,004 (TRT18 compra 2). TRT7: R$ 0.
+
+Não fazem parte da rota: **8** (`cnt.trt8.jus.br`, reCAPTCHA v3 aceito, mas a origem devolvia `500`
+em todo critério) e **22** (`siscle.trt22.jus.br/CEAT/`, `404 default backend`). Reverificados em
+2026-09-29 — ver Log.
+
+🔴 Dependência: TRT5, 11 (e a digital de 12 TRTs, TRT1, TRT15, TRT21) saem pelo **residencial do
+IPRoyal**. Em 2026-09-28 **e de novo em 2026-09-29 (~01:38 SP)** o saldo zerou (`402`) e todos esses
+pontos caem juntos; vencimento e consumo em `/app/admin/provedores` (`provedores.mensalidades.iproyal_*`).
+
+### Deploy do nó `rpa-ceat` (2026-09-29)
+
+Mesma receita do CJF (`rpa/cjf-certidao-unificada.md` §Deploy): a imagem do `rpa-1` não é deste
+working tree e recriá-lo mata o login gov.br. Imagem **delta** `rpa-20260929-ceat-amd64` =
+`FROM rpa-20260928-cjf-h-amd64` + `src/ceat/` + `navegador-honesto.js` (aceita args extras, p/ o
+`--proxy-server` da ponte) + o `servidor.js` DELA com a rota + `testes/ceat.test.js`. Contexto de
+build em `assets-privados/rpa/releases/20260929-ceat/` (local).
+
+```bash
+docker run --rm --entrypoint cat felipedaige/oficialdata:rpa-20260928-cjf-h-amd64 /app/src/servidor.js > src/servidor.js
+# reaplicar o import de ./ceat/certidao.js e a linha 'POST /ceat/emitir'; copiar src/ceat e o navegador-honesto.js da árvore
+docker build -t felipedaige/oficialdata:rpa-<data>-ceat-<letra>-amd64 .
+docker compose --profile rpa up -d --no-deps rpa-ceat
+docker exec oficialdata-rpa-ceat-1 sh -c 'cd /app && node --test testes/ceat.test.js'
+```
+
+Credenciais só por env do compose (`RPA_PROXY_RESIDENCIAL_*` → `RPA_CEAT_PROXY_*`, `TWOCAPTCHA_KEY`).
+Laravel: `rpa.ceat.base_url` (`RPA_CEAT_BASE_URL`, padrão `http://rpa-ceat:3000`) + `config:cache` em
+app/worker/scheduler + `queue:restart` (conferir PID).
 
 ## 🔴 CEAT Digital: só o acervo ELETRÔNICO
 
@@ -152,10 +181,12 @@ mesmo contrato, só barra o nosso IPv4.
 - [x] Os 12 TRTs que barram o IPv4: residencial pelo `App\Support\Egresso` (ponto por TRT).
       Alternativa não feita: IPv6 nos containers abriria 4, 12, 13, 19, 22 sem proxy.
 - [x] TRT16: reCAPTCHA v2 pela `RecaptchaV2Cascata`.
-- [x] Vitrine: card da digital "24 TRTs"; painel da física conta o caminho direto (25 de 27 UFs).
+- [x] Vitrine: card da digital "24 TRTs"; painel da física conta o caminho direto (26 de 27 UFs desde a rota `rpa-ceat`).
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
 - [x] Física: `ceat_trt_direta` no ar em 18 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
-- [ ] Física nos TRTs 5, 7, 11, 18 — rota de navegador `rpa-ceat` (reconhecimento na tabela acima). 8 (origem em 500) e 22 (fora do ar) dependem do tribunal.
+- [x] Física nos TRTs 5, 7 e 18 pela rota de navegador `rpa-ceat` (2026-09-29).
+- [ ] TRT11: negativa provada; falta uma positiva real (alvo que caiba na pesquisa da origem) com o residencial de volta — depois, `CEAT_RPA_TRTS=5,7,11,18`.
+- [ ] 8 (origem em 500) e 22 (fora do ar) dependem do tribunal.
 
 ## Testes
 
@@ -163,6 +194,12 @@ mesmo contrato, só barra o nosso IPv4.
 `tests/Fixtures/PjeCertidoes/`) + `tests/Feature/Advocacia/CeatDigitalTrtDiretaMotorTest.php` (2,
 pelo `ProcessarConsultaJob`). Mutação (veredito por `str_contains`, sem checagem de documento)
 derruba 3.
+
+Rota `rpa-ceat`: `tests/Unit/Advocacia/CeatRpaTest.php` (12, texto REAL das 7 certidões em
+`tests/Fixtures/PjeCertidoes/rpa_trt*.txt` — co-réus PF anonimizados no TRT7, requerente mascarado no
+TRT18) + `docker/rpa/testes/ceat.test.js` (8: ponte com credencial no 1º CONNECT, `402` → sem saldo,
+TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (veredito do TRT18 pela
+1ª seção; linha sem documento contada como do alvo) derrubam 2.
 
 ## Log
 
@@ -184,3 +221,11 @@ derruba 3.
 - **2026-09-29** — Cobertura publicada corrigida (caminho direto conta como disponível: 25/27 UFs;
   card da digital "24 TRTs"). Reconhecimento com Chrome real de TRT5 (voucher AWS via 2Captcha) e
   TRT18 (campos do formulário) registrado para a rota `rpa-ceat`.
+- **2026-09-29** — Rota de navegador `rpa-ceat` NO AR para TRT5, 7 e 18 (física em 21 TRTs; 26 de 27
+  UFs). Negativa (CNPJ da casa) e positiva (BB) reais em cada um: TRT5 2.910 processos (voucher AWS
+  pelo 2Captcha), TRT7 3.205 (API aberta, sem captcha — o reconhecimento anterior não a tinha achado),
+  TRT18 243 (dois graus, requerente = dono da conta). TRT11: negativa ok, positiva pendente (pesquisa
+  longa na origem + residencial com `402`). E2E pelo `app-1` e smoke `consulta:smoke-fonte` no worker.
+- **2026-09-29** — Reverificados: TRT8 segue `500` na emissão (`cnt.trt8.jus.br/certidao/emitir`,
+  critérios `RAIZ_CNPJ` e `CPF`, token reCAPTCHA v3 do próprio Chrome — o front está no ar); TRT22
+  segue `404 default backend`.

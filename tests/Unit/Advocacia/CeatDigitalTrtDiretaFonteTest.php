@@ -303,6 +303,7 @@ it('resolver: a vendida troca pela direta só com pronta() e alvo coberto', func
 it('CEAT "física": troca pelo app do PJe SÓ onde a CEAT oficial do TRT é ele; sistema próprio segue na vendida', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt', 'ceat_trt_direta']);
     config()->set('consultas.providers.pje_certidoes.trts_ceat_oficial', [4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 23]);
+    config()->set('consultas.providers.ceat_rpa.trts', []); // TRT5/7 pelo nó do navegador: CeatRpaTest
     residencialCeatPje(true);
     $fisica = app(FonteRegistry::class)->get('ceat_trt');
     $resolver = app(CaminhoDiretoResolver::class);

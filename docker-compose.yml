@@ -764,6 +764,49 @@ services:
     profiles:
       - rpa
 
+  # Nó SÓ da CEAT "física" dos TRTs 5, 7, 11 e 18 (`POST /ceat/emitir`), roteado por rota em
+  # `RpaClient::baseUrlDe()` (`rpa.ceat.base_url`). Mesmo motivo do `rpa-cjf`: recriar o `rpa` mata o
+  # login humano gov.br. Imagem DELTA sobre a do `rpa-cjf` (+ `src/ceat/` + a rota no `servidor.js`
+  # dela) — receita em docs/plataforma/camada-consultas/ceat-trt-direta.md §Deploy.
+  #
+  # 🔴 Egresso PRÓPRIO: TRT5 e TRT11 barram o IPv4 e o voucher da AWS WAF é amarrado ao IP — o nó
+  # sobe uma ponte local por pedido para o RESIDENCIAL do IPRoyal (ele derruba o CONNECT anônimo).
+  # `402` do proxy = nosso saldo acabou. 2Captcha (`AmazonTask`, reCAPTCHA, imagem) pela chave da casa.
+  # Até 3 Chromes simultâneos (uma fila por TRT) — daí os 2 GB. Sem `rpa_estado`.
+  rpa-ceat:
+    image: felipedaige/oficialdata:rpa-20260929-ceat-amd64
+    restart: unless-stopped
+    init: true
+    mem_limit: 2g
+    shm_size: 1g
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
+      RPA_PROXY_ATIVO: "false"
+      RPA_A1_PFX: ""
+      RPA_CEAT_PROXY_HOST: ${RPA_PROXY_RESIDENCIAL_HOST:-}
+      RPA_CEAT_PROXY_PORTA: ${RPA_PROXY_RESIDENCIAL_PORTA:-}
+      RPA_CEAT_PROXY_USUARIO: ${RPA_PROXY_RESIDENCIAL_USUARIO:-}
+      RPA_CEAT_PROXY_SENHA: ${RPA_PROXY_RESIDENCIAL_SENHA:-}
+      RPA_CEAT_PROXY_PAIS: ${RPA_PROXY_RESIDENCIAL_PAIS:-country-br}
+      RPA_CEAT_PROXY_SESSAO_TTL: ${RPA_PROXY_RESIDENCIAL_SESSAO_TTL:-lifetime-30m}
+      TWOCAPTCHA_KEY: ${TWOCAPTCHA_KEY:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
   # Ponte MTProto — conta de USUÁRIO do Telegram como cliente.
   #
   # Existe por bloqueio de plataforma: a Bot API recusa bot→bot (`USER_BOT_TO_BOT_DISABLED`,

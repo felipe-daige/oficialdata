@@ -36,6 +36,11 @@ final class Catalogo
             $pontos[] = 'trt'.(int) $trt.'_ceat_legado';
         }
 
+        // CEAT física pelo nó `rpa-ceat` (a saída é do COMPOSE, não do Laravel).
+        foreach ((array) config('consultas.providers.ceat_rpa.trts', []) as $trt) {
+            $pontos[] = 'trt'.(int) $trt.'_ceat_rpa';
+        }
+
         foreach ((array) config('consultas.providers.esaj.portais', []) as $tribunal => $portal) {
             if (is_array($portal) && isset($portal['consulta_unificada'])) {
                 $pontos[] = $tribunal.'_esaj_porta_eproc';
@@ -103,6 +108,15 @@ final class Catalogo
             }
 
             return new Declaracao('eproc', ($portal['via_proxy'] ?? false) ? ['oracle'] : []);
+        }
+
+        // CEAT física pelo nó `rpa-ceat`: TRT5 e TRT11 barram o IPv4 (`403`) e o voucher da AWS WAF
+        // é amarrado ao IP — residencial pela ponte do nó (`RPA_CEAT_PROXY_*`), e sem ele a rota
+        // recusa antes de abrir navegador. TRT7 (API) e TRT18 (Seam) respondem ao IPv4 direto.
+        if (preg_match('/^trt(\d+)_ceat_rpa$/', $ponto, $m)) {
+            return in_array((int) $m[1], [5, 11], true)
+                ? new Declaracao('trts', ['residencial'], 'recusa', prontaExige: 'residencial', onde: 'compose')
+                : new Declaracao('trts', [], onde: 'compose');
         }
 
         if ($ponto === 'tjgo_projudi_processos' || preg_match('/^\w+?_projudi_\w+$/', $ponto)) {

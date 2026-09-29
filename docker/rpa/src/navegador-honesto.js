@@ -29,7 +29,7 @@ const lerPortaDevTools = (perfil) => {
   }
 };
 
-const abrir = async (rotulo) => {
+const abrir = async (rotulo, argsExtras = []) => {
   const perfil = `/tmp/${rotulo}-perfil-${Date.now()}-${process.pid}`;
   const executavel = (process.env.RPA_CHROMIUM ?? '').trim() || '/usr/bin/google-chrome';
 
@@ -50,6 +50,7 @@ const abrir = async (rotulo) => {
     '--no-default-browser-check',
     '--disable-crash-reporter',
     '--disable-breakpad',
+    ...argsExtras,
     'about:blank',
   ], { detached: true, stdio: 'ignore' });
 
@@ -80,14 +81,17 @@ const abrir = async (rotulo) => {
   throw new FalhaRpa(CODIGO.NAVEGADOR, 'o chrome não abriu a porta de depuração', { recuperavel: true });
 };
 
-/** Roda `tarefa(page)` num Chrome honesto novo e mata o Chrome no fim, com ou sem erro. */
-export const comChromeHonesto = async (rotulo, tarefa) => {
-  const { navegador, fechar } = await abrir(rotulo);
+/**
+ * Roda `tarefa(page, navegador)` num Chrome honesto novo e mata o Chrome no fim, com ou sem erro.
+ * `argsExtras` entra na linha de comando (ex.: `--proxy-server` apontando para uma ponte local).
+ */
+export const comChromeHonesto = async (rotulo, tarefa, argsExtras = []) => {
+  const { navegador, fechar } = await abrir(rotulo, argsExtras);
   try {
     const page = (await navegador.pages())[0] ?? await navegador.newPage();
     page.setDefaultTimeout(45000);
     page.setDefaultNavigationTimeout(45000);
-    return await tarefa(page);
+    return await tarefa(page, navegador);
   } finally {
     try { navegador.disconnect(); } catch { /* já solto */ }
     await fechar();

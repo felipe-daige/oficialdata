@@ -690,4 +690,15 @@ return [
         // não usa proxy nem sessão. Vazio = cai no `base_url` normal.
         'base_url' => env('RPA_MPF_BASE_URL', 'http://rpa-cjf:3000'),
     ],
+
+    'ceat' => [
+        // CEAT "física" pelo navegador (TRT5, 7, 11, 18) — `POST /ceat/emitir`. Medido em
+        // 2026-09-29: TRT7 3–19 s; TRT18 27–55 s (dois graus); TRT11 50–95 s; TRT5 130–150 s (AWS
+        // WAF com voucher), e a volta que morre no desafio repete com outro IP — daí o teto alto.
+        'timeout' => (int) env('RPA_CEAT_TIMEOUT', 600),
+
+        // Nó PRÓPRIO (`rpa-ceat` no compose): proxy residencial + 2Captcha por env, uma fila por
+        // TRT. Vazio = cai no `base_url` normal (que NÃO tem a rota).
+        'base_url' => env('RPA_CEAT_BASE_URL', 'http://rpa-ceat:3000'),
+    ],
 ];
