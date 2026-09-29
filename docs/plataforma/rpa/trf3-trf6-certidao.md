@@ -144,6 +144,13 @@ cliente viu: a direta só foi liberada na `cjf-h`.
 
 - **Positiva do TRF6 sem relação de processos.** O tribunal só entrega a relação pelo pedido de
   análise, e isso não se automatiza. O card diz em qual portal há registro.
+  - 🔴 **Tentado em 2026-09-29, bloqueado na origem:** completar a lista pela consulta processual do
+    eproc (`eproc1g.trf6.jus.br`, a mesma da `trf6_eproc_processos`). O portal agora tem F5 com
+    desafio JS e barra **datacenter e IP estrangeiro**: direto (Hostinger BR) → "Acesso Bloqueado";
+    `curl` por ISP (🇬🇧 Londres) e mobile (🇮🇹 Milão) → desafio TSPD; **Chrome honesto** pelos
+    mesmos dois → passa o desafio (33–37 s) e cai em "Acesso Bloqueado" com ID de suporte. Falta
+    medir a única saída que sobra, **residencial BR** (IPRoyal com `402`, sem saldo). Consequência
+    colateral: a própria `trf6_eproc_processos` (à venda, sem uso) não entrega desde então.
 - **TRF3 para litigante gigante** ("evento inesperado") sai INDISPONÍVEL sem cobrar; não há outro
   caminho automático.
 - A chave do reCAPTCHA do PJe é lida em tempo de execução; se o TRF6 ligar enforcement de score e o
