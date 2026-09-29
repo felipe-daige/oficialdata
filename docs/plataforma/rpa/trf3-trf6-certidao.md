@@ -155,6 +155,25 @@ docker exec oficialdata-rpa-cjf-1 sh -c 'cd /app && node --test testes/trf3-trf6
 fazia o próprio site acusar "CNPJ inválido", e a espera não olhava `#encapsula_validacao`). Nenhum
 cliente viu: a direta só foi liberada na `cjf-h`.
 
+## Positiva do TRF6: pedido de análise (em medição)
+
+Os dois portais só emitem NEGATIVA pela internet; havendo registro, a certidão sai depois de análise
+manual do tribunal, por e-mail. Contrato medido em 2026-09-29, só PJ:
+
+| | eproc (`certidao.trf6`) | PJe (`sistemas.trf6`) |
+|---|---|---|
+| Formulário | `POST /analise/{codigo}` (Inertia + XSRF): `documento`, `telefone`, `email`, `inscricaoEstadual` (opcional) | `PUT certidao/{id}/requerimento` (FormData `requerimento` JSON + `x-token` reCAPTCHA `processarPichada`): e-mail ×2, endereço e observação opcionais, documentos comprobatórios **opcionais** |
+| Depois | `302 /analise/enviada/{codigo}` → `Analise/EnviadaAnalise` | o tribunal manda **link de confirmação** por e-mail (`PUT certidao/{id}/requerimento/{token}`) — precisa ser clicado |
+
+- PF exige nome da mãe, naturalidade, RG e nascimento — dados que não temos. **Fica fora.**
+- Telefone: `advocacia.requerimento.telefone` (o mesmo do requerimento ao DEPRO). E-mail: um endereço
+  do catch-all por pedido (`EmailPedidoCertidao`); resposta sem pedido aberto cai na quarentena
+  (`CertidaoEmailQuarentena`, domínio `trf6.jus.br`).
+- 🧪 **Pedido-teste real (1):** eproc, cível, Mercado Livre (`03007331000141`), 2026-09-29 06:24,
+  código `01M3P7NR1TW4QX5XYA02ZYTEZ5`, resposta para `certidoes-d9df4075@oficialdata.com.br`.
+  **Medir:** prazo, forma da resposta (PDF anexo? link?) e se a positiva lista os processos. A
+  automação (pedido pelo motor + `FonteEntregaEmail`) só se constrói depois dessa resposta.
+
 ## Latência (produção)
 
 | Certidão | Ponta a ponta |
