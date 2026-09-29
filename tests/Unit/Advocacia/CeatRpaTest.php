@@ -218,3 +218,21 @@ it('🔴 fonte: certidão emitida para OUTRO documento não vira resultado (foi 
     expect($bloco['status'])->toBe('INDETERMINADO')
         ->and($bloco['mensagem'])->toContain('outro documento');
 });
+
+it('painel do admin (CaminhosCeat): diz por onde cada TRT sai com as MESMAS regras do resolver', function () {
+    config()->set('services.twocaptcha.key', 'k');
+    config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt_direta']);
+    configCeatRpa([7, 18]);
+    $linha = fn (int $trt) => collect(\App\Support\Consultas\CaminhosCeat::tabela())->firstWhere('trt', $trt);
+
+    expect($linha(7)['fisica'])->toMatchArray(['caminho' => 'direto', 'via' => 'rpa'])
+        ->and($linha(18)['fisica']['nota'])->toContain('dono da conta')
+        ->and($linha(5)['fisica']['caminho'])->toBe('revenda')
+        ->and($linha(5)['fisica']['nota'])->toContain('CEAT_RPA_TRTS')
+        ->and($linha(22)['fisica']['caminho'])->toBe('nenhum')
+        ->and($linha(7)['digital']['caminho'])->toBe('revenda'); // a digital não está liberada aqui
+
+    // Tirar a liberação da direta derruba o painel junto — ele não tem lista própria.
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+    expect($linha(7)['fisica']['caminho'])->toBe('revenda');
+});

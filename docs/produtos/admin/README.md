@@ -112,6 +112,14 @@ pagamento** (contador do egresso, aproximação para baixo) e fica "GB quase no 
 (`PROVEDOR_IPROYAL_RESIDENCIAL_MB`, 1024) — é o GB acabar que corta (`402`), não a data. Motivo:
 em 2026-09-28 o saldo zerou sem aviso e 45 fontes caíram juntas. Teste: `MensalidadeIproyalTest`.
 
+**CEAT por TRT — por onde sai agora (2026-09-29).** Tabela no mesmo painel: para cada TRT, se a
+CEAT **física** e a **digital** saem pelo caminho próprio (R$ 0 de provedor, só captcha) ou pela
+revenda (InfoSimples, ~R$ 0,24), a estratégia (`pje`, `legado`, `rpa`…) e por que um TRT está na
+revenda. Fonte: `App\Support\Consultas\CaminhosCeat`, que lê as MESMAS peças do
+`CaminhoDiretoResolver` (liberação da fonte direta, estratégia, egresso) — mudou `CEAT_RPA_TRTS` ou a
+liberação, o painel acompanha sem deploy. O cliente não vê isto: a vitrine mostra só se o TRT
+atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
+
 ### Trilha de consultas por usuário
 
 Em `/app/admin/consultas?user={id}`, o filtro reúne lotes da conta própria e os executados pelo usuário em outras contas. A autoria vem de `credit_transactions.actor_user_id` ligado ao lote ou do evento `consulta_criada` em `account_activity_logs`. Não depende do vínculo atual na equipe, nem atribui ao membro todas as consultas dos colegas.
@@ -316,3 +324,4 @@ Nenhuma.
 - 2026-07-08 - Pendencias redesenhada com foco em vencidas, form lateral e lista de resolvidas. Cards de KPI removidos para reduzir ruido visual.
 - 2026-07-08 - Iniciada inclusao de Mensageria / E-mail no catalogo de integracoes admin.
 - 2026-07-08 - Mensageria / E-mail adicionada ao catalogo de integracoes e criada no banco como status Operacional.
+- **2026-09-29** — `/app/admin/provedores`: tabela "CEAT por TRT — por onde sai agora" (caminho próprio × revenda, física e digital).

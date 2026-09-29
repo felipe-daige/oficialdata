@@ -48,6 +48,8 @@ class AdminProvedoresController extends Controller
             // Outro eixo de caixa: provedor cobrado por mês não tem saldo a derivar — tem data de
             // corte. Ver `MensalidadeProvedorService`.
             'mensalidades' => $this->mensalidades->situacoes(),
+            // Por onde a CEAT de cada TRT sai agora: caminho próprio ou revenda paga.
+            'caminhosCeat' => \App\Support\Consultas\CaminhosCeat::tabela(),
             'margens' => $this->margens->porFonte($de, $ate),
             'gastoPorDia' => $this->gastoPorDia($de, $ate),
             'maioresGastos' => $this->maioresGastos($de, $ate),

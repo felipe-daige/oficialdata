@@ -66,6 +66,9 @@ como DISPONÍVEL o TRT com caminho direto pronto (`CeatDiretaProvider::pronta`).
 **26 de 27 UFs** — fora só PI (TRT22, sem sistema). Lista de TRTs: `CEAT_RPA_TRTS`;
 tirar um devolve ele à revenda, sem deploy (`config:cache` + `queue:restart`). Padrão hoje: `7,18`.
 
+**Onde o operador vê o caminho de cada TRT:** `/app/admin/provedores`, tabela "CEAT por TRT — por onde
+sai agora" (`App\Support\Consultas\CaminhosCeat`, mesmas regras do resolver).
+
 Código: robô em `docker/rpa/src/ceat/` (um arquivo por TRT + `comum.js` + despachante `certidao.js`),
 provider `CeatRpaProvider`, parser `PjeCertidoes\CeatRpaDocumento`, pontos de egresso
 `trt{n}_ceat_rpa` (onde = compose). O robô emite, grava o PDF em `storage/app/rpa/ceat/` e devolve o
@@ -243,3 +246,5 @@ TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (v
   compra voucher sem tempo), espera do 2Captcha limitada ao prazo, log por voucher, emissão que
   tolera a navegação do `POST 303` (dava "não emitiu" com a certidão pronta), +300 s de orçamento
   do job quando o lote tem `ceat_trt`. TRT5 saiu da lista (`CEAT_RPA_TRTS=7,18`) — segue na revenda.
+- **2026-09-29** — Painel do operador: `/app/admin/provedores` mostra, por TRT, se a física e a
+  digital saem pelo caminho próprio ou pela revenda (hoje: física 20 de 24, digital 24 de 24).

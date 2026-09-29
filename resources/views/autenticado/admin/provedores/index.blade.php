@@ -270,6 +270,61 @@
             </div>
         </div>
 
+        {{-- CEAT por TRT: caminho próprio × revenda. Fonte: `CaminhosCeat::tabela()`, que lê as
+             mesmas peças do `CaminhoDiretoResolver` — muda sozinho quando a env muda. --}}
+        @php
+            $caminhosCeat = $caminhosCeat ?? [];
+            $resumoCeat = \App\Support\Consultas\CaminhosCeat::resumo($caminhosCeat);
+            $seloCeat = [
+                'direto' => ['bg' => '#dcfce7', 'fg' => '#166534', 'txt' => 'Caminho próprio'],
+                'revenda' => ['bg' => '#fef3c7', 'fg' => '#92400e', 'txt' => 'Revenda'],
+                'nenhum' => ['bg' => '#f3f4f6', 'fg' => '#4b5563', 'txt' => 'Não emite'],
+            ];
+        @endphp
+        <div class="bg-white border border-gray-300 rounded mb-4 sm:mb-6" id="caminhos-ceat">
+            <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
+                <h2 class="text-sm font-bold text-gray-900">CEAT por TRT — por onde sai agora</h2>
+                <p class="text-sm text-gray-500 mt-0.5">
+                    Física: {{ $resumoCeat['fisica_direto'] }} de {{ $resumoCeat['total'] }} pelo caminho próprio ·
+                    Digital: {{ $resumoCeat['digital_direto'] }} de {{ $resumoCeat['total'] }}.
+                    Revenda = InfoSimples (~R$ 0,24). O cliente vê só se o TRT atende.
+                </p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-gray-500 border-b border-gray-200">
+                            <th class="px-3 sm:px-4 py-2 font-semibold">TRT</th>
+                            <th class="px-3 py-2 font-semibold">UFs</th>
+                            <th class="px-3 py-2 font-semibold">Física</th>
+                            <th class="px-3 py-2 font-semibold">Digital</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($caminhosCeat as $l)
+                            <tr class="border-b border-gray-100 align-top">
+                                <td class="px-3 sm:px-4 py-2 font-semibold text-gray-900">TRT{{ $l['trt'] }}</td>
+                                <td class="px-3 py-2 text-gray-600">{{ implode(', ', $l['ufs']) }}</td>
+                                @foreach (['fisica', 'digital'] as $lado)
+                                    @php $s = $seloCeat[$l[$lado]['caminho']] ?? $seloCeat['revenda']; @endphp
+                                    <td class="px-3 py-2">
+                                        <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
+                                              style="background-color: {{ $s['bg'] }}; color: {{ $s['fg'] }};">{{ $s['txt'] }}</span>
+                                        @if (($l[$lado]['via'] ?? null) && $l[$lado]['caminho'] === 'direto')
+                                            <span class="text-sm text-gray-500">· {{ $l[$lado]['via'] }}</span>
+                                        @endif
+                                        @if ($l[$lado]['nota'] !== '')
+                                            <div class="text-sm text-gray-500 mt-0.5">{{ $l[$lado]['nota'] }}</div>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         {{-- Margem por fonte --}}
         <div class="bg-white border border-gray-300 rounded mb-4 sm:mb-6">
             <div class="px-3 sm:px-4 py-3 border-b border-gray-200">

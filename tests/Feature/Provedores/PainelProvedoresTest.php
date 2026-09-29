@@ -187,3 +187,11 @@ it('volta a avisar depois que o saldo se recupera e cai de novo', function () {
 
     Notification::assertSentTimes(SaldoProvedorBaixoAdmin::class, 2);
 });
+
+it('mostra por onde a CEAT de cada TRT sai (caminho próprio × revenda)', function () {
+    $this->actingAs(admin())->get('/app/admin/provedores')
+        ->assertOk()
+        ->assertSee('CEAT por TRT — por onde sai agora')
+        ->assertSee('TRT22')
+        ->assertSee('Não emite');
+});
