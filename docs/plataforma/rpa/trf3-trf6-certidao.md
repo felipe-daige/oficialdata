@@ -151,6 +151,11 @@ cliente viu: a direta só foi liberada na `cjf-h`.
     mesmos dois → passa o desafio (33–37 s) e cai em "Acesso Bloqueado" com ID de suporte. Falta
     medir a única saída que sobra, **residencial BR** (IPRoyal com `402`, sem saldo). Consequência
     colateral: a própria `trf6_eproc_processos` (à venda, sem uso) não entrega desde então.
+  - **2026-09-29 05:10 — pedido de liberação enviado** a `defesa.cibernetica@trf6.jus.br` (de
+    `contato@`, assinado por Felipe Daige), IP `179.199.144.223`, ID de suporte `18311979261656418303`.
+    Com o IP liberado, a lista volta por HTTP direto (só o captcha, ~R$ 0,015), sem residencial nem
+    navegador. Contornar o bloqueio (residencial + Chrome) foi medido viável (~2,6 MB/acesso) e
+    **descartado**: o tribunal bloqueou de propósito.
 - **TRF3 para litigante gigante** ("evento inesperado") sai INDISPONÍVEL sem cobrar; não há outro
   caminho automático.
 - A chave do reCAPTCHA do PJe é lida em tempo de execução; se o TRF6 ligar enforcement de score e o
