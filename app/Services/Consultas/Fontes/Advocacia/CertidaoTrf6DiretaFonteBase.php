@@ -169,7 +169,11 @@ abstract class CertidaoTrf6DiretaFonteBase implements Fonte, FonteDocumentoVigen
                 'data_validade' => null,
                 'comprovante' => null,
                 'mensagem' => 'A Justiça Federal da 6ª Região (MG) certificou que NÃO CONSTAM processos '
-                    .($this->tipo() === 'criminal' ? 'criminais' : 'cíveis')
+                    .match ($this->tipo()) {
+                        'criminal' => 'criminais',
+                        'eleitoral' => 'com potencial de gerar inelegibilidade',
+                        default => 'cíveis',
+                    }
                     .' contra a parte, nos dois sistemas do tribunal (PJe e eproc).',
             ] + $arquivo);
         }

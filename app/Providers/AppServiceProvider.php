@@ -283,6 +283,8 @@ class AppServiceProvider extends ServiceProvider
             // Caminho DIRETO da acima (robô no formulário do TRF3, R$ 0). Fora da vitrine: o
             // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3DiretaFonte,
+            // Criminal do TRF3: robô próprio, sem gêmea paga — vendida por si (2026-09-29).
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3CriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbAreasContaminadasFonte,
             // IE de qualquer UF pelo CCC (SVRS), atendida no Chrome logado do rpa-1. Janela fechada.
@@ -307,6 +309,8 @@ class AppServiceProvider extends ServiceProvider
             // HTTP), R$ 0. A revenda só consulta o PJe. Fora da vitrine: troca pelo resolver.
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalDiretaFonte,
+            // Eleitoral do TRF6: os dois portais, sem gêmea paga — vendida por si, só CPF (2026-09-29).
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6EleitoralFonte,
             // TJMG/RUPE — a certidão ESTADUAL de Minas, que não existe em fornecedor nenhum. Roda
             // pelo contêiner de RPA e é POR COMARCA (298), não pelo estado. A criminal nasce em
             // `advocacia.fontes_sensiveis`. Provada em produção 2026-08-27 (R$ 0,00 de origem).

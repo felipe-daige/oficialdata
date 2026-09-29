@@ -25,8 +25,23 @@ use App\Support\Documento;
  */
 class CertidaoTrf3DiretaFonte implements Fonte, FonteDocumentoVigente
 {
-    /** O que a vendida entrega: cível, abrangência regional (SP + MS + o próprio TRF3). */
-    private const TIPO = 'CIVEL';
+    /** O tipo na grafia do formulário do TRF3 (`CIVEL` | `CRIMINAL`). Abrangência sempre regional. */
+    protected function tipo(): string
+    {
+        return 'CIVEL';
+    }
+
+    /** A chave VENDIDA — o preço mora nela. A criminal é vendida por si (sem gêmea paga). */
+    protected function chaveVendida(): string
+    {
+        return 'certidao_trf3';
+    }
+
+    /** "cíveis" | "criminais", como a certidão escreve. */
+    private function classes(): string
+    {
+        return $this->tipo() === 'CRIMINAL' ? 'criminais' : 'cíveis';
+    }
 
     public function chave(): string
     {
@@ -59,7 +74,7 @@ class CertidaoTrf3DiretaFonte implements Fonte, FonteDocumentoVigente
      */
     public function custoCreditos(): float
     {
-        return (float) config('consultas.fontes.certidao_trf3', 1.00);
+        return (float) config('consultas.fontes.'.$this->chaveVendida(), 1.00);
     }
 
     public function aceitaPessoa(): array
@@ -90,7 +105,7 @@ class CertidaoTrf3DiretaFonte implements Fonte, FonteDocumentoVigente
 
     public function params(array $alvo): array
     {
-        return ['documento' => $this->documento($alvo), 'tipo' => self::TIPO];
+        return ['documento' => $this->documento($alvo), 'tipo' => $this->tipo()];
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
@@ -146,10 +161,10 @@ class CertidaoTrf3DiretaFonte implements Fonte, FonteDocumentoVigente
             'processos' => $processos,
             'comprovante' => null,
             'mensagem' => $veredito === CertidaoTrf3Documento::NEGATIVA
-                ? 'A Justiça Federal da 3ª Região (SP e MS) certificou que NÃO CONSTAM processos cíveis em tramitação contra a parte.'
+                ? 'A Justiça Federal da 3ª Região (SP e MS) certificou que NÃO CONSTAM processos '.$this->classes().' em tramitação contra a parte.'
                 : 'A Justiça Federal da 3ª Região (SP e MS) certificou que CONSTAM'
                     .($quantos > 0 ? " {$quantos} processo".($quantos > 1 ? 's' : '') : ' processos')
-                    .' cíveis contra a parte'
+                    .' '.$this->classes().' contra a parte'
                     .($quantos > 0 ? ', listados abaixo com número, classe, situação, juízo e posição da parte.' : '. Leia o documento anexo.'),
         ] + $arquivo);
     }

@@ -35,6 +35,21 @@ As três certidões são **gratuitas na origem** (Res. CNJ 121/2010 e CJF 680/20
       e positiva (42 processos), TRF6 negativa nos dois portais e Positiva pelo eproc
 - [ ] Acompanhar a 1ª consulta de cliente de cada uma
 
+## Tipos sem gêmea paga (2026-09-29)
+
+Os robôs aceitam todos os tipos dos formulários; entraram no catálogo como vendidas por si (preço
+na própria chave, `consultas.fontes.*`, R$ 0 de provedor):
+
+| Chave | Tipo | Pessoa | Prova |
+|---|---|---|---|
+| `certidao_trf3_criminal` | TRF3 `CRIMINAL` | PF e PJ | 2026/000006733344 (casa) e 2026/000006733363 (Mercado Livre), negativas, 14–25 s |
+| `certidao_trf6_eleitoral` | TRF6 `eleitoral`, PJe + eproc | **só PF** | 17576103/2026 e 17576111/2026 (CPF autorizado), negativas, 13–16 s |
+
+- **TRF6 eleitoral só CPF por decisão de produto**: os backends dos dois portais emitem para CNPJ, mas a
+  tela do PJe recusa CNPJ nesse tipo.
+- 🔴 **TRF3 eleitoral NÃO entrou**: com CNPJ o site exige CPF; com CPF o clique em "Emitir" **não envia**
+  o formulário (nenhum POST sai, validação do próprio site trava sem aviso). Pendente de investigação.
+
 ## O achado que muda o produto: o TRF6 tem DOIS portais
 
 O rodapé dos dois PDFs declara, e a medição confirmou:
@@ -176,3 +191,4 @@ cliente viu: a direta só foi liberada na `cjf-h`.
   seguintes), ao PJe (17571469/2026 e seguintes) e ao eproc (4707761/2026 e seguintes), CNPJs da casa,
   do Mercado Livre, da CAIXA e da Unimed-BH.
 - 2026-09-29 — no ar pelo nó `rpa-cjf` (`cjf-h`), liberadas as três diretas; E2E no `worker-2`.
+- 2026-09-29 — `certidao_trf3_criminal` e `certidao_trf6_eleitoral` no catálogo (sem gêmea paga); TRF3 eleitoral pendente.

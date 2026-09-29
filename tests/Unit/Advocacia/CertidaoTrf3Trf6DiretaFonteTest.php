@@ -2,12 +2,14 @@
 
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3CriminalFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3DiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalFonte;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6EleitoralFonte;
 use App\Services\Consultas\Providers\RpaTrf3Provider;
 use App\Services\Consultas\Providers\RpaTrf6Provider;
 use App\Services\Consultas\Trf3\CertidaoTrf3Documento;
@@ -79,7 +81,7 @@ beforeEach(function () {
     config()->set('rpa.token', 'test-token');
     config()->set('rpa.trf3.base_url', 'http://rpa-cjf:3000');
     config()->set('rpa.trf6.base_url', 'http://rpa-cjf:3000');
-    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_trf3_direta', 'certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_trf3_direta', 'certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta', 'certidao_trf3_criminal', 'certidao_trf6_eleitoral']);
 });
 
 // ── TRF3 ────────────────────────────────────────────────────────────────────────────────────────
@@ -305,4 +307,47 @@ it('TRF6 resolver: as duas vendidas trocam para as diretas da mesma natureza', f
     config()->set('advocacia.fontes_publicas_liberadas', []);
 
     expect($resolver->efetiva(new CertidaoTrf6CivelFonte, $alvo))->toBeInstanceOf(CertidaoTrf6CivelFonte::class);
+});
+
+// ── Tipos sem gêmea paga (2026-09-29) ───────────────────────────────────────────────────────────
+
+it('TRF3 criminal: pede CRIMINAL ao robô, cobra pela própria chave e lê a negativa real', function () {
+    $fonte = app(FonteRegistry::class)->get('certidao_trf3_criminal');
+    $alvo = ['cnpj' => '63112970000107', 'documento' => '63112970000107'];
+    config()->set('consultas.fontes.certidao_trf3_criminal', 1.23);
+
+    $doc = CertidaoTrf3Documento::deTexto(textoTrf36('Trf3/criminal_negativa_pj.txt'));
+    $bloco = $fonte->normalizar(['data' => [[
+        'veredito' => $doc->veredito(), 'certidao_codigo' => $doc->numero(),
+        'documento_certidao' => $doc->documento(), 'documento_consultado' => '63112970000107',
+    ]]])['certidao_trf3_criminal'];
+
+    expect($fonte)->toBeInstanceOf(CertidaoTrf3CriminalFonte::class)
+        ->and($fonte->pronta())->toBeTrue()
+        ->and($fonte->params($alvo))->toBe(['documento' => '63112970000107', 'tipo' => 'CRIMINAL'])
+        ->and($fonte->custoCreditos())->toBe(1.23)
+        ->and($doc->veredito())->toBe(CertidaoTrf3Documento::NEGATIVA)
+        ->and($bloco['status'])->toBe('Negativa')
+        ->and($bloco['mensagem'])->toContain('processos criminais')
+        // A cível continua pedindo CIVEL e dizendo "cíveis".
+        ->and((new CertidaoTrf3DiretaFonte)->params($alvo)['tipo'])->toBe('CIVEL');
+});
+
+it('TRF6 eleitoral: só CPF, pede "eleitoral" e a negativa fala em inelegibilidade', function () {
+    $fonte = app(FonteRegistry::class)->get('certidao_trf6_eleitoral');
+    $folha = CertidaoTrf6Documento::deTexto(textoTrf36('Trf6/pje_eleitoral_pf.txt'));
+    $bloco = $fonte->normalizar(['data' => [[
+        'pje' => ['situacao' => 'negativa', 'numero' => $folha->numero(), 'documento_certidao' => $folha->documento()],
+        'eproc' => ['situacao' => 'negativa'], 'documento_consultado' => '52998224725',
+    ]]])['certidao_trf6_eleitoral'];
+
+    expect($fonte)->toBeInstanceOf(CertidaoTrf6EleitoralFonte::class)
+        ->and($fonte->aceitaPessoa())->toBe(['PF'])
+        ->and($fonte->aplicavelPara(['documento' => '63112970000107']))->toBeFalse()
+        ->and($fonte->params(['documento' => '52998224725']))->toBe(['documento' => '52998224725', 'tipo' => 'eleitoral'])
+        ->and($folha->negativa())->toBeTrue()
+        ->and($folha->sistema())->toBe(CertidaoTrf6Documento::PJE)
+        ->and($folha->numero())->toBe('17576103/2026')
+        ->and($bloco['status'])->toBe('Negativa')
+        ->and($bloco['mensagem'])->toContain('potencial de gerar inelegibilidade');
 });

@@ -666,6 +666,8 @@ return [
         // Minas: TRF6 é a porta federal do estado e o TJMG a estadual.
         'certidao_trf6_civel' => 'trf6',
         'certidao_trf6_criminal' => 'trf6',
+        'certidao_trf3_criminal' => 'trf3',
+        'certidao_trf6_eleitoral' => 'trf6',
         'trf6_eproc_processos' => 'trf6',
         'tjmg_processos' => 'tjmg',
         // As duas certidões judiciais estaduais de MG (portal RUPE) usam a mesma marca do tribunal.

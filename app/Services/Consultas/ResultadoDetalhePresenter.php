@@ -115,6 +115,7 @@ class ResultadoDetalhePresenter
         'certidao_trf3',
         // Caminho DIRETO dela (robô no formulário do TRF3): mesmo produto, ao lado.
         'certidao_trf3_direta',
+        'certidao_trf3_criminal',
         'ceat_trt',
         'ceat_trt_digital',
         // Caminho DIRETO dela (app de certidões do PJe): mesmo produto, ao lado.
@@ -226,6 +227,7 @@ class ResultadoDetalhePresenter
         // Caminhos DIRETOS delas (os dois portais do TRF6): mesmo produto, ao lado.
         'certidao_trf6_civel_direta',
         'certidao_trf6_criminal_direta',
+        'certidao_trf6_eleitoral',
         // Certidão ESTADUAL de Minas (TJMG/RUPE) — vem logo depois da federal do mesmo estado, que
         // é como o advogado lê o par: primeiro a Justiça Federal, depois a Estadual.
         'certidao_tjmg_civel',
@@ -623,6 +625,7 @@ class ResultadoDetalhePresenter
         'certidao_trf6_criminal' => 'TRF6-CRI',
         'certidao_trf6_civel_direta' => 'TRF6-CIV',
         'certidao_trf6_criminal_direta' => 'TRF6-CRI',
+        'certidao_trf6_eleitoral' => 'TRF6-ELE',
         'certidao_tjmg_civel' => 'TJMG-CIV',
         'certidao_tjmg_criminal' => 'TJMG-CRI',
         'tjmg_processos' => 'TJMG',
@@ -750,6 +753,7 @@ class ResultadoDetalhePresenter
         // `TodaFonteRenderizavelTest` impede a próxima.
         'certidao_trf3' => 'TRF3',
         'certidao_trf3_direta' => 'TRF3',
+        'certidao_trf3_criminal' => 'TRF3-CRI',
         'trf2_processos' => 'TRF2-PROC',
         'trf5_processos' => 'TRF5-PROC',
         // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
@@ -892,6 +896,8 @@ class ResultadoDetalhePresenter
         'certidao_trf6_criminal' => 'A Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf6_civel_direta' => 'A Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf6_criminal_direta' => 'A Justiça Federal de Minas Gerais (TRF6)',
+        'certidao_trf6_eleitoral' => 'A Justiça Federal de Minas Gerais (TRF6), para fins eleitorais',
+        'certidao_trf3_criminal' => 'A Justiça Federal de São Paulo e Mato Grosso do Sul (TRF3)',
         'certidao_tjmg_civel' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'certidao_tjmg_criminal' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'tjmg_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
@@ -6395,20 +6401,20 @@ class ResultadoDetalhePresenter
 
         // TRF3 positiva (caminho direto): a contagem e QUAIS processos (número · classe · situação ·
         // juízo · parte), lidos da própria certidão — mesmo padrão do STJ.
-        if ($chave === 'certidao_trf3_direta') {
+        if (in_array($chave, ['certidao_trf3_direta', 'certidao_trf3_criminal'], true)) {
             if (is_string($d['abrangencia'] ?? null)) {
                 $itens[] = $this->item('Abrangência', $d['abrangencia']);
             }
 
             if (($processos = array_values(array_filter(array_map('strval', (array) ($d['processos'] ?? []))))) !== []) {
-                $itens[] = $this->item('Processos cíveis', count($processos));
+                $itens[] = $this->item($chave === 'certidao_trf3_criminal' ? 'Processos criminais' : 'Processos cíveis', count($processos));
                 $listas[] = $this->lista('Processos encontrados', array_map(fn (string $l) => $this->linhaProcessoTrf3($l), $processos));
             }
         }
 
         // TRF6 (caminho direto): o que CADA metade do tribunal respondeu. A certidão de um portal não
         // abrange o outro, e é por esta linha que o cliente vê que o eproc também foi olhado.
-        if (in_array($chave, ['certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta'], true)) {
+        if (in_array($chave, ['certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta', 'certidao_trf6_eleitoral'], true)) {
             $rotulos = ['negativa' => 'Nada consta', 'consta' => 'Há registro (certidão só por pedido de análise)', 'ilegivel' => 'Certidão ilegível', 'indisponivel' => 'Não respondeu'];
             foreach (array_filter((array) ($d['sistemas'] ?? []), 'is_array') as $sistema) {
                 $situacao = (string) ($sistema['situacao'] ?? '');
