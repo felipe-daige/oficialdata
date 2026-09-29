@@ -1445,6 +1445,12 @@ class ProcessosController extends Controller
         $user = Auth::user();
         $parte = null;
 
+        // A prévia precifica ~25 destinos de vigilância, e cada preço resolve de novo o dono da
+        // conta e a assinatura (`accountOwner()` só reusa a relação se ela já estiver carregada):
+        // eram ~750 queries e 1,4 s por clique. Carregada uma vez, cai para ~100 com preço
+        // idêntico — `account_subscriptions.user_id` é único, a relação é a mesma linha.
+        $user->loadMissing(['subscription.plan', 'accountMembership.account.owner.subscription.plan']);
+
         if (! empty($validado['resultado_id'])) {
             $resultado = \App\Models\ConsultaResultado::with(['participante', 'cliente'])->find($validado['resultado_id']);
             $parte = $resultado?->participante ?: $resultado?->cliente;

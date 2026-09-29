@@ -117,3 +117,5 @@ fontes que existem **hoje**, para que fonte nova entre na oferta sem código nov
   TRF3 passa a sair rotulada (Classe · Situação · Juízo · Posição da parte), inclusive nas já gravadas.
 - **2026-09-29** — Carregamento visível: spinner + esqueleto com a forma do resultado enquanto a
   prévia calcula (aviso após 6 s), e spinner no botão de confirmar enquanto liga/assina.
+- **2026-09-29** — Prévia de 1,4 s para ~0,25 s: dono da conta e assinatura carregados uma vez antes
+  de precificar os ~25 destinos (eram ~750 queries repetidas, agora ~100). Preços idênticos.
