@@ -1017,6 +1017,43 @@ docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan queue:restart
 docker exec -u www-data oficialdata-app-1 php artisan tjsp-eproc:sessao-manter    # grava o estado
 ```
 
+## 4.2.4 🟢 Em produção (2026-09-29) — 1º lote de cliente e o prazo de 5 dias úteis
+
+Ligado às ~07:10 SP (env + `config:cache` ×5 + `queue:restart`, PIDs conferidos). **Lote 801**
+(CNPJ de terceiro, as 3 certidões): as TRÊS protocolaram pelo caminho direto (pedidos 2678940,
+2678941, 2678942) — primeira prova real do criminal (`modelo[]=2`) e do 2º grau (`instancia=2`).
+
+| Certidão | Desfecho |
+|---|---|
+| Criminal 1º grau | gerada em ~2 s, **Negativa**, PDF anexo |
+| Cível 1º e 2º grau | "Pedido Aceito" e **sem PDF** — análise manual do tribunal |
+
+🔴 **O e-mail de pedido aceito diz: "será atendido em até 5 (cinco) dias úteis, excluindo a data da
+solicitação".** Negativa limpa sai em segundos (envio #7, a criminal do 801); quem tem processos vai
+para análise manual. Consequências, todas já no código:
+
+- **Janela de conferência:** era 10 conferências (~3,5 dias corridos) e desistia antes do prazo do
+  tribunal, estornando com a certidão em produção. Agora `max_verificacoes` = 14 (~9 dias corridos),
+  com teste que trava a soma da escada ≥ 8 dias.
+- **Card diz quando é a próxima conferência:** contrato opcional `FonteAvisaProximaConferencia`
+  (só o eproc implementa); a cada conferência sem PDF, `CertidaoPedidoService` reescreve a
+  `mensagem` do bloco e grava `proxima_conferencia_em`: *"Aguardando o TJSP — prazo até 06/10.
+  Próxima conferência: hoje às 15:46."* Prazo = 5 dias de SEMANA após o pedido (feriado não conta).
+  🔴 Não usar `FonteEntregaEmHorasUteis`: aquele painel conta em minuto de EXPEDIENTE e jogaria para
+  o dia útil seguinte a certidão que o eproc emite em segundos, à noite ou no fim de semana.
+- ⏳ **Falta destaque na TELA** (hoje o aviso mora na `mensagem` do card): mostrar
+  `proxima_conferencia_em` + prazo abaixo do status, no molde do painel `acompanhamentoPedido` do
+  presenter. Ficou para quem está na interface (views e presenter tinham WIP de outra sessão).
+
+Junto, no mesmo dia:
+- **Logo do órgão:** o card leva a chave `*_direta`, e `config/orgaos.php` não mapeava as 3 do eproc
+  nem a `cnd_federal_direta` — card sem logo. Mapeadas, e `CaminhoDiretoMarcaOrgaoTest` exige que
+  toda direta de `CAMINHOS_DIRETOS` herde a marca da vendida.
+- **Nomes:** cível 2º grau virou "…Cível — 2º grau, eproc (TJSP)"; a criminal 2º grau (DEPRO, por
+  e-mail) virou "…Criminal — 2º grau, por e-mail ao DEPRO (TJSP)" e **saiu da vitrine** por
+  `fonte_precos.ativo=false` (o DEPRO nunca respondeu o único e2e, pedido #28). Religar pelo painel
+  Admin → Fontes.
+
 ## 5. O que herdar do SAJ (não redescobrir)
 
 A frente do SAJ deixou padrões que valem aqui inteiros — leia
@@ -1062,9 +1099,9 @@ existe.
 
 ## 6. Estado para quem pega
 
-> 🟢 **2026-09-29:** protocolo direto PROVADO (envio #7, pedido 2678909) e construído para cliente
-> (§4.2.3). Liga por `EPROC_CERTIDOES_PROTOCOLO_DIRETO=true` e só age com a sessão gov.br viva. O
-> texto abaixo é o histórico da sessão persistida — continua valendo.
+> 🟢 **2026-09-29: protocolo direto LIGADO EM PRODUÇÃO** (`EPROC_CERTIDOES_PROTOCOLO_DIRETO=true`,
+> §4.2.3 e §4.2.4). Só age com a sessão gov.br viva; sessão caída, a revenda protocola. O texto
+> abaixo é o histórico da sessão persistida — continua valendo.
 
 📌 **Se achar `SESSAO_EXPIRADA`, não é bug — é esperado acontecer.** A janela de 1h é frágil a
 restart de `scheduler-1`/`app-1`/`rpa-1` por QUALQUER motivo, mesmo alheio a esta frente. Memory
@@ -1119,6 +1156,11 @@ Se devolver `SESSAO_EXPIRADA`, é só repetir o §"Operação: importar uma sess
 infra toda já existe, o login humano é a única parte que não se automatiza.
 
 ## Log de progresso
+
+- 2026-09-29 (tarde) — **Ligado em produção.** Lote 801: criminal Negativa em 2 s; cíveis em
+  análise manual ("até 5 dias úteis"). Janela de conferência 10→14, aviso de próxima conferência no
+  card (`FonteAvisaProximaConferencia`), logo do órgão nas diretas, criminal 2º grau (DEPRO) fora
+  da vitrine. Falta: destaque visual do aviso na tela (§4.2.4).
 
 - 2026-09-29 — **Envio real #7 protocolou** (pedido 2678909, gerado em 5 s): o 500 era
   `certidao_terceiros` vazio. Classificador de resposta, endereço real do alvo (snapshot dos
