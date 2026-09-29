@@ -33,6 +33,9 @@ As três certidões são **gratuitas na origem** (Res. CNJ 121/2010 e CJF 680/20
       app/scheduler/workers, workers com PID novo
 - [x] E2E dentro do `worker-2` (registry → resolver → provider → normalizar, sem lote): TRF3 negativa
       e positiva (42 processos), TRF6 negativa nos dois portais e Positiva pelo eproc
+- [x] **Pedido conjunto (2026-09-29):** 2+ tipos do mesmo tribunal para o mesmo alvo saem num pedido
+      só, antes do laço do job (`AnteciparCertidoesTrf`, irmão do `AnteciparCertidoesCjf`) — ver
+      §Pedido conjunto
 - [ ] Acompanhar a 1ª consulta de cliente de cada uma
 
 ## Tipos sem gêmea paga (2026-09-29)
@@ -138,7 +141,9 @@ duas metades negativas.
 
 ## Deploy
 
-Imagem **delta** no nó `rpa-cjf` (hoje `rpa-20260929-cjf-i-amd64`, sobre a `cjf-h`) (mesmo motivo do CJF/MPF — ver [`cjf-certidao-unificada.md`](cjf-certidao-unificada.md) §Deploy):
+Imagem **delta** no nó `rpa-cjf` (hoje `rpa-20260929-cjf-j-amd64`, sobre a `cjf-i`: `+ em-paralelo.js`,
+`navegador-honesto.js` com perfil de nome único, as rotas `/trf3/certidoes` e `/trf6/certidoes`;
+contexto em `assets-privados/rpa/releases/20260929-cjf-j/`) (mesmo motivo do CJF/MPF — ver [`cjf-certidao-unificada.md`](cjf-certidao-unificada.md) §Deploy):
 `rpa-20260928-cjf-h-amd64` = `FROM rpa-20260928-cjf-f-amd64` + `src/trf3/` + `src/trf6/` + o
 `servidor.js` DELA com as duas rotas + `testes/trf3-trf6.test.js`. O Laravel roteia `/trf3/*` e
 `/trf6/*` por `rpa.trf3.base_url` / `rpa.trf6.base_url` (`RpaClient::baseUrlDe`).
@@ -174,6 +179,72 @@ manual do tribunal, por e-mail. Contrato medido em 2026-09-29, só PJ:
   **Medir:** prazo, forma da resposta (PDF anexo? link?) e se a positiva lista os processos. A
   automação (pedido pelo motor + `FonteEntregaEmail`) só se constrói depois dessa resposta.
 
+## Pedido conjunto (paralelo)
+
+O motor roda as fontes de um alvo em sequência e o nó `rpa-cjf` tem semáforo GLOBAL de 1
+(`config.navegador.concorrencia`) — CJF, MPF, TRF3 e TRF6 disputam a mesma vez. Com cível + criminal
++ eleitoral, cada tipo ocupava a vez uma vez. Lote 800 (2026-09-29, 2 alvos, 6 tipos TRF3+TRF6):
+**PJ 136 s, PF 246 s**.
+
+Desde 2026-09-29 `ProcessarConsultaJob` chama, logo depois do CJF,
+`App\Services\Consultas\JusticaFederal\AnteciparCertidoesTrf`: com 2+ tipos do MESMO tribunal ainda
+não persistidos, pede todos de uma vez; o laço não muda e cada fonte recebe a resposta pronta do
+provider (`Concerns\GuardaRespostasAntecipadas`, estático, consumida 1×, validade 600 s).
+
+| Tribunal | Como o lote sai | Medido |
+|---|---|---|
+| TRF3 | `POST /trf3/certidoes` — **um Chrome honesto, uma JANELA e um CONTEXTO de cookies por tipo**, no máximo 2 emissões ao mesmo tempo (`RPA_TRF3_PARALELO`) | 2 tipos: 18–33 s; 3 tipos: 48 s (sozinho: 13–15 s) |
+| TRF6 eproc | `EprocCertidaoCliente::emitirVarios` — cada tipo na própria sessão, rede de cada etapa em `Http::pool`, captchas em processos PHP filhos (`Process::concurrently`) | 3 tipos: 19 s → **8,4 s** |
+| TRF6 PJe | `POST /trf6/certidoes` — uma página do app, um `POST certidao` por tipo, cada um com o próprio token reCAPTCHA | 3 tipos: **5,7 s** |
+
+- 🔴 **Só se guarda o que o robô CONCLUIU.** Tipo que falhou no lote (ex.: `/Gerar` em branco) vai ao
+  robô sozinho pelo laço, como antes. No TRF6 o lado eproc fica guardado sempre (é o que o laço
+  obteria) e o PJe que falhou é pedido de novo com o PDF do eproc já pronto.
+- 🔴 **O captcha do eproc é de uso ÚNICO** (medido: a mesma `key` no 2º POST volta "O captcha está
+  incorreto") — um por tipo. `password_verify` custa 0,5–2,7 s (bcrypt custo 12); em série eram
+  metade do tempo do lote. O worker não tem `pcntl`, daí os processos filhos.
+- 🔴 **Um contexto de cookies por tipo.** Janelas no mesmo contexto dividem a sessão ASP.NET do TRF3 e,
+  dos pedidos simultâneos, só um sai — os outros voltam com `/Gerar` em branco (lote 802: 1 de 2 e 1
+  de 3 guardados). `createBrowserContext()` em Chrome com janela abre JANELA, não aba (aba de fundo
+  tem timer contido, e o Turnstile espera o relógio).
+- ⚠️ **Teto de 2 simultâneas.** Com 3, a CPU do nó satura (swiftshader, ~300% de 4 núcleos): cada
+  emissão leva ~35 s e o Turnstile de uma se perde. A fase que mais incha é o carregamento do
+  formulário (4,7 s sozinho → 8,2 s em dupla); o robô registra `trf3: certidão emitida` com os
+  marcos `formulario/captcha/emissao/pdf` de cada uma. Janela menor foi testada e descartada: mexe na
+  identidade do navegador honesto sem ganho medido.
+- ⚠️ **Três Chromes separados não cabem**: ~600 MB e um processo de GPU (swiftshader) cada — com 1 GiB
+  o nó batia o teto e levava 39 s. Uma janela por tipo no mesmo Chrome ficou em ~1 GiB. O nó foi para
+  **`mem_limit: 2g`** (o `rpa-ceat` já tinha); com contexto por janela o pico medido é ~1,1 GiB.
+- 🔴 **O Akamai do TRF3 limita por IP, e só o IP do servidor emite.** Depois de ~10 pedidos em poucos
+  minutos (os testes desta mudança, duas vezes) o `/Gerar` voltou em branco por 15+ min para QUALQUER
+  pedido, unitário inclusive — e o bloqueio vale para todos os clientes, não para quem disparou.
+  Proxy foi medido e **descartado** (2026-09-29): pelo residencial do IPRoyal (IP BR, `177.73…`) o
+  formulário abre mas a emissão volta em branco em 5 de 5 — o túnel para
+  `brunhild.challenges.cloudflare.com` (Turnstile) dá `504`, e tirar a Cloudflare do proxy faz o
+  Turnstile negar o token; pelo ISP o Akamai responde "Access Denied" (IP estrangeiro).
+- **Pausa automática no robô** (`conferirPausa`/`registrarDesfecho` em `src/trf3/certidao.js`): 2
+  emissões seguidas em branco (`FONTE_EM_MANUTENCAO`) põem o TRF3 em pausa por 15 min
+  (`RPA_TRF3_FALHAS_PARA_PAUSAR`, `RPA_TRF3_PAUSA_MS`). Na pausa nenhum Chrome abre e o pedido volta
+  recuperável na hora: sem cobrança, o motor retenta no fim do alvo e depois pela fila de
+  pendências. Captcha perdido não conta. Sucesso zera a conta.
+- **Teto de 120 s por emissão**: duas emissões pelo residencial nunca resolveram e prenderam a fila
+  `trf3` do nó (só o restart soltou).
+- ⏳ **Falta**: medir o ritmo que o TRF3 tolera (1 emissão a cada 30–60 s, fora do pico) para, se
+  compensar, espaçar as emissões antes de o bloqueio acontecer.
+
+### Antes × depois (lotes reais, mesmos 2 alvos, 6 tipos TRF3+TRF6, conta admin, R$ 0)
+
+| | Lote 800 (antes) | Lote 803 (depois) |
+|---|---|---|
+| CNPJ (Mercado Livre), 4 certidões | 136 s | 96 s |
+| CPF, 6 certidões | 246 s (com retentativas) | 109 s |
+| Tipos que caíram no pedido unitário | — | 0 de 10 |
+
+Tempo próprio de cada pedido conjunto no nó (sem a espera pela vez do outro alvo): TRF3 2 tipos
+33 s, 3 tipos 48 s; TRF6 PJe 7,5–12 s + eproc ~8 s. **A meta de ~15 s para 3 tipos vale para o
+TRF6; no TRF3 o teto é a CPU do nó** — emitir 3 tipos um por vez daria ~45–60 s, então o ganho ali é
+pequeno. Os dois alvos do lote dividem o semáforo global do nó, e isso soma na ponta a ponta.
+
 ## Latência (produção)
 
 | Certidão | Ponta a ponta |
@@ -207,10 +278,13 @@ manual do tribunal, por e-mail. Contrato medido em 2026-09-29, só PJ:
 
 ## Testes
 
-- `docker/rpa/testes/trf3-trf6.test.js` — leitura das telas e do 403 do PJe (10)
+- `docker/rpa/testes/trf3-trf6.test.js` — leitura das telas e do 403 do PJe, lote, pausa (15)
 - `tests/Unit/Advocacia/CertidaoTrf3Trf6DiretaFonteTest.php` — documentos sobre os textos reais
   (`tests/Fixtures/Trf3/`, `tests/Fixtures/Trf6/`), providers, tabela de veredito, captcha, resolver (18)
-- `tests/Feature/Advocacia/CertidaoTrf3Trf6DiretaMotorTest.php` — pelo `ProcessarConsultaJob` (3)
+- `tests/Feature/Advocacia/CertidaoTrf3Trf6DiretaMotorTest.php` — pelo `ProcessarConsultaJob` (4,
+  inclusive o pedido conjunto dos dois tribunais sem nenhuma chamada unitária)
+- `tests/Unit/Advocacia/CertidaoTrf3Trf6ParaleloTest.php` — antecipação, falha que não é guardada,
+  validade, eproc em lote pela rede fingida e captchas em processos paralelos (12)
 
 ## Log
 
@@ -220,3 +294,6 @@ manual do tribunal, por e-mail. Contrato medido em 2026-09-29, só PJ:
 - 2026-09-29 — no ar pelo nó `rpa-cjf` (`cjf-h`), liberadas as três diretas; E2E no `worker-2`.
 - 2026-09-29 — `certidao_trf3_criminal` e `certidao_trf6_eleitoral` no catálogo (sem gêmea paga).
 - 2026-09-29 — imagem `rpa-20260929-cjf-i-amd64`: TRF3 com CPF consertado, espera do Turnstile por sondagem (−2 a 3 s), desistência em 45 s; `certidao_trf3_eleitoral` no catálogo. Rota do comprovante aceitava só letras na chave → 404 em toda fonte com dígito (lote 797); corrigida.
+- 2026-09-29 — pedido conjunto TRF3/TRF6 (`AnteciparCertidoesTrf`, imagem `cjf-j`, nó com 2 GiB):
+  lote 800 → 803, CNPJ 136 → 96 s, CPF 246 → 109 s. TRF3 por proxy medido e descartado (residencial
+  emite em branco, ISP negado); pausa automática de 15 min e teto de 120 s por emissão no robô.

@@ -30,7 +30,9 @@ const lerPortaDevTools = (perfil) => {
 };
 
 const abrir = async (rotulo, argsExtras = []) => {
-  const perfil = `/tmp/${rotulo}-perfil-${Date.now()}-${process.pid}`;
+  // O sufixo aleatório é o que deixa dois Chromes do mesmo rótulo subirem no mesmo milissegundo
+  // (o TRF3 abre um por tipo, em paralelo) — `Date.now()` + pid sozinhos colidiam no perfil.
+  const perfil = `/tmp/${rotulo}-perfil-${Date.now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
   const executavel = (process.env.RPA_CHROMIUM ?? '').trim() || '/usr/bin/google-chrome';
 
   const processo = spawn(executavel, [

@@ -312,6 +312,8 @@ class ProcessarConsultaJob implements ShouldQueue
         // antes do laço: ~35 s em sequência viram ~14 s. O laço abaixo não muda — cada fonte recebe
         // do provider a resposta já pronta. Ver `AnteciparCertidoesCjf`.
         app(\App\Services\Consultas\Cjf\AnteciparCertidoesCjf::class)->executar($fontes, $alvo, $jaPersistidas);
+        // Idem para TRF3 e TRF6, cada tribunal no seu pedido conjunto. Ver `AnteciparCertidoesTrf`.
+        app(\App\Services\Consultas\JusticaFederal\AnteciparCertidoesTrf::class)->executar($fontes, $alvo, $jaPersistidas);
 
         $creditosFalhos = 0.0;
         $retentaveis = [];

@@ -30,6 +30,7 @@ import { join } from 'node:path';
 import { caminhoSeguro } from '../captura.js';
 import { comChromeHonesto } from '../navegador-honesto.js';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
+import { resultadosPorChave } from '../em-paralelo.js';
 import { log } from '../log.js';
 
 const FRONT = 'https://web.trf3.jus.br/certidao-regional/CertidaoCivelEleitoralCriminal/SolicitarDadosCertidao';
@@ -41,6 +42,77 @@ export const TIPOS = ['CIVEL', 'CRIMINAL', 'ELEITORAL'];
 export const ABRANGENCIAS = ['REGIONAL', 'SJSP', 'SJMS', 'TRF'];
 
 const ESPERA_TOKEN_MS = 30000;
+
+/** Emissões simultâneas no pedido conjunto (ver `pedirCertidoes`). */
+const PARALELO = Math.max(1, Number(process.env.RPA_TRF3_PARALELO ?? 2) || 2);
+
+/**
+ * 🔴 **O Akamai do TRF3 limita por IP, e só o IP do servidor emite.** Medido em 2026-09-29: ~10
+ * emissões em poucos minutos deixaram o `/Gerar` em branco por 15+ min para TODOS os clientes.
+ * Proxy não resolve: pelo residencial do IPRoyal o formulário abre, mas a emissão volta em branco
+ * (5 de 5; o túnel para `brunhild.challenges.cloudflare.com`, do Turnstile, volta `504`, e tirar
+ * a Cloudflare do proxy faz o Turnstile negar o token); pelo ISP o Akamai responde "Access Denied".
+ *
+ * Então o robô se protege: `FALHAS_PARA_PAUSAR` emissões seguidas em branco põem o TRF3 em PAUSA
+ * por `PAUSA_MS` — nenhum Chrome abre, o pedido volta `FONTE_EM_MANUTENCAO` recuperável (sem
+ * cobrança; o Laravel retenta depois) e a origem esfria em vez de ter o castigo renovado.
+ */
+const PAUSA_MS = Math.max(0, Number(process.env.RPA_TRF3_PAUSA_MS ?? 15 * 60 * 1000) || 0);
+const FALHAS_PARA_PAUSAR = Math.max(1, Number(process.env.RPA_TRF3_FALHAS_PARA_PAUSAR ?? 2) || 2);
+
+/** Teto duro de UMA emissão. Visto 2× em 2026-09-29: emissão que nunca resolvia prendia a fila. */
+const TETO_EMISSAO_MS = 120000;
+
+const estado = { falhasSeguidas: 0, pausadoAte: 0 };
+
+/** Recusa na porta enquanto o TRF3 está em pausa. */
+export const conferirPausa = (agora = Date.now()) => {
+  if (agora < estado.pausadoAte) {
+    throw new FalhaRpa(
+      CODIGO.FONTE_EM_MANUTENCAO,
+      `TRF3 em pausa até ${new Date(estado.pausadoAte).toISOString()}: a origem recusou emissões seguidas por volume.`,
+      { recuperavel: true },
+    );
+  }
+};
+
+/** Conta o desfecho de uma emissão: sucesso zera; `/Gerar` em branco seguido pausa. */
+export const registrarDesfecho = (erro, agora = Date.now()) => {
+  if (!(erro instanceof FalhaRpa) || erro.codigo !== CODIGO.FONTE_EM_MANUTENCAO) {
+    if (!erro) estado.falhasSeguidas = 0;
+    return;
+  }
+  estado.falhasSeguidas += 1;
+  if (estado.falhasSeguidas >= FALHAS_PARA_PAUSAR && PAUSA_MS > 0) {
+    estado.pausadoAte = agora + PAUSA_MS;
+    estado.falhasSeguidas = 0;
+    log.aviso('trf3: em pausa por bloqueio da origem', { ate: new Date(estado.pausadoAte).toISOString() });
+  }
+};
+
+/** Para os testes. */
+export const zerarPausa = () => { estado.falhasSeguidas = 0; estado.pausadoAte = 0; };
+
+const comTeto = (promessa) => {
+  let relogio;
+  const teto = new Promise((_, rejeitar) => {
+    relogio = setTimeout(() => rejeitar(new FalhaRpa(CODIGO.TIMEOUT, `A emissão do TRF3 passou de ${TETO_EMISSAO_MS / 1000} s.`, { recuperavel: true })), TETO_EMISSAO_MS);
+  });
+  return Promise.race([promessa, teto]).finally(() => clearTimeout(relogio));
+};
+
+/** A emissão com as três guardas: pausa na porta, teto de tempo e contagem do desfecho. */
+const emitirGuardado = async (page, pedido) => {
+  conferirPausa();
+  try {
+    const r = await comTeto(emitirNaPagina(page, pedido));
+    registrarDesfecho(null);
+    return r;
+  } catch (e) {
+    registrarDesfecho(e);
+    throw e;
+  }
+};
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -167,87 +239,162 @@ const ganharToken = async (page) => {
  * @param {string} [corpo.tipo]        CIVEL (padrão) | CRIMINAL | ELEITORAL
  * @param {string} [corpo.abrangencia] REGIONAL (padrão) | SJSP | SJMS | TRF
  */
-export const pedirCertidao = async (corpo) => {
+export const pedirCertidao = async (corpo) => emitir(pedidoValido(corpo, corpo.tipo));
+
+/**
+ * Vários tipos do MESMO documento de uma vez (`{documento, tipos: ['CIVEL', 'CRIMINAL', …]}`), num
+ * Chrome honesto só, uma janela e um contexto por tipo, até `PARALELO` ao mesmo tempo. Devolve
+ * `{estado, resultados: {CIVEL: {...}}}` — cada tipo com o desfecho que `pedirCertidao` daria, ou a
+ * falha dele no lugar.
+ *
+ * ⚡ O nó atende uma execução por vez (semáforo global): em lote, os tipos ocupam a vez uma só.
+ * Medido em 2026-09-29: sozinha, 13–15 s; em dupla, 18–21 s cada — o limite é a CPU do nó
+ * (swiftshader), não a origem. Tipo inválido recusa o LOTE inteiro antes de abrir navegador.
+ */
+export const pedirCertidoes = async (corpo) => {
+  const tipos = [...new Set((Array.isArray(corpo.tipos) ? corpo.tipos : []).map((t) => String(t).toUpperCase()))];
+  if (tipos.length === 0) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'pedido em lote ao TRF3 sem tipos');
+  const pedidos = tipos.map((tipo) => pedidoValido(corpo, tipo));
+  conferirPausa();
+
+  // Um Chrome, uma janela (e um contexto de cookies) por tipo: três Chromes separados custavam
+  // ~600 MB e um processo de GPU (swiftshader) cada — no teto do nó, 3 tipos levavam 39 s.
+  const t0 = Date.now();
+  const saidas = await comChromeHonesto('trf3', async (_primeira, navegador) => {
+    // No máximo `PARALELO` emissões ao mesmo tempo: com 3, a CPU do nó satura (swiftshader) e cada
+    // uma leva ~35 s, com Turnstile perdido; com 2, ~18 s cada, e a 3ª entra quando uma sai.
+    const resultado = new Array(pedidos.length);
+    let proximo = 0;
+    const vez = async () => {
+      while (proximo < pedidos.length) {
+        const i = proximo++;
+        resultado[i] = await emitirIsolado(navegador, pedidos[i])
+          .then((value) => ({ status: 'fulfilled', value }), (reason) => ({ status: 'rejected', reason }));
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALELO, pedidos.length) }, vez));
+    return resultado;
+  }, ['--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling']);
+  log.info('trf3: certidões em paralelo', { tipos, ms: Date.now() - t0 });
+
+  return { estado: ESTADO.SUCESSO, resultados: resultadosPorChave(tipos, saidas) };
+};
+
+/**
+ * Uma emissão num CONTEXTO próprio do mesmo Chrome — cookies próprios.
+ * 🔴 Medido em 2026-09-29: janelas no mesmo contexto dividem a sessão ASP.NET do TRF3, e dos pedidos
+ * simultâneos só um sai (os outros voltam com `/Gerar` em branco). Contexto novo em Chrome com
+ * janela abre JANELA, não aba (aba de fundo tem timer contido, e o Turnstile espera o relógio). O
+ * contexto fecha no fim, devolvendo a memória para a próxima emissão.
+ */
+const emitirIsolado = async (navegador, pedido) => {
+  const contexto = await navegador.createBrowserContext();
+  try {
+    const page = await contexto.newPage();
+    page.setDefaultTimeout(45000);
+    page.setDefaultNavigationTimeout(45000);
+    return await emitirGuardado(page, pedido);
+  } finally {
+    await contexto.close().catch(() => null);
+  }
+};
+
+
+const pedidoValido = (corpo, tipoPedido) => {
   const documento = String(corpo.documento ?? '').replace(/\D/g, '');
   const tipoDoc = tipoDocumento(documento);
-  const tipo = String(corpo.tipo ?? 'CIVEL').toUpperCase();
+  const tipo = String(tipoPedido ?? 'CIVEL').toUpperCase();
   const abrangencia = String(corpo.abrangencia ?? 'REGIONAL').toUpperCase();
   if (!TIPOS.includes(tipo)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tipo de certidão desconhecido: ${tipo}`);
   if (!ABRANGENCIAS.includes(abrangencia)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `abrangência desconhecida: ${abrangencia}`);
+  return { documento, tipoDoc, tipo, abrangencia };
+};
 
-  return comChromeHonesto('trf3', async (page) => {
-    const t0 = Date.now();
-    await page.goto(FRONT, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    const form = await page.waitForSelector('#Tipo', { timeout: 20000 }).catch(() => null);
-    if (!form) {
-      throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'O formulário da certidão do TRF3 não montou.', {
-        recuperavel: true,
-        contexto: { visto: { url: page.url(), texto: (await page.evaluate(() => document.body?.innerText ?? '')).slice(0, 400) } },
-      });
-    }
+const emitir = (pedido) => {
+  conferirPausa();
+  return comChromeHonesto('trf3', (page) => emitirGuardado(page, pedido));
+};
 
-    await page.select('#Tipo', tipo);
-    // Abrangência ANTES do documento, e só quando não é a padrão: trocar o select depois de digitar
-    // fez a validação do próprio site acusar "CNPJ inválido" para um CNPJ válido (2026-09-28).
-    if (abrangencia !== 'REGIONAL') await page.select('#TipoDeAbrangencia', abrangencia);
-    await page.select('#TipoDeDocumento', tipoDoc);
-    await digitarDocumento(page, documento);
+const emitirNaPagina = async (page, { documento, tipoDoc, tipo, abrangencia }) => {
+  const t0 = Date.now();
+  // Marcos de tempo por fase — no lote, é o que mostra se o gargalo é a origem ou a CPU do nó.
+  const fases = {};
+  const marcar = (fase) => { fases[fase] = Date.now() - t0; };
+  await page.goto(FRONT, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  const form = await page.waitForSelector('#Tipo', { timeout: 20000 }).catch(() => null);
+  if (!form) {
+    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'O formulário da certidão do TRF3 não montou.', {
+      recuperavel: true,
+      contexto: { visto: { url: page.url(), texto: (await page.evaluate(() => document.body?.innerText ?? '')).slice(0, 400) } },
+    });
+  }
 
-    await ganharToken(page);
+  await page.select('#Tipo', tipo);
+  // Abrangência ANTES do documento, e só quando não é a padrão: trocar o select depois de digitar
+  // fez a validação do próprio site acusar "CNPJ inválido" para um CNPJ válido (2026-09-28).
+  if (abrangencia !== 'REGIONAL') await page.select('#TipoDeAbrangencia', abrangencia);
+  await page.select('#TipoDeDocumento', tipoDoc);
+  await digitarDocumento(page, documento);
+  marcar('formulario');
 
-    const [botao] = await page.$$('xpath/.//*[self::button or self::input or self::a][contains(normalize-space(.), "Emitir") or contains(@value, "Emitir")]');
-    if (!botao) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'O botão "Emitir certidão" do TRF3 sumiu.', { recuperavel: true });
-    // O botão é `<a href="#">` que submete por JS: `waitForNavigation` resolve na troca de hash,
-    // ANTES do POST. Espera-se o ESTADO da tela — certidão, recado de erro ou aviso de validação.
-    let enviou = false;
-    page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/Gerar')) enviou = true; });
-    await clicar(page, botao);
-    // 🔴 Com CPF o clique de MOUSE não envia (medido em 2026-09-29, lote 797) — e a espera abaixo
-    // estourava 90 s por certidão. O handler do próprio site valida e chama
-    // `document.forms[0].submit()`; disparado direto, o POST sai. Só entra se o clique não enviou.
-    for (let i = 0; i < 12 && !enviou; i++) await dormir(250);
-    if (!enviou) {
-      await page.evaluate(() => window.$ && window.$('#submit').triggerHandler('click')).catch(() => null);
-    }
-    // O bloco `#encapsula_validacao` existe SEMPRE, vazio e oculto — só conta aviso visível.
-    await page.waitForFunction(() => {
-      const t = document.body?.innerText ?? '';
-      const avisos = [...document.querySelectorAll('#encapsula_validacao, .field-validation-error, .validation-summary-errors')]
-          .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')
-          .map((e) => e.innerText.trim()).filter(Boolean).join(' | ');
-      return (/\/Gerar\b/.test(location.pathname) && /CONSTAM/.test(t)) || /evento inesperado/i.test(t) || avisos !== ''
-        || location.protocol === 'chrome-error:';
-    // 45 s: a certidão normal chega em ~5 s depois do POST. Passou disso, a origem travou (medido:
-    // `/Gerar` em branco, ou a Akamai derrubando a conexão com `ERR_HTTP2_PROTOCOL_ERROR`).
-    }, { timeout: 45000, polling: 250 }).catch(() => null);
+  await ganharToken(page);
+  marcar('captcha');
 
-    const tela = await page.evaluate(() => ({
-      url: location.href,
-      texto: document.body?.innerText ?? '',
-      avisos: [...document.querySelectorAll('#encapsula_validacao, .field-validation-error, .validation-summary-errors')]
-          .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')
-          .map((e) => e.innerText.trim()).filter(Boolean).join(' | '),
-    }));
-    const lido = lerResultado(tela);
-    if (!lido.emitida) {
-      log.info('trf3: certidão não emitida', { motivo: lido.motivo ?? 'documento', ms: Date.now() - t0 });
-      return { ...lido, ms: Date.now() - t0 };
-    }
+  const [botao] = await page.$$('xpath/.//*[self::button or self::input or self::a][contains(normalize-space(.), "Emitir") or contains(@value, "Emitir")]');
+  if (!botao) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'O botão "Emitir certidão" do TRF3 sumiu.', { recuperavel: true });
+  // O botão é `<a href="#">` que submete por JS: `waitForNavigation` resolve na troca de hash,
+  // ANTES do POST. Espera-se o ESTADO da tela — certidão, recado de erro ou aviso de validação.
+  let enviou = false;
+  page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/Gerar')) enviou = true; });
+  await clicar(page, botao);
+  // 🔴 Com CPF o clique de MOUSE não envia (medido em 2026-09-29, lote 797) — e a espera abaixo
+  // estourava 90 s por certidão. O handler do próprio site valida e chama
+  // `document.forms[0].submit()`; disparado direto, o POST sai. Só entra se o clique não enviou.
+  for (let i = 0; i < 12 && !enviou; i++) await dormir(250);
+  if (!enviou) {
+    await page.evaluate(() => window.$ && window.$('#submit').triggerHandler('click')).catch(() => null);
+  }
+  // O bloco `#encapsula_validacao` existe SEMPRE, vazio e oculto — só conta aviso visível.
+  await page.waitForFunction(() => {
+    const t = document.body?.innerText ?? '';
+    const avisos = [...document.querySelectorAll('#encapsula_validacao, .field-validation-error, .validation-summary-errors')]
+        .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')
+        .map((e) => e.innerText.trim()).filter(Boolean).join(' | ');
+    return (/\/Gerar\b/.test(location.pathname) && /CONSTAM/.test(t)) || /evento inesperado/i.test(t) || avisos !== ''
+      || location.protocol === 'chrome-error:';
+  // 45 s: a certidão normal chega em ~5 s depois do POST. Passou disso, a origem travou (medido:
+  // `/Gerar` em branco, ou a Akamai derrubando a conexão com `ERR_HTTP2_PROTOCOL_ERROR`).
+  }, { timeout: 45000, polling: 250 }).catch(() => null);
 
-    // A tela da certidão tem cabeçalho de navegação ("Página inicial", "Imprimir certidão"). A
-    // impressão usa o CSS de `print` do próprio tribunal, que é o que o botão dele produziria.
-    await page.emulateMediaType('print');
-    const relativo = join('rpa', 'trf3');
-    mkdirSync(caminhoSeguro(join('app', relativo)), { recursive: true });
-    const nome = `trf3-${tipo.toLowerCase()}-${documento}-${Date.now()}.pdf`;
-    await page.pdf({ path: caminhoSeguro(join('app', relativo, nome)), format: 'A4', printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' } });
+  const tela = await page.evaluate(() => ({
+    url: location.href,
+    texto: document.body?.innerText ?? '',
+    avisos: [...document.querySelectorAll('#encapsula_validacao, .field-validation-error, .validation-summary-errors')]
+        .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')
+        .map((e) => e.innerText.trim()).filter(Boolean).join(' | '),
+  }));
+  marcar('emissao');
+  const lido = lerResultado(tela);
+  if (!lido.emitida) {
+    log.info('trf3: certidão não emitida', { motivo: lido.motivo ?? 'documento', ms: Date.now() - t0 });
+    return { ...lido, ms: Date.now() - t0 };
+  }
 
-    return {
-      estado: ESTADO.SUCESSO,
-      emitida: true,
-      arquivo: join(relativo, nome),
-      texto: tela.texto.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 60000),
-      ms: Date.now() - t0,
-    };
-  });
+  // A tela da certidão tem cabeçalho de navegação ("Página inicial", "Imprimir certidão"). A
+  // impressão usa o CSS de `print` do próprio tribunal, que é o que o botão dele produziria.
+  await page.emulateMediaType('print');
+  const relativo = join('rpa', 'trf3');
+  mkdirSync(caminhoSeguro(join('app', relativo)), { recursive: true });
+  const nome = `trf3-${tipo.toLowerCase()}-${documento}-${Date.now()}.pdf`;
+  await page.pdf({ path: caminhoSeguro(join('app', relativo, nome)), format: 'A4', printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' } });
+  marcar('pdf');
+  log.info('trf3: certidão emitida', { tipo, fases });
+
+  return {
+    estado: ESTADO.SUCESSO,
+    emitida: true,
+    arquivo: join(relativo, nome),
+    texto: tela.texto.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 60000),
+    ms: Date.now() - t0,
+  };
 };

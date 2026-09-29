@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { lerResultado, tipoDocumento } from '../src/trf3/certidao.js';
-import { DESCRICAO_TIPO, especie, lerRespostaPje, mascarar } from '../src/trf6/certidao.js';
+import { FalhaRpa } from '../src/erros.js';
+import { resultadosPorChave } from '../src/em-paralelo.js';
+import { conferirPausa, lerResultado, pedirCertidoes as pedirCertidoesTrf3, registrarDesfecho, tipoDocumento, zerarPausa } from '../src/trf3/certidao.js';
+import { DESCRICAO_TIPO, especie, lerRespostaPje, mascarar, pedirCertidoes as pedirCertidoesTrf6 } from '../src/trf6/certidao.js';
 
 /**
  * Leitura das respostas do TRF3 e do PJe do TRF6 contra o que foi MEDIDO em 2026-09-28.
@@ -87,4 +89,53 @@ test('TRF6 PJe: token recusado é recuperável', () => {
 test('TRF6 PJe: 500 é origem fora, forma nova é inesperada', () => {
   assert.throws(() => lerRespostaPje(500, 'text/html', '<html>Internal Server Error</html>'), (e) => e.codigo === 'FONTE_EM_MANUTENCAO');
   assert.throws(() => lerRespostaPje(400, 'application/json', '{"message":"x"}'), (e) => e.codigo === 'FORMA_INESPERADA');
+});
+
+test('lote: cada tipo leva o próprio desfecho, e a falha de um não derruba os outros', () => {
+  const r = resultadosPorChave(['CIVEL', 'CRIMINAL', 'ELEITORAL'], [
+    { status: 'fulfilled', value: { estado: 'SUCESSO', emitida: true } },
+    { status: 'rejected', reason: new FalhaRpa('DESAFIO_ANTIBOT', 'O Turnstile do TRF3 não liberou o token.', { recuperavel: true }) },
+    { status: 'rejected', reason: new Error('boom') },
+  ]);
+  assert.deepEqual(r.CIVEL, { estado: 'SUCESSO', emitida: true });
+  assert.equal(r.CRIMINAL.estado, 'FALHA');
+  assert.equal(r.CRIMINAL.codigo, 'DESAFIO_ANTIBOT');
+  assert.equal(r.CRIMINAL.recuperavel, true);
+  assert.equal(r.ELEITORAL.estado, 'FALHA');
+  assert.equal(r.ELEITORAL.recuperavel, true);
+});
+
+test('lote: tipo inválido recusa o pedido inteiro ANTES de abrir navegador', async () => {
+  await assert.rejects(pedirCertidoesTrf3({ documento: '63112970000107', tipos: ['CIVEL', 'TRABALHISTA'] }), /tipo de certidão desconhecido: TRABALHISTA/);
+  await assert.rejects(pedirCertidoesTrf3({ documento: '63112970000107', tipos: [] }), /sem tipos/);
+  await assert.rejects(pedirCertidoesTrf6({ documento: '63112970000107', pedidos: [{ tipo: 'civel' }, { tipo: 'fiscal' }] }), /tipo de certidão desconhecido: fiscal/);
+  await assert.rejects(pedirCertidoesTrf6({ documento: '123', pedidos: [{ tipo: 'civel' }] }), /CPF \(11\) ou CNPJ/);
+});
+
+test('TRF3 pausa: 2 emissões seguidas em branco pausam 15 min; sucesso no meio zera a conta', () => {
+  zerarPausa();
+  const branco = () => new FalhaRpa('FONTE_EM_MANUTENCAO', 'O TRF3 não respondeu à emissão', { recuperavel: true });
+  const t = 1_000_000;
+
+  registrarDesfecho(branco(), t);
+  registrarDesfecho(null, t);
+  registrarDesfecho(branco(), t);
+  assert.doesNotThrow(() => conferirPausa(t), 'um branco isolado não pausa');
+
+  // Captcha perdido não é bloqueio da origem — não conta.
+  registrarDesfecho(new FalhaRpa('DESAFIO_ANTIBOT', 'Turnstile', { recuperavel: true }), t);
+  registrarDesfecho(branco(), t);
+  assert.throws(() => conferirPausa(t + 1000), (e) => e.codigo === 'FONTE_EM_MANUTENCAO' && e.recuperavel === true && /em pausa/.test(e.message));
+  assert.throws(() => conferirPausa(t + 14 * 60 * 1000));
+  assert.doesNotThrow(() => conferirPausa(t + 15 * 60 * 1000 + 1));
+  zerarPausa();
+});
+
+test('TRF3 pausa: lote recusado na porta, sem abrir navegador', async () => {
+  zerarPausa();
+  const branco = new FalhaRpa('FONTE_EM_MANUTENCAO', 'branco', { recuperavel: true });
+  registrarDesfecho(branco);
+  registrarDesfecho(branco);
+  await assert.rejects(pedirCertidoesTrf3({ documento: '63112970000107', tipos: ['CIVEL', 'CRIMINAL'] }), /em pausa/);
+  zerarPausa();
 });

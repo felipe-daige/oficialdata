@@ -19,6 +19,8 @@ tags: [backlog]
 - [x] 2026-09-28 — Certidão MPT direto nos sites das PRTs NO AR para CPF e CNPJ (HTTP + reCAPTCHA comprado, ~R$ 0,02 contra R$ 0,22) ([doc](plataforma/camada-consultas/mpt-certidao-direta.md)).
 - [x] 2026-09-28 — Certidão MPF por robô próprio NO AR para CPF e CNPJ (Turnstile pelo Chrome honesto, R$ 0 contra R$ 0,25) ([doc](plataforma/rpa/mpf-certidao.md)).
 - [x] 2026-09-29 — Certidões TRF3 e TRF6 (cível/criminal) por caminho próprio NO AR, R$ 0; TRF6 passa a cobrir PJe **e** eproc ([doc](plataforma/rpa/trf3-trf6-certidao.md)).
+
+- [x] 2026-09-29 — Certidões TRF3/TRF6 do mesmo alvo em pedido conjunto (CPF com 6 certidões: 246 → 109 s); TRF3 só emite pelo IP do servidor (proxy medido e descartado), com pausa automática de 15 min ao bloqueio ([doc](plataforma/rpa/trf3-trf6-certidao.md#pedido-conjunto-paralelo)).
 - [x] 2026-09-28 — Certidão STJ pelo formulário público do tribunal NO AR para CPF e CNPJ (HTTP puro, sem captcha, R$ 0 contra R$ 0,19) ([doc](plataforma/camada-consultas/stj-certidao-direta.md)).
 
 - [x] 2026-09-25 — Sem caixa no ONR para o emolumento cotado, a tela trava o Executar e manda o cliente ao suporte ("problema com o ONR"), sem expor o motivo ([ONR §8](plataforma/rpa/onr-ridigital.md)).

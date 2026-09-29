@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Providers\Concerns\GuardaRespostasAntecipadas;
 use App\Services\Consultas\Trf3\CertidaoTrf3Documento;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
@@ -21,7 +22,35 @@ use Illuminate\Support\Facades\Log;
  */
 class RpaTrf3Provider implements ConsultaProvider
 {
+    use GuardaRespostasAntecipadas;
+
     public function __construct(private ?RpaClient $rpa = null) {}
+
+    /**
+     * Pede de uma vez, em paralelo, os tipos de certidão do TRF3 que o mesmo alvo vai precisar.
+     *
+     * Quem chama é o `AnteciparCertidoesTrf`, antes do laço de fontes do job. Só se guarda o tipo
+     * que o robô CONCLUIU (inclusive a origem recusando o documento): o que falhou no lote vai ao
+     * robô sozinho pelo laço, como sempre foi — o TRF3 derruba conexão sob rajada, e a falha de
+     * um pedido conjunto não pode virar veredito de ninguém.
+     *
+     * @param  list<string>  $tipos  CIVEL | CRIMINAL | ELEITORAL
+     */
+    public function antecipar(string $documento, array $tipos): int
+    {
+        $documento = Documento::normalizar($documento) ?? '';
+        $r = $this->rpa()->trf3Certidoes($documento, $tipos);
+
+        $guardados = 0;
+        foreach ((array) ($r['resultados'] ?? []) as $tipo => $resultado) {
+            if (($resultado['estado'] ?? '') === 'SUCESSO') {
+                self::guardarAntecipada(strtoupper((string) $tipo).'|'.$documento, (array) $resultado);
+                $guardados++;
+            }
+        }
+
+        return $guardados;
+    }
 
     public function nome(): string
     {
@@ -36,7 +65,8 @@ class RpaTrf3Provider implements ConsultaProvider
             return $this->falha('fatal', 'Pedido ao TRF3 sem CPF ou CNPJ válido.');
         }
 
-        $r = $this->rpa()->trf3Certidao($documento, (string) ($params['tipo'] ?? 'CIVEL'));
+        $tipo = strtoupper((string) ($params['tipo'] ?? 'CIVEL'));
+        $r = self::tomarAntecipada($tipo.'|'.$documento) ?? $this->rpa()->trf3Certidao($documento, $tipo);
 
         if (($r['estado'] ?? '') !== 'SUCESSO') {
             $codigo = (string) ($r['codigo'] ?? 'DESCONHECIDO');

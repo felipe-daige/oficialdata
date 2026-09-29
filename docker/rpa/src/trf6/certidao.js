@@ -35,6 +35,7 @@ import { join } from 'node:path';
 import { caminhoSeguro } from '../captura.js';
 import { comPagina } from '../navegador.js';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
+import { falhaComoResposta } from '../em-paralelo.js';
 import { log } from '../log.js';
 
 const FRONT = 'https://sistemas.trf6.jus.br/certidao/#/solicitacao';
@@ -97,8 +98,14 @@ const pdftotext = (arquivo) => {
   }
 };
 
-/** Pede ao PJe dentro da página do próprio app, com o token que ele mesmo gera. */
-const pedirPje = (documento, tipo) => comPagina(async (page) => {
+/**
+ * Pede ao PJe dentro da página do próprio app, com o token que ele mesmo gera — um `POST certidao`
+ * por tipo, todos ao mesmo tempo na MESMA página, cada um com o próprio token (o reCAPTCHA v3 é de
+ * uso único). Devolve, por tipo, o que `lerRespostaPje` leu ou a `FalhaRpa` daquele tipo.
+ *
+ * @returns {Promise<Record<string, {situacao, pedido_id?, nome?, bytes, orgaos}|{falha: FalhaRpa}>>}
+ */
+const pedirPje = (documento, tipos) => comPagina(async (page) => {
   let chave = null;
   page.on('request', (q) => {
     const m = q.url().match(/recaptcha\/api\.js\?[^#]*render=([\w-]{20,})/);
@@ -110,50 +117,54 @@ const pedirPje = (documento, tipo) => comPagina(async (page) => {
   if (!chave) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'O app do TRF6 não carregou o reCAPTCHA.', { recuperavel: true });
   await page.waitForFunction(() => window.grecaptcha && window.grecaptcha.execute, { timeout: 20000 });
 
-  const r = await page.evaluate(async ({ API, chave, doc, descricao, arroba, pf }) => {
+  const r = await page.evaluate(async ({ API, chave, doc, descricoes, arroba, pf }) => {
     await new Promise((ok) => window.grecaptcha.ready(ok));
-    const token = await window.grecaptcha.execute(chave, { action: 'processarCertidao' });
-    const tipos = await (await fetch(`${API}/certidao/tipo/s`)).json();
-    const secoes = await (await fetch(`${API}/V2/orgao`)).json();
-    const tipo = tipos.find((t) => t.descricao === descricao);
-    if (!tipo) return { semTipo: tipos.map((t) => t.descricao) };
-    const res = await fetch(`${API}/certidao`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain, */*', 'x-token': token },
-      body: JSON.stringify({ spec: { '@type': arroba, tipo, secoes, requerente: { documento: doc, isPessoaFisica: pf } } }),
-    });
-    const buf = new Uint8Array(await res.arrayBuffer());
-    let bin = '';
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    return { http: res.status, ct: res.headers.get('content-type') ?? '', b64: btoa(bin), orgaos: secoes.map((s) => s.sigla) };
-  }, { API, chave, doc: mascarar(documento), descricao: DESCRICAO_TIPO[tipo], arroba: especie(documento), pf: especie(documento) === 'PFS' });
+    const [tipos, secoes] = await Promise.all([
+      fetch(`${API}/certidao/tipo/s`).then((x) => x.json()),
+      fetch(`${API}/V2/orgao`).then((x) => x.json()),
+    ]);
+    const orgaos = secoes.map((s) => s.sigla);
 
-  if (r.semTipo) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `TRF6 não oferece o tipo "${DESCRICAO_TIPO[tipo]}" (tem: ${r.semTipo.join(', ')})`, { recuperavel: true });
-  }
-  const bytes = Buffer.from(r.b64, 'base64');
-  const lido = lerRespostaPje(r.http, r.ct, r.ct.includes('pdf') ? '' : bytes.toString('utf8'));
-  return { ...lido, bytes: lido.situacao === 'negativa' ? bytes : null, orgaos: r.orgaos };
+    const pedir = async (descricao) => {
+      const tipo = tipos.find((t) => t.descricao === descricao);
+      if (!tipo) return { semTipo: tipos.map((t) => t.descricao) };
+      const token = await window.grecaptcha.execute(chave, { action: 'processarCertidao' });
+      const res = await fetch(`${API}/certidao`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain, */*', 'x-token': token },
+        body: JSON.stringify({ spec: { '@type': arroba, tipo, secoes, requerente: { documento: doc, isPessoaFisica: pf } } }),
+      });
+      const buf = new Uint8Array(await res.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+      return { http: res.status, ct: res.headers.get('content-type') ?? '', b64: btoa(bin), orgaos };
+    };
+
+    return Promise.all(descricoes.map((d) => pedir(d).catch((e) => ({ erro: String(e?.message ?? e) }))));
+  }, { API, chave, doc: mascarar(documento), descricoes: tipos.map((t) => DESCRICAO_TIPO[t]), arroba: especie(documento), pf: especie(documento) === 'PFS' });
+
+  return Object.fromEntries(tipos.map((tipo, i) => {
+    const x = r[i];
+    try {
+      if (x.erro) throw new FalhaRpa(CODIGO.FONTE_EM_MANUTENCAO, `TRF6 (PJe) não respondeu: ${x.erro.slice(0, 160)}`, { recuperavel: true });
+      if (x.semTipo) {
+        throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `TRF6 não oferece o tipo "${DESCRICAO_TIPO[tipo]}" (tem: ${x.semTipo.join(', ')})`, { recuperavel: true });
+      }
+      const bytes = Buffer.from(x.b64, 'base64');
+      const lido = lerRespostaPje(x.http, x.ct, x.ct.includes('pdf') ? '' : bytes.toString('utf8'));
+      return [tipo, { ...lido, bytes: lido.situacao === 'negativa' ? bytes : null, orgaos: x.orgaos }];
+    } catch (e) {
+      return [tipo, { falha: e }];
+    }
+  }));
 });
 
 /**
- * Certidão do PJe + junção com o PDF do eproc.
+ * Grava a folha do PJe, lê as duas e junta num PDF só (PJe primeiro, eproc depois).
  *
- * @param {object} corpo
- * @param {string} corpo.documento        CPF ou CNPJ
- * @param {string} corpo.tipo             civel | criminal | eleitoral
- * @param {string} [corpo.eproc_arquivo]  PDF do eproc já emitido pelo Laravel, relativo a `storage/app`
- * @returns {Promise<object>} `{estado, pje:{situacao, pedido_id?, texto}, eproc:{texto}|null, arquivo}`
+ * @returns {object} `{estado, pje:{situacao, pedido_id, texto, orgaos}, eproc:{texto}|null, arquivo}`
  */
-export const pedirCertidao = async (corpo) => {
-  const documento = String(corpo.documento ?? '').replace(/\D/g, '');
-  const tipo = String(corpo.tipo ?? '').toLowerCase();
-  especie(documento);
-  if (!DESCRICAO_TIPO[tipo]) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tipo de certidão desconhecido: ${tipo}`);
-
-  const t0 = Date.now();
-  const pje = await pedirPje(documento, tipo);
-
+const juntar = (documento, tipo, pje, eprocArquivo) => {
   const relativo = join('rpa', 'trf6');
   mkdirSync(caminhoSeguro(join('app', relativo)), { recursive: true });
   const base = `trf6-${tipo}-${documento}-${Date.now()}`;
@@ -169,13 +180,13 @@ export const pedirCertidao = async (corpo) => {
   }
 
   let eproc = null;
-  if (corpo.eproc_arquivo) {
-    const caminho = caminhoSeguro(join('app', String(corpo.eproc_arquivo)));
+  if (eprocArquivo) {
+    const caminho = caminhoSeguro(join('app', String(eprocArquivo)));
     if (existsSync(caminho)) {
       eproc = { texto: pdftotext(caminho) };
-      partes.push({ rel: String(corpo.eproc_arquivo), caminho });
+      partes.push({ rel: String(eprocArquivo), caminho });
     } else {
-      log.info('trf6: PDF do eproc não achado no volume', { arquivo: corpo.eproc_arquivo });
+      log.info('trf6: PDF do eproc não achado no volume', { arquivo: eprocArquivo });
     }
   }
 
@@ -197,6 +208,69 @@ export const pedirCertidao = async (corpo) => {
     pje: { situacao: pje.situacao, pedido_id: pje.pedido_id ?? null, texto: textoPje, orgaos: pje.orgaos },
     eproc,
     arquivo,
-    ms: Date.now() - t0,
   };
+};
+
+const tipoValido = (tipo) => {
+  const t = String(tipo ?? '').toLowerCase();
+  if (!DESCRICAO_TIPO[t]) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tipo de certidão desconhecido: ${t}`);
+  return t;
+};
+
+/**
+ * Certidão do PJe + junção com o PDF do eproc.
+ *
+ * @param {object} corpo
+ * @param {string} corpo.documento        CPF ou CNPJ
+ * @param {string} corpo.tipo             civel | criminal | eleitoral
+ * @param {string} [corpo.eproc_arquivo]  PDF do eproc já emitido pelo Laravel, relativo a `storage/app`
+ * @returns {Promise<object>} `{estado, pje:{situacao, pedido_id?, texto}, eproc:{texto}|null, arquivo}`
+ */
+export const pedirCertidao = async (corpo) => {
+  const documento = String(corpo.documento ?? '').replace(/\D/g, '');
+  especie(documento);
+  const tipo = tipoValido(corpo.tipo);
+
+  const t0 = Date.now();
+  const pje = (await pedirPje(documento, [tipo]))[tipo];
+  if (pje.falha) throw pje.falha;
+
+  return { ...juntar(documento, tipo, pje, corpo.eproc_arquivo), ms: Date.now() - t0 };
+};
+
+/**
+ * Vários tipos do MESMO documento de uma vez: uma página do PJe, um POST por tipo em paralelo, e
+ * a junção de cada um com o PDF do eproc daquele tipo.
+ *
+ * ⚡ A página do app e o reCAPTCHA (~5 s) eram pagos a cada tipo; aqui, uma vez. Devolve
+ * `{estado, resultados: {civel: {...}}}` — cada tipo com o desfecho que `pedirCertidao` daria, ou a
+ * falha dele no lugar.
+ *
+ * @param {object} corpo
+ * @param {string} corpo.documento
+ * @param {Array<{tipo: string, eproc_arquivo?: string}>} corpo.pedidos
+ */
+export const pedirCertidoes = async (corpo) => {
+  const documento = String(corpo.documento ?? '').replace(/\D/g, '');
+  especie(documento);
+  const pedidos = (Array.isArray(corpo.pedidos) ? corpo.pedidos : []).map((p) => ({ ...p, tipo: tipoValido(p.tipo) }));
+  if (pedidos.length === 0) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'pedido em lote ao TRF6 sem tipos');
+
+  const t0 = Date.now();
+  const tipos = [...new Set(pedidos.map((p) => p.tipo))];
+  const porTipo = await pedirPje(documento, tipos);
+
+  const resultados = {};
+  for (const p of pedidos) {
+    const pje = porTipo[p.tipo];
+    try {
+      if (pje.falha) throw pje.falha;
+      resultados[p.tipo] = { ...juntar(documento, p.tipo, pje, p.eproc_arquivo), ms: Date.now() - t0 };
+    } catch (e) {
+      resultados[p.tipo] = falhaComoResposta(e);
+    }
+  }
+  log.info('trf6: certidões em paralelo', { tipos, ms: Date.now() - t0 });
+
+  return { estado: ESTADO.SUCESSO, resultados };
 };

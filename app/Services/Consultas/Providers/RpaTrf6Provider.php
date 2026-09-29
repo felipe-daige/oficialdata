@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Providers\Concerns\GuardaRespostasAntecipadas;
 use App\Services\Consultas\Trf6\CertidaoTrf6Documento;
 use App\Services\Consultas\Trf6\EprocCertidaoCliente;
 use App\Services\Rpa\RpaClient;
@@ -32,10 +33,48 @@ use Illuminate\Support\Facades\Log;
  */
 class RpaTrf6Provider implements ConsultaProvider
 {
+    use GuardaRespostasAntecipadas;
+
     public function __construct(
         private ?RpaClient $rpa = null,
         private ?EprocCertidaoCliente $eproc = null,
     ) {}
+
+    /**
+     * Pede de uma vez os tipos de certidão do TRF6 que o mesmo alvo vai precisar: o eproc de todos
+     * (rede e captchas em paralelo) e depois UMA página do PJe com um POST por tipo.
+     *
+     * Quem chama é o `AnteciparCertidoesTrf`, antes do laço de fontes do job. O lado eproc fica
+     * guardado sempre — é exatamente o que o laço obteria. O lado PJe, só quando o robô concluiu
+     * aquele tipo; senão o laço chama o robô sozinho com o eproc já pronto.
+     *
+     * @param  list<string>  $tipos  civel | criminal | eleitoral
+     */
+    public function antecipar(string $documento, array $tipos): int
+    {
+        $documento = Documento::normalizar($documento) ?? '';
+        $eprocs = $this->eproc()->emitirVarios($documento, $tipos);
+
+        // Documento recusado no eproc não vai ao PJe — o laço devolve `fatal` sem chamar o robô.
+        $pedidos = [];
+        foreach ($eprocs as $tipo => $eproc) {
+            if (($eproc['documento_recusado'] ?? false) !== true) {
+                $pedidos[] = ['tipo' => $tipo, 'eproc_arquivo' => $eproc['arquivo'] ?? null];
+            }
+        }
+
+        $robo = $pedidos === [] ? [] : (array) ($this->rpa()->trf6Certidoes($documento, $pedidos)['resultados'] ?? []);
+
+        foreach ($eprocs as $tipo => $eproc) {
+            $pje = (array) ($robo[$tipo] ?? []);
+            self::guardarAntecipada($tipo.'|'.$documento, [
+                'eproc' => $eproc,
+                'robo' => ($pje['estado'] ?? '') === 'SUCESSO' ? $pje : null,
+            ]);
+        }
+
+        return count($eprocs);
+    }
 
     public function nome(): string
     {
@@ -51,8 +90,10 @@ class RpaTrf6Provider implements ConsultaProvider
             return $this->falha('fatal', 'Pedido ao TRF6 sem CPF ou CNPJ válido.');
         }
 
+        $antecipada = self::tomarAntecipada($tipo.'|'.$documento);
+
         // ── 1 · eproc, por HTTP ──────────────────────────────────────────────────────────────
-        $eproc = $this->eproc()->emitir($documento, $tipo);
+        $eproc = $antecipada['eproc'] ?? $this->eproc()->emitir($documento, $tipo);
 
         if (($eproc['documento_recusado'] ?? false) === true) {
             return $this->falha(
@@ -64,7 +105,7 @@ class RpaTrf6Provider implements ConsultaProvider
         }
 
         // ── 2 · PJe pelo robô, que junta o PDF do eproc ao dele ──────────────────────────────
-        $r = $this->rpa()->trf6Certidao($documento, $tipo, $eproc['arquivo'] ?? null);
+        $r = $antecipada['robo'] ?? $this->rpa()->trf6Certidao($documento, $tipo, $eproc['arquivo'] ?? null);
 
         if (($r['estado'] ?? '') !== 'SUCESSO') {
             $codigo = (string) ($r['codigo'] ?? 'DESCONHECIDO');

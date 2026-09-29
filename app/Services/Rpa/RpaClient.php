@@ -404,6 +404,37 @@ class RpaClient
     }
 
     /**
+     * Vários tipos de certidão do TRF3 para o MESMO documento, em paralelo (uma janela por tipo, até 2 ao mesmo tempo).
+     * Devolve `{estado, resultados: {CIVEL: {...}, CRIMINAL: {...}}}` — cada tipo no formato de
+     * {@see trf3Certidao()}, ou a falha dele no lugar.
+     *
+     * @param  list<string>  $tipos  CIVEL | CRIMINAL | ELEITORAL
+     */
+    public function trf3Certidoes(string $documento, array $tipos, string $abrangencia = 'REGIONAL'): array
+    {
+        return $this->chamar('post', '/trf3/certidoes', [
+            'documento' => $documento,
+            'tipos' => array_values($tipos),
+            'abrangencia' => $abrangencia,
+        ], (int) config('rpa.trf3.timeout', 150));
+    }
+
+    /**
+     * Vários tipos de certidão do TRF6 para o MESMO documento: uma página do PJe, um POST por tipo,
+     * cada um juntado ao PDF do eproc daquele tipo. Devolve `{estado, resultados: {civel: {...}}}` —
+     * cada tipo no formato de {@see trf6Certidao()}, ou a falha dele no lugar.
+     *
+     * @param  list<array{tipo: string, eproc_arquivo?: string|null}>  $pedidos
+     */
+    public function trf6Certidoes(string $documento, array $pedidos): array
+    {
+        return $this->chamar('post', '/trf6/certidoes', [
+            'documento' => $documento,
+            'pedidos' => array_values(array_map(fn (array $p) => array_filter($p), $pedidos)),
+        ], (int) config('rpa.trf6.timeout', 120));
+    }
+
+    /**
      * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
      * conta) só o TRT18 exige, e ele NUNCA é inventado.
      *

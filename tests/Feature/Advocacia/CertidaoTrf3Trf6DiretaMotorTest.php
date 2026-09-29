@@ -122,3 +122,44 @@ it('TRF6 liberada: eproc por HTTP + PJe pelo robô, Negativa só com as duas met
     Http::assertSent(fn ($req) => str_contains($req->url(), 'rpa-cjf:3000/trf6/certidao') && $req['tipo'] === 'criminal');
     Http::assertNotSent(fn ($req) => str_contains($req->url(), 'infosimples'));
 });
+
+it('⚡ TRF3 e TRF6 com 2 tipos cada: um pedido conjunto por tribunal, nenhuma chamada unitária', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_trf3_direta', 'certidao_trf3_criminal', 'certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta']);
+    \App\Services\Consultas\Providers\RpaTrf3Provider::esquecerAntecipados();
+    \App\Services\Consultas\Providers\RpaTrf6Provider::esquecerAntecipados();
+    $trf3 = [
+        'estado' => 'SUCESSO', 'emitida' => true, 'arquivo' => $this->pdf,
+        'texto' => str_replace(['MERCADO LIVRE BRASIL LTDA', '03.007.331/0001-41'], ['F. D. D. SERVICOS LTDA', '63.112.970/0001-07'], (string) file_get_contents(base_path('tests/Fixtures/Trf3/positiva_pj.txt'))),
+    ];
+    $trf6 = [
+        'estado' => 'SUCESSO',
+        'pje' => ['situacao' => 'negativa', 'texto' => (string) file_get_contents(base_path('tests/Fixtures/Trf6/pje_negativa_pj.txt'))],
+        'eproc' => ['texto' => (string) file_get_contents(base_path('tests/Fixtures/Trf6/eproc_negativa_pj.txt'))],
+        'arquivo' => $this->pdf,
+    ];
+    Http::fake([
+        'certidao.trf6.jus.br/*' => eprocTrf6NaRede(),
+        'rpa-cjf:3000/trf3/certidoes' => Http::response(['estado' => 'SUCESSO', 'resultados' => ['CIVEL' => $trf3, 'CRIMINAL' => $trf3]]),
+        'rpa-cjf:3000/trf6/certidoes' => fn (Request $req) => Http::response(['estado' => 'SUCESSO', 'resultados' => collect($req['pedidos'])
+            ->mapWithKeys(fn ($p) => [$p['tipo'] => str_starts_with((string) ($p['eproc_arquivo'] ?? ''), "rpa/trf6/trf6-eproc-{$p['tipo']}-") ? $trf6 : ['estado' => 'FALHA']])->all()]),
+        'api.infosimples.com/*' => Http::response(['code' => 500], 500),
+        '*' => Http::response(['estado' => 'FALHA', 'codigo' => 'NAO_ESPERADO'], 500),
+    ]);
+
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
+        tabId: 'tab-test', consultasIncluidas: ['certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal'],
+        alvo: ['cnpj' => '63112970000107', 'documento' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA'],
+        etapas: ['Preparando consulta', 'Certidões'],
+    );
+    $dados = (array) ConsultaResultado::where('consulta_lote_id', $loteId)->first()?->resultado_dados;
+
+    expect($dados['certidao_trf3_direta']['status'] ?? null)->toBe('Positiva')
+        ->and($dados['certidao_trf3_criminal']['status'] ?? null)->toBe('Positiva')
+        ->and($dados['certidao_trf6_civel_direta']['status'] ?? null)->toBe('Negativa')
+        ->and($dados['certidao_trf6_criminal_direta']['status'] ?? null)->toBe('Negativa');
+
+    Http::assertSentCount(1 + 1 + 2 * 5);
+    Http::assertNotSent(fn ($req) => preg_match('#/trf[36]/certidao$#', $req->url()) === 1);
+});
