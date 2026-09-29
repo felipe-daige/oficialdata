@@ -280,7 +280,8 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
                     'emissao_data' => null,
                     'data_validade' => null,
                     'mensagem' => 'Certidão solicitada ao '.strtoupper($this->tribunal())
-                        .' no sistema eproc. Você será avisado quando ela estiver disponível.',
+                        .' no sistema eproc, que declara emitir em até 5 dias úteis. Você será avisado'
+                        .' quando ela estiver disponível.',
                 ],
                 'consultas_realizadas' => [$this->chave()],
             ];
@@ -411,7 +412,10 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteCertidaoDireta, Font
 
     public function maxVerificacoes(): int
     {
-        return (int) config('advocacia.eproc_certidoes.max_verificacoes', 10);
+        // 🔴 O TJSP declara "até 5 (cinco) dias úteis, excluindo a data da solicitação" (e-mail de
+        // pedido aceito, lote 801): a cível de quem tem processos vai para análise manual. 14
+        // conferências = ~9 dias corridos na escada acima, cobrindo fim de semana e feriado.
+        return (int) config('advocacia.eproc_certidoes.max_verificacoes', 14);
     }
 
     public function documentoComVigencia(): bool

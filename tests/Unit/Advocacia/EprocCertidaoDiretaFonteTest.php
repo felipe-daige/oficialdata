@@ -304,3 +304,20 @@ it('🔴 cada pedido usa um sub-endereço próprio, gravado na correlação — 
         ->and($fonte->extrairCorrelacao(['numero_pedido' => '2678909', 'email_envio' => strtoupper($email)]))
         ->toBe(['numero_pedido' => '2678909', 'email_envio' => $email]);
 });
+
+it('🔴 a conferência espera os 5 dias ÚTEIS que o TJSP declara — não desiste antes', function () {
+    // Lote 801 (2026-09-29): a criminal saiu em 2 s, mas as cíveis de uma empresa com processos
+    // voltaram "será atendido em até 5 (cinco) dias úteis, excluindo a data da solicitação". Com
+    // 10 conferências a escada acabava em ~3,5 dias corridos e o pedido falhava com a certidão
+    // ainda em produção. 5 úteis + fim de semana + um feriado = 8 corridos.
+    $fonte = new TjspCivelEprocDiretaFonte;
+    $minutos = $fonte->prazoInicialMinutos();
+    for ($t = 1; $t < $fonte->maxVerificacoes(); $t++) {
+        $minutos += $fonte->intervaloVerificacaoMinutos($t);
+    }
+
+    expect($minutos)->toBeGreaterThanOrEqual(8 * 24 * 60);
+
+    $bloco = $fonte->normalizar(['data' => [['numero_pedido' => '2678940']]], 'sucesso')[$fonte->chave()];
+    expect($bloco['mensagem'])->toContain('5 dias úteis');
+});
