@@ -204,3 +204,29 @@ it('tribunal não atendido: botão desabilitado com o motivo, sem rota de cobran
         ->assertSee('title="'.e($motivo).'"', false)
         ->assertDontSee('data-consultar-agora=', false);
 });
+
+it('consulta em andamento: o botão sai desabilitado, dizendo que está consultando', function () {
+    app(ProgressoVarredura::class)->consultando([$this->p], 'TJSP');
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")->assertOk()->getContent();
+
+    expect($html)->toMatch('/<button[^>]*data-consultar-agora="'.$this->p->id.'"[^>]*data-em-andamento[^>]*disabled/')
+        ->toContain('Consultando o tribunal…')
+        // O rótulo normal só sobrevive no `data-rotulo` (para voltar), nunca como texto do botão.
+        ->not->toMatch('/>\s*Consultar agora ·/');
+});
+
+it('logo depois do clique, antes do job escrever a espera, o botão já sai travado', function () {
+    \Illuminate\Support\Facades\Cache::add(\App\Services\Monitoramento\ConsultaUnicaProcesso::chaveTrava($this->p), true, now()->addMinutes(15));
+
+    $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")->assertOk()->assertSee('Consultando o tribunal…');
+});
+
+it('espera emperrada há mais de 15 minutos não deixa o botão desabilitado', function () {
+    $this->travel(-20)->minutes();
+    app(ProgressoVarredura::class)->consultando([$this->p], 'TJSP');
+    $this->travelBack();
+
+    $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")->assertOk()
+        ->assertSee('Consultar agora ·', false)->assertDontSee('Consultando o tribunal…')->assertDontSee('data-em-andamento', false);
+});

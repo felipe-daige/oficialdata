@@ -1457,6 +1457,17 @@
             if (ate !== null) renderStrip(etapas, ate, opcoes.pct === undefined ? 100 : opcoes.pct);
 
             banner(titulo, detalhe, Object.assign({ parado: true }, opcoes));
+
+            // Espera encerrada SEM recarga (tribunal fora do ar, interrompida): o "Consultar agora"
+            // que a tela desenhou travado (`data-em-andamento`) volta a valer.
+            document.querySelectorAll('[data-consultar-agora][data-em-andamento]').forEach(function (b) {
+                b.removeAttribute('data-em-andamento');
+                b.removeAttribute('aria-disabled');
+                b.disabled = false;
+                b.classList.remove('cursor-wait');
+                b.title = 'Lê a ficha e as movimentações no tribunal agora. Se o tribunal não responder, o valor volta ao saldo.';
+                b.textContent = b.dataset.rotulo || 'Consultar agora';
+            });
         }
 
         function tick() {

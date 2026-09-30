@@ -38,8 +38,7 @@ class ConsultaUnicaProcesso
 
         // A varredura do AGENDADOR também lê este processo: se ela está no meio, o botão só acompanha
         // o cartão dela. Espera parada há mais que a trava é worker derrubado, não consulta viva.
-        $emCurso = ProgressoVarredura::ler((int) $processo->user_id, (int) $processo->id);
-        if ($emCurso !== null && ! $emCurso['concluido'] && $emCurso['idade_segundos'] < self::TRAVA_MINUTOS * 60) {
+        if (self::varreduraEmCurso($processo)) {
             return ['ok' => true, 'ja_em_andamento' => true];
         }
 
@@ -85,6 +84,24 @@ class ConsultaUnicaProcesso
                 $atual->update(['proxima_varredura_em' => $reserva]);
             }
         });
+    }
+
+    /**
+     * Há leitura deste processo no tribunal agora — a do botão (trava tomada, job ainda não escreveu
+     * a espera) ou a do agendador. É a MESMA regra que recusa o clique em `iniciar()`, e é o que o
+     * botão da tela lê para sair desabilitado: se as duas divergissem, a tela ofereceria um clique
+     * que só acompanha, ou travaria um que cobraria.
+     */
+    public static function emAndamento(Processo $processo): bool
+    {
+        return self::varreduraEmCurso($processo) || Cache::has(self::chaveTrava($processo));
+    }
+
+    private static function varreduraEmCurso(Processo $processo): bool
+    {
+        $emCurso = ProgressoVarredura::ler((int) $processo->user_id, (int) $processo->id);
+
+        return $emCurso !== null && ! $emCurso['concluido'] && $emCurso['idade_segundos'] < self::TRAVA_MINUTOS * 60;
     }
 
     public static function chaveTrava(Processo $processo): string
