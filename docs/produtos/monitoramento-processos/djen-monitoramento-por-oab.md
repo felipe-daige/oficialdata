@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-29
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
@@ -135,6 +135,15 @@ prazo** (medido: 2 de 3 traziam). Quando não houver, gravar a data de disponibi
 inventar o prazo — prazo errado é pior que prazo ausente.
 
 ### F3 — monitoramento por OAB (produto novo) — SPEC aprovada (2026-09-29)
+
+> ✅ **CONSTRUÍDO e no ar em 2026-09-29** (commits `70932091`..`9a7ebe5c`), aguardando o teste do
+> Felipe. Tela `/app/oab` (DIREITO › Monitoramento por OAB, e Ctrl+K). Peças: `App\Services\Djen\`
+> (`DjenClient`, `DjenTexto`, `RegistrarComunicacoesDjen`, `VarreduraOab`, `NotificadorIntimacoesOab`,
+> `CarteiraTribunalOab`), jobs `BackfillOabDjenJob`/`BuscarCarteiraOabJob`, comando
+> `oab:varrer-djen` (a cada 2 h, 7h–21h; `--dias=30` domingo 03:30) e rebusca da carteira sábado
+> 02:00. Carteira pelo tribunal lê só a RELAÇÃO (`somente_relacao`, sem abrir ficha). Testes em
+> `tests/Feature/Oab/` e `tests/Unit/Consultas/Djen/`, no banco próprio `tests/phpunit-oab.xml`.
+> Smoke de leitura em prod: `DjenClient` com SP117177 → `count=3521` em 3,1 s (bate com a medição).
 
 > Desenho acordado com o Felipe em 2026-09-29. **Não construído.** Números na §Acervo por OAB e na
 > §Medições para o F3, logo abaixo.

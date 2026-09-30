@@ -1033,6 +1033,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-09-29 — Monitoramento por OAB (F3) no ar: `/app/oab` com cadastro de OAB, histórico e varredura do DJEN, alerta por processo, carteira pela busca por OAB nos tribunais e cobertura por estado. Sem cobrança nem teto. Aguardando teste do Felipe. Ver [`djen-monitoramento-por-oab.md`](djen-monitoramento-por-oab.md).
+
 - 2026-09-29 — Busca por OAB (3º eixo) no `EsajProvider`/`EprocProvider` + `App\Support\Oab`; fonte repassa só onde medido (TJSP 1º/2º, TJCE, TJAC, TJAL, TJMG, TJSC, TJRJ 1º). Smoke TJSP 155, TJCE 27, TJSC 1.000. Falta F3 (alvo OAB na tela). Ver [`djen-monitoramento-por-oab.md`](djen-monitoramento-por-oab.md).
 
 - 2026-09-29 — Medição DJEN × acervo por OAB (4 OABs reais + censo de busca por OAB nos tribunais): ilimitado por OAB é vendável como alerta de intimações, não como carteira completa; consultar com prefixo da UF. Detalhe: [`djen-monitoramento-por-oab.md`](djen-monitoramento-por-oab.md#acervo-por-oab--medição-de-2026-09-29-veredito-sobre-ilimitado-por-oab).
