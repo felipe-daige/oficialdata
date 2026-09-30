@@ -103,6 +103,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'trial_used' => 'boolean',
             'trial_started_at' => 'datetime',
             'trial_expires_at' => 'datetime',
+            'bonus_expira_em' => 'datetime',
             'trial_credits_granted' => 'float',
             'trial_credits_remaining' => 'float',
             'trial_credits_expired' => 'float',

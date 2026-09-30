@@ -52,6 +52,10 @@ return new class extends Migration
             $table->decimal('trial_credits_remaining', 12, 2)->default(0);
             $table->decimal('trial_credits_expired', 12, 2)->default(0);
             $table->string('trial_source')->nullable();
+            // Relógio do BÔNUS DE QUALIFICAÇÃO (docs/produtos/bonus-qualificacao.md). Usa o mesmo
+            // balde `trial_credits_*`, mas NÃO o `trial_expires_at`: aquele liga o Corporativo via
+            // `hasActiveTrial()`, e o bônus é só saldo — a conta continua Gratuita.
+            $table->timestamp('bonus_expira_em')->nullable();
             $table->boolean('alertas_operacionais')->default(true);
             $table->boolean('alertas_monitoramento')->default(true);
             $table->boolean('resumo_periodico')->default(true);
@@ -206,6 +210,25 @@ return new class extends Migration
             $table->index(['account_id', 'acao', 'created_at']);
         });
 
+        // Bônus de qualificação: 1 por conta. Respostas do formulário + triagem do admin.
+        // Escritor único: App\Services\Comercial\BonusQualificacaoService.
+        Schema::create('trial_qualificacoes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('account_id')->unique()->constrained('accounts')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->jsonb('respostas');
+            $table->string('status', 20)->default('respondido');
+            $table->decimal('valor_formulario', 10, 2)->default(0);
+            $table->decimal('valor_atendimento', 10, 2)->nullable();
+            $table->foreignId('triado_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('triado_em')->nullable();
+            $table->foreignId('concluido_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('concluido_em')->nullable();
+            $table->text('observacao_admin')->nullable();
+            $table->timestamps();
+            $table->index(['status', 'created_at']);
+        });
+
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
             $table->string('token');
@@ -265,6 +288,7 @@ return new class extends Migration
         Schema::dropIfExists('landing_leads');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('trial_qualificacoes');
         Schema::dropIfExists('account_activity_logs');
         Schema::dropIfExists('account_invitations');
         Schema::dropIfExists('account_members');
