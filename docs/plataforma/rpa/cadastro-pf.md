@@ -25,10 +25,18 @@ que a fonte veio eliminar.
 - [x] `RpaClient::cadastroPfConsultar` + roteamento `/cadastro-pf/` + `config/rpa.php` + testes (2)
 - [x] Serviço `rpa-cadastro-pf` no `docker-compose.yml` (profile `rpa`, imagem delta a construir)
 - [x] Comando de smoke `cadastro-pf:smoke` (não cobra, não persiste)
-- [ ] **Imagem delta construída** (`FROM` a do `rpa-cjf` + `src/cadastro-pf/`; `src/jucer/` da base é reusado)
-- [ ] **Smoke ao vivo** — o gate: ≥ 7/10 com ≤ 6 rodadas de grade, 1 CPF `REGULAR` + 1 `TITULAR FALECIDO`
-- [ ] **Decisão de proxy** (§Proxy) — medida no smoke
-- [ ] Flip em produção (`CONSULTAS_CADASTRO_PF_PROVIDER=rpa_cadastro_pf`)
+- [x] **Imagem delta construída** (`rpa-20260930-cadastro-pf-e-amd64`, `FROM rpa-cjf-j` + `src/cadastro-pf/`; `src/jucer/` reusado) e nó `rpa-cadastro-pf` no ar (healthy)
+- [x] **Smoke ao vivo** — 🔴 **GATE NÃO PASSOU** (ver §Smoke — resultado)
+- [x] Proxy ISP testado — não resolveu
+- [ ] ❌ Flip em produção — **BLOQUEADO** até o captcha ser aceito
+
+> 🔴 **BLOQUEADO em 2026-09-30.** O hCaptcha PASSA na aba (2Captcha classifica, token nasce em
+> ~52-60s), mas a Receita recusa no envio: **"O Anti-Robô não foi preenchido corretamente"**,
+> constante em IP de datacenter, proxy ISP e com `idCheckedReCaptcha` forçado a `true`. Provável
+> rejeição do token de solve automatizado no siteverify do hCaptcha, e/ou 2º captcha SERPRO
+> (`funcoes03.js` cita `Token_captcha_serpro_gov_br`) — não confirmado (diagnóstico bloqueado). O
+> caminho **não é viável como construído**; exige R&D de captcha dedicada. Nada flipado, provider
+> segue `infosimples`, `RPA_CADASTRO_PF_BASE_URL` nunca escrito no `.env`.
 
 ## Contrato da origem (medido 2026-09-29)
 
@@ -103,5 +111,20 @@ Ligar o flip: editar `.env` (🔴 `chgrp www-data .env && chmod 640 .env` antes 
 docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan cadastro-pf:smoke {cpf} {ddmmaaaa}
 ```
 
-Não cobra saldo nem persiste. Alvo de controle: 1 CPF `REGULAR` + 1 `TITULAR FALECIDO`. Registrar aqui
-a taxa medida e a decisão de proxy antes do flip.
+Não cobra saldo nem persiste. Alvo de controle: 1 CPF `REGULAR` + 1 `TITULAR FALECIDO`.
+
+### Resultado (2026-09-30) — GATE NÃO PASSOU
+
+- ✅ Transporte OK: app-1 → nó, nó → Receita (direto e via ISP).
+- ✅ hCaptcha resolvido na aba: 2Captcha `GridTask` classifica, `h-captcha-response` enche em ~52-60s.
+- ❌ **Envio recusado pela Receita:** "O Anti-Robô não foi preenchido corretamente", constante em
+  (a) IP datacenter, (b) proxy ISP IPRoyal, (c) `idCheckedReCaptcha` forçado a `true` antes do submit.
+- Diagnóstico da página: `recaptchaCallback` é **`undefined`** (o flag `idCheckedReCaptcha` nunca vira
+  `true` por conta própria); `ValidarDados('Recaptcha')` checa `h-recaptcha-response` (inexistente) e
+  é bypassado por TypeError; o `h-captcha-response` **está dentro do `theForm`** e é enviado.
+- **Hipóteses do bloqueio** (não confirmadas — diagnóstico de navegação foi barrado): o siteverify do
+  hCaptcha rejeita o token de solve automatizado por grade; e/ou há um 2º captcha SERPRO
+  (`funcoes03.js` cita `Token_captcha_serpro_gov_br`/`Texto_captcha_serpro_gov_br`).
+- **Próximo, se retomar:** confirmar se há captcha SERPRO; testar solve por TOKEN (não grade) com
+  proxy residencial + ponte; ou reavaliar viabilidade. Custo do smoke: ~5 solves 2Captcha (~R$0,10),
+  zero saldo de cliente.

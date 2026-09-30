@@ -773,7 +773,7 @@ services:
   # se a origem recusar. Ver docs/plataforma/rpa/cadastro-pf.md §Deploy.
   # Sem `rpa_estado`, como o `rpa-cjf`: este nó não enxerga jar de ONR/eproc.
   rpa-cadastro-pf:
-    image: felipedaige/oficialdata:rpa-20260930-cadastro-pf-a-amd64   # delta FROM rpa-cjf-j + src/cadastro-pf/
+    image: felipedaige/oficialdata:rpa-20260930-cadastro-pf-e-amd64   # delta FROM rpa-cjf-j + src/cadastro-pf/
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -789,6 +789,11 @@ services:
       RPA_TOKEN: ${RPA_TOKEN}
       RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
       TWOCAPTCHA_KEY: ${TWOCAPTCHA_KEY:-}
+      # Egresso ISP (mesmo do rpa-crf): o token de IP de datacenter é recusado no siteverify da
+      # Receita (medido 2026-09-30). `--proxy-server` + page.authenticate no fluxo.
+      RPA_CADASTRO_PF_PROXY_SERVIDOR: ${RPA_PROXY_ISP_HOST:+http://${RPA_PROXY_ISP_HOST}:${RPA_PROXY_ISP_PORTA}}
+      RPA_CADASTRO_PF_PROXY_USUARIO: ${RPA_PROXY_ISP_USUARIO:-}
+      RPA_CADASTRO_PF_PROXY_SENHA: ${RPA_PROXY_ISP_SENHA:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

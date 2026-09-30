@@ -33,11 +33,21 @@ export const lerResultado = (texto) => {
 export const classificarDesfecho = (texto) => {
   const t = String(texto ?? '');
 
+  // 🔴 O form re-exibido carrega o MESMO cabeçalho "Comprovante de Situação Cadastral no CPF" do
+  // comprovante, então "Situação Cadastral" não distingue sucesso de falha. O que só o form tem:
+  // "Preencha os campos", "Anti-Robô ... preenchido corretamente", "envie novamente". Isso vem antes
+  // de tudo — captcha recusado ou re-exibição não são veredito sobre o titular.
+  if (/preencha os campos|anti-?robô|preenchido corretamente|envie novamente/i.test(t)) {
+    return 'INDETERMINADO';
+  }
+
   if (/não existe no cadastro|não encontrad|inscrição informada|divergente/i.test(t)) {
     return 'NAO_ENCONTRADO';
   }
 
-  if (/Situação Cadastral/i.test(t)) {
+  // Sucesso de verdade traz o VALOR da situação (REGULAR/SUSPENSA/TITULAR FALECIDO/…), não só o
+  // rótulo do cabeçalho.
+  if (/Situação Cadastral\s*:?\s*(REGULAR|SUSPENSA|PENDENTE|CANCELAD|TITULAR FALECIDO|NULA|BAIXAD)/i.test(t)) {
     return 'SUCESSO';
   }
 

@@ -16,6 +16,19 @@ import { resolverDesafioNaAba } from './desafio.js';
  */
 const URL = 'https://servicos.receita.fazenda.gov.br/Servicos/CPF/ConsultaSituacao/ConsultaPublica.asp';
 
+// Egresso ISP (IPRoyal estático), o mesmo do CRF FGTS: medido no 1º smoke (2026-09-30), o token
+// resolvido a partir do IP de DATACENTER é recusado no siteverify da Receita ("Anti-Robô não foi
+// preenchido corretamente"), mesmo com o desafio passado na aba. O ISP nasce com reputação humana.
+// `--proxy-server` não aceita credencial na URL (o chromium descarta o userinfo) → senha por
+// `page.authenticate`. O residencial geo.iproyal exigiria a ponte local; o ISP não.
+const egressoIsp = () => {
+  const host = (process.env.RPA_CADASTRO_PF_PROXY_SERVIDOR ?? '').trim();
+  const usuario = (process.env.RPA_CADASTRO_PF_PROXY_USUARIO ?? '').trim();
+  const senha = (process.env.RPA_CADASTRO_PF_PROXY_SENHA ?? '').trim();
+
+  return host ? { host, usuario, senha } : null;
+};
+
 export const consultarCadastroPf = async ({ cpf, nascimento } = {}) => {
   const doc = String(cpf ?? '').replace(/\D/g, '');
   const nasc = String(nascimento ?? '').replace(/\D/g, '');
@@ -24,11 +37,22 @@ export const consultarCadastroPf = async ({ cpf, nascimento } = {}) => {
     return { estado: 'ORIGEM_INDISPONIVEL', codigo: 'ENTRADA_INVALIDA', mensagem: 'CPF e data de nascimento (ddmmaaaa) são obrigatórios.' };
   }
 
+  const proxy = egressoIsp();
+  const args = proxy ? [`--proxy-server=${proxy.host}`, '--proxy-bypass-list=<-loopback>'] : [];
+
   return comChromeHonesto('cadastro-pf', async (page) => {
+    if (proxy?.usuario) {
+      await page.authenticate({ username: proxy.usuario, password: proxy.senha });
+    }
+
     await page.goto(URL, { waitUntil: 'networkidle2' });
 
+    // Esperar o campo VISÍVEL antes de interagir: pelo proxy o `networkidle2` resolve num estado de
+    // render em que `page.click` ainda acha o campo "not clickable" (medido 2026-09-30).
+    await page.waitForSelector('#txtCPF', { visible: true, timeout: 20000 });
     await page.click('#txtCPF');
     await page.keyboard.type(`${doc.slice(0, 3)}.${doc.slice(3, 6)}.${doc.slice(6, 9)}-${doc.slice(9)}`, { delay: 60 });
+    await page.waitForSelector('#txtDataNascimento', { visible: true, timeout: 5000 });
     await page.click('#txtDataNascimento');
     await page.keyboard.type(nasc, { delay: 60 });
 
@@ -37,6 +61,18 @@ export const consultarCadastroPf = async ({ cpf, nascimento } = {}) => {
     if (!token) {
       return { estado: 'CAPTCHA_FALHOU', codigo: 'CAPTCHA', mensagem: 'Não foi possível passar pela verificação da Receita.' };
     }
+
+    // 🔴 `recaptchaCallback` da página é `undefined` (medido 2026-09-30), então o flag
+    // `idCheckedReCaptcha` — que o callback deveria pôr em "true" quando o hCaptcha passa — fica em
+    // "false", e a Receita responde "O Anti-Robô não foi preenchido corretamente" ignorando o token.
+    // Replicamos aqui o efeito do callback: com o token na aba, marcar o flag que o servidor lê.
+    await page.evaluate(() => {
+      const el = document.getElementsByName('idCheckedReCaptcha')[0];
+
+      if (el) {
+        el.value = 'true';
+      }
+    });
 
     const submit = await page.$('#id_submit');
     const b = await submit.boundingBox();
@@ -70,7 +106,7 @@ export const consultarCadastroPf = async ({ cpf, nascimento } = {}) => {
       codigo_controle: campos.codigoControle,
       arquivo: comprovante?.html ?? comprovante?.imagem ?? null,
     };
-  }).catch((e) => {
+  }, args).catch((e) => {
     log.aviso('cadastro-pf: falha no fluxo', { erro: String(e?.message ?? e) });
 
     return { estado: 'NAVEGADOR', codigo: 'NAVEGADOR', mensagem: 'O robô da situação cadastral não concluiu.' };

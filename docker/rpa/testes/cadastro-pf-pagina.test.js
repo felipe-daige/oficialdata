@@ -18,6 +18,14 @@ Ano do óbito: 2019`;
 
 const NAO_ENCONTRADO = `Não existe no Cadastro de Pessoas Físicas (CPF) a inscrição informada.`;
 
+// O form re-exibido pela Receita quando o captcha é recusado: carrega o MESMO cabeçalho do
+// comprovante (bug real do 1º smoke, 2026-09-30) mas sem valor de situação.
+const CAPTCHA_RECUSADO = `Comprovante de Situação Cadastral no CPF
+Preencha os campos abaixo com os dados solicitados.
+O Anti-Robô não foi preenchido corretamente. Por favor, envie novamente.
+CPF:
+Data de Nascimento:`;
+
 test('lerResultado extrai campos do comprovante regular', () => {
   const r = lerResultado(REGULAR);
   assert.equal(r.situacao, 'REGULAR');
@@ -37,4 +45,8 @@ test('classificarDesfecho distingue sucesso de não-encontrado', () => {
   assert.equal(classificarDesfecho(REGULAR), 'SUCESSO');
   assert.equal(classificarDesfecho(FALECIDO), 'SUCESSO');
   assert.equal(classificarDesfecho(NAO_ENCONTRADO), 'NAO_ENCONTRADO');
+});
+
+test('classificarDesfecho: form re-exibido (captcha recusado) não é sucesso', () => {
+  assert.equal(classificarDesfecho(CAPTCHA_RECUSADO), 'INDETERMINADO');
 });
