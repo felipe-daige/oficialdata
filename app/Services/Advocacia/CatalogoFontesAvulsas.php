@@ -52,6 +52,23 @@ class CatalogoFontesAvulsas
                         'origem' => \App\Support\Consultas\AcordoComercial::ORIGEM_TIER,
                     ];
                 }
+
+                // Escada 2026-10: plano com `margem_avulsa` vende acima da cota a CUSTO + margem.
+                // A cota em si é decidida por célula no lote (`FranquiaCota`), não aqui: esta
+                // regra é o preço de FORA da cota, o único que a vitrine e o orçamento mostram.
+                // `User::find` pode vir nulo (id sem linha): sem comprador, sem margem — nunca erro.
+                $comprador = $this->acordosMemo[$id] === null ? \App\Models\User::find($userId) : null;
+                if ($comprador !== null) {
+                    $margem = app(\App\Services\Entitlements\EntitlementService::class)
+                        ->capability($comprador, 'margem_avulsa');
+                    if (is_array($margem) && isset($margem['tipo'], $margem['valor'])) {
+                        $this->acordosMemo[$id] = [
+                            'modo_consultas' => 'custo_mais',
+                            'margem' => ['tipo' => (string) $margem['tipo'], 'valor' => (float) $margem['valor']],
+                            'origem' => \App\Support\Consultas\AcordoComercial::ORIGEM_TIER,
+                        ];
+                    }
+                }
             }
         }
 
@@ -770,6 +787,24 @@ class CatalogoFontesAvulsas
             $custo = \App\Support\Consultas\CustoFonte::de($chave);
             if ($custo !== null) {
                 return round($custo, 2);
+            }
+        }
+        // Custo + margem do plano (`margem_avulsa`). Canal API e fonte inclusa no plano seguem
+        // pelo `precoBaseDe()`: o preço único do canal vence o tier, e inclusão é R$ 0. Custo
+        // desconhecido também cai lá — nunca vira margem sobre zero.
+        if ($regra['modo'] === 'custo_mais'
+            && ($alvo['canal'] ?? null) !== \App\Support\Consultas\MargemOnrResolver::CANAL_API
+            && ! $this->inclusaNoPlano($chave, $userId)) {
+            $custo = \App\Support\Consultas\CustoFonte::de($chave);
+            if ($custo !== null) {
+                $m = $regra['margem'];
+                $valor = $m['tipo'] === 'pct' ? $custo * (1 + $m['valor'] / 100) : $custo + $m['valor'];
+
+                // O piso de fonte sensível continua valendo na margem fixa (decisão de 2026-09-10);
+                // no plano percentual (Comercial) a fonte sai a custo + %, como o antigo "ao custo".
+                return $m['tipo'] === 'pct'
+                    ? round($valor, 2)
+                    : \App\Support\Consultas\AcordoComercial::piso($chave, $valor, $userId);
             }
         }
 

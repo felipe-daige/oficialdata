@@ -133,11 +133,14 @@ final class AcordoComercial
         // TODA exceção da condição automática mora aqui, e é por isso que `precoDe()`,
         // `inclusaNoPlano()`, `precificar()` e o `MargemOnrResolver` concordam sem nenhum deles
         // repetir a lista. Fonte nova entra coberta.
-        return ['modo' => match (true) {
+        $modoFinal = match (true) {
             // Emolumento de terceiro nunca é cortesia: zerá-lo transfere a fatura do cartório
             // para a nossa conta PJ, sem teto. Degrada para repasse puro, que é o mais barato
             // que existe sem virar prejuízo.
             $modo === 'cortesia' && self::ehRepasse($chave) => 'custo',
+
+            // Repasse nunca recebe margem avulsa: emolumento segue a regra própria de cada plano.
+            $modo === 'custo_mais' && self::ehRepasse($chave) => 'normal',
 
             // Direct Data fica FORA da condição automática do tier — cortesia ou custo (D7,
             // D21). É outro provedor, com custo próprio e mais alto, e escada DEDICADA em
@@ -146,7 +149,11 @@ final class AcordoComercial
             $doTier && self::ehDirectData($chave) => 'normal',
 
             default => $modo,
-        }];
+        };
+
+        return $modoFinal === 'custo_mais'
+            ? ['modo' => 'custo_mais', 'margem' => $acordo['margem']]
+            : ['modo' => $modoFinal];
     }
 
     /** A condição veio do TIER (automática), não de um acordo negociado. Ver {@see regra()}. */
