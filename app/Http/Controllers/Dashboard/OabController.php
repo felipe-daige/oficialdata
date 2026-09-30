@@ -34,7 +34,10 @@ class OabController extends Controller
                 ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
                 ->orderByDesc('ultima_vez_visto_em')->limit(500)->get(),
             'cobertura' => $this->carteira->cobertura($oabs->pluck('estados')->flatten()->filter()->unique()->values()->all()),
-            'ufs' => array_values(VarreduraOab::UFS_TJ),
+            // O modal de estados mostra os 27 TJs: a cobertura de TODOS, não só dos marcados.
+            'coberturaTodas' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ)),
+            'regioes' => self::REGIOES,
+            'processosPorUf' => $this->processosPorUf($ids->all()),
         ];
 
         $view = 'autenticado.processos.oab';
@@ -43,6 +46,41 @@ class OabController extends Controller
             ? response(view($view, $data)->render())->header('Content-Type', 'text/html')
             : view('autenticado.layouts.app', array_merge(['initialView' => $view], $data));
     }
+
+    /**
+     * Quantos processos de cada OAB estão em cada estado — é o que faz o card do modal dizer
+     * "12 processos" e justifica a sugestão. Uma query para a tela inteira.
+     *
+     * @return array<int, array<string, int>>
+     */
+    private function processosPorUf(array $oabIds): array
+    {
+        $saida = [];
+        \Illuminate\Support\Facades\DB::table('oab_processos')
+            ->join('processos', 'processos.id', '=', 'oab_processos.processo_id')
+            ->whereIn('oab_processos.oab_monitorada_id', $oabIds)
+            ->selectRaw('oab_processos.oab_monitorada_id as oab, processos.tribunal, count(*) as n')
+            ->groupBy('oab_processos.oab_monitorada_id', 'processos.tribunal')
+            ->get()
+            ->each(function ($l) use (&$saida) {
+                if ($uf = VarreduraOab::UFS_TJ[$l->tribunal] ?? null) {
+                    $saida[$l->oab][$uf] = ($saida[$l->oab][$uf] ?? 0) + (int) $l->n;
+                }
+            });
+
+        return $saida;
+    }
+
+    /** Os 27 TJs agrupados por região, na ordem em que o modal os desenha. */
+    private const REGIOES = [
+        'Sudeste' => ['SP' => 'São Paulo', 'RJ' => 'Rio de Janeiro', 'MG' => 'Minas Gerais', 'ES' => 'Espírito Santo'],
+        'Sul' => ['PR' => 'Paraná', 'SC' => 'Santa Catarina', 'RS' => 'Rio Grande do Sul'],
+        'Centro-Oeste' => ['DF' => 'Distrito Federal', 'GO' => 'Goiás', 'MS' => 'Mato Grosso do Sul', 'MT' => 'Mato Grosso'],
+        'Nordeste' => ['BA' => 'Bahia', 'PE' => 'Pernambuco', 'CE' => 'Ceará', 'MA' => 'Maranhão', 'PB' => 'Paraíba',
+            'RN' => 'Rio Grande do Norte', 'AL' => 'Alagoas', 'PI' => 'Piauí', 'SE' => 'Sergipe'],
+        'Norte' => ['PA' => 'Pará', 'AM' => 'Amazonas', 'RO' => 'Rondônia', 'TO' => 'Tocantins', 'AC' => 'Acre',
+            'AP' => 'Amapá', 'RR' => 'Roraima'],
+    ];
 
     public function store(Request $request)
     {
