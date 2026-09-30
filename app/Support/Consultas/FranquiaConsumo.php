@@ -76,29 +76,11 @@ final class FranquiaConsumo
      * Início do ciclo vigente — a data de RENOVAÇÃO, não o dia 1º. Sem isso quem assina dia 20
      * ganharia duas franquias em 11 dias.
      *
-     * `renova_em` é a próxima renovação, então o ciclo vigente começou um mês antes dela. Sem esse
-     * campo, cai em `iniciada_em` avançando de mês em mês até alcançar hoje; sem assinatura
-     * nenhuma, o mês do calendário — que é irrelevante, porque plano sem assinatura não tem
-     * franquia.
+     * Movido para `App\Services\Consultas\FranquiaCota::inicioDoCiclo()` (escada 2026-10,
+     * 2026-09-30) — esta função passa a delegar para lá, e não duplica a regra.
      */
     private static function inicioDoCiclo(User $dono): CarbonInterface
     {
-        $assinatura = $dono->subscription;
-
-        if ($assinatura?->renova_em !== null) {
-            return $assinatura->renova_em->copy()->subMonth();
-        }
-
-        $inicio = $assinatura?->iniciada_em?->copy();
-
-        if ($inicio === null) {
-            return now()->startOfMonth();
-        }
-
-        while ($inicio->copy()->addMonth()->isPast()) {
-            $inicio->addMonth();
-        }
-
-        return $inicio;
+        return \App\Services\Consultas\FranquiaCota::inicioDoCiclo($dono);
     }
 }

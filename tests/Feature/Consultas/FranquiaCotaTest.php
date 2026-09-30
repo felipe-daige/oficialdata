@@ -1,0 +1,140 @@
+<?php
+
+use App\Models\Account;
+use App\Models\AccountMember;
+use App\Models\FranquiaConsumoRegistro;
+use App\Models\User;
+use App\Services\Consultas\FranquiaCota;
+use App\Support\Consultas\EixoFranquia;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+    config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+    config()->set('consultas.fonte_etapa.ceis', 'sancoes');
+    config()->set('advocacia.custo_provedor.ceis', 0.0);
+    config()->set('advocacia.custo_provedor.sintegra', 0.24);
+});
+
+/** Plano de teste com as duas cotas, sem depender do seeder da parte 3. */
+function contaComCotasFranquiaCota(int $consultas, int $certidoes): User
+{
+    $user = usuarioNoPlano('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'consultas_inclusas_mes' => $consultas,
+        'certidoes_inclusas_mes' => $certidoes,
+    ])]);
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
+
+    return $user->fresh();
+}
+
+/**
+ * Vincula um membro à conta do dono pelo MESMO caminho de produção (`AccountMember`), para que
+ * `$membro->accountOwner()` resolva a conta e a assinatura do dono.
+ */
+function vincularMembroFranquiaCota(User $membro, User $dono): void
+{
+    $conta = Account::firstOrCreate(['owner_user_id' => $dono->id], ['nome' => 'Conta '.$dono->id]);
+
+    AccountMember::create([
+        'account_id' => $conta->id,
+        'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_OPERADOR,
+        'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_OPERADOR),
+        'entrou_em' => now(),
+    ]);
+}
+
+test('certidão de tribunal cai no eixo certidoes e pesa 1', function () {
+    expect(EixoFranquia::de('certidao_stj'))->toBe('certidoes')
+        ->and(EixoFranquia::unidades('certidao_stj'))->toBe(1);
+});
+
+test('fonte comum cai no eixo consultas com o peso da fonte', function () {
+    expect(EixoFranquia::de('sintegra'))->toBe('consultas')
+        ->and(EixoFranquia::unidades('sintegra'))->toBe(3);
+});
+
+test('repasse de cartório não entra em eixo nenhum', function () {
+    expect(EixoFranquia::de('registradores_matricula'))->toBeNull();
+});
+
+test('alocar cobre até o limite de cada eixo, na ordem recebida', function () {
+    $user = contaComCotasFranquiaCota(consultas: 2, certidoes: 1);
+
+    $celulas = [
+        ['alvo' => 'PJ:1', 'fonte' => 'ceis'],
+        ['alvo' => 'PJ:1', 'fonte' => 'certidao_stj'],
+        ['alvo' => 'PJ:2', 'fonte' => 'ceis'],
+        ['alvo' => 'PJ:2', 'fonte' => 'certidao_stj'],
+        ['alvo' => 'PJ:3', 'fonte' => 'ceis'],
+    ];
+
+    expect(app(FranquiaCota::class)->alocar($user, $celulas))->toBe([
+        'PJ:1|ceis' => true,
+        'PJ:1|certidao_stj' => true,
+        'PJ:2|ceis' => true,
+        'PJ:2|certidao_stj' => false,
+        'PJ:3|ceis' => false,
+    ]);
+});
+
+test('certidão não gasta cota de consulta, e vice-versa', function () {
+    $user = contaComCotasFranquiaCota(consultas: 1, certidoes: 1);
+    $cota = app(FranquiaCota::class);
+
+    $cota->reservar($user, 0, [['alvo' => 'PJ:1', 'fonte' => 'certidao_stj']]);
+
+    expect($cota->alocar($user, [['alvo' => 'PJ:1', 'fonte' => 'ceis']]))->toBe(['PJ:1|ceis' => true]);
+});
+
+test('fonte de peso 3 não cabe numa cota com 2 unidades sobrando', function () {
+    $user = contaComCotasFranquiaCota(consultas: 2, certidoes: 0);
+
+    expect(app(FranquiaCota::class)->alocar($user, [['alvo' => 'PJ:1', 'fonte' => 'sintegra']]))
+        ->toBe(['PJ:1|sintegra' => false]);
+});
+
+test('sem capability não há cota — nunca ilimitado', function () {
+    $user = usuarioNoPlano('essencial');
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
+
+    expect(app(FranquiaCota::class)->alocar($user->fresh(), [['alvo' => 'PJ:1', 'fonte' => 'ceis']]))
+        ->toBe(['PJ:1|ceis' => false]);
+});
+
+test('estornado não conta no usado', function () {
+    $user = contaComCotasFranquiaCota(consultas: 5, certidoes: 5);
+    $cota = app(FranquiaCota::class);
+    $conta = $user->accountOwner()->ownedAccount->id;
+
+    $cota->reservar($user, 0, [['alvo' => 'PJ:1', 'fonte' => 'ceis'], ['alvo' => 'PJ:2', 'fonte' => 'ceis']]);
+    FranquiaConsumoRegistro::where('alvo_chave', 'PJ:1')->update(['estornado_em' => now()]);
+
+    expect($cota->usado($conta, 'consultas', now()->subMonth()))->toBe(1);
+});
+
+test('reservar com a cota esgotada não grava', function () {
+    $user = contaComCotasFranquiaCota(consultas: 1, certidoes: 0);
+    $cota = app(FranquiaCota::class);
+
+    expect($cota->reservar($user, 0, [['alvo' => 'PJ:1', 'fonte' => 'ceis']]))->toBe(1)
+        ->and($cota->reservar($user, 0, [['alvo' => 'PJ:2', 'fonte' => 'ceis']]))->toBe(0)
+        ->and(FranquiaConsumoRegistro::count())->toBe(1);
+});
+
+test('membro da conta consome a cota do dono', function () {
+    $dono = contaComCotasFranquiaCota(consultas: 1, certidoes: 0);
+    $membro = User::factory()->create();
+    // ⚠️ Vincular o membro à conta do dono pelo MESMO caminho que o sistema usa em produção —
+    // conferir em `tests/` um helper de membro (grep "accountOwner" tests | head) e usá-lo aqui.
+    vincularMembroFranquiaCota($membro, $dono);
+
+    app(FranquiaCota::class)->reservar($dono, 0, [['alvo' => 'PJ:1', 'fonte' => 'ceis']]);
+
+    expect(app(FranquiaCota::class)->alocar($membro, [['alvo' => 'PJ:2', 'fonte' => 'ceis']]))
+        ->toBe(['PJ:2|ceis' => false]);
+});

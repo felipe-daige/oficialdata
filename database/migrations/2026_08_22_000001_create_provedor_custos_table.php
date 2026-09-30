@@ -77,6 +77,24 @@ return new class extends Migration
             $table->index('consulta_lote_id');
         });
 
+        // Ledger da FRANQUIA (escada 2026-10, 2026-09-30). Separado de `provedor_custos` porque
+        // aquele é custo de PROVEDOR por chamada — robô próprio sem custo não grava linha, e o
+        // preço de venda nunca foi preenchido. Isto é o que foi VENDIDO por célula (alvo × fonte)
+        // dentro da cota. Estorno marca `estornado_em`, nunca apaga: é trilha.
+        Schema::create('franquia_consumos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('account_id')->constrained('accounts')->cascadeOnDelete();
+            $table->string('eixo', 20);
+            $table->unsignedSmallInteger('unidades');
+            $table->string('fonte_chave', 120);
+            $table->string('alvo_chave', 120);
+            $table->foreignId('consulta_lote_id')->nullable()->constrained('consulta_lotes')->nullOnDelete();
+            $table->timestamp('estornado_em')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->index(['account_id', 'eixo', 'created_at']);
+            $table->index(['consulta_lote_id']);
+        });
+
         // O TEMPO de cada chamada externa (2026-09-25), irmão do ledger de custo e escrito pelo
         // mesmo `ProviderObservado`. Aqui entra TODA chamada, faturada ou não, e inclusive a que
         // estourou em exceção: um timeout de 9 min é justamente o dado que a média precisa ver.
@@ -105,6 +123,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('fonte_chamadas');
+        Schema::dropIfExists('franquia_consumos');
         Schema::dropIfExists('provedor_custos');
     }
 };

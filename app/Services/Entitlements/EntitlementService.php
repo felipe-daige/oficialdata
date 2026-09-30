@@ -318,6 +318,18 @@ class EntitlementService
     }
 
     /**
+     * Quantas certidões de tribunal o plano inclui por ciclo, ou `null` sem franquia (escada
+     * 2026-10). Cota PRÓPRIA, separada das consultas: certidão é o que o cliente procura, e 1
+     * certidão = 1 da cota, sem peso.
+     */
+    public function certidoesInclusasMes(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'certidoes_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /**
      * Quantos processos o plano monitora de graça, ou `null` quando não há franquia (D16, 2026-09-14).
      *
      * A franquia é em PROCESSOS e não em varreduras porque a varredura agrupa vários processos
