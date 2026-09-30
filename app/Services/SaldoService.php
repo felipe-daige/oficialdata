@@ -218,23 +218,27 @@ class SaldoService
             }
 
             $freshUser->credits = round($freshUser->credits + $amount, 2);
-
-            // Teto é o que foi concedido: estorno repõe promoção gasta, nunca cria promoção nova.
-            // Trial vencido não repõe — `expireTrialBalance` já tirou esse dinheiro do caixa.
-            if (TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO && $this->promocionalVigente($freshUser)) {
-                $espaco = round((float) $freshUser->trial_credits_granted - (float) $freshUser->trial_credits_remaining, 2);
-                $freshUser->trial_credits_remaining = round(
-                    (float) $freshUser->trial_credits_remaining + min($amount, max(0.0, $espaco)),
-                    2
-                );
-            }
-
             $freshUser->save();
+
+            $transacao = $this->logTransaction($user, $amount, (float) $freshUser->credits, $type, $description, $source);
+
+            // Estorno repõe no balde SÓ a fatia promocional do próprio estorno (a mesma que o ledger
+            // rateou pelo débito de origem): devolver consulta paga com dinheiro do Mercado Pago ao
+            // balde faria esse dinheiro expirar. Teto = o que foi concedido e ainda não saiu (gasto
+            // ou expirado). Balde vencido não repõe — `expireTrialBalance` já tirou esse dinheiro.
+            if (TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO && $this->promocionalVigente($freshUser)) {
+                $espaco = round((float) $freshUser->trial_credits_granted
+                    - (float) $freshUser->trial_credits_remaining
+                    - (float) $freshUser->trial_credits_expired, 2);
+                $repor = min((float) $transacao->valor_promocional, max(0.0, $espaco));
+                if ($repor > 0) {
+                    $freshUser->trial_credits_remaining = round((float) $freshUser->trial_credits_remaining + $repor, 2);
+                    $freshUser->save();
+                }
+            }
 
             $user->credits = $freshUser->credits;
             $user->trial_credits_remaining = $freshUser->trial_credits_remaining;
-
-            $this->logTransaction($user, $amount, (float) $freshUser->credits, $type, $description, $source);
 
             Log::info('Saldo adicionado com sucesso', [
                 'user_id' => $user->id,
@@ -346,7 +350,7 @@ class SaldoService
                 $valor,
                 (float) $fresh->credits,
                 'bonus_qualificacao',
-                sprintf('%s: R$ %s de saldo grátis válido até %s.', $descricao, number_format($valor, 2, ',', '.'), $validade->format('d/m/Y')),
+                sprintf('%s: R$ %s de saldo grátis válido até %s.', $descricao, number_format($valor, 2, ',', '.'), \App\Support\HoraBr::de($validade, 'd/m/Y')),
                 $source
             );
         });

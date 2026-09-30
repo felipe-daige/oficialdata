@@ -35,7 +35,7 @@ class BonusAtendimentoLiberadoNotification extends Notification implements Shoul
             ->line(Blocos::hero(
                 Blocos::brl($this->valor),
                 'Saldo grátis',
-                $this->validoAte ? 'Válido até '.$this->validoAte->format('d/m/Y') : 'Já disponível',
+                $this->validoAte ? 'Válido até '.\App\Support\HoraBr::de($this->validoAte, 'd/m/Y') : 'Já disponível',
                 Blocos::VERDE
             ))
             ->action('Usar meu saldo', url('/app/dashboard'))

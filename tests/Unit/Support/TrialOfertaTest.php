@@ -2,22 +2,24 @@
 
 use App\Support\TrialOferta;
 
-/** Trial Corporativo e saldo entram no cadastro; confirmar e-mail não renova o benefício. */
+/** Desde 2026-09-30 a oferta pública é o bônus de qualificação: "até" o teto, sem Corporativo. */
 it('monta a oferta a partir do config, nunca de número escrito à mão', function () {
-    config(['trial.saldo_reais' => 20.0, 'trial.validade_dias' => 30]);
+    config(['bonus_qualificacao.valor_formulario' => 10.0, 'bonus_qualificacao.teto_atendimento' => 40.0, 'bonus_qualificacao.validade_dias' => 30]);
 
-    expect(TrialOferta::valorEPrazo())->toBe("R$\u{A0}20,00 de saldo grátis por 30 dias");
+    expect(TrialOferta::maximo())->toBe(50.0)
+        ->and(TrialOferta::valorEPrazo())->toBe("até R$\u{A0}50,00 de saldo grátis por 30 dias");
 });
 
 it('acompanha uma mudança de config sem tocar em blade', function () {
-    config(['trial.saldo_reais' => 50.0, 'trial.validade_dias' => 15]);
+    config(['bonus_qualificacao.valor_formulario' => 5.0, 'bonus_qualificacao.teto_atendimento' => 20.0, 'bonus_qualificacao.validade_dias' => 15]);
 
-    expect(TrialOferta::valorEPrazo())->toBe("R$\u{A0}50,00 de saldo grátis por 15 dias");
+    expect(TrialOferta::valorEPrazo())->toBe("até R$\u{A0}25,00 de saldo grátis por 15 dias");
 });
 
-it('anuncia benefícios do Corporativo desde o cadastro', function () {
-    config(['trial.saldo_reais' => 20.0, 'trial.validade_dias' => 30]);
+it('não promete Corporativo nem saldo no cadastro', function () {
+    config(['bonus_qualificacao.valor_formulario' => 10.0, 'bonus_qualificacao.teto_atendimento' => 40.0, 'bonus_qualificacao.validade_dias' => 30]);
 
     expect(TrialOferta::comCondicao())
-        ->toBe("R$\u{A0}20,00 de saldo grátis por 30 dias, com os benefícios do Corporativo desde o cadastro");
+        ->toBe("conta grátis e até R$\u{A0}50,00 de saldo grátis por 30 dias para testar em casos reais")
+        ->not->toContain('Corporativo');
 });

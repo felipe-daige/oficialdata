@@ -32,7 +32,7 @@
                     @endif
                     @if($validoAte)
                         <dt class="text-gray-500">Válido até</dt>
-                        <dd class="text-gray-900">{{ $validoAte->format('d/m/Y') }}</dd>
+                        <dd class="text-gray-900">{{ \App\Support\HoraBr::de($validoAte, 'd/m/Y') }}</dd>
                     @endif
                 </dl>
                 <a href="/app/dashboard" data-link class="btn-cta inline-block mt-5">Usar meu saldo</a>

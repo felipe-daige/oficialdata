@@ -46,7 +46,7 @@
                     <p class="text-sm font-semibold text-gray-900">#{{ $q->id }} · {{ $u?->name }} {{ $u?->sobrenome }} · {{ $u?->empresa }}</p>
                     <span class="px-2 py-0.5 rounded text-xs font-semibold text-white" style="background-color:#374151">{{ $q->status }}</span>
                 </div>
-                <p class="text-sm text-gray-600">{{ $u?->email }} · {{ $u?->telefone }} · {{ $q->created_at?->format('d/m/Y H:i') }}</p>
+                <p class="text-sm text-gray-600">{{ $u?->email }} · {{ $u?->telefone }} · {{ \App\Support\HoraBr::de($q->created_at) }}</p>
 
                 <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm mt-2">
                     <dt class="text-gray-500">Ferramenta / gasto</dt>
@@ -101,7 +101,7 @@
                     <p class="text-xs text-gray-500 mt-2">Obs.: {{ $q->observacao_admin }}</p>
                 @endif
                 @if($q->valor_atendimento !== null)
-                    <p class="text-xs text-gray-500 mt-1">Atendimento: @brl($q->valor_atendimento) em {{ $q->concluido_em?->format('d/m/Y') }}</p>
+                    <p class="text-xs text-gray-500 mt-1">Atendimento: @brl($q->valor_atendimento) em {{ \App\Support\HoraBr::de($q->concluido_em, 'd/m/Y') }}</p>
                 @endif
             </div>
         @empty

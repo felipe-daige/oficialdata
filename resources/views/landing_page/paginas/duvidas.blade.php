@@ -50,7 +50,7 @@
         [
             'cat' => 'comecar',
             'q' => 'Como começo? Preciso de treinamento técnico?',
-            'a' => 'Crie a conta e escolha a visão da sua operação. Contadores podem importar SPED e XML; advogados podem começar por uma consulta, processo ou cálculo; imobiliárias podem montar o dossiê de uma pessoa e avançar para as fontes do imóvel. A conta já nasce com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo por '.$trialDays.' dias, sem cartão, para avaliar o fluxo com dados reais.',
+            'a' => 'Crie a conta e escolha a visão da sua operação. Contadores podem importar SPED e XML; advogados podem começar por uma consulta, processo ou cálculo; imobiliárias podem montar o dossiê de uma pessoa e avançar para as fontes do imóvel. A conta é grátis e sem cartão, e você ganha até '.\App\Support\Dinheiro::brl($trialBalance).' de saldo por '.$trialDays.' dias respondendo algumas perguntas e conversando com a gente, para avaliar o fluxo com dados reais.',
             'link' => ['label' => 'Criar conta e ganhar até '.\App\Support\Dinheiro::brl($trialBalance), 'url' => route('signup')],
         ],
         [
