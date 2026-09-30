@@ -28,7 +28,7 @@ class VarreduraOab
     /** O DJEN tem dado desde 2021 (medido 2026-09-29). */
     private const PRIMEIRO_ANO = 2021;
 
-    public function __construct(private DjenClient $djen, private RegistrarComunicacoesDjen $registrar) {}
+    public function __construct(private DjenClient $djen, private RegistrarComunicacoesDjen $registrar, private ProgressoOab $progresso) {}
 
     /** O histórico inteiro, de uma vez (comando manual e testes). O job usa `passo()`. */
     public function backfill(OabMonitorada $oab): void
@@ -49,6 +49,7 @@ class VarreduraOab
      */
     public function passo(OabMonitorada $oab, ?array $cursor, int $maxPaginas = PHP_INT_MAX, int $orcamentoSegundos = 240): ?array
     {
+        $primeiroPasso = $cursor === null;
         $cursor ??= ['janelas' => [[null, null]], 'pagina' => 1];
         $inicio = microtime(true);
         $lidas = 0;
@@ -66,6 +67,11 @@ class VarreduraOab
                 throw new DjenIndisponivel("DJEN não respondeu (OAB {$oab->uf}{$oab->numero}, página {$cursor['pagina']}).");
             }
             $lidas++;
+
+            // O total do cartão de espera: o `count` da 1ª página, sem filtro de data (ver ProgressoOab).
+            if ($primeiroPasso && $lidas === 1) {
+                $this->progresso->historicoTotal($oab, (int) $r['count']);
+            }
 
             if ($cursor['pagina'] === 1 && $r['count'] >= self::SATURADO && ($fatias = $this->fatiar($de, $ate)) !== []) {
                 array_splice($cursor['janelas'], 0, 1, $fatias);

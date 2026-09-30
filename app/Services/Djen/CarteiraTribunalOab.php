@@ -13,7 +13,7 @@ class CarteiraTribunalOab
 {
     private const MAX_PAGINAS = 40; // 25 × 40 = teto de 1.000 do portal
 
-    public function __construct(private FonteRegistry $registry, private ProviderResolver $providers) {}
+    public function __construct(private FonteRegistry $registry, private ProviderResolver $providers, private ProgressoOab $progresso) {}
 
     /** @return list<EsajProcessosFonteBase> */
     private function fontesDe(array $ufs): array
@@ -36,19 +36,29 @@ class CarteiraTribunalOab
     {
         $fontes = $this->fontesDe($oab->estados ?? [$oab->uf]);
         $total = 0;
+        $unidades = array_map(fn ($f) => ['sigla' => $f->siglaCurta(), 'nome' => $this->nomeDe($f)], $fontes);
+        $this->progresso->carteiraInicio($oab, $unidades);
 
-        foreach ($fontes as $fonte) {
+        foreach ($fontes as $i => $fonte) {
             try {
                 $total += $this->daFonte($oab, $fonte);
             } catch (\Throwable $e) {
                 // Um portal que cai não pode levar os outros junto: a busca semanal tenta de novo.
                 report($e);
             }
+            $this->progresso->carteiraFonte($oab, $i + 1, $unidades[$i + 1]['nome'] ?? null);
         }
 
         $oab->update(['carteira_buscada_em' => now()]);
+        $this->progresso->carteiraFim($oab);
 
         return ['fontes' => count($fontes), 'processos' => $total];
+    }
+
+    /** `TJSP-1` → `TJSP 1º grau`: o que a frase do cartão diz que está rodando. */
+    private function nomeDe(EsajProcessosFonteBase $fonte): string
+    {
+        return explode('-', $fonte->siglaCurta())[0].' '.($fonte->grausAtendidos()[0] ?? 1).'º grau';
     }
 
     private function daFonte(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int

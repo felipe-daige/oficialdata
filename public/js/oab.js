@@ -40,7 +40,63 @@
         try { return JSON.parse(texto || ''); } catch (e) { return padrao; }
     }
 
+    /**
+     * Cartão de espera de cada OAB que ainda trabalha (`<x-progresso-card>`, padrão único): consulta
+     * `/app/oab/{id}/progresso` a cada 3 s e repassa o `cartao` — os números vêm prontos do servidor
+     * (`App\Services\Djen\ProgressoOab`). No desfecho conclui e recarrega a lista.
+     */
+    function acompanharProgresso() {
+        var alvos = Array.prototype.slice.call(document.querySelectorAll('[data-oab-progresso]'));
+        if (!alvos.length || !window.ProgressoCard) return;
+
+        var timers = [], vivo = true;
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._cleanupFunctions.oabProgresso = function () {
+            vivo = false;
+            timers.forEach(function (t) { clearTimeout(t); });
+        };
+
+        alvos.forEach(function (alvo) {
+            var id = alvo.dataset.oabProgresso;
+            var card = window.ProgressoCard.ligar('oab-' + id + '-card');
+            if (!card) return;
+
+            function tick() {
+                if (!vivo) return;
+                return fetch('/app/oab/' + id + '/progresso', { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (p) {
+                        if (!vivo || !p) return;
+                        if (p.concluido) {
+                            card.concluir(p.cartao);
+                            timers.push(setTimeout(recarregarQuandoLivre, 1500));
+                            return;
+                        }
+                        card.atualizar(p.cartao);
+                        timers.push(setTimeout(tick, 3000));
+                    })
+                    .catch(function () { if (vivo) timers.push(setTimeout(tick, 3000)); });
+            }
+
+            timers.push(setTimeout(tick, 0));
+        });
+
+        // Recarregar com o modal de estados aberto jogaria fora a escolha em andamento (numa OAB
+        // pequena o histórico acaba em ~30 s — bem no meio dela). Espera o modal fechar.
+        function recarregarQuandoLivre() {
+            if (!vivo) return;
+            var modal = $('modal-estados-oab');
+            if (modal && !modal.classList.contains('hidden')) {
+                timers.push(setTimeout(recarregarQuandoLivre, 3000));
+                return;
+            }
+            recarregar();
+        }
+    }
+
     function iniciarTelaOab() {
+        acompanharProgresso();
+
         // ── Campo de adicionar, com máscara ──
         var campo = $('oab-nova');
         if (campo) {

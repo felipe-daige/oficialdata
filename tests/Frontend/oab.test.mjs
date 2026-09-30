@@ -21,7 +21,7 @@ function el(id = '', dataset = {}) {
 }
 
 function tela(opcoes = {}) {
-    const ids = new Map(), fetches = [], navegacoes = [], paineis = [];
+    const ids = new Map(), fetches = [], navegacoes = [], paineis = [], timers = [], chamadasCard = [];
     ['oab-nova', 'oab-erro', 'modal-estados-oab', 'titulo-estados-oab', 'contador-estados-oab',
         'btn-salvar-estados-oab', 'btn-sugeridos-estados-oab', 'btn-completos-estados-oab', 'btn-limpar-estados-oab',
         'aviso-historico-oab']
@@ -34,17 +34,29 @@ function tela(opcoes = {}) {
         window: { modalPainel(id, on) { paineis.push([id, on]); }, navigateTo(u) { navegacoes.push(u); }, location: { search: opcoes.search || '' } },
         document: {
             getElementById: (i) => ids.get(i) || null,
-            querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : [],
+            querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : s === '[data-oab-progresso]' ? (opcoes.progresso || []) : [],
             querySelector: () => ({ content: 'tok' }),
         },
-        fetch: async (url, opts) => { fetches.push([url, opts]); return { ok: true, json: async () => ({ ok: true, id: 9 }) }; },
+        fetch: async (url, opts) => {
+            fetches.push([url, opts]);
+            const corpo = url.endsWith('/progresso') ? (opcoes.respostas || []).shift() : { ok: true, id: 9 };
+            return { ok: true, json: async () => corpo };
+        },
+        setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; },
+        clearTimeout: () => {},
         JSON, Promise,
     };
     ctx.window.document = ctx.document;
+    ctx.window._cleanupFunctions = {};
+    ctx.window.ProgressoCard = { ligar: (id) => ({
+        atualizar: (d) => chamadasCard.push(['atualizar', id, d]),
+        concluir: (d) => chamadasCard.push(['concluir', id, d]),
+        desligar: () => chamadasCard.push(['desligar', id]),
+    }) };
+    // O arquivo já chama `iniciarTelaOab()` ao carregar; chamar de novo aqui ligava DOIS pollers.
     vm.runInNewContext(codigo, ctx);
-    ctx.window.iniciarTelaOab();
     const sel = () => cards.filter((c) => c.getAttribute('aria-checked') === 'true').map((c) => c.dataset.ufCard);
-    return { w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis };
+    return { w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis, timers, chamadasCard };
 }
 
 test('máscara: UF em maiúscula na frente e número com ponto de milhar', () => {
@@ -125,4 +137,42 @@ test('com o histórico ainda carregando, o modal avisa que as sugestões vêm em
     const t2 = tela();
     t2.abrir.listeners.click();
     assert.equal(t2.ids.get('aviso-historico-oab').hidden, true);
+});
+
+test('cartão de espera: consulta o progresso, repassa o cartão do servidor e conclui no fim', async () => {
+    const cartao = { estado: 'Em andamento', frase: 'Lendo o histórico da OAB no DJEN…', contador: { feitos: 12, total: 269, unidade: 'publicações' }, fracao: 0.02 };
+    const fim = { estado: 'Concluído', frase: 'Carteira pronta', achados: '59 processos encontrados' };
+    const t = tela({
+        progresso: [el('p7', { oabProgresso: '7' })],
+        respostas: [{ concluido: false, cartao }, { concluido: true, cartao: fim }],
+    });
+    const tick = async () => { const [fn] = t.timers.shift(); await fn(); await new Promise((r) => setImmediate(r)); };
+
+    await tick();
+    assert.equal(t.fetches.at(-1)[0], '/app/oab/7/progresso');
+    assert.deepEqual(t.chamadasCard.at(-1), ['atualizar', 'oab-7-card', cartao]);
+    assert.equal(t.timers.at(-1)[1], 3000, 'reagenda em 3 s enquanto não conclui');
+
+    await tick();
+    assert.equal(t.chamadasCard.at(-1)[0], 'concluir');
+    assert.equal(t.chamadasCard.at(-1)[2].estado, 'Concluído');
+    assert.equal(typeof t.w._cleanupFunctions.oabProgresso, 'function', 'SPA: o timer sai ao trocar de tela');
+});
+
+test('concluir não recarrega com o modal de estados aberto — espera ele fechar', async () => {
+    const t = tela({
+        progresso: [el('p7', { oabProgresso: '7' })],
+        respostas: [{ concluido: true, cartao: { estado: 'Concluído' } }],
+    });
+    const modal = t.ids.get('modal-estados-oab');
+    // Aberto = sem `hidden` (é assim que o `modalPainel` marca).
+    const tick = async () => { const [fn] = t.timers.shift(); await fn(); await new Promise((r) => setImmediate(r)); };
+
+    await tick();                 // progresso → concluir, agenda o recarregar
+    await tick();                 // modal aberto: adia
+    assert.deepEqual(t.navegacoes, []);
+
+    modal.classList.add('hidden');
+    await tick();                 // modal fechado: recarrega
+    assert.deepEqual(t.navegacoes, ['/app/oab']);
 });

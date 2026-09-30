@@ -9,6 +9,7 @@ use App\Jobs\BuscarCarteiraOabJob;
 use App\Models\DjenComunicacao;
 use App\Models\OabMonitorada;
 use App\Services\Djen\CarteiraTribunalOab;
+use App\Services\Djen\ProgressoOab;
 use App\Services\Djen\VarreduraOab;
 use App\Support\MonitoramentoOab;
 use App\Support\Oab;
@@ -20,7 +21,7 @@ class OabController extends Controller
 {
     use RespondeAjax;
 
-    public function __construct(private CarteiraTribunalOab $carteira) {}
+    public function __construct(private CarteiraTribunalOab $carteira, private ProgressoOab $progresso) {}
 
     public function index(Request $request)
     {
@@ -43,6 +44,8 @@ class OabController extends Controller
             'coberturaTodas' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ)),
             'regioes' => self::REGIOES,
             'processosPorUf' => $this->processosPorUf($ids->all()),
+            // Cartão de espera por OAB que ainda trabalha (histórico ou carteira) — `x-progresso-card`.
+            'progressos' => $oabs->mapWithKeys(fn ($o) => [$o->id => $this->progresso->estado($o)])->all(),
         ];
 
         $view = 'autenticado.processos.oab';
@@ -102,6 +105,7 @@ class OabController extends Controller
         );
 
         if ($registro->wasRecentlyCreated) {
+            $this->progresso->carteiraPendente($registro);
             BackfillOabDjenJob::dispatch($registro->id);
             BuscarCarteiraOabJob::dispatch($registro->id);
         }
@@ -116,9 +120,18 @@ class OabController extends Controller
         $registro = OabMonitorada::where('user_id', Auth::id())->findOrFail($id);
         $ufs = array_values(array_intersect(array_map('strtoupper', (array) $request->input('estados', [])), VarreduraOab::UFS_TJ));
         $registro->update(['estados' => $ufs ?: [$registro->uf]]);
+        $this->progresso->carteiraPendente($registro);
         BuscarCarteiraOabJob::dispatch($registro->id);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** O conteúdo do cartão de espera desta OAB, no formato do `ProgressoCard.atualizar()`. */
+    public function progresso(int $id)
+    {
+        abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
+
+        return response()->json($this->progresso->estado(OabMonitorada::where('user_id', Auth::id())->findOrFail($id)));
     }
 
     public function destroy(int $id)

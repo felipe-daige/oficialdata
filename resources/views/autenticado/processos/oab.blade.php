@@ -14,6 +14,7 @@
     $coberturaTodas = $coberturaTodas ?? [];
     $regioes = $regioes ?? [];
     $processosPorUf = $processosPorUf ?? [];
+    $progressos = $progressos ?? [];
     $formatarOab = fn ($o) => $o->uf.' '.number_format((int) $o->numero, 0, '', '.');
 @endphp
 
@@ -68,6 +69,17 @@
                     </div>
                     <button type="button" onclick="oabRemover({{ $o->id }})" class="text-sm text-gray-500 hover:text-red-700">Remover</button>
                 </div>
+                {{-- Cartão de espera (`x-progresso-card`, padrão único) enquanto o histórico do DJEN ou a
+                     busca nos tribunais roda. `public/js/oab.js` consulta `/app/oab/{id}/progresso` a cada 3 s e
+                     repassa o `cartao` do servidor ao `ProgressoCard.atualizar()` — os números vêm prontos de lá. --}}
+                @if(isset($progressos[$o->id]) && ! $progressos[$o->id]['concluido'])
+                    <div class="mt-3">
+                        <x-progresso-card :prefixo="'oab-'.$o->id"
+                                          :titulo="$progressos[$o->id]['cartao']['frase']"
+                                          :detalhe="$progressos[$o->id]['cartao']['detalhe']"
+                                          :dados="['oab-progresso' => $o->id]" />
+                    </div>
+                @endif
                 {{-- Estados em RESUMO; a escolha mora no modal "Estados e tribunais" (um só para a tela,
                      repintado com os `data-*` deste botão por `public/js/oab.js`). --}}
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
