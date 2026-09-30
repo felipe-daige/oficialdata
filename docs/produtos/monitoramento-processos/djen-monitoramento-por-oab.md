@@ -134,7 +134,7 @@ HTTP direto com o proxy BR (é JSON, não precisa de navegador — decidir na im
 prazo** (medido: 2 de 3 traziam). Quando não houver, gravar a data de disponibilização e NÃO
 inventar o prazo — prazo errado é pior que prazo ausente.
 
-### F3 — monitoramento por OAB (produto novo) — SPEC em revisão (2026-09-29)
+### F3 — monitoramento por OAB (produto novo) — SPEC aprovada (2026-09-29)
 
 > Desenho acordado com o Felipe em 2026-09-29. **Não construído.** Números na §Acervo por OAB e na
 > §Medições para o F3, logo abaixo.
@@ -217,12 +217,12 @@ processual existente.
 3–7 s. 1.000 OABs ≈ 1.000 requisições/dia — cabe, com fila e respiro. Backfill é o caro: OAB com
 `count` ≥ 10.000 (satura) exige fatiar por janela de data.
 
-#### Em aberto (decisão do dono)
+#### Decisões do dono (2026-09-29)
 
-1. **OAB de terceiro:** o DJEN é público, mas monitorar a OAB de outro advogado (concorrente) é uso
-   que talvez não queiramos vender. Opções: aceitar livremente · exigir declaração "sou o titular ou
-   da equipe" · conferir o nome do titular contra a conta.
-2. **Teto de OABs por plano** (vem do redesenho dos planos).
+1. **OAB de terceiro: PERMITIDO.** O DJEN é público; a tela mostra o nome do titular e não exige
+   declaração.
+2. **Sem teto de OABs por plano nesta entrega** — primeiro funcionar e ser testado pelo Felipe; o
+   número entra com o redesenho dos planos. Nada é cobrado pelo monitoramento por OAB por ora.
 
 #### Medições para o F3 (2026-09-29)
 
