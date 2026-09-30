@@ -228,6 +228,16 @@ class EsajProvider implements ConsultaProvider
             ? $this->buscarFicha($portal, $codigo, $foro, jar: $jar)
             : $this->buscarPorNumero($portal, $numero, $jar);
 
+        // 🔴 O TJMS (`cpopg5`) passou a pedir reCAPTCHA também na busca por NÚMERO (medido em
+        // 2026-09-30: o formulário volta com `200` no lugar da ficha, e todo processo do TJMS 1º
+        // grau virou `retry` — inclusive o 11446, lido em 24/09). Mesma resolução da busca por
+        // documento, numa sessão nova, porque o token é preso a ela. Detecção pela RESPOSTA.
+        if ($this->pedeCaptcha($resposta)) {
+            $jar = new CookieJar;
+            $campos = $this->camposDoCaptcha($portal, $jar);
+            $resposta = $campos === null ? $resposta : $this->buscarPorNumero($portal, $numero, $jar, $campos);
+        }
+
         if ($resposta === null || ! $this->parser->reconhecida($this->corpo($resposta))) {
             return $this->naoReconhecida($resposta);
         }
@@ -827,8 +837,7 @@ class EsajProvider implements ConsultaProvider
         // 🔴 Portal com captcha (o `cpopg5` do TJMS) responde o FORMULÁRIO a um GET simples — e
         // formulário vira `retry` eterno. Quem pede captcha se declara no próprio HTML; refazer com
         // o token é o que transforma isso em relação. Medido em 2026-09-11: 500 processos do Itaú.
-        if ($relacao !== null && ! $this->parser->reconhecida($this->corpo($relacao))
-            && str_contains($this->corpo($relacao), 'recaptcha_response_token')) {
+        if ($this->pedeCaptcha($relacao)) {
             $relacao = $this->comCaptcha($portal, $documento, $pagina, $criterio) ?? $relacao;
         }
 
@@ -1009,6 +1018,33 @@ class EsajProvider implements ConsultaProvider
     private function comCaptcha(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE'): ?Response
     {
         $jar = new CookieJar;
+        $campos = $this->camposDoCaptcha($portal, $jar);
+
+        return $campos === null ? null : $this->buscarPorDocumento($portal, $documento, $pagina, $campos, $jar, $criterio);
+    }
+
+    /**
+     * A resposta é o FORMULÁRIO de busca pedindo captcha (e não relação nem ficha)?
+     *
+     * Portal com captcha responde `200` com o formulário a um GET simples — e formulário vira
+     * `retry` eterno. Quem pede captcha se declara no próprio HTML.
+     */
+    private function pedeCaptcha(?Response $resposta): bool
+    {
+        return $resposta !== null
+            && ! $this->parser->reconhecida($this->corpo($resposta))
+            && str_contains($this->corpo($resposta), 'recaptcha_response_token');
+    }
+
+    /**
+     * Os três campos que o `search.do` com captcha exige, resolvidos NA MESMA sessão (`$jar`) em
+     * que a busca vai ser feita — o token é amarrado a ela. `null` quando a página não trouxe o
+     * captcha ou o solver falhou: quem chama devolve o `retry` de sempre, sem chutar.
+     *
+     * @return array{_csrf: string, uuidCaptcha: string, recaptcha_response_token: string}|null
+     */
+    private function camposDoCaptcha(array $portal, CookieJar $jar): ?array
+    {
         $abertura = $portal['base'].'/'.$portal['caderno'].'/open.do';
         $formulario = $this->pegar('Formulário com captcha', $abertura, [], principal: false, viaProxy: $portal['via_proxy'], jar: $jar);
 
@@ -1040,15 +1076,19 @@ class EsajProvider implements ConsultaProvider
 
         $this->custoCaptcha += (float) ($portal['custo_captcha'] ?? 0.0);
 
-        return $this->buscarPorDocumento($portal, $documento, $pagina, [
+        return [
             '_csrf' => $csrf[1] ?? '',
             'uuidCaptcha' => $uuid,
             'recaptcha_response_token' => $token,
-        ], $jar, $criterio);
+        ];
     }
 
-    /** `search.do` por número unificado — responde `302` para a ficha. */
-    private function buscarPorNumero(array $portal, string $numero, ?CookieJar $jar = null): ?Response
+    /**
+     * `search.do` por número unificado — responde `302` para a ficha.
+     *
+     * @param  array<string, string>  $extra  os campos do captcha, quando o portal exige (ver `porNumero`)
+     */
+    private function buscarPorNumero(array $portal, string $numero, ?CookieJar $jar = null, array $extra = []): ?Response
     {
         $url = $portal['base'].'/'.$portal['caderno'].'/search.do';
 
@@ -1092,7 +1132,7 @@ class EsajProvider implements ConsultaProvider
                 'dadosConsulta.tipoNuProcesso' => 'UNIFICADO',
             ];
 
-        return $this->pegar('Processo por número', $url, $params, viaProxy: $portal['via_proxy'], jar: $jar);
+        return $this->pegar('Processo por número', $url, array_merge($params, $extra), viaProxy: $portal['via_proxy'], jar: $jar);
     }
 
     /** `show.do` — a ficha completa, endereçada pelo par opaco `(codigo, foro)`. */

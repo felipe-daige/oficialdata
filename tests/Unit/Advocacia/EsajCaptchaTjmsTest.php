@@ -52,8 +52,7 @@ test('o 1o grau do TJMS resolve o captcha e entrega a relacao', function () {
 
         return match (true) {
             str_contains($url, 'captchaControleAcesso.do') => Http::response('{"uuidCaptcha":"sajcaptcha_teste"}'),
-            str_contains($url, 'search.do') && str_contains($url, 'recaptcha_response_token=TOKEN-CAPTCHA')
-                => Http::response(file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cpopg_relacao.html'))),
+            str_contains($url, 'search.do') && str_contains($url, 'recaptcha_response_token=TOKEN-CAPTCHA') => Http::response(file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cpopg_relacao.html'))),
             str_contains($url, 'show.do') => Http::response(file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cpopg_ficha.html'))),
             default => Http::response(formularioComCaptcha()),
         };
@@ -73,6 +72,31 @@ test('o 1o grau do TJMS resolve o captcha e entrega a relacao', function () {
     Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'search.do')
         && str_contains(urldecode($r->url()), '_csrf=TOKEN-CSRF')
         && str_contains(urldecode($r->url()), 'uuidCaptcha=sajcaptcha_teste'));
+});
+
+test('o 1o grau do TJMS resolve o captcha tambem na busca por NUMERO e entrega a ficha', function () {
+    // Medido em 2026-09-30: o `cpopg5` passou a pedir captcha também no `NUMPROC`. Sem isto todo
+    // processo monitorado do TJMS 1º grau virava `retry` — inclusive o 11446, lido em 24/09.
+    Http::fake(function ($request) {
+        $url = urldecode($request->url());
+
+        return match (true) {
+            str_contains($url, 'captchaControleAcesso.do') => Http::response('{"uuidCaptcha":"sajcaptcha_teste"}'),
+            str_contains($url, 'search.do') && str_contains($url, 'NUMPROC') && str_contains($url, 'recaptcha_response_token=TOKEN-CAPTCHA') => Http::response(file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cpopg_ficha.html'))),
+            default => Http::response(formularioComCaptcha()),
+        };
+    });
+
+    $resposta = (new EsajProvider(capsolver: new CapSolverDoTesteTjms))
+        ->consultar('esaj/tjms/primeiro-grau', ['processo' => '08333631020158120001']);
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['data'][0]['processos'][0]['ultimas_movimentacoes'] ?? [])->not->toBeEmpty()
+        ->and($resposta->price)->toBe(0.01);
+
+    Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'NUMPROC')
+        && str_contains(urldecode($r->url()), '_csrf=TOKEN-CSRF')
+        && str_contains(urldecode($r->url()), 'recaptcha_response_token=TOKEN-CAPTCHA'));
 });
 
 test('portal sem captcha nao paga pedagio nenhum', function () {
