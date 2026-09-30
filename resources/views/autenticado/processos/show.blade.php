@@ -41,7 +41,7 @@
                 @endif
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap sm:ml-auto">
                 {{-- ── SELOS DE ESTADO SOBRE O NAVY ──────────────────────────────────────────
                      🔴 Pílula sólida colorida não funciona aqui, e as duas tentativas erradas já
                      foram feitas: o verde escuro original (#047857) SUMIA no navy, e o verde claro
@@ -75,6 +75,12 @@
                     </span>
                 @endif
 
+            </div>
+
+            {{-- Ações em linha própria no celular: selos ficam ao lado de "Processo", e o botão de
+                 leitura ocupa a largura que sobra ao lado do monitorar/parar. No desktop tudo segue
+                 junto à direita. --}}
+            <div class="flex items-center gap-3 w-full sm:w-auto">
                 {{-- Leitura avulsa no tribunal, ao lado do monitoramento (2026-09-30). --}}
                 <x-processos.botao-consultar-agora :processo="$processo" />
 
@@ -82,7 +88,7 @@
                      do acervo não tinha como ligar o monitoramento sem voltar. --}}
                 @if($processo->monitorado)
                     <button type="button" data-desmonitorar="{{ $processo->id }}"
-                            class="text-sm hover:underline transition-opacity hover:opacity-80" style="color: #bfd4ec">
+                            class="text-sm whitespace-nowrap shrink-0 hover:underline transition-opacity hover:opacity-80" style="color: #bfd4ec">
                         Parar de monitorar
                     </button>
                 @else

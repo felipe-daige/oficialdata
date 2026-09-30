@@ -22,12 +22,12 @@
     <button type="button" data-consultar-agora="{{ $processo->id }}"
             onclick="window.consultarProcessoAgora && window.consultarProcessoAgora(this)"
             title="Lê a ficha e as movimentações no tribunal agora. Se o tribunal não responder, o valor volta ao saldo."
-            class="px-3 py-1.5 rounded text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+            class="flex-1 sm:flex-none text-center px-3 py-2 sm:py-1.5 rounded text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
             style="background-color: transparent; color: #ffffff; border: 1px solid rgba(255,255,255,0.55)">
         {{ $rotuloConsulta }} · {{ $valorConsulta == 0 ? 'grátis' : 'R$ '.number_format($valorConsulta, 2, ',', '.') }}
     </button>
 @else
-    <span class="inline-flex items-center gap-2 flex-wrap">
+    <span class="flex-1 sm:flex-none inline-flex items-center gap-2 flex-wrap">
         <button type="button" disabled aria-disabled="true" title="{{ $motivoNaoCobre }}"
                 class="px-3 py-1.5 rounded text-sm font-semibold cursor-not-allowed"
                 style="background-color: transparent; color: rgba(255,255,255,0.6); border: 1px dashed rgba(255,255,255,0.4)">
