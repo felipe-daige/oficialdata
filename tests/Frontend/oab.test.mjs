@@ -291,58 +291,74 @@ test('atalho sem cobertura mostra motivo e somente portal HTTPS; erro permite te
     assert.equal(erro.verificar.disabled, false);
 });
 
-function lista(id, navHtml) {
-    const l = el(id);
-    l.innerHTML = 'velho';
-    l.rodape = { outerHTML: navHtml };
-    l.querySelector = (s) => s === '.oab-paginacao' ? l.rodape : null;
-    l.querySelectorAll = () => [];
-    l.getBoundingClientRect = () => ({ top: -300 });
-    l.rolou = false;
-    l.scrollIntoView = () => { l.rolou = true; };
-    return l;
-}
+// Paginação: inline em oab.blade.php (o SPA não recarrega .js já carregado — o interceptor no
+// oab.js ficava inerte até o F5 e a tela voltava ao topo). Extrai o bloco e roda isolado.
+const blade = readFileSync(new URL('../../resources/views/autenticado/processos/oab.blade.php', import.meta.url), 'utf8');
+const paginador = blade.slice(blade.indexOf('/* paginarOab:inicio'), blade.indexOf('/* paginarOab:fim */'));
 
-function clique(href, extra = {}) {
+function paginacao(opcoes = {}) {
+    const rolagens = [], trocas = [], fetches = [], navegacoes = [], religadas = [];
+    const barra = (lista, posicao, top) => {
+        const b = { posicao, top, outerHTML: `${lista}-${posicao}-velha`, getAttribute: (k) => (k === 'data-posicao' ? posicao : null),
+            getBoundingClientRect: () => ({ top: b.top }) };
+        return b;
+    };
+    const mk = (id) => {
+        const attrs = {};
+        const l = { id, innerHTML: 'velho', barras: [barra(id, 'topo', 100), barra(id, 'base', 700)],
+            getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
+        l.querySelectorAll = (s) => (s === '.oab-paginacao' ? l.barras : []);
+        l.querySelector = (s) => l.barras.find((b) => s.includes(`"${b.posicao}"`)) || null;
+        return l;
+    };
+    const intim = mk('oab-intimacoes'), cart = mk('oab-carteira');
+    const link = (href, b) => ({ getAttribute: (k) => (k === 'href' ? href : null),
+        closest: (s) => (s === '[data-oab-lista]' ? intim : s === '.oab-paginacao' ? b : null) });
+    const doc = { getElementById: (i) => (i === 'oab-intimacoes' ? { innerHTML: 'pagina 2' }
+        : i === 'oab-carteira' ? { querySelector: (s) => ({ outerHTML: 'carteira-' + (s.includes('topo') ? 'topo' : 'base') + '-nova' }) } : null) };
+    const window = { scrollBy: (x, y) => rolagens.push(y), location: { set href(u) { navegacoes.push(u); } },
+        oabLigarConsultaProcesso: (l) => religadas.push(l.id) };
+    const ctx = { window, document: { querySelectorAll: (s) => (s === '[data-oab-lista]' ? [intim, cart] : []) },
+        history: { state: { spa: 1 }, replaceState: (st, t, u) => trocas.push([u, st]) },
+        DOMParser: class { parseFromString() { return doc; } },
+        fetch: async (u, o) => { fetches.push([u, o]); if (opcoes.falha) throw new Error('x');
+            // Depois da troca a barra "base" da lista nova fica em 450 (lista mais curta).
+            intim.barras = [barra('oab-intimacoes', 'topo', 100), barra('oab-intimacoes', 'base', 450)];
+            return { ok: true, text: async () => '<html></html>' }; },
+        Array };
+    vm.runInNewContext(paginador, ctx);
+    return { w: window, intim, cart, link, rolagens, trocas, fetches, navegacoes, religadas };
+}
+const tick = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+
+test('paginação troca só a lista, mantém a barra clicada no mesmo ponto da tela (sem ir ao topo)', async () => {
+    const t = paginacao();
     let prevenido = false;
-    const link = { getAttribute: (k) => (k === 'href' ? href : null) };
-    return { ev: { target: { closest: (s) => (s === 'a[data-oab-pagina]' ? link : null) }, button: 0, preventDefault() { prevenido = true; }, ...extra }, prevenido: () => prevenido };
-}
+    const base = t.intim.barras[1];
+    const r = t.w.paginarOab(t.link('/app/oab?pi=2', base), { button: 0, preventDefault() { prevenido = true; } });
+    await tick();
 
-test('paginação troca só a lista clicada, sem navegar, e atualiza o rodapé da outra lista', async () => {
-    const intim = lista('oab-intimacoes', 'nav-intim-velha');
-    const cart = lista('oab-carteira', 'nav-cart-velha');
-    const doc = { getElementById: (i) => (i === 'oab-intimacoes' ? { innerHTML: 'pagina 2 das publicações' }
-        : i === 'oab-carteira' ? { querySelector: () => ({ outerHTML: 'nav-cart-nova' }) } : null) };
-    const { navegacoes, fetches } = tela({ listas: [intim, cart], doc });
-
-    const c = clique('/app/oab?pi=2');
-    intim.listeners.click(c.ev);
-    await new Promise((r) => setImmediate(r));
-    await new Promise((r) => setImmediate(r));
-
-    assert.equal(c.prevenido(), true);
-    assert.equal(fetches.at(-1)[0], '/app/oab?pi=2');
-    assert.equal(fetches.at(-1)[1].headers['X-Requested-With'], 'XMLHttpRequest');
-    assert.equal(intim.innerHTML, 'pagina 2 das publicações');
-    assert.equal(cart.rodape.outerHTML, 'nav-cart-nova');
-    assert.equal(cart.innerHTML, 'velho');
-    assert.deepEqual(navegacoes, [['replace', '/app/oab?pi=2', { spa: 1 }]]);
-    assert.equal(intim.rolou, true);
-    assert.equal(intim.getAttribute('aria-busy'), null);
+    assert.equal(r, false);
+    assert.equal(prevenido, true);
+    assert.equal(t.fetches[0][0], '/app/oab?pi=2');
+    assert.equal(t.fetches[0][1].headers['X-Requested-With'], 'XMLHttpRequest');
+    assert.equal(t.intim.innerHTML, 'pagina 2');
+    // Barra estava em 700 antes; na lista nova fica em 450 → rola -250 para ela voltar a 700.
+    assert.deepEqual(t.rolagens, [-250]);
+    assert.deepEqual(t.trocas, [['/app/oab?pi=2', { spa: 1 }]]);
+    assert.deepEqual(t.cart.barras.map((b) => b.outerHTML), ['carteira-topo-nova', 'carteira-base-nova']);
+    assert.equal(t.cart.innerHTML, 'velho');
+    assert.deepEqual(t.religadas, ['oab-intimacoes']);
+    assert.deepEqual(t.navegacoes, []);
+    assert.equal(t.intim.getAttribute('aria-busy'), null);
 });
 
-test('paginação: ctrl+clique abre normal, e falha de rede cai na navegação comum', async () => {
-    const intim = lista('oab-intimacoes', 'nav');
-    const { navegacoes, fetches } = tela({ listas: [intim], falhaPagina: true });
+test('paginação: ctrl+clique deixa o navegador abrir, e falha de rede cai na navegação comum', async () => {
+    const t = paginacao({ falha: true });
+    assert.equal(t.w.paginarOab(t.link('/app/oab?pi=2', t.intim.barras[0]), { ctrlKey: true, button: 0 }), true);
+    assert.equal(t.fetches.length, 0);
 
-    const ctrl = clique('/app/oab?pi=2', { ctrlKey: true });
-    intim.listeners.click(ctrl.ev);
-    assert.equal(ctrl.prevenido(), false);
-    assert.equal(fetches.length, 0);
-
-    intim.listeners.click(clique('/app/oab?pi=3').ev);
-    await new Promise((r) => setImmediate(r));
-    await new Promise((r) => setImmediate(r));
-    assert.deepEqual(navegacoes, ['/app/oab?pi=3']);
+    t.w.paginarOab(t.link('/app/oab?pi=3', t.intim.barras[0]), { button: 0, preventDefault() {} });
+    await tick();
+    assert.deepEqual(t.navegacoes, ['/app/oab?pi=3']);
 });

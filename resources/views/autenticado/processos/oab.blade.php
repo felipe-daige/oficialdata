@@ -153,6 +153,8 @@
         {{-- ═══ Intimações ═══ --}}
         <div id="oab-intimacoes" data-oab-lista class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-start justify-between gap-2"><div><h2>Intimações e publicações</h2><p class="text-sm font-normal text-gray-500 mt-1">Mais recentes primeiro · datas de disponibilização</p></div><span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded shrink-0" style="background-color: var(--ui-surface-muted)">{{ number_format($intimacoes->total(), 0, ',', '.') }}</span></div>
+            @include('autenticado.processos._oab-paginacao', ['pag' => $intimacoes, 'rotulo' => 'publicações', 'posicao' => 'topo',
+                'link' => fn (int $n) => $urlOab($n, $carteira->currentPage())])
             @forelse($intimacoes as $c)
                 @php
                     $publicacao = \App\Services\Djen\DjenTexto::apresentar($c->texto);
@@ -218,7 +220,7 @@
             @empty
                 <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Nenhuma publicação ainda.</p><p class="mt-2">As publicações aparecem aqui conforme o histórico das OABs é carregado e novas verificações são concluídas.</p></div>
             @endforelse
-            @include('autenticado.processos._oab-paginacao', ['pag' => $intimacoes, 'rotulo' => 'publicações',
+            @include('autenticado.processos._oab-paginacao', ['pag' => $intimacoes, 'rotulo' => 'publicações', 'posicao' => 'base',
                 'link' => fn (int $n) => $urlOab($n, $carteira->currentPage())])
         </div>
 
@@ -228,6 +230,8 @@
                 <h2 class="text-base font-semibold text-gray-900">Processos encontrados</h2>
                 <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" data-total-carteira="{{ $carteira->total() }}" style="background-color: var(--ui-surface-muted)">{{ number_format($carteira->total(), 0, ',', '.') }}</span>
             </div>
+            @include('autenticado.processos._oab-paginacao', ['pag' => $carteira, 'rotulo' => 'processos', 'posicao' => 'topo',
+                'link' => fn (int $n) => $urlOab($intimacoes->currentPage(), $n)])
             @forelse($carteira as $p)
                 <div class="px-4 py-2 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <div>
@@ -243,7 +247,7 @@
             @empty
                 <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Nenhum processo ainda.</p><p class="mt-2">A carteira é formada pelas publicações do DJEN e pelas buscas nos estados selecionados.</p></div>
             @endforelse
-            @include('autenticado.processos._oab-paginacao', ['pag' => $carteira, 'rotulo' => 'processos',
+            @include('autenticado.processos._oab-paginacao', ['pag' => $carteira, 'rotulo' => 'processos', 'posicao' => 'base',
                 'link' => fn (int $n) => $urlOab($intimacoes->currentPage(), $n)])
         </div>
     </div>
@@ -267,6 +271,7 @@
     .oab-resultados { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 20px; }
     .oab-resultados > div { min-width: 0; }
     .oab-paginacao { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--ui-border); font-size: 14px; }
+    .oab-paginacao[data-posicao="topo"] { border-top: 0; border-bottom: 1px solid var(--ui-border); }
     .oab-pag-posicao { color: var(--ui-text-muted); text-align: center; }
     .oab-pag-botao { flex-shrink: 0; padding: 6px 12px; border-radius: 4px; border: 1px solid var(--ui-border); color: var(--ui-action); font-weight: 600; white-space: nowrap; }
     a.oab-pag-botao:hover { background-color: var(--ui-surface-muted); }
@@ -486,4 +491,53 @@
     </x-slot:rodape>
 </x-modal-painel>
 
+<script>
+/* paginarOab:inicio — ver _oab-paginacao.blade.php. Inline de propósito: o SPA não recarrega um .js
+   já carregado, e a paginação dependente do oab.js ficava inerte até o F5. */
+window.paginarOab = function (link, ev) {
+    if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button > 0)) return true;
+    var lista = link && link.closest ? link.closest('[data-oab-lista]') : null;
+    if (!lista || typeof fetch !== 'function' || typeof DOMParser === 'undefined') return true;
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (lista.getAttribute('aria-busy') === 'true') return false;
+
+    var destino = link.getAttribute('href');
+    var barra = link.closest('.oab-paginacao');
+    var posicao = barra ? barra.getAttribute('data-posicao') : null;
+    // Onde a barra clicada está NA TELA: depois da troca ela volta para o mesmo ponto, sem salto.
+    var antes = barra ? barra.getBoundingClientRect().top : null;
+    lista.setAttribute('aria-busy', 'true');
+
+    fetch(destino, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }, credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
+        .then(function (html) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var nova = doc.getElementById(lista.id);
+            if (!nova) throw new Error('sem lista');
+            lista.innerHTML = nova.innerHTML;
+            // A lista vizinha guarda nos links a página DESTA: troca só as barras dela.
+            Array.prototype.slice.call(document.querySelectorAll('[data-oab-lista]')).forEach(function (outra) {
+                if (outra === lista) return;
+                var fresca = doc.getElementById(outra.id);
+                if (!fresca) return;
+                Array.prototype.slice.call(outra.querySelectorAll('.oab-paginacao')).forEach(function (velha) {
+                    var par = fresca.querySelector('.oab-paginacao[data-posicao="' + velha.getAttribute('data-posicao') + '"]');
+                    if (par) velha.outerHTML = par.outerHTML;
+                });
+            });
+            // A lista JÁ trocou: daqui em diante erro não vira recarga da tela.
+            try {
+                history.replaceState(history.state, '', destino);
+                if (typeof window.oabLigarConsultaProcesso === 'function') window.oabLigarConsultaProcesso(lista);
+                var mesma = posicao ? lista.querySelector('.oab-paginacao[data-posicao="' + posicao + '"]') : null;
+                if (mesma && antes !== null) window.scrollBy(0, mesma.getBoundingClientRect().top - antes);
+            } catch (e) { /* acabamento opcional */ }
+        })
+        .catch(function () { window.location.href = destino; })
+        .finally(function () { lista.removeAttribute('aria-busy'); });
+
+    return false;
+};
+/* paginarOab:fim */
+</script>
 <script src="/js/oab.js?v={{ filemtime(public_path('js/oab.js')) }}" data-spa-init="iniciarTelaOab"></script>

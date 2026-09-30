@@ -226,6 +226,9 @@ it('intimações vêm paginadas de 15 em 15, mais recentes primeiro, e a página
     $p1 = $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
     $p1->assertSee('MARCA-PUB-20')->assertSee('MARCA-PUB-06')->assertDontSee('MARCA-PUB-05')
         ->assertSee('Página 1 de 2')->assertSee('href="/app/oab?pi=2" data-oab-pagina', false)
+        ->assertSee('onclick="return window.paginarOab ? window.paginarOab(this, event) : true"', false)
+        ->assertSee('window.paginarOab = function', false)
+        ->assertSee('data-posicao="topo"', false)->assertSee('data-posicao="base"', false)
         ->assertSee('id="oab-intimacoes" data-oab-lista', false)->assertSee('id="oab-carteira" data-oab-lista', false);
 
     $this->actingAs($u)->get('/app/oab?pi=2', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
