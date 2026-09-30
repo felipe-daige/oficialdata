@@ -129,12 +129,32 @@ test('reservar com a cota esgotada não grava', function () {
 test('membro da conta consome a cota do dono', function () {
     $dono = contaComCotasFranquiaCota(consultas: 1, certidoes: 0);
     $membro = User::factory()->create();
-    // ⚠️ Vincular o membro à conta do dono pelo MESMO caminho que o sistema usa em produção —
-    // conferir em `tests/` um helper de membro (grep "accountOwner" tests | head) e usá-lo aqui.
     vincularMembroFranquiaCota($membro, $dono);
 
     app(FranquiaCota::class)->reservar($dono, 0, [['alvo' => 'PJ:1', 'fonte' => 'ceis']]);
 
     expect(app(FranquiaCota::class)->alocar($membro, [['alvo' => 'PJ:2', 'fonte' => 'ceis']]))
         ->toBe(['PJ:2|ceis' => false]);
+});
+
+test('controle positivo: membro aloca e reserva na conta do DONO, não numa conta própria', function () {
+    // A negativa acima não pode falhar sozinha: se a resolução do membro quebrasse, ele cairia
+    // sem conta (`ownedAccount === null`), `restante` sairia 0 e `alocar` daria `false` de
+    // qualquer jeito — vermelho por motivo nenhum. Este teste prova que o caminho POSITIVO
+    // também funciona antes de esgotar a cota.
+    $dono = contaComCotasFranquiaCota(consultas: 2, certidoes: 0);
+    $contaDono = $dono->accountOwner()->ownedAccount;
+    $membro = User::factory()->create();
+    vincularMembroFranquiaCota($membro, $dono);
+    $cota = app(FranquiaCota::class);
+
+    $cota->reservar($dono, 0, [['alvo' => 'PJ:1', 'fonte' => 'ceis']]);
+
+    expect($cota->alocar($membro, [['alvo' => 'PJ:2', 'fonte' => 'ceis']]))
+        ->toBe(['PJ:2|ceis' => true]);
+
+    $cota->reservar($membro, 0, [['alvo' => 'PJ:2', 'fonte' => 'ceis']]);
+
+    expect(FranquiaConsumoRegistro::where('alvo_chave', 'PJ:2')->value('account_id'))
+        ->toBe($contaDono->id);
 });

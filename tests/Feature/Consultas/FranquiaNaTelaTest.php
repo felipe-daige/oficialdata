@@ -53,7 +53,7 @@ test('plano sem franquia nao renderiza medidor nenhum', function () {
 test('a nota de rodape explica o peso antes de o cliente gastar', function () {
     $this->actingAs(assinanteNaTela())->get('/app/saldo')
         ->assertOk()
-        ->assertSee('certidões de distribuição judicial contam 2 ou 3');
+        ->assertSee('fontes que custam mais caro na origem aparecem marcadas antes do clique e contam mais');
 });
 
 test('o card da fonte anuncia o peso quando ele passa de 1', function () {

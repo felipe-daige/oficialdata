@@ -60,7 +60,7 @@
                 @if ($franquia['renova_em'])
                     Renova em {{ $franquia['renova_em']->format('d/m/Y') }}.
                 @endif
-                Cada fonte consultada conta uma consulta; certidões de distribuição judicial contam 2 ou 3.
+                Cada fonte consultada conta uma consulta; fontes que custam mais caro na origem aparecem marcadas antes do clique e contam mais. Certidões de tribunais têm cota própria e contam uma cada.
             </p>
         </div>
     @endif
