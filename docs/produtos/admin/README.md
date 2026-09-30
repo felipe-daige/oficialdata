@@ -292,6 +292,8 @@ Nenhuma.
 
 ## Log de progresso
 
+- 2026-09-30 — Comercial → **Bônus de qualificação** (`/app/admin/qualificacoes`): fila das respostas do formulário `/app/ganhe-saldo`, prioridade para quem decide e quer decidir este mês, aviso de cadastro com mesmo telefone/CPF/documento, link do WhatsApp, triagem (reunião · WhatsApp · negado) e conclusão com valor até o teto. Ficha do usuário mostra o status do bônus. Spec: [`../bonus-qualificacao.md`](../bonus-qualificacao.md).
+
 - 2026-09-28 — Trilha: fonte com partes (TRF1–TRF5 da Certidão Unificada do CJF) mostra "n de 5 emitidas" + chip por TRF; `200` com região não emitida vira desfecho `parcial` (âmbar), também no cabeçalho do lote. O código é da CHAMADA, não da certidão (lote 782).
 
 - 2026-09-27 — `/app/admin/consultas`: **margem sai da RECEITA, não do cobrado.** Consulta paga com trial, ajuste do admin ou saldo do plano não trouxe dinheiro, e a tela mostrava lucro nela. Receita = só o que entrou pelo Mercado Pago; o resto aparece como selo `bônus` no lote e KPI no resumo, e lote pago com bônus tem margem = −custo (o que o bônus custou). Lote cobrado sem débito rateado no ledger fica "receita não medida" e é contado no aviso do resumo. O lote de monitoramento de CNPJ é medido pelo débito da `MonitoramentoConsulta` (via `consulta_lote_id`) — eram 19 dos 20 "não medidos" em prod; depois disso, zero. Base: `credit_transactions.valor_promocional` (ver `docs/plataforma/schema.md`). Testes: `AdminTrilhaConsultasTest`, `SaldoPromocionalTest`, `RateioPromocionalTest`.

@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-09-30
 owner: Claude
 tags: [produtos, comercial, trial, saldo, onboarding, admin]
@@ -7,7 +7,7 @@ tags: [produtos, comercial, trial, saldo, onboarding, admin]
 
 # Bônus de qualificação — "ganhe até R$ 50"
 
-> **Status:** spec aprovada em conversa (seções 1–3), aguardando revisão do texto antes do plano.
+> **Status:** no ar desde 2026-09-30.
 > **Substitui:** o trial automático de signup (Corporativo 30 dias + R$ 20, desde 2026-09-09).
 
 ## Por quê
@@ -155,8 +155,8 @@ saldo pago (`SaldoService` ~l.132), devolvido no estorno (~l.225), expirado por
 coluna liga o Corporativo via `User::hasActiveTrial()`. Por isso o bônus **usa o balde mas não o
 relógio do trial**:
 
-- **`SaldoService::concederBonusQualificacao(User $dono, float $valor, string $origem)`**
-  (`formulario` | `atendimento`), em `DB::transaction` + `lockForUpdate`:
+- **`SaldoService::concederBonusQualificacao(User $user, float $valor, string $descricao, ?Model $source)`**,
+  em `DB::transaction` + `lockForUpdate`:
   - soma em `credits`, `trial_credits_granted` e `trial_credits_remaining`;
   - `bonus_expira_em = max(bonus_expira_em, now() + validade_dias)`;
   - `logTransaction` tipo **`bonus_qualificacao`**, descrição com valor e validade;
@@ -166,7 +166,8 @@ relógio do trial**:
 - Idempotência é de **estado**, não de botão: o envio só concede se não existe linha para a conta
   (UNIQUE + lock → 2º envio devolve 409); `concluir` só concede saindo de `reuniao`/`whatsapp`
   com `valor_atendimento` nulo, sob lock da linha.
-- Aviso de concessão do atendimento: e-mail + alerta no sino (`AlertaCentralService`).
+- Aviso de concessão do atendimento: e-mail (`BonusAtendimentoLiberadoNotification`). O sino ficou de fora: a Central de Alertas é de alertas fiscais/processuais e recalcula/auto-resolve por regra.
+- Estorno de consumo repõe o balde enquanto o bônus vale (`SaldoService::promocionalVigente`).
 
 ⚠️ `trial_credits_*` passa a significar "saldo promocional", não "saldo de trial". Não renomear
 colunas agora (Admin, Marketing e Analytics leem); anotar nos docblocks.
@@ -220,3 +221,8 @@ colunas agora (Admin, Marketing e Analytics leem); anotar nos docblocks.
 
 - 2026-09-30 — spec escrita a partir do brainstorming com Felipe (medição de trials em prod,
   seções 1–3 aprovadas).
+- 2026-09-30 — entregue: tabela + `bonus_expira_em` (delta manual em prod), saldo promocional com
+  relógio próprio, `BonusQualificacaoService`, `/app/ganhe-saldo`, convite no Dashboard/topbar, fila
+  `/app/admin/qualificacoes`, cadastro sem trial. Toda a copy pública (landing, soluções, dúvidas,
+  preços, llms.txt, API docs, catálogo PDF, SEO do /cadastro) passou a ler `TrialOferta`. Exceção
+  mora em `App\Services\Comercial\BonusQualificacaoRecusado`.
