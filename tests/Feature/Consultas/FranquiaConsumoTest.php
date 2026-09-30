@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Consultas\FranquiaCota;
 use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\FranquiaConsumo;
+use App\Support\Consultas\PesoConsulta;
 use Database\Seeders\SubscriptionPlanSeeder;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -177,11 +178,30 @@ test('o medidor de consultas lê o ledger da franquia, não o de custo', functio
 });
 
 test('certidão não mostra rótulo de peso no card', function () {
-    config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+    // 🔴 Fix round 1 (2026-09-30): `certidao_stj` NÃO discrimina — seu caminho direto está
+    // liberado e ela não tem entrada em `custo_provedor_ciclo`, então `CustoFonte::de()` já
+    // devolve R$ 0,00 e `PesoConsulta::de('certidao_stj')` já era 1 ANTES desta task. O card
+    // ficaria sem rótulo de peso com o código VELHO (`PesoConsulta::de($chave)` direto) do mesmo
+    // jeito — o teste passava, mas não testava a mudança de Task 6 (ler `EixoFranquia::unidades()`
+    // em vez do custo cru).
+    //
+    // `certidao_tjsc` tem entrada em `custo_provedor_ciclo` (R$ 0,66 de ciclo — pedido + 2
+    // conferências), então o atalho de caminho direto NÃO se aplica a ela (ver docblock de
+    // `CustoFonte::de()`, "Ronda de fix 1"): o custo cru fica em R$ 0,66 mesmo com a direta no ar,
+    // e `PesoConsulta::de()` = ceil(0,66/0,10) = 7 — um peso real que o código ANTIGO teria
+    // anunciado ("Consome 7 consultas da franquia"). O guard abaixo prova isso antes de afirmar
+    // que o card está mudo: se ele falhar, a fonte escolhida parou de discriminar (como aconteceu
+    // com `certidao_stj`) e o teste da linha seguinte voltaria a passar por acidente.
+    config()->set('consultas.fonte_etapa.certidao_tjsc', 'certidoes_judiciais');
+    config()->set('advocacia.custo_provedor_ciclo.certidao_tjsc', 0.66);
     $user = usuarioNoPlano('essencial');
 
-    $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', $user->id);
-    $card = collect($grupos)->flatMap(fn ($g) => $g['fontes'] ?? [])->firstWhere('chave', 'certidao_stj');
+    expect(PesoConsulta::de('certidao_tjsc'))->toBeGreaterThan(1);
 
-    expect($card['peso_label'] ?? null)->toBeNull();
+    $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', $user->id);
+    $card = collect($grupos)->flatMap(fn ($g) => $g['fontes'] ?? [])->firstWhere('chave', 'certidao_tjsc');
+
+    expect($card)->not->toBeNull('certidao_tjsc não apareceu no catálogo PJ')
+        ->and($card['peso'])->toBe(1) // eixo `certidoes` pesa 1 SEMPRE, mesmo com custo real de 7
+        ->and($card['peso_label'] ?? null)->toBeNull();
 });
