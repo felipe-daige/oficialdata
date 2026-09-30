@@ -19,9 +19,11 @@ namespace App\Support\Consultas;
  * A ordem da resolução:
  *
  *   0. o PROVEDOR de hoje cobra? (`provedores_pagos`) — se não, R$ 0,00 e acabou
- *   0.5. a chave tem CAMINHO DIRETO liberado? (`CaminhoDiretoResolver::CAMINHOS_DIRETOS` +
- *        `advocacia.fontes_publicas_liberadas`) — se sim, o custo é o da DIRETA
- *        (`custo_provedor.<direta>`, ou R$ 0,00 sem linha), nunca o da revenda
+ *   0.5. a chave tem CAMINHO DIRETO liberado E NÃO tem entrada em `custo_provedor_ciclo`? — se
+ *        sim, o custo é o da DIRETA (`custo_provedor.<direta>`, ou R$ 0,00 sem linha), nunca o da
+ *        revenda. Fonte de CICLO com direta liberada pula este passo de propósito: só a
+ *        conferência trocou de caminho, o pedido segue pago, e `custo_provedor_ciclo.<chave>` já
+ *        é o custo do ciclo parcial — ver o passo 2 abaixo e o docblock do atalho em `de()`.
  *   1. `custo_provedor`        — medido no `header.price` da InfoSimples (`advocacia:custos-medidos`)
  *   2. `custo_provedor_ciclo`  — fonte de DUAS ETAPAS: pedido + conferências somados, lidos à mão
  *   3. `custo_provedor_tabela` — contrato do provedor que não é InfoSimples (Direct Data)
@@ -68,8 +70,21 @@ class CustoFonte
         // sai pelo robô nosso — cobrar o número da revenda infla o peso da franquia e o preço
         // "ao custo". O gate é só a lista versionada de liberação, sem sondar o nó de RPA: isto
         // roda dentro de laço de catálogo, e `pronta()` faz rede.
+        //
+        // 🔴 Ronda de fix 1 (2026-09-30): o atalho NÃO se aplica quando a chave tem entrada em
+        // `custo_provedor_ciclo`. Fonte de CICLO (pedido + conferências) com direta liberada só
+        // trocou a CONFERÊNCIA de caminho — o PEDIDO continua rodando na revenda, pago. O valor de
+        // `custo_provedor_ciclo.<chave>` já É o custo do ciclo PARCIAL medido à mão (ex.:
+        // `certidao_tjsp` caiu de 0,52 para 0,28 em 2026-09-18, exatamente quando a conferência
+        // saiu da revenda) — zerar isso aqui cobraria R$ 0,00 por um pedido que a InfoSimples ainda
+        // fatura. O atalho serve só para fonte de UMA etapa, onde "direta liberada" já significa
+        // "não sobra chamada paga nenhuma" (`certidao_stj`, `certidao_trf`, `certidao_mpf`: sem
+        // linha em `custo_provedor_ciclo`).
+        $temCustoDeCiclo = config("advocacia.custo_provedor_ciclo.{$chave}") !== null;
+
         $direta = \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
-        if ($direta !== null && in_array($direta, (array) config('advocacia.fontes_publicas_liberadas', []), true)) {
+        if (! $temCustoDeCiclo && $direta !== null
+            && in_array($direta, (array) config('advocacia.fontes_publicas_liberadas', []), true)) {
             $custoDireta = config("advocacia.custo_provedor.{$direta}");
 
             return $custoDireta === null ? 0.0 : max(0.0, (float) $custoDireta);

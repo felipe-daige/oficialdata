@@ -36,3 +36,25 @@ test('🔴 CND Federal com o robô comentado continua paga', function () {
 
     expect(CustoFonte::de('cnd_federal'))->toBe(0.3);
 });
+
+/**
+ * Fonte de CICLO (pedido + conferências) com direta liberada: só a CONFERÊNCIA saiu para o
+ * caminho próprio — o PEDIDO continua na revenda paga. `custo_provedor_ciclo.<chave>` já é o
+ * custo do ciclo PARCIAL medido à mão (ex.: `certidao_tjsp` caiu de 0,52 para 0,28 em
+ * 2026-09-18, exatamente quando a conferência saiu da revenda). O atalho do passo 0.5 não pode
+ * pisar nesse número: ele foi desenhado para fonte de UMA etapa (`custo_provedor` simples), onde
+ * "direta liberada" já significa "não sobra chamada paga nenhuma".
+ */
+test('fonte de ciclo com a direta liberada mantém o custo do ciclo (pedido ainda é pago)', function () {
+    config()->set('advocacia.custo_provedor_ciclo.certidao_tjsp', 0.28);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_direta']);
+
+    expect(CustoFonte::de('certidao_tjsp'))->toBe(0.28);
+});
+
+test('tabela() de uma fonte de ciclo com a direta liberada continua apontando para o ciclo', function () {
+    config()->set('advocacia.custo_provedor_ciclo.certidao_tjsp', 0.28);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_direta']);
+
+    expect(CustoFonte::tabela('certidao_tjsp'))->toBe('custo_provedor_ciclo');
+});
