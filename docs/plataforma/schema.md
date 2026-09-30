@@ -37,6 +37,7 @@ tags: [plataforma, schema, banco, referencia]
 | `consulta_pendencias` | 0 | `ConsultaPendencia` | Pendura da saúde das fontes |
 | `fonte_precos` | 0 | `FontePreco` | Override de preço por fonte (admin). Vazia = todos no preço do catálogo |
 | `monitoramento_consultas` | 23 | `MonitoramentoConsulta` | ⚠️ **Viva, não legada** (a doc dizia "vazia em prod" até 2026-09-27). Uma linha por disparo do monitoramento de CNPJ (`DispararConsultaMonitoramento`): o débito `monitoramento_assinatura` é amarrado a ELA, e ela aponta o lote em `consulta_lote_id`. O resultado mora em `consulta_lotes`/`consulta_resultados`; o estorno sai como `consulta_refund` contra o lote. Quem soma dinheiro por lote precisa das duas pernas (ver `TrilhaConsultasService::bonusPorLote`) |
+| `franquia_consumos` | 0 (2026-09-30) | `FranquiaConsumoRegistro` | Ledger da cota do plano: uma linha por célula (alvo × fonte) vendida DENTRO da cota, eixo `consultas` (unidades com peso) ou `certidoes` (1). Estorno marca `estornado_em`. ⚠️ Não usar `provedor_custos` para contar franquia: preço de venda nulo e robô próprio sem linha (medido 2026-09-30) |
 
 ## Saúde das fontes
 
