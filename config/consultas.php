@@ -1486,6 +1486,19 @@ return [
             'timeout' => (int) env('INPI_PEPI_TIMEOUT', 40),
         ],
 
+        // BCB — consulta PÚBLICA do Sistema de Valores a Receber, caminho próprio da
+        // `bcb_valores_receber` (`BcbSvrProvider`). Sem gov.br; captcha próprio de imagem resolvido
+        // pelo 2Captcha (CapSolver acertou 0/6, 2Captcha 3/4 — medido em 2026-09-30). Ver
+        // docs/plataforma/rpa/bcb-valores-receber.md.
+        'bcb_svr' => [
+            'base_url' => env('BCB_SVR_BASE_URL', 'https://valoresareceber.bcb.gov.br/publico/rest'),
+            'timeout' => (int) env('BCB_SVR_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('BCB_SVR_TENTATIVAS_CAPTCHA', 3),
+            // O que UM desafio custa do nosso caixa no 2Captcha, em R$. Vai para `provedor_custos`
+            // multiplicado pelas tentativas — nunca o preço de venda da fonte.
+            'custo_captcha' => (float) env('BCB_SVR_CUSTO_CAPTCHA', 0.01),
+        ],
+
         // CDT — Certidão de Débitos Tributários da SEFAZ-MG. Origem PÚBLICA e gratuita, mas atrás
         // de login por CERTIFICADO A1 no handshake TLS (mTLS). Não passa por provedor nenhum: os
         // dois caminhos pela InfoSimples estão fechados (`620` faturado no GOV.BR, `604` na cifra
@@ -1888,6 +1901,11 @@ return [
     // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.
     // ENV: CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER.
     'inpi_marcas_titular_provider' => env('CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER', 'infosimples'),
+
+    // Troca da fonte `bcb_valores_receber`: `infosimples` (default, a revenda) ou `bcb_svr` (a
+    // consulta pública do SVR + 2Captcha). Sem fallback pago. Ver
+    // docs/plataforma/rpa/bcb-valores-receber.md. ENV: CONSULTAS_BCB_VALORES_RECEBER_PROVIDER.
+    'bcb_valores_receber_provider' => env('CONSULTAS_BCB_VALORES_RECEBER_PROVIDER', 'infosimples'),
 
     // Fallback para InfoSimples quando o provider nativo (CNJ) não consegue responder (fora do ar,
     // captcha ruim, etc.). `true` = tenta InfoSimples automaticamente; `false` = falha de

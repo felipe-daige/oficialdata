@@ -15,6 +15,12 @@ use DateTimeInterface;
  * 2026-09-13 sobre o CPF do lote 628, o primeiro positivo da base. Por isso a fonte declara
  * `FonteSemComprovanteDaOrigem`: o job só gera o comprovante nosso quando não há recibo da origem,
  * então o `612` continua saindo com o documento da InfoSimples e o achado ganha o nosso.
+ *
+ * **Dois caminhos, trocados por env sem deploy** (`CONSULTAS_BCB_VALORES_RECEBER_PROVIDER`):
+ * - `infosimples` (default): a revenda, R$ 0,15 por chamada.
+ * - `bcb_svr`: a consulta pública do SVR, com o captcha resolvido pelo 2Captcha (custo nosso de
+ *   centavos), mesmo envelope (`BcbSvrProvider`). Sem documento da origem nos DOIS desfechos — o
+ *   comprovante passa a ser sempre o nosso. Recon: docs/plataforma/rpa/bcb-valores-receber.md.
  */
 class BcbValoresReceberFonte extends FonteInfoSimplesBase implements FonteComprovanteFicha, FonteSemComprovanteDaOrigem
 {
@@ -28,8 +34,19 @@ class BcbValoresReceberFonte extends FonteInfoSimplesBase implements FonteCompro
         return 'bcb/valores-receber';
     }
 
+    public function provider(): string
+    {
+        return (string) config('consultas.bcb_valores_receber_provider', 'infosimples');
+    }
+
+    /** No caminho próprio o que se exige é a chave do 2Captcha, não o token da revenda. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'bcb_svr') {
+            return $this->validadaParaPublico()
+                && trim((string) config('services.twocaptcha.key', '')) !== '';
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 

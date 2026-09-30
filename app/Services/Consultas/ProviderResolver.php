@@ -78,6 +78,10 @@ class ProviderResolver
             // raspa, com login anônimo e sem captcha. Caminho próprio da `inpi_marcas_titular`,
             // trocado por `consultas.inpi_marcas_titular_provider`; sem fallback pago.
             'inpi_pepi' => app(\App\Services\Consultas\Providers\InpiPepiProvider::class),
+            // Consulta PÚBLICA do Valores a Receber (BCB) — REST + captcha de imagem pelo 2Captcha
+            // (custo nosso). Caminho próprio da `bcb_valores_receber`, trocado por
+            // `consultas.bcb_valores_receber_provider`; sem fallback pago.
+            'bcb_svr' => app(\App\Services\Consultas\Providers\BcbSvrProvider::class),
             // Consulta processual pública dos tribunais que rodam SAJ. Terceiro da mesma família
             // (público, gratuito, HTTP direto, sem RPA) — e o primeiro que SUBSTITUI uma fonte
             // paga: entrega os mesmos campos do endpoint da InfoSimples, mais o histórico inteiro

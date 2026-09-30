@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-30
 owner: OficialData
 tags: [bcb, svr, valores-a-receber, recon, http-direto, captcha-imagem, caminho-proprio]
@@ -32,21 +32,38 @@ a revenda entrega hoje (`possui_valores_receber`), então o caminho próprio nã
   `case: true` antes de fixar. Custo nosso ~US$ 0,001 por tentativa.
 - Sem hCaptcha, sem Turnstile, sem sessão. Borda Azure Front Door (`x-azure-ref`).
 
-## Decisões para a construção
+### Medido na construção (2026-09-30)
 
-- **Provider HTTP no Laravel**, troca por `CONSULTAS_BCB_VALORES_RECEBER_PROVIDER`, saída imitando o
-  `data[0]` da revenda (`possui_valores_receber`, `mensagem`). `temValorAReceber = false` vira o
-  `612` que o `normalizar()` já trata como Negativa.
-- `price` = custo do OCR (o que o `RegistroCustoProvedor` já faz para a CNDT), nunca o preço de venda.
-- `412` → novo captcha e retenta dentro do provider (teto pequeno); esgotou → `retry`, nunca veredito.
-- **Comprovante:** a origem não emite documento em nenhum dos dois desfechos. A fonte já é
-  `FonteComprovanteFicha` + `FonteSemComprovanteDaOrigem`, então o comprovante nosso passa a sair
-  também no negativo (hoje o negativo usa o recibo da revenda).
+- 🔴 **OCR: CapSolver 0/6, 2Captcha 3/4** (~5,6 s por desafio). O 2Captcha respondeu tudo em
+  minúsculas e a origem aceitou — o captcha não diferencia caixa na prática.
+- 🔴 **Data errada responde `false`**, igual a "sem valores": Petrobras (`33000167000101`) com a
+  abertura certa (`1966-09-28`) → `true`; com `1966-09-29` → `false`. A origem não distingue os
+  dois casos. A mensagem do negativo diz "para o documento e a data informados", nunca "o titular
+  não tem valores".
+- **Documento só com dígitos**: com a máscara (`33.000.167/0001-01`) as barras viram segmentos do
+  path e a origem responde `404`.
+- Sem cookie e sem sessão: o `hash` amarra o captcha à consulta.
+- Gasto da medição, custo nosso: 6 desafios no CapSolver + 11 no 2Captcha, menos de R$ 0,15 no
+  total. Nenhuma chamada à InfoSimples.
 
-## Em aberto
+## Como está construído
 
+- `BcbSvrProvider` (`bcb_svr`); troca por `CONSULTAS_BCB_VALORES_RECEBER_PROVIDER=bcb_svr` (default
+  `infosimples`). Chave e preço da fonte não mudam. **Sem fallback pago.** Gate do caminho próprio:
+  liberada ao público + `services.twocaptcha.key`.
+- Envelope no formato da revenda: `true` = `200` com `possui_valores_receber`; `false` = `code 612`,
+  que a fonte já lê como Negativa.
+- `412` → novo desafio, até `consultas.providers.bcb_svr.tentativas_captcha` (3); esgotou → `retry`,
+  sem cobrar o cliente. `price` = desafios × `custo_captcha` (R$ 0,01), também no `retry`.
+- Comprovante: a fonte já era `FonteComprovanteFicha` + `FonteSemComprovanteDaOrigem`; no caminho
+  próprio o nosso sai nos dois desfechos.
+- Ao vivo pelo `app-test`: Petrobras Positiva em 5,7 s (R$ 0,01); CNPJ sem vínculo Negativa.
+- Testes: `tests/Unit/Advocacia/BcbSvrProviderTest.php`.
+
+## Falta
+
+- Virar a env em produção e conferir 1 lote real em `/app/admin/consultas` (custo = OCR, comprovante
+  arquivado).
 - Termos de uso do SVR não lidos.
-- Formato do `{cpfCnpj}` para PJ (só dígitos? o front usa máscara com `dropSpecialCharacters: false`)
-  — ler o trecho antes da 1ª consulta real.
-- Fila (`svr-token-posicao-fila` no `main.*.js`) parece ser da área logada; confirmar que não entra
-  na consulta pública em horário de pico.
+- Fila (`svr-token-posicao-fila` no `main.*.js`) parece ser da área logada; não apareceu na consulta
+  pública, mas não foi medida em horário de pico.
