@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-09-29
 owner: OficialData
 tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 ---
@@ -9,7 +9,26 @@ tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 
 ---
 
-# 🟢 ESTADO — NO AR e entregando (2026-09-04)
+# 🔴 ESTADO — DESLIGADO; a InfoSimples atende toda CND Federal (remedido 2026-09-29)
+
+> **Decisão reafirmada 2026-09-30 (Felipe):** fica na InfoSimples por ora, junto com `cadastro_pf` —
+> mesma raiz (a Receita recusa nosso egresso automatizado) e sem proxy `.gov`-capaz com boa reputação.
+> Ver memory `project-consultas-receita-bloqueadas-egresso`.
+
+**Conferido em produção em 2026-09-29:** `cnd_federal_direta` está COMENTADA em
+`advocacia.fontes_publicas_liberadas` (`config/advocacia.php`, bloco "DESLIGADA de novo em
+2026-09-04") desde o primeiro commit do repositório (2026-09-05), e `pronta()` = `false`. Sem o gate,
+o `CaminhoDiretoResolver` não troca a instância: **toda** `cnd_federal` roda na InfoSimples — 81
+chamadas pagas em 30 dias, a maior linha de custo de provedor, e cobranças contínuas desde
+2026-09-05. O "SEM FALLBACK" só vale com o robô ligado.
+
+🔴 O cabeçalho abaixo ("NO AR", "`pronta()` = `true`", "conferido em produção") estava **errado**
+desde pelo menos 2026-09-10 — a linha já era comentário naquela data. Motivo real do desligamento:
+a Receita recusa o egresso do nosso IP com `023` (§ "O `023` É O EGRESSO" e backlog de 2026-09-09).
+Religar = descomentar a linha, depois de o `023` cair; conferir `pronta()` e `provedor_custos`, não
+este doc.
+
+## (Histórico) o estado que este cabeçalho declarava em 2026-09-04
 
 `cnd_federal_direta` emite a CND Federal no portal da Receita por robô próprio, **R$ 0 de provedor**,
 PJ e PF, **8 de 10** em corridas isoladas. Foi desligada no dia em que entrou (comportamento de fila,
@@ -2413,6 +2432,10 @@ mais o `--tries=3` do worker davam várias oportunidades de queimar ~9 min cada.
 está nas seções acima, mas o código não volta sozinho.
 
 ## Rota B — API oficial do SERPRO
+
+> **2026-09-25 — preço levantado, rota descartada como padrão.** R$ 0,8788 por certidão na faixa 1
+> (até 5.000/mês; volume real ~100/mês), contra R$ 0,40 de venda. Só fica abaixo da InfoSimples
+> acima de 10 mi/mês. Tabela e contrato: [`../../provedores/serpro/`](../../provedores/serpro/README.md).
 
 "Consulta CND" — REST, PGFN+RFB, PF/PJ/imóvel rural, **sem captcha**, certidão com 180 dias de
 validade, cobrança por retorno 200/201. Contrato com certificado digital; preço não é público.
