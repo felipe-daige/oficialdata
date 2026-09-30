@@ -539,6 +539,85 @@ return [
             'logo' => 'images/orgaos/tjsc.png',
             'referencia_url' => 'https://www.tjsc.jus.br/',
         ],
+        // ── 12 TJs sem marca local até 2026-09-30 (modal "Estados e tribunais" do monitoramento por OAB) ──
+        // Mesmo critério do TJGO/TJMT acima: marca própria do tribunal quando existe em fonte
+        // confiável (TJRN: brasão do TJRN; TJSE: "Poder Judiciário do Estado de Sergipe"; TJPE: brasão
+        // do estado na versão do Poder Judiciário); senão o brasão do ESTADO. Todos do Wikimedia
+        // Commons, miniatura de 256px servida pelo próprio Commons, conferidos visualmente numa
+        // prancha antes de entrar. 🔴 TJPI e TJRO são CC BY-SA 4.0 — a atribuição é a página em
+        // `referencia_url`; os demais são domínio público/CC0.
+        'tjap' => [
+            'nome' => 'Tribunal de Justiça do Estado do Amapá (TJAP)',
+            'site' => 'https://www.tjap.jus.br/',
+            'logo' => 'images/orgaos/tjap.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Amap%C3%A1.svg', // Public domain
+        ],
+        'tjes' => [
+            'nome' => 'Tribunal de Justiça do Estado do Espírito Santo (TJES)',
+            'site' => 'https://www.tjes.jus.br/',
+            'logo' => 'images/orgaos/tjes.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Esp%C3%ADrito_Santo.svg', // Public domain
+        ],
+        'tjma' => [
+            'nome' => 'Tribunal de Justiça do Estado do Maranhão (TJMA)',
+            'site' => 'https://www.tjma.jus.br/',
+            'logo' => 'images/orgaos/tjma.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Maranh%C3%A3o.svg', // Public domain
+        ],
+        'tjpa' => [
+            'nome' => 'Tribunal de Justiça do Estado do Pará (TJPA)',
+            'site' => 'https://www.tjpa.jus.br/',
+            'logo' => 'images/orgaos/tjpa.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Par%C3%A1.svg', // Public domain
+        ],
+        'tjpb' => [
+            'nome' => 'Tribunal de Justiça da Paraíba (TJPB)',
+            'site' => 'https://www.tjpb.jus.br/',
+            'logo' => 'images/orgaos/tjpb.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_da_Para%C3%ADba.svg', // Public domain
+        ],
+        'tjpe' => [
+            'nome' => 'Tribunal de Justiça de Pernambuco (TJPE)',
+            'site' => 'https://www.tjpe.jus.br/',
+            'logo' => 'images/orgaos/tjpe.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Estado_de_Pernambuco_(Poder_Judici%C3%A1rio).png', // Public domain
+        ],
+        'tjpi' => [
+            'nome' => 'Tribunal de Justiça do Estado do Piauí (TJPI)',
+            'site' => 'https://www.tjpi.jus.br/',
+            'logo' => 'images/orgaos/tjpi.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Piau%C3%AD.png', // CC BY-SA 4.0
+        ],
+        'tjrn' => [
+            'nome' => 'Tribunal de Justiça do Rio Grande do Norte (TJRN)',
+            'site' => 'https://www.tjrn.jus.br/',
+            'logo' => 'images/orgaos/tjrn.jpg',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Brasao_TJRN.jpg', // Public domain
+        ],
+        'tjro' => [
+            'nome' => 'Tribunal de Justiça do Estado de Rondônia (TJRO)',
+            'site' => 'https://www.tjro.jus.br/',
+            'logo' => 'images/orgaos/tjro.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Rond%C3%B4nia.svg', // CC BY-SA 4.0
+        ],
+        'tjrr' => [
+            'nome' => 'Tribunal de Justiça do Estado de Roraima (TJRR)',
+            'site' => 'https://www.tjrr.jus.br/',
+            'logo' => 'images/orgaos/tjrr.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Roraima.svg', // Public domain
+        ],
+        'tjse' => [
+            'nome' => 'Tribunal de Justiça do Estado de Sergipe (TJSE)',
+            'site' => 'https://www.tjse.jus.br/',
+            'logo' => 'images/orgaos/tjse.jpg',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:LogoTjseGrande.jpg', // CC0
+        ],
+        'tjto' => [
+            'nome' => 'Tribunal de Justiça do Estado do Tocantins (TJTO)',
+            'site' => 'https://www.tjto.jus.br/',
+            'logo' => 'images/orgaos/tjto.png',
+            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Tocantins.svg', // Public domain
+        ],
         'tjsp' => [
             'nome' => 'Tribunal de Justiça do Estado de São Paulo (TJSP)',
             'site' => 'https://www.tjsp.jus.br/',
