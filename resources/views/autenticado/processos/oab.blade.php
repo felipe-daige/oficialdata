@@ -28,7 +28,13 @@
     // suplementares (um titular) vê a tela de sempre.
     $variosTitulares = count($titulares) > 1;
     $rotuloFiltro = $titularAtual ? collect($titulares)->firstWhere('chave', $titularAtual)['rotulo'] : null;
-    $grupoDe = collect($titulares)->flatMap(fn ($g) => $g['oabs']->mapWithKeys(fn ($o) => [$o->id => $g['chave']]))->all();
+    // Laço, nunca `flatMap`: ele junta com `array_merge` e renumera as chaves — o id da OAB se perdia.
+    $grupoDe = [];
+    foreach ($titulares as $g) {
+        foreach ($g['oabs'] as $o) {
+            $grupoDe[$o->id] = $g['chave'];
+        }
+    }
 @endphp
 
 <div class="oab-pagina min-h-screen bg-gray-100">
@@ -175,15 +181,33 @@
 
     @if($variosTitulares)
         {{-- ═══ Filtro por titular — link comum (SPA), o servidor recorta as listas ═══ --}}
-        <nav class="oab-filtro mb-4" aria-label="Filtrar por advogado">
+        @php
+            $nPub = fn (string $chave) => isset($publicacoesPorTitular[$chave]) ? number_format($publicacoesPorTitular[$chave], 0, ',', '.') : null;
+            $urlTitular = fn (?string $chave) => $chave ? '/app/oab?t='.urlencode($chave) : '/app/oab';
+        @endphp
+        {{-- Desktop: chips. Celular (<640px): lista suspensa — com 10+ advogados os chips viravam 4
+             linhas empurrando as publicações; o seletor nativo do celular aguenta qualquer tamanho.
+             `onchange` inline de propósito: o SPA não recarrega um .js já carregado. --}}
+        <nav class="oab-filtro oab-filtro--chips mb-4" aria-label="Filtrar por advogado">
             <span class="text-sm font-semibold text-gray-700">Mostrar</span>
-            <a href="/app/oab" data-link data-filtro-titular="todas" class="oab-filtro__chip" @if(! $titularAtual) aria-current="true" @endif>Todas as OABs</a>
+            <a href="/app/oab" data-link data-filtro-titular="todas" class="oab-filtro__chip" @if(! $titularAtual) aria-current="true" @endif>Todas as OABs @if($nPub(''))<span class="oab-filtro__n">{{ $nPub('') }}</span>@endif</a>
             @foreach($titulares as $g)
-                <a href="/app/oab?t={{ urlencode($g['chave']) }}" data-link data-filtro-titular="{{ $g['chave'] }}" class="oab-filtro__chip" @if($titularAtual === $g['chave']) aria-current="true" @endif>
-                    {{ $g['rotulo'] }}@if($g['oabs']->count() > 1)<span class="oab-filtro__n">{{ $g['oabs']->count() }}</span>@endif
+                <a href="{{ $urlTitular($g['chave']) }}" data-link data-filtro-titular="{{ $g['chave'] }}" class="oab-filtro__chip" @if($titularAtual === $g['chave']) aria-current="true" @endif
+                   @if($g['oabs']->count() > 1) title="{{ $g['oabs']->count() }} inscrições: {{ $g['oabs']->map(fn ($o) => \App\Support\TitularesOab::rotuloOab($o))->implode(', ') }}" @endif>
+                    {{ $g['rotulo'] }} <span class="oab-filtro__n">{{ $nPub($g['chave']) ?? 0 }}</span>
                 </a>
             @endforeach
         </nav>
+        <div class="oab-filtro--lista mb-4">
+            <label for="oab-filtro-select" class="block text-sm font-semibold text-gray-700 mb-1">Mostrar publicações de</label>
+            <select id="oab-filtro-select" class="oab-filtro__select"
+                    onchange="var u=this.value; if (window.navigateTo) { window.navigateTo(u); } else { window.location.href = u; }">
+                <option value="/app/oab" @if(! $titularAtual) selected @endif>Todas as OABs ({{ $nPub('') ?? 0 }})</option>
+                @foreach($titulares as $g)
+                    <option value="{{ $urlTitular($g['chave']) }}" @if($titularAtual === $g['chave']) selected @endif>{{ $g['rotulo'] }}{{ $g['oabs']->count() > 1 ? ' · '.$g['oabs']->count().' inscrições' : '' }} ({{ $nPub($g['chave']) ?? 0 }})</option>
+                @endforeach
+            </select>
+        </div>
     @endif
     <div class="oab-resultados">
 
@@ -343,6 +367,9 @@
     .oab-filtro__chip:hover { border-color: var(--ui-border); }
     .oab-filtro__chip[aria-current="true"] { border-color: var(--ui-action); background: var(--ui-tint-action-bg); color: var(--ui-action); }
     .oab-filtro__n { font-size: 12px; padding: 0 6px; border-radius: 9999px; background: var(--ui-surface-muted); color: var(--ui-text-muted); }
+    .oab-filtro--lista { display: none; }
+    .oab-filtro__select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 4px; background: var(--ui-surface); color: var(--ui-text); font-size: 16px; }
+    @media (max-width: 639px) { .oab-filtro--chips { display: none; } .oab-filtro--lista { display: block; } }
     .oab-selo { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 4px; border: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); font-family: ui-monospace, monospace; }
     .oab-pagina button, .oab-pagina input { min-height: 44px; }
     .oab-pagina a:focus-visible, .oab-pagina button:focus-visible, .oab-pagina input:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 3px; }

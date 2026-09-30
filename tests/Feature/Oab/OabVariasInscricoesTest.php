@@ -61,7 +61,13 @@ it('o seletor lista os titulares, juntando as inscrições do mesmo titular', fu
     expect($html)->toContain('data-filtro-titular="todas"')
         ->toContain('href="/app/oab?t=ana-souza"')
         ->toContain('href="/app/oab?t=joao-lima"')
-        ->and(substr_count($html, 'data-filtro-titular='))->toBe(3);
+        ->and(substr_count($html, 'data-filtro-titular='))->toBe(3)
+        // "Minhas OABs" agrupa: um cabeçalho por titular, as duas inscrições da Ana sob o mesmo.
+        ->and(substr_count($html, 'data-grupo-titular='))->toBe(2)
+        ->and($html)->toContain('data-grupo-titular="ana-souza"')->toContain('data-grupo-titular="joao-lima"')
+        // A inscrição do PR é da Ana: fica ANTES do cabeçalho do João, não debaixo dele.
+        ->and(strpos($html, 'OAB PR 5.000'))->toBeLessThan(strpos($html, 'data-grupo-titular="joao-lima"'))
+        ->and(strpos($html, 'data-grupo-titular="joao-lima"'))->toBeLessThan(strpos($html, 'OAB SP 117.177'));
 });
 
 it('filtrar por titular recorta publicações, processos e resumo', function () use ($cenario, $ajax) {
@@ -125,4 +131,24 @@ it('OAB sem titular com histórico carregado diz que o DJEN não tem publicaçã
 
     $this->actingAs($u)->get('/app/oab', $ajax)
         ->assertSee('Nenhuma publicação no DJEN para esta inscrição')->assertDontSee('buscando o titular');
+});
+
+it('no celular o filtro é uma lista suspensa com o total de publicações de cada titular', function () use ($cenario, $ajax) {
+    ['u' => $u] = $cenario();
+
+    $html = $this->actingAs($u)->get('/app/oab?t=ana-souza', $ajax)->getContent();
+
+    // Ana: 101 (compartilhada) + 102 = 2; João: 101 + 103 = 2; todas sem repetir = 3.
+    expect($html)->toContain('id="oab-filtro-select"')
+        ->toMatch('/<option value="\/app\/oab"\s*>Todas as OABs \(3\)<\/option>/')
+        ->toMatch('/<option value="\/app\/oab\?t=ana-souza"\s+selected\s*>ANA SOUZA · 2 inscrições \(2\)<\/option>/')
+        ->toMatch('/<option value="\/app\/oab\?t=joao-lima"\s*>JOÃO LIMA \(2\)<\/option>/')
+        ->and(substr_count($html, '<option value="/app/oab'))->toBe(3);
+});
+
+it('com um titular só não há lista suspensa', function () use ($ajax) {
+    $u = User::factory()->create(['is_admin' => true]);
+    OabMonitorada::create(['user_id' => $u->id, 'numero' => '1', 'uf' => 'SP', 'titular_nome' => 'ANA']);
+
+    expect($this->actingAs($u)->get('/app/oab', $ajax)->getContent())->not->toContain('id="oab-filtro-select"');
 });

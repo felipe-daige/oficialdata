@@ -58,6 +58,7 @@ class OabController extends Controller
         $data = [
             'oabs' => $oabs,
             'titulares' => $titulares,
+            'publicacoesPorTitular' => $this->publicacoesPorTitular($titulares, $oabs->pluck('id')->all()),
             'titularAtual' => $titular['chave'] ?? null,
             // Paginadas no servidor (2026-09-30): as listas tinham teto fixo (100/500) e rolavam sem
             // fim; o teto escondia o resto calado. `pi`/`pc` são independentes, cada lista anda sozinha.
@@ -107,6 +108,36 @@ class OabController extends Controller
         return new \Illuminate\Pagination\LengthAwarePaginator(
             $query->forPage($pagina, $porPagina)->get(), $total, $porPagina, $pagina, ['pageName' => $param],
         );
+    }
+
+    /**
+     * Publicações SEM REPETIR de cada titular e de todas (chave `''`), para o filtro dizer
+     * "ANA SOUZA (2)". Somar as OABs contaria duas vezes a publicação que cita duas inscrições do
+     * mesmo titular, por isso o `count(distinct djen_id)` agrupa pelo titular.
+     *
+     * @return array<string, int>
+     */
+    private function publicacoesPorTitular(array $titulares, array $oabIds): array
+    {
+        if (count($titulares) < 2) {
+            return [];
+        }
+
+        $casos = '';
+        $bindings = [];
+        foreach ($titulares as $g) {
+            foreach ($g['oabs'] as $o) {
+                $casos .= ' when ? then ?';
+                array_push($bindings, $o->id, $g['chave']);
+            }
+        }
+
+        $contagem = \Illuminate\Support\Facades\DB::table('djen_comunicacoes')->whereIn('oab_monitorada_id', $oabIds)
+            ->selectRaw("case oab_monitorada_id{$casos} end as titular, count(distinct djen_id) as n", $bindings)
+            ->groupByRaw('1')->pluck('n', 'titular')->map(fn ($n) => (int) $n)->all();
+        $contagem[''] = (int) DjenComunicacao::whereIn('oab_monitorada_id', $oabIds)->distinct()->count('djen_id');
+
+        return $contagem;
     }
 
     /**
