@@ -49,7 +49,7 @@ class ExecutarLoteAvulsoService
     /**
      * @param  Matriz  $matriz  quem já decidiu, por PAR (fonte, alvo), o que roda e o que não
      * @param  array{tab_id: string, cliente_id?: int|null, finalidade_sensivel?: string|null, frequencia_dias?: int|null, modo?: string, rotulo?: string|null}  $opcoes
-     * @return array{lote: ConsultaLote, custo_total: float, fontes: list<string>, etapas: array<int, mixed>, preco: array<string, mixed>, alvos: list<array<string, mixed>>, recorrencia: array<string, mixed>|null}
+     * @return array{lote: ConsultaLote, custo_total: float, fontes: list<string>, etapas: array<int, mixed>, preco: array<string, mixed>, alvos: list<array<string, mixed>>, recorrencia: array<string, mixed>|null, precos_por_alvo: array<string, array<string, mixed>>}
      *
      * @throws CapGratuitoAtingido|SaldoInsuficiente|\Throwable
      */
@@ -74,27 +74,37 @@ class ExecutarLoteAvulsoService
         // 🔴 Cada parcela usa as fontes APLICÁVEIS ÀQUELE alvo (`fontesDe`), não a seleção inteira:
         // célula que não roda não pode ser cobrada.
         //
-        // Cota do plano (escada 2026-10): decide QUAIS células saem grátis antes de somar o preço.
-        // Ordem = ordem dos alvos × ordem das fontes aplicáveis — determinística e explicável.
-        $celulas = [];
+        // Preço de cada alvo UMA vez, sem cota (já com o abatimento da ficha paga no modal): é
+        // este mapa que vira o `precosVenda` do job.
+        $precosPorAlvo = [];
         foreach ($alvos as $alvo) {
-            foreach ($matriz->fontesDe($alvo) as $fonte) {
-                $celulas[] = ['alvo' => Matriz::chaveDe($alvo), 'fonte' => $fonte];
-            }
-        }
-        $cobertas = $this->franquia->alocar($user, $celulas);
-
-        $custoTotal = round($alvos->sum(function (array $alvo) use ($matriz, $preconsultas, $user, $cobertas) {
             $chaveAlvo = Matriz::chaveDe($alvo);
-
-            return $this->precificarAlvo(
+            $precosPorAlvo[$chaveAlvo] = $this->precificarAlvo(
                 $matriz->fontesDe($alvo),
                 $user,
                 $alvo,
                 isset($preconsultas[$chaveAlvo]),
-                $cobertas,
-            )['total'];
-        }), 2);
+            );
+        }
+
+        // Cota do plano (escada 2026-10): só célula que CUSTA disputa a cota — fonte grátis
+        // (`cadastro`) e CPF já pago na pré-consulta sairiam a R$ 0 de todo jeito, e cobri-las
+        // queimaria franquia sem poupar nada ao cliente. Ordem = alvos × fontes, determinística.
+        $celulas = [];
+        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
+            foreach ($precoAlvo['precos'] as $fonte => $valor) {
+                if ((float) $valor > 0) {
+                    $celulas[] = ['alvo' => (string) $chaveAlvo, 'fonte' => (string) $fonte];
+                }
+            }
+        }
+        $cobertas = $this->franquia->alocar($user, $celulas);
+
+        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
+            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($precoAlvo, (string) $chaveAlvo, $cobertas);
+        }
+
+        $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
         // Seleção sem custo (só fontes grátis — hoje `cadastro`) NÃO passa pelo gate de saldo:
         // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
@@ -245,17 +255,11 @@ class ExecutarLoteAvulsoService
                 $totalAlvos,
                 $matriz,
                 $preconsultas,
-                $cobertas,
+                $precosPorAlvo,
             ) {
                 $chaveAlvo = Matriz::chaveDe($alvo);
                 $token = $preconsultas[$chaveAlvo] ?? null;
-                $precos = $this->precificarAlvo(
-                    $matriz->fontesDe($alvo),
-                    $user,
-                    $alvo,
-                    $token !== null,
-                    $cobertas,
-                )['precos'];
+                $precos = $precosPorAlvo[$chaveAlvo]['precos'];
                 unset($alvo['_preconsulta_token']);
 
                 return new ProcessarConsultaJob(
@@ -326,6 +330,7 @@ class ExecutarLoteAvulsoService
                 'preco' => $preco,
                 'alvos' => $alvos->values()->all(),
                 'recorrencia' => $recorrencia,
+                'precos_por_alvo' => $precosPorAlvo,
             ];
         } catch (\Throwable $e) {
             Log::error('Consulta avulsa por fontes: exceção ao executar', [
@@ -413,23 +418,35 @@ class ExecutarLoteAvulsoService
     }
 
     /**
-     * @param  list<string>  $fontes
-     * @param  array<string, bool>  $cobertas  `"{alvo}|{fonte}" => coberta pela cota` (`FranquiaCota::alocar`)
+     * Célula coberta pela cota sai a R$ 0 — e vai assim ao `precosVenda` do job, então o estorno
+     * em R$ dela devolve 0 (a cota volta pelo ledger `franquia_consumos`). Roda DEPOIS do
+     * abatimento da pré-consulta, que por isso guarda o valor real.
+     *
+     * @param  array<string, mixed>  $preco  saída de `precificarAlvo()`
+     * @param  array<string, bool>  $cobertas  `"{alvo}|{fonte}" => coberta` (`FranquiaCota::alocar`)
+     * @return array<string, mixed>
      */
-    private function precificarAlvo(array $fontes, User $user, array $alvo, bool $reaproveitarCpf, array $cobertas = []): array
+    private function aplicarCota(array $preco, string $chaveAlvo, array $cobertas): array
     {
-        $preco = $this->catalogo->precificar($fontes, (int) $user->id, $alvo);
-
-        // Célula coberta pela cota sai a R$ 0 — e vai assim ao `precosVenda` do job, então o
-        // estorno em R$ dela devolve 0 (a cota volta pelo ledger `franquia_consumos`).
-        $chaveAlvo = Matriz::chaveDe($alvo);
+        $mudou = false;
         foreach (array_keys($preco['precos']) as $fonte) {
             if ($cobertas[$chaveAlvo.'|'.$fonte] ?? false) {
                 $preco['precos'][$fonte] = 0.0;
+                $mudou = true;
             }
         }
-        $preco['total'] = round(array_sum($preco['precos']), 2);
 
+        if ($mudou) {
+            $preco['total'] = round(array_sum($preco['precos']), 2);
+        }
+
+        return $preco;
+    }
+
+    /** @param list<string> $fontes */
+    private function precificarAlvo(array $fontes, User $user, array $alvo, bool $reaproveitarCpf): array
+    {
+        $preco = $this->catalogo->precificar($fontes, (int) $user->id, $alvo);
         if (! $reaproveitarCpf || ! array_key_exists('investigativa_cpf', $preco['precos'])) {
             return $preco;
         }

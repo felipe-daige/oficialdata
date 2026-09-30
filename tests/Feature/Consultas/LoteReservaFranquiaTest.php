@@ -91,6 +91,45 @@ test('lote que falha ao nascer devolve a cota que reservou', function () {
         ->and($reservas->first()->estornado_em)->not->toBeNull();
 });
 
+test('CPF já pago na pré-consulta não disputa a cota e o abatimento guarda o valor real', function () {
+    config()->set('telegram.ponte.ativa', true);
+    config()->set('telegram.skynet.comandos.cpf', true);
+    config()->set('telegram.skynet.precos.cpf', 1.00);
+    config()->set('advocacia.fontes_publicas_liberadas', ['investigativa_cpf']);
+
+    $user = contaComCotasLoteReserva(consultas: 1000, certidoes: 0);
+    $cpf = '52998224725';
+    $participante = Participante::create([
+        'user_id' => $user->id, 'cliente_id' => donoTeste($user->id), 'documento' => $cpf,
+        'tipo_documento' => 'PF', 'razao_social' => 'LUCIA ELIZABETE DEVECCHI',
+    ]);
+    $token = app(\App\Services\Consultas\PreconsultaCpfStore::class)->criar($user, $cpf, 't6', ['texto' => 'ficha']);
+    $alvo = [
+        'tipo' => 'participante', 'id' => $participante->id, 'tipo_pessoa' => 'PF',
+        'documento' => $cpf, 'cpf' => $cpf, 'nome' => 'LUCIA ELIZABETE DEVECCHI',
+        '_preconsulta_token' => $token,
+    ];
+    $matriz = app(AplicabilidadeMatriz::class)->montar(['investigativa_cpf'], [$alvo], Modo::EXECUCAO);
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user, $matriz, [
+        'tab_id' => 't6', 'finalidade_sensivel' => 'Diligência patrimonial para exercício regular de direitos',
+    ]);
+
+    expect(\App\Support\Consultas\EixoFranquia::de('investigativa_cpf'))->toBe('consultas')
+        ->and(FranquiaConsumoRegistro::where('fonte_chave', 'investigativa_cpf')->count())->toBe(0)
+        ->and($r['custo_total'])->toBe(0.0)
+        ->and($r['precos_por_alvo']['participante:'.$participante->id]['abatimento_preconsulta_reais'])->toBe(1.0);
+});
+
+test('fonte de preço zero não consome cota', function () {
+    $user = contaComCotasLoteReserva(consultas: 1000, certidoes: 10);
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizLoteReserva($user, ['cadastro', 'certidao_stj'], alvos: 1), ['tab_id' => 't7']);
+
+    expect(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->pluck('fonte_chave')->all())
+        ->toBe(['certidao_stj']);
+});
+
 /** Mesma montagem de `contaComCotasFranquiaCota` (helper Pest é global), com R$ 100 em caixa. */
 function contaComCotasLoteReserva(int $consultas, int $certidoes): User
 {
