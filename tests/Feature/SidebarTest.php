@@ -259,7 +259,8 @@ it('DIREITO é uma lista rasa: 5 destinos e nenhum submenu', function () {
 
     $inicioDireito = strpos($sidebar, '>DIREITO<');
     $direito = substr($sidebar, $inicioDireito, strpos($sidebar, '>FISCAL<') - $inicioDireito);
-    expect(substr_count($direito, 'data-sidebar-link'))->toBe(5)
+    // 6 desde 2026-09-29: "Monitoramento por OAB" entrou colado na vigilância.
+    expect(substr_count($direito, 'data-sidebar-link'))->toBe(6)
         ->and(substr_count($direito, 'data-sidebar-group-trigger'))->toBe(0);
 });
 

@@ -59,6 +59,7 @@ class PaletteRegistry
             ['label' => 'Acervo de processos', 'href' => '/app/processos/acervo', 'grupo' => 'Consultas', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
             ['label' => 'Prazos e audiências', 'href' => '/app/prazos', 'grupo' => 'Consultas', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
             ['label' => 'Vigilância de partes', 'href' => '/app/vigilancia', 'grupo' => 'Consultas', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
+            ['label' => 'Monitoramento por OAB', 'href' => '/app/oab', 'grupo' => 'Consultas', 'keywords' => ['oab', 'intimacao', 'intimacoes', 'djen', 'diario', 'carteira', 'advogado', 'publicacao']],
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
             ['label' => 'Cálculos', 'href' => '/app/calculos', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'calculadora', 'honorarios', 'correcao', 'juros', 'selic', 'tema810', 'advocacia', 'liquidacao', 'atualizar divida', 'custo', 'orcamento', 'salvos']],

@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Concerns\RespondeAjax;
+use App\Http\Controllers\Controller;
+use App\Jobs\BackfillOabDjenJob;
+use App\Jobs\BuscarCarteiraOabJob;
+use App\Models\DjenComunicacao;
+use App\Models\OabMonitorada;
+use App\Services\Djen\CarteiraTribunalOab;
+use App\Services\Djen\VarreduraOab;
+use App\Support\Oab;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+/** Monitoramento por OAB — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3. */
+class OabController extends Controller
+{
+    use RespondeAjax;
+
+    public function __construct(private CarteiraTribunalOab $carteira) {}
+
+    public function index(Request $request)
+    {
+        $oabs = OabMonitorada::where('user_id', Auth::id())->withCount('processos')->orderBy('id')->get();
+        $ids = $oabs->pluck('id');
+
+        $data = [
+            'oabs' => $oabs,
+            'intimacoes' => DjenComunicacao::whereIn('oab_monitorada_id', $ids)->with('processo')
+                ->orderByDesc('data_disponibilizacao')->orderByDesc('id')->limit(100)->get(),
+            'carteira' => \App\Models\Processo::withoutGlobalScopes()->where('user_id', Auth::id())
+                ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
+                ->orderByDesc('ultima_vez_visto_em')->limit(500)->get(),
+            'cobertura' => $this->carteira->cobertura($oabs->pluck('estados')->flatten()->filter()->unique()->values()->all()),
+            'ufs' => array_values(VarreduraOab::UFS_TJ),
+        ];
+
+        $view = 'autenticado.processos.oab';
+
+        return $this->isAjaxRequest($request)
+            ? response(view($view, $data)->render())->header('Content-Type', 'text/html')
+            : view('autenticado.layouts.app', array_merge(['initialView' => $view], $data));
+    }
+
+    public function store(Request $request)
+    {
+        $oab = Oab::de((string) $request->input('oab'));
+        if ($oab === null) {
+            return response()->json(['ok' => false, 'erro' => 'OAB inválida: informe a UF e o número da inscrição.'], 422);
+        }
+
+        $registro = OabMonitorada::firstOrCreate(
+            ['user_id' => Auth::id(), 'numero' => $oab->numero, 'uf' => $oab->uf],
+            ['estados' => [$oab->uf], 'status' => 'ativa'],
+        );
+
+        if ($registro->wasRecentlyCreated) {
+            BackfillOabDjenJob::dispatch($registro->id);
+            BuscarCarteiraOabJob::dispatch($registro->id);
+        }
+
+        return response()->json(['ok' => true, 'id' => $registro->id]);
+    }
+
+    public function estados(Request $request, int $id)
+    {
+        $registro = OabMonitorada::where('user_id', Auth::id())->findOrFail($id);
+        $ufs = array_values(array_intersect(array_map('strtoupper', (array) $request->input('estados', [])), VarreduraOab::UFS_TJ));
+        $registro->update(['estados' => $ufs ?: [$registro->uf]]);
+        BuscarCarteiraOabJob::dispatch($registro->id);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function destroy(int $id)
+    {
+        OabMonitorada::where('user_id', Auth::id())->findOrFail($id)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+}

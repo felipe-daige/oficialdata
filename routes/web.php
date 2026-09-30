@@ -1025,6 +1025,11 @@ Route::middleware([
         ->whereNumber('id')->name('app.vigilancia.cadencia');
     Route::delete('app/vigilancia/{id}', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'cancelar'])
         ->whereNumber('id')->name('app.vigilancia.cancelar');
+    // Monitoramento por OAB (DJEN + busca por OAB nos tribunais) — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3
+    Route::get('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'index'])->name('app.oab.index');
+    Route::post('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'store'])->name('app.oab.store');
+    Route::patch('app/oab/{id}/estados', [\App\Http\Controllers\Dashboard\OabController::class, 'estados'])->whereNumber('id')->name('app.oab.estados');
+    Route::delete('app/oab/{id}', [\App\Http\Controllers\Dashboard\OabController::class, 'destroy'])->whereNumber('id')->name('app.oab.destroy');
 
     // Agenda de prazos — docs/verticais/advocacia/feats/agenda-de-prazos.md. ANTES de `{id}`.
     Route::get('app/prazos', [\App\Http\Controllers\Dashboard\PrazosController::class, 'index'])
