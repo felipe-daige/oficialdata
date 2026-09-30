@@ -152,6 +152,9 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
         'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjal_esaj_primeiro_grau',
         'tjmg_eproc_primeiro_grau', 'tjsc_eproc_primeiro_grau', 'tjrj_eproc_primeiro_grau',
+        // TJMS (2026-09-30), depois do captcha: 1º grau 62 processos para a 9223/MS (reCAPTCHA,
+        // R$ 0,01 por página da relação), 2º grau 6, sem captcha.
+        'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau',
     ];
 
     public function aceitaBuscaPorOab(): bool

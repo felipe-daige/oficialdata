@@ -111,6 +111,12 @@ it('eproc: OAB inválida não gasta captcha', function () {
     Http::assertNothingSent();
 });
 
+it('o TJMS busca por OAB nos dois graus — medido depois do captcha no número', function () {
+    // Medido em 2026-09-30 com a OAB 9223/MS: 1º grau 62 processos (captcha R$ 0,01), 2º grau 6.
+    expect((new App\Services\Consultas\Fontes\Advocacia\TjmsEsajPrimeiroGrauFonte)->aceitaBuscaPorOab())->toBeTrue()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\TjmsEsajSegundoGrauFonte)->aceitaBuscaPorOab())->toBeTrue();
+});
+
 it('a fonte repassa a OAB só onde a busca por OAB foi medida', function () {
     $alvo = ['oab' => 'SP117177', 'nome' => 'Fulano'];
 
