@@ -24,17 +24,20 @@ function tela(opcoes = {}) {
     const ids = new Map(), fetches = [], navegacoes = [], paineis = [], timers = [], chamadasCard = [];
     ['oab-nova', 'oab-erro', 'modal-estados-oab', 'titulo-estados-oab', 'contador-estados-oab',
         'btn-salvar-estados-oab', 'btn-sugeridos-estados-oab', 'btn-completos-estados-oab', 'btn-limpar-estados-oab',
-        'aviso-historico-oab']
+        'aviso-historico-oab', 'modal-remover-oab', 'remover-oab-rotulo', 'remover-oab-titular', 'remover-oab-para',
+        'remover-oab-some', 'remover-oab-fica', 'remover-oab-acompanhados', 'btn-confirmar-remover-oab', 'btn-manter-oab']
         .forEach((i) => ids.set(i, el(i)));
     const cards = ['SP', 'MG', 'BA', 'RJ'].map((uf) => el('card-' + uf, { ufCard: uf, nivel: uf === 'BA' ? 'intimacoes' : 'completa' }));
     const contagens = cards.map((c) => el('n-' + c.dataset.ufCard, { processosUf: c.dataset.ufCard }));
     const abrir = el('abrir-7', { estadosOab: '7', rotulo: 'SP 117.177', estados: '["SP"]', sugeridos: '["SP","MG"]', processosPorUf: '{"MG":1}', historico: opcoes.historico || 'carregado' });
+    const remover = el('remover-7', { removerOab: '7', rotulo: 'MS 9.223', titular: 'LUCIA ELIZABETE DEVECCHI', processos: '59', publicacoes: '269', acompanhados: opcoes.acompanhados || '0' });
     ids.get('modal-estados-oab').querySelectorAll = (s) => s === '[data-uf-card]' ? cards : s === '[data-processos-uf]' ? contagens : [];
     const ctx = {
         window: { modalPainel(id, on) { paineis.push([id, on]); }, navigateTo(u) { navegacoes.push(u); }, location: { search: opcoes.search || '' } },
         document: {
             getElementById: (i) => ids.get(i) || null,
-            querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : s === '[data-oab-progresso]' ? (opcoes.progresso || []) : [],
+            querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : s === '[data-oab-progresso]' ? (opcoes.progresso || [])
+                : s === '[data-remover-oab]' ? [remover] : [],
             querySelector: () => ({ content: 'tok' }),
         },
         fetch: async (url, opts) => {
@@ -56,7 +59,7 @@ function tela(opcoes = {}) {
     // O arquivo já chama `iniciarTelaOab()` ao carregar; chamar de novo aqui ligava DOIS pollers.
     vm.runInNewContext(codigo, ctx);
     const sel = () => cards.filter((c) => c.getAttribute('aria-checked') === 'true').map((c) => c.dataset.ufCard);
-    return { w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis, timers, chamadasCard };
+    return { remover, w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis, timers, chamadasCard };
 }
 
 test('máscara: UF em maiúscula na frente e número com ponto de milhar', () => {
@@ -175,4 +178,36 @@ test('concluir não recarrega com o modal de estados aberto — espera ele fecha
     modal.classList.add('hidden');
     await tick();                 // modal fechado: recarrega
     assert.deepEqual(t.navegacoes, ['/app/oab']);
+});
+
+test('remover: o modal mostra a OAB, o titular e os números — nada de confirm() do navegador', () => {
+    const t = tela({ acompanhados: '3' });
+    t.remover.listeners.click();
+
+    assert.deepEqual(t.paineis.at(-1), ['modal-remover-oab', true]);
+    assert.equal(t.ids.get('remover-oab-rotulo').textContent, 'OAB MS 9.223');
+    assert.equal(t.ids.get('remover-oab-titular').textContent, 'LUCIA ELIZABETE DEVECCHI');
+    assert.match(t.ids.get('remover-oab-some').textContent, /269 publicações/);
+    assert.match(t.ids.get('remover-oab-fica').textContent, /59 processos/);
+    assert.equal(t.ids.get('remover-oab-acompanhados').hidden, false);
+    assert.match(t.ids.get('remover-oab-acompanhados').textContent, /3 /);
+});
+
+test('remover: sem processo em acompanhamento completo, a linha de acompanhados some', () => {
+    const t = tela();
+    t.remover.listeners.click();
+    assert.equal(t.ids.get('remover-oab-acompanhados').hidden, true);
+});
+
+test('remover: confirmar apaga a OAB certa; manter fecha sem chamar o servidor', async () => {
+    const t = tela();
+    t.remover.listeners.click();
+    t.ids.get('btn-manter-oab').listeners.click();
+    assert.equal(t.fetches.length, 0);
+    assert.deepEqual(t.paineis.at(-1), ['modal-remover-oab', false]);
+
+    t.remover.listeners.click();
+    await t.ids.get('btn-confirmar-remover-oab').listeners.click();
+    assert.equal(t.fetches.at(-1)[0], '/app/oab/7');
+    assert.equal(t.fetches.at(-1)[1].method, 'DELETE');
 });

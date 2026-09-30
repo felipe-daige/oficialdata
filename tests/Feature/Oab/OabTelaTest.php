@@ -108,3 +108,34 @@ it('o botão diz se o histórico ainda carrega, e o modal tem o aviso', function
 
     expect($html)->toContain('data-historico="carregando"')->toContain('id="aviso-historico-oab"');
 });
+
+it('remover abre um modal que diz o que para e o que continua, com os números da OAB', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '9223', 'uf' => 'MS', 'titular_nome' => 'LUCIA ELIZABETE DEVECCHI']);
+    $p = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => '08000000020258120001', 'numero_formatado' => '0800000-00.2025.8.12.0001', 'tribunal' => '8.12', 'monitorado' => true]);
+    $o->vincular($p->id, 'djen');
+    \App\Models\DjenComunicacao::create(['oab_monitorada_id' => $o->id, 'processo_id' => $p->id, 'djen_id' => 1, 'data_disponibilizacao' => '2026-09-01', 'status' => 'P']);
+
+    $html = $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->getContent();
+
+    expect($html)->toContain('id="modal-remover-oab"')
+        ->toContain('data-remover-oab="'.$o->id.'"')
+        ->toContain('data-publicacoes="1"')
+        ->toContain('data-processos="1"')
+        ->toContain('data-acompanhados="1"')
+        ->not->toContain('confirm(');
+});
+
+it('parar de acompanhar a OAB apaga as publicações dela, mas os processos ficam no acervo', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '9223', 'uf' => 'MS']);
+    $p = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => '08000000020258120001', 'numero_formatado' => '0800000-00.2025.8.12.0001', 'tribunal' => '8.12', 'monitorado' => false]);
+    $o->vincular($p->id, 'djen');
+    \App\Models\DjenComunicacao::create(['oab_monitorada_id' => $o->id, 'processo_id' => $p->id, 'djen_id' => 1, 'data_disponibilizacao' => '2026-09-01', 'status' => 'P']);
+
+    $this->actingAs($u)->deleteJson("/app/oab/{$o->id}")->assertOk();
+
+    expect(OabMonitorada::count())->toBe(0)
+        ->and(\App\Models\DjenComunicacao::count())->toBe(0)
+        ->and(\App\Models\Processo::withoutGlobalScopes()->whereKey($p->id)->exists())->toBeTrue();
+});

@@ -29,7 +29,7 @@ class OabController extends Controller
             return $this->vitrineEmBreve($request);
         }
 
-        $oabs = OabMonitorada::where('user_id', Auth::id())->withCount('processos')->orderBy('id')->get();
+        $oabs = OabMonitorada::where('user_id', Auth::id())->withCount(['processos', 'comunicacoes'])->orderBy('id')->get();
         $ids = $oabs->pluck('id');
 
         $data = [
@@ -44,6 +44,13 @@ class OabController extends Controller
             'coberturaTodas' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ)),
             'regioes' => self::REGIOES,
             'processosPorUf' => $this->processosPorUf($ids->all()),
+            // Quantos processos de cada OAB estão em acompanhamento COMPLETO: o modal de remover diz
+            // que esses continuam (e continuam sendo cobrados) — parar a OAB não os desliga.
+            'acompanhados' => \Illuminate\Support\Facades\DB::table('oab_processos')
+                ->join('processos', 'processos.id', '=', 'oab_processos.processo_id')
+                ->whereIn('oab_processos.oab_monitorada_id', $ids)->where('processos.monitorado', true)
+                ->groupBy('oab_processos.oab_monitorada_id')
+                ->selectRaw('oab_processos.oab_monitorada_id as oab, count(*) as n')->pluck('n', 'oab')->all(),
             // Cartão de espera por OAB que ainda trabalha (histórico ou carteira) — `x-progresso-card`.
             'progressos' => $oabs->mapWithKeys(fn ($o) => [$o->id => $this->progresso->estado($o)])->all(),
         ];

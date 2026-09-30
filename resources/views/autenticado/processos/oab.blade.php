@@ -15,6 +15,7 @@
     $regioes = $regioes ?? [];
     $processosPorUf = $processosPorUf ?? [];
     $progressos = $progressos ?? [];
+    $acompanhados = $acompanhados ?? [];
     $formatarOab = fn ($o) => $o->uf.' '.number_format((int) $o->numero, 0, '', '.');
 @endphp
 
@@ -67,7 +68,14 @@
                             @if($o->ultima_varredura_em) · última varredura {{ $o->ultima_varredura_em->timezone('America/Sao_Paulo')->format('d/m H:i') }} @endif
                         </div>
                     </div>
-                    <button type="button" onclick="oabRemover({{ $o->id }})" class="text-sm text-gray-500 hover:text-red-700">Remover</button>
+                    <button type="button"
+                            data-remover-oab="{{ $o->id }}"
+                            data-rotulo="{{ $formatarOab($o) }}"
+                            data-titular="{{ $o->titular_nome }}"
+                            data-processos="{{ $o->processos_count }}"
+                            data-publicacoes="{{ $o->comunicacoes_count ?? 0 }}"
+                            data-acompanhados="{{ (int) ($acompanhados[$o->id] ?? 0) }}"
+                            class="text-sm text-gray-500 hover:text-gray-800 underline-offset-2 hover:underline">Parar de acompanhar</button>
                 </div>
                 {{-- Cartão de espera (`x-progresso-card`, padrão único) enquanto o histórico do DJEN ou a
                      busca nos tribunais roda. `public/js/oab.js` consulta `/app/oab/{id}/progresso` a cada 3 s e
@@ -294,6 +302,63 @@
                     class="inline-flex items-center justify-center rounded text-white text-sm font-semibold px-5 transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                     style="background-color: var(--ui-action); min-height: 2.75rem">Salvar e buscar carteira</button>
         </div>
+    </x-slot:rodape>
+</x-modal-painel>
+
+{{-- ═══ Modal: parar de acompanhar uma OAB ═══
+     Mesmo desenho do `_modal-parar-monitoramento` (substitui o `confirm()` nativo, que não dizia QUAL
+     OAB nem o que se perde). Quem para uma OAB arrisca a intimação FUTURA — é isso que o bloco âmbar
+     diz primeiro. Os números vêm do servidor no botão de cada OAB e o `public/js/oab.js` preenche.
+     Clique no fundo desligado: numa decisão que desliga o aviso de prazo, sair sem responder é a
+     saída ambígua entre "cancelei" e "cliquei fora sem querer". --}}
+<x-modal-painel id="modal-remover-oab"
+                titulo="Parar de acompanhar a OAB"
+                subtitulo="O que para de acontecer, e o que continua na sua conta."
+                largura="32rem"
+                :fundo="false">
+    <div class="space-y-3">
+        <div class="border border-gray-200 rounded px-3 py-2 bg-gray-50">
+            <p class="font-mono text-sm font-bold text-gray-900" id="remover-oab-rotulo">…</p>
+            <p class="text-sm text-gray-600 mt-0.5" id="remover-oab-titular"></p>
+        </div>
+
+        <div class="rounded px-3 py-2 text-sm leading-relaxed"
+             style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+            <p class="font-semibold text-sm">A partir de agora, para de acontecer</p>
+            <p class="mt-1" id="remover-oab-para">
+                Não varremos mais o DJEN para esta OAB. Intimação nova &mdash; inclusive a que
+                <strong>abre prazo</strong> &mdash; deixa de gerar aviso na tela e por e-mail, e a busca semanal
+                da carteira nos tribunais também para.
+            </p>
+            <p class="mt-1" id="remover-oab-some"></p>
+        </div>
+
+        <div class="rounded px-3 py-2 text-sm leading-relaxed border border-gray-200 text-gray-600">
+            <p class="font-semibold text-sm text-gray-600">Continua na sua conta</p>
+            <p class="mt-1" id="remover-oab-fica"></p>
+            <p class="mt-1" id="remover-oab-acompanhados" hidden></p>
+        </div>
+
+        <p class="text-sm text-gray-500 leading-relaxed">
+            Mudou de ideia depois? Basta cadastrar a OAB de novo: o histórico é carregado outra vez, sem custo.
+        </p>
+    </div>
+    <x-slot:rodape>
+        {{-- O botão seguro é o SÓLIDO: num produto de prazo, o clique que continua protegendo o usuário
+             recebe o peso visual; parar é a saída, com o âmbar de atenção. --}}
+        <div class="flex items-center gap-2 mt-3">
+            <button type="button" id="btn-confirmar-remover-oab"
+                    class="shrink-0 inline-flex items-center justify-center rounded text-sm font-semibold px-4 disabled:opacity-50"
+                    style="min-height: 2.75rem; background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+                Parar de acompanhar
+            </button>
+            <button type="button" id="btn-manter-oab"
+                    class="flex-1 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90"
+                    style="background-color: var(--ui-action); min-height: 2.75rem">
+                Continuar acompanhando
+            </button>
+        </div>
+        <p id="remover-oab-erro" class="text-sm mt-2" style="color: #b91c1c"></p>
     </x-slot:rodape>
 </x-modal-painel>
 

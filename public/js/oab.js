@@ -94,6 +94,67 @@
         }
     }
 
+    function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+
+    /** Modal "Parar de acompanhar a OAB": preenchido com os números do botão de cada OAB. */
+    function ligarRemocao() {
+        var modal = $('modal-remover-oab');
+        var confirmar = $('btn-confirmar-remover-oab');
+        var manter = $('btn-manter-oab');
+        if (!modal || !confirmar) return;
+        var alvo = null;
+
+        function texto(id, valor) { var e = $(id); if (e) e.textContent = valor; }
+
+        Array.prototype.slice.call(document.querySelectorAll('[data-remover-oab]')).forEach(function (botao) {
+            botao.addEventListener('click', function () {
+                var d = botao.dataset;
+                var processos = parseInt(d.processos || '0', 10);
+                var publicacoes = parseInt(d.publicacoes || '0', 10);
+                var acompanhados = parseInt(d.acompanhados || '0', 10);
+                alvo = d.removerOab;
+
+                texto('remover-oab-rotulo', 'OAB ' + (d.rotulo || ''));
+                texto('remover-oab-titular', d.titular || '');
+                texto('remover-oab-some', publicacoes
+                    ? 'O feed desta OAB sai da tela: ' + plural(publicacoes, 'publicação registrada', 'publicações registradas') + '.'
+                    : '');
+                texto('remover-oab-fica', processos === 0 ? 'Nenhum processo foi encontrado para esta OAB ainda.'
+                    : processos === 1 ? 'O processo encontrado fica no seu acervo, com as publicações já registradas na linha do tempo.'
+                        : 'Os ' + processos + ' processos encontrados ficam no seu acervo, com as publicações já registradas na linha do tempo de cada um.');
+                var linha = $('remover-oab-acompanhados');
+                if (linha) {
+                    linha.hidden = acompanhados === 0;
+                    linha.textContent = acompanhados === 0 ? ''
+                        : acompanhados === 1 ? 'Um deles está em acompanhamento completo e continua sendo acompanhado normalmente.'
+                            : acompanhados + ' deles estão em acompanhamento completo e continuam sendo acompanhados normalmente.';
+                }
+                texto('remover-oab-erro', '');
+                confirmar.disabled = false;
+                if (typeof window.modalPainel === 'function') window.modalPainel('modal-remover-oab', true);
+                if (manter && manter.focus) manter.focus();
+            });
+        });
+
+        if (manter) manter.addEventListener('click', function () {
+            alvo = null;
+            if (typeof window.modalPainel === 'function') window.modalPainel('modal-remover-oab', false);
+        });
+
+        confirmar.addEventListener('click', function () {
+            if (!alvo || confirmar.disabled) return;
+            confirmar.disabled = true;
+            return enviar('DELETE', '/app/oab/' + alvo).then(function (r) {
+                if (!r.ok) throw new Error('falha');
+                if (typeof window.modalPainel === 'function') window.modalPainel('modal-remover-oab', false);
+                recarregar();
+            }).catch(function () {
+                confirmar.disabled = false;
+                texto('remover-oab-erro', 'Não foi possível parar de acompanhar agora. Tente de novo.');
+            });
+        });
+    }
+
     function iniciarTelaOab() {
         acompanharProgresso();
 
@@ -114,10 +175,7 @@
             }).catch(function () { if (erro) erro.textContent = 'Falha de conexão. Tente de novo.'; });
         };
 
-        window.oabRemover = function (id) {
-            if (!window.confirm || !window.confirm('Parar de acompanhar esta OAB? Os processos encontrados continuam no seu acervo.')) return;
-            enviar('DELETE', '/app/oab/' + id).then(recarregar);
-        };
+        ligarRemocao();
 
         // ── Modal "Estados e tribunais" ──
         var modal = $('modal-estados-oab');
