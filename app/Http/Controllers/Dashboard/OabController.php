@@ -184,6 +184,22 @@ class OabController extends Controller
             return response()->json(['ok' => false, 'erro' => 'OAB inválida: informe a UF e o número da inscrição.'], 422);
         }
 
+        // Teto por CONTA (capability `oabs_monitoradas`). `Auth::id()` já é o DONO nesta rota —
+        // `ResolveAccountContext` troca o ator pelo owner antes do controller em toda `/app/*` que
+        // não é rota pessoal, e `/app/oab` não está na lista — então contar por `Auth::id()` é
+        // contar pela mesma coluna que `firstOrCreate` grava logo abaixo.
+        $teto = app(\App\Services\Entitlements\EntitlementService::class)->oabsMonitoradasInclusas(Auth::user());
+        $jaExiste = OabMonitorada::where('user_id', Auth::id())->where('numero', $oab->numero)->where('uf', $oab->uf)->exists();
+
+        if ($teto !== null && ! $jaExiste
+            && OabMonitorada::where('user_id', Auth::id())->where('status', 'ativa')->count() >= $teto) {
+            return response()->json([
+                'ok' => false,
+                'upgrade' => true,
+                'erro' => "Seu plano acompanha até {$teto} OAB".($teto > 1 ? 's' : '').'. Para incluir outra, troque de plano.',
+            ], 422);
+        }
+
         $registro = OabMonitorada::firstOrCreate(
             ['user_id' => Auth::id(), 'numero' => $oab->numero, 'uf' => $oab->uf],
             ['estados' => [$oab->uf], 'status' => 'ativa'],
