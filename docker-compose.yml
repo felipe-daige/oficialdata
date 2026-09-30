@@ -764,6 +764,40 @@ services:
     profiles:
       - rpa
 
+  # Nó SÓ da situação cadastral de CPF (`POST /cadastro-pf/consultar`), roteado por rota em
+  # `RpaClient::baseUrlDe()` (`rpa.cadastro_pf.base_url`). Mesmo motivo do `rpa-cjf`/`rpa-crf`:
+  # recriar o `rpa` mata o login humano gov.br. Imagem DELTA sobre a do `rpa-cjf` (+ `src/cadastro-pf/`
+  # + a rota no `servidor.js` dela) — o `src/jucer/` da base é reusado para o desafio in-tab.
+  # hCaptcha resolvido NA PRÓPRIA ABA (2Captcha só classifica os ladrilhos); sem fallback pago.
+  # 🔴 Proxy: a MEDIR no smoke — o IP de datacenter cai no desafio, mas o token nasce local; ISP só
+  # se a origem recusar. Ver docs/plataforma/rpa/cadastro-pf.md §Deploy.
+  # Sem `rpa_estado`, como o `rpa-cjf`: este nó não enxerga jar de ONR/eproc.
+  rpa-cadastro-pf:
+    image: felipedaige/oficialdata:rpa-cadastro-pf-amd64   # tag definida no build da imagem delta
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    shm_size: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
+      TWOCAPTCHA_KEY: ${TWOCAPTCHA_KEY:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
   # Nó SÓ da CEAT "física" dos TRTs 5, 7, 11 e 18 (`POST /ceat/emitir`), roteado por rota em
   # `RpaClient::baseUrlDe()` (`rpa.ceat.base_url`). Mesmo motivo do `rpa-cjf`: recriar o `rpa` mata o
   # login humano gov.br. Imagem DELTA sobre a do `rpa-cjf` (+ `src/ceat/` + a rota no `servidor.js`
