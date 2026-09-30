@@ -34,11 +34,15 @@ class OabController extends Controller
 
         $data = [
             'oabs' => $oabs,
-            'intimacoes' => DjenComunicacao::whereIn('oab_monitorada_id', $ids)->with('processo')
-                ->orderByDesc('data_disponibilizacao')->orderByDesc('id')->limit(100)->get(),
-            'carteira' => \App\Models\Processo::withoutGlobalScopes()->where('user_id', Auth::id())
-                ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
-                ->orderByDesc('ultima_vez_visto_em')->limit(500)->get(),
+            // Paginadas no servidor (2026-09-30): as listas tinham teto fixo (100/500) e rolavam sem
+            // fim; o teto escondia o resto calado. `pi`/`pc` são independentes, cada lista anda sozinha.
+            'intimacoes' => $this->paginar($request, 'pi', self::POR_PAGINA_INTIMACOES,
+                DjenComunicacao::whereIn('oab_monitorada_id', $ids)->with('processo')
+                    ->orderByDesc('data_disponibilizacao')->orderByDesc('id')),
+            'carteira' => $this->paginar($request, 'pc', self::POR_PAGINA_CARTEIRA,
+                \App\Models\Processo::withoutGlobalScopes()->where('user_id', Auth::id())
+                    ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
+                    ->orderByDesc('ultima_vez_visto_em')->orderByDesc('id')),
             'cobertura' => $this->carteira->cobertura($oabs->pluck('estados')->flatten()->filter()->unique()->values()->all()),
             // O modal de estados mostra os 27 TJs: a cobertura de TODOS, não só dos marcados.
             'coberturaTodas' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ)),
@@ -60,6 +64,25 @@ class OabController extends Controller
         return $this->isAjaxRequest($request)
             ? response(view($view, $data)->render())->header('Content-Type', 'text/html')
             : view('autenticado.layouts.app', array_merge(['initialView' => $view], $data));
+    }
+
+    private const POR_PAGINA_INTIMACOES = 15;
+
+    private const POR_PAGINA_CARTEIRA = 20;
+
+    /**
+     * Página pedida além do fim cai na ÚLTIMA — link velho (a carteira encolheu depois de remover
+     * uma OAB) não pode abrir uma lista vazia que parece "nada encontrado".
+     */
+    private function paginar(Request $request, string $param, int $porPagina, $query): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $total = (clone $query)->toBase()->getCountForPagination();
+        $ultima = max(1, (int) ceil($total / $porPagina));
+        $pagina = min(max(1, (int) $request->query($param, 1)), $ultima);
+
+        return new \Illuminate\Pagination\LengthAwarePaginator(
+            $query->forPage($pagina, $porPagina)->get(), $total, $porPagina, $pagina, ['pageName' => $param],
+        );
     }
 
     /**

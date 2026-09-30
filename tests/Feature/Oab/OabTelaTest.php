@@ -213,3 +213,49 @@ it('o oab.js é versionado pela data do arquivo — versão fixa deixava o naveg
 
     expect($html)->toContain('/js/oab.js?v='.filemtime(public_path('js/oab.js')));
 });
+
+it('intimações vêm paginadas de 15 em 15, mais recentes primeiro, e a página 2 traz o resto', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP']);
+    foreach (range(1, 20) as $i) {
+        \App\Models\DjenComunicacao::create(['oab_monitorada_id' => $o->id, 'djen_id' => 5000 + $i, 'status' => 'P',
+            'data_disponibilizacao' => now()->subDays(30 - $i)->toDateString(), 'sigla_tribunal' => 'TJSP',
+            'texto' => sprintf('MARCA-PUB-%02d despacho.', $i)]);
+    }
+
+    $p1 = $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+    $p1->assertSee('MARCA-PUB-20')->assertSee('MARCA-PUB-06')->assertDontSee('MARCA-PUB-05')
+        ->assertSee('Página 1 de 2')->assertSee('href="/app/oab?pi=2" data-oab-pagina', false)
+        ->assertSee('id="oab-intimacoes" data-oab-lista', false)->assertSee('id="oab-carteira" data-oab-lista', false);
+
+    $this->actingAs($u)->get('/app/oab?pi=2', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+        ->assertSee('MARCA-PUB-05')->assertSee('MARCA-PUB-01')->assertDontSee('MARCA-PUB-06')
+        ->assertSee('Página 2 de 2');
+});
+
+it('processos encontrados vêm paginados de 20 em 20 e o total mostra a carteira inteira', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP']);
+    foreach (range(1, 25) as $i) {
+        $num = sprintf('%07d', 1000000 + $i).'2026826'.'0001';
+        $p = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => $num, 'numero_formatado' => 'MARCA-PROC-'.sprintf('%02d', $i),
+            'tribunal' => '8.26', 'grau' => 1, 'monitorado' => false, 'ultima_vez_visto_em' => now()->subMinutes(100 - $i)]);
+        $o->processos()->attach($p->id, ['origem' => 'djen', 'primeira_vez_em' => now()]);
+    }
+
+    $this->actingAs($u)->get('/app/oab?pi=1', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+        ->assertSee('MARCA-PROC-25')->assertSee('MARCA-PROC-06')->assertDontSee('MARCA-PROC-05')
+        ->assertSee('data-total-carteira="25"', false)->assertSee('href="/app/oab?pi=1&amp;pc=2"', false);
+
+    $this->actingAs($u)->get('/app/oab?pc=2', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+        ->assertSee('MARCA-PROC-05')->assertDontSee('MARCA-PROC-06');
+});
+
+it('página pedida além do fim cai na última, não numa lista vazia', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP']);
+    \App\Models\DjenComunicacao::create(['oab_monitorada_id' => $o->id, 'djen_id' => 1, 'status' => 'P',
+        'data_disponibilizacao' => '2026-09-30', 'sigla_tribunal' => 'TJSP', 'texto' => 'MARCA-UNICA despacho.']);
+
+    $this->actingAs($u)->get('/app/oab?pi=9&pc=7', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('MARCA-UNICA');
+});

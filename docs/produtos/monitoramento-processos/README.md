@@ -1033,6 +1033,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-09-30 — [x] `/app/oab` paginada: publicações de 15 em 15 e processos encontrados de 20 em 20 (`pi`/`pc` independentes, página além do fim cai na última), troca só da lista clicada sem recarregar, total real no cabeçalho. Antes as listas paravam calado em 100/500.
+
 - 2026-09-30 — [x] "Consultar agora" na tela de todo processo (ao lado do Monitorar; "Verificar agora" quando monitorado): consulta única com preço no botão, estorno se o tribunal não responder, só acompanha se já há varredura em curso e reserva `proxima_varredura_em` para o agendador não cobrar junto. Tribunal não atendido: botão desabilitado com motivo + portal.
 
 - 2026-09-29 — Monitoramento por OAB (F3) no ar: `/app/oab` com cadastro de OAB, histórico e varredura do DJEN, alerta por processo, carteira pela busca por OAB nos tribunais e cobertura por estado. Sem cobrança nem teto. Aguardando teste do Felipe. Ver [`djen-monitoramento-por-oab.md`](djen-monitoramento-por-oab.md).

@@ -162,8 +162,11 @@
         });
     }
 
-    function ligarConsultaProcesso() {
-        Array.prototype.slice.call(document.querySelectorAll('[data-verificar-processo-oab]')).forEach(function (botao) {
+    function ligarConsultaProcesso(raiz) {
+        Array.prototype.slice.call((raiz || document).querySelectorAll('[data-verificar-processo-oab]')).forEach(function (botao) {
+            // A paginação religa só a lista trocada; a marca impede listener duplo num botão que ficou.
+            if (botao.dataset.oabLigado) return;
+            botao.dataset.oabLigado = '1';
             botao.addEventListener('click', function () {
                 if (botao.disabled) return;
                 var feedback = $(botao.dataset.feedback);
@@ -217,9 +220,55 @@
         });
     }
 
+    /**
+     * Paginação das listas (publicações e processos): troca SÓ a lista clicada, sem recarregar a tela
+     * nem perder a rolagem da outra. O servidor devolve a tela inteira (`pi`/`pc`); daqui sai a lista
+     * nova e o rodapé da OUTRA lista, cujos links carregam a página desta. Falhou → navegação comum.
+     * Listener no próprio contêiner: morre junto com ele na navegação do SPA.
+     */
+    function ligarPaginacao() {
+        var listas = Array.prototype.slice.call(document.querySelectorAll('[data-oab-lista]'));
+        listas.forEach(function (lista) {
+            lista.addEventListener('click', function (ev) {
+                var link = ev.target && ev.target.closest ? ev.target.closest('a[data-oab-pagina]') : null;
+                if (!link || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button > 0) return;
+                ev.preventDefault();
+                if (lista.getAttribute('aria-busy') === 'true') return;
+                var destino = link.getAttribute('href');
+                lista.setAttribute('aria-busy', 'true');
+
+                fetch(destino, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
+                    .then(function (html) {
+                        var doc = new DOMParser().parseFromString(html, 'text/html');
+                        var nova = doc.getElementById(lista.id);
+                        if (!nova) throw new Error('sem lista');
+                        lista.innerHTML = nova.innerHTML;
+                        listas.forEach(function (outra) {
+                            if (outra === lista) return;
+                            var fresca = doc.getElementById(outra.id);
+                            var nav = fresca && fresca.querySelector('.oab-paginacao');
+                            var velha = outra.querySelector('.oab-paginacao');
+                            if (nav && velha) velha.outerHTML = nav.outerHTML;
+                        });
+                        // Daqui em diante a lista JÁ trocou: erro não pode virar recarga da tela.
+                        try {
+                            // F5 abre a mesma página; o estado do SPA fica como estava.
+                            history.replaceState(history.state, '', destino);
+                            ligarConsultaProcesso(lista);
+                            if (lista.getBoundingClientRect().top < 0) lista.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        } catch (e) { /* acabamento opcional */ }
+                    })
+                    .catch(function () { recarregar(destino); })
+                    .finally(function () { lista.removeAttribute('aria-busy'); });
+            });
+        });
+    }
+
     function iniciarTelaOab() {
         acompanharProgresso();
         ligarConsultaProcesso();
+        ligarPaginacao();
 
         // ── Campo de adicionar, com máscara ──
         var campo = $('oab-nova');

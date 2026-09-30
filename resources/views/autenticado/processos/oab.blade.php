@@ -7,8 +7,11 @@
      * tribunal sem busca por OAB). A frase de promessa e a cobertura por estado são conteúdo.
      */
     $oabs = $oabs ?? collect();
-    $intimacoes = $intimacoes ?? collect();
-    $carteira = $carteira ?? collect();
+    // O controller manda paginadores (`pi`/`pc`); lista solta (render parcial, testes) vira página única.
+    $paginada = fn ($lista, string $nome) => $lista instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $lista
+        : new \Illuminate\Pagination\LengthAwarePaginator($lista, $lista->count(), max(1, $lista->count()), 1, ['pageName' => $nome]);
+    $intimacoes = $paginada($intimacoes ?? collect(), 'pi');
+    $carteira = $paginada($carteira ?? collect(), 'pc');
     $cobertura = $cobertura ?? [];
     $ufs = $ufs ?? [];
     $coberturaTodas = $coberturaTodas ?? [];
@@ -141,11 +144,15 @@
     @endif
 
     <p class="text-sm text-gray-600 mb-4">A carteira reúne os processos encontrados e pode não incluir todos os processos da OAB. Abra o acompanhamento completo para acompanhar todas as movimentações de um processo.</p>
+    @php
+        // Cada lista anda sozinha: o link de uma preserva a página da outra.
+        $urlOab = fn (int $pi, int $pc) => '/app/oab?pi='.$pi.($pc > 1 ? '&pc='.$pc : '');
+    @endphp
     <div class="oab-resultados">
 
         {{-- ═══ Intimações ═══ --}}
-        <div class="bg-white rounded border border-gray-300 overflow-hidden">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900"><h2>Intimações e publicações</h2><p class="text-sm font-normal text-gray-500 mt-1">Mais recentes primeiro · datas de disponibilização</p></div>
+        <div id="oab-intimacoes" data-oab-lista class="bg-white rounded border border-gray-300 overflow-hidden">
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-start justify-between gap-2"><div><h2>Intimações e publicações</h2><p class="text-sm font-normal text-gray-500 mt-1">Mais recentes primeiro · datas de disponibilização</p></div><span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded shrink-0" style="background-color: var(--ui-surface-muted)">{{ number_format($intimacoes->total(), 0, ',', '.') }}</span></div>
             @forelse($intimacoes as $c)
                 @php
                     $publicacao = \App\Services\Djen\DjenTexto::apresentar($c->texto);
@@ -211,13 +218,15 @@
             @empty
                 <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Nenhuma publicação ainda.</p><p class="mt-2">As publicações aparecem aqui conforme o histórico das OABs é carregado e novas verificações são concluídas.</p></div>
             @endforelse
+            @include('autenticado.processos._oab-paginacao', ['pag' => $intimacoes, 'rotulo' => 'publicações',
+                'link' => fn (int $n) => $urlOab($n, $carteira->currentPage())])
         </div>
 
         {{-- ═══ Carteira ═══ --}}
-        <div class="bg-white rounded border border-gray-300 overflow-hidden">
+        <div id="oab-carteira" data-oab-lista class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-base font-semibold text-gray-900">Processos encontrados</h2>
-                <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-muted)">{{ $carteira->count() }}</span>
+                <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" data-total-carteira="{{ $carteira->total() }}" style="background-color: var(--ui-surface-muted)">{{ number_format($carteira->total(), 0, ',', '.') }}</span>
             </div>
             @forelse($carteira as $p)
                 <div class="px-4 py-2 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -234,6 +243,8 @@
             @empty
                 <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Nenhum processo ainda.</p><p class="mt-2">A carteira é formada pelas publicações do DJEN e pelas buscas nos estados selecionados.</p></div>
             @endforelse
+            @include('autenticado.processos._oab-paginacao', ['pag' => $carteira, 'rotulo' => 'processos',
+                'link' => fn (int $n) => $urlOab($intimacoes->currentPage(), $n)])
         </div>
     </div>
 </div>
@@ -255,6 +266,13 @@
     .oab-resumo strong { font-size: 28px; line-height: 1.25; color: var(--ui-text); font-variant-numeric: tabular-nums; }
     .oab-resultados { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 20px; }
     .oab-resultados > div { min-width: 0; }
+    .oab-paginacao { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--ui-border); font-size: 14px; }
+    .oab-pag-posicao { color: var(--ui-text-muted); text-align: center; }
+    .oab-pag-botao { flex-shrink: 0; padding: 6px 12px; border-radius: 4px; border: 1px solid var(--ui-border); color: var(--ui-action); font-weight: 600; white-space: nowrap; }
+    a.oab-pag-botao:hover { background-color: var(--ui-surface-muted); }
+    .oab-pag-botao[aria-disabled="true"] { opacity: .4; cursor: default; }
+    [data-oab-lista][aria-busy="true"] { opacity: .55; transition: opacity .15s; }
+    @media (max-width: 640px) { .oab-pag-total { display: none; } }
     .oab-publicacao { padding: 20px; line-height: 1.65; overflow-wrap: anywhere; }
     .oab-resumo-publicacao { display: grid; gap: 8px; padding: 14px 16px; background: var(--ui-surface-muted); border-left: 3px solid var(--ui-action); }
     .oab-resumo-publicacao > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }

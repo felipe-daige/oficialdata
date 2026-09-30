@@ -16,7 +16,7 @@ function el(id = '', dataset = {}) {
             add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
             toggle(c, on = !classes.has(c)) { if (on) classes.add(c); else classes.delete(c); },
         },
-        setAttribute(k, v) { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null,
+        setAttribute(k, v) { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null, removeAttribute(k) { delete attrs[k]; },
         addEventListener(t, fn) { this.listeners[t] = fn; }, focus() {}, setSelectionRange() {},
     };
 }
@@ -41,12 +41,16 @@ function tela(opcoes = {}) {
         document: {
             createElement: () => el(),
             getElementById: (i) => ids.get(i) || null,
-            querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : s === '[data-oab-progresso]' ? (opcoes.progresso || [])
+            querySelectorAll: (s) => s === '[data-oab-lista]' ? (opcoes.listas || []) : s === '[data-estados-oab]' ? [abrir] : s === '[data-oab-progresso]' ? (opcoes.progresso || [])
                 : s === '[data-remover-oab]' ? [remover] : s === '[data-verificar-processo-oab]' ? [verificar] : [],
             querySelector: () => ({ content: 'tok' }),
         },
         fetch: async (url, opts) => {
             fetches.push([url, opts]);
+            if (url.startsWith('/app/oab?')) {
+                if (opcoes.falhaPagina) throw new Error('offline');
+                return { ok: true, text: async () => '<html>pagina</html>' };
+            }
             if (opcoes.falhaConsulta && url.endsWith('/verificar-cobertura')) throw new Error('offline');
             const corpo = url.endsWith('/verificar-cobertura') ? opcoes.cobertura
                 : url.endsWith('/consultar') ? (opcoes.consulta || { ok: true, preco: 0.6, processo_id: 42 })
@@ -56,6 +60,8 @@ function tela(opcoes = {}) {
         setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; },
         clearTimeout: () => {},
         JSON, Promise,
+        DOMParser: class { parseFromString() { return opcoes.doc || { getElementById: () => null }; } },
+        history: { state: { spa: 1 }, replaceState(st, t, u) { navegacoes.push(['replace', u, st]); } },
     };
     ctx.window.document = ctx.document;
     ctx.window._cleanupFunctions = {};
@@ -283,4 +289,60 @@ test('atalho sem cobertura mostra motivo e somente portal HTTPS; erro permite te
     await erro.verificar.listeners.click();
     assert.match(erro.ids.get('oab-consulta-1').textContent, /Tente novamente/);
     assert.equal(erro.verificar.disabled, false);
+});
+
+function lista(id, navHtml) {
+    const l = el(id);
+    l.innerHTML = 'velho';
+    l.rodape = { outerHTML: navHtml };
+    l.querySelector = (s) => s === '.oab-paginacao' ? l.rodape : null;
+    l.querySelectorAll = () => [];
+    l.getBoundingClientRect = () => ({ top: -300 });
+    l.rolou = false;
+    l.scrollIntoView = () => { l.rolou = true; };
+    return l;
+}
+
+function clique(href, extra = {}) {
+    let prevenido = false;
+    const link = { getAttribute: (k) => (k === 'href' ? href : null) };
+    return { ev: { target: { closest: (s) => (s === 'a[data-oab-pagina]' ? link : null) }, button: 0, preventDefault() { prevenido = true; }, ...extra }, prevenido: () => prevenido };
+}
+
+test('paginação troca só a lista clicada, sem navegar, e atualiza o rodapé da outra lista', async () => {
+    const intim = lista('oab-intimacoes', 'nav-intim-velha');
+    const cart = lista('oab-carteira', 'nav-cart-velha');
+    const doc = { getElementById: (i) => (i === 'oab-intimacoes' ? { innerHTML: 'pagina 2 das publicações' }
+        : i === 'oab-carteira' ? { querySelector: () => ({ outerHTML: 'nav-cart-nova' }) } : null) };
+    const { navegacoes, fetches } = tela({ listas: [intim, cart], doc });
+
+    const c = clique('/app/oab?pi=2');
+    intim.listeners.click(c.ev);
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+
+    assert.equal(c.prevenido(), true);
+    assert.equal(fetches.at(-1)[0], '/app/oab?pi=2');
+    assert.equal(fetches.at(-1)[1].headers['X-Requested-With'], 'XMLHttpRequest');
+    assert.equal(intim.innerHTML, 'pagina 2 das publicações');
+    assert.equal(cart.rodape.outerHTML, 'nav-cart-nova');
+    assert.equal(cart.innerHTML, 'velho');
+    assert.deepEqual(navegacoes, [['replace', '/app/oab?pi=2', { spa: 1 }]]);
+    assert.equal(intim.rolou, true);
+    assert.equal(intim.getAttribute('aria-busy'), null);
+});
+
+test('paginação: ctrl+clique abre normal, e falha de rede cai na navegação comum', async () => {
+    const intim = lista('oab-intimacoes', 'nav');
+    const { navegacoes, fetches } = tela({ listas: [intim], falhaPagina: true });
+
+    const ctrl = clique('/app/oab?pi=2', { ctrlKey: true });
+    intim.listeners.click(ctrl.ev);
+    assert.equal(ctrl.prevenido(), false);
+    assert.equal(fetches.length, 0);
+
+    intim.listeners.click(clique('/app/oab?pi=3').ev);
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(navegacoes, ['/app/oab?pi=3']);
 });
