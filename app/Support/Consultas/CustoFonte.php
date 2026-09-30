@@ -19,12 +19,19 @@ namespace App\Support\Consultas;
  * A ordem da resolução:
  *
  *   0. o PROVEDOR de hoje cobra? (`provedores_pagos`) — se não, R$ 0,00 e acabou
+ *   0.5. a chave tem CAMINHO DIRETO liberado? (`CaminhoDiretoResolver::CAMINHOS_DIRETOS` +
+ *        `advocacia.fontes_publicas_liberadas`) — se sim, o custo é o da DIRETA
+ *        (`custo_provedor.<direta>`, ou R$ 0,00 sem linha), nunca o da revenda
  *   1. `custo_provedor`        — medido no `header.price` da InfoSimples (`advocacia:custos-medidos`)
  *   2. `custo_provedor_ciclo`  — fonte de DUAS ETAPAS: pedido + conferências somados, lidos à mão
  *   3. `custo_provedor_tabela` — contrato do provedor que não é InfoSimples (Direct Data)
  *
  * ⚠️ O passo 0 vem antes das tabelas de propósito: linha de custo envelhece quando a fonte troca de
- * provedor, e foi o que aconteceu com a `cndt` (R$ 0,24 medidos da InfoSimples, hoje robô nosso).
+ * provedor, e foi o que aconteceu com a `cndt` (R$ 0,24 medidos da InfoSimples, hoje robô nosso) e,
+ * do mesmo jeito, com toda fonte que ganhou caminho direto (passo 0.5): `certidao_stj` continuava
+ * com `custo_provedor.certidao_stj = 0.20` (a medição da revenda, preservada de propósito para o dia
+ * em que a direta for desligada) mesmo depois de `certidao_stj_direta` entrar no ar a R$ 0 — sem o
+ * passo 0.5 o preço "ao custo" cobrava pela revenda parada.
  *
  * `de()` responde "quanto"; `tabela()` responde "de qual tabela" — ou seja, de qual PROVEDOR. As
  * duas perguntas divergem desde 2026-09-14 (D21): "ao custo" (`planos_ao_custo`) só se aplica à
@@ -55,6 +62,17 @@ class CustoFonte
         // medição — cobrar do Corporativo o número velho seria margem disfarçada de repasse.
         if (! self::provedorCobra($chave)) {
             return 0.0;
+        }
+
+        // 🔴 O custo é o do caminho que RODA hoje (2026-09-30). Fonte com caminho direto LIBERADO
+        // sai pelo robô nosso — cobrar o número da revenda infla o peso da franquia e o preço
+        // "ao custo". O gate é só a lista versionada de liberação, sem sondar o nó de RPA: isto
+        // roda dentro de laço de catálogo, e `pronta()` faz rede.
+        $direta = \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
+        if ($direta !== null && in_array($direta, (array) config('advocacia.fontes_publicas_liberadas', []), true)) {
+            $custoDireta = config("advocacia.custo_provedor.{$direta}");
+
+            return $custoDireta === null ? 0.0 : max(0.0, (float) $custoDireta);
         }
 
         foreach (self::TABELAS as $tabela) {
