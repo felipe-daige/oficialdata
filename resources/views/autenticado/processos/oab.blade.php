@@ -468,4 +468,4 @@
     </x-slot:rodape>
 </x-modal-painel>
 
-<script src="/js/oab.js?v=20260930-consulta" data-spa-init="iniciarTelaOab"></script>
+<script src="/js/oab.js?v={{ filemtime(public_path('js/oab.js')) }}" data-spa-init="iniciarTelaOab"></script>

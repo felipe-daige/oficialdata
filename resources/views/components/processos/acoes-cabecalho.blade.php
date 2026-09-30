@@ -103,5 +103,5 @@
             </div>
         </x-slot:rodape>
     </x-modal-painel>
-    <script src="/js/busca-processos.js" data-spa-init="iniciarBuscaProcessos"></script>
+    <script src="/js/busca-processos.js?v={{ filemtime(public_path('js/busca-processos.js')) }}" data-spa-init="iniciarBuscaProcessos"></script>
 @endif

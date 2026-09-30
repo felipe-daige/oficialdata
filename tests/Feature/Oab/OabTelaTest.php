@@ -207,3 +207,9 @@ it('não apaga OAB nem altera processos se a desativação falhar', function () 
     $this->actingAs($u)->deleteJson('/app/oab/'.$o->id, ['parar_processos' => true])->assertStatus(500);
     expect($o->fresh())->not->toBeNull()->and($p->fresh()->monitorado)->toBeTrue();
 });
+
+it('o oab.js é versionado pela data do arquivo — versão fixa deixava o navegador com o código antigo', function () {
+    $html = $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->getContent();
+
+    expect($html)->toContain('/js/oab.js?v='.filemtime(public_path('js/oab.js')));
+});
