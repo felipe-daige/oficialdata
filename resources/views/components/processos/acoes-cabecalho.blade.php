@@ -15,6 +15,7 @@
     // botão de 300px, ele lê como rótulo cortado — aí vai o nome inteiro.
     $temBusca = $busca && count($fontesBusca) > 0;
     $compacto = $temBusca || $monitorar;
+    $temBuscaUnica = $temBusca || $monitorar;
 @endphp
 
 {{-- ═══ Ações do cabeçalho do produto processual ═══
@@ -40,22 +41,67 @@
          vigilância passa o `vigilanciaCobertura`, que também coordena as outras caixas da tela. --}}
     @if($coberturaAcao)
         <x-botao-cobertura :acao="$coberturaAcao" :compacto="$compacto"
-                           :class="$temBusca ? '' : 'col-span-2 sm:col-span-1'" />
+                           :class="$temBuscaUnica ? '' : 'col-span-2 sm:col-span-1'" />
     @else
         <x-botao-cobertura :compacto="$compacto"
-                           :class="$temBusca ? '' : 'col-span-2 sm:col-span-1'" />
+                           :class="$temBuscaUnica ? '' : 'col-span-2 sm:col-span-1'" />
     @endif
 
-    @if($temBusca)
-        <x-botao-faixa id="btn-buscar-documento">
-            <span class="sm:hidden">Buscar CPF/CNPJ</span>
-            <span class="hidden sm:inline">Buscar por CPF/CNPJ</span>
+    {{-- ═══ Busca ÚNICA (2026-09-30) ═══
+         Um botão, um campo que reconhece número CNJ, CPF/CNPJ ou OAB (`public/js/busca-processos.js`).
+         Os dois botões de antes continuam aqui, OCULTOS: o `processos.js` liga os modais por esses
+         ids, e o modal único os aciona — reaproveita preço, cobertura e cobrança sem duplicar nada.
+         Spec: docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §Busca única. --}}
+    @if($temBusca || $monitorar)
+        <x-botao-faixa variante="principal" id="btn-buscar-processos">
+            Buscar processos
         </x-botao-faixa>
     @endif
-
+    @if($temBusca)
+        <x-botao-faixa id="btn-buscar-documento" class="hidden" aria-hidden="true" tabindex="-1">
+            Buscar por CPF/CNPJ
+        </x-botao-faixa>
+    @endif
     @if($monitorar)
-        <x-botao-faixa variante="principal" id="btn-novo-processo" class="col-span-2 sm:col-span-1">
+        <x-botao-faixa variante="principal" id="btn-novo-processo" class="hidden" aria-hidden="true" tabindex="-1">
             Buscar por número CNJ
         </x-botao-faixa>
     @endif
 </div>
+
+@if($temBuscaUnica)
+    <x-modal-painel id="modal-buscar-processos"
+                    titulo="Buscar processos"
+                    subtitulo="Digite o número do processo, um CPF/CNPJ ou a OAB do advogado."
+                    largura="560px">
+        <div class="space-y-3">
+            <label for="input-buscar-processos" class="block text-base font-semibold text-gray-900">O que você tem em mãos</label>
+            {{-- `text-base` (16px): menor que isso o Safari do iPhone dá zoom ao focar. --}}
+            <input type="text" id="input-buscar-processos" autocomplete="off"
+                   placeholder="1000744-04.2026.8.26.0022 · 123.456.789-09 · SP 117.177"
+                   class="w-full text-base border border-gray-300 rounded py-3 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+            <p id="reconhecido-buscar-processos" class="text-sm text-gray-500" aria-live="polite"></p>
+            <div id="bloco-oab-buscar-processos" hidden class="text-sm rounded px-3 py-2"
+                 style="background-color: var(--ui-tint-action-bg)">
+                Você passa a receber <strong>toda intimação publicada no DJEN</strong> para esta OAB, em qualquer
+                tribunal, no mesmo dia &mdash; sem custo. A lista de processos é montada a partir das publicações
+                e da busca nos tribunais.
+            </div>
+        </div>
+        <x-slot:rodape>
+            <div class="flex items-center gap-2 mt-3">
+                <button type="button" onclick="window.modalPainel && window.modalPainel('modal-buscar-processos', false)"
+                        class="shrink-0 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium px-4"
+                        style="min-height: 2.75rem">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-continuar-buscar-processos" disabled
+                        class="flex-1 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="background-color: var(--ui-action); min-height: 2.75rem">
+                    Continuar
+                </button>
+            </div>
+        </x-slot:rodape>
+    </x-modal-painel>
+    <script src="/js/busca-processos.js" data-spa-init="iniciarBuscaProcessos"></script>
+@endif

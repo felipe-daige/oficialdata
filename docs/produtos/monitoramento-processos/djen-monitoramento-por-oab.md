@@ -252,6 +252,23 @@ processual existente.
   migrando para fora do e-SAJ**: a busca por OAB neles cobre o acervo antigo; o novo só vem pelo DJEN
   até plugarmos o sistema novo. (Conferida só a 1ª página da relação.)
 
+### Busca única — um botão para número CNJ, CPF/CNPJ e OAB (2026-09-30)
+
+Decisão do Felipe: em vez de uma porta por eixo, **um botão "Buscar processos"** no cabeçalho de
+`/app/processos` e do acervo (`x-processos.acoes-cabecalho`), com o fluxo num modal. O campo reconhece
+o que foi digitado (`public/js/busca-processos.js`, `BuscaProcessos.reconhecer`):
+
+| digitado | reconhece | segue para |
+|---|---|---|
+| 20 dígitos, com ou sem máscara | número CNJ | o modal de número de sempre, **já preenchido** |
+| 11 dígitos / 14 posições (CNPJ alfanumérico incluso) | CPF / CNPJ | o modal de documento de sempre, **já preenchido** |
+| UF + número (`SP 117.177`, `117177/SP`) | OAB | "Acompanhar OAB" → `POST /app/oab` → `/app/oab` |
+
+🔴 **Não é um segundo caminho de cobrança.** Os botões antigos (`btn-novo-processo`,
+`btn-buscar-documento`) continuam no DOM, ocultos: o `processos.js` liga os modais por eles, e o modal
+único os aciona e dispara `input` no campo — preço, cobertura e cliente continuam onde sempre
+estiveram. Testes: `tests/Frontend/busca-processos.test.mjs`, `tests/Feature/Monitoramento/BuscaUnicaTest.php`.
+
 ### F4 — teor por DJEN nos processos já monitorados
 Casar `numeroProcesso` com os processos na carteira e enriquecer a movimentação com o texto integral.
 
