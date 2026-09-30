@@ -42,7 +42,7 @@
                    onkeydown="if(event.key==='Enter'){event.preventDefault();oabAdicionar();}">
             <button type="button" onclick="oabAdicionar()" class="px-4 py-2 rounded text-sm font-semibold text-white"
                     style="background-color: var(--ui-action)">Adicionar</button>
-            <span id="oab-erro" class="text-sm" style="color:#b91c1c"></span>
+            <span id="oab-erro" class="text-sm" style="color: var(--ui-tint-red-text)"></span>
         </div>
         <p id="oab-nova-ajuda" class="text-xs text-gray-500 mt-2">
             UF e número da inscrição &mdash; a máscara formata enquanto você digita. Pode ser a sua, a da equipe ou a de outro advogado. Cadastre também as inscrições suplementares.
@@ -123,11 +123,11 @@
             <div class="text-sm font-semibold text-gray-900 mb-2">Cobertura da carteira por estado</div>
             <div class="flex flex-wrap gap-2">
                 @foreach($cobertura as $uf => $nivel)
-                    <span class="text-xs px-2 py-1 rounded" style="background-color: {{ $nivel === 'completa' ? '#dcfce7' : '#fef3c7' }}">
+                    <span class="text-xs px-2 py-1 rounded" style="{{ $nivel === 'completa' ? 'background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)' : 'background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)' }}">
                         {{ $uf }} · {{ $nivel === 'completa' ? 'carteira pelo tribunal' : 'só intimações' }}
                     </span>
                 @endforeach
-                <span class="text-xs px-2 py-1 rounded" style="background-color: #fee2e2">STF · fora do DJEN</span>
+                <span class="text-xs px-2 py-1 rounded" style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">STF · fora do DJEN</span>
             </div>
             <p class="text-xs text-gray-500 mt-2">
                 Intimações chegam de todos os tribunais do país. "Só intimações" quer dizer que, nesse estado, o
@@ -145,10 +145,10 @@
                 <div class="px-4 py-3 border-b border-gray-100 text-sm {{ $c->status === 'C' ? 'opacity-60' : '' }}">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="font-semibold text-gray-900">{{ $c->data_disponibilizacao?->format('d/m/Y') }}</span>
-                        <span class="text-xs px-1.5 py-0.5 rounded" style="background-color: {{ $c->tipo === 'Intimação' ? '#fee2e2' : '#e5e7eb' }}">{{ $c->tipo }}</span>
+                        <span class="text-xs px-1.5 py-0.5 rounded" style="{{ $c->tipo === 'Intimação' ? 'background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)' : 'background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)' }}">{{ $c->tipo }}</span>
                         <span class="text-xs text-gray-600">{{ $c->sigla_tribunal }}</span>
                         @if($c->status === 'C')
-                            <span class="text-xs px-1.5 py-0.5 rounded" style="background-color:#e5e7eb">cancelada{{ $c->motivo_cancelamento ? ': '.$c->motivo_cancelamento : '' }}</span>
+                            <span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)">cancelada{{ $c->motivo_cancelamento ? ': '.$c->motivo_cancelamento : '' }}</span>
                         @endif
                     </div>
                     <div class="text-xs text-gray-600 mt-0.5">{{ $c->orgao }}</div>
@@ -179,7 +179,7 @@
                         <span class="text-xs text-gray-600 ml-1">{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '' }}{{ $p->grau ? ' · '.$p->grau.'º grau' : '' }}</span>
                     </div>
                     @if($p->monitorado)
-                        <span class="text-xs px-1.5 py-0.5 rounded" style="background-color:#dcfce7">acompanhado</span>
+                        <span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">acompanhado</span>
                     @else
                         <a href="/app/processos/{{ $p->id }}" data-link class="text-xs font-semibold" style="color: var(--ui-action)">Acompanhar completo</a>
                     @endif
@@ -200,23 +200,23 @@
 <style>
     .oab-uf-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
     .oab-uf { position: relative; display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
-              padding: 10px 34px 10px 10px; border: 1px solid #e5e7eb; border-radius: 6px; cursor: pointer;
+              padding: 10px 34px 10px 10px; border: 1px solid var(--ui-border-soft); border-radius: 6px; cursor: pointer;
               transition: border-color .15s, box-shadow .15s, background-color .15s; }
-    .oab-uf:hover { border-color: #94a3b8; }
+    .oab-uf:hover { border-color: var(--ui-border); }
     .oab-uf:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
     .oab-uf--marcado { border-color: var(--ui-action); box-shadow: inset 0 0 0 1px var(--ui-action); background-color: var(--ui-tint-action-bg) !important; }
     .oab-uf__check { position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 4px;
-                     border: 1.5px solid #cbd5e1; display: flex; align-items: center; justify-content: center; }
+                     border: 1.5px solid var(--ui-border); display: flex; align-items: center; justify-content: center; }
     .oab-uf__check svg { opacity: 0; transition: opacity .1s; }
     .oab-uf--marcado .oab-uf__check { background-color: var(--ui-action); border-color: var(--ui-action); }
     .oab-uf--marcado .oab-uf__check svg { opacity: 1; }
     .oab-uf__sugerido { display: none; }
     .oab-uf--sugerido .oab-uf__sugerido { display: inline-flex; }
     .oab-uf__monograma { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px;
-                         border-radius: 4px; font: 700 11px/1.1 ui-monospace, monospace; text-align: center; color: #475569; background: #f1f5f9; }
+                         border-radius: 4px; font: 700 11px/1.1 ui-monospace, monospace; text-align: center; color: var(--ui-text-muted); background: var(--ui-surface-muted); }
     .oab-mini { font-size: 11px; line-height: 1.3; }
     .oab-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 9999px; }
-    .oab-regiao { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b; margin: 14px 0 6px; }
+    .oab-regiao { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-text-muted); margin: 14px 0 6px; }
 </style>
 
 <x-modal-painel id="modal-estados-oab"
@@ -247,7 +247,7 @@
 
         <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-600">
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-green-text)"></span> carteira completa: o tribunal busca por OAB</span>
-            <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: #d97706"></span> só intimações: os processos aparecem quando forem publicados</span>
+            <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-amber-text)"></span> só intimações: os processos aparecem quando forem publicados</span>
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-action)"></span> sugerido: há intimações suas ali</span>
         </div>
 
@@ -277,7 +277,7 @@
                                           style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">carteira completa</span>
                                 @else
                                     <span class="oab-mini font-semibold px-1.5 py-0.5 rounded"
-                                          style="background-color: var(--ui-tint-amber-bg); color: #b45309">só intimações</span>
+                                          style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">só intimações</span>
                                 @endif
                                 <span class="oab-uf__sugerido oab-mini font-semibold px-1.5 py-0.5 rounded"
                                       style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)">sugerido</span>
@@ -358,7 +358,7 @@
                 Continuar acompanhando
             </button>
         </div>
-        <p id="remover-oab-erro" class="text-sm mt-2" style="color: #b91c1c"></p>
+        <p id="remover-oab-erro" class="text-sm mt-2" style="color: var(--ui-tint-red-text)"></p>
     </x-slot:rodape>
 </x-modal-painel>
 

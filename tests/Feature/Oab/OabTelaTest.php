@@ -139,3 +139,13 @@ it('parar de acompanhar a OAB apaga as publicações dela, mas os processos fica
         ->and(\App\Models\DjenComunicacao::count())->toBe(0)
         ->and(\App\Models\Processo::withoutGlobalScopes()->whereKey($p->id)->exists())->toBeTrue();
 });
+
+it('nenhuma cor fixa de selo na tela — no tema escuro elas ficam ilegíveis', function () {
+    // Os pastéis claros (#fee2e2, #dcfce7…) não mudam no tema escuro: selo claro sobre fundo escuro.
+    // Tudo sai de `--ui-tint-*` / `--ui-border*` / `--ui-text-muted`, que o dark-theme.css repinta.
+    $fonte = file_get_contents(resource_path('views/autenticado/processos/oab.blade.php'));
+
+    foreach (['#fee2e2', '#dcfce7', '#fef3c7', '#e5e7eb', '#e0f2fe', '#b45309', '#d97706', '#b91c1c', '#cbd5e1', '#94a3b8', '#f1f5f9', '#475569', '#64748b'] as $hex) {
+        expect(stripos($fonte, $hex))->toBeFalse("cor fixa {$hex} na tela da OAB");
+    }
+});
