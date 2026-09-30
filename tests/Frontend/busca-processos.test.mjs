@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const codigo = readFileSync(new URL('../../public/js/busca-processos.js', import.meta.url), 'utf8');
 
 function tela() {
-    const elementos = new Map(), clicados = [], eventos = [];
+    const elementos = new Map(), clicados = [], eventos = [], navegacoes = [];
     function elemento(id) {
         const el = {
             id, value: '', textContent: '', disabled: false, hidden: false, style: {}, dataset: {}, listeners: {},
@@ -25,15 +25,15 @@ function tela() {
         'btn-continuar-buscar-processos', 'bloco-oab-buscar-processos', 'btn-novo-processo', 'input-numero-processo',
         'btn-buscar-documento', 'input-documento-busca'].forEach(elemento);
     const contexto = {
-        window: { modalPainel() {} },
+        window: { modalPainel() {}, navigateTo(u) { navegacoes.push(u); } },
         document: { getElementById: (id) => elementos.get(id) || null, querySelector: () => null },
         Event: class { constructor(type) { this.type = type; } },
-        fetch: async () => ({ ok: true, json: async () => ({ ok: true }) }),
+        fetch: async () => ({ ok: true, json: async () => ({ ok: true, id: 5 }) }),
         setTimeout: (fn) => fn(),
     };
     contexto.window.document = contexto.document;
     vm.runInNewContext(codigo, contexto);
-    return { w: contexto.window, el: (id) => elementos.get(id), clicados, eventos };
+    return { w: contexto.window, el: (id) => elementos.get(id), clicados, eventos, navegacoes };
 }
 
 test('reconhece número CNJ com e sem máscara', () => {
@@ -99,4 +99,14 @@ test('texto não reconhecido deixa o botão desabilitado', () => {
     t.el('input-buscar-processos').listeners.input();
 
     assert.equal(t.el('btn-continuar-buscar-processos').disabled, true);
+});
+
+test('OAB: acompanhar leva à tela com o modal de estados da OAB nova', async () => {
+    const t = tela();
+    t.w.iniciarBuscaProcessos();
+    t.el('input-buscar-processos').value = 'MS 9.223';
+    t.el('input-buscar-processos').listeners.input();
+    t.el('btn-continuar-buscar-processos').listeners.click();
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(t.navegacoes, ['/app/oab?estados=5']);
 });

@@ -115,3 +115,9 @@ it('um tribunal que explode não derruba a busca nos outros', function () {
 
     expect($r['processos'])->toBe(1);
 });
+
+it('salvar estados enquanto a busca da carteira RODA entra na fila depois dela', function () {
+    // Trava só enquanto espera na fila: cliques repetidos não empilham, mas a escolha feita durante
+    // a execução não pode ser descartada (a trava de `ShouldBeUnique` durava até o fim do job).
+    expect(new BuscarCarteiraOabJob(1))->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing::class);
+});

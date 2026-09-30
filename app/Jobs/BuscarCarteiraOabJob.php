@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Models\OabMonitorada;
 use App\Services\Djen\CarteiraTribunalOab;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -13,9 +13,10 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Carteira da OAB pela busca do próprio tribunal. ÚNICO por OAB: salvar estados várias vezes não
- * pode empilhar varreduras em portais públicos — rajada é como um portal ganha WAF.
+ * pode empilhar varreduras em portais públicos — rajada é como um portal ganha WAF. A trava vale
+ * só enquanto ESPERA na fila: salvar estados durante a execução entra na fila depois, não se perde.
  */
-class BuscarCarteiraOabJob implements ShouldBeUnique, ShouldQueue
+class BuscarCarteiraOabJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 

@@ -74,7 +74,8 @@
         }).then(function (resp) { return resp.json(); }).then(function (j) {
             if (!j || !j.ok) throw new Error((j && j.erro) || 'falha');
             painel('modal-buscar-processos', false);
-            if (typeof window.navigateTo === 'function') window.navigateTo('/app/oab');
+            // Chega à tela com o modal "Estados e tribunais" desta OAB já aberto.
+            if (typeof window.navigateTo === 'function') window.navigateTo('/app/oab?estados=' + j.id);
         }).catch(function () {
             botao.disabled = false;
             var aviso = $('reconhecido-buscar-processos');

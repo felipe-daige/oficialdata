@@ -99,3 +99,12 @@ it('o campo de adicionar carrega a máscara e o script da tela', function () {
 
     expect($html)->toContain('id="oab-nova"')->toContain('/js/oab.js')->toContain('data-spa-init="iniciarTelaOab"');
 });
+
+it('o botão diz se o histórico ainda carrega, e o modal tem o aviso', function () {
+    $u = User::factory()->create();
+    OabMonitorada::create(['user_id' => $u->id, 'numero' => '9223', 'uf' => 'MS']);
+
+    $html = $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->getContent();
+
+    expect($html)->toContain('data-historico="carregando"')->toContain('id="aviso-historico-oab"');
+});

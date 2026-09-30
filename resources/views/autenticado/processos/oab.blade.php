@@ -84,6 +84,7 @@
                             data-estados="{{ json_encode(array_values($o->estados ?? [])) }}"
                             data-sugeridos="{{ json_encode(array_values($o->estados_sugeridos ?? [])) }}"
                             data-processos-por-uf="{{ json_encode((object) ($processosPorUf[$o->id] ?? [])) }}"
+                            data-historico="{{ $o->backfill_concluido_em ? 'carregado' : 'carregando' }}"
                             class="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border bg-white"
                             style="border-color: var(--ui-action); color: var(--ui-action)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6"/></svg>
@@ -210,6 +211,12 @@
                 <button type="button" id="btn-completos-estados-oab" class="px-2.5 py-1 rounded text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">+ Todos com carteira completa</button>
                 <button type="button" id="btn-limpar-estados-oab" class="px-2.5 py-1 rounded text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Limpar</button>
             </div>
+        </div>
+
+        <div id="aviso-historico-oab" hidden class="mt-3 px-3 py-2 rounded text-sm leading-relaxed"
+             style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+            <strong>Carregando o histórico desta OAB no DJEN.</strong> As sugestões de estados aparecem em instantes
+            &mdash; numa OAB pequena, menos de um minuto. Você já pode escolher e salvar; dá para voltar aqui depois.
         </div>
 
         <div class="mt-3 px-3 py-2 rounded text-sm leading-relaxed"

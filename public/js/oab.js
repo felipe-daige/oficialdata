@@ -31,9 +31,9 @@
         }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
     }
 
-    function recarregar() {
-        if (typeof window.navigateTo === 'function') window.navigateTo('/app/oab');
-        else if (window.location) window.location.reload();
+    function recarregar(destino) {
+        if (typeof window.navigateTo === 'function') window.navigateTo(destino || '/app/oab');
+        else if (window.location) window.location.href = destino || '/app/oab';
     }
 
     function lerJson(texto, padrao) {
@@ -50,8 +50,10 @@
         window.oabAdicionar = function () {
             var erro = $('oab-erro');
             if (erro) erro.textContent = '';
-            enviar('POST', '/app/oab', { oab: campo ? campo.value : '' }).then(function (r) {
-                if (r.ok && r.j.ok) recarregar();
+            return enviar('POST', '/app/oab', { oab: campo ? campo.value : '' }).then(function (r) {
+                // Volta para a tela JÁ com o modal de estados desta OAB aberto: escolher onde buscar a
+                // carteira é o passo seguinte do cadastro, não uma ida opcional a outro botão.
+                if (r.ok && r.j.ok) recarregar('/app/oab?estados=' + r.j.id);
                 else if (erro) erro.textContent = r.j.erro || 'Não foi possível adicionar.';
             }).catch(function () { if (erro) erro.textContent = 'Falha de conexão. Tente de novo.'; });
         };
@@ -95,25 +97,39 @@
             });
         });
 
-        Array.prototype.slice.call(document.querySelectorAll('[data-estados-oab]')).forEach(function (botao) {
-            botao.addEventListener('click', function () {
-                var estados = lerJson(botao.dataset.estados, []);
-                var porUf = lerJson(botao.dataset.processosPorUf, {});
-                atual = { id: botao.dataset.estadosOab, sugeridos: lerJson(botao.dataset.sugeridos, []) };
+        var aviso = $('aviso-historico-oab');
+        var botoes = Array.prototype.slice.call(document.querySelectorAll('[data-estados-oab]'));
 
-                cards.forEach(function (c) {
-                    marcar(c, estados.indexOf(c.dataset.ufCard) !== -1);
-                    c.classList.toggle('oab-uf--sugerido', atual.sugeridos.indexOf(c.dataset.ufCard) !== -1);
-                });
-                contagens.forEach(function (c) {
-                    var n = porUf[c.dataset.processosUf] || 0;
-                    c.textContent = n ? n + (n === 1 ? ' processo' : ' processos') : '';
-                });
-                if (titulo) titulo.textContent = 'OAB ' + (botao.dataset.rotulo || '');
-                atualizarContador();
-                if (typeof window.modalPainel === 'function') window.modalPainel('modal-estados-oab', true);
-            });
+        botoes.forEach(function (botao) {
+            botao.addEventListener('click', function () { abrirModalDe(botao); });
         });
+
+        function abrirModalDe(botao) {
+            var estados = lerJson(botao.dataset.estados, []);
+            var porUf = lerJson(botao.dataset.processosPorUf, {});
+            atual = { id: botao.dataset.estadosOab, sugeridos: lerJson(botao.dataset.sugeridos, []) };
+
+            cards.forEach(function (c) {
+                marcar(c, estados.indexOf(c.dataset.ufCard) !== -1);
+                c.classList.toggle('oab-uf--sugerido', atual.sugeridos.indexOf(c.dataset.ufCard) !== -1);
+            });
+            contagens.forEach(function (c) {
+                var n = porUf[c.dataset.processosUf] || 0;
+                c.textContent = n ? n + (n === 1 ? ' processo' : ' processos') : '';
+            });
+            if (titulo) titulo.textContent = 'OAB ' + (botao.dataset.rotulo || '');
+            // Histórico ainda carregando = ainda não há sugestão; dizer isso evita o modal parecer vazio.
+            if (aviso) aviso.hidden = botao.dataset.historico !== 'carregando';
+            atualizarContador();
+            if (typeof window.modalPainel === 'function') window.modalPainel('modal-estados-oab', true);
+        }
+
+        // `?estados=ID`: acabou de cadastrar (aqui ou pelo "Buscar processos") — abre o modal da OAB nova.
+        var pedida = ((window.location && window.location.search) || '').match(/[?&]estados=(\d+)/);
+        if (pedida) {
+            var alvo = botoes.filter(function (b) { return b.dataset.estadosOab === pedida[1]; })[0];
+            if (alvo) abrirModalDe(alvo);
+        }
 
         var sugeridos = $('btn-sugeridos-estados-oab');
         if (sugeridos) sugeridos.addEventListener('click', function () {

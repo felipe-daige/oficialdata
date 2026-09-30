@@ -20,30 +20,31 @@ function el(id = '', dataset = {}) {
     };
 }
 
-function tela() {
-    const ids = new Map(), fetches = [];
+function tela(opcoes = {}) {
+    const ids = new Map(), fetches = [], navegacoes = [], paineis = [];
     ['oab-nova', 'oab-erro', 'modal-estados-oab', 'titulo-estados-oab', 'contador-estados-oab',
-        'btn-salvar-estados-oab', 'btn-sugeridos-estados-oab', 'btn-completos-estados-oab', 'btn-limpar-estados-oab']
+        'btn-salvar-estados-oab', 'btn-sugeridos-estados-oab', 'btn-completos-estados-oab', 'btn-limpar-estados-oab',
+        'aviso-historico-oab']
         .forEach((i) => ids.set(i, el(i)));
     const cards = ['SP', 'MG', 'BA', 'RJ'].map((uf) => el('card-' + uf, { ufCard: uf, nivel: uf === 'BA' ? 'intimacoes' : 'completa' }));
     const contagens = cards.map((c) => el('n-' + c.dataset.ufCard, { processosUf: c.dataset.ufCard }));
-    const abrir = el('abrir-7', { estadosOab: '7', rotulo: 'SP 117.177', estados: '["SP"]', sugeridos: '["SP","MG"]', processosPorUf: '{"MG":1}' });
+    const abrir = el('abrir-7', { estadosOab: '7', rotulo: 'SP 117.177', estados: '["SP"]', sugeridos: '["SP","MG"]', processosPorUf: '{"MG":1}', historico: opcoes.historico || 'carregado' });
     ids.get('modal-estados-oab').querySelectorAll = (s) => s === '[data-uf-card]' ? cards : s === '[data-processos-uf]' ? contagens : [];
     const ctx = {
-        window: { modalPainel() {} },
+        window: { modalPainel(id, on) { paineis.push([id, on]); }, navigateTo(u) { navegacoes.push(u); }, location: { search: opcoes.search || '' } },
         document: {
             getElementById: (i) => ids.get(i) || null,
             querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : [],
             querySelector: () => ({ content: 'tok' }),
         },
-        fetch: async (url, opts) => { fetches.push([url, opts]); return { ok: true, json: async () => ({ ok: true }) }; },
+        fetch: async (url, opts) => { fetches.push([url, opts]); return { ok: true, json: async () => ({ ok: true, id: 9 }) }; },
         JSON, Promise,
     };
     ctx.window.document = ctx.document;
     vm.runInNewContext(codigo, ctx);
     ctx.window.iniciarTelaOab();
     const sel = () => cards.filter((c) => c.getAttribute('aria-checked') === 'true').map((c) => c.dataset.ufCard);
-    return { w: ctx.window, ids, cards, contagens, abrir, fetches, sel };
+    return { w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis };
 }
 
 test('máscara: UF em maiúscula na frente e número com ponto de milhar', () => {
@@ -101,4 +102,27 @@ test('salvar manda os estados escolhidos para a OAB certa', async () => {
     assert.equal(url, '/app/oab/7/estados');
     assert.equal(opts.method, 'PATCH');
     assert.deepEqual(JSON.parse(opts.body), { estados: ['SP', 'MG'] });
+});
+
+test('adicionar leva à tela já com o modal de estados da OAB nova', async () => {
+    const t = tela();
+    t.ids.get('oab-nova').value = 'MS 9.223';
+    await t.w.oabAdicionar();
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(t.navegacoes, ['/app/oab?estados=9']);
+});
+
+test('?estados=ID abre o modal daquela OAB ao carregar a tela', () => {
+    const t = tela({ search: '?estados=7' });
+    assert.deepEqual(t.paineis.at(-1), ['modal-estados-oab', true]);
+    assert.match(t.ids.get('titulo-estados-oab').textContent, /SP 117\.177/);
+});
+
+test('com o histórico ainda carregando, o modal avisa que as sugestões vêm em instantes', () => {
+    const t = tela({ historico: 'carregando' });
+    t.abrir.listeners.click();
+    assert.equal(t.ids.get('aviso-historico-oab').hidden, false);
+    const t2 = tela();
+    t2.abrir.listeners.click();
+    assert.equal(t2.ids.get('aviso-historico-oab').hidden, true);
 });
