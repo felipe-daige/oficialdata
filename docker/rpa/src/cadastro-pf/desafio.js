@@ -113,8 +113,10 @@ export const resolverDesafioNaAba = async (page) => {
   for (let rodada = 1; rodada <= MAXIMO_RODADAS_DESAFIO * 2; rodada++) {
     const desafio = await lerDesafio(page);
 
-    if (desafio.pronto && desafio.token) {
-      return desafio.token;
+    // `pronto` é terminal mesmo sem token no objeto: o widget pode ter liberado e a leitura pegou o
+    // fecho (`navegando`). Ler o textarea evita cair no classificador com `grade` indefinida.
+    if (desafio.pronto) {
+      return desafio.token || (await tokenDaAba(page)) || null;
     }
 
     const solucao = await resolver2Captcha({
@@ -141,8 +143,8 @@ export const resolverDesafioNaAba = async (page) => {
 
     const resposta = await responderDesafio(page, cliques);
 
-    if (resposta.pronto && resposta.token) {
-      return resposta.token;
+    if (resposta.pronto) {
+      return resposta.token || (await tokenDaAba(page)) || null;
     }
     // trocou/recusado/sumiu: segue para a próxima rodada; o teto do for encerra.
   }

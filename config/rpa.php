@@ -684,7 +684,10 @@ return [
     'cadastro_pf' => [
         // Situação cadastral de CPF direto na Receita. One-shot: um Chrome honesto por consulta,
         // hCaptcha resolvido na própria aba (2Captcha só classifica os ladrilhos). Sem fallback pago.
-        'timeout' => (int) env('RPA_CADASTRO_PF_TIMEOUT', 120),
+        // 180s (não 120): uma rodada de grade já leva ~90-120s (ler + classificar + responder), e o
+        // timeout do HTTP cortaria o nó no meio de um captcha de 2 rodadas → 'retry' eterno. Ajustar
+        // pelo que o smoke medir.
+        'timeout' => (int) env('RPA_CADASTRO_PF_TIMEOUT', 180),
 
         // Nó próprio (`rpa-cadastro-pf` no compose) — mesmo motivo do CJF/CRF. Vazio (default) = cai
         // no `base_url` normal, que não tem a rota → indisponível sem cobrar até o nó subir.

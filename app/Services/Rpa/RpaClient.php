@@ -318,7 +318,7 @@ class RpaClient
         return $this->chamar('post', '/cadastro-pf/consultar', [
             'cpf' => preg_replace('/\D/', '', $cpf),
             'nascimento' => preg_replace('/\D/', '', $nascimento),
-        ], (int) config('rpa.cadastro_pf.timeout', 120));
+        ], (int) config('rpa.cadastro_pf.timeout', 180));
     }
 
     /**

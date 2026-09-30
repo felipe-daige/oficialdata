@@ -89,7 +89,7 @@ inerte sem elas):
 
 ```
 RPA_CADASTRO_PF_BASE_URL=http://rpa-cadastro-pf:3000   # vazio = cai no base_url normal, indisponível sem cobrar
-RPA_CADASTRO_PF_TIMEOUT=120
+RPA_CADASTRO_PF_TIMEOUT=180
 CONSULTAS_CADASTRO_PF_PROVIDER=infosimples             # vira rpa_cadastro_pf SÓ depois do smoke aprovar
 TWOCAPTCHA_KEY=...                                     # já existe no nó de captcha
 ```
