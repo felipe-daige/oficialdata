@@ -433,3 +433,22 @@ it('débitos do imóvel no DUC mandam o SQL no corpo', function () {
         && str_ends_with($req->url(), '/duc/imovel/debitos')
         && $req['sql'] === '00904701662');
 });
+
+it('posta CPF e nascimento (só dígitos) na rota do nó de cadastro_pf', function () {
+    Http::fake(['rpa:3000/cadastro-pf/consultar' => Http::response(['estado' => 'SUCESSO', 'situacao' => 'REGULAR'])]);
+
+    $r = app(RpaClient::class)->cadastroPfConsultar('733.123.456-78', '22/06/1968');
+
+    expect($r['estado'])->toBe('SUCESSO');
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/cadastro-pf/consultar')
+        && $req['cpf'] === '73312345678' && $req['nascimento'] === '22061968');
+});
+
+it('roteia /cadastro-pf/ para o nó próprio quando configurado', function () {
+    config()->set('rpa.cadastro_pf.base_url', 'http://rpa-cadastro-pf:3000');
+    Http::fake(['rpa-cadastro-pf:3000/*' => Http::response(['estado' => 'NAVEGADOR'])]);
+
+    app(RpaClient::class)->cadastroPfConsultar('73312345678', '22061968');
+
+    Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa-cadastro-pf:3000/'));
+});

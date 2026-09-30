@@ -681,6 +681,16 @@ return [
         'base_url' => env('RPA_CRF_FGTS_BASE_URL', 'http://rpa-crf:3000'),
     ],
 
+    'cadastro_pf' => [
+        // Situação cadastral de CPF direto na Receita. One-shot: um Chrome honesto por consulta,
+        // hCaptcha resolvido na própria aba (2Captcha só classifica os ladrilhos). Sem fallback pago.
+        'timeout' => (int) env('RPA_CADASTRO_PF_TIMEOUT', 120),
+
+        // Nó próprio (`rpa-cadastro-pf` no compose) — mesmo motivo do CJF/CRF. Vazio (default) = cai
+        // no `base_url` normal, que não tem a rota → indisponível sem cobrar até o nó subir.
+        'base_url' => env('RPA_CADASTRO_PF_BASE_URL', ''),
+    ],
+
     'mpf' => [
         // Certidão Negativa do MPF. Um Chrome honesto por pedido, só para ganhar o token do
         // Turnstile; emitir + baixar o PDF são HTTP. Medido em 2026-09-28: ~8,5 s de ponta a ponta.
@@ -689,6 +699,17 @@ return [
         // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/mpf/`) — não precisa de nó próprio:
         // não usa proxy nem sessão. Vazio = cai no `base_url` normal.
         'base_url' => env('RPA_MPF_BASE_URL', 'http://rpa-cjf:3000'),
+    ],
+
+    'ceat' => [
+        // CEAT "física" pelo navegador (TRT5, 7, 11, 18) — `POST /ceat/emitir`. Medido em
+        // 2026-09-29: TRT7 3–19 s; TRT18 27–55 s (dois graus); TRT11 50–95 s; TRT5 130–150 s (AWS
+        // WAF com voucher), e a volta que morre no desafio repete com outro IP — daí o teto alto.
+        'timeout' => (int) env('RPA_CEAT_TIMEOUT', 600),
+
+        // Nó PRÓPRIO (`rpa-ceat` no compose): proxy residencial + 2Captcha por env, uma fila por
+        // TRT. Vazio = cai no `base_url` normal (que NÃO tem a rota).
+        'base_url' => env('RPA_CEAT_BASE_URL', 'http://rpa-ceat:3000'),
     ],
 
     'trf3' => [
@@ -707,16 +728,5 @@ return [
 
         // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/trf6/`). Vazio = `base_url` normal.
         'base_url' => env('RPA_TRF6_BASE_URL', 'http://rpa-cjf:3000'),
-    ],
-
-    'ceat' => [
-        // CEAT "física" pelo navegador (TRT5, 7, 11, 18) — `POST /ceat/emitir`. Medido em
-        // 2026-09-29: TRT7 3–19 s; TRT18 27–55 s (dois graus); TRT11 50–95 s; TRT5 130–150 s (AWS
-        // WAF com voucher), e a volta que morre no desafio repete com outro IP — daí o teto alto.
-        'timeout' => (int) env('RPA_CEAT_TIMEOUT', 600),
-
-        // Nó PRÓPRIO (`rpa-ceat` no compose): proxy residencial + 2Captcha por env, uma fila por
-        // TRT. Vazio = cai no `base_url` normal (que NÃO tem a rota).
-        'base_url' => env('RPA_CEAT_BASE_URL', 'http://rpa-ceat:3000'),
     ],
 ];

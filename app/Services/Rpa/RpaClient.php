@@ -309,6 +309,19 @@ class RpaClient
     }
 
     /**
+     * Situação cadastral de CPF direto na Receita, pelo nó `rpa-cadastro-pf`. One-shot: uma chamada
+     * abre o navegador, resolve o hCaptcha na aba e lê o resultado. Devolve
+     * `{estado, situacao?, nome?, cpf?, data_nascimento?, data_inscricao?, ano_obito?, codigo_controle?, arquivo?, codigo?, mensagem?}`.
+     */
+    public function cadastroPfConsultar(string $cpf, string $nascimento): array
+    {
+        return $this->chamar('post', '/cadastro-pf/consultar', [
+            'cpf' => preg_replace('/\D/', '', $cpf),
+            'nascimento' => preg_replace('/\D/', '', $nascimento),
+        ], (int) config('rpa.cadastro_pf.timeout', 120));
+    }
+
+    /**
      * Certidão Unificada da Justiça Federal (CJF), cível ou criminal — sem login, sem captcha pago.
      *
      * O `email` é o endereço DE SISTEMA do pedido (`EmailPedidoCertidao::gerar()`), nunca o do
@@ -366,6 +379,23 @@ class RpaClient
         return $this->chamar('post', '/mpf/certidao', [
             'documento' => $documento,
         ], (int) config('rpa.mpf.timeout', 90));
+    }
+
+    /**
+     * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
+     * conta) só o TRT18 exige, e ele NUNCA é inventado.
+     *
+     * Devolve `{estado, trt, arquivo, texto, ms, vouchers, tentativas}` ou `{estado: SUCESSO,
+     * documento_recusado: true, mensagem}`. Quem lê o veredito é `CeatRpaDocumento`.
+     */
+    public function ceatEmitir(int $trt, string $documento, ?string $requerenteNome = null, ?string $requerenteCpf = null): array
+    {
+        return $this->chamar('post', '/ceat/emitir', array_filter([
+            'trt' => $trt,
+            'documento' => $documento,
+            'requerente_nome' => $requerenteNome,
+            'requerente_cpf' => $requerenteCpf,
+        ], fn ($v) => $v !== null && $v !== ''), (int) config('rpa.ceat.timeout', 600));
     }
 
     /**
@@ -432,23 +462,6 @@ class RpaClient
             'documento' => $documento,
             'pedidos' => array_values(array_map(fn (array $p) => array_filter($p), $pedidos)),
         ], (int) config('rpa.trf6.timeout', 120));
-    }
-
-    /**
-     * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
-     * conta) só o TRT18 exige, e ele NUNCA é inventado.
-     *
-     * Devolve `{estado, trt, arquivo, texto, ms, vouchers, tentativas}` ou `{estado: SUCESSO,
-     * documento_recusado: true, mensagem}`. Quem lê o veredito é `CeatRpaDocumento`.
-     */
-    public function ceatEmitir(int $trt, string $documento, ?string $requerenteNome = null, ?string $requerenteCpf = null): array
-    {
-        return $this->chamar('post', '/ceat/emitir', array_filter([
-            'trt' => $trt,
-            'documento' => $documento,
-            'requerente_nome' => $requerenteNome,
-            'requerente_cpf' => $requerenteCpf,
-        ], fn ($v) => $v !== null && $v !== ''), (int) config('rpa.ceat.timeout', 600));
     }
 
     /**
@@ -1021,6 +1034,16 @@ class RpaClient
 
         if (str_starts_with($rota, '/cnd-federal/')) {
             $proprio = (string) config('rpa.cnd_federal.base_url', '');
+
+            if ($proprio !== '') {
+                return $proprio;
+            }
+        }
+
+        // Situação cadastral de CPF: nó próprio (`rpa-cadastro-pf`), mesmo motivo do CJF/CRF.
+        // Vazio = cai no `base_url` normal (que não tem a rota → indisponível, sem cobrar).
+        if (str_starts_with($rota, '/cadastro-pf/')) {
+            $proprio = (string) config('rpa.cadastro_pf.base_url', '');
 
             if ($proprio !== '') {
                 return $proprio;
