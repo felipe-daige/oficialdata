@@ -134,10 +134,108 @@ HTTP direto com o proxy BR (é JSON, não precisa de navegador — decidir na im
 prazo** (medido: 2 de 3 traziam). Quando não houver, gravar a data de disponibilização e NÃO
 inventar o prazo — prazo errado é pior que prazo ausente.
 
-### F3 — monitoramento por OAB (produto novo)
-Assinatura de uma OAB, varredura diária por `dataDisponibilizacao`, alerta com as intimações do dia.
-Não existe hoje: o monitoramento é por processo (`Processo`) e por parte (`VigilanciaParte`).
-Precisa de modelo próprio, tela e cobrança.
+### F3 — monitoramento por OAB (produto novo) — SPEC em revisão (2026-09-29)
+
+> Desenho acordado com o Felipe em 2026-09-29. **Não construído.** Números na §Acervo por OAB e na
+> §Medições para o F3, logo abaixo.
+
+#### A promessa (e o que ela NÃO é)
+
+**"Nenhuma intimação perdida":** toda comunicação publicada no DJEN para as OABs do escritório, em
+qualquer tribunal, no mesmo dia. **Não** é "todos os seus processos": pela OAB isso é impossível de
+garantir (tribunal sem busca por OAB, teto de 1.000, procurador de PJ fora da lista, processo parado
+que nunca publica). O card do plano e a tela dizem isso; é também a proteção do CDC.
+
+#### Onde fica em relação ao que já existe — duas camadas, uma tela
+
+| | OAB (novo) | Monitoramento processual (existe) |
+|---|---|---|
+| vigia | o ADVOGADO | UM processo escolhido |
+| entrega | carteira (lista) + intimações publicadas do dia | TODA movimentação, inclusive não publicada |
+| custo nosso | ~R$ 0 (DJEN grátis; busca no tribunal R$ 0 no e-SAJ, R$ 0,01 no eproc) | por verificação |
+| no plano | **ilimitado** em intimações; teto de **OABs** | **cota** de processos |
+
+A carteira da OAB é de onde o cliente escolhe o que acompanhar por completo: o botão "Acompanhar
+completo" num processo da carteira liga o monitoramento de sempre (`processos.monitorado`),
+consumindo a cota. Uma camada alimenta a outra; não competem.
+
+#### Fluxo
+
+1. **Cadastro:** o cliente informa número + UF (`App\Support\Oab` aceita qualquer grafia). Pode
+   cadastrar várias — a equipe do escritório e as inscrições suplementares do mesmo advogado.
+   Mostramos o NOME do titular que o DJEN devolve, para o cliente confirmar que é a OAB certa.
+2. **Backfill do DJEN** (fila, minutos a ~1 h numa OAB grande): histórico inteiro da OAB, consultado
+   **com o prefixo da UF** (`numeroOab=SP117177`, superconjunto medido). Cada processo com
+   comunicação entra na carteira (origem `djen`).
+3. **Estados sugeridos pelos dados:** "encontramos intimações suas também em PR, MG, RJ" —
+   pré-marcados, e o cliente adiciona outros à mão. A UF da OAB vem marcada sempre.
+4. **Busca por OAB nos tribunais dos estados marcados**, onde `aceitaBuscaPorOab()` for verdadeiro:
+   só a RELAÇÃO (sem abrir ficha), processo entra na carteira com origem `tribunal`. Onde não houver,
+   a tela diz "neste tribunal, só processos com intimação".
+5. **Todo dia:** varredura do DJEN por OAB na janela do dia anterior + hoje, país inteiro, SEMPRE —
+   independente dos estados marcados. Comunicação nova = alerta + processo entra/atualiza na carteira.
+6. **Toda semana:** (a) reconciliação de cancelados — rever os últimos 30 dias e marcar
+   `status=C`/`motivo_cancelamento` (medido: 60 numa OAB); (b) rebusca da relação nos tribunais
+   marcados, para achar processo novo que ainda não publicou.
+
+#### Tela (dentro de DIREITO › Monitoramento processual)
+
+- **Minhas OABs:** lista com titular, UF, estados varridos, última varredura, contagem de
+  intimações da semana; botão adicionar/remover.
+- **Intimações:** feed por data (hoje, ontem, semana), com tribunal, órgão, tipo, processo, trecho do
+  texto e link oficial. Cancelada aparece riscada com o motivo. Prazo: "a conferir" até existir o
+  calendário forense (F2); nunca inventar vencimento.
+- **Carteira:** processos da OAB com origem (`DJEN`/`tribunal`/`ambos`), data da última intimação e
+  botão "Acompanhar completo". Filtro por tribunal e "sem intimação há 6 meses" (os parados).
+- **Cobertura por tribunal** (chips): ✅ carteira completa pela busca · ⚠️ só com intimação · ❌ fora
+  do DJEN (STF). Lida da mesma lista de `aceitaBuscaPorOab()`, nunca de texto à mão.
+
+#### Dados
+
+🔴 **Regra do projeto: NUNCA migration nova** — as tabelas entram editando uma migration existente,
+com o delta aplicado à mão em produção e registrado em `docs/plataforma/schema.md` no mesmo commit.
+
+- `oabs_monitoradas` — `account` dona, `numero`, `uf` (único por conta), `titular_nome`,
+  `estados` (jsonb de UFs), `status`, `backfill_concluido_em`, `ultima_varredura_em`.
+- `oab_processos` — pivô OAB × `processos` com `origem` e `primeira_vez_em` (um processo pode ser de
+  duas OABs do mesmo escritório). O processo nasce em `processos` com `monitorado = false`.
+- `djen_comunicacoes` — `id` do DJEN (único: é a chave da reconciliação), `processo_id`,
+  `data_disponibilizacao`, `tipo`, `orgao`, `texto` limpo (strip HTML + decode + teto de tamanho —
+  medido: 52% vem com HTML, um com 211 mil chars), `link`, `status`, `cancelada_em`, `motivo`.
+  Projeta uma `processo_movimentacoes` por comunicação (F4 de graça: a trilha e a linha do tempo
+  passam a ter o teor).
+
+#### Cobrança e plano
+
+Intimações ilimitadas; teto de OABs por plano (número vem do redesenho dos planos, não daqui). Busca
+nos tribunais incluída (custo medido ~R$ 0). "Acompanhar completo" consome a cota do monitoramento
+processual existente.
+
+#### Capacidade
+
+`x-ratelimit-limit: 20` por janela; consulta diária leve (1 página na maioria das OABs) responde em
+3–7 s. 1.000 OABs ≈ 1.000 requisições/dia — cabe, com fila e respiro. Backfill é o caro: OAB com
+`count` ≥ 10.000 (satura) exige fatiar por janela de data.
+
+#### Em aberto (decisão do dono)
+
+1. **OAB de terceiro:** o DJEN é público, mas monitorar a OAB de outro advogado (concorrente) é uso
+   que talvez não queiramos vender. Opções: aceitar livremente · exigir declaração "sou o titular ou
+   da equipe" · conferir o nome do titular contra a conta.
+2. **Teto de OABs por plano** (vem do redesenho dos planos).
+
+#### Medições para o F3 (2026-09-29)
+
+- **Soma das fontes no TJSP** (3 OABs SP): o DJEN sozinho acha **78–82%** da carteira conhecida; a
+  busca no e-SAJ sozinha, **30–43%**; o que só o e-SAJ traz (63–96 por OAB) é quase todo parado
+  (amostra: 17 de 18 Suspenso/Extinto). Fora do TJSP, só o DJEN enxerga: 20 a 185 processos por OAB,
+  em 7 a 13 tribunais (TRT2, TRF3, STJ…). Entre 63% e 65% dos processos do DJEN tiveram intimação nos
+  últimos 6 meses.
+- **OAB de outro estado é aceita pelo e-SAJ:** TJAL 4/4, TJSP 2/2, TJCE 2/4, TJAC 1/4 devolveram
+  processos. Mas o processo da intimação muitas vezes NÃO está lá porque o tribunal já abre processo
+  novo em outro sistema — TJCE `3…-2026`, TJAC `50…-2026`, TJSP `4…` (eproc). 🔴 **TJCE e TJAC estão
+  migrando para fora do e-SAJ**: a busca por OAB neles cobre o acervo antigo; o novo só vem pelo DJEN
+  até plugarmos o sistema novo. (Conferida só a 1ª página da relação.)
 
 ### F4 — teor por DJEN nos processos já monitorados
 Casar `numeroProcesso` com os processos na carteira e enriquecer a movimentação com o texto integral.
