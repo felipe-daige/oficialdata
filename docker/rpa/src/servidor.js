@@ -6,6 +6,7 @@ import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
+import { consultarCadastroPf } from './cadastro-pf/consulta.js';
 import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
 import { emitirCndFederal } from './cnd-federal/emissao.js';
@@ -195,6 +196,7 @@ const rotas = {
   // propósito: um IP estático compartilhado com rajada é o jeito mais rápido de queimá-lo na
   // ShieldSquare. 10–18 s medidos por consulta.
   'POST /crf-fgts/consultar': async (corpo) => emFila('crf-fgts', 'crf-fgts-consultar', () => consultarCrf(corpo)),
+  'POST /cadastro-pf/consultar': async (corpo) => emFila('cadastro-pf', 'cadastro-pf-consultar', () => consultarCadastroPf(corpo)),
 
   // Login gov.br exclusivamente humano; manutenção HTTP com trava própria por tribunal.
   'POST /tjsp-eproc/sessao/importar': async (corpo) => eprocImportarSessao(corpo),
