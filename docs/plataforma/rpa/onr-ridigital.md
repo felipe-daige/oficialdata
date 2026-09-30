@@ -477,6 +477,23 @@ vazio. Um cartório `indisponivel:true` que devolve zero NÃO é "nada consta": 
 
 ## 2.6 🔴 A conta PJ existe — e o runbook da virada (2026-09-12)
 
+> 🔴 **Virada EMERGENCIAL em 2026-09-30, fora deste runbook — SÓ no lado InfoSimples.** A matrícula
+> de Piraju/SP (emolumento R$ 23,08) foi recusada pelo `CaixaOnr` com a conta do Rigonati em
+> R$ 20,46 derivados. A PJ entra por **e-mail + senha no `saec`** (sem certificado, sem cifra —
+> `info-conta` `200`, R$ 100,00; ver `smokes.md` de 2026-09-30), então a virada foi só trocar
+> `CONSULTAS_REGISTRADORES_LOGIN/SENHA` pelos da PJ; os antigos ficaram em `*_RIGONATI` no `.env`.
+> Estado dividido **de propósito**, até o robô próprio de matrícula/certidão existir:
+>
+> | Caminho | Conta |
+> |---|---|
+> | `registradores_matricula` / `registradores_certidao` (InfoSimples) | **oficial (PJ)** |
+> | `pesquisa_previa_bens` (`rpa-1`) | **Rigonati**, até o saldo dele não cobrir a próxima |
+>
+> 🔴 O `rpa-1` lê as mesmas chaves `CONSULTAS_REGISTRADORES_*` **só quando é recriado** — um
+> `docker compose up -d` que recrie o `rpa-1` vira o robô para a PJ também (e derruba as sessões
+> gov.br). ⚠️ O saldo derivado (`ridigital`) é UM só e passa a misturar as duas contas; o marco de
+> R$ 100,00 é da PJ, e a pesquisa prévia debitada nele sai, de fato, da conta do Rigonati.
+
 **São DUAS contas no RI Digital, e só uma está ligada.**
 
 | Conta | Entra por | Protocola? | Saldo em 2026-09-12 |
@@ -563,6 +580,16 @@ duas contas é emolumento saindo do caixa errado, e ninguém perceberia até a f
 
    🔴 O passo grátis existe porque o `608` é **ambíguo e faturado**: senha errada, `.pfx` de outra
    empresa, certificado vencido e `tipo_login` trocado devolvem todos o mesmo código pago.
+
+   🔴 **BLOQUEADO desde 2026-09-30 no lado InfoSimples.** O passo grátis passa (`.pfx` abre, CNPJ
+   certo, válido até 24/08/2027), mas a chamada paga com certificado volta `604` não faturado,
+   *"Não foi possível decriptar os parâmetros"*: `CredencialRegistradores` manda o `.pfx` em base64
+   cru, e a InfoSimples exige a cifra própria dela, que não está na doc pública. É o mesmo muro de
+   2026-08-28 (`docs/provedores/infosimples/README.md` §4.3). Virar as fontes `registradores/*` para
+   o certificado, como está, deixa todas em `604`. Antes disso é preciso o esquema de cifra do painel
+   ou a conta PJ por e-mail e senha — e esta **passou** em 2026-09-30: `info-conta` `200` no `saec`
+   (sem `tipo_login`), saldo R$ 100,00 (ver `smokes.md` do mesmo dia). O lado RPA (certificado no Chrome, sem InfoSimples) não
+   depende disto.
    Só então o lado RPA: `GET /saude` do container passa a devolver `credencial.modo = certificado` e
    `credencial.conta = cert-pj-a1`, e uma corrida de leitura (saldo) com
    `RPA_ONR_PERMITIR_PROTOCOLO=false` — olhando o comprovante `login-cert-resposta`.

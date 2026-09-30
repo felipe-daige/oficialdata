@@ -565,3 +565,35 @@ Conferência do lote #773 (matrícula 98244, 1º RI de Campo Grande/MS), cujo `m
 com corpo sem JSON (`code 0`, `billable: null`) depois de ~98 s. Pelo `consulta:reconciliar-cartorio
 --lote=773`: lista respondeu `200` e **nenhum protocolo casou** — nenhum emolumento saiu, o estorno
 de R$ 22,40 ao cliente estava correto. Preço cobrado pela lista foi R$ 0,15 (não os R$ 0,20 do doc).
+
+## 2026-09-30 · `registradores/info-conta` — conta PJ por e-mail/senha — `608` ×2, BILLABLE R$ 0,15 cada
+
+Primeiro teste da conta PJ da OficialData no RI Digital com **e-mail e senha** (chaves
+`CONSULTAS_REGISTRADORES_PJ_LOGIN/_SENHA` no `.env`, ainda não lidas pelo código). Params `email` +
+`senha`, montados à mão no tinker (não pelo `CredencialRegistradores`, que ainda aponta para a conta
+pessoal). Sem emolumento, sem protocolo.
+
+- `tipo_login` omitido (`saec`): `608` — *"Não foi possível realizar o login. Caso os dados informados
+  estejam corretos…"* (mensagem genérica).
+- `tipo_login=corporativo`: `608` — *"Seu usuário ou senha estão incorretos."* A mensagem mudou, então o
+  pedido chegou à checagem de credencial da área corporativa e foi recusado ali.
+
+🔴 **Causa real: senha errada por UM caractere.** A senha termina em ponto; o ponto foi lido como
+fim de frase na mensagem e gravado sem ele. Com a senha certa, 3ª chamada (`tipo_login` omitido =
+`saec`): **`200`**, R$ 0,15, `creditos: "R$ 100,00"`, `ecpf: "F."`. Ou seja: **conta PJ entra por
+e-mail+senha no `saec`**, e o `corporativo` NÃO é o dela (lá o `608` dizia "usuário ou senha
+incorretos" também por causa da senha — o teste não separa as duas coisas, mas o `saec` basta).
+A mensagem genérica do `saec` era a mesma de senha errada; não inferir "fluxo travado" dela.
+Total R$ 0,45.
+
+### 2026-09-30 · mesma conta PJ, agora por certificado A1 — `604`, NÃO faturado
+
+Com o e-CNPJ `63.112.970/0001-07` (`/var/www/segredos/ri-digital-ecnpj.pfx`, validado local e grátis
+por `consulta:validar-certificado-ridigital`, vence em 24/08/2027) em `pkcs12_cert` (base64 cru) +
+`pkcs12_pass`, `tipo_login` omitido: `604` · `billable: false` · *"Não foi possível decriptar os
+parâmetros. Reveja sua integração."* É o mesmo muro da §4.3 do README (2026-08-28): a InfoSimples
+exige a cifra própria dela, e o contrato não está na doc pública (conferido de novo em
+`infosimples.com/consultas/receita-federal-cte`). **Consequência para a virada da conta ONR:** o
+caminho por certificado de `CredencialRegistradores` (base64 cru) recebe `604` em toda chamada. A
+§2.6 de `docs/plataforma/rpa/onr-ridigital.md` não pode ser executada como está até alguém colar o
+esquema de cifra do painel. Custo R$ 0,00.
