@@ -342,6 +342,8 @@ tags: [backlog]
 
 ## A fazer
 
+- [ ] 2026-09-30 — **Escada de planos 2026-10** (R$ 47 · 99 · 247 · 899, cotas de consultas/certidões/processos com peso base R$ 0,10, prioritários diários, fila de varredura por tribunal). Spec local, fora do git: `docs/comercial/precos-planos/escada-2026-10.md`. Ordem: motor de franquia ✅ (9 tasks, 2026-09-30) → fila/prioritários → vitrine.
+
 | Task | Bloqueio / nota | Doc |
 |---|---|---|
 | Teste de gatilho do `ConsultaPendenteResolvida` | Único dos 21 e-mails ao usuário sem teste de gatilho, achado na auditoria de 2026-08-31. Dispara em `ReprocessarPendenciasCommand::notificar` (1 e-mail por usuário+lote quando uma fonte pendurada volta); exige montar `ConsultaLote` + `ConsultaResultado` + `ConsultaPendencia` | [plataforma/emails/disparos](plataforma/emails/disparos.md) |
