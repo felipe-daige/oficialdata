@@ -74,6 +74,10 @@ class ProviderResolver
             // gratuito, HTTP direto). Caminho próprio da `spu_dados_imoveis`, trocado por
             // `consultas.spu_dados_imoveis_provider`; sem fallback pago.
             'spu_cadastro' => app(\App\Services\Consultas\Providers\SpuCadastroProvider::class),
+            // Busca pública de marcas por titular do pePI (INPI) — a mesma página que a revenda
+            // raspa, com login anônimo e sem captcha. Caminho próprio da `inpi_marcas_titular`,
+            // trocado por `consultas.inpi_marcas_titular_provider`; sem fallback pago.
+            'inpi_pepi' => app(\App\Services\Consultas\Providers\InpiPepiProvider::class),
             // Consulta processual pública dos tribunais que rodam SAJ. Terceiro da mesma família
             // (público, gratuito, HTTP direto, sem RPA) — e o primeiro que SUBSTITUI uma fonte
             // paga: entrega os mesmos campos do endpoint da InfoSimples, mais o histórico inteiro

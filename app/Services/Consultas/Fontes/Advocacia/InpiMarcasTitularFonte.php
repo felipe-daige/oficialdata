@@ -2,10 +2,19 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 
-/** INPI — primeira página de marcas vinculadas ao titular CPF/CNPJ. */
-class InpiMarcasTitularFonte extends FonteListaInfoSimples
+/**
+ * INPI — primeira página de marcas vinculadas ao titular CPF/CNPJ.
+ *
+ * **Dois caminhos, trocados por env sem deploy** (`CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER`):
+ * - `infosimples` (default): a revenda, R$ 0,15 por chamada, com `site_receipt`.
+ * - `inpi_pepi`: a busca pública do pePI, R$ 0, mesmo envelope (`InpiPepiProvider`). Sem documento
+ *   da origem: o comprovante é o nosso (`FonteSemComprovanteDaOrigem`, inerte com a revenda).
+ *   Recon: docs/plataforma/rpa/inpi-marcas-titular.md.
+ */
+class InpiMarcasTitularFonte extends FonteListaInfoSimples implements FonteSemComprovanteDaOrigem
 {
     public function chave(): string
     {
@@ -17,9 +26,30 @@ class InpiMarcasTitularFonte extends FonteListaInfoSimples
         return 'inpi/marcas-titular';
     }
 
+    public function provider(): string
+    {
+        return (string) config('consultas.inpi_marcas_titular_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'inpi_pepi') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
+    }
+
+    public function colunasComprovante(): array
+    {
+        return [
+            'numero' => 'Processo',
+            'marca' => 'Marca',
+            'situacao' => 'Situação',
+            'classe' => 'Classe',
+            'titular' => 'Titular',
+        ];
     }
 
     public function aceitaPessoa(): array

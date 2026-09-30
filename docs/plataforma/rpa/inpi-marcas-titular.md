@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-30
 owner: OficialData
 tags: [inpi, marcas, recon, http-direto, dados-abertos, caminho-proprio]
@@ -20,10 +20,17 @@ Origem declarada pela InfoSimples: `busca.inpi.gov.br/pePI/jsp/marcas/Pesquisa_t
 | 2 | `POST /pePI/servlet/MarcasServletController` · `cpf_cgc_numINPI=<dígitos>` · `nomeTitular=` · `registerPerPage=20` · `Action=searchNome` · `precisao=aproximacao` · `tipoPesquisa=BY_CNPJ_NOME` | lista de **titulares** que casam ("Foram encontrados 2 registros"), cada um com link `?Action=searchMarca&tipoPesquisa=BY_CNPJ_NOME&pos=N`. 6,2 s |
 | 3 | `GET …?Action=searchMarca&tipoPesquisa=BY_CNPJ_NOME&pos=0` | "Foram encontrados 1022 processos… página 1 de 52", colunas **Número · Prioridade · Marca · Situação · Titular · Classe**. 0,76 s |
 
-As colunas são as mesmas do `processos[]` da revenda. ⚠️ O mesmo CNPJ pode ter **mais de um
-titular** (grafias: "PETROBRAS" e "PETROBRÁS") — a revenda escolhe um ou soma? A medir contra um
-retorno pago já arquivado antes de decidir; o `processos_total` do provider tem de somar os titulares
-ou declarar o corte. ISO-8859-1.
+As colunas são as mesmas do `processos[]` da revenda; `tipo` e `registro` são ícones, e o texto
+sai do `alt` ("Marca Mista", "Marca Registrada"). ISO-8859-1 limpo.
+
+🔴 **Vários titulares, uma lista.** O CNPJ da Petrobras abre dois titulares ("PETROBRAS" e
+"PETROBRÁS"), mas `pos=0` e `pos=1` devolvem a MESMA relação (1.022, mesmos números, mesma
+ordem). A lista é do documento; o `pos` só escolhe o rótulo. A 1ª versão do provider somava os dois
+e anunciou 2.044 — pego no smoke ao vivo, não no teste.
+
+Medido também: casamento **exato** (CNPJ com 12 ou 13 dígitos não acha nada, diferente do SIAM);
+sem titular = *"Nenhum Nome de Titular foi encontrado na sua pesquisa"*; página de 20, 40, 60, 80 ou
+100; paginação por sessão (`?Action=nextPageMarca&page=N`).
 
 ## Caminho B — dados abertos do INPI (base própria)
 
@@ -36,13 +43,21 @@ data_deposito, data_concessao, data_vigencia`. Classes em `MARCAS_CLASSIFICACOES
 `****999****` (só 3 dígitos do meio, 4.943). A base serve **só PJ**. Mesmo desenho da dívida
 ativa PGFN carregada no banco `rfb` (`PgfnDevedoresFonte`), com a mesma cautela de índice.
 
-## Recomendação
+## Como está construído (caminho A)
 
-Caminho A para PF e PJ agora (provider HTTP, `price = 0.0`, sem nó). Caminho B fica como
-evolução para PJ se o pePI der cadência/instabilidade — não construir os dois de uma vez.
+- `InpiPepiProvider` (`inpi_pepi`) + `PepiParser`; troca por
+  `CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER=inpi_pepi` (default `infosimples`). Chave e preço da fonte
+  não mudam. **Sem fallback pago.** Caminho B (dados abertos) não foi construído.
+- Envelope no formato da revenda: `processos` (1ª página, 20), `processos_total`, `pagina_atual`,
+  `total_paginas`, e `titulares` (os nomes). Sem titular = `code 612` → Negativa.
+- `price = 0.0`, `billable = false`, `origemRespondeu = true`. Titular listado cujos processos não
+  abrem = `retry`, nunca nada consta.
+- A fonte ganhou `FonteSemComprovanteDaOrigem`: comprovante nosso (tabela de processos + páginas da
+  origem com procedência); inerte com a revenda.
+- Ao vivo pelo `app-test`: Petrobras 1.022 em 5,7 s; CEF 1.540 em 7,2 s; sem titular em ~2 s.
+- Testes: `tests/Unit/Advocacia/InpiPepiProviderTest.php`, páginas reais em `tests/Fixtures/Inpi/`.
 
-## Em aberto
+## Falta
 
+- Virar a env em produção e conferir 1 lote real em `/app/admin/consultas`.
 - Termos de uso do pePI não lidos; limite de cadência não medido.
-- Resposta do pePI para documento sem marca (texto exato para mapear o `612`).
-- Paginação: a revenda aceita `pagina`; no pePI a navegação de páginas precisa ser mapeada.

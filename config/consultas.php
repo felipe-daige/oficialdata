@@ -1478,6 +1478,14 @@ return [
             'timeout' => (int) env('SPU_CADASTRO_TIMEOUT', 30),
         ],
 
+        // INPI — busca pública de marcas por titular do pePI, caminho próprio da
+        // `inpi_marcas_titular` (`InpiPepiProvider`). Login anônimo, sem captcha. Ver
+        // docs/plataforma/rpa/inpi-marcas-titular.md.
+        'inpi_pepi' => [
+            'base_url' => env('INPI_PEPI_BASE_URL', 'https://busca.inpi.gov.br/pePI'),
+            'timeout' => (int) env('INPI_PEPI_TIMEOUT', 40),
+        ],
+
         // CDT — Certidão de Débitos Tributários da SEFAZ-MG. Origem PÚBLICA e gratuita, mas atrás
         // de login por CERTIFICADO A1 no handshake TLS (mTLS). Não passa por provedor nenhum: os
         // dois caminhos pela InfoSimples estão fechados (`620` faturado no GOV.BR, `604` na cifra
@@ -1875,6 +1883,11 @@ return [
     // ASP público do SPUnet, R$ 0). Sem fallback pago: a origem fora do ar vira `retry` sem cobrar.
     // Ver docs/plataforma/rpa/spu-dados-imoveis.md. ENV: CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER.
     'spu_dados_imoveis_provider' => env('CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER', 'infosimples'),
+
+    // Troca da fonte `inpi_marcas_titular`: `infosimples` (default, a revenda) ou `inpi_pepi` (a
+    // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.
+    // ENV: CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER.
+    'inpi_marcas_titular_provider' => env('CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER', 'infosimples'),
 
     // Fallback para InfoSimples quando o provider nativo (CNJ) não consegue responder (fora do ar,
     // captcha ruim, etc.). `true` = tenta InfoSimples automaticamente; `false` = falha de
