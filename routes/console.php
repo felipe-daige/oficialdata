@@ -106,6 +106,11 @@ Schedule::command('monitoramento:digest')->dailyAt('18:00')->withoutOverlapping(
 // processos: cada vigilância é agendada para o dia dela, então o tick só pega o que venceu. O
 // comando sai cedo quando a feature está desligada — docs/verticais/advocacia/feats/vigilancia-da-parte.md
 Schedule::command('monitoramento:varrer-vigilancias')->hourly()->withoutOverlapping(90);
+// Monitoramento por OAB (DJEN) — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3.
+// A cada 2 h no horário comercial: o DJEN publica o dia ao longo da manhã e "no mesmo dia" é a
+// promessa. `--dias=30` no domingo é a reconciliação de cancelados (medido: 60 numa OAB só).
+Schedule::command('oab:varrer-djen')->cron('15 7-21/2 * * *')->withoutOverlapping(110);
+Schedule::command('oab:varrer-djen --dias=30')->weeklyOn(0, '03:30')->withoutOverlapping(180);
 // Extrato MENSAL da vigilância ("vigiamos X, nada novo"). Dia 1 às 09:00. Existe porque a
 // vigilância, funcionando bem, fica calada — e para quem paga, silêncio é indistinguível de
 // serviço parado. Mensal e não semanal de propósito: é prova de trabalho, não fila de trabalho, e
