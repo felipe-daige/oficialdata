@@ -13,7 +13,9 @@
      data-vinculos='@json(\App\Support\VinculoParticipante::opcoes())'
      data-vinculo-padrao="{{ \App\Support\VinculoParticipante::padrao() }}"
      data-finalidade-min="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"
-     data-grupos='@json($grupos)'>
+     data-grupos='@json($grupos)'
+     data-documento-inicial="{{ $documentoInicial ?? '' }}"
+     data-repasse="{{ $repasse ?? '' }}">
     <header class="ca-head">
         <div>
             {{-- Título só para leitor de tela: o texto visível ocupava o topo do celular dizendo o que a trilha já diz. --}}

@@ -30,6 +30,14 @@ class ConsultaAlvosController extends Controller
 
         $dados = [
             'limiteRelacao' => ConsultaPorAlvo::LIMITE_RELACAO,
+            // Vindos da tradução da tela antiga (ConsultaController::destinoNoFluxoPorAlvo):
+            // documento fora da carteira abre no campo de busca, e o resto da query (fonte, kit,
+            // campos do imóvel) segue no "Escolher fontes" para a etapa 2 pré-marcar.
+            'documentoInicial' => \App\Support\Documento::normalizar(is_string($request->query('documento')) ? $request->query('documento') : ''),
+            'repasse' => http_build_query(collect($request->query())
+                ->except(['documento', 'alvo', 'fluxo', 'clientes', 'participantes'])
+                ->filter(fn ($v) => is_string($v) && $v !== '')
+                ->all()),
             'grupos' => ParticipanteGrupo::where('user_id', Auth::id())
                 // Mesma contagem que a expansão do grupo devolve (getParticipantesGrupo só leva CNPJ).
                 // Alias próprio: o model tem accessor `participantes_count`, que sobrescreveria o

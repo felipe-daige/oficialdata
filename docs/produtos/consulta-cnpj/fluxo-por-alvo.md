@@ -61,10 +61,10 @@ na etapa 2, planilha `.xlsx` (o modo aparece como "em breve").
    `config:cache`** — sidebar e Ctrl+K voltam sozinhos para `/app/consultas`, sem deploy.
 3. ✅ **2026-09-30:** `/app/consultas` SEM parâmetro redireciona para `/app/consultas/alvos` (mesma
    flag; `fontesIndex`). Saíram `nova.blade.php` e `ConsultaController::index` (legado sem rota).
-4. Pendente (tarefa própria, com plano): migrar os ~15 atalhos que abrem a tela antiga já com alvo
-   (`?clientes=`, `?participantes=`, `?documento=`, `?fonte=` — ficha, minha empresa, nota EFD, bens,
-   investigação, painel) para o fluxo novo, e só então tirar o modo antigo de `fontes.blade.php` e
-   `consulta-fontes.js`, preservando a etapa 2 e o Contratar monitoramento (que usam os mesmos arquivos).
+4. ✅ **2026-09-30 — Fase A:** toda entrada na tela antiga (inclusive os ~15 atalhos com
+   `?clientes=`/`?documento=`/`?fonte=`) é traduzida para o fluxo novo num ponto só. Fase B (tirar
+   o código do modo antigo, depois de migrar o Contratar monitoramento) pendente. Detalhe:
+   [virada da tela antiga](virada-tela-antiga.md).
 
 ## Desenho
 

@@ -1083,6 +1083,70 @@ class ConsultaController extends Controller
     }
 
     /**
+     * Para onde vai uma entrada da tela antiga no fluxo por alvo.
+     *
+     * Alvos conhecidos (`?alvo=`, `?clientes=`, `?participantes=` e `?documento=` que está na
+     * carteira) vão direto para a etapa de fontes (`?fluxo=alvos&alvo=…`); sem alvo, para a etapa
+     * de alvos, com o documento solto no campo de busca. O resto da query (fonte, kit, campos do
+     * imóvel…) segue junto nos dois casos, porque é o `data-prefill` da etapa de fontes que o lê.
+     *
+     * 🔴 Ref de outra conta é DESCARTADA aqui (ids conferidos contra o dono): a tradução não pode
+     * virar porta para montar consulta sobre carteira alheia. `?clientes=`/`?participantes=` não
+     * eram lidos por ninguém desde a tela à la carte — os atalhos que os usavam abriam o catálogo
+     * vazio; com a tradução voltam a levar o alvo.
+     */
+    private function destinoNoFluxoPorAlvo(Request $request, \App\Models\User $user): string
+    {
+        $lista = function (string $chave) use ($request): array {
+            $bruto = $request->query($chave, '');
+
+            return collect(explode(',', is_string($bruto) ? $bruto : ''))
+                ->map(fn ($v) => trim((string) $v))->filter()->values()->all();
+        };
+        $ids = fn (array $valores) => collect($valores)->filter(fn ($v) => ctype_digit($v))->map(fn ($v) => (int) $v)->all();
+
+        $clientes = $ids($lista('clientes'));
+        $participantes = $ids($lista('participantes'));
+        foreach ($lista('alvo') as $ref) {
+            if (preg_match('/^(cliente|participante):(\d+)$/', $ref, $m)) {
+                $m[1] === 'cliente' ? $clientes[] = (int) $m[2] : $participantes[] = (int) $m[2];
+            }
+        }
+
+        $documentoSolto = null;
+        $docRaw = $request->query('documento', '');
+        $documento = Documento::normalizar(is_string($docRaw) ? $docRaw : '');
+        if (in_array(strlen($documento), [11, 14], true)) {
+            if ($p = Participante::where('user_id', $user->id)->where('documento', $documento)->value('id')) {
+                $participantes[] = (int) $p;
+            } elseif ($c = Cliente::where('user_id', $user->id)->whereRaw(Documento::sqlChave('documento').' = ?', [$documento])->value('id')) {
+                $clientes[] = (int) $c;
+            } else {
+                $documentoSolto = $documento;
+            }
+        }
+
+        $refs = collect()
+            ->merge(Cliente::where('user_id', $user->id)->whereIn('id', array_unique($clientes))->orderBy('id')->pluck('id')->map(fn ($id) => "cliente:{$id}"))
+            ->merge(Participante::where('user_id', $user->id)->whereIn('id', array_unique($participantes))->orderBy('id')->pluck('id')->map(fn ($id) => "participante:{$id}"))
+            ->take(\App\Support\ConsultaPorAlvo::LIMITE_RELACAO)
+            ->all();
+
+        $resto = collect($request->query())
+            ->except(['clientes', 'participantes', 'alvo', 'fluxo', 'documento'])
+            ->filter(fn ($v) => is_string($v) && $v !== '')
+            ->all();
+
+        if ($refs !== []) {
+            return '/app/consultas?'.http_build_query(['fluxo' => 'alvos', 'alvo' => implode(',', $refs)] + $resto);
+        }
+
+        $query = ($documentoSolto !== null ? ['documento' => $documentoSolto] : []) + $resto;
+
+        return '/app/consultas/alvos'.($query !== [] ? '?'.http_build_query($query) : '');
+    }
+
+    /**
      * Tela da consulta avulsa por fontes (à la carte, vertical advocacia): checkboxes por
      * fonte com preço unitário, picker de alvos e preço live. Acessível a qualquer persona
      * (empacotamento na sidebar, nunca gate duro).
@@ -1095,12 +1159,12 @@ class ConsultaController extends Controller
             return $this->redirectToLogin($request);
         }
 
-        // Virada da consulta pelo alvo (2026-09-30): a entrada "em branco" pelo catálogo saiu de
-        // cena — quem chega SEM parâmetro vai para a etapa de alvos. Com parâmetro (`?fluxo=alvos`,
-        // `?clientes=`, `?documento=`, `?fonte=`…) a tela segue respondendo: é a etapa 2 do fluxo
-        // novo e o destino dos atalhos que já trazem o alvo. docs/produtos/consulta-cnpj/fluxo-por-alvo.md
-        if (! $modoMonitoramento && $request->query() === [] && \App\Support\ConsultaPorAlvo::liberada()) {
-            return redirect('/app/consultas/alvos');
+        // Virada da consulta pelo alvo (2026-09-30): a tela antiga NÃO abre mais — toda entrada
+        // nela (menu, URL, os atalhos com `?clientes=`/`?documento=`/`?fonte=`…) é traduzida para
+        // o fluxo novo. Só o Contratar monitoramento continua neste layout. A flag desfaz.
+        // docs/produtos/consulta-cnpj/virada-tela-antiga.md
+        if (! $modoMonitoramento && $request->query('fluxo') !== 'alvos' && \App\Support\ConsultaPorAlvo::liberada()) {
+            return redirect($this->destinoNoFluxoPorAlvo($request, Auth::user()));
         }
 
         $user = Auth::user();

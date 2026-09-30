@@ -103,12 +103,11 @@ it('com a flag ligada, /app/consultas sem parametro vai para o fluxo por alvo', 
     $this->actingAs($dono)->get('/app/consultas')->assertRedirect('/app/consultas/alvos');
 });
 
-it('com parametro, o monitoramento e a flag desligada, /app/consultas continua respondendo', function () {
+it('fluxo=alvos, o monitoramento e a flag desligada, /app/consultas continua respondendo', function () {
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
     $this->actingAs($dono)->get('/app/consultas?fluxo=alvos')->assertOk();
-    $this->actingAs($dono)->get('/app/consultas?documento=11222333000181')->assertOk();
     $this->actingAs($dono)->get('/app/monitoramento/contratar')->assertOk();
 
     config(['consulta_alvo.publico' => false]);
@@ -118,4 +117,101 @@ it('com parametro, o monitoramento e a flag desligada, /app/consultas continua r
 it('a tela legada nova.blade e o ConsultaController::index nao existem mais', function () {
     expect(view()->exists('autenticado.consulta.nova'))->toBeFalse()
         ->and(method_exists(\App\Http\Controllers\Dashboard\ConsultaController::class, 'index'))->toBeFalse();
+});
+
+// ───────────────────────────────────────────── fase A: toda entrada antiga cai no fluxo por alvo
+
+function carteiraDaVirada(User $u): array
+{
+    $cli = \App\Models\Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Horizonte', 'documento' => '11222333000181']);
+    $par = \App\Models\Participante::forceCreate([
+        'user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => '44555666000181',
+        'razao_social' => 'Fornecedor Norte', 'tipo_documento' => 'PJ', 'origem_tipo' => 'MANUAL',
+    ]);
+
+    return [$cli, $par];
+}
+
+function destinoDe($resposta): array
+{
+    $url = parse_url($resposta->headers->get('Location'));
+    parse_str($url['query'] ?? '', $q);
+
+    return [$url['path'], $q];
+}
+
+it('?clientes= e ?participantes= viram alvos do fluxo novo, preservando a fonte', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+    [$cli, $par] = carteiraDaVirada($dono);
+
+    [$path, $q] = destinoDe($this->actingAs($dono)->get("/app/consultas?clientes={$cli->id}&participantes={$par->id}&fonte=cndt")->assertRedirect());
+
+    expect($path)->toBe('/app/consultas')
+        ->and($q['fluxo'])->toBe('alvos')
+        ->and(explode(',', $q['alvo']))->toBe(["cliente:{$cli->id}", "participante:{$par->id}"])
+        ->and($q['fonte'])->toBe('cndt')
+        ->and($q)->not->toHaveKeys(['clientes', 'participantes']);
+});
+
+it('?alvo= sem fluxo ganha fluxo=alvos e mantem os campos do imovel', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+    [$cli] = carteiraDaVirada($dono);
+
+    [, $q] = destinoDe($this->actingAs($dono)->get("/app/consultas?alvo=cliente:{$cli->id}&imovel_matricula=123&imovel_uf=SP")->assertRedirect());
+
+    expect($q)->toMatchArray(['fluxo' => 'alvos', 'alvo' => "cliente:{$cli->id}", 'imovel_matricula' => '123', 'imovel_uf' => 'SP']);
+});
+
+it('?documento= da carteira vira o alvo correspondente', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+    [, $par] = carteiraDaVirada($dono);
+
+    [$path, $q] = destinoDe($this->actingAs($dono)->get('/app/consultas?documento=44.555.666/0001-81&fonte=cnd_federal')->assertRedirect());
+
+    expect($path)->toBe('/app/consultas')
+        ->and($q)->toMatchArray(['fluxo' => 'alvos', 'alvo' => "participante:{$par->id}", 'fonte' => 'cnd_federal'])
+        ->and($q)->not->toHaveKey('documento');
+});
+
+it('?documento= fora da carteira abre a etapa de alvos com o documento e a fonte', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+
+    [$path, $q] = destinoDe($this->actingAs($dono)->get('/app/consultas?documento=99888777000166&fonte=cndt')->assertRedirect());
+
+    expect($path)->toBe('/app/consultas/alvos')
+        ->and($q)->toMatchArray(['documento' => '99888777000166', 'fonte' => 'cndt']);
+});
+
+it('so ?fonte= sem alvo abre a etapa de alvos levando a fonte', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+
+    [$path, $q] = destinoDe($this->actingAs($dono)->get('/app/consultas?fonte=cndt&kit=diligencia')->assertRedirect());
+
+    expect($path)->toBe('/app/consultas/alvos')->and($q)->toBe(['fonte' => 'cndt', 'kit' => 'diligencia']);
+});
+
+it('alvo de outra conta nao atravessa a traducao', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+    $outro = User::factory()->create();
+    [$alheio] = carteiraDaVirada($outro);
+
+    [$path, $q] = destinoDe($this->actingAs($dono)->get("/app/consultas?clientes={$alheio->id}")->assertRedirect());
+
+    expect($path)->toBe('/app/consultas/alvos')->and($q)->toBe([]);
+});
+
+it('a etapa de alvos repassa documento e fontes para a tela e para o Escolher fontes', function () {
+    $dono = User::factory()->create(['is_admin' => false]);
+    contaDoTourDe($dono);
+
+    $html = $this->actingAs($dono)->get('/app/consultas/alvos?documento=99888777000166&fonte=cndt&kit=diligencia')->assertOk()->getContent();
+
+    expect($html)->toContain('data-documento-inicial="99888777000166"')
+        ->toContain('data-repasse="fonte=cndt&amp;kit=diligencia"');
 });

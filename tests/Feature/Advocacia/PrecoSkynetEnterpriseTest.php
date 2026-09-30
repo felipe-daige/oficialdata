@@ -80,7 +80,7 @@ test('catálogo e views da Investigação mostram fontes próprias inclusas na a
         config()->set("telegram.skynet.comandos.{$comando}", true);
     }
 
-    $catalogoHtml = $this->actingAs($user)->get('/app/consultas')->assertOk()->getContent();
+    $catalogoHtml = $this->actingAs($user)->get('/app/consultas?fluxo=alvos')->assertOk()->getContent();
     expect($catalogoHtml)
         ->toContain(\App\Support\Dinheiro::brl(1))
         ->not->toContain('>Grátis<');

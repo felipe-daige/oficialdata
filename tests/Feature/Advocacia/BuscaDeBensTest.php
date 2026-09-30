@@ -1024,7 +1024,7 @@ it('a oferta do detalhe leva o codigo da parcela — sem ele a fonte reprova e n
 
     // E o painel precisa aceitar o param, senão ele morre no caminho.
     $this->actingAs($user)
-        ->get('/app/consultas?fonte=sigef_detalhes_parcela&documento='.$participante->documento.'&parcela_codigo='.$uuid)
+        ->followingRedirects()->get('/app/consultas?fonte=sigef_detalhes_parcela&documento='.$participante->documento.'&parcela_codigo='.$uuid)
         ->assertOk()
         ->assertSee($uuid, false);
 });
@@ -1096,7 +1096,7 @@ it('o detalhe da parcela grava o codigo do imovel no SNCR e e ele que abre o CCI
 
     // E o painel precisa aceitar os params, senão o prefill morre no caminho.
     $this->actingAs($user)
-        ->get('/app/consultas?fonte=sncr_ccir&documento='.$participante->documento
+        ->followingRedirects()->get('/app/consultas?fonte=sncr_ccir&documento='.$participante->documento
             .'&codigo_imovel=904.123.456.789-0&uf_sede=MG')
         ->assertOk()
         ->assertSee('904.123.456.789-0', false);
@@ -1300,7 +1300,7 @@ it('o painel de Consultas preserva as duas coberturas do ONR antes da compra', f
     $user = User::factory()->create(['is_admin' => true]);
     donoTeste($user->id);
 
-    $r = $this->actingAs($user)->get('/app/consultas');
+    $r = $this->actingAs($user)->get('/app/consultas?fluxo=alvos');
 
     $r->assertOk()
         ->assertSee('cobertura-previa-modal', false)
@@ -1318,7 +1318,7 @@ it('o checkout avisa que visualizacao e inteiro teor têm coberturas diferentes'
     $user = User::factory()->create(['is_admin' => true]);
     donoTeste($user->id);
 
-    $this->actingAs($user)->get('/app/consultas')
+    $this->actingAs($user)->get('/app/consultas?fluxo=alvos')
         ->assertOk()
         ->assertSee('<strong class="text-gray-800">Visualização</strong>', false)
         ->assertSee('<strong class="text-gray-800">certidão de inteiro teor</strong>', false)
@@ -1338,7 +1338,7 @@ it('o checkout abre o painel de estados da prévia e avisa que município não �
     $user = User::factory()->create(['is_admin' => true]);
     donoTeste($user->id);
 
-    $r = $this->actingAs($user)->get('/app/consultas');
+    $r = $this->actingAs($user)->get('/app/consultas?fluxo=alvos');
 
     $r->assertOk()
         ->assertSee('cobertura-previa-modal', false)
@@ -1356,7 +1356,7 @@ it('o painel da prévia mostra o emolumento por UF, e UF sem preço na origem n�
     // exibir "R$ 0,00" prometeria busca sem emolumento num estado que cobra.
     expect((float) config('rpa.onr.cobertura_por_uf.MA.valor'))->toBe(0.0);
 
-    $html = $this->actingAs($user)->get('/app/consultas')
+    $html = $this->actingAs($user)->get('/app/consultas?fluxo=alvos')
         ->assertOk()
         ->assertSee(\App\Support\Dinheiro::brl(config('rpa.onr.cobertura_por_uf.RJ.valor')), false)
         ->assertSee('preço a confirmar', false)
@@ -1568,7 +1568,7 @@ it('o painel de consultas aceita ?uf= e ja abre no estado escolhido no dossie', 
     // Sem este prefill, o dossiê recomendava "pesquisar em SP" e o checkout abria pedindo o estado
     // de novo — reescolher errado protocola a pesquisa na UF errada.
     $this->actingAs($user)
-        ->get('/app/consultas?fonte=pesquisa_previa_bens&documento=19131243000197&uf=SP')
+        ->followingRedirects()->get('/app/consultas?fonte=pesquisa_previa_bens&documento=19131243000197&uf=SP')
         ->assertOk()
         // `@json` num atributo de aspas simples sai como JSON cru, sem entidades.
         ->assertSee('"imovel":{"uf":"SP"}', false);

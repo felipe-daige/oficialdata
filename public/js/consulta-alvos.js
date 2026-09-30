@@ -228,6 +228,8 @@
             var refs = refsExpandidas();
             if (!refs.length || refs.length > LIMITE) return;
             var url = '/app/consultas?alvo=' + refs.join(',');
+            // Fontes/kit/imóvel que vieram de um atalho da tela antiga (data-repasse, do servidor).
+            if (raiz.dataset.repasse) url += '&' + raiz.dataset.repasse;
             if (typeof window.navigateTo === 'function') window.navigateTo(url); else window.location.href = url;
         }
 
@@ -939,6 +941,12 @@
         renderRelacao();
         carregarAtencao();
         carregarCarteira();
+        // Documento fora da carteira vindo de um atalho da tela antiga: já no campo, com a
+        // prévia da Receita (o mesmo caminho de quem digita — o evento dispara a busca).
+        if (raiz.dataset.documentoInicial && !campo.value) {
+            campo.value = raiz.dataset.documentoInicial;
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         // Contagem do segmento Participantes e nomes para a relação, sem esperar o clique.
         req('/app/consulta/nova/participantes?per_page=' + EXIBIR_CARTEIRA).then(function (j) {
             if (!j.success || participantesIniciais) return;
