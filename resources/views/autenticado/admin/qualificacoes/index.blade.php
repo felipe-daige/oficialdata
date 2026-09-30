@@ -30,15 +30,24 @@
             @php
                 $u = $q->user;
                 $r = (array) $q->respostas;
-                $rot = fn (string $campo, $valor) => $opcoes[$campo][$valor] ?? $valor;
+                // Resposta múltipla vira lista; envios antigos guardam string solta. Os dois leem igual.
+                $rot = fn (string $campo) => collect((array) ($r[$campo] ?? []))
+                    ->map(fn ($v) => $perguntas[$campo]['opcoes'][$v] ?? $v)->join(', ');
                 $fone = preg_replace('/\D/', '', (string) $u?->telefone);
                 $wa = $fone !== '' ? 'https://wa.me/55'.$fone.'?text='.rawurlencode('Olá, '.$u->name.'! Aqui é da OficialData, recebemos suas respostas sobre o bônus de saldo.') : null;
                 $dups = $duplicados($q);
-                $disp = collect($r['disponibilidade'] ?? [])->map(function ($s) use ($opcoes) {
+                // Envios anteriores a 2026-09-30: grade dia × turno, sem horário exato.
+                $dispLegado = collect($r['disponibilidade'] ?? [])->map(function ($s) use ($legado) {
                     [$d, $t] = explode('_', (string) $s, 2) + [1 => ''];
 
-                    return ($opcoes['dias'][$d] ?? $d).' '.mb_strtolower($opcoes['turnos'][$t] ?? $t);
+                    return ($legado['dias'][$d] ?? $d).' '.($legado['turnos'][$t] ?? $t);
                 })->join(', ');
+                $sugerida = isset($r['reuniao_sugerida'])
+                    ? \Carbon\CarbonImmutable::createFromFormat('Y-m-d H:i', $r['reuniao_sugerida'], \App\Support\HoraBr::FUSO)
+                    : null;
+                $valorReuniao = $q->reuniao_em
+                    ? \App\Support\HoraBr::de($q->reuniao_em, 'Y-m-d\\TH:i')
+                    : $sugerida?->format('Y-m-d\\TH:i');
                 $aberto = $q->status === 'respondido' || in_array($q->status, ['reuniao', 'whatsapp'], true);
             @endphp
             <div class="bg-white border border-gray-300 border-l-4 rounded mb-3 p-3" style="border-left-color: {{ $q->status === 'respondido' ? '#1d4ed8' : '#6b7280' }}">
@@ -46,25 +55,32 @@
                     <p class="text-sm font-semibold text-gray-900">#{{ $q->id }} · {{ $u?->name }} {{ $u?->sobrenome }} · {{ $u?->empresa }}</p>
                     <span class="px-2 py-0.5 rounded text-xs font-semibold text-white" style="background-color:#374151">{{ $q->status }}</span>
                 </div>
-                <p class="text-sm text-gray-600">{{ $u?->email }} · {{ $u?->telefone }} · {{ \App\Support\HoraBr::de($q->created_at) }}</p>
+                <p class="text-sm text-gray-600 break-words">{{ $u?->email }} · {{ $u?->telefone }} · {{ \App\Support\HoraBr::de($q->created_at) }}</p>
 
-                <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm mt-2">
-                    <dt class="text-gray-500">Ferramenta / gasto</dt>
-                    <dd>{{ $rot('ferramenta_atual', $r['ferramenta_atual'] ?? '') }} · {{ $rot('gasto_mensal', $r['gasto_mensal'] ?? '') }}</dd>
-                    <dt class="text-gray-500">Operação / usuários</dt>
-                    <dd>{{ $rot('tamanho_operacao', $r['tamanho_operacao'] ?? '') }} · {{ $rot('usuarios', $r['usuarios'] ?? '') }}</dd>
-                    <dt class="text-gray-500">Consultas</dt>
-                    <dd>{{ collect($r['consultas_prioritarias'] ?? [])->map(fn ($v) => $rot('consultas_prioritarias', $v))->join(', ') }}</dd>
-                    <dt class="text-gray-500">Decisão</dt>
-                    <dd>{{ $rot('decisor', $r['decisor'] ?? '') }} · {{ $rot('prazo_decisao', $r['prazo_decisao'] ?? '') }}</dd>
-                    <dt class="text-gray-500">Como conheceu</dt>
-                    <dd>{{ $rot('como_conheceu', $r['como_conheceu'] ?? '') }}</dd>
+                <p class="text-sm mt-2">
+                    <span class="text-gray-500">Conversa:</span>
+                    @if($q->reuniao_em)
+                        <strong>marcada {{ \App\Support\HoraBr::de($q->reuniao_em) }}</strong>
+                    @elseif($sugerida)
+                        sugeriu {{ $sugerida->format('d/m/Y H:i') }}
+                    @elseif($dispLegado !== '')
+                        disponível {{ $dispLegado }}
+                    @else
+                        —
+                    @endif
+                    @if(($r['canal_preferido'] ?? null)) · prefere {{ mb_strtolower($rot('canal_preferido')) }} @endif
+                </p>
+
+                <dl class="grid sm:grid-cols-2 gap-x-4 gap-y-1 text-sm mt-2">
+                    @foreach($perguntas as $campo => $p)
+                        @continue(! array_key_exists($campo, $r) || $campo === 'canal_preferido')
+                        <dt class="text-gray-500">{{ $p['pergunta'] }}</dt>
+                        <dd class="mb-1 sm:mb-0">{{ $rot($campo) }}</dd>
+                    @endforeach
                     <dt class="text-gray-500">Site/Instagram</dt>
-                    <dd>{{ ($r['site_ou_instagram'] ?? '') !== '' ? $r['site_ou_instagram'] : '—' }}</dd>
+                    <dd class="break-words">{{ ($r['site_ou_instagram'] ?? '') !== '' ? $r['site_ou_instagram'] : '—' }}</dd>
                     <dt class="text-gray-500">Cadastro</dt>
                     <dd>{{ $u?->persona }} · {{ $u?->objetivo_inicial }} · {{ $u?->volume_consultas_mes }}</dd>
-                    <dt class="text-gray-500">Disponível</dt>
-                    <dd>{{ $disp }}</dd>
                 </dl>
                 <p class="text-sm mt-2"><span class="text-gray-500">Quer resolver:</span> {{ $r['resolver_agora'] ?? '' }}</p>
 
@@ -78,10 +94,13 @@
                 @endif
 
                 @if($aberto)
-                    <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/triar" class="flex flex-wrap gap-2 items-center mt-3">
+                    <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/triar" class="flex flex-wrap gap-2 items-end mt-3">
                         @csrf
+                        <label class="text-sm text-gray-600">Reunião em (Brasília)
+                            <input type="datetime-local" name="reuniao_em" value="{{ $valorReuniao }}" class="block border border-gray-300 rounded px-2 py-1 text-sm">
+                        </label>
                         <input type="text" name="observacao" maxlength="1000" placeholder="Observação (opcional)" class="border border-gray-300 rounded px-2 py-1 text-sm">
-                        <button name="status" value="reuniao" class="border border-gray-300 rounded px-3 py-1 text-sm cursor-pointer">Reunião</button>
+                        <button name="status" value="reuniao" class="border border-gray-300 rounded px-3 py-1 text-sm cursor-pointer">{{ $q->status === 'reuniao' ? 'Remarcar reunião' : 'Marcar reunião' }}</button>
                         <button name="status" value="whatsapp" class="border border-gray-300 rounded px-3 py-1 text-sm cursor-pointer">WhatsApp</button>
                         @if($q->status === 'respondido')
                             <button name="status" value="negado" class="border border-gray-300 rounded px-3 py-1 text-sm cursor-pointer">Negar</button>

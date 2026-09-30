@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Services\Comercial\BonusQualificacaoRecusado;
 use App\Services\Comercial\BonusQualificacaoService;
 use App\Support\Dinheiro;
+use App\Support\HoraBr;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -53,7 +55,8 @@ class AdminQualificacoesController extends Controller
             'status' => $status,
             'filtros' => self::FILTROS,
             'pendentes' => TrialQualificacao::where('status', TrialQualificacao::RESPONDIDO)->count(),
-            'opcoes' => config('bonus_qualificacao.opcoes'),
+            'perguntas' => (array) config('bonus_qualificacao.perguntas'),
+            'legado' => (array) config('bonus_qualificacao.legado_disponibilidade'),
             'teto' => (float) config('bonus_qualificacao.teto_atendimento'),
             'duplicados' => fn (TrialQualificacao $q) => $this->duplicados($q->user),
         ];
@@ -70,10 +73,15 @@ class AdminQualificacoesController extends Controller
         $dados = $request->validate([
             'status' => ['required', Rule::in([TrialQualificacao::REUNIAO, TrialQualificacao::WHATSAPP, TrialQualificacao::NEGADO])],
             'observacao' => ['nullable', 'string', 'max:1000'],
+            // datetime-local do navegador do admin, em horário de Brasília
+            'reuniao_em' => ['nullable', 'date_format:Y-m-d\TH:i'],
         ]);
+        $reuniaoEm = filled($dados['reuniao_em'] ?? null)
+            ? CarbonImmutable::createFromFormat('Y-m-d\TH:i', $dados['reuniao_em'], HoraBr::FUSO)->utc()
+            : null;
 
         try {
-            $this->bonus->triar($qualificacao, $request->user(), $dados['status'], $dados['observacao'] ?? null);
+            $this->bonus->triar($qualificacao, $request->user(), $dados['status'], $dados['observacao'] ?? null, $reuniaoEm);
         } catch (BonusQualificacaoRecusado $e) {
             return back()->withErrors(['bonus' => $e->getMessage()]);
         }

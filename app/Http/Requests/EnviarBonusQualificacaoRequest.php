@@ -2,10 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Support\HoraBr;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Whitelist do formulário do bônus. Opções saem de config/bonus_qualificacao.php. */
+/**
+ * Whitelist do formulário do bônus. Perguntas, opções e horários saem de
+ * config/bonus_qualificacao.php — a view desenha a partir da mesma lista.
+ */
 class EnviarBonusQualificacaoRequest extends FormRequest
 {
     public function authorize(): bool
@@ -15,23 +20,57 @@ class EnviarBonusQualificacaoRequest extends FormRequest
 
     public function rules(): array
     {
-        $op = fn (string $campo) => array_keys(config("bonus_qualificacao.opcoes.$campo"));
-        $slots = collect($op('dias'))->crossJoin($op('turnos'))->map(fn ($p) => $p[0].'_'.$p[1])->all();
+        $regras = [];
+        $areas = (array) $this->input('area_atuacao', []);
 
-        return [
-            'ferramenta_atual' => ['required', Rule::in($op('ferramenta_atual'))],
-            'gasto_mensal' => ['required', Rule::in($op('gasto_mensal'))],
-            'tamanho_operacao' => ['required', Rule::in($op('tamanho_operacao'))],
-            'usuarios' => ['required', Rule::in($op('usuarios'))],
-            'consultas_prioritarias' => ['required', 'array', 'min:1'],
-            'consultas_prioritarias.*' => ['string', Rule::in($op('consultas_prioritarias'))],
-            'decisor' => ['required', Rule::in($op('decisor'))],
-            'prazo_decisao' => ['required', Rule::in($op('prazo_decisao'))],
-            'como_conheceu' => ['required', Rule::in($op('como_conheceu'))],
+        foreach ((array) config('bonus_qualificacao.perguntas') as $campo => $p) {
+            $validas = array_map('strval', array_keys($p['opcoes']));
+            // Pergunta de uma área que não foi marcada nem entra nas respostas.
+            $base = isset($p['se'])
+                ? [Rule::excludeIf(! in_array($p['se'], $areas, true)), 'required']
+                : ['required'];
+
+            if (! empty($p['multipla'])) {
+                $regras[$campo] = [...$base, 'array', 'min:1'];
+                $regras[$campo.'.*'] = ['string', Rule::in($validas)];
+            } else {
+                $regras[$campo] = [...$base, Rule::in($validas)];
+            }
+        }
+
+        [$primeiro, $ultimo] = self::janelaReuniao();
+
+        return $regras + [
             'site_ou_instagram' => ['nullable', 'string', 'max:200'],
             'resolver_agora' => ['required', 'string', 'max:1000'],
-            'disponibilidade' => ['required', 'array', 'min:1'],
-            'disponibilidade.*' => ['string', Rule::in($slots)],
+            'reuniao_data' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$primeiro, 'before_or_equal:'.$ultimo,
+                function (string $attr, mixed $valor, \Closure $falha) {
+                    if (CarbonImmutable::createFromFormat('!Y-m-d', (string) $valor, HoraBr::FUSO)?->isWeekend()) {
+                        $falha('Escolha um dia útil, de segunda a sexta.');
+                    }
+                }],
+            'reuniao_hora' => ['required', Rule::in((array) config('bonus_qualificacao.reuniao_horarios'))],
+        ];
+    }
+
+    /** Respostas como ficam gravadas: data e hora viram um só `reuniao_sugerida` (horário de Brasília). */
+    public function respostas(): array
+    {
+        $dados = $this->validated();
+        $dados['reuniao_sugerida'] = $dados['reuniao_data'].' '.$dados['reuniao_hora'];
+        unset($dados['reuniao_data'], $dados['reuniao_hora']);
+
+        return $dados;
+    }
+
+    /** @return array{0: string, 1: string} primeiro e último dia aceitos, em Y-m-d de Brasília. */
+    public static function janelaReuniao(): array
+    {
+        $hoje = CarbonImmutable::now(HoraBr::FUSO)->startOfDay();
+
+        return [
+            $hoje->addDay()->format('Y-m-d'),
+            $hoje->addDays((int) config('bonus_qualificacao.reuniao_janela_dias'))->format('Y-m-d'),
         ];
     }
 
@@ -41,6 +80,9 @@ class EnviarBonusQualificacaoRequest extends FormRequest
             'required' => 'Responda esta pergunta.',
             'min' => 'Escolha pelo menos uma opção.',
             'in' => 'Escolha uma das opções.',
+            'reuniao_data.after_or_equal' => 'Escolha um dia a partir de amanhã.',
+            'reuniao_data.before_or_equal' => 'Escolha um dia nos próximos '.(int) config('bonus_qualificacao.reuniao_janela_dias').' dias.',
+            'reuniao_data.date_format' => 'Escolha um dia.',
         ];
     }
 }

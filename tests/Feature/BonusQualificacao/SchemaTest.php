@@ -36,7 +36,7 @@ it('expõe a validade do bônus no usuário', function () {
 
 it('lê valores do config, não do código', function () {
     expect(config('bonus_qualificacao.valor_formulario'))->toBe(10.0)
-        ->and(config('bonus_qualificacao.teto_atendimento'))->toBe(40.0)
+        ->and(config('bonus_qualificacao.teto_atendimento'))->toBe(30.0)
         ->and(config('bonus_qualificacao.validade_dias'))->toBe(30)
-        ->and(config('bonus_qualificacao.opcoes.decisor'))->toHaveKey('eu');
+        ->and(config('bonus_qualificacao.perguntas.decisor.opcoes'))->toHaveKey('eu');
 });

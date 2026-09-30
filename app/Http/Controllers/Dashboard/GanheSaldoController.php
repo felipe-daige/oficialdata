@@ -32,8 +32,12 @@ class GanheSaldoController extends Controller
             'qualificacao' => $this->bonus->daConta($dono),
             'elegivel' => $this->bonus->elegivel($dono),
             'emailConfirmado' => $dono->hasVerifiedEmail(),
-            'opcoes' => config('bonus_qualificacao.opcoes'),
+            'perguntas' => (array) config('bonus_qualificacao.perguntas'),
+            'secoes' => (array) config('bonus_qualificacao.secoes'),
+            'horarios' => (array) config('bonus_qualificacao.reuniao_horarios'),
+            'janelaReuniao' => EnviarBonusQualificacaoRequest::janelaReuniao(),
             'valorFormulario' => (float) config('bonus_qualificacao.valor_formulario'),
+            'tetoAtendimento' => (float) config('bonus_qualificacao.teto_atendimento'),
             'maximo' => TrialOferta::maximo(),
             'validoAte' => $dono->bonus_expira_em,
         ];
@@ -48,7 +52,7 @@ class GanheSaldoController extends Controller
     public function enviar(EnviarBonusQualificacaoRequest $request)
     {
         try {
-            $q = $this->bonus->enviar($request->user()->accountOwner(), $request->validated());
+            $q = $this->bonus->enviar($request->user()->accountOwner(), $request->respostas());
         } catch (BonusQualificacaoRecusado $e) {
             return $this->isAjaxRequest($request)
                 ? response()->json(['success' => false, 'message' => $e->getMessage()], $e->status)

@@ -72,7 +72,7 @@ it('exige e-mail confirmado', function () {
 it('triagem só sai de respondido, e alterna entre reunião e whatsapp', function () {
     $q = $this->svc->enviar($this->dono, respostasBonusValidas());
 
-    $q = $this->svc->triar($q, $this->admin, TrialQualificacao::REUNIAO, 'Seg 10h');
+    $q = $this->svc->triar($q, $this->admin, TrialQualificacao::REUNIAO, 'Seg 10h', now()->addDay());
     $q = $this->svc->triar($q, $this->admin, TrialQualificacao::WHATSAPP);
 
     expect($q->status)->toBe(TrialQualificacao::WHATSAPP)
@@ -84,7 +84,7 @@ it('triagem só sai de respondido, e alterna entre reunião e whatsapp', functio
 it('concluir libera o valor informado uma vez só e avisa o cliente', function () {
     Notification::fake();
     $q = $this->svc->enviar($this->dono, respostasBonusValidas());
-    $q = $this->svc->triar($q, $this->admin, TrialQualificacao::REUNIAO);
+    $q = $this->svc->triar($q, $this->admin, TrialQualificacao::REUNIAO, null, now()->addDay());
 
     $liberado = $this->svc->concluir($q, $this->admin, 25);
 
@@ -108,7 +108,7 @@ it('recusa valor acima do teto ou negativo sem mexer em nada', function (float $
     }
     expect($this->dono->fresh()->credits)->toBe(10.0)
         ->and($q->fresh()->status)->toBe(TrialQualificacao::WHATSAPP);
-})->with([40.01, -1.0]);
+})->with([30.01, -1.0]);
 
 it('negado não pode ser concluído', function () {
     $q = $this->svc->enviar($this->dono, respostasBonusValidas());

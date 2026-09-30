@@ -29,7 +29,7 @@ class TrialQualificacao extends Model
 
     protected $fillable = [
         'account_id', 'user_id', 'respostas', 'status', 'valor_formulario', 'valor_atendimento',
-        'triado_por', 'triado_em', 'concluido_por', 'concluido_em', 'observacao_admin',
+        'triado_por', 'triado_em', 'reuniao_em', 'concluido_por', 'concluido_em', 'observacao_admin',
     ];
 
     protected function casts(): array
@@ -39,6 +39,7 @@ class TrialQualificacao extends Model
             'valor_formulario' => 'float',
             'valor_atendimento' => 'float',
             'triado_em' => 'datetime',
+            'reuniao_em' => 'datetime',
             'concluido_em' => 'datetime',
         ];
     }

@@ -33,10 +33,15 @@ informação comercial (formulário) e uma conversa de venda (atendimento).**
 2. **Formulário completo → R$ 10 na hora**, como saldo promocional.
 3. O pedido cai numa **fila de triagem no admin**. O admin decide o caminho:
    `reuniao` · `whatsapp` · `negado`.
-4. **Atendimento concluído (reunião realizada OU atendido pelo WhatsApp) → até +R$ 40**, valor
-   informado pelo admin (pré-preenchido R$ 40, 0 ≤ v ≤ teto). Nunca antes da conversa.
+4. **Atendimento concluído (reunião realizada OU atendido pelo WhatsApp) → até +R$ 30**, valor
+   informado pelo admin (pré-preenchido com o teto, 0 ≤ v ≤ teto). Nunca antes da conversa.
+   Teto era R$ 40 até 2026-09-30 (máximo total caiu de R$ 50 para R$ 40).
+4a. **Horário da conversa:** o cliente sugere dia útil + hora no formulário
+   (`respostas.reuniao_sugerida`, horário de Brasília); o admin confirma ou ajusta ao marcar
+   `reuniao` (`trial_qualificacoes.reuniao_em`, UTC — obrigatório nessa transição) e o cliente vê o
+   horário confirmado em `/app/ganhe-saldo`. Não há e-mail de confirmação.
 5. `negado` → fica com os R$ 10. O usuário nunca vê a palavra "negado".
-6. **Saldo promocional expira 30 dias** depois da última concessão. Os R$ 40 renovam os 30 dias
+6. **Saldo promocional expira 30 dias** depois da última concessão. Os R$ do atendimento renovam os 30 dias
    do balde inteiro.
 7. O plano efetivo **continua Gratuito** em todo o fluxo. Bônus é só saldo.
 8. **Trials em curso seguem até vencer.** Nada retroativo.
@@ -144,8 +149,11 @@ Model `TrialQualificacao`. Registrar em `docs/plataforma/schema.md` no mesmo com
 
 ### Config
 
-`config/bonus_qualificacao.php`: `valor_formulario` (10), `teto_atendimento` (40),
-`validade_dias` (30), opções do formulário. Valores via env com default.
+`config/bonus_qualificacao.php`: `valor_formulario` (10), `teto_atendimento` (30),
+`validade_dias` (30), `secoes` + `perguntas` (fonte única de pergunta, opções, `multipla` e `se` —
+pergunta condicional à área), horários da reunião. View, validação e fila do admin desenham a partir
+dela. Chave de opção é o que fica gravado: acrescentar, nunca renomear. Envios antigos (resposta
+escalar, grade `disponibilidade`) continuam legíveis na fila.
 
 ## Saldo
 
@@ -226,3 +234,12 @@ colunas agora (Admin, Marketing e Analytics leem); anotar nos docblocks.
   `/app/admin/qualificacoes`, cadastro sem trial. Toda a copy pública (landing, soluções, dúvidas,
   preços, llms.txt, API docs, catálogo PDF, SEO do /cadastro) passou a ler `TrialOferta`. Exceção
   mora em `App\Services\Comercial\BonusQualificacaoRecusado`.
+- 2026-09-30 — `/app/ganhe-saldo` avisa, no formulário e no acompanhamento, que o bônus não cobre
+  emolumento de cartório: pesquisa prévia, matrícula, inteiro teor e Cenprot só abrem depois do 1º
+  depósito. O aviso só descreve a regra, que já era aplicada em `ExigeDeposito` (lista `advocacia.fontes_exigem_deposito`).
+- 2026-09-30 — formulário refeito: 3 blocos (sobre você · consultas · contratação e conversa),
+  perguntas por área (especialidades, regimes, operações imobiliárias), volume mensal, maior dor,
+  canal preferido; `ferramenta_atual` e `como_conheceu` viraram múltipla escolha; grade dia × turno
+  trocada por dia + hora sugeridos; admin confirma em `reuniao_em` (coluna nova, ALTER manual em
+  prod). Teto do atendimento 40 → 30. Opções em botões de toque de 44px, layout de uma coluna no
+  celular; pergunta condicional por CSS `:has()`, validada igual no servidor.

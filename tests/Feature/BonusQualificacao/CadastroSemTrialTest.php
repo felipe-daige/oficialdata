@@ -63,8 +63,8 @@ it('confirmar a troca de e-mail não concede saldo', function () {
 it('o boas-vindas convida para o formulário e não promete trial', function () {
     $u = User::factory()->create(['name' => 'Joana']);
 
-    $html = (new BoasVindasNotification(50.0))->toMail($u)->render()->toHtml();
+    $html = (new BoasVindasNotification(40.0))->toMail($u)->render()->toHtml();
 
-    expect($html)->toContain('50,00')->toContain('/app/ganhe-saldo')
+    expect($html)->toContain('40,00')->toContain('/app/ganhe-saldo')
         ->not->toContain('Corporativo');
 });

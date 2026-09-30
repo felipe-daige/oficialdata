@@ -222,6 +222,7 @@ return new class extends Migration
             $table->decimal('valor_atendimento', 10, 2)->nullable();
             $table->foreignId('triado_por')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('triado_em')->nullable();
+            $table->timestamp('reuniao_em')->nullable(); // horário da conversa, confirmado pelo admin (UTC)
             $table->foreignId('concluido_por')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('concluido_em')->nullable();
             $table->text('observacao_admin')->nullable();

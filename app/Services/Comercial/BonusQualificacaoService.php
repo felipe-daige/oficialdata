@@ -76,9 +76,14 @@ class BonusQualificacaoService
         }
     }
 
-    public function triar(TrialQualificacao $q, User $admin, string $status, ?string $observacao = null): TrialQualificacao
+    /** `$reuniaoEm` é o horário confirmado da conversa; obrigatório ao marcar reunião, ignorado nos demais. */
+    public function triar(TrialQualificacao $q, User $admin, string $status, ?string $observacao = null, ?\DateTimeInterface $reuniaoEm = null): TrialQualificacao
     {
-        return DB::transaction(function () use ($q, $admin, $status, $observacao) {
+        if ($status === TrialQualificacao::REUNIAO && $reuniaoEm === null) {
+            throw new BonusQualificacaoRecusado('Informe o dia e a hora da reunião.', 422);
+        }
+
+        return DB::transaction(function () use ($q, $admin, $status, $observacao, $reuniaoEm) {
             $linha = TrialQualificacao::lockForUpdate()->findOrFail($q->id);
 
             $destinos = [TrialQualificacao::REUNIAO, TrialQualificacao::WHATSAPP, TrialQualificacao::NEGADO];
@@ -95,6 +100,7 @@ class BonusQualificacaoService
                 'status' => $status,
                 'triado_por' => $admin->id,
                 'triado_em' => now(),
+                'reuniao_em' => $status === TrialQualificacao::REUNIAO ? $reuniaoEm : null,
                 'observacao_admin' => $observacao ?? $linha->observacao_admin,
             ])->save();
 

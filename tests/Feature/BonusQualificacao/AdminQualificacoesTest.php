@@ -53,8 +53,11 @@ it('não-admin não entra', function () {
 
 it('tria e conclui com o valor informado', function () {
     $this->actingAs($this->admin)
-        ->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'reuniao', 'observacao' => 'Ter 15h'])
-        ->assertRedirect();
+        ->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'reuniao', 'reuniao_em' => '2026-10-06T15:00'])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    // Admin digita em Brasília; banco guarda UTC.
+    expect($this->q->fresh()->reuniao_em->format('Y-m-d H:i'))->toBe('2026-10-06 18:00');
+
     $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '30'])
         ->assertRedirect()->assertSessionHasNoErrors();
 
@@ -66,18 +69,26 @@ it('recusa valor não numérico ou acima do teto', function () {
     $this->actingAs($this->admin)->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'whatsapp']);
 
     $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 'quarenta'])->assertSessionHasErrors('valor');
-    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '41'])->assertSessionHasErrors('valor');
+    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '31'])->assertSessionHasErrors('valor');
 
     expect($this->dono->fresh()->credits)->toBe(10.0);
 });
 
 it('recusa transição inválida sem quebrar a tela', function () {
     $this->actingAs($this->admin)
-        ->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '40'])
+        ->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '30'])
         ->assertSessionHasErrors('bonus');
 });
 
 it('ficha do usuário mostra o status do bônus', function () {
     $this->actingAs($this->admin)->get('/app/admin/usuarios/'.$this->dono->id)->assertOk()
         ->assertSee('Bônus')->assertSee('Em análise');
+});
+
+it('marcar reunião sem horário não muda nada', function () {
+    $this->actingAs($this->admin)
+        ->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'reuniao'])
+        ->assertSessionHasErrors('bonus');
+
+    expect($this->q->fresh()->status)->toBe(TrialQualificacao::RESPONDIDO);
 });
