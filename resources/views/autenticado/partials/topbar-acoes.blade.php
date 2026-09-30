@@ -27,6 +27,12 @@
                 </svg>
                 <span class="topbar__recarregar-rotulo">Recarregar</span>
             </a>
+            @if($topbarBonus ?? false)
+                {{-- Convite do bônus de qualificação: só dono elegível e com saldo zerado. --}}
+                <a href="/app/ganhe-saldo" data-link data-no-active data-topbar-bonus class="topbar__bonus" title="Responda algumas perguntas e ganhe saldo">
+                    Ganhe até @brl(\App\Support\TrialOferta::maximo())
+                </a>
+            @endif
         @endif
     </div>
 

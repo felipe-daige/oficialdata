@@ -2086,6 +2086,11 @@
     .topbar__recarregar-rotulo {
         @apply hidden lg:inline whitespace-nowrap;
     }
+    /* Convite do bônus de qualificação ao lado do Recarregar (só dono elegível e sem saldo). */
+    .topbar__bonus {
+        @apply hidden sm:inline ml-2 text-sm font-semibold whitespace-nowrap hover:underline;
+        color: #1d4ed8;
+    }
     /* Botão de ícone (tour, novidades, alertas). Tailwind v4 não dá `cursor: pointer` a
        `<button>` — daí o cursor explícito. */
     .topbar__icone {

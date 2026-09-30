@@ -126,6 +126,9 @@ class DashboardController extends Controller
             'atividadeRecente' => $this->dashboardDataService->getAtividadeRecente($userId),
             'isUsuarioNovo' => $this->dashboardDataService->isUsuarioNovo($userId),
             'trialResumo' => $this->buildTrialResumo($user),
+            // Convite do bônus de qualificação: só o dono vê (cobrança é dele).
+            'bonusConvite' => (! app()->bound(\App\Support\AccountContext::class) || app(\App\Support\AccountContext::class)->isOwner())
+                && app(\App\Services\Comercial\BonusQualificacaoService::class)->elegivel($user->accountOwner()),
             'atalhos' => self::ATALHOS_POR_VISAO[$visao] ?? self::ATALHOS_POR_VISAO['contador'],
         ];
 

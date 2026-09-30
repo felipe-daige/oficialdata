@@ -38,6 +38,10 @@
             </div>
         </div>
 
+        @if($bonusConvite ?? false)
+            @include('autenticado.dashboard.partials.bonus-convite')
+        @endif
+
         @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
             @include('autenticado.dashboard.partials.trial')
         @endif

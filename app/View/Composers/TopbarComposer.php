@@ -50,6 +50,12 @@ class TopbarComposer
         // Fonte única do trial: User::hasActiveTrial() — mesma regra dos gates e da sidebar.
         $trialAtivo = (bool) $usuario?->hasActiveTrial();
 
+        // Convite do bônus: dono elegível sem saldo. `trial_used` curto-circuita a maior parte das
+        // contas antigas antes de qualquer query extra.
+        $topbarBonus = $ehDono && $usuario !== null && ! $usuario->trial_used
+            && round((float) $usuario->credits, 2) <= 0
+            && app(\App\Services\Comercial\BonusQualificacaoService::class)->elegivel($usuario);
+
         $view->with([
             'topbarTrilha' => Breadcrumb::trilha(request()->path() === '/' ? '/' : '/'.ltrim(request()->path(), '/')),
             'topbarRegistro' => Breadcrumb::registro(),
@@ -60,6 +66,7 @@ class TopbarComposer
             'topbarSaldo' => round((float) ($usuario?->credits ?? 0), 2),
             'topbarPlano' => $trialAtivo ? 'Trial' : ($plano?->nome ?? 'Gratuito'),
             'topbarEhDono' => $ehDono,
+            'topbarBonus' => $topbarBonus,
             'topbarNome' => $ator?->name ?? 'Usuário',
             // Avatar da topbar são as iniciais do ATOR (`x-avatar-usuario`), nunca do dono da conta.
             'topbarAtor' => $ator,
