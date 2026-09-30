@@ -111,6 +111,10 @@ Schedule::command('monitoramento:varrer-vigilancias')->hourly()->withoutOverlapp
 // promessa. `--dias=30` no domingo é a reconciliação de cancelados (medido: 60 numa OAB só).
 Schedule::command('oab:varrer-djen')->cron('15 7-21/2 * * *')->withoutOverlapping(110);
 Schedule::command('oab:varrer-djen --dias=30')->weeklyOn(0, '03:30')->withoutOverlapping(180);
+// Rebusca semanal da carteira por OAB nos tribunais marcados: pega processo novo que ainda não
+// publicou nada no DJEN (e por isso não chegou pela varredura diária).
+Schedule::call(fn () => \App\Models\OabMonitorada::where('status', 'ativa')->pluck('id')
+    ->each(fn ($id) => \App\Jobs\BuscarCarteiraOabJob::dispatch($id)))->weeklyOn(6, '02:00')->name('oab:carteira-semanal');
 // Extrato MENSAL da vigilância ("vigiamos X, nada novo"). Dia 1 às 09:00. Existe porque a
 // vigilância, funcionando bem, fica calada — e para quem paga, silêncio é indistinguível de
 // serviço parado. Mensal e não semanal de propósito: é prova de trabalho, não fila de trabalho, e

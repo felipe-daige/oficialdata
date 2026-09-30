@@ -122,3 +122,13 @@ it('a fonte repassa a OAB só onde a busca por OAB foi medida', function () {
         ->and((new App\Services\Consultas\Fontes\Advocacia\TjamEsajPrimeiroGrauFonte)->params($alvo))->not->toHaveKey('oab')
         ->and((new App\Services\Consultas\Fontes\Advocacia\TjamEsajPrimeiroGrauFonte)->aceitaBuscaPorOab())->toBeFalse();
 });
+
+it('somente_relacao não abre ficha nenhuma', function () {
+    config()->set('consultas.providers.esaj.max_fichas', 25);
+    Http::fake(['esaj.test/*' => Http::response(esajFixtureOab('tjsp_cpopg_relacao'))]);
+
+    $r = (new EsajProvider)->consultar('esaj/tjsp/primeiro-grau', ['oab' => 'SP117177', 'somente_relacao' => true]);
+
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'])->not->toBeEmpty();
+    Http::assertSentCount(1);
+});

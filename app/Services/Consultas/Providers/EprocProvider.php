@@ -95,6 +95,9 @@ class EprocProvider implements ConsultaProvider
      */
     private array $sessoes = [];
 
+    /** Só a RELAÇÃO, sem abrir ficha — ver `EsajProvider::$somenteRelacao`. */
+    private bool $somenteRelacao = false;
+
     /**
      * @param  (\Closure(string): list<string>)|null  $dns  os IPv4 de um host; injetável porque o teste não resolve DNS
      */
@@ -198,6 +201,7 @@ class EprocProvider implements ConsultaProvider
 
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
         $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
+        $this->somenteRelacao = (bool) ($params['somente_relacao'] ?? false);
 
         // ═══ Ficha endereçada: o caminho SEM captcha ═══
         //
@@ -547,7 +551,7 @@ class EprocProvider implements ConsultaProvider
             return $this->retry('O eproc não apresentou uma relação reconhecida de processos.', $custo);
         }
 
-        $teto = max(1, (int) config('consultas.providers.eproc.max_fichas', 25));
+        $teto = $this->somenteRelacao ? 0 : max(1, (int) config('consultas.providers.eproc.max_fichas', 25));
 
         return $this->sucesso([
             'pagina_atual' => 1,

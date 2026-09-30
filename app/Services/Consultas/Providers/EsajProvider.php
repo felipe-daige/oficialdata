@@ -114,6 +114,9 @@ class EsajProvider implements ConsultaProvider
      */
     private ?int $timeoutPortal = null;
 
+    /** Só a RELAÇÃO, sem abrir ficha — a carteira por OAB quer saber QUAIS processos existem. */
+    private bool $somenteRelacao = false;
+
     /**
      * A saída de rede da porta do eproc, viva só DURANTE uma chamada a ela — ver `saidaDoEproc()`.
      *
@@ -148,6 +151,9 @@ class EsajProvider implements ConsultaProvider
         $this->zerarPaginas();
         $this->custoCaptcha = 0.0;
         $this->timeoutPortal = null;
+        // Carteira por OAB lê só a RELAÇÃO: abrir 25 fichas por página é o que o monitoramento faz
+        // depois, processo a processo. Zerado a cada chamada — o provider é reusado entre consultas.
+        $this->somenteRelacao = (bool) ($params['somente_relacao'] ?? false);
 
         $portal = $this->portalDe($slug);
 
@@ -872,9 +878,11 @@ class EsajProvider implements ConsultaProvider
     {
         $itens = $this->parser->itensDaRelacao($html);
         $total = $this->parser->totalDaRelacao($html) ?? count($itens);
-        $teto = max(1, (int) config('consultas.providers.esaj.max_fichas', 25));
+        $teto = $this->somenteRelacao ? 0 : max(1, (int) config('consultas.providers.esaj.max_fichas', 25));
 
-        $processos = [];
+        // Só a relação: o item já traz número e endereço (`codigo`/`foro`), que é tudo o que a
+        // carteira precisa. Com teto 0 o laço abaixo não roda e nada mais seria devolvido.
+        $processos = $this->somenteRelacao ? $itens : [];
         foreach (array_slice($itens, 0, $teto) as $item) {
             // Fôlego entre fichas. Não é educação decorativa: é uma origem pública e gratuita, e
             // rajada é o que faz um portal ganhar WAF.
