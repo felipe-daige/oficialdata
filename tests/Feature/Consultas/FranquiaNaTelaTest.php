@@ -74,6 +74,23 @@ test('o card da fonte anuncia o peso quando ele passa de 1', function () {
         ->and(PesoConsulta::de($cara['chave']))->toBe($cara['peso']);
 });
 
+test('/app/saldo mostra o 3º medidor de certidões quando o plano declara a cota (Step 5, render-test)', function () {
+    // Nenhum plano do seeder declara `certidoes_inclusas_mes` ainda (escada 2026-10 segue em
+    // construção) — sem isso o terceiro medidor nunca apareceria na tela nenhuma, então este teste
+    // concede a capability direto no plano, como o brief da Task 6 pediu para "conferir na tela"
+    // sem navegador disponível neste ambiente.
+    $user = assinanteNaTela('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'certidoes_inclusas_mes' => 5,
+    ])]);
+
+    $this->actingAs($user->fresh())->get('/app/saldo')
+        ->assertOk()
+        ->assertSee('Incluído no seu plano')
+        ->assertSee('de 5 certidões de tribunais');
+});
+
 test('fonte de peso 1 nao polui o card com rotulo de peso', function () {
     // 🔴 Base R$ 0,10 (2026-09-30): `crf_fgts` (R$ 0,26) deixou de ser peso 1 — virou peso 3, como
     // qualquer fonte com custo acima de R$ 0,10. Fixar a chave quebraria a cada remedição de custo

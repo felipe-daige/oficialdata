@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\Account;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\Processo;
-use App\Models\ProvedorCusto;
 use App\Models\User;
+use App\Services\Consultas\FranquiaCota;
+use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\FranquiaConsumo;
 use Database\Seeders\SubscriptionPlanSeeder;
 
@@ -25,20 +27,19 @@ function contaDaFranquia(User $user): int
     return $user->accountOwner()->ownedAccount->id;
 }
 
-/** Uma chamada de provedor cobrada R$ 0 do cliente: é o que consome a franquia. */
-function gravarChamadaInclusaFranquia(User $user, string $fonte, string $origem = 'consulta', ?\Carbon\CarbonInterface $quando = null): void
+/**
+ * Uma linha no LEDGER da franquia (`franquia_consumos`) — é o que o medidor soma desde 2026-09-30.
+ * `$unidades` é explícito (não derivado de `PesoConsulta::de()`) porque o peso real de uma fonte
+ * muda com o custo do provedor, e esse teste não deve quebrar toda vez que o custo remedir.
+ */
+function gravarChamadaInclusaFranquia(User $user, string $fonte, int $unidades = 1, ?\Carbon\CarbonInterface $quando = null): void
 {
-    ProvedorCusto::create([
-        'provedor' => 'infosimples',
-        'slug' => 'qualquer',
-        'fonte_chave' => $fonte,
-        'custo_reais' => 0.30,
-        'preco_cliente_reais' => 0.0,
-        'billable' => true,
-        'code' => 200,
-        'status' => 'sucesso',
+    FranquiaConsumoRegistro::create([
         'account_id' => contaDaFranquia($user),
-        'origem' => $origem,
+        'eixo' => EixoFranquia::de($fonte) ?? EixoFranquia::CONSULTAS,
+        'unidades' => $unidades,
+        'fonte_chave' => $fonte,
+        'alvo_chave' => 'PJ:1',
         'created_at' => $quando ?? now(),
     ]);
 }
@@ -55,48 +56,49 @@ function criarProcessosMonitoradosFranquia(User $user, int $quantos): void
     }
 }
 
-test('chamada inclusa decrementa a franquia pelo PESO da fonte', function () {
+test('o medidor soma as unidades de duas linhas do ledger, pelo eixo certo', function () {
     $user = assinanteComContaFranquia();
 
-    // Base R$ 0,10 (2026-09-30, era R$ 0,30): os dois pesos subiram.
-    gravarChamadaInclusaFranquia($user, 'crf_fgts');        // custo 0,26 → peso 3 (era 1)
-    gravarChamadaInclusaFranquia($user, 'certidao_tjsc');   // custo 0,66 → peso 7 (era 3)
+    // `crf_fgts` e `sintegra` caem no eixo `consultas` (confirmado em
+    // `FranquiaCotaTest::'fonte comum cai no eixo consultas com o peso da fonte'`); `$unidades` é
+    // explícito, não derivado de `PesoConsulta::de()` — ver docblock do helper.
+    gravarChamadaInclusaFranquia($user, 'crf_fgts', unidades: 3);
+    gravarChamadaInclusaFranquia($user, 'sintegra', unidades: 7);
 
     expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(10);
 });
 
-test('chamada VENDIDA nao consome a franquia', function () {
-    $user = assinanteComContaFranquia();
+/**
+ * 🔴 As três regras de "o que conta como inclusa" (venda não consome, preço nulo não conta, a
+ * varredura de monitoramento não decrementa) MORARAM aqui enquanto o medidor lia `provedor_custos`
+ * e filtrava por `preco_cliente_reais`/`origem`. Depois desta task elas são decisão do lado que
+ * ESCREVE o ledger (`FranquiaCota::alocar()`/`reservar()`, chamado só por
+ * `ExecutarLoteAvulsoService` em célula coberta) — o medidor só soma o que já está gravado, sem
+ * filtro nenhum. Cobertura equivalente: `FranquiaCotaTest.php` ("alocar cobre até o limite de cada
+ * eixo", "reservar com a cota esgotada não grava", "sem capability não há cota") e
+ * `EstornoCotaFranquiaTest.php`. A varredura de monitoramento nunca chama `FranquiaCota` — é
+ * invariante de código (`VarrerProcessosMonitoradosCommand`), não filtro de dado; não há ledger
+ * para o medidor ignorar.
+ *
+ * O teste abaixo cobre a integração ponta a ponta que SUBSTITUI as três: só a célula que a reserva
+ * de fato gravou aparece no medidor, e a rejeitada pela cota não aparece.
+ */
+test('só a célula que a reserva GRAVOU no ledger aparece no medidor', function () {
+    $user = assinanteComContaFranquia('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['certidoes_inclusas_mes' => 1])]);
+    $user = $user->fresh();
 
-    ProvedorCusto::create([
-        'provedor' => 'directdata', 'slug' => 'protestos', 'fonte_chave' => 'protestos',
-        'custo_reais' => 3.50, 'preco_cliente_reais' => 3.50, 'billable' => true,
-        'code' => 200, 'status' => 'sucesso',
-        'account_id' => contaDaFranquia($user), 'origem' => 'consulta', 'created_at' => now(),
+    // Certidão pesa 1 SEMPRE (`EixoFranquia::unidades()` não depende do custo do provedor — só a
+    // certidão evita a fragilidade de fixar peso de uma fonte comum). Cota de 1: a primeira célula
+    // cabe e é GRAVADA; `reservar()` reconfere sob lock e recusa a segunda, sem escrever nada.
+    $gravadas = app(FranquiaCota::class)->reservar($user, 0, [
+        ['alvo' => 'PJ:1', 'fonte' => 'certidao_stj'],
+        ['alvo' => 'PJ:2', 'fonte' => 'certidao_stj'],
     ]);
 
-    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(0);
-});
-
-test('chamada sem preco informado NAO conta — erra a favor do cliente', function () {
-    $user = assinanteComContaFranquia();
-
-    ProvedorCusto::create([
-        'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
-        'custo_reais' => 0.26, 'preco_cliente_reais' => null, 'billable' => true,
-        'code' => 200, 'status' => 'sucesso',
-        'account_id' => contaDaFranquia($user), 'origem' => 'consulta', 'created_at' => now(),
-    ]);
-
-    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(0);
-});
-
-test('a varredura de monitoramento NAO decrementa a franquia de consultas (D16)', function () {
-    $user = assinanteComContaFranquia();
-
-    gravarChamadaInclusaFranquia($user, 'trt_processos', origem: 'monitoramento');
-
-    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(0);
+    expect($gravadas)->toBe(1)
+        ->and(FranquiaConsumo::paraUsuario($user->id)['certidoes']['usado'])->toBe(1);
 });
 
 test('o ciclo e o da assinatura, nao o mes do calendario', function () {
@@ -105,12 +107,10 @@ test('o ciclo e o da assinatura, nao o mes do calendario', function () {
     // Renova dia 20 de cada mês: o ciclo vigente começou no dia 20 passado.
     $assinatura->update(['renova_em' => now()->addDays(10), 'iniciada_em' => now()->subMonths(6)]);
 
-    gravarChamadaInclusaFranquia($user, 'crf_fgts', quando: now()->subDays(35)); // ciclo anterior
-    gravarChamadaInclusaFranquia($user, 'crf_fgts', quando: now()->subDays(5));  // ciclo vigente
+    gravarChamadaInclusaFranquia($user, 'crf_fgts', unidades: 3, quando: now()->subDays(35)); // ciclo anterior
+    gravarChamadaInclusaFranquia($user, 'crf_fgts', unidades: 3, quando: now()->subDays(5));  // ciclo vigente
 
-    // Base R$ 0,10 (2026-09-30, era R$ 0,30): a ÚNICA chamada do ciclo vigente pesa 3, não 1 —
-    // `crf_fgts` custa R$ 0,26 → ceil(0.26/0.10) = 3. O teste continua sendo sobre o CICLO (só a
-    // chamada de 5 dias atrás conta), não sobre o peso em si.
+    // Só a chamada de 5 dias atrás está dentro do ciclo vigente — a de 35 dias cai fora.
     expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(3);
 });
 
@@ -157,4 +157,31 @@ test('franquia estourada deixa de estar "dentro"', function () {
     expect($franquia['processos']['usado'])->toBe(100)
         ->and($franquia['processos']['dentro'])->toBeFalse()
         ->and($franquia['processos']['pct'])->toBe(100.0);
+});
+
+test('o medidor de consultas lê o ledger da franquia, não o de custo', function () {
+    $user = usuarioNoPlano('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 10, 'certidoes_inclusas_mes' => 5])]);
+    $conta = \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'C']);
+
+    \App\Models\FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => 'consultas', 'unidades' => 3, 'fonte_chave' => 'sintegra', 'alvo_chave' => 'PJ:1', 'created_at' => now()]);
+    \App\Models\FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => 'certidoes', 'unidades' => 1, 'fonte_chave' => 'certidao_stj', 'alvo_chave' => 'PJ:1', 'created_at' => now()]);
+
+    $f = \App\Support\Consultas\FranquiaConsumo::paraUsuario($user->id);
+
+    expect($f['consultas']['usado'])->toBe(3)
+        ->and($f['consultas']['limite'])->toBe(10)
+        ->and($f['certidoes']['usado'])->toBe(1)
+        ->and($f['certidoes']['limite'])->toBe(5);
+});
+
+test('certidão não mostra rótulo de peso no card', function () {
+    config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+    $user = usuarioNoPlano('essencial');
+
+    $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', $user->id);
+    $card = collect($grupos)->flatMap(fn ($g) => $g['fontes'] ?? [])->firstWhere('chave', 'certidao_stj');
+
+    expect($card['peso_label'] ?? null)->toBeNull();
 });

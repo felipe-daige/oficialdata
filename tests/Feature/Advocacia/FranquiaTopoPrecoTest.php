@@ -1,10 +1,11 @@
 <?php
 
 use App\Models\Account;
-use App\Models\ProvedorCusto;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Support\Consultas\CustoFonte;
+use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\PesoConsulta;
 use Database\Seeders\SubscriptionPlanSeeder;
 
@@ -36,17 +37,25 @@ function assinanteDoTopoFranquia(): User
     return $user->fresh();
 }
 
-/** Consome N unidades de PESO da franquia de consultas deste usuário. */
-function consumirUnidadesDaFranquia(User $user, int $unidades): void
+/**
+ * Grava N CHAMADAS de `crf_fgts` no ledger da franquia (`franquia_consumos`), não N unidades
+ * soltas — cada chamada pesa `EixoFranquia::unidades('crf_fgts')` (hoje 3), então `$chamadas`
+ * chamadas somam `$chamadas * 3` unidades. Nome do parâmetro mantido por compatibilidade com os
+ * call sites; o docblock antigo ("N unidades") mentia sobre o que a função de fato escrevia.
+ */
+function consumirUnidadesDaFranquia(User $user, int $chamadas): void
 {
     $conta = $user->accountOwner()->ownedAccount->id;
+    $peso = EixoFranquia::unidades('crf_fgts');
 
-    foreach (range(1, $unidades) as $i) {
-        ProvedorCusto::create([
-            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
-            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
-            'code' => 200, 'status' => 'sucesso',
-            'account_id' => $conta, 'origem' => 'consulta', 'created_at' => now(),
+    foreach (range(1, $chamadas) as $i) {
+        FranquiaConsumoRegistro::create([
+            'account_id' => $conta,
+            'eixo' => EixoFranquia::CONSULTAS,
+            'unidades' => $peso,
+            'fonte_chave' => 'crf_fgts',
+            'alvo_chave' => "PJ:{$i}",
+            'created_at' => now(),
         ]);
     }
 }

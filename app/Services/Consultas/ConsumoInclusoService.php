@@ -3,8 +3,7 @@
 namespace App\Services\Consultas;
 
 use App\Models\Processo;
-use App\Models\ProvedorCusto;
-use App\Support\Consultas\PesoConsulta;
+use App\Support\Consultas\EixoFranquia;
 use Carbon\CarbonInterface;
 
 /**
@@ -12,8 +11,9 @@ use Carbon\CarbonInterface;
  *
  * 🔴 As duas franquias se contam em lugares DIFERENTES, e a diferença é estrutural:
  *
- * - **Consultas** no ledger `provedor_custos`, somando o PESO das chamadas cobradas a R$ 0. É lá
- *   que existe uma linha por chamada, de todos os provedores.
+ * - **Consultas** no ledger `franquia_consumos` (via `FranquiaCota`), somando as `unidades` das
+ *   células VENDIDAS dentro da cota. É lá que existe uma linha por célula coberta, gravada por
+ *   `FranquiaCota::reservar()` na hora em que o lote sai.
  * - **Processos** na tabela `processos`, porque a varredura AGRUPA processos por chamada
  *   (`VarrerProcessosMonitoradosCommand` mede "processos por chamada" como alavanca de margem).
  *   Uma chamada pode cobrir processos de contas diferentes; contar franquia ali seria ambíguo por
@@ -24,21 +24,13 @@ class ConsumoInclusoService
     /**
      * Consultas inclusas já usadas no ciclo, em unidades COM PESO.
      *
-     * `preco_cliente_reais = 0` é o que define "inclusa": o que foi VENDIDO não gasta franquia, e
-     * o cliente não queima consulta inclusa naquilo que comprou.
-     *
-     * ⚠️ Linha com preço `null` (caminho que ainda não informa o preço praticado) NÃO conta. Erra
-     * a favor do cliente, nunca contra — o inverso cobraria franquia por chamada que ele pagou.
+     * 🔴 Lê o ledger da FRANQUIA (`franquia_consumos`), não o de custo. Medido em 2026-09-30:
+     * `provedor_custos.preco_cliente_reais` é sempre nulo (ninguém chama `precoCliente()`), e
+     * robô próprio sem custo não grava linha — a contagem antiga devolvia 0 para sempre.
      */
     public function consultasUsadas(int $accountId, CarbonInterface $desde): int
     {
-        return ProvedorCusto::query()
-            ->where('account_id', $accountId)
-            ->where('preco_cliente_reais', 0)
-            ->where('origem', 'consulta')
-            ->where('created_at', '>=', $desde)
-            ->pluck('fonte_chave')
-            ->sum(fn (?string $chave) => $chave === null ? 1 : PesoConsulta::de($chave));
+        return app(FranquiaCota::class)->usado($accountId, EixoFranquia::CONSULTAS, $desde);
     }
 
     /**

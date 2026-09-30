@@ -24,6 +24,7 @@ final class FranquiaConsumo
     /**
      * @return array{
      *     consultas: array{usado:int,limite:?int,dentro:bool,pct:float},
+     *     certidoes: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     processos: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     renova_em: ?CarbonInterface
      * }
@@ -33,7 +34,12 @@ final class FranquiaConsumo
         $user = $userId === null ? null : User::find($userId);
 
         if ($user === null) {
-            return ['consultas' => self::eixo(0, null), 'processos' => self::eixo(0, null), 'renova_em' => null];
+            return [
+                'consultas' => self::eixo(0, null),
+                'certidoes' => self::eixo(0, null),
+                'processos' => self::eixo(0, null),
+                'renova_em' => null,
+            ];
         }
 
         $ent = app(EntitlementService::class);
@@ -48,6 +54,10 @@ final class FranquiaConsumo
                 // aparece zerado em vez de sumir da tela.
                 $conta === null ? 0 : $servico->consultasUsadas($conta->id, $inicio),
                 $ent->consultasInclusasMes($user),
+            ),
+            'certidoes' => self::eixo(
+                $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::CERTIDOES, $inicio),
+                $ent->certidoesInclusasMes($user),
             ),
             'processos' => self::eixo(
                 $servico->processosMonitorados($dono->id),

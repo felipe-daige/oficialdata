@@ -520,7 +520,7 @@ class CatalogoFontesAvulsas
                     // `peso_label` fica NULO no peso 1 de propósito — é a esmagadora maioria do
                     // catálogo, e um rótulo "consome 1" em cada card seria ruído que ensina o
                     // usuário a ignorar justamente o aviso que importa.
-                    'peso' => $peso = \App\Support\Consultas\PesoConsulta::de($chave),
+                    'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave),
                     'peso_label' => $peso > 1 ? "Consome {$peso} consultas da franquia" : null,
                     // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do

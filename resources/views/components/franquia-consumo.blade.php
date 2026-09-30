@@ -10,6 +10,9 @@
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + [
             'rotulo' => 'consultas', 'sufixo' => 'no ciclo',
         ] : null,
+        $franquia['certidoes']['limite'] !== null ? $franquia['certidoes'] + [
+            'rotulo' => 'certidões de tribunais', 'sufixo' => 'no ciclo',
+        ] : null,
         $franquia['processos']['limite'] !== null ? $franquia['processos'] + [
             'rotulo' => 'processos', 'sufixo' => 'monitorados',
         ] : null,
