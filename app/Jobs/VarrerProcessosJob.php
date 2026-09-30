@@ -57,7 +57,7 @@ class VarrerProcessosJob implements ShouldQueue
         // consumir, mas agora seria debitar R$ 0,60 por uma verificação que nunca acontece.
         [$semLinhaDeBase, $comLinhaDeBase] = $processos
             ->partition(fn (Processo $processo) => $processo->ultima_verificacao_em === null
-                && ! $processo->movimentacoes()->exists());
+                && ! $processo->temHistoricoDoTribunal());
 
         // A consulta avulsa que descobriu o processo já vale como linha de base. A próxima leitura
         // segue a frequência contratada, em vez de o scheduler duplicá-la no próximo tick horário.

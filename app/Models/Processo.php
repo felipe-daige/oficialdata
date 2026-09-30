@@ -442,6 +442,20 @@ class Processo extends Model
         return $this->hasMany(ProcessoMovimentacao::class)->orderByDesc('data')->orderByDesc('id');
     }
 
+    /**
+     * Já existe movimentação vinda do TRIBUNAL? É a pergunta "a linha de base foi feita?".
+     *
+     * 🔴 As publicações do DJEN (`rotulo = 'djen'`, monitoramento por OAB) NÃO contam: são o que o
+     * diário publicou, não a trilha do processo. Contadas como histórico, o "Acompanhar completo"
+     * de um processo nascido pela OAB ligava o monitoramento SEM consultar o tribunal até o dia
+     * seguinte (processo 12137, 2026-09-30). Regra única — o serviço de monitorar, a varredura e a
+     * prévia de preço perguntam aqui.
+     */
+    public function temHistoricoDoTribunal(): bool
+    {
+        return $this->movimentacoes()->where(fn ($q) => $q->whereNull('rotulo')->orWhere('rotulo', '!=', 'djen'))->exists();
+    }
+
     /** Trilha de alterações cadastrais detectadas entre varreduras (vara, juiz, valor…). */
     public function alteracoes(): HasMany
     {

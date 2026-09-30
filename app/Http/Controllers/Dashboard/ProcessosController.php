@@ -1404,7 +1404,7 @@ class ProcessosController extends Controller
             $this->precos->chaveFonteDe($numero, $processo?->grau),
         ) : null;
         $consultaInicial = ! $processo || ($processo->ultima_verificacao_em === null
-            && ! $processo->movimentacoes()->exists());
+            && ! $processo->temHistoricoDoTribunal());
 
         return response()->json([
             'coberto' => $motivo === null,

@@ -544,3 +544,29 @@ test('processo que ja tinha historico encerra a espera sem consultar de novo', f
         ->and(\App\Models\SaldoTransacao::where('type', 'monitoramento_processo')->count())->toBe(0)
         ->and($fake->chamadas)->toBeEmpty();
 });
+
+test('processo que só tem publicações do DJEN ainda precisa da linha de base do tribunal', function () {
+    // Processo nascido do monitoramento por OAB: as publicações do DJEN (`rotulo = djen`) NÃO são
+    // o histórico do tribunal. Contá-las como "já tem histórico" fazia o "Acompanhar completo"
+    // ligar o monitoramento sem consultar nada até o dia seguinte.
+    $fake = fakeProviderProcessual();
+    app(SaldoService::class)->add($this->user, 100, 'manual_add');
+
+    $p = Processo::create([
+        'user_id' => $this->user->id, 'numero_cnj' => '00419136220068260224',
+        'tribunal' => '8.26', 'monitorado' => true, 'grau' => 1,
+    ]);
+    ProcessoMovimentacao::create([
+        'processo_id' => $p->id, 'data' => now()->subDay(), 'texto' => 'Intimação publicada no DJEN — Vara',
+        'rotulo' => 'djen', 'historica' => true, 'notificada_em' => now(),
+        'hash' => sha1($p->id.'|djen'), 'tier' => ProcessoMovimentacao::TIER_CRITICO,
+    ]);
+
+    (new VarrerProcessosJob([$p->id]))->handle(
+        app(VarreduraProcessos::class),
+        app(\App\Services\Monitoramento\CobrancaMonitoramento::class),
+    );
+
+    expect($fake->chamadas)->not->toBeEmpty()
+        ->and($p->fresh()->ultima_verificacao_em)->not->toBeNull();
+});

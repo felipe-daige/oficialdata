@@ -89,3 +89,14 @@ test('botao apresenta gratuidade ou preco da fonte e modal explica recorrencia',
     $modal = view('autenticado.processos._modal-confirmar-monitoramento')->render();
     expect($modal)->toContain('Consulta inicial', 'Cada próxima verificação', 'Frequência automática:', 'Confirmar e monitorar');
 })->with([[0.0, 'Monitorar grátis'], [0.2, 'Monitorar também · R$ 0,20/verificação']]);
+
+test('processo com só publicações do DJEN ainda tem consulta inicial na prévia', function () {
+    $this->precos->shouldReceive('porVarreduraDe')->andReturn(0.2);
+    $p = Processo::create(['user_id' => $this->user->id, 'numero_cnj' => $this->numero,
+        'numero_formatado' => Processo::formatarNumero($this->numero), 'tribunal' => '8.26', 'monitorado' => false]);
+    \App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => now()->subDay(), 'texto' => 'Intimação publicada no DJEN',
+        'rotulo' => 'djen', 'historica' => true, 'hash' => sha1('djen'), 'tier' => \App\Models\ProcessoMovimentacao::TIER_CRITICO]);
+
+    $this->postJson('/app/processos/verificar-cobertura', ['numero' => $this->numero])
+        ->assertOk()->assertJsonPath('consulta_inicial', true);
+});

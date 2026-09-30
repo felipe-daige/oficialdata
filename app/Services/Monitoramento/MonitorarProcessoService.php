@@ -182,7 +182,7 @@ class MonitorarProcessoService
      */
     private function precisaLinhaDeBase(Processo $processo): bool
     {
-        return ! $processo->movimentacoes()->exists();
+        return ! $processo->temHistoricoDoTribunal();
     }
 
     /**
