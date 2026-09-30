@@ -504,6 +504,10 @@ API          APIs (última seção, sozinha)
 ```
 
 - `CONSULTAS` é transversal às três visões. A consulta avulsa já aceita CPF/PJ conforme a fonte.
+- 🔴 **Desde 2026-09-30 o item `Monitoramento` NÃO está mais na sidebar** (virada da consulta pelo
+  alvo): o painel é alcançado pelo atalho do topo da consulta, pelo Ctrl+K e pelo "Monitorar esta
+  seleção"; `/app/monitoramento*` acende o item `Consulta`, que passou a apontar para
+  `ConsultaPorAlvo::entrada()`. O histórico abaixo fica como registro.
 - **`Monitoramento` aponta para `/app/monitoramento`, que desde a F1 (2026-08-17) é o PAINEL.** O
   endereço no menu não muda desde a virada da manhã; quem mudou foi o dono dele. A vitrine de
   contratação que ocupou o endereço por algumas horas desceu para `/contratar` e **saiu do menu e do
@@ -790,6 +794,8 @@ acima).
   `Clientes` é alta frequência — não vale.
 
 ## Log de progresso
+
+- 2026-09-30 — `Monitoramento` (CONSULTAS) saiu do menu; `Consulta` leva ao fluxo por alvo quando a flag está ligada e acende em `/app/consultas` e `/app/monitoramento*`. No topo da consulta pelo alvo, no celular, Saldo · Histórico · Monitoramento cabem na linha da trilha (selo + ícones de 40 px).
 
 - 2026-09-22 — Morfologia do rail: itens e grupos mantêm ícones ancorados em x=22px durante toda a expansão/retração. A seleção usa uma única superfície arredondada que acompanha a largura, substituindo a troca discreta entre faixa e sombra do ícone. Supera o tratamento de geometria de 2026-09-21. Removido seletor pendurado que sobrescrevia o fade do título de seção; movimento reduzido cobre também marca, seções e rodapé.
 

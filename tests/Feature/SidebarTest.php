@@ -49,27 +49,19 @@ function sidebarSectionDetailsTag(string $html, string $title): ?string
 }
 
 /**
- * Sidebar: Monitoramento é um item único (2026-07-04) e aponta para `/app/monitoramento`, que
- * desde 2026-08-17 (F1) é o PAINEL — a tela que abre pelo que exige ação. A vitrine de contratação
- * que ocupou este endereço por um dia desceu para `/contratar` e saiu do menu: contratar
- * recorrência migra para a etapa 3 de `/app/consultas` na F2.
- *
- * O endereço no menu não muda desde a virada anterior; o que mudou foi quem responde por ele. O
- * item segue acendendo em `/historico` e `/contratar`: `setActiveLink` casa por prefixo.
+ * Sidebar: o item `Monitoramento` (/app/monitoramento) SAIU do menu em 2026-09-30, com a virada da
+ * consulta pelo alvo. O painel continua existindo (atalho do topo da consulta, Ctrl+K, "Monitorar
+ * esta seleção"), e as telas dele acendem o item Consulta.
  */
-it('sidebar expõe Monitoramento como item único apontando pro painel', function () {
+it('sidebar nao lista o painel de monitoramento, e o item Consulta acende nele', function () {
     $user = User::factory()->trialAtivo()->create();
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
+    $sidebar = substr($html, strpos($html, 'id="sidebar"'));
 
-    expect($html)
-        // Rótulo encurtado para "Monitoramento" em 2026-08-16.
-        ->toContain('Monitoramento')
-        ->toContain('href="/app/monitoramento" data-link data-sidebar-link')
-        ->not->toContain('/app/monitoramento/painel')     // endereço morto do painel (301)
-        ->not->toContain('/app/monitoramento/contratar')  // vitrine: fora do menu até a F2
-        ->not->toContain('/app/monitoramento/clientes')   // submenu removido
-        ->not->toContain('/app/monitoramento/historico');  // alcançado por botão no painel
+    expect($sidebar)
+        ->not->toContain('href="/app/monitoramento"')
+        ->toMatch('#data-active-paths="[^"]*/app/monitoramento[^"]*"#');
 });
 
 it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', function () {
@@ -137,7 +129,7 @@ it('sidebar leva direto ao painel de consulta e ao histórico, que segue no cabe
         // detalhe era a única sem nada aceso: `/app/consultas` não é prefixo de
         // `/app/consulta/lote/{id}`. `/app/consulta` também não casa com `/app/consultas`, porque
         // o match exige igualdade ou prefixo com barra.
-        ->toContain('data-active-paths="/app/consulta"')
+        ->toContain('data-active-paths="/app/consulta,/app/monitoramento"')
         // Qual das duas metades está aberta é o atalho que diz, com o marcador dele.
         ->toContain('data-sidebar-atalho')
         ->toContain('data-active-paths="/app/consulta/historico,/app/consulta/lote"')

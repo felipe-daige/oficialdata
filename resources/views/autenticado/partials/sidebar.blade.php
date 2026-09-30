@@ -177,7 +177,14 @@
              O atalho NÃO existe no rail fechado (64px não têm onde pôr um segundo alvo): ali
              sobram o painel, o Ctrl+K e o link do cabeçalho de `/app/consultas`. Por isso ele leva
              `title` + `aria-label` — ícone de 15px sem rótulo não se explica sozinho. --}}
-        <x-sidebar.item href="/app/consultas" data-active-paths="/app/consulta">
+        {{-- Destino segue a virada do fluxo por alvo (ConsultaPorAlvo::entrada — flag ou admin).
+             `/app/consultas` entra nos active-paths para a etapa de fontes (`?fluxo=alvos`)
+             continuar acesa quando o link aponta para `/app/consultas/alvos`. --}}
+        @php
+            $consultaEntrada = \App\Support\ConsultaPorAlvo::entrada();
+            $consultaAtivos = ($consultaEntrada === '/app/consultas' ? '/app/consulta' : '/app/consulta,/app/consultas').',/app/monitoramento';
+        @endphp
+        <x-sidebar.item :href="$consultaEntrada" :data-active-paths="$consultaAtivos">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -206,23 +213,10 @@
             </x-slot:atalho>
         </x-sidebar.item>
 
-        {{-- Item único: painel, histórico e freio de consumo são alcançados a partir daqui. O
-             rótulo permanece CNPJ até o fluxo recorrente de PF estar completo ponta a ponta.
-
-             O destino é o PAINEL, que desde 2026-08-17 mora em `/app/monitoramento` — a tela abre
-             pelo que exige ação (piorou · certidão vencendo · pausado), não por uma vitrine de
-             catálogo. O endereço não muda desde a virada anterior; o que mudou foi quem responde
-             por ele. O ativo segue certo em todas: `matchesSidebarPath` casa por prefixo, então
-             `/historico` e `/contratar` acendem este mesmo item. --}}
-        <x-sidebar.item href="/app/monitoramento">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                </svg>
-            </x-slot:icon>
-            Monitoramento
-        </x-sidebar.item>
+        {{-- `Monitoramento` (/app/monitoramento) SAIU da sidebar em 2026-09-30, junto com a virada da
+             consulta pelo alvo: chega-se ao painel pelo atalho do topo da consulta (olho), pelo
+             Ctrl+K e pelo "Monitorar esta seleção" do resultado. As telas dele acendem o item
+             Consulta (`data-active-paths` acima). --}}
 
         {{-- Investigação é a superfície operacional: abre o caso, amplia a rede e leva ao checkout
              canônico. Vem antes do acervo na navegação porque é onde o trabalho começa.

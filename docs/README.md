@@ -172,6 +172,7 @@ dentro.
 | [`plataforma/telas-de-erro.md`](plataforma/telas-de-erro.md) | As 7 telas de erro (401→503) no DANFE Modernizado. Favicon explícito, por que o 500 não pode tocar em sessão nem em banco, e por que `@vite` em comentário mata a view |
 | [`plataforma/sidebar.md`](plataforma/sidebar.md) | Navegação, visão contador/advogado, Ctrl+K |
 | [`plataforma/topbar.md`](plataforma/topbar.md) | Faixa do topo: trilha, saldo, tour, novidades (+ console admin), alertas |
+| [`plataforma/tour-guiado.md`](plataforma/tour-guiado.md) | Tour guiado (holofote + passos de fazer): motor, regras e o tour da consulta pelo alvo |
 | [`plataforma/spa.md`](plataforma/spa.md) · [`plataforma/sidebar.md`](plataforma/sidebar.md) | Interceptor `data-link`, ordem de scripts, navegação e Ctrl+K |
 | [`plataforma/emails/`](plataforma/emails/README.md) | Disparos transacionais, matriz e dark mode |
 | [`plataforma/telegram.md`](plataforma/telegram.md) | Canal de **plantão** do operador (saldo de provedor, fonte fora da venda, canário do RPA). Não é canal de cliente |

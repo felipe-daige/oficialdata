@@ -53,9 +53,15 @@ na etapa 2, planilha `.xlsx` (o modo aparece como "em breve").
 
 ## Virada
 
-1. Piloto: só admin (flag desligada). E2E em produção pela conta admin.
-2. Abrir: `CONSULTA_ALVO_PUBLICO=true` + `config:cache` em app/worker/scheduler. Voltar: `false`.
-3. Só depois de estável: sidebar e Ctrl+K apontam para a rota nova; o fluxo antigo sai.
+1. ~~Piloto: só admin (flag desligada).~~
+2. ✅ **Aberto em 2026-09-30:** `CONSULTA_ALVO_PUBLICO=true` no `.env` + `config:cache` + `queue:restart`.
+   **As entradas seguem a MESMA flag** (`ConsultaPorAlvo::entrada()`): item "Consulta" da sidebar e
+   "Nova consulta" do Ctrl+K levam a `/app/consultas/alvos`; o Ctrl+K ganha "Catálogo de consultas"
+   (`/app/consultas`, que também nomeia a etapa de fontes na trilha do topo). **Voltar = `false` +
+   `config:cache`** — sidebar e Ctrl+K voltam sozinhos para `/app/consultas`, sem deploy.
+3. Pendente: `/app/consultas` sem parâmetro redirecionar para a rota nova e o fluxo antigo sair —
+   só depois de alguns dias estável. Links com `?alvo=` (ficha do cliente etc.) seguem no fluxo
+   antigo até lá.
 
 ## Desenho
 
@@ -116,3 +122,11 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 - 2026-09-25 — Atalhos viram o segmento "Pedem atenção" da carteira, alvo a alvo com o motivo escrito (feedback: os cards marcavam gente sem dizer o que tinha). Fonte sem veredito (SIGEF, INPI…) deixou de contar como apontamento.
 - 2026-09-25 — Alerta explicado: apontamento diz o que a certidão positiva significa e linka o resultado; selo de risco da carteira ganha o motivo por escrito (feedback: no celular não orientava).
 - 2026-09-25 — "Risco Não Conclusivo" virou "Consulta incompleta" em todo o sistema, com a frase do que falta consultar sob o nome (cinza, não vermelho). Regra real é CND Federal + mais 1 certidão; textos que diziam "+2" corrigidos.
+
+## Tour guiado e chips trancados (2026-09-30)
+
+- [x] Tour guiado das duas etapas, para a virada: abre sozinho na 1ª visita do ator e pelo `?` da topbar ([tour guiado](../../plataforma/tour-guiado.md)).
+- [x] Chips **Telefone** e **Placa** visíveis para todos, trancados (cadeado, `aria-disabled`, aviso com link do suporte) para a conta sem `titular_telefone` / `confirmacao_veicular` liberadas (`FonteSensivel`). Imóvel segue aberto (o depósito do RI Digital continua cobrado na etapa de fontes). É UX: catálogo e `/executar` seguem recusando.
+
+- 2026-09-30 — Tour guiado (10 passos) e chips de telefone/placa trancados por conta; 36 testes do piloto verdes.
+- 2026-09-30 — Virada: fluxo por alvo aberto a todos; sidebar e Ctrl+K apontam para ele pela própria flag. `app-test` fixa `CONSULTA_ALVO_PUBLICO=false` no compose (vale na próxima recriação). Roteiro de validação com consulta paga (passos 7 e 8) ainda não executado.

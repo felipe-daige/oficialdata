@@ -419,6 +419,9 @@ services:
       CONSULTAS_FONTES_PAUSADAS: ""
       ADVOCACIA_ANTECEDENTES_PF_HABILITADO: "false"
       ADVOCACIA_MANDADO_PRISAO_HABILITADO: "false"
+      # Virada da consulta pelo alvo: ligada em prod (2026-09-30), mas os testes contam com o
+      # padrão desligado e ligam por `config()` quando querem o fluxo novo.
+      CONSULTA_ALVO_PUBLICO: "false"
       # Gates de liberação de fonte: neutralizados para os testes serem determinísticos
       # (o .env de prod montado no container os populava e vazava pros testes de "gate vazio").
       ADVOCACIA_FONTES_PUBLICAS_LIBERADAS: ""

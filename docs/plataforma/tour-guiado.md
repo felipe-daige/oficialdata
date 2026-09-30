@@ -1,0 +1,57 @@
+---
+status: em-andamento
+atualizado: 2026-09-30
+owner: OficialData
+tags: [plataforma, ux, onboarding, topbar]
+---
+
+# Tour guiado
+
+Holofote sobre a tela real, com passos de **ler** e passos de **fazer**. Primeiro tour: a consulta
+pelo alvo (`/app/consultas/alvos` → `/app/consultas?fluxo=alvos`), feito para a virada do fluxo
+antigo para o novo ([fluxo por alvo](../produtos/consulta-cnpj/fluxo-por-alvo.md)).
+
+## Regras
+
+- **Abre sozinho na 1ª visita de CADA TELA do tour** e fica disponível sempre pelo `?` da topbar.
+  Conta como visto ao ABRIR a parte daquela tela. "Visto" é por tela (`consulta-alvos`,
+  `consulta-alvos:fontes`): quem fechou na etapa 1, ou saiu para outra tela no meio (o tour
+  encerra), ainda recebe a parte da etapa 2 ao chegar nela pela 1ª vez. Registro em
+  `users.dashboard_prefs['tours'][<chave>]` — jsonb já existente, sem migration. É do ator, nunca
+  do dono: colaborador novo vê o tour mesmo que o dono já tenha visto.
+- **Passo `fazer` só em ação segura:** nada que crie cadastro ou cobre. O tour nunca clica em
+  "Consultar agora"; o passo "Adicionar CNPJ novo → Como guardar" é só texto. Todo `fazer` tem
+  "Próximo passo" (segue sem fazer), exceto o que É a navegação para a outra tela (`semPular`).
+- **Avanço do `fazer` por ESTADO, não por evento:** `feito()` é checado a cada 300 ms (sugestão
+  visível, item novo na relação, fonte marcada). Não depende dos eventos internos da tela.
+- **Atravessa telas:** o passo atual fica em `sessionStorage` (`tour-guiado:ativo`) e é retomado no
+  `spa:navegou`. Chegou numa tela do tour fora da ordem → segue do primeiro passo daquela tela;
+  saiu para tela fora do tour → encerra.
+- O consulta pelo alvo **não passa** pelos chips de entrada (imóvel, telefone, placa) nem pelo
+  Colar lista: ensina o caminho principal, digitar e escolher.
+
+## O botão `?`
+
+Continua no mesmo lugar da topbar. Em tela **com** tour, `tour-guiado.js` tira o selo "breve" e
+responde ao clique (listener em fase de CAPTURA, que para a propagação); em tela **sem** tour nada
+muda e o `topbar.js` segue abrindo `#modal-tour-breve`. Por isso o `topbar.js` não sabe do tour.
+
+## Onde está no código
+
+- `public/js/tour-guiado.js` — motor + roteiro do tour `consulta-alvos` (no layout, não na view:
+  script de view morre na troca de tela do SPA).
+- `public/css/tour-guiado.css` — holofote/balão; `z-index` 80; celular = balão de largura cheia no pé ou no alto, do lado oposto ao alvo.
+- `app/Support/ToursGuiados.php` — chaves aceitas (`CHAVES`) e "já viu". Tour novo = chave aqui
+  **e** `TourGuiado.registrar()` no JS.
+- `POST /app/tour/{chave}/visto` → `TourGuiadoController` (404 para chave desconhecida).
+- `resources/views/autenticado/layouts/app.blade.php` — `window.toursVistos` + includes.
+- Testes: `tests/Feature/Consulta/ConsultaAlvosTourEChipsTest.php` (banco próprio:
+  `-c tests/phpunit-tour.xml` → `oficialdata_test_tour`).
+
+## Log
+
+- 2026-09-30 — Motor e tour da consulta pelo alvo (10 passos: 6 em Alvos, 4 em Fontes). Smoke em
+  Chromium com harness sintético (1440 e 390 px): fluxo completo com navegação SPA, reabertura pelo
+  `?` na etapa de fontes, Esc, sem erro de JS. Falta conferência na tela real logada.
+- 2026-09-30 — "Visto" por tela: a etapa 2 abre sozinha na 1ª chegada mesmo com o tour da etapa 1 fechado (no teste do Felipe ela só apareceu pelo `?`). Contador por tela ("Fontes · passo 1 de 4"); "Pular este passo" virou "Próximo passo". Conferido com o HTML REAL das duas telas no Chromium (banco de teste).
+- 2026-09-30 — Celular: balão fixo no pé cobria a lista de sugestões, a carteira e a barra "Escolher fontes". Agora o alvo rola para logo abaixo da topbar e o balão vai para o lado OPOSTO ao alvo (pé ou alto, reavaliado a cada tique); balão compacto abaixo de 640 px. Conferido a 390×844 com o HTML real das duas telas: 10 passos, nenhum balão sobre o alvo, sem rolagem horizontal.

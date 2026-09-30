@@ -443,6 +443,11 @@ Route::middleware([
     // nunca gate de compra. Ver docs/produtos/calculos/atualizacao-judicial.md.
     Route::post('/app/visao', [DashboardController::class, 'salvarVisao'])->name('app.visao.salvar');
 
+    // Tour guiado: marca "já viu" no ATOR (abertura automática só na 1ª visita).
+    // docs/plataforma/tour-guiado.md
+    Route::post('/app/tour/{chave}/visto', \App\Http\Controllers\Dashboard\TourGuiadoController::class)
+        ->where('chave', '[a-z0-9:-]+')->name('app.tour.visto');
+
     // Aba de /app/perfil (ver bloco MINHA CONTA acima). O `name` continua `app.equipe.index`
     // porque `EnforceAccountAccess` gateia o prefixo `app.equipe.` por NOME — mudar o nome
     // desligaria o 403 de quem não gere a conta.

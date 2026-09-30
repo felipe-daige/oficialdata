@@ -201,10 +201,18 @@
         @endif
     </script>
     <script src="{{ asset('js/topbar.js') }}?v={{ filemtime(public_path('js/topbar.js')) }}"></script>
+    {{-- Tour guiado: no LAYOUT porque o tour atravessa telas pela navegação SPA (Alvos → Fontes)
+         e o script de view morreria na troca. Os já vistos são do ATOR (App\Support\ToursGuiados).
+         docs/plataforma/tour-guiado.md --}}
+    <link rel="stylesheet" href="{{ asset('css/tour-guiado.css') }}?v={{ filemtime(public_path('css/tour-guiado.css')) }}">
+    <script>window.toursVistos = @json(\App\Support\ToursGuiados::vistosPor(\App\Support\ToursGuiados::ator()));</script>
+    <script src="{{ asset('js/tour-guiado.js') }}?v={{ filemtime(public_path('js/tour-guiado.js')) }}"></script>
     <script src="{{ asset('js/command-palette.js') }}?v={{ filemtime(public_path('js/command-palette.js')) }}"></script>
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
     <script src="{{ asset('js/nota-catalogo.js') }}?v={{ filemtime(public_path('js/nota-catalogo.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>
+    {{-- "↓ Role para ver mais" de todo modal com `data-mp-corpo` (Blade ou montado em JS). --}}
+    <x-modal-rolagem />
     @include('partials.tracking-events')
 </body>
 </html>

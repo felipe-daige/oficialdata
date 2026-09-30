@@ -29,6 +29,15 @@ class ConsultaPorAlvo
         return (bool) config('consulta_alvo.publico', false) || (bool) $user->is_admin;
     }
 
+    /**
+     * Para onde "Consulta" (sidebar) e "Nova consulta" (Ctrl+K) levam. Segue o MESMO gate da tela:
+     * ligar `CONSULTA_ALVO_PUBLICO` faz a virada das entradas e desligar desfaz, sem deploy.
+     */
+    public static function entrada(?User $user = null): string
+    {
+        return self::liberadaPara($user ?? self::ator()) ? '/app/consultas/alvos' : '/app/consultas';
+    }
+
     private static function ator(): ?User
     {
         return app()->bound(AccountContext::class)

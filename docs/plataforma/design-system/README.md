@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-09-30
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -380,6 +380,13 @@ saía da tela sem jeito de alcançar.
 por `classList` na mão: ele trava o scroll do corpo, centraliza sobre a ÁREA DE CONTEÚDO (a sidebar
 ocupa 256px à esquerda no desktop, então "centro da viewport" cai torto) e devolve o scroll só
 quando NENHUM outro painel continua aberto — os modais se abrem por dentro uns dos outros.
+
+**"↓ Role para ver mais" é de TODO modal, e o contrato é um atributo:** `data-mp-corpo` na área
+rolável. O `x-modal-rolagem` (no layout autenticado, no `x-modal-painel` e no leitor legal) injeta a
+pílula + degradê e acende quando há conteúdo abaixo — vale para modal Blade e para modal montado em
+JS (`monitorar-do-card.js`). 🔴 O indicador é irmão ABSOLUTO da área, com `top` = borda de baixo
+dela; nunca `sticky` dentro do corpo — o `padding` do corpo o descolava 16px do rodapé. Não
+desenhar aviso próprio por tela (o da janela de dados do alvo da consulta foi removido).
 
 🔴 **Confirmação destrutiva leva `:fundo="false"`** — sair sem responder é a saída ambígua entre
 "cancelei" e "cliquei fora sem querer" — e o **peso visual fica no botão que PRESERVA**: excluir sai
@@ -894,6 +901,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-09-30 — Indicador "↓ Role para ver mais" extraído para `x-modal-rolagem` (contrato `data-mp-corpo`), colado no rodapé (âncora fora da área rolável) e estendido a cobertura, investigação, admin, leitor legal e monitorar-do-card; a consulta perdeu o aviso próprio.
+- 2026-09-30 — Aviso flutuante (`showToast`, `public/js/toast.js`) redesenhado: cartão na cor da superfície (claro/escuro), ícone SVG em círculo suave na cor do tipo, X discreto e barra de tempo restante que pausa com o mouse em cima. Pilha abaixo da topbar (72px) e largura cheia no celular. Saiu a cor Tailwind de fundo (`bg-blue-500` etc.). O estilo é injetado pelo próprio `toast.js`, então os 4 layouts que o carregam (área logada, login, landing, legado) mudam juntos. API inalterada: `showToast(msg, tipo, duração)`.
 - 2026-09-29 — Cabeçalho de modal virou peça única: `x-modal-cabecalho` (+ `x-modal-cabecalho-estilos` para markup montado à mão, classes `.mc-*`). Usam: `x-modal-painel`, `x-modal`, admin (confirmar ação, anonimizar), `consulta/fontes` (corrigir CPF, excluir plano, sem alvo, aviso), `consulta/nova` (carrossel), expansão de páginas, exclusão de arquivo, checkout aprovado; investigação e `modal-cobertura` alinhados por CSS. Fora de propósito: overlay de download, preview/leitor legal, Ctrl+K, cookies, tooltip do lote e paywall do BI.
 - 2026-09-29 — `x-modal-painel` ganhou o cabeçalho do "Cotar monitoramento" em TODO modal (título 18/20px, X de 44px com borda, alça no celular, cantos 16/12px; `rotulo` opcional em caixa-alta acima do título); `x-modal` segue o mesmo cabeçalho. Novo `x-icone-fonte` (logo do órgão/placa de sigla do catálogo) no slot `icone` do `x-card-retratil`, usado nos cards de fonte do resultado; nesses cards o título passou a texto cheio e todo card com resposta nasce aberto. Card de identificação do alvo: status subiu para a linha do tipo e o resumo textual + regime/consultado em saíram.
 - 2026-09-09 — Removido o badge de status durante a espera em consultas, Clearance e detalhes de importação EFD/XML; o cartão de progresso continua acompanhando a operação.

@@ -42,7 +42,13 @@ class PaletteRegistry
             ['label' => 'Catálogo de Itens (BI)', 'href' => '/app/bi/catalogo-itens', 'grupo' => 'Inteligência', 'keywords' => ['xml', 'efd', 'unificado', 'divergencia']],
             ['label' => 'Cruzamentos', 'href' => '/app/bi/cruzamentos', 'grupo' => 'Inteligência', 'keywords' => ['fornecedor', 'irregular', 'certidão']],
             ['label' => 'Resumo Fiscal', 'href' => '/app/resumo-fiscal', 'grupo' => 'Inteligência', 'keywords' => ['fechamento', 'apuracao', 'recolher']],
-            ['label' => 'Nova consulta', 'href' => '/app/consultas', 'grupo' => 'Consultas', 'keywords' => ['cnpj', 'cpf', 'cnd', 'certidao', 'compliance', 'consultar', 'fontes']],
+            // "Nova consulta" segue a virada do fluxo por alvo (ConsultaPorAlvo::entrada). O
+            // catálogo continua sendo destino próprio: a tela antiga responde, e é ela que nomeia
+            // a etapa de fontes na trilha do topo.
+            ['label' => 'Nova consulta', 'href' => \App\Support\ConsultaPorAlvo::entrada(), 'grupo' => 'Consultas', 'keywords' => ['cnpj', 'cpf', 'cnd', 'certidao', 'compliance', 'consultar', 'alvo']],
+            ...(\App\Support\ConsultaPorAlvo::liberada()
+                ? [['label' => 'Catálogo de consultas', 'href' => '/app/consultas', 'grupo' => 'Consultas', 'keywords' => ['fontes', 'catalogo', 'preco', 'certidoes']]]
+                : []),
             ['label' => 'Histórico de consultas', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
             // Uma entrada só desde 2026-08-17: `/app/monitoramento` é o painel, e a vitrine de
             // contratação saiu daqui de propósito enquanto espera a F2 (o toggle de recorrência na
@@ -105,7 +111,6 @@ class PaletteRegistry
         $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Nova consulta pelo alvo (piloto)', 'href' => '/app/consultas/alvos', 'grupo' => 'Admin', 'keywords' => ['alvo', 'consulta', 'piloto', 'relacao de alvos'], 'gate' => 'admin'];
 
         // Inbox de WhatsApp: gate próprio (`User::podeAcessarWhatsapp()`), não é só admin/marketing
         // — o dono pode liberar pessoa a pessoa via `whatsapp_agentes`.

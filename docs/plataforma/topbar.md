@@ -147,10 +147,13 @@ por assunto".
   oferece o Ctrl+K no lugar. Botão com a mesma cara dos vizinhos promete ação pronta, e quem
   descobre a verdade só depois de clicar aprende a desconfiar da barra inteira. Quando a trilha
   guiada existir, ela pendura em `[data-topbar-tour]`: some o selo e a classe
-  `.topbar__icone--em-breve`, o lugar na barra não muda.
+  `.topbar__icone--em-breve`, o lugar na barra não muda. **Desde 2026-09-30 isso já acontece nas
+  telas que têm tour** (hoje só a consulta pelo alvo) — ver [tour guiado](tour-guiado.md). Nas
+  demais o botão segue "em breve".
 
 ## Log
 
+- **2026-09-30** — `?` acende nas telas com tour guiado (consulta pelo alvo); nas demais segue em breve ([tour guiado](tour-guiado.md)).
 - **2026-09-07** — a trilha do resultado de consulta passa a ser
   `Home › Consulta › Histórico › Lote {id}`, e o link **"Histórico de consultas"** sai do cabeçalho
   de `autenticado/consulta/lote.blade.php`: era a mesma volta que a trilha já oferece, desenhada um

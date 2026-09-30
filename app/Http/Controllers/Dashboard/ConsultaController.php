@@ -140,114 +140,6 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Página principal de consulta.
-     */
-    public function index(Request $request)
-    {
-        $consultaView = $this->getViewPrefix().'nova';
-
-        if (! view()->exists($consultaView)) {
-            abort(404);
-        }
-
-        if (! Auth::check()) {
-            return $this->redirectToLogin($request);
-        }
-
-        $user = Auth::user();
-
-        // Buscar catálogo legado de produtos consultáveis
-        $planos = MonitoramentoPlano::ativos();
-
-        // Buscar clientes do usuário
-        $clientes = Cliente::where('user_id', $user->id)
-            ->orderBy('razao_social')
-            ->get();
-
-        $participantesUfs = Participante::where('user_id', $user->id)
-            ->excludingEmpresaPropria()
-            ->whereNotNull('uf')
-            ->where('uf', '!=', '')
-            ->selectRaw('upper(uf) as uf')
-            ->distinct()
-            ->orderBy('uf')
-            ->pluck('uf');
-
-        $clientesUfs = Cliente::where('user_id', $user->id)
-            ->where('ativo', true)
-            ->whereNotNull('uf')
-            ->where('uf', '!=', '')
-            ->selectRaw('upper(uf) as uf')
-            ->distinct()
-            ->orderBy('uf')
-            ->pluck('uf');
-
-        $participantesSituacoes = Participante::where('user_id', $user->id)
-            ->excludingEmpresaPropria()
-            ->whereNotNull('situacao_cadastral')
-            ->where('situacao_cadastral', '!=', '')
-            ->selectRaw('upper(situacao_cadastral) as situacao_cadastral')
-            ->distinct()
-            ->orderBy('situacao_cadastral')
-            ->pluck('situacao_cadastral');
-
-        // Buscar grupos do usuário
-        $grupos = ParticipanteGrupo::doUsuario($user->id)
-            ->withCount('participantes')
-            ->orderBy('nome')
-            ->get();
-
-        // Contagem total de participantes
-        $totalParticipantes = Participante::where('user_id', $user->id)->count();
-
-        // Mesmo recorte do histórico completo: somente Consulta CNPJ, com a retenção do tier.
-        $retencaoMeses = $this->entitlements->retencaoMeses($user);
-        $ultimosLotes = $this->consultaCnpjLotesQuery($user->id, $retencaoMeses)
-            ->with('plano')
-            ->withCount(['monitoramentoConsulta as eh_monitoramento'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(5)
-            ->get();
-
-        // Mesmo veredito do histórico completo: o badge do card recente lia a coluna `status`,
-        // que vale CONCLUIDO até no lote que não entregou fonte nenhuma. Duas telas sobre o mesmo
-        // lote não podem discordar sobre ele ter dado certo.
-        $desfechoUltimosLotes = $this->desfechoLote->contagemPorLote($ultimosLotes->pluck('id')->all());
-        $ultimosLotesDesfecho = $ultimosLotes->mapWithKeys(fn (ConsultaLote $lote) => [
-            $lote->id => $this->desfechoLote->paraLote($lote, $desfechoUltimosLotes[$lote->id] ?? null)['codigo'],
-        ]);
-
-        $data = [
-            'planos' => $planos,
-            'clientes' => $clientes,
-            'grupos' => $grupos,
-            'totalParticipantes' => $totalParticipantes,
-            'ultimosLotes' => $ultimosLotes,
-            'ultimosLotesDesfecho' => $ultimosLotesDesfecho,
-            'participantesUfs' => $participantesUfs,
-            'clientesUfs' => $clientesUfs,
-            'participantesSituacoes' => $participantesSituacoes,
-            'saldoReais' => ($this->saldoService->getBalance($user)),
-            'complianceSources' => $this->pricingCatalogService->getComplianceSources(),
-            'hasMadeFirstPurchase' => $this->pricingCatalogService->userHasFirstPurchase($user),
-            'firstPurchaseLockedProducts' => $this->pricingCatalogService->getFirstPurchaseLockedProducts(),
-            'trialCaps' => [],
-            'gratuitoCap' => $this->pricingCatalogService->gratuitoCapStatus($user),
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            $renderedView = view($consultaView, $data)->render();
-
-            return response($renderedView)->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge([
-            'initialView' => $consultaView,
-        ], $data));
-    }
-
-    /**
      * Retorna lista de participantes com filtros (AJAX).
      */
     public function getParticipantes(Request $request): JsonResponse
@@ -1201,6 +1093,14 @@ class ConsultaController extends Controller
 
         if (! Auth::check()) {
             return $this->redirectToLogin($request);
+        }
+
+        // Virada da consulta pelo alvo (2026-09-30): a entrada "em branco" pelo catálogo saiu de
+        // cena — quem chega SEM parâmetro vai para a etapa de alvos. Com parâmetro (`?fluxo=alvos`,
+        // `?clientes=`, `?documento=`, `?fonte=`…) a tela segue respondendo: é a etapa 2 do fluxo
+        // novo e o destino dos atalhos que já trazem o alvo. docs/produtos/consulta-cnpj/fluxo-por-alvo.md
+        if (! $modoMonitoramento && $request->query() === [] && \App\Support\ConsultaPorAlvo::liberada()) {
+            return redirect('/app/consultas/alvos');
         }
 
         $user = Auth::user();
