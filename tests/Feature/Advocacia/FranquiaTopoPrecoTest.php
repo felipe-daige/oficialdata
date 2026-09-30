@@ -68,15 +68,19 @@ test('🔴 acima da franquia, a mesma fonte sai AO CUSTO — nem tabela, nem zer
         ->and($preco)->toBeLessThan(1.0);
 });
 
-test('a franquia decrementa pelo PESO: certidao cara esgota mais rapido', function () {
+test('a franquia decrementa pelo PESO: fonte cara esgota mais rapido', function () {
     $user = assinanteDoTopoFranquia();
 
-    // 1.000 certidões de peso 3 = 3.000 unidades: a franquia inteira.
-    expect(PesoConsulta::de('certidao_tjsc'))->toBe(3);
+    // Base R$ 0,10 (2026-09-30, era R$ 0,30): `crf_fgts` custa R$ 0,26 → ceil(0.26/0.10) = 3, não
+    // mais 1 — é a MESMA fonte que `consumirUnidadesDaFranquia` usa abaixo, então 1.000 chamadas
+    // dela somam 3.000 unidades: a franquia inteira.
+    expect(PesoConsulta::de('crf_fgts'))->toBe(3);
 
-    consumirUnidadesDaFranquia($user, 2999);
+    // 999 × 3 = 2.997 < 3.000: ainda dentro da franquia.
+    consumirUnidadesDaFranquia($user, 999);
     expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))->toBe(0.0);
 
+    // 1.000 × 3 = 3.000: cruzou a franquia.
     consumirUnidadesDaFranquia($user, 1);
     expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))
         ->toBe(CustoFonte::de('crf_fgts'));

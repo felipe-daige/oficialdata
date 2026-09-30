@@ -58,10 +58,11 @@ function criarProcessosMonitoradosFranquia(User $user, int $quantos): void
 test('chamada inclusa decrementa a franquia pelo PESO da fonte', function () {
     $user = assinanteComContaFranquia();
 
-    gravarChamadaInclusaFranquia($user, 'crf_fgts');        // custo 0,26 → peso 1
-    gravarChamadaInclusaFranquia($user, 'certidao_tjsc');   // custo 0,66 → peso 3
+    // Base R$ 0,10 (2026-09-30, era R$ 0,30): os dois pesos subiram.
+    gravarChamadaInclusaFranquia($user, 'crf_fgts');        // custo 0,26 → peso 3 (era 1)
+    gravarChamadaInclusaFranquia($user, 'certidao_tjsc');   // custo 0,66 → peso 7 (era 3)
 
-    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(4);
+    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(10);
 });
 
 test('chamada VENDIDA nao consome a franquia', function () {
@@ -107,7 +108,10 @@ test('o ciclo e o da assinatura, nao o mes do calendario', function () {
     gravarChamadaInclusaFranquia($user, 'crf_fgts', quando: now()->subDays(35)); // ciclo anterior
     gravarChamadaInclusaFranquia($user, 'crf_fgts', quando: now()->subDays(5));  // ciclo vigente
 
-    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(1);
+    // Base R$ 0,10 (2026-09-30, era R$ 0,30): a ÚNICA chamada do ciclo vigente pesa 3, não 1 —
+    // `crf_fgts` custa R$ 0,26 → ceil(0.26/0.10) = 3. O teste continua sendo sobre o CICLO (só a
+    // chamada de 5 dias atrás conta), não sobre o peso em si.
+    expect(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(3);
 });
 
 test('plano sem franquia devolve limite nulo e nunca "dentro"', function () {

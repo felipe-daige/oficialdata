@@ -75,12 +75,15 @@ test('o card da fonte anuncia o peso quando ele passa de 1', function () {
 });
 
 test('fonte de peso 1 nao polui o card com rotulo de peso', function () {
+    // 🔴 Base R$ 0,10 (2026-09-30): `crf_fgts` (R$ 0,26) deixou de ser peso 1 — virou peso 3, como
+    // qualquer fonte com custo acima de R$ 0,10. Fixar a chave quebraria a cada remedição de custo
+    // sem a regra do peso ter mudado; procura QUALQUER card de peso 1, mesmo padrão do teste acima.
     $user = assinanteNaTela();
 
     $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos(null, $user->id);
-    $simples = collect($grupos)->pluck('fontes')->flatten(1)->firstWhere('chave', 'crf_fgts');
+    $simples = collect($grupos)->pluck('fontes')->flatten(1)->first(fn ($c) => ($c['peso'] ?? 1) === 1);
 
-    expect($simples)->not->toBeNull()
+    expect($simples)->not->toBeNull('nenhuma fonte de peso 1 no catálogo publicado')
         ->and($simples['peso'])->toBe(1)
         ->and($simples['peso_label'])->toBeNull();
 });

@@ -21,12 +21,17 @@ namespace App\Support\Consultas;
 final class PesoConsulta
 {
     /**
-     * Custo de referência de uma chamada de peso 1 — o teto medido da chamada SIMPLES no catálogo
-     * (`cenprot_sp_protestos`, `cnd_federal`, `pgfn_devedores`, `sigef_*`, todas R$ 0,30).
+     * Custo de referência de uma unidade de franquia (escada 2026-10, 2026-09-30).
      *
-     * Mexer aqui muda o pior caso da franquia inteira: ele é `franquia × BASE`.
+     * Era R$ 0,30 — o teto da chamada simples da InfoSimples. Com o catálogo em robôs próprios a
+     * média real caiu para R$ 0,022 por execução, e a base de 0,30 deixava o pior caso da cota 3×
+     * acima do que ela custa de fato. Em 0,10, as fontes próprias continuam pesando 1 e as três
+     * que ainda são pagas (CND Federal enquanto o robô está desligado, Cadastro PF, SINTEGRA)
+     * pesam 3.
+     *
+     * Mexer aqui muda o pior caso de TODOS os planos: ele é `franquia × BASE`.
      */
-    public const BASE_REAIS = 0.30;
+    public const BASE_REAIS = 0.10;
 
     /**
      * Peso na franquia, sempre >= 1.
