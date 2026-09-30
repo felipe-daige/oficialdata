@@ -1,0 +1,138 @@
+<?php
+
+use App\Models\Account;
+use App\Models\ConsultaLote;
+use App\Models\FranquiaConsumoRegistro;
+use App\Models\Participante;
+use App\Models\User;
+use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
+use App\Services\Consultas\Aplicabilidade\Matriz;
+use App\Services\Consultas\Aplicabilidade\Modo;
+use App\Services\Consultas\ExecutarLoteAvulsoService;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\Bus;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    Bus::fake();
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'token-de-teste');
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+    config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+});
+
+test('lote dentro da cota não debita e grava a reserva', function () {
+    $user = contaComCotasLoteReserva(consultas: 0, certidoes: 10);
+    $saldoAntes = saldoDeLoteReserva($user);
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizLoteReserva($user, ['certidao_stj'], alvos: 2), ['tab_id' => 't1']);
+
+    expect($r['custo_total'])->toBe(0.0)
+        ->and(saldoDeLoteReserva($user))->toBe($saldoAntes)
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(2);
+});
+
+test('lote que atravessa a cota cobra só o que passou', function () {
+    $user = contaComCotasLoteReserva(consultas: 0, certidoes: 1);
+    $precoFora = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('certidao_stj', [], $user->id);
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizLoteReserva($user, ['certidao_stj'], alvos: 3), ['tab_id' => 't2']);
+
+    expect($precoFora)->toBeGreaterThan(0.0)
+        ->and($r['custo_total'])->toBe(round($precoFora * 2, 2))
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(1);
+});
+
+test('a célula coberta vai ao job com preço zero, para o estorno em R$ devolver zero', function () {
+    $user = contaComCotasLoteReserva(consultas: 0, certidoes: 1);
+
+    app(ExecutarLoteAvulsoService::class)->executar($user, matrizLoteReserva($user, ['certidao_stj'], alvos: 2), ['tab_id' => 't4']);
+
+    $precos = [];
+    Bus::assertBatched(function ($batch) use (&$precos) {
+        foreach ($batch->jobs as $job) {
+            $precos[] = $job->precosVenda['certidao_stj'];
+        }
+
+        return true;
+    });
+
+    expect($precos[0])->toBe(0.0)
+        ->and($precos[1])->toBeGreaterThan(0.0);
+});
+
+test('sem capability, o lote cobra tudo e não reserva nada', function () {
+    $user = usuarioNoPlano('essencial');
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'C']);
+    creditarLoteReserva($user->fresh(), 100);
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user->fresh(), matrizLoteReserva($user, ['certidao_stj'], alvos: 1), ['tab_id' => 't3']);
+
+    expect($r['custo_total'])->toBeGreaterThan(0.0)
+        ->and(FranquiaConsumoRegistro::count())->toBe(0);
+});
+
+test('lote que falha ao nascer devolve a cota que reservou', function () {
+    $user = contaComCotasLoteReserva(consultas: 0, certidoes: 1);
+    $matriz = matrizLoteReserva($user, ['certidao_stj'], alvos: 2);
+
+    // Falha DEPOIS do débito e da reserva: o despacho do batch.
+    Bus::shouldReceive('batch')->andThrow(new RuntimeException('fila fora do ar'));
+
+    expect(fn () => app(ExecutarLoteAvulsoService::class)->executar($user, $matriz, ['tab_id' => 't5']))
+        ->toThrow(RuntimeException::class, 'fila fora do ar');
+
+    $lote = ConsultaLote::where('tab_id', 't5')->sole();
+    $reservas = FranquiaConsumoRegistro::where('consulta_lote_id', $lote->id)->get();
+
+    expect($lote->status)->toBe(ConsultaLote::STATUS_ERRO)
+        ->and($reservas)->toHaveCount(1)
+        ->and($reservas->first()->estornado_em)->not->toBeNull();
+});
+
+/** Mesma montagem de `contaComCotasFranquiaCota` (helper Pest é global), com R$ 100 em caixa. */
+function contaComCotasLoteReserva(int $consultas, int $certidoes): User
+{
+    $user = usuarioNoPlano('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'consultas_inclusas_mes' => $consultas,
+        'certidoes_inclusas_mes' => $certidoes,
+    ])]);
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
+    creditarLoteReserva($user->fresh(), 100);
+
+    return $user->fresh();
+}
+
+function creditarLoteReserva(User $user, float $valor): void
+{
+    app(SaldoService::class)->add($user, $valor, 'manual_add', 'Crédito de teste');
+}
+
+function saldoDeLoteReserva(User $user): float
+{
+    return (float) app(SaldoService::class)->getBalance($user->fresh());
+}
+
+/** @param list<string> $fontes */
+function matrizLoteReserva(User $user, array $fontes, int $alvos): Matriz
+{
+    $lista = [];
+    for ($i = 0; $i < $alvos; $i++) {
+        $cnpj = ['19131243000197', '11222333000181', '60701190000104', '33000167000101'][$i];
+        $participante = Participante::create([
+            'user_id' => $user->id,
+            'cliente_id' => donoTeste($user->id),
+            'documento' => $cnpj,
+            'razao_social' => 'ALVO '.$i,
+        ]);
+        $lista[] = [
+            'tipo' => 'participante', 'id' => $participante->id, 'tipo_pessoa' => 'PJ',
+            'documento' => $cnpj, 'cnpj' => $cnpj, 'razao_social' => 'ALVO '.$i,
+        ];
+    }
+
+    return app(AplicabilidadeMatriz::class)->montar($fontes, $lista, Modo::EXECUCAO);
+}

@@ -4,6 +4,7 @@ namespace App\Services\Consultas;
 
 use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaLote;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\MonitoramentoConsulta;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
@@ -42,6 +43,7 @@ class ExecutarLoteAvulsoService
         private readonly PricingCatalogService $pricing,
         private readonly PersistenciaCnpj $persistencia,
         private readonly PreconsultaCpfStore $preconsultasCpf,
+        private readonly FranquiaCota $franquia,
     ) {}
 
     /**
@@ -71,7 +73,18 @@ class ExecutarLoteAvulsoService
         //
         // 🔴 Cada parcela usa as fontes APLICÁVEIS ÀQUELE alvo (`fontesDe`), não a seleção inteira:
         // célula que não roda não pode ser cobrada.
-        $custoTotal = round($alvos->sum(function (array $alvo) use ($matriz, $preconsultas, $user) {
+        //
+        // Cota do plano (escada 2026-10): decide QUAIS células saem grátis antes de somar o preço.
+        // Ordem = ordem dos alvos × ordem das fontes aplicáveis — determinística e explicável.
+        $celulas = [];
+        foreach ($alvos as $alvo) {
+            foreach ($matriz->fontesDe($alvo) as $fonte) {
+                $celulas[] = ['alvo' => Matriz::chaveDe($alvo), 'fonte' => $fonte];
+            }
+        }
+        $cobertas = $this->franquia->alocar($user, $celulas);
+
+        $custoTotal = round($alvos->sum(function (array $alvo) use ($matriz, $preconsultas, $user, $cobertas) {
             $chaveAlvo = Matriz::chaveDe($alvo);
 
             return $this->precificarAlvo(
@@ -79,6 +92,7 @@ class ExecutarLoteAvulsoService
                 $user,
                 $alvo,
                 isset($preconsultas[$chaveAlvo]),
+                $cobertas,
             )['total'];
         }), 2);
 
@@ -146,6 +160,15 @@ class ExecutarLoteAvulsoService
             // deixa a trilha do admin dizer QUAL membro da equipe pediu, e o que faz o estorno
             // herdar o ator e devolver cota a quem gastou.
             $this->saldo->vincularOrigem($debitado, $lote);
+
+            // Grava a cota das células que saíram a R$ 0. `reservar()` reconfere sob trava e pode
+            // gravar MENOS do que `alocar()` prometeu (outro lote levou a última unidade): aceito, a
+            // célula já foi precificada a R$ 0 — não há segunda passada de preço.
+            $this->franquia->reservar(
+                $user,
+                $lote->id,
+                array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)),
+            );
 
             // A ficha comprada no modal passa a pertencer a ESTE lote antes do dispatch. Falhar
             // aqui aborta e estorna o débito novo; nunca seguimos cobrando a fonte outra vez.
@@ -222,6 +245,7 @@ class ExecutarLoteAvulsoService
                 $totalAlvos,
                 $matriz,
                 $preconsultas,
+                $cobertas,
             ) {
                 $chaveAlvo = Matriz::chaveDe($alvo);
                 $token = $preconsultas[$chaveAlvo] ?? null;
@@ -230,6 +254,7 @@ class ExecutarLoteAvulsoService
                     $user,
                     $alvo,
                     $token !== null,
+                    $cobertas,
                 )['precos'];
                 unset($alvo['_preconsulta_token']);
 
@@ -328,6 +353,13 @@ class ExecutarLoteAvulsoService
                 );
             }
 
+            // A cota reservada volta junto com o dinheiro: lote que não nasceu não consome franquia.
+            if ($lote !== null) {
+                FranquiaConsumoRegistro::where('consulta_lote_id', $lote->id)
+                    ->whereNull('estornado_em')
+                    ->update(['estornado_em' => now()]);
+            }
+
             // O ciclo 1 aponta para um lote que não vai rodar: sem isto ele ficaria `pendente` para
             // sempre, e o diff do ciclo 2 procuraria a base de comparação num lote sem resultado.
             foreach ($ciclosMonitoramento as $cicloId) {
@@ -380,10 +412,24 @@ class ExecutarLoteAvulsoService
         return $validas;
     }
 
-    /** @param list<string> $fontes */
-    private function precificarAlvo(array $fontes, User $user, array $alvo, bool $reaproveitarCpf): array
+    /**
+     * @param  list<string>  $fontes
+     * @param  array<string, bool>  $cobertas  `"{alvo}|{fonte}" => coberta pela cota` (`FranquiaCota::alocar`)
+     */
+    private function precificarAlvo(array $fontes, User $user, array $alvo, bool $reaproveitarCpf, array $cobertas = []): array
     {
         $preco = $this->catalogo->precificar($fontes, (int) $user->id, $alvo);
+
+        // Célula coberta pela cota sai a R$ 0 — e vai assim ao `precosVenda` do job, então o
+        // estorno em R$ dela devolve 0 (a cota volta pelo ledger `franquia_consumos`).
+        $chaveAlvo = Matriz::chaveDe($alvo);
+        foreach (array_keys($preco['precos']) as $fonte) {
+            if ($cobertas[$chaveAlvo.'|'.$fonte] ?? false) {
+                $preco['precos'][$fonte] = 0.0;
+            }
+        }
+        $preco['total'] = round(array_sum($preco['precos']), 2);
+
         if (! $reaproveitarCpf || ! array_key_exists('investigativa_cpf', $preco['precos'])) {
             return $preco;
         }
