@@ -34,7 +34,9 @@ it('cria processo não monitorado, comunicação limpa e movimentação', functi
     expect($r['novas'])->toHaveCount(1)
         ->and($r['titular'])->toBe('FULANO DE TAL')
         ->and($p->monitorado)->toBeFalse()
-        ->and($p->tribunal)->toBe('8.26')->and($p->grau)->toBe(1)
+        // grau NULO: o DJEN não diz o grau, e chutar pelo órgão roteava o monitoramento pago para a
+        // fonte do grau errado ("Turma Recursal" é juizado). Nulo = o roteador assume o 1º grau.
+        ->and($p->tribunal)->toBe('8.26')->and($p->grau)->toBeNull()
         ->and(DjenComunicacao::first()->texto)->toBe('Intimação para manifestação')
         ->and($this->oab->processos()->first()->pivot->origem)->toBe('djen')
         ->and(ProcessoMovimentacao::where('processo_id', $p->id)->count())->toBe(1)
@@ -75,10 +77,39 @@ it('backfill grava movimentação histórica (não acorda alerta)', function () 
     expect(ProcessoMovimentacao::first()->historica)->toBeTrue();
 });
 
-it('lê grau e segmento do número e do órgão', function () {
+it('lê o segmento do número', function () {
     expect(RegistrarComunicacoesDjen::segmentoDe('10007440420268260022'))->toBe('8.26')
-        ->and(RegistrarComunicacoesDjen::grauDe('TJMG - 12ª CÂMARA CÍVEL'))->toBe(2)
-        ->and(RegistrarComunicacoesDjen::grauDe('Gabinete Desembargador X'))->toBe(2)
-        ->and(RegistrarComunicacoesDjen::grauDe('Foro de Santos - 4ª Vara Cível'))->toBe(1)
         ->and(RegistrarComunicacoesDjen::segmentoDe('123'))->toBeNull();
+});
+
+it('a movimentação do DJEN nasce notificada — o alerta é do canal da OAB, não do processo', function () {
+    $this->svc->registrar($this->oab, [itemDjen()], historica: false);
+
+    expect(ProcessoMovimentacao::first()->notificada_em)->not->toBeNull();
+});
+
+it('comunicação que já chega cancelada não cria processo nem movimentação', function () {
+    $this->svc->registrar($this->oab, [itemDjen(['status' => 'C', 'motivo_cancelamento' => 'erro', 'destinatarioadvogados' => null])], historica: false);
+
+    expect(DjenComunicacao::first()->status)->toBe('C')
+        ->and(DjenComunicacao::first()->processo_id)->toBeNull()
+        ->and(Processo::withoutGlobalScopes()->count())->toBe(0)
+        ->and(ProcessoMovimentacao::count())->toBe(0);
+});
+
+it('cancelamento posterior rebaixa a movimentação a ruído', function () {
+    $this->svc->registrar($this->oab, [itemDjen()], historica: false);
+    $this->svc->registrar($this->oab, [itemDjen(['status' => 'C', 'destinatarioadvogados' => null])], historica: false);
+
+    expect(ProcessoMovimentacao::first()->tier)->toBe(ProcessoMovimentacao::TIER_RUIDO);
+});
+
+it('link que não é http(s) não é gravado', function () {
+    $this->svc->registrar($this->oab, [itemDjen(['link' => 'javascript:alert(1)'])], historica: false);
+
+    expect(DjenComunicacao::first()->link)->toBeNull();
+});
+
+it('no backfill não acumula comunicações na memória', function () {
+    expect($this->svc->registrar($this->oab, [itemDjen()], historica: true)['novas'])->toBe([]);
 });

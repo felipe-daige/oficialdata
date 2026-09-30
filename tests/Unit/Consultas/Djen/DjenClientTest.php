@@ -23,5 +23,6 @@ it('insiste no "muito ocupado" e desiste com null', function () {
     Http::fake(['comunicaapi.pje.jus.br/*' => Http::response(['status' => 'error', 'message' => 'O sistema está muito ocupado.'], 500)]);
 
     expect(app(DjenClient::class)->pagina(Oab::de('SP1'), 1))->toBeNull();
-    Http::assertSentCount(4);
+    // 3 × 60 s no pior caso: cabe no passo do backfill, que tem de terminar antes dos 600 s do worker.
+    Http::assertSentCount(3);
 });

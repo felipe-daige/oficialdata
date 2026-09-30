@@ -38,23 +38,36 @@ class CarteiraTribunalOab
         $total = 0;
 
         foreach ($fontes as $fonte) {
-            $provider = $this->providers->resolver($fonte->provider());
-            for ($pagina = 1; $pagina <= self::MAX_PAGINAS; $pagina++) {
-                $params = $fonte->params(['oab' => $oab->uf.$oab->numero, 'pagina' => $pagina]) + ['somente_relacao' => true];
-                $r = $provider->consultar($fonte->slug(), $params);
-                $dados = $r->raw['data'][0] ?? [];
-                foreach ($dados['processos'] ?? [] as $item) {
-                    $total += $this->entrar($oab, (string) ($item['processo'] ?? ''), $fonte) ? 1 : 0;
-                }
-                if ($r->status !== 'sucesso' || $pagina >= (int) ($dados['paginas'] ?? 1)) {
-                    break;
-                }
+            try {
+                $total += $this->daFonte($oab, $fonte);
+            } catch (\Throwable $e) {
+                // Um portal que cai não pode levar os outros junto: a busca semanal tenta de novo.
+                report($e);
             }
         }
 
         $oab->update(['carteira_buscada_em' => now()]);
 
         return ['fontes' => count($fontes), 'processos' => $total];
+    }
+
+    private function daFonte(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
+    {
+        $total = 0;
+        $provider = $this->providers->resolver($fonte->provider());
+        for ($pagina = 1; $pagina <= self::MAX_PAGINAS; $pagina++) {
+            $params = $fonte->params(['oab' => $oab->uf.$oab->numero, 'pagina' => $pagina]) + ['somente_relacao' => true];
+            $r = $provider->consultar($fonte->slug(), $params);
+            $dados = $r->raw['data'][0] ?? [];
+            foreach ($dados['processos'] ?? [] as $item) {
+                $total += $this->entrar($oab, (string) ($item['processo'] ?? ''), $fonte) ? 1 : 0;
+            }
+            if ($r->status !== 'sucesso' || $pagina >= (int) ($dados['paginas'] ?? 1)) {
+                break;
+            }
+        }
+
+        return $total;
     }
 
     private function entrar(OabMonitorada $oab, string $formatado, EsajProcessosFonteBase $fonte): bool

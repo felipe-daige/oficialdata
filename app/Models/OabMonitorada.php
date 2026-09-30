@@ -6,6 +6,7 @@ use App\Support\Oab;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /** OAB que a conta acompanha — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3. */
 class OabMonitorada extends Model
@@ -40,14 +41,13 @@ class OabMonitorada extends Model
      */
     public function vincular(int $processoId, string $origem): void
     {
-        $atual = \Illuminate\Support\Facades\DB::table('oab_processos')->where('oab_monitorada_id', $this->id)->where('processo_id', $processoId)->value('origem');
+        $linha = fn () => DB::table('oab_processos')->where('oab_monitorada_id', $this->id)->where('processo_id', $processoId);
 
-        if ($atual === null) {
-            \Illuminate\Support\Facades\DB::table('oab_processos')->insert(['oab_monitorada_id' => $this->id, 'processo_id' => $processoId,
-                'origem' => $origem, 'primeira_vez_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
-        } elseif ($atual !== $origem && $atual !== 'ambos') {
-            \Illuminate\Support\Facades\DB::table('oab_processos')->where('oab_monitorada_id', $this->id)->where('processo_id', $processoId)
-                ->update(['origem' => 'ambos', 'updated_at' => now()]);
-        }
+        // `insertOrIgnore`: backfill e busca no tribunal rodam em workers diferentes e podem vincular
+        // o MESMO processo no mesmo instante — checar e depois inserir estourava o unique.
+        DB::table('oab_processos')->insertOrIgnore(['oab_monitorada_id' => $this->id, 'processo_id' => $processoId,
+            'origem' => $origem, 'primeira_vez_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $linha()->where('origem', '!=', $origem)->where('origem', '!=', 'ambos')->update(['origem' => 'ambos', 'updated_at' => now()]);
     }
 }

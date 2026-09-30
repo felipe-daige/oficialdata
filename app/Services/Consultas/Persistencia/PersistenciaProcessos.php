@@ -263,12 +263,15 @@ class PersistenciaProcessos
         $processo->arquivado_em = null;
 
         // Movimentações conhecidas ANTES de gravar as novas — é a âncora do diff e da lacuna.
-        $conhecidos = $novo
-            ? []
-            : ProcessoMovimentacao::where('processo_id', $processo->id)->pluck('hash')->all();
-        $ultimaConhecida = $novo
-            ? null
-            : ProcessoMovimentacao::where('processo_id', $processo->id)->max('data');
+        //
+        // 🔴 Sem as publicações do DJEN (`rotulo = 'djen'`, monitoramento por OAB): o hash delas nunca
+        // casa com o do tribunal e a data vem de anos atrás. Contadas aqui, o processo que nasceu
+        // pela OAB perderia a LINHA DE BASE na primeira captura do tribunal e anos de atos velhos
+        // sairiam como novidade.
+        $doTribunal = fn () => ProcessoMovimentacao::where('processo_id', $processo->id)
+            ->where(fn ($q) => $q->whereNull('rotulo')->orWhere('rotulo', '!=', 'djen'));
+        $conhecidos = $novo ? [] : $doTribunal()->pluck('hash')->all();
+        $ultimaConhecida = $novo ? null : $doTribunal()->max('data');
 
         // 🔴 A data MAIS ANTIGA já conhecida — a fronteira do backfill histórico.
         //
@@ -281,9 +284,7 @@ class PersistenciaProcessos
         // não-ruído (≈53% do corpus): o cliente receberia dezenas de avisos sobre despachos de
         // 2015 como se tivessem acabado de acontecer. Num produto de PRAZO, é o pior tipo de ruído
         // — ensina o usuário a ignorar o alerta que um dia vai importar.
-        $maisAntigaConhecida = $novo
-            ? null
-            : ProcessoMovimentacao::where('processo_id', $processo->id)->min('data');
+        $maisAntigaConhecida = $novo ? null : $doTribunal()->min('data');
 
         $dados = $this->naMedidaDaColuna($fonte->dadosProcessoDe($registro));
 

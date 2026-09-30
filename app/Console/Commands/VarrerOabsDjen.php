@@ -2,27 +2,31 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\BackfillOabDjenJob;
+use App\Jobs\VarrerOabDjenJob;
 use App\Models\OabMonitorada;
-use App\Services\Djen\NotificadorIntimacoesOab;
-use App\Services\Djen\VarreduraOab;
 use Illuminate\Console\Command;
 
-/** Janela do DJEN por OAB. `--dias=1` diário (ontem+hoje); `--dias=30` semanal = reconciliação de cancelados. */
+/**
+ * Agenda a janela do DJEN de cada OAB (`--dias=1` diário; `--dias=30` semanal = reconciliação de
+ * cancelados) e retoma o histórico que parou: sem sinal de vida (`updated_at`) há 1 h e sem
+ * `backfill_concluido_em`, a cadeia de passos se perdeu — as falhas esgotaram as tentativas.
+ */
 class VarrerOabsDjen extends Command
 {
     protected $signature = 'oab:varrer-djen {--dias=1}';
 
-    protected $description = 'Varre o DJEN das OABs monitoradas e alerta intimações novas';
+    protected $description = 'Agenda a varredura do DJEN das OABs monitoradas e retoma históricos travados';
 
-    public function handle(VarreduraOab $varredura, NotificadorIntimacoesOab $notificador): int
+    public function handle(): int
     {
-        $fim = now('America/Sao_Paulo')->toDateString();
-        $inicio = now('America/Sao_Paulo')->subDays((int) $this->option('dias'))->toDateString();
+        $dias = max(1, (int) $this->option('dias'));
 
-        OabMonitorada::where('status', 'ativa')->whereNotNull('backfill_concluido_em')->orderBy('id')
-            ->each(function (OabMonitorada $oab) use ($varredura, $notificador, $inicio, $fim) {
-                $notificador->notificar($oab, $varredura->janela($oab, $inicio, $fim));
-            });
+        OabMonitorada::where('status', 'ativa')->whereNotNull('backfill_concluido_em')->pluck('id')
+            ->each(fn (int $id) => VarrerOabDjenJob::dispatch($id, $dias));
+
+        OabMonitorada::where('status', 'ativa')->whereNull('backfill_concluido_em')->where('updated_at', '<', now()->subHour())
+            ->pluck('id')->each(fn (int $id) => BackfillOabDjenJob::dispatch($id));
 
         return self::SUCCESS;
     }

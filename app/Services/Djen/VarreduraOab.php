@@ -2,8 +2,18 @@
 
 namespace App\Services\Djen;
 
+use App\Models\DjenComunicacao;
 use App\Models\OabMonitorada;
+use Carbon\CarbonImmutable;
 
+/**
+ * Histórico e varredura do DJEN por OAB — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3.
+ *
+ * O histórico anda em PASSOS com cursor: numa OAB grande ele leva ~1 h (medido: ~1 página/min sob
+ * carga), e o worker mata job com mais de 600 s. Cada passo grava o que leu (idempotente) e devolve
+ * de onde o próximo continua. Falha do DJEN é `DjenIndisponivel` — nunca "fim da lista", que marcava
+ * o histórico como carregado pela metade.
+ */
 class VarreduraOab
 {
     /** Justiça estadual: segmento CNJ `8.xx` → UF (numeração oficial do CNJ). */
@@ -12,58 +22,137 @@ class VarreduraOab
         '8.14' => 'PA', '8.15' => 'PB', '8.16' => 'PR', '8.17' => 'PE', '8.18' => 'PI', '8.19' => 'RJ', '8.20' => 'RN',
         '8.21' => 'RS', '8.22' => 'RO', '8.23' => 'RR', '8.24' => 'SC', '8.25' => 'SE', '8.26' => 'SP', '8.27' => 'TO'];
 
-    /** `count` satura em 10000: acima disso, fatiar por ano (DJEN tem dado desde 2021). */
+    /** `count` satura em 10000: janela que bate nisso é fatiada (ano → mês → dia). */
     private const SATURADO = 10000;
+
+    /** O DJEN tem dado desde 2021 (medido 2026-09-29). */
+    private const PRIMEIRO_ANO = 2021;
 
     public function __construct(private DjenClient $djen, private RegistrarComunicacoesDjen $registrar) {}
 
+    /** O histórico inteiro, de uma vez (comando manual e testes). O job usa `passo()`. */
     public function backfill(OabMonitorada $oab): void
     {
-        $primeira = $this->djen->pagina($oab->oab(), 1);
-        if ($primeira === null) {
-            return; // o job tenta de novo
-        }
+        $cursor = null;
+        do {
+            $cursor = $this->passo($oab, $cursor);
+        } while ($cursor !== null);
+    }
 
-        if ($primeira['count'] >= self::SATURADO) {
-            for ($ano = 2020; $ano <= (int) now('America/Sao_Paulo')->year; $ano++) {
-                $this->todasAsPaginas($oab, "{$ano}-01-01", "{$ano}-12-31", true);
+    /**
+     * Anda o histórico até `$maxPaginas` ou `$orcamentoSegundos`, o que vier antes.
+     *
+     * @param  array{janelas: list<array{0: ?string, 1: ?string}>, pagina: int}|null  $cursor
+     * @return array{janelas: list<array{0: ?string, 1: ?string}>, pagina: int}|null `null` = histórico concluído
+     *
+     * @throws DjenIndisponivel
+     */
+    public function passo(OabMonitorada $oab, ?array $cursor, int $maxPaginas = PHP_INT_MAX, int $orcamentoSegundos = 240): ?array
+    {
+        $cursor ??= ['janelas' => [[null, null]], 'pagina' => 1];
+        $inicio = microtime(true);
+        $lidas = 0;
+
+        while ($cursor['janelas'] !== []) {
+            if ($lidas >= $maxPaginas || microtime(true) - $inicio > $orcamentoSegundos) {
+                $oab->touch(); // `updated_at` é o sinal de vida que a varredura usa para achar histórico travado
+
+                return $cursor;
             }
-        } else {
-            $this->gravar($oab, $primeira['items'], true);
-            $this->todasAsPaginas($oab, null, null, true, desde: 2, total: $primeira['count']);
+
+            [$de, $ate] = $cursor['janelas'][0];
+            $r = $this->djen->pagina($oab->oab(), $cursor['pagina'], $de, $ate);
+            if ($r === null) {
+                throw new DjenIndisponivel("DJEN não respondeu (OAB {$oab->uf}{$oab->numero}, página {$cursor['pagina']}).");
+            }
+            $lidas++;
+
+            if ($cursor['pagina'] === 1 && $r['count'] >= self::SATURADO && ($fatias = $this->fatiar($de, $ate)) !== []) {
+                array_splice($cursor['janelas'], 0, 1, $fatias);
+
+                continue;
+            }
+
+            $this->gravar($oab, $r['items'], true);
+
+            $acabou = count($r['items']) < DjenClient::POR_PAGINA
+                || min($r['count'], self::SATURADO) <= $cursor['pagina'] * DjenClient::POR_PAGINA;
+            if ($acabou) {
+                array_shift($cursor['janelas']);
+                $cursor['pagina'] = 1;
+            } else {
+                $cursor['pagina']++;
+            }
         }
 
         $ufs = $oab->processos()->pluck('tribunal')->map(fn ($s) => self::UFS_TJ[$s] ?? null)->filter()->unique()->sort()->values()->all();
         $oab->update(['estados_sugeridos' => $ufs, 'backfill_concluido_em' => now(), 'ultima_varredura_em' => now()]);
+
+        return null;
     }
 
-    /** @return list<\App\Models\DjenComunicacao> */
-    public function janela(OabMonitorada $oab, string $inicio, string $fim): array
+    /**
+     * As comunicações NOVAS da janela. `$aoGravar` recebe as novas de cada página assim que são
+     * gravadas: se o DJEN cair na página 3, o que veio nas páginas 1 e 2 já foi avisado — na próxima
+     * tentativa elas não seriam mais "novas", e o aviso se perderia.
+     *
+     * @param  (callable(list<DjenComunicacao>): void)|null  $aoGravar
+     * @return list<DjenComunicacao>
+     *
+     * @throws DjenIndisponivel
+     */
+    public function janela(OabMonitorada $oab, string $inicio, string $fim, ?callable $aoGravar = null): array
     {
-        $novas = $this->todasAsPaginas($oab, $inicio, $fim, false);
+        $novas = [];
+        for ($p = 1; ; $p++) {
+            $r = $this->djen->pagina($oab->oab(), $p, $inicio, $fim);
+            if ($r === null) {
+                throw new DjenIndisponivel("DJEN não respondeu (OAB {$oab->uf}{$oab->numero}, janela {$inicio}..{$fim}).");
+            }
+
+            $daPagina = $this->gravar($oab, $r['items'], false);
+            if ($daPagina !== [] && $aoGravar !== null) {
+                $aoGravar($daPagina);
+            }
+            $novas = array_merge($novas, $daPagina);
+
+            if (count($r['items']) < DjenClient::POR_PAGINA || $p * DjenClient::POR_PAGINA >= min($r['count'], self::SATURADO)) {
+                break;
+            }
+        }
+
         $oab->update(['ultima_varredura_em' => now()]);
 
         return $novas;
     }
 
-    private function todasAsPaginas(OabMonitorada $oab, ?string $inicio, ?string $fim, bool $historica, int $desde = 1, ?int $total = null): array
+    /** @return list<array{0: string, 1: string}> sub-janelas, ou `[]` se já é um dia só */
+    private function fatiar(?string $de, ?string $ate): array
     {
-        $novas = [];
-        for ($p = $desde; $total === null || ($p - 1) * DjenClient::POR_PAGINA < min($total, self::SATURADO); $p++) {
-            $r = $this->djen->pagina($oab->oab(), $p, $inicio, $fim);
-            if ($r === null || $r['items'] === []) {
-                break;
+        $hoje = CarbonImmutable::now('America/Sao_Paulo')->startOfDay();
+
+        if ($de === null) {
+            return array_map(fn ($ano) => ["{$ano}-01-01", "{$ano}-12-31"], range(self::PRIMEIRO_ANO, (int) $hoje->year));
+        }
+
+        $ini = CarbonImmutable::parse($de);
+        $fim = CarbonImmutable::parse((string) $ate);
+        $fatias = [];
+
+        if ($ini->diffInDays($fim) > 31) {
+            for ($m = $ini->startOfMonth(); $m->lte($fim); $m = $m->addMonth()) {
+                $fatias[] = [$m->max($ini)->toDateString(), $m->endOfMonth()->min($fim)->toDateString()];
             }
-            $total ??= $r['count'];
-            $novas = array_merge($novas, $this->gravar($oab, $r['items'], $historica));
-            if (count($r['items']) < DjenClient::POR_PAGINA) {
-                break;
+        } elseif ($ini->lt($fim)) {
+            for ($d = $ini; $d->lte($fim); $d = $d->addDay()) {
+                $fatias[] = [$d->toDateString(), $d->toDateString()];
             }
         }
 
-        return $novas;
+        return $fatias;
     }
 
+    /** @return list<DjenComunicacao> */
     private function gravar(OabMonitorada $oab, array $items, bool $historica): array
     {
         $r = $this->registrar->registrar($oab, $items, $historica);

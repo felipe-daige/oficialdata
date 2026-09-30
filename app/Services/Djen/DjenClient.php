@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Http;
  * API Comunica (DJEN) por OAB. Contrato medido: docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md.
  * 🔴 `numeroOab` COM a UF na frente — superconjunto estrito do número puro (+9 numa OAB de MG).
  * ⚠️ `itensPorPagina=100` responde `500 muito ocupado`; 50 é o teto que responde.
+ * ⏱ Pior caso de uma página: 3 × 60 s + respiro — tem de caber no PASSO do backfill, que roda
+ * dentro dos 600 s do `--timeout` do worker (ver `BackfillOabDjenJob`).
  */
 class DjenClient
 {
@@ -24,9 +26,9 @@ class DjenClient
             'dataDisponibilizacaoInicio' => $inicio, 'dataDisponibilizacaoFim' => $fim,
         ], fn ($v) => $v !== null);
 
-        for ($tentativa = 1; $tentativa <= 4; $tentativa++) {
+        for ($tentativa = 1; $tentativa <= 3; $tentativa++) {
             try {
-                $r = Egresso::para('djen')->aplicar(Http::timeout(90))->get(self::BASE, $q);
+                $r = Egresso::para('djen')->aplicar(Http::timeout(60))->get(self::BASE, $q);
                 if ($r->successful() && is_array($r->json('items'))) {
                     return ['count' => (int) $r->json('count'), 'items' => $r->json('items')];
                 }

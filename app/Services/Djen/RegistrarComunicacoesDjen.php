@@ -10,14 +10,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Grava o que o DJEN devolveu para uma OAB. IDEMPOTENTE: a chave é `(oab, djen_id)`, então backfill,
- * varredura diária e reconciliação podem ver a mesma comunicação sem duplicar linha nem alerta.
+ * varredura diária e reconciliação podem ver a mesma comunicação sem duplicar linha nem alerta — e
+ * duas cópias do mesmo job em workers diferentes não derrubam uma à outra (`createOrFirst`).
  *
  * O processo nasce em `processos` com `monitorado = false` — é a CARTEIRA; acompanhar por completo é
  * o botão da tela do processo, que consome a cota do monitoramento de sempre.
  */
 class RegistrarComunicacoesDjen
 {
-    /** @return array{novas: list<DjenComunicacao>, titular: ?string} */
+    /**
+     * @return array{novas: list<DjenComunicacao>, titular: ?string} `novas` fica vazia no backfill
+     *                                                               (`$historica`): numa OAB saturada seriam dezenas de milhares de modelos na memória para nada
+     */
     public function registrar(OabMonitorada $oab, array $items, bool $historica): array
     {
         $novas = [];
@@ -26,56 +30,108 @@ class RegistrarComunicacoesDjen
         foreach ($items as $it) {
             $titular ??= $this->titularDe($oab, $it);
             $numero = preg_replace('/\D/', '', (string) ($it['numero_processo'] ?? ''));
-            if (strlen($numero) !== 20 || empty($it['id'])) {
+            if (strlen($numero) !== 20 || empty($it['id']) || empty($it['data_disponibilizacao'])) {
                 continue;
             }
 
-            DB::transaction(function () use ($oab, $it, $numero, $historica, &$novas) {
-                $existente = DjenComunicacao::where('oab_monitorada_id', $oab->id)->where('djen_id', $it['id'])->first();
-                $cancelada = ($it['status'] ?? 'P') === 'C';
-
-                if ($existente) {
-                    if ($cancelada && $existente->status !== 'C') {
-                        $existente->update(['status' => 'C', 'cancelada_em' => now(), 'motivo_cancelamento' => mb_substr((string) ($it['motivo_cancelamento'] ?? ''), 0, 500) ?: null]);
-                    }
-
-                    return;
-                }
-
-                $processo = $this->processo($oab, $numero, $it);
-                $texto = DjenTexto::limpar($it['texto'] ?? '');
-
-                $c = DjenComunicacao::create([
-                    'oab_monitorada_id' => $oab->id, 'processo_id' => $processo->id, 'djen_id' => $it['id'],
-                    'data_disponibilizacao' => $it['data_disponibilizacao'], 'sigla_tribunal' => $it['siglaTribunal'] ?? null,
-                    'tipo' => $it['tipoComunicacao'] ?? null, 'orgao' => $it['nomeOrgao'] ?? null, 'texto' => $texto,
-                    'link' => $it['link'] ?? null, 'status' => $cancelada ? 'C' : 'P',
-                    'cancelada_em' => $cancelada ? now() : null,
-                    'motivo_cancelamento' => $cancelada ? (mb_substr((string) ($it['motivo_cancelamento'] ?? ''), 0, 500) ?: null) : null,
-                ]);
-
-                $rotulo = trim(($it['tipoComunicacao'] ?? 'Comunicação').' publicada no DJEN — '.($it['nomeOrgao'] ?? ''), ' —');
-                ProcessoMovimentacao::firstOrCreate(
-                    ['processo_id' => $processo->id, 'data' => $it['data_disponibilizacao'], 'hash' => ProcessoMovimentacao::hashDe($it['data_disponibilizacao'], $rotulo.' #'.$it['id'])],
-                    ['texto' => $rotulo, 'teor' => $texto, 'rotulo' => 'djen', 'historica' => $historica, 'detectada_em' => now(),
-                        'tier' => ($it['tipoComunicacao'] ?? '') === 'Intimação' ? ProcessoMovimentacao::TIER_CRITICO : ProcessoMovimentacao::TIER_RELEVANTE],
-                );
-
-                if (! $cancelada) {
-                    $novas[] = $c;
-                }
-            });
+            $nova = DB::transaction(fn () => $this->uma($oab, $it, $numero, $historica));
+            if ($nova !== null && ! $historica) {
+                $novas[] = $nova;
+            }
         }
 
         return ['novas' => $novas, 'titular' => $titular];
+    }
+
+    /** A comunicação NOVA e ativa, ou `null` (já conhecida, ou chegou cancelada). */
+    private function uma(OabMonitorada $oab, array $it, string $numero, bool $historica): ?DjenComunicacao
+    {
+        $cancelada = ($it['status'] ?? 'P') === 'C';
+        $motivo = mb_substr((string) ($it['motivo_cancelamento'] ?? ''), 0, 500) ?: null;
+
+        $existente = DjenComunicacao::where('oab_monitorada_id', $oab->id)->where('djen_id', $it['id'])->first();
+        if ($existente) {
+            if ($cancelada && $existente->status !== 'C') {
+                $existente->update(['status' => 'C', 'cancelada_em' => now(), 'motivo_cancelamento' => $motivo]);
+                $this->rebaixarMovimentacao($existente, $it);
+            }
+
+            return null;
+        }
+
+        // Publicação que já chega cancelada fica registrada (é a chave da reconciliação), mas não
+        // põe processo na carteira nem ato na linha do tempo: ela não aconteceu.
+        $processo = $cancelada ? null : $this->processo($oab, $numero, $it);
+        $texto = DjenTexto::limpar($it['texto'] ?? '');
+
+        $c = DjenComunicacao::createOrFirst(
+            ['oab_monitorada_id' => $oab->id, 'djen_id' => $it['id']],
+            [
+                'processo_id' => $processo?->id, 'data_disponibilizacao' => $it['data_disponibilizacao'],
+                'sigla_tribunal' => $it['siglaTribunal'] ?? null, 'tipo' => $it['tipoComunicacao'] ?? null,
+                'orgao' => $it['nomeOrgao'] ?? null, 'texto' => $texto, 'link' => $this->linkSeguro($it['link'] ?? null),
+                'status' => $cancelada ? 'C' : 'P', 'cancelada_em' => $cancelada ? now() : null,
+                'motivo_cancelamento' => $cancelada ? $motivo : null,
+            ],
+        );
+
+        // Outra cópia do job gravou antes: a comunicação não é nova para ESTA chamada.
+        if (! $c->wasRecentlyCreated || $processo === null) {
+            return null;
+        }
+
+        [$data, $rotulo, $hash] = $this->identidade($it);
+        ProcessoMovimentacao::firstOrCreate(
+            ['processo_id' => $processo->id, 'data' => $data, 'hash' => $hash],
+            [
+                'texto' => $rotulo, 'teor' => $texto, 'rotulo' => 'djen', 'historica' => $historica, 'detectada_em' => now(),
+                // Nasce NOTIFICADA: quem avisa é o `NotificadorIntimacoesOab`. Pendente aqui, o
+                // processo monitorado mandaria um segundo alerta pelo `NotificadorMovimentacoes`.
+                'notificada_em' => now(),
+                'tier' => ($it['tipoComunicacao'] ?? '') === 'Intimação' ? ProcessoMovimentacao::TIER_CRITICO : ProcessoMovimentacao::TIER_RELEVANTE,
+            ],
+        );
+
+        return $c;
+    }
+
+    /** Publicação anulada não pode seguir como ato CRÍTICO na linha do tempo e no painel. */
+    private function rebaixarMovimentacao(DjenComunicacao $c, array $it): void
+    {
+        if ($c->processo_id === null) {
+            return;
+        }
+
+        [$data, , $hash] = $this->identidade($it);
+        ProcessoMovimentacao::where('processo_id', $c->processo_id)->where('data', $data)->where('hash', $hash)
+            ->update(['tier' => ProcessoMovimentacao::TIER_RUIDO]);
+    }
+
+    /** @return array{0: string, 1: string, 2: string} data, rótulo e hash da movimentação da comunicação */
+    private function identidade(array $it): array
+    {
+        $rotulo = trim(($it['tipoComunicacao'] ?? 'Comunicação').' publicada no DJEN — '.($it['nomeOrgao'] ?? ''), ' —');
+
+        return [$it['data_disponibilizacao'], $rotulo, ProcessoMovimentacao::hashDe($it['data_disponibilizacao'], 'djen #'.$it['id'])];
+    }
+
+    /** O link vai para um `href`: só http(s), nunca `javascript:`. */
+    private function linkSeguro(?string $link): ?string
+    {
+        $link = trim((string) $link);
+
+        return preg_match('~^https?://~i', $link) ? mb_substr($link, 0, 1000) : null;
     }
 
     private function processo(OabMonitorada $oab, string $numero, array $it): Processo
     {
         $processo = Processo::withoutGlobalScopes()->firstOrCreate(
             ['user_id' => $oab->user_id, 'numero_cnj' => $numero],
+            // `grau` NULO de propósito: o DJEN não diz o grau, e o chute pelo órgão ("Turma" casa
+            // Turma Recursal, que é juizado) ficava gravado e roteava o monitoramento pago para a
+            // fonte do grau errado. Nulo, o roteador assume o 1º grau.
             ['numero_formatado' => $it['numeroprocessocommascara'] ?? $numero, 'tribunal' => self::segmentoDe($numero),
-                'grau' => self::grauDe($it['nomeOrgao'] ?? null), 'fonte_chave' => 'djen', 'monitorado' => false,
+                'grau' => null, 'fonte_chave' => 'djen', 'monitorado' => false,
                 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()],
         );
 
@@ -103,11 +159,5 @@ class RegistrarComunicacoesDjen
         $d = preg_replace('/\D/', '', $numero);
 
         return strlen($d) === 20 ? $d[13].'.'.substr($d, 14, 2) : null;
-    }
-
-    /** O DJEN não diz o grau; o órgão diz ("Câmara", "Desembargador", "Turma"…). */
-    public static function grauDe(?string $orgao): int
-    {
-        return preg_match('/c[âa]mara|desembargador|turma|[óo]rg[ãa]o especial|tribunal pleno|se[çc][ãa]o c[íi]vel|vice-presid/iu', (string) $orgao) ? 2 : 1;
     }
 }

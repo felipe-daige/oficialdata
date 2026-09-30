@@ -694,3 +694,16 @@ test('assunto gigante do eproc nao derruba a gravacao inteira do processo', func
         ->and($p->classe)->toBe('PROCEDIMENTO COMUM CÍVEL')
         ->and($p->movimentacoes()->count())->toBe(1);
 });
+
+test('movimentação vinda do DJEN não tira a primeira captura do tribunal da linha de base', function () {
+    // Monitoramento por OAB: o processo nasce pela publicação do DJEN, com hash que nunca casa com
+    // o do tribunal. Sem excluí-la da âncora, "Acompanhar completo" alertaria anos de atos velhos.
+    $p = Processo::create(['user_id' => $this->user->id, 'numero_cnj' => '00419136220068260224', 'numero_formatado' => '0041913-62.2006.8.26.0224',
+        'tribunal' => '8.26', 'monitorado' => true]);
+    ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => '2000-01-01', 'texto' => 'Intimação publicada no DJEN', 'rotulo' => 'djen',
+        'hash' => ProcessoMovimentacao::hashDe('2000-01-01', 'Intimação publicada no DJEN #1'), 'historica' => true, 'tier' => ProcessoMovimentacao::TIER_CRITICO]);
+
+    $this->persistencia->gravar($this->fonte, rawTjsp('tjsp_primeiro_grau_p1.json'), $this->user->id);
+
+    expect(ProcessoMovimentacao::where('processo_id', $p->id)->where('rotulo', '!=', 'djen')->where('historica', false)->count())->toBe(0);
+});
