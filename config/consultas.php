@@ -1469,6 +1469,15 @@ return [
             'pausa_ms' => (int) env('SIAM_PAUSA_MS', 350),
         ],
 
+        // SPU — cadastro de imóveis da União no ASP legado do SPUnet, caminho próprio da
+        // `spu_dados_imoveis` (`SpuCadastroProvider`). Público, sem login e sem captcha; a URL do
+        // portal novo (`patrimoniodetodos`, serviço 38) é só um link para cá. Ver
+        // docs/plataforma/rpa/spu-dados-imoveis.md.
+        'spu_cadastro' => [
+            'base_url' => env('SPU_CADASTRO_BASE_URL', 'https://atendimentovirtual2.spu.planejamento.gov.br'),
+            'timeout' => (int) env('SPU_CADASTRO_TIMEOUT', 30),
+        ],
+
         // CDT — Certidão de Débitos Tributários da SEFAZ-MG. Origem PÚBLICA e gratuita, mas atrás
         // de login por CERTIFICADO A1 no handshake TLS (mTLS). Não passa por provedor nenhum: os
         // dois caminhos pela InfoSimples estão fechados (`620` faturado no GOV.BR, `604` na cifra
@@ -1861,6 +1870,11 @@ return [
     // default depois do smoke pago. `chave` e `slug` da fonte não mudam; o slug InfoSimples só é
     // usado quando este valor é `infosimples`. ENV: CONSULTAS_IMPROBIDADE_PROVIDER.
     'improbidade_provider' => env('CONSULTAS_IMPROBIDADE_PROVIDER', 'infosimples'),
+
+    // Troca da fonte `spu_dados_imoveis`: `infosimples` (default, a revenda) ou `spu_cadastro` (o
+    // ASP público do SPUnet, R$ 0). Sem fallback pago: a origem fora do ar vira `retry` sem cobrar.
+    // Ver docs/plataforma/rpa/spu-dados-imoveis.md. ENV: CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER.
+    'spu_dados_imoveis_provider' => env('CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER', 'infosimples'),
 
     // Fallback para InfoSimples quando o provider nativo (CNJ) não consegue responder (fora do ar,
     // captcha ruim, etc.). `true` = tenta InfoSimples automaticamente; `false` = falha de

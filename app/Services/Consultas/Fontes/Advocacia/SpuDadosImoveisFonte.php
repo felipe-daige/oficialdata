@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteComprovanteFicha;
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
 
 /**
@@ -29,8 +31,15 @@ use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
  * ⚠️ A doc pública não diz o que é obrigatório — ela nunca diz, e já custou `606` FATURADO duas
  * vezes na `sncr/ccir`. O guard local exige o documento do alvo; o `rip` fica como refinamento
  * opcional quando o usuário já o tiver em mãos.
+ *
+ * **Dois caminhos, trocados por env sem deploy** (`CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER`):
+ * - `infosimples` (default): a revenda, R$ 0,19 por chamada, com `site_receipt`.
+ * - `spu_cadastro`: o ASP público do SPUnet, R$ 0, mesmo envelope (`SpuCadastroProvider`). A origem
+ *   não emite documento, então o comprovante é o NOSSO (ficha + relação + páginas com procedência),
+ *   pelos dois contratos abaixo — que não fazem nada enquanto a revenda entrega `site_receipt`.
+ *   Recon: docs/plataforma/rpa/spu-dados-imoveis.md.
  */
-class SpuDadosImoveisFonte extends FonteDadosInfoSimples
+class SpuDadosImoveisFonte extends FonteDadosInfoSimples implements FonteComprovanteFicha, FonteSemComprovanteDaOrigem
 {
     public function chave(): string
     {
@@ -53,9 +62,69 @@ class SpuDadosImoveisFonte extends FonteDadosInfoSimples
         return (float) config('consultas.fontes.spu_dados_imoveis', 1.00);
     }
 
+    public function provider(): string
+    {
+        return (string) config('consultas.spu_dados_imoveis_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'spu_cadastro') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
+    }
+
+    /** A relação sai na ficha (`fichasComprovante`), não em tabela de `registros[]`. */
+    public function colunasComprovante(): array
+    {
+        return [];
+    }
+
+    public function fichasComprovante(array $bloco): array
+    {
+        $dados = (array) ($bloco['dados'] ?? []);
+        $ids = (array) ($bloco['identificadores'] ?? []);
+        $rotulos = [
+            'situacao' => 'Situação',
+            'tipo_ocupacao' => 'Tipo de ocupação',
+            'conceituacao' => 'Conceituação',
+            'natureza_terreno' => 'Natureza do terreno',
+            'tipo_terreno' => 'Tipo de terreno',
+            'area_terreno_total' => 'Área do terreno (m²)',
+            'area_terreno_uniao' => 'Área da União (m²)',
+            'fracao_terreno' => 'Fração do terreno',
+            'situacao_area' => 'Situação da área',
+            'endereco' => 'Endereço',
+            'responsavel' => 'Responsável',
+        ];
+
+        $itens = [
+            ['rotulo' => 'RIP', 'valor' => (string) ($ids['rip'] ?? ''), 'mono' => true],
+            ['rotulo' => 'Processo', 'valor' => (string) ($ids['numero_processo'] ?? '')],
+            ['rotulo' => 'Denominação da área', 'valor' => (string) ($ids['denominacao_area'] ?? '')],
+        ];
+        foreach ($rotulos as $chave => $rotulo) {
+            $valor = $dados[$chave] ?? null;
+            $itens[] = ['rotulo' => $rotulo, 'valor' => is_scalar($valor) ? (string) $valor : ''];
+        }
+
+        $linhas = array_map(
+            fn ($i) => trim(implode(' — ', array_filter([
+                (string) (((array) $i)['rip'] ?? ''),
+                (string) (((array) $i)['endereco'] ?? ''),
+            ]))),
+            array_values((array) ($bloco['imoveis'] ?? [])),
+        );
+
+        return [[
+            'titulo' => 'Imóvel da União (SPU)',
+            'meta' => $bloco['mensagem'] ?? null,
+            'itens' => $itens,
+            'listas' => [['titulo' => 'Imóveis vinculados ao documento', 'linhas' => array_values(array_filter($linhas))]],
+        ]];
     }
 
     /** RIP do imóvel, quando o usuário já o tem — refinamento, nunca requisito (é saída, não entrada). */
@@ -80,6 +149,11 @@ class SpuDadosImoveisFonte extends FonteDadosInfoSimples
             fn ($a) => is_array($a),
         ));
 
+        // `total_imoveis` é o TOTAL declarado pela origem, e só o caminho próprio manda: a SPU
+        // pagina de 60 em 60, e contar a relação recebida subestimaria o acervo do responsável.
+        $relacao = is_array($data['lista_imoveis'] ?? null) ? $data['lista_imoveis'] : [];
+        $total = is_numeric($data['total_imoveis'] ?? null) ? (int) $data['total_imoveis'] : count($relacao);
+
         return [
             'identificadores' => array_filter([
                 'rip' => $data['rip_imovel'] ?? null,
@@ -103,14 +177,14 @@ class SpuDadosImoveisFonte extends FonteDadosInfoSimples
                 'fracao_terreno' => $data['normalizado_fracao_terreno'] ?? ($data['fracao_terreno'] ?? null),
                 'responsavel' => $data['nome_responsavel'] ?? null,
                 'endereco' => $data['endereco_prefeitura'] ?? ($data['endereco_comunidade'] ?? null),
-                'total_imoveis' => is_array($data['lista_imoveis'] ?? null)
-                    ? count($data['lista_imoveis'])
-                    : null,
+                'total_imoveis' => is_array($data['lista_imoveis'] ?? null) ? $total : null,
             ], fn ($v) => $v !== null && $v !== ''),
             // Relação de imóveis do titular: é o que transforma a consulta em diligência (um alvo
             // pode ocupar vários). Preservada inteira; o presenter formata linha a linha.
-            'imoveis' => is_array($data['lista_imoveis'] ?? null) ? $data['lista_imoveis'] : [],
-            'mensagem' => $this->mensagemDe($data),
+            'imoveis' => $relacao,
+            // Lido pelo aviso de "relação truncada" do dossiê de bens (`PatrimonioService`).
+            'tem_mais_paginas' => $total > count($relacao),
+            'mensagem' => $this->mensagemDe($data, $total, count($relacao)),
         ];
     }
 
@@ -152,10 +226,13 @@ class SpuDadosImoveisFonte extends FonteDadosInfoSimples
         return $limpo === '' ? null : $limpo;
     }
 
-    private function mensagemDe(array $data): string
+    private function mensagemDe(array $data, int $total, int $recebidos): string
     {
-        $total = is_array($data['lista_imoveis'] ?? null) ? count($data['lista_imoveis']) : 0;
         $rip = trim((string) ($data['rip_imovel'] ?? ''));
+
+        if ($total > $recebidos && $recebidos > 0) {
+            return "A SPU registra {$total} imóveis da União vinculados a este documento; esta consulta trouxe os {$recebidos} primeiros.";
+        }
 
         if ($total > 1) {
             return "A SPU registra {$total} imóveis da União vinculados a este documento.";

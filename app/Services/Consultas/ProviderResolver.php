@@ -70,6 +70,10 @@ class ProviderResolver
             // Mesma natureza da CETESB: portal ambiental estadual legado, público e gratuito, que
             // responde a HTTP direto. Aqui é Minas (SEMAD/FEAM/IEF/IGAM).
             'siam' => app(SiamProvider::class),
+            // Cadastro de imóveis da União no ASP legado do SPUnet — mesma família (público,
+            // gratuito, HTTP direto). Caminho próprio da `spu_dados_imoveis`, trocado por
+            // `consultas.spu_dados_imoveis_provider`; sem fallback pago.
+            'spu_cadastro' => app(\App\Services\Consultas\Providers\SpuCadastroProvider::class),
             // Consulta processual pública dos tribunais que rodam SAJ. Terceiro da mesma família
             // (público, gratuito, HTTP direto, sem RPA) — e o primeiro que SUBSTITUI uma fonte
             // paga: entrega os mesmos campos do endpoint da InfoSimples, mais o histórico inteiro
