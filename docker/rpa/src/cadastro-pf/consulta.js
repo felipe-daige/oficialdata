@@ -1,6 +1,7 @@
 import { arquivar } from '../comprovante.js';
 import { comChromeHonesto } from '../navegador-honesto.js';
 import { log } from '../log.js';
+import { garantirProxyLocal } from '../proxy-local.js';
 import { classificarDesfecho, lerResultado } from './pagina.js';
 import { resolverDesafioNaAba } from './desafio.js';
 
@@ -37,12 +38,16 @@ export const consultarCadastroPf = async ({ cpf, nascimento } = {}) => {
     return { estado: 'ORIGEM_INDISPONIVEL', codigo: 'ENTRADA_INVALIDA', mensagem: 'CPF e data de nascimento (ddmmaaaa) são obrigatórios.' };
   }
 
-  const proxy = egressoIsp();
-  const args = proxy ? [`--proxy-server=${proxy.host}`, '--proxy-bypass-list=<-loopback>'] : [];
+  // Preferir a ponte RESIDENCIAL (RPA_PROXY_* → config.proxy) quando ligada; senão o ISP direto.
+  const bridge = await garantirProxyLocal().catch(() => null);
+  const isp = bridge ? null : egressoIsp();
+  const proxyServer = bridge ?? isp?.host ?? null;
+  const args = proxyServer ? [`--proxy-server=${proxyServer}`, '--proxy-bypass-list=<-loopback>'] : [];
 
   return comChromeHonesto('cadastro-pf', async (page) => {
-    if (proxy?.usuario) {
-      await page.authenticate({ username: proxy.usuario, password: proxy.senha });
+    // A ponte injeta a credencial; só o ISP direto precisa de `page.authenticate`.
+    if (isp?.usuario) {
+      await page.authenticate({ username: isp.usuario, password: isp.senha });
     }
 
     await page.goto(URL, { waitUntil: 'networkidle2' });

@@ -117,6 +117,9 @@ Não cobra saldo nem persiste. Alvo de controle: 1 CPF `REGULAR` + 1 `TITULAR FA
 
 - ✅ Transporte OK: app-1 → nó, nó → Receita (direto e via ISP).
 - ✅ hCaptcha resolvido na aba: 2Captcha `GridTask` classifica, `h-captcha-response` enche em ~52-60s.
+- ❌ **Residencial IPRoyal não chega em `.gov`** (2026-09-30): o próprio proxy recusa o CONNECT para
+  `servicos.receita.fazenda.gov.br:443` com **403** (`ERR_TUNNEL_CONNECTION_FAILED`). Só o ISP alcança
+  `.gov` (mesma parede do CRF FGTS), e o token do ISP é rejeitado no siteverify. Mobile idem (não chega).
 - ❌ **Envio recusado pela Receita:** "O Anti-Robô não foi preenchido corretamente", constante em
   (a) IP datacenter, (b) proxy ISP IPRoyal, (c) `idCheckedReCaptcha` forçado a `true` antes do submit.
 - Diagnóstico da página: `recaptchaCallback` é **`undefined`** (o flag `idCheckedReCaptcha` nunca vira
