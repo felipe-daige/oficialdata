@@ -4,6 +4,7 @@ namespace App\Services\Consultas;
 
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
+use App\Models\FranquiaConsumoRegistro;
 use App\Services\Patrimonio\PatrimonioService;
 use App\Services\PrivCpfDataService;
 use App\Services\RiskScoreService;
@@ -69,6 +70,20 @@ class FecharLoteService
                 ? ['cliente', $alvo->cliente_id]
                 : ['participante', $alvo->participante_id];
             $creditosFalhos += (float) Cache::pull("consulta_estorno:{$loteId}:{$tipo}:{$id}", 0);
+
+            // Cota da franquia (escada 2026-10): a fonte COBERTA que falhou saiu a R$ 0, então o
+            // estorno acima não devolve nada dela — quem volta é a unidade da cota. A lista é a do
+            // job (mesmo critério do estorno em R$, chave vendida); `whereNull` torna o
+            // fechamento repetido inofensivo.
+            $fontesFalhas = (array) Cache::pull("consulta_estorno_fontes:{$loteId}:{$tipo}:{$id}", []);
+            if ($fontesFalhas !== []) {
+                FranquiaConsumoRegistro::query()
+                    ->where('consulta_lote_id', $loteId)
+                    ->where('alvo_chave', "{$tipo}:{$id}")
+                    ->whereIn('fonte_chave', $fontesFalhas)
+                    ->whereNull('estornado_em')
+                    ->update(['estornado_em' => now()]);
+            }
         }
 
         // 🔴 Rede de segurança do lote que cobrou e não entregou NADA.
@@ -124,6 +139,15 @@ class FecharLoteService
             $cobrado = (float) ($lote->creditos_cobrados ?? 0);
             // O estorno por fonte já cobriu o lote inteiro: somar de novo devolveria em dobro.
             $sobra = round($cobrado - $creditosFalhos, 2);
+
+            // A cota segue a mesma pergunta — nada saiu, nada consumiu — e fora do `$sobra > 0`:
+            // o lote 100% coberto pela franquia cobrou R$ 0 e ainda assim reservou cota.
+            if (! $jaFechado && $nadaEntregue) {
+                FranquiaConsumoRegistro::query()
+                    ->where('consulta_lote_id', $lote->id)
+                    ->whereNull('estornado_em')
+                    ->update(['estornado_em' => now()]);
+            }
 
             if (! $jaFechado && $nadaEntregue && $sobra > 0) {
                 Log::warning('consulta: lote cobrou e não entregou nenhuma fonte — estorno total', [

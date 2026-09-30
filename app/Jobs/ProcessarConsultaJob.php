@@ -316,6 +316,10 @@ class ProcessarConsultaJob implements ShouldQueue
         app(\App\Services\Consultas\JusticaFederal\AnteciparCertidoesTrf::class)->executar($fontes, $alvo, $jaPersistidas);
 
         $creditosFalhos = 0.0;
+        // Gêmeo de `$creditosFalhos` para a COTA da franquia: as mesmas fontes, pelo mesmo critério,
+        // na chave VENDIDA (é a que o ledger `franquia_consumos` guarda). Set = `chave => true`.
+        /** @var array<string, true> $fontesFalhas */
+        $fontesFalhas = [];
         $retentaveis = [];
         /** @var array<string, array{valor: float, resultado: ResultadoFonte}> candidatas a pendura */
         $penduraveis = [];
@@ -356,6 +360,7 @@ class ProcessarConsultaJob implements ShouldQueue
             ));
 
             $creditosFalhos += $this->valorEstornavel($fonte->chave(), 0.0);
+            $fontesFalhas[$this->chaveVendida($fonte->chave())] = true;
 
             \Illuminate\Support\Facades\Log::warning('Fonte fora do ar no momento da execução', [
                 'consulta_lote_id' => $this->loteId,
@@ -402,6 +407,7 @@ class ProcessarConsultaJob implements ShouldQueue
             ));
 
             $creditosFalhos += $this->valorEstornavel($chaveSemFonte, 0.0);
+            $fontesFalhas[$this->chaveVendida($chaveSemFonte)] = true;
 
             \Illuminate\Support\Facades\Log::error(
                 'Fonte vendida que este processo não sabe resolver — provável worker com código velho (queue:restart)',
@@ -510,6 +516,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 // entregue, zero estornado. `valorEstornavel` devolve 0 quando não há `precosVenda`,
                 // então o lote de plano segue idêntico.
                 $creditosFalhos += $this->valorEstornavel($fonte->chave(), 0.0);
+                $fontesFalhas[$this->chaveVendida($fonte->chave())] = true;
 
                 continue;
             }
@@ -587,6 +594,7 @@ class ProcessarConsultaJob implements ShouldQueue
                     $penduraveis[$fonte->chave()] = ['valor' => $valor, 'resultado' => $resultado];
                 } else {
                     $creditosFalhos += $valor;
+                    $fontesFalhas[$this->chaveVendida($fonte->chave())] = true;
                 }
             }
 
@@ -616,6 +624,7 @@ class ProcessarConsultaJob implements ShouldQueue
             $creditosFalhos,
             $totalFontes,
             $total,
+            $fontesFalhas,
         );
 
         // Re-grava o contexto com o alvo JÁ ENRIQUECIDO pelo cadastro (data_inicio_atividade,
@@ -644,11 +653,16 @@ class ProcessarConsultaJob implements ShouldQueue
         // O valor NÃO entra no estorno do lote — fica retido até entregar ou expirar a escada.
         // O que não conseguir ser pendurado volta pro estorno, para o cliente nunca ficar sem o
         // dado E sem o dinheiro.
-        $creditosFalhos += $this->pendurarFontes($penduraveis, $alvo);
+        $creditosFalhos += $this->pendurarFontes($penduraveis, $alvo, $fontesFalhas);
 
         // Estorno preciso: total por participante (overwrite = idempotente em retry do job).
         // Somado por FecharLoteService ao fechar o lote. Ver project_camada_consultas_laravel.
         Cache::put("consulta_estorno:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}", $creditosFalhos, 86400);
+        // Cota da franquia (escada 2026-10): as MESMAS fontes que entram no estorno em R$ voltam
+        // para a cota — célula coberta foi cobrada a zero, então o estorno em dinheiro dela é zero
+        // e só a cota tem o que devolver. A PENDURADA fica fora (a reserva segue retida, como o
+        // dinheiro). Overwrite = idempotente em retry do job.
+        Cache::put("consulta_estorno_fontes:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}", array_keys($fontesFalhas), 86400);
     }
 
     /**
@@ -1970,6 +1984,7 @@ class ProcessarConsultaJob implements ShouldQueue
         float $creditosFalhos,
         int $totalFontes,
         int $totalEtapas,
+        array &$fontesFalhas = [],
     ): float {
         $padrao = (int) config('consultas.retry.auto.max_tentativas', 1);
         $porFonte = (array) config('consultas.retry.auto.por_fonte', []);
@@ -2044,11 +2059,13 @@ class ProcessarConsultaJob implements ShouldQueue
                         unset($penduraveis[$chave]);
                     } else {
                         $creditosFalhos = max(0, $creditosFalhos - $this->valorEstornavel($chave, $resultado->custoCreditos));
+                        unset($fontesFalhas[$this->chaveVendida($chave)]);
                     }
                 } elseif ($resultado !== null && ! $resultado->ehPenduravel() && isset($penduraveis[$chave])) {
                     // retry→fatal permanente/faturado: deixa de ser pendurável e volta ao estorno
                     // imediato — retestar não mudaria a resposta.
                     $creditosFalhos += $penduraveis[$chave]['valor'];
+                    $fontesFalhas[$this->chaveVendida($chave)] = true;
                     unset($penduraveis[$chave]);
                 }
                 // retry→exceção interna (null) mantém o que já estava reservado.
@@ -2069,7 +2086,7 @@ class ProcessarConsultaJob implements ShouldQueue
      * @param  array<string, array{valor: float, resultado: \App\Services\Consultas\Dto\ResultadoFonte}>  $penduraveis
      * @return float valor que NÃO conseguiu ser pendurado e precisa voltar para o estorno do lote
      */
-    private function pendurarFontes(array $penduraveis, array $alvo): float
+    private function pendurarFontes(array $penduraveis, array $alvo, array &$fontesFalhas = []): float
     {
         if ($penduraveis === []) {
             return 0.0;
@@ -2101,6 +2118,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 ]);
 
                 $naoPendurado += $item['valor'];
+                $fontesFalhas[$this->chaveVendida($chave)] = true;
             }
         }
 
@@ -2120,15 +2138,27 @@ class ProcessarConsultaJob implements ShouldQueue
     private function valorEstornavel(string $chaveFonte, float $custoInterno): float
     {
         if ($this->precosVenda !== null) {
-            if (! array_key_exists($chaveFonte, $this->precosVenda)) {
-                $vendida = array_search($chaveFonte, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
-                $chaveFonte = $vendida !== false ? $vendida : $chaveFonte;
-            }
-
-            return (float) ($this->precosVenda[$chaveFonte] ?? 0);
+            return (float) ($this->precosVenda[$this->chaveVendida($chaveFonte)] ?? 0);
         }
 
         return $custoInterno;
+    }
+
+    /**
+     * A chave que o cliente COMPROU para a fonte que o laço executou. Mesma regra do preço
+     * (`valorEstornavel`): a chave própria vence quando está em `precosVenda`; senão volta pelo par
+     * de `CaminhoDiretoResolver::CAMINHOS_DIRETOS` (`certidao_stj_direta` → `certidao_stj`). É por
+     * esta chave que o ledger da franquia (`franquia_consumos.fonte_chave`) guarda a cota.
+     */
+    private function chaveVendida(string $chaveFonte): string
+    {
+        if ($this->precosVenda !== null && array_key_exists($chaveFonte, $this->precosVenda)) {
+            return $chaveFonte;
+        }
+
+        $vendida = array_search($chaveFonte, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+
+        return $vendida !== false ? $vendida : $chaveFonte;
     }
 
     private function resolverProvider(string $nome)
