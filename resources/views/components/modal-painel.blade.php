@@ -40,6 +40,21 @@
             .mp-rico { border-radius: 12px !important; }
             .mp-rico .mp-rodape { padding: 14px 24px; }
         }
+
+        /* "↓ Role para ver mais" — em TODOS os painéis (2026-09-30). Âncora `sticky` de altura zero
+           no fim da área rolável: fica colada na borda de baixo enquanto há conteúdo abaixo e não
+           acrescenta rolagem própria (a pílula é `absolute`, para cima dela). O degradê diz, antes
+           da pílula, que o conteúdo continua. */
+        .mp-rolar-ancora { position: sticky; bottom: 0; height: 0; display: flex; justify-content: center;
+                           pointer-events: none; z-index: 2; }
+        .mp-rolar-ancora::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 36px;
+                                   background: linear-gradient(to bottom, transparent, var(--ui-surface, #fff));
+                                   opacity: 0; transition: opacity .15s; }
+        .mp-rolar-ancora--ativo::before { opacity: 1; }
+        .mp-rolar { position: absolute; bottom: 10px; pointer-events: auto; display: inline-flex; align-items: center;
+                    gap: 6px; padding: 7px 14px; border-radius: 9999px; font-size: 13px; font-weight: 600; line-height: 1;
+                    color: #fff; background-color: var(--ui-action); box-shadow: 0 4px 14px rgba(15, 23, 42, .28); cursor: pointer; }
+        .mp-rolar[hidden] { display: none; }
     </style>
     <script>
         /**
@@ -105,6 +120,70 @@
                 e.__painelFechou = true;
             });
         }
+
+        /**
+         * "↓ Role para ver mais" em todos os painéis — o que a janela de dados do alvo da consulta
+         * já fazia sozinha (`consulta-fontes.js`), agora para a família inteira.
+         *
+         * Ligado UMA vez e por EVENTO, não por tela: modal com controlador próprio (processos,
+         * vigilância, consulta) abre sem passar por `modalPainel`, então a abertura é percebida pela
+         * troca de classe do painel; a rolagem, por listener em `document` na fase de captura (o
+         * `scroll` não sobe); o conteúdo que cresce depois de aberto, por `ResizeObserver`.
+         *
+         * Painel que já desenha o próprio indicador (id terminado em `-rolar`, ex. `alvo-dados-rolar`)
+         * fica de fora — dois avisos iguais no mesmo modal é ruído.
+         */
+        if (!window.__mpRolagemLigada) {
+            window.__mpRolagemLigada = true;
+
+            const atualizar = function (corpo) {
+                const ancora = corpo.querySelector(':scope > .mp-rolar-ancora');
+                const botao = ancora && ancora.querySelector('.mp-rolar');
+                if (!botao) return;
+
+                const painel = corpo.closest('[data-trava-scroll]');
+                const proprio = painel && painel.querySelector('[id$="-rolar"]');
+                const falta = corpo.scrollHeight - corpo.clientHeight - corpo.scrollTop;
+                const mostrar = !proprio && falta > 12;
+
+                botao.hidden = !mostrar;
+                ancora.classList.toggle('mp-rolar-ancora--ativo', mostrar);
+            };
+
+            const observar = function (corpo) {
+                if (corpo.__mpObservado || typeof ResizeObserver === 'undefined') return;
+                corpo.__mpObservado = true;
+                const ro = new ResizeObserver(function () { requestAnimationFrame(function () { atualizar(corpo); }); });
+                ro.observe(corpo);
+                Array.from(corpo.children).forEach(function (filho) { ro.observe(filho); });
+            };
+
+            const abertos = function () {
+                document.querySelectorAll('[data-trava-scroll]:not(.hidden) [data-mp-corpo]').forEach(function (corpo) {
+                    observar(corpo);
+                    requestAnimationFrame(function () { atualizar(corpo); });
+                });
+            };
+
+            document.addEventListener('scroll', function (e) {
+                if (e.target && e.target.matches && e.target.matches('[data-mp-corpo]')) atualizar(e.target);
+            }, true);
+
+            document.addEventListener('click', function (e) {
+                const botao = e.target && e.target.closest && e.target.closest('.mp-rolar');
+                if (!botao) return;
+                const corpo = botao.closest('[data-mp-corpo]');
+                if (corpo) corpo.scrollBy({ top: Math.max(120, corpo.clientHeight * 0.7), behavior: 'smooth' });
+            });
+
+            new MutationObserver(function (mudancas) {
+                for (const m of mudancas) {
+                    if (m.target.hasAttribute && m.target.hasAttribute('data-trava-scroll')) { abertos(); return; }
+                }
+            }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+            window.addEventListener('resize', abertos);
+        }
     </script>
 @endonce
 
@@ -151,8 +230,16 @@
         {{-- Única área rolável. Cabeçalho e rodapé ficam `shrink-0` para o custo e o botão nunca
              saírem da tela, por mais que o meio cresça. `padding` no slot `corpo` quando a tela
              quer desenhar as próprias faixas de ponta a ponta (a vigilância tem uma). --}}
-        <div @class(['flex-1 overflow-y-auto', 'px-4 sm:px-5 py-4' => ! isset($corpo)])>
+        <div data-mp-corpo @class(['flex-1 overflow-y-auto', 'px-4 sm:px-5 py-4' => ! isset($corpo)])>
             {{ $corpo ?? $slot }}
+            {{-- Indicador de rolagem (ver o script do `@once` acima): nasce escondido e o JS o acende
+                 quando há conteúdo abaixo da borda. --}}
+            <div class="mp-rolar-ancora" aria-hidden="true">
+                <button type="button" class="mp-rolar" tabindex="-1" hidden>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                    Role para ver mais
+                </button>
+            </div>
         </div>
 
         @isset($rodape)

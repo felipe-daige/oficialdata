@@ -215,6 +215,13 @@
     .oab-uf__monograma { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px;
                          border-radius: 4px; font: 700 11px/1.1 ui-monospace, monospace; text-align: center; color: var(--ui-text-muted); background: var(--ui-surface-muted); }
     .oab-mini { font-size: 11px; line-height: 1.3; }
+    .oab-rodape-estados { display: flex; flex-direction: column; gap: 8px; }
+    .oab-rodape-estados__botoes { display: flex; gap: 8px; width: 100%; }
+    @media (min-width: 640px) {
+        .oab-rodape-estados { flex-direction: row; align-items: center; }
+        .oab-rodape-estados > span { margin-right: auto; }
+        .oab-rodape-estados__botoes { width: auto; }
+    }
     .oab-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 9999px; }
     .oab-regiao { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-text-muted); margin: 14px 0 6px; }
 </style>
@@ -293,14 +300,18 @@
         @endforeach
     </div>
     <x-slot:rodape>
-        <div class="flex flex-wrap items-center gap-2 mt-3">
-            <span id="contador-estados-oab" class="text-sm text-gray-600" style="margin-right: auto" aria-live="polite"></span>
-            <button type="button" onclick="window.modalPainel && window.modalPainel('modal-estados-oab', false)"
-                    class="shrink-0 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium px-4"
-                    style="min-height: 2.75rem">Cancelar</button>
-            <button type="button" id="btn-salvar-estados-oab"
-                    class="inline-flex items-center justify-center rounded text-white text-sm font-semibold px-5 transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-                    style="background-color: var(--ui-action); min-height: 2.75rem">Salvar e buscar carteira</button>
+        {{-- Celular: contador na linha de cima, e os dois botões juntos embaixo com o "Salvar"
+             ocupando o resto — no `flex-wrap` solto o Salvar caía sozinho, em meia largura. --}}
+        <div class="oab-rodape-estados mt-3">
+            <span id="contador-estados-oab" class="text-sm text-gray-600" aria-live="polite"></span>
+            <div class="oab-rodape-estados__botoes">
+                <button type="button" onclick="window.modalPainel && window.modalPainel('modal-estados-oab', false)"
+                        class="shrink-0 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium px-4"
+                        style="min-height: 2.75rem">Cancelar</button>
+                <button type="button" id="btn-salvar-estados-oab"
+                        class="inline-flex items-center justify-center rounded text-white text-sm font-semibold px-5 transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="background-color: var(--ui-action); min-height: 2.75rem; flex: 1 1 auto">Salvar e buscar carteira</button>
+            </div>
         </div>
     </x-slot:rodape>
 </x-modal-painel>
