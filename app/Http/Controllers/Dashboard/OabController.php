@@ -21,7 +21,7 @@ class OabController extends Controller
 {
     use RespondeAjax;
 
-    public function __construct(private CarteiraTribunalOab $carteira, private ProgressoOab $progresso) {}
+    public function __construct(private CarteiraTribunalOab $carteira, private ProgressoOab $progresso, private \App\Services\Monitoramento\MonitorarProcessoService $monitorar) {}
 
     public function index(Request $request)
     {
@@ -45,7 +45,7 @@ class OabController extends Controller
             'regioes' => self::REGIOES,
             'processosPorUf' => $this->processosPorUf($ids->all()),
             // Quantos processos de cada OAB estão em acompanhamento COMPLETO: o modal de remover diz
-            // que esses continuam (e continuam sendo cobrados) — parar a OAB não os desliga.
+            // para oferecer a opção de também encerrar o acompanhamento dos processos.
             'acompanhados' => \Illuminate\Support\Facades\DB::table('oab_processos')
                 ->join('processos', 'processos.id', '=', 'oab_processos.processo_id')
                 ->whereIn('oab_processos.oab_monitorada_id', $ids)->where('processos.monitorado', true)
@@ -141,11 +141,25 @@ class OabController extends Controller
         return response()->json($this->progresso->estado(OabMonitorada::where('user_id', Auth::id())->findOrFail($id)));
     }
 
-    public function destroy(int $id)
+    public function destroy(Request $request, int $id)
     {
         abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
 
-        OabMonitorada::where('user_id', Auth::id())->findOrFail($id)->delete();
+        $request->validate(['parar_processos' => ['sometimes', 'boolean']]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            $oab = OabMonitorada::where('user_id', Auth::id())->lockForUpdate()->findOrFail($id);
+            if ($request->boolean('parar_processos')) {
+                $processos = \App\Models\Processo::comArquivados()
+                    ->where('user_id', Auth::id())->where('monitorado', true)
+                    ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->where('oab_monitorada_id', $oab->id))
+                    ->orderBy('id')->lockForUpdate()->get();
+                foreach ($processos as $processo) {
+                    $this->monitorar->desativar($processo);
+                }
+            }
+            $oab->delete();
+        });
 
         return response()->json(['ok' => true]);
     }

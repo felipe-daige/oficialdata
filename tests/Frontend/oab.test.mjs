@@ -10,6 +10,7 @@ const codigo = readFileSync(new URL('../../public/js/oab.js', import.meta.url), 
 function el(id = '', dataset = {}) {
     const classes = new Set(), attrs = {};
     return {
+        children: [], appendChild(child) { this.children.push(child); },
         id, dataset, value: '', textContent: '', disabled: false, hidden: false, style: {}, listeners: {},
         classList: {
             add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
@@ -25,8 +26,11 @@ function tela(opcoes = {}) {
     ['oab-nova', 'oab-erro', 'modal-estados-oab', 'titulo-estados-oab', 'contador-estados-oab',
         'btn-salvar-estados-oab', 'btn-sugeridos-estados-oab', 'btn-completos-estados-oab', 'btn-limpar-estados-oab',
         'aviso-historico-oab', 'modal-remover-oab', 'remover-oab-rotulo', 'remover-oab-titular', 'remover-oab-para',
-        'remover-oab-some', 'remover-oab-fica', 'remover-oab-acompanhados', 'btn-confirmar-remover-oab', 'btn-manter-oab']
+        'remover-oab-opcoes-processos', 'remover-oab-manter-processos', 'remover-oab-parar-processos', 'remover-oab-some', 'remover-oab-fica', 'remover-oab-acompanhados', 'btn-confirmar-remover-oab', 'btn-manter-oab']
         .forEach((i) => ids.set(i, el(i)));
+    ids.get('modal-remover-oab').classList.add('hidden');
+    const verificar = el('verificar', { numero: '10784887420228260100', processo: '42', feedback: 'oab-consulta-1' });
+    ids.set('oab-consulta-1', el('oab-consulta-1'));
     const cards = ['SP', 'MG', 'BA', 'RJ'].map((uf) => el('card-' + uf, { ufCard: uf, nivel: uf === 'BA' ? 'intimacoes' : 'completa' }));
     const contagens = cards.map((c) => el('n-' + c.dataset.ufCard, { processosUf: c.dataset.ufCard }));
     const abrir = el('abrir-7', { estadosOab: '7', rotulo: 'SP 117.177', estados: '["SP"]', sugeridos: '["SP","MG"]', processosPorUf: '{"MG":1}', historico: opcoes.historico || 'carregado' });
@@ -35,15 +39,19 @@ function tela(opcoes = {}) {
     const ctx = {
         window: { modalPainel(id, on) { paineis.push([id, on]); }, navigateTo(u) { navegacoes.push(u); }, location: { search: opcoes.search || '' } },
         document: {
+            createElement: () => el(),
             getElementById: (i) => ids.get(i) || null,
             querySelectorAll: (s) => s === '[data-estados-oab]' ? [abrir] : s === '[data-oab-progresso]' ? (opcoes.progresso || [])
-                : s === '[data-remover-oab]' ? [remover] : [],
+                : s === '[data-remover-oab]' ? [remover] : s === '[data-verificar-processo-oab]' ? [verificar] : [],
             querySelector: () => ({ content: 'tok' }),
         },
         fetch: async (url, opts) => {
             fetches.push([url, opts]);
-            const corpo = url.endsWith('/progresso') ? (opcoes.respostas || []).shift() : { ok: true, id: 9 };
-            return { ok: true, json: async () => corpo };
+            if (opcoes.falhaConsulta && url.endsWith('/verificar-cobertura')) throw new Error('offline');
+            const corpo = url.endsWith('/verificar-cobertura') ? opcoes.cobertura
+                : url.endsWith('/consultar') ? (opcoes.consulta || { ok: true, preco: 0.6, processo_id: 42 })
+                    : url.endsWith('/progresso') ? (opcoes.respostas || []).shift() : { ok: true, id: 9 };
+            return { ok: !(corpo && corpo.ok === false), json: async () => corpo };
         },
         setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; },
         clearTimeout: () => {},
@@ -59,7 +67,7 @@ function tela(opcoes = {}) {
     // O arquivo já chama `iniciarTelaOab()` ao carregar; chamar de novo aqui ligava DOIS pollers.
     vm.runInNewContext(codigo, ctx);
     const sel = () => cards.filter((c) => c.getAttribute('aria-checked') === 'true').map((c) => c.dataset.ufCard);
-    return { remover, w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis, timers, chamadasCard };
+    return { verificar, remover, w: ctx.window, ids, cards, contagens, abrir, fetches, sel, navegacoes, paineis, timers, chamadasCard };
 }
 
 test('máscara: UF em maiúscula na frente e número com ponto de milhar', () => {
@@ -210,4 +218,69 @@ test('remover: confirmar apaga a OAB certa; manter fecha sem chamar o servidor',
     await t.ids.get('btn-confirmar-remover-oab').listeners.click();
     assert.equal(t.fetches.at(-1)[0], '/app/oab/7');
     assert.equal(t.fetches.at(-1)[1].method, 'DELETE');
+});
+
+
+test('remover: manter processos é o padrão e reabrir limpa a escolha anterior', async () => {
+    const t = tela({ acompanhados: '3' });
+    t.remover.listeners.click();
+    assert.equal(t.ids.get('remover-oab-opcoes-processos').hidden, false);
+    assert.equal(t.ids.get('remover-oab-parar-processos').checked, false);
+    await t.ids.get('btn-confirmar-remover-oab').listeners.click();
+    assert.deepEqual(JSON.parse(t.fetches.at(-1)[1].body), { parar_processos: false });
+    t.ids.get('remover-oab-parar-processos').checked = true;
+    t.remover.listeners.click();
+    assert.equal(t.ids.get('remover-oab-parar-processos').checked, false);
+});
+
+test('remover: opção explícita envia parar processos e sem acompanhados ela fica oculta', async () => {
+    const t = tela({ acompanhados: '3' });
+    t.remover.listeners.click();
+    t.ids.get('remover-oab-parar-processos').checked = true;
+    await t.ids.get('btn-confirmar-remover-oab').listeners.click();
+    assert.deepEqual(JSON.parse(t.fetches.at(-1)[1].body), { parar_processos: true });
+    const vazia = tela();
+    vazia.remover.listeners.click();
+    assert.equal(vazia.ids.get('remover-oab-opcoes-processos').hidden, true);
+});
+
+
+test('tribunal atendido: consulta o processo UMA vez na hora e leva à tela dele', async () => {
+    // Decisão do Felipe (2026-09-30): "se o tribunal for atendido já faça a consulta" — consulta única,
+    // sem monitoramento recorrente. A cobertura é conferida antes (grátis) e só então consulta.
+    const t = tela({ cobertura: { coberto: true, preco_verificacao: 0.6 } });
+    await t.verificar.listeners.click();
+    await new Promise((r) => setImmediate(r));
+
+    assert.equal(t.fetches[0][0], '/app/processos/verificar-cobertura');
+    assert.equal(t.fetches[1][0], '/app/processos/42/consultar');
+    assert.equal(t.fetches[1][1].method, 'POST');
+    assert.match(t.ids.get('oab-consulta-1').textContent, /0,60/);
+    assert.deepEqual(t.navegacoes, ['/app/processos/42']);
+});
+
+test('sem saldo: explica, oferece a recarga e não navega', async () => {
+    const t = tela({ cobertura: { coberto: true, preco_verificacao: 0.6 }, consulta: { ok: false, erro: 'Saldo insuficiente para consultar este processo.' } });
+    await t.verificar.listeners.click();
+    await new Promise((r) => setImmediate(r));
+
+    const f = t.ids.get('oab-consulta-1');
+    assert.match(f.textContent, /Saldo insuficiente/);
+    assert.equal(f.children.at(-1).href, '/app/saldo');
+    assert.deepEqual(t.navegacoes, []);
+    assert.equal(t.verificar.disabled, false);
+});
+
+test('atalho sem cobertura mostra motivo e somente portal HTTPS; erro permite tentar novamente', async () => {
+    const t = tela({ cobertura: { coberto: false, motivo: 'Tribunal indisponível', portal_oficial_url: 'https://tribunal.test/' } });
+    await t.verificar.listeners.click();
+    assert.match(t.ids.get('oab-consulta-1').textContent, /Tribunal indisponível/);
+    assert.equal(t.ids.get('oab-consulta-1').children[1].target, '_blank');
+    const inseguro = tela({ cobertura: { coberto: false, portal_oficial_url: 'javascript:alert(1)' } });
+    await inseguro.verificar.listeners.click();
+    assert.equal(inseguro.ids.get('oab-consulta-1').children.length, 1);
+    const erro = tela({ falhaConsulta: true });
+    await erro.verificar.listeners.click();
+    assert.match(erro.ids.get('oab-consulta-1').textContent, /Tente novamente/);
+    assert.equal(erro.verificar.disabled, false);
 });

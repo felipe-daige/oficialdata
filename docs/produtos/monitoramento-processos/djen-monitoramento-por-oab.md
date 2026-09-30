@@ -1,15 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-09-30
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
 
 # DJEN — monitoramento por OAB e detecção de prazo
 
-> **NADA CONSTRUÍDO.** Este doc é a especificação. Medições de 2026-09-02 (§A API) e de
-> 2026-09-29 (§Acervo por OAB — o veredito sobre "ilimitado por OAB"), reproduzíveis pelos comandos
-> e scripts citados.
+> **F3 implementada, restrita a administradores.** Rotas, controller, views, jobs e testes conferidos em 2026-09-30. As demais fases abaixo ainda incluem especificações e pendências.
 
 ## Por que isto existe
 
@@ -157,7 +155,7 @@ inventar o prazo — prazo errado é pior que prazo ausente.
 > DJEN tem `grau` nulo. Pendências menores registradas: contagens da tela, dedup do alerta entre duas
 > OABs da conta, inscrição suplementar com letra, filtros/agrupamentos da tela ainda não construídos.
 
-> Desenho acordado com o Felipe em 2026-09-29. **Não construído.** Números na §Acervo por OAB e na
+> Desenho acordado com o Felipe em 2026-09-29. **F3 construída; abertura pública pendente.** Números na §Acervo por OAB e na
 > §Medições para o F3, logo abaixo.
 
 #### A promessa (e o que ela NÃO é)
@@ -379,3 +377,17 @@ confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só
   movimentos no mesmo processo. Processo que anda sem publicação não aparece.
 - **Não acha por CPF/CNPJ** — provado que o parâmetro é ignorado. Descoberta continua sendo e-SAJ/PJe.
 - **Não traz a ficha** (classe, valor da causa, partes do processo como cadastro).
+
+
+## Revisão da tela — 2026-09-30
+
+- [x] Resumo com limites explícitos (100 publicações/500 processos), tipografia legível, layout responsivo e leitura expandida.
+- [x] `DjenTexto` remove CSS/scripts, preserva parágrafos e limpa prefixo CSS legado na exibição, sem regravar o acervo. Separa campos conhecidos de identificação colados; parágrafos já perdidos não podem ser reconstruídos integralmente.
+
+- [x] Segunda revisão: cartões mostram prévia de 220 caracteres do teor; cabeçalhos reconhecidos (relator, partes, advogados) ficam em ficha na leitura expandida, sem duplicar o cabeçalho no corpo. Sem fronteira explícita, preserva-se o texto com leitura expandida. Tribunal ganha linha própria abaixo da data, sigla destacada e logo oficial via `x-logo-tribunal`. Regressão cobre o agravo TJMS informado pelo usuário.
+
+- [x] Resumo útil substitui a prévia cortada: decisão/recurso/motivo para não conhecimento explícito e providência/destinatário para manifestação da parte autora. Sem padrão seguro, não gera conclusão e oferece a leitura completa. Formato paulista `Processo CNJ - classe - assunto` separa partes citadas, ato e advogados (deduplicação idêntica apenas na apresentação), preservando texto não reconhecido. Testes incluem os dois exemplos reais e renderização Blade sem banco.
+
+- [x] Remover OAB oferece manter (padrão) ou também parar os processos associados em acompanhamento. `DELETE /app/oab/{id}` aceita `parar_processos` booleano; transação bloqueia OAB/processos da própria conta, chama `MonitorarProcessoService::desativar` e só então remove a OAB. Inclui associados compartilhados com outra OAB (aviso explícito), sem apagar o acervo ou desligar outras OABs. Falha reverte tudo; ausência do parâmetro preserva acompanhamentos.
+
+- [x] Publicação sem resumo e com processo associado oferece “Verificar consulta do processo”: usa o endpoint existente `POST /app/processos/verificar-cobertura`, sem consulta externa/cobrança. Exibe cobertura, valor por verificação, link ao detalhe e, sem cobertura, motivo e portal oficial HTTPS quando disponível. Não ativa acompanhamento automaticamente.

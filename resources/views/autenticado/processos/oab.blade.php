@@ -19,17 +19,21 @@
     $formatarOab = fn ($o) => $o->uf.' '.number_format((int) $o->numero, 0, '', '.');
 @endphp
 
-<div class="min-h-screen bg-gray-100">
+<div class="oab-pagina min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
-    <div class="rounded overflow-hidden mb-4">
-        <div class="px-4 py-3" style="background-color: var(--ui-action)">
-            <h1 class="text-lg sm:text-xl font-bold text-white">Monitoramento por OAB</h1>
-            <p class="text-sm max-w-3xl mt-0.5" style="color: #bfd4ec">
-                Toda intimação publicada no DJEN para as OABs abaixo, em qualquer tribunal, no mesmo dia.
-                A lista de processos mostra o que encontramos &mdash; não garante todos.
-            </p>
+    <header class="oab-cabecalho">
+        <div>
+            <p class="text-sm font-semibold mb-2" style="color: var(--ui-action)">Diário de Justiça Eletrônico Nacional</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Monitoramento por OAB</h1>
+            <p class="text-base text-gray-600 mt-2 max-w-3xl">As publicações do seu escritório, reunidas por inscrição. Acompanhe o DJEN e descubra os processos vinculados às suas OABs.</p>
         </div>
+        <a href="/app/processos" data-link class="oab-acao-secundaria">Ver monitoramento processual <span aria-hidden="true">↗</span></a>
+    </header>
+    <div class="oab-resumo" aria-label="Resumo do monitoramento">
+        <div><span class="text-sm text-gray-600">OABs cadastradas</span><strong>{{ number_format($oabs->count(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">Inscrições do escritório</span></div>
+        <div><span class="text-sm text-gray-600">Publicações nesta lista</span><strong>{{ number_format($intimacoes->count(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">Até 100 publicações mais recentes</span></div>
+        <div><span class="text-sm text-gray-600">Processos nesta lista</span><strong>{{ number_format($carteira->count(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">Até 500 processos encontrados</span></div>
     </div>
 
     {{-- ═══ Adicionar OAB ═══ --}}
@@ -37,15 +41,15 @@
         <label for="oab-nova" class="block text-sm font-semibold text-gray-900 mb-1">Adicionar OAB</label>
         <div class="flex flex-wrap gap-2 items-center">
             <input id="oab-nova" type="text" placeholder="SP 117.177" autocomplete="off" maxlength="12"
-                   autocapitalize="characters" spellcheck="false" aria-describedby="oab-nova-ajuda"
+                   autocapitalize="characters" spellcheck="false" aria-describedby="oab-nova-ajuda oab-erro"
                    class="border border-gray-300 rounded px-3 py-2 text-base font-mono tracking-wide w-48"
                    onkeydown="if(event.key==='Enter'){event.preventDefault();oabAdicionar();}">
             <button type="button" onclick="oabAdicionar()" class="px-4 py-2 rounded text-sm font-semibold text-white"
                     style="background-color: var(--ui-action)">Adicionar</button>
-            <span id="oab-erro" class="text-sm" style="color: var(--ui-tint-red-text)"></span>
+            <span id="oab-erro" role="alert" class="text-sm" style="color: var(--ui-tint-red-text)"></span>
         </div>
-        <p id="oab-nova-ajuda" class="text-xs text-gray-500 mt-2">
-            UF e número da inscrição &mdash; a máscara formata enquanto você digita. Pode ser a sua, a da equipe ou a de outro advogado. Cadastre também as inscrições suplementares.
+        <p id="oab-nova-ajuda" class="text-sm text-gray-500 mt-2">
+            Informe a UF e o número da inscrição. Adicione as OABs da equipe e as inscrições suplementares.
             O histórico do DJEN é carregado em segundo plano &mdash; numa OAB grande, leva alguns minutos.
         </p>
     </div>
@@ -53,16 +57,16 @@
     {{-- ═══ Minhas OABs ═══ --}}
     <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-            <span class="text-base font-semibold text-gray-900">Minhas OABs</span>
-            <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $oabs->count() }}</span>
+            <h2 class="text-base font-semibold text-gray-900">Minhas OABs</h2>
+            <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-muted)">{{ $oabs->count() }}</span>
         </div>
         @forelse($oabs as $o)
-            <div class="px-4 py-3 border-b border-gray-100" data-oab="{{ $o->id }}">
+            <div class="oab-inscricao px-4 py-3 border-b border-gray-100" data-oab="{{ $o->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <div class="text-base font-bold text-gray-900 font-mono">OAB {{ $formatarOab($o) }}</div>
                         <div class="text-sm text-gray-600">{{ $o->titular_nome ?? 'buscando o titular no DJEN…' }}</div>
-                        <div class="text-xs text-gray-500 mt-0.5">
+                        <div class="text-sm text-gray-500 mt-0.5">
                             {{ $o->processos_count }} processos ·
                             {{ $o->backfill_concluido_em ? 'histórico carregado' : 'carregando histórico…' }}
                             @if($o->ultima_varredura_em) · última varredura {{ $o->ultima_varredura_em->timezone('America/Sao_Paulo')->format('d/m H:i') }} @endif
@@ -91,12 +95,12 @@
                 {{-- Estados em RESUMO; a escolha mora no modal "Estados e tribunais" (um só para a tela,
                      repintado com os `data-*` deste botão por `public/js/oab.js`). --}}
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs text-gray-600 mr-1">Carteira nos tribunais de</span>
+                    <span class="text-sm text-gray-600 mr-1">Carteira nos tribunais de</span>
                     @forelse($o->estados ?? [] as $uf)
-                        <span class="text-xs font-semibold px-1.5 py-0.5 rounded"
+                        <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
                               style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)">{{ $uf }}</span>
                     @empty
-                        <span class="text-xs text-gray-500">nenhum estado</span>
+                        <span class="text-sm text-gray-500">nenhum estado</span>
                     @endforelse
                     <button type="button"
                             data-estados-oab="{{ $o->id }}"
@@ -105,7 +109,7 @@
                             data-sugeridos="{{ json_encode(array_values($o->estados_sugeridos ?? [])) }}"
                             data-processos-por-uf="{{ json_encode((object) ($processosPorUf[$o->id] ?? [])) }}"
                             data-historico="{{ $o->backfill_concluido_em ? 'carregado' : 'carregando' }}"
-                            class="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold border bg-white"
+                            class="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded text-sm font-semibold border bg-white"
                             style="border-color: var(--ui-action); color: var(--ui-action)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6"/></svg>
                         Estados e tribunais
@@ -113,7 +117,7 @@
                 </div>
             </div>
         @empty
-            <div class="px-4 py-10 text-center text-sm text-gray-500">Nenhuma OAB cadastrada ainda.</div>
+            <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Comece pela primeira inscrição</p><p class="mt-2">Adicione uma OAB acima para carregar o histórico e escolher os estados da carteira.</p></div>
         @endforelse
     </div>
 
@@ -123,69 +127,112 @@
             <div class="text-sm font-semibold text-gray-900 mb-2">Cobertura da carteira por estado</div>
             <div class="flex flex-wrap gap-2">
                 @foreach($cobertura as $uf => $nivel)
-                    <span class="text-xs px-2 py-1 rounded" style="{{ $nivel === 'completa' ? 'background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)' : 'background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)' }}">
+                    <span class="text-sm px-2 py-1 rounded" style="{{ $nivel === 'completa' ? 'background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)' : 'background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)' }}">
                         {{ $uf }} · {{ $nivel === 'completa' ? 'carteira pelo tribunal' : 'só intimações' }}
                     </span>
                 @endforeach
-                <span class="text-xs px-2 py-1 rounded" style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">STF · fora do DJEN</span>
+                <span class="text-sm px-2 py-1 rounded" style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">STF · fora do DJEN</span>
             </div>
-            <p class="text-xs text-gray-500 mt-2">
+            <p class="text-sm text-gray-500 mt-2">
                 Intimações chegam de todos os tribunais do país. "Só intimações" quer dizer que, nesse estado, o
                 processo aparece quando tiver a primeira publicação.
             </p>
         </div>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+    <p class="text-sm text-gray-600 mb-4">A carteira reúne os processos encontrados e pode não incluir todos os processos da OAB. Abra o acompanhamento completo para acompanhar todas as movimentações de um processo.</p>
+    <div class="oab-resultados">
 
         {{-- ═══ Intimações ═══ --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900">Intimações e publicações</div>
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900"><h2>Intimações e publicações</h2><p class="text-sm font-normal text-gray-500 mt-1">Mais recentes primeiro · datas de disponibilização</p></div>
             @forelse($intimacoes as $c)
-                <div class="px-4 py-3 border-b border-gray-100 text-sm {{ $c->status === 'C' ? 'opacity-60' : '' }}">
+                @php
+                    $publicacao = \App\Services\Djen\DjenTexto::apresentar($c->texto);
+                @endphp
+                <div class="oab-publicacao px-4 py-3 border-b border-gray-100 text-sm {{ $c->status === 'C' ? 'opacity-60' : '' }}">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-semibold text-gray-900">{{ $c->data_disponibilizacao?->format('d/m/Y') }}</span>
-                        <span class="text-xs px-1.5 py-0.5 rounded" style="{{ $c->tipo === 'Intimação' ? 'background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)' : 'background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)' }}">{{ $c->tipo }}</span>
-                        <span class="text-xs text-gray-600">{{ $c->sigla_tribunal }}</span>
+                        <span class="text-base font-semibold text-gray-900">{{ $c->data_disponibilizacao?->format('d/m/Y') }}</span>
+                        <span class="text-base font-medium px-2 py-0.5 rounded" style="{{ $c->tipo === 'Intimação' ? 'background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)' : 'background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)' }}">{{ $c->tipo }}</span>
                         @if($c->status === 'C')
-                            <span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)">cancelada{{ $c->motivo_cancelamento ? ': '.$c->motivo_cancelamento : '' }}</span>
+                            <span class="text-sm px-1.5 py-0.5 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)">cancelada{{ $c->motivo_cancelamento ? ': '.$c->motivo_cancelamento : '' }}</span>
                         @endif
                     </div>
-                    <div class="text-xs text-gray-600 mt-0.5">{{ $c->orgao }}</div>
+                    <div class="oab-tribunal mt-3 mb-3">
+                        <x-logo-tribunal :sigla="$c->sigla_tribunal ?? ''" />
+                        <div>
+                            <p class="text-base font-bold text-gray-900">{{ $c->sigla_tribunal ?: 'Tribunal não informado' }}</p>
+                            @if($c->orgao)<p class="text-sm text-gray-600">{{ $c->orgao }}</p>@endif
+                        </div>
+                    </div>
                     @if($c->processo)
-                        <a href="/app/processos/{{ $c->processo_id }}" data-link class="text-sm font-mono" style="color: var(--ui-action)">{{ $c->processo->numero_formatado }}</a>
+                        <a href="/app/processos/{{ $c->processo_id }}" data-link class="text-base font-mono oab-numero" style="color: var(--ui-action)">{{ $c->processo->numero_formatado }}</a>
                     @endif
-                    <p class="text-sm text-gray-800 mt-1 {{ $c->status === 'C' ? 'line-through' : '' }}">{{ \Illuminate\Support\Str::limit($c->texto, 300) }}</p>
-                    <div class="text-xs text-gray-500 mt-1">
+                    @if($publicacao['titulo'])
+                        <p class="oab-identificacao text-sm text-gray-600 mt-2">{{ $publicacao['titulo'] }}</p>
+                    @endif
+                    @if($publicacao['resumo'])
+                        <dl class="oab-resumo-publicacao mt-3 {{ $c->status === 'C' ? 'line-through' : '' }}" aria-label="Resumo da publicação">
+                            @foreach($publicacao['resumo'] as $item)
+                                <div><dt>{{ $item['rotulo'] }}</dt><dd>{{ $item['valor'] }}</dd></div>
+                            @endforeach
+                        </dl>
+                    @elseif($c->processo && $c->status !== 'C')
+                        <div class="mt-3">
+                            <button type="button" class="oab-acao-secundaria" data-verificar-processo-oab
+                                    data-numero="{{ $c->processo->numero_cnj }}"
+                                    data-processo="{{ $c->processo_id }}"
+                                    data-feedback="oab-consulta-{{ $c->id }}"
+                                    aria-controls="oab-consulta-{{ $c->id }}">
+                                Consultar no tribunal
+                            </button>
+                            <div id="oab-consulta-{{ $c->id }}" class="text-sm text-gray-600 mt-2" role="status" aria-live="polite"></div>
+                        </div>
+                    @endif
+                    @if($publicacao['expansivel'])
+                        <details class="oab-leitura mt-3">
+                            <summary class="text-sm font-semibold" style="color: var(--ui-action)">Ler publicação completa</summary>
+                            @if($publicacao['campos'])
+                                <dl class="oab-ficha mt-3">
+                                    @foreach($publicacao['campos'] as $campo)
+                                        <div><dt class="text-sm text-gray-500">{{ $campo['rotulo'] }}</dt><dd class="text-base text-gray-900">{{ $campo['valor'] }}</dd></div>
+                                    @endforeach
+                                </dl>
+                            @endif
+                            <h3 class="text-sm font-semibold text-gray-600 mt-3">Texto da publicação</h3>
+                            <div class="oab-teor text-base text-gray-800 mt-2 {{ $c->status === 'C' ? 'line-through' : '' }}">{{ $publicacao['integral'] }}</div>
+                        </details>
+                    @endif
+                    <div class="text-sm text-gray-500 mt-1">
                         Prazo: a conferir
                         @if($c->link) · <a href="{{ $c->link }}" target="_blank" rel="noopener" class="underline">ver no tribunal</a> @endif
                     </div>
                 </div>
             @empty
-                <div class="px-4 py-10 text-center text-sm text-gray-500">Nenhuma publicação ainda.</div>
+                <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Nenhuma publicação ainda.</p><p class="mt-2">As publicações aparecem aqui conforme o histórico das OABs é carregado e novas verificações são concluídas.</p></div>
             @endforelse
         </div>
 
         {{-- ═══ Carteira ═══ --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                <span class="text-base font-semibold text-gray-900">Processos encontrados</span>
-                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $carteira->count() }}</span>
+                <h2 class="text-base font-semibold text-gray-900">Processos encontrados</h2>
+                <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-muted)">{{ $carteira->count() }}</span>
             </div>
             @forelse($carteira as $p)
                 <div class="px-4 py-2 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <div>
-                        <a href="/app/processos/{{ $p->id }}" data-link class="font-mono" style="color: var(--ui-action)">{{ $p->numero_formatado }}</a>
-                        <span class="text-xs text-gray-600 ml-1">{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '' }}{{ $p->grau ? ' · '.$p->grau.'º grau' : '' }}</span>
+                        <a href="/app/processos/{{ $p->id }}" data-link class="text-base font-mono oab-numero" style="color: var(--ui-action)">{{ $p->numero_formatado }}</a>
+                        <span class="text-sm text-gray-600 ml-1">{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '' }}{{ $p->grau ? ' · '.$p->grau.'º grau' : '' }}</span>
                     </div>
                     @if($p->monitorado)
-                        <span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">acompanhado</span>
+                        <span class="text-sm px-1.5 py-0.5 rounded" style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">acompanhado</span>
                     @else
-                        <a href="/app/processos/{{ $p->id }}" data-link class="text-xs font-semibold" style="color: var(--ui-action)">Acompanhar completo</a>
+                        <a href="/app/processos/{{ $p->id }}" data-link class="text-sm font-semibold" style="color: var(--ui-action)">Acompanhar completo</a>
                     @endif
                 </div>
             @empty
-                <div class="px-4 py-10 text-center text-sm text-gray-500">Nenhum processo ainda.</div>
+                <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Nenhum processo ainda.</p><p class="mt-2">A carteira é formada pelas publicações do DJEN e pelas buscas nos estados selecionados.</p></div>
             @endforelse
         </div>
     </div>
@@ -198,6 +245,41 @@
      ali e a marca de sugerido (vem das intimações). Intimações chegam do Brasil inteiro SEMPRE — o
      que se escolhe aqui é só onde TAMBÉM buscar a lista de processos no site do tribunal. --}}
 <style>
+    .oab-tribunal { display: flex; align-items: center; gap: 12px; }
+    .oab-tribunal > div { min-width: 0; overflow-wrap: anywhere; }
+    .oab-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+    .oab-acao-secundaria { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ui-border-soft); border-radius: 4px; background: var(--ui-surface); color: var(--ui-action); font-size: 14px; font-weight: 600; }
+    .oab-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 20px; background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 4px; }
+    .oab-resumo > div { display: flex; flex-direction: column; gap: 4px; padding: 18px 24px; }
+    .oab-resumo > div + div { border-left: 1px solid var(--ui-border-soft); }
+    .oab-resumo strong { font-size: 28px; line-height: 1.25; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+    .oab-resultados { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+    .oab-resultados > div { min-width: 0; }
+    .oab-publicacao { padding: 20px; line-height: 1.65; overflow-wrap: anywhere; }
+    .oab-resumo-publicacao { display: grid; gap: 8px; padding: 14px 16px; background: var(--ui-surface-muted); border-left: 3px solid var(--ui-action); }
+    .oab-resumo-publicacao > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+    .oab-resumo-publicacao dt { font-size: 14px; color: var(--ui-text-muted); }
+    .oab-resumo-publicacao dd { margin: 0; font-size: 16px; font-weight: 600; color: var(--ui-text); overflow-wrap: anywhere; }
+    @media (max-width: 639px) { .oab-resumo-publicacao > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+    .oab-identificacao { overflow-wrap: anywhere; }
+    .oab-ficha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; padding-bottom: 16px; border-bottom: 1px solid var(--ui-border-soft); }
+    .oab-ficha dd { white-space: pre-line; margin: 3px 0 0; overflow-wrap: anywhere; }
+    @media (max-width: 639px) { .oab-ficha { grid-template-columns: minmax(0, 1fr); } }
+    .oab-teor { white-space: pre-line; line-height: 1.75; overflow-wrap: anywhere; }
+    .oab-leitura summary { cursor: pointer; padding: 8px 0; }
+    .oab-leitura[open] { padding: 12px 16px; background: var(--ui-surface-muted); border-left: 3px solid var(--ui-action); }
+    .oab-numero { overflow-wrap: anywhere; }
+    .oab-inscricao { padding: 20px; }
+    .oab-pagina button, .oab-pagina input { min-height: 44px; }
+    .oab-pagina a:focus-visible, .oab-pagina button:focus-visible, .oab-pagina input:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 3px; }
+    @media (max-width: 900px) { .oab-resultados { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 639px) {
+        .oab-resumo { grid-template-columns: minmax(0, 1fr); }
+        .oab-resumo > div { display: grid; grid-template-columns: 1fr auto; padding: 14px 16px; }
+        .oab-resumo strong { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+        .oab-resumo > div + div { border-left: 0; border-top: 1px solid var(--ui-border-soft); }
+    }
+
     .oab-uf-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
     .oab-uf { position: relative; display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
               padding: 10px 34px 10px 10px; border: 1px solid var(--ui-border-soft); border-radius: 6px; cursor: pointer;
@@ -214,7 +296,7 @@
     .oab-uf--sugerido .oab-uf__sugerido { display: inline-flex; }
     .oab-uf__monograma { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px;
                          border-radius: 4px; font: 700 11px/1.1 ui-monospace, monospace; text-align: center; color: var(--ui-text-muted); background: var(--ui-surface-muted); }
-    .oab-mini { font-size: 11px; line-height: 1.3; }
+    .oab-mini { font-size: 14px; line-height: 1.3; }
     .oab-rodape-estados { display: flex; flex-direction: column; gap: 8px; }
     .oab-rodape-estados__botoes { display: flex; gap: 8px; width: 100%; }
     @media (min-width: 640px) {
@@ -223,7 +305,7 @@
         .oab-rodape-estados__botoes { width: auto; }
     }
     .oab-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 9999px; }
-    .oab-regiao { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-text-muted); margin: 14px 0 6px; }
+    .oab-regiao { font-size: 14px; font-weight: 700; color: var(--ui-text-muted); margin: 14px 0 6px; }
 </style>
 
 <x-modal-painel id="modal-estados-oab"
@@ -234,9 +316,9 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
             <p id="titulo-estados-oab" class="text-base font-bold text-gray-900 font-mono"></p>
             <div class="flex flex-wrap gap-1.5">
-                <button type="button" id="btn-sugeridos-estados-oab" class="px-2.5 py-1 rounded text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Marcar sugeridos</button>
-                <button type="button" id="btn-completos-estados-oab" class="px-2.5 py-1 rounded text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">+ Todos com carteira completa</button>
-                <button type="button" id="btn-limpar-estados-oab" class="px-2.5 py-1 rounded text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Limpar</button>
+                <button type="button" id="btn-sugeridos-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Marcar sugeridos</button>
+                <button type="button" id="btn-completos-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">+ Todos com carteira completa</button>
+                <button type="button" id="btn-limpar-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Limpar</button>
             </div>
         </div>
 
@@ -252,7 +334,7 @@
             Os estados marcados ganham também a busca da sua lista de processos no site do tribunal, que traz os processos parados.
         </div>
 
-        <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-600">
+        <div class="mt-3 flex flex-wrap gap-3 text-sm text-gray-600">
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-green-text)"></span> carteira completa: o tribunal busca por OAB</span>
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-amber-text)"></span> só intimações: os processos aparecem quando forem publicados</span>
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-action)"></span> sugerido: há intimações suas ali</span>
@@ -277,7 +359,7 @@
                         @endif
                         <span class="min-w-0">
                             <span class="block text-sm font-bold text-gray-900">{{ $sigla }}</span>
-                            <span class="block text-xs text-gray-600 truncate">{{ $nome }}</span>
+                            <span class="block text-sm text-gray-600 truncate">{{ $nome }}</span>
                             <span class="mt-1 flex flex-wrap items-center gap-1">
                                 @if($nivel === 'completa')
                                     <span class="oab-mini font-semibold px-1.5 py-0.5 rounded"
@@ -350,6 +432,19 @@
             <p class="mt-1" id="remover-oab-acompanhados" hidden></p>
         </div>
 
+        <fieldset id="remover-oab-opcoes-processos" class="rounded border border-gray-200 p-3" hidden>
+            <legend class="text-base font-semibold text-gray-900 px-1">Também parar os processos associados?</legend>
+            <label class="flex items-start gap-2 text-sm text-gray-700 py-2">
+                <input type="radio" name="remover-oab-processos" id="remover-oab-manter-processos" value="manter" checked>
+                <span>Não, manter o acompanhamento dos processos.</span>
+            </label>
+            <label class="flex items-start gap-2 text-sm text-gray-700 py-2">
+                <input type="radio" name="remover-oab-processos" id="remover-oab-parar-processos" value="parar">
+                <span>Sim, parar também o acompanhamento dos processos associados.</span>
+            </label>
+            <p class="text-sm text-gray-500 mt-2">Ao escolher sim, as verificações desses processos param, inclusive se estiverem vinculados a outra OAB. Os processos e o histórico permanecem no acervo; as outras OABs continuam ativas.</p>
+        </fieldset>
+
         <p class="text-sm text-gray-500 leading-relaxed">
             Mudou de ideia depois? Basta cadastrar a OAB de novo: o histórico é carregado outra vez, sem custo.
         </p>
@@ -373,4 +468,4 @@
     </x-slot:rodape>
 </x-modal-painel>
 
-<script src="/js/oab.js" data-spa-init="iniciarTelaOab"></script>
+<script src="/js/oab.js?v=20260930-consulta" data-spa-init="iniciarTelaOab"></script>

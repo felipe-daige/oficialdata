@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Services\Monitoramento;
+
+use App\Jobs\ConsultarProcessoUmaVezJob;
+use App\Models\Processo;
+use App\Models\User;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Consulta ÚNICA de um processo no tribunal — ficha e movimentações, SEM ligar o monitoramento
+ * recorrente (2026-09-30, decisão do Felipe, para os processos que chegam pela OAB).
+ *
+ * Não é um segundo motor: a leitura é a mesma `VarreduraProcessos` do monitoramento (que já estorna
+ * quando o tribunal não responde e fecha o cartão de espera), e o preço é o da verificação da fonte
+ * (`PrecoMonitoramento`). O que muda é só a cobrança: uma vez, aqui, em vez de a cada ciclo.
+ */
+class ConsultaUnicaProcesso
+{
+    /** Teto de uma consulta entre a cobrança e o desfecho — igual à reserva do monitoramento. */
+    private const TRAVA_MINUTOS = 15;
+
+    public function __construct(
+        private TribunalRouter $router,
+        private PrecoMonitoramento $precos,
+        private SaldoService $saldo,
+        private ProgressoVarredura $progresso,
+    ) {}
+
+    /** @return array{ok: bool, erro?: string, preco?: float, ja_em_andamento?: bool} */
+    public function iniciar(User $user, Processo $processo): array
+    {
+        if (($motivo = $this->router->motivoNaoCobre($processo->numero_cnj, $processo->grau)) !== null) {
+            return ['ok' => false, 'erro' => $motivo];
+        }
+
+        // Clique repetido não paga duas vezes: a trava é tomada ANTES do débito e solta pelo job.
+        // `add` é atômico — o segundo clique, mesmo simultâneo, encontra a trava e só acompanha.
+        if (! Cache::add(self::chaveTrava($processo), true, now()->addMinutes(self::TRAVA_MINUTOS))) {
+            return ['ok' => true, 'ja_em_andamento' => true];
+        }
+
+        $preco = $this->precos->porVarreduraDe($user, $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau));
+
+        // Mesmo tipo de lançamento do monitoramento, de propósito: é o que o estorno da varredura
+        // (`monitoramento_processo_refund`) devolve quando o tribunal não responde.
+        if (! $this->saldo->deduct($user, $preco, 'monitoramento_processo', "Consulta única do processo {$processo->numero_formatado}", $processo)) {
+            Cache::forget(self::chaveTrava($processo));
+
+            return ['ok' => false, 'erro' => 'Saldo insuficiente para consultar este processo.'];
+        }
+
+        $this->progresso->fila([$processo]);
+        ConsultarProcessoUmaVezJob::dispatch($processo->id);
+
+        return ['ok' => true, 'preco' => $preco];
+    }
+
+    public static function chaveTrava(Processo $processo): string
+    {
+        return 'consulta-unica:'.$processo->id;
+    }
+}

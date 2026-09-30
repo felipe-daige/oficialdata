@@ -86,7 +86,8 @@
         function recarregarQuandoLivre() {
             if (!vivo) return;
             var modal = $('modal-estados-oab');
-            if (modal && !modal.classList.contains('hidden')) {
+            var remocao = $('modal-remover-oab');
+            if ((modal && !modal.classList.contains('hidden')) || (remocao && !remocao.classList.contains('hidden'))) {
                 timers.push(setTimeout(recarregarQuandoLivre, 3000));
                 return;
             }
@@ -103,6 +104,9 @@
         var manter = $('btn-manter-oab');
         if (!modal || !confirmar) return;
         var alvo = null;
+        var pararProcessos = $('remover-oab-parar-processos');
+        var manterProcessos = $('remover-oab-manter-processos');
+        var opcoesProcessos = $('remover-oab-opcoes-processos');
 
         function texto(id, valor) { var e = $(id); if (e) e.textContent = valor; }
 
@@ -113,6 +117,9 @@
                 var publicacoes = parseInt(d.publicacoes || '0', 10);
                 var acompanhados = parseInt(d.acompanhados || '0', 10);
                 alvo = d.removerOab;
+                if (pararProcessos) { pararProcessos.checked = false; pararProcessos.disabled = acompanhados === 0; }
+                if (manterProcessos) manterProcessos.checked = true;
+                if (opcoesProcessos) opcoesProcessos.hidden = acompanhados === 0;
 
                 texto('remover-oab-rotulo', 'OAB ' + (d.rotulo || ''));
                 texto('remover-oab-titular', d.titular || '');
@@ -126,8 +133,8 @@
                 if (linha) {
                     linha.hidden = acompanhados === 0;
                     linha.textContent = acompanhados === 0 ? ''
-                        : acompanhados === 1 ? 'Um deles está em acompanhamento completo e continua sendo acompanhado normalmente.'
-                            : acompanhados + ' deles estão em acompanhamento completo e continuam sendo acompanhados normalmente.';
+                        : acompanhados === 1 ? '1 processo associado está em acompanhamento completo. Escolha abaixo se deseja mantê-lo.'
+                            : acompanhados + ' processos associados estão em acompanhamento completo. Escolha abaixo se deseja mantê-los.';
                 }
                 texto('remover-oab-erro', '');
                 confirmar.disabled = false;
@@ -144,7 +151,7 @@
         confirmar.addEventListener('click', function () {
             if (!alvo || confirmar.disabled) return;
             confirmar.disabled = true;
-            return enviar('DELETE', '/app/oab/' + alvo).then(function (r) {
+            return enviar('DELETE', '/app/oab/' + alvo, { parar_processos: !!(pararProcessos && !pararProcessos.disabled && pararProcessos.checked) }).then(function (r) {
                 if (!r.ok) throw new Error('falha');
                 if (typeof window.modalPainel === 'function') window.modalPainel('modal-remover-oab', false);
                 recarregar();
@@ -155,8 +162,64 @@
         });
     }
 
+    function ligarConsultaProcesso() {
+        Array.prototype.slice.call(document.querySelectorAll('[data-verificar-processo-oab]')).forEach(function (botao) {
+            botao.addEventListener('click', function () {
+                if (botao.disabled) return;
+                var feedback = $(botao.dataset.feedback);
+                if (!feedback) return;
+                botao.disabled = true;
+                feedback.textContent = 'Verificando a cobertura do tribunal…';
+                function link(texto, url, externo) {
+                    var a = document.createElement('a');
+                    a.textContent = texto;
+                    a.href = url;
+                    a.className = 'block font-semibold underline mt-2';
+                    if (externo) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                    else a.setAttribute('data-link', '');
+                    feedback.appendChild(a);
+                }
+                var processo = /^\d+$/.test(botao.dataset.processo || '') ? botao.dataset.processo : null;
+                function reais(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+                // 1) Cobertura (grátis). 2) Atendido → consulta ÚNICA já (decisão do Felipe, 2026-09-30:
+                // "se o tribunal for atendido já faça a consulta") e vai à tela do processo, onde o
+                // cartão de espera acompanha até o desfecho. Sem monitoramento recorrente.
+                return enviar('POST', '/app/processos/verificar-cobertura', { numero: botao.dataset.numero })
+                    .then(function (r) {
+                        if (!r.ok || typeof r.j.coberto !== 'boolean') throw new Error('falha');
+                        var d = r.j;
+                        if (!d.coberto || !processo) {
+                            feedback.textContent = d.motivo || 'A consulta a este tribunal não está disponível agora.';
+                            feedback.textContent += ' Nada foi cobrado.';
+                            if (processo) link('Ver informações do processo', '/app/processos/' + processo, false);
+                            if (/^https:\/\//i.test(d.portal_oficial_url || '')) {
+                                link('Consultar no portal oficial', d.portal_oficial_url, true);
+                            }
+                            return;
+                        }
+
+                        feedback.textContent = 'Tribunal atendido. Consultando o processo'
+                            + (Number.isFinite(d.preco_verificacao) ? ' — uma verificação de ' + reais(d.preco_verificacao) : '') + '…';
+
+                        return enviar('POST', '/app/processos/' + processo + '/consultar').then(function (c) {
+                            if (c.ok && c.j && c.j.ok) {
+                                recarregar('/app/processos/' + processo);
+                                return;
+                            }
+                            feedback.textContent = (c.j && c.j.erro) || 'Não foi possível consultar agora. Tente novamente.';
+                            if (/saldo/i.test(feedback.textContent)) link('Recarregar saldo', '/app/saldo', false);
+                        });
+                    })
+                    .catch(function () { feedback.textContent = 'Não foi possível consultar agora. Tente novamente.'; })
+                    .finally(function () { botao.disabled = false; });
+            });
+        });
+    }
+
     function iniciarTelaOab() {
         acompanharProgresso();
+        ligarConsultaProcesso();
 
         // ── Campo de adicionar, com máscara ──
         var campo = $('oab-nova');

@@ -814,6 +814,8 @@ Route::middleware([
     // seria vender silêncio.
     Route::post('app/processos/verificar-cobertura', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'verificarCobertura'])
         ->name('app.processos.verificar-cobertura');
+    Route::post('app/processos/{id}/consultar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'consultarUmaVez'])
+        ->whereNumber('id')->name('app.processos.consultar-uma-vez');
     Route::post('app/processos/monitorar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorar'])
         ->name('app.processos.monitorar');
     // O que o botão "Monitorar" de um processo listado num card de consulta pode oferecer

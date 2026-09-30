@@ -1399,6 +1399,19 @@ class ProcessosController extends Controller
      * Existe porque a cobertura não é nacional (7 de 27 estaduais). Deixar o usuário assinar e
      * descobrir depois que o tribunal não é atendido seria vender silêncio.
      */
+    /**
+     * Consulta ÚNICA do processo no tribunal (sem monitoramento recorrente) — ver
+     * `App\Services\Monitoramento\ConsultaUnicaProcesso`. Cobra uma verificação; o cartão de espera da
+     * tela do processo acompanha até o desfecho.
+     */
+    public function consultarUmaVez(int $id, \App\Services\Monitoramento\ConsultaUnicaProcesso $consulta)
+    {
+        $processo = Processo::comArquivados()->where('user_id', Auth::id())->findOrFail($id);
+        $r = $consulta->iniciar(Auth::user(), $processo);
+
+        return response()->json($r + ['processo_id' => $processo->id], $r['ok'] ? 200 : 422);
+    }
+
     public function verificarCobertura(Request $request)
     {
         $numero = (string) $request->input('numero', '');

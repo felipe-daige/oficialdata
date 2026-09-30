@@ -149,3 +149,61 @@ it('nenhuma cor fixa de selo na tela — no tema escuro elas ficam ilegíveis', 
         expect(stripos($fonte, $hex))->toBeFalse("cor fixa {$hex} na tela da OAB");
     }
 });
+
+it('exibe publicação legada sem CSS e permite ler o teor completo com escape', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP']);
+    \App\Models\DjenComunicacao::create([
+        'oab_monitorada_id' => $o->id, 'djen_id' => 987,
+        'data_disponibilizacao' => '2026-09-30', 'status' => 'P', 'sigla_tribunal' => 'TJMS',
+        'texto' => 'body{ padding: 10px; font-family: Times New Roman }; #divHeader{ line-height:25px }CUMPRIMENTO DE SENTENÇA'.str_repeat(' Texto da decisão.', 40).'<script>alert(123)</script>',
+    ]);
+
+    $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee('CUMPRIMENTO DE SENTENÇA')->assertSee('Ler publicação completa')
+        ->assertDontSee('font-family: Times New Roman')->assertDontSee('alert(123)')
+        ->assertSee('data-logo-tribunal="TJMS"', false);
+});
+
+it('ao remover OAB só para processos associados da própria conta se solicitado', function (bool $parar) {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '9223', 'uf' => 'MS']);
+    $outra = OabMonitorada::create(['user_id' => $u->id, 'numero' => '8754', 'uf' => 'MS']);
+    $criar = fn ($userId, $n) => \App\Models\Processo::create([
+        'user_id' => $userId, 'numero_cnj' => $n, 'monitorado' => true,
+        'proxima_varredura_em' => now()->addDay(),
+    ]);
+    $associado = $criar($u->id, '08000000020258120001');
+    $fora = $criar($u->id, '08000000120258120001');
+    $terceiro = $criar(User::factory()->create()->id, '08000000220258120001');
+    $o->vincular($associado->id, 'djen');
+    $outra->vincular($associado->id, 'djen');
+    $o->vincular($terceiro->id, 'djen');
+
+    $this->actingAs($u)->deleteJson('/app/oab/'.$o->id, $parar ? ['parar_processos' => true] : [])->assertOk();
+
+    expect($associado->fresh()->monitorado)->toBe(! $parar)
+        ->and($fora->fresh()->monitorado)->toBeTrue()
+        ->and($terceiro->fresh()->monitorado)->toBeTrue()
+        ->and($outra->fresh())->not->toBeNull()
+        ->and($o->fresh())->toBeNull();
+    if ($parar) {
+        expect($associado->fresh()->proxima_varredura_em)->toBeNull()
+            ->and($associado->fresh()->monitoramento_pausado_motivo)->toBe('manual')
+            ->and($associado->fresh()->monitorado_ate)->not->toBeNull();
+    }
+})->with([false, true]);
+
+it('não apaga OAB nem altera processos se a desativação falhar', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '9223', 'uf' => 'MS']);
+    $p = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => '08000000020258120001', 'monitorado' => true]);
+    $o->vincular($p->id, 'djen');
+    $this->mock(\App\Services\Monitoramento\MonitorarProcessoService::class)
+        ->shouldReceive('desativar')->once()->andReturnUsing(function ($processo) {
+            $processo->update(['monitorado' => false]);
+            throw new \RuntimeException('Falha simulada');
+        });
+    $this->actingAs($u)->deleteJson('/app/oab/'.$o->id, ['parar_processos' => true])->assertStatus(500);
+    expect($o->fresh())->not->toBeNull()->and($p->fresh()->monitorado)->toBeTrue();
+});
