@@ -22,13 +22,28 @@ class CadastroPfFonte extends FonteInfoSimplesBase
     }
 
     /**
-     * A grafia dos params (`cpf`, `birthdate`) foi INFERIDA — `receita-federal/cpf` não está em
-     * `docs/provedores/infosimples/README.md`, a fonte canônica de params exatos. Param errado devolve
-     * 606/607, que são BILLABLE. Fica atrás do gate de smoke como as demais fontes novas até o
-     * contrato real ser colado na doc.
+     * De quem o dado vem: `infosimples` (default) ou `rpa_cadastro_pf` (robô próprio). Molde do
+     * `CrfFgtsFonte` — mesma chave `cadastro_pf`, mesmo veredito, reversível por env.
+     */
+    public function provider(): string
+    {
+        return (string) config('consultas.cadastro_pf_provider', 'infosimples');
+    }
+
+    /**
+     * O gate segue o provider ativo. No ramo do robô, depender do token da InfoSimples seria tirar a
+     * fonte da venda por um fornecedor que ela não usa (lição da CNDT/CRF) — aqui basta o RPA
+     * configurado; nó sem rota/proxy devolve falha na primeira consulta e o breaker cuida do resto.
+     *
+     * A grafia dos params InfoSimples (`cpf`, `birthdate`) foi INFERIDA — fica atrás de
+     * `validadaParaPublico()` (gate de smoke) nos dois caminhos.
      */
     public function pronta(): bool
     {
+        if ($this->provider() === 'rpa_cadastro_pf') {
+            return app(\App\Services\Rpa\RpaClient::class)->configurado() && $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 

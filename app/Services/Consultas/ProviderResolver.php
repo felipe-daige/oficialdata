@@ -21,8 +21,8 @@ use App\Services\Consultas\Providers\PortalTransparenciaProvider;
 use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
 use App\Services\Consultas\Providers\RfbDumpProvider;
-use App\Services\Consultas\Providers\RpaCndtProvider;
 use App\Services\Consultas\Providers\RpaCjfProvider;
+use App\Services\Consultas\Providers\RpaCndtProvider;
 use App\Services\Consultas\Providers\RpaMpspProvider;
 use App\Services\Consultas\Providers\RpaOnrProvider;
 use App\Services\Consultas\Providers\RpaTjmgProvider;
@@ -171,6 +171,9 @@ class ProviderResolver
             // herdar job, progresso, estorno e trilha — e porque a saúde dele também importa
             // (banco fora do ar é indisponibilidade real, só que nossa).
             'rfb_dump' => app(RfbDumpProvider::class),
+            // Mesma natureza do `rfb_dump`: dados abertos da PGFN (dívida ativa) carregados no banco
+            // `rfb`. Só é alcançado quando `consultas.pgfn_devedores_provider` vira.
+            'pgfn_dados_abertos' => app(\App\Services\Consultas\Providers\PgfnDadosAbertosProvider::class),
             // Bot de Telegram de terceiro, alcançado pela ponte MTProto — sem API, sem envelope
             // e sem contrato. Entra aqui pelo mesmo motivo da CETESB: herdar job, progresso,
             // estorno, trilha e detecção de saúde em vez de reimplementar tudo num caminho à parte.
@@ -191,6 +194,10 @@ class ProviderResolver
             // `CrfFgtsFonte::provider()` lê `consultas.crf_fgts_provider` (default `infosimples`).
             // Devolve o envelope no formato da InfoSimples, então a fonte não ganha ramo novo.
             'rpa_crf_fgts' => app(\App\Services\Consultas\Providers\RpaCrfFgtsProvider::class),
+            // Situação cadastral de CPF direto na Receita, caminho próprio da `cadastro_pf`. Troca
+            // STAGED por `consultas.cadastro_pf_provider` (default `infosimples`). Envelope no formato
+            // InfoSimples; sem fallback pago (robô falhou = INDETERMINADO/retry sem cobrar).
+            'rpa_cadastro_pf' => app(\App\Services\Consultas\Providers\RpaCadastroPfProvider::class),
             // CNDT/TST: emissão direta no portal do tribunal, captcha PRÓPRIO de imagem resolvido
             // por OCR no Laravel. Origem GRATUITA — o preço cobre automação + OCR + arquivamento.
             // Troca STAGED: `CndtFonte::provider()` lê `config('consultas.cndt_provider')`, default

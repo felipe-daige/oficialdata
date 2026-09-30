@@ -1847,6 +1847,14 @@ return [
     // deploy. O robô depende do nó `rpa-crf` e do proxy ISP dele (a CAIXA barra IP de datacenter).
     // Ver docs/plataforma/rpa/crf-fgts.md. ENV: CONSULTAS_CRF_FGTS_PROVIDER.
     'crf_fgts_provider' => env('CONSULTAS_CRF_FGTS_PROVIDER', 'infosimples'),
+
+    // De quem a situação cadastral de CPF vem HOJE: `infosimples` (revenda `receita-federal/cpf`,
+    // default) ou `rpa_cadastro_pf` (robô próprio na Receita, R$ 0 de provedor, hCaptcha resolvido
+    // na própria aba). Mesma fonte e chave `cadastro_pf` nos dois — reversível sem deploy. O robô
+    // não tem fallback pago: não passou = INDETERMINADO sem cobrar. Ver docs/plataforma/rpa/cadastro-pf.md.
+    // ENV: CONSULTAS_CADASTRO_PF_PROVIDER.
+    'cadastro_pf_provider' => env('CONSULTAS_CADASTRO_PF_PROVIDER', 'infosimples'),
+
     // Troca STAGED da fonte `improbidade`: qual provider a `ImprobidadeFonte` usa. `infosimples`
     // (default) é a revenda atual; `cnj_improbidade` é a emissão própria do portal do CNJ
     // (docs/plataforma/rpa/cnj-improbidade.md). Reversível sem deploy — flip para CNJ só vira
@@ -1872,6 +1880,11 @@ return [
     'leniencia_provider' => env('CONSULTAS_LENIENCIA_PROVIDER', 'infosimples'),
     // CEAF é a 5ª da família — ficou de fora da leva de 2026-09-04, migrada depois (mesmo padrão).
     'ceaf_provider' => env('CONSULTAS_CEAF_PROVIDER', 'infosimples'),
+
+    // Dívida ativa da União: `infosimples` (revenda ao vivo, default) ou `pgfn_dados_abertos` (base
+    // local dos dados abertos TRIMESTRAIS da PGFN, R$ 0, carregada por `pgfn:devedores-sync`).
+    // Reversível sem deploy. docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md §8.
+    'pgfn_devedores_provider' => env('CONSULTAS_PGFN_DEVEDORES_PROVIDER', 'infosimples'),
 
     // Troca STAGED das 3 fontes do TCU: qual provider cada uma usa. `infosimples` (default) é a
     // revenda atual; `tcu_certidoes` é o webservice público SEM AUTENTICAÇÃO do TCU
