@@ -5,6 +5,13 @@ namespace App\Support;
 /** Oferta de saldo e benefícios do Corporativo no cadastro. */
 final class TrialOferta
 {
+    /** Teto do bônus de qualificação: formulário + atendimento (docs/produtos/bonus-qualificacao.md). */
+    public static function maximo(): float
+    {
+        return round((float) config('bonus_qualificacao.valor_formulario')
+            + (float) config('bonus_qualificacao.teto_atendimento'), 2);
+    }
+
     /** "R$ 20,00 de saldo grátis por 30 dias" — o fragmento, para encaixar numa frase maior. */
     public static function valorEPrazo(): string
     {

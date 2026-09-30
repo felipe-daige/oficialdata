@@ -377,6 +377,10 @@ Route::middleware([
     Route::get('/app/planos', [DashboardController::class, 'planos'])->name('app.planos');
     Route::get('/app/checkout/{pacote}', [DashboardController::class, 'checkout'])->name('app.checkout');
     Route::get('/app/saldo', [DashboardController::class, 'saldo'])->name('app.saldo');
+    // Bônus de qualificação (docs/produtos/bonus-qualificacao.md). Nome `app.saldo.*` de
+    // propósito: o EnforceAccountAccess já trata como cobrança, só o dono entra.
+    Route::get('/app/ganhe-saldo', [\App\Http\Controllers\Dashboard\GanheSaldoController::class, 'show'])->name('app.saldo.bonus');
+    Route::post('/app/ganhe-saldo', [\App\Http\Controllers\Dashboard\GanheSaldoController::class, 'enviar'])->name('app.saldo.bonus.enviar');
 
     // Listagem ÚNICA dos cálculos salvos, de todas as calculadoras. Cada uma
     // mantém motor, tabela e editor próprios — só a listagem é compartilhada, e

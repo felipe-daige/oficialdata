@@ -72,6 +72,8 @@ class AbasConta
     {
         return self::visiveis([
             ['id' => 'saldo', 'label' => 'Saldo e recarga', 'href' => '/app/saldo', 'visivel' => true],
+            // Bônus de qualificação: aparece enquanto houver algo a fazer ou acompanhar.
+            ['id' => 'bonus', 'label' => 'Ganhe saldo', 'href' => '/app/ganhe-saldo', 'visivel' => self::bonusVisivel()],
             ['id' => 'consumo', 'label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'visivel' => true],
             ['id' => 'planos', 'label' => 'Planos', 'href' => '/app/planos', 'visivel' => true],
         ]);
@@ -90,6 +92,19 @@ class AbasConta
 
         return $contexto->isOwner()
             && \App\Support\AcessoApi::liberado($contexto->account());
+    }
+
+    /** Dono elegível ao bônus, ou com qualificação para acompanhar. Sem contexto: aparece. */
+    private static function bonusVisivel(): bool
+    {
+        if (! app()->bound(AccountContext::class)) {
+            return true;
+        }
+
+        $dono = app(AccountContext::class)->owner();
+        $bonus = app(\App\Services\Comercial\BonusQualificacaoService::class);
+
+        return $bonus->elegivel($dono) || $bonus->daConta($dono) !== null;
     }
 
     /** Mesmo gate do `PaletteRegistry`: sem contexto (fluxo legado) a aba aparece. */

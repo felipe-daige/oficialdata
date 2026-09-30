@@ -75,6 +75,7 @@ class PaletteRegistry
             ['label' => 'Suporte', 'href' => '/app/suporte', 'grupo' => 'Conta', 'keywords' => ['ajuda', 'whatsapp', 'contato']],
             ['label' => 'Planos', 'href' => '/app/planos', 'grupo' => 'Financeiro', 'keywords' => ['assinatura', 'upgrade', 'precos']],
             ['label' => 'Saldo', 'href' => '/app/saldo', 'grupo' => 'Financeiro', 'keywords' => ['creditos', 'recarga', 'extrato']],
+            ['label' => 'Ganhe saldo grátis', 'href' => '/app/ganhe-saldo', 'grupo' => 'Financeiro', 'keywords' => ['bonus', 'saldo gratis', 'formulario', 'teste']],
             ['label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
         ];
 
@@ -169,7 +170,7 @@ class PaletteRegistry
             }
 
             // Cobrança não tem módulo: é exclusiva do dono.
-            $cobranca = ['/app/planos', '/app/saldo', '/app/faixa-comercial', '/app/checkout'];
+            $cobranca = ['/app/planos', '/app/saldo', '/app/faixa-comercial', '/app/checkout', '/app/ganhe-saldo'];
             if (in_array($item['href'], $cobranca, true) && ! $contexto->isOwner()) {
                 return false;
             }
