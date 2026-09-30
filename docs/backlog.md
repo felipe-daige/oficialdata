@@ -7,6 +7,7 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [ ] 2026-09-30 — Tirar a tela antiga de consulta de vez: migrar os ~15 atalhos `?clientes=`/`?documento=`… para o fluxo por alvo e remover o modo antigo de `fontes.blade`/`consulta-fontes.js` ([fluxo por alvo](produtos/consulta-cnpj/fluxo-por-alvo.md) §Virada).
 - [ ] 2026-09-30 — 🔴 **`scheduler-1` e `app-test-1` enxergam um `.env` de 2026-09-27** (inode antigo, link count 0): nenhuma edição do `.env` desde então chegou a eles. Corrigir = `force-recreate` — no scheduler derruba a sessão gov.br do eproc, então agendar com o dono.
 - [x] 2026-09-28 — Busca pela marca e indexação: JSON-LD do site inteiro restaurado (`'@@context'` no Blade), `alternateName` "Oficial Data", sitemap de empresas (100 mil CNPJs, `rfb:cnpj-indexavel-sync`), Googlebot verificado fora do limite por IP, orçamento de robôs para a minhareceita, canal LGPD de sócio e sitemaps processados no Search Console ([detalhes](produtos/consulta-publica/README.md#9-indexação-das-páginas-de-cnpj-e-canal-lgpd-2026-09-28)).
 
