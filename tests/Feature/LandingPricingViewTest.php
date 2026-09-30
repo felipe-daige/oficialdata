@@ -8,11 +8,10 @@ use function Pest\Laravel\get;
 
 uses(RefreshDatabase::class);
 
-it('apresenta o trial real separado da recarga paga', function () {
+it('apresenta o bônus de qualificação separado da recarga paga', function () {
     get('/precos')
         ->assertOk()
-        ->assertSee('Comece com', false)
-        ->assertSee("R$\u{A0}20,00 grátis")
+        ->assertSee('Criar conta e ganhar até', false)
         ->assertSee('Recarga mínima de R$&nbsp;100', false)
         ->assertDontSee('R$&nbsp;100 para ativar o primeiro saldo', false);
 });

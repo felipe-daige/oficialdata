@@ -1,6 +1,7 @@
 @php
-    $trialBalance = (float) config('trial.saldo_reais');
-    $trialDays = (int) config('trial.validade_dias');
+    // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
+    $trialBalance = \App\Support\TrialOferta::maximo();
+    $trialDays = (int) config('bonus_qualificacao.validade_dias');
 
     // Preços vêm do config que a cobrança usa (config/monitoramento_processos.php e
     // config/advocacia.php). A landing não repete número em copy: preço ajustado por env
@@ -74,7 +75,7 @@
                     e-mail, o prazo entra no calendário e o cálculo sai pronto para a petição.
                 </p>
                 <div class="sol-hero-actions">
-                    <a href="{{ route('signup', ['persona' => 'advogado']) }}" class="btn-cta">Começar com @brl($trialBalance) grátis</a>
+                    <a href="{{ route('signup', ['persona' => 'advogado']) }}" class="btn-cta">Começar com até @brl($trialBalance) grátis</a>
                     <a href="#descoberta" class="sol-btn-secondary">Ver como funciona <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">

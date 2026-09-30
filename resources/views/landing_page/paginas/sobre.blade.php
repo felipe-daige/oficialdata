@@ -67,7 +67,7 @@
     <section id="precos">
         <h2>Quanto custa usar a OficialData?</h2>
         <p>As consultas usam saldo pré-pago em reais. Assinaturas opcionais oferecem recursos e condições comerciais conforme o plano. Os valores, a cobertura e as condições vigentes estão na <a href="/precos">página de preços</a> e são apresentados antes da contratação.</p>
-        <p>No cadastro, o teste inclui R$ {{ number_format((float) config('trial.saldo_reais'), 2, ',', '.') }} de saldo inicial e {{ (int) config('trial.validade_dias') }} dias de benefícios do Corporativo, sem cartão. O teste não equivale a uma assinatura paga; determinadas fontes e condições comerciais têm restrições.</p>
+        <p>A conta é grátis e sem cartão. Respondendo algumas perguntas e conversando com a gente, você ganha até R$ {{ number_format(\App\Support\TrialOferta::maximo(), 2, ',', '.') }} de saldo para testar, válido por {{ (int) config('bonus_qualificacao.validade_dias') }} dias. O teste não equivale a uma assinatura paga; determinadas fontes e condições comerciais têm restrições.</p>
         <a class="btn-cta" href="/cadastro">Criar conta grátis</a>
     </section>
     <section id="fontes">

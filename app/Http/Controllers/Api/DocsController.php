@@ -162,8 +162,8 @@ class DocsController extends Controller
             'ufsVendaveis' => count($ufs),
             'registroMinimo' => DataBr::formatar((string) config('rpa.onr.registro_minimo')) ?? '01/01/1976',
 
-            'trial' => (float) config('trial.saldo_reais', 20),
-            'trialDias' => (int) config('trial.validade_dias', 30),
+            'trial' => \App\Support\TrialOferta::maximo(),
+            'trialDias' => (int) config('bonus_qualificacao.validade_dias', 30),
 
             'tetoHora' => $this->catalogo->porSlug('pesquisa-previa-bens')?->limites()['teto_hora'] ?? 50,
             'rateLimit' => (int) config('api.rate_limit.por_minuto', 60),

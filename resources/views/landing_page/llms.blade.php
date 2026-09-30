@@ -10,8 +10,8 @@
     $marca = \App\Support\Marca::nome();
     $base = \App\Support\Marca::url();
     $verticais = \App\Support\Landing\VerticaisSolucoes::all();
-    $trialSaldo = number_format((float) config('trial.saldo_reais'), 0, ',', '.');
-    $trialDias = (int) config('trial.validade_dias');
+    $trialSaldo = number_format(\App\Support\TrialOferta::maximo(), 0, ',', '.');
+    $trialDias = (int) config('bonus_qualificacao.validade_dias');
 @endphp
 # {{ $marca }}
 
@@ -30,7 +30,7 @@
 ## Modelo comercial
 
 - **Saldo pré-pago em reais**, com assinaturas opcionais para recursos e condições comerciais de cada plano. Preços e cobertura vigentes: [Preços]({{ $base }}/precos).
-- Conta nova recebe **R$ {{ $trialSaldo }} de saldo inicial e {{ $trialDias }} dias de benefícios do Corporativo**, sem cartão. Trial não é assinatura paga: preços e acesso a determinadas fontes têm restrições próprias. Ao vencer, a conta volta à assinatura vigente ou ao Gratuito.
+- Conta nova é **gratuita, sem cartão**. Respondendo um formulário curto e conversando com a equipe, ganha **até R$ {{ $trialSaldo }} de saldo de teste, válido por {{ $trialDias }} dias**. O bônus é só saldo: a conta continua no plano Gratuito.
 - Preço, disponibilidade e condições são apresentados antes da execução. Falhas operacionais elegíveis geram estorno conforme a fonte e os termos de uso; resultado negativo válido não equivale a falha.
 
 ## Três operações na mesma plataforma

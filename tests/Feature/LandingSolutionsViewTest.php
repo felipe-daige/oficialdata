@@ -28,13 +28,13 @@ it('abre uma porta para cada vertical a partir do hub', function () {
     }
 });
 
-it('usa o saldo de trial configurado no CTA da página', function () {
-    config()->set('trial.saldo_reais', 37.50);
-    config()->set('trial.validade_dias', 45);
+it('usa o bônus de qualificação configurado no CTA da página', function () {
+    config()->set('bonus_qualificacao.teto_atendimento', 27.50);
+    config()->set('bonus_qualificacao.validade_dias', 45);
 
     get('/solucoes')
         ->assertOk()
-        ->assertSee("R$\u{A0}37,50 grátis")
+        ->assertSee("até R$\u{A0}37,50 grátis")
         ->assertSee('por 45 dias');
 });
 

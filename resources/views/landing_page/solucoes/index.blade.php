@@ -1,6 +1,7 @@
 @php
-    $trialBalance = (float) config('trial.saldo_reais');
-    $trialDays = (int) config('trial.validade_dias');
+    // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
+    $trialBalance = \App\Support\TrialOferta::maximo();
+    $trialDays = (int) config('bonus_qualificacao.validade_dias');
 
     // O hub não repete os capítulos das verticais: ele responde "o que é isso e por onde eu
     // entro". Cada porta é uma página própria (App\Support\Landing\VerticaisSolucoes), que é o
@@ -49,7 +50,7 @@
                     pergunta que você faz e o que a plataforma entrega de volta.
                 </p>
                 <div class="sol-hero-actions">
-                    <a href="{{ route('signup') }}" class="btn-cta">Começar com @brl($trialBalance) grátis</a>
+                    <a href="{{ route('signup') }}" class="btn-cta">Começar com até @brl($trialBalance) grátis</a>
                     <a href="#mapa" class="sol-btn-secondary">Ver o mapa da plataforma <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">

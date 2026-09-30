@@ -62,12 +62,11 @@
              `@endphp` da trilha lá embaixo e engole a tela inteira num bloco PHP cru. --}}
         @if((! isset($accountContext) || $accountContext->isOwner()) && ! auth()->user()->hasVerifiedEmail() && ! auth()->user()->trial_used)
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: #b45309;">
-                <p class="text-sm font-semibold text-gray-600">Saldo grátis aguardando liberação</p>
+                <p class="text-sm font-semibold text-gray-600">Confirme seu e-mail para ganhar saldo</p>
                 <p class="mt-2 text-sm text-gray-700">
-                    Seus <strong>@brl((float) config('trial.saldo_reais'))</strong> de saldo grátis por
-                    {{ (int) config('trial.validade_dias') }} dias estão aguardando a confirmação do seu e-mail.
-                    Abra o link que enviamos para <strong>{{ auth()->user()->email }}</strong> e o valor entra na hora —
-                    os {{ (int) config('trial.validade_dias') }} dias começam a contar só a partir daí.
+                    Com o e-mail confirmado você pode responder algumas perguntas e ganhar até
+                    <strong>@brl(\App\Support\TrialOferta::maximo())</strong> de saldo para testar.
+                    Abra o link que enviamos para <strong>{{ auth()->user()->email }}</strong>.
                 </p>
                 <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
                     @csrf
@@ -349,7 +348,7 @@
         </div>
 
         <p class="text-sm text-gray-500 text-center pt-1">
-            Saldo pago não expira; o bônus do trial expira em {{ config('trial.validade_dias') }} dias. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
+            Saldo pago não expira; o bônus de saldo grátis expira em {{ config('bonus_qualificacao.validade_dias') }} dias. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
         </p>
 
     </div>

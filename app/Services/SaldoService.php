@@ -263,27 +263,6 @@ class SaldoService
             || ($user->bonus_expira_em !== null && now()->lt($user->bonus_expira_em));
     }
 
-    /**
-     * Compatibilidade para cadastros antigos que ainda não receberam o trial.
-     * Novos cadastros recebem pelo AuthController; confirmar e-mail não renova nem duplica.
-     */
-    public function liberarTrialPendente(User $user): float
-    {
-        if ($user->trial_used || ! $user->hasVerifiedEmail()) {
-            return 0.0;
-        }
-
-        $valor = round((float) config('trial.saldo_reais'), 2);
-
-        if ($valor <= 0) {
-            return 0.0;
-        }
-
-        $this->grantTrial($user, $valor, now()->addDays((int) config('trial.validade_dias')));
-
-        return $valor;
-    }
-
     public function grantTrial(User $user, float $amount, CarbonInterface $expiresAt, string $source = 'landing_signup'): void
     {
         $amount = round($amount, 2);

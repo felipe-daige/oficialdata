@@ -4,8 +4,11 @@
     $clearancePricing = $clearancePricing ?? ['batch_basic' => 1.00, 'search' => 1.00, 'search_enabled' => false, 'full_enabled' => false];
     $minimumDeposit = (float) ($pricingData['minimum_deposit'] ?? 100);
 
-    $trialBalance = (float) config('trial.saldo_reais');
-    $trialDays = (int) config('trial.validade_dias');
+    // Bônus de qualificação (2026-09-30): o cadastro não concede trial. Teto = formulário +
+    // atendimento; prazo = validade do saldo promocional. Ver docs/produtos/bonus-qualificacao.md.
+    $trialBalance = \App\Support\TrialOferta::maximo();
+    $bonusFormulario = (float) config('bonus_qualificacao.valor_formulario');
+    $trialDays = (int) config('bonus_qualificacao.validade_dias');
     $firstPaidPlan = $subscriptionPlans->first(fn ($plan) => $plan->codigo !== 'free' && $plan->codigo !== 'enterprise');
     $totalFontes = \App\Support\Landing\ResumoFontesPublicas::totalDisponivel();
     $totalGruposFontes = \App\Support\Landing\ResumoFontesPublicas::totalGrupos();
@@ -514,7 +517,7 @@
                     Monte a seleção, use um kit pronto e pague só o que executar. Assinatura é opcional — serve para equipe, armazenamento e desconto.
                 </p>
                 <div class="pricing-hero-actions">
-                    <a href="{{ route('signup') }}" class="btn-cta">Criar conta com @brl($trialBalance)</a>
+                    <a href="{{ route('signup') }}" class="btn-cta">Criar conta e ganhar até @brl($trialBalance)</a>
                     @if($catalogoFontes)
                         <button type="button" data-abrir="modal-catalogo" data-filtro="" class="pricing-secondary-btn">
                             Ver o catálogo com preço
@@ -554,10 +557,10 @@
 
                 <div class="pricing-balance-card">
                     <div class="pricing-balance-head">
-                        <small>Corporativo por {{ (int) config('trial.validade_dias') }} dias desde o cadastro</small>
+                        <small>@brl($bonusFormulario) ao responder algumas perguntas, o restante depois de uma conversa com a gente</small>
                         <span class="pricing-balance-chip">{{ $trialDays }} dias</span>
                     </div>
-                    <div class="pricing-balance-value">@brl($trialBalance)</div>
+                    <div class="pricing-balance-value">até @brl($trialBalance)</div>
                     <p class="pricing-balance-note">É saldo de verdade: debita por consulta executada, no mesmo preço de quem paga.</p>
                 </div>
 
@@ -1041,7 +1044,7 @@
                 <h2 id="saldo-title" class="pricing-heading">Use sem assinatura. Complemente sem trocar de plano.</h2>
                 <p class="pricing-lead">A recarga é opcional e só acontece quando você decide pagar. O saldo comprado fica na conta para usar no seu ritmo.</p>
                 <ul class="pricing-wallet-proof">
-                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>Recarga mínima de R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }}</strong> — diferente do bônus gratuito de @brl($trialBalance).</span></li>
+                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>Recarga mínima de R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }}</strong> — diferente do bônus gratuito de até @brl($trialBalance).</span></li>
                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Não existe pacote fechado: você informa qualquer valor acima do mínimo e paga só isso.</span></li>
                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Não há conversão confusa: os preços e o saldo são sempre apresentados em reais.</span></li>
                 </ul>
@@ -1071,8 +1074,8 @@
             </div>
             <div>
                 <details class="pricing-faq-item" open>
-                    <summary><span class="pricing-faq-num">01</span><span class="pricing-faq-question">Eu recebo @brl($trialBalance) ou preciso pagar R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }} para começar?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">Você recebe @brl($trialBalance) grátis ao criar a conta, sem cartão. Os R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }} são apenas o mínimo de uma recarga paga, caso você decida adicionar saldo depois.</div>
+                    <summary><span class="pricing-faq-num">01</span><span class="pricing-faq-question">Eu ganho até @brl($trialBalance) ou preciso pagar R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }} para começar?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
+                    <div class="pricing-faq-answer">A conta é grátis e sem cartão. Você ganha @brl($bonusFormulario) ao responder algumas perguntas e até @brl($trialBalance) no total depois de uma conversa rápida com a gente. Os R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }} são apenas o mínimo de uma recarga paga, caso você decida adicionar saldo depois.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">02</span><span class="pricing-faq-question">Preciso assinar um plano para fazer consultas?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
@@ -1080,7 +1083,7 @@
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">03</span><span class="pricing-faq-question">O saldo expira?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O bônus gratuito do cadastro é promocional e vale por {{ $trialDays }} dias. O saldo incluído em assinatura segue o ciclo e as regras do plano.</div>
+                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O bônus gratuito é promocional e vale por {{ $trialDays }} dias. O saldo incluído em assinatura segue o ciclo e as regras do plano.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">04</span><span class="pricing-faq-question">Qual é a vantagem do ciclo anual?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
@@ -1097,8 +1100,8 @@
     <section class="pricing-final" aria-labelledby="pricing-final-title">
         <div class="pricing-shell pricing-final-inner">
             <span class="pricing-kicker pricing-kicker--light">Seu primeiro dossiê começa aqui</span>
-            <h2 id="pricing-final-title">Teste a OficialData com @brl($trialBalance). Sem pagar para descobrir se faz sentido.</h2>
-            <p>Crie a conta, importe seus dados e use o bônus por {{ $trialDays }} dias. Plano ou recarga só entram quando você decidir avançar.</p>
+            <h2 id="pricing-final-title">Teste a OficialData com até @brl($trialBalance). Sem pagar para descobrir se faz sentido.</h2>
+            <p>Crie a conta, responda algumas perguntas e use o bônus por {{ $trialDays }} dias. Plano ou recarga só entram quando você decidir avançar.</p>
             <div class="pricing-final-actions">
                 <a href="{{ route('signup') }}" class="btn-cta">Criar conta grátis</a>
                 <a href="{{ route('agendar') }}" class="pricing-secondary-btn">Falar com especialista</a>

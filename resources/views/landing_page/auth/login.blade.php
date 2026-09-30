@@ -147,7 +147,7 @@
                 class="flex w-full items-center justify-center gap-2 border border-gray-200 bg-white px-6 py-3.5 text-[15px] font-semibold text-slate-900 hover:border-gray-300 hover:bg-gray-50 transition-colors"
                 style="min-height: 52px; border-radius: .625rem"
             >
-                Criar conta com @brl(config('trial.saldo_reais')) grátis
+                Criar conta e ganhar até @brl(\App\Support\TrialOferta::maximo())
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
                 </svg>

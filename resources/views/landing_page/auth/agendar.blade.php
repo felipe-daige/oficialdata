@@ -77,7 +77,7 @@
         </div>
 
         <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(32px, 4vw, 44px)">
-            <a href="{{ route('signup') }}" class="od-button od-button--primary">Criar conta com @brl(config('trial.saldo_reais')) grátis</a>
+            <a href="{{ route('signup') }}" class="od-button od-button--primary">Criar conta e ganhar até @brl(\App\Support\TrialOferta::maximo())</a>
             <a href="{{ $whatsAppUrl ?? config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="od-button od-button--outline-dark">Falar no WhatsApp</a>
             <a href="{{ route('precos') }}" class="od-button od-button--outline-dark">Ver preços e catálogo</a>
             <a href="{{ route('duvidas') }}" class="od-button od-button--outline-dark">Ler dúvidas frequentes</a>

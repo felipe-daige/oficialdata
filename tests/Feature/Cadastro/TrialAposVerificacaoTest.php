@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\URL;
 
 uses(RefreshDatabase::class);
 
-/** Trial Corporativo e saldo entram no cadastro; confirmar e-mail não renova o benefício. */
+/** Desde 2026-09-30 o cadastro nasce sem saldo e sem trial; confirmar e-mail não concede nada. */
 function payloadTrial(array $overrides = []): array
 {
     return array_merge([
@@ -60,46 +60,19 @@ it('recusa a etapa empresa com CNPJ de dígito verificador quebrado', function (
     expect($response->json('errors'))->toHaveKey('documento');
 });
 
-// ------------------------------------------------------- trial retido
+// ------------------------------------------------------- sem trial no cadastro (2026-09-30)
 
-it('cria a conta com saldo e trial Corporativo antes da confirmação', function () {
+it('cria a conta sem saldo e sem trial', function () {
     postTrial(payloadTrial())->assertOk();
 
     $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
 
-    expect((float) $user->credits)->toBe((float) config('trial.saldo_reais'))
-        ->and($user->trial_used)->toBeTrue()
+    expect((float) $user->credits)->toBe(0.0)
+        ->and($user->trial_used)->toBeFalse()
         ->and($user->email_verified_at)->toBeNull();
 });
 
-it('preserva o saldo do cadastro quando o e-mail é confirmado', function () {
-    postTrial(payloadTrial())->assertOk();
-    $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
-
-    expect((float) $user->credits)->toBe((float) config('trial.saldo_reais'));
-
-    $this->get(linkVerificacao($user))->assertRedirect();
-
-    $user->refresh();
-    expect((float) $user->credits)->toBe((float) config('trial.saldo_reais'))
-        ->and($user->trial_used)->toBeTrue()
-        ->and($user->email_verified_at)->not->toBeNull();
-});
-
-it('conta a validade do cadastro e não reinicia na confirmação', function () {
-    postTrial(payloadTrial())->assertOk();
-    $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
-
-    $this->travel(10)->days();
-    $this->get(linkVerificacao($user))->assertRedirect();
-
-    $user->refresh();
-    // Confirmar dez dias depois preserva o vencimento original.
-    expect($user->trial_expires_at->isSameDay(now()->addDays((int) config('trial.validade_dias') - 10)))
-        ->toBeTrue();
-});
-
-it('não credita o trial duas vezes quando o link é aberto de novo', function () {
+it('confirmar o e-mail, uma ou duas vezes, não credita nada', function () {
     postTrial(payloadTrial())->assertOk();
     $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
     $link = linkVerificacao($user);
@@ -108,29 +81,9 @@ it('não credita o trial duas vezes quando o link é aberto de novo', function (
     $this->get($link)->assertRedirect();
 
     $user->refresh();
-    expect((float) $user->credits)->toBe((float) config('trial.saldo_reais'))
-        ->and((float) $user->trial_credits_granted)->toBe((float) config('trial.saldo_reais'));
-});
-
-it('libera o trial também quando o e-mail é provado pela troca de endereço', function () {
-    // Cadastrou com um e-mail que nunca confirmou, depois trocou pelo real e confirmou lá.
-    // `confirmarTroca` é o SEGUNDO caminho que carimba `email_verified_at` — se a liberação
-    // morasse só em `verificar()`, esta conta ficaria com o e-mail provado e sem o trial.
-    postTrial(payloadTrial())->assertOk();
-    $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
-
-    $user->pending_email = 'joana@prado.adv.br';
-    $user->save();
-
-    $this->get(URL::signedRoute('perfil.email.confirmar', [
-        'user' => $user->id,
-        'hash' => sha1($user->pending_email),
-    ]))->assertRedirect();
-
-    $user->refresh();
-    expect($user->email)->toBe('joana@prado.adv.br')
-        ->and((float) $user->credits)->toBe((float) config('trial.saldo_reais'))
-        ->and($user->trial_used)->toBeTrue();
+    expect((float) $user->credits)->toBe(0.0)
+        ->and($user->trial_used)->toBeFalse()
+        ->and($user->email_verified_at)->not->toBeNull();
 });
 
 // ------------------------------------------- contas anteriores à mudança (2026-09-08)

@@ -118,8 +118,7 @@
         <div class="step-head"><span class="step-num">01</span><h3>Criar a conta</h3></div>
         <p>
           Cadastro público em <code>{{ $siteHost }}/cadastro</code>. Não precisa de convite. A conta
-          nasce com <strong>R$ {{ number_format($trial, 0, ',', '.') }} de saldo de teste, válidos por {{ $trialDias }} dias</strong> — o suficiente para
-          duas Pesquisas Prévias em São Paulo.
+          é grátis. Respondendo algumas perguntas no painel e conversando com a gente, você ganha até <strong>R$ {{ number_format($trial, 0, ',', '.') }} de saldo de teste, válidos por {{ $trialDias }} dias</strong>.
         </p>
         <div class="note note--money">
           <span class="note-label">O teste não cobre a cadeia inteira</span>

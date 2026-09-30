@@ -6,10 +6,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * O trial retido precisa APARECER. Saldo R$ 0,00 sem explicação é indistinguível de "acabou" —
+ * Desde 2026-09-30 o saldo grátis vem do bônus de qualificação, que exige e-mail confirmado. O
+ * aviso precisa APARECER. Saldo R$ 0,00 sem explicação é indistinguível de "acabou" —
  * e a pessoa que não entende por que está zerada não clica no link do e-mail, ela some.
  */
-it('mostra o trial aguardando confirmação para quem não verificou o e-mail', function () {
+it('convida a confirmar o e-mail para ganhar o bônus', function () {
     $user = User::factory()->create([
         'email_verified_at' => null,
         'trial_used' => false,
@@ -19,8 +20,8 @@ it('mostra o trial aguardando confirmação para quem não verificou o e-mail', 
     $response = $this->actingAs($user)->get('/app/saldo');
 
     $response->assertOk();
-    $response->assertSee('aguardando a confirmação do seu e-mail', false);
-    $response->assertSee(\App\Support\Dinheiro::brl((float) config('trial.saldo_reais')), false);
+    $response->assertSee('Confirme seu e-mail para ganhar saldo', false);
+    $response->assertSee(\App\Support\Dinheiro::brl(\App\Support\TrialOferta::maximo()), false);
 });
 
 it('não mostra o aviso para quem já confirmou o e-mail', function () {
@@ -33,7 +34,7 @@ it('não mostra o aviso para quem já confirmou o e-mail', function () {
     $response = $this->actingAs($user)->get('/app/saldo');
 
     $response->assertOk();
-    $response->assertDontSee('aguardando a confirmação do seu e-mail', false);
+    $response->assertDontSee('Confirme seu e-mail para ganhar saldo', false);
 });
 
 it('não oferece trial a quem não verificou mas já usou o dele', function () {
@@ -48,5 +49,5 @@ it('não oferece trial a quem não verificou mas já usou o dele', function () {
     $response = $this->actingAs($user)->get('/app/saldo');
 
     $response->assertOk();
-    $response->assertDontSee('aguardando a confirmação do seu e-mail', false);
+    $response->assertDontSee('Confirme seu e-mail para ganhar saldo', false);
 });

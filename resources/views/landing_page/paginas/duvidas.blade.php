@@ -8,8 +8,9 @@
     $sources = collect($pricingData['compliance_sources'] ?? [])->where('status', 'ativo');
     $minimumDeposit = (float) ($pricingData['minimum_deposit'] ?? 100);
 
-    $trialBalance = (float) config('trial.saldo_reais');
-    $trialDays = (int) config('trial.validade_dias');
+    // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
+    $trialBalance = \App\Support\TrialOferta::maximo();
+    $trialDays = (int) config('bonus_qualificacao.validade_dias');
     $fiscalSourceCount = max($sources->count(), 7);
     $totalSourceCount = $totalFontes ?? \App\Support\Landing\ResumoFontesPublicas::totalCatalogo();
 
@@ -50,7 +51,7 @@
             'cat' => 'comecar',
             'q' => 'Como começo? Preciso de treinamento técnico?',
             'a' => 'Crie a conta e escolha a visão da sua operação. Contadores podem importar SPED e XML; advogados podem começar por uma consulta, processo ou cálculo; imobiliárias podem montar o dossiê de uma pessoa e avançar para as fontes do imóvel. A conta já nasce com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo por '.$trialDays.' dias, sem cartão, para avaliar o fluxo com dados reais.',
-            'link' => ['label' => 'Criar conta com '.\App\Support\Dinheiro::brl($trialBalance).' grátis', 'url' => route('signup')],
+            'link' => ['label' => 'Criar conta e ganhar até '.\App\Support\Dinheiro::brl($trialBalance), 'url' => route('signup')],
         ],
         [
             'cat' => 'documentos',
@@ -158,7 +159,7 @@
         [
             'cat' => 'precos',
             'q' => 'Posso testar antes de colocar dinheiro?',
-            'a' => 'Sim. A conta nasce com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo válidos por '.$trialDays.' dias, sem cartão. Dá para importar SPED real, ver dashboards, alertas e rodar consultas pagas com esse saldo. A única ressalva honesta: consultas em bases oficiais consomem saldo mesmo durante o teste, porque cada chamada tem custo real do outro lado.',
+            'a' => 'Sim. A conta é grátis e sem cartão, e você ganha até '.\App\Support\Dinheiro::brl($trialBalance).' de saldo válidos por '.$trialDays.' dias respondendo algumas perguntas e conversando com a gente. Dá para importar SPED real, ver dashboards, alertas e rodar consultas pagas com esse saldo. A única ressalva honesta: consultas em bases oficiais consomem saldo mesmo durante o teste, porque cada chamada tem custo real do outro lado.',
         ],
         [
             'cat' => 'seguranca',
@@ -353,7 +354,7 @@
                     ressalvas que a maioria dos fornecedores prefere não escrever.
                 </p>
                 <div class="faq-hero-facts">
-                    <span class="faq-hero-fact">{{ \App\Support\Dinheiro::brl($trialBalance) }} para testar, sem cartão</span>
+                    <span class="faq-hero-fact">até {{ \App\Support\Dinheiro::brl($trialBalance) }} para testar, sem cartão</span>
                     <span class="faq-hero-fact">{{ $totalSourceCount }} fontes mapeadas · disponibilidade por origem</span>
                     <span class="faq-hero-fact">Preço visível antes de executar</span>
                 </div>
@@ -441,11 +442,11 @@
             <span class="faq-kicker faq-kicker--light" style="justify-content:center">Ainda com dúvida?</span>
             <h2 id="faq-final-title">Traga um SPED real e veja o que a plataforma encontra.</h2>
             <p>
-                A conta começa com {{ \App\Support\Dinheiro::brl($trialBalance) }} de saldo por {{ $trialDays }} dias,
+                A conta é grátis e você ganha até {{ \App\Support\Dinheiro::brl($trialBalance) }} de saldo por {{ $trialDays }} dias,
                 sem cartão. Importe um arquivo de verdade — é assim que dá para julgar.
             </p>
             <div class="faq-final-actions">
-                <a href="{{ route('signup') }}" class="btn-cta">Criar conta com {{ \App\Support\Dinheiro::brl($trialBalance) }}</a>
+                <a href="{{ route('signup') }}" class="btn-cta">Criar conta e ganhar até {{ \App\Support\Dinheiro::brl($trialBalance) }}</a>
                 <a href="{{ route('agendar') }}" class="faq-btn-secondary">Falar com especialista</a>
             </div>
         </div>

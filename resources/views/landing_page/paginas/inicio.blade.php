@@ -1,7 +1,8 @@
 @php
     $totalFontes = $totalFontes ?? \App\Support\Landing\ResumoFontesPublicas::totalCatalogo();
-    $trialSaldo = (float) config('trial.saldo_reais');
-    $trialDias = (int) config('trial.validade_dias');
+    // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
+    $trialSaldo = \App\Support\TrialOferta::maximo();
+    $trialDias = (int) config('bonus_qualificacao.validade_dias');
 @endphp
 
 
@@ -46,7 +47,7 @@
                     <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 12 4 4L19 6"/>
                     </svg>
-                    @brl($trialSaldo) de saldo por {{ $trialDias }} dias · sem cartão de crédito
+                    até @brl($trialSaldo) de saldo por {{ $trialDias }} dias · sem cartão de crédito
                 </p>
 
                 <div class="od-hero__facts" aria-label="Resumo da plataforma">
@@ -742,8 +743,8 @@
                 <article class="od-price-step od-reveal">
                     <span class="od-price-step__number">Experimente</span>
                     <h3>Conta gratuita</h3>
-                    <p>Entre sem cartão e receba saldo de boas-vindas com os benefícios do Corporativo durante o trial.</p>
-                    <strong>@brl($trialSaldo) por {{ $trialDias }} dias</strong>
+                    <p>Entre sem cartão, responda algumas perguntas e converse com a gente para ganhar saldo de teste.</p>
+                    <strong>até @brl($trialSaldo) por {{ $trialDias }} dias</strong>
                 </article>
                 <article class="od-price-step od-price-step--accent od-reveal">
                     <span class="od-price-step__number">Estruture</span>
@@ -790,7 +791,7 @@
             <div class="od-faq-list od-reveal">
                 <details class="od-faq-item" open>
                     <summary>O que eu consigo testar sem pagar?</summary>
-                    <p>A conta começa com @brl($trialSaldo) de saldo por {{ $trialDias }} dias, sem cartão. Esse valor permite conhecer consultas e recursos elegíveis com dados reais da sua operação; cada chamada externa mostra seu custo.</p>
+                    <p>A conta é grátis e você ganha até @brl($trialSaldo) de saldo por {{ $trialDias }} dias, sem cartão. Esse valor permite conhecer consultas e recursos elegíveis com dados reais da sua operação; cada chamada externa mostra seu custo.</p>
                 </details>
                 <details class="od-faq-item">
                     <summary>A OficialData serve só para contadores?</summary>
@@ -817,7 +818,7 @@
             <div class="od-final__panel od-reveal">
                 <div class="od-final__content">
                     <h2 id="od-final-title">Comece por uma consulta. Continue com a informação sob controle.</h2>
-                    <p>Crie sua conta, escolha a visão da sua operação e use @brl($trialSaldo) de saldo por {{ $trialDias }} dias. Sem cartão de crédito.</p>
+                    <p>Crie sua conta, escolha a visão da sua operação e ganhe até @brl($trialSaldo) de saldo por {{ $trialDias }} dias. Sem cartão de crédito.</p>
                     <div class="od-final__actions">
                         <a href="{{ route('signup') }}" class="od-button od-button--primary">Criar conta grátis</a>
                         <a href="{{ route('agendar') }}" class="od-button od-button--outline-light">Falar com especialista</a>

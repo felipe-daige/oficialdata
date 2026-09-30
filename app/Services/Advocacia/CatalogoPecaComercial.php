@@ -285,8 +285,9 @@ class CatalogoPecaComercial
         $codigo = (string) config('trial.plano_codigo', 'enterprise');
 
         return [
-            'saldo' => (float) config('trial.saldo_reais', 20),
-            'dias' => (int) config('trial.validade_dias', 30),
+            // Bônus de qualificação (2026-09-30): "até" o teto, só saldo — sem Corporativo.
+            'saldo' => \App\Support\TrialOferta::maximo(),
+            'dias' => (int) config('bonus_qualificacao.validade_dias', 30),
             'plano' => (string) (\App\Models\SubscriptionPlan::where('codigo', $codigo)->value('nome') ?: 'Corporativo'),
         ];
     }

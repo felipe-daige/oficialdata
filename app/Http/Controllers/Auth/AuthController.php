@@ -151,7 +151,7 @@ class AuthController extends Controller
             'initialView' => 'auth.criar-conta',
             'seo' => [
                 'title' => 'Criar Conta Grátis — OficialData',
-                'description' => 'Crie sua conta OficialData e receba '.\App\Support\Dinheiro::brl(config('trial.saldo_reais')).' de saldo grátis para usar em até '.(int) config('trial.validade_dias').' dias.',
+                'description' => 'Crie sua conta grátis na OficialData e ganhe '.\App\Support\TrialOferta::valorEPrazo().' para testar em casos reais.',
                 'canonical' => Marca::url().'/cadastro',
                 'robots' => 'index,follow',
                 'og_type' => 'website',
@@ -708,28 +708,24 @@ class AuthController extends Controller
                 'is_empresa_propria' => true,
             ]);
 
-            $this->saldoService->grantTrial(
-                $user,
-                (float) config('trial.saldo_reais'),
-                now()->addDays((int) config('trial.validade_dias')),
-            );
             Auth::login($user);
 
             LandingLead::markConvertedByEmail($validated['email']);
 
             DB::commit();
 
-            $saldoTrial = (float) config('trial.saldo_reais');
-            $validadeDias = (int) config('trial.validade_dias');
-            $bonusReais = \App\Support\Dinheiro::brl($saldoTrial);
-            $message = "Conta criada com sucesso. Seu trial Corporativo está ativo por {$validadeDias} dias com {$bonusReais} de saldo grátis.";
+            // Desde 2026-09-30 o cadastro não concede trial: o saldo vem do bônus de qualificação
+            // (docs/produtos/bonus-qualificacao.md).
+            $bonusMaximo = \App\Support\TrialOferta::maximo();
+            $message = 'Conta criada com sucesso. Responda algumas perguntas e ganhe '
+                .\App\Support\TrialOferta::valorEPrazo().'.';
 
             // Boas-vindas + verificação de e-mail só depois do commit (o envio não pode
             // vazar de uma transação que pode dar rollback). try/catch PRÓPRIO: uma falha
             // no dispatch da fila NÃO pode cair no catch de baixo (que faria rollBack numa
             // transação já commitada e diria "conta não criada" para uma conta que existe).
             try {
-                $user->notify(new BoasVindasNotification($saldoTrial, $validadeDias));
+                $user->notify(new BoasVindasNotification($bonusMaximo));
                 $user->sendEmailVerificationNotification();
             } catch (\Throwable $e) {
                 Log::warning('Falha ao enfileirar e-mails de boas-vindas/verificação', [
@@ -750,8 +746,7 @@ class AuthController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => $message,
-                    'saldo_reais' => $saldoTrial,
-                    'validade_dias' => $validadeDias,
+                    'saldo_reais' => 0.0,
                     'redirect' => $destino,
                 ]);
             }

@@ -96,17 +96,27 @@ it('o parceiro precisa do Essencial E da liberação manual antes de gerenciar t
     $this->actingAs($user)->get('/app/apis/tokens')->assertOk();
 });
 
-it('o trial paga a Pesquisa Prévia, mas NÃO a certidão — e o 402 diz o quanto falta', function () {
+it('o bônus do formulário NÃO paga a certidão — e o 402 diz o quanto falta', function () {
     $user = parceiroRecemCadastrado($this);
+    // Desde 2026-09-30 o cadastro não dá saldo: o parceiro confirma o e-mail e responde o
+    // formulário de qualificação (docs/produtos/bonus-qualificacao.md).
+    $user->forceFill(['email_verified_at' => now()])->save();
+    app(\App\Services\Comercial\BonusQualificacaoService::class)->enviar($user->fresh(), [
+        'ferramenta_atual' => 'outra', 'gasto_mensal' => 'zero', 'tamanho_operacao' => 'acima_200',
+        'usuarios' => '2_5', 'consultas_prioritarias' => ['bens'], 'decisor' => 'eu',
+        'prazo_decisao' => 'este_mes', 'como_conheceu' => 'google', 'resolver_agora' => 'Integrar o ERP.',
+        'disponibilidade' => ['seg_manha'],
+    ]);
+    $user = $user->fresh();
     assinarPlanoTeste($user, 'essencial');
     liberarApiTeste($user);
     $conta = Account::where('owner_user_id', $user->id)->first();
 
     $saldo = (float) app(SaldoService::class)->getBalance($user);
 
-    // O trial de signup é a única forma de o parceiro provar a integração sem pagar. Vale saber, em
+    // O bônus de qualificação é a forma de o parceiro provar a integração sem pagar. Vale saber, em
     // teste, o que ele cobre — e o que não cobre.
-    expect($saldo)->toBeGreaterThan(0.0, 'Sem trial, a primeira chamada de qualquer parceiro é 402.');
+    expect($saldo)->toBeGreaterThan(0.0, 'Sem bônus, a primeira chamada de qualquer parceiro é 402.');
 
     $texto = app(TokenApiService::class)->emitir($conta, $user, 'ERP do parceiro', [
         'consultas:pesquisa-previa-bens',
@@ -134,7 +144,7 @@ it('o trial paga a Pesquisa Prévia, mas NÃO a certidão — e o 402 diz o quan
         expect(ConsultaLote::where('user_id', $user->id)->count())->toBe(0);
         expect((float) app(SaldoService::class)->getBalance($user))->toBe($saldo);
     }
-})->skip(fn () => (float) config('trial.saldo_reais') <= 0, 'Trial desligado neste ambiente.');
+})->skip(fn () => (float) config('bonus_qualificacao.valor_formulario') <= 0, 'Bônus desligado neste ambiente.');
 
 it('o orçamento responde ANTES de existir saldo — é como o parceiro decide integrar', function () {
     $user = parceiroRecemCadastrado($this);

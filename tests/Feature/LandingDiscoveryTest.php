@@ -25,14 +25,14 @@ it('descobre referência e catálogo pelo sitemap e pelo resumo textual', functi
         ->assertSee(Marca::url('/sobre').'</loc>', false)
         ->assertSee(Marca::url('/apis').'</loc>', false);
 
-    config(['trial.saldo_reais' => 37, 'trial.validade_dias' => 14]);
+    config(['bonus_qualificacao.teto_atendimento' => 27, 'bonus_qualificacao.validade_dias' => 14]);
     get('/llms.txt')->assertOk()
         ->assertHeader('Content-Type', 'text/plain; charset=utf-8')
         ->assertSee(Marca::url('/sobre'), false)
         ->assertSee(Marca::url('/consulta'), false)
         ->assertSee(Marca::url('/apis'), false)
-        ->assertSee('R$ 37 de saldo inicial e 14 dias', false)
-        ->assertSee('Trial não é assinatura paga', false);
+        ->assertSee('até R$ 37 de saldo de teste, válido por 14 dias', false)
+        ->assertSee('a conta continua no plano Gratuito', false);
 });
 
 it('mantém a identidade do editor e o link institucional nos artigos', function () {

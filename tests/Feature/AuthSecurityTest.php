@@ -307,7 +307,7 @@ test('signup permite documento que ja e cliente de outro usuario (unique por usu
     expect(\App\Models\Cliente::where('documento', '97551165000193')->count())->toBe(2);
 });
 
-test('signup retorna creditos e validade do config (nao hardcoded)', function () {
+test('signup nao concede saldo (bonus vem do formulario de qualificacao)', function () {
     $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->postJson('/cadastro', [
         'nome' => 'Bia',
         'sobrenome' => 'Costa',
@@ -328,8 +328,7 @@ test('signup retorna creditos e validade do config (nao hardcoded)', function ()
     $response->assertStatus(200);
     $response->assertJson([
         'success' => true,
-        'saldo_reais' => (float) config('trial.saldo_reais'),
-        'validade_dias' => (int) config('trial.validade_dias'),
+        'saldo_reais' => 0.0,
     ]);
 });
 

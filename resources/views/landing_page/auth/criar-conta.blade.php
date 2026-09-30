@@ -271,7 +271,7 @@
                     </label>
 
                     <button type="submit" id="signup-submit-btn" class="btn-principal mt-7">
-                        Criar conta com @brl(config('trial.saldo_reais')) grátis
+                        Criar conta e ganhar até @brl(\App\Support\TrialOferta::maximo())
                     </button>
                     <div class="mt-2 text-center">
                         <button type="button" data-fase-voltar class="btn-voltar">Voltar</button>
