@@ -144,6 +144,12 @@ inventar o prazo — prazo errado é pior que prazo ausente.
 > 02:00. Carteira pelo tribunal lê só a RELAÇÃO (`somente_relacao`, sem abrir ficha). Testes em
 > `tests/Feature/Oab/` e `tests/Unit/Consultas/Djen/`, no banco próprio `tests/phpunit-oab.xml`.
 > Smoke de leitura em prod: `DjenClient` com SP117177 → `count=3521` em 3,1 s (bate com a medição).
+> **Revisão final (`77103e5c`):** o histórico anda em PASSOS com cursor (`BackfillOabDjenJob`, <600 s
+> do worker); DJEN fora do ar é `DjenIndisponivel` e reagenda, nunca conclui pela metade; janela
+> saturada fatia ano→mês→dia; varredura = um `VarrerOabDjenJob` por OAB; a movimentação do DJEN nasce
+> notificada e fica FORA da âncora da linha de base do `PersistenciaProcessos`; processo nascido do
+> DJEN tem `grau` nulo. Pendências menores registradas: contagens da tela, dedup do alerta entre duas
+> OABs da conta, inscrição suplementar com letra, filtros/agrupamentos da tela ainda não construídos.
 
 > Desenho acordado com o Felipe em 2026-09-29. **Não construído.** Números na §Acervo por OAB e na
 > §Medições para o F3, logo abaixo.
