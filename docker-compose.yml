@@ -773,7 +773,7 @@ services:
   # se a origem recusar. Ver docs/plataforma/rpa/cadastro-pf.md §Deploy.
   # Sem `rpa_estado`, como o `rpa-cjf`: este nó não enxerga jar de ONR/eproc.
   rpa-cadastro-pf:
-    image: felipedaige/oficialdata:rpa-cadastro-pf-amd64   # tag definida no build da imagem delta
+    image: felipedaige/oficialdata:rpa-20260930-cadastro-pf-a-amd64   # delta FROM rpa-cjf-j + src/cadastro-pf/
     restart: unless-stopped
     init: true
     mem_limit: 1g
