@@ -113,3 +113,11 @@ it('link que não é http(s) não é gravado', function () {
 it('no backfill não acumula comunicações na memória', function () {
     expect($this->svc->registrar($this->oab, [itemDjen()], historica: true)['novas'])->toBe([]);
 });
+
+it('processo do próprio tribunal (origem 0000) nasce no 2º grau', function () {
+    // O DJEN não diz o grau, mas o número diz: origem `0000` é competência originária do tribunal.
+    // Sem isto o 12159 (Agravo de Instrumento, TJMS) foi procurado no 1º grau e "não existia".
+    $this->svc->registrar($this->oab, [itemDjen(['numero_processo' => '14201709020268120000', 'numeroprocessocommascara' => '1420170-90.2026.8.12.0000'])], historica: true);
+
+    expect(Processo::where('numero_cnj', '14201709020268120000')->first()->grau)->toBe(2);
+});

@@ -127,11 +127,13 @@ class RegistrarComunicacoesDjen
     {
         $processo = Processo::withoutGlobalScopes()->firstOrCreate(
             ['user_id' => $oab->user_id, 'numero_cnj' => $numero],
-            // `grau` NULO de propósito: o DJEN não diz o grau, e o chute pelo órgão ("Turma" casa
-            // Turma Recursal, que é juizado) ficava gravado e roteava o monitoramento pago para a
-            // fonte do grau errado. Nulo, o roteador assume o 1º grau.
+            // `grau` vem do NÚMERO, nunca do nome do órgão: o chute por "Turma" casava Turma Recursal
+            // (juizado) e roteava o monitoramento pago para a fonte errada. Origem `0000` (4 últimos
+            // dígitos do CNJ) é competência originária do TRIBUNAL = 2º grau; sem isto o 12159
+            // (Agravo de Instrumento, TJMS) foi procurado no 1º grau e "não existia" (2026-09-30).
+            // Qualquer outra origem fica nula e o roteador assume o 1º grau.
             ['numero_formatado' => $it['numeroprocessocommascara'] ?? $numero, 'tribunal' => self::segmentoDe($numero),
-                'grau' => null, 'fonte_chave' => 'djen', 'monitorado' => false,
+                'grau' => str_ends_with($numero, '0000') ? 2 : null, 'fonte_chave' => 'djen', 'monitorado' => false,
                 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()],
         );
 

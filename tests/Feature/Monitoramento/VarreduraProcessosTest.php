@@ -570,3 +570,18 @@ test('processo que só tem publicações do DJEN ainda precisa da linha de base 
     expect($fake->chamadas)->not->toBeEmpty()
         ->and($p->fresh()->ultima_verificacao_em)->not->toBeNull();
 });
+
+test('ativar respeita o grau que o processo já tem ao escolher a fonte', function () {
+    // Processo do 2º grau (nascido pelo DJEN com origem 0000) não pode ganhar a fonte do 1º grau
+    // só porque o `ativar()` perguntava ao roteador sem o grau.
+    app(SaldoService::class)->add($this->user, 100, 'manual_add');
+    Processo::create(['user_id' => $this->user->id, 'numero_cnj' => '00419136220068260224',
+        'numero_formatado' => '0041913-62.2006.8.26.0224', 'tribunal' => '8.26', 'grau' => 2, 'monitorado' => false,
+        'cliente_id' => Cliente::where('user_id', $this->user->id)->value('id')]);
+
+    $r = app(MonitorarProcessoService::class)->ativar($this->user, '0041913-62.2006.8.26.0224');
+
+    expect($r['ok'])->toBeTrue()
+        ->and($r['processo']->fonte_chave)->toBe(app(TribunalRouter::class)->resolver('00419136220068260224', 2)?->chave())
+        ->and($r['processo']->fonte_chave)->not->toBe(app(TribunalRouter::class)->resolver('00419136220068260224', 1)?->chave());
+});

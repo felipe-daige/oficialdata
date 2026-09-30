@@ -218,7 +218,8 @@
          que simplesmente não tinha nada pra trazer. Progresso em curso também mantém a espera
          visível quando a ficha já começou a ser gravada. --}}
     @include('autenticado.processos._banner-progresso', [
-        'bannerVisivel' => ($consultaEmAndamento ?? false) || ($processo->monitorado && $processo->ultima_verificacao_em === null),
+        'bannerVisivel' => ($consultaEmAndamento ?? false) || ($desfechoSemHistorico ?? false)
+            || ($processo->monitorado && $processo->ultima_verificacao_em === null),
         'bannerIds' => $processo->id,
         'bannerTitulo' => 'Buscando as movimentações no tribunal…',
         'bannerDetalhe' => 'Pode deixar esta página aberta — ela se atualiza sozinha quando a consulta terminar.',

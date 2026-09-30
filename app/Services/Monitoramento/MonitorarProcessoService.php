@@ -107,7 +107,9 @@ class MonitorarProcessoService
             ];
         }
 
-        $fonte = $this->router->resolver($numeroCnj);
+        // Com o GRAU que o processo já tem: o nascido pelo DJEN com origem `0000` é 2º grau, e sem
+        // isto ganhava a fonte do 1º grau (processo 12159, 2026-09-30).
+        $fonte = $this->router->resolver($numeroCnj, $processo->grau);
         // Período inválido cai no automático em vez de recusar a ativação: o usuário quer
         // monitorar, e o default é seguro (diário).
         $escolhido = Processo::periodoValido($periodo);

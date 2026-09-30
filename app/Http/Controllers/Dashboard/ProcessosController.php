@@ -1071,6 +1071,12 @@ class ProcessosController extends Controller
             // O cadastro pode ser gravado antes do fim da coleta. Abrir o acervo só acompanha
             // a consulta existente; nunca despacha uma nova consulta ao tribunal.
             'consultaEmAndamento' => $progressoVarredura !== null && ! $progressoVarredura['concluido'],
+            // A PRIMEIRA consulta ao tribunal terminou mal e ainda não há histórico dele: o desfecho
+            // precisa sobreviver ao F5. Antes só o polling ao vivo dizia "o tribunal não respondeu";
+            // recarregada, a tela ficava muda (processo 12159, 2026-09-30). O cartão religa o poll,
+            // que lê o mesmo `ProgressoVarredura` e pinta a mensagem.
+            'desfechoSemHistorico' => $progressoVarredura !== null && $progressoVarredura['concluido']
+                && ($progressoVarredura['estado'] ?? null) !== 'concluido' && ! $processo->temHistoricoDoTribunal(),
             'movimentacoes' => $processo->movimentacoes,
             // Total real, para o rodapé não mentir quando a trilha bate no teto de 200.
             'totalMovimentacoes' => (int) ($processo->movimentacoes_count ?? $processo->movimentacoes->count()),
