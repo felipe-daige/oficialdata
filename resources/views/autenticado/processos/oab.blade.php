@@ -19,7 +19,16 @@
     $processosPorUf = $processosPorUf ?? [];
     $progressos = $progressos ?? [];
     $acompanhados = $acompanhados ?? [];
-    $formatarOab = fn ($o) => $o->uf.' '.number_format((int) $o->numero, 0, '', '.');
+    $titulares = $titulares ?? [];
+    $titularAtual = $titularAtual ?? null;
+    $oabsPorPublicacao = $oabsPorPublicacao ?? [];
+    $oabsPorProcesso = $oabsPorProcesso ?? [];
+    $formatarOab = fn ($o) => \App\Support\TitularesOab::rotuloOab($o);
+    // Seletor por titular e cabeçalho de grupo só a partir de 2 titulares: advogado com
+    // suplementares (um titular) vê a tela de sempre.
+    $variosTitulares = count($titulares) > 1;
+    $rotuloFiltro = $titularAtual ? collect($titulares)->firstWhere('chave', $titularAtual)['rotulo'] : null;
+    $grupoDe = collect($titulares)->flatMap(fn ($g) => $g['oabs']->mapWithKeys(fn ($o) => [$o->id => $g['chave']]))->all();
 @endphp
 
 <div class="oab-pagina min-h-screen bg-gray-100">
@@ -35,8 +44,8 @@
     </header>
     <div class="oab-resumo" aria-label="Resumo do monitoramento">
         <div><span class="text-sm text-gray-600">OABs cadastradas</span><strong>{{ number_format($oabs->count(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">Inscrições do escritório</span></div>
-        <div><span class="text-sm text-gray-600">Publicações nesta lista</span><strong>{{ number_format($intimacoes->count(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">Até 100 publicações mais recentes</span></div>
-        <div><span class="text-sm text-gray-600">Processos nesta lista</span><strong>{{ number_format($carteira->count(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">Até 500 processos encontrados</span></div>
+        <div data-resumo-publicacoes="{{ $intimacoes->total() }}"><span class="text-sm text-gray-600">Publicações</span><strong>{{ number_format($intimacoes->total(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">{{ $rotuloFiltro ? 'De '.$rotuloFiltro : 'De todas as OABs, sem repetir' }}</span></div>
+        <div data-resumo-processos="{{ $carteira->total() }}"><span class="text-sm text-gray-600">Processos encontrados</span><strong>{{ number_format($carteira->total(), 0, ',', '.') }}</strong><span class="text-sm text-gray-500">{{ $rotuloFiltro ? 'De '.$rotuloFiltro : 'De todas as OABs, sem repetir' }}</span></div>
     </div>
 
     {{-- ═══ Adicionar OAB ═══ --}}
@@ -63,14 +72,29 @@
             <h2 class="text-base font-semibold text-gray-900">Minhas OABs</h2>
             <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-muted)">{{ $oabs->count() }}</span>
         </div>
-        @forelse($oabs as $o)
-            <div class="oab-inscricao px-4 py-3 border-b border-gray-100" data-oab="{{ $o->id }}">
+        @php $grupoAnterior = null; @endphp
+        @forelse($oabs->sortBy(fn ($o) => array_search($grupoDe[$o->id] ?? '', array_column($titulares, 'chave'))) as $o)
+            @if($variosTitulares && ($grupoDe[$o->id] ?? null) !== $grupoAnterior)
+                @php $grupoAnterior = $grupoDe[$o->id] ?? null; $g = collect($titulares)->firstWhere('chave', $grupoAnterior); @endphp
+                <div class="oab-grupo px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2" data-grupo-titular="{{ $grupoAnterior }}">
+                    <span class="text-sm font-semibold text-gray-900">{{ $g['rotulo'] }}</span>
+                    <span class="text-sm text-gray-500">{{ $g['oabs']->count() }} {{ $g['oabs']->count() === 1 ? 'inscrição' : 'inscrições' }}</span>
+                </div>
+            @endif
+            <div class="oab-inscricao {{ $variosTitulares ? 'oab-inscricao--compacta' : '' }} px-4 py-3 border-b border-gray-100" data-oab="{{ $o->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <div class="text-base font-bold text-gray-900 font-mono">OAB {{ $formatarOab($o) }}</div>
-                        <div class="text-sm text-gray-600">{{ $o->titular_nome ?? 'buscando o titular no DJEN…' }}</div>
+                        @if($o->titular_nome)
+                            @unless($variosTitulares)<div class="text-sm text-gray-600">{{ $o->titular_nome }}</div>@endunless
+                        @elseif($o->backfill_concluido_em)
+                            <div class="text-sm text-gray-600">Nenhuma publicação no DJEN para esta inscrição &mdash; confira o número e a UF.</div>
+                        @else
+                            <div class="text-sm text-gray-600">buscando o titular no DJEN…</div>
+                        @endif
                         <div class="text-sm text-gray-500 mt-0.5">
-                            {{ $o->processos_count }} processos ·
+                            {{ number_format($o->processos_count, 0, ',', '.') }} processos ·
+                            {{ number_format($o->comunicacoes_count ?? 0, 0, ',', '.') }} publicações ·
                             {{ $o->backfill_concluido_em ? 'histórico carregado' : 'carregando histórico…' }}
                             @if($o->ultima_varredura_em) · última varredura {{ $o->ultima_varredura_em->timezone('America/Sao_Paulo')->format('d/m H:i') }} @endif
                         </div>
@@ -146,13 +170,26 @@
     <p class="text-sm text-gray-600 mb-4">A carteira reúne os processos encontrados e pode não incluir todos os processos da OAB. Abra o acompanhamento completo para acompanhar todas as movimentações de um processo.</p>
     @php
         // Cada lista anda sozinha: o link de uma preserva a página da outra.
-        $urlOab = fn (int $pi, int $pc) => '/app/oab?pi='.$pi.($pc > 1 ? '&pc='.$pc : '');
+        $urlOab = fn (int $pi, int $pc) => '/app/oab?'.($titularAtual ? 't='.urlencode($titularAtual).'&' : '').'pi='.$pi.($pc > 1 ? '&pc='.$pc : '');
     @endphp
+
+    @if($variosTitulares)
+        {{-- ═══ Filtro por titular — link comum (SPA), o servidor recorta as listas ═══ --}}
+        <nav class="oab-filtro mb-4" aria-label="Filtrar por advogado">
+            <span class="text-sm font-semibold text-gray-700">Mostrar</span>
+            <a href="/app/oab" data-link data-filtro-titular="todas" class="oab-filtro__chip" @if(! $titularAtual) aria-current="true" @endif>Todas as OABs</a>
+            @foreach($titulares as $g)
+                <a href="/app/oab?t={{ urlencode($g['chave']) }}" data-link data-filtro-titular="{{ $g['chave'] }}" class="oab-filtro__chip" @if($titularAtual === $g['chave']) aria-current="true" @endif>
+                    {{ $g['rotulo'] }}@if($g['oabs']->count() > 1)<span class="oab-filtro__n">{{ $g['oabs']->count() }}</span>@endif
+                </a>
+            @endforeach
+        </nav>
+    @endif
     <div class="oab-resultados">
 
         {{-- ═══ Intimações ═══ --}}
         <div id="oab-intimacoes" data-oab-lista class="bg-white rounded border border-gray-300 overflow-hidden">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-start justify-between gap-2"><div><h2>Intimações e publicações</h2><p class="text-sm font-normal text-gray-500 mt-1">Mais recentes primeiro · datas de disponibilização</p></div><span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded shrink-0" style="background-color: var(--ui-surface-muted)">{{ number_format($intimacoes->total(), 0, ',', '.') }}</span></div>
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-start justify-between gap-2"><div><h2>Intimações e publicações</h2><p class="text-sm font-normal text-gray-500 mt-1">Mais recentes primeiro · datas de disponibilização</p></div><span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded shrink-0" data-total-publicacoes="{{ $intimacoes->total() }}" style="background-color: var(--ui-surface-muted)">{{ number_format($intimacoes->total(), 0, ',', '.') }}</span></div>
             @include('autenticado.processos._oab-paginacao', ['pag' => $intimacoes, 'rotulo' => 'publicações', 'posicao' => 'topo',
                 'link' => fn (int $n) => $urlOab($n, $carteira->currentPage())])
             @forelse($intimacoes as $c)
@@ -163,6 +200,9 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-base font-semibold text-gray-900">{{ $c->data_disponibilizacao?->format('d/m/Y') }}</span>
                         <span class="text-base font-medium px-2 py-0.5 rounded" style="{{ $c->tipo === 'Intimação' ? 'background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)' : 'background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)' }}">{{ $c->tipo }}</span>
+                        @if(! empty($oabsPorPublicacao[$c->djen_id]))
+                            <span class="oab-selo" data-oabs-publicacao="{{ implode(' · ', $oabsPorPublicacao[$c->djen_id]) }}">Para OAB {{ implode(' · ', $oabsPorPublicacao[$c->djen_id]) }}</span>
+                        @endif
                         @if($c->status === 'C')
                             <span class="text-sm px-1.5 py-0.5 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)">cancelada{{ $c->motivo_cancelamento ? ': '.$c->motivo_cancelamento : '' }}</span>
                         @endif
@@ -237,6 +277,9 @@
                     <div>
                         <a href="/app/processos/{{ $p->id }}" data-link class="text-base font-mono oab-numero" style="color: var(--ui-action)">{{ $p->numero_formatado }}</a>
                         <span class="text-sm text-gray-600 ml-1">{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '' }}{{ $p->grau ? ' · '.$p->grau.'º grau' : '' }}</span>
+                        @if(! empty($oabsPorProcesso[$p->id]))
+                            <div class="mt-1"><span class="oab-selo" data-oabs-processo="{{ implode(' · ', $oabsPorProcesso[$p->id]) }}">OAB {{ implode(' · ', $oabsPorProcesso[$p->id]) }}</span></div>
+                        @endif
                     </div>
                     @if($p->monitorado)
                         <span class="text-sm px-1.5 py-0.5 rounded" style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">acompanhado</span>
@@ -293,6 +336,14 @@
     .oab-leitura[open] { padding: 12px 16px; background: var(--ui-surface-muted); border-left: 3px solid var(--ui-action); }
     .oab-numero { overflow-wrap: anywhere; }
     .oab-inscricao { padding: 20px; }
+    .oab-inscricao--compacta { padding: 12px 20px; }
+    .oab-grupo { background: var(--ui-surface-muted); }
+    .oab-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .oab-filtro__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--ui-border-soft); border-radius: 9999px; background: var(--ui-surface); color: var(--ui-text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .oab-filtro__chip:hover { border-color: var(--ui-border); }
+    .oab-filtro__chip[aria-current="true"] { border-color: var(--ui-action); background: var(--ui-tint-action-bg); color: var(--ui-action); }
+    .oab-filtro__n { font-size: 12px; padding: 0 6px; border-radius: 9999px; background: var(--ui-surface-muted); color: var(--ui-text-muted); }
+    .oab-selo { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 4px; border: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); font-family: ui-monospace, monospace; }
     .oab-pagina button, .oab-pagina input { min-height: 44px; }
     .oab-pagina a:focus-visible, .oab-pagina button:focus-visible, .oab-pagina input:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 3px; }
     @media (max-width: 900px) { .oab-resultados { grid-template-columns: minmax(0, 1fr); } }

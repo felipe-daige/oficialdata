@@ -13,6 +13,7 @@ use App\Services\Djen\ProgressoOab;
 use App\Services\Djen\VarreduraOab;
 use App\Support\MonitoramentoOab;
 use App\Support\Oab;
+use App\Support\TitularesOab;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -30,20 +31,43 @@ class OabController extends Controller
         }
 
         $oabs = OabMonitorada::where('user_id', Auth::id())->withCount(['processos', 'comunicacoes'])->orderBy('id')->get();
-        $ids = $oabs->pluck('id');
+
+        // Várias OABs (2026-09-30): filtro por TITULAR (`t`), não por inscrição — suplementares do
+        // mesmo advogado andam juntas. Titular desconhecido na URL cai em "todas".
+        $titulares = TitularesOab::agrupar($oabs);
+        $titular = collect($titulares)->firstWhere('chave', (string) $request->query('t'));
+        $filtradas = $titular['oabs'] ?? $oabs;
+        $ids = $filtradas->pluck('id');
+
+        // A mesma publicação chega uma vez POR OAB citada (unique `oab_monitorada_id, djen_id`): a tela
+        // mostra uma linha por `djen_id` e diz no selo quais OABs da conta ela cita.
+        $intimacoes = $this->paginar($request, 'pi', self::POR_PAGINA_INTIMACOES,
+            DjenComunicacao::whereIn('id', fn ($q) => $q->selectRaw('min(id)')->from('djen_comunicacoes')
+                ->whereIn('oab_monitorada_id', $ids)->groupBy('djen_id'))
+                ->with('processo')->orderByDesc('data_disponibilizacao')->orderByDesc('id'));
+        $carteira = $this->paginar($request, 'pc', self::POR_PAGINA_CARTEIRA,
+            \App\Models\Processo::withoutGlobalScopes()->where('user_id', Auth::id())
+                ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
+                ->orderByDesc('ultima_vez_visto_em')->orderByDesc('id'));
+
+        // Selo "OAB …" só faz sentido com mais de uma inscrição na conta.
+        $rotulos = $oabs->count() > 1 ? $oabs->mapWithKeys(fn ($o) => [$o->id => TitularesOab::rotuloOab($o)]) : collect();
+        $selos = fn ($linhas, string $chave) => $rotulos->isEmpty() ? [] : $linhas
+            ->groupBy($chave)->map(fn ($g) => $g->pluck('oab_monitorada_id')->unique()->sort()->map(fn ($id) => $rotulos[$id])->values()->all())->all();
 
         $data = [
             'oabs' => $oabs,
+            'titulares' => $titulares,
+            'titularAtual' => $titular['chave'] ?? null,
             // Paginadas no servidor (2026-09-30): as listas tinham teto fixo (100/500) e rolavam sem
             // fim; o teto escondia o resto calado. `pi`/`pc` são independentes, cada lista anda sozinha.
-            'intimacoes' => $this->paginar($request, 'pi', self::POR_PAGINA_INTIMACOES,
-                DjenComunicacao::whereIn('oab_monitorada_id', $ids)->with('processo')
-                    ->orderByDesc('data_disponibilizacao')->orderByDesc('id')),
-            'carteira' => $this->paginar($request, 'pc', self::POR_PAGINA_CARTEIRA,
-                \App\Models\Processo::withoutGlobalScopes()->where('user_id', Auth::id())
-                    ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
-                    ->orderByDesc('ultima_vez_visto_em')->orderByDesc('id')),
-            'cobertura' => $this->carteira->cobertura($oabs->pluck('estados')->flatten()->filter()->unique()->values()->all()),
+            'intimacoes' => $intimacoes,
+            'carteira' => $carteira,
+            'oabsPorPublicacao' => $selos(DjenComunicacao::whereIn('oab_monitorada_id', $ids)
+                ->whereIn('djen_id', $intimacoes->pluck('djen_id'))->get(['djen_id', 'oab_monitorada_id']), 'djen_id'),
+            'oabsPorProcesso' => $selos(\Illuminate\Support\Facades\DB::table('oab_processos')->whereIn('oab_monitorada_id', $ids)
+                ->whereIn('processo_id', $carteira->pluck('id'))->get(['processo_id', 'oab_monitorada_id']), 'processo_id'),
+            'cobertura' => $this->carteira->cobertura($filtradas->pluck('estados')->flatten()->filter()->unique()->values()->all()),
             // O modal de estados mostra os 27 TJs: a cobertura de TODOS, não só dos marcados.
             'coberturaTodas' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ)),
             'regioes' => self::REGIOES,

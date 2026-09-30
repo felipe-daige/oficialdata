@@ -153,7 +153,7 @@ inventar o prazo — prazo errado é pior que prazo ausente.
 > saturada fatia ano→mês→dia; varredura = um `VarrerOabDjenJob` por OAB; a movimentação do DJEN nasce
 > notificada e fica FORA da âncora da linha de base do `PersistenciaProcessos`; processo nascido do
 > DJEN tem `grau` nulo. Pendências menores registradas: contagens da tela, dedup do alerta entre duas
-> OABs da conta, inscrição suplementar com letra, filtros/agrupamentos da tela ainda não construídos.
+> OABs da conta, inscrição suplementar com letra, filtros por tribunal e "parados" ainda não construídos (filtro por titular e agrupamento entregues em 2026-09-30, ver §Revisão da tela).
 
 > Desenho acordado com o Felipe em 2026-09-29. **F3 construída; abertura pública pendente.** Números na §Acervo por OAB e na
 > §Medições para o F3, logo abaixo.
@@ -393,3 +393,5 @@ confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só
 - [x] Publicação sem resumo e com processo associado oferece “Verificar consulta do processo”: usa o endpoint existente `POST /app/processos/verificar-cobertura`, sem consulta externa/cobrança. Exibe cobertura, valor por verificação, link ao detalhe e, sem cobertura, motivo e portal oficial HTTPS quando disponível. Não ativa acompanhamento automaticamente.
 
 - [x] Listas paginadas no servidor (2026-09-30): publicações 15/página (`pi`), processos encontrados 20/página (`pc`), `OabController::paginar` com clamp na última página; `oab.js` troca só a lista (`data-oab-lista`/`data-oab-pagina`) e o rodapé da outra, com fallback de navegação comum.
+
+- [x] Várias OABs na conta (2026-09-30): `App\Support\TitularesOab` agrupa por `titular_nome` (sem acento/caixa; sem titular = grupo próprio). Com 2 titulares ou mais aparece o seletor `?t=<chave>` (link SPA, preservado na paginação), que recorta publicações, processos, cobertura e resumo; "Minhas OABs" agrupa por titular. A publicação que cita duas OABs da conta aparece uma vez (`min(id)` por `djen_id`), com o selo "Para OAB …"; o processo da carteira também leva o selo. O resumo passou a mostrar os totais reais (antes contava a página). OAB sem titular e com histórico concluído diz "Nenhuma publicação no DJEN" em vez de "buscando o titular…" (medido: SP 11555 → `count=0`). Pendente: o **alerta** por e-mail ainda sai uma vez por OAB (`NotificadorIntimacoesOab`). Testes: `tests/Feature/Oab/OabVariasInscricoesTest.php`, `tests/Unit/Support/TitularesOabTest.php`.
