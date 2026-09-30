@@ -228,6 +228,17 @@ class SpuDadosImoveisFonte extends FonteDadosInfoSimples implements FonteComprov
 
     private function mensagemDe(array $data, int $total, int $recebidos): string
     {
+        $base = $this->mensagemBase($data, $total, $recebidos);
+
+        // Aviso do caminho próprio quando a ficha do imóvel principal não abriu: a relação está
+        // completa, mas os campos do imóvel vêm vazios — e o cliente precisa saber por quê.
+        $aviso = trim((string) ($data['mensagem'] ?? ''));
+
+        return $aviso === '' ? $base : "{$base} {$aviso}";
+    }
+
+    private function mensagemBase(array $data, int $total, int $recebidos): string
+    {
         $rip = trim((string) ($data['rip_imovel'] ?? ''));
 
         if ($total > $recebidos && $recebidos > 0) {

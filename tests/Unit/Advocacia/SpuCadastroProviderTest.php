@@ -27,6 +27,7 @@ function fakeSpuPetrobras(): void
 
 beforeEach(function () {
     config()->set('consultas.providers.spu_cadastro.base_url', 'https://spu.test');
+    config()->set('consultas.providers.spu_cadastro.pausa_ms', 0);
     config()->set('advocacia.fontes_publicas_liberadas', ['spu_dados_imoveis']);
 });
 
@@ -159,6 +160,46 @@ it('provider: ficha que não abre não derruba a relação', function () {
         ->and($resp->raw['data'][0]['lista_imoveis'])->toHaveCount(14);
 });
 
+it('parser: ficha com o cabeçalho "Incluído CAD MASSA" (imóvel do BB, lote 814) é lida', function () {
+    $parser = new SpuCadastroParser;
+    $ficha = $parser->ficha($parser->decodificar(paginaSpu('ficha-rip-00770100193-cad-massa.html')));
+
+    expect($ficha)->toMatchArray([
+        'rip_imovel' => '0077 0100193-06',
+        'grpu_responsavel' => 'GRPU - GOIAS',
+        'conceituacao' => 'MARGINAL DE RIO',
+        'normalizado_area_terreno_uniao' => 1360.5,
+    ]);
+});
+
+it('provider: a ficha que falha uma vez é pedida de novo (lote 814)', function () {
+    Http::fake([
+        '*/Cadastro/Cad_ListaCNPJ.asp*' => Http::response(paginaSpu('lista-cnpj-petrobras.html'), 200),
+        '*/Cadastro/Cad_DadosBasicos.asp*' => Http::sequence()
+            ->push('', 503)
+            ->push(paginaSpu('ficha-rip-09210004188.html'), 200),
+    ]);
+
+    $resp = (new SpuCadastroProvider)->consultar('x', ['cnpj' => '33000167000101']);
+
+    expect($resp->raw['data'][0]['situacao'])->toBe('EM USO')
+        ->and($resp->raw['data'][0])->not->toHaveKey('mensagem')
+        ->and($resp->paginas)->toHaveCount(2);
+});
+
+it('contrato: ficha que não abriu aparece na mensagem, ao lado do total', function () {
+    Http::fake([
+        '*/Cadastro/Cad_ListaCNPJ.asp*' => Http::response(paginaSpu('lista-cnpj-petrobras.html'), 200),
+        '*/Cadastro/Cad_DadosBasicos.asp*' => Http::response('', 500),
+    ]);
+    $fonte = new SpuDadosImoveisFonte;
+
+    $resp = (new SpuCadastroProvider)->consultar($fonte->slug(), ['cnpj' => '33000167000101']);
+    $bloco = $fonte->normalizar($resp->raw, $resp->status)['spu_dados_imoveis'];
+
+    expect($bloco['mensagem'])->toContain('14 imóveis')->toContain('ficha do imóvel principal não abriu');
+});
+
 it('contrato: a saída do provider passa pelo normalizar() da fonte sem ramo novo', function () {
     fakeSpuPetrobras();
     $fonte = new SpuDadosImoveisFonte;
@@ -229,4 +270,11 @@ it('registry: a chave da fonte não muda com o caminho', function () {
     config()->set('consultas.spu_dados_imoveis_provider', 'spu_cadastro');
 
     expect(app(FonteRegistry::class)->get('spu_dados_imoveis'))->toBeInstanceOf(SpuDadosImoveisFonte::class);
+});
+
+it('comprovante: SPU e INPI têm rótulo humano no cabeçalho (lote 814 saiu "Spu Dados Imoveis")', function () {
+    expect(App\Services\Consultas\ComprovanteArquivador::rotuloFonte('spu_dados_imoveis', '00000000000191'))
+        ->toBe('SPU Imóveis da União 00000000000191')
+        ->and(App\Services\Consultas\ComprovanteArquivador::rotuloFonte('inpi_marcas_titular'))
+        ->toBe('INPI Marcas do Titular');
 });

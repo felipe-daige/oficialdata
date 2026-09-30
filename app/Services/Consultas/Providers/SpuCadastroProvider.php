@@ -172,29 +172,42 @@ class SpuCadastroProvider implements ConsultaProvider
         return $imoveis[0];
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * 🔴 Uma retentativa, com pausa: no lote 814 (3 alvos em 3 workers ao mesmo tempo) a ficha do BB
+     * não veio, e a mesma URL abriu normal minutos depois. A relação já está garantida; insistir
+     * uma vez é barato e devolve o detalhe que o cliente pagou.
+     *
+     * @return array<string, mixed>|null
+     */
     private function ficha(string $base, string $rip): ?array
     {
         $url = "{$base}/Cadastro/Cad_DadosBasicos.asp";
         $query = ['SelRIP' => '1', 'RIP' => $rip, 'Chama' => 'Nome'];
+        $tentativas = max(1, (int) config('consultas.providers.spu_cadastro.tentativas_ficha', 2));
 
-        try {
-            $resposta = $this->cliente($base)->get($url, $query);
-        } catch (\Throwable) {
-            return null;
+        for ($i = 1; $i <= $tentativas; $i++) {
+            if ($i > 1) {
+                usleep(max(0, (int) config('consultas.providers.spu_cadastro.pausa_ms', 800)) * 1000);
+            }
+
+            try {
+                $resposta = $this->cliente($base)->get($url, $query);
+            } catch (\Throwable) {
+                continue;
+            }
+
+            $ficha = $resposta->status() === 200
+                ? $this->parser->ficha($this->parser->decodificar($resposta->body()))
+                : null;
+
+            if ($ficha !== null) {
+                $this->coletarPagina('Ficha do imóvel RIP '.$ficha['rip_imovel'], 'GET', $url, $query, $resposta);
+
+                return $ficha;
+            }
         }
 
-        if ($resposta->status() !== 200) {
-            return null;
-        }
-
-        $ficha = $this->parser->ficha($this->parser->decodificar($resposta->body()));
-
-        if ($ficha !== null) {
-            $this->coletarPagina('Ficha do imóvel RIP '.$ficha['rip_imovel'], 'GET', $url, $query, $resposta);
-        }
-
-        return $ficha;
+        return null;
     }
 
     /** Envelope no formato da InfoSimples — `code`, `data`, `header.requested_at`. */

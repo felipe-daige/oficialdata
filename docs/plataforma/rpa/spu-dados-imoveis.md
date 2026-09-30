@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-09-30
 owner: OficialData
 tags: [spu, imoveis-uniao, recon, http-direto, caminho-proprio]
@@ -77,8 +77,23 @@ endereço oficial e informal, testadas, CPF/CNPJ e nome do responsável. Rodapé
 - Há um beacon passivo do Cloudflare (`/cdn-cgi/challenge-platform/scripts/jsd/main.js`) no HTML.
   Não bloqueou nenhum pedido; monitorar cadência.
 
+## No ar — 2026-09-30
+
+`CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER=spu_cadastro` em produção. **Lote #814** (user 1, junto de
+INPI e BCB): Bradesco 439 imóveis (60 na 1ª página, corte declarado), BB 5, F. D. D. nada consta;
+R$ 0 de provedor, nenhuma chamada à InfoSimples, comprovante arquivado nos três.
+
+Dois defeitos achados no lote e corrigidos no mesmo dia:
+
+- 🔴 **A ficha do imóvel principal não veio em 2 dos 2 alvos** (3 alvos em 3 workers ao mesmo
+  tempo); a mesma URL abriu normal minutos depois. O provider agora tenta a ficha 2 vezes com
+  pausa (`tentativas_ficha`, `pausa_ms`) e, se mesmo assim falhar, a mensagem diz que a ficha não
+  abriu. No #814 esses dois alvos ficaram com relação + RIP, sem os campos da ficha.
+- 🔴 **O PDF regerado com a imagem da tela saía "Nada consta"** para quem tinha imóveis: o
+  `CapturarTelaOrigemJob` não repassava as `fichas` (nem a hora da consulta). Defeito anterior à
+  SPU, de qualquer fonte-ficha com tela da origem. Corrigido e os PDFs do #814 regerados. O
+  cabeçalho também ganhou rótulo ("SPU Imóveis da União", não "Spu Dados Imoveis").
+
 ## Falta
 
-- Virar a env em produção e conferir 1 lote real em `/app/admin/consultas` (custo R$ 0 e
-  comprovante arquivado).
 - Termos de uso do SPUnet não lidos.

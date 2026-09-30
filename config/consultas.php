@@ -1476,6 +1476,10 @@ return [
         'spu_cadastro' => [
             'base_url' => env('SPU_CADASTRO_BASE_URL', 'https://atendimentovirtual2.spu.planejamento.gov.br'),
             'timeout' => (int) env('SPU_CADASTRO_TIMEOUT', 30),
+            // A ficha do imóvel principal já falhou uma vez em lote paralelo e abriu normal logo
+            // depois (lote 814): uma retentativa, com pausa.
+            'tentativas_ficha' => (int) env('SPU_CADASTRO_TENTATIVAS_FICHA', 2),
+            'pausa_ms' => (int) env('SPU_CADASTRO_PAUSA_MS', 800),
         ],
 
         // INPI — busca pública de marcas por titular do pePI, caminho próprio da

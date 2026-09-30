@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-09-30
 owner: OficialData
 tags: [inpi, marcas, recon, http-direto, dados-abertos, caminho-proprio]
@@ -57,7 +57,13 @@ ativa PGFN carregada no banco `rfb` (`PgfnDevedoresFonte`), com a mesma cautela 
 - Ao vivo pelo `app-test`: Petrobras 1.022 em 5,7 s; CEF 1.540 em 7,2 s; sem titular em ~2 s.
 - Testes: `tests/Unit/Advocacia/InpiPepiProviderTest.php`, páginas reais em `tests/Fixtures/Inpi/`.
 
+## No ar — 2026-09-30
+
+`CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER=inpi_pepi` em produção. **Lote #814** (user 1, junto de SPU
+e BCB): Bradesco 1.591 processos, BB 1.260, F. D. D. nada consta; R$ 0 de provedor, nenhuma chamada
+à InfoSimples, comprovante arquivado nos três. O cabeçalho do PDF ganhou rótulo ("INPI Marcas do
+Titular", não "Inpi Marcas Titular") e os PDFs do lote foram regerados.
+
 ## Falta
 
-- Virar a env em produção e conferir 1 lote real em `/app/admin/consultas`.
 - Termos de uso do pePI não lidos; limite de cadência não medido.

@@ -121,6 +121,11 @@ class CapturarTelaOrigemJob implements ShouldQueue
                 'mensagem' => (string) ($bloco['mensagem'] ?? ''),
                 'registros' => (array) ($bloco['registros'] ?? []),
                 'colunas' => $this->colunasDaFonte($registry),
+                // 🔴 Sem as fichas, fonte-ficha (sem `registros`) saía "Nada consta" nesta segunda
+                // versão do PDF — lote 814, SPU com 5 imóveis. E sem a hora da consulta, o
+                // documento datava pela hora desta emissão.
+                'fichas' => $this->fichasDaFonte($registry, $bloco),
+                'consultado_em' => $bloco['consultado_em'] ?? null,
                 'procedencia' => (array) ($bloco['origem_paginas'] ?? []),
                 'capturas' => $capturas,
             ],
@@ -327,5 +332,19 @@ class CapturarTelaOrigemJob implements ShouldQueue
         $fonte = $registry->get($this->chaveFonte);
 
         return $fonte instanceof FonteSemComprovanteDaOrigem ? $fonte->colunasComprovante() : [];
+    }
+
+    /**
+     * A mesma forma de corpo que o `ProcessarConsultaJob` deu ao 1º PDF — ver `FonteComprovanteFicha`.
+     *
+     * @param  array<string, mixed>  $bloco
+     */
+    private function fichasDaFonte(FonteRegistry $registry, array $bloco): array
+    {
+        $fonte = $registry->get($this->chaveFonte);
+
+        return $fonte instanceof \App\Services\Consultas\Contracts\FonteComprovanteFicha
+            ? $fonte->fichasComprovante($bloco)
+            : [];
     }
 }

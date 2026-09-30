@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-09-30
 owner: OficialData
 tags: [bcb, svr, valores-a-receber, recon, http-direto, captcha-imagem, caminho-proprio]
@@ -60,10 +60,14 @@ a revenda entrega hoje (`possui_valores_receber`), então o caminho próprio nã
 - Ao vivo pelo `app-test`: Petrobras Positiva em 5,7 s (R$ 0,01); CNPJ sem vínculo Negativa.
 - Testes: `tests/Unit/Advocacia/BcbSvrProviderTest.php`.
 
+## No ar — 2026-09-30
+
+`CONSULTAS_BCB_VALORES_RECEBER_PROVIDER=bcb_svr` em produção. **Lote #814** (user 1, junto de SPU e
+INPI): Bradesco e BB Positiva, F. D. D. Negativa; `provedor_custos` com 3 linhas `bcb_svr` de
+R$ 0,01 (o OCR), nenhuma da InfoSimples; comprovante nosso arquivado nos três.
+
 ## Falta
 
-- Virar a env em produção e conferir 1 lote real em `/app/admin/consultas` (custo = OCR, comprovante
-  arquivado).
 - Termos de uso do SVR não lidos.
 - Fila (`svr-token-posicao-fila` no `main.*.js`) parece ser da área logada; não apareceu na consulta
   pública, mas não foi medida em horário de pico.

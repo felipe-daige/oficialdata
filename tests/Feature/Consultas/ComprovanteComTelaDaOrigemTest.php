@@ -427,3 +427,49 @@ function tudoQueOPdfDiz(string $path): string
 
     return preg_replace('/[\s\x00]+/', '', str_replace(['\\(', '\\)'], ['(', ')'], $junto)) ?? '';
 }
+
+/**
+ * 🔴 Lote 814 (2026-09-30): a SPU devolveu 5 imóveis do BB, o 1º PDF saiu com a ficha, e o PDF
+ * REGERADO com a imagem da tela saiu "Nada consta" — este job não repassava as `fichas`, e fonte-
+ * ficha não tem `registros`. Nem a hora da consulta: o documento datava pela hora da emissão.
+ */
+it('ao regerar com a tela, mantém a ficha da fonte e a hora da consulta', function () {
+    [$user, $participante, $resultado] = cenarioTelaDaOrigem();
+    rpaComCaptura();
+
+    $dados = (array) $resultado->resultado_dados;
+    $dados['spu_dados_imoveis'] = [
+        'status_consulta' => 'SUCESSO',
+        'identificadores' => ['rip' => '0077 0100193-06'],
+        'dados' => ['total_imoveis' => 5],
+        'imoveis' => [['rip' => '0077 0100193-06', 'endereco' => 'RUA X,1,CENTRO']],
+        'mensagem' => 'A SPU registra 5 imóveis da União vinculados a este documento.',
+        'consultado_em' => '2026-09-30T19:58:48+00:00',
+        'comprovante_arquivo' => 'comprovantes/'.$user->id.'/2026/08/sintetico.pdf',
+        'comprovante_sintetico' => true,
+        'origem_paginas' => $dados['siam_processos']['origem_paginas'],
+    ];
+    $resultado->resultado_dados = $dados;
+    $resultado->save();
+
+    $espiao = new class extends ComprovanteArquivador
+    {
+        public array $contexto = [];
+
+        public function arquivarEvidenciaNadaConsta(int $userId, string $chaveFonte, string $rotulo, array $contexto = []): ?array
+        {
+            $this->contexto = $contexto;
+
+            return ['path' => 'comprovantes/x.pdf', 'arquivado_em' => now()->toIso8601String()];
+        }
+    };
+
+    (new CapturarTelaOrigemJob(
+        $resultado->consulta_lote_id, 'participante', $participante->id,
+        'spu_dados_imoveis', $user->id, 'SPU', '00000000000191', 'BANCO DO BRASIL SA',
+    ))->handle(app(RpaClient::class), $espiao, app(App\Services\Consultas\FonteRegistry::class));
+
+    expect($espiao->contexto['fichas'] ?? [])->not->toBeEmpty()
+        ->and($espiao->contexto['fichas'][0]['listas'][0]['linhas'])->toBe(['0077 0100193-06 — RUA X,1,CENTRO'])
+        ->and($espiao->contexto['consultado_em'] ?? null)->toBe('2026-09-30T19:58:48+00:00');
+});

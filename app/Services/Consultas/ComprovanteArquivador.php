@@ -185,6 +185,10 @@ class ComprovanteArquivador
         // Sem documento da origem no achado (o `200` vem sem `site_receipt`): o cabeçalho da peça
         // nossa dizia "Bcb Valores Receber".
         'bcb_valores_receber' => 'Banco Central Valores a Receber',
+        // Caminho próprio sem documento da origem (2026-09-30): o cabeçalho dizia
+        // "Spu Dados Imoveis" e "Inpi Marcas Titular" no lote 814.
+        'spu_dados_imoveis' => 'SPU Imóveis da União',
+        'inpi_marcas_titular' => 'INPI Marcas do Titular',
     ];
 
     /** Sufixo por tipo de arquivo do snapshot clearance (html/xml/site_receipt). */
