@@ -13,9 +13,13 @@
     }
 @endphp
 @if(! empty($marca['logo']))
-    {{-- A sigla adjacente identifica o tribunal; imagem decorativa evita leitura duplicada. --}}
+    {{-- A sigla adjacente identifica o tribunal; imagem decorativa evita leitura duplicada.
+         Fundo pela variável `--logo-fundo`, NUNCA `background:#fff` literal: o retrofit do tema escuro
+         casa substring de `style=` e trocava a placa por cinza escuro, deixando o canvas branco do
+         raster como retângulo cru. A placa branca é deliberada, como no catálogo de fontes
+         (`.fonte-opt-logo`); o relevo dela no escuro mora no `dark-theme.css`. --}}
     <span aria-hidden="true" data-logo-tribunal="{{ strtoupper($codigo) }}"
-          style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:40px;height:40px;padding:4px;border-radius:4px;background:{{ $marca['fundo'] ?? '#ffffff' }}">
+          style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:40px;height:40px;padding:4px;border-radius:4px;--logo-fundo:{{ $marca['fundo'] ?? '#ffffff' }};background:var(--logo-fundo)">
         @if(isset($marca['simbolo_largura']))
             {{-- Janela definida por marca: exibe o símbolo sem achatar a assinatura horizontal. --}}
             <span style="display:block;flex-shrink:0;width:{{ $marca['simbolo_largura'] }}px;height:32px;overflow:hidden">
