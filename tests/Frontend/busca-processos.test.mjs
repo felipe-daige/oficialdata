@@ -7,7 +7,7 @@ import vm from 'node:vm';
 // o fluxo certo. Spec: docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §Busca única.
 const codigo = readFileSync(new URL('../../public/js/busca-processos.js', import.meta.url), 'utf8');
 
-function tela() {
+function tela(oabLiberado = '1') {
     const elementos = new Map(), clicados = [], eventos = [], navegacoes = [];
     function elemento(id) {
         const el = {
@@ -24,6 +24,7 @@ function tela() {
     ['modal-buscar-processos', 'btn-buscar-processos', 'input-buscar-processos', 'reconhecido-buscar-processos',
         'btn-continuar-buscar-processos', 'bloco-oab-buscar-processos', 'btn-novo-processo', 'input-numero-processo',
         'btn-buscar-documento', 'input-documento-busca'].forEach(elemento);
+    elementos.get('modal-buscar-processos').dataset.oabLiberado = oabLiberado;
     const contexto = {
         window: { modalPainel() {}, navigateTo(u) { navegacoes.push(u); } },
         document: { getElementById: (id) => elementos.get(id) || null, querySelector: () => null },
@@ -109,4 +110,14 @@ test('OAB: acompanhar leva à tela com o modal de estados da OAB nova', async ()
     t.el('btn-continuar-buscar-processos').listeners.click();
     await new Promise((r) => setImmediate(r));
     assert.deepEqual(t.navegacoes, ['/app/oab?estados=5']);
+});
+
+test('OAB fora da janela (quem não é admin): reconhece, mas avisa que está em breve e não segue', () => {
+    const t = tela('0');
+    t.w.iniciarBuscaProcessos();
+    t.el('input-buscar-processos').value = 'MS 9.223';
+    t.el('input-buscar-processos').listeners.input();
+
+    assert.equal(t.el('btn-continuar-buscar-processos').disabled, true);
+    assert.match(t.el('reconhecido-buscar-processos').textContent, /em breve/i);
 });

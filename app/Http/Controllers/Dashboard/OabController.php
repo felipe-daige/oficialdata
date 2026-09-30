@@ -10,6 +10,7 @@ use App\Models\DjenComunicacao;
 use App\Models\OabMonitorada;
 use App\Services\Djen\CarteiraTribunalOab;
 use App\Services\Djen\VarreduraOab;
+use App\Support\MonitoramentoOab;
 use App\Support\Oab;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,10 @@ class OabController extends Controller
 
     public function index(Request $request)
     {
+        if (! MonitoramentoOab::liberado()) {
+            return $this->vitrineEmBreve($request);
+        }
+
         $oabs = OabMonitorada::where('user_id', Auth::id())->withCount('processos')->orderBy('id')->get();
         $ids = $oabs->pluck('id');
 
@@ -84,6 +89,8 @@ class OabController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
+
         $oab = Oab::de((string) $request->input('oab'));
         if ($oab === null) {
             return response()->json(['ok' => false, 'erro' => 'OAB inválida: informe a UF e o número da inscrição.'], 422);
@@ -104,6 +111,8 @@ class OabController extends Controller
 
     public function estados(Request $request, int $id)
     {
+        abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
+
         $registro = OabMonitorada::where('user_id', Auth::id())->findOrFail($id);
         $ufs = array_values(array_intersect(array_map('strtoupper', (array) $request->input('estados', [])), VarreduraOab::UFS_TJ));
         $registro->update(['estados' => $ufs ?: [$registro->uf]]);
@@ -114,8 +123,20 @@ class OabController extends Controller
 
     public function destroy(int $id)
     {
+        abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
+
         OabMonitorada::where('user_id', Auth::id())->findOrFail($id)->delete();
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Janela fechada: vitrine sem formulário nem ação — a recusa de verdade é o 403 das escritas. */
+    private function vitrineEmBreve(Request $request)
+    {
+        $view = 'autenticado.processos.oab-em-breve';
+
+        return $this->isAjaxRequest($request)
+            ? response(view($view)->render())->header('Content-Type', 'text/html')
+            : view('autenticado.layouts.app', ['initialView' => $view]);
     }
 }

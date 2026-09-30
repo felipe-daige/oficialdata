@@ -136,6 +136,12 @@ inventar o prazo — prazo errado é pior que prazo ausente.
 
 ### F3 — monitoramento por OAB (produto novo) — SPEC aprovada (2026-09-29)
 
+> 🔒 **JANELA FECHADA desde 2026-09-30 (decisão do Felipe): só admin entra.** Gate único
+> `App\Support\MonitoramentoOab` (lê o ATOR, como `BuscaBens`): quem não é admin recebe a vitrine
+> `oab-em-breve`, as três escritas respondem 403, o item da sidebar leva o selo "Breve" para todos e o
+> "Buscar processos" reconhece a OAB mas avisa "em breve". Abrir = `monitoramento_oab.publico` na config
+> (+ `config:cache`), sem deploy de código.
+>
 > ✅ **CONSTRUÍDO e no ar em 2026-09-29** (commits `70932091`..`9a7ebe5c`), aguardando o teste do
 > Felipe. Tela `/app/oab` (DIREITO › Monitoramento por OAB, e Ctrl+K). Peças: `App\Services\Djen\`
 > (`DjenClient`, `DjenTexto`, `RegistrarComunicacoesDjen`, `VarreduraOab`, `NotificadorIntimacoesOab`,

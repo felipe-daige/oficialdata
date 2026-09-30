@@ -302,7 +302,7 @@
             Vigilância de partes
         </x-sidebar.item>
 
-        <x-sidebar.item href="/app/oab">
+        <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h7m9-3l-3 3-2-2"></path>

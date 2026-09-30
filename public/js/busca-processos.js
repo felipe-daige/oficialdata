@@ -96,12 +96,16 @@
         function atualizar() {
             atual = reconhecer(campo.value);
             var indisponivel = atual && (atual.tipo === 'cpf' || atual.tipo === 'cnpj') && !$('btn-buscar-documento');
-            continuar.disabled = !atual || !!indisponivel;
+            // Monitoramento por OAB em janela fechada (`App\Support\MonitoramentoOab`): reconhece, avisa, não segue.
+            var modal = $('modal-buscar-processos');
+            var oabFechada = atual && atual.tipo === 'oab' && !(modal && modal.dataset && modal.dataset.oabLiberado === '1');
+            continuar.disabled = !atual || !!indisponivel || !!oabFechada;
             continuar.textContent = atual && atual.tipo === 'oab' ? 'Acompanhar OAB' : 'Continuar';
-            if (blocoOab) blocoOab.hidden = !(atual && atual.tipo === 'oab');
+            if (blocoOab) blocoOab.hidden = !(atual && atual.tipo === 'oab') || !!oabFechada;
             if (aviso) {
                 aviso.textContent = !campo.value.trim() ? 'Ex.: 1000744-04.2026.8.26.0022 · 123.456.789-09 · SP 117.177'
                     : indisponivel ? 'A busca por CPF/CNPJ não está disponível agora.'
+                        : oabFechada ? 'Reconhecido: ' + atual.rotulo + '. O monitoramento por OAB chega em breve.'
                         : atual ? 'Reconhecido: ' + atual.rotulo
                             : 'Não reconhecido. Use o número do processo, um CPF/CNPJ ou a OAB com a UF.';
             }

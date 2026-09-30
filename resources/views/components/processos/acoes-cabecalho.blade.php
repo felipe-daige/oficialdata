@@ -70,7 +70,7 @@
 </div>
 
 @if($temBuscaUnica)
-    <x-modal-painel id="modal-buscar-processos"
+    <x-modal-painel id="modal-buscar-processos" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}"
                     titulo="Buscar processos"
                     subtitulo="Digite o número do processo, um CPF/CNPJ ou a OAB do advogado."
                     largura="560px">
