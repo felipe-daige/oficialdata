@@ -7,6 +7,7 @@ use App\Models\Processo;
 use App\Models\User;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Consulta ÚNICA de um processo no tribunal — ficha e movimentações, SEM ligar o monitoramento
@@ -35,6 +36,13 @@ class ConsultaUnicaProcesso
             return ['ok' => false, 'erro' => $motivo];
         }
 
+        // A varredura do AGENDADOR também lê este processo: se ela está no meio, o botão só acompanha
+        // o cartão dela. Espera parada há mais que a trava é worker derrubado, não consulta viva.
+        $emCurso = ProgressoVarredura::ler((int) $processo->user_id, (int) $processo->id);
+        if ($emCurso !== null && ! $emCurso['concluido'] && $emCurso['idade_segundos'] < self::TRAVA_MINUTOS * 60) {
+            return ['ok' => true, 'ja_em_andamento' => true];
+        }
+
         // Clique repetido não paga duas vezes: a trava é tomada ANTES do débito e solta pelo job.
         // `add` é atômico — o segundo clique, mesmo simultâneo, encontra a trava e só acompanha.
         if (! Cache::add(self::chaveTrava($processo), true, now()->addMinutes(self::TRAVA_MINUTOS))) {
@@ -51,10 +59,32 @@ class ConsultaUnicaProcesso
             return ['ok' => false, 'erro' => 'Saldo insuficiente para consultar este processo.'];
         }
 
+        $this->reservarVarredura($processo);
         $this->progresso->fila([$processo]);
         ConsultarProcessoUmaVezJob::dispatch($processo->id);
 
         return ['ok' => true, 'preco' => $preco];
+    }
+
+    /**
+     * Processo monitorado: a mesma reserva que a `CobrancaMonitoramento` faz (`proxima_varredura_em`
+     * no futuro), para o agendador encontrar `AGENDADA` e não cobrar a mesma leitura enquanto esta
+     * roda. Só ADIA — data já marcada mais adiante fica. A varredura reagenda ao terminar.
+     */
+    private function reservarVarredura(Processo $processo): void
+    {
+        if (! $processo->monitorado) {
+            return;
+        }
+
+        DB::transaction(function () use ($processo) {
+            $atual = Processo::withoutGlobalScopes()->lockForUpdate()->find($processo->id);
+            $reserva = now()->addMinutes(self::TRAVA_MINUTOS);
+
+            if ($atual !== null && ($atual->proxima_varredura_em === null || $atual->proxima_varredura_em->lt($reserva))) {
+                $atual->update(['proxima_varredura_em' => $reserva]);
+            }
+        });
     }
 
     public static function chaveTrava(Processo $processo): string

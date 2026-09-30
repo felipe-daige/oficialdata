@@ -75,6 +75,9 @@
                     </span>
                 @endif
 
+                {{-- Leitura avulsa no tribunal, ao lado do monitoramento (2026-09-30). --}}
+                <x-processos.botao-consultar-agora :processo="$processo" />
+
                 {{-- A ação de assinar/parar vivia só na listagem: quem chegava ao detalhe pelo link
                      do acervo não tinha como ligar o monitoramento sem voltar. --}}
                 @if($processo->monitorado)
@@ -739,6 +742,49 @@
      * o padrão do design system para interação nova é `onclick` na blade (memory
      * project_design_system_modal). Sem estado no servidor: filtrar é leitura, não navegação.
      */
+    /**
+     * "Consultar agora" / "Verificar agora" (`x-processos.botao-consultar-agora`). Inline pelo mesmo
+     * motivo do filtro abaixo (cache de 1h dos .js). Deu certo → recarrega a tela, que já abre com
+     * o cartão de espera (`consultaEmAndamento`) e acompanha até o desfecho.
+     */
+    window.consultarProcessoAgora = function (botao) {
+        if (!botao || botao.disabled) return;
+        const id = botao.dataset.consultarAgora;
+        if (!/^\d+$/.test(id || '')) return;
+        const rotulo = botao.textContent;
+        const avisar = (msg, tipo) => {
+            if (typeof window.showToast === 'function') window.showToast(msg, tipo);
+            else window.alert(msg);
+        };
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        botao.disabled = true;
+        botao.textContent = 'Enviando ao tribunal…';
+
+        fetch('/app/processos/' + id + '/consultar', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then((r) => r.json().catch(() => ({})).then((j) => ({ ok: r.ok, j })))
+            .then(({ ok, j }) => {
+                if (ok && j.ok) {
+                    const destino = '/app/processos/' + id;
+                    if (typeof window.navigateTo === 'function') window.navigateTo(destino);
+                    else window.location.href = destino;
+                    return;
+                }
+                avisar(j.erro || 'Não foi possível consultar agora. Tente novamente.', 'error');
+                botao.disabled = false;
+                botao.textContent = rotulo;
+            })
+            .catch(() => {
+                avisar('Não foi possível consultar agora. Tente novamente.', 'error');
+                botao.disabled = false;
+                botao.textContent = rotulo;
+            });
+    };
+
     window.filtrarLinhaTempo = function (botao, grupo) {
         const raiz = botao.closest('#linha-do-tempo');
         if (!raiz) return;

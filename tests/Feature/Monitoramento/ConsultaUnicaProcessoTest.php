@@ -132,3 +132,75 @@ it('o job estorna quando o tribunal não responde', function () {
 
     expect(saldoDe($this->user))->toBe(100.0);
 });
+
+it('varredura do agendador já em curso: o botão acompanha e não cobra de novo', function () {
+    Bus::fake([ConsultarProcessoUmaVezJob::class]);
+    app(ProgressoVarredura::class)->consultando([$this->p], 'TJSP');
+
+    $this->actingAs($this->user)->postJson("/app/processos/{$this->p->id}/consultar")
+        ->assertOk()->assertJson(['ok' => true, 'ja_em_andamento' => true]);
+
+    expect(saldoDe($this->user))->toBe(100.0);
+    Bus::assertNotDispatched(ConsultarProcessoUmaVezJob::class);
+});
+
+it('espera emperrada há mais de 15 minutos não trava o botão para sempre', function () {
+    Bus::fake([ConsultarProcessoUmaVezJob::class]);
+    $this->travel(-20)->minutes();
+    app(ProgressoVarredura::class)->consultando([$this->p], 'TJSP');
+    $this->travelBack();
+
+    $this->actingAs($this->user)->postJson("/app/processos/{$this->p->id}/consultar")
+        ->assertOk()->assertJsonMissing(['ja_em_andamento' => true]);
+
+    Bus::assertDispatched(ConsultarProcessoUmaVezJob::class);
+});
+
+it('processo monitorado: reserva a varredura para o agendador não cobrar a mesma leitura', function () {
+    Bus::fake([ConsultarProcessoUmaVezJob::class]);
+    $this->p->update(['monitorado' => true, 'proxima_varredura_em' => now()->subMinute()]);
+
+    $this->actingAs($this->user)->postJson("/app/processos/{$this->p->id}/consultar")->assertOk();
+
+    expect(app(\App\Services\Monitoramento\CobrancaMonitoramento::class)->cobrarProcesso($this->p->fresh()))
+        ->toBe(\App\Services\Monitoramento\CobrancaMonitoramento::AGENDADA)
+        ->and(saldoDe($this->user))->toBe(round(100 - $this->preco, 2));
+});
+
+it('processo monitorado com varredura já agendada adiante: não adianta a data', function () {
+    Bus::fake([ConsultarProcessoUmaVezJob::class]);
+    $depois = now()->addDays(3)->startOfMinute();
+    $this->p->update(['monitorado' => true, 'proxima_varredura_em' => $depois]);
+
+    $this->actingAs($this->user)->postJson("/app/processos/{$this->p->id}/consultar")->assertOk();
+
+    expect($this->p->fresh()->proxima_varredura_em->equalTo($depois))->toBeTrue();
+});
+
+it('a tela do processo oferece "Consultar agora" com o preço antes do clique', function () {
+    $valor = $this->preco == 0 ? 'grátis' : 'R$ '.number_format($this->preco, 2, ',', '.');
+
+    $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")
+        ->assertOk()
+        ->assertSee('data-consultar-agora="'.$this->p->id.'"', false)
+        ->assertSee('Consultar agora · '.$valor, false)
+        ->assertSee('window.consultarProcessoAgora = function', false);
+});
+
+it('processo monitorado: o botão vira "Verificar agora"', function () {
+    $this->p->update(['monitorado' => true, 'proxima_varredura_em' => now()->addDay()]);
+
+    $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")
+        ->assertOk()->assertSee('Verificar agora ·', false)->assertDontSee('Consultar agora ·', false);
+});
+
+it('tribunal não atendido: botão desabilitado com o motivo, sem rota de cobrança', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+    $motivo = app(\App\Services\Monitoramento\TribunalRouter::class)->motivoNaoCobre($this->p->numero_cnj, 1);
+
+    $this->actingAs($this->user)->get("/app/processos/{$this->p->id}")
+        ->assertOk()
+        ->assertSee('Consultar agora · indisponível', false)
+        ->assertSee('title="'.e($motivo).'"', false)
+        ->assertDontSee('data-consultar-agora=', false);
+});
