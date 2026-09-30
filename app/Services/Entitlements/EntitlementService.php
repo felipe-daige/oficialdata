@@ -318,6 +318,29 @@ class EntitlementService
     }
 
     /**
+     * Margem sobre o custo que o plano cobra ACIMA da cota (escada 2026-10), ou `null` sem ela.
+     *
+     * 🔴 Lê o plano CONTRATADO (`capabilityDePreco`), nunca o do trial: é preço a custo + margem,
+     * e trial não é assinatura. Forma inválida (tipo fora de fixo|pct, valor não numérico ou
+     * negativo) vira `null` — sem margem, o preço segue a regra antiga, nunca um chute.
+     *
+     * @return array{tipo: string, valor: float}|null
+     */
+    public function margemAvulsa(User $user): ?array
+    {
+        $margem = $this->capabilityDePreco($user, 'margem_avulsa');
+
+        if (! is_array($margem)
+            || ! in_array($margem['tipo'] ?? null, ['fixo', 'pct'], true)
+            || ! is_numeric($margem['valor'] ?? null)
+            || (float) $margem['valor'] < 0) {
+            return null;
+        }
+
+        return ['tipo' => $margem['tipo'], 'valor' => (float) $margem['valor']];
+    }
+
+    /**
      * Quantas certidões de tribunal o plano inclui por ciclo, ou `null` sem franquia (escada
      * 2026-10). Cota PRÓPRIA, separada das consultas: certidão é o que o cliente procura, e 1
      * certidão = 1 da cota, sem peso.

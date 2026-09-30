@@ -57,14 +57,14 @@ class CatalogoFontesAvulsas
                 // A cota em si é decidida por célula no lote (`FranquiaCota`), não aqui: esta
                 // regra é o preço de FORA da cota, o único que a vitrine e o orçamento mostram.
                 // `User::find` pode vir nulo (id sem linha): sem comprador, sem margem — nunca erro.
+                // 🔴 `margemAvulsa()` lê o plano CONTRATADO: trial não compra a custo + margem.
                 $comprador = $this->acordosMemo[$id] === null ? \App\Models\User::find($userId) : null;
                 if ($comprador !== null) {
-                    $margem = app(\App\Services\Entitlements\EntitlementService::class)
-                        ->capability($comprador, 'margem_avulsa');
-                    if (is_array($margem) && isset($margem['tipo'], $margem['valor'])) {
+                    $margem = app(\App\Services\Entitlements\EntitlementService::class)->margemAvulsa($comprador);
+                    if ($margem !== null) {
                         $this->acordosMemo[$id] = [
                             'modo_consultas' => 'custo_mais',
-                            'margem' => ['tipo' => (string) $margem['tipo'], 'valor' => (float) $margem['valor']],
+                            'margem' => $margem,
                             'origem' => \App\Support\Consultas\AcordoComercial::ORIGEM_TIER,
                         ];
                     }
@@ -802,8 +802,9 @@ class CatalogoFontesAvulsas
 
                 // O piso de fonte sensível continua valendo na margem fixa (decisão de 2026-09-10);
                 // no plano percentual (Comercial) a fonte sai a custo + %, como o antigo "ao custo".
+                // Nunca abaixo do custo (custo pode ter mais de 2 casas).
                 return $m['tipo'] === 'pct'
-                    ? round($valor, 2)
+                    ? round(max($valor, $custo), 2)
                     : \App\Support\Consultas\AcordoComercial::piso($chave, $valor, $userId);
             }
         }

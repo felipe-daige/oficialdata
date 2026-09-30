@@ -83,3 +83,55 @@ test('id de comprador sem linha não quebra a precificação', function () {
 
     expect($preco)->toBeGreaterThan(0.0);
 });
+
+test('🔴 trial não compra a custo + %: a margem avulsa lê o plano CONTRATADO', function () {
+    (new \Database\Seeders\SubscriptionPlanSeeder)->run();
+    $sensivel = array_key_first((array) config('advocacia.fontes_sensiveis'));
+    $user = \App\Models\User::factory()->create(['credits' => 0]);
+    app(\App\Services\SaldoService::class)->grantTrial($user, config('trial.saldo_reais'), now()->addDays(30));
+    $user->refresh();
+    expect($user->hasActiveTrial())->toBeTrue();
+
+    $antesComum = (new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe('sintegra', [], $user->id);
+    $antesSensivel = (new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe($sensivel, [], $user->id);
+
+    $planoTrial = \App\Models\SubscriptionPlan::where('codigo', config('trial.plano_codigo', 'enterprise'))->firstOrFail();
+    $planoTrial->update(['capabilities' => array_merge((array) $planoTrial->capabilities, ['margem_avulsa' => ['tipo' => 'pct', 'valor' => 5]])]);
+
+    $catalogo = new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class));
+    expect($catalogo->precoDe('sintegra', [], $user->id))->toBe($antesComum)->not->toBe(0.25)
+        ->and($catalogo->precoDe($sensivel, [], $user->id))->toBe($antesSensivel)->toBeGreaterThanOrEqual(1.0);
+});
+
+test('margemAvulsa() só aceita forma válida', function () {
+    $svc = app(\App\Services\Entitlements\EntitlementService::class);
+
+    $user = planoComMargemAvulsa(['tipo' => 'x', 'valor' => 5]);
+    expect($svc->margemAvulsa($user))->toBeNull();
+
+    $user = planoComMargemAvulsa(['tipo' => 'pct', 'valor' => -1]);
+    expect($svc->margemAvulsa($user))->toBeNull();
+
+    $user = planoComMargemAvulsa(['tipo' => 'fixo', 'valor' => 'abc']);
+    expect($svc->margemAvulsa($user))->toBeNull();
+
+    $user = planoComMargemAvulsa(['tipo' => 'fixo', 'valor' => '0.20']);
+    expect($svc->margemAvulsa($user))->toBe(['tipo' => 'fixo', 'valor' => 0.2]);
+});
+
+test('margem malformada no plano não altera o preço', function () {
+    $semMargem = usuarioNoPlano('essencial');
+    $antes = app(CatalogoFontesAvulsas::class)->precoDe('sintegra', [], $semMargem->id);
+    $user = planoComMargemAvulsa(['tipo' => 'x', 'valor' => 5]);
+
+    expect((new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe('sintegra', [], $user->id))->toBe($antes);
+});
+
+test('margem percentual nunca vende abaixo do custo com custo de 4 casas', function () {
+    config()->set('advocacia.custo_provedor.sintegra', 0.2449);
+    $user = planoComMargemAvulsa(['tipo' => 'pct', 'valor' => 5]);
+
+    $preco = app(CatalogoFontesAvulsas::class)->precoDe('sintegra', [], $user->id);
+
+    expect($preco)->toBe(0.26)->toBeGreaterThanOrEqual(0.2449);
+});
