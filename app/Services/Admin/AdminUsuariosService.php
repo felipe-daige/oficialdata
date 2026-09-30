@@ -211,6 +211,7 @@ class AdminUsuariosService
                 'trial_status' => $trialAtivo ? 'Trial ativo' : ($trialExpirado ? 'Trial expirado' : ($usuario->trial_used ? 'Trial usado' : 'Sem trial')),
                 'trial_expira_em' => $trialExpiraEm,
                 'trial_dias_restantes' => $trialAtivo && $trialExpiraEm ? now()->diffInDays($trialExpiraEm, false) : null,
+                'bonus_status' => $this->bonusStatus($usuario),
             ],
             'financeiro' => [
                 'total_pago' => (float) DB::table('mercado_pago_payments')
@@ -316,5 +317,20 @@ class AdminUsuariosService
         ksort($resultado);
 
         return $resultado;
+    }
+
+    /** Status do bônus de qualificação da conta, para a ficha do usuário. */
+    private function bonusStatus(User $usuario): string
+    {
+        $q = app(\App\Services\Comercial\BonusQualificacaoService::class)->daConta($usuario->accountOwner());
+
+        return match ($q?->status) {
+            null => 'Sem bônus',
+            'respondido' => 'Em análise',
+            'reuniao' => 'Reunião',
+            'whatsapp' => 'WhatsApp',
+            'concluido' => 'Concluído (+'.\App\Support\Dinheiro::brl((float) $q->valor_atendimento).')',
+            default => 'Negado',
+        };
     }
 }

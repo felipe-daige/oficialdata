@@ -1238,6 +1238,15 @@ Route::middleware([
             Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminAcordosController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
         });
 
+    // Painel admin — fila do bônus de qualificação (docs/produtos/bonus-qualificacao.md).
+    // Escrita só pelo BonusQualificacaoService.
+    Route::prefix('app/admin/qualificacoes')->name('app.admin.qualificacoes.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            Route::get('/', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'index'])->name('index');
+            Route::post('/{qualificacao}/triar', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'triar'])->name('triar')->where('qualificacao', '[0-9]+');
+            Route::post('/{qualificacao}/concluir', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'concluir'])->name('concluir')->where('qualificacao', '[0-9]+');
+        });
+
     // Painel admin — CRUD dos kits da consulta avulsa por fontes (consulta_kits, vertical advocacia)
     Route::prefix('app/admin/kits')->name('app.admin.kits.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {

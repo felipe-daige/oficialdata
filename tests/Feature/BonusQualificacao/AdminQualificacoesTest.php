@@ -1,0 +1,83 @@
+<?php
+
+use App\Models\TrialQualificacao;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Comercial\BonusQualificacaoService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Notification::fake();
+    $this->admin = User::factory()->create(['is_admin' => true]);
+    $this->dono = User::factory()->create(['credits' => 0, 'email_verified_at' => now(), 'telefone' => '67999990000']);
+    app(AccountService::class)->ensureForOwner($this->dono);
+    $this->q = app(BonusQualificacaoService::class)->enviar($this->dono, [
+        'ferramenta_atual' => 'jusfy', 'gasto_mensal' => '100_500', 'tamanho_operacao' => '11_50',
+        'usuarios' => '2_5', 'consultas_prioritarias' => ['processos'], 'decisor' => 'eu',
+        'prazo_decisao' => 'este_mes', 'como_conheceu' => 'indicacao',
+        'resolver_agora' => 'Monitorar 40 processos.', 'disponibilidade' => ['ter_tarde'],
+    ]);
+});
+
+it('lista pendentes com respostas, disponibilidade e whatsapp', function () {
+    $this->actingAs($this->admin)->get('/app/admin/qualificacoes')->assertOk()
+        ->assertSee('Monitorar 40 processos.')
+        ->assertSee('Jusfy')
+        ->assertSee('Ter tarde')
+        ->assertSee('wa.me/5567999990000', false);
+});
+
+it('mostra outros cadastros com o mesmo telefone', function () {
+    User::factory()->create(['telefone' => '67999990000', 'email' => 'gemeo@x.com']);
+
+    $this->actingAs($this->admin)->get('/app/admin/qualificacoes')->assertOk()
+        ->assertSee('gemeo@x.com');
+});
+
+it('não mostra duplicado quando o usuário não tem telefone, CPF nem documento', function () {
+    // `telefone` é NOT NULL: o "sem telefone" real é string vazia.
+    $this->dono->forceFill(['telefone' => '', 'cpf' => null, 'cnpj' => null])->save();
+    User::factory()->create(['email' => 'qualquer@x.com', 'telefone' => '']);
+
+    $this->actingAs($this->admin)->get('/app/admin/qualificacoes')->assertOk()
+        ->assertDontSee('qualquer@x.com');
+});
+
+it('não-admin não entra', function () {
+    $this->actingAs($this->dono)->get('/app/admin/qualificacoes')->assertForbidden();
+    $this->actingAs($this->dono)->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 40])->assertForbidden();
+});
+
+it('tria e conclui com o valor informado', function () {
+    $this->actingAs($this->admin)
+        ->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'reuniao', 'observacao' => 'Ter 15h'])
+        ->assertRedirect();
+    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '30'])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($this->q->fresh()->status)->toBe(TrialQualificacao::CONCLUIDO)
+        ->and($this->dono->fresh()->credits)->toBe(40.0);
+});
+
+it('recusa valor não numérico ou acima do teto', function () {
+    $this->actingAs($this->admin)->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'whatsapp']);
+
+    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 'quarenta'])->assertSessionHasErrors('valor');
+    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '41'])->assertSessionHasErrors('valor');
+
+    expect($this->dono->fresh()->credits)->toBe(10.0);
+});
+
+it('recusa transição inválida sem quebrar a tela', function () {
+    $this->actingAs($this->admin)
+        ->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '40'])
+        ->assertSessionHasErrors('bonus');
+});
+
+it('ficha do usuário mostra o status do bônus', function () {
+    $this->actingAs($this->admin)->get('/app/admin/usuarios/'.$this->dono->id)->assertOk()
+        ->assertSee('Bônus')->assertSee('Em análise');
+});
