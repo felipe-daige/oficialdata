@@ -322,10 +322,59 @@ return new class extends Migration
             // Fila da varredura.
             $table->index(['status', 'proxima_varredura_em']);
         });
+
+        // Monitoramento por OAB (F3) — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md
+        Schema::create('oabs_monitoradas', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->string('numero', 10);
+            $table->string('uf', 2);
+            $table->string('titular_nome')->nullable();
+            $table->jsonb('estados')->nullable();
+            $table->jsonb('estados_sugeridos')->nullable();
+            $table->string('status', 20)->default('ativa');
+            $table->timestamp('backfill_concluido_em')->nullable();
+            $table->timestamp('ultima_varredura_em')->nullable();
+            $table->timestamp('carteira_buscada_em')->nullable();
+            $table->timestamps();
+            $table->unique(['user_id', 'numero', 'uf']);
+        });
+
+        Schema::create('oab_processos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('oab_monitorada_id')->constrained('oabs_monitoradas')->onDelete('cascade');
+            $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
+            $table->string('origem', 10); // djen | tribunal | ambos
+            $table->timestamp('primeira_vez_em')->nullable();
+            $table->timestamps();
+            $table->unique(['oab_monitorada_id', 'processo_id']);
+        });
+
+        Schema::create('djen_comunicacoes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('oab_monitorada_id')->constrained('oabs_monitoradas')->onDelete('cascade');
+            $table->foreignId('processo_id')->nullable()->constrained('processos')->onDelete('set null');
+            $table->unsignedBigInteger('djen_id');
+            $table->date('data_disponibilizacao');
+            $table->string('sigla_tribunal', 20)->nullable();
+            $table->string('tipo', 60)->nullable();
+            $table->string('orgao')->nullable();
+            $table->text('texto')->nullable();
+            $table->string('link', 1000)->nullable();
+            $table->string('status', 2)->default('P');
+            $table->timestamp('cancelada_em')->nullable();
+            $table->string('motivo_cancelamento', 500)->nullable();
+            $table->timestamps();
+            $table->unique(['oab_monitorada_id', 'djen_id']);
+            $table->index(['oab_monitorada_id', 'data_disponibilizacao']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('djen_comunicacoes');
+        Schema::dropIfExists('oab_processos');
+        Schema::dropIfExists('oabs_monitoradas');
         Schema::dropIfExists('vigilancias_parte');
         Schema::dropIfExists('movimentacao_rotulos');
         Schema::dropIfExists('processo_alteracoes');

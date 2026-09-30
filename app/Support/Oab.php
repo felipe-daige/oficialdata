@@ -57,6 +57,12 @@ final class Oab
         return $this->numero.$this->uf;
     }
 
+    /** DJEN: UF + número, sem zeros — `SP117177` é superconjunto de `117177` (medido 2026-09-29). */
+    public function paraDjen(): string
+    {
+        return $this->uf.$this->numero;
+    }
+
     public function paraEproc(): string
     {
         return $this->uf.str_pad($this->numero, 6, '0', STR_PAD_LEFT);
