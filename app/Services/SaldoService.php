@@ -221,7 +221,7 @@ class SaldoService
 
             // Teto é o que foi concedido: estorno repõe promoção gasta, nunca cria promoção nova.
             // Trial vencido não repõe — `expireTrialBalance` já tirou esse dinheiro do caixa.
-            if (TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO && $this->trialAtivo($freshUser)) {
+            if (TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO && $this->promocionalVigente($freshUser)) {
                 $espaco = round((float) $freshUser->trial_credits_granted - (float) $freshUser->trial_credits_remaining, 2);
                 $freshUser->trial_credits_remaining = round(
                     (float) $freshUser->trial_credits_remaining + min($amount, max(0.0, $espaco)),
@@ -254,6 +254,13 @@ class SaldoService
         return (bool) $user->trial_used
             && $user->trial_expires_at
             && now()->lt($user->trial_expires_at);
+    }
+
+    /** O balde promocional ainda vale: trial antigo ativo OU bônus de qualificação não vencido. */
+    private function promocionalVigente(User $user): bool
+    {
+        return $this->trialAtivo($user)
+            || ($user->bonus_expira_em !== null && now()->lt($user->bonus_expira_em));
     }
 
     /**
@@ -322,6 +329,52 @@ class SaldoService
         });
     }
 
+    /**
+     * Bônus de qualificação (docs/produtos/bonus-qualificacao.md): saldo promocional com relógio
+     * PRÓPRIO. Usa o balde `trial_credits_*` — consumido antes do pago, devolvido no estorno,
+     * expirado pelo `trial:expirar-saldo` — mas nunca toca `trial_used`/`trial_expires_at`: esses
+     * ligam o Corporativo via `User::hasActiveTrial()`, e o bônus é só dinheiro.
+     *
+     * Cada concessão empurra a validade do balde inteiro para agora + `validade_dias`.
+     */
+    public function concederBonusQualificacao(User $user, float $valor, string $descricao, ?Model $source = null): float
+    {
+        $valor = round($valor, 2);
+
+        if ($valor <= 0) {
+            return 0.0;
+        }
+
+        $validade = now()->addDays((int) config('bonus_qualificacao.validade_dias'));
+
+        DB::transaction(function () use ($user, $valor, $descricao, $source, $validade) {
+            $fresh = User::lockForUpdate()->findOrFail($user->id);
+
+            $fresh->credits = round($fresh->credits + $valor, 2);
+            $fresh->trial_credits_granted = round((float) $fresh->trial_credits_granted + $valor, 2);
+            $fresh->trial_credits_remaining = round((float) $fresh->trial_credits_remaining + $valor, 2);
+            if ($fresh->bonus_expira_em === null || $fresh->bonus_expira_em->lt($validade)) {
+                $fresh->bonus_expira_em = $validade;
+            }
+            $fresh->save();
+
+            $user->forceFill($fresh->only([
+                'credits', 'trial_credits_granted', 'trial_credits_remaining', 'bonus_expira_em',
+            ]));
+
+            $this->logTransaction(
+                $user,
+                $valor,
+                (float) $fresh->credits,
+                'bonus_qualificacao',
+                sprintf('%s: R$ %s de saldo grátis válido até %s.', $descricao, number_format($valor, 2, ',', '.'), $validade->format('d/m/Y')),
+                $source
+            );
+        });
+
+        return $valor;
+    }
+
     public function expireTrialBalance(User $user): float
     {
         return DB::transaction(function () use ($user) {
@@ -331,7 +384,11 @@ class SaldoService
                 return 0.0;
             }
 
-            if (! $freshUser->trial_expires_at || now()->lt($freshUser->trial_expires_at)) {
+            // Dois relógios para o MESMO balde: o do trial antigo e o do bônus de qualificação.
+            $trialVencido = $freshUser->trial_expires_at !== null && now()->gte($freshUser->trial_expires_at);
+            $bonusVencido = $freshUser->bonus_expira_em !== null && now()->gte($freshUser->bonus_expira_em);
+
+            if (! $trialVencido && ! $bonusVencido) {
                 return 0.0;
             }
 
@@ -357,8 +414,10 @@ class SaldoService
                 $user,
                 -$amount,
                 (float) $freshUser->credits,
-                'trial_expiration',
-                'Expiração automática do saldo promocional restante do trial.',
+                $trialVencido ? 'trial_expiration' : 'bonus_expiracao',
+                $trialVencido
+                    ? 'Expiração automática do saldo promocional restante do trial.'
+                    : 'Expiração automática do bônus de saldo grátis.',
                 null
             );
 
