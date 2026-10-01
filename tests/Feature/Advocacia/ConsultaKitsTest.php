@@ -33,14 +33,14 @@ it('kit casa a selecao exata mas nao desconta fonte elegivel ao preco fixo do pl
     // kit reflete a soma do que ele já paga avulso (decisão de produto, não bug).
     $comKit = $catalogo->precificar(['certidao_trf', 'certidao_stj'], $uid); // ordem nao importa
     expect($comKit['kit']['nome'])->toBe('Kit Contencioso')
-        ->and($comKit['precos'])->toBe(['certidao_trf' => 1.50, 'certidao_stj' => 1.50])
-        ->and($comKit['total'])->toBe(3.00)
-        ->and($comKit['bruto'])->toBe(3.00)
+        ->and($comKit['precos'])->toBe(['certidao_trf' => 1.00, 'certidao_stj' => 1.00])
+        ->and($comKit['total'])->toBe(2.00)
+        ->and($comKit['bruto'])->toBe(2.00)
         ->and($comKit['desconto_reais'])->toBe(0.00);
 
     $ajustada = $catalogo->precificar(['certidao_stj', 'certidao_trf', 'cndt'], $uid);
     expect($ajustada['kit'])->toBeNull()
-        ->and($ajustada['total'])->toBe(4.00);
+        ->and($ajustada['total'])->toBe(3.00);
 
     // Kit inativo nunca precifica. Instância nova: o catálogo memoiza os kits ativos por
     // request (produção), então mutar o BD exige um catálogo fresco.
@@ -63,8 +63,8 @@ it('vitrine mostra o preco do PROPRIO kit, nao o de outro kit visivel com o mesm
     $uid = User::factory()->create()->id;
 
     $kits = collect(app(CatalogoFontesAvulsas::class)->kits($uid))->keyBy('slug');
-    // Card cheio mostra o preco cheio (3.00, stj+trf a R$1,50 cada); o do parceiro, o fixo (1.50).
-    expect($kits['lic-cheia']['preco_total'])->toBe(3.00)
+    // Card cheio mostra o preco cheio (2.00, stj+trf a R$1,00 cada); o do parceiro, o fixo (1.50).
+    expect($kits['lic-cheia']['preco_total'])->toBe(2.00)
         ->and($kits['lic-parceiro']['preco_total'])->toBe(1.50);
 });
 
@@ -83,8 +83,8 @@ it('kit por PRECO FIXO nao rateia quando 100% da selecao e elegivel ao preco fix
     $p = $catalogo->precificar(['certidao_stj', 'certidao_trf'], $uid);
     expect($p['kit']['nome'])->toBe('Kit Fixo')
         ->and($p['kit']['preco_fixo'])->toBe(3.00)
-        ->and($p['total'])->toBe(3.00)
-        ->and($p['precos'])->toBe(['certidao_stj' => 1.50, 'certidao_trf' => 1.50]);
+        ->and($p['total'])->toBe(2.00)
+        ->and($p['precos'])->toBe(['certidao_stj' => 1.00, 'certidao_trf' => 1.00]);
 });
 
 it('rateio do preco fixo fecha EXATO nas bordas: fonte NAO elegivel, e fonte elegivel bypassa o rateio', function () {
@@ -92,11 +92,11 @@ it('rateio do preco fixo fecha EXATO nas bordas: fonte NAO elegivel, e fonte ele
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     // certidao_stj é elegível ao preço fixo do plano (2026-08-22): o fixo do kit não rateia nela,
-    // o preço fica no unitário do plano (R$ 1,50), não no R$ 0,90 configurado no kit.
+    // o preço fica no unitário do plano (R$ 1,00), não no R$ 0,90 configurado no kit.
     ConsultaKit::create(['nome' => 'K1', 'slug' => 'k1', 'fontes' => ['certidao_stj'],
         'desconto_percentual' => 0, 'preco_fixo' => 0.90, 'ativo' => true, 'ordem' => 1]);
     $p1 = $catalogo->precificar(['certidao_stj'], $uid);
-    expect($p1['precos'])->toBe(['certidao_stj' => 1.50]);
+    expect($p1['precos'])->toBe(['certidao_stj' => 1.00]);
 
     // `cadastro` é EXCEÇÃO ao preço fixo do plano (grátis, config('advocacia.preco_plano_excecoes'))
     // — aqui o rateio do kit continua valendo normal: base bruta ZERO com fixo > 0 → divide igual,
@@ -107,12 +107,12 @@ it('rateio do preco fixo fecha EXATO nas bordas: fonte NAO elegivel, e fonte ele
     expect(array_sum($p2['precos']))->toBe(0.50);
 
     // 3 fontes elegíveis: o fixo do kit (R$ 1,00) não rateia — cada uma fica no próprio unitário
-    // do plano (stj/trf R$ 1,50, cndt R$ 1,00), somando R$ 4,00, não o R$ 1,00 configurado no kit.
+    // do plano (stj/trf/cndt R$ 1,00 cada), somando R$ 3,00, não o R$ 1,00 configurado no kit.
     ConsultaKit::create(['nome' => 'K3', 'slug' => 'k3',
         'fontes' => ['certidao_stj', 'certidao_trf', 'cndt'],
         'desconto_percentual' => 0, 'preco_fixo' => 1.00, 'ativo' => true, 'ordem' => 3]);
     $p3 = app(CatalogoFontesAvulsas::class)->precificar(['certidao_stj', 'certidao_trf', 'cndt'], $uid);
-    expect($p3['total'])->toBe(4.00)
+    expect($p3['total'])->toBe(3.00)
         ->and(count($p3['precos']))->toBe(3);
 });
 
@@ -155,15 +155,15 @@ it('calcular-custo devolve kit; executar debita o total do plano (kit nao descon
 
     // certidao_stj/certidao_trf são elegíveis ao preço fixo por plano (2026-08-22): o kit CASA
     // (aparece em `kit`) mas o desconto de 10% não se aplica — total = soma dos unitários do
-    // plano do usuário (Free = R$ 1,50 cheio, escada das certidões de tribunal — 2026-09-18).
+    // plano do usuário (Free = R$ 1,00 cheio, preço único das certidões de tribunal desde 79bf6f6f — 2026-09-20).
     $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
         'fontes' => ['certidao_stj', 'certidao_trf'],
         'quantidade' => 2,
     ])->assertOk()->assertJson([
-        'preco_por_alvo_reais' => 3.00,
-        'preco_bruto_por_alvo_reais' => 3.00,
+        'preco_por_alvo_reais' => 2.00,
+        'preco_bruto_por_alvo_reais' => 2.00,
         'desconto_por_alvo_reais' => 0,
-        'custo_total_reais' => 6.00,
+        'custo_total_reais' => 4.00,
         'kit' => ['nome' => 'Kit Contencioso'],
     ]);
 
@@ -171,16 +171,16 @@ it('calcular-custo devolve kit; executar debita o total do plano (kit nao descon
         'participante_ids' => [$pid],
         'fontes' => ['certidao_stj', 'certidao_trf'],
         'tab_id' => 't-kit',
-    ])->assertOk()->assertJson(['valor_cobrado_reais' => 3.00]);
+    ])->assertOk()->assertJson(['valor_cobrado_reais' => 2.00]);
 
-    expect((float) $user->fresh()->credits)->toBe(7.00);
+    expect((float) $user->fresh()->credits)->toBe(8.00);
 
     // Estorno de falha devolve o unitario efetivamente cobrado — o do plano, sem desconto de kit.
     Bus::assertBatched(function ($batch) {
         $job = collect($batch->jobs)->first();
 
         return $job instanceof ProcessarConsultaJob
-            && $job->precosVenda === ['certidao_stj' => 1.50, 'certidao_trf' => 1.50];
+            && $job->precosVenda === ['certidao_stj' => 1.00, 'certidao_trf' => 1.00];
     });
 });
 
@@ -361,5 +361,5 @@ it('vitrine lista escada do contador primeiro e preco crescente dentro de cada b
 
     expect(array_column($kits, 'nome'))
         ->toBe(['Contador gratis', 'Contador caro', 'Advoc barato', 'Advoc caro'])
-        ->and(array_column($kits, 'preco_total'))->toBe([0.0, 5.0, 1.5, 4.0]);
+        ->and(array_column($kits, 'preco_total'))->toBe([0.0, 4.0, 1.0, 3.0]);
 });
