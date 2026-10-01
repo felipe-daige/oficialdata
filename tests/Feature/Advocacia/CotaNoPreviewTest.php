@@ -1,0 +1,99 @@
+<?php
+
+use App\Models\Account;
+use App\Models\ConsultaLote;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/**
+ * O preview de preço (`calcular-custo`) precisa aplicar a MESMA cota da franquia que o débito real
+ * (`executar`) aplica — fix #1, 2026-09-30.
+ *
+ * Antes desta correção, `calcularCustoFontes()` precificava o lote inteiro, cru, sem nunca chamar
+ * `ExecutarLoteAvulsoService::aplicarFranquia()`. Um assinante com cota sobrando e saldo R$ 0 via o
+ * resumo dizer "Saldo insuficiente" (`saldo_suficiente: false`) e o botão Executar travado, para um
+ * lote que — se ele clicasse mesmo assim pelo app, não fosse o próprio botão travado — sairia a
+ * R$ 0,00 no débito real, porque `executar()` SEMPRE aplicou a cota.
+ */
+beforeEach(function () {
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'token-de-teste');
+});
+
+function assinanteComCotaSemSaldo(int $consultasInclusas): array
+{
+    $user = usuarioNoPlano('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'consultas_inclusas_mes' => $consultasInclusas,
+    ])]);
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
+    $user = $user->fresh();
+
+    $pid = DB::table('participantes')->insertGetId([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id, 'documento' => '19131243000197', 'razao_social' => 'PART',
+        'uf' => 'SP', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    // Saldo R$ 0 de propósito — é o ponto do teste: a cota, não o saldo, tem que cobrir o lote.
+    expect((float) $user->credits)->toBe(0.0);
+
+    return [$user, $pid];
+}
+
+test('preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com saldo R$ 0', function () {
+    [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
+
+    $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['cnd_federal'],
+        'quantidade' => 1,
+        'tipos_pessoa' => ['PJ'],
+        'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
+    ])->assertOk();
+
+    expect((float) $preview->json('custo_total_reais'))->toBe(0.0)
+        ->and($preview->json('saldo_suficiente'))->toBeTrue()
+        ->and($preview->json('franquia_celulas_cobertas'))->toBe(1);
+});
+
+test('o preview casa com o débito real: cota cobrindo também não debita nada no executar', function () {
+    Bus::fake();
+    [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
+
+    $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['cnd_federal'],
+        'quantidade' => 1,
+        'tipos_pessoa' => ['PJ'],
+        'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
+    ])->assertOk();
+
+    $resp = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$pid],
+        'fontes' => ['cnd_federal'],
+        'tab_id' => 'tab-cota-preview',
+    ])->assertOk();
+
+    $lote = ConsultaLote::find($resp->json('consulta_lote_id'));
+
+    expect((float) $preview->json('custo_total_reais'))->toBe((float) $lote->creditos_cobrados)
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) $user->fresh()->credits)->toBe(0.0);
+});
+
+test('sem cota (plano sem a capability) o preview continua cobrando o preço cheio e bloqueia', function () {
+    [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 0);
+
+    $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['cnd_federal'],
+        'quantidade' => 1,
+        'tipos_pessoa' => ['PJ'],
+        'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
+    ])->assertOk();
+
+    expect((float) $preview->json('custo_total_reais'))->toBeGreaterThan(0.0)
+        ->and($preview->json('saldo_suficiente'))->toBeFalse()
+        ->and($preview->json('franquia_celulas_cobertas'))->toBe(0);
+});

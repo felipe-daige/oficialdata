@@ -1775,6 +1775,7 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        $celulasCobertasPelaFranquia = [];
         if ($contextos->isEmpty()) {
             // Sem contexto não há preço real de fonte de repasse — o número é piso de vitrine.
             $fontesPreview = $matriz->fontesAplicaveis();
@@ -1799,6 +1800,26 @@ class ConsultaController extends Controller
                 $alvo,
                 (string) ($validated['tab_id'] ?? ''),
             ));
+
+            // Cota do plano (fix #1, 2026-09-30): a MESMA leitura do débito
+            // (`ExecutarLoteAvulsoService::aplicarFranquia`, que só LÊ a cota via
+            // `FranquiaCota::alocar` — nada é reservado aqui). Sem isto a revisão cobrava o preço
+            // CHEIO enquanto o Executar debitava já com a cota aplicada: um assinante com cota
+            // sobrando e saldo R$ 0 via "saldo insuficiente" e o botão travado para um lote que, no
+            // débito real, custaria R$ 0.
+            //
+            // 🔴 A chave que `aplicarFranquia()` recebe aqui é o ÍNDICE da linha, não
+            // `Matriz::chaveDe($alvo)` (tipo:id): a mesma PESSOA pode aparecer em duas linhas (dois
+            // imóveis dela no mesmo lote — ver `PrecoPreviewIgualCobradoTest::soma por alvo`), e
+            // chavear pelo alvo colapsava a segunda linha na primeira, perdendo um imóvel inteiro
+            // da soma. Inofensivo pra cota: o LIMITE é por eixo (`FranquiaCota::alocar` soma
+            // `unidades` num pool só), a chave de alvo é só o rótulo que liga a célula de volta ao
+            // preço dela — qualquer rótulo único por linha serve igualmente bem.
+            ['precos_por_alvo' => $porAlvoCotado, 'cobertas' => $celulasCobertasPelaFranquia] = app(
+                \App\Services\Consultas\ExecutarLoteAvulsoService::class
+            )->aplicarFranquia($user, $porAlvo->all());
+            $porAlvo = collect($porAlvoCotado);
+
             $preco = $porAlvo->first();
             $custoTotal = round((float) $porAlvo->sum('total'), 2);
             $descontoTotal = round((float) $porAlvo->sum('desconto_reais'), 2);
@@ -1886,6 +1907,10 @@ class ConsultaController extends Controller
             // verdade, em vez de sumir e o usuário concluir que ela saiu do produto.
             'fontes_resumo' => $matriz->porFonte(),
             'alvos_sem_fonte' => count($matriz->alvosSemFonte()),
+            // Quantas células (alvo × fonte) a cota do plano cobre neste lote — já refletido no
+            // `custo_total_reais` acima. Sem consumidor na tela ainda (parte 3 renderiza); existe
+            // para o preview parar de mentir mais caro que o débito real (fix #1, 2026-09-30).
+            'franquia_celulas_cobertas' => count($celulasCobertasPelaFranquia),
             'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
             'saldo_suficiente' => $this->saldoService->hasEnough($user, $custoTotal),
             // Seleção sem custo passa pelo cap de gratuitas, não pelo saldo — devolvido aqui pra
