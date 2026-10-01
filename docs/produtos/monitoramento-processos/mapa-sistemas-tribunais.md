@@ -105,8 +105,8 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 | **STM** | `eproc1g.stm.jus.br/eproc_1g_prod` | construir |
 | **TJMMG** | `eproc.tjmmg.jus.br/eproc1g` | construir |
 | **TJMRS** 1g e 2g | `eproc1g/2g.tjmrs.jus.br/eproc` | construir |
-| TJSE | `405` — o endpoint quer **POST**, não `GET` | remedir com POST |
-| TJTO | `404` em `/eprocV2_prod_1grau`; sem rota nos hosts base | remedir |
+| TJSE | ~~`405` quer POST~~ — remedido 2026-10-01: o `405` é desafio do AWS WAF ao datacenter; pela residencial o `eproc1g` dá `302` fixo para `eproc1g-down.tjse.jus.br`, formulário com Turnstile, 1º grau positivo ([spec](eproc-expansao-2026-10.md#fase-1--resultado-2026-10-01)) | construir (só 1º grau) |
+| TJTO | busca pública virou `tjto@md_tjto_consulta_publica/listar` e exige login gov.br nos dois graus (2026-10-01, [spec](eproc-expansao-2026-10.md#fase-1--resultado-2026-10-01)); `processo_consulta_publica` dá `404` | fora da família anônima |
 | **TJMS** | ✅ **DESTRAVADO 2026-09-02** por proxy residencial: `200` de 42.133 b com `txtCpfCnpj`, `txtStrOAB`, `txtInfraCaptcha` | apontar fonte e medir acervo |
 | **TJAL** | `/eproc/` devolve `400` do SSO (`broker/eproc-tjal/login`). Não é WAF: **não há consulta pública** | fechado por login |
 | **TJRS** | só a `acao=processo_consulta_publica` dá `403` de 9 b (`cloudflare`), inclusive de Chromium com UA real; as outras `acao` dão `302` p/ Keycloak | busca pública por parte fechada |

@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-01
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjac, tjms, tjse, tjto, expansao, spec]
@@ -45,6 +45,11 @@ Sonda: `GET {url}/{app}/externo_controlador.php?acao=processo_consulta_publica`,
 | TJSE 1º | `https://eproc1g.tjse.jus.br` · `eproc` | ❌ 405 | ✅ 200 | idem | **Turnstile** + imagem |
 | TJSE 2º | `https://eproc2g.tjse.jus.br` · `eproc` | ❌ 405 | ✅ 200 | idem | **Turnstile** + imagem |
 | TJTO 1º | `https://eproc1.tjto.jus.br` · `eprocV2_prod_1grau` | ❌ **404 na ação** | ❌ 404 | — | — |
+
+🔴 **Corrigido pela Fase 1 (mesmo dia):** a coluna "captcha" acima leu menções JavaScript a
+`txtInfraCaptcha` como captcha de imagem. Dentro do `divInfraCaptcha`, **TJMS 1º e TJSE 1º/2º são
+só Turnstile**; TJAC 1º/2º e TJMS 2º são só imagem. E o `200` residencial de TJMS 2º e TJSE 1º/2º
+é um **`302` fixo para outro host** — ver [Fase 1 — resultado](#fase-1--resultado-2026-10-01).
 
 ⚠️ São formulários que RESPONDEM, não acervo medido. Nada aqui prova relação por CPF/CNPJ, trilha
 inteira, teto ou prazo — isso é a Fase 1 de cada tribunal.
@@ -106,6 +111,68 @@ depois da config, gate desligado):
 
 Cada chamada paga entra no `smokes.md` do provedor (ver Fase 2). Orçamento: até R$ 2,00 no total.
 
+### Fase 1 — resultado (2026-10-01)
+
+✅ **Concluída.** 23 captchas (12 imagem 2Captcha + 11 Turnstile CapSolver), **~R$ 0,29 estimados**
+de R$ 2,00 (estimativas configuradas, extrato não conciliado), gate ligado só na memória do processo
+de sonda, nada persistido nem cobrado. Ledger por tribunal: [TJAC](../../provedores/tjac-eproc/smokes.md) ·
+[TJMS](../../provedores/tjms-eproc/smokes.md) · [TJSE](../../provedores/tjse-eproc/smokes.md).
+Artefatos (HTML + `result.json` por chamada, scripts): `assets-privados/smokes/eproc-expansao-20261001/`.
+
+| destino | host REAL da consulta | saída | captcha | por número | por CNPJ | por OAB | teto declarado | ficha sem sessão |
+|---|---|---|---|---|---|---|---|---|
+| TJAC 1º | `eproc1g.tjac.jus.br/eproc` | **direta** | imagem | ✅ migrado `0001014-41.2021`, 111 eventos 1–111 | ✅ INSS 1.000 | ✅ `AC003793` 1.000 | **1.000** (texto na página) | ✅ abre |
+| TJAC 2º | `eproc2g.tjac.jus.br/eproc` | **direta** | imagem | ✅ `5001565-02.2026`, 3 eventos | ✅ BB 114 · INSS 1 (vai direto à ficha) | — | não atingido | — |
+| TJMS 1º | `eproc1g.tjms.jus.br/eproc` | **residencial** (dc `403` do ELB em todos os nós) | **Turnstile** | ✅ `5000016-30.2026`, 20 eventos | ✅ INSS 1.000 | ✅ `MS011972` 520 | **1.000** | ✅ abre |
+| TJMS 2º | **`eproc2g-download.tjms.jus.br`** (o `eproc2g` dá `302` fixo para lá) | **residencial** | imagem | ✅ `5000257-22.2026`, 3 eventos | vazio INSS e BB | ✅ `MS005738` 1 | não atingido | — |
+| TJSE 1º | **`eproc1g-down.tjse.jus.br`** (`302` fixo) | **residencial** (dc `405` = AWS WAF challenge) | **Turnstile** | ✅ `0000082-25.2026` (turma recursal), 33 eventos | ✅ INSS 631 | ✅ `SE008398` 1.000 | **1.000** | ❌ devolve o formulário → `ficha_exige_sessao` |
+| TJSE 2º | **`eproc2g-down.tjse.jus.br`** (`302` fixo) | **residencial** | **Turnstile** | — | vazio INSS e BB | vazio `SE008398` | — | — |
+
+Nos três tribunais: **prazo declarado** (`Data inicial da contagem do prazo`) presente nas fichas,
+**documento público** (`controlador.php?acao=acessar_documento_publico`) abre sem sessão nem captcha,
+relação com colunas **autor/réu** casadas pelo rótulo, valor da causa lido, polos da ficha nomeados
+pela classe (`exequente`, `agravante`…) — o `FichaParser` leu tudo **sem mudança**. Trilha: sequência
+1→N completa na maioria; algumas fichas vêm `eventos_publicos_parciais` (lacuna na numeração, como
+no TJSC). Turnstile resolvido **sem proxy** e postado pela residencial foi aceito nos dois tribunais
+(não amarra ao IP). Imagem: 10 de 11 aceitos (1 "Código da imagem incorreto" → `retry`, como deve).
+
+🔴 **O que muda a Fase 2:**
+
+1. **`url` é o host FINAL, não o do DJEN.** Postar no `eproc2g.tjms`/`eproc1g.tjse`/`eproc2g.tjse` leva
+   o formulário do `-download`/`-down` de volta, sem mensagem de erro (`retry` "relação não
+   reconhecida"): o `302` troca de host e o `PHPSESSID` do captcha fica no outro. Medido 3/3 nos dois
+   sentidos. O permalink do DJEN e a `ficha_url` antiga apontam para o host de entrada — a
+   completação (`ficha_url` absoluta) precisa aceitar os dois.
+2. **TJSE 2º grau não existe no eproc** (para fins de produto): vazio para INSS, BB e uma OAB com
+   1.000+ processos no 1º grau; o DJEN de setembro tem 38 publicações de 2º grau do TJSE, **todas** do
+   sistema próprio (`www.tjse.jus.br`, números `0…`). Não implementar o 2º grau do TJSE.
+3. **TJMS 2º grau é acervo novo e pequeno** (sequencial `5000257` em 2026 — ~260 processos no
+   eproc). O vazio de INSS/BB é crível (número e OAB provam a busca), mas o 2º grau do TJMS segue
+   majoritariamente no e-SAJ — o roteamento por número (§decisão central) vale também ali.
+4. **TJSE 1º: `ficha_exige_sessao: true`** (ficha pelo `hash`, fora da sessão da busca, devolve o
+   formulário). TJAC e TJMS completam fichas de graça, como o TJMG.
+5. **Teto 1.000 medido e declarado** em TJAC 1º, TJMS 1º e TJSE 1º → `teto_relacao: 1000` nos três.
+   2º graus: não atingido, fica `null`.
+6. **Regra do dígito re-medida no DJEN (29/09–01/10, amostra de 500 por TJ):** TJMS eproc 354/354
+   `5…`, e-SAJ 65/65 `0…`; TJAC eproc 1º 313 `5…` + 11 `0…` (migrados, anos 2021–2025), eproc 2º 57/57
+   `5…`, e-SAJ 22 `0…` + 6 `1…`. TJSE eproc 1º tem 15 `0…` **nativos de 2026** (turmas recursais) —
+   irrelevante para roteamento, porque o TJSE não tem e-SAJ.
+7. 🔴 **`MigracaoDeSistema` NÃO reconhece a frase do TJAC.** O e-SAJ do `0001014-41.2021.8.01.0014`
+   (21/09/2026) escreve *"Migração de Sistema Eletrônico … passará a tramitar no sistema eproc da
+   Justiça Estadual do Acre"* — sem o "eletronicamente" que o padrão exige; `detectar()` devolve
+   `null` (testado com as movimentações reais). Padrão novo + teste com esse texto. TJMS: nenhum
+   processo `0…` no eproc da amostra — migração não observada; não presumir a frase.
+
+**TJTO — relatório.** A busca pública EXISTE e mudou de nome: `externo_controlador.php?acao=
+tjto@md_tjto_consulta_publica/listar` (item "Consulta Processo" do menu externo, nos dois graus,
+`eproc1.tjto.jus.br/eprocV2_prod_1grau` e `eproc2.tjto.jus.br/eprocV2_prod_2grau`). Mas ela redireciona
+para `…/paginaLogin`: *"bem-vindo à nova consulta pública. A partir de agora você será autenticado via
+Gov.Br"* (`idp.tjto.jus.br/connect/authorize?acr_values=idp:acesso.gov.br`). A ação clássica
+`processo_consulta_publica` está desligada (`404`); ações desconhecidas caem no SSO. O que segue
+anônimo é só o documento do permalink do DJEN (`consulta_publica_documento`). Números do TJTO no eproc
+começam com `0…`. **Não implementável pela família HTTP anônima** — exigiria sessão gov.br, como o
+eproc de certidões do TJSP/TJSC ([certidões gov.br/eproc](../../verticais/advocacia/certidoes-govbr-eproc.md)).
+
 ### Fase 2 — implementar (molde: TJSC)
 
 Por destino, a receita de [`eproc-direto.md`](eproc-direto.md#adicionar-outra-instalação):
@@ -142,7 +209,7 @@ o portal num processo com mais de 10 eventos, prazo extraído, e roteamento prov
 - [ ] Testes com HTML REAL capturado (fixtures em `tests/Fixtures/`), padrão `tests/Unit/Advocacia/EprocTjrjTest.php`.
 - [ ] Docs: `eproc-direto.md` (tabela "O que está no ar"), `mapa-sistemas-tribunais.md`, README da
   feature (log), `docs/backlog.md` (1 linha), provedores (3 arquivos cada).
-- [ ] Relatório do TJTO: onde está a busca pública, ou prova de que não existe.
+- [x] Relatório do TJTO: onde está a busca pública, ou prova de que não existe. (2026-10-01: existe, atrás de login gov.br — ver Fase 1.)
 
 ## Regras que já morderam (não negociáveis)
 
