@@ -109,6 +109,33 @@ test('🔴 a franquia de PROCESSOS avisa separadamente', function () {
     expect(alertasDe($user)->first()->descricao)->toContain('processos');
 });
 
+test('🔴 a franquia de CERTIDÕES avisa separadamente (minor, 2026-09-30)', function () {
+    // Terceiro eixo da escada 2026-10: `FranquiaNotifier::verificar` só percorria
+    // consultas/processos e nunca avisava quem esgotava a cota de certidões de tribunais.
+    $user = assinanteParaAlerta('essencial');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'certidoes_inclusas_mes' => 10,
+    ])]);
+    $user = $user->fresh();
+    $conta = $user->accountOwner()->ownedAccount->id;
+
+    foreach (range(1, 8) as $i) { // 80% de 10
+        \App\Models\FranquiaConsumoRegistro::create([
+            'account_id' => $conta, 'eixo' => 'certidoes', 'unidades' => 1,
+            'fonte_chave' => 'certidao_stj', 'alvo_chave' => "participante:{$i}",
+            'consulta_lote_id' => null, 'created_at' => now(),
+        ]);
+    }
+
+    app(FranquiaNotifier::class)->verificar($user);
+
+    expect(alertasDe($user)->first()->descricao)
+        ->toContain('certidões de tribunais')
+        ->toContain('8')
+        ->toContain('2'); // restantes
+});
+
 test('não repete o aviso no mesmo ciclo', function () {
     // Sem o marcador, cada consulta de um lote geraria um alerta e o usuário passaria a ignorar
     // todos — é a razão de o `SaldoBaixoNotifier` ter o mesmo guard.

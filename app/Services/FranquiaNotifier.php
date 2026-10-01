@@ -33,7 +33,7 @@ class FranquiaNotifier
     {
         $franquia = FranquiaConsumo::paraUsuario($user->id);
 
-        foreach (['consultas', 'processos'] as $eixo) {
+        foreach (['consultas', 'certidoes', 'processos'] as $eixo) {
             $this->avisarEixo($user, $eixo, $franquia[$eixo], $franquia['renova_em']);
         }
     }
@@ -65,7 +65,11 @@ class FranquiaNotifier
         Cache::put($chave, true, $renova ? $renova->copy()->addDay() : now()->addDays(30));
 
         $restante = max(0, $dados['limite'] - $dados['usado']);
-        $nome = $eixo === 'consultas' ? 'consultas' : 'processos monitorados';
+        $nome = match ($eixo) {
+            'consultas' => 'consultas',
+            'certidoes' => 'certidões de tribunais',
+            default => 'processos monitorados',
+        };
 
         app(AlertaCentralService::class)->registrarAlertaMonitoramento([
             'user_id' => $user->id,
@@ -101,13 +105,17 @@ class FranquiaNotifier
         if ($dados['pct'] >= 100) {
             // Dizer o que acontece AGORA importa mais que o número: ninguém é bloqueado, e o
             // excedente sai pelo preço de custo — que segue abaixo de qualquer outro plano.
-            return $eixo === 'consultas'
-                ? "Você usou as {$limite} consultas inclusas deste ciclo. As próximas continuam disponíveis e passam a ser cobradas pelo preço de custo, sem bloqueio.{$quando}"
-                : "Você atingiu os {$limite} processos monitorados inclusos. Os próximos continuam sendo monitorados e passam a ser cobrados pelo preço de custo.{$quando}";
+            return match ($eixo) {
+                'consultas' => "Você usou as {$limite} consultas inclusas deste ciclo. As próximas continuam disponíveis e passam a ser cobradas pelo preço de custo, sem bloqueio.{$quando}",
+                'certidoes' => "Você usou as {$limite} certidões de tribunais inclusas deste ciclo. As próximas continuam disponíveis e passam a ser cobradas pelo preço de custo, sem bloqueio.{$quando}",
+                default => "Você atingiu os {$limite} processos monitorados inclusos. Os próximos continuam sendo monitorados e passam a ser cobrados pelo preço de custo.{$quando}",
+            };
         }
 
-        return $eixo === 'consultas'
-            ? "Você já usou {$usado} das {$limite} consultas inclusas deste ciclo — restam {$restante}.{$quando}"
-            : "Você monitora {$usado} dos {$limite} processos inclusos — restam {$restante}.{$quando}";
+        return match ($eixo) {
+            'consultas' => "Você já usou {$usado} das {$limite} consultas inclusas deste ciclo — restam {$restante}.{$quando}",
+            'certidoes' => "Você já usou {$usado} das {$limite} certidões de tribunais inclusas deste ciclo — restam {$restante}.{$quando}",
+            default => "Você monitora {$usado} dos {$limite} processos inclusos — restam {$restante}.{$quando}",
+        };
     }
 }
