@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-10-01
 owner: Claude
 tags: [ceat, trt, pje, certidao, caminho-direto]
 ---
@@ -191,7 +191,7 @@ mesmo contrato, só barra o nosso IPv4.
 - [ ] PF: a vendida só aceita PJ (gate de env); a direta já aceita PF.
 - [x] Física: `ceat_trt_direta` no ar em 18 TRTs (1, 2, 3, 15 + os 12 cuja CEAT oficial é o app do PJe ou que são 100% PJe).
 - [x] Física nos TRTs 7 e 18 pela rota de navegador `rpa-ceat` (2026-09-29).
-- [ ] TRT5: provado (negativa + positiva), mas o voucher da AWS caiu para 1 em 5–7 na manhã de 2026-09-29 (~8 min por certidão, acima do prazo da consulta) — fora da lista, na revenda. Religar quando a taxa voltar (`CEAT_RPA_TRTS=5,7,18`); medir pelo log `ceat: voucher da AWS aplicado` do nó.
+- [ ] TRT5: provado (negativa + positiva), mas o voucher da AWS caiu para 1 em 5–7 na manhã de 2026-09-29 (~8 min por certidão, acima do prazo da consulta) — fora da lista, na revenda. Religar quando a taxa voltar (`CEAT_RPA_TRTS=5,7,18`); medir pelo log `ceat: voucher da AWS aplicado` do nó. **Remedido 2026-10-01 15h20:** segue ruim. 1 de 2 emissões saiu (89 s, 2 vouchers); a outra desistiu depois de 328 s e 10 vouchers, com troca de IP. Continua fora.
 - [ ] TRT11: negativa provada (pelo ISP); positiva NÃO sai — toda pesquisa com processo estoura o `504` da borda e a origem não guarda. Reverificar de tempos em tempos; enquanto isso, revenda.
 - [ ] 8 (origem em 500) e 22 (fora do ar) dependem do tribunal.
 
