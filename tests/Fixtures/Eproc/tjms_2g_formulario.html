@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon_trf4.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_consulta_publica" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Consulta Processual - Busca de Processo ::</title>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-bs4.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-bs4-contrast.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-global.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-infra.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-infra-contrast.css?9.21.0-3.0.2'><link href="infra_js/multiple-select/multiple-select.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+<style>
+
+
+    
+	p {color: rgb(255,0,0);font-size:12px;}
+
+</style>
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = false;</script>				<script charset="utf-8" src="js/dist/runtime.29e3254c61c00a76ae7c.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.6de9604309b36f2bf3c8.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.6c559d6b971e8f7f2d21.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.ebfb557ba41b5aa77af4.js"></script><script charset="utf-8" src="js/dist/main.8071dc3cf61b35971030.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.21.0-3.0.2"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.21.0-3.0.2"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.21.0-3.0.2"></script><script>
+
+
+function OnSubmitForm() {
+  return validarConsulta();
+}
+
+function validarConsulta(){
+
+  if (infraTrim(document.getElementById('txtNumChave').value)!='') {
+  	if (infraTrim(document.getElementById('txtNumProcesso').value)=='') {
+  		alert('Número do processo não informado.');
+		  document.getElementById('txtNumProcesso').focus();
+          infraOcultarAviso();
+		  return false;
+  	}
+  }
+
+	if (document.getElementById('rdoPessoaJuridica').checked){
+		document.getElementById('rdoPessoaJuridica').checked = true;
+	  if (infraTrim(document.getElementById('txtCpfCnpj').value)!='') {
+	  	if(!infraValidarCnpj(document.getElementById('txtCpfCnpj').value)){
+	  		alert('CNPJ inválido.');
+			  document.getElementById('txtCpfCnpj').focus();
+              infraOcultarAviso();
+			  return false;
+	  	}
+	  }
+	}else{
+
+	  document.getElementById('rdoPessoaFisica').checked = true;
+	  if (infraTrim(document.getElementById('txtCpfCnpj').value)!='') {
+	  	if(!infraValidarCpf(document.getElementById('txtCpfCnpj').value)){
+	  		alert('CPF inválido.');
+			  document.getElementById('txtCpfCnpj').focus();
+              infraOcultarAviso();
+			  return false;
+	  	}
+	  }
+	}
+
+  if (infraTrim(document.getElementById('txtStrOAB').value)!='') {
+  	if(!infraValidarOAB(document.getElementById('txtStrOAB'))){
+		  document.getElementById('txtStrOAB').focus();
+          infraOcultarAviso();
+		  return false;
+  	}
+  }
+
+	var nomes = document.getElementById('txtStrParte').value
+	if (nomes != ''){
+		var parteNome = nomes.replace(/[^a-zA-Z0-9\s]/ig, '').replace(/\s{2,}/g, ' ').split(' '); // P114050 - bum pierry
+		if (parteNome.length < 2){
+			alert ('Informe um nome para consulta com pelo menos duas partículas.');
+			document.getElementById('txtStrParte').focus();
+            infraOcultarAviso();
+            return false;
+        }else{
+			for (i=0;i< parteNome.length;i++){
+				if(parteNome[i].length < 2 && parteNome.length <= 1){
+					alert ('As partículas do nome devem possuir mais de um caracter.');
+					document.getElementById('txtStrParte').focus();
+                    infraOcultarAviso();
+					return false;
+				}
+			}
+		}
+	}
+
+	return true;
+}
+
+
+function inicializar(){
+
+	document.getElementById('txtNumProcesso').focus();
+
+	document.getElementById('rdoPessoaFisica').checked = true;
+
+    infraEfeitoImagens();
+    infraEfeitoTabelas(true); //true indica que se tabela tiver checkboxes elas serão selecionáveis clicando na linha
+}
+
+function trocarCpfCnpj(){
+
+	if (document.getElementById('rdoPessoaFisica').checked == true){
+        document.getElementById('cpf').style.display = "block";
+        document.getElementById('cnpj').style.display = "none";
+        if (document.getElementById('txtCpfCnpj').maxLength !== 14) {
+            document.getElementById('txtCpfCnpj').maxLength = 14;
+            document.getElementById('txtCpfCnpj').value = "";
+        }
+        
+	}else{
+	  if (document.getElementById('rdoPessoaJuridica').checked == true){
+          document.getElementById('cpf').style.display = "none";
+          document.getElementById('cnpj').style.display = "block";
+          if (document.getElementById('txtCpfCnpj').maxLength !== 18) {
+              document.getElementById('txtCpfCnpj').maxLength = 18;
+              document.getElementById('txtCpfCnpj').value = "";
+          }
+	  }
+	}
+}
+
+function mascaraCpfCnpj(objInput, objEvento) {
+  if (document.getElementById('rdoPessoaFisica').checked == true) {
+    return infraMascaraCpf(objInput, objEvento);
+  } else {
+    return infraMascaraCnpj(objInput, objEvento);
+  }
+}
+
+</script>
+</head>
+<body onload="infraProcessarResize(); infraProcessarMouseDown(); inicializar();" class="bootstrap-styles instancia-2g" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_consulta_publica"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_consulta_publica" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='https://www.tjms.jus.br' title='https://www.tjms.jus.br'>
+						<span class='pr-3 d-none text-white d-sm-block'>Tribunal de Justiça de Mato Grosso do Sul</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>TJMS</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-17"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-2"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-2">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-3"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_representante_legal_pj_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-12"
+           aria-label="Cadastrar Representante Legal de PJ"
+         >
+            <span class="menu-item-text">Cadastrar Representante Legal de PJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-4"
+           aria-label="Consulta Autenticidade"
+         >
+            <span class="menu-item-text">Consulta Autenticidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-4">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_processo_advogados"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-18"
+           aria-label="Certidão de Processos de Advogado"
+         >
+            <span class="menu-item-text">Certidão de Processos de Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Certidão Narratória"
+         >
+            <span class="menu-item-text">Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_execucao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-13"
+           aria-label="Certidão de Execução"
+         >
+            <span class="menu-item-text">Certidão de Execução</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-6"
+           aria-label="Documentos"
+         >
+            <span class="menu-item-text">Documentos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_guia_custas"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-14"
+           aria-label="Consulta Guia de Custas"
+         >
+            <span class="menu-item-text">Consulta Guia de Custas</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-7"
+           aria-label="Consulta Pública de Processos"
+         >
+            <span class="menu-item-text">Consulta Pública de Processos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-16"
+           aria-label="Consulta de Documento por Chave"
+         >
+            <span class="menu-item-text">Consulta de Documento por Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=trf4@precatorio_extraorcamentario_calculo/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-20"
+           aria-label="Precatório Extraorçamentário - Cálculo Pagamento"
+         >
+            <span class="menu-item-text">Precatório Extraorçamentário - Cálculo Pagamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-8"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.tjms.jus.br/legislacao/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-9"
+           aria-label="Legislação"
+         >
+            <span class="menu-item-text">Legislação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-21"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_publica/sessao_julgamento/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-10"
+           aria-label="Sessões de Julgamento"
+         >
+            <span class="menu-item-text">Sessões de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.tjms.jus.br/eproc/tutoriais"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-11"
+           aria-label="Tutoriais"
+         >
+            <span class="menu-item-text">Tutoriais</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Consulta Processual - Busca de Processo</h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form
+        id="frmProcessoLista"
+        method="post"
+        onsubmit="return OnSubmitForm();"
+        action="externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&acao_retorno=processo_consulta_publica"
+    >
+    <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton btn btn-primary"><span class="infraTeclaAtalho">C</span>onsultar</button>
+</div><div id="divInfraAreaDados" class="infraAreaDados" style="height:auto;">
+
+        <fieldset class="infraFieldset">
+            <legend>Critérios da consulta processual</legend>
+            <div class="row align-items-end">
+                <div class="col-12 col-md-4 form-group">
+                    <label
+                        id="lblNumProcesso"
+                        for="txtNumProcesso"
+                        accesskey="s"
+                        class="infraLabelObrigatorio">
+                        Nº Proce<span class="infraTeclaAtalho">s</span>so:
+                    </label>
+                    <input
+                        type="text"
+                        id="txtNumProcesso"
+                        name="txtNumProcesso"
+                        class="infraText form-control"
+                        onkeypress="return infraMascara(this,event,'#######-##.####.#.##.####');"
+                        value=""
+                        maxlength="25"
+                    />
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-12 col-md-7">
+                    <div class="row align-items-center">
+                        <div class="col form-group  mb-0 mb-md-3">
+                            <label
+                                id="lblNumChave"
+                                for="txtNumChave"
+                                accesskey="C"
+                                class="infraLabelObrigatorio"
+                            >
+                                <span class="infraTeclaAtalho">C</span>have Processo:
+                            </label>
+                            <input
+                                type="text"
+                                id="txtNumChave"
+                                name="txtNumChave"
+                                class="infraText form-control"
+                                onkeypress="return infraMascara(this,event,'############');"
+                                value=""
+                                maxlength="12"/>
+                        </div>
+                        <div class="col-md-auto col-12 text-center px-0 m-0 mb-md-3">
+                            <span class="badge badge-secondary badge-dark mt-md-3">OU</span>
+                        </div>
+                        <div class="col form-group mb-md-3">
+                            <label
+                                id="lblNumChaveDocumento"
+                                for="txtNumChaveDocumento"
+                                accesskey="D"
+                                class="infraLabelObrigatorio">
+                                Chave <span class="infraTeclaAtalho">D</span>ocumento:
+                            </label>
+                            <input
+                                type="text"
+                                id="txtNumChaveDocumento"
+                                name="txtNumChaveDocumento"
+                                class="infraText form-control"
+                                onkeypress="return infraMascara(this,event,'############');"
+                                value=""
+                                maxlength="12"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-12 col-md-5 form-group">
+                    <label for="txtCpfCnpj" class="sr-only">Nome da Parte (somente pessoa física ou jurídica)</label>
+                    <label
+                        aria-hidden="true"
+                        id="lblStrParte"
+                        for="txtStrParte"
+                        accesskey="N"
+                        class="infraLabelObrigatorio"
+                    >
+                        <span class="infraTeclaAtalho">N</span>ome da Parte:
+                        <i
+                            aria-hidden="true"
+                            class="material-icons-outlined align-text-top text-info"
+                            data-toggle="popover"
+                            data-trigger="hover"
+                            data-html="true"
+                            data-placement="top"
+                            data-content="Somente pessoa física ou jurídica."
+                            style="font-size: 1rem;  cursor: help;"
+                        >
+                            info
+                        </i>
+                    </label>
+                    <input
+                        type="text"
+                        id="txtStrParte"
+                        name="txtStrParte"
+                        class="infraText form-control"
+                        value=""
+                    />
+                </div>
+                <div class="col-auto form-group mb-4">
+                    <div class="form-check">
+                        <input type="hidden" name="chkFonetica" value="N">
+                        <input
+                            aria-label="Pesquisa fonética"
+                            type="checkbox"
+                            name="chkFonetica"
+                            id="chkFonetica"
+                            value="S"
+                            class="form-check-input"
+                            checked                        >
+                        <label aria-hidden="true" class="form-check-label" for="chkFonetica">Pesquisa
+                            fonética</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-auto form-group pb-1">
+                    <div class="form-check">
+                        <input
+                            aria-label="Pessoa Física"
+                            type="radio"
+                            id="rdoPessoaFisica"
+                            name="rdoTipo"
+                            value="CPF"
+                            onclick="trocarCpfCnpj();"
+                            class="form-check-input"
+                            checked
+                        >
+                        <label
+                            aria-hidden="true"
+                            for="rdoPessoaFisica"
+                            class="form-check-label infraLabelObrigatorio">
+                            Pessoa Física
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input
+                            aria-label="Pessoa Jurídica"
+                            type="radio"
+                            id="rdoPessoaJuridica"
+                            name="rdoTipo"
+                            value="CNPJ"
+                            onclick="trocarCpfCnpj();"
+                            class="form-check-input"
+                        >
+                        <label
+                            aria-hidden="true"
+                            for="rdoPessoaJuridica"
+                            class="form-check-label infraLabelObrigatorio">
+                            Pessoa Jurídica
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4 pl-lg-0 form-group">
+                    <label for="txtCpfCnpj" class="sr-only">CPF ou CNPJ (somente números)</label>
+                    <label
+                        aria-hidden="true"
+                        id="lblCpfCnpj"
+                        for="txtCpfCnpj"
+                        accesskey="f"
+                        class="infraLabelObrigatorio">
+                        <span id="cpf">CP<span class="infraTeclaAtalho">F</span>:</span>
+                        <span id="cnpj" style="display: none">CNP<span class="infraTeclaAtalho">J</span>:</span>
+                    </label>
+                    <i
+                        aria-hidden="true"
+                        class="material-icons-outlined align-text-top text-info"
+                        data-toggle="popover"
+                        data-trigger="hover"
+                        data-html="true"
+                        data-placement="top"
+                        data-content="Somente números."
+                        style="font-size: 1rem;  cursor: help;"
+                    >
+                        info
+                    </i>
+                    <input
+                        inputmode="numeric"
+                        type="text"
+                        id="txtCpfCnpj"
+                        name="txtCpfCnpj"
+                        class="infraText form-control"
+                        value=""
+                        onkeypress="mascaraCpfCnpj(this,event);"
+                        maxlength="14"/>
+
+                </div>
+                <div class="col-12 col-md-4 form-group">
+                    <label
+                        id="lblStrOAB"
+                        for="txtStrOAB"
+                        accesskey="O"
+                        class="infraLabelObrigatorio">
+                        <span class="infraTeclaAtalho">O</span>AB:
+                    </label>
+                    <input
+                        type="text"
+                        id="txtStrOAB"
+                        name="txtStrOAB"
+                        class="infraText form-control"
+                        value=""
+                    />
+                </div>
+            </div>
+        </fieldset>
+
+    <style type="text/css">
+          #divInfraCaptcha {margin:.3em 0;}
+          #lblInfraCaptcha {margin-right:.5em;}
+          #lblInfraCaptcha img {vertical-align:bottom;}
+          #txtInfraCaptcha {vertical-align:top;font-size:1.8em;text-align:center;max-width:130px;margin-right:3px;padding:3px;height:45px;}
+          </style>
+<div id="divInfraCaptcha" class="infraAreaDados" style="height:5em;">
+  <label id="lblInfraCaptcha" for="txtInfraCaptcha" class="infraLabelObrigatorio">
+  <img src="data:image/png;base64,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" title="Informe o código de confirmação" /></label>
+
+  <audio id="infraAudioCaptchaMedia"><source id="infraSrcAudioCaptcha" src="/infra_js/infra_gerar_audio_captcha.php"></audio>
+  <img id="infraImgAudioCaptcha" title="Ouvir a narração das letras do código de confirmação" onclick="infraGerarAudioCaptcha('infraAudioCaptchaMedia', 'infraSrcAudioCaptcha')" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAHdSURBVEiJ7ZO/axRBGIafb3ME9C6Chdiodxe1kAgp1EJCCtNYWVkoZheEHIIp40lQC1diQLMbBSGgoBC4pFH8AwS1EMFGUFSwiXpBGwki6G40JDufxXGydx73I3dW+lbzzby8z8w3M/Bff0tp2z/fO+wfaOSzWgnN2n6uPBY4YoQbGdu7uWv46ra2AVnbzymM/J4QuSXwBaQ/kq7ZrD3dv27AH+FAsXBmdln0mCoPFZKI+juPT29vGVArvKzPhbPh4u7goog+UiUVJcyFlgD1wtO2P7XV8ZK4rgl+hlfK7ep1ru2P+xLxImP7z+K11oELDG5ELgH5pXtukLS9+yCnIhMdBp43dYJGUmUg7VzfA2Alup8CiCUVl90WoBRg9gIYvn4sUdnSUUBZa+EmAUAqO9s2wLD2BqA72VX6bMpS5wDCk8XC+FuAaHVlEEBVX8UtFa+oOJc/GK/rPVOBxysbeiYB+kZnUuH35aMoGMs8qPLVVzWkehO4rpVdSE0oDCG8LBbyp+PLDVv0YS5/W+BOrbW+0ZlU5l3PZYUhEYKEiSarPU3dQS1I2vFGwm8/7qJ6SIRAjDW2MD/+aV2AWhBRyQGbQV+sinXy/fzY62azmlLG8c7tOOHv62jov6lfApmmZg2LDDcAAAAASUVORK5CYII=" />
+
+  <input type="text" id="txtInfraCaptcha" name="txtInfraCaptcha" class="infraText" value="" maxlength="4" />
+  <input type="hidden" id="hdnInfraCaptcha" name="hdnInfraCaptcha" value="0" />
+</div>
+            <script>
+                (function(window, document) {
+                    function sobrescrever() {
+                        var txtInfraCaptcha = document.getElementById('txtInfraCaptcha');
+                        if (txtInfraCaptcha) {
+                            txtInfraCaptcha.classList.add('evento-tecla-enter');
+                            txtInfraCaptcha.setAttribute('tabindex', '2');
+                            txtInfraCaptcha.onkeypress = function(event) {
+                                if (window.SubmitFormLogin !== undefined) {
+                                    window.SubmitFormLogin(this, event);
+                                }
+                            } 
+                        }
+                        var divInfraCaptcha = document.getElementById('divInfraCaptcha');
+                        if (divInfraCaptcha) {
+                            divInfraCaptcha.setAttribute('data-url-verificar-captcha', 'controlador_ajax.php?acao_ajax=verifica_estado_captcha');
+                        }
+                        
+                        $(function() {                       
+                            var validarFn = _.get(window, ['validarConsulta']) || function() {return true;};
+                            _.set(window, ['validarConsulta'], function () {                    
+                                return validarFn.apply(this, arguments) && (function(){
+                                    if (infraTrim(document.getElementById('txtInfraCaptcha').value)=='') {
+          alert('Informe o código de confirmação.');
+          document.getElementById('txtInfraCaptcha').focus();
+          return false; 
+          }else{
+          document.getElementById('hdnInfraCaptcha').value='1';
+          return true;
+          }
+                                })();
+                            });                        
+                        });
+                    }
+                    
+                    if (typeof $ === 'function') {
+                        $(sobrescrever);
+                    } else {                        
+                        document.addEventListener('DOMContentLoaded', sobrescrever);
+                    }
+                                        
+                })(window, document)
+            </script>
+        
+    </div>
+<div id="divInfraAreaImprimir"><div id="divInfraAreaTabela" class="infraAreaTabela" >
+
+</div>
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra"/>
+</div><br /><br /></form ROTA:s:13:"189.29.147.57";>
+                <link rel='stylesheet' href='css/dist/bundle-jquery-ui.css?9.21.0-3.0.2'>
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.ebfb557ba41b5aa77af4.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.70273987203ae5d77fe6.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TJMS_Eproc_"/>
+
+            <script>
+            $(function() {
+                if(window.ClienteWebsocket) {
+                    delete window.ClienteWebsocket;
+                }
+                var currentScript;
+                currentScript = document.currentScript || document.scripts[document.scripts.length - 1];
+                currentScript.parentNode.removeChild(currentScript);
+            })
+        </script>
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>

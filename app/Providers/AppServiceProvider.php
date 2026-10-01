@@ -606,6 +606,20 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjmsEsajPrimeiroGrauFonte,
 
             /*
+             * eproc de TJAC, TJMS e TJSE — 2026-10-01, gates desligados até a Fase 3
+             * (docs/produtos/monitoramento-processos/eproc-expansao-2026-10.md).
+             *
+             * 🔴 DEPOIS das e-SAJ do mesmo tribunal, de propósito: sem número (preço da cobertura,
+             * vigilância), o roteador devolve a primeira vendável — e o acervo antigo é do e-SAJ.
+             * Com número, quem decide é `FonteReconheceNumero` (`5…` e migrado vão ao eproc).
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjacEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjacEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjseEprocPrimeiroGrauFonte,
+
+            /*
              * DataJud do CNJ — o HISTÓRICO por número, que fecha a janela de 15 movimentos da
              * consulta pública do PJe (699 movimentos no processo medido, contra 15 exibidos).
              *

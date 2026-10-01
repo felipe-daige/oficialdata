@@ -5,6 +5,7 @@ namespace App\Services\Monitoramento;
 use App\Models\Processo;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Contracts\FonteReconheceNumero;
 use App\Services\Consultas\Contracts\FonteSemMovimentacoes;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Monitoramento\TribunalCnj;
@@ -35,8 +36,16 @@ class TribunalRouter
      *
      * `$grau` desempata entre fontes do mesmo tribunal (no TJSP, 1º e 2º grau são acervos
      * separados). Sem grau explícito, prefere a de 1º — é onde vive o volume.
+     *
+     * `$sistema` é o destino de migração já detectado no processo (`extras.migrado_para`).
+     *
+     * 🔴 **O NÚMERO decide o sistema onde o tribunal tem dois** (TJAC e TJMS: e-SAJ e eproc, com
+     * acervos diferentes). Quem declara `FonteReconheceNumero` vai à frente nos números que
+     * reconhece e sai da disputa pelos que não reconhece; o resto do critério (vendável primeiro,
+     * grau) segue igual. Fonte que reconheceria mas está desligada cede ao e-SAJ — o comportamento
+     * de antes da expansão. Spec: docs/produtos/monitoramento-processos/eproc-expansao-2026-10.md.
      */
-    public function resolver(?string $numeroCnj, ?int $grau = null): ?FonteProcessual
+    public function resolver(?string $numeroCnj, ?int $grau = null, ?string $sistema = null): ?FonteProcessual
     {
         $tribunal = Processo::tribunalDoNumero($numeroCnj);
 
@@ -44,7 +53,81 @@ class TribunalRouter
             return null;
         }
 
-        return $this->fonteDoDestino($tribunal, $grau ?? 1);
+        return $this->escolher($this->porNumero($this->fontesDe($tribunal), (string) $numeroCnj, $sistema), $grau ?? 1);
+    }
+
+    /**
+     * O OUTRO sistema do mesmo tribunal+grau, para quem acabou de responder "não localizado".
+     *
+     * "Não está no e-SAJ" não é "não existe no tribunal": cada sistema só enxerga o próprio acervo.
+     * Antes de afirmar ausência, pergunta-se à outra fonte vendável que lê o processo por número
+     * — inclusive a que não "reconhece" o número, porque migração não detectada também acontece.
+     */
+    public function outroSistema(FonteProcessual $usada, ?string $numeroCnj, ?int $grau = null): ?FonteProcessual
+    {
+        $tribunal = Processo::tribunalDoNumero($numeroCnj);
+
+        if ($tribunal === null) {
+            return null;
+        }
+
+        foreach ($this->fontesDe($tribunal) as $fonte) {
+            if ($this->sistemasDiferentes($fonte, $usada)
+                && $fonte instanceof Fonte && $this->vendavel($fonte)
+                && in_array($grau ?? 1, $fonte->grausAtendidos(), true)
+                && $fonte->aceitaNumeroProcesso()) {
+                return $fonte;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Os OUTROS acervos do destino que buscam por CPF/CNPJ, além de `$principal`.
+     *
+     * A vigilância da parte lê um acervo principal (paginado) e estes, porque e-SAJ e eproc do
+     * mesmo tribunal são acervos diferentes: ler só um esconde metade do processo novo.
+     *
+     * @return list<FonteProcessual>
+     */
+    public function outrosAcervosPorDocumento(FonteProcessual $principal, string $tribunal, int $grau): array
+    {
+        return array_values(array_filter(
+            $this->fontesPorDocumento(),
+            fn (FonteProcessual $f) => $this->sistemasDiferentes($f, $principal)
+                && in_array($tribunal, $f->tribunaisAtendidos(), true)
+                && in_array($grau, $f->grausAtendidos(), true),
+        ));
+    }
+
+    /**
+     * As duas fontes leem ACERVOS diferentes — e não a mesma origem por dois caminhos?
+     *
+     * 🔴 Só o contrato diz isso. O TJSP tem o e-SAJ próprio E a gêmea paga da InfoSimples no mesmo
+     * destino: mesmo acervo, e "o outro" ali seria uma chamada PAGA para responder o que já se sabe.
+     * Por isso o outro sistema é quem declara `FonteReconheceNumero` com sistema diferente — ou o
+     * e-SAJ (que não declara) diante de quem declara.
+     */
+    private function sistemasDiferentes(FonteProcessual $a, FonteProcessual $b): bool
+    {
+        $sa = $a instanceof FonteReconheceNumero ? $a->sistema() : null;
+        $sb = $b instanceof FonteReconheceNumero ? $b->sistema() : null;
+
+        return $sa !== $sb;
+    }
+
+    /** O tribunal tem fonte VENDÁVEL deste sistema? Ex.: o eproc do TJAC, para ler o migrado. */
+    public function temFonteDoSistema(string $tribunal, string $sistema): bool
+    {
+        foreach ($this->fontesDe($tribunal) as $fonte) {
+            if ($fonte instanceof FonteReconheceNumero && $fonte->sistema() === $sistema
+                && $fonte instanceof Fonte && $this->vendavel($fonte)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -57,8 +140,35 @@ class TribunalRouter
      */
     public function fonteDoDestino(string $tribunal, int $grau): ?FonteProcessual
     {
-        $candidatas = $this->fontesDe($tribunal);
+        return $this->escolher($this->fontesDe($tribunal), $grau);
+    }
 
+    /**
+     * Reordena as candidatas pelo que o NÚMERO diz: quem reconhece vai à frente, quem declara o
+     * contrato e não reconhece sai, e quem não declara fica na ordem de registro.
+     *
+     * @param  list<FonteProcessual>  $candidatas
+     * @return list<FonteProcessual>
+     */
+    private function porNumero(array $candidatas, string $numeroCnj, ?string $sistema): array
+    {
+        $donas = [];
+        $demais = [];
+
+        foreach ($candidatas as $fonte) {
+            if (! $fonte instanceof FonteReconheceNumero) {
+                $demais[] = $fonte;
+            } elseif ($fonte->reconheceNumero($numeroCnj, $sistema)) {
+                $donas[] = $fonte;
+            }
+        }
+
+        return [...$donas, ...$demais];
+    }
+
+    /** @param  list<FonteProcessual>  $candidatas */
+    private function escolher(array $candidatas, int $grau): ?FonteProcessual
+    {
         if ($candidatas === []) {
             return null;
         }

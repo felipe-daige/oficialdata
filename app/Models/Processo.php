@@ -318,7 +318,14 @@ class Processo extends Model
             $parte = "migrado{$this->id}";
         }
 
-        return "{$this->user_id}|{$parte}|{$this->tribunal}|g{$this->grau}";
+        // SISTEMA entra onde o tribunal tem dois (TJAC/TJMS: e-SAJ e eproc, 2026-10-01), pelo mesmo
+        // motivo do grau: a fonte do PRIMEIRO decidiria a de todos, e o processo do outro sistema
+        // cairia no fallback por número no acervo errado. Só ganha sufixo quem o roteador manda a
+        // uma fonte `FonteReconheceNumero` — a chave dos demais tribunais não muda.
+        $fonte = app(\App\Services\Monitoramento\TribunalRouter::class)->resolver($this->numero_cnj, $this->grau);
+        $sistema = $fonte instanceof \App\Services\Consultas\Contracts\FonteReconheceNumero ? '|'.$fonte->sistema() : '';
+
+        return "{$this->user_id}|{$parte}|{$this->tribunal}|g{$this->grau}{$sistema}";
     }
 
     /**

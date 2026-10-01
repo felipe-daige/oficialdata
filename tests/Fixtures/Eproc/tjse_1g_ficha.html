@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_seleciona_publica" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Consulta Processual - Detalhes do Processo  ::</title>
+<link rel="stylesheet" href="css/dist/bundle-bs4.4e03c2164e9d6fbfac1a.css"><link rel="stylesheet" href="css/dist/bundle-bs4-contrast.8a38e6148b1264875ca8.css"><link rel="stylesheet" href="css/dist/bundle-global.6f8c6f8e978ead5f3d49.css"><link rel="stylesheet" href="css/dist/bundle-infra.74dcfa6d713134e5ef04.css"><link rel="stylesheet" href="css/dist/bundle-infra-contrast.079c8a1d7910fa75d7f4.css"><link href="infra_js/multiple-select/multiple-select.css?9.22.0-3.0.8" rel="stylesheet" type="text/css" media="all" />
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = false;</script>				<script charset="utf-8" src="js/dist/runtime.7dbcbadb461df19aaf48.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.3039ad4cb600f3010d90.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.ea72d3965a96975854a9.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.d973cce79c56edb3edcc.js"></script><script charset="utf-8" src="js/dist/1504.5650c23a151606bc6e39.js"></script><script charset="utf-8" src="js/dist/3354.202830f13311b592fae9.js"></script><script charset="utf-8" src="js/dist/main.092dfb4eca0ec191c7d6.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.22.0-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.22.0-3.0.8"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.22.0-3.0.8"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.22.0-3.0.8"></script><script>
+    function abreArvore(link){
+    $('<a href="'+ link +'" target="_blank">Árvore</a>')[0].click();
+    }
+</script>
+<body class="bootstrap-styles instancia-1g" onload="infraProcessarResize(); infraProcessarMouseDown();" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_seleciona_publica"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_seleciona_publica" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='http://www.tjse.jus.br' title='http://www.tjse.jus.br'>
+						<span class='pr-3 d-none text-white d-sm-block'>Tribunal de Justiça do Estado de Sergipe</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>SE</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-18"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-2"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-2">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-3"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_representante_legal_pj_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-12"
+           aria-label="Cadastrar Representante Legal de PJ"
+         >
+            <span class="menu-item-text">Cadastrar Representante Legal de PJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-4"
+           aria-label="Consulta Autenticidade"
+         >
+            <span class="menu-item-text">Consulta Autenticidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-4">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_processo_advogados"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-20"
+           aria-label="Certidão de Processos de Advogado"
+         >
+            <span class="menu-item-text">Certidão de Processos de Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Certidão Narratória"
+         >
+            <span class="menu-item-text">Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_execucao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-13"
+           aria-label="Certidão de Execução"
+         >
+            <span class="menu-item-text">Certidão de Execução</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-6"
+           aria-label="Documentos"
+         >
+            <span class="menu-item-text">Documentos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=pauta_audiencias"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-8"
+           aria-label="Audiências"
+         >
+            <span class="menu-item-text">Audiências</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-7"
+           aria-label="Consulta Pública de Processos"
+         >
+            <span class="menu-item-text">Consulta Pública de Processos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-16"
+           aria-label="Consulta de Documento por Chave"
+         >
+            <span class="menu-item-text">Consulta de Documento por Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-9"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=legislacao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-10"
+           aria-label="Legislação"
+         >
+            <span class="menu-item-text">Legislação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-25"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_publica/sessao_julgamento/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-17"
+           aria-label="Sessões de Julgamento"
+         >
+            <span class="menu-item-text">Sessões de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.tjse.jus.br/portal/servicos/judiciais/eproc"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-11"
+           aria-label="Tutoriais"
+         target="_blank"  >
+            <span class="menu-item-text">Tutoriais</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Consulta Processual - Detalhes do Processo </h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form id="frmProcessoLista" method="post"
+          action="externo_controlador.php?acao=processo_selecionar&acao_origem=processo_consultar&acao_retorno=processo_consultar">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<input type="button" name="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaProcesso');" class="infraButton btn btn-primary" /><button type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" 
+    onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&hash=31552c89c24f8436cb56f4295ed0e7f7';"
+            class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDados" class="infraAreaDados" style="height:auto;">
+<div id="divInfraAreaProcesso"><fieldset id="fldAssuntos" class="infraFieldset" style="font-size: 13px"><legend class="infraLegendObrigatorio">Capa do Processo</legend><div class="col-auto d-md-flex mb-0"><dt id="lblNumProcesso" style="font-weight: normal" class="mr-1">Nº do Processo: </dt><dd id="txtNumProcesso" class="infraLabelObrigatorio user-select-all">0000082-25.2026.8.25.0074</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblAutuacao" style="font-weight: normal" class="mr-1">Data de autuação: </dt><dd id="txtAutuacao" class="infraLabelObrigatorio">12/01/2026 00:00:00</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblSituacao" style="font-weight: normal" class="mr-1">Situação: </dt><dd id="txtSituacao" class="infraLabelObrigatorio user-select-all">MOVIMENTO-AGUARDA DESPACHO</dd></div><div class="col-auto d-md-flex mb-0 mt-2"><dt id="lblOrgaoJulgador" style="font-weight: normal" class="mr-1">Órgão Julgador: </dt><dd class="cursor-pointer mb-0"><span id="txtOrgaoJulgador" class="infraLabelObrigatorio font-weight-bold" onmouseover="return infraTooltipMostrar('<div>Fone: </div><div>Email: turma.recursal@tjse.jus.br</div>', 'Informações do Órgão', 300);" onmouseout="return infraTooltipOcultar()" tabindex="0">Gabinete 1 da 1ª Turma Recursal</span></dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblMagistrado" style="font-weight: normal" class="mr-1">Juiz(a): </dt><dd id="txtMagistrado" class="infraLabelObrigatorio">FERNANDO CLEMENTE DA ROCHA</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblClasse" style="font-weight: normal" class="mr-1">Classe da ação: </dt><dd id="txtClasse" class="infraLabelObrigatorio">RECURSO INOMINADO CÍVEL</dd></div></fieldset><fieldset id="fldAssuntos" class="infraFieldset"><legend class="infraLegendObrigatorio">Assuntos</legend><table width="95%" class="infraTable" summary="Assuntos">
+<tr><th class="infraTh" width="15%">Código</th><th class="infraTh" width="75%">Descrição</th>
+                              <th class="infraTh" width="10%">Principal</th></tr>
+<tr class="infraTrClara"><td>0616</td><td>Superendividamento, DIREITO DO CONSUMIDOR</td><td align="center">Sim</td></tr>
+<tr class="infraTrEscura"><td>0606</td><td>Dever de Informação, DIREITO DO CONSUMIDOR</td><td align="center">Não</td></tr>
+<tr class="infraTrClara"><td>0611</td><td>Vendas casadas, DIREITO DO CONSUMIDOR</td><td align="center">Não</td></tr>
+<tr class="infraTrEscura"><td>060502</td><td>Indenização por Dano Material, Responsabilidade do Fornecedor, DIREITO DO CONSUMIDOR</td><td align="center">Não</td></tr>
+<tr class="infraTrClara"><td>06050301</td><td>Inclusão Indevida em Cadastro de Inadimplentes, Indenização por Dano Moral, Responsabilidade do Fornecedor, DIREITO DO CONSUMIDOR</td><td align="center">Não</td></tr>
+</table>
+</fieldset><fieldset id="fldPartes" class="infraFieldset"><legend class="infraLegendObrigatorio">Partes e Representantes</legend><table class="infraTable " summary="Partes e Representantes">
+<tr><th class="infraTh" width="50%">RECORRENTE</th><th class="infraTh" width="50%">RECORRIDO</th></tr>
+<tr class="infraTrClara"><td>&nbsp;&nbsp;&nbsp; - MARIA APARECIDA DE JESUS DIAS&nbsp;&nbsp;&nbsp;(549.**********)<br/><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;JOSÉ RENATO CARDOSO JÚNIOR&nbsp;&nbsp;&nbsp;SE008996<br/></td><td>&nbsp;&nbsp;&nbsp; - BANCO BRADESCO S.A.&nbsp;&nbsp;&nbsp;(60.7**************)<br/><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ROBERTO DOREA PESSOA&nbsp;&nbsp;&nbsp;BA012407<br></td></tr>
+</table>
+</fieldset><fieldset id="fldInformacoesAdicionais" class="infraFieldset"><legend class="infraLegendObrigatorio">Informações Adicionais</legend><div class="row px-3" style="font-size:13px;"><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Valor da Causa:</strong>  <span>5.056,00</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Antecipação de Tutela:</strong>  <span>Não Requerida</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Competência Delegada:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Depósito Judicial:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Grande devedor:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Idoso:</strong>  <span>Sim</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Justiça Gratuita:</strong>  <span>Requerida em Recurso</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Penhora no rosto dos autos:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Penhora/apreensão de bens:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Petição Urgente:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Reconvenção:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Réu Preso:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Vista Ministério Público:</strong>  <span>Não</span></div></div></fieldset><table width="95%" class="infraTable" summary="Assuntos">
+<tr><th class="infraTh">Evento</th><th class="infraTh">Data/Hora</th><th class="infraTh">Descrição</th><th class="infraTh">Usuário</th><th class="infraTh">Documentos</th></tr>
+<tr class="infraTrClara"><td>33</td><td>10/09/2026 02:11:19</td><td>Disponibilizado no Diário Eletrônico - Pauta - no dia 10/09/2026<br>Data da sessão: <b>01/10/2026 10:30</b></td><td>SECDE</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>32</td><td>09/09/2026 11:00:47</td><td>Intimação Eletrônica - Expedida/Certificada - Pauta - <b>Sessão Presencial</b><br>Data da sessão: <b>01/10/2026 10:30</b> - Sala Presencial - Sala Presencial - Aracaju/SE<br>Sequencial: 1</td><td>13688</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>31</td><td>09/09/2026 11:00:45</td><td>Inclusão em pauta para julgamento pelo relator - <b>Sessão Presencial</b><br>Data da sessão: <b>01/10/2026 10:30 - Sala Presencial - Sala Presencial - Aracaju/SE</b><br>Sequencial: 1</td><td>13688</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>30</td><td>27/08/2026 09:41:28</td><td>Conclusos para decisão/despacho</td><td>11032</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>29</td><td>27/08/2026 09:41:14</td><td>Juntada de certidão</td><td>11032</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>28</td><td>26/08/2026 13:30:19</td><td>Remetidos os Autos em grau de recurso para TR - Órgão Julgador: TR1GAB1</td><td>7127</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>27</td><td>26/08/2026 13:26:35</td><td>Migrada a tramitação do processo do sistema eletrônico originário para o outro sistema eletrônico</td><td>SECTR</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>26</td><td>26/08/2026 13:26:33</td><td>Ato Ordinatório - Processo Migrado de Sistema</td><td>7127</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>25</td><td>24/08/2026 22:51:40</td><td>Petição</td><td>SECTR</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>24</td><td>06/08/2026 00:37:02</td><td>Disponibilização no Diário da Justiça Eletrônico</td><td>SECTR</td><td>Evento não gerou documento(s)</td></tr>
+</table>
+</div><br><a style="color:red;" href="externo_controlador.php?acao=processo_seleciona_publica&num_processo=00000822520268250074&eventos=true&num_chave=&num_chave_documento=&hash=bc1d976de988ab29580f0c2f145c7f9c">Clique aqui para listar todos os eventos</a><div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><input tabindex="0" type="button" name="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaProcesso');" class="infraButton btn btn-primary" />&nbsp;
+<button tabindex="0" type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" 
+    onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&hash=31552c89c24f8436cb56f4295ed0e7f7';"
+            class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    </form>
+                <link rel="stylesheet" href="css/dist/bundle-jquery-ui.e3bd7f6ac8b4ac3742bd.css">
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.d973cce79c56edb3edcc.js"></script><script charset="utf-8" src="js/dist/1504.5650c23a151606bc6e39.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.171f68727a65a9ebecf7.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.22.0-3.0.8" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.22.0-3.0.8" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.22.0-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.22.0-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.22.0-3.0.8" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TJSE_Eproc_"/>
+
+            <script>
+            $(function() {
+                if(window.ClienteWebsocket) {
+                    delete window.ClienteWebsocket;
+                }
+                var currentScript;
+                currentScript = document.currentScript || document.scripts[document.scripts.length - 1];
+                currentScript.parentNode.removeChild(currentScript);
+            })
+        </script>
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>

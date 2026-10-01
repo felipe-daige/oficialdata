@@ -192,21 +192,56 @@ Por destino, a receita de [`eproc-direto.md`](eproc-direto.md#adicionar-outra-in
 7. `docs/provedores/{tjac|tjms|tjse}-eproc/` com os 3 arquivos (`README.md` contrato, `catalogo.md`,
    `smokes.md` ledger) — rito em [`docs/provedores/README.md`](../../provedores/README.md).
 
+### Fase 2 — resultado (2026-10-01)
+
+✅ **Implementada, tudo DESLIGADO.** Cinco fontes (`tjac_eproc_{primeiro,segundo}_grau`,
+`tjms_eproc_{primeiro,segundo}_grau`, `tjse_eproc_primeiro_grau`), registradas DEPOIS das e-SAJ do
+mesmo tribunal. Gate `EPROC_{TJAC,TJMS,TJSE}_{1,2}G_HABILITADO` default `false`, e — padrão TJRS —
+**fora** de `$fontesPublicasValidadas` e de `$fontesPesquisaProcessual` (liberação e vitrine entram
+junto com o gate, na Fase 3). Em produção `pronta() = false` nas cinco (conferido no app-1).
+
+| peça | onde |
+|---|---|
+| portais medidos (host final, saída, captcha, teto, `ficha_exige_sessao`) | `config/consultas.php` → `providers.eproc.portais.{tjac,tjms,tjse}` |
+| contrato "o número é meu" | `Contracts\FonteReconheceNumero` — TJAC/TJMS reconhecem `5…` e o migrado (`sistema = eproc`); TJSE não disputa |
+| roteamento | `TribunalRouter::resolver($numero, $grau, $sistema)`: quem reconhece vai à frente, quem declara e não reconhece sai, e-SAJ fica com o resto. Eproc desligado = comportamento de antes. Sem número (`fonteDoDestino`, preço, cobertura) = e-SAJ, pela ordem de registro |
+| agrupamento | `Processo::chaveDeVarredura()` ganha `|eproc` só quando o roteador manda ao eproc — chave dos demais tribunais inalterada |
+| migração | `MigracaoDeSistema`: padrão novo `passará a tramitar no sistema eproc` (TJAC); `temPortaDeDestino()` vale para qualquer tribunal com fonte vendável do sistema (TJSP segue pela porta do e-SAJ) |
+| não encontrado | `VarreduraProcessos::consultarNosDoisSistemas()`: por NÚMERO, `nao_encontrado` pergunta a `TribunalRouter::outroSistema()` antes de desistir (sem levar chave nem sistema) |
+| vigilância | `VigilanciaPartes`: depois do acervo principal (paginado), lê `outrosAcervosPorDocumento()` na página 1 |
+| metadados | esfera, órgão, nome (`… no eproc (UF)`), aviso de tempo, sinônimos, `ResultadoDetalhePresenter` (ORDEM + SIGLAS), escada `precos_por_plano` **igual** à e-SAJ do tribunal (o sistema muda pelo número; o preço não pode mudar com ele) |
+
+Testes (banco próprio `tests/phpunit-eproc.xml` → `oficialdata_test_eproc`; o snapshot de egresso em
+`EgressoCaracterizacaoTest` ganhou os 3 pontos residenciais):
+`tests/Unit/Advocacia/EprocTjacTjmsTjseTest.php` (14, HTML real em `tests/Fixtures/Eproc/{tjac,tjms,tjse}_*`)
+e `tests/Feature/Monitoramento/DoisSistemasNoTribunalTest.php` (13).
+
+🔴 **"Outro sistema" é só quem declara sistema diferente.** A primeira versão tratava qualquer outra
+fonte do destino como o "outro acervo" — e no TJSP a outra é a gêmea PAGA da InfoSimples, o MESMO
+acervo: a vigilância e o fallback passariam a pagar uma chamada para repetir o que o e-SAJ disse.
+Pego pela suíte (`PartesEVigilanciaTest`, 2 chamadas em vez de 1) antes de ir ao ar; teste próprio
+em `DoisSistemasNoTribunalTest` (gêmea paga vendável e NÃO chamada).
+
+⚠️ **Consulta avulsa por CPF/CNPJ** segue por CARD: com a vitrine da Fase 3 o TJMS terá dois cards
+(e-SAJ e "no eproc"); quem marcar só um lê só um acervo. A vigilância já lê os dois.
+
 ### Fase 3 — homologar e ligar
 
-Gate ligado só depois de: smoke real por número e por CNPJ nos dois graus, trilha conferida contra
+Ligar inclui, além do env: pôr a chave em `$fontesPublicasValidadas` **e** em
+`$fontesPesquisaProcessual` (`config/advocacia.php`) — senão `pronta()` segue `false` ou o card não
+aparece. Gate ligado só depois de: smoke real por número e por CNPJ nos dois graus, trilha conferida contra
 o portal num processo com mais de 10 eventos, prazo extraído, e roteamento provado com um `5…` e um
 `0…` do mesmo tribunal. Ligar = env + `config:cache` (www-data) em app/worker/scheduler + `queue:restart`
 **e conferir o PID** dos 3 workers (CLAUDE.md §queue:restart).
 
 ## Critérios de aceite
 
-- [ ] Processo `5…` do TJMS/TJAC/TJSE monitorado lê o eproc; `0…` do mesmo tribunal segue no e-SAJ.
-- [ ] Processo migrado (`extras.migrado_para = eproc`) do TJMS/TJAC é lido no eproc, não pausado.
-- [ ] Busca por CNPJ no TJMS devolve a relação dos DOIS sistemas.
+- [x] Processo `5…` do TJMS/TJAC/TJSE monitorado lê o eproc; `0…` do mesmo tribunal segue no e-SAJ. (código + teste; prova real na Fase 3)
+- [x] Processo migrado (`extras.migrado_para = eproc`) do TJMS/TJAC é lido no eproc, não pausado. (código + teste; frase do TJMS ainda não observada)
+- [ ] Busca por CNPJ no TJMS devolve a relação dos DOIS sistemas. (vigilância ✅; avulsa depende de marcar os dois cards)
 - [ ] Trilha inteira, prazo declarado e valor da causa na ficha (`ClassificadorMovimentacao` acerta o prazo).
-- [ ] Nenhum `nao_encontrado` afirmado sem tentar o outro sistema do tribunal.
-- [ ] Testes com HTML REAL capturado (fixtures em `tests/Fixtures/`), padrão `tests/Unit/Advocacia/EprocTjrjTest.php`.
+- [x] Nenhum `nao_encontrado` afirmado sem tentar o outro sistema do tribunal. (varredura por número)
+- [x] Testes com HTML REAL capturado (fixtures em `tests/Fixtures/`), padrão `tests/Unit/Advocacia/EprocTjrjTest.php`.
 - [ ] Docs: `eproc-direto.md` (tabela "O que está no ar"), `mapa-sistemas-tribunais.md`, README da
   feature (log), `docs/backlog.md` (1 linha), provedores (3 arquivos cada).
 - [x] Relatório do TJTO: onde está a busca pública, ou prova de que não existe. (2026-10-01: existe, atrás de login gov.br — ver Fase 1.)

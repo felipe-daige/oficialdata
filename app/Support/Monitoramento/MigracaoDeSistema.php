@@ -21,6 +21,9 @@ final class MigracaoDeSistema
         'eproc' => [
             '/passar[áa]\s+a\s+tramitar\s+eletronicamente\s+no\s+Sistema\s+Eproc/iu',
             '/Remetidos\s+os\s+autos\s+em\s+raz[ãa]o\s+de\s+migra[çc][ãa]o\s+para\s+outro\s+sistema.*eproc/isu',
+            // TJAC (21/09/2026, `0001014-41.2021.8.01.0014`): "passará a tramitar no sistema eproc da
+            // Justiça Estadual do Acre" — sem o "eletronicamente" do TJSP, e o padrão de cima não casava.
+            '/passar[áa]\s+a\s+tramitar\s+no\s+sistema\s+eproc/iu',
         ],
         'pje' => [
             '/Migrad[oa]\s+para\s+o\s+PJe/iu',
@@ -50,10 +53,18 @@ final class MigracaoDeSistema
     }
 
     /**
-     * O destino é lido por nós? Só a porta eproc do TJSP existe hoje (`EsajProvider::porNumeroNoEproc`).
+     * O destino é lido por nós?
+     *
+     * TJSP: pela porta eproc do próprio e-SAJ (`EsajProvider::porNumeroNoEproc`). Os demais: por uma
+     * fonte do sistema de destino VENDÁVEL no mesmo tribunal (TJAC/TJMS → eproc, 2026-10-01) — com
+     * ela desligada o processo segue pausado como `migrado`, sem cobrar.
      */
     public static function temPortaDeDestino(?string $tribunal, string $sistema): bool
     {
-        return $sistema === 'eproc' && $tribunal === '8.26';
+        if ($sistema === 'eproc' && $tribunal === '8.26') {
+            return true;
+        }
+
+        return $tribunal !== null && app(\App\Services\Monitoramento\TribunalRouter::class)->temFonteDoSistema($tribunal, $sistema);
     }
 }

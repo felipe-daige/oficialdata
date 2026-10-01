@@ -127,7 +127,13 @@ class VarreduraProcessos
     {
         $resultado = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
         $primeiro = $grupo->first();
-        $fonte = $this->router->resolver($primeiro->numero_cnj, $primeiro->grau);
+        $fonte = $this->router->resolver(
+            $primeiro->numero_cnj,
+            $primeiro->grau,
+            // Migrado (`MigracaoDeSistema`): o roteador entrega a fonte do sistema de destino, quando
+            // o tribunal tiver uma. O grupo do migrado é dele só (`chaveDeVarredura`).
+            ((array) $primeiro->extras)['migrado_para'] ?? null,
+        );
 
         if (! $fonte instanceof FonteProcessual || ($fonte instanceof Fonte && ! $fonte->pronta())) {
             // Tribunal saiu do ar depois da assinatura: adia sem cobrar e sem alarmar. A fonte
@@ -176,8 +182,8 @@ class VarreduraProcessos
         $respostas = 0;
 
         foreach ($alvos as $alvo) {
-            $raw = $this->consultar($fonte, $alvo);
-            $resultado['chamadas']++;
+            [$lida, $raw, $chamadas] = $this->consultarNosDoisSistemas($fonte, $alvo);
+            $resultado['chamadas'] += $chamadas;
 
             if ($raw === null) {
                 continue;
@@ -188,7 +194,7 @@ class VarreduraProcessos
             }
 
             $r = $this->persistencia->gravar(
-                $fonte,
+                $lida,
                 $raw,
                 $primeiro->user_id,
                 $primeiro->participante_id,
@@ -202,8 +208,8 @@ class VarreduraProcessos
             $resultado['movimentacoes_novas'] += $r['movimentacoes_novas'];
             $resultado['notificadas'] += $r['notificadas'];
 
-            foreach ($fonte->registrosDe($raw) as $registro) {
-                $vistos[] = Processo::normalizarNumero($registro[$fonte->chaveNumeroNoRegistro()] ?? null);
+            foreach ($lida->registrosDe($raw) as $registro) {
+                $vistos[] = Processo::normalizarNumero($registro[$lida->chaveNumeroNoRegistro()] ?? null);
             }
         }
 
@@ -218,13 +224,13 @@ class VarreduraProcessos
                     continue;
                 }
 
-                $raw = $this->consultar($fonte, [
+                [$lida, $raw, $chamadas] = $this->consultarNosDoisSistemas($fonte, [
                     'documento' => null,
                     'processo' => $p->numero_cnj,
                     'grau' => $p->grau,
                     'eproc_chave' => $p->eproc_chave,
                 ]);
-                $resultado['chamadas']++;
+                $resultado['chamadas'] += $chamadas;
 
                 if ($raw === null) {
                     continue;
@@ -233,7 +239,7 @@ class VarreduraProcessos
                 $respostas++;
                 // Fallback por número tem o mesmo defeito do bloco acima: o campo `processo` do
                 // registro vem vazio nesta origem.
-                $r = $this->persistencia->gravar($fonte, $raw, $p->user_id, $p->participante_id, $p->cliente_id, $p->numero_cnj);
+                $r = $this->persistencia->gravar($lida, $raw, $p->user_id, $p->participante_id, $p->cliente_id, $p->numero_cnj);
                 $resultado['processos'] += $r['processos'];
                 $resultado['movimentacoes_novas'] += $r['movimentacoes_novas'];
                 $resultado['notificadas'] += $r['notificadas'];
@@ -357,7 +363,29 @@ class VarreduraProcessos
      * @param  array{documento: ?string, processo: ?string, grau?: ?int}  $alvo
      * @return array<string,mixed>|null
      */
-    private function consultar(FonteProcessual $fonte, array $alvo): ?array
+    /**
+     * Consulta e, se um processo pedido POR NÚMERO voltar "não localizado", pergunta ao outro
+     * sistema do mesmo tribunal antes de desistir (TJAC/TJMS: e-SAJ e eproc). Devolve quem
+     * respondeu, o `raw` (ou `null`) e quantas chamadas foram feitas.
+     *
+     * @return array{0: FonteProcessual, 1: ?array, 2: int}
+     */
+    private function consultarNosDoisSistemas(FonteProcessual $fonte, array $alvo): array
+    {
+        $raw = $this->consultar($fonte, $alvo, $status);
+
+        if ($raw !== null || $status !== 'nao_encontrado' || empty($alvo['processo'])
+            || ($outra = $this->router->outroSistema($fonte, $alvo['processo'], $alvo['grau'] ?? null)) === null) {
+            return [$fonte, $raw, 1];
+        }
+
+        // A chave de acesso e o sistema são do processo naquele sistema — não viajam para o outro.
+        $raw = $this->consultar($outra, ['eproc_chave' => null, 'sistema' => null] + $alvo);
+
+        return [$raw !== null ? $outra : $fonte, $raw, 2];
+    }
+
+    private function consultar(FonteProcessual $fonte, array $alvo, ?string &$status = null): ?array
     {
         $entrada = array_filter([
             'tipo_pessoa' => strlen((string) $alvo['documento']) === 11 ? 'PF' : 'PJ',
@@ -381,6 +409,8 @@ class VarreduraProcessos
 
             // Só `sucesso` alimenta o acervo. Erro/indisponível não pode virar "processo sumiu" —
             // a ausência precisa ser silenciosa, nunca alerta.
+            $status = $resp->status;
+
             return $resp->status === 'sucesso' ? $resp->raw : null;
         } catch (\Throwable $e) {
             report($e);

@@ -676,4 +676,4 @@ tags: [backlog]
 - [x] 2026-10-01 — Monitoramento: migração de sistema detectada, TJPR fora, agendas em SP, cota cobra só o excedente, fila por origem ([fila](produtos/monitoramento-processos/fila-varredura.md)).
 - [ ] Fila do monitoramento: orçamento de GB do proxy residencial (TRT para antes do `402`) ([fila](produtos/monitoramento-processos/fila-varredura.md)).
 
-- [ ] eproc TJAC/TJMS/TJSE (+ investigar TJTO) — Fase 1 ✅ 2026-10-01 (TJSE 2º fora; TJTO exige gov.br), falta Fase 2 — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md).
+- [ ] eproc TJAC/TJMS/TJSE (+ investigar TJTO) — Fases 1–2 ✅ 2026-10-01 (TJSE 2º fora; TJTO exige gov.br; 5 fontes desligadas), falta Fase 3 (homologar e ligar) — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md).

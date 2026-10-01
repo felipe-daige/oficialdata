@@ -133,6 +133,41 @@ abstract class EprocProcessosFonteBase extends EsajProcessosFonteBase implements
         return array_merge(parent::chavesExtras(), ['ficha_url', 'colegiado']);
     }
 
+    public function sistema(): string
+    {
+        return 'eproc';
+    }
+
+    /**
+     * Base de `FonteReconheceNumero` para a instalação que divide o tribunal com o e-SAJ.
+     *
+     * Só vale para quem DECLARA o contrato — a base não o implementa, porque nos tribunais em que o
+     * eproc é o único sistema (TJMG, TJRJ, TJSC, TJSE) não há disputa a decidir.
+     *
+     * Reconhece o processo migrado (`$sistema === 'eproc'`) e o sequencial que nasce aqui. O dígito
+     * vem de `prefixosDoSequencial()`, medido no DJEN por tribunal — nunca presumido.
+     */
+    public function reconheceNumero(string $numeroCnj, ?string $sistema = null): bool
+    {
+        if ($sistema !== null) {
+            return $sistema === $this->sistema();
+        }
+
+        $digitos = preg_replace('/\D/', '', $numeroCnj) ?? '';
+
+        return strlen($digitos) === 20 && in_array($digitos[0], $this->prefixosDoSequencial(), true);
+    }
+
+    /**
+     * Primeiros dígitos do sequencial CNJ que NASCEM neste sistema. Vazio = não disputa número.
+     *
+     * @return list<string>
+     */
+    protected function prefixosDoSequencial(): array
+    {
+        return [];
+    }
+
     /** @return array<string, mixed> */
     private function portal(): array
     {

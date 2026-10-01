@@ -101,6 +101,20 @@ manutenção". Mesmo desfecho da `tjmg_processos`. As classes seguem registradas
 Custo medido do e2e: busca por CNPJ R$ 0,01 (9,5 s, 2 fichas abertas), busca por número R$ 0,01
 (35 eventos). Escada de preço igual à do TJMG.
 
+## Implementadas e desligadas — TJAC, TJMS, TJSE (2026-10-01)
+
+| fonte | host | saída | captcha |
+|---|---|---|---|
+| `tjac_eproc_primeiro_grau` / `_segundo_grau` | `eproc{1,2}g.tjac.jus.br` | direta | imagem |
+| `tjms_eproc_primeiro_grau` | `eproc1g.tjms.jus.br` | residencial | Turnstile |
+| `tjms_eproc_segundo_grau` | `eproc2g-download.tjms.jus.br` | residencial | imagem |
+| `tjse_eproc_primeiro_grau` | `eproc1g-down.tjse.jus.br` | residencial · ficha só na sessão | Turnstile |
+
+🔴 **Primeiro tribunal com DOIS sistemas lidos por fontes separadas.** TJAC e TJMS têm e-SAJ e eproc
+com acervos diferentes; quem decide é o número (`FonteReconheceNumero`, `5…` e migrado → eproc), não a
+ordem de registro. Detalhe, medição e o que falta para ligar:
+[spec da expansão](eproc-expansao-2026-10.md#fase-2--resultado-2026-10-01).
+
 ## Como nasce a próxima
 
 ### RS e SC — implementados, não homologados (2026-09-20)

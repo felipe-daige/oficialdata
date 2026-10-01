@@ -164,6 +164,10 @@ it('a matriz de egresso do config versionado bate com a medida em produção em 
         'cndt' => 'residencial',
         'portal_transparencia_waf_captcha' => 'oracle(ignora-ativo)',
         'tjgo_projudi_processos' => 'residencial',
+        // eproc de TJMS e TJSE (2026-10-01): o datacenter leva `403` do ELB / `405` do AWS WAF.
+        'tjms_eproc_primeiro_grau' => 'residencial',
+        'tjms_eproc_segundo_grau' => 'residencial',
+        'tjse_eproc_primeiro_grau' => 'residencial',
         'tjpr_projudi_primeiro_grau' => 'residencial',
         'tjpr_projudi_segundo_grau' => 'residencial',
         'tjrj_eproc_segundo_grau' => 'residencial',

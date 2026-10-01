@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon_trf4.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_consulta_publica" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Consulta Processual - Busca de Processo ::</title>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-bs4.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-bs4-contrast.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-global.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-infra.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-infra-contrast.css?9.21.0-3.0.2'><link href="infra_js/multiple-select/multiple-select.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+<style>
+
+
+    p {color: rgb(255,0,0);font-size:12px;}
+
+</style>
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = false;</script>				<script charset="utf-8" src="js/dist/runtime.29e3254c61c00a76ae7c.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.6de9604309b36f2bf3c8.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.6c559d6b971e8f7f2d21.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.ebfb557ba41b5aa77af4.js"></script><script charset="utf-8" src="js/dist/main.8071dc3cf61b35971030.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.21.0-3.0.2"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.21.0-3.0.2"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.21.0-3.0.2"></script><script>
+
+
+function OnSubmitForm() {
+  return validarConsulta();
+}
+
+function validarConsulta(){
+
+  if (infraTrim(document.getElementById('txtNumChave').value)!='') {
+  	if (infraTrim(document.getElementById('txtNumProcesso').value)=='') {
+  		alert('Número do processo não informado.');
+		  document.getElementById('txtNumProcesso').focus();
+          infraOcultarAviso();
+		  return false;
+  	}
+  }
+
+	if (document.getElementById('rdoPessoaJuridica').checked){
+		document.getElementById('rdoPessoaJuridica').checked = true;
+	  if (infraTrim(document.getElementById('txtCpfCnpj').value)!='') {
+	  	if(!infraValidarCnpj(document.getElementById('txtCpfCnpj').value)){
+	  		alert('CNPJ inválido.');
+			  document.getElementById('txtCpfCnpj').focus();
+              infraOcultarAviso();
+			  return false;
+	  	}
+	  }
+	}else{
+
+	  document.getElementById('rdoPessoaFisica').checked = true;
+	  if (infraTrim(document.getElementById('txtCpfCnpj').value)!='') {
+	  	if(!infraValidarCpf(document.getElementById('txtCpfCnpj').value)){
+	  		alert('CPF inválido.');
+			  document.getElementById('txtCpfCnpj').focus();
+              infraOcultarAviso();
+			  return false;
+	  	}
+	  }
+	}
+
+  if (infraTrim(document.getElementById('txtStrOAB').value)!='') {
+  	if(!infraValidarOAB(document.getElementById('txtStrOAB'))){
+		  document.getElementById('txtStrOAB').focus();
+          infraOcultarAviso();
+		  return false;
+  	}
+  }
+
+	var nomes = document.getElementById('txtStrParte').value
+	if (nomes != ''){
+		var parteNome = nomes.replace(/[^a-zA-Z0-9\s]/ig, '').replace(/\s{2,}/g, ' ').split(' '); // P114050 - bum pierry
+		if (parteNome.length < 2){
+			alert ('Informe um nome para consulta com pelo menos duas partículas.');
+			document.getElementById('txtStrParte').focus();
+            infraOcultarAviso();
+            return false;
+        }else{
+			for (i=0;i< parteNome.length;i++){
+				if(parteNome[i].length < 2 && parteNome.length <= 1){
+					alert ('As partículas do nome devem possuir mais de um caracter.');
+					document.getElementById('txtStrParte').focus();
+                    infraOcultarAviso();
+					return false;
+				}
+			}
+		}
+	}
+
+	return true;
+}
+
+
+function inicializar(){
+
+	document.getElementById('txtNumProcesso').focus();
+
+	document.getElementById('rdoPessoaFisica').checked = true;
+
+    infraEfeitoImagens();
+    infraEfeitoTabelas(true); //true indica que se tabela tiver checkboxes elas serão selecionáveis clicando na linha
+}
+
+function trocarCpfCnpj(){
+
+	if (document.getElementById('rdoPessoaFisica').checked == true){
+        document.getElementById('cpf').style.display = "block";
+        document.getElementById('cnpj').style.display = "none";
+        if (document.getElementById('txtCpfCnpj').maxLength !== 14) {
+            document.getElementById('txtCpfCnpj').maxLength = 14;
+            document.getElementById('txtCpfCnpj').value = "";
+        }
+        
+	}else{
+	  if (document.getElementById('rdoPessoaJuridica').checked == true){
+          document.getElementById('cpf').style.display = "none";
+          document.getElementById('cnpj').style.display = "block";
+          if (document.getElementById('txtCpfCnpj').maxLength !== 18) {
+              document.getElementById('txtCpfCnpj').maxLength = 18;
+              document.getElementById('txtCpfCnpj').value = "";
+          }
+	  }
+	}
+}
+
+function mascaraCpfCnpj(objInput, objEvento) {
+  if (document.getElementById('rdoPessoaFisica').checked == true) {
+    return infraMascaraCpf(objInput, objEvento);
+  } else {
+    return infraMascaraCnpj(objInput, objEvento);
+  }
+}
+
+</script>
+</head>
+<body onload="infraProcessarResize(); infraProcessarMouseDown(); inicializar();" class="bootstrap-styles instancia-2g" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_consulta_publica"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_consulta_publica" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='http://www.tjac.jus.br' title='http://www.tjac.jus.br'>
+						<span class='pr-3 d-none text-white d-sm-block'>Tribunal de Justiça do Estado do Acre</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>TJAC</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="/eproc/externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-34"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-3"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-3">
+                
+    <li class=''>
+
+        <a href="/externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-4"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="/eproc/externo_controlador.php?acao=selecionar_tipo_jus_postulandi_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Cadastrar Jus Postulandi"
+         >
+            <span class="menu-item-text">Cadastrar Jus Postulandi</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.cnj.jus.br/tecnologia-da-informacao-e-comunicacao/justica-4-0/domicilio-judicial-eletronico/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-17"
+           aria-label="Cadastrar Representante Legal de PJ"
+         >
+            <span class="menu-item-text">Cadastrar Representante Legal de PJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-6"
+           aria-label="Consulta Pública"
+         >
+            <span class="menu-item-text">Consulta Pública</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-6">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_processo_advogados"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-35"
+           aria-label="Consulta Autenticidade de Certidão de Processos de Advogado"
+         >
+            <span class="menu-item-text">Consulta Autenticidade de Certidão de Processos de Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="/eproc/externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-26"
+           aria-label="Consulta Autenticidade de Certidão Narratória"
+         >
+            <span class="menu-item-text">Consulta Autenticidade de Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-9"
+           aria-label="Consulta Documento pela Chave"
+         >
+            <span class="menu-item-text">Consulta Documento pela Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc2g.tjac.jus.br/externo_controlador.php?acao=processo_consulta_publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-7"
+           aria-label="Consulta Processo"
+         >
+            <span class="menu-item-text">Consulta Processo</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="/eproc/externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-8"
+           aria-label="Consulta de autenticidade de documento"
+         >
+            <span class="menu-item-text">Consulta de autenticidade de documento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_distribuicao_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-29"
+           aria-label="Relatório de Distribuição"
+         >
+            <span class="menu-item-text">Relatório de Distribuição</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-30"
+           aria-label="Consulta Pública SAJ"
+         >
+            <span class="menu-item-text">Consulta Pública SAJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-30">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consultaArquivados/pesquisar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-31"
+           aria-label="Consulta Processos"
+         >
+            <span class="menu-item-text">Consulta Processos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consultaArquivados/pesquisarDocumento"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-33"
+           aria-label="Consulta de Documento com Código"
+         >
+            <span class="menu-item-text">Consulta de Documento com Código</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consultaArquivados/pesquisarComChave"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-32"
+           aria-label="Consulta de Processo com Chave"
+         >
+            <span class="menu-item-text">Consulta de Processo com Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-10"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="/eproc/externo_controlador.php?acao=legislacao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-11"
+           aria-label="Legislação"
+         >
+            <span class="menu-item-text">Legislação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-38"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-39"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_publica/sessao_julgamento/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-12"
+           aria-label="Sessões de Julgamento"
+         >
+            <span class="menu-item-text">Sessões de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-13"
+           aria-label="Tutoriais"
+         >
+            <span class="menu-item-text">Tutoriais</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-13">
+                
+    <li class=''>
+
+        <a href="/eproc/externo_controlador.php?acao=tutoriais_eproc_trf4"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-16"
+           aria-label="Tutoriais eproc TRF4"
+         >
+            <span class="menu-item-text">Tutoriais eproc TRF4</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://portal-eproc.tjac.jus.br/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-14"
+           aria-label="Tutoriais eproc usuários externos"
+         >
+            <span class="menu-item-text">Tutoriais eproc usuários externos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://portal-eproc.tjac.jus.br/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-15"
+           aria-label="Tutoriais eproc usuários internos"
+         >
+            <span class="menu-item-text">Tutoriais eproc usuários internos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Consulta Processual - Busca de Processo</h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form
+        id="frmProcessoLista"
+        method="post"
+        onsubmit="return OnSubmitForm();"
+        action="externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&acao_retorno=processo_consulta_publica"
+    >
+    <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton btn btn-primary"><span class="infraTeclaAtalho">C</span>onsultar</button><button type="button" accesskey="r" id="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaImprimir');" class="infraButton">Imp<span class="infraTeclaAtalho">r</span>imir</button><button type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&hash=645756eb202e4dfe1baa18aee2bf2dbe'" class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDados" class="infraAreaDados" style="height:auto;">
+
+        <fieldset class="infraFieldset">
+            <legend>Critérios da consulta processual</legend>
+            <div class="row align-items-end">
+                <div class="col-12 col-md-4 form-group">
+                    <label
+                        id="lblNumProcesso"
+                        for="txtNumProcesso"
+                        accesskey="s"
+                        class="infraLabelObrigatorio">
+                        Nº Proce<span class="infraTeclaAtalho">s</span>so:
+                    </label>
+                    <input
+                        type="text"
+                        id="txtNumProcesso"
+                        name="txtNumProcesso"
+                        class="infraText form-control"
+                        onkeypress="return infraMascara(this,event,'#######-##.####.#.##.####');"
+                        value=""
+                        maxlength="25"
+                    />
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-12 col-md-7">
+                    <div class="row align-items-center">
+                        <div class="col form-group  mb-0 mb-md-3">
+                            <label
+                                id="lblNumChave"
+                                for="txtNumChave"
+                                accesskey="C"
+                                class="infraLabelObrigatorio"
+                            >
+                                <span class="infraTeclaAtalho">C</span>have Processo:
+                            </label>
+                            <input
+                                type="text"
+                                id="txtNumChave"
+                                name="txtNumChave"
+                                class="infraText form-control"
+                                onkeypress="return infraMascara(this,event,'############');"
+                                value=""
+                                maxlength="12"/>
+                        </div>
+                        <div class="col-md-auto col-12 text-center px-0 m-0 mb-md-3">
+                            <span class="badge badge-secondary badge-dark mt-md-3">OU</span>
+                        </div>
+                        <div class="col form-group mb-md-3">
+                            <label
+                                id="lblNumChaveDocumento"
+                                for="txtNumChaveDocumento"
+                                accesskey="D"
+                                class="infraLabelObrigatorio">
+                                Chave <span class="infraTeclaAtalho">D</span>ocumento:
+                            </label>
+                            <input
+                                type="text"
+                                id="txtNumChaveDocumento"
+                                name="txtNumChaveDocumento"
+                                class="infraText form-control"
+                                onkeypress="return infraMascara(this,event,'############');"
+                                value=""
+                                maxlength="12"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-12 col-md-5 form-group">
+                    <label for="txtCpfCnpj" class="sr-only">Nome da Parte (somente pessoa física ou jurídica)</label>
+                    <label
+                        aria-hidden="true"
+                        id="lblStrParte"
+                        for="txtStrParte"
+                        accesskey="N"
+                        class="infraLabelObrigatorio"
+                    >
+                        <span class="infraTeclaAtalho">N</span>ome da Parte:
+                        <i
+                            aria-hidden="true"
+                            class="material-icons-outlined align-text-top text-info"
+                            data-toggle="popover"
+                            data-trigger="hover"
+                            data-html="true"
+                            data-placement="top"
+                            data-content="Somente pessoa física ou jurídica."
+                            style="font-size: 1rem;  cursor: help;"
+                        >
+                            info
+                        </i>
+                    </label>
+                    <input
+                        type="text"
+                        id="txtStrParte"
+                        name="txtStrParte"
+                        class="infraText form-control"
+                        value=""
+                    />
+                </div>
+                <div class="col-auto form-group mb-4">
+                    <div class="form-check">
+                        <input type="hidden" name="chkFonetica" value="N">
+                        <input
+                            aria-label="Pesquisa fonética"
+                            type="checkbox"
+                            name="chkFonetica"
+                            id="chkFonetica"
+                            value="S"
+                            class="form-check-input"
+                                                    >
+                        <label aria-hidden="true" class="form-check-label" for="chkFonetica">Pesquisa
+                            fonética</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-auto form-group pb-1">
+                    <div class="form-check">
+                        <input
+                            aria-label="Pessoa Física"
+                            type="radio"
+                            id="rdoPessoaFisica"
+                            name="rdoTipo"
+                            value="CPF"
+                            onclick="trocarCpfCnpj();"
+                            class="form-check-input"
+                            checked
+                        >
+                        <label
+                            aria-hidden="true"
+                            for="rdoPessoaFisica"
+                            class="form-check-label infraLabelObrigatorio">
+                            Pessoa Física
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input
+                            aria-label="Pessoa Jurídica"
+                            type="radio"
+                            id="rdoPessoaJuridica"
+                            name="rdoTipo"
+                            value="CNPJ"
+                            onclick="trocarCpfCnpj();"
+                            class="form-check-input"
+                        >
+                        <label
+                            aria-hidden="true"
+                            for="rdoPessoaJuridica"
+                            class="form-check-label infraLabelObrigatorio">
+                            Pessoa Jurídica
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4 pl-lg-0 form-group">
+                    <label for="txtCpfCnpj" class="sr-only">CPF ou CNPJ (somente números)</label>
+                    <label
+                        aria-hidden="true"
+                        id="lblCpfCnpj"
+                        for="txtCpfCnpj"
+                        accesskey="f"
+                        class="infraLabelObrigatorio">
+                        <span id="cpf">CP<span class="infraTeclaAtalho">F</span>:</span>
+                        <span id="cnpj" style="display: none">CNP<span class="infraTeclaAtalho">J</span>:</span>
+                    </label>
+                    <i
+                        aria-hidden="true"
+                        class="material-icons-outlined align-text-top text-info"
+                        data-toggle="popover"
+                        data-trigger="hover"
+                        data-html="true"
+                        data-placement="top"
+                        data-content="Somente números."
+                        style="font-size: 1rem;  cursor: help;"
+                    >
+                        info
+                    </i>
+                    <input
+                        inputmode="numeric"
+                        type="text"
+                        id="txtCpfCnpj"
+                        name="txtCpfCnpj"
+                        class="infraText form-control"
+                        value="00000000000191"
+                        onkeypress="mascaraCpfCnpj(this,event);"
+                        maxlength="14"/>
+
+                </div>
+                <div class="col-12 col-md-4 form-group">
+                    <label
+                        id="lblStrOAB"
+                        for="txtStrOAB"
+                        accesskey="O"
+                        class="infraLabelObrigatorio">
+                        <span class="infraTeclaAtalho">O</span>AB:
+                    </label>
+                    <input
+                        type="text"
+                        id="txtStrOAB"
+                        name="txtStrOAB"
+                        class="infraText form-control"
+                        value=""
+                    />
+                </div>
+            </div>
+        </fieldset>
+
+    
+    </div>
+<div id="divInfraAreaImprimir"><div id="divInfraAreaTabela" class="infraAreaTabela" >
+<table width="99%" class="infraTable" summary="" >
+<caption class="infraCaption">Lista de Processos (114 registros):</caption><tr><th class="infraTh" width="15%">Nº Processo</th>
+<th class="infraTh" width="25%">Autor</th>
+<th class="infraTh">Réu</th>
+<th class="infraTh">Assunto</th>
+<th class="infraTh">Último Evento</th>
+</tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000055620258010001&num_chave=&hash=a105656fddd3b5b8eabb386f6c87d175&num_chave_documento=" >5000005-56.2025.8.01.0001</a></td><td valign="top" align="left">EMILLY CRISTINI GOMES DOSSA<br></td><td valign="top" align="left">NEL3 PAY INSTITUICAO DE PAGAMENTO LTDA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000315720258010000&num_chave=&hash=27300810495d02f45cc83cfa6b953767&num_chave_documento=" >5000031-57.2025.8.01.0000</a></td><td valign="top" align="left">REGIANE MARCIA GOMES BATISTA<br></td><td valign="top" align="left">CAIXA ECONOMICA FEDERAL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000558520258010000&num_chave=&hash=e1f68b1c3f903c473292efc981f843bf&num_chave_documento=" >5000055-85.2025.8.01.0000</a></td><td valign="top" align="left">MARCIO CAVALCANTE DE ASSIS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000653220258010000&num_chave=&hash=84f0f153c5dfdb9bff646b28560bfd00&num_chave_documento=" >5000065-32.2025.8.01.0000</a></td><td valign="top" align="left">SELEMIAS BARROS DA SILVEIRA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000079220268010000&num_chave=&hash=ad4e1bb8167f4a33ab524f5629593e9a&num_chave_documento=" >5000007-92.2026.8.01.0000</a></td><td valign="top" align="left">IDELBRANDO DA ROCHA MENEZES JUNIOR<br></td><td valign="top" align="left">BANCO ALFA DE INVESTIMENTO S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000339020268010000&num_chave=&hash=5048e6c3cf8fddca04d6779ae5d46ef4&num_chave_documento=" >5000033-90.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">ELIANA FERREIRA DA SILVA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000641320268010000&num_chave=&hash=45889da31e981760abaf8839821d5c75&num_chave_documento=" >5000064-13.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">TARCISIO RAMOS MOREIRA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000754220268010000&num_chave=&hash=4ed8cd24c7268d4870983a2b6132c106&num_chave_documento=" >5000075-42.2026.8.01.0000</a></td><td valign="top" align="left">JAQUELINE ANDREATTO DA SILVA REZENDE<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000936320268010000&num_chave=&hash=e434e8944d00611b54936b78ded0ba38&num_chave_documento=" >5000093-63.2026.8.01.0000</a></td><td valign="top" align="left">FRANCISCA LAURA DE OLIVEIRA CAVALCANTE<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000953320268010000&num_chave=&hash=6a50a702b7f99ddbead8168957cf523c&num_chave_documento=" >5000095-33.2026.8.01.0000</a></td><td valign="top" align="left">ANTONIO DA SILVA CAVALCANTE<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001118420268010000&num_chave=&hash=a42a45dff870ce79ac0f66375a63ae38&num_chave_documento=" >5000111-84.2026.8.01.0000</a></td><td valign="top" align="left">MARCIANO BEZERRA DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001309020268010000&num_chave=&hash=2b4e89804c2f5da34f4fbdb9354089d8&num_chave_documento=" >5000130-90.2026.8.01.0000</a></td><td valign="top" align="left">VITOR DE OLIVEIRA SOUZA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001412220268010000&num_chave=&hash=08fdd3c9f791d9294fa907eab3d5e4d1&num_chave_documento=" >5000141-22.2026.8.01.0000</a></td><td valign="top" align="left">MARIA IRLENE BANDEIRA MOURA OLIVEIRA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001481420268010000&num_chave=&hash=f47a7aa778433d0f16ff59f286ca7e9f&num_chave_documento=" >5000148-14.2026.8.01.0000</a></td><td valign="top" align="left">VALERIA SANTANA DE SOUZA ROSA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001646520268010000&num_chave=&hash=e1c6d2b94c2b8026ed7b6c394dbd085c&num_chave_documento=" >5000164-65.2026.8.01.0000</a></td><td valign="top" align="left">JOSE ALDERLANDE MONTEIRO DE SALES<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50043108320258010001&num_chave=&hash=ef4e6be83debd3c6fcb5af3c61036d05&num_chave_documento=" >5004310-83.2025.8.01.0001</a></td><td valign="top" align="left">GLECILDA MARIA MENDES DOS SANTOS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50051716920258010001&num_chave=&hash=cee9598c559f21853130034bcce0931b&num_chave_documento=" >5005171-69.2025.8.01.0001</a></td><td valign="top" align="left">JOAO MUNIZ NUNES<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001845620268010000&num_chave=&hash=9c071ba253acf9c89d60a9af3e414fde&num_chave_documento=" >5000184-56.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">YTALUAN BASTOS DOS SANTOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001897820268010000&num_chave=&hash=748ed2f327850667bc608a46f448701f&num_chave_documento=" >5000189-78.2026.8.01.0000</a></td><td valign="top" align="left">DIMERSON SILVA DE SOUSA<br></td><td valign="top" align="left">CAIXA ECONOMICA FEDERAL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50002149120268010000&num_chave=&hash=e452dbdad9b64a4f9c6833ba5d55cd4d&num_chave_documento=" >5000214-91.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">MARCILIO FAGUNDES FLORIANO<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50002547320268010000&num_chave=&hash=90eaa32eda70934affd2bea43c3e1f28&num_chave_documento=" >5000254-73.2026.8.01.0000</a></td><td valign="top" align="left">JORGE ALBUQUERQUE DO NASCIMENTO<br></td><td valign="top" align="left">BANCO DAYCOVAL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50002694220268010000&num_chave=&hash=a1682bb2a15e03e8538bf2e144eb7966&num_chave_documento=" >5000269-42.2026.8.01.0000</a></td><td valign="top" align="left">ROVENIA DUARTE SOARES LIRA<br></td><td valign="top" align="left">NOVERDE TECNOLOGIA E PAGAMENTOS S/A<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50003266020268010000&num_chave=&hash=2ab9401dce22911e7ac083deca18c204&num_chave_documento=" >5000326-60.2026.8.01.0000</a></td><td valign="top" align="left">JOCELENE SOARES DE SOUZA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50003490620268010000&num_chave=&hash=2145d6bc25fb7438c155948fd4f40b1d&num_chave_documento=" >5000349-06.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">FRANCISCA FLORDELIS CLAUDINO DOS SANTOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50003578020268010000&num_chave=&hash=f46cb1d4a909ea23985b3566f416f60b&num_chave_documento=" >5000357-80.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">LEANDRO DA SILVA SIMOES SANTANA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50003863320268010000&num_chave=&hash=46dba3a4e5988d349dd9f174755d22a1&num_chave_documento=" >5000386-33.2026.8.01.0000</a></td><td valign="top" align="left">AUXILIADORA VASCONCELOS CORREA DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50039011020258010001&num_chave=&hash=603e98b6e1c379e1acc166bcdcc0f31b&num_chave_documento=" >5003901-10.2025.8.01.0001</a></td><td valign="top" align="left">REGIANE MARCIA GOMES BATISTA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50004166820268010000&num_chave=&hash=e4bbf33253efbb522866feb12161671e&num_chave_documento=" >5000416-68.2026.8.01.0000</a></td><td valign="top" align="left">THYAGO HOANNY DO NASCIMENTO LARA<br></td><td valign="top" align="left">BANCO DAYCOVAL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50048884620258010001&num_chave=&hash=3770758c401023458eb42b0d4f90c4d1&num_chave_documento=" >5004888-46.2025.8.01.0001</a></td><td valign="top" align="left">ALMIR ANGELO LIMA GARCIA<br></td><td valign="top" align="left">CAIXA ECONOMICA FEDERAL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50081258820258010001&num_chave=&hash=e4ac44b185f4e1ab63dd5084635cc70f&num_chave_documento=" >5008125-88.2025.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">GLECILIA MENDES GOMES RODRIGUES<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50004374420268010000&num_chave=&hash=e6e8c4ea8b89450024b8377dd04709ca&num_chave_documento=" >5000437-44.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">JOSE DA SILVA FERREIRA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50004590520268010000&num_chave=&hash=d64a33618697f38e098ab240401ffa39&num_chave_documento=" >5000459-05.2026.8.01.0000</a></td><td valign="top" align="left">VALDO FERREIRA LIMA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50004755620268010000&num_chave=&hash=8d01f962753aabf3579d783cc861b65a&num_chave_documento=" >5000475-56.2026.8.01.0000</a></td><td valign="top" align="left">SANDRA MARIA SA MONIZ<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50045983120258010001&num_chave=&hash=0dd85f1af4107b40f5a7c69d73cfac56&num_chave_documento=" >5004598-31.2025.8.01.0001</a></td><td valign="top" align="left">JOAO DE DEUS OLIVEIRA DE AZEVEDO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006427020268010001&num_chave=&hash=3d01cf6a4b4ede5b7292ec678181653c&num_chave_documento=" >5000642-70.2026.8.01.0001</a></td><td valign="top" align="left">ANTONIO SALATIEL DA GRACA MAGALHAES<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50005170820268010000&num_chave=&hash=129f99cd2286b57591dc606a8b638cc4&num_chave_documento=" >5000517-08.2026.8.01.0000</a></td><td valign="top" align="left">MAURO GAVA TESSINARI<br>e outros</td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50089000620258010001&num_chave=&hash=3bfe82963100f2c29ad8cd67596c64c9&num_chave_documento=" >5008900-06.2025.8.01.0001</a></td><td valign="top" align="left">FRANCISCA LAURA DE OLIVEIRA CAVALCANTE<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50089737520258010001&num_chave=&hash=8940dc95571aad6960e35064d9ae3cd2&num_chave_documento=" >5008973-75.2025.8.01.0001</a></td><td valign="top" align="left">ELISON DENIS AZEVEDO DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50005457320268010000&num_chave=&hash=4cb82e8533cf5edf50a0cd36b8148f21&num_chave_documento=" >5000545-73.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">YTALUAN BASTOS DOS SANTOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50005482820268010000&num_chave=&hash=bbecd1817db3c77bc938c38621d06325&num_chave_documento=" >5000548-28.2026.8.01.0000</a></td><td valign="top" align="left">TAILON SILAS DE OLIVEIRA SANTOS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50005526520268010000&num_chave=&hash=71ca208263f84070d6aefc5ec81f2cf4&num_chave_documento=" >5000552-65.2026.8.01.0000</a></td><td valign="top" align="left">CARLOS ALBERTO MEDEIROS DE ALMEIDA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50067565920258010001&num_chave=&hash=2d280ae4c8fb4f574e661ab08d34d3da&num_chave_documento=" >5006756-59.2025.8.01.0001</a></td><td valign="top" align="left">MARIA MELINE DE MELO SALGUEIRO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006029120268010000&num_chave=&hash=8b0a4ee9fe0e857b3f6ad38e638eb3da&num_chave_documento=" >5000602-91.2026.8.01.0000</a></td><td valign="top" align="left">MARIA DAS GRACAS DAMIAO DA SILVA<br></td><td valign="top" align="left">BANCO COOPERATIVO SICREDI S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006132320268010000&num_chave=&hash=e097fa7a39f6168989b09ef1548b1c3c&num_chave_documento=" >5000613-23.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">VALERIA SANTANA DE SOUZA ROSA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006479520268010000&num_chave=&hash=e07d83859bd96cf3a2e61339b277c762&num_chave_documento=" >5000647-95.2026.8.01.0000</a></td><td valign="top" align="left">EVANILDO LARA<br></td><td valign="top" align="left">BANCO DAYCOVAL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006513520268010000&num_chave=&hash=daa83de682ced741a6fd7a77d2f4dc04&num_chave_documento=" >5000651-35.2026.8.01.0000</a></td><td valign="top" align="left">MARISVALDO CAVALCANTE DE LIMA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50047992320258010001&num_chave=&hash=57b6ab5a0867e44e87e967ef48becb22&num_chave_documento=" >5004799-23.2025.8.01.0001</a></td><td valign="top" align="left">ALANA MOURA RODRIGUES<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50086108820258010001&num_chave=&hash=ff8f8cb0c0e76c9e2b5735468118385d&num_chave_documento=" >5008610-88.2025.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">MARIA BANDEIRA DE OLIVEIRA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50021106920268010001&num_chave=&hash=95e3d16c06fd2e5c670113f90e0f4e86&num_chave_documento=" >5002110-69.2026.8.01.0001</a></td><td valign="top" align="left">JOÃO GABRIEL DA SILVA BEZERRA GALVÃO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50059399220258010001&num_chave=&hash=cc22a16cca7f60e0dc436817aba0b7c7&num_chave_documento=" >5005939-92.2025.8.01.0001</a></td><td valign="top" align="left">DIEGO CARDOSO MEIRELES<br>e outros</td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006790320268010000&num_chave=&hash=1c29753b6e02cf17eccacb713e94fee5&num_chave_documento=" >5000679-03.2026.8.01.0000</a></td><td valign="top" align="left">DIOGO ROSA FREITAS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50006920220268010000&num_chave=&hash=76a9933d9e0648036d16ef3ae8fba74e&num_chave_documento=" >5000692-02.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">LUCIVANIO HORTA MARTINS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50007059820268010000&num_chave=&hash=726fe731cb392d0fd01c1abd7fda696c&num_chave_documento=" >5000705-98.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">JOSE MARIO GUARESQUE<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50007292920268010000&num_chave=&hash=f623982abddfc38ad4665f2dd50d1f90&num_chave_documento=" >5000729-29.2026.8.01.0000</a></td><td valign="top" align="left">DIOGO ROSA FREITAS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50007319620268010000&num_chave=&hash=f7c4e2204441e9b230f39b8d9382904d&num_chave_documento=" >5000731-96.2026.8.01.0000</a></td><td valign="top" align="left">NAZARE MORENO DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50036185020268010001&num_chave=&hash=d000e9e991cfaf14856a63cc64807581&num_chave_documento=" >5003618-50.2026.8.01.0001</a></td><td valign="top" align="left">WANER PIRES DE ARRUDA<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50024155320268010001&num_chave=&hash=7f131cd53c691c7e50f3317b606b6ea9&num_chave_documento=" >5002415-53.2026.8.01.0001</a></td><td valign="top" align="left">ROVENIA DUARTE SOARES LIRA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50067712820258010001&num_chave=&hash=ebc10e1abbb41ccf1bdb2f5b9b4df6f6&num_chave_documento=" >5006771-28.2025.8.01.0001</a></td><td valign="top" align="left">MARCIO CAVALCANTE DE ASSIS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50007734820268010000&num_chave=&hash=b34c88f23312292b9b15ae14f5dda065&num_chave_documento=" >5000773-48.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">LUCIO SABINO DOS SANTOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50040977720258010001&num_chave=&hash=32f2aeca2309a9f4bd240b793eca2cbb&num_chave_documento=" >5004097-77.2025.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">JOCICLEI SOUZA DA SILVA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50007908420268010000&num_chave=&hash=4afeedbeaac0a14680e00f6408d63677&num_chave_documento=" >5000790-84.2026.8.01.0000</a></td><td valign="top" align="left">JOSE MARIO GUARESQUE<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008038320268010000&num_chave=&hash=ba99af86c79ab74d70b375917f0dcd51&num_chave_documento=" >5000803-83.2026.8.01.0000</a></td><td valign="top" align="left">MARIA JOSE CARVALHO DE PAULA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008245920268010000&num_chave=&hash=c7a8bdc405afffc4a014bc085a08366a&num_chave_documento=" >5000824-59.2026.8.01.0000</a></td><td valign="top" align="left">ANA MARA CARVALHO LOREDO<br></td><td valign="top" align="left">BANCO SANTANDER (BRASIL) S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008306620268010000&num_chave=&hash=afaac96d1bb5a2f0422714fe2e5e5669&num_chave_documento=" >5000830-66.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">ESPÓLIO DE JOAO ARAUJO DE LIMA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50091492020268010001&num_chave=&hash=a1d338526005ab3879f37a526ffecb29&num_chave_documento=" >5009149-20.2026.8.01.0001</a></td><td valign="top" align="left">ANTONIO ROBERTO SANTOS BARBOSA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50092863620258010001&num_chave=&hash=5a78b34d6271124187d89579633681a1&num_chave_documento=" >5009286-36.2025.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">EDIVAN MACIEL DA SILVA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008375820268010000&num_chave=&hash=c274d5ce6754828cffecd5b6e413ee6e&num_chave_documento=" >5000837-58.2026.8.01.0000</a></td><td valign="top" align="left">MARIA VALQUILENE DE ARAUJO LIMA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50013797320268010001&num_chave=&hash=0bc5f8ef17d165f7ecb5808e9ee20fd4&num_chave_documento=" >5001379-73.2026.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">EDIVANILSON ARAUJO DE SOUZA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008531220268010000&num_chave=&hash=1ef37e2d02458fe94387dc77c086723f&num_chave_documento=" >5000853-12.2026.8.01.0000</a></td><td valign="top" align="left">CLAUDIO ANTONIO LIMA DE ARAUJO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008549420268010000&num_chave=&hash=f4bacbf495ca8edc432046ab2aad34d7&num_chave_documento=" >5000854-94.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">CECILIA DIAS DE SOUZA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008591920268010000&num_chave=&hash=ca10da40bab5c593ce868616d83e72e5&num_chave_documento=" >5000859-19.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">RUTE DOS SANTOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50072360320268010001&num_chave=&hash=0bcc324e6556a4308ffe9efa5bf29bd1&num_chave_documento=" >5007236-03.2026.8.01.0001</a></td><td valign="top" align="left">JOSE COSTA DAS CHAGAS<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008679320268010000&num_chave=&hash=5853ad9b0ed34c6b38ecfff3d5b83ce4&num_chave_documento=" >5000867-93.2026.8.01.0000</a></td><td valign="top" align="left">CLICIA NASCIMENTO RIBEIRO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50008903920268010000&num_chave=&hash=37b95b2503c26076a3df9de2e766f246&num_chave_documento=" >5000890-39.2026.8.01.0000</a></td><td valign="top" align="left">N. C. M. ENGENHARIA & COMERCIO LTDA<br>e outros</td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50009310620268010000&num_chave=&hash=32caa766d522256f778075c15501ffaa&num_chave_documento=" >5000931-06.2026.8.01.0000</a></td><td valign="top" align="left">JOSE JUAREZ SABINO DE SOUSA<br></td><td valign="top" align="left">BANCO DAYCOVAL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50009605620268010000&num_chave=&hash=2cb8e4e7799f8fd4e5580d76441526a6&num_chave_documento=" >5000960-56.2026.8.01.0000</a></td><td valign="top" align="left">VALDO FERREIRA LIMA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010142220268010000&num_chave=&hash=3eeef5f524c003562af01893c5871c51&num_chave_documento=" >5001014-22.2026.8.01.0000</a></td><td valign="top" align="left">RAIMUNDO FERNANDES DE AZEVEDO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010185920268010000&num_chave=&hash=32621a7129cadd021b87f1e823c735a5&num_chave_documento=" >5001018-59.2026.8.01.0000</a></td><td valign="top" align="left">JANEUTO CELESTINO DA SILVA<br></td><td valign="top" align="left">COOPERATIVA DE CREDITO, POUPANCA E INVESTIMENTO DO NOROESTE DE MATO GROSSO, ACRE E AMAZONAS - SICREDI BIOMAS<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010324320268010000&num_chave=&hash=1589c0d477f7f74ae67b7762f3621451&num_chave_documento=" >5001032-43.2026.8.01.0000</a></td><td valign="top" align="left">ANA CLEIA RIBEIRO<br></td><td valign="top" align="left">BANCO SANTANDER (BRASIL) S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50087161620268010001&num_chave=&hash=2d6cccdb964d9e01db92c7180dc97ade&num_chave_documento=" >5008716-16.2026.8.01.0001</a></td><td valign="top" align="left">BRUNO KENEDY DA SILVA BASTOS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50084104720268010001&num_chave=&hash=8f29b36dc2323261aa4a648d01a94b79&num_chave_documento=" >5008410-47.2026.8.01.0001</a></td><td valign="top" align="left">ADALCINETE DA SILVA LIMA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010575620268010000&num_chave=&hash=d3a6021e9752db1537f616dd80a8cb5d&num_chave_documento=" >5001057-56.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">MARCIA CHAGAS SANTANA ANDRE<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010601120268010000&num_chave=&hash=ba40ef941a7b5442e945deb5ff0535f6&num_chave_documento=" >5001060-11.2026.8.01.0000</a></td><td valign="top" align="left">IRACEMA OTAVIANO DE MOURA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010714020268010000&num_chave=&hash=038c132522d1d2ff8fd4ebe417eae8a3&num_chave_documento=" >5001071-40.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">THAYLA JULYANE GUDE FOLI<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50055527720258010001&num_chave=&hash=73bc5a962a2dc5261b6e28da415dc03f&num_chave_documento=" >5005552-77.2025.8.01.0001</a></td><td valign="top" align="left">FLAVIO MAIA CARDOSO<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50010835420268010000&num_chave=&hash=d31469f6e1ac32f45cc7e4726c035d34&num_chave_documento=" >5001083-54.2026.8.01.0000</a></td><td valign="top" align="left">SIMONE DE ARAUJO ROSA FREITAS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50013493820268010001&num_chave=&hash=08dd6a4b156622c03963943c690a32d6&num_chave_documento=" >5001349-38.2026.8.01.0001</a></td><td valign="top" align="left">CLAUDIMAR CORDEIRO DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50056809720258010001&num_chave=&hash=0e6178126c2b832a238bcc3daee5815a&num_chave_documento=" >5005680-97.2025.8.01.0001</a></td><td valign="top" align="left">MARIA ANUNCIACAO DE OLIVEIRA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50011017520268010000&num_chave=&hash=53ccfbddf090153c88694ef032665642&num_chave_documento=" >5001101-75.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">DAURO PARREIRAS DE REZENDE<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50011199620268010000&num_chave=&hash=c88e7c36d6fd0278011f15cfe0d64877&num_chave_documento=" >5001119-96.2026.8.01.0000</a></td><td valign="top" align="left">JOSE LEANDRO VANDERLEI DE OLIVEIRA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50122670420268010001&num_chave=&hash=7d58c45012da3c98462decec0a1c26ae&num_chave_documento=" >5012267-04.2026.8.01.0001</a></td><td valign="top" align="left">MARIA ROSILENE DA SILVA QUEIROZ<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50011484920268010000&num_chave=&hash=4e15266fc8449d269c6aa6a576d45562&num_chave_documento=" >5001148-49.2026.8.01.0000</a></td><td valign="top" align="left">H. M. PREVENCAO CONTRA INCENDIO LTDA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50057250420258010001&num_chave=&hash=e9d0c96d341d7707399473a16eb7eca0&num_chave_documento=" >5005725-04.2025.8.01.0001</a></td><td valign="top" align="left">EDINA PINTO DE ARAUJO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50023721920268010001&num_chave=&hash=c62b86186c9616ec76622fc2b8158728&num_chave_documento=" >5002372-19.2026.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">ISABEL SILVA CAVALCANTE SOARES<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50012117420268010000&num_chave=&hash=320c77c9abb14092dde3dd6a85d3b76c&num_chave_documento=" >5001211-74.2026.8.01.0000</a></td><td valign="top" align="left">ENDERSON BARBOSA PESSOA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50012195120268010000&num_chave=&hash=1e75d87c0bfff77193b87078fc47e17f&num_chave_documento=" >5001219-51.2026.8.01.0000</a></td><td valign="top" align="left">JOAO PAULO PINHEIRO DIAS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50013182120268010000&num_chave=&hash=aaf1d55e036290683bc415417f2520a8&num_chave_documento=" >5001318-21.2026.8.01.0000</a></td><td valign="top" align="left">DAMIAO DANTAS COELHO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50013217320268010000&num_chave=&hash=a6ace0c269dc54e59ebb08e3f595e36a&num_chave_documento=" >5001321-73.2026.8.01.0000</a></td><td valign="top" align="left">MARIA NILDA DO CARMO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50050799120258010001&num_chave=&hash=48af1f82be4b97a454104cb4b403fdcc&num_chave_documento=" >5005079-91.2025.8.01.0001</a></td><td valign="top" align="left">JARDEL COSTA DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50016923420268010001&num_chave=&hash=ccfe518d0230a3828f69d227d4da8cfb&num_chave_documento=" >5001692-34.2026.8.01.0001</a></td><td valign="top" align="left">ALEX SANDRO AGUIAR NUNES<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001411920268010001&num_chave=&hash=aa7391c1392cf4683c6ed34df2440ca0&num_chave_documento=" >5000141-19.2026.8.01.0001</a></td><td valign="top" align="left">CAIO DE LIMA VARAO<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50013701720268010000&num_chave=&hash=c5f53957c484c2b120c62581bb96fca7&num_chave_documento=" >5001370-17.2026.8.01.0000</a></td><td valign="top" align="left">EDUARDO JOSE SOARES HADAD<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50014048920268010000&num_chave=&hash=21fe266cf533e8f33f517fd985377858&num_chave_documento=" >5001404-89.2026.8.01.0000</a></td><td valign="top" align="left">SEVERINO DANTAS COELHO<br></td><td valign="top" align="left">BANCO DAYCOVAL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50014308720268010000&num_chave=&hash=a7490c5424c309004e2594e706107bb0&num_chave_documento=" >5001430-87.2026.8.01.0000</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">ROSIANE DE SOUZA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50001189820258010004&num_chave=&hash=5f710116c5effb3abd388adeca3094b8&num_chave_documento=" >5000118-98.2025.8.01.0004</a></td><td valign="top" align="left">WANDERLEY DA SILVA E SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50088001720268010001&num_chave=&hash=9ee9fa586e9c63827dbbdb13557d2251&num_chave_documento=" >5008800-17.2026.8.01.0001</a></td><td valign="top" align="left">LUCIVANIO HORTA MARTINS<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50131946720268010001&num_chave=&hash=dace51f466f148e4070260dedd846dfc&num_chave_documento=" >5013194-67.2026.8.01.0001</a></td><td valign="top" align="left">JOSE ANIZIO VIANA DE OLIVEIRA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50109619720268010001&num_chave=&hash=760ffec0cdc386aa4ba75dca06800ff8&num_chave_documento=" >5010961-97.2026.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">JANDERSON LIMA DE ARAUJO<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50000580420258010012&num_chave=&hash=b441e9c8e657feca5f319189b49d69f7&num_chave_documento=" >5000058-04.2025.8.01.0012</a></td><td valign="top" align="left">MARCILIO FAGUNDES FLORIANO<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50102976620268010001&num_chave=&hash=e5f6ffbc4f7549ed4554dada6eee2e6d&num_chave_documento=" >5010297-66.2026.8.01.0001</a></td><td valign="top" align="left">GERCINA HOLANDA CADENA<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50059829220268010001&num_chave=&hash=4169ba22abadfc98da92e1d46713c9d6&num_chave_documento=" >5005982-92.2026.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">PAULO ROGERIO FERREIRA DE OLIVEIRA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50093825120258010001&num_chave=&hash=30ffd99f0af1d967f270d8b5862a0c3a&num_chave_documento=" >5009382-51.2025.8.01.0001</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br></td><td valign="top" align="left">CECILIA DIAS DE SOUZA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50015928220268010000&num_chave=&hash=e52bab1b7106f10c2a8415478acc427d&num_chave_documento=" >5001592-82.2026.8.01.0000</a></td><td valign="top" align="left">MARIA ELITA CARLOS DA SILVA<br></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=50011907120268010009&num_chave=&hash=70fc1154ef6f194a1e839d45fa1ce577&num_chave_documento=" >5001190-71.2026.8.01.0009</a></td><td valign="top" align="left">BANCO DO BRASIL SA<br>e outros</td><td valign="top" align="left">OS MESMOS<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+</table>
+</div>
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra"/>
+</div><div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><button tabindex="0" type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton btn btn-primary"><span class="infraTeclaAtalho">C</span>onsultar</button>&nbsp;
+<button tabindex="0" type="button" accesskey="r" id="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaImprimir');" class="infraButton">Imp<span class="infraTeclaAtalho">r</span>imir</button>&nbsp;
+<button tabindex="0" type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&hash=645756eb202e4dfe1baa18aee2bf2dbe'" class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+</form ROTA:s:0:"";>
+                <link rel='stylesheet' href='css/dist/bundle-jquery-ui.css?9.21.0-3.0.2'>
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.ebfb557ba41b5aa77af4.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.70273987203ae5d77fe6.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TJAC_Eproc_"/>
+
+            <script>
+            $(function() {
+                if(window.ClienteWebsocket) {
+                    delete window.ClienteWebsocket;
+                }
+                var currentScript;
+                currentScript = document.currentScript || document.scripts[document.scripts.length - 1];
+                currentScript.parentNode.removeChild(currentScript);
+            })
+        </script>
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>

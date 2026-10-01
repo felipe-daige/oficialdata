@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-01
 owner: OficialData
 tags: [provedor, tjms, eproc, processos]
@@ -12,7 +12,7 @@ tags: [provedor, tjms, eproc, processos]
 - [Catálogo](catalogo.md): portais, fontes previstas e custo.
 - [Smokes](smokes.md): ledger das medições (Fase 1, 2026-10-01).
 
-## Contrato medido (Fase 1 — nada implementado ainda)
+## Contrato medido (Fase 1) — implementado na Fase 2, gate desligado
 
 Consulta pública eproc padrão, CNJ `8.12`, ação `externo_controlador.php?acao=processo_consulta_publica`,
 mesmos campos do TJSC/TJMG (`txtNumProcesso`, `txtCpfCnpj` + `rdoTipo`, `txtStrOAB` = UF + 6 dígitos,
@@ -38,3 +38,4 @@ Plano e decisão de roteamento (dois sistemas no mesmo tribunal): [spec](../../p
 ## Log
 
 - 2026-10-01 — Fase 1: formulário, número, CPF/CNPJ, OAB, ficha, prazo e documento público medidos ([smokes](smokes.md)). Nenhuma classe, config ou gate criado.
+- 2026-10-01 — Fase 2: fonte(s) registrada(s) com gate `false` e fora da vitrine; roteamento por número entre e-SAJ e eproc onde o tribunal tem os dois. Testes com HTML real. Falta a Fase 3 (homologar e ligar).

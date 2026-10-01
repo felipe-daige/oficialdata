@@ -918,6 +918,11 @@ return [
         'tjmg_eproc_segundo_grau' => 'tjmg',
         'tjrs_eproc_segundo_grau' => 'tjrs',
         'tjsc_eproc_segundo_grau' => 'tjsc',
+        'tjac_eproc_primeiro_grau' => 'tjac',
+        'tjac_eproc_segundo_grau' => 'tjac',
+        'tjms_eproc_primeiro_grau' => 'tjms',
+        'tjms_eproc_segundo_grau' => 'tjms',
+        'tjse_eproc_primeiro_grau' => 'tjse',
         'tjrj_eproc_primeiro_grau' => 'tjrj',
         'tjrj_eproc_segundo_grau' => 'tjrj',
 

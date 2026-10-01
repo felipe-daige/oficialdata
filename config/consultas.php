@@ -1001,6 +1001,66 @@ return [
                     ],
                 ],
                 /*
+                 * TJAC, TJMS e TJSE — medidos em 2026-10-01 (Fase 1 de
+                 * docs/produtos/monitoramento-processos/eproc-expansao-2026-10.md; ledger em
+                 * docs/provedores/{tjac,tjms,tjse}-eproc/smokes.md). Gates DESLIGADOS até a Fase 3.
+                 *
+                 * 🔴 `url` é o host FINAL. No TJMS 2º e no TJSE o host que o DJEN publica responde
+                 * `302` fixo para outro (`-download`/`-down`), e o POST no host de entrada devolve o
+                 * formulário SEM mensagem de erro: o `PHPSESSID` do captcha ficou no outro host.
+                 *
+                 * TJAC sai direto (datacenter `200`); TJMS (`403` do ELB em todos os nós) e TJSE
+                 * (`405` = desafio do AWS WAF) só pela residencial. Turnstile resolvido sem proxy foi
+                 * aceito nos dois. Teto 1.000 ESCRITO na página nos três 1º graus; nos 2º graus
+                 * ninguém chegou perto, então não se declara.
+                 *
+                 * TJSE 2º grau NÃO entra: o eproc dele não tem acervo (vazio para INSS, BB e uma
+                 * OAB com 1.000+ no 1º grau; o 2º grau publica pelo sistema próprio).
+                 */
+                'tjac' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJAC_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJAC_1G_URL', 'https://eproc1g.tjac.jus.br'),
+                        'app' => 'eproc',
+                        'teto_relacao' => 1000,
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJAC_2G_HABILITADO', false),
+                        'url' => env('EPROC_TJAC_2G_URL', 'https://eproc2g.tjac.jus.br'),
+                        'app' => 'eproc',
+                    ],
+                ],
+                'tjms' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJMS_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJMS_1G_URL', 'https://eproc1g.tjms.jus.br'),
+                        'app' => 'eproc',
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TJMS_CUSTO_TURNSTILE', 0.01),
+                        'teto_relacao' => 1000,
+                        'via_proxy_residencial' => true,
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJMS_2G_HABILITADO', false),
+                        'url' => env('EPROC_TJMS_2G_URL', 'https://eproc2g-download.tjms.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy_residencial' => true,
+                    ],
+                ],
+                'tjse' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJSE_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJSE_1G_URL', 'https://eproc1g-down.tjse.jus.br'),
+                        'app' => 'eproc',
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TJSE_CUSTO_TURNSTILE', 0.01),
+                        'teto_relacao' => 1000,
+                        'via_proxy_residencial' => true,
+                        // Ficha pelo `hash` fora da sessão da busca devolve o formulário (medido).
+                        'ficha_exige_sessao' => true,
+                    ],
+                ],
+                /*
                  * ✅ TRF6 — PROVADO 2026-09-02, via proxy BR.
                  *
                  * Por número: ficha + **79 eventos, do 1 ao 79, sem buraco**, 10 com documento
@@ -2058,6 +2118,11 @@ return [
         'tjmg_eproc_segundo_grau' => 'a consulta do TJMG abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrs_eproc_segundo_grau' => 'a consulta do TJRS abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjsc_eproc_segundo_grau' => 'a consulta do TJSC abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjac_eproc_primeiro_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjac_eproc_segundo_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjms_eproc_primeiro_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjms_eproc_segundo_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjse_eproc_primeiro_grau' => 'a consulta do TJSE abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_primeiro_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_segundo_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'trf6_eproc_processos' => 'a consulta do TRF6 abre a ficha de cada processo e pode levar cerca de 1 minuto',
@@ -2644,6 +2709,11 @@ return [
         'tjmg_eproc_segundo_grau' => 'TJMG — Processos do 2º grau (Minas Gerais)',
         'tjrs_eproc_segundo_grau' => 'TJRS — Processos do 2º grau (Rio Grande do Sul)',
         'tjsc_eproc_segundo_grau' => 'TJSC — Processos do 2º grau (Santa Catarina)',
+        'tjac_eproc_primeiro_grau' => 'TJAC — Processos do 1º grau no eproc (Acre)',
+        'tjac_eproc_segundo_grau' => 'TJAC — Processos do 2º grau no eproc (Acre)',
+        'tjms_eproc_primeiro_grau' => 'TJMS — Processos do 1º grau no eproc (Mato Grosso do Sul)',
+        'tjms_eproc_segundo_grau' => 'TJMS — Processos do 2º grau no eproc (Mato Grosso do Sul)',
+        'tjse_eproc_primeiro_grau' => 'TJSE — Processos do 1º grau no eproc (Sergipe)',
         'tjrj_eproc_primeiro_grau' => 'TJRJ — Processos do 1º grau (Rio de Janeiro)',
         'tjrj_eproc_segundo_grau' => 'TJRJ — Processos do 2º grau (Rio de Janeiro)',
         // ⚠️ O rótulo diz 1º grau porque é o que foi medido. O TJDFT não publica host de 2º grau e

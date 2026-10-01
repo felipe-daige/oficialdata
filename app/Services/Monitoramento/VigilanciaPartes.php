@@ -651,6 +651,22 @@ class VigilanciaPartes
         $resultado['processos'] += $r['processos'];
         $resultado['novos'] += $r['novos'];
 
+        // Os outros acervos do MESMO destino (TJAC/TJMS: e-SAJ e eproc, 2026-10-01). São sistemas
+        // diferentes, e ler só o principal escondia metade do processo novo. Página 1 de cada: a
+        // paginação da vigilância é a do acervo principal, e o eproc entrega a relação numa só.
+        foreach ($this->router->outrosAcervosPorDocumento($fonte, $vigilancia->tribunal, (int) $vigilancia->grau) as $outra) {
+            $extra = $this->consultar($outra, $documento, 1);
+            $resultado['chamadas']++;
+
+            if ($extra === null) {
+                continue;
+            }
+
+            $r = $this->persistencia->gravar($outra, $extra, $vigilancia->user_id, $vigilancia->participante_id, $vigilancia->cliente_id);
+            $resultado['processos'] += $r['processos'];
+            $resultado['novos'] += $r['novos'];
+        }
+
         // Alerta só do que a VIGILÂNCIA descobriu — processo que já estava no acervo não é
         // novidade, mesmo que a persistência o tenha tocado agora.
         $novos = Processo::where('user_id', $vigilancia->user_id)

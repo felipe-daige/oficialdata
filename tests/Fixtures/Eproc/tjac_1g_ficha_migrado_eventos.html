@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_seleciona_publica" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Consulta Processual - Detalhes do Processo  ::</title>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-bs4.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-bs4-contrast.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-global.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-infra.css?9.21.0-3.0.2'>
+                <link rel='stylesheet' charset="utf-8" href='css/dist/bundle-infra-contrast.css?9.21.0-3.0.2'><link href="infra_js/multiple-select/multiple-select.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = false;</script>				<script charset="utf-8" src="js/dist/runtime.29e3254c61c00a76ae7c.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.6de9604309b36f2bf3c8.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.6c559d6b971e8f7f2d21.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.ebfb557ba41b5aa77af4.js"></script><script charset="utf-8" src="js/dist/main.8071dc3cf61b35971030.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.21.0-3.0.2"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.21.0-3.0.2"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.21.0-3.0.2"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.21.0-3.0.2"></script><script>
+    function abreArvore(link){
+    $('<a href="'+ link +'" target="_blank">Árvore</a>')[0].click();
+    }
+</script>
+<body class="bootstrap-styles instancia-1g" onload="infraProcessarResize(); infraProcessarMouseDown();" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_seleciona_publica"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_seleciona_publica" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='https://portal-eproc.tjac.jus.br/' title='https://portal-eproc.tjac.jus.br/'>
+						<span class='pr-3 d-none text-white d-sm-block'>Tribunal de Justiça do Estado do Acre</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>AC</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-37"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=pauta_audiencias"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-3"
+           aria-label="Audiências"
+         >
+            <span class="menu-item-text">Audiências</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-38"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-38">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-4"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_jus_postulandi_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Cadastrar Jus Postulandi"
+         >
+            <span class="menu-item-text">Cadastrar Jus Postulandi</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.cnj.jus.br/tecnologia-da-informacao-e-comunicacao/justica-4-0/domicilio-judicial-eletronico/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-17"
+           aria-label="Cadastrar Representante Legal de PJ"
+         >
+            <span class="menu-item-text">Cadastrar Representante Legal de PJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_processo_advogados"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-41"
+           aria-label="Consulta Autenticidade de Certido de Processos de Advogado"
+         >
+            <span class="menu-item-text">Consulta Autenticidade de Certido de Processos de Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-6"
+           aria-label="Consulta Pública"
+         >
+            <span class="menu-item-text">Consulta Pública</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-6">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-26"
+           aria-label="Consulta Autenticidade de Certidão Narratória"
+         >
+            <span class="menu-item-text">Consulta Autenticidade de Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_processo_advogados"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-40"
+           aria-label="Consulta Autenticidade de Certidão de Processos de Advogado"
+         >
+            <span class="menu-item-text">Consulta Autenticidade de Certidão de Processos de Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_execucao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-10"
+           aria-label="Consulta Certidão para Execuções"
+         >
+            <span class="menu-item-text">Consulta Certidão para Execuções</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-9"
+           aria-label="Consulta Documento pela Chave"
+         >
+            <span class="menu-item-text">Consulta Documento pela Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-7"
+           aria-label="Consulta Processo"
+         >
+            <span class="menu-item-text">Consulta Processo</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-8"
+           aria-label="Consulta de autenticidade de documento"
+         >
+            <span class="menu-item-text">Consulta de autenticidade de documento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=relatorios/processosOrdemCronologicaJulgamento"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-18"
+           aria-label="Ordem Cronológica de Julgamento"
+         >
+            <span class="menu-item-text">Ordem Cronológica de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_distribuicao_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-31"
+           aria-label="Relatório de Distribuição"
+         >
+            <span class="menu-item-text">Relatório de Distribuição</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-33"
+           aria-label="Consulta Pública SAJ"
+         >
+            <span class="menu-item-text">Consulta Pública SAJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-33">
+                
+    <li class=''>
+
+        <a href="https://esaj.tjac.jus.br/cpopg/open.do"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-34"
+           aria-label="Consulta Processos"
+         >
+            <span class="menu-item-text">Consulta Processos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://esaj.tjac.jus.br/cpopg/open.do"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-36"
+           aria-label="Consulta de Documento com Código"
+         >
+            <span class="menu-item-text">Consulta de Documento com Código</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://esaj.tjac.jus.br/cpopg/open.do"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-35"
+           aria-label="Consulta de Processo com Chave"
+         >
+            <span class="menu-item-text">Consulta de Processo com Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-11"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://cptec.tjac.jus.br/lista-publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-32"
+           aria-label="Lista Pública de Peritos"
+         target="_blank"  >
+            <span class="menu-item-text">Lista Pública de Peritos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://portal-eproc.tjac.jus.br/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-29"
+           aria-label="Perguntas Frequentes"
+         >
+            <span class="menu-item-text">Perguntas Frequentes</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-42"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_publica/sessao_julgamento/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-28"
+           aria-label="Sessões de Julgamento"
+         >
+            <span class="menu-item-text">Sessões de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-13"
+           aria-label="Tutoriais"
+         >
+            <span class="menu-item-text">Tutoriais</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-13">
+                
+    <li class=''>
+
+        <a href="https://portal-eproc.tjac.jus.br/wp-content/uploads/2024/11/Cadastro-Usuario-Externo-eproc.pdf"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-14"
+           aria-label="Tutoriais eproc usuários externos"
+         target="_blank"  >
+            <span class="menu-item-text">Tutoriais eproc usuários externos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://portal-eproc.tjac.jus.br/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-15"
+           aria-label="Tutoriais eproc usuários internos"
+         target="_blank"  >
+            <span class="menu-item-text">Tutoriais eproc usuários internos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Consulta Processual - Detalhes do Processo </h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form id="frmProcessoLista" method="post"
+          action="externo_controlador.php?acao=processo_selecionar&acao_origem=processo_consultar&acao_retorno=processo_consultar">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<input type="button" name="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaProcesso');" class="infraButton btn btn-primary" /><button type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" 
+    onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&hash=31552c89c24f8436cb56f4295ed0e7f7';"
+            class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDados" class="infraAreaDados" style="height:auto;">
+<div id="divInfraAreaProcesso"><fieldset id="fldAssuntos" class="infraFieldset" style="font-size: 13px"><legend class="infraLegendObrigatorio">Capa do Processo</legend><div class="col-auto d-md-flex mb-0"><dt id="lblNumProcesso" style="font-weight: normal" class="mr-1">Nº do Processo: </dt><dd id="txtNumProcesso" class="infraLabelObrigatorio user-select-all">0001014-41.2021.8.01.0014</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblAutuacao" style="font-weight: normal" class="mr-1">Data de autuação: </dt><dd id="txtAutuacao" class="infraLabelObrigatorio">10/11/2021 10:13:45</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblSituacao" style="font-weight: normal" class="mr-1">Situação: </dt><dd id="txtSituacao" class="infraLabelObrigatorio user-select-all">MOVIMENTO</dd></div><div class="col-auto d-md-flex mb-0 mt-2"><dt id="lblOrgaoJulgador" style="font-weight: normal" class="mr-1">Órgão Julgador: </dt><dd class="cursor-pointer mb-0"><span id="txtOrgaoJulgador" class="infraLabelObrigatorio font-weight-bold" onmouseover="return infraTooltipMostrar('<div>Fone: 6899983874</div><div>Email: jeciv1tr@tjac.jus.br</div>', 'Informações do Órgão', 300);" onmouseout="return infraTooltipOcultar()" tabindex="0">Juízo da Vara Cível da Comarca de Tarauacá - JEC</span></dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblMagistrado" style="font-weight: normal" class="mr-1">Juiz(a): </dt><dd id="txtMagistrado" class="infraLabelObrigatorio">STEPHANIE WINCK RIBEIRO DE MOURA</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblClasse" style="font-weight: normal" class="mr-1">Classe da ação: </dt><dd id="txtClasse" class="infraLabelObrigatorio">CUMPRIMENTO DE SENTENÇA</dd></div></fieldset><fieldset id="fldAssuntos" class="infraFieldset"><legend class="infraLegendObrigatorio">Assuntos</legend><table width="95%" class="infraTable" summary="Assuntos">
+<tr><th class="infraTh" width="15%">Código</th><th class="infraTh" width="75%">Descrição</th>
+                              <th class="infraTh" width="10%">Principal</th></tr>
+<tr class="infraTrClara"><td>021905</td><td>Inadimplemento, Obrigações, DIREITO CIVIL</td><td align="center">Sim</td></tr>
+</table>
+</fieldset><fieldset id="fldPartes" class="infraFieldset"><legend class="infraLegendObrigatorio">Partes e Representantes</legend><table class="infraTable " summary="Partes e Representantes">
+<tr><th class="infraTh" width="50%">EXEQUENTE</th><th class="infraTh" width="50%">EXECUTADO</th></tr>
+<tr class="infraTrClara"><td>&nbsp;&nbsp;&nbsp; - THAINE MORENO VASCONCELOS&nbsp;&nbsp;&nbsp;(543.**********)<br/><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;EMESON DE ALBUQUERQUE SILVA&nbsp;&nbsp;&nbsp;AC005675<br/></td><td>&nbsp;&nbsp;&nbsp; - GILBERTO PAULA DE SOUZA&nbsp;&nbsp;&nbsp;(665.**********)</td></tr>
+<tr class="infraTrClara"><td>&nbsp;&nbsp;&nbsp; - RAIMUNDO CELIO PAIVA DE VASCONCELOS&nbsp;&nbsp;&nbsp;(197.**********)</td><td></td></tr>
+</table>
+</fieldset><fieldset id="fldInformacoesAdicionais" class="infraFieldset"><legend class="infraLegendObrigatorio">Informações Adicionais</legend><div class="row px-3" style="font-size:13px;"><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Valor da Causa:</strong>  <span>9.000,00</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Ação Coletiva de subst. processual:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Antecipação de Tutela:</strong>  <span>Não Requerida</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Criança e Adolescente:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Depósito Judicial:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Doença Grave:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Fórum de Conciliação requerido:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Grande devedor:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Idoso:</strong>  <span>Sim</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Justiça Gratuita:</strong>  <span>Requerida</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Justiça Gratuita:</strong>  <span>Requerida</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Penhora no rosto dos autos:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Penhora/apreensão de bens:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Pessoa com deficiência:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Petição Urgente:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Possui bem associado:</strong>  <span>não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Prioridade Atendimento:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Reconvenção:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Vista Ministério Público:</strong>  <span>Não</span></div></div></fieldset><table width="95%" class="infraTable" summary="Assuntos">
+<tr><th class="infraTh">Evento</th><th class="infraTh">Data/Hora</th><th class="infraTh">Descrição</th><th class="infraTh">Usuário</th><th class="infraTh">Documentos</th></tr>
+<tr class="infraTrClara"><td>111</td><td>01/10/2026 02:15:07</td><td>Disponibilizado no Diário Eletrônico - Ato Ordinatório - no dia 01/10/2026 - Refer. ao Evento: 109</td><td>secde</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>110</td><td>30/09/2026 08:00:19</td><td>Ato ordinatório praticado - Documento encaminhado à disponibilização no Diário Eletrônico - no dia 01/10/2026 - Refer. ao Evento: 109</td><td>SECJE</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790772931462952276181840330&evento=811790772931462952276181911165&key=7994df150a121c82d728120904b727b6bf90069d5cccf04491ad92c6e163385d&hash=81af45cdbae29de53a0f5dff654bd474" target="_blank" aria-label="Visualizar documento ATOORD1 do tipo html " data-nome="ATOORD" data-mimetype="html" data-doc="811790772931462952276181840330"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />ATOORD1</a> </td></tr>
+<tr class="infraTrClara"><td>109</td><td>30/09/2026 07:42:40</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 107<br/>(EXEQUENTE -  THAINE MORENO VASCONCELOS)<br/> Prazo: 5 dias Status:AGUARD. ABERTURA</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>108</td><td>21/09/2026 15:47:40</td><td>Ato Ordinatório - Processo Migrado de Sistema - Extrato com dados do processo migrado do SAJ para o EPROC.</td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>107</td><td>02/09/2026 16:05:48</td><td>Expedição de documento - Alvará - Levantamento de Valores</td><td>ricardo.cavalli</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>106</td><td>27/08/2026 12:44:58</td><td>OUTRAS PETIÇÕES</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>105</td><td>21/08/2026 12:19:54</td><td>Expedição de documento - Certidão - Prazo decorrido sem manifestação da parte</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>104</td><td>06/08/2026 10:26:16</td><td>Expedição de documento - Certidão - Intimação Ciência Teor Sentença - Decisão - Despacho (WhatsApp)</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>103</td><td>17/06/2026 10:04:09</td><td>OUTRAS PETIÇÕES - Nº Protocolo: WE14.26.70004286-0 Tipo da Petição: Pedido de Expedição de Alvará Data: 17/06/2026 09:56 </td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>102</td><td>16/06/2026 11:57:10</td><td>Mero expediente - Correição Ordinária 2027 - Formulário</td><td>stephanie.moura</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>101</td><td>12/06/2026 08:13:20</td><td>Ato ordinatório praticado - Ato Ordinatório - F5;G6 - Intimação para manifestar sobre bloqueio de ativos financeiros (BACENJUD) - Provimento COGER nº 16-2016</td><td>reydinar.felix</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585402191&evento=811790005805172527987585111397&key=df945b587b464cafa7f16a6cceeb10b9d0509ec30d1bc1f40e541a22b8cf9e4d&hash=75fcd59407110ff868525ff80575ec71" target="_blank" aria-label="Visualizar documento OUT102 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585402191"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT102</a> </td></tr>
+<tr class="infraTrEscura"><td>100</td><td>10/03/2026 12:06:25</td><td>OUTRAS PETIÇÕES - Nº Protocolo: WE14.26.70001648-7 Tipo da Petição: Pedido de Prosseguimento do Feito Data: 10/03/2026 11:55 </td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>99</td><td>27/01/2026 08:55:09</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>98</td><td>19/01/2026 09:21:43</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>97</td><td>16/01/2026 07:05:40</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>96</td><td>15/01/2026 10:28:18</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>95</td><td>12/01/2026 09:08:08</td><td>Expedição de documento - Alvará - Levantamento de Valores</td><td>ricardo.cavalli</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>94</td><td>12/01/2026 08:36:42</td><td>Expedição de documento - Certidão - Expedição de Alvará</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>93</td><td>19/12/2025 08:43:21</td><td>Decisão interlocutória - Decisão Vistos. Cuida-se de cumprimento de sentença em que a parte autora se insurge contra os valores transferidos à título de satisfação do título judicial deferido nestes autos. Afirma que o bloqueio sisbajud deixou de considerar a multa no importe de 10%, bem como os honorários advocatícios, também no importe de 10%. Decido. Parcial razão assiste à credora. Isso porque, conforme se desprende, o devedor, mesmo notificado para o pagamento voluntário do crédito, sob pena de multa, assim não o fez. Entretanto, não obstante a expressa previsão legal contida na Lei 9.099/95 de que no cumprimento de sentença/execução aplica-se integralmente o código de processo civil, deve-se observar as peculiaridades inerente a este microssistema. Neste sentido, o art. 523, §1º estabelece: Art. 523. No caso de condenação em quantia certa, ou já fixada em liquidação, e no caso de decisão sobre parcela incontroversa, o cumprimento definitivo da sentença far-se-á a requerimento do exequente, sendo o executado intimado para pagar o débito, no prazo de 15 (quinze) dias, acrescido de custas, se houver.[...]§ 1º Não ocorrendo pagamento voluntário no prazo do caput, o débito será acrescido de multa de dez por cento e, também, de honorários de advogado de dez por cento. Porém, o enunciado nº 97 do FONAJE, definiu a aplicação parcial de referido dispositivo, excluindo a incidência dos honorários advocatícios, pois incompatível com o rito. Eis a redação: ENUNCIADO 97-A multa prevista no art. 523, § 1º, do CPC/2015 aplica-se aos Juizados Especiais Cíveis, ainda que o valor desta, somado ao da execução, ultrapasse o limite de alçada; a segunda parte do referido dispositivo não é aplicável, sendo, portanto, indevidos honorários advocatícios de dez por cento (nova redação -XXXVIII Encontro- Belo Horizonte-MG). Ademais, constato que o valor bloqueado e posteriormente transferido não teve sua devida atualização. Assim sendo, acolho parcialmente a manifestação da parte credora e determino: Proceda-se nova pesquisa SISBAJUD do valor atualizado apresentado à p. 81/83, no valor de R$15.813,46, sobre o qual incidirá a multa de 10% pela ausência de pagamento voluntário, descontados os valores já adimplidos no valor de R$14.929,01. Ou seja, proceda-se a pesquisa SISBAJUD no importe de R$2.465,58. Localizados valores, superiores ao ora determinado, promova-se o imediato desbloqueio do excesso. Após, intime-se a parte devedora para que se manifeste no prazo de 5 dias. Decorrido o prazo sem manifestação, converto a indisponibilidade em penhora, expedindo-se o competente alvará. Expedido o alvará, independente de nova intimação, tem a parte o prazo de 24 para manifestar-se quanto à satisfação do débito. Registro, desde já, que a inércia será interpretada como satisfação da dívida, nos termos do 924, II do CPC. Não localizados bens, voltem os autos concluso para sentença de extinção (art. 53, §4º). Cumpra-se. Intimem-se. Tarauacá-(AC), datado eletronicamente. Ricardo Fachin Cavalli Juiz de Direito Substituto</td><td>ricardo.cavalli</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585375653&evento=811790005805172527987585106379&key=5dc09591c345e23b1fce0cc882fce8bd646a572549170e7d6bf116111b9a0030&hash=e2f5322f1372f7fef0c302f3da48f4e1" target="_blank" aria-label="Visualizar documento OUT92 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585375653"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT92</a> </td></tr>
+<tr class="infraTrEscura"><td>92</td><td>28/11/2025 11:52:40</td><td>Documento</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>91</td><td>19/11/2025 10:20:26</td><td>OUTRAS PETIÇÕES - Nº Protocolo: WE14.25.70008697-2 Tipo da Petição: Pedido de Diligências Data: 19/11/2025 10:13 </td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>90</td><td>18/11/2025 07:23:54</td><td>Conclusos para julgamento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>89</td><td>18/11/2025 07:16:30</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>88</td><td>18/11/2025 07:12:58</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>87</td><td>14/11/2025 14:33:21</td><td>OUTRAS PETIÇÕES - Nº Protocolo: WE14.25.70008582-8 Tipo da Petição: Pedido de Prosseguimento do Feito Data: 14/11/2025 14:21 </td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>86</td><td>14/11/2025 06:44:24</td><td>Expedição de documento - Certidão - Prazo decorrido sem manifestação da parte</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>85</td><td>12/11/2025 09:59:39</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>84</td><td>10/11/2025 06:52:13</td><td>Juntada de mandado cumprido - Certidão - Intimação - PF - Positiva</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>83</td><td>01/10/2025 09:29:48</td><td>Expedição de mandado - Mandado nº: 014.2025/004170-2  Situação: Cumprido - Ato positivo em 25/11/2025  Local: CEPRE - Núcleo de Processamento dos Juizados Especiais</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>82</td><td>01/10/2025 09:23:04</td><td>Expedição de documento - CERTIDÃO Certifico e dou fé que, de acordo com o art. 19 da Lei nº 9.099/95 (LJE) e Portaria Conjunta do TJ/AC nº 2323/2017, transcorreu prazo, não tendo a parte devedora confirmado a intimação enviada pelo aplicativo WhatsApp (p. ), razão pela qual expeço carta e/ou mandado de intimação. A referida é verdade.</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>81</td><td>30/09/2025 14:12:51</td><td>Expedição de mandado - Whatsapp_Intima Decisão Despacho Sentença [COM TRANSCRIÇÃO]</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>80</td><td>30/09/2025 09:31:56</td><td>Ato ordinatório praticado - Dá a parte executada por intimada para, no prazo de 5 (cinco) dias, manifestar-se acerca da indisponibilidade de ativos financeiros, realizada mediante sistema SISBAJUD, nos termos do art. 854, § 2º do CPC/2015.</td><td>francisco.simoes</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585332936&evento=811790005805172527987585096994&key=e8b326d77764977d85fb50b452422eb9d202e89fbdb327020f323b5ef11792a1&hash=3c1b61d9083c6d8d6746ea70a65203bd" target="_blank" aria-label="Visualizar documento OUT78 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585332936"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT78</a> </td></tr>
+<tr class="infraTrClara"><td>79</td><td>29/09/2025 11:02:05</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>78</td><td>19/09/2025 11:16:01</td><td>Documento</td><td>lucivaldo.nascimento</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>77</td><td>19/09/2025 11:15:48</td><td>Expedição de documento - Certidão - Sisbajud - Renajud - Infojud - cnib</td><td>lucivaldo.nascimento</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>76</td><td>08/08/2025 10:06:15</td><td>Recebimento - Devolvido pelo Gabinete</td><td>MARINA.NOGUEIRA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>75</td><td>08/08/2025 10:06:14</td><td>Decisão interlocutória - Decisão Considerando o decurso de prazo para pagamento voluntário da condenação, bem como inexistindo impugnação ao cumprimento de sentença, prossiga-se nos termos da decisão de pp. 61/63. Cumpra-se. Tarauacá-(AC), datado e assinado eletronicamente Marina Azevedo Pereira Nogueira Juíza de Direito Substituta</td><td>MARINA.NOGUEIRA</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585321383&evento=811790005805172527987585093611&key=9fb8ec2b4503d30e3ae991ae659b765e08ee1e71b6334955a0a1d3b91f006d95&hash=784b0ca52d032e37cf230cfa0d86ba5c" target="_blank" aria-label="Visualizar documento OUT73 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585321383"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT73</a> </td></tr>
+<tr class="infraTrEscura"><td>74</td><td>21/07/2025 13:45:20</td><td>Conclusos para decisão</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>73</td><td>19/07/2025 14:16:05</td><td>OUTRAS PETIÇÕES - Nº Protocolo: WE14.25.70005198-2 Tipo da Petição: Pedido de Prosseguimento do Feito Data: 19/07/2025 14:02 </td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>72</td><td>18/07/2025 13:17:50</td><td>Expedição de documento - Certidão - Prazo decorrido sem manifestação da parte</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>71</td><td>08/07/2025 05:41:40</td><td>Juntada</td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>70</td><td>08/07/2025 05:41:40</td><td>Publicação - Relação: 0093/2025 Data da Disponibilização: 08/07/2025 Data da Publicação: 09/07/2025 <BR>Número do Diário: NACIONAL Página: DJEN</td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>69</td><td>07/07/2025 13:29:57</td><td>Confirmada a comunicação eletrônica - Relação: 0093/2025 Teor do ato: Dá a parte exequente por intimada para, no prazo de 5 (cinco) dias, apresentar atualização do débito, devendo incluir a multa e os honorários acima arbitrados e requeira a expedição de mandado de penhora e avaliação, indicando, de plano, bens passíveis de penhora (art. 524, VII, do CPC). Advogados(s): Emeson de Albuquerque Silva (OAB 5675/AC)</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>68</td><td>04/07/2025 09:23:26</td><td>Ato ordinatório praticado - Dá a parte exequente por intimada para, no prazo de 5 (cinco) dias, apresentar atualização do débito, devendo incluir a multa e os honorários acima arbitrados e requeira a expedição de mandado de penhora e avaliação, indicando, de plano, bens passíveis de penhora (art. 524, VII, do CPC).</td><td>francisco.simoes</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585302456&evento=811790005805172527987585088217&key=157f209d628690dc20046e6589c1e6cae9abf57703279563caef16e32f8828b7&hash=ff3eb47a194366c11aace9c9b09e7484" target="_blank" aria-label="Visualizar documento OUT66 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585302456"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT66</a> <a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585305346&evento=811790005805172527987585088217&key=3bae24d4dd091ca56fbd86ca40f39f1ef56bdce29df34238eb629831de5b4e24&hash=91095ee2af7c6958da81e802738b0c64" target="_blank" aria-label="Visualizar documento OUT67 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585305346"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT67</a> <a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585310262&evento=811790005805172527987585088217&key=226f50c0bd1d096bff836685bf105848c19ebb08def6a7fe92e992bdb6871af7&hash=3e7becd2917a45f8ad011feeb7d3651d" target="_blank" aria-label="Visualizar documento OUT69 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585310262"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT69</a> </td></tr>
+<tr class="infraTrClara"><td>67</td><td>04/07/2025 09:14:56</td><td>Expedição de documento - Certidão - Prazo decorrido sem manifestação da parte</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>66</td><td>18/06/2025 08:29:07</td><td>Evoluída a classe</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>65</td><td>11/06/2025 07:34:47</td><td>Desentranhado o documento</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>64</td><td>26/05/2025 10:38:07</td><td>Juntada de mandado cumprido - Certidão - Intimação - PF - Positiva</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>63</td><td>14/04/2025 12:34:02</td><td>Expedição de mandado - Mandado nº: 014.2025/001477-2  Situação: Cumprido - Ato positivo em 21/08/2026  Local: CEPRE - Núcleo de Processamento dos Juizados Especiais</td><td>jailene.oliveira</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>62</td><td>10/04/2025 13:10:07</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>61</td><td>08/04/2025 13:55:53</td><td>Expedição de mandado - Whatsapp_Intima Decisão Despacho Sentença [COM TRANSCRIÇÃO]</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>60</td><td>28/03/2025 15:53:37</td><td>Recebimento - Devolvido pelo Gabinete</td><td>stephanie.moura</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>59</td><td>28/03/2025 15:53:36</td><td>Decisão interlocutória - Recebo o pedido de cumprimento de sentença. Evolua-se a classe dos autos, acaso não realizado. Intime-se o devedor, para, no prazo de 15 (quinze) dias, efetuar o pagamento da condenação, sob pena de multa de 10% (dez por cento) e, também, honorários advocatícios, que desde logo fixo em de 10% (dez por cento), sob o valor do débito. Fica a parte devedora advertida de que, transcorrido o prazo previsto no art. 523 sem o pagamento voluntário, inicia-se o prazo de 15 (quinze) dias para que, independentemente de penhora ou nova intimação, apresente querendo, nos próprios autos, sua impugnação (art. 525 do CPC). Apresentada impugnação ao cumprimento de sentença, deverá a Secretaria proceder, de imediato, a intimação da parte credora para se manifestar em 15 (quinze) dias. Decorrido o prazo sem comprovação do pagamento voluntário do débito, intime-se a parte credora para, em 5 (cinco) dias, apresentar a planilha de débito, devendo incluir a multa e os honorários acima arbitrados e requeira a expedição de mandado de penhora e avaliação, indicando, de plano, bens passíveis de penhora (art. 524, VII, do CPC), devendo a Secretaria retificar a autuação quanto ao valor da causa. No mais, observando a ordem de preferência do art. 835, do CPC, caso haja pedido de bloqueio de valores por meio do Sistema SISBAJUD, determino à Secretaria que proceda pesquisa on line nas contas correntes, poupanças ou aplicações financeiras da parte devedora, até o limite do crédito executado. Ocorrido o bloqueio de valor excessivo, deverá a Secretaria promover o cancelamento de eventual indisponibilidade irregular ou excessiva. Também não subsistirá o bloqueio de valor insuficiente para pagamento das custas da execução, devendo a Secretaria proceder ao desbloqueio, nos termos do art. 854, 1°, c/c art. 836, do . Efetivado o bloqueio, ainda que parcial do valor da execução, deverá a parte credora ser intimada para em 05 (cinco) dias, os termos do art. 854, §$ 2° e 3°, do CPC (bens impenhoráveis e remanescente de indisponibilidade excessiva). Decorrido in albis o prazo acima, deverá a importância bloqueada ser transferida para conta judicial vinculada a este Juízo, dispensando a lavratura do termo de penhora, e proceder a intimação da parte credora para em 05 (cinco) dias, manifestar-se acerca da satisfação do crédito. Frustrado o bloqueio de valores e havendo pedido de pesquisa de veículos automotores de via terrestre, deverá a Secretaria providenciar, por meio do Sistema RENAJUD, a pesquisa pelo CPF ou CNPJ do executado e efetivar a restrição de transferência, dispensando a lavratura do Termo de Penhora. Em seguida, intime-se a parte exequente para indicar, em 05 (cinco) dias, a localização do bem ou, ainda, querendo, requerer o que for de direito. Sendo informado o endereço do veículo, expeça-se Mandado de Penhora. Sendo infrutíferas as diligências do SISBAJUD e RENAJUD, intime-se a parte exequente para, no prazo de 10 (dez) dias, indicar outros bens passíveis de penhora, ou ainda, querendo, requeira o que for de direito. Findo o prazo supra, sem indicação de bens penhoráveis, determino a suspensão do processo pelo prazo de 01 (um) ano ou até haver a indicação, pela parte exequente, de bens passíveis de penhora (art. 921, §1° do CPC). Decorrido o prazo máximo de 1 (um) ano sem que sejam indicados bens penhoráveis, determino o arquivamento dos autos, os quais serão desarquivados para prosseguimento da execução se a qualquer tempo forem encontrados bens penhoráveis (art. 921, $§ 2° e 3° do CPC). Ficando advertido o credor que após o decurso do prazo de suspensão passará a correr o prazo da prescrição intercorrente, findo o qual esta será decretada. Por fim, autorizo desde logo, em sendo interesse da parte, a expedição de certidão de crédito para fins de protesto. Publique-se. Intimem-se. Cumpra-se.</td><td>stephanie.moura</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585265354&evento=811790005805172527987585081484&key=86daa09ff9baef1a609d1f4599c487c16df6f9505fccc35509af06c419149969&hash=419fb675ed52dc29b0fdebc28286380b" target="_blank" aria-label="Visualizar documento OUT54 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585265354"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT54</a> </td></tr>
+<tr class="infraTrEscura"><td>58</td><td>07/03/2025 14:27:36</td><td>Conclusos para decisão</td><td>Dacia.Mercado</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>57</td><td>14/02/2025 14:43:39</td><td>OUTRAS PETIÇÕES - Nº Protocolo: WE14.25.70001183-2 Tipo da Petição: Pedido de Cumprimento de Sentença Data: 14/02/2025 14:23 </td><td>MIG</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>56</td><td>14/02/2025 14:27:32</td><td>Reativação</td><td>RENACLEYTON.SILVA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>55</td><td>31/07/2024 15:15:48</td><td>Arquivado Definitivamente</td><td>meirilene.silva</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>54</td><td>31/07/2024 15:15:25</td><td>Arquivado Definitivamente - Ato Ordinatório - F17;G19 - Promover o arquivamento dos autos - Provimento COGER nº 16-2016</td><td>meirilene.silva</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>53</td><td>31/07/2024 15:14:19</td><td>Trânsito em julgado - Certidão - Trânsito em Julgado</td><td>meirilene.silva</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>52</td><td>31/07/2024 11:50:06</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>51</td><td>30/07/2024 11:25:25</td><td>Recebimento - Devolvido pelo Gabinete.</td><td>stephanie.moura</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>50</td><td>30/07/2024 11:25:23</td><td>Decisão interlocutória - Decisão Vieram os autos concluso por ocasião da certidão de p. 50, que relatou a impossibilidade de intimação da reclamante por não a ter localizado, e segundo certificado, a reclamante se encontra domiciliada no município de Rio Branco. Pois bem. Conforme preconiza o art. 19, §2º da Lei 9.099/95, as partes comunicarão ao juízo as mudanças de endereço ocorridas no curso do processo, reputando-se eficazes as intimações enviadas ao local anteriormente indicado, na ausência da comunicação. Desta forma, tendo a reclamante alterado seu endereço sem comunicar ao Juízo, reputo como válida a intimação de p. 50. Certifique-se o transito em julgado da sentença de p. 37/40. Não havendo solicitação de cumprimento de sentença, arquivem-se.</td><td>stephanie.moura</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585249874&evento=811790005805172527987585075881&key=5c5fe89ddb5448f870d7fee256c2f39b663dd32c21168f09b5cf7f979ce18774&hash=5d99d185353a04b6dc5836ac04db3f6f" target="_blank" aria-label="Visualizar documento OUT47 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585249874"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT47</a> </td></tr>
+<tr class="infraTrClara"><td>49</td><td>25/06/2024 13:51:29</td><td>Conclusos para despacho</td><td>Dacia.Mercado</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>48</td><td>25/06/2024 13:50:54</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>Dacia.Mercado</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>47</td><td>25/06/2024 13:47:06</td><td>Juntada de mandado cumprido - Certidão - Intimação - PF - Positiva</td><td>Dacia.Mercado</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>46</td><td>04/06/2024 10:20:52</td><td>Recebimento - Devolvido pelo Gabinete.</td><td>rosilene.souza</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>45</td><td>04/06/2024 10:20:49</td><td>Mero expediente - Modelo - Oficial de Justiça</td><td>rosilene.souza</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>44</td><td>03/06/2024 09:37:20</td><td>Conclusos para despacho</td><td>fredson.menezes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>43</td><td>03/06/2024 09:36:33</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>fredson.menezes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>42</td><td>24/04/2024 10:07:53</td><td>Documento</td><td>fredson.menezes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>41</td><td>24/04/2024 10:05:02</td><td>Ato ordinatório praticado - Ato Ordinatório - D3 - Cobrar cumprimento de mandado que se encontre na CEMAN - Provimento COGER nº 16-2016</td><td>fredson.menezes</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585226709&evento=811790005805172527987585070754&key=c4d140896ae3706ab8c6787e22f7f8535b9a7a114a503637ef3ca3a560136c0f&hash=d1f54d20cd5265bc7cebba70622fb654" target="_blank" aria-label="Visualizar documento OUT41 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585226709"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT41</a> </td></tr>
+<tr class="infraTrEscura"><td>40</td><td>11/03/2024 09:23:53</td><td>Desentranhado o documento</td><td>deisi.maffi</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>39</td><td>11/03/2024 09:20:18</td><td>Ato ordinatório praticado - Ato Ordinatório - D3 - Cobrar cumprimento de mandado que se encontre na CEMAN - Provimento COGER nº 16-2016</td><td>deisi.maffi</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=811790005805172527987585220371&evento=811790005805172527987585069246&key=4b78298475440556c2645c8099004d01969e629430f49c4bb17ec3f5a09df692&hash=57f308de6af40999d692674160202daf" target="_blank" aria-label="Visualizar documento OUT39 do tipo pdf " data-nome="OUT" data-mimetype="pdf" data-doc="811790005805172527987585220371"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />OUT39</a> </td></tr>
+<tr class="infraTrEscura"><td>38</td><td>11/01/2024 11:39:23</td><td>Expedição de mandado - Mandado nº: 014.2024/000123-6  Situação: Parcialmente cumprido em 21/08/2026  Local: CEPRE - Núcleo de Processamento dos Juizados Especiais</td><td>marli.silva</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>37</td><td>11/01/2024 11:22:06</td><td>Expedição de mandado - Intimação Ciência Teor Sentença - Decisão - Despacho (WhatsApp)</td><td>marli.silva</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>36</td><td>11/01/2024 11:14:32</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>marli.silva</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>35</td><td>22/11/2023 16:18:51</td><td>Recebimento - Devolvido pelo Gabinete.</td><td>ISABELA.GOUVEIA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>34</td><td>22/11/2023 16:18:47</td><td>Procedência - Conclusão Pelo exposto, JULGO PROCEDENTE o pedido formulado na inicial, e condeno o réu Gilberto Paula de Souza a pagar à autora Thaine Moreno Vasconcelos a importância de R$9.000,00 (nove mil reais), a título de indenização por danos materiais, corrigida monetariamente a partir de 03/11/2021, de acordo com os índices da Corregedoria Geral de Justiça do TJAC, e acrescida de juros de mora de 1% (um por cento) ao mês, a partir de 30/10/2021. Via de consequência, declaro extinto o processo com resolução de mérito, nos termos do art. 487, I, do Código de Processo Civil. Sem custas e honorários advocatícios (art. 55 da Lei 9.099/95). . Publique-se. Registre-se. Intimem-se. Sentença sujeita a cumprimento de sentença. Com o trânsito em julgado e nada mais sendo requerido, arquivem-se com baixa.</td><td>ISABELA.GOUVEIA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>33</td><td>28/06/2023 12:26:44</td><td>Documento - Termo - Compromisso - Genérico</td><td>RAFAEL.SOUSA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>32</td><td>13/06/2022 08:05:37</td><td>Conclusos para julgamento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>31</td><td>13/06/2022 08:02:28</td><td>Expedição de documento - Nesta data, faço estes autos conclusos ao Juiz(a) de Direito da(o) Vara Cível - Juizado Especial da Comarca de Tarauacá. Do que, para constar, lavro este termo.</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>30</td><td>13/06/2022 07:47:58</td><td>Expedição de documento - Certidão - Prazo decorrido sem manifestação da parte</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>29</td><td>16/05/2022 10:35:20</td><td>Documento</td><td>RAFAEL.SOUSA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>28</td><td>16/05/2022 09:14:17</td><td>Documento</td><td>RAFAEL.SOUSA</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>27</td><td>13/05/2022 13:01:48</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>26</td><td>28/04/2022 15:16:38</td><td>Mero expediente - VISTO EM CORREIÇÃO</td><td>guilherme.fraga</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>25</td><td>04/04/2022 13:44:08</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>24</td><td>04/04/2022 12:58:29</td><td>Expedição de documento - Certidão - Intimação Audiência por Telefone</td><td>reydinar.felix</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>23</td><td>30/03/2022 09:13:16</td><td>Expedição de documento - Certidão Designação de Audiência</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>22</td><td>29/03/2022 11:31:19</td><td>Documento</td><td>USUARIO13</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>21</td><td>28/03/2022 12:29:37</td><td>Expedição de documento - Certidão Designação de Audiência</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>20</td><td>28/03/2022 12:26:47</td><td>Audiência de instrução e julgamento - designada - de Instrução e Julgamento Data: 16/05/2022 Hora 08:00 Local: Sala 01 Situacão: Realizada</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>19</td><td>28/03/2022 11:55:31</td><td>Documento</td><td>guilherme.fraga</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>18</td><td>25/03/2022 11:30:24</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>17</td><td>22/03/2022 11:52:53</td><td>Juntada de mandado cumprido - Certidão - Intimação - PF - Positiva</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>16</td><td>24/02/2022 12:50:41</td><td>Expedição de documento - Certidão - Genérico - Escrivão - Interno</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>15</td><td>21/02/2022 08:54:07</td><td>Expedição de documento - Certidão - Intimação Audiência por Telefone</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>14</td><td>21/02/2022 08:50:20</td><td>Expedição de documento - Certidão - Intimação Audiência por Telefone</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>13</td><td>21/02/2022 08:23:46</td><td>Expedição de mandado - Intimação Audiência por Aplicativo de Mensagem (WhatsApp)</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>12</td><td>21/02/2022 08:22:54</td><td>Expedição de mandado - Intimação Audiência por Aplicativo de Mensagem (WhatsApp)</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>11</td><td>16/02/2022 13:31:41</td><td>Expedição de mandado - Mandado nº: 014.2022/000380-2  Situação: Cumprido - Ato positivo em 29/03/2022  Local: Secretaria do Juizado Cível</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>10</td><td>16/02/2022 08:13:11</td><td>Audiência de conciliação - designada - de Conciliação Data: 25/03/2022 Hora 12:30 Local: Sala 01 Situacão: Realizada</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>9</td><td>04/02/2022 09:54:17</td><td>Recebimento - Devolvido pelo Gabinete.</td><td>guilherme.fraga</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>8</td><td>04/02/2022 09:54:14</td><td>Mero expediente - inicial - jecivel</td><td>guilherme.fraga</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>7</td><td>11/11/2021 08:40:13</td><td>Expedição de documento - Termo - Conclusão Completo</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>6</td><td>11/11/2021 08:38:16</td><td>Conclusos para despacho</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>5</td><td>11/11/2021 07:33:04</td><td>OUTRAS PETIÇÕES</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>4</td><td>11/11/2021 07:33:03</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>3</td><td>11/11/2021 07:33:01</td><td>Documento</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>2</td><td>11/11/2021 07:32:58</td><td>Expedição de documento - Termo de Reclamação - Genérico - Juizado Cível</td><td>francisco.simoes</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>1</td><td>10/11/2021 10:22:13</td><td>Distribuído por sorteio (TARJEC01J01)</td><td>RONEILA.OTAVIANO</td><td>Evento não gerou documento(s)</td></tr>
+</table>
+</div><div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><input tabindex="0" type="button" name="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaProcesso');" class="infraButton btn btn-primary" />&nbsp;
+<button tabindex="0" type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" 
+    onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&hash=31552c89c24f8436cb56f4295ed0e7f7';"
+            class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    </form>
+                <link rel='stylesheet' href='css/dist/bundle-jquery-ui.css?9.21.0-3.0.2'>
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.ebfb557ba41b5aa77af4.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.70273987203ae5d77fe6.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.21.0-3.0.2" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TJAC_Eproc_"/>
+
+            <script>
+            $(function() {
+                if(window.ClienteWebsocket) {
+                    delete window.ClienteWebsocket;
+                }
+                var currentScript;
+                currentScript = document.currentScript || document.scripts[document.scripts.length - 1];
+                currentScript.parentNode.removeChild(currentScript);
+            })
+        </script>
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>
