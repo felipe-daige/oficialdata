@@ -1036,6 +1036,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-10-01 — 🔴 TJSP 1º grau: trilha sob demanda (`carregarMovimentacoesAjax.do`) voltou a ser lida — o monitoramento do TJSP gravou zero movimentações por ~1 dia ([e-SAJ direto](esaj-direto.md)).
+
 - 2026-10-01 — Estudo de cobertura e fila ([estudo](estudo-cobertura-e-fila.md)): 🔴 TJSP e-SAJ sem trilha desde 01/10 (movimentações via `carregarMovimentacoesAjax.do`); TJPR sem movimentação; TRT é a ficha mais rica; DataJud atrasa até 388 dias; fila ociosa (29 processos), desenho por origem proposto.
 
 - 2026-10-01 — Feedback da sidebar: Prazos e Vigilância voltam ao acesso direto, em grupo Jurídico discreto.

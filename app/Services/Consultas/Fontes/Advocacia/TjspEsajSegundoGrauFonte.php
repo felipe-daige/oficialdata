@@ -25,7 +25,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *    em `carregarMovimentacoesAjax.do?cdProcesso=…&cursor=…`, e cada página só entrega o cursor da
  *    seguinte. Ficha com 0 atos, 4 páginas, 19 atos no processo medido. Parar na primeira página
  *    devolveria exatamente a janela de 5 da fonte paga. Tratado em
- *    `EsajProvider::comMovimentacoesDoSegundoGrau`.
+ *    `EsajProvider::comMovimentacoesSobDemanda`.
  * 3. 🔴 **A origem INDEXA por documento — quem não lia era o nosso parser.** Este item dizia o
  *    contrário e mantinha `aceitaBuscaPorDocumento()` em `false`; corrigido em 2026-09-06, e o
  *    docblock só alcançou o código em 2026-09-08 (auditoria do lote 570). A medição de 2026-09-01

@@ -25,6 +25,26 @@ tags: [produtos, monitoramento-processos, esaj, custo, fonte-gratuita]
 > parte e dossiê. As fontes InfoSimples seguem cobradas — elas custam R$ 0,20 do nosso caixa por
 > chamada; estas custam R$ 0,00.
 
+## 🔴 A trilha do 1º grau do TJSP virou sob demanda (corrigido em 2026-10-01)
+
+Entre 30/09 07:48 UTC e 01/10 o `show.do` do `cpopg` deixou de trazer as movimentações: a ficha vem
+com o botão "Exibir movimentações" e `containerMovimentacoes` vazio. A lista mora em
+`carregarMovimentacoesAjax.do?processo.codigo={codigoProcesso de $.saj.movimentacoes}`, de 5 em 5;
+o cursor da 2ª página vem no input `cursorMovimentacoesPaginado`, os seguintes em
+`trCursorMovimentacoes data-cursor` (mesmo endpoint, `cursor=`). Sem isto o parser marcava
+`movimentacoes_nao_servidas` e o monitoramento do TJSP gravou zero por um dia.
+
+- O `EsajProvider::comMovimentacoesSobDemanda` (ex-`…DoSegundoGrau`) passou a servir os dois graus:
+  `cdProcesso` no 2º, `processo.codigo` no 1º, na mesma sessão da ficha.
+- **Por número:** trilha inteira (até `max_paginas_movimentacao`, 60 páginas = 300 atos). Medido ao
+  vivo: 111 atos em 11 s; 51 atos com o ato de 01/10.
+- **Na relação por documento e no resultado único:** só `max_paginas_movimentacao_relacao` páginas
+  (padrão 2 = 10 atos), porque 25 fichas × N páginas prenderiam o portal exclusivo. Ato que caia
+  fora da janela vira `possivel_lacuna`.
+- TJAL, TJCE e TJAC conferidos no mesmo dia: continuam servindo a trilha inline.
+- Testes: `tests/Unit/Advocacia/EsajMovimentacoesSobDemandaTest.php` (fixtures reais
+  `tjsp_cpopg_ficha_movimentacoes_sob_demanda` + 2 páginas de AJAX).
+
 ## Os três vetos que caíram (2026-09-02)
 
 Os três tribunais estavam vetados na config com motivo escrito. Os três motivos eram de **medição

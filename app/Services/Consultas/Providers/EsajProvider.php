@@ -273,7 +273,7 @@ class EsajProvider implements ConsultaProvider
             return $this->naoReconhecida($resposta);
         }
 
-        $ficha = $this->comMovimentacoesDoSegundoGrau($portal, $this->corpo($resposta), $ficha, $jar);
+        $ficha = $this->comMovimentacoesSobDemanda($portal, $this->corpo($resposta), $ficha, $jar);
 
         return $this->sucesso([
             'pagina_atual' => 1,
@@ -703,20 +703,34 @@ class EsajProvider implements ConsultaProvider
      * @param  array<string, mixed>  $ficha
      * @return array<string, mixed>
      */
-    private function comMovimentacoesDoSegundoGrau(array $portal, string $html, array $ficha, CookieJar $jar): array
+    private function comMovimentacoesSobDemanda(array $portal, string $html, array $ficha, CookieJar $jar, bool $naRelacao = false): array
     {
         if (($ficha['ultimas_movimentacoes'] ?? []) !== []) {
             return $ficha;
         }
 
         $codigo = $this->parser->codigoDasMovimentacoes($html);
+        $parametro = 'cdProcesso';
+        $teto = max(1, (int) config('consultas.providers.esaj.max_paginas_movimentacao', 60));
+
+        // 🔴 O 1º grau do TJSP entrou no mesmo regime em 2026-10-01, com outro nome de parâmetro
+        // (`processo.codigo`) — ver `ProcessoParser::codigoDasMovimentacoesSobDemanda`. Na RELAÇÃO
+        // por documento lê só as páginas recentes: 25 fichas × N páginas de 5 seguraria o portal
+        // (que é exclusivo por host) por minutos, e o que a varredura compara é o recente. A
+        // consulta por NÚMERO segue lendo a trilha inteira.
+        if ($codigo === null && ($codigo = $this->parser->codigoDasMovimentacoesSobDemanda($html)) !== null) {
+            $parametro = 'processo.codigo';
+
+            if ($naRelacao) {
+                $teto = max(1, (int) config('consultas.providers.esaj.max_paginas_movimentacao_relacao', 2));
+            }
+        }
 
         if ($codigo === null) {
             return $ficha;
         }
 
         $url = $portal['base'].'/'.$portal['caderno'].'/carregarMovimentacoesAjax.do';
-        $teto = max(1, (int) config('consultas.providers.esaj.max_paginas_movimentacao', 60));
         $fragmentos = '';
         $cursor = null;
 
@@ -725,7 +739,7 @@ class EsajProvider implements ConsultaProvider
                 $this->respirar();
             }
 
-            $params = array_filter(['cdProcesso' => $codigo, 'cursor' => $cursor], fn ($v) => $v !== null);
+            $params = array_filter([$parametro => $codigo, 'cursor' => $cursor], fn ($v) => $v !== null);
             $resposta = $this->pegar('Movimentações do processo', $url, $params, principal: false, viaProxy: $portal['via_proxy'], jar: $jar);
 
             if ($resposta === null) {
@@ -742,7 +756,15 @@ class EsajProvider implements ConsultaProvider
 
         $movimentacoes = $this->parser->ficha($fragmentos)['ultimas_movimentacoes'] ?? [];
 
-        return $movimentacoes === [] ? $ficha : ['ultimas_movimentacoes' => $movimentacoes] + $ficha;
+        if ($movimentacoes === []) {
+            return $ficha;
+        }
+
+        // A trilha chegou por outra requisição: o aviso de "não servida" lido na ficha deixou de
+        // ser verdade, e mantê-lo faria a linha esconder a contagem real.
+        unset($ficha['movimentacoes_nao_servidas']);
+
+        return ['ultimas_movimentacoes' => $movimentacoes] + $ficha;
     }
 
     /**
@@ -832,7 +854,9 @@ class EsajProvider implements ConsultaProvider
      */
     private function porDocumentoEm(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE'): RespostaProvider
     {
-        $relacao = $this->buscarPorDocumento($portal, $documento, $pagina, criterio: $criterio);
+        // O jar acompanha o resultado ÚNICO até a trilha sob demanda, que exige a sessão da ficha.
+        $jar = new CookieJar;
+        $relacao = $this->buscarPorDocumento($portal, $documento, $pagina, jar: $jar, criterio: $criterio);
 
         // 🔴 Portal com captcha (o `cpopg5` do TJMS) responde o FORMULÁRIO a um GET simples — e
         // formulário vira `retry` eterno. Quem pede captcha se declara no próprio HTML; refazer com
@@ -864,7 +888,7 @@ class EsajProvider implements ConsultaProvider
         // `itensDaRelacao()` colher as âncoras de apenso/incidente que a própria ficha carrega —
         // devolvendo o processo ERRADO, ou nenhum. Medido em 2026-09-01 nos dois desfechos.
         if (! $this->parser->relacaoDeProcessos($this->corpo($relacao))) {
-            return $this->umUnicoProcesso($portal, $relacao, $pagina);
+            return $this->umUnicoProcesso($portal, $relacao, $pagina, $jar);
         }
 
         return $this->abrirRelacao($portal, $this->corpo($relacao), $pagina);
@@ -915,7 +939,7 @@ class EsajProvider implements ConsultaProvider
 
             $processos[] = ($lida === []
                 ? $item
-                : $this->comMovimentacoesDoSegundoGrau($portal, $this->corpo($ficha), $lida, $jar) + $item);
+                : $this->comMovimentacoesSobDemanda($portal, $this->corpo($ficha), $lida, $jar, naRelacao: true) + $item);
         }
 
         return $this->sucesso([
@@ -936,7 +960,7 @@ class EsajProvider implements ConsultaProvider
      * segunda requisição a fazer — só ler, e respeitar o segredo de justiça como em qualquer
      * outro caminho.
      */
-    private function umUnicoProcesso(array $portal, Response $ficha, int $pagina): RespostaProvider
+    private function umUnicoProcesso(array $portal, Response $ficha, int $pagina, ?CookieJar $jar = null): RespostaProvider
     {
         $html = $this->corpo($ficha);
 
@@ -949,6 +973,8 @@ class EsajProvider implements ConsultaProvider
         if ($lida === []) {
             return $this->naoReconhecida($ficha);
         }
+
+        $lida = $this->comMovimentacoesSobDemanda($portal, $html, $lida, $jar ?? new CookieJar, naRelacao: true);
 
         return $this->sucesso([
             'pagina_atual' => $pagina,

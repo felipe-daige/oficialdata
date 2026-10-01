@@ -512,6 +512,11 @@ return [
              * origem que um dia devolve 403 para todo mundo.
              */
             'max_paginas_movimentacao' => (int) env('ESAJ_MAX_PAGINAS_MOVIMENTACAO', 60),
+            // Teto de páginas (de 5) da trilha SOB DEMANDA do 1º grau do TJSP quando a ficha vem de uma
+            // RELAÇÃO por documento (2026-10-01). 25 fichas × N páginas prenderia o portal, exclusivo por
+            // host; a relação entrega as 10 mais recentes e a consulta por número, a trilha inteira.
+            // Movimento que caia fora da janela vira `possivel_lacuna` (PersistenciaProcessos).
+            'max_paginas_movimentacao_relacao' => (int) env('ESAJ_MAX_PAGINAS_MOVIMENTACAO_RELACAO', 2),
             // Pausa entre requisições, em milissegundos. Educação com origem pública gratuita —
             // é o que mantém a porta aberta. ⚠️ Vale DENTRO de um processo, entre as requisições de
             // uma mesma busca: não coordena os 3 workers. Quem faz isso é o portão abaixo.

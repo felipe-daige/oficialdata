@@ -588,7 +588,7 @@ class ProcessoParser
      */
     private function serviuMovimentacoes(string $html): bool
     {
-        if (str_contains($html, 'movimentacaoProcesso')) {
+        if (str_contains($html, 'movimentacaoProcesso') || str_contains($html, 'containerMovimentacao')) {
             return true;
         }
 
@@ -621,11 +621,17 @@ class ProcessoParser
                 }
             }
 
-            if ($bloco === null) {
+            if ($bloco !== null) {
+                preg_match_all('/<tr.*?<\/tr>/si', $bloco, $linhas);
+            } elseif (str_contains($html, 'containerMovimentacao')) {
+                // 1º grau do TJSP sob demanda (2026-10-01): páginas de AJAX concatenadas, a 1ª em
+                // `tabelaPrimeiraPaginaMovimentacoes`, as seguintes em `<tr>` soltos. ⚠️ Só depois
+                // das tabelas acima: a ficha ANTIGA usa a mesma classe nas duas (últimas + todas),
+                // e ler pela classe ali duplicaria as 5 últimas.
+                preg_match_all('/<tr[^>]*class="[^"]*containerMovimentacao[^"]*".*?<\/tr>/si', $html, $linhas);
+            } else {
                 return [];
             }
-
-            preg_match_all('/<tr.*?<\/tr>/si', $bloco, $linhas);
         }
 
         $movimentacoes = [];
@@ -676,7 +682,28 @@ class ProcessoParser
      */
     public function cursorDasMovimentacoes(string $html): ?string
     {
-        if (! preg_match('/data-cursor="([^"]+)"/', $html, $m)) {
+        // 1º grau do TJSP (2026-10-01): da 2ª página em diante o cursor vem no mesmo `data-cursor`
+        // (linha `trCursorMovimentacoes`), mas a 1ª o entrega num input oculto.
+        if (! preg_match('/data-cursor="([^"]+)"/', $html, $m)
+            && ! preg_match('/id="cursorMovimentacoesPaginado"\s+value="([^"]+)"/', $html, $m)) {
+            return null;
+        }
+
+        return $m[1];
+    }
+
+    /**
+     * O código que endereça a trilha do 1º grau quando ela vem SOB DEMANDA (`processo.codigo`).
+     *
+     * 🔴 Medido em 2026-10-01 no TJSP: o `show.do` do `cpopg` passou a vir com o botão "Exibir
+     * movimentações" e a lista vazia; as linhas moram em `carregarMovimentacoesAjax.do`, que o
+     * botão chama com o `codigoProcesso` declarado em `$.saj.movimentacoes`. Só vale com o botão
+     * na página — ficha que já trouxe a trilha não deve gerar requisição a mais.
+     */
+    public function codigoDasMovimentacoesSobDemanda(string $html): ?string
+    {
+        if (! str_contains($html, 'btnExibirMovimentacoes')
+            || ! preg_match("/\\\$\.saj\.movimentacoes\s*=\s*\{\s*codigoProcesso:\s*'([A-Z0-9]+)'/i", $html, $m)) {
             return null;
         }
 

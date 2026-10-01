@@ -23,8 +23,8 @@ tags: [produtos, monitoramento-processos, cobertura, fila, estudo, esaj, eproc, 
    parser marca `movimentacoes_nao_servidas` e grava zero. **2 de 2 processos TJSP sem trilha hoje;**
    a última movimentação TJSP e-SAJ gravada no banco é de 30/09 07:48 UTC. TJAL, TJCE e TJAC
    conferidos no mesmo minuto: seguem servindo a trilha inline. Os 11 processos TJSP monitorados
-   pagam a verificação e não recebem nada. **Correção: uma chamada a mais no `EsajProvider`/
-   `ProcessoParser`.** Não feita aqui (estudo sem código) — pede aval.
+   pagam a verificação e não recebem nada. ✅ **Corrigido em 2026-10-01** (aval do Felipe):
+   [esaj-direto.md §trilha sob demanda](esaj-direto.md).
 2. **Processo do e-SAJ migra para o eproc com o MESMO número, e a trilha e-SAJ congela.** Medido em
    `1003480-75.2024.8.26.0115`: último ato no e-SAJ "passará a tramitar eletronicamente no Sistema
    Eproc … sob o número 10034807520248260115" (abr/2026). O TJCE faz o mesmo para o PJe
