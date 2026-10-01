@@ -345,6 +345,12 @@ tags: [backlog]
 ## A fazer
 
 - [ ] 2026-09-30 — **Escada de planos 2026-10** (R$ 47 · 99 · 247 · 899, cotas de consultas/certidões/processos com peso base R$ 0,10, prioritários diários, fila de varredura por tribunal). Spec local, fora do git: `docs/comercial/precos-planos/escada-2026-10.md`. Ordem: motor de franquia ✅ (9 tasks, 2026-09-30) → fila/prioritários → vitrine.
+- [ ] 2026-10-01 — Preview da Pesquisa Prévia soma 2 imóveis quando a mesma pessoa aparece em 2 linhas de origem (R$ 58,90), mas a execução roda e cobra só 1 (R$ 29,45) — bug pré-existente, achado na Task 0 da escada 2026-10.
+- [ ] 2026-10-01 — `loteDe()` duplicado entre `tests/Feature/Api/WebhookApiTest.php` e `tests/Feature/Saldo/VincularDebitosOrfaosCommandTest.php` derruba `pest tests/Feature` inteiro (fatal de carga, não regressão de teste).
+- [ ] 2026-10-01 — Assentos não são congelados na troca de escada: quem já tinha mais assentos que o novo tier permite (ex. `escritorio` 12→5) não é protegido como o saldo (`saldo_mensal_contratado`) é.
+- [ ] 2026-10-01 — CND Federal segue paga (R$ 0,29): o robô próprio está desligado pelo erro `023`, hoje o maior custo de provedor da escada 2026-10 ([`plataforma/rpa/cnd-federal.md`](plataforma/rpa/cnd-federal.md)).
+- [ ] 2026-10-01 — Parte 2 da escada 2026-10 adiada: fila por tribunal, estrela de prioritário e a cota de processos cheia (24/36/120/400) — o lançamento saiu com 12/18/60/225, tudo-ou-nada diário.
+- [ ] 2026-10-01 — Checkout de assinatura da escada 2026-10 fechado: falta `assinatura:sincronizar-planos --force` para criar os `preapproval_plan` novos no Mercado Pago (Task 5, só com confirmação do usuário).
 
 | Task | Bloqueio / nota | Doc |
 |---|---|---|
