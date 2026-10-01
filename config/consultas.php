@@ -1478,6 +1478,10 @@ return [
         // `spu_dados_imoveis` (`SpuCadastroProvider`). Público, sem login e sem captcha; a URL do
         // portal novo (`patrimoniodetodos`, serviço 38) é só um link para cá. Ver
         // docs/plataforma/rpa/spu-dados-imoveis.md.
+        'siare_mg' => [
+            'base_url' => env('SIARE_MG_PROTESTO_URL', 'https://www2.fazenda.mg.gov.br/sol/ctrl/SOL/DIVATIV/CONSULTA_001'),
+            'timeout' => (int) env('SIARE_MG_TIMEOUT', 30),
+        ],
         'spu_cadastro' => [
             'base_url' => env('SPU_CADASTRO_BASE_URL', 'https://atendimentovirtual2.spu.planejamento.gov.br'),
             'timeout' => (int) env('SPU_CADASTRO_TIMEOUT', 30),
@@ -1905,6 +1909,13 @@ return [
     // ASP público do SPUnet, R$ 0). Sem fallback pago: a origem fora do ar vira `retry` sem cobrar.
     // Ver docs/plataforma/rpa/spu-dados-imoveis.md. ENV: CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER.
     'spu_dados_imoveis_provider' => env('CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER', 'infosimples'),
+
+    // Troca da fonte `sefaz_mg_protesto`: `siare_mg` (default desde 2026-10-01, a consulta pública
+    // de protesto do SIARE/SEF-MG, R$ 0, sem captcha) ou `infosimples` (a revenda). Medido ao vivo
+    // antes de ligar: 2 positivos (5 e 1 PTA) e 1 negativo, iguais aos da revenda. Sem fallback pago:
+    // a origem fora do ar vira `retry` sem cobrar. A revenda volta sem deploy com
+    // CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER=infosimples. Ver docs/plataforma/rpa/siare-mg-protesto.md.
+    'sefaz_mg_protesto_provider' => env('CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER', 'siare_mg'),
 
     // Troca da fonte `inpi_marcas_titular`: `infosimples` (default, a revenda) ou `inpi_pepi` (a
     // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.

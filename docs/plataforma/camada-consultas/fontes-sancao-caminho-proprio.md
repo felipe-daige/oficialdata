@@ -85,7 +85,7 @@ o resto = **zero**.
 | `tcu_cnp` | ✅ **Implementada 2026-09-29** — `POST certidoes.apps.tcu.gov.br/api/publico/certidoes/processos/{pessoa-juridica\|pessoa-fisica}` + Altcha, R$ 0 | Ver Log de 2026-09-29 |
 | `pgfn_devedores` | Portal público `listadevedores.pgfn.gov.br`, sem login (API Serpro existe mas é paga) | Achar o endpoint JSON por trás da SPA — recon tipo `CndFederalDiretaFonte` |
 | `cenprot_sp_protestos` | `protestosp.com.br/consulta-gratuita-de-protesto`, público, sem captcha aparente | Confirmar se o payload grátis tem a mesma profundidade (endereço/telefone/cartório) que a InfoSimples paga |
-| `sefaz_mg_protesto` | SIARE (`fazenda.mg.gov.br/empresas/consulta_protesto`) sem captcha na tela de consulta | ⚠️ a consulta irmã do mesmo sistema tem `CAPTCHA=1` na URL, e `sefaz_mg_cadin` (mesma stack) nunca foi migrada — sinal de alerta, não de facilidade |
+| `sefaz_mg_protesto` | ✅ **NO AR 2026-10-01** pelo SIARE (`siare_mg`), sem captcha: [`rpa/siare-mg-protesto.md`](../rpa/siare-mg-protesto.md) | O alerta de `CAPTCHA=1` era da tela irmã (NCM). A do protesto vem com o bloco de captcha vazio |
 | `ibama_debitos` (SICAFI) | Sem reCAPTCHA nas páginas estáticas checadas | Confirmar no POST real — checagem estática não roda JS |
 | `ibama_regularidade` (CTF) | Idem | Idem |
 | `sit_trabalho_escravo` | **Não é API/portal de consulta** — é PDF/XLS/CSV do MTE, ~2×/ano | Motor NOVO (ingestão + índice), mas tecnicamente simples: sem captcha, sem anti-bot |

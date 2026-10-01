@@ -74,6 +74,10 @@ class ProviderResolver
             // gratuito, HTTP direto). Caminho próprio da `spu_dados_imoveis`, trocado por
             // `consultas.spu_dados_imoveis_provider`; sem fallback pago.
             'spu_cadastro' => app(\App\Services\Consultas\Providers\SpuCadastroProvider::class),
+            // Protesto de PTA da SEF/MG na consulta pública do SIARE — mesma família (público, gratuito,
+            // HTTP direto, sem captcha). Caminho próprio da `sefaz_mg_protesto`, trocado por
+            // `consultas.sefaz_mg_protesto_provider`; sem fallback pago.
+            'siare_mg' => app(\App\Services\Consultas\Providers\SiareMgProtestoProvider::class),
             // Busca pública de marcas por titular do pePI (INPI) — a mesma página que a revenda
             // raspa, com login anônimo e sem captcha. Caminho próprio da `inpi_marcas_titular`,
             // trocado por `consultas.inpi_marcas_titular_provider`; sem fallback pago.

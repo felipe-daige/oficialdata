@@ -34,8 +34,22 @@ class SefazMgProtestoFonte extends FonteListaInfoSimples
         return 'sefaz/mg/protesto';
     }
 
+    /**
+     * `infosimples` (a revenda) ou `siare_mg` (a consulta pública do SIARE, R$ 0), trocado por
+     * `consultas.sefaz_mg_protesto_provider`. As duas entregam o mesmo envelope.
+     */
+    public function provider(): string
+    {
+        return (string) config('consultas.sefaz_mg_protesto_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'siare_mg') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 

@@ -1,0 +1,426 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html lang="pt-br">
+   <head>
+      <META http-equiv="Content-Type" content="text/html; charset=ISO-8859-1"/><meta http-equiv="X-UA-Compatible" content="IE=Edge"><title>SIARE - Secretaria de Estado de Fazenda MG</title>
+      <meta name="description" content="Sistema Integrado de Administracao da Receita Estadual oferece atraves da Secretaria de Estado de Fazenda MG diversos servicos aos contribuintes.">
+      <meta name="keywords" content="SEF, SEFMG, SEF-MG, SEF/MG, SIARE, para, sintegra, icms, cadastro, contribuintes, fiscal, minas, tributaria, secretaria, estado, fazenda, receita, pagamento, restituicao, fiscal, nota, taxa, itcd , cdt, nfa">
+      <meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1"><link rel="icon" type="image/x-icon" sizes="16x16" href="/sol/images/new/favicon.ico" /><link rel="stylesheet" type="text/css" href="/sol/css/sicaf/calendar.css"/><link rel="stylesheet" type="text/css" href="/sol/css/sicaf/unifw.css"/><link rel="stylesheet" type="text/css" href="/sol/css/new/sef.css"/><link rel="stylesheet" type="text/css" href="/sol/css/new/jquery.selectbox.css"/><link rel="stylesheet" type="text/css" href="/sol/css/jquery-uiPEQ.min.css"/><link rel="stylesheet" type="text/css" href="/sol/css/new/jquery.countdown.css"/><script type="text/javascript" >var contextRoot="/sol"</script><script type="text/javascript" src="/sol/js/new/jquery.js"></script><script type="text/javascript" src="/sol/js/new/jquery.selectbox.js"></script><script type="text/javascript" src="/sol/js/new/jquery.selectbox.sef.js"></script><script type="text/javascript" src="/sol/js/new/geral.js"></script><script type="text/javascript" src="/sol/js/new/jquery-ui.minVelho.js"></script><script type="text/javascript" src="/sol/js/new/jquery.countdown.js"></script><script type="text/javascript" src="/sol/js/sicaf/unifwMenuInit.js"></script><!--Template Norma Com News Com Instana-->
+	    <script>(function(s,t,a,n){s[t]||(s[t]=a,n=s[a]=function(){n.q.push(arguments)}, n.q=[],n.v=2,n.l=1*new Date)}) (window,"InstanaEumObject","ineum"); ineum('reportingUrl', 'https://eum-red-saas.instana.io'); ineum('key', '8kWpuOB5TXuMtBmk7vS72Q'); ineum('trackSessions');</script>
+	    <script defer="defer" crossorigin="anonymous" src="https://eum.instana.io/1.8.0/eum.min.js" integrity="sha384-CUZgtootMSseuhmOvS3VJOcIGYId4O+n+18fkvGQyjStHc4BU5SWLHCYBHJUMZt4"></script>
+    </head>
+<body class="sicaf">
+<div id="wrap">
+      <div id="header">
+<div id="boxFuncionalidades">
+<span>SIARE - Sistema Integrado de Administração da Receita Estadual</span>
+<ul id="fontSize">
+<li style="color:white">
+
+</li>
+<li style="color:white">Sessão expira em</li>
+<li><div id="defaultCountdown"></div></li>
+<li><a title="voltar" href="/sol/ctrl/BOOKMARK?ACAO=VOLTAR"> | Voltar |</a>	</li>
+<li><a id="siare_sair" href="/sol/ctrl/LOGIN?ACAO=LOGOUT">Sair</a></li>
+</ul>
+</div>
+<div id="buscaRapida" style="float:right;padding-right: 0px;"><input type="text" id="query" class="lighter" placeholder="Buscar Serviços"></div>
+<div id="logo">
+<a title="Intranet SEF - Secretaria de Estado de Fazenda" href="/sol/ctrl/SOL/RETAGUAR/SERVICO_SOLICITANTE?ACAO=VISUALIZAR">
+<img alt="Intranet SEF - Secretaria de Estado de Fazenda" src="/sol/images/new/logo.png">
+</a>
+</div>
+<script type="text/javascript">
+jQuery(document).ready(function(e){jQuery("#lblTituloTela").text()?document.title="SIARE - "+jQuery("#lblTituloTela").text():document.title="SIARE - Sistema Integrado de Administração da Receita Estadual";var t="3000";e("#defaultCountdown").countdown({until:+t,compact:!0,format:"MS"});var n="";n="1.8"==jQuery.ui.version||"1.8"==jQuery.ui?"autocomplete":"ui-autocomplete";var a=[];jQuery("ul.menu > li:not(.subMenu)").each(function(){jQuery(this).find("a").each(function(){link=jQuery(this).attr("href"),nome=jQuery(this).find("span").text()}),a.push({value:nome,data:link})}),jQuery("ul.menu > li").each(function(){jQuery(this).find("ul > li > a > span").each(function(){link=jQuery(this).parent("a").attr("href"),nome="",jQuery(jQuery(this).parent("a").parents(".subMenu")).each(function(){pai="<b>"+e(this).find("span:eq(0)").text()+" -> </b>"}),nome=pai+jQuery(this).text(),"#"!=link&&a.push({value:nome,data:link})})}),jQuery.fn.extend({propAttr:e.fn.prop||e.fn.attr}),jQuery("#query").autocomplete({source:a,select:function(t,n){window.location=n.item.data,e("#overlay, #divLoading").show()}}).width(480).data(n)._renderItem=function(t,n){return e("<li></li>").data("item.autocomplete",n).append("<a>"+n.label+"</a>").appendTo(t)}});
+</script>
+<script type="text/javascript" src="/ufw/js/unifw_SubmitImageControl.js" charset="UTF-8"></script>
+<script type="text/javascript" src="/ufw/js/unifw_SubmitControl.js" charset="UTF-8"></script>
+      
+
+<form method="GET" name="form" action="/sicaf/ctrl/SICAF/GERAL/PRINCIPAL_HOME" >
+<input name="ACAO" type="hidden" value="" >
+<script type="text/javascript">document.form.HABILITADO = 1</script>
+
+</form>
+
+<script type="text/javascript">
+     var index = 0;
+     for (; index < document.form.elements.length ;index++){
+         if (document.form.elements[index].type != "hidden" && !document.form.elements[index].disabled ){
+             document.form.elements[index].focus();
+             break;
+         }
+     }
+  </script>
+ 
+
+</div>
+      <div id="containerContent">
+         <div id="content" class="threeCol">
+            <div id="containerNavegacao">
+	
+<div class="boxMenu">
+<ul class="menu">
+<li ><a href="/sol/ctrl/SOL/DEMONSTR/CALC_ICMS_VENC_01?ACAO=VISUALIZAR" title="ATICMS - Atualização do ICMS vencido"><span>ATICMS - Atualização do ICMS vencido</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/RETAGUAR/CADASTRO_001?ACAO=NOVO" title="Cadastro de Pessoa quando o sistema entra em Contingência"><span>Cadastrar Pessoa</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/CDFA/SERVICO_501?ACAO=VISUALIZAR"><span>Alteração Cadastral de Gráfica Estabelec. Outra UF</span></a>
+</li>
+<li class='subMenu'><a href="#" ><span>Pessoa</span></a>
+<ul>
+<li class='subMenu'><a href="#" ><span>Pré cadastro Contingência</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/RETAGUAR/SELECAO_PESSOA?ACAO=NOVO"><span>Alteração PF/PJ</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/RETAGUAR/CADASTRO_001?ACAO=NOVO"><span>Inclusão PF/PJ</span></a>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li ><a href="/sol/ctrl/SOL/RETAGUAR/CERTIFICAR_DOCUMENTO?ACAO=VISUALIZAR"><span>Certificar Documento</span></a>
+</li>
+<li class='subMenu'><a href="#" title="Consulta de Contribuinte" ><span>Consulta de Contribuinte</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/CONSCONT/CADASTRO_001?ACAO=VISUALIZAR" title="Formular Consulta de Contribuinte"><span>Formular Consulta de Contribuinte</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/CONSCONT/CADASTRO_040?ACAO=VISUALIZAR" title="Formular Recurso"><span>Formular Recurso</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/CONSCONT/CADASTRO_028?ACAO=VISUALIZAR" title="Solicita desistência de uma Consulta de Contribuinte"><span>Solicitar Desistência Consulta Contribuinte</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/CONSCONT/CADASTRO_031?ACAO=VISUALIZAR" title="Solicita a Retificação de uma Consulta Contribuinte"><span>Solicitar Retificação</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" ><span>Comprovante de Inscrição Estadual</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/IE/SERVICO_994?ACAO=VISUALIZAR"><span>Emissão Comp. Insc. Est. - MEI</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" title="Consultar PTA/ Parcelamento/CDA/Protesto" ><span>Consultar PTA/ Parcelamento/CDA/Protesto</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/DIVATIV/SERVICO_001?ACAO=VISUALIZAR" title="Consulta de CDA (Certidão de Dívida Ativa)"><span>Consulta de CDA (Certidão de Dívida Ativa)</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/PARCEL/CONSULTA_003?ACAO=VISUALIZAR" title="Consulta de Parcelamento de PTA"><span>Consulta de Parcelamento de PTA</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/DIVATIV/CONSULTA_001?ACAO=VISUALIZAR" title="Consulta de CDA/PTA enviada para protesto ou protestada"><span>Consulta de CDA/PTA enviada para protesto ou protestada</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/PECFORM/CONSULTA_002?ACAO=VISUALIZAR" title="Consulta de PTA"><span>Consulta de PTA</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" ><span>Documento de Arrecadação</span></a>
+<ul>
+<li ><a href="/arrecadacao/ctrl/ARRECADA/ARRECADA/CONSULTAR_PAGAMENTO_DAE?ACAO=VISUALIZAR"><span>Consultar Pagamento</span></a>
+</li>
+<li ><a href="/arrecadacao/ctrl/ARRECADA/ARRECADA/EMITIR_COMPROVANTE_PAGTO_DAE?ACAO=VISUALIZAR"><span>Emitir Comprovante de Pagamento</span></a>
+</li>
+<li ><a href="/arrecadacao/ctrl/ARRECADA/ARRECADA/DOCUMENTO_ARRECADACAO?ACAO=VISUALIZAR"><span>Emitir DAE Avulso SIARE</span></a>
+</li>
+<li ><a href="/arrecadacao/ctrl/ARRECADA/ARRECADA/REEMITIR_DAE?ACAO=VISUALIZAR"><span>Reemitir Documento de Arrecadação</span></a>
+</li>
+</ul>
+</li>
+<li ><a href="/sol/ctrl/SOL/IE/SERVICO_359?ACAO=VISUALIZAR"><span>Hab. de Contabilista/Empresa Contábil</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/CDFA/HAB_GRAF_OUTRA_UF?ACAO=VISUALIZAR" title="Gráfica Estabelecida em Outra UF"><span>Habilitação Gráfica Outra UF</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/CDFA/SERVICO_723?ACAO=VISUALIZAR"><span>Impressão de Termo de Responsabilidade Gráfico</span></a>
+</li>
+<li class='subMenu'><a href="#" ><span>ITCD</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/ITCDNV/CADASTRO_0001?ACAO=EXE_PASSO1"><span>Declaração de ITCD</span></a>
+</li>
+<li ><a href="/itcdnvsef/sistema/sol/dadosDeclaracaoInterCad.xhtml" title="Doação de Numerário"><span>Doação de Numerário</span></a>
+</li>
+<li ><a href="/itcdnvsef/sistema/sol/prevcomp/instituicaoRespTributarioInterCad.xhtml"><span>Cadastro de Responsável Tributário - Instituição Financeira</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" ><span>Nota Fiscal Avulsa</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/NFAE/SERVICO_007?ACAO=NOVO&ACESSO_EXTERNO=1"><span>Requerer Nota Fiscal Avulsa</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/NFAE/CONSULTA_040?ACAO=VISUALIZAR&CAPTCHA=1"><span>Consultar NCM</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" title="Parcelamento" ><span>Parcelamento</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/PARCEL/CONSULTA_017?ACAO=VISUALIZAR" title="Simulação/Inclusão de Parcelamento IPVA"><span>Simulação/Inclusão de Parcelamento IPVA</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/PARCEL/CONSULTA_008?ACAO=VISUALIZAR" title="Simulação/Inclusão de Parcelamento Créditos Não Tributário"><span>Simulação/Inclusão de Parcelamento Créditos Não Tributário</span></a>
+</li>
+<li ><a href="/parcelamentosef/sistema/sol/parcelamento/parcelamentoITCDPsq.xhtml" title="Simulacao/Inclusao de Parcelamento ITCD"><span>Simulacao/Inclusao de Parcelamento ITCD</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" ><span>Produtor Rural</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/PRURAL/CONSULTA_100?ACAO=VISUALIZAR"><span>Consulta de Protocolo</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/PRURAL/SERVICO_114?ACAO=VISUALIZAR"><span>Emissão de Certidão de Baixa</span></a>
+</li>
+<li ><a href="http://www.fazenda.mg.gov.br/empresas/produtor_rural/files/termoderesponsabilidade.zip"><span>Emissão do Termo de Responsabilidade</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/PRURAL/SERVICO_001?ACAO=VISUALIZAR"><span>Solic. de Insc. de Produtor Rural - Prim. Estab.</span></a>
+</li>
+</ul>
+</li>
+<li class='subMenu'><a href="#" ><span>Regime Especial</span></a>
+<ul>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/SERVICO_010?ACAO=VISUALIZAR"><span>Solicitar Adesão a Regime Especial</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/SERVICO_004?ACAO=VISUALIZAR"><span>Solicitar Alteração de Regime Especial</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/SERVICO_021?ACAO=VISUALIZAR"><span>Solicitar Cessação de uso de Regime Especial</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/CADASTRO_034?ACAO=VISUALIZAR"><span>Solicitar Cessação do Termo de Adesão ao RE</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/CADASTRO_028?ACAO=VISUALIZAR"><span>Desistência de Solicitações</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/SERVICO_009?ACAO=VISUALIZAR"><span>Solicitar Prorrogação de Regime Especial</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/CADASTRO_031?ACAO=VISUALIZAR"><span>Solicitar Retificação de Pedido Inicial</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/REGESPEC/CADASTRO_050?ACAO=VISUALIZAR"><span>Solicitar Regime Especial</span></a>
+</li>
+</ul>
+</li>
+<li ><a href="/sol/ctrl/SOL/TFRM/CADASTRO_001?ACAO=VISUALIZAR"><span>Solicitação de Cadastro no CERM</span></a>
+</li>
+<li ><a href="https://acesso.fazenda.mg.gov.br/realms/extranet/protocol/openid-connect/auth?client_id=cdt-frontend&redirect_uri=https%3A%2F%2Fcdt.fazenda.mg.gov.br" title="Solicitação de Certidão de Débitos Tributários"><span>Solicitação de CDT</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/SERVWEB/CADASTRO_001?ACAO=VISUALIZAR" title="Solicitação de Isenção"><span>Solicitação de Isenção</span></a>
+</li>
+<li ><a href="/sol/ctrl/SOL/SERVWEB/CADASTRO_002?ACAO=VISUALIZAR"><span>Solicitação de Restituição</span></a>
+</li>
+<li class='subMenu'><a href="#" title="Selo Fiscal de Água" ><span>Selo Fiscal de Água</span></a>
+<ul>
+<li ><a href="/gestaoaguasef/sistema/sol/envasadorOutraUF/cadastrarEnvasadorOutraUF.xhtml" title="Cadastrar Envasador de Outra UF"><span>Cadastrar Envasador de Outra UF</span></a>
+</li>
+<li ><a href="/gestaoaguasef/sistema/sol/consultarSeloFiscal/consultarSeloFiscal.xhtml" title="Consultar Selo Fiscal"><span>Consultar Selo Fiscal</span></a>
+</li>
+<li class='subMenu'><a href="#" title="Funcionalidades Fabricante Selo de Água" ><span>Fabricante</span></a>
+<ul>
+<li ><a href="https://acesso.fazenda.mg.gov.br/realms/extranet/protocol/openid-connect/auth?client_id=gestao-agua-frontend" title="Funcionalidade para fabricante de Selo de Água informar as sequências autorizadas para um envasador."><span>Comunicar Sequência Autorizada</span></a>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+
+</div>
+            <div id="containerPublicidade"></div>
+            <div id="containerConteudoPrincipal">
+               <div class="boxConteudo">
+
+<script type="text/javascript" src="/ufw/js/unifw_Grid.js" charset="UTF-8"></script>
+<script type="text/javascript" src="/ufw/js/unifw_NumberValidator.js" charset="UTF-8"></script>
+<script type="text/javascript" src="/ufw/js/unifw.js" charset="UTF-8"></script>
+<script type="text/javascript" src="/ufw/js/unifw_SubmitImageControl.js" charset="UTF-8"></script>
+<script type="text/javascript" src="/ufw/js/unifw_SubmitControl.js" charset="UTF-8"></script>
+     <script type="text/javascript">
+function ufw_posicao_onBlur(InputBox){
+return number_validate(document.formTela.elements['ufw_posicao'],'^(-?(([1-9][0-9]{0,2})|(0)))?$','O campo "Posicionador" é inválido.')
+}
+</script>
+                     
+
+	<form method="POST" name="formTela" action="/sol/ctrl/SOL/DIVATIV/SERVICO_003" >
+<input name="ACAO" type="hidden" value="VISUALIZAR" >
+<script type="text/javascript">document.formTela.HABILITADO = 1</script>
+	
+		<script language="javascript" src="/sol/js/sicaf/subModal/common.js"></script>
+		<script language="javascript" src="/sol/js/sicaf/subModal/subModal.js"></script>
+		<link rel="stylesheet" type="text/css" href="/sol/css/sicaf/subModal.css" />
+	
+		<script>		
+		  	var URL_TELA_ATUAL = '/sicaf/ctrl/SOL/DIVATIV/SERVICO_003';
+		  	
+		  	function abrirPopupDetalharProtesto(url){
+				showPopWin(url, 750, 450, detalharProtesto, true);
+				return true;
+			}
+			
+			function detalharProtesto(){
+				disableAll(true, true) && submit_form(document.formTela, URL_TELA_ATUAL, 'VISUALIZAR', '');
+			}
+		</script>
+		
+		<style type="text/css">
+			.divTextoInformativo {
+				text-align: justify; 
+				color: #000000;
+			}
+		</style>
+		
+		<table border="0" cellpadding="0" cellspacing="0" width="100%">
+			<tbody>
+				<tr>
+					<td class="tit" height="25">&nbsp;</td>
+				</tr>
+				<tr>
+					<td class="tit" height="=25"><span id="lblTituloTela" >Consultar Protesto - PTA enviado para protesto</span></td>
+				</tr>
+				<tr>
+					<td bgColor="#000000"><img src="/sol/images/sicaf/pag_tit_linha.gif" width="7" height="1"></td>
+				</tr>
+				<tr>
+		            <td height="10" class="tit"> </td>
+		        </tr>
+			</tbody>
+		</table>
+		
+		<div width="100%" align="right">
+			<p>01/10/2026 13:27</p>
+		</div>
+		<br/>
+		
+		<p><span id="message" class="txtcpr" ></span></p>
+		
+		<INPUT name="txtModel" type="hidden" value="SERIALIZADO_REMOVIDO" >
+		
+		<table border="0" cellpadding="0" cellspacing="0" width="100%">
+			<tr class="ctnhdr">
+				<td class="tvhdr" height="20"><span id="lblParametrosPesquisa" >Parâmetros da Pesquisa</span></td>
+			</tr>
+		</table>
+		<table border="0" cellpadding="0" cellspacing="0" width="100%">
+			<tr class="ctnbdy">
+				<td class="txtcpn" height="20" width="25%"><span id="lblpessoaEnvolvidaModel.identificacao.tipoIdentificacao.descricao" class="txtcpn" >Tipo de Identifica&ccedil;&atilde;o:</span></td>
+				<td class="texto"  height="20" width="25%"><span ><INPUT name="pessoaEnvolvidaModel.identificacao.tipoIdentificacao.descricao" type="hidden" value="CNPJ" ><span id="pessoaEnvolvidaModel.identificacao.tipoIdentificacao.descricao" class="txtcpro" >CNPJ</span></span></td>
+				<td class="txtcpn" height="20" width="25%"><span id="lblpessoaEnvolvidaModel.identificacao.identificacaoFormatada" class="txtcpn" >Identifica&ccedil;&atilde;o:</span></td>
+				<td class="texto"  height="20" width="25%"><span ><INPUT name="pessoaEnvolvidaModel.identificacao.identificacaoFormatada" type="hidden" value="52.693.827/0001-21" ><span id="pessoaEnvolvidaModel.identificacao.identificacaoFormatada" class="txtcpro" >52.693.827/0001-21</span></span></td>
+			</tr>
+		</table>
+		<table border="0" cellpadding="0" cellspacing="0" width="100%">
+			<tr class="ctnhdr">
+				<td class="tvhdr" height="20">&nbsp;</td>
+			</tr>
+		</table>
+		
+		<br/>
+		
+		<table border="0" cellPadding="0" cellSpacing="0" width="100%">
+			
+				<thead>
+					<tr>
+						<td class="tabhdr" colspan="2"><span id="lblResultado" >Resultado</span></td>
+						<td class="ctnhdr" colspan="2" align="right">
+							5&nbsp; Registros&nbsp;&nbsp; 
+							<span class="disabledlink" >&lt;</span>&nbsp; 
+							1&nbsp; de&nbsp;
+							1&nbsp; 
+							<span class="disabledlink" >&gt;</span>&nbsp; 
+							<a name="anc_gridProtesto"><input onKeyDown="return anulaEnter(event)" size="4" maxlength="4" onKeyPress="return validaTecla('0123456789', event)" name="ufw_posicionador_gridProtesto" style="text-align:left" type="text" title="Informe a página..." value="1" class="input"  disabled ></a>&nbsp;Ir&nbsp;
+						</td>	
+					</tr>
+					
+					<tr class="tabchf">
+						<td class="tabchi" width="100%" colspan="4">&nbsp;</td>
+					</tr>
+					
+					<tr>
+						<td class="tabd1i" colspan="2" height="20"><table><tr><td class="tabchf">Nome/Nome Empresarial:</td></tr></table></td>
+						<td class="tabd1i" colspan="2" align="center" height="20"><span ><INPUT name="pessoaEnvolvidaModel.nome" type="hidden" value="RAZERA AGRICOLA LTDA" ><span id="pessoaEnvolvidaModel.nome" class="txtcpro" >RAZERA AGRICOLA LTDA</span></span></td>
+					</tr>
+					
+					<tr class="tabchf">
+						<td width="1%"></td>
+						<td class="tabchi" width="22%" align="center">PTA</td>
+						<td class="tabchi" align="center">Tipo de Tributo</td>
+						<td class="tabchi" align="center">Responsabilidade</td>
+					</tr>
+				</thead>
+				
+					<tr>
+						<td width="1%" class="tabd1i"><input onClick="verify_all_checked(document.formTela, document.formTela.ufw_selecao_registro_todos_gridProtesto, 'ufw_selecao_registro');" size="20" name="ufw_selecao_registro" style="text-align:left" type="checkbox" value="SERIALIZADO_REMOVIDO" class="input" ></td>
+						<td  class="tabd1i" align="center">58.000013492-54</td>
+						<td  class="tabd1i" align="center">TAXA JUDICIARIA</td>
+						<td  class="tabd1i" align="center">Sujeito passivo principal</td>
+					</tr>
+				
+					<tr>
+						<td width="1%" class="tabd2i"><input onClick="verify_all_checked(document.formTela, document.formTela.ufw_selecao_registro_todos_gridProtesto, 'ufw_selecao_registro');" size="20" name="ufw_selecao_registro" style="text-align:left" type="checkbox" value="SERIALIZADO_REMOVIDO" class="input" ></td>
+						<td  class="tabd2i" align="center">58.000029908-24</td>
+						<td  class="tabd2i" align="center">TAXA JUDICIARIA</td>
+						<td  class="tabd2i" align="center">Sujeito passivo principal</td>
+					</tr>
+				
+					<tr>
+						<td width="1%" class="tabd1i"><input onClick="verify_all_checked(document.formTela, document.formTela.ufw_selecao_registro_todos_gridProtesto, 'ufw_selecao_registro');" size="20" name="ufw_selecao_registro" style="text-align:left" type="checkbox" value="SERIALIZADO_REMOVIDO" class="input" ></td>
+						<td  class="tabd1i" align="center">58.000090450-92</td>
+						<td  class="tabd1i" align="center">CUSTAS JUDICIAIS</td>
+						<td  class="tabd1i" align="center">Sujeito passivo principal</td>
+					</tr>
+				
+					<tr>
+						<td width="1%" class="tabd2i"><input onClick="verify_all_checked(document.formTela, document.formTela.ufw_selecao_registro_todos_gridProtesto, 'ufw_selecao_registro');" size="20" name="ufw_selecao_registro" style="text-align:left" type="checkbox" value="SERIALIZADO_REMOVIDO" class="input" ></td>
+						<td  class="tabd2i" align="center">58.000622196-52</td>
+						<td  class="tabd2i" align="center">TAXA JUDICIARIA</td>
+						<td  class="tabd2i" align="center">Sujeito passivo principal</td>
+					</tr>
+				
+					<tr>
+						<td width="1%" class="tabd1i"><input onClick="verify_all_checked(document.formTela, document.formTela.ufw_selecao_registro_todos_gridProtesto, 'ufw_selecao_registro');" size="20" name="ufw_selecao_registro" style="text-align:left" type="checkbox" value="SERIALIZADO_REMOVIDO" class="input" ></td>
+						<td  class="tabd1i" align="center">58.001060586-41</td>
+						<td  class="tabd1i" align="center">TAXA JUDICIARIA</td>
+						<td  class="tabd1i" align="center">Sujeito passivo principal</td>
+					</tr>
+				
+			<input type="hidden" name="ufw_ordenacao_gridProtesto" value="">
+<input type="hidden" name="ufw_tipo_ordenacao_gridProtesto" value="-1">
+<input type="hidden" name="ufw_posicao_gridProtesto" value="1">
+<script type="text/javascript" src="/ufw/js/unifw_NumberRangeValidator.js"></script>
+<script type="text/javascript" src="/ufw/js/unifw_LoopControl.js"></script>
+<script type="text/javascript">
+	 verify_all_checked(document.formTela, document.formTela.ufw_selecao_registro_todos_gridProtesto, 'ufw_selecao_registro');
+</script>
+		
+			<tr class="tabftr">
+				<td colspan="4">
+					<table cellpadding="0" cellspacing="0" border="0" width="100%">
+						<tr class="tabftr">
+							<td align="left" nowrap="nowrap" class="texto" height="20">
+								<b><a onClick="if (selector_grid(document.formTela, document.formTela.chkSelecaoTodos, 'ufw_selecao_registro', 1, 1, 'É necessário selecionar pelo menos um registro.', 'Selecione apenas um registro.')) return genericOnClick(document.formTela,false,'/sol/ctrl/SOL/DIVATIV/SERVICO_003','IMPRIMIR','',true,true)" name="lknEmitir" href="#" class="" >Gerar DAE para pagamento</a></b>
+							</td>
+							<td align="right">
+								<a onClick="if (selector_grid(document.formTela, document.formTela.chkSelecaoTodos, 'ufw_selecao_registro', 1, 1, 'Não há registro selecionado para execução da ação.', 'Selecione apenas um registro.') && abrirPopupDetalharProtesto('')) return genericOnClick(document.formTela,false,'/sol/ctrl/SOL/DIVATIV/DETALHE_001?ACAO=VISUALIZAR','VISUALIZAR','popupFrame',false,false)" href="#" ><img onMouseOut="MM_swapImgRestore();" border="0" onMouseOver="MM_swapImage('imgDetalharProtesto','','/sol/images/sicaf/ic_detalhes_over.gif',0);" src="/sol/images/sicaf/ic_detalhes.gif" name="imgDetalharProtesto" alt="Detalhar" title="Detalhar" align="top" class="" ></a>
+							</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</table>
+		
+		<br/>
+		<div align="right"><span><a onClick="return genericOnClick(document.formTela,false,'/sol/ctrl/SOL/DIVATIV/SERVICO_003','DESISTIR','',true,true)" href="#" ><img onMouseOut="MM_swapImgRestore();" border="0" onMouseOver="MM_swapImage('Voltar','','/sol/images/sicaf/bt_voltar2.gif',0);" src="/sol/images/sicaf/bt_voltar.gif" name="Voltar" alt="" title="" align="top" class="" ></a></span></div>
+		 
+	</form>
+
+<script type="text/javascript">
+     var index = 0;
+     for (; index < document.formTela.elements.length ;index++){
+         if (document.formTela.elements[index].type != "hidden" && !document.formTela.elements[index].disabled ){
+             document.formTela.elements[index].focus();
+             break;
+         }
+     }
+  </script>
+ 
+</div>
+            </div>
+            <div class="clear"></div>
+         </div>
+      </div>
+   </div>
+   <div id="containerFooter">
+      <div id="boxFooter">
+         <p style="text-align: center"><strong>SEF/MG - Secretaria de Estado de Fazenda de Minas Gerais - Fale Conosco Ligue 155</strong>
+         </p>
+      </div>
+   </div></body><script type="text/javascript" src="/sol/js/new/loading.js"></script></html>
