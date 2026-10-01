@@ -290,15 +290,6 @@ it('deriva os valores da matriz das capabilities do plano', function () {
 
 /**
  * Escada 2026-10 (task-2 "planos no ar"): confere a tela de ponta a ponta para um assinante do
- * Gratuito. `assertDontSee('Equipe')` é o motivo do grupo `Equipe` ter sido renomeado para
- * `Acessos` em `MatrizPlanos::grupos()` — "Equipe" era o rótulo antigo do tier `escritorio`,
- * aposentado nesta escada (ver `AdminPlanosTest`/`LandingPricingViewTest`), e o grupo da matriz
- * que guarda os assentos (`Acessos individuais inclusos`/`Acesso adicional`) usava o mesmo nome
- * só por coincidência — sem renomear, o rótulo do grupo reintroduziria a palavra que a escada
- * nova baniu da vitrine.
- */
-/**
- * Escada 2026-10 (task-2 "planos no ar"): confere a tela de ponta a ponta para um assinante do
  * Gratuito. O grupo que guarda os assentos (`Acessos individuais inclusos`/`Acesso adicional`)
  * permanece rotulado `Equipe` — a página inteira (não só a matriz) já contém a palavra "Equipe"
  * de propósito, via o item "Equipe e acessos" do catálogo do Ctrl+K embutido no layout

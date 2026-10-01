@@ -69,7 +69,7 @@ it('permite criar e usar API durante trial liberado e bloqueia token ao vencer',
     liberarApiTeste($this->usuario);
     $emitido = app(TokenApiService::class)->emitir($conta->fresh(), $this->usuario, 'ERP', ['consultas:pesquisa-previa-bens']);
     $this->actingAs($this->usuario)->get('/app/apis/tokens')->assertOk();
-    $this->get('/app/planos')->assertOk()->assertSee('Trial Corporativo até')->assertSee('saldo inicial');
+    $this->get('/app/planos')->assertOk()->assertSee('Trial Corporativo até')->assertSee('para experimentar');
     $this->withToken($emitido['texto'])->getJson('/v1/token')->assertOk();
     $this->travelTo($this->usuario->trial_expires_at);
     $this->withToken($emitido['texto'])->getJson('/v1/token')->assertForbidden();

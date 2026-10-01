@@ -48,7 +48,7 @@
         @if($donoTrial->hasActiveTrial())
             <div class="rounded border border-gray-300 bg-white p-4">
                 <h2 class="text-base font-semibold text-gray-900">Trial Corporativo até {{ $donoTrial->trial_expires_at->format('d/m/Y H:i') }}</h2>
-                <p class="mt-1 text-sm text-gray-600">Benefícios, preços e limites do Corporativo, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo inicial. O saldo mensal da assinatura não faz parte do trial. Ao vencer, vale sua assinatura contratada ou o plano Gratuito.</p>
+                <p class="mt-1 text-sm text-gray-600">Durante o teste você usa os recursos dos planos pagos, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo para experimentar. O saldo mensal da assinatura não faz parte do trial. Ao vencer, vale sua assinatura contratada ou o plano Gratuito.</p>
             </div>
         @endif
 
@@ -136,11 +136,6 @@
                                             <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $corAcao }}">Recomendado</span>
                                         @elseif($col['is_melhor_custo'])
                                             <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #0f766e">Melhor custo</span>
-                                        @elseif($col['is_ao_custo'])
-                                            {{-- Único selo que não é opinião nossa sobre o plano: é o que ele
-                                                 FAZ com o preço. Navy do design system porque é informação de
-                                                 cobrança, não recomendação comercial. --}}
-                                            <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #1e293b">Consultas ao custo</span>
                                         @endif
                                     </div>
 
