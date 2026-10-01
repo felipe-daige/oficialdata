@@ -259,3 +259,10 @@ TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (v
   validada ao vivo. Religar o TRT1 exige outro jeito de passar o reCAPTCHA Enterprise (provável
   Chrome honesto no `rpa-ceat`, como o TRT5). TRT5 remedido: segue fora (1 de 2, 10 vouchers na que
   falhou).
+- **2026-10-01** — 🔴 **O residencial zerou em 2 dias, e 98% era o Chrome.** Medido no TRT1 com a
+  ponte contando bytes por destino: 49 MB por pedido, sendo 37 MB de `optimizationguide-pa` e 12 MB de
+  `*.gvt1.com` (modelos e atualização de componentes, rebaixados a cada pedido porque o perfil nasce
+  limpo), contra 0,93 MB da origem + reCAPTCHA. A ponte (`comum.js`, `ehFundoDoChrome`) agora manda
+  esses destinos DIRETO pelo IP do contêiner, sem bloquear (o navegador faz o mesmo, só não pela saída
+  paga), e loga `ceat: consumo do proxy no pedido` com os KB. Imagem delta `rpa-20261001-ceat-b-amd64`
+  (FROM a de 2026-09-29 + `comum.js` + teste); 11/11 testes do nó; TRT7 emitido depois do deploy.

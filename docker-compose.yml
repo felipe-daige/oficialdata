@@ -825,7 +825,7 @@ services:
   # `402` do proxy = nosso saldo acabou. 2Captcha (`AmazonTask`, reCAPTCHA, imagem) pela chave da casa.
   # Até 3 Chromes simultâneos (uma fila por TRT) — daí os 2 GB. Sem `rpa_estado`.
   rpa-ceat:
-    image: felipedaige/oficialdata:rpa-20260929-ceat-amd64
+    image: felipedaige/oficialdata:rpa-20261001-ceat-b-amd64   # delta sobre a de 2026-09-29: fundo do Chrome fora do proxy pago
     restart: unless-stopped
     init: true
     mem_limit: 2g

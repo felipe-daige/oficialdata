@@ -73,18 +73,48 @@ export const exigirProxy = (trt) => {
   return p;
 };
 
+/**
+ * Tráfego de FUNDO do próprio Chrome — modelos do "optimization guide", atualização de componentes,
+ * Safe Browsing, GCM, sincronia. Nada disso é a consulta, e o perfil nasce limpo a cada pedido, então
+ * ele baixa tudo de novo SEMPRE. Medido em 2026-10-01 no TRT1: 49 MB por pedido pelo residencial
+ * (37 MB `optimizationguide-pa`, 12 MB `*.gvt1.com`) contra 0,93 MB da origem + reCAPTCHA — 98% do
+ * GB pago era isto, e foi o que zerou o saldo em 2 dias.
+ *
+ * Esses destinos saem DIRETO, pelo IP do contêiner — não são bloqueados: o navegador segue fazendo
+ * o que faria, só não pela saída que se paga por GB. (`www.google.com`/`www.gstatic.com` ficam no
+ * proxy: são o reCAPTCHA, e o token é amarrado ao IP.)
+ */
+const FUNDO_DO_CHROME = /(^|\.)(optimizationguide-pa\.googleapis\.com|update\.googleapis\.com|clientservices\.googleapis\.com|content-autofill\.googleapis\.com|safebrowsing\.googleapis\.com|safebrowsing\.google\.com|gvt1\.com|gvt2\.com|googleusercontent\.com|mtalk\.google\.com|android\.clients\.google\.com|accounts\.google\.com|clients[0-9]*\.google\.com)$/i;
+
+export const ehFundoDoChrome = (host) => FUNDO_DO_CHROME.test(String(host ?? '').toLowerCase());
+
 /** Sobe uma ponte local para `proxy`. Devolve `{ url, fechar }`. */
 export const abrirPonte = async (proxy) => {
   const recusas = new Map();
+  let bytesPeloProxy = 0;
   const cred = 'Basic ' + Buffer.from(`${proxy.usuario}:${proxy.senha}`).toString('base64');
   const servidor = createServer((_req, res) => { res.writeHead(405); res.end(); });
 
   servidor.on('connect', (req, cliente) => {
+    const [host, porta] = String(req.url).split(':');
+    if (ehFundoDoChrome(host)) {
+      const direto = tcp({ host, port: Number(porta) || 443 }, () => {
+        cliente.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+        direto.pipe(cliente);
+        cliente.pipe(direto);
+      });
+      direto.on('error', () => cliente.destroy());
+      cliente.on('error', () => direto.destroy());
+      return;
+    }
+
     const acima = tcp({ host: proxy.host, port: proxy.porta }, () => {
       acima.write(`CONNECT ${req.url} HTTP/1.1\r\nHost: ${req.url}\r\nProxy-Authorization: ${cred}\r\n\r\n`);
     });
     let lido = false;
+    cliente.on('data', (bloco) => { bytesPeloProxy += bloco.length; });
     acima.on('data', (bloco) => {
+      bytesPeloProxy += bloco.length;
       if (lido) return;
       lido = true;
       const status = Number(bloco.toString('latin1').split(' ')[1]);
@@ -109,6 +139,8 @@ export const abrirPonte = async (proxy) => {
 
   return {
     url,
+    /** Bytes que passaram pelo proxy pago (subida + descida), para o log de consumo do pedido. */
+    bytes: () => bytesPeloProxy,
     fechar: () => new Promise((ok) => servidor.close(() => ok())),
     /** `402` do IPRoyal = o NOSSO saldo acabou (medido 2026-09-28 e 2026-09-29). */
     semSaldo: () => (recusas.get(402) ?? 0) > 0,
@@ -129,6 +161,8 @@ export const comPonte = async (proxy, tarefa) => {
     }
     throw e;
   } finally {
+    // Consumo do pedido no proxy pago — o `egresso:consumo` do Laravel não vê esta banda.
+    log.info('ceat: consumo do proxy no pedido', { tipo: proxy.tipo, kb: Math.round(ponte.bytes() / 1024) });
     await ponte.fechar();
   }
 };

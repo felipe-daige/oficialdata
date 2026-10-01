@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import test from 'node:test';
 
 import { pedirCertidao, trtsAtendidos } from '../src/ceat/certidao.js';
-import { abrirPonte, comPonte, exigirProxy, formatarDocumento, guardarPdf, passarAws, proxyDoTrt, proxyResidencial } from '../src/ceat/comum.js';
+import { abrirPonte, comPonte, ehFundoDoChrome, exigirProxy, formatarDocumento, guardarPdf, passarAws, proxyDoTrt, proxyResidencial } from '../src/ceat/comum.js';
 import { emitirTrt18 } from '../src/ceat/trt18.js';
 
 /**
@@ -98,6 +98,29 @@ test('🔴 ponte manda a credencial JÁ no 1º CONNECT (o IPRoyal derruba o anô
     assert.match(cima.recebido[0], /^CONNECT www\.trt5\.jus\.br:443 HTTP\/1\.1/);
     assert.match(cima.recebido[0], new RegExp(`Proxy-Authorization: Basic ${Buffer.from('u:p_session-x').toString('base64')}`));
     assert.equal(ponte.semSaldo(), false);
+  } finally { await ponte.fechar(); cima.srv.close(); }
+});
+
+test('🔴 tráfego de fundo do Chrome NÃO passa pelo proxy pago (eram 49 MB por pedido, 2026-10-01)', async () => {
+  for (const h of ['optimizationguide-pa.googleapis.com', 'edgedl.me.gvt1.com', 'r1---sn-8p8v-jo4d.gvt1.com', 'update.googleapis.com',
+    'clients2.google.com', 'clients2.googleusercontent.com', 'mtalk.google.com', 'android.clients.google.com', 'safebrowsing.googleapis.com']) {
+    assert.equal(ehFundoDoChrome(h), true, h);
+  }
+  // O reCAPTCHA e a origem continuam no proxy: o token é amarrado ao IP.
+  for (const h of ['www.google.com', 'www.gstatic.com', 'www.recaptcha.net', 'ceat.trt1.jus.br', 'www.trt5.jus.br', 'fonts.gstatic.com']) {
+    assert.equal(ehFundoDoChrome(h), false, h);
+  }
+
+  const cima = await proxyFalso(200);
+  const ponte = await abrirPonte({ host: '127.0.0.1', porta: cima.porta, usuario: 'u', senha: 'p' });
+  try {
+    await connectPela(ponte.url, 'optimizationguide-pa.googleapis.com:443'); // sai direto (ou falha sem rede)
+    assert.equal(cima.recebido.length, 0, 'o fundo do Chrome chegou ao proxy pago');
+    assert.equal(ponte.bytes(), 0);
+
+    assert.equal(await connectPela(ponte.url, 'ceat.trt1.jus.br:443'), 200);
+    assert.match(cima.recebido[0], /^CONNECT ceat\.trt1\.jus\.br:443/);
+    assert.ok(ponte.bytes() > 0, 'o consumo do pedido no proxy é contado');
   } finally { await ponte.fechar(); cima.srv.close(); }
 });
 
