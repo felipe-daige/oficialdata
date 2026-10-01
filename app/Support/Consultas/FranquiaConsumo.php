@@ -63,7 +63,7 @@ final class FranquiaConsumo
                 $servico->processosMonitorados($dono->id),
                 $ent->processosMonitoradosInclusos($user),
             ),
-            'renova_em' => $inicio->copy()->addMonth(),
+            'renova_em' => $inicio->copy()->addMonthNoOverflow(),
         ];
     }
 

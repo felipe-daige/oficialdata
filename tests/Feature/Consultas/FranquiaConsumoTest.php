@@ -200,3 +200,16 @@ test('certidão de robô não mostra rótulo de peso; certidão cara pesa como c
         ->and($robo['peso'])->toBe(1)
         ->and($robo['peso_label'] ?? null)->toBeNull();
 });
+
+test('renova_em de ciclo iniciado dia 31 não transborda para o mês seguinte', function () {
+    // O ciclo anda com `addMonthNoOverflow`; o "renova em" exibido precisa andar igual, senão o
+    // ciclo de 31/jan anuncia 03/mar enquanto a cota renova de fato em 28/fev.
+    \Carbon\Carbon::setTestNow('2027-02-10 12:00:00');
+    $user = assinanteComContaFranquia();
+    $user->accountOwner()->subscription->update(['renova_em' => '2027-01-31 00:00:00', 'iniciada_em' => '2026-12-31 00:00:00']);
+
+    $renova = FranquiaConsumo::paraUsuario($user->id)['renova_em'];
+
+    \Carbon\Carbon::setTestNow();
+    expect($renova->toDateString())->toBe('2027-02-28');
+});
