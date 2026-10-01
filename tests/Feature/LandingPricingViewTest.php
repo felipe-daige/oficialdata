@@ -59,56 +59,43 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // Escada 2026-10: 5 cards na vitrine, não 6 — `enterprise` saiu (`is_active => false`, agora
     // é só o plano do trial) e `SubscriptionPlan::allActive()` (quem alimenta `/precos`) não o
     // devolve mais. Nomes: só `profissional` (Pro) e `corporativo` (Comercial) ainda divergem do
-    // `codigo` — `essencial` e `escritorio` passaram a exibir o nome igual ao `codigo`.
-    // Aqui o casamento é NOME × preço de propósito: é o que o visitante lê na vitrine.
+    // `codigo`. Aqui o casamento é NOME × preço × usuários de propósito: é o que o visitante lê.
+    // Escada 2026-10 (Task 3): o card fala em "usuários", não mais em "acessos individuais".
     foreach ([
-        'Essencial' => ['470', '1 acesso individual incluído'],
-        'Pro' => ['990', '3 acessos individuais incluídos'],
-        'Escritório' => ['2.470', '5 acessos individuais incluídos'],
-    ] as $nome => [$anual, $acessos]) {
+        'Essencial' => ['470', '1 usuário'],
+        'Pro' => ['990', '3 usuários'],
+        'Escritório' => ['2.470', '5 usuários'],
+    ] as $nome => [$anual, $usuarios]) {
         // Ancorado no span do card: "Pro" solto casaria com qualquer "Processo" da página.
         expect($html)->toContain('pricing-plan-name">'.$nome.'<')
             ->toContain('data-annual-note="R$ '.$anual.' cobrados ao ano"')
-            ->toContain($acessos);
+            ->toContain('<span>'.$usuarios.'</span>');
     }
 
-    // Comercial (`corporativo`): assentos_inclusos virou 9999 na escada 2026-10 — o seatLabel do
-    // card vira "Equipe sob medida" em vez de uma contagem (mesma regra que valia pro `enterprise`
-    // antes dele sair da vitrine).
+    // Comercial (`corporativo`): assentos_inclusos = 9999 → "Usuários ilimitados" (spec §5.2).
     expect($html)->toContain('pricing-plan-name">Comercial<')
         ->toContain('data-annual-note="R$ 8.990 cobrados ao ano"')
-        ->toContain('Equipe sob medida');
+        ->toContain('Usuários ilimitados')
+        ->not->toContain('Equipe sob medida');
 
-    // 🔴 Cota substitui saldo incluso (`creditos_inclusos` = 0 nos quatro pagos) — a view pública
-    // ainda não foi atualizada para mostrar a cota (fica para a Task 2/3 desta mesma frente,
-    // `docs/comercial/precos-planos/` + progress.md "T1→T2/T3"); hoje os CINCO cards ativos
-    // (Gratuito sempre foi 0 de saldo, os quatro pagos zeraram agora) caem no fallback. Nenhum
-    // card mostra mais "de saldo por mês" — isso é esperado no estado atual do seeder, não um bug
-    // desta task.
-    expect(substr_count($html, 'Use o bônus ou saldo avulso'))->toBe(5)
-        ->and($html)->not->toContain('de saldo por mês');
-
-    // O desconto do tier é o argumento de subida — tem que estar no card, não só na fatura.
-    // `desconto_pct` não mudou nesta task (só as cotas, preços, nomes e `creditos_inclusos`).
-    expect($html)->toContain('5% de desconto')
-        ->toContain('12% de desconto')
-        ->toContain('18% de desconto')
-        ->toContain('25% de desconto');
-
-    expect($html)->toContain('Assento extra por R$ 39/mês via atendimento')
-        ->toContain('grid-template-columns: repeat(3, minmax(0, 1fr))')
+    // Escada 2026-10 (Task 3): cota substitui saldo incluso e desconto por tier — o card mostra a
+    // cota mensal e a linha "Equivale a R$ X" (ver PrecosEscada2026Test). Nenhum resto da escada
+    // velha (saldo mensal, desconto %, assento extra no card) pode voltar.
+    expect($html)->not->toContain('Use o bônus ou saldo avulso')
+        ->not->toContain('de saldo por mês')
+        ->not->toContain('% de desconto')
+        ->not->toContain('Assento extra por R$')
+        ->toContain('grid-template-columns: repeat(5, minmax(0, 1fr))')
         ->not->toContain('Certificado digital A1 disponível')
         ->not->toContain('R$&nbsp;249')
         ->not->toContain('R$&nbsp;599')
         // O tier de topo virou tier de tabela: nada de "sob consulta" na vitrine.
         ->not->toContain('escopo e implantação personalizados');
 
-    // Um bullet de PDF executivo por card: os tiers de ENTRADA (Gratuito e Essencial) saem com
-    // marca d'água — a regra vive em `AppServiceProvider::TIERS_COM_MARCA_DAGUA` (inalterada por
-    // esta task). Conta pelas duas variantes e não pelo termo solto — "PDF executivo" também é
-    // rótulo de linha da matriz comparativa. Escada 2026-10: só 5 cards agora (não 6), então "sem
-    // marca d'água" caiu de 4 para 3 (profissional, escritorio, corporativo — `enterprise` saiu).
-    expect($html)->toContain('PDF executivo com marca d’água');
-    expect(substr_count($html, 'PDF executivo com marca d’água'))->toBe(2);
-    expect(substr_count($html, 'PDF executivo sem marca d’água'))->toBe(3);
+    // Escada 2026-10 (Task 3): o bullet de PDF executivo saiu dos cards (spec §5.2 fixa a lista de
+    // bullets); a marca d'água por tier continua visível na matriz comparativa, que lê
+    // `MatrizPlanos` / `AppServiceProvider::TIERS_COM_MARCA_DAGUA` — só o Gratuito com marca.
+    expect($html)->not->toContain('PDF executivo com marca d’água')
+        ->and(substr_count($html, 'Com marca d’água'))->toBe(1)
+        ->and(substr_count($html, 'Sem marca d’água'))->toBe(4);
 });

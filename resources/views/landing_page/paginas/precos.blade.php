@@ -38,17 +38,22 @@
     $precosVigilancia = app(\App\Services\Monitoramento\VigilanciaPartes::class)->cadencias();
     $precoVigilancia = $precosVigilancia ? min(array_column($precosVigilancia, 'preco')) : 0.0;
     $precoVigilanciaDiario = $precosVigilancia ? max(array_column($precosVigilancia, 'preco')) : 0.0;
-    // Degrau por plano da linha diária (R$ 5 do Equipe para cima). Sai do mesmo config da cobrança.
+    // Degrau por plano da linha diária (R$ 5 do `escritorio` para cima). Sai do mesmo config da cobrança.
     $precoVigilanciaEquipe = (float) config('monitoramento_processos.vigilancia_parte.precos_por_plano.escritorio.1', $precoVigilanciaDiario);
 
+    // Escada 2026-10 (docs/comercial/precos-planos/escada-2026-10.md §5): o advogado vem primeiro
+    // na vitrine; imobiliária e contador entram depois, na mesma escada. Sem `enterprise` — ele
+    // saiu da vitrine e virou só o plano do trial.
     $planDescriptions = [
-        'free' => 'Para conhecer a plataforma, organizar alvos e usar consultas com o saldo de entrada.',
-        'essencial' => 'Para quem está saindo do acompanhamento manual e ainda consulta pouco por mês.',
-        'profissional' => 'Para quem vive de análise: BI completo, exportação em planilha, histórico de score e prazos no calendário.',
-        'escritorio' => 'Para operações que consultam e monitoram todo mês — o desconto do plano já paga parte da mensalidade.',
-        'corporativo' => 'Para carteiras grandes: mais acessos, mais armazenamento e desconto maior em tudo que é cobrado por uso.',
-        'enterprise' => 'Para operação intensiva: o maior desconto por uso da escada, com 25 acessos e 500 GB de arquivos.',
+        'free' => 'Para conhecer a plataforma e consultar quando precisar, pagando só o que usar.',
+        'essencial' => 'Para o advogado autônomo que quer as intimações da OAB e as certidões do mês no mesmo lugar.',
+        'profissional' => 'Para quem atende vários clientes por mês e precisa de certidões, consultas e integração por API.',
+        'escritorio' => 'Para escritórios com equipe: mais OABs, mais processos de terceiros e cota maior de certidões.',
+        'corporativo' => 'Para operações grandes, jurídicas, imobiliárias ou contábeis, com o nosso time por perto.',
     ];
+    // Degrau da vigilância diária por plano: o rótulo é o NOME do plano `escritorio` no banco,
+    // nunca um literal (o nome antigo do degrau saiu da escada em 2026-10).
+    $planoVigilanciaNome = $subscriptionPlans->firstWhere('codigo', 'escritorio')?->nome ?? 'Escritório';
 @endphp
 
 @push('structured-data')
@@ -63,7 +68,7 @@
     '@@context' => 'https://schema.org',
     '@type' => 'Product',
     'name' => \App\Support\Marca::nome().' — Consultas e monitoramento contínuo',
-    'description' => 'Planos de assinatura e saldo em reais para consultas e monitoramento em operações contábeis, jurídicas e imobiliárias.',
+    'description' => 'Monitoramento ilimitado pela OAB, certidões de tribunais e consultas num lugar só, para operações jurídicas, imobiliárias e contábeis.',
     'brand' => ['@type' => 'Brand', 'name' => \App\Support\Marca::nome()],
     // Todos os tiers entram: desde 2026-08-17 o tier de topo tem preço de tabela e deixou de
     // ser "sob consulta", então não há mais oferta sem preço para esconder do schema.
@@ -151,8 +156,11 @@
         mask-image: radial-gradient(100% 100% at 70% 20%, #000 10%, transparent 75%);
     }
     .pricing-hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(23rem, .8fr); gap: clamp(2.5rem, 7vw, 6rem); align-items: center; }
-    .pricing-hero h1 { margin-top: 1.15rem; max-width: 48rem; font-size: clamp(2.9rem, 6vw, 5.45rem); font-weight: 600; line-height: .97; color: #fff; }
+    /* Escada 2026-10: a manchete virou frase (processos, certidões e consultas), não slogan de
+       três palavras — o corpo desceu para caber em até 4 linhas no desktop. */
+    .pricing-hero h1 { margin-top: 1.15rem; max-width: 48rem; font-size: clamp(2.3rem, 4.6vw, 4.1rem); font-weight: 600; line-height: .97; color: #fff; }
     .pricing-hero h1 em { color: #fde68a; font-style: normal; }
+    .pricing-hero-claim { margin-top: 1.1rem; max-width: 42rem; font-size: clamp(1.15rem, 1.9vw, 1.5rem); font-weight: 650; line-height: 1.35; color: #fde68a; }
     .pricing-hero-copy { margin-top: 1.35rem; max-width: 42rem; font-size: clamp(1rem, 1.45vw, 1.16rem); line-height: 1.75; color: rgba(255,255,255,.72); }
     .pricing-hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.8rem; }
     .pricing-secondary-btn {
@@ -248,9 +256,9 @@
     .pricing-cycle em { margin-left: .25rem; color: #047857; font-size: 0.875rem; font-style: normal; }
     .pricing-cycle button[aria-pressed="true"] em { color: #a7f3d0; }
 
-    /* 6 tiers desde 2026-08-17: 3 colunas × 2 linhas. Em 4 colunas a segunda linha ficava com
-       dois cards soltos, e o card não estreita mais sem quebrar o preço em duas linhas. */
-    .pricing-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; align-items: stretch; }
+    /* Escada 2026-10: 5 cards numa linha só no desktop (Gratuito → Comercial, a âncora à direita).
+       Abaixo de 1180px voltam a 3 colunas, e a 2/1 nos breakpoints de baixo. */
+    .pricing-plans { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; align-items: stretch; }
     .pricing-plan { position: relative; display: flex; min-width: 0; flex-direction: column; border: 1px solid #dce2ea; border-radius: 1rem; background: #fff; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
     .pricing-plan:hover { transform: translateY(-3px); border-color: #b8c6d8; box-shadow: 0 22px 45px -33px rgba(15,35,65,.55); }
     .pricing-plan--featured { border-color: var(--pricing-ink); box-shadow: 0 24px 55px -34px rgba(15,35,65,.52); }
@@ -263,6 +271,16 @@
     .pricing-plan-price strong span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
     .pricing-plan-price small { display: block; margin-top: .45rem; font-size: 0.875rem; line-height: 1.35; color: #7b8491; }
     .pricing-plan-description { min-height: 5.2rem; margin-top: .75rem; font-size: 0.875rem; line-height: 1.55; color: #5f6b7a; }
+    .pricing-plan-value { margin-top: .7rem; border-radius: .5rem; padding: .5rem .6rem; background: #ecfdf5; font-size: 0.875rem; font-weight: 650; line-height: 1.4; color: #065f46; }
+    .pricing-plan-price small.pricing-plan-perday { margin-top: .35rem; font-weight: 700; color: #1e4fa0; }
+    .pricing-plan-sub { display: block; margin-top: .1rem; font-size: 0.875rem; color: #7b8491; }
+    .pricing-plan-features strong { font-weight: 750; color: var(--pricing-ink); }
+    .pricing-soon { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-top: 1.4rem; border: 1px dashed #cbd5e1; border-radius: 1rem; padding: 1rem 1.25rem; background: #fff; }
+    .pricing-soon-badge { display: inline-block; border-radius: .35rem; padding: .2rem .5rem; font-size: 0.875rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .pricing-soon h3 { font-size: .95rem; font-weight: 750; color: var(--pricing-ink); }
+    .pricing-soon ul { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; padding: 0; list-style: none; }
+    .pricing-soon li { font-size: 0.875rem; color: #3f4a59; }
+    .pricing-soon li::before { content: '·'; margin-right: .45rem; color: #94a3b8; }
     .pricing-plan-divider { height: 1px; margin: 1rem 0; background: #e7ebf0; }
     .pricing-plan-features { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
     .pricing-plan-features li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: start; font-size: 0.875rem; line-height: 1.4; color: #3f4a59; }
@@ -277,7 +295,7 @@
     .pricing-plans-note { display: flex; align-items: flex-start; gap: .55rem; margin-top: 1rem; font-size: 0.875rem; line-height: 1.55; color: #6b7280; }
     .pricing-plans-note svg { width: 1rem; height: 1rem; margin-top: .1rem; color: var(--pricing-blue); flex: 0 0 auto; }
 
-    /* ── Matriz comparativa (mesmos dados de /app/planos, via App\Support\Planos\MatrizPlanos) */
+    /* ── Matriz comparativa (mesmos dados da tela de planos autenticada, via App\Support\Planos\MatrizPlanos) */
     .pricing-matrix-scroll {
         overflow-x: auto; border: 1px solid var(--pricing-line); border-radius: 1rem; background: #fff;
         -webkit-overflow-scrolling: touch;
@@ -432,6 +450,7 @@
     .pricing-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: 1.6rem; }
 
     @media (max-width: 1180px) {
+        .pricing-plans { grid-template-columns: repeat(3,minmax(0,1fr)); }
         .pricing-products { grid-template-columns: repeat(2,minmax(0,1fr)); }
         .pricing-kits-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
     }
@@ -461,7 +480,8 @@
         .pricing-matrix-hint { display: flex; }
         .pricing-shell { width: min(100% - 1.25rem, 80rem); }
         .pricing-hero { padding-top: 3.5rem; }
-        .pricing-hero h1 { font-size: clamp(2.55rem,13vw,3.55rem); }
+        .pricing-hero h1 { font-size: clamp(2.1rem,9vw,2.8rem); }
+        .pricing-plans { grid-template-columns: 1fr; }
         .pricing-hero-copy { font-size: .96rem; line-height: 1.65; }
         .pricing-hero-actions { display: grid; grid-template-columns: 1fr; }
         .pricing-hero-actions > * { width: 100%; }
@@ -499,22 +519,21 @@
 </style>
 
 <div class="pricing-page">
-    {{-- Hero refeito em 2026-08-19. O anterior vendia "escolha um plano" e a coluna da direita
-         media o bônus em CONSULTAS POR CNPJ, lendo a escada de `monitoramento_planos` (R$ 3/4/5)
-         que a cobrança não pratica mais. Agora a régua é a do catálogo: fonte avulsa, kit pronto
-         e o preço que o motor debita. Todo número aqui vem de fonte viva — nenhum literal. --}}
+    {{-- Hero da escada 2026-10 (spec §5.1). Antes (2026-08-19) a manchete vendia o preço por
+         consulta; agora vende o plano — processos, certidões e consultas num lugar só — e o
+         advogado vem primeiro (ordem das verticais: advocacia, imobiliária, contabilidade). O
+         "a partir de" é o preço do primeiro plano pago no banco, nunca um literal. --}}
     <section class="pricing-hero" aria-labelledby="pricing-title">
         <div class="pricing-shell pricing-hero-grid">
             <div>
-                <span class="pricing-kicker pricing-kicker--light">Preço por consulta, não por nível de plano</span>
-                <h1 id="pricing-title" class="pricing-serif">Você vê <em>quanto custa</em> antes de cada consulta.</h1>
+                <span class="pricing-kicker pricing-kicker--light">Planos para advogados, imobiliárias e contadores</span>
+                <h1 id="pricing-title" class="pricing-serif">Seus processos, suas certidões e suas consultas num lugar só.</h1>
+                @if($firstPaidPlan)
+                    <p class="pricing-hero-claim">Monitoramento ilimitado pela sua OAB, a partir de R$ {{ number_format($firstPaidPlan->preco_mensal_centavos / 100, 0, ',', '.') }}.</p>
+                @endif
                 <p class="pricing-hero-copy">
-                    @if($menorPrecoFonte > 0)
-                        São {{ number_format(count($catalogoFontes), 0, ',', '.') }} fontes oficiais com preço próprio, a partir de @brl($menorPrecoFonte) por consulta.
-                    @else
-                        São {{ number_format(count($catalogoFontes), 0, ',', '.') }} fontes oficiais, cada uma com preço próprio por consulta.
-                    @endif
-                    Monte a seleção, use um kit pronto e pague só o que executar. Assinatura é opcional — serve para equipe, armazenamento e desconto.
+                    Comece grátis. Sem cartão, sem fidelidade no mensal.
+                    Os planos trazem cota mensal de certidões de tribunais, consultas e processos de terceiros. A mesma escada atende imobiliárias e escritórios contábeis, e quem prefere não assinar paga só o que usar.
                 </p>
                 <div class="pricing-hero-actions">
                     <a href="{{ route('signup') }}" class="btn-cta">Criar conta e ganhar até @brl($trialBalance)</a>
@@ -613,7 +632,7 @@
         <div class="pricing-shell pricing-paths-grid">
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h7"/></svg></span>
-                <div><h2>Assinatura para estruturar</h2><p>Acessos, armazenamento, recursos de análise e saldo mensal conforme o plano.</p></div>
+                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, cota mensal de certidões, consultas e processos de terceiros, usuários e armazenamento.</p></div>
             </article>
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-2.2 0-4 .9-4 2s1.8 2 4 2 4 .9 4 2-1.8 2-4 2m0-8V6m0 10v2M5 5h14v14H5z"/></svg></span>
@@ -631,8 +650,8 @@
             <header class="pricing-section-head">
                 <div>
                     <span class="pricing-kicker">01 — Planos de assinatura</span>
-                    <h2 id="planos-title" class="pricing-heading">Um plano para cada tamanho de operação.</h2>
-                    <p class="pricing-lead">Os planos combinam acessos individuais, recursos de análise e cota mensal de consultas, certidões e processos. Tokens, webhook e integração por API estão disponíveis a partir do Pro.</p>
+                    <h2 id="planos-title" class="pricing-heading">Um plano para cada tamanho de escritório.</h2>
+                    <p class="pricing-lead">Todo plano pago monitora os processos da sua OAB sem limite de processos e traz cota mensal de certidões de tribunais, consultas e processos de terceiros. Integração por API a partir do Pro.</p>
                 </div>
                 <div class="pricing-cycle" role="group" aria-label="Ciclo de cobrança">
                     <button type="button" data-billing-cycle="monthly" aria-pressed="true">Mensal</button>
@@ -640,34 +659,34 @@
                 </div>
             </header>
 
+            {{-- Escada 2026-10 (spec §5.2). Cada número do card sai das capabilities do plano
+                 (`SubscriptionPlan::allActive()`), nunca de literal: o seeder é a fonte, e um card
+                 que diverge da cota real é propaganda enganosa. "Ilimitado" só aparece junto da OAB,
+                 dos cálculos, e dos usuários e reuniões do Comercial (CDC art. 37) — processos de
+                 terceiros têm número. O preço da consulta extra e o peso das fontes caras ficam
+                 FORA do card (§5.4): aparecem na tela da fonte, antes do clique. Checkout fechado
+                 enquanto o preapproval do Mercado Pago não sincroniza: todo botão leva ao cadastro. --}}
             <div class="pricing-plans">
                 @foreach($subscriptionPlans as $plan)
                     @php
                         $caps = $plan->capabilities ?? [];
                         $isFree = $plan->codigo === 'free';
+                        $isFeatured = $plan->codigo === \App\Support\Planos\MatrizPlanos::CODIGO_RECOMENDADO;
                         $temApiTokens = (bool) ($caps['api_tokens'] ?? false);
-                        // Marca d'água é dos tiers de ENTRADA, não só do Gratuito (2026-08-20).
-                        // A fonte da regra é `AppServiceProvider::TIERS_COM_MARCA_DAGUA`, que decide
-                        // o PDF de verdade — este bullet é reflexo dela, nunca uma segunda lista.
-                        $comMarcaDagua = in_array($plan->codigo, \App\Providers\AppServiceProvider::TIERS_COM_MARCA_DAGUA, true);
-                        $isEnterprise = $plan->codigo === 'enterprise';
-                        $isFeatured = $plan->codigo === 'profissional';
-                        $isMelhorCusto = $plan->codigo === 'escritorio';
-                        $descontoPct = (float) ($caps['desconto_pct'] ?? 0);
-                        $descontoLabel = rtrim(rtrim(number_format($descontoPct, 1, ',', '.'), '0'), ',');
                         $monthlyPrice = $plan->preco_mensal_centavos / 100;
                         $annualPrice = $plan->preco_anual_centavos / 100;
                         $annualMonthlyEquivalent = $annualPrice > 0 ? $annualPrice / 12 : 0;
-                        $includedBalance = ($plan->creditos_inclusos);
-                        $exports = collect($caps['export'] ?? [])->map(fn ($export) => strtoupper($export === 'excel' ? 'XLSX' : $export))->implode(' + ');
-                        $seatLabel = $plan->assentos_inclusos >= 9999
-                            ? 'Equipe sob medida'
-                            : ($plan->assentos_inclusos > 1
-                                ? $plan->assentos_inclusos.' acessos individuais incluídos'
-                                : '1 acesso individual incluído');
-                        $extraSeatPrice = (int) $plan->preco_assento_extra_centavos > 0
-                            ? $plan->preco_assento_extra_centavos / 100
-                            : null;
+                        $fmtN = fn ($n) => number_format((int) $n, 0, ',', '.');
+
+                        $oabs = (int) ($caps['oabs_monitoradas'] ?? 0);
+                        $certidoes = (int) ($caps['certidoes_inclusas_mes'] ?? 0);
+                        $consultas = (int) ($caps['consultas_inclusas_mes'] ?? 0);
+                        $processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0);
+                        $usuarios = (int) $plan->assentos_inclusos;
+                        $usuariosLabel = $usuarios >= 9999
+                            ? 'Usuários ilimitados'
+                            : $fmtN($usuarios).' '.($usuarios === 1 ? 'usuário' : 'usuários');
+
                         $storageMb = array_key_exists('armazenamento_mb', $caps)
                             ? $caps['armazenamento_mb']
                             : config("arquivos.quota_por_plano_mb.{$plan->codigo}", config('arquivos.quota_padrao_mb', 250));
@@ -677,97 +696,95 @@
                                 ? number_format($storageMb / 1024, 0, ',', '.').' GB para arquivos e comprovantes'
                                 : number_format($storageMb, 0, ',', '.').' MB para arquivos e comprovantes');
 
-                        // Os dois atributos que a matriz de /app/planos compara e este card omitia. Ambos
-                        // variam por tier e pesam na escolha: a frequência diz de quanto em quanto tempo a
-                        // varredura roda (o Free só relê a cada 30 dias) e a retenção diz por quanto tempo
-                        // o histórico continua consultável. Sem eles a página pública prometia menos do
-                        // que o plano entrega.
-                        $frequenciaMinDias = (int) ($caps['frequencia_minima_dias'] ?? 30);
-                        $frequenciaLabel = $frequenciaMinDias <= 1
-                            ? 'Monitoramento com varredura diária'
-                            : 'Monitoramento com varredura a cada '.$frequenciaMinDias.' dias';
-                        $retencaoMeses = $caps['retencao_meses'] ?? null;
-                        $retencaoLabel = $retencaoMeses === null
-                            ? 'Histórico sem prazo de expurgo'
-                            : 'Histórico consultável por '.$retencaoMeses.' meses';
+                        // Preço por dia (gancho 5): só no plano em destaque, mês de 30 dias.
+                        $porDia = fn (float $mensal) => 'R$ '.number_format($mensal / 30, 2, ',', '.').' por dia';
+
+                        $bandas = [
+                            'free' => 'Para conhecer',
+                            'essencial' => 'Para começar',
+                            'profissional' => 'Mais escolhido',
+                            'escritorio' => 'Para escritórios',
+                            'corporativo' => 'Para operação grande',
+                        ];
+
+                        $itens = [];
+                        if ($isFree) {
+                            $itens = [
+                                'Pague só o que usar',
+                                'Consulta a partir de R$ '.number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.'),
+                                'Sem mensalidade',
+                                $usuariosLabel,
+                                $storageLabel,
+                            ];
+                        } else {
+                            $itens[] = ['Monitoramento ilimitado pela sua OAB', $fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs')];
+                            $itens[] = '<strong>'.$fmtN($certidoes).' certidões de tribunais por mês</strong>';
+                            $itens[] = $fmtN($consultas).' consultas por mês';
+                            $itens[] = $fmtN($processos).' processos de terceiros monitorados';
+                            $itens[] = 'Cálculos judiciais ilimitados';
+                            $itens[] = $usuariosLabel;
+                            $itens[] = $storageLabel;
+                            if ($temApiTokens) {
+                                $itens[] = 'Integração por API, com tokens e webhook';
+                            }
+                            if ($caps['reunioes'] ?? false) {
+                                $itens[] = 'Reuniões ilimitadas com o nosso time';
+                                $itens[] = 'Funcionalidades sob demanda, sujeitas a análise e prazo';
+                            }
+                        }
                     @endphp
                     <article class="pricing-plan {{ $isFeatured ? 'pricing-plan--featured' : '' }}">
-                        @php
-                            // Faixa do card: diz PARA QUEM o tier é. "Plano 5" e "Plano 6" não
-                            // significam nada para quem está escolhendo entre R$ 1.200 e R$ 3.000.
-                            $bandas = [
-                                'free' => 'Para conhecer',
-                                'essencial' => 'Para começar',
-                                'profissional' => 'Mais completo para crescer',
-                                'escritorio' => 'Melhor custo por consulta',
-                                'corporativo' => 'Para carteira grande',
-                                'enterprise' => 'Para operação intensiva',
-                            ];
-                        @endphp
-                        <div class="pricing-plan-band">{{ $bandas[$plan->codigo] ?? 'Plano '.$plan->ordem }}</div>
+                        {{-- Selo com cor inline (Design System): o do Pro é o "Mais escolhido". --}}
+                        <div class="pricing-plan-band" @if($isFeatured) style="background-color: #0b1424; color: #fde68a;" @endif>{{ $bandas[$plan->codigo] ?? 'Plano '.$plan->ordem }}</div>
                         <div class="pricing-plan-body">
                             <span class="pricing-plan-name">{{ $plan->nome }}</span>
                             <div class="pricing-plan-price">
                                 @if($isFree)
-                                    <strong>Grátis</strong><small>sem cobrança recorrente</small>
+                                    <strong>R$&nbsp;0</strong><small>sem cobrança recorrente</small>
                                 @else
                                     <strong data-plan-price data-monthly="{{ number_format($monthlyPrice, 2, '.', '') }}" data-annual-monthly="{{ number_format($annualMonthlyEquivalent, 2, '.', '') }}">R$&nbsp;{{ number_format($monthlyPrice, 0, ',', '.') }} <span>/mês</span></strong>
+                                    @if($isFeatured)
+                                        <small class="pricing-plan-perday" data-plan-billing-note data-monthly-note="{{ $porDia($monthlyPrice) }}" data-annual-note="{{ $porDia($annualMonthlyEquivalent) }}">{{ $porDia($monthlyPrice) }}</small>
+                                    @endif
                                     <small data-plan-billing-note data-monthly-note="cobrança mensal" data-annual-note="R$ {{ number_format($annualPrice, 0, ',', '.') }} cobrados ao ano">cobrança mensal</small>
                                 @endif
                             </div>
                             <p class="pricing-plan-description">{{ $planDescriptions[$plan->codigo] ?? 'Plano OficialData para organizar e acompanhar sua operação.' }}</p>
+                            @unless($isFree)
+                                <p class="pricing-plan-value">Equivale a {{ \App\Support\Planos\ValorAvulsoEquivalente::rotulo($plan) }} em consultas e certidões avulsas</p>
+                            @endunless
                             <div class="pricing-plan-divider"></div>
                             <ul class="pricing-plan-features">
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $includedBalance > 0 ? \App\Support\Dinheiro::brl($includedBalance).' de saldo por mês' : 'Use o bônus ou saldo avulso' }}</span></li>
-                                @if($descontoPct > 0)
-                                    {{-- O desconto do tier é o que muda a conta de quem usa a plataforma
-                                         todo mês; vem logo depois do saldo, antes dos recursos. --}}
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>{{ $descontoLabel }}% de desconto</strong> em consultas avulsas e monitoramento</span></li>
-                                @endif
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Clientes, alvos e participantes sem limite de cadastro</span></li>
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $isFree ? '1 CNPJ no monitoramento cadastral gratuito' : 'Monitoramentos pagos sem teto comercial' }}</span></li>
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $frequenciaLabel }}</span></li>
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $retencaoLabel }}</span></li>
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $storageLabel }}</span></li>
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Consultas de qualquer vertical usando saldo em reais</span></li>
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ ($caps['bi'] ?? 'basico') === 'completo' ? 'BI Fiscal completo' : 'BI Fiscal básico' }}{{ $exports ? ' · exportação '.$exports : '' }}</span></li>
-                                @if($temApiTokens)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Tokens, webhook e integração por API</span></li>
-                                @endif
-                                @if($caps['pdf_executivo'] ?? false)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $comMarcaDagua ? 'PDF executivo com marca d’água' : 'PDF executivo sem marca d’água' }}</span></li>
-                                @endif
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Clearance em lote de notas e conhecimentos</span></li>
-                                @if($caps['score_historico'] ?? false)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Histórico de score fiscal (série temporal do risco)</span></li>
-                                @endif
-                                @if($caps['agenda_ics'] ?? false)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Prazos e audiências no Google Agenda ou Outlook</span></li>
-                                @endif
-                                @if($caps['clearance_full'] ?? false)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Clearance completo: tributos item a item (certificado A1)</span></li>
-                                @endif
-                                <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $seatLabel }}</span></li>
-                                @if($extraSeatPrice !== null)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Assento extra por R$ {{ number_format($extraSeatPrice, 0, ',', '.') }}/mês via atendimento</span></li>
-                                @endif
+                                @foreach($itens as $item)
+                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg>
+                                        @if(is_array($item))
+                                            <span>{{ $item[0] }}<small class="pricing-plan-sub">{{ $item[1] }}</small></span>
+                                        @else
+                                            <span>{!! $item !!}</span>
+                                        @endif
+                                    </li>
+                                @endforeach
                             </ul>
                             <div class="pricing-plan-action">
-                                <a href="{{ route('signup') }}" class="pricing-plan-btn">{{ $isFree ? 'Começar grátis' : 'Escolher '.$plan->nome }}</a>
-                                @if($annualPrice > (int) config('services.mercadopago.preapproval_teto_centavos', 400000) / 100)
-                                    {{-- Anual acima do teto do Mercado Pago não passa no cartão: o
-                                         fechamento é assistido, pelo WhatsApp do atendimento. --}}
-                                    <p class="pricing-plan-note">
-                                        Ciclo anual acima do limite do cartão —
-                                        <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Quero assinar o plano '.$plan->nome.' no ciclo anual (R$ '.number_format($annualPrice, 2, ',', '.').').') }}" target="_blank" rel="noopener">fechamos pelo WhatsApp</a>.
-                                    </p>
-                                @endif
+                                <a href="{{ route('signup') }}" class="pricing-plan-btn">{{ $isFree ? 'Começar grátis' : 'Criar conta' }}</a>
                             </div>
                         </div>
                     </article>
                 @endforeach
             </div>
-            <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>O saldo incluído é liberado por ciclo e segue as regras do plano. O saldo comprado separadamente não expira.</span></p>
+            <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>A cota é mensal. O que passar dela é cobrado do saldo em reais, com o preço mostrado antes de você confirmar. Saldo comprado separadamente não expira.</span></p>
+
+            {{-- "Em breve" vende o futuro sem prometer data (spec §5.2, gancho 8): bloco próprio,
+                 nunca dentro da lista de recursos entregues dos cards. --}}
+            <aside class="pricing-soon" aria-labelledby="pricing-soon-title">
+                <span class="pricing-soon-badge" style="background-color: #fef3c7; color: #92400e;">Em breve</span>
+                <h3 id="pricing-soon-title">O que estamos construindo</h3>
+                <ul>
+                    <li>IA jurídica</li>
+                    <li>Modelos de petição</li>
+                    <li>Assistente de WhatsApp com domínio próprio</li>
+                </ul>
+            </aside>
         </div>
     </section>
 
@@ -834,7 +851,9 @@
                                      na borda esquerda da TABELA, que sai de vista ao rolar na horizontal —
                                      sem isso a faixa vira uma barra cinza sem texto. --}}
                                 <th scope="colgroup" colspan="{{ count($matrizColunas) + 1 }}">
-                                    <span class="pricing-matrix-group">{{ $grupo }}</span>
+                                    {{-- Escada 2026-10: "Equipe" foi nome de plano da escada velha; na vitrine
+                                         pública o grupo se chama "Usuários", a palavra dos cards. --}}
+                                    <span class="pricing-matrix-group">{{ $grupo === 'Equipe' ? 'Usuários' : $grupo }}</span>
                                 </th>
                             </tr>
                             @foreach($linhas as [$chave, $rotulo, $ajuda])
@@ -880,7 +899,7 @@
             <header class="pricing-section-head">
                 <div>
                     <span class="pricing-kicker">03 — Consultas, processos e imóveis</span>
-                    <h2 id="outras-operacoes-title" class="pricing-heading">Você paga por consulta, não por nível de plano.</h2>
+                    <h2 id="outras-operacoes-title" class="pricing-heading">Fora da cota, você paga por consulta.</h2>
                     <p class="pricing-lead">Cada fonte tem preço próprio; os kits são atalhos com o conjunto pronto. Você vê o total antes de executar e ativa monitoramentos separadamente.</p>
                 </div>
             </header>
@@ -923,7 +942,7 @@
                     <h3>{{ $vigilanciaLigada ? 'Vigilância da parte' : 'Certidões e validade' }}</h3>
                     @if($vigilanciaLigada)
                         <p class="pricing-product-price">@brl($precoVigilancia) <span>/ parte, tribunal e grau por mês</span></p>
-                        <p class="pricing-product-description">Detecte ação nova contra CPF ou CNPJ nos tribunais e graus escolhidos, antes de depender da citação. Você escolhe a frequência: @brl($precoVigilancia) verificando 1x por mês, @brl($precoVigilanciaDiario) verificando todo dia útil — @brl($precoVigilanciaEquipe) a partir do plano Equipe. Fim de semana e feriado não são verificados: o tribunal não distribui e o Diário não publica.</p>
+                        <p class="pricing-product-description">Detecte ação nova contra CPF ou CNPJ nos tribunais e graus escolhidos, antes de depender da citação. Você escolhe a frequência: @brl($precoVigilancia) verificando 1x por mês, @brl($precoVigilanciaDiario) verificando todo dia útil — @brl($precoVigilanciaEquipe) a partir do plano {{ $planoVigilanciaNome }}. Fim de semana e feriado não são verificados: o tribunal não distribui e o Diário não publica.</p>
                     @else
                         <p class="pricing-product-price">Por fonte <span>/ emissão</span></p>
                         <p class="pricing-product-description">Emita somente as certidões necessárias para o caso e acompanhe a validade quando o documento oficial informa esse prazo.</p>
@@ -1079,11 +1098,11 @@
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">02</span><span class="pricing-faq-question">Preciso assinar um plano para fazer consultas?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">Não. Você pode permanecer no Gratuito e usar saldo avulso. Os planos pagos fazem mais sentido para quem precisa de monitoramento recorrente, mais acessos individuais, recursos analíticos e saldo mensal incluído.</div>
+                    <div class="pricing-faq-answer">Não. Você pode permanecer no Gratuito e usar saldo avulso. Os planos pagos fazem sentido para quem acompanha processos todo mês: trazem o monitoramento pela OAB, cota mensal de certidões, consultas e processos de terceiros, e mais usuários.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">03</span><span class="pricing-faq-question">O saldo expira?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O bônus gratuito é promocional e vale por {{ $trialDays }} dias. O saldo incluído em assinatura segue o ciclo e as regras do plano.</div>
+                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O bônus gratuito é promocional e vale por {{ $trialDays }} dias. A cota do plano é mensal: certidões, consultas e processos de terceiros contam dentro do mês.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">04</span><span class="pricing-faq-question">Qual é a vantagem do ciclo anual?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
@@ -1091,7 +1110,7 @@
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">05</span><span class="pricing-faq-question">Posso mudar de plano depois?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">Sim. A área autenticada permite upgrade, downgrade e cancelamento. Seus dados e histórico permanecem na conta; os acessos, recursos e o saldo incluído do novo plano passam a valer na troca.</div>
+                    <div class="pricing-faq-answer">Sim. A área autenticada permite upgrade, downgrade e cancelamento. Seus dados e histórico permanecem na conta; os usuários, recursos e a cota do novo plano passam a valer na troca.</div>
                 </details>
             </div>
         </div>
