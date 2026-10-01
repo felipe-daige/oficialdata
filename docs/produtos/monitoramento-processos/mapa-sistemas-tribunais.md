@@ -1,6 +1,6 @@
 ---
 status: levantamento
-atualizado: 2026-09-17
+atualizado: 2026-10-01
 owner: OficialData
 tags: [monitoramento-processos, cobertura, eproc, pje, projudi, esaj, expansao]
 ---
@@ -30,6 +30,35 @@ mais pelo eproc que pelo e-SAJ. Nenhuma das duas apareceria numa varredura de ho
 
 ⚠️ `count` da API **satura em 10000** e não é o total. O filtro `siglaTribunal` funciona (conferido:
 40/40 no tribunal certo), mas quem ler `count` como volume vai reportar número inventado.
+
+## Censo SAJ — 2026-10-01 (remedido)
+
+Pergunta: quantos TJs ainda rodam e-SAJ, e quantas portas SAJ existem que não lemos?
+
+**Método:** (1) permalinks do DJEN, 3 dias × 100 por TJ nos 27 estaduais; (2) DNS público de
+`esaj.`/`saj.`/`consultasaj.tj{uf}.jus.br`; (3) `open.do` de 22 cadernos (`cpopg`, `cpopg1-6`,
+`cposg`, `cposg1-6`, `cposg5`, `cposgcr`, …) em cada host vivo, do IP de produção e da saída residencial.
+
+| TJ | portas SAJ vivas | lemos | onde nasce a publicação NOVA (DJEN) |
+|---|---|---|---|
+| TJSP | `cpopg` · `cposg` · `cposgcr` | as 3 | e-SAJ 199 · eproc 97 |
+| TJMS | `cpopg5` · `cposg5` | as 2 | e-SAJ 149 · eproc 131 |
+| TJAL | `cpopg` · `cposg5` (www2) | as 2 | e-SAJ 240 · eproc 11 |
+| TJCE | `cpopg` · `cposg5` | as 2 | PJe 274 · e-SAJ 26 |
+| TJAC | `cpopg` · `cposg5` | as 2 | **eproc 235 · e-SAJ 0** |
+| TJAM | `cpopg` · `cposgcr` (consultasaj) | as 2 | **Projudi 150 · e-SAJ 0** |
+
+- **13 portas SAJ públicas nos 6 TJs, e as 13 estão no código.** Nenhum outro TJ expõe consulta SAJ.
+- **TJRN** tem `esaj.tjrn.jus.br` vivo atrás do Akamai: `403 Access Denied` em todo caminho, do
+  datacenter E da residencial. Hoje publica 100% pelo PJe — se houver acervo legado, é ali. Medir
+  com Chrome honesto antes de concluir.
+- Descartados: `esaj.tjrj` é a Escola da Magistratura; `saj.tjrr` é o sistema de arrecadação
+  (custas); `saj.tjgo` responde `410`; `esaj.tjba` não responde.
+- 🔴 **O SAJ encolhe:** TJAC e TJAM já não publicam nada novo no e-SAJ (o que lemos lá é legado), o
+  TJCE publica 91% pelo PJe, TJMS e TJSP estão ao meio com o eproc.
+- O que o SAJ oferece e não usamos: busca por **nome da parte** (`NMPARTE`) e **nome do advogado**
+  (`NMADVOGADO`), **carta precatória** (`PRECATORIA`), **CDA** (`NUMCDA`) e **delegacia** (`DOCDELEG`)
+  no 1º grau. Hoje usamos `NUMPROC`, `DOCPARTE` e `NUMOAB`.
 
 ## O censo (250 registros por tribunal, 2026-09-02)
 
