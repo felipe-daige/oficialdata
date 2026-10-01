@@ -7,12 +7,24 @@ namespace App\Support\Consultas;
  *
  * A família vem de `consultas.fonte_etapa` — a MESMA marca que monta as etapas do progresso —,
  * então fonte nova de certidão judicial nasce na cota certa sem ninguém listar nada.
+ *
+ * 🔴 O eixo de certidões é só para certidão BARATA (decisão F5, 2026-09-30): custo conhecido e
+ * até {@see CUSTO_MAX_CERTIDAO}. Lá cada célula conta 1, sem peso — o que só fecha a conta quando
+ * a certidão sai de robô nosso. A certidão de CICLO pago na revenda (`certidao_tjsc`, R$ 0,66:
+ * pedido + conferências) e a de custo desconhecido vão para o eixo de CONSULTAS com o peso do
+ * custo (`PesoConsulta`), que aparece no card antes do clique.
+ *
+ * Fora das duas cotas (`null`): repasse de cartório (dinheiro de terceiro) e fonte SENSÍVEL (CPF,
+ * placa, titular de contato), que guarda o piso de R$ 1,00 em todo plano (decisão F6).
  */
 final class EixoFranquia
 {
     public const CONSULTAS = 'consultas';
 
     public const CERTIDOES = 'certidoes';
+
+    /** Teto de custo (R$) para uma certidão contar no eixo de certidões. */
+    public const CUSTO_MAX_CERTIDAO = 0.05;
 
     public static function de(string $chave): ?string
     {
@@ -21,12 +33,26 @@ final class EixoFranquia
             return null;
         }
 
-        return config("consultas.fonte_etapa.{$chave}") === 'certidoes_judiciais'
+        // Fonte sensível fica com o piso de R$ 1,00, dentro ou fora de cota.
+        if (AcordoComercial::ehSensivel($chave)) {
+            return null;
+        }
+
+        if (config("consultas.fonte_etapa.{$chave}") !== 'certidoes_judiciais') {
+            return self::CONSULTAS;
+        }
+
+        $custo = CustoFonte::de($chave);
+
+        return $custo !== null && $custo <= self::CUSTO_MAX_CERTIDAO
             ? self::CERTIDOES
             : self::CONSULTAS;
     }
 
-    /** Certidão conta 1 por célula; consulta usa o peso por custo. */
+    /**
+     * Certidão barata conta 1 por célula; consulta (inclusive a certidão cara) usa o peso por
+     * custo. Fora de eixo devolve o peso também — ninguém reserva célula sem eixo.
+     */
     public static function unidades(string $chave): int
     {
         return self::de($chave) === self::CERTIDOES ? 1 : PesoConsulta::de($chave);

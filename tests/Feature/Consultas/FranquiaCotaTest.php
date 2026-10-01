@@ -12,6 +12,8 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', []);
     config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+    // Certidão de robô (custo 0): é a que mora no eixo de certidões (decisão F5, 2026-09-30).
+    config()->set('advocacia.custo_provedor.certidao_stj', 0.0);
     config()->set('consultas.fonte_etapa.ceis', 'sancoes');
     config()->set('advocacia.custo_provedor.ceis', 0.0);
     config()->set('advocacia.custo_provedor.sintegra', 0.24);
@@ -60,6 +62,35 @@ test('fonte comum cai no eixo consultas com o peso da fonte', function () {
 
 test('repasse de cartório não entra em eixo nenhum', function () {
     expect(EixoFranquia::de('registradores_matricula'))->toBeNull();
+});
+
+test('🔴 certidão cara (ciclo pago na revenda) sai do eixo de certidões e pesa como consulta', function () {
+    // `certidao_tjsc` custa R$ 0,66 por ciclo (pedido + 2 conferências): 1 unidade de certidão
+    // pagaria R$ 0,66 numa cota desenhada para certidão de robô. Vai para consultas, com peso 7.
+    config()->set('consultas.fonte_etapa.certidao_tjsc', 'certidoes_judiciais');
+    config()->set('advocacia.custo_provedor.certidao_tjsc', null);
+    config()->set('advocacia.custo_provedor_ciclo.certidao_tjsc', 0.66);
+
+    expect(EixoFranquia::de('certidao_tjsc'))->toBe('consultas')
+        ->and(EixoFranquia::unidades('certidao_tjsc'))->toBe(7);
+});
+
+test('certidão de robô (custo 0) fica no eixo de certidões, 1 por célula', function () {
+    expect(EixoFranquia::de('certidao_stj'))->toBe('certidoes')
+        ->and(EixoFranquia::unidades('certidao_stj'))->toBe(1);
+});
+
+test('certidão de custo desconhecido não entra no eixo barato', function () {
+    config()->set('consultas.fonte_etapa.certidao_nova_x', 'certidoes_judiciais');
+
+    expect(EixoFranquia::de('certidao_nova_x'))->toBe('consultas');
+});
+
+test('🔴 fonte sensível fica fora das duas cotas', function () {
+    $sensivel = array_key_first((array) config('advocacia.fontes_sensiveis'));
+
+    expect($sensivel)->not->toBeNull()
+        ->and(EixoFranquia::de($sensivel))->toBeNull();
 });
 
 test('alocar cobre até o limite de cada eixo, na ordem recebida', function () {
