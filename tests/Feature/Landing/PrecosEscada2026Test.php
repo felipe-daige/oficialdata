@@ -90,3 +90,19 @@ test('o valor equivalente é consultas × R$ 1,00 + certidões × R$ 1,50', func
         ->and(ValorAvulsoEquivalente::de(['consultas_inclusas_mes' => 500, 'certidoes_inclusas_mes' => 800]))->toBe(1700)
         ->and(ValorAvulsoEquivalente::de([]))->toBe(0);
 });
+
+test('início, dúvidas e llms.txt falam da escada nova', function () {
+    $this->get('/')->assertOk()
+        ->assertSee('Monitoramento ilimitado pela sua OAB')
+        ->assertSee('A partir de R$ 47/mês');
+
+    $this->get(route('duvidas'))->assertOk()
+        ->assertSee('Quanto custam os planos?')
+        ->assertDontSee('processos ilimitados');
+
+    $this->get('/llms.txt')->assertOk()
+        ->assertSee('Essencial')
+        ->assertSee('R$ 47')
+        ->assertSee('Comercial')
+        ->assertDontSee('processos ilimitados');
+});

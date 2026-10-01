@@ -749,10 +749,12 @@
                 <article class="od-price-step od-price-step--accent od-reveal">
                     <span class="od-price-step__number">Estruture</span>
                     <h3>Assinatura</h3>
-                    <p>Escolha o plano de estrutura, equipe, armazenamento e capacidades recorrentes adequado à sua operação.</p>
+                    {{-- Escada 2026-10 (spec §5): o card vende o plano pelo que ele entrega — OAB,
+                         certidões, consultas e processos —, e o preço de entrada sai do banco. --}}
+                    <p>Monitoramento ilimitado pela sua OAB, com cota mensal de certidões de tribunais, consultas e processos de terceiros.</p>
                     <strong>
                         @if($planoDeEntradaMensal)
-                            A partir de @brl($planoDeEntradaMensal)/mês
+                            A partir de R$ {{ number_format($planoDeEntradaMensal, 0, ',', '.') }}/mês
                         @else
                             Planos mensais, sem fidelidade
                         @endif

@@ -23,6 +23,31 @@
     $precoClearanceAvulsa = $brl((float) $clearancePricing['search']);
     $buscaAvulsaAtiva = (bool) $clearancePricing['search_enabled'];
 
+    // Escada 2026-10 (docs/comercial/precos-planos/escada-2026-10.md §5): a resposta sobre os
+    // planos lê preço e cota do banco (`SubscriptionPlan::allActive()`), como a /precos.
+    // "Ilimitado" só para OAB, cálculos e usuários/reuniões do Comercial — processos têm número.
+    $fmtN = fn ($n) => number_format((int) $n, 0, ',', '.');
+    $planosPagos = \App\Models\SubscriptionPlan::allActive()
+        ->reject(fn ($p) => in_array($p->codigo, ['free', 'enterprise'], true))
+        ->map(function ($p) use ($fmtN) {
+            $c = $p->capabilities ?? [];
+            $oabs = (int) ($c['oabs_monitoradas'] ?? 0);
+            $usuarios = (int) $p->assentos_inclusos;
+
+            return $p->nome.' (R$ '.$fmtN($p->preco_mensal_centavos / 100).'/mês): '
+                .$fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs').', '
+                .$fmtN($c['certidoes_inclusas_mes'] ?? 0).' certidões de tribunais e '
+                .$fmtN($c['consultas_inclusas_mes'] ?? 0).' consultas por mês, '
+                .$fmtN($c['processos_monitorados_inclusos'] ?? 0).' processos de terceiros monitorados e '
+                .($usuarios >= 9999 ? 'usuários ilimitados' : $fmtN($usuarios).' '.($usuarios === 1 ? 'usuário' : 'usuários'));
+        })
+        ->values();
+    $respostaPlanos = 'O Gratuito não tem mensalidade: você paga só o que usar, com consulta a partir de R$ '
+        .number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.').'.'
+        .($planosPagos->isNotEmpty()
+            ? ' Os planos pagos monitoram sem limite os processos da sua OAB e incluem cálculos judiciais ilimitados. '.$planosPagos->implode('; ').'. A integração por API vem a partir do Pro. Comece grátis, sem cartão e sem fidelidade no mensal.'
+            : '');
+
     $categorias = [
         'comecar' => 'Começar',
         'documentos' => 'Documentos e importação',
@@ -146,8 +171,14 @@
         ],
         [
             'cat' => 'precos',
+            'q' => 'Quanto custam os planos?',
+            'a' => $respostaPlanos,
+            'link' => ['label' => 'Comparar os planos', 'url' => route('precos').'#planos'],
+        ],
+        [
+            'cat' => 'precos',
             'q' => 'Como funciona a cobrança: assinatura ou pré-pago?',
-            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento automático, limites e recursos). O saldo pré-pago em reais paga o que é consumo real: cada consulta e cada documento validado tem preço fixo, debitado do saldo. Você vê o preço antes de executar, e saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
+            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e cota mensal de certidões, consultas e processos de terceiros). O saldo pré-pago em reais paga o que é consumo real: cada consulta e cada documento validado tem preço fixo, debitado do saldo. Você vê o preço antes de executar, e saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
             'link' => ['label' => 'Comparar planos e preços', 'url' => route('precos')],
         ],
         [

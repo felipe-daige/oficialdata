@@ -12,6 +12,12 @@
     $verticais = \App\Support\Landing\VerticaisSolucoes::all();
     $trialSaldo = number_format(\App\Support\TrialOferta::maximo(), 0, ',', '.');
     $trialDias = (int) config('bonus_qualificacao.validade_dias');
+    // Escada 2026-10 (docs/comercial/precos-planos/escada-2026-10.md §5): preço e cota de cada
+    // plano saem de `SubscriptionPlan::allActive()`, como na /precos — nunca de literal.
+    $fmtN = fn ($n) => number_format((int) $n, 0, ',', '.');
+    $planosPagos = \App\Models\SubscriptionPlan::allActive()
+        ->reject(fn ($p) => in_array($p->codigo, ['free', 'enterprise'], true))
+        ->values();
 @endphp
 # {{ $marca }}
 
@@ -29,7 +35,13 @@
 
 ## Modelo comercial
 
-- **Saldo pré-pago em reais**, com assinaturas opcionais para recursos e condições comerciais de cada plano. Preços e cobertura vigentes: [Preços]({{ $base }}/precos).
+- **Planos para advogados, imobiliárias e contadores**: processos, certidões e consultas num lugar só. Todo plano pago monitora sem limite os processos da OAB do assinante, inclui cálculos judiciais ilimitados e traz cota mensal de certidões de tribunais, consultas e processos de terceiros. Integração por API a partir do Pro. Preços e cobertura vigentes: [Preços]({{ $base }}/precos).
+- **Gratuito**: sem mensalidade, paga só o que usar, consulta a partir de R$ {{ number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.') }}.
+@foreach ($planosPagos as $p)
+@php($c = $p->capabilities ?? [])
+- **{{ $p->nome }}** — R$ {{ $fmtN($p->preco_mensal_centavos / 100) }}/mês: {{ $fmtN($c['oabs_monitoradas'] ?? 0) }} {{ (int) ($c['oabs_monitoradas'] ?? 0) === 1 ? 'OAB' : 'OABs' }}, {{ $fmtN($c['certidoes_inclusas_mes'] ?? 0) }} certidões de tribunais e {{ $fmtN($c['consultas_inclusas_mes'] ?? 0) }} consultas por mês, {{ $fmtN($c['processos_monitorados_inclusos'] ?? 0) }} processos de terceiros monitorados, {{ $p->assentos_inclusos >= 9999 ? 'usuários ilimitados' : $fmtN($p->assentos_inclusos).' '.((int) $p->assentos_inclusos === 1 ? 'usuário' : 'usuários') }}{{ ($c['reunioes'] ?? false) ? ' e reuniões ilimitadas com o time' : '' }}.
+@endforeach
+- Fora da cota, o consumo é debitado do **saldo pré-pago em reais**, com o preço mostrado antes de executar.
 - Conta nova é **gratuita, sem cartão**. Respondendo um formulário curto e conversando com a equipe, ganha **até R$ {{ $trialSaldo }} de saldo de teste, válido por {{ $trialDias }} dias**. O bônus é só saldo: a conta continua no plano Gratuito.
 - Preço, disponibilidade e condições são apresentados antes da execução. Falhas operacionais elegíveis geram estorno conforme a fonte e os termos de uso; resultado negativo válido não equivale a falha.
 
