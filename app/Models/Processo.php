@@ -291,6 +291,12 @@ class Processo extends Model
         // nunca aparecia na resposta, caía no fallback por número — e era reconsultado ali no
         // acervo ERRADO, com o slug de 1º grau. Resultado: uma chamada paga por varredura que não
         // podia achar nada, para sempre, num processo cuja cobertura o cliente pagou.
+        // Processo que MIGROU de sistema (2026-10-01) é lido sozinho, pelo número: a relação por
+        // documento do e-SAJ ainda o devolve, mas com a trilha congelada. Ver `MigracaoDeSistema`.
+        if (isset(((array) $this->extras)['migrado_para'])) {
+            $parte = "migrado{$this->id}";
+        }
+
         return "{$this->user_id}|{$parte}|{$this->tribunal}|g{$this->grau}";
     }
 

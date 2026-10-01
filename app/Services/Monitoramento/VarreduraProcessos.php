@@ -168,6 +168,8 @@ class VarreduraProcessos
                 'grau' => $p->grau,
                 // Autorização do cliente para ler o feito inteiro no eproc, quando ele a deu.
                 'eproc_chave' => $p->eproc_chave,
+                // Migrou de sistema: o provider lê o destino, não a trilha congelada do e-SAJ.
+                'sistema' => ((array) $p->extras)['migrado_para'] ?? null,
             ])->all();
 
         $vistos = [];
@@ -329,7 +331,9 @@ class VarreduraProcessos
     {
         // A chave pertence a UM processo. Busca agrupada por parte não a utiliza e deixaria
         // o histórico ampliado sem atualização, mesmo com a credencial guardada.
-        if (! $fonte->aceitaBuscaPorDocumento() || $grupo->contains(fn (Processo $p) => filled($p->eproc_chave))) {
+        // Migrado também: a relação do e-SAJ devolveria a trilha congelada (`MigracaoDeSistema`).
+        if (! $fonte->aceitaBuscaPorDocumento() || $grupo->contains(fn (Processo $p) => filled($p->eproc_chave)
+            || isset(((array) $p->extras)['migrado_para']))) {
             return null;
         }
 
@@ -363,6 +367,7 @@ class VarreduraProcessos
             'processo' => $alvo['processo'],
             'grau' => $alvo['grau'] ?? null,
             'eproc_chave' => $alvo['eproc_chave'] ?? null,
+            'sistema' => $alvo['sistema'] ?? null,
         ], fn ($v) => $v !== null && $v !== '');
 
         try {

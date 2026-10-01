@@ -137,6 +137,9 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'pagina' => (int) ($alvo['pagina'] ?? 1),
             // Chave de acesso do eproc, quando o cliente forneceu. Ver `EsajProvider::porChaveNoEproc`.
             'eproc_chave' => (string) ($alvo['eproc_chave'] ?? ''),
+            // Sistema para onde o processo migrou (`eproc`), quando o e-SAJ declarou a migração.
+            // Ver `EsajProvider::consultar` e `App\Support\Monitoramento\MigracaoDeSistema`.
+            'sistema' => (string) ($alvo['sistema'] ?? ''),
         ], fn ($v) => $v !== '' && $v !== null && $v !== 0);
     }
 

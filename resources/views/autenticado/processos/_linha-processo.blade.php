@@ -120,6 +120,10 @@
                     @elseif($p->monitoramento_pausado_motivo === 'cobertura')
                         <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #9ca3af">Tribunal indisponível</span>
+                    @elseif($p->monitoramento_pausado_motivo === 'migrado')
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
+                              title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso."
+                              style="background-color: #9ca3af">Pausado — migrou para o {{ (($p->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}</span>
                     @endif
                     </div>
                 </div>

@@ -183,6 +183,14 @@ class EsajProvider implements ConsultaProvider
                     }
                 }
 
+                // Processo que MIGROU para o eproc (2026-10-01): o e-SAJ ainda o acha, com a trilha
+                // congelada no ato da migração. Lê-se só a porta eproc; sem ela é `retry`, nunca a
+                // trilha velha com cara de "nada de novo". Ver `MigracaoDeSistema`.
+                if (($params['sistema'] ?? '') === 'eproc') {
+                    return $this->naSaidaDoEproc(fn () => $this->porNumeroNoEproc($portal, $numero))
+                        ?? new RespostaProvider('retry', 0, [], 'O processo migrou para o eproc e a porta do eproc não respondeu agora.', billable: false, price: 0.0);
+                }
+
                 return $this->porNumero($portal, $numero, (string) ($params['codigo'] ?? ''), (string) ($params['foro'] ?? ''));
             });
         }

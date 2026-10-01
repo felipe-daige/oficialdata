@@ -15,6 +15,7 @@ use App\Services\Monitoramento\NotificadorMovimentacoes;
 use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Services\Monitoramento\VinculosProcesso;
+use App\Support\Monitoramento\MigracaoDeSistema;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -460,6 +461,8 @@ class PersistenciaProcessos
             }
         }
 
+        $this->marcarMigracao($fonte, $processo, $movimentacoes);
+
         // Lacuna: TODAS as movimentações da janela são inéditas e havia histórico antes. Sem
         // nenhuma âncora em comum, não dá para provar continuidade — pode ter caído uma 6ª pela
         // janela de 5. Diff PARCIAL (1 a 4 novas) prova continuidade e não é lacuna.
@@ -520,6 +523,49 @@ class PersistenciaProcessos
             'linha_de_base' => $conhecidos === [],
             'processo' => $processo,
         ];
+    }
+
+    /**
+     * O e-SAJ declarou que o processo foi para outro sistema? (2026-10-01)
+     *
+     * O tribunal migra com o MESMO número e o e-SAJ segue achando o processo, com a trilha
+     * congelada. Marca `extras.migrado_para`/`migrado_em` uma vez; se o destino não é lido por nós,
+     * o monitoramento pausa como `migrado` — o comando de varredura não repesca esse motivo, então
+     * para de cobrar. TJSP → eproc segue monitorado pela porta eproc (`VarreduraProcessos`).
+     *
+     * Só a família e-SAJ: é nela que a frase foi medida, e o Projudi herda a base sem herdar o sistema.
+     *
+     * @param  list<array{data: string, texto: string}>  $movimentacoes
+     */
+    private function marcarMigracao(FonteProcessual $fonte, Processo $processo, array $movimentacoes): void
+    {
+        if (! $fonte instanceof Fonte || $fonte->provider() !== 'esaj') {
+            return;
+        }
+
+        // Já marcado também passa pela regra da pausa: quem reativar um processo migrado à mão
+        // (`MonitorarProcessoService::ativar` limpa o motivo) volta a pausar na leitura seguinte.
+        $sistema = ((array) $processo->extras)['migrado_para'] ?? null;
+
+        if ($sistema === null) {
+            $migracao = MigracaoDeSistema::detectar($movimentacoes);
+
+            if ($migracao === null) {
+                return;
+            }
+
+            $sistema = $migracao['sistema'];
+            $processo->extras = ((array) $processo->extras) + array_filter([
+                'migrado_para' => $sistema,
+                'migrado_em' => $migracao['data'],
+            ]);
+        }
+
+        if ($processo->monitorado && ! MigracaoDeSistema::temPortaDeDestino($processo->tribunal, $sistema)) {
+            $processo->monitoramento_pausado_motivo = 'migrado';
+        }
+
+        $processo->save();
     }
 
     /**

@@ -73,6 +73,15 @@
                               style="width:6px;height:6px;background-color:#9ca3af"></span>
                         Tribunal indisponível
                     </span>
+                @elseif($processo->monitoramento_pausado_motivo === 'migrado')
+                    {{-- O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01). --}}
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
+                          title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso."
+                          style="background-color: rgba(255,255,255,0.12); color: #e5e7eb; border: 1px solid rgba(229,231,235,0.4)">
+                        <span class="rounded-full" aria-hidden="true"
+                              style="width:6px;height:6px;background-color:#9ca3af"></span>
+                        Pausado — migrou para o {{ (($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}
+                    </span>
                 @endif
 
             </div>

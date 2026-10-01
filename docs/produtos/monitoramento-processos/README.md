@@ -1036,6 +1036,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-10-01 — Processo que MIGROU de sistema (e-SAJ → eproc/PJe, mesmo número) é detectado pela frase do tribunal (`MigracaoDeSistema`): TJSP → eproc passa a ser lido pela porta eproc, por número; destino que não lemos pausa como `migrado`, sem cobrar, com selo na tela. No acervo: 1 TJSP monitorado e 19 TJCE.
+
 - 2026-10-01 — 🔴 Cota de processos cobra só o EXCEDENTE: os N monitorados mais antigos são os inclusos (antes, 19 num plano de 18 pagavam os 19, e 18 também), e a franquia passou a valer antes da escada por fonte — com a escada na frente nenhum tribunal de robô próprio respeitava a cota. TJPR fora do monitoramento (Projudi sem movimentações); DJEN/digest/resumos no relógio de SP.
 
 - 2026-10-01 — 🔴 TJSP 1º grau: trilha sob demanda (`carregarMovimentacoesAjax.do`) voltou a ser lida — o monitoramento do TJSP gravou zero movimentações por ~1 dia ([e-SAJ direto](esaj-direto.md)).
