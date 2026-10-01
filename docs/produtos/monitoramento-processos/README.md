@@ -119,6 +119,7 @@ tags: [produtos, monitoramento-processos]
 | ✅ `concluido` | [`linha-do-tempo.md`](linha-do-tempo.md) | Linha do tempo do processo (`/app/processos/{id}`) |
 | 🟡 `em-andamento` | [`monitorar-a-partir-do-card.md`](monitorar-a-partir-do-card.md) | Botão "Monitorar" nos processos listados nos cards de consulta (processo e/ou vigilância, cobertura pelo `TribunalRouter`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |
+| ✅ `concluido` | [`estudo-cobertura-e-fila.md`](estudo-cobertura-e-fila.md) | Estudo de 2026-10-01: cobertura, busca (número/CPF/OAB), frescor, custo e fila por sistema |
 
 ## Contexto
 
@@ -1034,6 +1035,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
   `route:cache` (memory `feedback-deploy-route-cache`).
 
 ## Log de progresso
+
+- 2026-10-01 — Estudo de cobertura e fila ([estudo](estudo-cobertura-e-fila.md)): 🔴 TJSP e-SAJ sem trilha desde 01/10 (movimentações via `carregarMovimentacoesAjax.do`); TJPR sem movimentação; TRT é a ficha mais rica; DataJud atrasa até 388 dias; fila ociosa (29 processos), desenho por origem proposto.
 
 - 2026-10-01 — Feedback da sidebar: Prazos e Vigilância voltam ao acesso direto, em grupo Jurídico discreto.
 

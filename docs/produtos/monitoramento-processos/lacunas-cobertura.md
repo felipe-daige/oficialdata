@@ -5,6 +5,8 @@ owner: OficialData
 tags: [produtos, monitoramento-processos, lacunas, cobertura, risco]
 ---
 
+> ⚠️ **Desatualizado em 2026-10-01** — o registry tem 34 tribunais e 67 destinos tribunal+grau vendáveis (21 TRTs, TJSC, TJDFT, TJPR, TJGO, TRF6…). Estado medido: [`estudo-cobertura-e-fila.md`](estudo-cobertura-e-fila.md).
+
 # O que AINDA NÃO entregamos — levantamento honesto
 
 > Levantado em 2026-09-02, medindo o que está no ar. Existe para que ninguém venda como completo o

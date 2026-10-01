@@ -667,3 +667,5 @@ tags: [backlog]
 - 2026-09-29 — Busca por OAB nos providers e-SAJ/eproc (8 fontes medidas); próximo: medir 2º graus e construir o F3 — alvo OAB na tela ([spec](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
 - 2026-09-29 — Monitoramento por OAB (F3) no ar em `/app/oab`, sem cobrança; próximo: teste do Felipe e teto por plano ([spec](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
 - 2026-09-30 — ✅ Bônus de qualificação (até R$ 50) no lugar do trial de signup; próximo: funil do bônus no `/app/admin/analytics` ([spec](produtos/bonus-qualificacao.md)).
+
+- [ ] 🔴 TJSP e-SAJ: buscar a trilha em `carregarMovimentacoesAjax.do` (origem parou de servir inline em 01/10) + detectar processo migrado para eproc/PJe; tirar TJPR do monitoramento até completar a ficha; `oab:varrer-djen` com `->timezone('America/Sao_Paulo')` ([estudo](produtos/monitoramento-processos/estudo-cobertura-e-fila.md)).
