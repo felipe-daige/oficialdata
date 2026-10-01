@@ -44,7 +44,7 @@ processos por vara, PDF). TRT sem estratégia = a revenda segue.
 | Estratégia | TRTs | Sistema | Acervo | Captcha / egresso |
 |---|---|---|---|---|
 | `pje` | 4, 6, 9, 10, 12, 13, 14, 16, 17, 19, 20, 23, 24 | app de certidões do PJe (a CEAT oficial do tribunal É ele; a revenda já entregava esse documento). TRT24: selo "100% PJe" — não há acervo físico. TRT20: a página oficial de certidões só leva ao app do PJe | eletrônico | como a digital |
-| `legado` | 1 | `ceat.trt1.jus.br` (JSF "feitosTrabalhistas") | **só físico** (SAPWeb) | reCAPTCHA Enterprise caixa visível, CapSolver pela mesma sessão residencial |
+| ~~`legado`~~ | 1 | `ceat.trt1.jus.br` (JSF "feitosTrabalhistas") | **só físico** (SAPWeb) | reCAPTCHA Enterprise caixa visível, CapSolver pela mesma sessão residencial. 🔴 **DESLIGADO desde 2026-10-01** (`CEAT_LEGADO_TRTS=3`): token recusado 4 de 4. A física do RJ voltou à revenda (validada: `tribunal/trt1/ceat`, `200`, 132 s) |
 | `legado` | 3 | `certidao.trt3.jus.br` (mesmo sistema) | físico (SIAP1/2) + PJe | imagem 5 chars, direto |
 | `trt2` | 2 | `aplicacoes10.trt2.jus.br/certidao_trabalhista_eletronica` | **só físico** | sem captcha, direto; exige o NOME do alvo |
 | `trt15` | 15 | `ceat.trt15.jus.br/ceat/certidaoAction.seam` (RichFaces) | físico + eletrônico | CONTA em imagem; residencial |
@@ -248,3 +248,14 @@ TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (v
   do job quando o lote tem `ceat_trt`. TRT5 saiu da lista (`CEAT_RPA_TRTS=7,18`) — segue na revenda.
 - **2026-09-29** — Painel do operador: `/app/admin/provedores` mostra, por TRT, se a física e a
   digital saem pelo caminho próprio ou pela revenda (hoje: física 20 de 24, digital 24 de 24).
+
+- **2026-10-01** — Teste ao vivo dos 30 caminhos (CNPJ `33560529000119`, negativa em todos os que
+  emitiram). App do PJe: **23 de 24** (6–35 s, R$ 0,015). O TRT21 falha porque a própria API dele
+  (`/pje-certidoes-api/api/propriedades`) responde `500 ARQ-001` pelo residencial: problema da
+  origem, e a digital do RN fica indisponível sem cobrar (a revenda nunca teve). Física por sistema
+  próprio: TRT2, 7, 15 e 21 ok. TRT3 ok, com o OCR de imagem errando 2 de 4 (a passada de auto-retry
+  do job cobre). **TRT1 recusado 4 de 4** ("Não foi possível confirmar que a consulta é legítima"):
+  saiu da rota por `ceat_legado.ativos` (`CEAT_LEGADO_TRTS`, padrão `3`), e o RJ voltou à revenda,
+  validada ao vivo. Religar o TRT1 exige outro jeito de passar o reCAPTCHA Enterprise (provável
+  Chrome honesto no `rpa-ceat`, como o TRT5). TRT5 remedido: segue fora (1 de 2, 10 vouchers na que
+  falhou).

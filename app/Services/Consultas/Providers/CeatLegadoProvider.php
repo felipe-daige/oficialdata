@@ -51,9 +51,20 @@ class CeatLegadoProvider implements ConsultaProvider
     }
 
     /** @return array<int, array{base: string, captcha: string, acervo: string}> */
+    /**
+     * Portais LIGADOS. `ativos` tira um portal da rota sem apagar a configuração dele: fora daqui o
+     * TRT não tem estratégia legada e a CEAT física volta à revenda. Sem a chave, valem todos.
+     */
     public static function portais(): array
     {
-        return (array) config('consultas.providers.ceat_legado.portais', []);
+        $portais = (array) config('consultas.providers.ceat_legado.portais', []);
+        $ativos = config('consultas.providers.ceat_legado.ativos');
+
+        if (! is_array($ativos)) {
+            return $portais;
+        }
+
+        return array_intersect_key($portais, array_flip(array_map('intval', $ativos)));
     }
 
     public static function ponto(int $trt): string

@@ -703,6 +703,10 @@ return [
             ],
             // Portais cujo captcha só passa pelo residencial (score do reCAPTCHA Enterprise).
             'trts_residencial' => [1],
+            // Portais LIGADOS (os demais saem da rota e a física volta à revenda). TRT1 fora desde
+            // 2026-10-01: o reCAPTCHA Enterprise foi recusado 4 de 4 ("Não foi possível confirmar
+            // que a consulta é legítima"). Religar: CEAT_LEGADO_TRTS=1,3.
+            'ativos' => array_values(array_filter(array_map('intval', explode(',', (string) env('CEAT_LEGADO_TRTS', '3'))))),
         ],
 
         // CEAT do acervo FÍSICO do TRT2 no sistema próprio do tribunal (sem captcha, IPv4 direto).

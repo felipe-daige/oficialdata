@@ -298,3 +298,23 @@ it('TRT21 e TRT20: o 21 tem estratégia própria (exige residencial e CapSolver)
     config()->set('services.capsolver.key', '');
     expect(CeatDiretaProvider::pronta(21))->toBeFalse();
 });
+
+it('🔴 portal legado fora de `ativos` sai da rota sem apagar o portal: o TRT1 volta à vendida (2026-10-01)', function () {
+    // Medido em 2026-10-01: o TRT1 recusou o reCAPTCHA Enterprise 4 de 4 ("Não foi possível
+    // confirmar que a consulta é legítima"). Sem caminho direto, o RJ volta à revenda em vez de
+    // ficar sem certidão.
+    portaisLegado();
+    residencialLegado(true);
+    config()->set('consultas.providers.ceat_legado.ativos', [3]);
+    config()->set('consultas.providers.ceat_rpa.trts', []);
+    config()->set('advocacia.fontes_publicas_liberadas', ['ceat_trt', 'ceat_trt_direta']);
+    $fisica = app(FonteRegistry::class)->get('ceat_trt');
+    $resolver = app(CaminhoDiretoResolver::class);
+    $pj = ['documento' => '00000000000191', 'tipo_pessoa' => 'PJ'];
+
+    expect(CeatDiretaProvider::estrategia(1))->toBeNull()
+        ->and(CeatDiretaProvider::estrategia(3))->toBe('legado')
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'RJ'])->chave())->toBe('ceat_trt')
+        ->and($resolver->efetiva($fisica, [...$pj, 'uf' => 'MG'])->chave())->toBe('ceat_trt_direta')
+        ->and(array_keys(CeatLegadoProvider::portais()))->toBe([3]);
+});
