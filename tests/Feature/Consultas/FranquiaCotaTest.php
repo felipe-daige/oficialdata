@@ -189,3 +189,32 @@ test('controle positivo: membro aloca e reserva na conta do DONO, não numa cont
     expect(FranquiaConsumoRegistro::where('alvo_chave', 'PJ:2')->value('account_id'))
         ->toBe($contaDono->id);
 });
+
+test('🔴 assinatura anual: o ciclo da cota é o MÊS vigente, não 11 meses à frente (#3)', function () {
+    $user = contaComCotasFranquiaCota(consultas: 2, certidoes: 0);
+    $user->subscription->update(['renova_em' => now()->addYear(), 'iniciada_em' => now()->subDays(3)]);
+
+    $inicio = FranquiaCota::inicioDoCiclo($user->fresh());
+
+    expect($inicio->lte(now()))->toBeTrue()
+        ->and($inicio->gt(now()->subMonth()))->toBeTrue()
+        ->and($inicio->day)->toBe(now()->addYear()->day);
+});
+
+test('🔴 renova_em vencido não congela o ciclo: anda mês a mês até hoje (#3)', function () {
+    $user = contaComCotasFranquiaCota(consultas: 2, certidoes: 0);
+    $user->subscription->update(['renova_em' => now()->subMonths(3)->subDays(2)]);
+
+    $inicio = FranquiaCota::inicioDoCiclo($user->fresh());
+
+    expect($inicio->lte(now()))->toBeTrue()
+        ->and($inicio->gt(now()->subMonth()))->toBeTrue();
+});
+
+test('assinatura mensal em dia: o ciclo começou um mês antes da renovação (#3)', function () {
+    $user = contaComCotasFranquiaCota(consultas: 2, certidoes: 0);
+    $renova = now()->addDays(10)->startOfSecond();
+    $user->subscription->update(['renova_em' => $renova]);
+
+    expect(FranquiaCota::inicioDoCiclo($user->fresh())->equalTo($renova->copy()->subMonthNoOverflow()))->toBeTrue();
+});

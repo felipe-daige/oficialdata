@@ -120,27 +120,36 @@ class FranquiaCota
     }
 
     /**
-     * Início do ciclo vigente — a data de RENOVAÇÃO, não o dia 1º (movido de
+     * Início do ciclo vigente — ancorado no dia da RENOVAÇÃO, não no dia 1º (movido de
      * `FranquiaConsumo::inicioDoCiclo`, que passa a delegar para cá).
      */
     public static function inicioDoCiclo(User $dono): CarbonInterface
     {
         $assinatura = $dono->subscription;
 
-        if ($assinatura?->renova_em !== null) {
-            return $assinatura->renova_em->copy()->subMonth();
-        }
+        // 🔴 `renova_em` é ÂNCORA (o dia do mês), não "fim do ciclo de um mês" (fix #3,
+        // 2026-09-30): a anual grava `renova_em = +1 ano`, e `renova_em - 1 mês` punha o início
+        // 11 meses à frente — `usado()` dava 0 para sempre, cota ilimitada. E um `renova_em` que
+        // ficou no passado congelava o ciclo, acumulando uso de vários meses num só. Daqui, o
+        // início é sempre o mês inteiro mais recente contado da âncora: ≤ agora < início + 1 mês.
+        $ancora = ($assinatura?->renova_em ?? $assinatura?->iniciada_em)?->copy();
 
-        $inicio = $assinatura?->iniciada_em?->copy();
-
-        if ($inicio === null) {
+        if ($ancora === null) {
             return now()->startOfMonth();
         }
 
-        while ($inicio->copy()->addMonth()->isPast()) {
-            $inicio->addMonth();
+        $agora = now();
+        // NoOverflow: âncora no dia 31 vira dia 28/30 nos meses curtos, sem pular para o seguinte.
+        $mes = fn (int $k) => $ancora->copy()->addMonthsNoOverflow($k);
+
+        $k = 0;
+        while ($mes($k)->gt($agora)) {
+            $k--;
+        }
+        while ($mes($k + 1)->lte($agora)) {
+            $k++;
         }
 
-        return $inicio;
+        return $mes($k);
     }
 }
