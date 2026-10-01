@@ -175,7 +175,9 @@ class MatrizPlanos
                     'export' => $exportList !== '' ? $exportList : false,
                     'score_historico' => (bool) ($caps['score_historico'] ?? false),
                     'clearance_full' => (bool) ($caps['clearance_full'] ?? false),
-                    'pdf_executivo' => $isFree ? 'Com marca d’água' : 'Sem marca d’água',
+                    'pdf_executivo' => in_array($codigo, \App\Providers\AppServiceProvider::TIERS_COM_MARCA_DAGUA, true)
+                        ? 'Com marca d’água'
+                        : 'Sem marca d’água',
                     'api_tokens' => (bool) ($caps['api_tokens'] ?? false),
                     'frequencia' => $frequenciaMin <= 1 ? 'Diária' : 'A cada '.$frequenciaMin.' dias',
                     'armazenamento' => $armazenamentoMb === null

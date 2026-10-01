@@ -203,7 +203,11 @@ it('mostra a mesma matriz na tela autenticada e na página pública', function (
 
     foreach (MatrizPlanos::grupos() as $grupo => $linhas) {
         expect($painel)->toContain($grupo);
-        expect($publica)->toContain($grupo);
+        // escada 2026-10 (commit c320449a): a vitrine pública renomeia só o grupo "Equipe" para
+        // "Usuários" (a palavra que os cards já usam) — o painel autenticado continua com o nome
+        // original da matriz. Não é divergência de dado, é rótulo de apresentação por tela, do
+        // mesmo jeito que o restante desta classe já documenta (ex. "Ilimitado" por contexto).
+        expect($publica)->toContain($grupo === 'Equipe' ? 'Usuários' : $grupo);
 
         foreach ($linhas as [$chave, $rotulo, $ajuda]) {
             expect($painel)->toContain($rotulo);
@@ -220,13 +224,14 @@ it('mostra a mesma matriz na tela autenticada e na página pública', function (
 it('explicita tokens e integração por API nos tiers do Pro para cima', function () {
     $html = get('/precos')->assertOk()->getContent();
 
-    // Escada 2026-10 (task-2 "planos no ar"): `api_tokens` saiu do Essencial (agora só
-    // Pro/Escritório/Comercial) — a frase estática da página pública foi corrigida junto da
-    // capability (`precos.blade.php`), e o tooltip de `MatrizPlanos::grupos()` segue a mesma copy.
-    expect($html)->toContain('Tokens, webhook e integração por API estão disponíveis a partir do Pro.')
+    // escada 2026-10 (commit c320449a redesenhou /precos por completo): a frase estática do
+    // cabeçalho da seção 01 ficou mais curta ("Integração por API a partir do Pro."), e o bullet
+    // positivo do card virou "Integração por API, com tokens e webhook" — mesma informação,
+    // copy nova. `api_tokens` segue fora do Essencial (só Pro/Escritório/Comercial).
+    expect($html)->toContain('Integração por API a partir do Pro.')
         // O comparativo cobre também Gratuito e Essencial com travessão; nos cards, o bullet
-        // positivo só aparece nos tiers cuja capability `api_tokens` está ligada — agora 3, não 5.
-        ->and(substr_count($html, '<span>Tokens, webhook e integração por API</span>'))->toBe(3);
+        // positivo só aparece nos tiers cuja capability `api_tokens` está ligada — 3 dos 5.
+        ->and(substr_count($html, '<span>Integração por API, com tokens e webhook</span>'))->toBe(3);
 });
 
 it('deriva os valores da matriz das capabilities do plano', function () {

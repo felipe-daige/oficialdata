@@ -37,3 +37,11 @@ test('o Comercial mostra reuniões ilimitadas e o Essencial não', function () {
     expect($cols['corporativo']['valores']['reunioes'])->toBe('Ilimitadas')
         ->and($cols['essencial']['valores']['reunioes'])->toBeFalse();
 });
+
+test('PDF executivo com marca d\'água segue TIERS_COM_MARCA_DAGUA, não is_free', function () {
+    $cols = MatrizPlanos::colunas(SubscriptionPlan::allActive());
+
+    expect(\App\Providers\AppServiceProvider::TIERS_COM_MARCA_DAGUA)->toContain('essencial')
+        ->and($cols['essencial']['valores']['pdf_executivo'])->toBe('Com marca d’água')
+        ->and($cols['profissional']['valores']['pdf_executivo'])->toBe('Sem marca d’água');
+});

@@ -94,8 +94,10 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
 
     // Escada 2026-10 (Task 3): o bullet de PDF executivo saiu dos cards (spec §5.2 fixa a lista de
     // bullets); a marca d'água por tier continua visível na matriz comparativa, que lê
-    // `MatrizPlanos` / `AppServiceProvider::TIERS_COM_MARCA_DAGUA` — só o Gratuito com marca.
+    // `MatrizPlanos` / `AppServiceProvider::TIERS_COM_MARCA_DAGUA` — Gratuito E Essencial (Task 4
+    // corrigiu `MatrizPlanos::colunas()`, que até então lia `$isFree` e deixava o Essencial
+    // anunciado "sem marca d'água" apesar de `TIERS_COM_MARCA_DAGUA` incluí-lo).
     expect($html)->not->toContain('PDF executivo com marca d’água')
-        ->and(substr_count($html, 'Com marca d’água'))->toBe(1)
-        ->and(substr_count($html, 'Sem marca d’água'))->toBe(4);
+        ->and(substr_count($html, 'Com marca d’água'))->toBe(2)
+        ->and(substr_count($html, 'Sem marca d’água'))->toBe(3);
 });
