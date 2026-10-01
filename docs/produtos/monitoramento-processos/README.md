@@ -7,7 +7,7 @@ tags: [produtos, monitoramento-processos]
 
 # Monitoramento de movimentações processuais
 
-- [x] 2026-10-01 — Processos agora reúne Monitorados / Acervo / Vigilância / Prazos em abas, preservando URLs e Ctrl+K.
+- [x] 2026-10-01 — Grupo Jurídico com Processos, Prazos e audiências e Vigilância diretos; as quatro abas processuais permanecem para navegação interna, com URLs e Ctrl+K preservados.
 
 > **Status:** em andamento — painel, acervo e cobertura implementados; os planos históricos abaixo não representam o estado completo atual.
 > **Owner:** Felipe
@@ -1034,6 +1034,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
   `route:cache` (memory `feedback-deploy-route-cache`).
 
 ## Log de progresso
+
+- 2026-10-01 — Feedback da sidebar: Prazos e Vigilância voltam ao acesso direto, em grupo Jurídico discreto.
 
 - 2026-10-01 — Navegação processual consolidada em um item da sidebar e quatro abas (`AbasConta`).
 

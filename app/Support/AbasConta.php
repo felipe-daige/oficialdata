@@ -30,6 +30,10 @@ class AbasConta
             'processos' => 'Processos',
             'fiscal' => 'Fiscal',
             'consultas' => 'Consultas',
+            'notas' => 'Notas fiscais',
+            'importacao' => 'Importação',
+            'clearance' => 'Clearance',
+            'inteligencia' => 'Inteligência fiscal',
             default => 'Minha conta',
         };
     }

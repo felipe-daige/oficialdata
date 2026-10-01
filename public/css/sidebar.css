@@ -57,7 +57,23 @@
 .sidebar__flyout .sidebar__group-menu-item-label { opacity: 1 !important; transform: none !important; }
 .sidebar__group-arrow { margin-left: auto; width: 14px; height: 14px; }
 
-/* Lista principal sem seções; alvos confortáveis também no desktop. */
-.sidebar__primary .sidebar__item { min-height: 40px; padding-top: 10px; padding-bottom: 10px; }
-.sidebar__primary > *, .sidebar__primary [data-visao-secao] > * { margin-block: 0; }
+/* Hierarquia intermediária: acessos diretos em blocos leves, sem submenus. */
+.sidebar__primary .sidebar__item { min-height: 44px; padding-top: 10px; padding-bottom: 10px; font-size: 16px; }
+.sidebar__primary .sidebar__item-icon { width: 20px; height: 20px; }
+.sidebar__primary .sidebar__item-label { line-height: 22px; }
+.sidebar__primary .sidebar__block { margin-top: 12px; }
+.sidebar__block-heading {
+    height: 24px; padding: 0 9px; line-height: 20px;
+    color: var(--sb-cor-texto-3); font-size: 13px; font-weight: 600; letter-spacing: .02em;
+    white-space: nowrap; overflow: hidden; opacity: var(--sb-texto, 1);
+    transition: opacity var(--sb-trans, 120ms ease);
+}
 .sidebar__user-menu .sidebar__item { position: relative; min-height: 40px; }
+@media (prefers-reduced-motion: reduce) {
+    .sidebar__block-heading { transition: none; }
+}
+
+.sidebar__vision-current { font-size: 14px; }
+.sidebar__vision-popover button { font-size: 14px; }
+.sidebar__user-name { font-size: 14px; }
+.sidebar__user-menu .sidebar__item, .sidebar__user-menu-item { font-size: 15px; }

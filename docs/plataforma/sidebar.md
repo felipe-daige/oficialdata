@@ -7,81 +7,82 @@ tags: [plataforma, sidebar]
 
 # Sidebar — refatoração por frequência de uso
 
-> **Status:** concluído (brief v2, 2026-10-01)
+> **Status:** concluído (revisão por feedback, 2026-10-01)
 > **Owner:** Felipe / Claude
 > **Backlog:** entrada em `docs/backlog.md`
 
-## Regra vigente — brief v2 minimalista (2026-10-01)
+## Regra vigente — acessos visíveis, grupos discretos (2026-10-01)
 
-Decisão do Felipe: o menu principal não tem títulos de seção nem submenus.
-A visão **esconde** o que não pertence ao vertical, somente na navegação. URLs e
-Ctrl+K seguem acessíveis, respeitando as permissões reais já existentes.
+**Feedback do Felipe:** a redução rígida a 7/5/5 itens não ficou boa. A preferência passou a
+ser **mais destinos visíveis, com grupos discretos**, seguida do pedido de aumentar a fonte.
+Esta revisão substitui o brief minimalista; o número de itens não é objetivo por si só.
 
-| Visão | Itens, em ordem |
+A navegação tem dois acessos iniciais (Início / Consultas), um bloco do vertical e Organização.
+Os títulos são pequenos orientadores, sem caixa, chevron ou interação de expandir/recolher.
+
+| Bloco | Destinos |
 |---|---|
-| Advogado | Início · Consultas · Processos · OAB · Cálculos · Clientes · Arquivos |
-| Imobiliária | Início · Consultas · Processos · Clientes · Arquivos |
-| Contador | Início · Consultas · Clientes · Fiscal · Arquivos |
+| Inicial, todas as visões | Início · Consultas |
+| Jurídico, advogado | Processos · Prazos e audiências · Vigilância · OAB · Cálculos |
+| Jurídico, imobiliária | Processos · Prazos e audiências · Vigilância |
+| Fiscal, contador | Notas fiscais · Importação · Clearance · Inteligência |
+| Organização, todas as visões | Clientes · Participantes · Arquivos |
 
-- [x] Até sete itens, ícone + rótulo, altura mínima de 40px e sem scroll em 1366×768.
-- [x] Processos reúne Monitorados / Acervo / Vigilância / Prazos nas URLs originais.
-- [x] Fiscal reúne Notas / Importação / Clearance / Inteligência; os antigos subdestinos
-  permanecem na navegação interna das páginas, com os mesmos gates de módulos.
-- [x] Consultas reúne Nova consulta / Histórico / Monitoramento; remove atalho da linha.
-- [x] Minha empresa, Status com badge e API passam para o popover da conta. Minha conta,
-  Assinatura e saldo, Suporte, Admin/Console e Sair conservam suas permissões.
-- [x] Investigação e Patrimônio saem do menu, permanecem no Ctrl+K. Participantes continua
-  no botão da ficha de cliente, com filtro `cliente`, e no Ctrl+K.
-- [x] Chip único + engrenagem já existiam e foram preservados; troca AJAX pelo ator,
-  com rollback em erro, Escape, clique fora e cleanup SPA.
-- [x] Rail 64 ↔ 256px, faixa ativa de borda a borda e geometria estável no hover.
+- [x] Prazos, Vigilância e Participantes recuperam acesso direto. A ficha do cliente conserva
+  o botão de Participantes filtrado por cliente.
+- [x] Fiscal deixa de ser um item guarda-chuva: os quatro assuntos têm entrada própria.
+- [x] As páginas fiscais têm **uma única faixa de abas**, apenas do assunto aberto:
+  Listagem/Dashboard/Catálogo, EFD/XML/Histórico, etc. Removida a faixa superior duplicada.
+- [x] Processos conserva Monitorados/Acervo/Vigilância/Prazos e Consultas conserva
+  Nova consulta/Histórico/Monitoramento nas URLs existentes.
+- [x] Rótulos **16px**, ícones **20px**, linhas **44px**; títulos de grupo 13px, seletor 14px.
+- [x] Minha empresa, Status com badge, API e demais opções da conta ficam no rodapé.
+- [x] Investigação e Patrimônio permanecem no Ctrl+K. Visão filtra somente menu, sem gate
+  novo nas rotas; permissões reais continuam via `AccountContext`/`ModuloRotas`.
+- [x] Troca de visão AJAX, rollback, cleanup SPA, faixa ativa e rail 64 ↔ 256px preservados.
 
 ### Artefatos e invariantes
 
-`AbasConta::para()` centraliza as novas famílias; `x-abas-produto` compõe o componente
-existente `x-abas-pagina`, sem duplicar cabeçalhos. As abas são links de rotas reais com
-`data-link` e `data-no-active`, renderizados também nas respostas parciais AJAX.
-O `PaletteRegistry` mantém todos os destinos e nomeia Processos/Fiscal para o breadcrumb
-no PHP e no `public/js/topbar.js` após `spa:navegou`.
+`autenticado.partials.sidebar` organiza os blocos. Os quatro destinos fiscais vêm de
+`AbasConta::para('fiscal')`, com fallback para uma rota permitida em contas restritas.
+`x-abas-produto` usa `x-abas-pagina`, `data-link` e `data-no-active`; nas páginas fiscais
+seleciona apenas a família do assunto aberto. O `PaletteRegistry` segue independente da visão.
 
-`public/css/sidebar.css` dá altura mínima aos itens. Não usar `display` para coreografar
-rail aberto/fechado: largura, opacidade e nowrap preservam altura. `hidden` só filtra a
-visão. O menu da conta abre sobre o nav, sem mudar sua altura; rolagem permanece disponível
-em viewports menores. Nenhum middleware ou gate de rota foi alterado.
+`public/css/sidebar.css` define tipografia e espaçamento. Os títulos de bloco mantêm sua
+altura e mudam apenas opacidade no rail: sem `display` na coreografia. `hidden` filtra visão.
+Não cortar overflow para simular que o menu cabe; rolagem permanece para telas menores.
 
-### Medição antes/depois — v1 → v2
+### Medição — após ampliar a fonte
 
-Chromium desktop com hover real via CDP em **1366×768**, HTML da sidebar renderizado
-pelo Laravel com usuário sintético, sem gravação de dados, e assets de produção.
-Conteúdo inclui padding do nav; disponível é seu `clientHeight`.
+Chromium desktop com hover real via CDP em **1366×768**, sidebar renderizada pelo Laravel
+com usuário sintético e assets reais. Conteúdo inclui padding do nav.
 
-| Visão | Antes (v1) | Depois (v2) | Disponível |
+| Visão | v2 rejeitada | Revisão atual | Disponível sem trial |
 |---|---:|---:|---:|
-| Advogado | 531,6px | 298,8px | 595px |
-| Imobiliária | 341,8px | 216px | 595px |
-| Contador | 486,8px | 216px | 595px |
+| Advogado | 298,8px | 528px | 595px |
+| Imobiliária | 216px | 440px | 595px |
+| Contador | 216px | 484px | 595px |
 
-As três visões conservam as posições verticais ao abrir/fechar; rail medido 64 → 256px.
-Menor item: 28px antes, 40px depois. OAB com selo Breve ocupa 42,8px.
-A medição anterior de 951/757/895px era de antes da v1 e não representa a base desta tarefa.
+São 10/8/9 destinos para uma conta com todos os módulos, consequência da organização,
+não limite obrigatório. Posições verticais idênticas no rail e no painel aberto; itens de 44px.
+Com trial ativo, há 538px disponíveis: as três visões também cabem sem rolagem.
 
 ### Verificação
 
-Testes: `tests/Feature/SidebarTest.php`, `CommandPaletteTest.php`,
-`Layout/TopbarTest.php`, além dos testes frontend de contexto SPA e trilha.
-Banco temporário separado no container `oficialdata-app-test-1` para evitar concorrência
-com outras suítes; configuração temporária substitui o `DB_DATABASE` fixado no phpunit.
-69 testes PHP / 479 asserções verdes; testes frontend de contexto e trilha também verdes.
-Build Vite concluído. Chromium confirmou troca AJAX 7/5/5, rollback em falha, ausência
-de POST duplicado após reinicializar o layout e destaque ativo em todas as famílias.
+- 70 testes PHP / 492 asserções verdes em `SidebarTest`, `CommandPaletteTest` e `TopbarTest`,
+  no container de testes com banco temporário exclusivo.
+- Chromium: troca AJAX nas três visões, rollback em falha, sem POST duplicado após
+  reinicializar o layout, faixa ativa e geometria do rail. Testes de resposta SPA e faixa
+  única de abas fiscais incluídos na suíte.
+- Prévia dos três menus: `/var/www/html/assets-privados/sidebar-v3-preview.png`.
 
 ### Log de progresso
 
-- 2026-10-01 — Brief v2: lista diária de 7/5/5 itens, famílias em abas, destinos auxiliares
-  no rodapé, Ctrl+K preservado e nav medido sem rolagem em 1366×768.
+- 2026-10-01 — Revisão após feedback: destinos diretos em grupos discretos, fonte de 16px,
+  ícones de 20px, linhas de 44px e remoção da dupla faixa de abas fiscais.
+- 2026-10-01 — Versão minimalista 7/5/5 entregue e rejeitada pelo usuário; substituída acima.
 
-**Histórico abaixo:** seções, visão subtrativa e popovers fiscais descrevem desenhos
-superados. A regra vigente acima substitui essas estruturas; não reintroduzi-las.
+**Histórico abaixo:** descreve desenhos anteriores. A regra vigente acima tem precedência.
 
 ## Menu expansível da conta (2026-09-22)
 

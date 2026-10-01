@@ -93,10 +93,10 @@
         </x-sidebar.item>
     </x-sidebar.section>
 @else
-    {{-- Navegação diária. A visão só filtra o menu; nenhuma rota recebe gate novo. --}}
+    {{-- Acessos diários + ferramentas do vertical + organização da carteira. --}}
     <div class="sidebar__primary">
-    @if($__permite('painel'))
-    <x-sidebar.item href="/app/dashboard">
+        @if($__permite('painel'))
+        <x-sidebar.item href="/app/dashboard">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
@@ -104,16 +104,18 @@
             </x-slot:icon>
             Início
         </x-sidebar.item>
-    @endif
-    @if($__permite('consultas'))
+        @endif
+        @if($__permite('consultas'))
         <x-sidebar.item :href="\App\Support\ConsultaPorAlvo::entrada()" data-active-paths="/app/consulta,/app/consultas,/app/monitoramento">
-            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
             Consultas
         </x-sidebar.item>
-    @endif
-    @if($__permite('processos'))
-        <div data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
-        <x-sidebar.item data-active-paths="/app/vigilancia,/app/prazos" href="/app/processos">
+        @endif
+
+        @if($__permite('processos'))
+        <div class="sidebar__block" role="group" aria-label="Jurídico" data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
+            <div class="sidebar__block-heading">Jurídico</div>
+            <x-sidebar.item href="/app/processos">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
@@ -121,9 +123,20 @@
             </x-slot:icon>
             Processos
         </x-sidebar.item>
-        </div>
-        <div data-visao-secao="direito" @if(! $__secoesVisiveis['direito']) hidden @endif>
-        <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
+<x-sidebar.item href="/app/prazos" >
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 3v4m8-4v4M4 10h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1zm3 9h3m-3 3h6"/></svg>
+            </x-slot:icon>
+            Prazos e audiências
+        </x-sidebar.item>
+<x-sidebar.item href="/app/vigilancia" >
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm13 0a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </x-slot:icon>
+            Vigilância
+        </x-sidebar.item>
+            <div data-visao-secao="direito" @if(! $__secoesVisiveis['direito']) hidden @endif>
+                <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h7m9-3l-3 3-2-2"></path>
@@ -140,10 +153,42 @@
             </x-slot:icon>
             Cálculos
         </x-sidebar.item>
+            </div>
         </div>
-    @endif
-    @if($__permite('clientes'))
-    <x-sidebar.item href="/app/clientes">
+        @endif
+
+        @php
+            $__abasFiscais = \App\Support\AbasConta::para('fiscal');
+            $__iconesFiscais = [
+                'notas' => 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 4h6m-6 4h6m-6 4h3',
+                'importacao' => 'M12 16V4m0 0L8 8m4-4l4 4M5 14v5h14v-5',
+                'clearance' => 'M7 3h7l4 4v14H7V3zm7 0v5h5M9.5 14l2 2 4-4',
+                'inteligencia' => 'M4 5v14h16M7 15l4-5 3 3 5-7',
+            ];
+            $__caminhosFiscais = [
+                'notas' => '/app/notas,/app/catalogo',
+                'importacao' => '/app/importacao',
+                'clearance' => '/app/clearance',
+                'inteligencia' => '/app/bi,/app/resumo-fiscal,/app/score-fiscal',
+            ];
+        @endphp
+        @if($__abasFiscais !== [])
+        <div class="sidebar__block" role="group" aria-label="Fiscal" data-visao-secao="fiscal" @if(! $__secoesVisiveis['fiscal']) hidden @endif>
+            <div class="sidebar__block-heading">Fiscal</div>
+            @foreach($__abasFiscais as $__abaFiscal)
+                <x-sidebar.item :href="$__abaFiscal['href']" :data-active-paths="$__caminhosFiscais[$__abaFiscal['id']]">
+                    <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="{{ $__iconesFiscais[$__abaFiscal['id']] }}"/></svg></x-slot:icon>
+                    {{ $__abaFiscal['id'] === 'notas' ? 'Notas fiscais' : $__abaFiscal['label'] }}
+                </x-sidebar.item>
+            @endforeach
+        </div>
+        @endif
+
+        @if($__permite('clientes') || $__permite('documentos'))
+        <div class="sidebar__block" role="group" aria-label="Organização">
+            <div class="sidebar__block-heading">Organização</div>
+            @if($__permite('clientes'))
+            <x-sidebar.item href="/app/clientes">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5h18v14H3V5zm6.5 5a2 2 0 11-4 0 2 2 0 014 0zM5 16c.4-1.7 1.2-2.5 2.5-2.5S9.6 14.3 10 16m3-7h5m-5 4h5"></path>
@@ -151,20 +196,15 @@
             </x-slot:icon>
             Clientes
         </x-sidebar.item>
-    @endif
-    @php
-        $__abasFiscais = \App\Support\AbasConta::para('fiscal');
-    @endphp
-    @if($__abasFiscais !== [])
-        <div data-visao-secao="fiscal" @if(! $__secoesVisiveis['fiscal']) hidden @endif>
-            <x-sidebar.item :href="$__abasFiscais[0]['href']" data-active-paths="/app/notas,/app/catalogo,/app/importacao,/app/clearance,/app/bi,/app/resumo-fiscal,/app/score-fiscal">
-                <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 4h6m-6 4h6m-6 4h3"/></svg></x-slot:icon>
-                Fiscal
-            </x-sidebar.item>
-        </div>
-    @endif
-    @if($__permite('documentos'))
-    <x-sidebar.item href="/app/arquivos">
+<x-sidebar.item href="/app/participantes" >
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2a5 5 0 0110 0v2H7zm8-13a3 3 0 11-6 0 3 3 0 016 0zm6 1a2 2 0 11-4 0 2 2 0 014 0zM7 8a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            </x-slot:icon>
+            Participantes
+        </x-sidebar.item>
+            @endif
+            @if($__permite('documentos'))
+            <x-sidebar.item href="/app/arquivos">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
@@ -172,7 +212,9 @@
             </x-slot:icon>
             Arquivos
         </x-sidebar.item>
-    @endif
+            @endif
+        </div>
+        @endif
     </div>
 
 @endif

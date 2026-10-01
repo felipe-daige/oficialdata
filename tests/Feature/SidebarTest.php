@@ -58,7 +58,7 @@ it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', fun
 
     expect($html)
         ->toContain('href="/app/clientes" data-link data-sidebar-link')
-        ->not->toContain('href="/app/participantes" data-link data-sidebar-link')
+        ->toContain('href="/app/participantes" data-link data-sidebar-link')
         ->not->toContain('href="/app/cliente/novo"')
         ->not->toContain('href="/app/participante/novo"');
 
@@ -134,14 +134,14 @@ it('sidebar traz os elementos de scroll fade no nav', function () {
         ->toContain('sidebar__nav-fade--bottom');
 });
 
-it('Fiscal reúne quatro abas e remove os submenus da sidebar', function () {
+it('Fiscal mostra quatro acessos diretos e a página tem apenas suas abas', function () {
     $user = User::factory()->trialAtivo()->create();
     $sidebar = sidebarDe($user);
     expect($sidebar)->toContain('href="/app/notas"')->not->toContain('data-sidebar-group-item');
     expect(array_column(\App\Support\AbasConta::para('fiscal'), 'label'))
         ->toBe(['Notas', 'Importação', 'Clearance', 'Inteligência']);
     actingAs($user)->get('/app/clearance/dashboard')->assertOk()
-        ->assertSee('data-abas-produto="fiscal"', false)->assertSee('href="/app/importacao/efd"', false);
+        ->assertSee('data-abas-produto="clearance"', false)->assertSee('href="/app/clearance/notas"', false);
 });
 
 /**
@@ -166,7 +166,7 @@ it('Processos é um item e mantém os quatro destinos nas abas e no Ctrl+K', fun
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
     $sidebar = sidebarDe($user);
     expect($sidebar)->toContain('href="/app/processos"')->not->toContain('href="/app/processos/acervo"')
-        ->not->toContain('href="/app/vigilancia"')->not->toContain('href="/app/prazos"');
+        ->toContain('href="/app/vigilancia"')->toContain('href="/app/prazos"');
     foreach (['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos'] as $rota) {
         actingAs($user)->get($rota)->assertOk()->assertSee('data-abas-produto="processos"', false)
             ->assertSee('href="'.$rota.'" data-link data-no-active', false);
@@ -185,10 +185,10 @@ it('Cálculos e OAB são exclusivos do menu de advogado', function () {
     }
 });
 
-it('menu principal não tem títulos, investigação, patrimônio nem destinos da conta', function () {
+it('menu tem grupos discretos e mantém destinos da conta no rodapé', function () {
     $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
     $nav = substr($sidebar, strpos($sidebar, '<nav'), strpos($sidebar, '</nav>') - strpos($sidebar, '<nav'));
-    expect($nav)->not->toContain('sidebar__section-title')->not->toContain('href="/app/status"')
+    expect($nav)->toContain('sidebar__block-heading')->toContain('Organização')->not->toContain('href="/app/status"')
         ->not->toContain('href="/app/apis"')->not->toContain('href="/app/minha-empresa"')
         ->not->toContain('href="/app/investigacao"')->not->toContain('href="/app/bens"');
     foreach (['/app/status', '/app/apis', '/app/minha-empresa'] as $rota) {
@@ -658,9 +658,9 @@ it('Fiscal não tem popover e a ficha leva aos participantes do cliente', functi
 
 it('mostra exatamente os destinos diários de cada visão na ordem', function () {
     $esperados = [
-        'advogado' => ['/app/dashboard', '/app/consultas', '/app/processos', '/app/oab', '/app/calculos', '/app/clientes', '/app/arquivos'],
-        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/processos', '/app/clientes', '/app/arquivos'],
-        'contador' => ['/app/dashboard', '/app/consultas', '/app/clientes', '/app/notas', '/app/arquivos'],
+        'advogado' => ['/app/dashboard', '/app/consultas', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'contador' => ['/app/dashboard', '/app/consultas', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/clientes', '/app/participantes', '/app/arquivos'],
     ];
     foreach ($esperados as $visao => $destinos) {
         $html = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
@@ -692,5 +692,13 @@ it('resposta SPA mantém as abas e o destino ativo em processos e consultas', fu
         $html = actingAs($user)->get($rota, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
         expect($html)->toContain('data-abas-produto="'.$familia.'"')
             ->toMatch('#href="'.preg_quote($ativo, '#').'" data-link data-no-active\s+aria-current="page"#');
+    }
+});
+
+it('páginas fiscais têm uma única faixa de abas do assunto aberto', function () {
+    foreach ([['notas', 'listagem'], ['importacao', 'efd'], ['clearance', 'dashboard'], ['inteligencia', 'dashboard']] as [$assunto, $aba]) {
+        $html = \Illuminate\Support\Facades\Blade::render('<x-abas-produto familia="fiscal" :atual="$assunto" :secundaria="$aba" />', compact('assunto', 'aba'));
+        expect(substr_count($html, '<nav '))->toBe(1)
+            ->and($html)->toContain('data-abas-produto="'.$assunto.'"')->toContain('aria-current="page"');
     }
 });
