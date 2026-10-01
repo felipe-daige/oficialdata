@@ -264,8 +264,9 @@ it('deriva os valores da matriz das capabilities do plano', function () {
         ->and($colunas['escritorio']['valores']['oabs'])->toBe('Ilimitado · 10 OABs')
         ->and($colunas['escritorio']['valores']['calculos'])->toBe('Ilimitados');
 
-    // Retenção nula é ILIMITADA, não ausente — o `??` errado aqui viraria "0 meses" na tela.
-    expect($colunas['profissional']['valores']['retencao'])->toBe('Ilimitada')
+    // Retenção nula é SEM PRAZO, não ausente — o `??` errado aqui viraria "0 meses" na tela.
+    // "Ilimitada" saiu por causa do CDC art. 37: "ilimitado" só junto de OAB nesta vitrine.
+    expect($colunas['profissional']['valores']['retencao'])->toBe('Sem prazo')
         ->and($colunas['profissional']['valores']['frequencia'])->toBe('Diária')
         ->and($colunas['profissional']['valores']['bi'])->toBe('Completo');
 

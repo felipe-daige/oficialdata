@@ -47,8 +47,8 @@
         @endphp
         @if($donoTrial->hasActiveTrial())
             <div class="rounded border border-gray-300 bg-white p-4">
-                <h2 class="text-base font-semibold text-gray-900">Trial Corporativo até {{ $donoTrial->trial_expires_at->format('d/m/Y H:i') }}</h2>
-                <p class="mt-1 text-sm text-gray-600">Durante o teste você usa os recursos dos planos pagos, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo para experimentar. O saldo mensal da assinatura não faz parte do trial. Ao vencer, vale sua assinatura contratada ou o plano Gratuito.</p>
+                <h2 class="text-base font-semibold text-gray-900">Período de teste até {{ $donoTrial->trial_expires_at->format('d/m/Y H:i') }}</h2>
+                <p class="mt-1 text-sm text-gray-600">Durante o teste você usa os recursos dos planos pagos, sem as cotas mensais, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo para experimentar. O saldo mensal da assinatura não faz parte do trial. Ao vencer, vale sua assinatura contratada ou o plano Gratuito.</p>
             </div>
         @endif
 

@@ -178,7 +178,7 @@
         [
             'cat' => 'precos',
             'q' => 'Como funciona a cobrança: assinatura ou pré-pago?',
-            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e cota mensal de certidões, consultas e processos de terceiros). O saldo pré-pago em reais paga o que é consumo real: cada consulta e cada documento validado tem preço fixo, debitado do saldo. Você vê o preço antes de executar, e saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
+            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e cota mensal de certidões, consultas e processos de terceiros). O saldo pré-pago em reais paga o que é consumo real: acima da cota do plano, cada consulta e cada documento validado é cobrado pelo preço mostrado antes de você clicar, debitado do saldo. Saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
             'link' => ['label' => 'Comparar planos e preços', 'url' => route('precos')],
         ],
         [

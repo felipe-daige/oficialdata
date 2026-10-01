@@ -189,8 +189,9 @@ class MatrizPlanos
                             : ($armazenamentoMb >= 1024
                                 ? number_format($armazenamentoMb / 1024, 0, ',', '.').' GB'
                                 : number_format($armazenamentoMb, 0, ',', '.').' MB')),
+                    // "Sem prazo", não "Ilimitada" — CDC art. 37: "ilimitado" só junto de OAB.
                     'retencao' => ($caps['retencao_meses'] ?? null) === null
-                        ? 'Ilimitada'
+                        ? 'Sem prazo'
                         : $caps['retencao_meses'].' meses',
                     'agenda_ics' => (bool) ($caps['agenda_ics'] ?? false),
                     // 9999 é "sem teto" (mesmo sentinel do card público, que já mostra "Usuários
