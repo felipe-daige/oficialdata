@@ -538,7 +538,9 @@ class CatalogoFontesAvulsas
                     // catálogo, e um rótulo "consome 1" em cada card seria ruído que ensina o
                     // usuário a ignorar justamente o aviso que importa.
                     'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave),
-                    'peso_label' => $peso > 1 ? "Consome {$peso} consultas da franquia" : null,
+                    // Fonte fora das duas cotas (repasse, sensível) não consome franquia nenhuma.
+                    'peso_label' => $peso > 1 && \App\Support\Consultas\EixoFranquia::de($chave) !== null
+                        ? "Consome {$peso} consultas da franquia" : null,
                     // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do
                     // tier (ex. R$0,40/R$1,00 = 60% no Corporativo, contra 25% de `desconto_pct`) —
@@ -792,9 +794,14 @@ class CatalogoFontesAvulsas
         // Custo + margem do plano (`margem_avulsa`). Canal API e fonte inclusa no plano seguem
         // pelo `precoBaseDe()`: o preço único do canal vence o tier, e inclusão é R$ 0. Custo
         // desconhecido também cai lá — nunca vira margem sobre zero.
+        //
+        // 🔴 Fonte que a TABELA dá de graça a todo mundo (`cadastro`, `ccc_ie`, `analise_fiscal`:
+        // `advocacia.precos.<chave> = 0`) também fica fora: a margem fixa a transformaria na única
+        // fonte grátis do catálogo que só quem ASSINA paga.
         if ($regra['modo'] === 'custo_mais'
             && ($alvo['canal'] ?? null) !== \App\Support\Consultas\MargemOnrResolver::CANAL_API
-            && ! $this->inclusaNoPlano($chave, $userId)) {
+            && ! $this->inclusaNoPlano($chave, $userId)
+            && ! $this->gratuitaNaTabela($chave)) {
             $custo = \App\Support\Consultas\CustoFonte::de($chave);
             if ($custo !== null) {
                 $m = $regra['margem'];
@@ -802,14 +809,31 @@ class CatalogoFontesAvulsas
 
                 // O piso de fonte sensível continua valendo na margem fixa (decisão de 2026-09-10);
                 // no plano percentual (Comercial) a fonte sai a custo + %, como o antigo "ao custo".
-                // Nunca abaixo do custo (custo pode ter mais de 2 casas).
+                // Nunca abaixo do custo (custo pode ter mais de 2 casas), e nunca abaixo de R$ 0,10:
+                // robô nosso custa 0, e 0 × 1,05 venderia de graça a célula que a cota já não cobre.
                 return $m['tipo'] === 'pct'
-                    ? round(max($valor, $custo), 2)
+                    ? round(max($valor, $custo, self::PISO_MARGEM_PCT), 2)
                     : \App\Support\Consultas\AcordoComercial::piso($chave, $valor, $userId);
             }
         }
 
         return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId), $userId);
+    }
+
+    /** Piso do preço acima da cota no plano de margem PERCENTUAL (escada 2026-10). */
+    private const PISO_MARGEM_PCT = 0.10;
+
+    /**
+     * A tabela (override do admin em `fonte_precos`, senão `advocacia.precos`) vende esta fonte a
+     * R$ 0 para qualquer um? É o sinal de "grátis para todos" — custo 0 sozinho não basta, porque
+     * todo robô nosso custa 0 e continua sendo vendido.
+     */
+    private function gratuitaNaTabela(string $chave): bool
+    {
+        $row = $this->precosDb()->get($chave);
+        $tabela = $row !== null ? $row->preco : config("advocacia.precos.{$chave}");
+
+        return $tabela !== null && (float) $tabela <= 0.0;
     }
 
     private function precoBaseDe(string $chave, array $alvo = [], ?int $userId = null): float

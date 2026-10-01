@@ -135,3 +135,28 @@ test('margem percentual nunca vende abaixo do custo com custo de 4 casas', funct
 
     expect($preco)->toBe(0.26)->toBeGreaterThanOrEqual(0.2449);
 });
+
+test('🔴 fonte de tabela R$ 0 para todo mundo (cadastro) não ganha a margem', function () {
+    // `cadastro` vem da minhareceita (provedor que não cobra): custo 0 e tabela 0. A margem fixa
+    // de R$ 0,30 viraria a única fonte grátis do catálogo em fonte paga só para quem assina.
+    config()->set('advocacia.precos.cadastro', 0.0);
+    $user = planoComMargemAvulsa(['tipo' => 'fixo', 'valor' => 0.30]);
+
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('cadastro', [], $user->id))->toBe(0.0);
+});
+
+test('🔴 fonte de tabela R$ 0 para todo mundo não ganha o piso da margem percentual', function () {
+    config()->set('advocacia.precos.cadastro', 0.0);
+    $user = planoComMargemAvulsa(['tipo' => 'pct', 'valor' => 5]);
+
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('cadastro', [], $user->id))->toBe(0.0);
+});
+
+test('margem percentual tem piso de R$ 0,10 acima da cota', function () {
+    // Robô nosso (custo 0) com tabela paga: 0 × 1,05 = 0 venderia de graça fora da cota.
+    config()->set('advocacia.custo_provedor.sintegra', 0.0);
+    config()->set('advocacia.precos.sintegra', 1.00);
+    $user = planoComMargemAvulsa(['tipo' => 'pct', 'valor' => 5]);
+
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('sintegra', [], $user->id))->toBe(0.10);
+});
