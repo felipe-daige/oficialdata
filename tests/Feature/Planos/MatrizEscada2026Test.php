@@ -45,3 +45,10 @@ test('PDF executivo com marca d\'água segue TIERS_COM_MARCA_DAGUA, não is_free
         ->and($cols['essencial']['valores']['pdf_executivo'])->toBe('Com marca d’água')
         ->and($cols['profissional']['valores']['pdf_executivo'])->toBe('Sem marca d’água');
 });
+
+test('Comercial (assentos_inclusos=9999) mostra "Ilimitados" e sem preço de acesso extra — não contradiz o card público "Usuários ilimitados"', function () {
+    $col = MatrizPlanos::colunas(SubscriptionPlan::allActive())['corporativo']['valores'];
+
+    expect($col['assentos'])->toBe('Ilimitados')
+        ->and($col['assento_extra'])->toBeFalse();
+});

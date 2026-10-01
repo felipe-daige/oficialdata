@@ -193,12 +193,18 @@ class MatrizPlanos
                         ? 'Ilimitada'
                         : $caps['retencao_meses'].' meses',
                     'agenda_ics' => (bool) ($caps['agenda_ics'] ?? false),
+                    // 9999 é "sem teto" (mesmo sentinel do card público, que já mostra "Usuários
+                    // ilimitados" para este tier) — "Sob medida" e um preço de acesso extra juntos
+                    // contradiziam o card: não dá pra cobrar por assento além de um limite que não
+                    // existe.
                     'assentos' => $plano->assentos_inclusos >= 9999
-                        ? 'Sob medida'
+                        ? 'Ilimitados'
                         : $plano->assentos_inclusos,
-                    'assento_extra' => $precoAssentoExtra > 0
-                        ? 'R$ '.number_format($precoAssentoExtra / 100, 0, ',', '.').'/mês'
-                        : false,
+                    'assento_extra' => $plano->assentos_inclusos >= 9999
+                        ? false
+                        : ($precoAssentoExtra > 0
+                            ? 'R$ '.number_format($precoAssentoExtra / 100, 0, ',', '.').'/mês'
+                            : false),
                 ],
             ];
         }
