@@ -177,31 +177,26 @@ test('o medidor de consultas lê o ledger da franquia, não o de custo', functio
         ->and($f['certidoes']['limite'])->toBe(5);
 });
 
-test('certidão não mostra rótulo de peso no card', function () {
-    // 🔴 Fix round 1 (2026-09-30): `certidao_stj` NÃO discrimina — seu caminho direto está
-    // liberado e ela não tem entrada em `custo_provedor_ciclo`, então `CustoFonte::de()` já
-    // devolve R$ 0,00 e `PesoConsulta::de('certidao_stj')` já era 1 ANTES desta task. O card
-    // ficaria sem rótulo de peso com o código VELHO (`PesoConsulta::de($chave)` direto) do mesmo
-    // jeito — o teste passava, mas não testava a mudança de Task 6 (ler `EixoFranquia::unidades()`
-    // em vez do custo cru).
-    //
-    // `certidao_tjsc` tem entrada em `custo_provedor_ciclo` (R$ 0,66 de ciclo — pedido + 2
-    // conferências), então o atalho de caminho direto NÃO se aplica a ela (ver docblock de
-    // `CustoFonte::de()`, "Ronda de fix 1"): o custo cru fica em R$ 0,66 mesmo com a direta no ar,
-    // e `PesoConsulta::de()` = ceil(0,66/0,10) = 7 — um peso real que o código ANTIGO teria
-    // anunciado ("Consome 7 consultas da franquia"). O guard abaixo prova isso antes de afirmar
-    // que o card está mudo: se ele falhar, a fonte escolhida parou de discriminar (como aconteceu
-    // com `certidao_stj`) e o teste da linha seguinte voltaria a passar por acidente.
+test('certidão de robô não mostra rótulo de peso; certidão cara pesa como consulta (F5)', function () {
+    // Decisão F5 (2026-09-30): o eixo de certidões (1 por célula) é só da certidão BARATA (custo
+    // conhecido ≤ R$ 0,05). `certidao_tjsc` tem ciclo de R$ 0,66 (pedido + 2 conferências) e por
+    // isso pesa como consulta — 7 — e o card avisa ANTES do clique. Certidão de robô (custo 0)
+    // segue 1 e muda.
     config()->set('consultas.fonte_etapa.certidao_tjsc', 'certidoes_judiciais');
     config()->set('advocacia.custo_provedor_ciclo.certidao_tjsc', 0.66);
+    config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+    config()->set('advocacia.custo_provedor.certidao_stj', 0.0);
     $user = usuarioNoPlano('essencial');
 
-    expect(PesoConsulta::de('certidao_tjsc'))->toBeGreaterThan(1);
+    $fontes = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', $user->id))
+        ->flatMap(fn ($g) => $g['fontes'] ?? []);
+    $cara = $fontes->firstWhere('chave', 'certidao_tjsc');
+    $robo = $fontes->firstWhere('chave', 'certidao_stj');
 
-    $grupos = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', $user->id);
-    $card = collect($grupos)->flatMap(fn ($g) => $g['fontes'] ?? [])->firstWhere('chave', 'certidao_tjsc');
-
-    expect($card)->not->toBeNull('certidao_tjsc não apareceu no catálogo PJ')
-        ->and($card['peso'])->toBe(1) // eixo `certidoes` pesa 1 SEMPRE, mesmo com custo real de 7
-        ->and($card['peso_label'] ?? null)->toBeNull();
+    expect($cara)->not->toBeNull('certidao_tjsc não apareceu no catálogo PJ')
+        ->and($cara['peso'])->toBe(7)
+        ->and($cara['peso_label'])->toBe('Consome 7 consultas da franquia')
+        ->and($robo)->not->toBeNull('certidao_stj não apareceu no catálogo PJ')
+        ->and($robo['peso'])->toBe(1)
+        ->and($robo['peso_label'] ?? null)->toBeNull();
 });

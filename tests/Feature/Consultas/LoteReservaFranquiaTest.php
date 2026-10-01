@@ -20,6 +20,8 @@ beforeEach(function () {
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
     config()->set('advocacia.fontes_publicas_liberadas', []);
     config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
+    // Certidão de robô: é a que mora no eixo de certidões (decisão F5, 2026-09-30).
+    config()->set('advocacia.custo_provedor.certidao_stj', 0.0);
 });
 
 test('lote dentro da cota não debita e grava a reserva', function () {
@@ -115,7 +117,8 @@ test('CPF já pago na pré-consulta não disputa a cota e o abatimento guarda o 
         'tab_id' => 't6', 'finalidade_sensivel' => 'Diligência patrimonial para exercício regular de direitos',
     ]);
 
-    expect(\App\Support\Consultas\EixoFranquia::de('investigativa_cpf'))->toBe('consultas')
+    // Fonte sensível fica fora das duas cotas (F6); o recorte de célula >0 também a pouparia.
+    expect(\App\Support\Consultas\EixoFranquia::de('investigativa_cpf'))->toBeNull()
         ->and(FranquiaConsumoRegistro::where('fonte_chave', 'investigativa_cpf')->count())->toBe(0)
         ->and($r['custo_total'])->toBe(0.0)
         ->and($r['precos_por_alvo']['participante:'.$participante->id]['abatimento_preconsulta_reais'])->toBe(1.0);
