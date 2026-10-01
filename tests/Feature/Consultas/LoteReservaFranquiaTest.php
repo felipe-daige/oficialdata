@@ -133,6 +133,36 @@ test('fonte de preço zero não consome cota', function () {
         ->toBe(['certidao_stj']);
 });
 
+test('🔴 canal API não consome a cota: cobra a célula inteira e não reserva (F7)', function () {
+    $user = contaComCotasLoteReserva(consultas: 0, certidoes: 10);
+    $precoFora = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)
+        ->precoDe('certidao_stj', ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API], $user->id);
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar(
+        $user,
+        matrizLoteReserva($user, ['certidao_stj'], alvos: 1, canal: \App\Support\Consultas\MargemOnrResolver::CANAL_API),
+        ['tab_id' => 't8', 'modo' => 'api'],
+    );
+
+    expect($precoFora)->toBeGreaterThan(0.0)
+        ->and($r['custo_total'])->toBe(round($precoFora, 2))
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
+});
+
+test('aplicarFranquia: alvo fora da cota é poupado, os demais seguem cobertos', function () {
+    $user = contaComCotasLoteReserva(consultas: 0, certidoes: 10);
+    $precos = [
+        'participante:1' => ['precos' => ['certidao_stj' => 0.8], 'total' => 0.8],
+        'participante:2' => ['precos' => ['certidao_stj' => 0.8], 'total' => 0.8],
+    ];
+
+    $r = app(ExecutarLoteAvulsoService::class)->aplicarFranquia($user, $precos, ['participante:1']);
+
+    expect($r['precos_por_alvo']['participante:1']['total'])->toBe(0.8)
+        ->and($r['precos_por_alvo']['participante:2']['total'])->toBe(0.0)
+        ->and($r['cobertas'])->toBe([['alvo' => 'participante:2', 'fonte' => 'certidao_stj']]);
+});
+
 /** Mesma montagem de `contaComCotasFranquiaCota` (helper Pest é global), com R$ 100 em caixa. */
 function contaComCotasLoteReserva(int $consultas, int $certidoes): User
 {
@@ -159,7 +189,7 @@ function saldoDeLoteReserva(User $user): float
 }
 
 /** @param list<string> $fontes */
-function matrizLoteReserva(User $user, array $fontes, int $alvos): Matriz
+function matrizLoteReserva(User $user, array $fontes, int $alvos, ?string $canal = null): Matriz
 {
     $lista = [];
     for ($i = 0; $i < $alvos; $i++) {
@@ -173,7 +203,7 @@ function matrizLoteReserva(User $user, array $fontes, int $alvos): Matriz
         $lista[] = [
             'tipo' => 'participante', 'id' => $participante->id, 'tipo_pessoa' => 'PJ',
             'documento' => $cnpj, 'cnpj' => $cnpj, 'razao_social' => 'ALVO '.$i,
-        ];
+        ] + ($canal !== null ? ['canal' => $canal] : []);
     }
 
     return app(AplicabilidadeMatriz::class)->montar($fontes, $lista, Modo::EXECUCAO);

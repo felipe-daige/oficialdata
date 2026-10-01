@@ -87,22 +87,17 @@ class ExecutarLoteAvulsoService
             );
         }
 
-        // Cota do plano (escada 2026-10): só célula que CUSTA disputa a cota — fonte grátis
-        // (`cadastro`) e CPF já pago na pré-consulta sairiam a R$ 0 de todo jeito, e cobri-las
-        // queimaria franquia sem poupar nada ao cliente. Ordem = alvos × fontes, determinística.
-        $celulas = [];
-        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
-            foreach ($precoAlvo['precos'] as $fonte => $valor) {
-                if ((float) $valor > 0) {
-                    $celulas[] = ['alvo' => (string) $chaveAlvo, 'fonte' => (string) $fonte];
-                }
+        // Cota do plano (escada 2026-10). Canal API fica FORA (decisão F7): a API vende pelo
+        // preço único do canal, e a cota é benefício da tela.
+        $semCota = [];
+        foreach ($alvos as $alvo) {
+            if (($opcoes['modo'] ?? null) === 'api'
+                || ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API) {
+                $semCota[] = Matriz::chaveDe($alvo);
             }
         }
-        $cobertas = $this->franquia->alocar($user, $celulas);
-
-        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
-            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($precoAlvo, (string) $chaveAlvo, $cobertas);
-        }
+        ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas] =
+            $this->aplicarFranquia($user, $precosPorAlvo, $semCota);
 
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
@@ -174,11 +169,7 @@ class ExecutarLoteAvulsoService
             // Grava a cota das células que saíram a R$ 0. `reservar()` reconfere sob trava e pode
             // gravar MENOS do que `alocar()` prometeu (outro lote levou a última unidade): aceito, a
             // célula já foi precificada a R$ 0 — não há segunda passada de preço.
-            $this->franquia->reservar(
-                $user,
-                $lote->id,
-                array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)),
-            );
+            $this->franquia->reservar($user, $lote->id, $celulasCobertas);
 
             // A ficha comprada no modal passa a pertencer a ESTE lote antes do dispatch. Falhar
             // aqui aborta e estorna o débito novo; nunca seguimos cobrando a fonte outra vez.
@@ -415,6 +406,45 @@ class ExecutarLoteAvulsoService
         }
 
         return $validas;
+    }
+
+    /**
+     * A cota do plano sobre preços já calculados por alvo — UM lugar, usado pelo débito (aqui) e
+     * pelo orçamento da tela (`ConsultaController::calcularCustoFontes`), para o número mostrado
+     * ser o número debitado. Só LÊ a cota (`alocar`); quem grava é o `reservar` do débito.
+     *
+     * Só célula que CUSTA disputa a cota — fonte grátis (`cadastro`) e CPF já pago na pré-consulta
+     * sairiam a R$ 0 de todo jeito, e cobri-las queimaria franquia sem poupar nada ao cliente.
+     * Ordem = alvos × fontes, determinística.
+     *
+     * @param  array<string, array<string, mixed>>  $precosPorAlvo  chave do alvo => `precificar()`
+     * @param  list<string>  $semCota  chaves de alvo que não disputam a cota (canal API, F7)
+     * @return array{precos_por_alvo: array<string, array<string, mixed>>, cobertas: list<array{alvo: string, fonte: string}>}
+     */
+    public function aplicarFranquia(User $user, array $precosPorAlvo, array $semCota = []): array
+    {
+        $celulas = [];
+        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
+            if (in_array((string) $chaveAlvo, $semCota, true)) {
+                continue;
+            }
+            foreach ($precoAlvo['precos'] as $fonte => $valor) {
+                if ((float) $valor > 0) {
+                    $celulas[] = ['alvo' => (string) $chaveAlvo, 'fonte' => (string) $fonte];
+                }
+            }
+        }
+
+        $cobertas = $celulas === [] ? [] : $this->franquia->alocar($user, $celulas);
+
+        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
+            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($precoAlvo, (string) $chaveAlvo, $cobertas);
+        }
+
+        return [
+            'precos_por_alvo' => $precosPorAlvo,
+            'cobertas' => array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)),
+        ];
     }
 
     /**
