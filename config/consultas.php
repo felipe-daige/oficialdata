@@ -1478,6 +1478,14 @@ return [
         // `spu_dados_imoveis` (`SpuCadastroProvider`). Público, sem login e sem captcha; a URL do
         // portal novo (`patrimoniodetodos`, serviço 38) é só um link para cá. Ver
         // docs/plataforma/rpa/spu-dados-imoveis.md.
+        'cadin_sp' => [
+            'base_url' => env('CADIN_SP_BASE_URL', 'https://www3.prefeitura.sp.gov.br/cadin/'),
+            'timeout' => (int) env('CADIN_SP_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('CADIN_SP_TENTATIVAS_CAPTCHA', 3),
+            // O que UM desafio custa do nosso caixa no 2Captcha, em R$. Vai para `provedor_custos`
+            // multiplicado pelas tentativas — nunca o preço de venda da fonte.
+            'custo_captcha' => (float) env('CADIN_SP_CUSTO_CAPTCHA', 0.01),
+        ],
         'siare_mg' => [
             'base_url' => env('SIARE_MG_PROTESTO_URL', 'https://www2.fazenda.mg.gov.br/sol/ctrl/SOL/DIVATIV/CONSULTA_001'),
             'timeout' => (int) env('SIARE_MG_TIMEOUT', 30),
@@ -1916,6 +1924,13 @@ return [
     // a origem fora do ar vira `retry` sem cobrar. A revenda volta sem deploy com
     // CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER=infosimples. Ver docs/plataforma/rpa/siare-mg-protesto.md.
     'sefaz_mg_protesto_provider' => env('CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER', 'siare_mg'),
+
+    // Troca da fonte `pref_sp_cadin`: `cadin_sp` (default desde 2026-10-01, a consulta pública do
+    // CADIN Municipal, R$ 0 de provedor + ~R$ 0,01 de OCR por captcha) ou `infosimples` (a revenda).
+    // Medido ao vivo antes de ligar: 9 de 9 captchas aceitos de primeira, positivos e negativos. Sem
+    // fallback pago: captcha não resolvido ou origem fora do ar vira `retry` sem cobrar. A revenda
+    // volta sem deploy com CONSULTAS_PREF_SP_CADIN_PROVIDER=infosimples. Ver docs/plataforma/rpa/cadin-sp.md.
+    'pref_sp_cadin_provider' => env('CONSULTAS_PREF_SP_CADIN_PROVIDER', 'cadin_sp'),
 
     // Troca da fonte `inpi_marcas_titular`: `infosimples` (default, a revenda) ou `inpi_pepi` (a
     // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.

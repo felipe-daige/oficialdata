@@ -17,8 +17,22 @@ class PrefSpCadinFonte extends FonteListaInfoSimples
         return 'pref/sp/sao-paulo/cadin';
     }
 
+    /**
+     * `infosimples` (a revenda) ou `cadin_sp` (a consulta pública da Prefeitura, R$ 0 + OCR), trocado
+     * por `consultas.pref_sp_cadin_provider`. As duas entregam o mesmo envelope.
+     */
+    public function provider(): string
+    {
+        return (string) config('consultas.pref_sp_cadin_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'cadin_sp') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 

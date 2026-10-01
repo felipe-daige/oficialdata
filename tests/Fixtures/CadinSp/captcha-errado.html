@@ -1,0 +1,318 @@
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+  <!-- FORCAR EXPIRACAO DE CONTEUDO PARA QUE SEMPRE FACA DOWNLOAD DE JS, CSS, etc... -->
+  <meta http-equiv="cache-control" content="max-age=0" />
+  <meta http-equiv="cache-control" content="no-cache" />
+  <meta http-equiv="expires" content="0" />
+  <meta http-equiv="expires" content="Tue, 01 Jan 1980 1:00:00 GMT" />
+  <meta http-equiv="pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="-1" />
+	<title>Informa&ccedil;&otilde;es de Momento e Identifica&ccedil;&atilde;o de Servi&ccedil;os do Portal</title>
+	<script type="text/javascript" language="JavaScript" src="Script/configuration.js"></script>
+	<script type="text/javascript" language="JavaScript" src="Script/structure.js"></script>
+	<script type="text/javascript" language="JavaScript" src="./js/jquery-1.11.0.min.js"></script>
+	<script type="text/javascript" language="JavaScript" src="./js/jquery-ui-1.10.4.custom.min.js"></script>
+	<link href="jquery-ui-1.10.4.custom.min.css" type="text/css" rel="stylesheet" />
+	<link href="estilo.css" type="text/css" rel="stylesheet" />
+	
+<script language="JavaScript" type="text/javascript">			
+    var ParamNomeMunicipal = 'Secretaria Municipal';
+    var ParamNomeSecretaria = 'da Fazenda';
+    var stringNomeSecretaria = ParamNomeMunicipal + ' ' + ParamNomeSecretaria;  
+    
+    PortalConfiguration.setTitle(ParamNomeMunicipal + '<em> ' + ParamNomeSecretaria + '</em>');
+    PortalConfiguration.setTrackBack('<a href="http://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/">' + stringNomeSecretaria + '</a>');
+    PortalConfiguration.setMenu('claro');
+    PortalConfiguration.setColor('default');	
+</script>    
+
+</head>
+
+  <body id="Body1" onload="Esconde();">
+<!-- inicio HEADER -->
+<script type="text/javascript" language="JavaScript">
+<!-- //
+PortalStructure.printHeader(); // Insere o Header na pÃ¡gina
+// -->
+</script>
+<!-- FIM  HEADER -->
+</body>
+
+<div id="container">
+	<form name="Form1" method="post" action="./Pesq_Deb.aspx" language="javascript" onsubmit="javascript:return WebForm_OnSubmit();" id="Form1" style="BACKGROUND: url(imagens/fundo_pmsp.gif) no-repeat">
+<input type="hidden" name="PageProdamSPOnChange" id="PageProdamSPOnChange" value="" />
+<input type="hidden" name="PageProdamSPPosicao" id="PageProdamSPPosicao" value="" />
+<input type="hidden" name="PageProdamSPFocado" id="PageProdamSPFocado" value="" />
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEPDwUKLTgzNjI4NTA4NA9kFgZmDxYCHgZvbmxvYWQFCkVzY29uZGUoKTtkAgEPZBYUAgEPDxYCHgRUZXh0BRIwNS4zODguODczLzAwMDEtMzdkZAIDDw8WBh4EZ3VpZAUkOTE4MDU5YzYtNGJiZC00OGU4LWE2MmUtNDY4OTU2NDNmZDE3HhZXZWJDYXB0Y2hhX09icmlnYXRvcmlvaB4ZV2ViQ2FwdGNoYV9WYWxpZGFjYW9UZXh0b2ZkZAIJDxYCHgdWaXNpYmxlZ2QCCw8PFgQeJFdlYkJvdGFvQ29uZmlybWFjYW9fVmFsaWRhRm9ybXVsYXJpb2gfBWdkZAIPDw8WAh8BZWRkAhMPDxYCHwFlZGQCFQ88KwALAQAPFgoeC18hSXRlbUNvdW50Av////8PHghEYXRhS2V5cxYAHglQYWdlQ291bnRmHhVfIURhdGFTb3VyY2VJdGVtQ291bnQC/////w8eEEN1cnJlbnRQYWdlSW5kZXhmZGQCFw8PFgIfAWVkZAIZDw8WAh8FaGRkAhsPPCsACwEADxYKHwgWAB8HAv////8PHwoC/////w8fCWYfC2ZkZAICD2QWAgIBDw8WAh8FaGRkGAEFHl9fQ29udHJvbHNSZXF1aXJlUG9zdEJhY2tLZXlfXxYBBQNpbWfWvBWkls57hyE4/885G3jvXEjIvQ==" />
+
+<script type="text/javascript">
+<!--
+var theForm = document.forms['Form1'];
+if (!theForm) {
+    theForm = document.Form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+// -->
+</script>
+
+
+<script type="text/javascript">function ValidaForm1(SairFoco) {
+  MsgErroTela = '';
+  CtrlProblema = '';
+ try {if (!ValidaTexto(GetCtrl('txt_CNPJ'),SairFoco,GetProp('txt_CNPJ','Obrigatorio'),GetProp('txt_CNPJ','ExprRegularValidacao')) && CtrlProblema == '') CtrlProblema = 'txt_CNPJ'} catch (e){};
+ try {if (!ValidaCaptcha(GetCtrl('txtimg'),SairFoco,GetProp('txtimg','Obrigatorio')) && CtrlProblema == '') CtrlProblema = 'txtimg'} catch (e){};
+ try {if (CtrlProblema != '') GetCtrl(CtrlProblema).focus()} catch (e){};
+  
+  // Verificações extras
+  if ((MsgErroTela == '') && !(FlagPrimeiraVez)) {
+    try { FlagForm1ValidoComplem = ValidaForm1Complem(SairFoco); } catch (e){};
+  } else {
+    if (FlagPrimeiraVez == true) {MsgErroTela = ''};
+    FlagPrimeiraVez = false; 
+  } 
+} 
+</script> 
+<script type="text/javascript">
+  var MsgErroTela = '';
+  var FlagForm1ValidoComplem = true;
+  var FlagPrimeiraVez = false;
+</script> 
+<script type="text/javascript">
+function OnChangeAtribuiBKP(Controle) {
+  try { document.getElementById('PageProdamSPOnChange').value = Controle.value; } catch(e) {};
+}
+</script>
+<script type="text/javascript">
+function OnChangeVerifica(Controle) {
+  try {
+    if (document.getElementById('PageProdamSPOnChange').value != Controle.value) {
+       if (isMSIExplorer()) 
+          Controle.fireEvent('onchange')
+       else 
+          eval(Controle.getAttribute('onchange'));
+    }
+  } catch(e) {};
+}
+</script>
+<script type="text/javascript" src="/aspnet_client/webTexto/1_0_0_0/WebTexto.js"> </script>
+<script type="text/javascript" src="/aspnet_client/generico/1_0_0_0/Generico.js"> </script>
+<script type="text/javascript" src="/aspnet_client/generico/1_0_0_0/ValidaTexto.js"> </script>
+<script type="text/javascript" src="/aspnet_client/generico/1_0_0_0/ValidaCaptcha.js"> </script>
+
+<script type="text/javascript">
+<!--
+function WebForm_OnSubmit() {
+return VerificaSeForm1Valido();
+return true;
+}
+// -->
+</script>
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="C0D9C75E" />
+<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="/wEdAAlAd360/bsn7jH4Or3DDXeqJXp4SFTcAMhx/GBcIZzI92OmKUefE6RdOOyaoAPgbL70lcFKcONAojDMXHM7dRZ0M/IASeewDFzoz2Um6u8TujXhVTTCRZLsePbDtnDf3FhpywwMj1NU9y40byH25Aqvth3Wq2A03YhNb2N/RBCix5iamPoSqTD9lY6c0951AuaDvL8fgSCWfKeuhl/e8JLhNwm1oQ==" />
+		<center style="Z-INDEX: 0">
+			<table cellSpacing="0" width="100%">
+				<tr>
+					<td class="appHeader" height="21" width="760" colSpan="2" align="center"><br>
+						<P>CADIN Municipal - Consulta Inscritos</P>
+					</td>
+				</tr>
+				<tr>
+					<td class="appHeader" height="21" width="760" colSpan="2" align="center">&nbsp;</td>
+				</tr>
+				<tr>
+				<tr>
+					<td class="appLabel9" width="380" align="left"><br>
+						<b>Informe o CPF ou CNPJ:</b></td>
+					<!--  <td align="right" width="380" class="appLabel2">
+						<a title="Retornar ao Menu" href="Default.aspx">&lt;&lt;Voltar</a>
+					</td> -->
+				</tr>
+				<tr>
+					<td class="appHeader" height="21" width="760" colSpan="2" align="center">&nbsp;</td>
+				</tr>
+				<tr>
+					<td colSpan="2">
+						<table class="tabela-dados" width="760">
+							<tr id="tr_CNPJ">
+								<td class="appLabel2" width="140" align="left"><span id="td_cnpj">CPF/CNPJ:</span></td>
+								<td width="150" align="left"><input name="txt_CNPJ" type="text" value="05.388.873/0001-37" maxlength="14" id="txt_CNPJ" OnPaste="javascript: return false;" OnDragEnter="javascript: return false;" CorBackGroundInicial="White" CorBackGroundErro="#FFFFE7" DescricaoCampo="CNPJ ou CPF" QtdeMinimaCaracteres="0" OnKeyDown="javascript: VerificaRetrocessoWebTexto(this,event);" OnKeyPress="javascript: return FormatacaoWebTexto(this,event,true,true,false,false,&#39;&#39;,false,2);" OnContextMenu="javascript: return false;" OnFocus="javascript: OnChangeAtribuiBKP(this); " OnBlur="javascript: ValidaTexto(this,true,GetProp(&#39;txt_CNPJ&#39;,&#39;Obrigatorio&#39;),GetProp(&#39;txt_CNPJ&#39;,&#39;ExprRegularValidacao&#39;));  OnChangeVerifica(this);" EspacoDuplo="true" Obrigatorio="false" ExprRegularValidacao="" style="text-align:left;" /></td>
+								<td class="appLabel9" width="250" align="left"><span id="font_CNPJ"></span></td>
+								<td class="appLabel6 tabela" width="220" align="center">
+                                    <span id="img" style="display:inline-block;height:3px;width:197px;"><div  style='height:3px;width:197px;'><div style='text-align:center;margin:5px;'><img src="CaptchaImage.aspx?guid=918059c6-4bbd-48e8-a62e-46895643fd17" border='0' alt='Informe os caracteres da Imagem'></div><div style='text-align:center;margin:5px;'>Digite os caracteres que aparecem na figura (letras em maiúsculo)<br><input id=txtimg name=txtimg type=text size=4 maxlength=4 DescricaoCampo='Informe os caracteres da Imagem' OnKeyPress='javascript: if (window.event.keyCode == 13) {GetCtrl("cmd_Pesq").focus(); }' CorBackGroundInicial="White" CorBackGroundErro="#FFFFE7" Obrigatorio="false" DescricaoCampo="Informe os caracteres da Imagem" value=''></div></div></span></td>
+							</tr>
+
+							<tr>
+								<td width="760" colSpan="4" align="center">
+									<br /><br /><br /><br /><br />
+									<input OnClick="javascript: ValidaForm1(true); if (MsgErroTela == &#39;&#39; &amp;&amp; FlagForm1ValidoComplem) {return Valida()}" type="submit" name="cmd_Pesq" value="Pesquisar" id="cmd_Pesq" class="appBotao" />&nbsp;
+									<input onclick="javascript:Volta(); __doPostBack('cmd_voltar','')" name="cmd_voltar" type="button" id="cmd_voltar" class="appBotao" value="Voltar" />&nbsp; 
+                                    <input name="cmd_Limpar_Cons" type="button" id="cmd_Limpar_Cons" class="appBotao" onclick="Limpar_Cons();" value="Limpar" />&nbsp;
+									<input OnClick="javascript: MsgErroTela = &#39;&#39;; " type="submit" name="cmd_Limpar" value="Nova Consulta" id="cmd_Limpar" class="appBotao" />
+                                    <br /><br />
+									
+									<span id="lbl_NaoAchou" class="appLabel9" style="Z-INDEX: 0"></span><br>
+									<a id="link_confirmacao_comprovante" href="Pesq_Comprovante.aspx">confirmar autenticidade de comprovante emitido</a>&nbsp;
+								</td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+			<span id="lbl_Qtd" class="appLabel2a"></span>
+            
+			<table width="100%">
+				<tr>
+					<td align="left"><span id="lbl_Result" class="appLabel2a"></span></td>
+					<td align="right">
+						
+					</td>
+				</tr>
+			</table>
+			<br>
+			<br>
+			<div id="pnlAviso">
+	
+				<TABLE style="BORDER-BOTTOM: #808080 1pt solid; BORDER-LEFT: #808080 1pt solid; BORDER-TOP: #808080 1pt solid; BORDER-RIGHT: #808080 1pt solid; background-color:#ffffff;"
+					id="tabela-orientacoes" cellSpacing="1" cellPadding="1" width="760" align="center">
+					<TR>
+						<TD class="CABECALHO_GRID_CADASTRO" align="center"><STRONG>ORIENTAÇÕES GERAIS:</STRONG></TD>
+					</TR>
+					<TR>
+						<TD><FONT style="Z-INDEX: 0" size="1" face="Verdana">
+								<P class="appLabel2a">
+                                    <STRONG>A) </STRONG>É possível emitir o Comprovante com a situação apresentada nesta consulta pela opção "Gerar Comprovante".
+								</P><br />
+								<P class="appLabel2a">
+                                    <STRONG>B) </STRONG>Os comprovantes já emitidos podem ter sua autenticidade confirmada na opção "CONFIRMAR AUTENTICIDADE DE COMPROVANTE EMITIDO".
+								</P><br />
+								<P class="appLabel2a">
+                                    <STRONG>C) </STRONG>As unidades da Administração Pública Municipal realizam a consulta prévia às pendencias INSCRITAS no CADIN a partir do CPF / CNPJ, para atender ao determinado pelo art. 3º da Lei 14.094 de 06 de dezembro de 2005.
+								</P><br />
+								<P style="Z-INDEX: 0" class="appLabel2a">
+                                    <STRONG>D) </STRONG>Caso queira pesquisar possíveis pendências avisadas e ainda não inscritas de seu CPF ou do CNPJ RAIZ sob sua responsabilidade, acesse <A href="https://cadin.prefeitura.sp.gov.br" target='_blank""'>https://cadin.prefeitura.sp.gov.br</A> por meio de Senha Web ou Certificado Digital.
+								</P><br />
+								<P style="Z-INDEX: 0" class="appLabel2a">
+                                    <STRONG>E) </STRONG>Para obter informações de como cadastrar sua Senha Web, acesse <A href="http://www.prefeitura.sp.gov.br/cidade/secretarias/financas/servicos/senhaweb/" target='_blank""'>http://www.prefeitura.sp.gov.br/cidade/secretarias/financas/servicos/senhaweb/</A>
+								</P><br />
+							</FONT>
+						</TD>
+					</TR>
+				</TABLE>
+			
+</div><input name="txt_E" type="hidden" id="txt_E" /> <input name="txt_Dt" type="hidden" id="txt_Dt" />
+			<input name="txt_Esconde" type="hidden" id="txt_Esconde" value="cnpj" />
+	
+<script>alert('Informe corretamente os Caracteres!');</script><script type="text/javascript">
+function VerificaSeForm1Valido() {
+  if ((MsgErroTela != '') || !FlagForm1ValidoComplem) {
+    if (FlagForm1ValidoComplem) alert('Existem inconsistências no formulário. Favor verifique.\n\n' + MsgErroTela); 
+    MsgErroTela = '';
+    FlagForm1ValidoComplem = true;
+    return false;
+  }
+  return true;
+}
+</script> 
+<script type="text/javascript">
+  ValidaForm1(true);
+</script> 
+<script type="text/javascript">window.document.getElementsByName('PageProdamSPPosicao')[0].id='PageProdamSPPosicao';</script><script type="text/javascript">window.document.getElementsByName('PageProdamSPFocado')[0].id='PageProdamSPFocado';</script><script type="text/javascript">
+function PageProdamSPSalvaPosicao() {
+  document.getElementById('PageProdamSPPosicao').value = 'Form=' + (document.pageXOffSet == 'undefined' ? document.pageXOffSet : document.body.scrollLeft) + ';' + (document.pageYOffSet == 'undefined' ? document.pageYOffSet : document.body.scrollTop) + '/'; 
+  try { 
+      document.getElementById('PageProdamSPFocado').value = document.activeElement.id;
+  } 
+  catch (ex) { 
+      document.getElementById('PageProdamSPFocado').value = '';
+  } 
+  setTimeout('PageProdamSPSalvaPosicao()',10);
+}
+PageProdamSPSalvaPosicao();
+</script>
+<script type="text/javascript">
+  scrollTo(0, 0);
+  try   {      if ((document.getElementById('txtimg').type.toLowerCase() == 'text')     ||          (document.getElementById('txtimg').type.toLowerCase() == 'password') ||           (document.getElementById('txtimg').type.toLowerCase() == 'select')   ||           (document.getElementById('txtimg').type.toLowerCase() == 'textarea'))           {           document.getElementById('txtimg').focus();           }  }   catch (e){  }; 
+</script>
+</form>    
+	<div class="modal"></div>
+</div>
+<script language="javascript" type="text/javascript" src="Script/COSF9414.js"></script>
+<script language="javascript" src="js/CnpjValidador.js"></script>
+<script language="javascript" src="js/validacao_pesq_deb.js"></script>
+<!-- inicio FOOTER -->
+<script type="text/javascript" language="JavaScript">
+<!-- //
+            PortalStructure.printFooter(); // Insere o Footer na página
+// -->
+</script>
+</body>
+</html>
+<!-- FIM FOOTER --> </CENTER>
+<input name="consentimento:__tokencac" type="hidden" id="consentimento___tokencac" />
+
+<script type="text/javascript" src="https://unpkg.com/@webcomponents/webcomponentsjs@2.4.3/webcomponents-bundle.js"></script>
+
+<script defer src="https://senhaweb.prefeitura.sp.gov.br/prodam.cdn.senhaweb/src/consentimento-1.0.3.js"  on-content-loaded="true"></script>	
+
+
+
+<script type="text/javascript">
+        
+    function exibeLoading() {
+        $("body").addClass("carregando");
+    }
+
+    function initConsentimento() {
+        var consentimento = document.querySelector('prodamsp-componente-consentimento');
+
+        consentimento.addEventListener
+        ("AutorizarCookiesEPolitica",
+            function (e) {
+                console.log(e);
+            }
+        );
+
+        consentimento.addEventListener
+        ("AutorizarCookiesNecessariosEPolitica",
+            function (e) {
+                console.log(e);
+
+            }
+        );
+
+        consentimento.addEventListener
+        ("SalvarConsentimento",
+            function (e) {
+                console.log(e);
+                if (e.detail.key.CodRetorno == "889") {
+                    exibeLoading();
+                }
+            }
+        );
+
+            consentimento.addEventListener
+        ("SairSemAutorizar",
+            function (e) {
+                console.log(e);
+                exibeLoading();                
+            });
+    }
+
+    try {
+        initConsentimento();
+    } catch (e) {
+
+    }
+    
+
+</script>     

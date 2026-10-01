@@ -78,6 +78,10 @@ class ProviderResolver
             // HTTP direto, sem captcha). Caminho próprio da `sefaz_mg_protesto`, trocado por
             // `consultas.sefaz_mg_protesto_provider`; sem fallback pago.
             'siare_mg' => app(\App\Services\Consultas\Providers\SiareMgProtestoProvider::class),
+            // CADIN Municipal de SP pela consulta pública da Prefeitura — HTTP + captcha de imagem lido
+            // pelo 2Captcha (custo nosso). Caminho próprio da `pref_sp_cadin`, trocado por
+            // `consultas.pref_sp_cadin_provider`; sem fallback pago.
+            'cadin_sp' => app(\App\Services\Consultas\Providers\CadinSpProvider::class),
             // Busca pública de marcas por titular do pePI (INPI) — a mesma página que a revenda
             // raspa, com login anônimo e sem captcha. Caminho próprio da `inpi_marcas_titular`,
             // trocado por `consultas.inpi_marcas_titular_provider`; sem fallback pago.
