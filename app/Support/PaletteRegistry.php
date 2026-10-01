@@ -29,19 +29,19 @@ class PaletteRegistry
             ['label' => 'Dashboard', 'href' => '/app/dashboard', 'grupo' => 'Painel', 'keywords' => ['inicio', 'home', 'painel']],
             ['label' => 'Alertas', 'href' => '/app/alertas', 'grupo' => 'Painel', 'keywords' => ['avisos', 'notificacoes', 'prazos']],
             ['label' => 'Status dos serviços', 'href' => '/app/status', 'grupo' => 'Painel', 'keywords' => ['integracoes', 'disponibilidade']],
-            ['label' => 'Notas Fiscais — Listagem', 'href' => '/app/notas', 'grupo' => 'Documentos', 'keywords' => ['nf', 'nfe', 'documentos']],
-            ['label' => 'Notas Fiscais — Dashboard', 'href' => '/app/notas/dashboard', 'grupo' => 'Documentos', 'keywords' => ['graficos', 'cfop', 'tributario']],
-            ['label' => 'Catálogo (EFD)', 'href' => '/app/catalogo', 'grupo' => 'Documentos', 'keywords' => ['itens', 'produtos', 'ncm']],
-            ['label' => 'Importar EFD', 'href' => '/app/importacao/efd', 'grupo' => 'Documentos', 'keywords' => ['sped', 'upload', 'icms', 'pis', 'cofins']],
-            ['label' => 'Importar XML', 'href' => '/app/importacao/xml', 'grupo' => 'Documentos', 'keywords' => ['nfe', 'upload', 'zip']],
-            ['label' => 'Histórico de importações', 'href' => '/app/importacao/historico', 'grupo' => 'Documentos', 'keywords' => ['importacao', 'arquivos']],
+            ['label' => 'Notas Fiscais — Listagem', 'href' => '/app/notas', 'grupo' => 'Fiscal', 'keywords' => ['nf', 'nfe', 'documentos']],
+            ['label' => 'Notas Fiscais — Dashboard', 'href' => '/app/notas/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['graficos', 'cfop', 'tributario']],
+            ['label' => 'Catálogo (EFD)', 'href' => '/app/catalogo', 'grupo' => 'Fiscal', 'keywords' => ['itens', 'produtos', 'ncm']],
+            ['label' => 'Importar EFD', 'href' => '/app/importacao/efd', 'grupo' => 'Fiscal', 'keywords' => ['sped', 'upload', 'icms', 'pis', 'cofins']],
+            ['label' => 'Importar XML', 'href' => '/app/importacao/xml', 'grupo' => 'Fiscal', 'keywords' => ['nfe', 'upload', 'zip']],
+            ['label' => 'Histórico de importações', 'href' => '/app/importacao/historico', 'grupo' => 'Fiscal', 'keywords' => ['importacao', 'arquivos']],
             ['label' => 'Meus Arquivos', 'href' => '/app/arquivos', 'grupo' => 'Documentos', 'keywords' => ['upload', 'download', 'comprovantes', 'armazenamento', 'espaco']],
-            ['label' => 'Clearance — Dashboard', 'href' => '/app/clearance/dashboard', 'grupo' => 'Inteligência', 'keywords' => ['sefaz', 'kpi']],
-            ['label' => 'Clearance — Verificar Notas', 'href' => '/app/clearance/notas', 'grupo' => 'Inteligência', 'keywords' => ['validar', 'sefaz', 'situacao']],
-            ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard', 'grupo' => 'Inteligência', 'keywords' => ['business intelligence', 'graficos', 'saldo']],
-            ['label' => 'Catálogo de Itens (BI)', 'href' => '/app/bi/catalogo-itens', 'grupo' => 'Inteligência', 'keywords' => ['xml', 'efd', 'unificado', 'divergencia']],
-            ['label' => 'Cruzamentos', 'href' => '/app/bi/cruzamentos', 'grupo' => 'Inteligência', 'keywords' => ['fornecedor', 'irregular', 'certidão']],
-            ['label' => 'Resumo Fiscal', 'href' => '/app/resumo-fiscal', 'grupo' => 'Inteligência', 'keywords' => ['fechamento', 'apuracao', 'recolher']],
+            ['label' => 'Clearance — Dashboard', 'href' => '/app/clearance/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['sefaz', 'kpi']],
+            ['label' => 'Clearance — Verificar Notas', 'href' => '/app/clearance/notas', 'grupo' => 'Fiscal', 'keywords' => ['validar', 'sefaz', 'situacao']],
+            ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['business intelligence', 'graficos', 'saldo']],
+            ['label' => 'Catálogo de Itens (BI)', 'href' => '/app/bi/catalogo-itens', 'grupo' => 'Fiscal', 'keywords' => ['xml', 'efd', 'unificado', 'divergencia']],
+            ['label' => 'Cruzamentos', 'href' => '/app/bi/cruzamentos', 'grupo' => 'Fiscal', 'keywords' => ['fornecedor', 'irregular', 'certidão']],
+            ['label' => 'Resumo Fiscal', 'href' => '/app/resumo-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['fechamento', 'apuracao', 'recolher']],
             // "Nova consulta" segue a virada do fluxo por alvo (ConsultaPorAlvo::entrada). O
             // catálogo continua sendo destino próprio: a tela antiga responde, e é ela que nomeia
             // a etapa de fontes na trilha do topo.
@@ -55,16 +55,16 @@ class PaletteRegistry
             // revisão de `/app/consultas`). Anunciar `/contratar` no Ctrl+K seria oferecer a porta
             // que estamos fechando; quem já a conhece continua chegando pelo botão do painel.
             ['label' => 'Monitoramento', 'href' => '/app/monitoramento', 'grupo' => 'Consultas', 'keywords' => ['monitorar', 'recorrente', 'automatico', 'assinar', 'vigiar cnpj', 'monitorados', 'pausar', 'cancelar', 'assinatura', 'freio', 'limite de consumo']],
-            ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Consultas', 'keywords' => ['risco', 'nota', 'rating']],
+            ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
             // O canvas responde "quem se liga a quem" — a pergunta é digitada como "sócio",
             // "grupo econômico" ou "laranja", quase nunca como "investigação".
             ['label' => 'Canvas de investigação', 'href' => '/app/investigacao', 'grupo' => 'Consultas', 'keywords' => ['investigacao', 'socio', 'socios', 'quadro societario', 'qsa', 'grupo economico', 'holding', 'rede', 'grafo', 'mapa', 'laranja', 'vinculo', 'participacao societaria', 'quem e socio']],
             // Acervo transversal do que já foi localizado. A busca nova começa no canvas.
             ['label' => 'Patrimônio localizado', 'href' => '/app/bens', 'grupo' => 'Consultas', 'keywords' => ['patrimonio', 'bens localizados', 'acervo patrimonial', 'imovel', 'penhora', 'execucao', 'marca', 'inpi', 'spu', 'sigef', 'valores a receber']],
-            ['label' => 'Processos', 'href' => '/app/processos', 'grupo' => 'Consultas', 'keywords' => ['movimentacao', 'andamento', 'processo judicial', 'intimacao', 'prazo', 'tribunal', 'cnj', 'monitorar processo', 'publicacao', 'despacho']],
-            ['label' => 'Acervo de processos', 'href' => '/app/processos/acervo', 'grupo' => 'Consultas', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
-            ['label' => 'Prazos e audiências', 'href' => '/app/prazos', 'grupo' => 'Consultas', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
-            ['label' => 'Vigilância de partes', 'href' => '/app/vigilancia', 'grupo' => 'Consultas', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
+            ['label' => 'Processos — Monitorados', 'href' => '/app/processos', 'grupo' => 'Processos', 'keywords' => ['movimentacao', 'andamento', 'processo judicial', 'intimacao', 'prazo', 'tribunal', 'cnj', 'monitorar processo', 'publicacao', 'despacho']],
+            ['label' => 'Processos — Acervo', 'href' => '/app/processos/acervo', 'grupo' => 'Processos', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
+            ['label' => 'Processos — Prazos', 'href' => '/app/prazos', 'grupo' => 'Processos', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
+            ['label' => 'Processos — Vigilância', 'href' => '/app/vigilancia', 'grupo' => 'Processos', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
             ['label' => 'Monitoramento por OAB', 'href' => '/app/oab', 'grupo' => 'Consultas', 'keywords' => ['oab', 'intimacao', 'intimacoes', 'djen', 'diario', 'carteira', 'advogado', 'publicacao']],
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
@@ -85,7 +85,7 @@ class PaletteRegistry
             ['label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
         ];
 
-        $itens[] = ['label' => 'Clearance — Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Inteligência', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
+        $itens[] = ['label' => 'Clearance — Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Fiscal', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
         $itens[] = ['label' => 'Equipe e acessos', 'href' => '/app/perfil/equipe', 'grupo' => 'Conta', 'keywords' => ['membros', 'convite', 'papel', 'colaborador', 'assento'], 'gate' => 'equipe'];
         // Mesmo gate da aba: entra no catálogo também porque é dele que a topbar e a TRILHA
         // tiram o nome da tela — destino ausente aqui aparece na auditoria como caminho cru.

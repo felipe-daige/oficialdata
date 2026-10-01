@@ -17,6 +17,7 @@
     'atual' => null,
     'descricao' => null,
     'titulo' => null,
+    'cabecalho' => true,
 ])
 
 @php
@@ -25,6 +26,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'space-y-4']) }}>
+    @if($cabecalho)
     <div class="flex items-start justify-between gap-4">
         <div class="min-w-0">
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $__titulo }}</h1>
@@ -36,6 +38,8 @@
             <div class="shrink-0">{{ $acoes }}</div>
         @endisset
     </div>
+
+    @endif
 
     <nav class="flex flex-wrap items-end gap-1 border-b" style="border-color:var(--ui-border)" aria-label="{{ $__titulo }}">
         @foreach($__abas as $__aba)

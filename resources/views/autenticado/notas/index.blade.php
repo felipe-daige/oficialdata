@@ -1,3 +1,4 @@
+<x-abas-produto familia="fiscal" atual="notas" secundaria="listagem" />
 @php
     $origemFiltro = $filtros['origem'] ?? '';
     $tipoFiltro = $filtros['tipo_operacao'] ?? '';

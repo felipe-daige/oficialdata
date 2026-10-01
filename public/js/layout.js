@@ -651,6 +651,9 @@ function aplicarVisao(visao, secoes) {
         chip.querySelector('path').setAttribute('d', opcao.querySelector('path').getAttribute('d'));
         chip.title = 'Visão ' + opcao.dataset.visionLabel;
     });
+    document.querySelectorAll('[data-sidebar-visoes]').forEach((item) => {
+        item.hidden = !item.dataset.sidebarVisoes.split(' ').includes(visao);
+    });
     Object.keys(secoes).forEach((chave) => {
         const secao = document.querySelector('[data-visao-secao="' + chave + '"]');
         if (secao) secao.hidden = !secoes[chave];

@@ -1,71 +1,87 @@
 ---
 status: concluido
-atualizado: 2026-09-30
+atualizado: 2026-10-01
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 # Sidebar — refatoração por frequência de uso
 
-> **Status:** concluído (2026-08-04)
+> **Status:** concluído (brief v2, 2026-10-01)
 > **Owner:** Felipe / Claude
 > **Backlog:** entrada em `docs/backlog.md`
 
-## Regra vigente — menu sem rolagem (2026-09-30)
+## Regra vigente — brief v2 minimalista (2026-10-01)
 
-**Decisão do Felipe, brief 2026-10:** substituída a regra "visão subtrativa, colapsar ≠
-esconder". DIREITO só aparece ao advogado, FISCAL só ao contador; imobiliária fica com
-as seções transversais. São `div` com `hidden`, sem `<details>` por visão. Os destinos
-continuam no DOM para troca instantânea, por URL e no `PaletteRegistry`, que ignora a visão.
-Nenhum middleware ou gate de rota mudou. Deep link não revela seção de outro vertical.
+Decisão do Felipe: o menu principal não tem títulos de seção nem submenus.
+A visão **esconde** o que não pertence ao vertical, somente na navegação. URLs e
+Ctrl+K seguem acessíveis, respeitando as permissões reais já existentes.
 
-- [x] Um chip da visão atual + engrenagem abre popover; ordem advogado → imobiliária → contador.
-- [x] Mesmo endpoint AJAX `POST /app/visao`, mesma preferência pessoal do ator e contrato
-  `secoes`; booleanos agora controlam visibilidade. Falha reverte a seleção e informa erro,
-  sem reload. Escape, clique fora, foco e cleanup do SPA cobertos.
-- [x] Participantes removido de CADASTROS; botão na ficha do cliente leva a
-  `/app/participantes?cliente={id}`. A lista geral e Ctrl+K permanecem.
-- [x] Rail 64px / painel 256px. Corrigida divergência encontrada: o CSS abria em **320px**.
-- [x] Submenus fiscais em **popover lateral**: abertura não aumenta a altura do nav,
-  inclusive em Notas e Inteligência Fiscal. Só um aberto; Escape/clique fora/navegação fecham.
-  A rota marca o grupo, sem abrir automaticamente. Em mobile o popover cabe dentro da viewport.
-- [x] Faixa ativa novamente de borda a borda: o CSS vigente antes da tarefa sobrescrevia a
-  regra com `width:100%`, margens zero e cantos de 6px no rail.
+| Visão | Itens, em ordem |
+|---|---|
+| Advogado | Início · Consultas · Processos · OAB · Cálculos · Clientes · Arquivos |
+| Imobiliária | Início · Consultas · Processos · Clientes · Arquivos |
+| Contador | Início · Consultas · Clientes · Fiscal · Arquivos |
 
-`public/css/sidebar.css` contém densidade e camada flutuante e é carregado por
-`x-sidebar.layout`. O CSS base continua em `resources/css/app.css`. Não usar `display` na
-coreografia do rail: chip/engrenagem/rótulos conservam altura por largura e opacidade.
-`hidden` pertence à escolha de visão e popover à interação, não à animação do rail.
+- [x] Até sete itens, ícone + rótulo, altura mínima de 40px e sem scroll em 1366×768.
+- [x] Processos reúne Monitorados / Acervo / Vigilância / Prazos nas URLs originais.
+- [x] Fiscal reúne Notas / Importação / Clearance / Inteligência; os antigos subdestinos
+  permanecem na navegação interna das páginas, com os mesmos gates de módulos.
+- [x] Consultas reúne Nova consulta / Histórico / Monitoramento; remove atalho da linha.
+- [x] Minha empresa, Status com badge e API passam para o popover da conta. Minha conta,
+  Assinatura e saldo, Suporte, Admin/Console e Sair conservam suas permissões.
+- [x] Investigação e Patrimônio saem do menu, permanecem no Ctrl+K. Participantes continua
+  no botão da ficha de cliente, com filtro `cliente`, e no Ctrl+K.
+- [x] Chip único + engrenagem já existiam e foram preservados; troca AJAX pelo ator,
+  com rollback em erro, Escape, clique fora e cleanup SPA.
+- [x] Rail 64 ↔ 256px, faixa ativa de borda a borda e geometria estável no hover.
 
-### Medição antes/depois
+### Artefatos e invariantes
 
-Chromium com hover real via CDP, HTML de `autenticado.partials.sidebar` renderizado pelo
-Laravel com usuário sintético, sem gravar dados. As três visões foram medidas em
-1440×800 e 1366×768, fechado → aberto → fechado. Altura ocupada inclui padding do nav;
-altura disponível é `clientHeight`. CSS compilado de produção antes e depois.
+`AbasConta::para()` centraliza as novas famílias; `x-abas-produto` compõe o componente
+existente `x-abas-pagina`, sem duplicar cabeçalhos. As abas são links de rotas reais com
+`data-link` e `data-no-active`, renderizados também nas respostas parciais AJAX.
+O `PaletteRegistry` mantém todos os destinos e nomeia Processos/Fiscal para o breadcrumb
+no PHP e no `public/js/topbar.js` após `spa:navegou`.
 
-| Visão | Conteúdo antes | Conteúdo depois | Disponível antes 800 / 768 | Disponível depois 800 / 768 |
-|---|---:|---:|---:|---:|
-| Advogado | 951px | 532px | 586 / 554px | 627 / 595px |
-| Imobiliária | 757px | 342px | 586 / 554px | 627 / 595px |
-| Contador | 895px | 487px | 586 / 554px | 627 / 595px |
+`public/css/sidebar.css` dá altura mínima aos itens. Não usar `display` para coreografar
+rail aberto/fechado: largura, opacidade e nowrap preservam altura. `hidden` só filtra a
+visão. O menu da conta abre sobre o nav, sem mudar sua altura; rolagem permanece disponível
+em viewports menores. Nenhum middleware ou gate de rota foi alterado.
 
-Com trial ativo, disponível depois: 570 / 538px. Nenhuma visão ultrapassa a área disponível.
-Os submenus flutuantes são medidos abertos, sem alteração de `scrollHeight` do nav.
-Em telas menores e com zoom, rolagem de segurança continua disponível; não foi escondido
-conteúdo com `overflow:hidden` para simular o resultado.
+### Medição antes/depois — v1 → v2
+
+Chromium desktop com hover real via CDP em **1366×768**, HTML da sidebar renderizado
+pelo Laravel com usuário sintético, sem gravação de dados, e assets de produção.
+Conteúdo inclui padding do nav; disponível é seu `clientHeight`.
+
+| Visão | Antes (v1) | Depois (v2) | Disponível |
+|---|---:|---:|---:|
+| Advogado | 531,6px | 298,8px | 595px |
+| Imobiliária | 341,8px | 216px | 595px |
+| Contador | 486,8px | 216px | 595px |
+
+As três visões conservam as posições verticais ao abrir/fechar; rail medido 64 → 256px.
+Menor item: 28px antes, 40px depois. OAB com selo Breve ocupa 42,8px.
+A medição anterior de 951/757/895px era de antes da v1 e não representa a base desta tarefa.
 
 ### Verificação
 
-- `tests/Feature/SidebarTest.php`: **39 testes / 373 assertions verdes**; visibilidade, endpoint AJAX, destinos por URL, Ctrl+K,
-  ordenação e estrutura; executado em `oficialdata-app-test-1`.
-- Chromium: hover 64 → 256 → 64; posições verticais estáveis; chip, engrenagem, Escape,
-  clique fora, troca nas três visões, erro de rede com rollback, reinicialização SPA sem
-  duplicar POST; grupo fiscal ativo e submenus sem aumentar a altura da lista.
-- `npm run build` e validação de sintaxe de `public/js/layout.js`.
+Testes: `tests/Feature/SidebarTest.php`, `CommandPaletteTest.php`,
+`Layout/TopbarTest.php`, além dos testes frontend de contexto SPA e trilha.
+Banco temporário separado no container `oficialdata-app-test-1` para evitar concorrência
+com outras suítes; configuração temporária substitui o `DB_DATABASE` fixado no phpunit.
+69 testes PHP / 479 asserções verdes; testes frontend de contexto e trilha também verdes.
+Build Vite concluído. Chromium confirmou troca AJAX 7/5/5, rollback em falha, ausência
+de POST duplicado após reinicializar o layout e destaque ativo em todas as famílias.
 
-**Histórico abaixo:** descrições de três chips e seções recolhíveis documentam o desenho
-anterior. Foram substituídas integralmente pela regra vigente acima; não reintroduzi-las.
+### Log de progresso
+
+- 2026-10-01 — Brief v2: lista diária de 7/5/5 itens, famílias em abas, destinos auxiliares
+  no rodapé, Ctrl+K preservado e nav medido sem rolagem em 1366×768.
+
+**Histórico abaixo:** seções, visão subtrativa e popovers fiscais descrevem desenhos
+superados. A regra vigente acima substitui essas estruturas; não reintroduzi-las.
 
 ## Menu expansível da conta (2026-09-22)
 

@@ -1,3 +1,4 @@
+<x-abas-produto familia="fiscal" atual="inteligencia" secundaria="dashboard" />
 {{-- BI Fiscal - Dashboard --}}
 <div class="min-h-screen bg-gray-100" id="bi-container">
     {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher

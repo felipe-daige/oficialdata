@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-10-01 — Sidebar v2 minimalista: 7/5/5 itens, abas Processos/Consultas/Fiscal e auxiliares no rodapé; [medição e validação](plataforma/sidebar.md).
+
 - [x] 2026-09-30 — Sidebar com chip/engrenagem, seções por visão, submenus laterais sem aumentar altura e Participantes pela ficha do cliente; medições 1440×800/1366×768 em [sidebar](plataforma/sidebar.md).
 
 - [ ] 2026-09-30 — Caminho próprio (sem InfoSimples) para `sigef_parcelas`: falta ele, que depende de login gov.br humano + F5 TSPD ([recon](plataforma/rpa/sigef-parcelas.md)). SPU, INPI e BCB no ar desde 2026-09-30, lote #814 ([spu](plataforma/rpa/spu-dados-imoveis.md) · [inpi](plataforma/rpa/inpi-marcas-titular.md) · [bcb](plataforma/rpa/bcb-valores-receber.md)).

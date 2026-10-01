@@ -1,3 +1,4 @@
+<x-abas-produto familia="processos" atual="acervo" />
 @php
     /**
      * O acervo de processos, em duas leituras da mesma massa.

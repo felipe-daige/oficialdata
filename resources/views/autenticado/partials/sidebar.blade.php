@@ -1,11 +1,6 @@
 <div class="sidebar__overlay" id="sidebar-overlay"></div>
 
 @php
-    // Gate bi_completo: itens gateados ganham pill de cadeado pro Free — a tela abre
-    // em paywall (blur + card explicativo), então o link continua real.
-    $__biCompleto = auth()->check()
-        && app(\App\Services\Entitlements\EntitlementService::class)->permits(auth()->user(), 'bi_completo');
-
     // Visão da navegação é preferência PESSOAL, então lê do ator — dentro de /app o
     // ResolveAccountContext troca auth()->user() pelo OWNER, e usar isso aqui faria a
     // escolha de um colaborador sumir (ou vazar para o menu de outra pessoa).
@@ -98,349 +93,87 @@
         </x-sidebar.item>
     </x-sidebar.section>
 @else
-    {{-- PAINEL --}}
-    <x-sidebar.section title="PAINEL">
-        @if($__permite('painel'))
-        <x-sidebar.item href="/app/dashboard">
+    {{-- Navegação diária. A visão só filtra o menu; nenhuma rota recebe gate novo. --}}
+    <div class="sidebar__primary">
+    @if($__permite('painel'))
+    <x-sidebar.item href="/app/dashboard">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
                 </svg>
             </x-slot:icon>
-            Dashboard
+            Início
         </x-sidebar.item>
-        @endif
-
-        {{-- Alertas não fica mais aqui: desde 2026-08-17 é o sino da topbar (topbar-acoes). --}}
-        @if($__permite('documentos'))
-        <x-sidebar.item href="/app/arquivos">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
-                </svg>
-            </x-slot:icon>
-            Meus Arquivos
-        </x-sidebar.item>
-        @endif
-
-        {{-- Status dos serviços é informativo e não tem módulo: fica para todo mundo, e é o
-             que impede a seção PAINEL de nascer vazia num acesso muito restrito. --}}
-        <x-sidebar.item href="/app/status" :badge="(\App\Models\IntegracaoStatus::problemasCount() ?: null)" badge-label="Integrações com problema">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path>
-                </svg>
-            </x-slot:icon>
-            Status dos serviços
-        </x-sidebar.item>
-    </x-sidebar.section>
-
-    {{-- CONSULTAS é transversal: consulta avulsa atende CPF/PJ conforme a fonte; monitoramento
-         recorrente ainda é um produto de CNPJ. Fiscal e Direito ficam nos blocos especializados. --}}
-    @if($__permite('consultas'))
-    <x-sidebar.section title="CONSULTAS">
-        {{-- O histórico é a segunda metade do MESMO produto: fazer a consulta e voltar no que já
-             foi consultado (comprovante, resultado por fonte, reconsulta). Até 2026-09-07 ele só
-             existia no cabeçalho de `/app/consultas` e no Ctrl+K; virou linha própria naquele dia
-             e, em 2026-09-09 (pedido do usuário), virou ATALHO no fim da linha da Consulta — duas
-             metades de um produto não pedem duas linhas de menu, e cada linha do nav custa
-             rolagem para as 34 que existem.
-
-             O endereço canônico é `/app/consulta/historico` (singular). `/app/consultas/historico`
-             existe como redirect legado e NÃO pode ser usado aqui: ele casa por prefixo com
-             `/app/consultas` e o atalho acenderia junto do painel.
-
-             `data-active-paths="/app/consulta"` no ITEM acende a linha em qualquer tela do produto
-             — histórico e detalhe do lote incluídos (`/app/consulta/lote/{id}` era, antes de
-             2026-09-07, a única tela de consulta sem nada aceso). Não casa com `/app/consultas`
-             por acidente: o match exige igualdade ou prefixo com barra. Qual das duas metades está
-             aberta é o atalho que diz, com o seu próprio `data-active-paths`.
-
-             O atalho NÃO existe no rail fechado (64px não têm onde pôr um segundo alvo): ali
-             sobram o painel, o Ctrl+K e o link do cabeçalho de `/app/consultas`. Por isso ele leva
-             `title` + `aria-label` — ícone de 15px sem rótulo não se explica sozinho. --}}
-        {{-- Destino segue a virada do fluxo por alvo (ConsultaPorAlvo::entrada — flag ou admin).
-             `/app/consultas` entra nos active-paths para a etapa de fontes (`?fluxo=alvos`)
-             continuar acesa quando o link aponta para `/app/consultas/alvos`. --}}
-        @php
-            $consultaEntrada = \App\Support\ConsultaPorAlvo::entrada();
-            $consultaAtivos = ($consultaEntrada === '/app/consultas' ? '/app/consulta' : '/app/consulta,/app/consultas').',/app/monitoramento';
-        @endphp
-        <x-sidebar.item :href="$consultaEntrada" :data-active-paths="$consultaAtivos">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                </svg>
-            </x-slot:icon>
-            Consulta
-            <x-slot:atalho>
-                {{-- `data-no-active` é obrigatório: sem ele o `setActiveLink` trata o atalho como
-                     link genérico de conteúdo e escreve `text-gray-600` por cima da cor dele
-                     (mesmo motivo pelo qual todo link da topbar leva o atributo). Quem pinta o
-                     estado deste alvo é `[data-sidebar-atalho]`, no mesmo passo do nav. --}}
-                <a href="/app/consulta/historico"
-                   data-link
-                   data-no-active
-                   data-sidebar-atalho
-                   data-active-paths="/app/consulta/historico,/app/consulta/lote"
-                   class="sidebar__item-atalho"
-                   title="Histórico de consultas"
-                   aria-label="Histórico de consultas">
-                    <svg class="sidebar__item-atalho-icone" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6a8.5 8.5 0 1 1-2.4 6.9"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.2 3.9 6 6l-2.1 2.8"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 7.8V12l3.1 1.9"></path>
-                    </svg>
-                </a>
-            </x-slot:atalho>
-        </x-sidebar.item>
-
-        {{-- `Monitoramento` (/app/monitoramento) SAIU da sidebar em 2026-09-30, junto com a virada da
-             consulta pelo alvo: chega-se ao painel pelo atalho do topo da consulta (olho), pelo
-             Ctrl+K e pelo "Monitorar esta seleção" do resultado. As telas dele acendem o item
-             Consulta (`data-active-paths` acima). --}}
-
-        {{-- Investigação é a superfície operacional: abre o caso, amplia a rede e leva ao checkout
-             canônico. Vem antes do acervo na navegação porque é onde o trabalho começa.
-
-             🔴 O selo LÊ O GATE, não é fixo. Ele anuncia o estado do PRODUTO — por isso aparecia
-             para todos, admin incluído, enquanto a janela estava fechada. Hardcodado, ele continuaria
-             dizendo "Breve" no dia seguinte à abertura (2026-08-30), que é mentir para o cliente
-             sobre uma tela que já abre e já cobra. Fonte única: `App\Support\BuscaBens`. --}}
-        <x-sidebar.item href="/app/investigacao" :pill="\App\Support\BuscaBens::janelaPublica() ? null : 'Breve'" pill-tom="breve">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="6" cy="6" r="2.5" stroke-width="1.8"></circle>
-                    <circle cx="18" cy="7" r="2.5" stroke-width="1.8"></circle>
-                    <circle cx="12" cy="18" r="2.5" stroke-width="1.8"></circle>
-                    <path stroke-linecap="round" stroke-width="1.8" d="M8 7.2 15.6 6.6M7.2 8.2l3.6 7.6M16.8 9.1l-3.4 6.7"></path>
-                </svg>
-            </x-slot:icon>
-            Investigação
-        </x-sidebar.item>
-
-        {{-- O acervo patrimonial reúne os bens já encontrados em investigações de execução e due
-             diligence. Buscar e ampliar relações acontece no canvas; esta entrada responde apenas
-             "o que já foi localizado na conta". Quem já acessa a tela real não recebe um selo
-             contraditório; "Breve" fica somente para quem ainda cai na vitrine. --}}
-        <x-sidebar.item href="/app/bens" :pill="\App\Support\BuscaBens::acervoLiberado() ? null : 'Breve'" pill-tom="breve">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"></path>
-                </svg>
-            </x-slot:icon>
-            Patrimônio
-        </x-sidebar.item>
-    </x-sidebar.section>
     @endif
-
-    {{-- DIREITO é irmão de FISCAL, não um submenu escondido dentro de CONSULTAS. Os três fluxos
-         processuais principais ficam diretos; ferramentas auxiliares dividem uma única linha
-         expansível para a seção aberta não voltar a dominar a altura da sidebar. --}}
+    @if($__permite('consultas'))
+        <x-sidebar.item :href="\App\Support\ConsultaPorAlvo::entrada()" data-active-paths="/app/consulta,/app/consultas,/app/monitoramento">
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
+            Consultas
+        </x-sidebar.item>
+    @endif
     @if($__permite('processos'))
-    <x-sidebar.section title="DIREITO" data-visao-secao="direito" :hidden="! $__secoesVisiveis['direito']">
-        <x-sidebar.item href="/app/processos">
+        <div data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
+        <x-sidebar.item data-active-paths="/app/vigilancia,/app/prazos" href="/app/processos">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
                 </svg>
             </x-slot:icon>
-            Monitoramento processual
+            Processos
         </x-sidebar.item>
-
-        <x-sidebar.item href="/app/processos/acervo">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
-                </svg>
-            </x-slot:icon>
-            Acervo de processos
-        </x-sidebar.item>
-
-        {{-- Vigilância fica DEPOIS do acervo (2026-09-16). Ela já esteve colada no monitoramento,
-             pela ideia de que os dois se leem em par — um acompanha o processo que você conhece, o
-             outro descobre o que você não conhece. Só que a ordem da seção segue o percurso de
-             quem trabalha, não a simetria dos conceitos: monitorar e consultar o acervo é o que se
-             faz todo dia, e a vigilância é a assinatura que se liga uma vez e roda sozinha. Ela
-             continua rasa e visível — o que a enterrava era o `<details>` "Ferramentas jurídicas",
-             extinto em 2026-09-01, não a posição na lista. --}}
-        <x-sidebar.item href="/app/vigilancia">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5.6 5.6a9 9 0 000 12.8m2.9-9.9a5 5 0 000 7m9.9-9.9a9 9 0 010 12.8m-2.9-9.9a5 5 0 010 7"></path>
-                    <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"></circle>
-                </svg>
-            </x-slot:icon>
-            Vigilância de partes
-        </x-sidebar.item>
-
+        </div>
+        <div data-visao-secao="direito" @if(! $__secoesVisiveis['direito']) hidden @endif>
         <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h7m9-3l-3 3-2-2"></path>
                 </svg>
             </x-slot:icon>
-            Monitoramento por OAB
+            OAB
         </x-sidebar.item>
-
-        <x-sidebar.item href="/app/prazos">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1zm3 8h3m2 0h3m-8 4h3"></path>
-                </svg>
-            </x-slot:icon>
-            Prazos e audiências
-        </x-sidebar.item>
-
-        {{-- Cálculos saiu de "Ferramentas jurídicas" em 2026-09-01 e o grupo deixou de existir:
-             com "Tribunais atendidos" virando modal nas telas de monitoramento e vigilância, ele
-             ficaria com um item só — e `<details>` de um item é um clique cobrado para nada.
-             DIREITO passou a ter 5 itens rasos e nenhum submenu. --}}
-        <x-sidebar.item href="/app/calculos"
+<x-sidebar.item href="/app/calculos"
                         data-active-paths="/app/atualizacao-judicial,/app/custo-processo,/app/calculo-judicial">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16M5 8h14M7 8l-3 6h6L7 8zm10 0l-3 6h6l-3-6z"></path>
                 </svg>
             </x-slot:icon>
-            Cálculos judiciais
+            Cálculos
         </x-sidebar.item>
-    </x-sidebar.section>
+        </div>
     @endif
-
-    {{-- FISCAL — fusão de DOCUMENTOS + INTELIGÊNCIA (um título e um gap a menos = −56px).
-         Visível somente para contador; rotas e Ctrl+K continuam acessíveis. --}}
-    {{-- `consultas` entra no gate da seção por causa do Score Fiscal, que vive em Inteligência
-         Fiscal mas responde por `app.risk.*`. Sem ele, quem só tem consultas PODIA abrir o score
-         e mesmo assim não o via — a invariante aqui é "visível ⟺ permitido", nos dois sentidos. --}}
-    @if($__permite('documentos') || $__permite('relatorios') || $__permite('consultas'))
-    <x-sidebar.section title="FISCAL" data-visao-secao="fiscal" :hidden="! $__secoesVisiveis['fiscal']">
-        @if($__permite('documentos'))
-        <x-sidebar.group title="Notas Fiscais" :open="request()->is('app/notas*') || request()->is('app/catalogo*')">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 4h6m-6 4h6m-6 4h3"></path>
-                </svg>
-            </x-slot:icon>
-
-            <x-sidebar.group-item href="/app/notas">Listagem</x-sidebar.group-item>
-            <x-sidebar.group-item href="/app/notas/dashboard">Dashboard</x-sidebar.group-item>
-            {{-- /app/catalogo é rota do módulo `relatorios` (app.catalogo.*), apesar de morar
-                 no grupo de notas — sem este gate o item aparecia e devolvia 403. --}}
-            @if($__permite('relatorios'))
-                <x-sidebar.group-item href="/app/catalogo">Catálogo</x-sidebar.group-item>
-            @endif
-        </x-sidebar.group>
-
-        <x-sidebar.group title="Importação" :open="request()->is('app/importacao/*')">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 16V4m0 0L8 8m4-4l4 4M5 14v5h14v-5"></path>
-                </svg>
-            </x-slot:icon>
-
-            <x-sidebar.group-item href="/app/importacao/efd">EFD</x-sidebar.group-item>
-            <x-sidebar.group-item href="/app/importacao/xml">XML</x-sidebar.group-item>
-            <x-sidebar.group-item href="/app/importacao/historico">Histórico</x-sidebar.group-item>
-        </x-sidebar.group>
-
-        <x-sidebar.group title="Clearance NF-e" :open="request()->is('app/clearance*')">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h7l4 4v14H7V3zm7 0v5h5M9.5 14l2 2 4-4"></path>
-                </svg>
-            </x-slot:icon>
-
-            <x-sidebar.group-item href="/app/clearance/dashboard">Dashboard</x-sidebar.group-item>
-            <x-sidebar.group-item href="/app/clearance/notas">Verificar Notas</x-sidebar.group-item>
-            @if(config('clearance.busca_avulsa.habilitada'))
-                <x-sidebar.group-item href="/app/clearance/buscar">Buscar Notas</x-sidebar.group-item>
-            @endif
-        </x-sidebar.group>
-        @endif
-
-        {{-- Inteligência reúne BI, resumo e Score Fiscal. O score não é consulta avulsa nem
-             monitoramento recorrente, então não compete mais por significado em CONSULTAS. --}}
-        @if($__permite('relatorios') || $__permite('consultas'))
-        <x-sidebar.group title="Inteligência Fiscal" :open="request()->is('app/bi/*') || request()->is('app/resumo-fiscal*') || request()->is('app/score-fiscal*')">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5v14h16M7 15l4-5 3 3 5-7"></path>
-                </svg>
-            </x-slot:icon>
-
-            @if($__permite('relatorios'))
-                <x-sidebar.group-item href="/app/bi/dashboard">Dashboard BI</x-sidebar.group-item>
-            @endif
-            {{-- Score Fiscal responde por app.risk.*, que é módulo `consultas` — não `relatorios`. --}}
-            @if($__permite('consultas'))
-                <x-sidebar.group-item href="/app/score-fiscal">Score Fiscal</x-sidebar.group-item>
-            @endif
-            @if($__permite('relatorios'))
-                <x-sidebar.group-item href="/app/bi/catalogo-itens" pill="Novo" pill-until="2026-07-31" :lock="! $__biCompleto">Catálogo de Itens</x-sidebar.group-item>
-                <x-sidebar.group-item href="/app/bi/cruzamentos" pill="Novo" pill-until="2026-07-31" :lock="! $__biCompleto">Cruzamentos</x-sidebar.group-item>
-                <x-sidebar.group-item href="/app/resumo-fiscal">Resumo Fiscal</x-sidebar.group-item>
-            @endif
-        </x-sidebar.group>
-        @endif
-    </x-sidebar.section>
-    @endif
-
-    {{-- CADASTROS --}}
-    @if($__permite('clientes') || $__gereConta)
-    <x-sidebar.section title="CADASTROS">
-        {{-- /app/minha-empresa exige gestão da conta (EnforceAccountAccess), não o módulo clientes. --}}
-        @if($__gereConta)
-        <x-sidebar.item href="/app/minha-empresa">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                </svg>
-            </x-slot:icon>
-            Empresa
-        </x-sidebar.item>
-        @endif
-
-        @if($__permite('clientes'))
-        <x-sidebar.item href="/app/clientes">
+    @if($__permite('clientes'))
+    <x-sidebar.item href="/app/clientes">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5h18v14H3V5zm6.5 5a2 2 0 11-4 0 2 2 0 014 0zM5 16c.4-1.7 1.2-2.5 2.5-2.5S9.6 14.3 10 16m3-7h5m-5 4h5"></path>
                 </svg>
             </x-slot:icon>
-
             Clientes
         </x-sidebar.item>
-
-        @endif
-    </x-sidebar.section>
     @endif
-
-    {{-- API é a ÚLTIMA seção e fica sozinha: é a mesma capacidade das outras servida por outra
-         porta — quem integra não navega, e quem navega não integra. Ficava dentro de CONSULTAS até
-         2026-08-25; separada, ela para de disputar atenção com o produto do dia a dia e ganha a
-         divisória de seção (`.sidebar__section + .sidebar__section`) só para si.
-
-         Gate igual ao de CONSULTAS (`consultas`), porque o escopo emissível DERIVA do catálogo de
-         fontes — sem consultas não há o que servir por token.
-
-         🔴 O selo "Breve" SAIU em 2026-08-31: até ali não havia endpoint de consulta publicado, e
-         hoje há três (as do registro de imóveis), respondendo em produção e cobrando. A sidebar
-         anuncia o estado do PRODUTO — mantê-lo faria a plataforma desmentir a própria porta, que é
-         o inverso do que o selo existe para evitar. Se um dia todas as APIs voltarem a ser card, o
-         selo volta com elas. --}}
-    @if($__permite('consultas'))
-    <x-sidebar.section title="API">
-        <x-sidebar.item href="/app/apis">
+    @php
+        $__abasFiscais = \App\Support\AbasConta::para('fiscal');
+    @endphp
+    @if($__abasFiscais !== [])
+        <div data-visao-secao="fiscal" @if(! $__secoesVisiveis['fiscal']) hidden @endif>
+            <x-sidebar.item :href="$__abasFiscais[0]['href']" data-active-paths="/app/notas,/app/catalogo,/app/importacao,/app/clearance,/app/bi,/app/resumo-fiscal,/app/score-fiscal">
+                <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 4h6m-6 4h6m-6 4h3"/></svg></x-slot:icon>
+                Fiscal
+            </x-sidebar.item>
+        </div>
+    @endif
+    @if($__permite('documentos'))
+    <x-sidebar.item href="/app/arquivos">
             <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 8l-5 4 5 4m6-8l5 4-5 4"></path>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
                 </svg>
             </x-slot:icon>
-            APIs
+            Arquivos
         </x-sidebar.item>
-    </x-sidebar.section>
     @endif
+    </div>
 
 @endif
 
@@ -517,6 +250,35 @@
                      (`EnforceAccountAccess::isBillingRoute`), e item que devolve 403 é pior que
                      item ausente. --}}
                 <div class="sidebar__user-menu group-open/user-details:block hidden">
+                    @if($__gereConta)
+                    <x-sidebar.item :conta="true" data-sidebar-user-link class="sidebar__user-menu-item" href="/app/minha-empresa">
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                </svg>
+            </x-slot:icon>
+            Minha empresa
+        </x-sidebar.item>
+                    @endif
+                    <x-sidebar.item :conta="true" data-sidebar-user-link class="sidebar__user-menu-item" href="/app/status" :badge="(\App\Models\IntegracaoStatus::problemasCount() ?: null)" badge-label="Integrações com problema">
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path>
+                </svg>
+            </x-slot:icon>
+            Status
+        </x-sidebar.item>
+                    @if($__permite('consultas'))
+                    <x-sidebar.item :conta="true" data-sidebar-user-link class="sidebar__user-menu-item" href="/app/apis">
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 8l-5 4 5 4m6-8l5 4-5 4"></path>
+                </svg>
+            </x-slot:icon>
+            API
+        </x-sidebar.item>
+                    @endif
+
                     <a href="/app/perfil" data-link data-sidebar-user-link class="sidebar__user-menu-item">
                         <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
@@ -558,7 +320,7 @@
                             <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                             </svg>
-                            <span class="sidebar__item-label">Console</span>
+                            <span class="sidebar__item-label">{{ $__visaoUser->is_admin ? 'Admin' : 'Console' }}</span>
                         </a>
                     @endif
                     <div class="sidebar__user-menu-divider"></div>

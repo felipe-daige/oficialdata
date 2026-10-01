@@ -1,11 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-09-25
+atualizado: 2026-10-01
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+- [x] 2026-10-01 — Consultas reúne Nova consulta / Histórico / Monitoramento em abas; histórico sai da linha da sidebar.
 
 > 🔴 **Corrigido em 2026-08-15 — este README tinha a realidade invertida.** Dizia que as rotas
 > canônicas usam o prefixo `/app/compliance/*` e que `/app/consultas/*` era só compatibilidade. O
@@ -600,6 +602,8 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 - Era n8n (workflow de consulta CNPJ) **removida em 2026-06-07** — consultas rodam 100% no Laravel (`app/Services/Consultas/`, skill `consultas-advisor`). Specs/plans `2026-04-07-cnd-federal-infosimples*` arquivados fora do repo.
 
 ### Log de progresso — interface
+
+- 2026-10-01 — Abas da família Consultas inseridas nas duas etapas, histórico e painel de monitoramento.
 
 - 2026-09-28 — Resultado do lote: todo alvo abre com o resultado completo e a 1ª fonte expandida (antes só lote de um alvo).
 

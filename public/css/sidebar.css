@@ -56,3 +56,8 @@
 .sidebar__flyout .sidebar__group-menu-item { min-height: 34px; font-size: 13px; }
 .sidebar__flyout .sidebar__group-menu-item-label { opacity: 1 !important; transform: none !important; }
 .sidebar__group-arrow { margin-left: auto; width: 14px; height: 14px; }
+
+/* Lista principal sem seções; alvos confortáveis também no desktop. */
+.sidebar__primary .sidebar__item { min-height: 40px; padding-top: 10px; padding-bottom: 10px; }
+.sidebar__primary > *, .sidebar__primary [data-visao-secao] > * { margin-block: 0; }
+.sidebar__user-menu .sidebar__item { position: relative; min-height: 40px; }

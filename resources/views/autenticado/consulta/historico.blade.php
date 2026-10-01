@@ -1,3 +1,4 @@
+<x-abas-produto familia="consultas" atual="historico" />
 @php
     $buscaFiltro = $filtros['busca'] ?? '';
     $statusFiltro = $filtros['status'] ?? '';

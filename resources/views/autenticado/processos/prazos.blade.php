@@ -1,3 +1,4 @@
+<x-abas-produto familia="processos" atual="prazos" />
 @php
     /**
      * Agenda de prazos e audiências — calendário do mês + lista por semana.

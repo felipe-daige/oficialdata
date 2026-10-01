@@ -1,3 +1,4 @@
+<x-abas-produto familia="fiscal" atual="importacao" secundaria="historico" />
 @php
     $totalImportacoes = $importacoes->count();
     $totalEfd = $importacoes->where('_tipo', 'efd')->count();

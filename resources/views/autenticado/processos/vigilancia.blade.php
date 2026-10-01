@@ -1,3 +1,4 @@
+<x-abas-produto familia="processos" atual="vigilancia" />
 @php
     /**
      * Vigilância da parte: contratação e gestão.

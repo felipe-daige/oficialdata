@@ -42,3 +42,33 @@ test('trocas internas do produto continuam SPA', () => {
 test('console administrativo continua reconstruindo sidebar na saída', () => {
     assert.equal(recarrega('/app/admin/usuarios', '/app/dashboard'), true);
 });
+
+test('trilha SPA acompanha as abas Processos e Fiscal pelo registry', () => {
+    const eventos = {};
+    const alvo = { innerHTML: '' };
+    const location = { origin: 'https://exemplo.test', pathname: '/app/processos', search: '' };
+    const registro = [
+        { href: '/app/processos', label: 'Processos — Monitorados', grupo: 'Processos' },
+        { href: '/app/processos/acervo', label: 'Processos — Acervo', grupo: 'Processos' },
+        { href: '/app/vigilancia', label: 'Processos — Vigilância', grupo: 'Processos' },
+        { href: '/app/prazos', label: 'Processos — Prazos', grupo: 'Processos' },
+        { href: '/app/notas', label: 'Notas Fiscais — Listagem', grupo: 'Fiscal' },
+        { href: '/app/importacao/efd', label: 'Importar EFD', grupo: 'Fiscal' },
+    ];
+    vm.runInNewContext(readFileSync(new URL('../../public/js/topbar.js', import.meta.url), 'utf8'), {
+        URL, window: { location, topbarRegistro: registro },
+        document: {
+            addEventListener: (nome, fn) => { eventos[nome] = fn; },
+            querySelector: (seletor) => seletor === '[data-topbar-trilha]' ? alvo : null,
+            querySelectorAll: () => [],
+            createElement: () => ({ set textContent(valor) { this.innerHTML = valor; } }),
+        },
+    });
+    for (const destino of registro) {
+        location.pathname = destino.href;
+        eventos['spa:navegou']({ detail: { path: destino.href } });
+        assert.ok(alvo.innerHTML.includes(destino.grupo));
+        assert.ok(alvo.innerHTML.includes(destino.label.replace(destino.grupo + ' — ', '')));
+        assert.ok(!alvo.innerHTML.includes('Consultas'));
+    }
+});

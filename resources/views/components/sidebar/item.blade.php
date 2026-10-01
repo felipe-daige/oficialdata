@@ -1,4 +1,4 @@
-@props(['href', 'icon' => null, 'atalho' => null, 'badge' => null, 'badgeLabel' => null, 'pill' => null, 'pillUntil' => null, 'pillTom' => 'novo', 'lock' => false])
+@props(['href', 'conta' => false, 'icon' => null, 'atalho' => null, 'badge' => null, 'badgeLabel' => null, 'pill' => null, 'pillUntil' => null, 'pillTom' => 'novo', 'lock' => false])
 
 @php
     $pillVisivel = ! $lock && $pill && (! $pillUntil || now()->lte(\Illuminate\Support\Carbon::parse($pillUntil)->endOfDay()));
@@ -19,7 +19,7 @@
 @endphp
 
 @if($temAtalho)<div class="sidebar__item-linha">@endif
-<a href="{{ $href }}" data-link data-sidebar-link title="{{ $lock ? $rotulo.' — recurso de plano pago' : $rotulo }}" {{ $attributes->merge(['class' => 'sidebar__item'.($temAtalho ? ' sidebar__item--com-atalho' : '')]) }}>
+<a href="{{ $href }}" data-link @if(! $conta)data-sidebar-link @endif title="{{ $lock ? $rotulo.' — recurso de plano pago' : $rotulo }}" {{ $attributes->merge(['class' => 'sidebar__item'.($temAtalho ? ' sidebar__item--com-atalho' : '')]) }}>
     @if($icon)
         {{ $icon }}
     @endif

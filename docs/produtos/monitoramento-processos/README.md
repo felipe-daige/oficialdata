@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-10-01
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
 # Monitoramento de movimentações processuais
+
+- [x] 2026-10-01 — Processos agora reúne Monitorados / Acervo / Vigilância / Prazos em abas, preservando URLs e Ctrl+K.
 
 > **Status:** em andamento — painel, acervo e cobertura implementados; os planos históricos abaixo não representam o estado completo atual.
 > **Owner:** Felipe
@@ -1032,6 +1034,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
   `route:cache` (memory `feedback-deploy-route-cache`).
 
 ## Log de progresso
+
+- 2026-10-01 — Navegação processual consolidada em um item da sidebar e quatro abas (`AbasConta`).
 
 - 2026-09-30 — [x] `/app/oab` paginada: publicações de 15 em 15 e processos encontrados de 20 em 20 (`pi`/`pc` independentes, página além do fim cai na última), troca só da lista clicada sem recarregar, total real no cabeçalho. Antes as listas paravam calado em 100/500.
 

@@ -1,3 +1,4 @@
+<x-abas-produto familia="consultas" atual="nova" />
 {{-- Consulta por Fontes (à la carte) — seletor canônico de consulta por CPF/CNPJ.
      Trilha de 3 etapas: 1 catálogo · 2 alvos e dados · 3 revisão e frequência. A etapa 1 tem
      DOIS modos alternados na aba — "Todas as fontes" (à la carte) e "Kits prontos" (kits do admin

@@ -27,6 +27,9 @@ class AbasConta
     {
         return match ($familia) {
             self::FINANCEIRO => 'Assinatura e saldo',
+            'processos' => 'Processos',
+            'fiscal' => 'Fiscal',
+            'consultas' => 'Consultas',
             default => 'Minha conta',
         };
     }
@@ -36,6 +39,7 @@ class AbasConta
     {
         return match ($familia) {
             self::FINANCEIRO => self::financeiro(),
+            'processos', 'fiscal', 'consultas', 'notas', 'importacao', 'clearance', 'inteligencia' => self::produto($familia),
             default => self::conta(),
         };
     }
@@ -77,6 +81,68 @@ class AbasConta
             ['id' => 'consumo', 'label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'visivel' => true],
             ['id' => 'planos', 'label' => 'Planos', 'href' => '/app/planos', 'visivel' => true],
         ]);
+    }
+
+    /** Abas de produto: destinos preservados e permissões iguais às rotas/Ctrl+K. */
+    private static function produto(string $familia): array
+    {
+        $abas = match ($familia) {
+            'processos' => [
+                ['monitorados', 'Monitorados', '/app/processos'],
+                ['acervo', 'Acervo', '/app/processos/acervo'],
+                ['vigilancia', 'Vigilância', '/app/vigilancia'],
+                ['prazos', 'Prazos', '/app/prazos'],
+            ],
+            'consultas' => [
+                ['nova', 'Nova consulta', ConsultaPorAlvo::entrada()],
+                ['historico', 'Histórico', '/app/consulta/historico'],
+                ['monitoramento', 'Monitoramento', '/app/monitoramento'],
+            ],
+            'fiscal' => [
+                ['notas', 'Notas', self::permiteDestino('/app/notas') ? '/app/notas' : '/app/catalogo'],
+                ['importacao', 'Importação', '/app/importacao/efd'],
+                ['clearance', 'Clearance', '/app/clearance/dashboard'],
+                ['inteligencia', 'Inteligência', self::permiteDestino('/app/bi/dashboard') ? '/app/bi/dashboard' : '/app/score-fiscal'],
+            ],
+            'notas' => [
+                ['listagem', 'Listagem', '/app/notas'],
+                ['dashboard', 'Dashboard', '/app/notas/dashboard'],
+                ['catalogo', 'Catálogo', '/app/catalogo'],
+            ],
+            'importacao' => [
+                ['efd', 'EFD', '/app/importacao/efd'],
+                ['xml', 'XML', '/app/importacao/xml'],
+                ['historico', 'Histórico', '/app/importacao/historico'],
+            ],
+            'clearance' => [
+                ['dashboard', 'Dashboard', '/app/clearance/dashboard'],
+                ['notas', 'Verificar notas', '/app/clearance/notas'],
+                ...(config('clearance.busca_avulsa.habilitada') ? [['buscar', 'Buscar notas', '/app/clearance/buscar']] : []),
+            ],
+            'inteligencia' => [
+                ['dashboard', 'Dashboard BI', '/app/bi/dashboard'],
+                ['score', 'Score Fiscal', '/app/score-fiscal'],
+                ['catalogo', 'Catálogo de itens', '/app/bi/catalogo-itens'],
+                ['cruzamentos', 'Cruzamentos', '/app/bi/cruzamentos'],
+                ['resumo', 'Resumo Fiscal', '/app/resumo-fiscal'],
+            ],
+        };
+
+        return array_values(array_map(
+            fn ($aba) => ['id' => $aba[0], 'label' => $aba[1], 'href' => $aba[2]],
+            array_filter($abas, fn ($aba) => self::permiteDestino($aba[2]))
+        ));
+    }
+
+    private static function permiteDestino(string $href): bool
+    {
+        if (! app()->bound(AccountContext::class)) {
+            return true;
+        }
+
+        $modulos = ModuloRotas::modulosParaCaminho($href);
+
+        return $modulos === [] || array_filter($modulos, fn ($modulo) => app(AccountContext::class)->permits($modulo)) !== [];
     }
 
     /** Só o dono com assinatura ativa Pro ou superior (Essencial não tem `api_tokens`) — ou trial

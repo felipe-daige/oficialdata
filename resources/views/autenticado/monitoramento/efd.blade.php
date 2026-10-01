@@ -1,3 +1,4 @@
+<x-abas-produto familia="fiscal" atual="importacao" secundaria="efd" />
 @php
     $tipoEfdBadgeMap = [
         'fiscal' => ['label' => 'EFD ICMS/IPI', 'hex' => '#4338ca'],

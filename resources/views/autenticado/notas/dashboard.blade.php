@@ -1,3 +1,4 @@
+<x-abas-produto familia="fiscal" atual="notas" secundaria="dashboard" />
 {{-- Dashboard de Notas Fiscais --}}
 <div class="min-h-screen bg-gray-100" id="dashboard-nf-container">
     {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
