@@ -1441,6 +1441,9 @@ class ProcessarConsultaJob implements ShouldQueue
                         $this->alvoId,
                         (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
                         $this->loteId,
+                        // Preço REAL desta célula (fix #2): 0 quando a cota da franquia cobriu —
+                        // `estornar()` congela esse valor em vez de recomputar pela tabela vigente.
+                        $this->valorEstornavel($fonte->chave(), $fonte->custoCreditos()),
                     );
                 } catch (\Throwable $e) {
                     report($e);
@@ -1465,6 +1468,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         $this->alvoId,
                         (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
                         $this->loteId,
+                        $this->valorEstornavel($fonte->chave(), $fonte->custoCreditos()),
                     );
                 } catch (\Throwable $e) {
                     report($e);
@@ -1608,6 +1612,7 @@ class ProcessarConsultaJob implements ShouldQueue
                     $this->alvoId,
                     (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
                     $this->loteId,
+                    $this->valorEstornavel($fonte->chave(), $fonte->custoCreditos()),
                 );
             } catch (\Throwable $e) {
                 report($e);

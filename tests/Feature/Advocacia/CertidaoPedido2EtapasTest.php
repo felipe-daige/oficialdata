@@ -125,6 +125,31 @@ test('criar(): etapa 1 vira CertidaoPedido solicitada; o sweep (nao criar) despa
         ->toBeNull();
 });
 
+test('criar(): congela o preço VENDIDO em alvo_contexto para fonte sem contexto próprio (#2)', function () {
+    $user = User::factory()->create();
+    $pid = novoParticipante($user->id);
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    $fonte = new TjmsPedidoFonte; // FonteDuasEtapas sem FonteContextoPedido (preço estático)
+    $alvo = ['cnpj' => '97551165000193', 'uf' => 'MS', 'razao_social' => 'HIDRATOP', 'municipio' => 'DOURADOS'];
+
+    // Preço VENDIDO desta célula — é o que `ProcessarConsultaJob::valorEstornavel()` calcula, e
+    // pode divergir da tabela vigente (ex.: cota da franquia cobriu, preço vendido = R$ 0).
+    $pedido = app(CertidaoPedidoService::class)->criar(
+        $fonte, $alvo, ['numero_pedido' => '999', 'data_pedido' => '2026-07-22'],
+        $user->id, 'participante', $pid, '97551165000193', $lote->id,
+        precoVenda: 1.5,
+    );
+
+    expect($pedido->alvo_contexto)->toBe(['preco' => ['total' => 1.5]]);
+
+    // Sem `precoVenda` (chamador antigo/teste) o comportamento de sempre se mantém: sem contexto.
+    $semPreco = app(CertidaoPedidoService::class)->criar(
+        $fonte, $alvo, ['numero_pedido' => '1000', 'data_pedido' => '2026-07-22'],
+        $user->id, 'participante', $pid, '97551165000193', $lote->id,
+    );
+    expect($semPreco->alvo_contexto)->toBeNull();
+});
+
 test('verificar(): etapa 2 emitida finaliza (certidoes + PDF + card do lote + estado baixada)', function () {
     Storage::fake('local');
     $user = User::factory()->create();

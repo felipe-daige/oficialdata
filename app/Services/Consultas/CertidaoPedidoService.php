@@ -5,6 +5,7 @@ namespace App\Services\Consultas;
 use App\Models\CartorioDocumentoPedido;
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaResultado;
+use App\Models\FranquiaConsumoRegistro;
 use App\Services\Consultas\Cartorio\ConferenciaOnr;
 use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Services\Consultas\Cartorio\RegistroPedidosCartorio;
@@ -16,6 +17,7 @@ use App\Services\Consultas\Contracts\FonteEntregaEmail;
 use App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
+use App\Services\Consultas\Saude\EntregaPendencia;
 use App\Support\Documento;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -51,6 +53,7 @@ class CertidaoPedidoService
         int $alvoId,
         string $documento,
         ?int $loteId,
+        ?float $precoVenda = null,
     ): ?CertidaoPedido {
         $correlacao = $fonte->extrairCorrelacao($etapa1Data);
         if ($correlacao === []) {
@@ -59,6 +62,23 @@ class CertidaoPedidoService
 
         $documento = Documento::normalizar($documento) ?? '';
         $prox = $this->agendar($fonte, $fonte->prazoInicialMinutos());
+
+        // Contexto do ALVO congelado aqui porque a etapa 2 de algumas fontes não o devolve:
+        // `matric/download` responde só `informacoes_conta` + `site_receipt`, e sem isto o card
+        // do lote #301 exibiu um PDF de R$ 44,00 sem dizer de qual imóvel era.
+        $alvoContexto = $fonte instanceof FonteContextoPedido
+            ? ($fonte->contextoPedido($alvo) ?: [])
+            : [];
+
+        // 💰 Preço REAL cobrado por esta célula (fix #2, 2026-09-30). Fonte de preço ESTÁTICO
+        // (certidao_tjsp/tjms/tjsc/tjrj — sem `FonteContextoPedido`) nunca congelava `preco.total`,
+        // e `estornar()` recomputava pela tabela VIGENTE: uma célula coberta pela cota da franquia
+        // (vendida a R$ 0) virava reembolso do preço cheio nunca cobrado, e nada marcava a unidade
+        // da cota como devolvida. Cartório já traz o próprio breakdown (`preco.emolumento` + margem
+        // do tier) — não sobrescreve.
+        if ($precoVenda !== null && ! isset($alvoContexto['preco'])) {
+            $alvoContexto['preco'] = ['total' => $precoVenda];
+        }
 
         $pedido = CertidaoPedido::create([
             'user_id' => $userId,
@@ -70,12 +90,7 @@ class CertidaoPedidoService
             'slug_obter' => $fonte->slugObter($alvo),
             'estado' => CertidaoPedido::SOLICITADA,
             'correlacao' => $correlacao,
-            // Contexto do ALVO congelado aqui porque a etapa 2 de algumas fontes não o devolve:
-            // `matric/download` responde só `informacoes_conta` + `site_receipt`, e sem isto o card
-            // do lote #301 exibiu um PDF de R$ 44,00 sem dizer de qual imóvel era.
-            'alvo_contexto' => $fonte instanceof FonteContextoPedido
-                ? ($fonte->contextoPedido($alvo) ?: null)
-                : null,
+            'alvo_contexto' => $alvoContexto !== [] ? $alvoContexto : null,
             'tentativas' => 0,
             'proxima_verificacao_em' => $prox,
             'consulta_lote_id' => $loteId,
@@ -134,6 +149,7 @@ class CertidaoPedidoService
         int $alvoId,
         string $documento,
         ?int $loteId,
+        ?float $precoVenda = null,
     ): ?CertidaoPedido {
         $correlacao = $fonte->correlacaoEmail($alvo, $bloco);
         if ($correlacao === []) {
@@ -162,9 +178,13 @@ class CertidaoPedidoService
         // cara da escada). Enquanto o piso de margem domina, os dois números coincidem; no dia em
         // que pararem de coincidir, o cliente de tier barato receberia de volta mais do que pagou,
         // calado. Congelar aqui é o mesmo remédio que a trilha de 2 etapas já usa.
+        //
+        // Fonte de preço ESTÁTICO (sem `FontePrecoDinamico`, ex.: Certidão Unificada do CJF) cai no
+        // preço VENDIDO desta célula (fix #2, 2026-09-30) — 0 quando a cota da franquia cobriu —,
+        // pela mesma razão: sem isto `estornar()` recomputava pela tabela vigente.
         $preco = $fonte instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico
             ? $fonte->precoPara($alvo)
-            : null;
+            : $precoVenda;
 
         $pedido = CertidaoPedido::create($escopo + [
             'cliente_id' => $alvoTipo === 'cliente' ? $alvoId : null,
@@ -933,6 +953,12 @@ class CertidaoPedidoService
         $cobrou = $debitou || $cobradoNoLote > 0;
         if ($cobrou) {
             $this->estornar($pedido, $motivo);
+        } else {
+            // Lote inteiro saiu a R$ 0 (tudo coberto pela cota da franquia): `estornar()` não roda
+            // — ele existe para devolver DINHEIRO, e aqui não há dinheiro a devolver —, mas a
+            // unidade da cota desta célula continua reservada se não a liberarmos aqui também
+            // (fix #2, 2026-09-30).
+            $this->liberarCotaDaFranquia($pedido);
         }
 
         $this->atualizarResultadoLote($pedido, $pedido->tipo, $blocoExtra + [
@@ -1026,6 +1052,13 @@ class CertidaoPedidoService
             return;
         }
 
+        // Cota da franquia (fix #2, 2026-09-30): célula coberta sai a R$ 0, então ela nunca cria a
+        // `SaldoTransacao` que o guard acima verifica — cada chamada chegaria até aqui de novo. A
+        // liberação é idempotente por si (`whereNull('estornado_em')`), então rodar de novo é
+        // inofensivo. Fica ANTES do corte por `$valor <= 0` logo abaixo, que é exatamente o caso
+        // que a cota cobre.
+        $this->liberarCotaDaFranquia($pedido);
+
         // Repasse de cartório (matrícula/certidão de inteiro teor) congela o preço REAL cobrado em
         // `alvo_contexto.preco.total` — emolumento do cartório específico + margem do TIER de quem
         // pagou (`MargemOnrResolver`). Recomputar via `precoDe($pedido->tipo)` sem alvo cairia no
@@ -1061,6 +1094,38 @@ class CertidaoPedidoService
             'valor' => $valor,
             'motivo' => $motivo,
         ]);
+    }
+
+    /**
+     * Devolve a UNIDADE da cota da franquia reservada para esta célula, quando o pedido morre sem
+     * certidão (fix #2, 2026-09-30). Sem isto, uma célula coberta (vendida a R$ 0) prendia a cota
+     * para sempre: não há dinheiro para o `estornar()` devolver, então nada marcava a reserva como
+     * encerrada e o cliente continuava "gastando" a franquia por um documento que nunca chegou.
+     *
+     * Idempotente por si (`whereNull('estornado_em')`) — chamar de novo não tem efeito.
+     *
+     * A chave gravada no ledger (`franquia_consumos.fonte_chave`) é sempre a VENDIDA; `pedido->tipo`
+     * pode ter sido gravado pelo caminho DIRETO quando o `CaminhoDiretoResolver` trocou de porta
+     * no meio do pedido — `EntregaPendencia::chaveDoProduto()` volta pelo mesmo par (mesma regra do
+     * estorno de pendência, #9).
+     */
+    private function liberarCotaDaFranquia(CertidaoPedido $pedido): void
+    {
+        if (! $pedido->consulta_lote_id) {
+            return;
+        }
+
+        $alvoId = $pedido->cliente_id ?? $pedido->participante_id;
+        if ($alvoId === null) {
+            return;
+        }
+
+        FranquiaConsumoRegistro::query()
+            ->where('consulta_lote_id', $pedido->consulta_lote_id)
+            ->where('alvo_chave', "{$pedido->alvo_tipo}:{$alvoId}")
+            ->where('fonte_chave', EntregaPendencia::chaveDoProduto((string) $pedido->tipo))
+            ->whereNull('estornado_em')
+            ->update(['estornado_em' => now()]);
     }
 
     /**
