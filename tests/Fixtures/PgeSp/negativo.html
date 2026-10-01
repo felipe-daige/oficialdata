@@ -1,0 +1,332 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html lang="pt_BR" xmlns="http://www.w3.org/1999/xhtml"><head><title>Site do Contribuinte</title><script src="/sc/a4j/g/3_3_3.Final/org/ajax4jsf/framework.pack.js" type="text/javascript"></script><script src="/sc/a4j/g/3_3_3.Final/org/richfaces/ui.pack.js" type="text/javascript"></script><link class="component" href="/sc/a4j/s/3_3_3.Finalorg/richfaces/renderkit/html/css/basic_both.xcss/DATB/eAG7KV6gGLp8hjQAD0oDMQ__" rel="stylesheet" type="text/css" /><link class="component" href="/sc/a4j/s/3_3_3.Finalorg/richfaces/renderkit/html/css/extended_both.xcss/DATB/eAG7KV6gGLp8hjQAD0oDMQ__" media="rich-extended-skinning" rel="stylesheet" type="text/css" /><link class="component" href="/sc/a4j/s/3_3_3.Final/org/richfaces/skin.xcss/DATB/eAG7KV6gGLp8hjQAD0oDMQ__" rel="stylesheet" type="text/css" /><script type="text/javascript">window.RICH_FACES_EXTENDED_SKINNING_ON=true;</script><style type="text/css">.rich-page{margin:auto 10px;width:auto;}
+.rich-page-body{float:none;width:auto;}
+</style>
+	<link rel="shortcut icon" href="/sc//resources/images/favicon.ico" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/reset.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/common.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/theme.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/contribuinte.css" />
+
+
+	<script type="text/javascript" src="/sc/resources/js/jquery-3.2.1.min.js"></script>
+	<script>jQuery.noConflict();</script>
+	<script type="text/javascript" src="/sc/resources/js/script.js"></script>
+
+	<script type="text/javascript" src="/sc/resources/js/bootstrap.min.js"></script>
+
+	    
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/style.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/header-governo-sp/cabecalho-secretarias.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/header-governo-sp/contraste.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/header-governo-sp/rodape.css" />
+	<link rel="stylesheet" type="text/css" href="/sc/resources/css/bootstrap.min.css" /></head><body style="margin: 0px;"><div class="rich-page " id="j_id0"><div class="rich-page-content " id="j_id0:cnt"><div class="rich-page-main"><div class="rich-page-body ">
+
+	<style>
+
+	.ql-size-small {
+		font-size: xx-small;
+	}
+	.ql-size-large {
+		font-size: large;
+	}
+	.ql-size-huge {
+		font-size: x-large;
+	}
+
+	</style>
+	<script type="text/javascript">
+		var infoWindowAMShown = false;
+		var infoWindowAMTimer;
+
+		function showModalInfoWindow() {
+			infoWindowAMTimer = setTimeout("if(!infoWindowAMShown){Richfaces.showModalPanel('ajaxLoadingModalBox');infoWindowAMShown=true;}", 500);
+		}
+		function hideModalInfoWindow() {
+			if (infoWindowAMShown){
+				Richfaces.hideModalPanel('ajaxLoadingModalBox');
+				infoWindowAMShown=false;
+			} else { 
+				if(infoWindowAMTimer) 
+					clearTimeout(infoWindowAMTimer);
+			}
+		}
+   	</script><div id="ajaxLoadingModalBox" style="display: none;"><input autocomplete="off" id="ajaxLoadingModalBoxOpenedState" name="ajaxLoadingModalBoxOpenedState" type="hidden" /><div class="rich-modalpanel " id="ajaxLoadingModalBoxContainer" style="position: absolute; display: none; z-index: 2000; background-color: inherit;"><div class="rich-mpnl-mask-div-opaque rich-mpnl-mask-div" id="ajaxLoadingModalBoxDiv" style="z-index: -1;"><button class="rich-mpnl-button" id="ajaxLoadingModalBoxFirstHref"></button></div><div class="rich-mpnl-panel"><div class="rich-mp-container" id="ajaxLoadingModalBoxCDiv" style="position: absolute; left: 0px; top: 0px; z-index: 9;"><div class="rich-mpnl-shadow" id="ajaxLoadingModalBoxShadowDiv"></div><div class=" rich-mpnl-content" id="ajaxLoadingModalBoxContentDiv"><table border="0" cellpadding="0" cellspacing="0" class="rich-mp-content-table" id="ajaxLoadingModalBoxContentTable" style="width: 1px;height: 1px;"><tr style="height: 99%"><td class="rich-mpnl-body" valign="top">
+		<div align="center"><img src="/sc/resources/images/preloader.gif" style="clear: both;" />
+			<br /><span style="clear: both;">Carregando solicita&ccedil;&atilde;o... isso pode demorar alguns minutos.</span>
+		</div></td></tr></table></div></div></div><div class="rich-mpnl-mask-div rich-mpnl-mask-div-transparent" id="ajaxLoadingModalBoxCursorDiv" style="z-index: -200;"><button class="rich-mpnl-button" id="ajaxLoadingModalBoxLastHref"></button></div><script type="text/javascript">new ModalPanel('ajaxLoadingModalBox',
+				{
+					width: -1,
+					height: -1,
+
+					minWidth: -1,
+					minHeight: -1,
+
+					resizeable: false,
+					moveable: true,
+
+					left: "auto",
+					top: "auto",
+
+					zindex: 2000,onresize: '',onmove: '',onshow: '',onhide: '',onbeforeshow: '',onbeforehide: '',
+					domElementAttachment: "",				
+					keepVisualState: false,
+					showWhenRendered: false,
+					selectBehavior: "disable",
+
+					autosized: true,
+					overlapEmbedObjects: false});</script></div><script type="text/javascript"></script></div><span id="_viewRoot:status"><span id="_viewRoot:status.start" style="display: none"></span><script type="text/javascript">
+window.document.getElementById('_viewRoot:status.start').onstart=function(){showModalInfoWindow();;};
+</script><span id="_viewRoot:status.stop"></span><script type="text/javascript">
+window.document.getElementById('_viewRoot:status.stop').onstop=function(){hideModalInfoWindow();;};
+</script></span>
+	<div align="center">
+
+		<div style="width: 1007px">
+
+	<div class="header">
+
+		
+		<div class="header-left" align="left">
+			<br /><span class="font-title font-size-medium">Governo do Estado de S&atilde;o Paulo</span>
+			<br />
+				<a href="/sc/" style="text-decoration: none"><span class="font-subtitle font-size-extra-large">Site do Contribuinte</span></a>
+	        <img src="/sc/resources/images/theme/default/flag.png" width="auto" height="60px" style="float:right !important;  margin-top:-32px;margin-left:5px;" />
+		</div>
+	</div>
+		
+		<div style="clear: both; text-align: left; margin-top: 0px; height: 25px;">
+<form id="menu" name="menu" method="post" action="/sc/pages/consultas/consultarDebito.jsf" enctype="application/x-www-form-urlencoded">
+<input type="hidden" name="menu" value="menu" />
+<table border="0" cellpadding="0" cellspacing="0" class="rich-toolbar rich-toolBar border-default" id="menu:j_id48" width="100%"><tr valign="middle"><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1393"><div class="rich-label-text-decor" id="menu:j_id1393_span">Consultas</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1393_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3644" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3644','parameters':{'menu:itemMenu3644':'menu:itemMenu3644'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3644:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3644:anchor">Consultar D&eacute;bitos</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4084" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu4084','parameters':{'menu:itemMenu4084':'menu:itemMenu4084'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu4084:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4084:anchor">Consultar Parcelamentos</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4423" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu4423','parameters':{'menu:itemMenu4423':'menu:itemMenu4423'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu4423:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4423:anchor">Consulta ao Cadastro Fiscal Positivo</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1393_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1393_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1393').addItems([['menu:itemMenu3644'] ,['menu:itemMenu4084'] ,['menu:itemMenu4423'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1394"><div class="rich-label-text-decor" id="menu:j_id1394_span">Pagamentos</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1394_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4083" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu4083','parameters':{'menu:itemMenu4083':'menu:itemMenu4083'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu4083:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4083:anchor">Guia para Pagamento</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3645" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3645','parameters':{'menu:itemMenu3645':'menu:itemMenu3645'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3645:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3645:anchor">Guia de Parcelamento</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4346" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu4346','parameters':{'menu:itemMenu4346':'menu:itemMenu4346'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu4346:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4346:anchor">Pagamento Protesto</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1394_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1394_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1394').addItems([['menu:itemMenu4083'] ,['menu:itemMenu3645'] ,['menu:itemMenu4346'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1395"><div class="rich-label-text-decor" id="menu:j_id1395_span">Certid&otilde;es</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1395_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3650" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3650','parameters':{'menu:itemMenu3650':'menu:itemMenu3650'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3650:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3650:anchor">Autenticar Certid&atilde;o</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3649" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3649','parameters':{'menu:itemMenu3649':'menu:itemMenu3649'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3649:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3649:anchor">Emitir Certid&atilde;o Negativa</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4275" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/crda/ORIENTACAO_SOBRE_TAXA_EMISSAO_DE_CERTIDAO_POSITIVA.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4275:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4275:anchor">Orienta&ccedil;&atilde;o para Emiss&atilde;o de Taxa de Certid&atilde;o</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4360" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu4360','parameters':{'menu:itemMenu4360':'menu:itemMenu4360'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu4360:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4360:anchor">Peticionamento Eletr&ocirc;nico - D&iacute;vida Ativa</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1395_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1395_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1395').addItems([['menu:itemMenu3650'] ,['menu:itemMenu3649'] ,['menu:itemMenu4275'] ,['menu:itemMenu4360'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1396"><div class="rich-label-text-decor" id="menu:j_id1396_span">Precat&oacute;rio</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1396_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3978" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3978','parameters':{'menu:itemMenu3978':'menu:itemMenu3978'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3978:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3978:anchor">Consulta Oferta de Precat&oacute;rio</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3979" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3979','parameters':{'menu:itemMenu3979':'menu:itemMenu3979'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3979:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3979:anchor">Oferta de Precat&oacute;rio</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3980" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3980','parameters':{'menu:itemMenu3980':'menu:itemMenu3980'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3980:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3980:anchor">Oferta de Precat&oacute;rio em Lote</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1396_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1396_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1396').addItems([['menu:itemMenu3978'] ,['menu:itemMenu3979'] ,['menu:itemMenu3980'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1397"><div class="rich-label-text-decor" id="menu:j_id1397_span">Legisla&ccedil;&atilde;o</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1397_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3653" onclick="RichFaces.Menu.updateItem(event,this);window.open('https://www.portalcms.pge.sp.gov.br/pge/servicos-ao-cidadao/legislacao-aplicavel', '_blank'); return false;"><span class="rich-menu-item-icon  " id="menu:itemMenu3653:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3653:anchor">Decretos e Resolu&ccedil;&otilde;es</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1397_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1397_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1397').addItems([['menu:itemMenu3653'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1398"><div class="rich-label-text-decor" id="menu:j_id1398_span">Atendimento</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1398_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4386" onclick="RichFaces.Menu.updateItem(event,this);window.open('https://www.dividaativa.pge.sp.gov.br/sc/pages/duvidas/atendimento.jsf', '_blank'); return false;"><span class="rich-menu-item-icon  " id="menu:itemMenu4386:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4386:anchor">Peticionamento Eletr&ocirc;nico - D&iacute;vida Ativa</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4390" onclick="RichFaces.Menu.updateItem(event,this);window.open('https://www.dividaativa.pge.sp.gov.br/sc/loginInternet.jsf', '_blank'); return false;"><span class="rich-menu-item-icon  " id="menu:itemMenu4390:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4390:anchor">Fale Conosco</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4391" onclick="RichFaces.Menu.updateItem(event,this);window.location = 'mailto:pfatendimento@sp.gov.br'; return false;"><span class="rich-menu-item-icon  " id="menu:itemMenu4391:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4391:anchor">Atendimento por Email</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4392" onclick="RichFaces.Menu.updateItem(event,this);window.open('https://www.portalcms.pge.sp.gov.br/pge/infos-cidadao/atendimento-nas-unidades', '_blank'); return false;"><span class="rich-menu-item-icon  " id="menu:itemMenu4392:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4392:anchor">Endere&ccedil;os e hor&aacute;rios de atendimento presencial</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1398_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1398_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1398').addItems([['menu:itemMenu4386'] ,['menu:itemMenu4390'] ,['menu:itemMenu4391'] ,['menu:itemMenu4392'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1399"><div class="rich-label-text-decor" id="menu:j_id1399_span">D&uacute;vidas</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1399_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4292" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/Manual_Divida_Aberta.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4292:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4292:anchor">Manual - D&iacute;vida Aberta</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4272" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/Manual_de_Certidao_de_Debitos.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4272:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4272:anchor">Manual de Certid&atilde;o de D&eacute;bitos</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4082" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/Manual-de-Utilizacao-do-Site.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4082:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4082:anchor">Manual de Consulta e Pagamento de D&eacute;bitos</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4387" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/MANUAL_PETICIONAMENTO_ELETRONICO_-_PGE_DIVIDA_ATIVA.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4387:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4387:anchor">Manual de Peticionamento Eletr&ocirc;nico - D&iacute;vida Ativa</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4361" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/MANUAL_CEPEN_PROTOCOLO_SEI.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4361:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4361:anchor">Manual de Peticionamento Eletr&ocirc;nico - CPEN</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4246" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/manuais/Manual_Licenciamento.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4246:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4246:anchor">Manual de Licenciamento</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4277" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/Manual_Taxas_Judiciarias.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4277:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4277:anchor">Manual de Taxas Judici&aacute;rias</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4109" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/manuais/Manual_de_uso_do_Fale_Conosco.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4109:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4109:anchor">Manual de Uso do Fale Conosco</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4110" onclick="RichFaces.Menu.updateItem(event,this);window.open('/sc/resources/pdf/duvidas/Manual_do_Parcelamento.pdf')"><span class="rich-menu-item-icon  " id="menu:itemMenu4110:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4110:anchor">Manual do Parcelamento</span></div><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu3651" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu3651','parameters':{'menu:itemMenu3651':'menu:itemMenu3651'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu3651:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu3651:anchor">Perguntas e Respostas</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1399_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1399_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1399').addItems([['menu:itemMenu4292'] ,['menu:itemMenu4272'] ,['menu:itemMenu4082'] ,['menu:itemMenu4387'] ,['menu:itemMenu4361'] ,['menu:itemMenu4246'] ,['menu:itemMenu4277'] ,['menu:itemMenu4109'] ,['menu:itemMenu4110'] ,['menu:itemMenu3651'] ] );</script></div></div></td><td align="center"><img src="/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.LineSeparatorImage/DATB/eAHr7e1dsGDB!!!!GbgZOAE22QaZ" alt="" /></td><td class="rich-toolbar-item  rich-menu-item" style=";color: #686868; text-align: left;"><div class="rich-ddmenu-label rich-ddmenu-label-unselect  " id="menu:j_id1400"><div class="rich-label-text-decor" id="menu:j_id1400_span">Transpar&ecirc;ncia</div><div style="margin: 0px; padding: 0px; border: 0px; position: absolute; z-index: 100;"><div id="menu:j_id1400_menu" class="rich-menu-list-border" style="display: none; z-index: 2;"><div class="rich-menu-list-bg"><div class="rich-menu-item rich-menu-item-enabled" id="menu:itemMenu4402" onclick="RichFaces.Menu.updateItem(event,this);A4J.AJAX.Submit('menu',event,{'similarityGroupingId':'menu:itemMenu4402','parameters':{'menu:itemMenu4402':'menu:itemMenu4402'} } )"><span class="rich-menu-item-icon  " id="menu:itemMenu4402:icon"><img alt="" height="16" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="16" /></span><span class="rich-menu-item-label" id="menu:itemMenu4402:anchor">Dados D&iacute;vida Ativa</span></div><div class="rich-menu-list-strut"><div class="rich-menu-list-strut" style="">&#160;</div></div></div></div><script id="menu:j_id1400_menu_script" type="text/javascript">new RichFaces.Menu.Layer('menu:j_id1400_menu',{'hideDelay':800,'delay':50} ).asDropDown('menu:j_id1400').addItems([['menu:itemMenu4402'] ] );</script></div></div></td><td style="width:100%"></td><td class="rich-toolbar-item  " style=";color: #686868; padding-right: 0px;"><input onclick="location.href='/sc/loginInternet.jsf?retorno=%2Fsc%2Fpages%2Fconsultas%2FconsultarDebito.jsf'; return false;" id="menu:j_id51" style="color: white; background: #2646b1; border-radius: 3px; border: none; text-align: center; height: 21px; cursor: pointer;" value="Entrar" type="button" /></td></tr></table><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id2" />
+</form>
+		</div>
+
+			<div align="left" style="text-align: left;">
+
+	
+	<div class="border-default" style="margin-top: 15px;">
+
+		<div class="body-top-background"><table style="color: #ABABAB; font-size: 10px;" width="100%">
+<tbody>
+<tr>
+<td>
+					<div align="right"><span id="browser" class="ux-identification-text" style="padding-right: 10px">Chrome 140.0.0.0</span><span class="font-light" style="color: #034ea2;">01/10/2026 15:06 | 18-1</span>
+					</div></td>
+</tr>
+</tbody>
+</table>
+
+		</div>
+
+		
+		<div style="margin-top: 5px; padding-left: 15px; padding-right: 15px;">
+
+			
+			<div align="left" class="font-title font-size-large" style="margin-bottom: 5px; padding-left: 0px;"><span id="outputTextContentTitle">Consultar D&eacute;bito</span>
+			</div>
+
+			
+			<div style="min-height: 400px;"><span id="ajaxMessages">
+    
+    <div style="clear: both; float: left; margin-top: 20px; width: 100%;" align="left"><table id="messages" cellpadding="0" cellspacing="0" class="rich-messages" style="display: none; width: 100%; height: 30px; margin-bottom: 5px;"><tbody><tr><td></td></tr></tbody></table>
+	</div>
+<form id="consultaDebitoForm" name="consultaDebitoForm" method="post" action="/sc/pages/consultas/consultarDebito.jsf" enctype="application/x-www-form-urlencoded">
+<input type="hidden" name="consultaDebitoForm" value="consultaDebitoForm" />
+<span id="consultaDebitoForm:consulta"><div class="rich-panel " id="consultaDebitoForm:j_id79"><div class="rich-panel-header " id="consultaDebitoForm:j_id79_header">Consulta de D&eacute;bitos Inscritos na D&iacute;vida Ativa</div><div class="rich-panel-body " id="consultaDebitoForm:j_id79_body"><table width="100%">
+<tbody>
+<tr>
+<td>
+								<div id="camposPesquisa" style="margin-bottom: 8px; margin-right: 100px;"><div id="consultaDebitoForm:decLblTipoConsulta"><label style="float: left; width: 200px;" class="">
+Informe o tipo de pesquisa:<span class="required">*</span></label><span class=""><select id="consultaDebitoForm:decLblTipoConsulta:opcoesPesquisa" name="consultaDebitoForm:decLblTipoConsulta:opcoesPesquisa" size="1" onchange="A4J.AJAX.Submit('consultaDebitoForm',event,{'control':this,'similarityGroupingId':'consultaDebitoForm:decLblTipoConsulta:j_id89','parameters':{'consultaDebitoForm:decLblTipoConsulta:j_id89':'consultaDebitoForm:decLblTipoConsulta:j_id89','ajaxSingle':'consultaDebitoForm:decLblTipoConsulta:opcoesPesquisa'} } )" style="width: 148px;">	<option value="CDA">CDA</option>
+	<option value="CNPJ" selected="selected">CNPJ</option>
+	<option value="CNPJ_BASE">CNPJ Base</option>
+	<option value="CPF">CPF</option>
+	<option value="ETIQUETA">Etiqueta</option>
+	<option value="INSCRICAO_ESTADUAL">Inscri&ccedil;&atilde;o Estadual</option>
+	<option value="RENAVAM">Renavam</option>
+	<option value="AIIM">AIIM</option>
+</select></span></div><img alt="" class="rich-spacer " height="10px" id="consultaDebitoForm:j_id91" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="1" /><span id="consultaDebitoForm:docPanel" style="margin-right:300px;"><div id="consultaDebitoForm:decTxtTipoConsulta"><label style="float: left; width: 200px;" class="">
+CNPJ:<span class="required">*</span></label><span class=""><input id="consultaDebitoForm:decTxtTipoConsulta:cnpj" type="text" name="consultaDebitoForm:decTxtTipoConsulta:cnpj" value="11222333000181" maxlength="18" onblur="alternateMaskAlphanumeric(this, event, 'XX.XXX.XXX/XXXX-XX', '');" onkeypress="alternateMaskAlphanumeric(this, event, 'XX.XXX.XXX/XXXX-XX', ''); return onlyAlphanumeric(event);ignorarEnterFormulario(event);" size="20" style="text-transform: uppercase;" />
+
+											
+											<div style="margin-left: -10px; margin-top: 12px;"><span id="consultaDebitoForm:decTxtTipoConsulta:pnlTipoDebitoCnpj"><label style="margin-left:10px;">
+Tipo D&eacute;bito:</label><select id="consultaDebitoForm:decTxtTipoConsulta:tiposDebitosCnpj" name="consultaDebitoForm:decTxtTipoConsulta:tiposDebitosCnpj" size="1">	<option value="0" selected="selected">Todos os Tipos de D&eacute;bitos</option>
+	<option value="1">ICMS Autua&ccedil;&atilde;o</option>
+	<option value="2">ICMS Declarado</option>
+	<option value="3">ICMS Altera&ccedil;&atilde;o de GIA</option>
+	<option value="4">ITCMD Causa Mortis Autua&ccedil;&atilde;o</option>
+	<option value="5">ITBI Doa&ccedil;&atilde;o / Causa Mortis</option>
+	<option value="6">Taxa Judici&aacute;ria</option>
+	<option value="7">Multa Penal</option>
+	<option value="8">Multa Contratual</option>
+	<option value="9">Multa Pessoal / Processual</option>
+	<option value="10">Reposi&ccedil;&atilde;o de Vencimentos</option>
+	<option value="11">Multa de Transporte e Tr&acirc;nsito / Emiss&atilde;o de Fonte M&oacute;vel</option>
+	<option value="12">IPVA Autua&ccedil;&atilde;o</option>
+	<option value="13">Devolu&ccedil;&atilde;o de Qualquer Natureza</option>
+	<option value="14">Multas</option>
+	<option value="15">ITCMD Doa&ccedil;&atilde;o Declarado</option>
+	<option value="16">ITCMD Causa Mortis Declarado</option>
+	<option value="17">ITCMD Doa&ccedil;&atilde;o Autua&ccedil;&atilde;o</option>
+	<option value="18">IPVA</option>
+	<option value="20">Taxas Declarado</option>
+	<option value="21">Taxas Autua&ccedil;&atilde;o</option>
+	<option value="22">ICMS - Outros (Legado)</option>
+	<option value="23">Outros - Legado</option>
+	<option value="24">Multa Cadastro IPVA</option>
+	<option value="25">Multa Ipca</option>
+	<option value="28">Multa Daesp</option>
+	<option value="27">Verba Honor&aacute;ria</option>
+	<option value="29">Multa de Nota Fiscal Paulista</option>
+	<option value="31">ICMS Autua&ccedil;&atilde;o Simples Nacional</option>
+	<option value="30">Multa SAA</option>
+	<option value="26">Repasse</option>
+	<option value="33">Despesas Processuais</option>
+	<option value="41">Contribui&ccedil;&atilde;o Previdenci&aacute;ria IPESP</option>
+	<option value="45">Estadia Ve&iacute;culo P&aacute;tio</option>
+	<option value="38">Cobran&ccedil;a pelo Uso da &Aacute;gua</option>
+	<option value="39">Multa de Outorga</option>
+	<option value="43">Honor&aacute;rios Periciais</option>
+	<option value="44">Multa Ve&iacute;culo Detran</option>
+	<option value="34">Multa Ipem</option>
+	<option value="49">Multa CBPMESP</option>
+	<option value="37">Contribui&ccedil;&atilde;o Previdenci&aacute;ria SPPREV</option>
+	<option value="35">Taxa de Mandato Judicial</option>
+	<option value="47">ICMS Fecoep</option>
+	<option value="46">Repasse Emolumentos</option>
+	<option value="48">Multa Leiloeiro</option>
+	<option value="40">Dilig&ecirc;ncia de Oficial de Justi&ccedil;a</option>
+	<option value="36">Devolu&ccedil;&atilde;o Nota Fiscal Paulista</option>
+	<option value="42">Multa Contratual Banco</option>
+	<option value="53">Taxas Autua&ccedil;&atilde;o Emolumentos</option>
+	<option value="51">Multa Par</option>
+	<option value="50">Carteira de Previd&ecirc;ncia</option>
+	<option value="52">Devolu&ccedil;&atilde;o de Taxas de Emolumentos</option>
+</select></span>
+											</div>
+
+											
+											<div style="margin-left: -10px; margin-top: 12px;"><span id="consultaDebitoForm:decTxtTipoConsulta:pnlTipoDebitoCnpjBase"></span>
+											</div></span></div></span>
+								</div></td>
+</tr>
+</tbody>
+</table>
+<img alt="" class="rich-spacer " height="5px" id="consultaDebitoForm:j_id111" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="1" /><div id="consultaDebitoForm:j_id112" style="font-size: 0px;"><div class="rich-separator custom-rich-separator" style="height: 1px; background-image: url(/sc/a4j/g/3_3_3.Finalorg.richfaces.renderkit.html.images.SimpleSeparatorImage/DATB/eAFjYOzt7WUBAAUEAa0_); null;"></div></div><img alt="" class="rich-spacer " height="5px" id="consultaDebitoForm:j_id113" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="1" />
+					<div class="action-button"><input type="submit" name="consultaDebitoForm:j_id115" value="Limpar" onclick="showModalInfoWindow();" /><input type="submit" name="consultaDebitoForm:j_id117" value="Consultar" onclick="showModalInfoWindow();" />
+					</div></div></div><img alt="" class="rich-spacer " height="10px" id="consultaDebitoForm:j_id120" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="1" /><span id="consultaDebitoForm:consultaSearchResultBlock"><div class="rich-panel " id="consultaDebitoForm:consultaDebitoSearchInfoResultBlock"><div class="rich-panel-body " id="consultaDebitoForm:consultaDebitoSearchInfoResultBlock_body">
+						<p>Nenhum resultado com os crit&eacute;rios de consulta
+						</p></div></div><span id="consultaDebitoForm:consultaDebitoSearchResultBlock"></span></span></span><div id="consultaDebitoForm:modalSelecionarDebito" style="display: none;"><input autocomplete="off" id="consultaDebitoForm:modalSelecionarDebitoOpenedState" name="consultaDebitoForm:modalSelecionarDebitoOpenedState" type="hidden" /><div class="rich-modalpanel " id="consultaDebitoForm:modalSelecionarDebitoContainer" style="position: absolute; display: none; z-index: 100; background-color: inherit;"><div class="rich-mpnl-mask-div-opaque rich-mpnl-mask-div" id="consultaDebitoForm:modalSelecionarDebitoDiv" style="z-index: -1;"><button class="rich-mpnl-button" id="consultaDebitoForm:modalSelecionarDebitoFirstHref"></button></div><div class="rich-mpnl-panel"><div class="rich-mp-container" id="consultaDebitoForm:modalSelecionarDebitoCDiv" style="position: absolute; left: 0px; top: 0px; z-index: 9;"><div class="rich-mpnl-shadow" id="consultaDebitoForm:modalSelecionarDebitoShadowDiv"></div><div class="rich-mpnl-ovf-hd rich-mpnl-trim rich-mpnl-content" id="consultaDebitoForm:modalSelecionarDebitoContentDiv"><div class="rich-mpnl-text rich-mpnl-controls "><img id="consultaDebitoForm:hide_link" src="/sc/resources/images/buttons/close-button.png" /><script type="text/javascript">Richfaces.componentControl.attachAvailable('#consultaDebitoForm\\:hide_link','onclick','#consultaDebitoForm\\:modalSelecionarDebito','hide')</script></div><table border="0" cellpadding="0" cellspacing="0" class="rich-mp-content-table" id="consultaDebitoForm:modalSelecionarDebitoContentTable" style="height: 100%; width: 100%;"><tr style="height: 1%;"><td class="rich-mpnl-header-cell"><div class="rich-mpnl-text rich-mpnl-header " id="consultaDebitoForm:modalSelecionarDebitoHeader" style="white-space: nowrap;">Aten&ccedil;&atilde;o</div></td></tr><tr style="height: 99%"><td class="rich-mpnl-body" valign="top">
+		<div align="center"><table style="text-align: left;">
+<tbody>
+<tr>
+<td><img src="/sc/resources/images/icons/medium-info-icon.gif" height="30" width="30" /></td>
+<td><span style="margin-left: 20px;">Foram encontrados mais de um d&eacute;bito com a CDA informada. Por favor, selecione o d&eacute;bito desejado.</span></td>
+</tr>
+</tbody>
+</table>
+<table style="text-align: left;">
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+		</div></td></tr></table></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerN" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerE" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerS" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerW" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerNWU" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerNEU" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerNEL" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerSEU" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerSEL" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerSWL" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerSWU" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalSelecionarDebitoResizerNWL" style="height: 40px; width: 4px;"></div></div></div><div class="rich-mpnl-mask-div rich-mpnl-mask-div-transparent" id="consultaDebitoForm:modalSelecionarDebitoCursorDiv" style="z-index: -200;"><button class="rich-mpnl-button" id="consultaDebitoForm:modalSelecionarDebitoLastHref"></button></div><script type="text/javascript">new ModalPanel('consultaDebitoForm:modalSelecionarDebito',
+				{
+					width: 900,
+					height: 380,
+
+					minWidth: 900,
+					minHeight: -1,
+
+					resizeable: true,
+					moveable: true,
+
+					left: "auto",
+					top: "auto",
+
+					zindex: 100,onresize: '',onmove: '',onshow: '',onhide: '',onbeforeshow: '',onbeforehide: '',
+					domElementAttachment: "",				
+					keepVisualState: false,
+					showWhenRendered: false,
+					selectBehavior: "disable",
+
+					autosized: false,
+					overlapEmbedObjects: false});</script></div><script type="text/javascript"></script></div>
+
+	<style type="text/css">
+.columnTextCenter {
+	text-align: center;
+}
+</style><div id="consultaDebitoForm:modalDadosCartorio" style="display: none;"><input autocomplete="off" id="consultaDebitoForm:modalDadosCartorioOpenedState" name="consultaDebitoForm:modalDadosCartorioOpenedState" type="hidden" /><div class="rich-modalpanel " id="consultaDebitoForm:modalDadosCartorioContainer" style="position: absolute; display: none; z-index: 100; background-color: inherit;"><div class="rich-mpnl-mask-div-opaque rich-mpnl-mask-div" id="consultaDebitoForm:modalDadosCartorioDiv" style="z-index: -1;"><button class="rich-mpnl-button" id="consultaDebitoForm:modalDadosCartorioFirstHref"></button></div><div class="rich-mpnl-panel"><div class="rich-mp-container" id="consultaDebitoForm:modalDadosCartorioCDiv" style="position: absolute; left: 0px; top: 0px; z-index: 9;"><div class="rich-mpnl-shadow" id="consultaDebitoForm:modalDadosCartorioShadowDiv"></div><div class="rich-mpnl-ovf-hd rich-mpnl-trim rich-mpnl-content" id="consultaDebitoForm:modalDadosCartorioContentDiv"><div class="rich-mpnl-text rich-mpnl-controls "><img id="consultaDebitoForm:hidelinkCartorio" src="/sc/resources/images/buttons/close-button.png" /><script type="text/javascript">Richfaces.componentControl.attachAvailable('#consultaDebitoForm\\:hidelinkCartorio','onclick','#consultaDebitoForm\\:modalDadosCartorio','hide')</script></div><table border="0" cellpadding="0" cellspacing="0" class="rich-mp-content-table" id="consultaDebitoForm:modalDadosCartorioContentTable" style="height: 100%; width: 100%;"><tr style="height: 1%;"><td class="rich-mpnl-header-cell"><div class="rich-mpnl-text rich-mpnl-header " id="consultaDebitoForm:modalDadosCartorioHeader" style="white-space: nowrap;">Procuradoria Geral do Estado - D&iacute;vida Ativa - Dados do Cart&oacute;rio de Protesto</div></td></tr><tr style="height: 99%"><td class="rich-mpnl-body" valign="top">
+
+		<br />
+		<br /><label>
+Situa&ccedil;&atilde;o Protesto: </label>
+		<br /><label>
+Comarca: </label>
+		<br /><label>
+N&deg; Protocolo: </label>
+		<br /><label>
+Data de abertura: </label>
+		<br />
+		<br />
+		<br />
+
+		<br /><span id="consultaDebitoForm:mensagensDadosNaoEncontrados"><label>
+N&atilde;o foram encontradas as informa&ccedil;&otilde;es sobre o cart&oacute;rio.</label>
+			<br /><label>
+Favor, dirigir-se &agrave; unidade da Procuradoria Geral do Estado mais pr&oacute;xima.</label></span></td></tr></table></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerN" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerE" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerS" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerW" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerNWU" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerNEU" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerNEL" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerSEU" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerSEL" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerSWL" style="height: 40px; width: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerSWU" style="width: 40px; height: 4px;"></div><div class="rich-mpnl-resizer" id="consultaDebitoForm:modalDadosCartorioResizerNWL" style="height: 40px; width: 4px;"></div></div></div><div class="rich-mpnl-mask-div rich-mpnl-mask-div-transparent" id="consultaDebitoForm:modalDadosCartorioCursorDiv" style="z-index: -200;"><button class="rich-mpnl-button" id="consultaDebitoForm:modalDadosCartorioLastHref"></button></div><script type="text/javascript">new ModalPanel('consultaDebitoForm:modalDadosCartorio',
+				{
+					width: 800,
+					height: 450,
+
+					minWidth: -1,
+					minHeight: -1,
+
+					resizeable: true,
+					moveable: true,
+
+					left: "auto",
+					top: "auto",
+
+					zindex: 100,onresize: '',onmove: '',onshow: '',onhide: '',onbeforeshow: '',onbeforehide: '',
+					domElementAttachment: "",				
+					keepVisualState: false,
+					showWhenRendered: false,
+					selectBehavior: "disable",
+
+					autosized: false,
+					overlapEmbedObjects: false});</script></div><script type="text/javascript"></script></div><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id2" />
+</form><img alt="" class="rich-spacer " height="20px" id="j_id1376" src="/sc/a4j/g/3_3_3.Finalimages/spacer.gif" width="1" /></span>
+			</div>
+		</div>
+
+	</div>
+			</div>
+
+    
+    <div align="center" class="border-default" style="margin-top: 15px;">
+
+		
+		<div class="footer-background">
+
+			
+			<div style="float: left; margin-top: 5px;" align="left"><span class="font-subtitle">Procuradoria Geral do Estado de S&atilde;o Paulo</span>
+			</div>
+
+			
+			<div style="float: right; margin-top: 5px; padding-right: 5px;"><a href="http://www.prodesp.sp.gov.br" target="_blank"><img src="/sc/resources/images/theme/default/Logo-Prodesp_sr.svg" alt="Site da PRODESP" height="14px" style="border: 0px; filter: brightness(0) saturate(100%) invert(18%) sepia(76%) saturate(1236%) hue-rotate(197deg);" title="PRODESP Tecnologia da Informa&ccedil;&atilde;o" /></a>
+			</div>
+
+		</div>
+
+	</div>
+
+		</div>
+
+	</div></div></div></div></div></body></html>

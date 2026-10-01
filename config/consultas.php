@@ -1478,6 +1478,15 @@ return [
         // `spu_dados_imoveis` (`SpuCadastroProvider`). Público, sem login e sem captcha; a URL do
         // portal novo (`patrimoniodetodos`, serviço 38) é só um link para cá. Ver
         // docs/plataforma/rpa/spu-dados-imoveis.md.
+        'pge_sp' => [
+            'base_url' => env('PGE_SP_BASE_URL', 'https://www.dividaativa.pge.sp.gov.br'),
+            'timeout' => (int) env('PGE_SP_TIMEOUT', 60),
+            'tentativas_captcha' => (int) env('PGE_SP_TENTATIVAS_CAPTCHA', 2),
+            // O que UM token de reCAPTCHA v2 custa do nosso caixa, em R$ (vai para `provedor_custos`).
+            'custo_captcha' => (float) env('PGE_SP_CUSTO_CAPTCHA', 0.02),
+            // Tipos de débito cujo detalhe (lista de CDAs) é aberto; os demais saem pelo resumo.
+            'max_tipos' => (int) env('PGE_SP_MAX_TIPOS', 10),
+        ],
         'bombeiros_sp' => [
             'base_url' => env('BOMBEIROS_SP_BASE_URL', 'https://viafacil2.policiamilitar.sp.gov.br/sgsci/'),
             'timeout' => (int) env('BOMBEIROS_SP_TIMEOUT', 30),
@@ -1946,6 +1955,13 @@ return [
     // logradouro inexistente. Sem fallback pago. A revenda volta sem deploy com
     // CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER=infosimples. Ver docs/plataforma/rpa/bombeiros-sp.md.
     'pm_sp_licenca_bombeiros_provider' => env('CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER', 'bombeiros_sp'),
+
+    // Troca da fonte `pge_sp_divida_ativa`: `pge_sp` (default desde 2026-10-01, a consulta pública do
+    // Site do Contribuinte da PGE-SP, R$ 0 de provedor + ~R$ 0,02 de reCAPTCHA) ou `infosimples` (a
+    // revenda). Medido ao vivo antes de ligar: 27 CDAs em 4 tipos (o mesmo total da revenda), 2 CDAs e
+    // nada consta. Sem fallback pago. A revenda volta sem deploy com
+    // CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER=infosimples. Ver docs/plataforma/rpa/pge-sp-divida-ativa.md.
+    'pge_sp_divida_ativa_provider' => env('CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER', 'pge_sp'),
 
     // Troca da fonte `inpi_marcas_titular`: `infosimples` (default, a revenda) ou `inpi_pepi` (a
     // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.

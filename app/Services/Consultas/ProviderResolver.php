@@ -86,6 +86,10 @@ class ProviderResolver
             // pelo 2Captcha. Caminho próprio da `pm_sp_licenca_bombeiros`, trocado por
             // `consultas.pm_sp_licenca_bombeiros_provider`; sem fallback pago.
             'bombeiros_sp' => app(\App\Services\Consultas\Providers\BombeirosSpProvider::class),
+            // Dívida Ativa de SP no Site do Contribuinte da PGE — JSF/RichFaces + reCAPTCHA v2 comprado.
+            // Caminho próprio da `pge_sp_divida_ativa`, trocado por `consultas.pge_sp_divida_ativa_provider`;
+            // sem fallback pago.
+            'pge_sp' => app(\App\Services\Consultas\Providers\PgeSpDividaAtivaProvider::class),
             // Busca pública de marcas por titular do pePI (INPI) — a mesma página que a revenda
             // raspa, com login anônimo e sem captcha. Caminho próprio da `inpi_marcas_titular`,
             // trocado por `consultas.inpi_marcas_titular_provider`; sem fallback pago.

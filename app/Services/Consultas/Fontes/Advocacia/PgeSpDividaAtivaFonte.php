@@ -21,8 +21,22 @@ class PgeSpDividaAtivaFonte extends FonteListaInfoSimples
         return 'pge/sp/divida-ativa';
     }
 
+    /**
+     * `infosimples` (a revenda) ou `pge_sp` (a consulta pública da PGE-SP, R$ 0 + reCAPTCHA), trocado
+     * por `consultas.pge_sp_divida_ativa_provider`. As duas entregam o mesmo envelope.
+     */
+    public function provider(): string
+    {
+        return (string) config('consultas.pge_sp_divida_ativa_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'pge_sp') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 

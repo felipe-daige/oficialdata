@@ -668,9 +668,10 @@ tags: [backlog]
 - 2026-09-29 — Monitoramento por OAB (F3) no ar em `/app/oab`, sem cobrança; próximo: teste do Felipe e teto por plano ([spec](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
 - 2026-09-30 — ✅ Bônus de qualificação (até R$ 50) no lugar do trial de signup; próximo: funil do bônus no `/app/admin/analytics` ([spec](produtos/bonus-qualificacao.md)).
 
-- [x] 2026-10-01 — `sefaz_mg_protesto` sai da InfoSimples: SIARE direto, R$ 0, sem captcha ([doc](plataforma/rpa/siare-mg-protesto.md)). Próxima da fila: PGE-SP.
+- [x] 2026-10-01 — `sefaz_mg_protesto` sai da InfoSimples: SIARE direto, R$ 0, sem captcha ([doc](plataforma/rpa/siare-mg-protesto.md)). Fila restante: `pge_sp_cndt` (exige gov.br), matrícula RI pelo convênio ONR.
 - [x] 2026-10-01 — `pref_sp_cadin` sai da InfoSimples: consulta pública da Prefeitura + OCR 2Captcha, ~R$ 0,01 ([doc](plataforma/rpa/cadin-sp.md)). Falta integrar o "Gerar Comprovante" oficial.
 - [x] 2026-10-01 — `pm_sp_licenca_bombeiros` sai da InfoSimples: Via Fácil Bombeiros + OCR 2Captcha, R$ 0,01–0,03 ([doc](plataforma/rpa/bombeiros-sp.md)). OCR erra ~50% aqui; testar CapSolver.
+- [x] 2026-10-01 — `pge_sp_divida_ativa` sai da InfoSimples: Site do Contribuinte PGE-SP + reCAPTCHA v2, ~R$ 0,02 ([doc](plataforma/rpa/pge-sp-divida-ativa.md)). Falta o detalhe por CDA (`cda_detalhe`).
 - [x] 2026-10-01 — TJSP e-SAJ: trilha lida em `carregarMovimentacoesAjax.do` (origem parou de servir inline em 01/10).
 - [x] 2026-10-01 — Monitoramento: migração de sistema detectada, TJPR fora, agendas em SP, cota cobra só o excedente, fila por origem ([fila](produtos/monitoramento-processos/fila-varredura.md)).
 - [ ] Fila do monitoramento: orçamento de GB do proxy residencial (TRT para antes do `402`) ([fila](produtos/monitoramento-processos/fila-varredura.md)).
