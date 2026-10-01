@@ -16,7 +16,7 @@ uses(RefreshDatabase::class);
  * A chave de reconciliação é (dono, valor, instante): o débito e o `create()` do lote acontecem
  * na MESMA requisição, e `creditos_cobrados` guarda exatamente o que saiu do caixa.
  */
-function loteDe(User $user, float $valor, string $em, array $extra = []): ConsultaLote
+function loteDeDebitoOrfao(User $user, float $valor, string $em, array $extra = []): ConsultaLote
 {
     $lote = ConsultaLote::create(array_merge([
         'user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1,
@@ -41,7 +41,7 @@ function debitoOrfao(User $user, float $valor, string $em, ?int $ator = null, st
 
 it('amarra o débito órfão ao lote de mesmo dono, valor e instante', function () {
     $user = User::factory()->create();
-    $lote = loteDe($user, 0.24, '2026-09-09 13:26:00');
+    $lote = loteDeDebitoOrfao($user, 0.24, '2026-09-09 13:26:00');
     $debito = debitoOrfao($user, 0.24, '2026-09-09 13:26:00');
 
     $this->artisan('saldo:vincular-debitos-orfaos')->assertSuccessful();
@@ -52,8 +52,8 @@ it('amarra o débito órfão ao lote de mesmo dono, valor e instante', function 
 
 it('não rouba o lote já reivindicado por outro débito igual do mesmo minuto', function () {
     $user = User::factory()->create();
-    $primeiro = loteDe($user, 1.00, '2026-08-26 19:58:07');
-    $segundo = loteDe($user, 1.00, '2026-08-26 19:58:22');
+    $primeiro = loteDeDebitoOrfao($user, 1.00, '2026-08-26 19:58:07');
+    $segundo = loteDeDebitoOrfao($user, 1.00, '2026-08-26 19:58:22');
     $debitoA = debitoOrfao($user, 1.00, '2026-08-26 19:58:07');
     $debitoB = debitoOrfao($user, 1.00, '2026-08-26 19:58:22');
 
@@ -71,7 +71,7 @@ it('o débito cujo lote nunca nasceu não rouba o lote do débito seguinte', fun
     $user = User::factory()->create();
     $abortado = debitoOrfao($user, 1.00, '2026-08-28 02:08:48');
     $real = debitoOrfao($user, 1.00, '2026-08-28 02:09:12');
-    $lote = loteDe($user, 1.00, '2026-08-28 02:09:12');
+    $lote = loteDeDebitoOrfao($user, 1.00, '2026-08-28 02:09:12');
 
     $this->artisan('saldo:vincular-debitos-orfaos')->assertSuccessful();
 
@@ -92,7 +92,7 @@ it('deixa em paz o débito sem lote correspondente', function () {
 it('o estorno sem ator herda quem pagou o lote, devolvendo a cota', function () {
     $user = User::factory()->create();
     $assento = User::factory()->create();
-    $lote = loteDe($user, 0.44, '2026-09-07 09:00:00');
+    $lote = loteDeDebitoOrfao($user, 0.44, '2026-09-07 09:00:00');
     debitoOrfao($user, 0.44, '2026-09-07 09:00:00', $assento->id);
 
     $estorno = SaldoTransacao::create([
@@ -108,7 +108,7 @@ it('o estorno sem ator herda quem pagou o lote, devolvendo a cota', function () 
 
 it('--dry-run relata sem gravar', function () {
     $user = User::factory()->create();
-    loteDe($user, 0.24, '2026-09-09 13:26:00');
+    loteDeDebitoOrfao($user, 0.24, '2026-09-09 13:26:00');
     $debito = debitoOrfao($user, 0.24, '2026-09-09 13:26:00');
 
     $this->artisan('saldo:vincular-debitos-orfaos --dry-run')->assertSuccessful();
@@ -122,7 +122,7 @@ it('--dry-run conta o estorno que herdaria o ator do débito ainda não amarrado
     // operador aprovaria a rodada sem saber que ela mexe em cota de gente.
     $user = User::factory()->create();
     $assento = User::factory()->create();
-    $lote = loteDe($user, 0.44, '2026-09-07 09:00:00');
+    $lote = loteDeDebitoOrfao($user, 0.44, '2026-09-07 09:00:00');
     debitoOrfao($user, 0.44, '2026-09-07 09:00:00', $assento->id);
 
     $estorno = SaldoTransacao::create([
