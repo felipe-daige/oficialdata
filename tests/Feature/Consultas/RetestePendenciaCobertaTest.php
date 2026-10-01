@@ -50,7 +50,7 @@ function jobDoReteste(ConsultaPendencia $pendencia): ProcessarConsultaJob
     return $job;
 }
 
-function valorEstornavelDoJob(ProcessarConsultaJob $job, string $chave): float
+function valorEstornavelDoReteste(ProcessarConsultaJob $job, string $chave): float
 {
     $m = new ReflectionMethod($job, 'valorEstornavel');
     $m->setAccessible(true);
@@ -63,7 +63,7 @@ test('🔴 reteste de célula coberta: falha na etapa 2 estorna R$ 0', function 
     $pendencia = pendenciaDeLoteAvulso(0.0);
 
     $job = jobDoReteste($pendencia);
-    $preco = valorEstornavelDoJob($job, 'certidao_tjms');
+    $preco = valorEstornavelDoReteste($job, 'certidao_tjms');
 
     expect($job->precosVenda)->toBe(['certidao_tjms' => 0.0])
         ->and($preco)->toBe(0.0);
@@ -95,12 +95,12 @@ test('reteste de célula cobrada retém o que a pendência guarda, não a tabela
 
     $job = jobDoReteste(pendenciaDeLoteAvulso(0.70));
 
-    expect(valorEstornavelDoJob($job, 'certidao_tjms'))->toBe(0.7);
+    expect(valorEstornavelDoReteste($job, 'certidao_tjms'))->toBe(0.7);
 });
 
 test('pendência gravada pela chave DIRETA retém pela chave VENDIDA', function () {
     $job = jobDoReteste(pendenciaDeLoteAvulso(0.0, 'certidao_stj_direta'));
 
     expect($job->precosVenda)->toBe(['certidao_stj' => 0.0])
-        ->and(valorEstornavelDoJob($job, 'certidao_stj_direta'))->toBe(0.0);
+        ->and(valorEstornavelDoReteste($job, 'certidao_stj_direta'))->toBe(0.0);
 });
