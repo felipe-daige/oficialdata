@@ -2,121 +2,130 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Processo;
-use App\Services\Monitoramento\CobrancaMonitoramento;
-use App\Services\Monitoramento\VarreduraProcessos;
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Monitoramento\TribunalRouter;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Varre os processos monitorados que venceram, cobrando R$ 0,60 por verificação.
+ * Seleciona os processos monitorados vencidos e DESPACHA a varredura por origem (fila de 2026-10-01).
  *
- * Roda no scheduler (hora em hora): a varredura é agendada para as 6h de cada dia, então rodar de
- * hora em hora só pega o que venceu, com folga para reprocessar se o worker cair.
+ * Até 2026-10-01 este comando varria síncrono, dentro do scheduler, 200 por tick: um TRT lento
+ * segurava o e-SAJ inteiro atrás dele e o dia vencia todo no mesmo minuto. Agora ele só escolhe e
+ * agrupa; quem cobra e consulta é o `VarrerLoteMonitoradoJob`, um por origem (`provider:tribunal`),
+ * na fila `monitoramento`. O agrupamento por parte (`Processo::chaveDeVarredura`) segue inteiro
+ * dentro de um job — é a alavanca de margem.
  *
- * ⚠️ **Cobrança e varredura são a MESMA lista desde 2026-08-18.** Antes eram dois passes — um
- * cobrava o ciclo mensal de quem tinha `cobrado_ate` vencido (até 500 processos), outro varria quem
- * tinha `proxima_varredura_em` vencida E ciclo pago. Com o preço por varredura, cobrar quem não vai
- * ser consultado nesta rodada é debitar por serviço não prestado: agora cobra-se cada processo
- * imediatamente antes de consultá-lo, e só quem pagou entra na chamada.
+ * ⚠️ **Cobrança e varredura continuam a MESMA lista, no mesmo instante** (regra de 2026-08-18): o
+ * job cobra cada processo imediatamente antes de consultá-lo. Não há débito sem chamada.
  *
- * Spec: docs/produtos/monitoramento-processos/README.md
+ * Ordem: prazo aberto primeiro (movimentação com `prazo_inicio_em` nos últimos 15 dias), depois o
+ * mais atrasado. Cada rodada registra o atraso da fila em `Cache monitoramento:fila:ultima` e no
+ * log `monitoramento.fila`.
+ *
+ * Spec: docs/produtos/monitoramento-processos/fila-varredura.md
  */
 class VarrerProcessosMonitoradosCommand extends Command
 {
     protected $signature = 'monitoramento:varrer-processos
-        {--limite=200 : teto de processos por execução}
-        {--dry-run : mostra o que faria, sem consultar nem cobrar}';
+        {--limite=2000 : teto de processos selecionados por execução}
+        {--dry-run : mostra o que faria, sem despachar nem cobrar}';
 
-    protected $description = 'Varre os processos monitorados vencidos, cobrando cada verificação';
+    protected $description = 'Despacha a varredura dos processos monitorados vencidos, por origem';
 
-    public function handle(
-        VarreduraProcessos $varredura,
-        CobrancaMonitoramento $cobranca,
-    ): int {
+    /** Grupos de varredura (chamadas) por job — um job curto não prende worker de certidão. */
+    private const GRUPOS_POR_JOB = 20;
+
+    /** Janela em que um prazo detectado ainda conta como "aberto" para furar a fila. */
+    private const PRAZO_ABERTO_DIAS = 15;
+
+    /** p95 do atraso que vira alerta no log. */
+    private const ATRASO_ALERTA_MIN = 120;
+
+    public function handle(TribunalRouter $router): int
+    {
         $vencidos = $this->vencidos();
 
-        // A versão anterior debitava antes de chegar ao guard: `--dry-run` simulava a consulta,
-        // mas cobrava de verdade.
         if ($this->option('dry-run')) {
             $this->mostrarDryRun($vencidos);
 
             return self::SUCCESS;
         }
 
+        // Fora quem já está na fila: a marca é do job, e cai no fim dele (ou no `failed()`).
+        $marcas = Cache::many($vencidos->map(fn (Processo $p) => VarrerLoteMonitoradoJob::MARCA.$p->id)->all());
+        $aDespachar = $vencidos->reject(fn (Processo $p) => ($marcas[VarrerLoteMonitoradoJob::MARCA.$p->id] ?? null) !== null)->values();
+
         if ($vencidos->isEmpty()) {
             $this->info('Nenhum processo vencido.');
-
-            return self::SUCCESS;
         }
 
-        $aptos = $this->cobrar($vencidos, $cobranca);
+        $jobs = 0;
 
-        if ($aptos->isEmpty()) {
-            $this->info(sprintf('%d processos vencidos, nenhum apto a consultar.', $vencidos->count()));
+        foreach ($aDespachar->groupBy(fn (Processo $p) => $this->origemDe($router, $p)) as $origem => $daOrigem) {
+            foreach ($daOrigem->groupBy(fn (Processo $p) => $p->chaveDeVarredura())->chunk(self::GRUPOS_POR_JOB) as $lote) {
+                $ids = $lote->flatten(1)->map(fn (Processo $p) => $p->id)->values()->all();
 
-            return self::SUCCESS;
+                Cache::putMany(
+                    array_fill_keys(array_map(fn ($id) => VarrerLoteMonitoradoJob::MARCA.$id, $ids), true),
+                    VarrerLoteMonitoradoJob::MARCA_TTL_SEGUNDOS,
+                );
+
+                VarrerLoteMonitoradoJob::dispatch((string) $origem, $ids);
+                $jobs++;
+            }
         }
 
-        // Marca a origem no ledger de custo (2026-09-14). Sem isto a varredura grava com `origem`
-        // nula e some da telemetria por conta — e é justamente ela que o medidor da tela precisa
-        // separar do consumo de consulta.
-        //
-        // ⚠️ `accountId` fica de FORA de propósito: a varredura AGRUPA processos de contas
-        // diferentes numa chamada só, então atribuir a chamada a uma conta seria inventar. A
-        // franquia de monitoramento não depende disto — ela se conta em `processos`.
-        $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
-        $custo->contexto('monitoramento');
+        $this->registrarMetricas($vencidos, $aDespachar->count(), $jobs);
 
-        try {
-            $r = $varredura->executar($aptos);
-        } finally {
-            // O registro é SINGLETON num processo longo: contexto que vaza atribui gasto ao
-            // pedido errado, que é pior do que não atribuir.
-            $custo->esquecerContexto();
-        }
-
-        $this->info(sprintf(
-            '%d vencidos → %d cobrados → %d chamadas | %d movimentações novas | %d alertas',
-            $vencidos->count(), $aptos->count(), $r['chamadas'], $r['movimentacoes_novas'], $r['notificadas'],
-        ));
-
-        // O agrupamento é a alavanca de margem — vale medir em produção, não só em teoria.
-        if ($r['chamadas'] > 0) {
-            $this->line(sprintf(
-                'Economia do agrupamento: %d processos por chamada.',
-                (int) round($aptos->count() / $r['chamadas']),
-            ));
+        if ($vencidos->isNotEmpty()) {
+            $this->info(sprintf('%d vencidos → %d despachados em %d jobs.', $vencidos->count(), $aDespachar->count(), $jobs));
         }
 
         return self::SUCCESS;
     }
 
-    /**
-     * Cobra a verificação de cada vencido e devolve só quem pagou.
-     *
-     * A cobrança acontece IMEDIATAMENTE antes da consulta, e não num passe separado: é o que
-     * garante que nenhum débito exista sem chamada ao tribunal do outro lado. Quem não pagou —
-     * saldo curto, tribunal fora do ar, monitoramento desligado no meio — fica de fora da chamada,
-     * e o próprio `cobrarProcesso` já reagendou a próxima tentativa.
-     *
-     * @param  \Illuminate\Support\Collection<int, Processo>  $vencidos
-     * @return \Illuminate\Support\Collection<int, Processo>
-     */
-    private function cobrar($vencidos, CobrancaMonitoramento $cobranca)
+    /** `provider:tribunal` — a unidade de concorrência da fila. */
+    private function origemDe(TribunalRouter $router, Processo $processo): string
     {
-        return $vencidos->filter(function (Processo $processo) use ($cobranca): bool {
-            $resultado = $cobranca->cobrarProcesso($processo);
+        $fonte = $router->resolver($processo->numero_cnj, $processo->grau);
+        $tribunal = $processo->tribunal ?? Processo::tribunalDoNumero($processo->numero_cnj) ?? '?';
 
-            if ($resultado === CobrancaMonitoramento::SEM_SALDO) {
-                $this->warn("Processo {$processo->numero_formatado} pausado — saldo insuficiente.");
-            }
+        return ($fonte instanceof Fonte ? $fonte->provider() : 'sem-fonte').':'.$tribunal;
+    }
 
-            if ($resultado === CobrancaMonitoramento::SEM_COBERTURA) {
-                $this->warn("Processo {$processo->numero_formatado} sem cobrança — tribunal indisponível.");
-            }
+    /** @param  \Illuminate\Support\Collection<int, Processo>  $vencidos */
+    private function registrarMetricas($vencidos, int $despachados, int $jobs): void
+    {
+        $atrasos = $vencidos
+            ->map(fn (Processo $p) => max(0, (int) round($p->proxima_varredura_em->diffInMinutes(now(), true))))
+            ->sort()
+            ->values();
 
-            return $resultado === CobrancaMonitoramento::COBRADO;
-        })->values();
+        $percentil = fn (float $q) => $atrasos->isEmpty() ? 0 : $atrasos[(int) min($atrasos->count() - 1, floor($q * ($atrasos->count() - 1)))];
+
+        $metricas = [
+            'em' => now()->toIso8601String(),
+            'vencidos' => $vencidos->count(),
+            'despachados' => $despachados,
+            'jobs' => $jobs,
+            'atraso_p50_min' => $percentil(0.5),
+            'atraso_p95_min' => $percentil(0.95),
+            'atraso_max_min' => $atrasos->last() ?? 0,
+        ];
+
+        Cache::put('monitoramento:fila:ultima', $metricas, now()->addDay());
+
+        if ($vencidos->isNotEmpty()) {
+            Log::info('monitoramento.fila', $metricas);
+        }
+
+        if ($metricas['atraso_p95_min'] > self::ATRASO_ALERTA_MIN) {
+            Log::warning('monitoramento.fila atrasada', $metricas);
+        }
     }
 
     /** @return \Illuminate\Database\Eloquent\Collection<int, Processo> */
@@ -129,18 +138,22 @@ class VarrerProcessosMonitoradosCommand extends Command
             // Pausa por COBERTURA e por SALDO são as duas repescáveis: a primeira é reavaliada
             // sem chamar o provider (gate da fonte), a segunda pela própria cobrança, que tenta
             // debitar e re-pausa se ainda faltar. Ambas já vêm com `proxima_varredura_em` em D+1,
-            // então repescar aqui é uma tentativa por dia, não um laço.
-            //
-            // ⚠️ Excluir 'saldo' desta lista prenderia o processo para sempre: até 2026-08-18 quem
-            // o repescava era o passe de cobrança mensal, que varria a tabela inteira por
-            // `cobrado_ate` e não olhava a pausa. Esse passe não existe mais.
+            // então repescar aqui é uma tentativa por dia, não um laço. `migrado` NÃO entra:
+            // o destino não é lido por nós (`MigracaoDeSistema`).
             //
             // O closure não é estilo: `orWhereNull` solto aqui vazaria do grupo e o OR passaria a
-            // valer contra a query INTEIRA — processo não monitorado e não vencido entraria na
-            // varredura só por não ter motivo de pausa.
+            // valer contra a query INTEIRA.
             ->where(fn ($q) => $q->whereNull('monitoramento_pausado_motivo')
                 ->orWhereIn('monitoramento_pausado_motivo', ['cobertura', 'saldo']))
-            ->with(['participante', 'cliente', 'user'])
+            // Prazo aberto fura a fila; depois, o mais atrasado. Data calculada no PHP — nunca
+            // `CURRENT_DATE` do banco, que está em São Paulo (CLAUDE.md §timezone).
+            ->orderByRaw(
+                'CASE WHEN EXISTS (SELECT 1 FROM processo_movimentacoes m WHERE m.processo_id = processos.id AND m.prazo_inicio_em >= ?) THEN 0 ELSE 1 END',
+                [now()->subDays(self::PRAZO_ABERTO_DIAS)->toDateString()],
+            )
+            ->orderBy('proxima_varredura_em')
+            ->orderBy('id')
+            ->with(['participante', 'cliente'])
             ->limit((int) $this->option('limite'))
             ->get();
     }

@@ -120,6 +120,7 @@ tags: [produtos, monitoramento-processos]
 | 🟡 `em-andamento` | [`monitorar-a-partir-do-card.md`](monitorar-a-partir-do-card.md) | Botão "Monitorar" nos processos listados nos cards de consulta (processo e/ou vigilância, cobertura pelo `TribunalRouter`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |
 | ✅ `concluido` | [`estudo-cobertura-e-fila.md`](estudo-cobertura-e-fila.md) | Estudo de 2026-10-01: cobertura, busca (número/CPF/OAB), frescor, custo e fila por sistema |
+| ⏳ `em-andamento` | [`fila-varredura.md`](fila-varredura.md) | Redesenho da fila da varredura (despacho por origem, vencimento espalhado, prioridade, medidor) |
 
 ## Contexto
 
@@ -1035,6 +1036,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
   `route:cache` (memory `feedback-deploy-route-cache`).
 
 ## Log de progresso
+
+- 2026-10-01 — Fila da varredura redesenhada ([spec](fila-varredura.md)): o comando despacha `VarrerLoteMonitoradoJob` por origem na fila `monitoramento` (cobrança dentro do job, uma origem por vez), vencimento espalhado em 03:00–06:00 SP por processo, prazo aberto fura a fila, atraso medido em `Cache monitoramento:fila:ultima`.
 
 - 2026-10-01 — Processo que MIGROU de sistema (e-SAJ → eproc/PJe, mesmo número) é detectado pela frase do tribunal (`MigracaoDeSistema`): TJSP → eproc passa a ser lido pela porta eproc, por número; destino que não lemos pausa como `migrado`, sem cobrar, com selo na tela. No acervo: 1 TJSP monitorado e 19 TJCE.
 

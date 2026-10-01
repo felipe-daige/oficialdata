@@ -353,7 +353,7 @@ class MonitorarProcessoService
             // que o usuário pediu ao apertar o botão.
             'frequencia_dias' => $escolhido ?? 1,
             'proxima_varredura_em' => $processo->monitorado
-                ? now()->addDays($escolhido ?? 1)->startOfDay()->addHours(6)
+                ? $processo->momentoDaVarredura(now()->addDays($escolhido ?? 1))
                 : null,
         ]);
 
@@ -398,8 +398,9 @@ class MonitorarProcessoService
             // Só DIA ÚTIL (2026-08-19): o tribunal não distribui no fim de semana e o DJE não
             // publica, então varrer no sábado devolve a resposta de sexta e cobra R$ 0,60 do
             // cliente por ela. No ritmo diário isso eram ~9 das 30 verificações do mês.
+            // Espalhado em 03:00–06:00 SP por `id` (fila de 2026-10-01): ver `Processo::momentoDaVarredura`.
             'proxima_varredura_em' => \App\Support\Monitoramento\CalendarioForense::proximoDiaUtil(
-                now()->addDays($frequencia)->startOfDay()->addHours(6)
+                $processo->momentoDaVarredura(now()->addDays($frequencia))
             ),
             'ultima_verificacao_em' => now(),
             // Varredura que chegou até aqui CONSULTOU: o tribunal voltou. Limpar o motivo é o que

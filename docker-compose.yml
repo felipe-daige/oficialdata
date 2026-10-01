@@ -266,7 +266,10 @@ services:
     # `expansao` POR ÚLTIMO (2026-09-23): compra de páginas adicionais é trabalho longo (TJGO ~30 s
     # por página) e nunca pode atrasar a consulta de outro cliente. O job anda em fatias
     # (`paginas_por_execucao[_por_fonte]`), e entre uma fatia e outra quem está nas filas de cima passa.
-    command: php artisan queue:work --queue=rpa,telegram,default,expansao --verbose --tries=3 --timeout=600
+    # `monitoramento` (2026-10-01) DEPOIS de `default`: a varredura de fundo dos processos
+    # monitorados (`VarrerLoteMonitoradoJob`, um por origem) nunca passa na frente da consulta que o
+    # cliente clicou. Antes de `expansao`, que é compra longa. Ver docs/produtos/monitoramento-processos/fila-varredura.md.
+    command: php artisan queue:work --queue=rpa,telegram,default,monitoramento,expansao --verbose --tries=3 --timeout=600
     networks:
       - postgres-internal
     volumes:

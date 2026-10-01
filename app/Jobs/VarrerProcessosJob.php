@@ -62,10 +62,9 @@ class VarrerProcessosJob implements ShouldQueue
         // A consulta avulsa que descobriu o processo já vale como linha de base. A próxima leitura
         // segue a frequência contratada, em vez de o scheduler duplicá-la no próximo tick horário.
         $comLinhaDeBase->each(fn (Processo $processo) => $processo->update([
-            'proxima_varredura_em' => now()
-                ->addDays(max(1, (int) $processo->frequencia_dias))
-                ->startOfDay()
-                ->addHours(6),
+            'proxima_varredura_em' => $processo->momentoDaVarredura(
+                now()->addDays(max(1, (int) $processo->frequencia_dias))
+            ),
         ]));
 
         // Ninguém vai consultar estes: o histórico já está no acervo. Sem o desfecho explícito, o

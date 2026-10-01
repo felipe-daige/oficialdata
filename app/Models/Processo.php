@@ -268,6 +268,27 @@ class Processo extends Model
     private ?bool $memoCarona = null;
 
     /**
+     * Quando, no dia pedido, este processo vence para a varredura (fila de 2026-10-01).
+     *
+     * 03:00 de São Paulo + um deslocamento ESTÁVEL por `id` numa janela de 3 h. Antes todo processo
+     * vencia às 06:00 UTC e o dia inteiro caía num tick só do scheduler. Às 03h o tribunal já
+     * fechou o dia anterior e o DJEN do dia ainda não saiu — o que a manhã do cliente precisa.
+     * Devolve em UTC, a convenção dos timestamps persistidos.
+     * Spec: docs/produtos/monitoramento-processos/fila-varredura.md §4.
+     */
+    public function momentoDaVarredura(\Carbon\CarbonInterface $dia): \Carbon\CarbonImmutable
+    {
+        $deslocamento = ((int) $this->id * 37) % 180;
+
+        return \Carbon\CarbonImmutable::parse($dia)
+            ->setTimezone('America/Sao_Paulo')
+            ->startOfDay()
+            ->addHours(3)
+            ->addMinutes($deslocamento)
+            ->utc();
+    }
+
+    /**
      * Chave da chamada que cobre este processo na varredura: `(usuário, parte, tribunal, grau)`.
      *
      * Fonte ÚNICA do agrupamento — `VarreduraProcessos::agrupar()` monta os lotes por ela e
