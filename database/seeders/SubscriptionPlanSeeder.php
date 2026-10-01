@@ -12,8 +12,24 @@ class SubscriptionPlanSeeder extends Seeder
      * aqui é o seed canônico — o mesmo array alimenta os fallbacks em memória do
      * `SubscriptionPlan::free()` e `::allActive()` quando a tabela está vazia.
      *
-     * Escada revisada em 2026-08-17 para concentrar a demanda em Profissional e
-     * Escritório (docs/comercial/precos-planos/README.md):
+     * **Escada 2026-10** (`docs/comercial/precos-planos/README.md`): `codigo` é
+     * reaproveitado dos tiers antigos (é a chave de `capabilities`, dos gates de
+     * entitlement, de `config('arquivos.quota_por_plano_mb.*')` e dos
+     * `preapproval_plan` já criados no Mercado Pago), mas `nome`, preço e cotas são
+     * novos — quem exibe plano lê `nome`, quem decide permissão lê `codigo`, e os dois
+     * não precisam concordar.
+     *
+     * Cota substitui saldo incluso: os quatro planos pagos zeram `creditos_inclusos` e
+     * passam a declarar `consultas_inclusas_mes`, `certidoes_inclusas_mes`,
+     * `processos_monitorados_inclusos` e `oabs_monitoradas` — o incluso do plano é
+     * contado em uso, não em R$ pré-carregado. `margem_avulsa` (fixo ou percentual)
+     * precifica o que passa da cota; `api_tokens` agora é gate de tier (fora do
+     * Essencial) em vez de disponível a partir dele.
+     *
+     * `enterprise` é o plano do TRIAL (`config('trial.plano_codigo')`), não um tier à
+     * venda: sai da vitrine (`is_active => false`, fora de `SubscriptionPlan::allActive()`)
+     * mas continua resolvível por `codigo` para quem já está nele — o teto de OAB do
+     * trial (`oabs_monitoradas => 3`) é lido pelo plano EFETIVO, trial-aware.
      *
      * - **Clearance em lote é de todos**, inclusive Free: a chamada externa é a mesma
      *   da busca avulsa (R$ 0,26) e já é paga por documento. Gatear o lote só empurrava
@@ -25,12 +41,10 @@ class SubscriptionPlanSeeder extends Seeder
      *   e mensalidades de monitoramento. **Nunca** incide sobre fonte de repasse
      *   (`FontePrecoDinamico` — matrícula/certidão registral), onde o preço é emolumento
      *   de cartório e o desconto sairia do nosso caixa.
-     * - Saldo incluso é ~15% do preço nos tiers de entrada e sobe até 25% no topo:
-     *   a escada de saldo é o argumento de subida, não a de recursos.
      * - `margem_onr_pct` (2026-08-21) é a margem sobre repasse ONR (emolumento de cartório/pesquisa
-     *   prévia + custo de API), eixo PRÓPRIO e separado do `desconto_pct`: Corporativo (R$3.000)
-     *   **0%** desde 2026-09-02 · Escritório (R$1.200) 10% · Equipe (R$799) 15% · demais 25%. Zero
-     *   no topo é decisão comercial explícita: o Corporativo paga o emolumento do cartório pelo
+     *   prévia + custo de API), eixo PRÓPRIO e separado do `desconto_pct`, escalonada por `codigo`
+     *   do mais barato ao mais caro: 25% nos tiers de entrada, descendo até 0% no `corporativo`.
+     *   Zero no topo é decisão comercial explícita: o tier paga o emolumento do cartório pelo
      *   custo real, sem nada nosso por cima — o dinheiro vem da assinatura. Substitui a margem fixa
      *   global (60% flat / R$20 por documento) que existia antes — repasse não cabia em desconto
      *   percentual genérico (`EntitlementService::descontoPercentual` nunca incide em
@@ -38,18 +52,16 @@ class SubscriptionPlanSeeder extends Seeder
      * - `preco_avulsa_infosimples` (2026-08-22, escada real desde 2026-09-14 — D21) é o preço FIXO
      *   por plano das fontes avulsas InfoSimples da vitrine (`CatalogoFontesAvulsas`) — eixo
      *   PRÓPRIO, substitui `desconto_pct` só para esta categoria (todos os tiers levam valor
-     *   explícito, inclusive Pro, que perde o desconto de 5% aqui): Gratuito R$1,00 (piso, único
-     *   tier onde `AcordoComercial::piso()` ainda morde) · Essencial R$0,80 · Pro R$0,60 · Equipe
-     *   R$0,40. Escritório e Corporativo declaram R$0,40 aqui mas nunca o pagam: estão em
+     *   explícito). `corporativo` declara valor aqui mas nunca o paga: está em
      *   `advocacia.planos_ao_custo`, que vence e cobra o repasse medido — o valor da capability é
      *   só o fallback conservador se a lista for esvaziada. Piso simétrico no CUSTO
      *   (`CatalogoFontesAvulsas::precoFixoPlanoPara`, D20): nenhum tier vende abaixo do que a fonte
-     *   custa, mesmo com a escada baixando até R$0,40.
+     *   custa, mesmo com a escada baixando no topo.
      *   Exclui fonte de repasse (`FontePrecoDinamico`, mesma exclusão do `margem_onr_pct`) e
      *   `vinculos_societarios` (provedor Direct Data, não InfoSimples — `config('advocacia.preco_plano_excecoes')`).
      *   Lido por `PrecoAvulsaInfosimplesResolver`.
      * - `fontes_inclusas` (2026-08-23) lista, por CHAVE, as fontes que o plano dá a preço ZERO —
-     *   vence preço fixo, `fonte_precos` e tabela. Só o Corporativo usa hoje, com
+     *   vence preço fixo, `fonte_precos` e tabela. Só o `corporativo` usa hoje, com
      *   `participacao_societaria` (CPF → empresas em que é sócio): ela sai do dump da RFB carregado
      *   aqui dentro (`rfb:socios-sync`, ~28 mi de linhas), custo marginal ZERO. Desde 2026-09-01,
      *   inclui também todas as cinco fontes da ponte Telegram/Skynet: `investigativa_cpf`,
@@ -71,29 +83,10 @@ class SubscriptionPlanSeeder extends Seeder
      *   cartório incluso sairia do nosso caixa. Lido por `FontesInclusasResolver`.
      * - `preco_varredura_processo` (2026-08-22) é o preço FIXO por plano da VARREDURA de
      *   monitoramento processual (`PrecoMonitoramento::porVarreduraDe`) — 3ª aplicação do mesmo
-     *   padrão, MESMA escada de `preco_avulsa_infosimples` por `codigo`: Corporativo R$0,40 ·
-     *   Escritório R$0,60 · Equipe R$0,80 · demais R$1,00. Substitui `desconto_pct` só aqui (não
-     *   soma). Custo real R$0,20/varredura — margem 50% a 80% em todo degrau. `por_varredura`
-     *   (config, R$0,60) continua sendo só o preço de TABELA/referência, não o cobrado.
-     *
-     * 🔴 **`codigo` NÃO é rótulo — não leia um pelo outro.** O rebatismo de 2026-08-18 trocou
-     * só o `nome` (a escada dizia "grande" três vezes: Escritório, Corporativo e Enterprise,
-     * sendo os dois últimos a mesma palavra em duas línguas; e `Free` era o único nome em
-     * inglês). O `codigo` ficou intacto porque é a chave de `capabilities`, dos gates de
-     * entitlement, de `config('arquivos.quota_por_plano_mb.*')` e dos `preapproval_plan` já
-     * criados no Mercado Pago. Resultado: três tiers têm `codigo` deslocado um degrau do nome.
-     *
-     * | `codigo` | nome exibido | assentos |
-     * |---|---|---|
-     * | `free` | Gratuito | 1 |
-     * | `essencial` | Essencial | 1 |
-     * | `profissional` | Pro | 2 |
-     * | `escritorio` | **Equipe** | 5 |
-     * | `corporativo` | **Escritório** | 12 |
-     * | `enterprise` | **Corporativo** | 25 |
-     *
-     * Quem exibe plano lê `nome`; quem decide permissão lê `codigo`. Nenhum ramo do sistema
-     * compara `nome` (verificado: zero ocorrências de `nome ===` sobre plano).
+     *   padrão, MESMA escada de `preco_avulsa_infosimples` por `codigo`, do mais barato ao mais
+     *   caro. Substitui `desconto_pct` só aqui (não soma). Custo real R$0,20/varredura — margem
+     *   50% a 80% em todo degrau. `por_varredura` (config, R$0,60) continua sendo só o preço de
+     *   TABELA/referência, não o cobrado.
      */
     public function run(): void
     {
@@ -123,34 +116,70 @@ class SubscriptionPlanSeeder extends Seeder
                     'armazenamento_mb' => 250,
                     'agenda_ics' => false, 'desconto_pct' => 0, 'margem_onr_pct' => 25,
                     'preco_avulsa_infosimples' => 1.00, 'preco_varredura_processo' => 1.00,
+                    // Zero OABs no Gratuito (ruling F8, parte 1 da escada 2026-10): bloqueia, não
+                    // "sem teto" — ausência de capability é que significaria sem teto.
+                    'oabs_monitoradas' => 0,
                 ],
             ],
             [
                 'codigo' => 'essencial', 'nome' => 'Essencial', 'ordem' => 2,
-                'preco_mensal_centavos' => 9900, 'preco_anual_centavos' => 99000,
-                'creditos_inclusos' => 20.00, 'faixa_slug' => 'base',
+                'preco_mensal_centavos' => 4700, 'preco_anual_centavos' => 47000,
+                'creditos_inclusos' => 0, 'faixa_slug' => 'base',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 // Semanal, não diário (2026-08-20): o Essencial é o degrau de entrada pago, e a
                 // CADÊNCIA passou a ser o que separa ele do Pro. O padrão acompanha o mínimo —
                 // default mais rápido que o próprio teto seria uma promessa que o gate recusa.
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
-                'assentos_inclusos' => 2, 'preco_assento_extra_centavos' => 3900,
+                'assentos_inclusos' => 1, 'preco_assento_extra_centavos' => 3900,
                 'rollover_cap_multiplicador' => 1, 'is_active' => true,
                 'capabilities' => [
                     'bi' => 'completo', 'export' => ['csv', 'excel'], 'pdf_executivo' => true,
-                    'api_tokens' => true,
+                    // Escada 2026-10: API só a partir do Pro — Essencial perde o token próprio.
+                    'api_tokens' => false,
                     'clearance_lote' => true, 'clearance_full' => false,
                     'score_historico' => true, 'retencao_meses' => null,
                     'frequencia_minima_dias' => 1,
-                    'armazenamento_mb' => 20 * 1024,
+                    'armazenamento_mb' => 5120,
                     'agenda_ics' => true, 'desconto_pct' => 5, 'margem_onr_pct' => 25,
                     'preco_avulsa_infosimples' => 0.80, 'preco_varredura_processo' => 1.00,
+                    // Cotas mensais (escada 2026-10 §3) — substituem o saldo incluso.
+                    'consultas_inclusas_mes' => 25,
+                    'certidoes_inclusas_mes' => 40,
+                    'processos_monitorados_inclusos' => 12,
+                    'oabs_monitoradas' => 1,
+                    'margem_avulsa' => ['tipo' => 'fixo', 'valor' => 0.30],
+                    'reunioes' => false,
                 ],
             ],
             [
                 'codigo' => 'profissional', 'nome' => 'Pro', 'ordem' => 3,
-                'preco_mensal_centavos' => 29900, 'preco_anual_centavos' => 299000,
-                'creditos_inclusos' => 50.00, 'faixa_slug' => 'x',
+                'preco_mensal_centavos' => 9900, 'preco_anual_centavos' => 99000,
+                'creditos_inclusos' => 0, 'faixa_slug' => 'x',
+                'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
+                'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
+                'assentos_inclusos' => 3, 'preco_assento_extra_centavos' => 3900,
+                'rollover_cap_multiplicador' => 1, 'is_active' => true,
+                'capabilities' => [
+                    'bi' => 'completo', 'export' => ['csv', 'excel', 'api'], 'pdf_executivo' => true,
+                    'api_tokens' => true,
+                    'clearance_lote' => true, 'clearance_full' => true,
+                    'score_historico' => true, 'retencao_meses' => null,
+                    'frequencia_minima_dias' => 1,
+                    'armazenamento_mb' => 15360,
+                    'agenda_ics' => true, 'desconto_pct' => 12, 'margem_onr_pct' => 15,
+                    'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 0.80,
+                    'consultas_inclusas_mes' => 45,
+                    'certidoes_inclusas_mes' => 80,
+                    'processos_monitorados_inclusos' => 18,
+                    'oabs_monitoradas' => 3,
+                    'margem_avulsa' => ['tipo' => 'fixo', 'valor' => 0.20],
+                    'reunioes' => false,
+                ],
+            ],
+            [
+                'codigo' => 'escritorio', 'nome' => 'Escritório', 'ordem' => 4,
+                'preco_mensal_centavos' => 24700, 'preco_anual_centavos' => 247000,
+                'creditos_inclusos' => 0, 'faixa_slug' => 'y',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
                 'assentos_inclusos' => 5, 'preco_assento_extra_centavos' => 3900,
@@ -161,37 +190,24 @@ class SubscriptionPlanSeeder extends Seeder
                     'clearance_lote' => true, 'clearance_full' => true,
                     'score_historico' => true, 'retencao_meses' => null,
                     'frequencia_minima_dias' => 1,
-                    'armazenamento_mb' => 60 * 1024,
-                    'agenda_ics' => true, 'desconto_pct' => 12, 'margem_onr_pct' => 15,
-                    'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 0.80,
-                ],
-            ],
-            [
-                'codigo' => 'escritorio', 'nome' => 'Equipe', 'ordem' => 4,
-                'preco_mensal_centavos' => 79900, 'preco_anual_centavos' => 799000,
-                'creditos_inclusos' => 100.00, 'faixa_slug' => 'y',
-                'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
-                'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
-                'assentos_inclusos' => 12, 'preco_assento_extra_centavos' => 3900,
-                'rollover_cap_multiplicador' => 1, 'is_active' => true,
-                'capabilities' => [
-                    'bi' => 'completo', 'export' => ['csv', 'excel', 'api'], 'pdf_executivo' => true,
-                    'api_tokens' => true,
-                    'clearance_lote' => true, 'clearance_full' => true,
-                    'score_historico' => true, 'retencao_meses' => null,
-                    'frequencia_minima_dias' => 1,
-                    'armazenamento_mb' => 150 * 1024,
+                    'armazenamento_mb' => 51200,
                     'agenda_ics' => true, 'desconto_pct' => 18, 'margem_onr_pct' => 10,
                     'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.60,
+                    'consultas_inclusas_mes' => 120,
+                    'certidoes_inclusas_mes' => 200,
+                    'processos_monitorados_inclusos' => 60,
+                    'oabs_monitoradas' => 10,
+                    'margem_avulsa' => ['tipo' => 'fixo', 'valor' => 0.10],
+                    'reunioes' => false,
                 ],
             ],
             [
-                'codigo' => 'corporativo', 'nome' => 'Escritório', 'ordem' => 5,
-                'preco_mensal_centavos' => 120000, 'preco_anual_centavos' => 1200000,
-                'creditos_inclusos' => 200.00, 'faixa_slug' => 'z',
+                'codigo' => 'corporativo', 'nome' => 'Comercial', 'ordem' => 5,
+                'preco_mensal_centavos' => 89900, 'preco_anual_centavos' => 899000,
+                'creditos_inclusos' => 0, 'faixa_slug' => 'z',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
-                'assentos_inclusos' => 25, 'preco_assento_extra_centavos' => 3900,
+                'assentos_inclusos' => 9999, 'preco_assento_extra_centavos' => 3900,
                 'rollover_cap_multiplicador' => 1, 'is_active' => true,
                 'capabilities' => [
                     'bi' => 'completo', 'export' => ['csv', 'excel', 'api'], 'pdf_executivo' => true,
@@ -199,9 +215,15 @@ class SubscriptionPlanSeeder extends Seeder
                     'clearance_lote' => true, 'clearance_full' => true,
                     'score_historico' => true, 'retencao_meses' => null,
                     'frequencia_minima_dias' => 1,
-                    'armazenamento_mb' => 500 * 1024,
+                    'armazenamento_mb' => 204800,
                     'agenda_ics' => true, 'desconto_pct' => 25, 'margem_onr_pct' => 5,
                     'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.40,
+                    'consultas_inclusas_mes' => 500,
+                    'certidoes_inclusas_mes' => 800,
+                    'processos_monitorados_inclusos' => 225,
+                    'oabs_monitoradas' => 30,
+                    'margem_avulsa' => ['tipo' => 'pct', 'valor' => 5],
+                    'reunioes' => true,
                     // Gratuidades condicionadas a fonte própria sem custo e não sensível. Desceram do topo
                     // (`enterprise`) na cascata de 2026-09-14 (D2), itens e comentários intactos.
                     'fontes_inclusas' => [
@@ -282,7 +304,10 @@ class SubscriptionPlanSeeder extends Seeder
                 // aritmética com o campo (`max(1, (int) $plan->assentos_inclusos + $extras)`), e
                 // `null` viraria 0 no cast. `MatrizPlanos` já exibe `>= 9999` como "Sob medida".
                 'assentos_inclusos' => 9999, 'preco_assento_extra_centavos' => 3900,
-                'rollover_cap_multiplicador' => 1, 'is_active' => true,
+                // Escada 2026-10: fora da vitrine (`SubscriptionPlan::allActive()` não lista mais
+                // `enterprise`) — é o plano do trial (`config('trial.plano_codigo')`), não um tier
+                // à venda. A linha fica para quem já está nela e para o motor trial-aware resolver.
+                'rollover_cap_multiplicador' => 1, 'is_active' => false,
                 'capabilities' => [
                     'bi' => 'completo', 'export' => ['csv', 'excel', 'api'], 'pdf_executivo' => true,
                     'api_tokens' => true,
@@ -298,11 +323,14 @@ class SubscriptionPlanSeeder extends Seeder
                     // `processos.monitorado`, porque a varredura agrupa processos por chamada.
                     'consultas_inclusas_mes' => 3000,
                     'processos_monitorados_inclusos' => 100,
+                    // Teto de OAB do trial (escada 2026-10): `oabsMonitoradasInclusas` lê o plano
+                    // EFETIVO (trial-aware), então quem está no trial experimenta 3 OABs.
+                    'oabs_monitoradas' => 3,
                     // Sem `fontes_inclusas` de propósito: a gratuidade do topo vem da CORTESIA
                     // (`CatalogoFontesAvulsas::regraComercial()`), não de lista. `fontesInclusas()`
                     // filtra por `permiteGratuidade()`, que exige custo ZERO — fonte InfoSimples
                     // custa mais que isso e seria descartada em silêncio. A lista que vivia aqui
-                    // desceu para o `corporativo` (Escritório) na cascata de 2026-09-14 (D2).
+                    // desceu para o `corporativo` (Comercial) na cascata de 2026-09-14 (D2).
                 ],
             ],
         ];

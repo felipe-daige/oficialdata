@@ -34,28 +34,36 @@ function assinaturaCom(string $codigo, ?float $contratado = null): AccountSubscr
 }
 
 test('🔴 assinante anterior conserva o saldo que contratou', function () {
-    // O Equipe passou a declarar R$ 100; quem assinou vendo R$ 160 continua recebendo R$ 160.
+    // Escada 2026-10: Escritório agora declara R$ 0 (cota mensal substitui o saldo incluso) —
+    // quem assinou vendo R$ 160 continua recebendo R$ 160 mesmo assim, porque o congelamento lê
+    // `saldo_mensal_contratado`, nunca o valor atual do plano.
     $sub = assinaturaCom('escritorio', contratado: 160.00);
 
     expect($sub->saldoMensalDevido())->toBe(160.00)
-        ->and((float) $sub->plan->creditos_inclusos)->toBe(100.00);
+        ->and((float) $sub->plan->creditos_inclusos)->toBe(0.0);
 });
 
 test('assinante novo recebe o saldo do plano', function () {
     // Sem valor contratado gravado, vale o plano — é o caso de quem assina depois da mudança.
+    // Escada 2026-10: Escritório agora declara R$ 0 de saldo incluso (a cota mensal é quem
+    // entrega o benefício), então um assinante novo sem valor congelado recebe 0 aqui mesmo.
     $sub = assinaturaCom('escritorio');
 
-    expect($sub->saldoMensalDevido())->toBe(100.00);
+    expect($sub->saldoMensalDevido())->toBe(0.00);
 });
 
 test('contratado ZERO e contratado AUSENTE sao coisas diferentes', function () {
     // 🔴 `0.0` é uma decisão ("esta assinatura não recebe saldo"); `null` é "não foi gravado".
     // Tratar os dois igual devolveria o saldo do plano a quem foi deliberadamente zerado.
-    $zerado = assinaturaCom('escritorio', contratado: 0.0);
-    $ausente = assinaturaCom('escritorio');
+    // Escada 2026-10: os quatro pagos passaram a declarar `creditos_inclusos = 0`, então um plano
+    // pago não demonstra mais o contraste (as duas contas dariam 0.0 de qualquer jeito) — usa o
+    // `enterprise` (ainda com R$ 400 declarado, plano do trial fora da vitrine) para manter a
+    // diferença visível.
+    $zerado = assinaturaCom('enterprise', contratado: 0.0);
+    $ausente = assinaturaCom('enterprise');
 
     expect($zerado->saldoMensalDevido())->toBe(0.0)
-        ->and($ausente->saldoMensalDevido())->toBe(100.00);
+        ->and($ausente->saldoMensalDevido())->toBe(400.00);
 });
 
 test('o congelamento vale para qualquer tier, nao so os que baixaram', function () {

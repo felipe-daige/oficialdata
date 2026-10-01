@@ -20,15 +20,18 @@ it('admin lista os planos', function () {
         ->get('/app/admin/planos')
         ->assertOk()
         ->assertSee('Essencial')
-        // Nomes do rebatismo de 2026-08-18 — `codigo` ≠ rótulo (`profissional` = Pro).
+        // Escada 2026-10: `codigo` ≠ rótulo só sobra em dois tiers agora — `profissional` = Pro,
+        // `corporativo` = Comercial. `escritorio` passou a exibir o próprio nome (Escritório), e
+        // "Equipe" (o nome antigo dele) não aparece mais em lugar nenhum da tela.
         ->assertSee('Pro')
-        ->assertSee('Equipe')
         ->assertSee('Escritório')
+        ->assertSee('Comercial')
         ->assertSee('Anual')
         ->assertSee('Acessos')
         ->assertSee('Assento extra')
-        ->assertSee("R$\u{A0}299,00")
-        ->assertSee("R$\u{A0}799,00")
+        // Preços da escada 2026-10 (Pro R$ 99, Escritório R$ 247).
+        ->assertSee("R$\u{A0}99,00")
+        ->assertSee("R$\u{A0}247,00")
         ->assertSee("R$\u{A0}39,00");
 });
 

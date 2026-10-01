@@ -6,30 +6,32 @@ use Database\Seeders\SubscriptionPlanSeeder;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /**
- * A escada comercial de 2026-09-14 (D2, D3, D6, D9, D13, D16, D17, D21), como tabela.
+ * A escada comercial de 2026-10 (task-1 de `planos-no-ar`), como tabela — sucede a escada de
+ * 2026-09-14 (D2, D3, D6, D9, D13, D16, D17, D21) que este arquivo testava antes.
  *
  * 🔴 Um teste de TABELA e não seis testes soltos: a cascata é uma afirmação sobre a escada
  * inteira, e conferir tier por tier deixa passar exatamente o erro que a cascata pode causar —
  * dois degraus com o mesmo valor, ou o valor certo no tier errado.
  *
- * ⚠️ `codigo` não é o nome exibido, e três tiers estão deslocados um degrau:
- * `escritorio` = "Equipe" (R$ 799), `corporativo` = "Escritório" (R$ 1.200),
- * `enterprise` = "Corporativo" (R$ 3.000).
+ * ⚠️ `codigo` não é o nome exibido. Nesta escada só dois tiers ainda divergem por nome:
+ * `corporativo` exibe **Comercial** (R$ 899) e `enterprise` (fora da vitrine, plano do trial)
+ * exibe **Corporativo** (R$ 3.000) — `essencial`, `profissional` e `escritorio` agora exibem o
+ * nome igual ao `codigo` (Essencial/Pro/Escritório).
  *
- * ℹ️ A coluna `avulsa` é a escada real de preço por fonte do D21 (Task 1), não a cascata do D2: a
- * escada 1,00/0,80/0,60 que existia antes estava DORMENTE, sobreposta pelo piso de R$ 1,00. Em
- * `corporativo` e `enterprise` o valor é fallback inalcançável — os dois estão em
- * `advocacia.planos_ao_custo`, que vence.
+ * ℹ️ A coluna `avulsa`/`varredura` (preço fixo por fonte e por verificação, D21/2026-08-22) não
+ * mudou nesta task — só `creditos_inclusos`, as 4 cotas novas, `api_tokens` e `reunioes` mudaram
+ * (ver `global-constraints.md` da task). `corporativo` e `enterprise` seguem em
+ * `advocacia.planos_ao_custo`, que vence sobre o valor fixo de `avulsa`.
  */
 beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
 
 dataset('escada', [
     //                codigo, saldo, assentos, desconto, onr, avulsa, varredura, armazenamento_mb
     'free' => ['free', 0.0, 1, 0, 25, 1.00, 1.00, 250],
-    'essencial' => ['essencial', 20.0, 2, 5, 25, 0.80, 1.00, 20 * 1024],
-    'profissional' => ['profissional', 50.0, 5, 12, 15, 0.60, 0.80, 60 * 1024],
-    'escritorio' => ['escritorio', 100.0, 12, 18, 10, 0.40, 0.60, 150 * 1024],
-    'corporativo' => ['corporativo', 200.0, 25, 25, 5, 0.40, 0.40, 500 * 1024],
+    'essencial' => ['essencial', 0.0, 1, 5, 25, 0.80, 1.00, 5120],
+    'profissional' => ['profissional', 0.0, 3, 12, 15, 0.60, 0.80, 15360],
+    'escritorio' => ['escritorio', 0.0, 5, 18, 10, 0.40, 0.60, 51200],
+    'corporativo' => ['corporativo', 0.0, 9999, 25, 5, 0.40, 0.40, 204800],
     'enterprise' => ['enterprise', 400.0, 9999, 25, 0, 0.40, 0.00, 1024 * 1024],
 ]);
 
@@ -80,18 +82,30 @@ test('as vantagens desceram um degrau (D2)', function () {
         ->and($profissional->capability('export'))->toBe(['csv', 'excel', 'api']);
 });
 
-test('so o topo declara franquia (D13, D16)', function () {
+test('cotas mensais aparecem nos quatro pagos, não só no topo (escada 2026-10)', function () {
+    // Até a escada de 2026-09-14 só o `enterprise` (topo) declarava franquia; a escada 2026-10
+    // estende `consultas_inclusas_mes`/`processos_monitorados_inclusos` aos quatro planos pagos —
+    // é a cota que substitui o saldo incluso. Só o `free` continua sem franquia nenhuma.
     $topo = SubscriptionPlan::where('codigo', 'enterprise')->firstOrFail();
-
     expect((int) $topo->capability('consultas_inclusas_mes'))->toBe(3000)
         ->and((int) $topo->capability('processos_monitorados_inclusos'))->toBe(100);
 
-    foreach (['free', 'essencial', 'profissional', 'escritorio', 'corporativo'] as $codigo) {
+    $esperado = [
+        'essencial' => [25, 12],
+        'profissional' => [45, 18],
+        'escritorio' => [120, 60],
+        'corporativo' => [500, 225],
+    ];
+    foreach ($esperado as $codigo => [$consultas, $processos]) {
         $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
 
-        expect($plano->capability('consultas_inclusas_mes'))->toBeNull()
-            ->and($plano->capability('processos_monitorados_inclusos'))->toBeNull();
+        expect((int) $plano->capability('consultas_inclusas_mes'))->toBe($consultas, $codigo)
+            ->and((int) $plano->capability('processos_monitorados_inclusos'))->toBe($processos, $codigo);
     }
+
+    $free = SubscriptionPlan::where('codigo', 'free')->firstOrFail();
+    expect($free->capability('consultas_inclusas_mes'))->toBeNull()
+        ->and($free->capability('processos_monitorados_inclusos'))->toBeNull();
 });
 
 test('o 0% de margem ONR fica exclusivo do topo (D6)', function () {
@@ -117,14 +131,21 @@ test('fontes_inclusas desceu para o 1.200 e o topo nao a declara', function () {
         ->and($topo->capability('fontes_inclusas'))->toBeNull();
 });
 
-test('acessores devolvem a franquia e nulo quando ausente (nunca ilimitado)', function () {
+test('acessores devolvem a franquia por tier, nulo só no Gratuito (escada 2026-10)', function () {
+    // Pré-escada-2026-10, só o `enterprise` (topo) declarava franquia e `corporativo` caía no
+    // `null` daqui. A escada 2026-10 estendeu a cota aos quatro pagos (ver teste acima) — o
+    // acessor passa a devolver o número do `corporativo` também, e só o `free` (sem a capability)
+    // continua em `null`.
     $ent = app(\App\Services\Entitlements\EntitlementService::class);
 
     $topo = usuarioNoPlano('enterprise');
     $mil200 = usuarioNoPlano('corporativo');
+    $free = usuarioNoPlano('free');
 
     expect($ent->consultasInclusasMes($topo))->toBe(3000)
         ->and($ent->processosMonitoradosInclusos($topo))->toBe(100)
-        ->and($ent->consultasInclusasMes($mil200))->toBeNull()
-        ->and($ent->processosMonitoradosInclusos($mil200))->toBeNull();
+        ->and($ent->consultasInclusasMes($mil200))->toBe(500)
+        ->and($ent->processosMonitoradosInclusos($mil200))->toBe(225)
+        ->and($ent->consultasInclusasMes($free))->toBeNull()
+        ->and($ent->processosMonitoradosInclusos($free))->toBeNull();
 });
