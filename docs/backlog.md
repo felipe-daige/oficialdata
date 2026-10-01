@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-09-30 — Sidebar com chip/engrenagem, seções por visão, submenus laterais sem aumentar altura e Participantes pela ficha do cliente; medições 1440×800/1366×768 em [sidebar](plataforma/sidebar.md).
+
 - [ ] 2026-09-30 — Caminho próprio (sem InfoSimples) para `sigef_parcelas`: falta ele, que depende de login gov.br humano + F5 TSPD ([recon](plataforma/rpa/sigef-parcelas.md)). SPU, INPI e BCB no ar desde 2026-09-30, lote #814 ([spu](plataforma/rpa/spu-dados-imoveis.md) · [inpi](plataforma/rpa/inpi-marcas-titular.md) · [bcb](plataforma/rpa/bcb-valores-receber.md)).
 - [ ] 2026-09-30 — Tela antiga de consulta, **Fase B**: migrar o Contratar monitoramento para o estilo do fluxo por alvo e remover o modo antigo de `fontes.blade`/`consulta-fontes.js` (Fase A, tradução única, no ar) ([virada](produtos/consulta-cnpj/virada-tela-antiga.md)).
 - [ ] 2026-09-30 — 🔴 **`scheduler-1` e `app-test-1` enxergam um `.env` de 2026-09-27** (inode antigo, link count 0): nenhuma edição do `.env` desde então chegou a eles. Corrigir = `force-recreate` — no scheduler derruba a sessão gov.br do eproc, então agendar com o dono.

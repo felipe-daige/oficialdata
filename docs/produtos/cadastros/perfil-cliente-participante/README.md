@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-09-30
 owner: OficialData
 tags: [produtos, cadastros, perfil-cliente-participante]
 ---
@@ -31,6 +31,11 @@ misturado no working tree (região "Histórico de Consultas" do participante; `t
 `cfopsContra` no service). **Não varrer com `git add <arquivo>` cego** — usar staging
 seletivo, ou commitar só os arquivos 100% desta sessão. `git add -p` é interativo
 (bloqueado no harness) — o push/commit é manual do usuário.
+
+## Navegação de participantes (2026-09-30)
+
+- [x] Botão **Participantes** nas ações da ficha do cliente abre a rota existente `/app/participantes?cliente={id}`. A lista geral saiu da sidebar, mas continua por URL e Ctrl+K.
+- Log: 2026-09-30 — entrada contextual para participantes preservando o filtro por cliente.
 
 ## Estado — reconferido em 2026-08-15: **entregue pela metade**
 

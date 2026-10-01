@@ -36,7 +36,7 @@
         </div>
     </details>
 @else
-    <div class="sidebar__section">
+    <div {{ $attributes->merge(['class' => 'sidebar__section']) }}>
         <div class="sidebar__section-head">
             <div class="sidebar__section-title">{{ $title }}</div>
         </div>

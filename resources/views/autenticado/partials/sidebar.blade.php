@@ -11,27 +11,9 @@
     // escolha de um colaborador sumir (ou vazar para o menu de outra pessoa).
     $__visaoUser = $actorUser ?? auth()->user();
 
-    // A visão é SUBTRATIVA: os blocos especializados FISCAL e DIREITO alternam qual nasce aberto,
-    // sem duplicar a árvore nem esconder rota. CONSULTAS permanece universal para todas as visões.
-    // Colapsar ≠ gate: um clique, deep link ou Ctrl+K continua abrindo o produto.
-    // docs/plataforma/sidebar.md
+    // Visão filtra somente o menu; rotas e PaletteRegistry continuam independentes.
     $__visaoAtual = $__visaoUser?->visaoNavegacao() ?? 'contador';
-    $__fiscalColapsavel = (bool) $__visaoUser?->fiscalColapsado();
-    $__direitoColapsado = (bool) $__visaoUser?->direitoColapsado();
-    $__emRotaFiscal = request()->is('app/notas*')
-        || request()->is('app/catalogo*')
-        || request()->is('app/importacao/*')
-        || request()->is('app/clearance*')
-        || request()->is('app/bi/*')
-        || request()->is('app/resumo-fiscal*')
-        || request()->is('app/score-fiscal*');
-    $__emRotaDireito = request()->is('app/processos*')
-        || request()->is('app/prazos*')
-        || request()->is('app/vigilancia*')
-        || request()->is('app/oab*')
-        || request()->is('app/calculos*')
-        || request()->is('app/atualizacao-judicial*')
-        || request()->is('app/custo-processo*');
+    $__secoesVisiveis = \App\Models\User::secoesAbertasPara($__visaoAtual);
 
     // Permissão de módulo da conta multiusuário: o que o EnforceAccountAccess bloqueia com 403
     // SOME do menu. Item visível que devolve erro é pior que item ausente — o membro fica
@@ -256,11 +238,7 @@
          processuais principais ficam diretos; ferramentas auxiliares dividem uma única linha
          expansível para a seção aberta não voltar a dominar a altura da sidebar. --}}
     @if($__permite('processos'))
-    <x-sidebar.section title="DIREITO" :collapsible="true"
-                       :open="! $__direitoColapsado || $__emRotaDireito"
-                       :auto-open="$__direitoColapsado && $__emRotaDireito"
-                       hint="Processos · Acervo · Vigilância · Prazos"
-                       data-visao-secao="direito">
+    <x-sidebar.section title="DIREITO" data-visao-secao="direito" :hidden="! $__secoesVisiveis['direito']">
         <x-sidebar.item href="/app/processos">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -331,21 +309,12 @@
     @endif
 
     {{-- FISCAL — fusão de DOCUMENTOS + INTELIGÊNCIA (um título e um gap a menos = −56px).
-         Colapsada nas visões sem prioridade fiscal; continua acessível e autoabre por rota. --}}
+         Visível somente para contador; rotas e Ctrl+K continuam acessíveis. --}}
     {{-- `consultas` entra no gate da seção por causa do Score Fiscal, que vive em Inteligência
          Fiscal mas responde por `app.risk.*`. Sem ele, quem só tem consultas PODIA abrir o score
          e mesmo assim não o via — a invariante aqui é "visível ⟺ permitido", nos dois sentidos. --}}
     @if($__permite('documentos') || $__permite('relatorios') || $__permite('consultas'))
-    {{-- FISCAL é SEMPRE <details>, como DIREITO já era (2026-08-08). Antes ela virava um <div>
-         fixo na visão contador, e com o seletor no topo isso obrigaria o JS a trocar o TIPO do
-         elemento a cada clique — reconstruir a seção em vez de alternar um atributo. Agora a
-         visão mexe só no `open`, que é o que ela sempre significou. Efeito colateral bem-vindo:
-         o contador também pode recolher FISCAL quando estiver trabalhando fora dela. --}}
-    <x-sidebar.section title="FISCAL" :collapsible="true"
-                       :open="! $__fiscalColapsavel || $__emRotaFiscal"
-                       :auto-open="$__fiscalColapsavel && $__emRotaFiscal"
-                       hint="Notas · EFD/XML · Clearance · BI"
-                       data-visao-secao="fiscal">
+    <x-sidebar.section title="FISCAL" data-visao-secao="fiscal" :hidden="! $__secoesVisiveis['fiscal']">
         @if($__permite('documentos'))
         <x-sidebar.group title="Notas Fiscais" :open="request()->is('app/notas*') || request()->is('app/catalogo*')">
             <x-slot:icon>
@@ -443,15 +412,6 @@
             Clientes
         </x-sidebar.item>
 
-        <x-sidebar.item href="/app/participantes">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                </svg>
-            </x-slot:icon>
-
-            Participantes
-        </x-sidebar.item>
         @endif
     </x-sidebar.section>
     @endif

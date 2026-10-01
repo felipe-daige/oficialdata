@@ -46,6 +46,11 @@
             <span>Editar cadastro</span>
         </a>
 
+        <a href="{{ route('app.participantes', ['cliente' => $cliente->id]) }}" data-link
+           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 xl:w-auto">
+            Participantes
+        </a>
+
         {{-- Botão único Exportar → modal de formato (design system). PDF inclui os
              top N participantes escolhidos; XLSX traz só o cliente. --}}
         <x-export-menu id="modal-exportar-cliente-show" label="Exportar"

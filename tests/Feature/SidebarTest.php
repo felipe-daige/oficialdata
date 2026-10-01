@@ -27,25 +27,12 @@ function sidebarDe(\App\Models\User $user, string $rota = '/app/dashboard'): str
     return sidebarHtml(actingAs($user)->get($rota)->assertOk()->getContent());
 }
 
-/** Retorna a tag de abertura da seção quando ela é um <details>; null quando é seção fixa. */
-function sidebarSectionDetailsTag(string $html, string $title): ?string
+/** Tag fixa da seção; hidden controla o menu, nunca a rota. */
+function sidebarSectionTag(string $html, string $chave): string
 {
-    $titulo = '<span class="sidebar__section-title">'.$title.'</span>';
-    $tituloPos = strpos($html, $titulo);
+    preg_match('/<div[^>]*data-visao-secao="'.$chave.'"[^>]*>/', $html, $matches);
 
-    if ($tituloPos === false) {
-        return null;
-    }
-
-    $detailsPos = strrpos(substr($html, 0, $tituloPos), '<details');
-    if ($detailsPos === false) {
-        return null;
-    }
-
-    $tagEnd = strpos($html, '>', $detailsPos);
-    $tag = substr($html, $detailsPos, $tagEnd - $detailsPos + 1);
-
-    return str_contains($tag, 'sidebar__section--collapsible') ? $tag : null;
+    return $matches[0] ?? '';
 }
 
 /**
@@ -71,7 +58,7 @@ it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', fun
 
     expect($html)
         ->toContain('href="/app/clientes" data-link data-sidebar-link')
-        ->toContain('href="/app/participantes" data-link data-sidebar-link')
+        ->not->toContain('href="/app/participantes" data-link data-sidebar-link')
         ->not->toContain('href="/app/cliente/novo"')
         ->not->toContain('href="/app/participante/novo"');
 
@@ -247,7 +234,7 @@ it('DIREITO é uma lista rasa: 5 destinos e nenhum submenu', function () {
     // outro descobre o que ele não conhece. Fora do par, a distinção não se ensina sozinha.
     expect(strpos($sidebar, 'href="/app/vigilancia"'))
         ->toBeGreaterThan(strpos($sidebar, 'href="/app/processos"'))
-        ->toBeLessThan(strpos($sidebar, 'href="/app/processos/acervo"'));
+        ->toBeGreaterThan(strpos($sidebar, 'href="/app/processos/acervo"'));
 
     $inicioDireito = strpos($sidebar, '>DIREITO<');
     $direito = substr($sidebar, $inicioDireito, strpos($sidebar, '>FISCAL<') - $inicioDireito);
@@ -299,106 +286,37 @@ it('ordena os domínios como PAINEL, CONSULTAS, DIREITO, FISCAL e CADASTROS', fu
         ->and($sidebar)->not->toContain('>INTELIGÊNCIA<');
 });
 
-it('visões priorizam DIREITO ou FISCAL sem esconder destinos', function () {
-    $advogado = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-    $contador = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
-    $imobiliaria = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'imobiliaria']]);
-
-    $sidebarAdv = sidebarDe($advogado);
-    $sidebarCont = sidebarDe($contador);
-    $sidebarImob = sidebarDe($imobiliaria);
-
-    // Colapsar é organização, nunca gate: os destinos especializados continuam no HTML.
-    expect($sidebarAdv)->toContain('sidebar__section--collapsible')
-        ->toContain('href="/app/importacao/efd"')
-        ->toContain('href="/app/clearance/notas"')
-        ->toContain('href="/app/processos/acervo"');
-
-    $direitoAdv = sidebarSectionDetailsTag($sidebarAdv, 'DIREITO');
-    $fiscalAdv = sidebarSectionDetailsTag($sidebarAdv, 'FISCAL');
-    $direitoCont = sidebarSectionDetailsTag($sidebarCont, 'DIREITO');
-    $fiscalCont = sidebarSectionDetailsTag($sidebarCont, 'FISCAL');
-    $direitoImob = sidebarSectionDetailsTag($sidebarImob, 'DIREITO');
-    $fiscalImob = sidebarSectionDetailsTag($sidebarImob, 'FISCAL');
-
-    // Advogado abre Direito por padrão (mas pode recolher) e deixa Fiscal fechado.
-    expect($direitoAdv)->not->toBeNull()
-        ->toMatch('/\sopen[\s>]/')
-        ->not->toContain('data-auto-open')
-        ->and($fiscalAdv)->not->toBeNull()
-        ->not->toMatch('/\sopen[\s>]/');
-
-    // Contador mantém Fiscal como bloco principal (aberta, e sem data-auto-open: não é a rota
-    // que a abriu, é a visão) e Direito recolhido. Desde 2026-08-08 FISCAL é <details> nas três
-    // visões — a faixa de visão do topo alterna `open`, não o tipo do elemento.
-    expect($direitoCont)->not->toBeNull()
-        ->not->toMatch('/\sopen[\s>]/')
-        ->and($fiscalCont)->not->toBeNull()
-        ->toMatch('/\sopen[\s>]/')
-        ->not->toContain('data-auto-open');
-
-    // Imobiliária começa só com as operações transversais; ambos os blocos ficam recolhidos.
-    expect($direitoImob)->not->toBeNull()
-        ->not->toMatch('/\sopen[\s>]/')
-        ->and($fiscalImob)->not->toBeNull()
-        ->not->toMatch('/\sopen[\s>]/');
+it('visões escondem seções de outros verticais sem remover destinos do DOM', function () {
+    foreach (['advogado', 'imobiliaria', 'contador'] as $visao) {
+        $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
+        $sidebar = sidebarDe($user);
+        expect($sidebar)->not->toContain('sidebar__section--collapsible')
+            ->toContain('href="/app/importacao/efd"')->toContain('href="/app/processos/acervo"');
+        $destinos = array_column(\App\Support\PaletteRegistry::build($user), 'href');
+        expect($destinos)->toContain('/app/participantes', '/app/importacao/efd', '/app/processos/acervo');
+        foreach (User::secoesAbertasPara($visao) as $chave => $visivel) {
+            $tag = sidebarSectionTag($sidebar, $chave);
+            expect($tag)->not->toBe('');
+            expect(str_contains($tag, 'hidden'))->toBe(! $visivel);
+        }
+    }
 });
 
-it('FISCAL fechada mostra o que tem atrás — título de seção sozinho não parece clicável', function () {
-    $advogado = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-
-    $sidebar = sidebarDe($advogado);
-
-    expect($sidebar)->toContain('sidebar__section-hint')
-        ->toContain('Notas · EFD/XML · Clearance · BI')
-        ->toContain('title="Abrir FISCAL"');
-});
-
-it('DIREITO fechada resume os produtos e continua identificável como expansível', function () {
-    $contador = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
-
-    $sidebar = sidebarDe($contador);
-
-    expect($sidebar)->toContain('Processos · Vigilância · Prazos · Cálculos')
-        ->toContain('title="Abrir DIREITO"');
-});
-
-/**
- * Seletor de visão fixo (2026-08-08): saiu do <details> do rodapé, onde trocar custava expandir
- * o menu do usuário, e virou faixa segmentada entre a logo e o nav.
- */
-it('visão vira faixa fixa fora do nav, com as três opções à vista e sem expandir nada', function () {
+it('mostra só a visão atual e abre opções pela engrenagem fora do nav', function () {
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
     $sidebar = sidebarDe($user);
-
-    $faixaIni = strpos($sidebar, 'sidebar__visao');
-    $navIni = strpos($sidebar, 'sidebar__nav-wrap');
-    $brandIni = strpos($sidebar, 'sidebar__brand');
-
-    // Entre o brand e o nav: fora do scroll, como o sino de Alertas.
-    expect($faixaIni)->not->toBeFalse()
-        ->and($faixaIni)->toBeGreaterThan($brandIni)
-        ->and($faixaIni)->toBeLessThan($navIni);
-
-    // As três opções são clicáveis de primeira — nenhuma mora dentro de <details>/<summary>.
-    $formIni = strrpos(substr($sidebar, 0, $faixaIni), '<form');
-    $faixa = substr($sidebar, $formIni, strpos($sidebar, '</form>', $formIni) - $formIni);
-    expect($faixa)->toContain('data-visao="contador"')
-        ->toContain('data-visao="advogado"')
-        ->toContain('data-visao="imobiliaria"')
-        ->toContain('Imóvel')          // rótulo curto: "Imobiliária" estoura a coluna
-        ->not->toContain('<details')
-        ->and(substr_count($faixa, 'aria-pressed="true"'))->toBe(1);
-
-    // O submit nativo continua existindo: sem JS, trocar de visão ainda funciona.
-    expect($faixa)->toContain('method="POST"')->toContain('name="_token"');
+    expect(substr_count($sidebar, 'data-vision-current'))->toBe(1)
+        ->and($sidebar)->toContain('data-vision-toggle aria-expanded="false"')
+        ->toContain('data-sidebar-visao hidden')
+        ->toContain('data-visao="advogado"')->toContain('data-visao="imobiliaria"')->toContain('data-visao="contador"');
+    expect(strpos($sidebar, 'data-vision-current'))->toBeLessThan(strpos($sidebar, 'sidebar__nav-wrap'));
 });
 
 it('prioriza advogado antes de contador no seletor de visão', function () {
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
     $sidebar = sidebarDe($user);
 
-    $faixaIni = strpos($sidebar, 'sidebar__visao');
+    $faixaIni = strpos($sidebar, 'sidebar__vision-popover');
     $faixa = substr($sidebar, $faixaIni, strpos($sidebar, '</form>', $faixaIni) - $faixaIni);
 
     expect(strpos($faixa, 'data-visao="advogado"'))
@@ -410,12 +328,12 @@ it('a visão ativa é a única marcada, e o bloco antigo do menu do usuário sum
         $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
         $sidebar = sidebarDe($user);
 
-        $faixaIni = strpos($sidebar, 'sidebar__visao');
+        $faixaIni = strpos($sidebar, 'sidebar__vision-popover');
         $faixa = substr($sidebar, $faixaIni, strpos($sidebar, '</form>', $faixaIni) - $faixaIni);
         $ativo = substr($faixa, strpos($faixa, 'data-visao="'.$visao.'"'), 200);
 
         expect($ativo)->toContain('aria-pressed="true"')
-            ->toContain('sidebar__visao-btn--ativa');
+            ->not->toContain('sidebar__visao-btn');
 
         // Dois controles pro mesmo estado divergem: o rodapé não pode ter uma segunda cópia.
         $rodape = substr($sidebar, strpos($sidebar, 'sidebar__user-menu'));
@@ -450,7 +368,7 @@ it('cada chip carrega o empacotamento da sua visão, pra troca não esperar o PO
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
     $sidebar = sidebarDe($user);
 
-    $faixaIni = strpos($sidebar, 'sidebar__visao');
+    $faixaIni = strpos($sidebar, 'sidebar__vision-popover');
     $faixa = substr($sidebar, $faixaIni, strpos($sidebar, '</form>', $faixaIni) - $faixaIni);
 
     foreach (User::VISOES as $visao) {
@@ -496,23 +414,23 @@ it('Meus Arquivos fica no PAINEL, acima de Status dos serviços', function () {
         ->and($status)->toBeLessThan($consultas);
 });
 
-it('FISCAL abre sozinha quando o advogado está numa rota fiscal', function () {
+it('rota fiscal permanece acessível sem revelar FISCAL ao advogado', function () {
     $advogado = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
 
     $sidebar = sidebarDe($advogado, '/app/clearance/dashboard');
-    $secao = sidebarSectionDetailsTag($sidebar, 'FISCAL');
+    $secao = sidebarSectionTag($sidebar, 'fiscal');
 
     // `data-auto-open` entrega o controle pro setActiveLink: fecha quando o ativo sair daqui.
-    expect($secao)->toContain('open')->toContain('data-auto-open');
+    expect($secao)->toContain('hidden')->not->toContain('data-auto-open');
 });
 
-it('DIREITO abre sozinha quando uma visão transversal entra numa rota processual', function () {
+it('rota processual permanece acessível sem revelar DIREITO fora da visão', function () {
     foreach (['contador', 'imobiliaria'] as $visao) {
         $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
         $sidebar = sidebarDe($user, '/app/processos/acervo');
-        $secao = sidebarSectionDetailsTag($sidebar, 'DIREITO');
+        $secao = sidebarSectionTag($sidebar, 'direito');
 
-        expect($secao)->toContain('open')->toContain('data-auto-open');
+        expect($secao)->toContain('hidden')->not->toContain('data-auto-open');
     }
 });
 
@@ -693,7 +611,7 @@ it('dá um ícone a cada visão na faixa da sidebar, e nenhum no header', functi
     $sidebar = sidebarHtml($html);
 
     // 3 visões = 3 ícones dentro do <aside>.
-    expect(substr_count($sidebar, 'sidebar__visao-icone'))->toBe(3)
+    expect(substr_count($sidebar, 'data-vision-current'))->toBe(1)
         ->and($sidebar)->not->toContain('data-inicial');
 
     // O seletor do header é o MESMO componente e não pode herdar o ícone.
@@ -790,7 +708,7 @@ it('não expande o rail por foco de clique — só por hover ou teclado', functi
     expect(preg_match('/\.sidebar[^{,]*:focus-within/', $regras))->toBe(0);
 
     // O par que o rail usa: hover para o mouse, classe para o teclado.
-    expect($rail)->toContain('.sidebar.sidebar--teclado')
+    expect($rail)->toContain('.sidebar:is(.sidebar--teclado, .sidebar--conta)')
         ->and($rail)->toContain('.sidebar:not(:hover):not(.sidebar--teclado)');
 
     // E quem põe/tira a classe é o layout.js, olhando `:focus-visible`.
@@ -825,6 +743,20 @@ it('limita a marca do header mobile e usa no nome a fonte dos preços dos kits',
 
     expect($regraNome)->toContain('font-family: var(--font-mono')
         ->and($regraLogoMobile)
-        ->toContain('max-width: 2rem')
-        ->toContain('max-height: 2rem');
+        ->toContain('max-width: 2.75rem')
+        ->toContain('max-height: 2.75rem');
+});
+
+it('grupos fiscais abrem em popover sem details e a ficha leva aos participantes do cliente', function () {
+    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
+    $sidebar = sidebarDe($user);
+    expect(substr_count($sidebar, 'popover="auto"'))->toBe(4)
+        ->and($sidebar)->not->toContain('<details class="sidebar__group');
+    $cliente = \App\Models\Cliente::create([
+        'user_id' => $user->id, 'nome' => 'Cliente Sidebar', 'razao_social' => 'Cliente Sidebar',
+        'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'ativo' => true,
+    ]);
+    actingAs($user)->get('/app/cliente/'.$cliente->id)->assertOk()
+        ->assertSee(route('app.participantes', ['cliente' => $cliente->id]), false);
+    actingAs($user)->get('/app/participantes?cliente='.$cliente->id)->assertOk();
 });

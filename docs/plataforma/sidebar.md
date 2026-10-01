@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-22
+atualizado: 2026-09-30
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -10,6 +10,62 @@ tags: [plataforma, sidebar]
 > **Status:** concluído (2026-08-04)
 > **Owner:** Felipe / Claude
 > **Backlog:** entrada em `docs/backlog.md`
+
+## Regra vigente — menu sem rolagem (2026-09-30)
+
+**Decisão do Felipe, brief 2026-10:** substituída a regra "visão subtrativa, colapsar ≠
+esconder". DIREITO só aparece ao advogado, FISCAL só ao contador; imobiliária fica com
+as seções transversais. São `div` com `hidden`, sem `<details>` por visão. Os destinos
+continuam no DOM para troca instantânea, por URL e no `PaletteRegistry`, que ignora a visão.
+Nenhum middleware ou gate de rota mudou. Deep link não revela seção de outro vertical.
+
+- [x] Um chip da visão atual + engrenagem abre popover; ordem advogado → imobiliária → contador.
+- [x] Mesmo endpoint AJAX `POST /app/visao`, mesma preferência pessoal do ator e contrato
+  `secoes`; booleanos agora controlam visibilidade. Falha reverte a seleção e informa erro,
+  sem reload. Escape, clique fora, foco e cleanup do SPA cobertos.
+- [x] Participantes removido de CADASTROS; botão na ficha do cliente leva a
+  `/app/participantes?cliente={id}`. A lista geral e Ctrl+K permanecem.
+- [x] Rail 64px / painel 256px. Corrigida divergência encontrada: o CSS abria em **320px**.
+- [x] Submenus fiscais em **popover lateral**: abertura não aumenta a altura do nav,
+  inclusive em Notas e Inteligência Fiscal. Só um aberto; Escape/clique fora/navegação fecham.
+  A rota marca o grupo, sem abrir automaticamente. Em mobile o popover cabe dentro da viewport.
+- [x] Faixa ativa novamente de borda a borda: o CSS vigente antes da tarefa sobrescrevia a
+  regra com `width:100%`, margens zero e cantos de 6px no rail.
+
+`public/css/sidebar.css` contém densidade e camada flutuante e é carregado por
+`x-sidebar.layout`. O CSS base continua em `resources/css/app.css`. Não usar `display` na
+coreografia do rail: chip/engrenagem/rótulos conservam altura por largura e opacidade.
+`hidden` pertence à escolha de visão e popover à interação, não à animação do rail.
+
+### Medição antes/depois
+
+Chromium com hover real via CDP, HTML de `autenticado.partials.sidebar` renderizado pelo
+Laravel com usuário sintético, sem gravar dados. As três visões foram medidas em
+1440×800 e 1366×768, fechado → aberto → fechado. Altura ocupada inclui padding do nav;
+altura disponível é `clientHeight`. CSS compilado de produção antes e depois.
+
+| Visão | Conteúdo antes | Conteúdo depois | Disponível antes 800 / 768 | Disponível depois 800 / 768 |
+|---|---:|---:|---:|---:|
+| Advogado | 951px | 532px | 586 / 554px | 627 / 595px |
+| Imobiliária | 757px | 342px | 586 / 554px | 627 / 595px |
+| Contador | 895px | 487px | 586 / 554px | 627 / 595px |
+
+Com trial ativo, disponível depois: 570 / 538px. Nenhuma visão ultrapassa a área disponível.
+Os submenus flutuantes são medidos abertos, sem alteração de `scrollHeight` do nav.
+Em telas menores e com zoom, rolagem de segurança continua disponível; não foi escondido
+conteúdo com `overflow:hidden` para simular o resultado.
+
+### Verificação
+
+- `tests/Feature/SidebarTest.php`: **39 testes / 373 assertions verdes**; visibilidade, endpoint AJAX, destinos por URL, Ctrl+K,
+  ordenação e estrutura; executado em `oficialdata-app-test-1`.
+- Chromium: hover 64 → 256 → 64; posições verticais estáveis; chip, engrenagem, Escape,
+  clique fora, troca nas três visões, erro de rede com rollback, reinicialização SPA sem
+  duplicar POST; grupo fiscal ativo e submenus sem aumentar a altura da lista.
+- `npm run build` e validação de sintaxe de `public/js/layout.js`.
+
+**Histórico abaixo:** descrições de três chips e seções recolhíveis documentam o desenho
+anterior. Foram substituídas integralmente pela regra vigente acima; não reintroduzi-las.
 
 ## Menu expansível da conta (2026-09-22)
 
@@ -473,7 +529,7 @@ Aqui o rail é transitório por construção e o layout é estável nos dois est
 reaproveitada na época foi o badge virando dot — que acabou removida em 2026-08-16, quando ficou
 claro que a transformação ERA o defeito.
 
-### Testes
+### Testes históricos (substituídos pela verificação acima)
 
 `tests/Feature/SidebarTest.php` — 38 testes verdes (2026-08-16). Cravam, entre outros:
 `<aside>` renderiza `.sidebar__panel` como filho único; `#sidebar-pin-btn` **não** existe e o
@@ -744,7 +800,7 @@ Forma: **faixa segmentada fixa entre o brand e o `.sidebar__nav-wrap`**, 3 chips
 - Bônus achado no render: o `hint` da seção aparecia **também com a seção aberta** (o CSS nunca
   implementou o que o componente documentava). Agora `details[open]` esconde o hint.
 
-## Testes
+## Testes históricos (substituídos pela verificação acima)
 
 `tests/Feature/SidebarTest.php` — 32 verdes / 281 assertions. Casos novos:
 - Faixa de visão fica entre o brand e o nav, com as 3 opções fora de qualquer `<details>`, 1 só
@@ -794,6 +850,8 @@ acima).
   `Clientes` é alta frequência — não vale.
 
 ## Log de progresso
+
+- 2026-09-30 — chip com engrenagem, visibilidade por vertical, participantes pela ficha do cliente e submenus laterais; altura medida nas três visões, rail 64/256 e invariantes de navegação verificados.
 
 - 2026-09-30 — `Monitoramento` (CONSULTAS) saiu do menu; `Consulta` leva ao fluxo por alvo quando a flag está ligada e acende em `/app/consultas` e `/app/monitoramento*`. No topo da consulta pelo alvo, no celular, Saldo · Histórico · Monitoramento cabem na linha da trilha (selo + ícones de 40 px).
 
@@ -1050,5 +1108,4 @@ acima).
 | **O bloco Admin da sidebar tem só um item, `Admin`.** Os atalhos `Usuários`, `Comercial` e `Planos` foram removidos de propósito, para cortar ruído da navegação global — as rotas e a navegação interna do console seguem intactas. O heading `Admin` virou um divisor em 2026-08-17: com 3 linhas no rodapé, um título para uma linha só era cerimônia | `sidebar.blade.php` | ✅ |
 | ~~**Sidebar sempre expandida no desktop**~~ — **superada em 2026-08-15** pelo rail retrátil (seção no topo deste doc): o desktop nasce em 64px e expande no hover, com o estado escrito no `<html>` antes da pintura. O drawer mobile continua preservado | `sidebar.blade.php` · `public/js/layout.js` | ✅ |
 
-⚠️ **Não confundir com o `<details>` por seção.** `DIREITO` e `FISCAL` recolhem individualmente
-(feature da refatoração de 2026-07-28); o que foi removido é o recolhimento da **sidebar inteira**.
+⚠️ **Atualização 2026-09-30:** DIREITO/FISCAL não recolhem mais. A visão controla `hidden`; o rail inteiro continua retrátil.

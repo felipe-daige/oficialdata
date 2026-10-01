@@ -30,6 +30,8 @@ const _dropdownCloseTimers = new WeakMap();
 const DROPDOWN_DELAY_MS = 100;
 
 function initLayout() {
+    initVisaoPopover();
+    initSidebarFlyouts();
     // Mobile menu toggle
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
@@ -297,7 +299,11 @@ function initLayout() {
             e.preventDefault();
 
             const escolhida = botao.value;
-            if (botao.getAttribute('aria-pressed') === 'true') return;
+            if (visaoForm.dataset.saving) return;
+            if (botao.getAttribute('aria-pressed') === 'true') { fecharVisaoPopover(true); return; }
+            visaoForm.dataset.saving = 'true';
+            const erro = visaoForm.querySelector('[data-vision-error]');
+            if (erro) erro.textContent = '';
 
             // Chip ativo ANTES de pintar: se o POST falhar, a faixa volta pro que o servidor
             // ainda tem gravado em vez de ficar mentindo até o reload.
@@ -333,6 +339,7 @@ function initLayout() {
                     // Reconcilia só quando o servidor discorda do que já foi pintado (ou quando
                     // o chip veio de um blade antigo, sem `data-secoes`). Reaplicar sempre
                     // fecharia uma seção que o usuário abriu à mão durante o voo.
+                    fecharVisaoPopover(true);
                     const efetiva = json.visao || escolhida;
                     if (efetiva !== escolhida || !Object.keys(otimista).length) {
                         aplicarVisao(efetiva, json.secoes || {});
@@ -348,12 +355,13 @@ function initLayout() {
                         });
                     }
                 })
-                // Sessão expirada, 419 de CSRF, rede fora: desfaz o otimismo e deixa o form
-                // nativo resolver com um reload, que é o caminho antigo.
+                // Falha: desfaz o otimismo e permite tentar novamente sem perder a tela.
                 .catch(() => {
                     if (anterior) aplicarVisao(anterior.value, lerSecoesDoChip(anterior));
-                    visaoForm.submit();
-                });
+                    if (erro) erro.textContent = 'Não foi possível salvar. Tente novamente.';
+                    else window.showToast?.('Não foi possível salvar a visão.', 'error');
+                })
+                .finally(() => { delete visaoForm.dataset.saving; });
         };
 
         visaoForm.addEventListener('submit', onSubmit);
@@ -618,10 +626,11 @@ function lerSecoesDoChip(botao) {
     }
 }
 
-// Aplica a visão sem reload: marca o chip ativo e reabre/colapsa as seções. `secoes` vem sempre
+// Aplica a visão sem reload: marca a opção ativa e oculta seções fora da visão. `secoes` vem sempre
 // do servidor — no clique via `data-secoes` do chip, na confirmação via corpo do POST. Quem
 // decide o empacotamento é o User::secoesAbertasPara, não uma cópia da lista aqui.
 function aplicarVisao(visao, secoes) {
+    document.querySelectorAll('.sidebar__flyout:popover-open').forEach(menu => menu.hidePopover());
     document.querySelectorAll('[data-sidebar-visao] [data-visao]').forEach((btn) => {
         const ativa = btn.getAttribute('data-visao') === visao;
         // 🔴 O chip tem DUAS variantes e cada uma tem a sua classe de ativo: `sidebar__visao-btn`
@@ -635,24 +644,16 @@ function aplicarVisao(visao, secoes) {
         btn.setAttribute('aria-pressed', ativa ? 'true' : 'false');
     });
 
+    document.querySelectorAll('[data-vision-current]').forEach((chip) => {
+        const opcao = document.querySelector('.sidebar__vision-popover [data-visao="' + visao + '"]');
+        if (!opcao) return;
+        chip.querySelector('[data-vision-label]').textContent = opcao.dataset.visionLabel;
+        chip.querySelector('path').setAttribute('d', opcao.querySelector('path').getAttribute('d'));
+        chip.title = 'Visão ' + opcao.dataset.visionLabel;
+    });
     Object.keys(secoes).forEach((chave) => {
         const secao = document.querySelector('[data-visao-secao="' + chave + '"]');
-        if (!secao) return;
-
-        // A visão pedida é aplicada LITERALMENTE, inclusive na seção que contém o item ativo.
-        //
-        // Aqui havia uma exceção ("a rota vence a visão") que mantinha aberta a seção onde o
-        // usuário está, para não esconder de onde ele veio. A intenção era boa e o efeito era o
-        // oposto: quem troca de visão está quase sempre NA tela do produto que está deixando —
-        // trocar para Imobiliária estando em /app/processos não fechava DIREITO, e a troca parecia
-        // simplesmente não funcionar (relatado em 2026-08-11).
-        //
-        // A proteção continua existindo onde ela faz sentido: em `fecharDetailsAutoAbertos`, no
-        // fechamento AUTOMÁTICO por navegação. Clicar no chip é ação explícita sobre o menu, e
-        // ação explícita ganha de heurística — o cabeçalho da página já diz onde o usuário está, a
-        // seção fechada mostra o hint do que tem dentro, e um clique reabre.
-        secao.open = !!secoes[chave];
-        secao.removeAttribute('data-auto-open');
+        if (secao) secao.hidden = !secoes[chave];
     });
 
     // Abrir/fechar <details> muda o scrollHeight sem gerar scroll — sem isto os fades do nav
@@ -898,7 +899,7 @@ function setActiveLink(path) {
     const ativoNaNav = bestSpaGroupItem || bestSpaLink;
     abrirDetailsAncestrais(ativoNaNav);
     fecharDetailsAutoAbertos(ativoNaNav);
-    garantirItemVisivel(ativoNaNav);
+    garantirItemVisivel(bestSpaGroupItem?.closest('[data-sidebar-group]')?.querySelector('[data-sidebar-group-trigger]') || ativoNaNav);
 
     sidebarUserLinks.forEach(link => {
         link.classList.remove('sidebar__user-menu-item--active');
@@ -959,3 +960,89 @@ document.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') fecharMenuDaConta(true);
 });
+
+
+function fecharVisaoPopover(devolverFoco = false) {
+    const controle = document.querySelector('.sidebar__vision-control');
+    const menu = controle?.querySelector('[data-sidebar-visao]');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    controle.querySelector('[data-vision-toggle]').setAttribute('aria-expanded', 'false');
+    const sidebar = controle.closest('.sidebar');
+    if (!sidebar.querySelector('.sidebar__user-panel[open]')) sidebar.classList.remove('sidebar--conta');
+    if (devolverFoco) controle.querySelector('[data-vision-toggle]').focus({ preventScroll: true });
+}
+
+let limparVisaoPopover;
+function initVisaoPopover() {
+    limparVisaoPopover?.();
+    const controle = document.querySelector('.sidebar__vision-control');
+    if (!controle) return;
+    const gatilho = controle.querySelector('[data-vision-toggle]');
+    const menu = controle.querySelector('[data-sidebar-visao]');
+    const alternar = () => {
+        if (!menu.hidden) return fecharVisaoPopover(true);
+        menu.hidden = false;
+        gatilho.setAttribute('aria-expanded', 'true');
+        controle.closest('.sidebar').classList.add('sidebar--conta');
+        menu.querySelector('[aria-pressed="true"]')?.focus();
+    };
+    const fora = (e) => { if (!controle.contains(e.target)) fecharVisaoPopover(); };
+    const teclado = (e) => { if (e.key === 'Escape') fecharVisaoPopover(true); };
+    const foco = (e) => { if (!controle.contains(e.relatedTarget)) fecharVisaoPopover(); };
+    gatilho.addEventListener('click', alternar);
+    document.addEventListener('click', fora);
+    document.addEventListener('keydown', teclado);
+    controle.addEventListener('focusout', foco);
+    const limpar = () => {
+        fecharVisaoPopover();
+        gatilho.removeEventListener('click', alternar);
+        document.removeEventListener('click', fora);
+        document.removeEventListener('keydown', teclado);
+        controle.removeEventListener('focusout', foco);
+    };
+    limparVisaoPopover = limpar;
+    window._cleanupFunctions = window._cleanupFunctions || {};
+    window._cleanupFunctions.sidebarVisao = limpar;
+}
+
+
+let limparSidebarFlyouts;
+function initSidebarFlyouts() {
+    limparSidebarFlyouts?.();
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar) return;
+    const menus = [...sidebar.querySelectorAll('.sidebar__flyout')];
+    const fechar = () => menus.forEach(menu => { if (menu.matches(':popover-open')) menu.hidePopover(); });
+    const posicionar = (menu) => {
+        const trigger = menu.closest('[data-sidebar-group]').querySelector('[data-sidebar-group-trigger]');
+        const rect = trigger.getBoundingClientRect();
+        const desktop = matchMedia('(min-width: 768px) and (hover: hover)').matches;
+        const left = desktop ? sidebar.getBoundingClientRect().left + 264 : 12;
+        menu.style.left = Math.min(left, window.innerWidth - 252) + 'px';
+        menu.style.top = Math.max(12, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 12)) + 'px';
+    };
+    const toggles = menus.map(menu => {
+        const toggle = (e) => {
+            const aberto = e.newState === 'open';
+            menu.closest('[data-sidebar-group]').querySelector('[data-sidebar-group-trigger]').setAttribute('aria-expanded', String(aberto));
+            const outroAberto = menus.some(outro => outro !== menu && outro.matches(':popover-open'));
+            sidebar.classList.toggle('sidebar--conta', aberto || outroAberto || !!sidebar.querySelector('.sidebar__user-panel[open]') || !!sidebar.querySelector('.sidebar__vision-popover:not([hidden])'));
+            if (aberto) posicionar(menu);
+        };
+        menu.addEventListener('toggle', toggle);
+        return { menu, toggle };
+    });
+    const navegar = e => { if (e.target.closest('.sidebar__flyout a')) fechar(); };
+    sidebar.addEventListener('click', navegar);
+    window.addEventListener('resize', fechar);
+    const limpar = () => {
+        fechar();
+        toggles.forEach(({menu, toggle}) => menu.removeEventListener('toggle', toggle));
+        sidebar.removeEventListener('click', navegar);
+        window.removeEventListener('resize', fechar);
+    };
+    limparSidebarFlyouts = limpar;
+    window._cleanupFunctions = window._cleanupFunctions || {};
+    window._cleanupFunctions.sidebarFlyouts = limpar;
+}
