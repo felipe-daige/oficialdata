@@ -2,8 +2,8 @@
 
 use App\Models\Account;
 use App\Models\Alerta;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\Processo;
-use App\Models\ProvedorCusto;
 use App\Models\User;
 use App\Services\FranquiaNotifier;
 use Database\Seeders\SubscriptionPlanSeeder;
@@ -28,16 +28,13 @@ function assinanteParaAlerta(string $codigo = 'enterprise'): User
 
 function consumirConsultas(User $user, int $quantas): void
 {
-    $conta = $user->accountOwner()->ownedAccount->id;
-
-    foreach (range(1, $quantas) as $i) {
-        ProvedorCusto::create([
-            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
-            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
-            'code' => 200, 'status' => 'sucesso', 'origem' => 'consulta',
-            'account_id' => $conta, 'created_at' => now(),
-        ]);
-    }
+    // O medidor lê o ledger `franquia_consumos` desde 3bc7c678 — não mais `provedor_custos`.
+    FranquiaConsumoRegistro::create([
+        'account_id' => $user->accountOwner()->ownedAccount->id,
+        'eixo' => 'consultas', 'unidades' => $quantas,
+        'fonte_chave' => 'crf_fgts', 'alvo_chave' => 'participante:1',
+        'consulta_lote_id' => null, 'created_at' => now(),
+    ]);
 }
 
 function alertasDe(User $user): \Illuminate\Support\Collection
