@@ -30,3 +30,16 @@ portal ligados **só na memória** do processo (config de produção intacta), `
 | Número 1º | `5000016-30.2026.8.12.0006` (DJEN) | 20 eventos 1–20, 2 prazos, 5 docs públicos | 1 Turnstile, R$ 0,01 |
 | Ficha pelo `hash` fora da sessão | `5000005-74.2026.8.12.0014` | `200`, ficha completa, outra sessão residencial | R$ 0 |
 | Documento público | evento 16 do `5000016-30` | `200` HTML, sem captcha | R$ 0 |
+
+## 2026-10-01 — Fase 3: homologação e ativação autorizadas
+
+Configuração final do código, gate habilitado apenas em memória durante a sonda; `max_fichas=1`. Depois dos resultados, ativação de produção por solicitação do usuário. Sem débito de cliente. Custo é estimativa configurada por captcha, sem conciliação de extrato/proxy. HTML e resultado integral em `assets-privados/smokes/eproc-expansao-20261001/fase3/`.
+
+| Artefato (grau, tipo, alvo, horário UTC) | Status | Processos | Eventos na ficha amostrada | Custo |
+|---|---|---|---|---|
+| `tjms-primeiro-grau-documento-29979036000140-212940` | sucesso | 1000 | 80 | R$ 0.010 |
+| `tjms-primeiro-grau-processo-50000163020268120006-212921` | sucesso | 1 | 20 | R$ 0.010 |
+| `tjms-segundo-grau-documento-29979036000140-213037` | nao_encontrado | 0 | 0 | R$ 0.015 |
+| `tjms-segundo-grau-processo-50002572220268120000-213014` | sucesso | 1 | 3 | R$ 0.015 |
+
+27 testes / 147 asserções passaram. Catálogo, `pronta()` e roteamento conferidos após recarregar configuração; cards e-SAJ/eproc continuam separados.

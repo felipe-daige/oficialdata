@@ -97,7 +97,7 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 
 | destino | resposta em 2026-09-02 | o que falta |
 |---|---|---|
-| **TJAC** 1g e 2g | `eproc1g/2g.tjac.jus.br/eproc` | construir |
+| **TJAC** 1g e 2g | `eproc1g/2g.tjac.jus.br/eproc` | ativo (2026-10-01) |
 | **TJSC** 1g | `eprocwebcon.tjsc.jus.br/consulta1g` | construir |
 | ~~**TJMG** 1g~~ | `eproc-consulta-publica-1g.tjmg.jus.br/eproc` | ✅ **NO AR 2026-09-14, nos DOIS graus** (ver abaixo) |
 | ~~**TJRJ** 1g e 2g~~ | `eproc1g.tjrj.jus.br/eproc` · `eproc2g-cp.tjrj.jus.br/eproc` | ✅ **NO AR 2026-09-17, nos DOIS graus** — Turnstile; 1º grau direto (1 de 3 nós atende), 2º grau no host `-cp` e só pela saída residencial ([eproc direto](eproc-direto.md)) |
@@ -105,9 +105,9 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 | **STM** | `eproc1g.stm.jus.br/eproc_1g_prod` | construir |
 | **TJMMG** | `eproc.tjmmg.jus.br/eproc1g` | construir |
 | **TJMRS** 1g e 2g | `eproc1g/2g.tjmrs.jus.br/eproc` | construir |
-| TJSE | ~~`405` quer POST~~ — remedido 2026-10-01: o `405` é desafio do AWS WAF ao datacenter; pela residencial o `eproc1g` dá `302` fixo para `eproc1g-down.tjse.jus.br`, formulário com Turnstile, 1º grau positivo ([spec](eproc-expansao-2026-10.md#fase-1--resultado-2026-10-01)) | construir (só 1º grau) |
+| TJSE | ~~`405` quer POST~~ — remedido 2026-10-01: o `405` é desafio do AWS WAF ao datacenter; pela residencial o `eproc1g` dá `302` fixo para `eproc1g-down.tjse.jus.br`, formulário com Turnstile, 1º grau positivo ([spec](eproc-expansao-2026-10.md#fase-1--resultado-2026-10-01)) | ativo em 2026-10-01 (só 1º grau) |
 | TJTO | busca pública virou `tjto@md_tjto_consulta_publica/listar` e exige login gov.br nos dois graus (2026-10-01, [spec](eproc-expansao-2026-10.md#fase-1--resultado-2026-10-01)); `processo_consulta_publica` dá `404` | fora da família anônima |
-| **TJMS** | ✅ **DESTRAVADO 2026-09-02** por proxy residencial: `200` de 42.133 b com `txtCpfCnpj`, `txtStrOAB`, `txtInfraCaptcha` | apontar fonte e medir acervo |
+| **TJMS** | ✅ **DESTRAVADO 2026-09-02** por proxy residencial: `200` de 42.133 b com `txtCpfCnpj`, `txtStrOAB`, `txtInfraCaptcha` | ativo nos dois graus (2026-10-01) |
 | **TJAL** | `/eproc/` devolve `400` do SSO (`broker/eproc-tjal/login`). Não é WAF: **não há consulta pública** | fechado por login |
 | **TJRS** | só a `acao=processo_consulta_publica` dá `403` de 9 b (`cloudflare`), inclusive de Chromium com UA real; as outras `acao` dão `302` p/ Keycloak | busca pública por parte fechada |
 | TRF2 (jfrj, jfes) | `200` com formulário, **sem busca por documento** | ver nota abaixo |
@@ -219,3 +219,7 @@ seguem com a leitura antiga (frame montado por JS): não foram resondados.
 - **Quanto de trilha o eproc entrega.** A porta pública do eproc do TJSP dá **10 eventos e para**
   (`esaj-direto.md` §muro dos 10 eventos). Presumir que as outras dão o processo inteiro repetiria
   o erro que a janela de 15 do PJe já custou.
+
+### Atualização da expansão — 2026-10-01
+
+2026-10-01 — Fase 3: cinco fontes eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologadas por número/CNPJ e ativadas a pedido do usuário; 27 testes/147 asserções, prazos extraídos, catálogo e roteamento conferidos. Cards e-SAJ/eproc separados; TJSE 2º segue fora. Gates no .env, caches recarregados e PIDs dos três workers renovados. As prioridades históricas acima ficam superadas para esses três destinos.

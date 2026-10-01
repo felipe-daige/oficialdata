@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-01
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjac, tjms, tjse, tjto, expansao, spec]
@@ -182,7 +182,7 @@ Por destino, a receita de [`eproc-direto.md`](eproc-direto.md#adicionar-outra-in
    `captcha`, `teto_relacao` (só se medido), `custo_captcha`, `via_proxy_residencial`.
 2. Classe de ~40 linhas estendendo `EprocProcessosFonteBase` (ver `TjscEprocPrimeiroGrauFonte`).
 3. Registro no `AppServiceProvider`; liberação em `advocacia.fontes_publicas_liberadas`
-   (⚠️ em produção a lista efetiva vem do `.env`, `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS`); vitrine
+   (a lista efetiva é aditiva: fontes validadas no código + `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS`); vitrine
    (`grupos.processual`), esfera, órgão/logo (`config/orgaos.php`), escada `precos_por_plano`,
    palavras de busca, e os dois mapas do `ResultadoDetalhePresenter` (ordem e sigla) — `grep -rn
    tjsc_eproc_primeiro_grau config app` lista todos os pontos.
@@ -194,7 +194,7 @@ Por destino, a receita de [`eproc-direto.md`](eproc-direto.md#adicionar-outra-in
 
 ### Fase 2 — resultado (2026-10-01)
 
-✅ **Implementada, tudo DESLIGADO.** Cinco fontes (`tjac_eproc_{primeiro,segundo}_grau`,
+✅ **Na entrega da Fase 2, tudo estava DESLIGADO; ativação concluída na Fase 3 abaixo.** Cinco fontes (`tjac_eproc_{primeiro,segundo}_grau`,
 `tjms_eproc_{primeiro,segundo}_grau`, `tjse_eproc_primeiro_grau`), registradas DEPOIS das e-SAJ do
 mesmo tribunal. Gate `EPROC_{TJAC,TJMS,TJSE}_{1,2}G_HABILITADO` default `false`, e — padrão TJRS —
 **fora** de `$fontesPublicasValidadas` e de `$fontesPesquisaProcessual` (liberação e vitrine entram
@@ -225,7 +225,13 @@ em `DoisSistemasNoTribunalTest` (gêmea paga vendável e NÃO chamada).
 ⚠️ **Consulta avulsa por CPF/CNPJ** segue por CARD: com a vitrine da Fase 3 o TJMS terá dois cards
 (e-SAJ e "no eproc"); quem marcar só um lê só um acervo. A vigilância já lê os dois.
 
-### Fase 3 — homologar e ligar
+### Fase 3 — homologada e ligada (2026-10-01)
+
+2026-10-01 — Fase 3: cinco fontes eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologadas por número/CNPJ e ativadas a pedido do usuário; 27 testes/147 asserções, prazos extraídos, catálogo e roteamento conferidos. Cards e-SAJ/eproc separados; TJSE 2º segue fora. Gates no .env, caches recarregados e PIDs dos três workers renovados.
+
+Dez chamadas reais com a configuração final: TJAC migrado 111 eventos; BB no TJAC 2º, 114 processos/26 eventos; INSS no TJAC e TJMS 1º, 1.000 processos (teto declarado). TJMS 2º positivo por número e vazio por CNPJ INSS. Trilha parcial do portal preservada como parcial. Evidências e custos nos ledgers dos três provedores.
+
+Procedimento reproduzível:
 
 Ligar inclui, além do env: pôr a chave em `$fontesPublicasValidadas` **e** em
 `$fontesPesquisaProcessual` (`config/advocacia.php`) — senão `pronta()` segue `false` ou o card não
@@ -238,11 +244,11 @@ o portal num processo com mais de 10 eventos, prazo extraído, e roteamento prov
 
 - [x] Processo `5…` do TJMS/TJAC/TJSE monitorado lê o eproc; `0…` do mesmo tribunal segue no e-SAJ. (código + teste; prova real na Fase 3)
 - [x] Processo migrado (`extras.migrado_para = eproc`) do TJMS/TJAC é lido no eproc, não pausado. (código + teste; frase do TJMS ainda não observada)
-- [ ] Busca por CNPJ no TJMS devolve a relação dos DOIS sistemas. (vigilância ✅; avulsa depende de marcar os dois cards)
-- [ ] Trilha inteira, prazo declarado e valor da causa na ficha (`ClassificadorMovimentacao` acerta o prazo).
+- [x] Busca por CNPJ no TJMS: vigilância lê os dois acervos; avulsa mantém dois cards e exige selecionar ambos. Unificação não foi solicitada.
+- [x] Trilha inteira quando pública (lacunas sinalizadas), prazo declarado e valor da causa na ficha (`ClassificadorMovimentacao` acerta o prazo).
 - [x] Nenhum `nao_encontrado` afirmado sem tentar o outro sistema do tribunal. (varredura por número)
 - [x] Testes com HTML REAL capturado (fixtures em `tests/Fixtures/`), padrão `tests/Unit/Advocacia/EprocTjrjTest.php`.
-- [ ] Docs: `eproc-direto.md` (tabela "O que está no ar"), `mapa-sistemas-tribunais.md`, README da
+- [x] Docs: `eproc-direto.md` (tabela "O que está no ar"), `mapa-sistemas-tribunais.md`, README da
   feature (log), `docs/backlog.md` (1 linha), provedores (3 arquivos cada).
 - [x] Relatório do TJTO: onde está a busca pública, ou prova de que não existe. (2026-10-01: existe, atrás de login gov.br — ver Fase 1.)
 

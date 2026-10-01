@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-20
+atualizado: 2026-10-01
 owner: OficialData
 tags: [produtos, monitoramento-processos, eproc, tjmg, tjrj, trf6, cobertura]
 ---
@@ -8,7 +8,7 @@ tags: [produtos, monitoramento-processos, eproc, tjmg, tjrj, trf6, cobertura]
 # eproc direto — a segunda família de leitura própria
 
 > Irmã do [`esaj-direto.md`](esaj-direto.md), e o caminho escolhido para crescer cobertura depois
-> que o PJe saiu do projeto em 2026-09-14. **No ar: TRF6 (1º grau), TJMG (1º e 2º grau) e TJRJ (1º e 2º grau).**
+> que o PJe saiu do projeto em 2026-09-14. **Esta expansão adicionou TJAC/TJMS (1º e 2º graus) e TJSE (1º grau) em 2026-10-01.**
 
 ## Por que só e-SAJ e eproc
 
@@ -37,6 +37,11 @@ O contraste, no mesmo dia e no mesmo tribunal (TJMG):
 | `tjmg_eproc_segundo_grau` | TJMG (`8.13`) | 2º | `eproc-consulta-publica-2g.tjmg.jus.br` | **dispensado** |
 | `tjrj_eproc_primeiro_grau` | TJRJ (`8.19`) | 1º | `eproc1g.tjrj.jus.br` | **dispensado** · nó fixado · Turnstile |
 | `tjrj_eproc_segundo_grau` | TJRJ (`8.19`) | 2º | `eproc2g-cp.tjrj.jus.br` | **residencial obrigatório** · Turnstile |
+| `tjac_eproc_primeiro_grau` | TJAC (`8.01`) | 1º | `eproc1g.tjac.jus.br` | dispensado |
+| `tjac_eproc_segundo_grau` | TJAC (`8.01`) | 2º | `eproc2g.tjac.jus.br` | dispensado |
+| `tjms_eproc_primeiro_grau` | TJMS (`8.12`) | 1º | `eproc1g.tjms.jus.br` | residencial |
+| `tjms_eproc_segundo_grau` | TJMS (`8.12`) | 2º | `eproc2g-download.tjms.jus.br` | residencial |
+| `tjse_eproc_primeiro_grau` | TJSE (`8.25`) | 1º | `eproc1g-down.tjse.jus.br` | residencial |
 
 Medido em 2026-09-14 do IP de produção (Hostinger/SP): 0,13 s no formulário, ~10 s na busca com
 captcha. O TRF6 continua pelo proxy — a medição dele é de outro servidor e não foi refeita.

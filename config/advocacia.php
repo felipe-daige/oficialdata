@@ -374,6 +374,12 @@ $fontesPublicasValidadas = [
      */
     'tjrj_eproc_primeiro_grau',
     'tjrj_eproc_segundo_grau',
+    // TJAC/TJMS (dois graus) e TJSE (1º): homologados em 2026-10-01; gates por portal.
+    'tjac_eproc_primeiro_grau',
+    'tjac_eproc_segundo_grau',
+    'tjms_eproc_primeiro_grau',
+    'tjms_eproc_segundo_grau',
+    'tjse_eproc_primeiro_grau',
     /*
      * TJPR pela consulta pública do Projudi — 2026-09-21. DESCOBRE por CPF/CNPJ nos dois graus.
      * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
@@ -837,6 +843,12 @@ $fontesPesquisaProcessual = [
     // entregam movimentação. Ver `TjrjEprocPrimeiroGrauFonte` e `TjrjEprocSegundoGrauFonte`.
     'tjrj_eproc_primeiro_grau',
     'tjrj_eproc_segundo_grau',
+    // TJAC/TJMS (dois graus) e TJSE (1º): homologados em 2026-10-01; gates por portal.
+    'tjac_eproc_primeiro_grau',
+    'tjac_eproc_segundo_grau',
+    'tjms_eproc_primeiro_grau',
+    'tjms_eproc_segundo_grau',
+    'tjse_eproc_primeiro_grau',
     // ✅ TJPR Projudi (2026-09-21) — descoberta por CPF/CNPJ nos dois graus; disponibilidade diária
     // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
     'tjpr_projudi_primeiro_grau',

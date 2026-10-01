@@ -1038,6 +1038,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- [x] 2026-10-01 — Fase 3: cinco fontes eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologadas por número/CNPJ e ativadas a pedido do usuário; 27 testes/147 asserções, prazos extraídos, catálogo e roteamento conferidos. Cards e-SAJ/eproc separados; TJSE 2º segue fora. Gates no .env, caches recarregados e PIDs dos três workers renovados.
+
 - 2026-10-01 — Expansão eproc, Fase 2 ([spec](eproc-expansao-2026-10.md#fase-2--resultado-2026-10-01)): 5 fontes eproc (TJAC 1º/2º, TJMS 1º/2º, TJSE 1º) registradas e DESLIGADAS; `TribunalRouter` escolhe e-SAJ × eproc pelo número (`FonteReconheceNumero`), varredura tenta o outro sistema antes de aceitar "não localizado", vigilância lê os dois acervos, `MigracaoDeSistema` reconhece o TJAC. 26 testes com HTML real.
 
 - 2026-10-01 — Expansão eproc, Fase 1 medida ([spec](eproc-expansao-2026-10.md#fase-1--resultado-2026-10-01)): TJAC direto/imagem, TJMS e TJSE só pela residencial (TJMS 2º e TJSE em hosts `-download`/`-down` por `302` fixo), teto 1.000 nos três 1º graus, TJSE 2º sem acervo, `MigracaoDeSistema` cego à frase do TJAC, TJTO atrás de gov.br. ~R$ 0,29 em captcha.

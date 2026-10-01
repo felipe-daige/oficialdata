@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-20
+atualizado: 2026-10-01
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -21,9 +21,9 @@ Ampliação processual de 2026-09-20, **implementada e ainda desligada**:
 | TJPR SCMPP/Projudi | [tjpr-scmpp](tjpr-scmpp/README.md) | Acesso anônimo previsto no §5º recusado nos endpoints; homologar dois graus |
 | TJRS eproc | [tjrs-eproc](tjrs-eproc/README.md) | Bloqueio HTTP 403; homologar consulta/CAPTCHA |
 | TJSC eproc | [tjsc-eproc](tjsc-eproc/README.md) | Número/CNPJ positivos com Turnstile e cookie corrigido; falta CPF/acompanhamento |
-| TJAC eproc | [tjac-eproc](tjac-eproc/README.md) | Medido 2026-10-01 (Fase 1): saída direta, captcha imagem, teto 1.000; implementado e desligado; falta homologar e ligar (Fase 3) ([spec](../produtos/monitoramento-processos/eproc-expansao-2026-10.md)) |
-| TJMS eproc | [tjms-eproc](tjms-eproc/README.md) | Medido 2026-10-01: residencial obrigatória, 1º Turnstile / 2º imagem em `eproc2g-download`; implementado e desligado; falta homologar e ligar (Fase 3) |
-| TJSE eproc | [tjse-eproc](tjse-eproc/README.md) | Medido 2026-10-01: residencial, Turnstile, host `-down`, ficha exige sessão; 2º grau sem acervo; implementado e desligado; falta homologar e ligar (Fase 3) |
+| TJAC eproc | [tjac-eproc](tjac-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
+| TJMS eproc | [tjms-eproc](tjms-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
+| TJSE eproc | [tjse-eproc](tjse-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 
 Estado **medido no código em 2026-08-26**, não declarado.
 

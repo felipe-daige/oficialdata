@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-01
 owner: OficialData
 tags: [provedor, tjac, eproc, processos]
@@ -9,10 +9,10 @@ tags: [provedor, tjac, eproc, processos]
 
 ## Documentos neste diretório
 
-- [Catálogo](catalogo.md): portais, fontes previstas e custo.
-- [Smokes](smokes.md): ledger das medições (Fase 1, 2026-10-01).
+- [Catálogo](catalogo.md): portais, fontes ativas e custo.
+- [Smokes](smokes.md): ledger das medições e homologação (Fases 1 e 3, 2026-10-01).
 
-## Contrato medido (Fase 1) — implementado na Fase 2, gate desligado
+## Contrato medido — ativo em produção desde 2026-10-01
 
 Consulta pública eproc padrão, CNJ `8.01`, ação `externo_controlador.php?acao=processo_consulta_publica`,
 mesmos campos do TJSC/TJMG (`txtNumProcesso`, `txtCpfCnpj` + `rdoTipo`, `txtStrOAB` = UF + 6 dígitos,
@@ -28,7 +28,7 @@ transporte:
 TJAC também tem e-SAJ (`tjac_esaj_*`) para o acervo legado. Sequencial `5…` nasce no eproc; `0…`
 no eproc é processo **migrado do e-SAJ com o mesmo número** (11 de 324 na amostra DJEN). A frase de
 migração no e-SAJ é *"Migração de Sistema Eletrônico … passará a tramitar no sistema eproc da Justiça
-Estadual do Acre"* — 🔴 o `MigracaoDeSistema` atual não a reconhece (ver spec, Fase 1 item 7).
+Estadual do Acre"* — reconhecida por `MigracaoDeSistema` desde a Fase 2, com regressão automatizada.
 
 Desfechos observados: relação, processo único (a origem vai direto à ficha), vazio com
 `infraLabelTabelaNenhumRegistro` (`nao_encontrado`), captcha recusado no `txaInfraValidacao` (`retry`) e
@@ -40,3 +40,5 @@ Plano e decisão de roteamento (dois sistemas no mesmo tribunal): [spec](../../p
 
 - 2026-10-01 — Fase 1: formulário, número, CPF/CNPJ, OAB, ficha, prazo e documento público medidos ([smokes](smokes.md)). Nenhuma classe, config ou gate criado.
 - 2026-10-01 — Fase 2: fonte(s) registrada(s) com gate `false` e fora da vitrine; roteamento por número entre e-SAJ e eproc onde o tribunal tem os dois. Testes com HTML real. Falta a Fase 3 (homologar e ligar).
+
+- 2026-10-01 — Fase 3: cinco fontes eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologadas por número/CNPJ e ativadas a pedido do usuário; 27 testes/147 asserções, prazos extraídos, catálogo e roteamento conferidos. Cards e-SAJ/eproc separados; TJSE 2º segue fora. Gates no .env, caches recarregados e PIDs dos três workers renovados.

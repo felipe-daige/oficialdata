@@ -28,3 +28,16 @@ portal ligados **só na memória** do processo (config de produção intacta), `
 | Número 2º | `5001565-02.2026.8.01.0000` | Precatório, 3 eventos 1–3 | 1 imagem, R$ 0,015 |
 | Ficha pelo `hash` fora da sessão | `5000034-39.2026.8.01.0012` (linha 500 da relação INSS) | `200`, capa + eventos, sem formulário | R$ 0 |
 | Documento público | evento 110 do migrado | `200` HTML do documento, sem captcha | R$ 0 |
+
+## 2026-10-01 — Fase 3: homologação e ativação autorizadas
+
+Configuração final do código, gate habilitado apenas em memória durante a sonda; `max_fichas=1`. Depois dos resultados, ativação de produção por solicitação do usuário. Sem débito de cliente. Custo é estimativa configurada por captcha, sem conciliação de extrato/proxy. HTML e resultado integral em `assets-privados/smokes/eproc-expansao-20261001/fase3/`.
+
+| Artefato (grau, tipo, alvo, horário UTC) | Status | Processos | Eventos na ficha amostrada | Custo |
+|---|---|---|---|---|
+| `tjac-primeiro-grau-documento-29979036000140-212902` | sucesso | 1000 | 36 | R$ 0.015 |
+| `tjac-primeiro-grau-processo-00010144120218010014-212823` | sucesso | 1 | 111 | R$ 0.015 |
+| `tjac-segundo-grau-documento-00000000000191-212844` | sucesso | 114 | 26 | R$ 0.015 |
+| `tjac-segundo-grau-processo-50015650220268010000-212855` | sucesso | 1 | 3 | R$ 0.015 |
+
+27 testes / 147 asserções passaram. Catálogo, `pronta()` e roteamento conferidos após recarregar configuração; cards e-SAJ/eproc continuam separados.

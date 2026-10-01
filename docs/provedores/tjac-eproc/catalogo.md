@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-10-01
 owner: OficialData
 tags: [provedor, tjac, catalogo]
@@ -7,7 +7,7 @@ tags: [provedor, tjac, catalogo]
 
 # Catálogo TJAC/eproc
 
-| Fonte (prevista) | Grau | Portal público |
+| Fonte ativa | Grau | Portal público |
 |---|---|---|
 | `tjac_eproc_primeiro_grau` | 1º | `eproc1g.tjac.jus.br` · app `eproc` |
 | `tjac_eproc_segundo_grau` | 2º | `eproc2g.tjac.jus.br` · app `eproc` |

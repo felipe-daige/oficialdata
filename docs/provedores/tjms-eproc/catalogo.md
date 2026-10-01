@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-10-01
 owner: OficialData
 tags: [provedor, tjms, catalogo]
@@ -7,7 +7,7 @@ tags: [provedor, tjms, catalogo]
 
 # Catálogo TJMS/eproc
 
-| Fonte (prevista) | Grau | Portal público |
+| Fonte ativa | Grau | Portal público |
 |---|---|---|
 | `tjms_eproc_primeiro_grau` | 1º | `eproc1g.tjms.jus.br` · app `eproc` |
 | `tjms_eproc_segundo_grau` | 2º | **`eproc2g-download.tjms.jus.br`** · app `eproc` (o `eproc2g` responde `302` fixo para ele) |

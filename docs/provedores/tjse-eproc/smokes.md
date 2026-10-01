@@ -29,3 +29,14 @@ portal ligados **só na memória** do processo (config de produção intacta), `
 | Número 1º | `0000082-25.2026.8.25.0074` (DJEN, `0…` nativo) | Recurso Inominado Cível, 33 eventos 1–33 | 1 Turnstile, R$ 0,01 |
 | Ficha pelo `hash` fora da sessão | `5001017-03.2026.8.25.0034` | `200` mas é o **formulário** — ficha exige a sessão do captcha | R$ 0 |
 | Documento público | evento 24 (SENT1) | `200` HTML, sem captcha | R$ 0 |
+
+## 2026-10-01 — Fase 3: homologação e ativação autorizadas
+
+Configuração final do código, gate habilitado apenas em memória durante a sonda; `max_fichas=1`. Depois dos resultados, ativação de produção por solicitação do usuário. Sem débito de cliente. Custo é estimativa configurada por captcha, sem conciliação de extrato/proxy. HTML e resultado integral em `assets-privados/smokes/eproc-expansao-20261001/fase3/`.
+
+| Artefato (grau, tipo, alvo, horário UTC) | Status | Processos | Eventos na ficha amostrada | Custo |
+|---|---|---|---|---|
+| `tjse-primeiro-grau-documento-29979036000140-213108` | sucesso | 632 | 35 | R$ 0.010 |
+| `tjse-primeiro-grau-processo-00000822520268250074-213052` | sucesso | 1 | 33 | R$ 0.010 |
+
+27 testes / 147 asserções passaram. Catálogo, `pronta()` e roteamento conferidos após recarregar configuração; cards e-SAJ/eproc continuam separados.
