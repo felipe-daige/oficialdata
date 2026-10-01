@@ -671,4 +671,5 @@ tags: [backlog]
 - [x] 2026-10-01 — `sefaz_mg_protesto` sai da InfoSimples: SIARE direto, R$ 0, sem captcha ([doc](plataforma/rpa/siare-mg-protesto.md)). Próximas da fila: Bombeiros SP, PGE-SP.
 - [x] 2026-10-01 — `pref_sp_cadin` sai da InfoSimples: consulta pública da Prefeitura + OCR 2Captcha, ~R$ 0,01 ([doc](plataforma/rpa/cadin-sp.md)). Falta integrar o "Gerar Comprovante" oficial.
 - [x] 2026-10-01 — TJSP e-SAJ: trilha lida em `carregarMovimentacoesAjax.do` (origem parou de servir inline em 01/10).
-- [ ] Monitoramento: detectar processo migrado para eproc/PJe; tirar TJPR do monitoramento até completar a ficha; `oab:varrer-djen` com `->timezone('America/Sao_Paulo')` ([estudo](produtos/monitoramento-processos/estudo-cobertura-e-fila.md)).
+- [x] 2026-10-01 — Monitoramento: migração de sistema detectada, TJPR fora, agendas em SP, cota cobra só o excedente, fila por origem ([fila](produtos/monitoramento-processos/fila-varredura.md)).
+- [ ] Fila do monitoramento: orçamento de GB do proxy residencial (TRT para antes do `402`) ([fila](produtos/monitoramento-processos/fila-varredura.md)).

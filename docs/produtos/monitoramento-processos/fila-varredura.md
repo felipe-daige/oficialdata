@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-01
 owner: Felipe
 tags: [produtos, monitoramento-processos, fila, varredura]
@@ -52,4 +52,4 @@ tags: [produtos, monitoramento-processos, fila, varredura]
 - [x] Prioridade por urgência
 - [x] Despachante + job por origem
 - [x] Medidor
-- [ ] Workers consumindo `monitoramento` em produção
+- [x] Workers consumindo `monitoramento` em produção (recriados em 2026-10-01; smoke: job processado em 0,1 s; 28 agendamentos espalhados)
