@@ -52,7 +52,7 @@
             @php($_fn = $_contagens[$_fk] ?? 0)
             <a href="{{ $_fhref }}" data-link
                @if($_folha === $_fk) aria-current="page" @endif
-               class="shrink-0 whitespace-nowrap min-h-9 px-3 py-1.5 rounded inline-flex items-center gap-1.5 {{ $_folha === $_fk ? 'bg-gray-900 text-white font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">{{ $_flabel }}@if($_fn > 0)<span class="inline-flex items-center justify-center text-white text-sm font-bold rounded-full px-1.5" style="background-color:{{ $_tom[$_fk] ?? '#dc2626' }}">{{ $_fn }}</span>@endif</a>
+               class="admin-subnav-link shrink-0 whitespace-nowrap min-h-9 px-3 py-1.5 rounded inline-flex items-center gap-1.5 {{ $_folha === $_fk ? 'bg-gray-900 text-white font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">{{ $_flabel }}@if($_fn > 0)<span class="inline-flex items-center justify-center text-white text-sm font-bold rounded-full px-1.5" style="background-color:{{ $_tom[$_fk] ?? '#dc2626' }}">{{ $_fn }}</span>@endif</a>
         @endforeach
     </div>
 @else

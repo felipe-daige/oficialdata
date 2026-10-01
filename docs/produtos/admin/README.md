@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-27
+atualizado: 2026-10-01
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -15,6 +15,8 @@ tags: [produtos, admin]
 A area `/app/admin` concentra as telas operacionais internas da OficialData. As views usam o layout autenticado e a subnav compartilhada `autenticado.admin.partials.nav`.
 
 ## Estado atual / Arquitetura
+
+- [x] 2026-10-01 — Sidebar do console e abas internas com fonte de 16px e alvos de 44px; ícones do menu de 20px.
 Rotas sob `/app/admin` usam `EnsureAdmin`. As principais views ficam em `resources/views/autenticado/admin/`.
 
 ### Acordos comerciais por conta
@@ -291,6 +293,8 @@ acordo, cortesia a R$ 0, add-on fora da soma, recorte de período da receita e o
 Nenhuma.
 
 ## Log de progresso
+
+- 2026-10-01 — Melhorada a legibilidade do console e das abas administrativas com a mesma escala do menu do produto.
 
 - 2026-09-30 — Comercial → **Bônus de qualificação** (`/app/admin/qualificacoes`): fila das respostas do formulário `/app/ganhe-saldo`, prioridade para quem decide e quer decidir este mês, aviso de cadastro com mesmo telefone/CPF/documento, link do WhatsApp, triagem (reunião · WhatsApp · negado) e conclusão com valor até o teto. Ficha do usuário mostra o status do bônus. Spec: [`../bonus-qualificacao.md`](../bonus-qualificacao.md).
 

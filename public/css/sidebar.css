@@ -58,9 +58,9 @@
 .sidebar__group-arrow { margin-left: auto; width: 14px; height: 14px; }
 
 /* Hierarquia intermediária: acessos diretos em blocos leves, sem submenus. */
-.sidebar__primary .sidebar__item { min-height: 44px; padding-top: 10px; padding-bottom: 10px; font-size: 16px; }
-.sidebar__primary .sidebar__item-icon { width: 20px; height: 20px; }
-.sidebar__primary .sidebar__item-label { line-height: 22px; }
+.sidebar__nav .sidebar__item { min-height: 44px; padding-top: 10px; padding-bottom: 10px; font-size: 16px; }
+.sidebar__nav .sidebar__item-icon { width: 20px; height: 20px; }
+.sidebar__nav .sidebar__item-label { line-height: 22px; }
 .sidebar__primary .sidebar__block { margin-top: 12px; }
 .sidebar__block-heading {
     height: 24px; padding: 0 9px; line-height: 20px;
@@ -77,3 +77,7 @@
 .sidebar__vision-popover button { font-size: 14px; }
 .sidebar__user-name { font-size: 14px; }
 .sidebar__user-menu .sidebar__item, .sidebar__user-menu-item { font-size: 15px; }
+
+/* Console e abas administrativas seguem a legibilidade do menu do produto. */
+.sidebar__nav .sidebar__section-title { font-size: 13px; line-height: 20px; }
+.admin-subnav-link { font-size: 16px; line-height: 22px; min-height: 44px; padding-block: 10px; }

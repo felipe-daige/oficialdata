@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-10-01 — Fonte ampliada também no menu Admin/Marketing e abas internas do Admin; [sidebar](plataforma/sidebar.md).
+
 - [x] 2026-10-01 — Sidebar revista após feedback: mais acessos em grupos discretos, fonte de 16px e uma faixa de abas fiscais; [detalhes](plataforma/sidebar.md).
 
 - [x] 2026-10-01 — Sidebar v2 minimalista: 7/5/5 itens, abas Processos/Consultas/Fiscal e auxiliares no rodapé; [medição e validação](plataforma/sidebar.md).

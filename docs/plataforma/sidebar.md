@@ -35,7 +35,7 @@ Os títulos são pequenos orientadores, sem caixa, chevron ou interação de exp
   Listagem/Dashboard/Catálogo, EFD/XML/Histórico, etc. Removida a faixa superior duplicada.
 - [x] Processos conserva Monitorados/Acervo/Vigilância/Prazos e Consultas conserva
   Nova consulta/Histórico/Monitoramento nas URLs existentes.
-- [x] Rótulos **16px**, ícones **20px**, linhas **44px**; títulos de grupo 13px, seletor 14px.
+- [x] Rótulos **16px**, ícones **20px**, linhas **44px** em todo o nav, inclusive Admin/Marketing; títulos de grupo 13px, seletor 14px. Abas internas do Admin também usam 16px/44px.
 - [x] Minha empresa, Status com badge, API e demais opções da conta ficam no rodapé.
 - [x] Investigação e Patrimônio permanecem no Ctrl+K. Visão filtra somente menu, sem gate
   novo nas rotas; permissões reais continuam via `AccountContext`/`ModuloRotas`.
@@ -77,6 +77,8 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/assets-privados/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 2026-10-01 — Tipografia ampliada estendida ao console Admin/Marketing e às abas internas do Admin.
 
 - 2026-10-01 — Revisão após feedback: destinos diretos em grupos discretos, fonte de 16px,
   ícones de 20px, linhas de 44px e remoção da dupla faixa de abas fiscais.
