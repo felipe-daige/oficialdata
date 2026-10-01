@@ -675,3 +675,5 @@ tags: [backlog]
 - [x] 2026-10-01 — TJSP e-SAJ: trilha lida em `carregarMovimentacoesAjax.do` (origem parou de servir inline em 01/10).
 - [x] 2026-10-01 — Monitoramento: migração de sistema detectada, TJPR fora, agendas em SP, cota cobra só o excedente, fila por origem ([fila](produtos/monitoramento-processos/fila-varredura.md)).
 - [ ] Fila do monitoramento: orçamento de GB do proxy residencial (TRT para antes do `402`) ([fila](produtos/monitoramento-processos/fila-varredura.md)).
+
+- [ ] eproc TJAC/TJMS/TJSE (+ investigar TJTO) — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md).
