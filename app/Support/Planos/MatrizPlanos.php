@@ -36,6 +36,18 @@ class MatrizPlanos
     public const CODIGO_MELHOR_CUSTO = 'escritorio';
 
     /**
+     * Rótulo de público de cada card (planos simples 2026-10, estilo Notion: diz PARA QUEM é o
+     * tier, não o que ele tem). Código fora do mapa fica sem rótulo.
+     */
+    public const PUBLICO = [
+        'free' => 'Para experimentar',
+        'essencial' => 'Para o advogado autônomo',
+        'profissional' => 'Para o escritório pequeno',
+        'escritorio' => 'Para escritórios em crescimento',
+        'corporativo' => 'Para operações grandes',
+    ];
+
+    /**
      * As linhas da matriz, agrupadas. Só entra aqui o que VARIA entre tiers — o que é igual nos
      * seis está em `inclusoEmTodos()`, porque seis check idênticos em fila é ruído, não informação.
      *
@@ -130,6 +142,10 @@ class MatrizPlanos
 
             $colunas[$codigo] = [
                 'plano' => $plano,
+                'publico' => self::PUBLICO[$codigo] ?? null,
+                // Âncora de preço do card recomendado ("R$ 3,30 por dia"): mês comercial de 30 dias.
+                'preco_dia' => $plano->preco_mensal_centavos / 100 / 30,
+                'resumo' => self::resumo($plano, $caps, $oabsN),
                 'nome' => $plano->nome,
                 'codigo' => $codigo,
                 'is_free' => $isFree,
@@ -211,5 +227,44 @@ class MatrizPlanos
         }
 
         return $colunas;
+    }
+
+    /**
+     * As linhas curtas do card (planos simples 2026-10): no máximo 5, 6 só quando o tier tem
+     * reunião com o time. Tudo sai da capability — franquia ausente não vira linha, nunca "0".
+     *
+     * @param  array<string, mixed>  $caps
+     * @return array<int, string>
+     */
+    private static function resumo(SubscriptionPlan $plano, array $caps, int $oabsN): array
+    {
+        $n = fn ($v) => number_format((int) $v, 0, ',', '.');
+        $linhas = [];
+
+        // "Ilimitado" só junto da OAB (CDC art. 37). Sem OAB (Gratuito) o argumento é o uso avulso.
+        $linhas[] = $oabsN > 0
+            ? 'Monitoramento ilimitado · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's')
+            : 'Pague só o que usar';
+
+        if (($cert = $caps['certidoes_inclusas_mes'] ?? null) !== null) {
+            $linhas[] = $n($cert).' '.((int) $cert === 1 ? 'certidão' : 'certidões').' de tribunais/mês';
+        }
+        if (($cons = $caps['consultas_inclusas_mes'] ?? null) !== null) {
+            $linhas[] = $n($cons).' '.((int) $cons === 1 ? 'consulta' : 'consultas').'/mês';
+        }
+        if (($proc = $caps['processos_monitorados_inclusos'] ?? null) !== null) {
+            $linhas[] = $n($proc).' '.((int) $proc === 1 ? 'processo' : 'processos').' de terceiros';
+        }
+
+        $assentos = (int) $plano->assentos_inclusos;
+        $linhas[] = $assentos >= 9999
+            ? 'Usuários ilimitados'
+            : $assentos.' '.($assentos === 1 ? 'usuário' : 'usuários');
+
+        if ((bool) ($caps['reunioes'] ?? false)) {
+            $linhas[] = 'Reuniões ilimitadas com o nosso time';
+        }
+
+        return $linhas;
     }
 }

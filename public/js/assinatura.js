@@ -77,46 +77,17 @@ window.initPlanos = function () {
         atualizarSeletorCiclo();
     }
 
-    // Matriz comparativa: abaixo de xl (1280) a tabela não cabe inteira no shell, então os chips
-    // rolam o contêiner até o tier pedido. `getBoundingClientRect` em vez de `offsetLeft` porque
-    // o `offsetParent` de um `th` em tabela não é o contêiner de rolagem.
-    function initMatriz() {
-        var scroller = document.querySelector('[data-planos-scroll]');
-        if (!scroller) return;
-        var chips = Array.prototype.slice.call(document.querySelectorAll('[data-plano-chip]'));
-
-        function larguraRotulo() {
-            var th = scroller.querySelector('thead th');
-            return th ? th.getBoundingClientRect().width : 0;
-        }
-
-        function pintarChips(codigo) {
-            chips.forEach(function (chip) {
-                var ativo = chip.getAttribute('data-plano-chip') === codigo;
-                chip.style.backgroundColor = ativo ? COR_ACAO : 'var(--ui-surface)';
-                chip.style.color = ativo ? '#ffffff' : 'var(--ui-text-soft)';
-                chip.style.borderColor = ativo ? COR_ACAO : 'var(--ui-border)';
-            });
-        }
-
-        function irPara(codigo, suave) {
-            var col = scroller.querySelector('[data-plano-col="' + codigo + '"]');
-            if (!col) return;
-            var delta = col.getBoundingClientRect().left - scroller.getBoundingClientRect().left - larguraRotulo();
-            scroller.scrollTo({ left: Math.max(0, scroller.scrollLeft + delta), behavior: suave ? 'smooth' : 'auto' });
-            pintarChips(codigo);
-        }
-
-        chips.forEach(function (chip) {
-            chip.addEventListener('click', function () { irPara(chip.getAttribute('data-plano-chip'), true); });
-        });
-
-        // Abre no plano que interessa (o vigente, senão o recomendado) em vez de no Free.
-        var inicial = scroller.getAttribute('data-plano-inicial');
-        if (!inicial) return;
-        pintarChips(inicial);
-        if (window.matchMedia('(max-width: 1279px)').matches) irPara(inicial, false);
+    // Planos simples 2026-10: a matriz completa nasce recolhida e abre/fecha no lugar, sem navegar.
+    var compararBtn = document.querySelector('[data-planos-comparar-toggle]');
+    var comparativo = document.getElementById('planos-comparativo');
+    function alternarComparativo() {
+        if (!comparativo || !compararBtn) return;
+        var abrir = comparativo.hasAttribute('hidden');
+        if (abrir) comparativo.removeAttribute('hidden'); else comparativo.setAttribute('hidden', '');
+        compararBtn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        compararBtn.textContent = abrir ? 'Ocultar comparativo' : 'Comparar todos os recursos';
     }
+    if (compararBtn) compararBtn.addEventListener('click', alternarComparativo);
 
     function abrirWhatsapp(btn, ciclo) {
         var base = window.__WHATSAPP_URL || '';
@@ -228,7 +199,6 @@ window.initPlanos = function () {
         radio.addEventListener('change', atualizarCiclo);
     });
     atualizarCiclo();
-    initMatriz();
 
     var fecharBtn = document.getElementById('assinatura-fechar');
     if (fecharBtn) fecharBtn.addEventListener('click', fechar);
@@ -283,6 +253,7 @@ window.initPlanos = function () {
     window._cleanupFunctions.planos = function () {
         if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} }
         controller = null;
+        if (compararBtn) compararBtn.removeEventListener('click', alternarComparativo);
         if (root) { root.__init = false; }
     };
 };

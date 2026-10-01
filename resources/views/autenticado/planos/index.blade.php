@@ -25,40 +25,44 @@
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4">
 
-        @if($planoAtualCodigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)
-            @php
-                $acordo = $assinaturaAtual->acordo_personalizado ?? [];
-            @endphp
-            <div class="rounded border border-gray-300 bg-white p-4">
-                <h2 class="text-base font-semibold text-gray-900">Acordo personalizado</h2>
-                <p class="mt-1 text-sm text-gray-600">Consultas: {{ ['normal' => 'tabela normal', 'custo' => 'preço de custo', 'cortesia' => 'cortesia'][$acordo['modo_consultas'] ?? 'cortesia'] }}{{ ! empty($acordo['fontes']) ? ', com condições específicas por fonte' : '' }}. Confira o valor antes de consultar.</p>
-                <p class="mt-1 text-sm text-gray-600">Mensalidade:
-                    {{ isset($acordo['mensalidade_centavos']) ? 'R$ '.number_format($acordo['mensalidade_centavos'] / 100, 2, ',', '.').'/mês' : 'a definir' }}.
-                    {{ ! empty($acordo['termina_em']) ? 'Válido até '.\Carbon\Carbon::parse($acordo['termina_em'])->format('d/m/Y H:i').'.' : 'Sem prazo definido.' }}
-                </p>
-            </div>
-        @endif
-
-        <x-abas-pagina familia="financeiro" atual="planos"
-            descricao="Mensalidade com cota mensal de consultas, certidões e processos, além de assentos de equipe. Tokens, webhook e integração por API estão disponíveis a partir do Pro." />
+        {{-- Planos simples 2026-10 (estilo Linear/Notion): uma linha de status, 5 cards e a matriz
+             completa recolhida embaixo. A regra de cobrança não mudou — só a tela. --}}
+        <x-abas-pagina familia="financeiro" atual="planos" />
 
         @php
             $donoTrial = auth()->user()->accountOwner();
+            $emTrial = $donoTrial->hasActiveTrial();
+            $emAcordo = $planoAtualCodigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO;
+            $acordo = $emAcordo ? ($assinaturaAtual->acordo_personalizado ?? []) : [];
         @endphp
-        @if($donoTrial->hasActiveTrial())
-            <div class="rounded border border-gray-300 bg-white p-4">
-                <h2 class="text-base font-semibold text-gray-900">Período de teste até {{ $donoTrial->trial_expires_at->format('d/m/Y H:i') }}</h2>
-                <p class="mt-1 text-sm text-gray-600">Durante o teste você usa os recursos dos planos pagos, sem as cotas mensais, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo para experimentar. O saldo mensal da assinatura não faz parte do trial. Ao vencer, vale sua assinatura contratada ou o plano Gratuito.</p>
-            </div>
-        @endif
 
-        {{-- O ciclo é um controle da TABELA, não uma seção — por isso ele fica colado nela, à
-             direita, e não numa linha própria. O título saiu daqui: quem nomeia a tela agora é
-             a aba ativa da faixa acima. --}}
-        <div class="flex flex-wrap items-end justify-end gap-3">
-            <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-gray-600">Ciclo</span>
-                <div class="inline-flex items-center gap-0.5 rounded border border-gray-300 bg-white p-0.5">
+        {{-- Topo: UMA linha — onde você está e quando renova; o ciclo e a gestão à direita. --}}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-base font-semibold text-gray-900" data-planos-status>
+                    @if($temAssinaturaAtiva)
+                        Você está no {{ $assinaturaAtual->plan->nome ?? 'plano atual' }}@if($assinaturaAtual->renova_em) · renova em {{ $assinaturaAtual->renova_em->format('d/m/Y') }}@endif
+                        @if($assinaturaAtual->status === 'inadimplente')
+                            <span class="ml-1 whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pagamento pendente</span>
+                        @endif
+                    @elseif($emTrial)
+                        Período de teste até {{ $donoTrial->trial_expires_at->format('d/m/Y H:i') }}
+                    @elseif($emAcordo)
+                        Você está num acordo personalizado
+                    @else
+                        Você está no Gratuito
+                    @endif
+                </p>
+                {{-- Trial e acordo personalizado: uma linha discreta, não um card. --}}
+                @if($emTrial)
+                    <p class="text-sm text-gray-500">Recursos dos planos pagos, sem as cotas mensais, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo para experimentar. Ao vencer, vale a assinatura contratada ou o Gratuito.</p>
+                @elseif($emAcordo)
+                    <p class="text-sm text-gray-500">Consultas: {{ ['normal' => 'tabela normal', 'custo' => 'preço de custo', 'cortesia' => 'cortesia'][$acordo['modo_consultas'] ?? 'cortesia'] }}{{ ! empty($acordo['fontes']) ? ', com condições por fonte' : '' }} · mensalidade {{ isset($acordo['mensalidade_centavos']) ? 'R$ '.number_format($acordo['mensalidade_centavos'] / 100, 2, ',', '.').'/mês' : 'a definir' }} · {{ ! empty($acordo['termina_em']) ? 'válido até '.\Carbon\Carbon::parse($acordo['termina_em'])->format('d/m/Y H:i') : 'sem prazo definido' }}.</p>
+                @endif
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="inline-flex items-center gap-0.5 rounded border border-gray-300 bg-white p-0.5" role="radiogroup" aria-label="Ciclo de cobrança">
                     <label class="cursor-pointer">
                         <input type="radio" name="ciclo" value="mensal" checked class="sr-only">
                         <span data-ciclo-opcao="mensal" class="block px-3 py-1.5 rounded text-sm font-semibold transition-colors">Mensal</span>
@@ -68,45 +72,121 @@
                         <span data-ciclo-opcao="anual" class="block px-3 py-1.5 rounded text-sm font-semibold transition-colors whitespace-nowrap">Anual −17%</span>
                     </label>
                 </div>
+                @if($temAssinaturaAtiva)
+                    {{-- Reusa o modal de cancelamento (assinatura.js escuta este id). --}}
+                    <button type="button" id="assinatura-cancelar" class="text-sm font-semibold text-gray-700 underline hover:text-gray-900">Gerenciar assinatura</button>
+                @endif
             </div>
         </div>
 
-        {{-- Minha assinatura (quando ativa/inadimplente) --}}
-        @if($temAssinaturaAtiva)
-            <div class="bg-white rounded border border-gray-300 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700">
-                    <span class="text-base font-semibold text-gray-900">Sua assinatura</span>
-                    <span class="font-semibold text-gray-900">{{ $assinaturaAtual->plan->nome ?? '—' }}</span>
-                    <span class="text-sm text-gray-500">ciclo {{ $assinaturaAtual->ciclo }}</span>
-                    @if($assinaturaAtual->status === 'inadimplente')
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pagamento pendente</span>
-                    @else
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Ativa</span>
-                    @endif
-                    @if($assinaturaAtual->renova_em)
-                        <span class="text-sm text-gray-500">· próxima cobrança {{ $assinaturaAtual->renova_em->format('d/m/Y') }}</span>
-                    @endif
-                </div>
-                <button type="button" id="assinatura-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar assinatura</button>
-            </div>
-        @endif
-
-        {{-- ── Matriz comparativa.
-             `overflow-x-auto` com a primeira coluna em `sticky left-0` mantém o nome do atributo
-             visível enquanto se rola pelos seis tiers — é o que faz a tabela sobreviver a 390px
-             sem virar seis cards empilhados de novo. --}}
-        {{-- Abaixo de lg só cabe pouco mais de uma coluna de plano por vez. Os chips levam direto
-             ao tier escolhido em vez de exigir arrastar às cegas por seis colunas. --}}
-        <div class="xl:hidden flex items-center gap-2 overflow-x-auto pb-1" data-planos-chips>
-            <span class="shrink-0 text-sm font-semibold text-gray-600">Ver plano</span>
+        {{-- 5 cards. Linhas e preços saem de MatrizPlanos::colunas() — nunca número à mão. --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" data-planos-cards>
             @foreach($colunas as $codigo => $col)
-                <button type="button" data-plano-chip="{{ $codigo }}"
-                    class="shrink-0 px-2.5 py-0.5 rounded border border-gray-300 bg-white text-gray-700 text-sm font-semibold">{{ $col['nome'] }}</button>
+                <div data-plano-card="{{ $codigo }}" @if($col['is_recomendado']) data-destaque @endif
+                    class="relative flex flex-col rounded bg-white p-4"
+                    style="border: {{ $col['is_recomendado'] ? '2px solid '.$corAcao : '1px solid #d1d5db' }}">
+                    @if($col['is_recomendado'])
+                        <span class="absolute px-2 py-0.5 rounded text-sm font-semibold text-white" style="top: -0.75rem; left: 1rem; background-color: {{ $corAcao }}">Mais escolhido</span>
+                    @endif
+
+                    <p class="text-base font-bold text-gray-900">{{ $col['nome'] }}</p>
+                    @if($col['publico'])
+                        <p class="text-sm text-gray-500">{{ $col['publico'] }}</p>
+                    @endif
+
+                    <div class="mt-3">
+                        @if($col['is_free'])
+                            <p class="text-2xl font-bold text-gray-900">Grátis</p>
+                            <p class="text-sm text-gray-500 h-5">Sem cartão</p>
+                        @else
+                            <p class="text-2xl font-bold text-gray-900 whitespace-nowrap">R$&nbsp;<span
+                                    data-preco
+                                    data-preco-mensal="{{ number_format($col['preco_mes'], 0, ',', '.') }}"
+                                    data-preco-anual="{{ number_format($col['preco_ano'], 0, ',', '.') }}">{{ number_format($col['preco_mes'], 0, ',', '.') }}</span><span
+                                    data-preco-sufixo class="text-sm font-medium text-gray-500">/mês</span></p>
+                            @if($col['is_recomendado'])
+                                <p class="text-sm text-gray-500 h-5" data-preco-nota
+                                   data-nota-mensal="R$ {{ number_format($col['preco_dia'], 2, ',', '.') }} por dia"
+                                   data-nota-anual="R$ {{ number_format($col['preco_ano'] / 365, 2, ',', '.') }} por dia">R$ {{ number_format($col['preco_dia'], 2, ',', '.') }} por dia</p>
+                            @else
+                                <p class="text-sm text-gray-500 h-5" data-preco-nota
+                                   data-nota-mensal="R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no anual"
+                                   data-nota-anual="Equivale a R$ {{ number_format($col['preco_ano'] / 12, 0, ',', '.') }}/mês">R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no anual</p>
+                            @endif
+                        @endif
+                    </div>
+
+                    <ul class="mt-3 space-y-1.5 flex-1">
+                        @foreach($col['resumo'] as $linha)
+                            <li class="flex items-start gap-2 text-sm text-gray-700">
+                                <svg class="w-3.5 h-3.5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span>{{ $linha }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="mt-4">
+                        @if($col['is_atual'])
+                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Seu plano</button>
+                        @elseif($col['is_free'])
+                            {{-- O Gratuito (codigo `free`) só vira CTA quando existe plano pago vigente: descer até ele = cancelar. --}}
+                            @if($temAssinaturaAtiva)
+                                <button type="button" data-cancelar class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Voltar ao Gratuito</button>
+                            @else
+                                <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Sem assinatura</button>
+                            @endif
+                        @elseif(! $col['plano']->mpPlanId('mensal') && ! $col['plano']->mpPlanId('anual'))
+                            {{-- Task 2b (2026-09-30): os 4 preapproval_plan foram ZERADOS em produção de
+                                 propósito (preço da escada antiga) — renderizar o CTA ativo aqui levaria o
+                                 cliente a um erro no Brick do MP. Fica fechado até a Task 5 ressincronizar. --}}
+                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Assinatura em breve</button>
+                            <a href="{{ $whatsappUrl }}?text={{ rawurlencode('Olá! Tenho interesse no plano '.$col['nome'].' e não encontrei o botão de assinar. Pode me ajudar?') }}"
+                               target="_blank" rel="noopener"
+                               class="mt-1 block text-center text-sm text-gray-500 underline hover:text-gray-700">Fale conosco</a>
+                        @else
+                            @php
+                                $modo = $temAssinaturaAtiva ? 'trocar' : 'assinar';
+                                $labelBase = ! $temAssinaturaAtiva
+                                    ? 'Assinar'
+                                    : ($col['plano']->ordem > $planoAtualOrdem ? 'Fazer upgrade' : 'Fazer downgrade');
+                            @endphp
+                            <button type="button"
+                                data-assinar
+                                data-modo="{{ $modo }}"
+                                data-label-base="{{ $labelBase }}"
+                                data-plano="{{ $codigo }}"
+                                data-nome="{{ $col['nome'] }}"
+                                data-ciclo-mensal-centavos="{{ $col['plano']->preco_mensal_centavos }}"
+                                data-ciclo-anual-centavos="{{ $col['plano']->preco_anual_centavos }}"
+                                class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-white rounded hover:opacity-90"
+                                style="background-color: {{ $corAcao }}">{{ $labelBase }}</button>
+                        @endif
+
+                        {{-- O ciclo anual deste tier passa do teto de cobrança automática do Mercado
+                             Pago: o cartão recusa, então o aviso vem antes de digitar o cartão. --}}
+                        @if($col['acima_teto'])
+                            <p class="mt-1 text-center text-sm text-gray-500">
+                                Anual pelo
+                                <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Quero assinar o plano '.$col['nome'].' no ciclo anual (R$ '.number_format($col['preco_ano'], 2, ',', '.').').') }}"
+                                   target="_blank" rel="noopener" class="underline hover:text-gray-700">atendimento</a>.
+                            </p>
+                        @endif
+                    </div>
+                </div>
             @endforeach
         </div>
 
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-gray-600">Todos os planos incluem: cálculos judiciais ilimitados, clearance em lote, PDF executivo e dossiê de CNPJ.</p>
+            <button type="button" data-planos-comparar-toggle aria-expanded="false" aria-controls="planos-comparativo"
+                class="text-sm font-semibold text-gray-900 underline hover:text-gray-600">Comparar todos os recursos</button>
+        </div>
+
+        {{-- Matriz completa, RECOLHIDA por padrão. Continua inteira no HTML: é ela que os testes de
+             matriz cobrem (mesmas linhas da página pública). --}}
+        <div id="planos-comparativo" hidden class="space-y-4">
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
-            <div class="overflow-x-auto" data-planos-scroll data-plano-inicial="{{ $temAssinaturaAtiva && isset($colunas[$planoAtualCodigo]) ? $planoAtualCodigo : 'profissional' }}">
+            <div class="overflow-x-auto">
                 {{-- Larguras por breakpoint: no mobile a coluna de plano ocupa quase toda a viewport
                      (rótulo 140 + plano 210 ≈ 350 de 356 úteis), então a rolagem para numa coluna
                      inteira em vez de deixar meia coluna cortada na borda. --}}
@@ -117,9 +197,9 @@
                                 <span class="text-base font-semibold text-gray-900">Comparativo</span>
                             </th>
                             @foreach($colunas as $codigo => $col)
-                                {{-- Cada fatia do cabeçalho tem altura fixa (selo, nome, preço, nota, CTA, rodapé)
-                                     para que as seis colunas alinhem linha a linha mesmo quando só uma delas
-                                     carrega o aviso de teto do Mercado Pago. --}}
+                                {{-- Cada fatia do cabeçalho tem altura fixa (selo, nome, preço, nota) para as
+                                     colunas alinharem. Planos simples 2026-10: o CTA e o aviso de teto do
+                                     Mercado Pago moraram para os cards — aqui é só comparação. --}}
                                 <th scope="col" data-plano-col="{{ $codigo }}"
                                     class="w-[210px] min-w-[210px] sm:w-[128px] sm:min-w-[128px] px-2.5 pt-3 pb-3 border-b border-gray-200 border-l border-gray-200 align-top"
                                     @if($col['is_recomendado'] || $col['is_melhor_custo']) style="background-color: {{ $corDestaque }}" @endif>
@@ -156,55 +236,6 @@
                                            data-nota-anual="Equivale a R$ {{ number_format($col['preco_ano'] / 12, 0, ',', '.') }}/mês">R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no ciclo anual (−17%)</p>
                                     @endif
 
-                                    <div class="mt-1">
-                                        @if($col['is_atual'])
-                                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Plano atual</button>
-                                        @elseif($col['is_free'])
-                                            {{-- O Gratuito (codigo `free`) só vira CTA quando existe plano pago vigente: descer até ele = cancelar. --}}
-                                            @if($temAssinaturaAtiva)
-                                                <button type="button" data-cancelar class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Voltar ao Gratuito</button>
-                                            @else
-                                                <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Plano atual</button>
-                                            @endif
-                                        @elseif(! $col['plano']->mpPlanId('mensal') && ! $col['plano']->mpPlanId('anual'))
-                                            {{-- Task 2b (2026-09-30): os 4 preapproval_plan foram ZERADOS em produção de
-                                                 propósito (preço da escada antiga) — renderizar o CTA ativo aqui levaria o
-                                                 cliente a um erro no Brick do MP. Fica fechado até a Task 5 ressincronizar. --}}
-                                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Assinatura em breve</button>
-                                            <a href="{{ $whatsappUrl }}?text={{ rawurlencode('Olá! Tenho interesse no plano '.$col['nome'].' e não encontrei o botão de assinar. Pode me ajudar?') }}"
-                                               target="_blank" rel="noopener"
-                                               class="mt-1 block text-center text-sm text-gray-500 underline hover:text-gray-700">Fale conosco</a>
-                                        @else
-                                            @php
-                                                $modo = $temAssinaturaAtiva ? 'trocar' : 'assinar';
-                                                $labelBase = ! $temAssinaturaAtiva
-                                                    ? 'Assinar'
-                                                    : ($col['plano']->ordem > $planoAtualOrdem ? 'Fazer upgrade' : 'Fazer downgrade');
-                                            @endphp
-                                            <button type="button"
-                                                data-assinar
-                                                data-modo="{{ $modo }}"
-                                                data-label-base="{{ $labelBase }}"
-                                                data-plano="{{ $codigo }}"
-                                                data-nome="{{ $col['nome'] }}"
-                                                data-ciclo-mensal-centavos="{{ $col['plano']->preco_mensal_centavos }}"
-                                                data-ciclo-anual-centavos="{{ $col['plano']->preco_anual_centavos }}"
-                                                class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-white rounded hover:opacity-90"
-                                                style="background-color: {{ $corAcao }}">{{ $labelBase }}</button>
-                                        @endif
-                                    </div>
-
-                                    {{-- Slot sempre presente (mesmo vazio) para o CTA das seis colunas cair na
-                                         mesma linha. O ciclo anual destes tiers passa do teto de cobrança
-                                         automática do Mercado Pago: o cartão recusa e a assinatura nem nasce,
-                                         então o aviso tem que vir antes de digitar o cartão. --}}
-                                    <p class="text-sm text-gray-500 mt-1.5 h-3 leading-3 font-normal normal-case tracking-normal">
-                                        @if($col['acima_teto'])
-                                            Anual pelo
-                                            <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Quero assinar o plano '.$col['nome'].' no ciclo anual (R$ '.number_format($col['preco_ano'], 2, ',', '.').').') }}"
-                                               target="_blank" rel="noopener" class="underline hover:text-gray-700">atendimento</a>.
-                                        @endif
-                                    </p>
                                 </th>
                             @endforeach
                         </tr>
@@ -263,6 +294,8 @@
                     </div>
                 @endforeach
             </div>
+        </div>
+
         </div>
 
         <p class="text-sm text-gray-500">

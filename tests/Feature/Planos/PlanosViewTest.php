@@ -66,7 +66,9 @@ it('marca o Gratuito como plano atual de quem não tem assinatura e oferece Assi
 
     $html = get('/app/planos')->assertOk()->getContent();
 
-    expect($html)->toContain('Plano atual');     // Gratuito (codigo `free`) é o atual
+    // planos simples 2026-10: o botão do plano vigente no card diz "Seu plano" (o selo "Plano
+    // atual" continua no cabeçalho da matriz recolhida).
+    expect($html)->toContain('Seu plano');       // Gratuito (codigo `free`) é o atual
     expect($html)->toContain('data-assinar');    // botão real de assinar nos pagos (Fase 4)
     expect($html)->not->toContain('Assinar — em breve'); // placeholder antigo removido
 });
@@ -314,4 +316,44 @@ it('autenticado no Gratuito: /app/planos mostra a nova matriz e nenhum plano cha
         ->toContain('Monitoramento por OAB')
         ->toContain('R$ 99')
         ->not->toContain('>Equipe</p>');
+});
+
+/**
+ * Planos simples 2026-10: a tela vira 5 cards (rótulo de público estilo Notion + até 5 linhas lidas
+ * de `MatrizPlanos::colunas()`) e a matriz completa fica recolhida atrás de "Comparar todos os
+ * recursos" — continua no HTML inteira, porque é ela que os testes de matriz acima cobrem.
+ */
+it('planos simples: 5 cards com público, "Mais escolhido" no Pro e a matriz completa recolhida', function () {
+    $html = actingAs(usuarioNoPlano('free'))->get('/app/planos')->assertOk()->getContent();
+
+    foreach (['Para experimentar', 'Para o advogado autônomo', 'Para o escritório pequeno',
+        'Para escritórios em crescimento', 'Para operações grandes'] as $publico) {
+        expect(substr_count($html, '>'.$publico.'<'))->toBe(1);
+    }
+
+    expect(substr_count($html, 'Mais escolhido'))->toBe(1)
+        ->and($html)->toMatch('/data-plano-card="profissional"[^>]*data-destaque/s');
+
+    // Linhas do card derivadas das capabilities (nunca número à mão).
+    expect($html)->toContain('Monitoramento ilimitado · 3 OABs')
+        ->toContain('Monitoramento ilimitado · 1 OAB<')
+        ->toContain('80 certidões de tribunais/mês')
+        ->toContain('45 consultas/mês')
+        ->toContain('18 processos de terceiros')
+        ->toContain('3 usuários')
+        ->toContain('Usuários ilimitados')
+        ->toContain('Reuniões ilimitadas com o nosso time')
+        ->toContain('Pague só o que usar')
+        ->toContain('R$ 3,30 por dia');
+
+    expect($html)->toContain('Todos os planos incluem: cálculos judiciais ilimitados, clearance em lote, PDF executivo e dossiê de CNPJ.');
+
+    // Matriz completa presente, porém recolhida.
+    expect($html)->toMatch('/data-planos-comparar-toggle[^>]*aria-expanded="false"/s')
+        ->and($html)->toMatch('/id="planos-comparativo"[^>]*hidden/s')
+        ->and($html)->toContain('Comparar todos os recursos');
+
+    // Removido do topo.
+    expect($html)->not->toContain('data-planos-chips')
+        ->and($html)->toContain('Você está no Gratuito');
 });
