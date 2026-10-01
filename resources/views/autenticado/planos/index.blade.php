@@ -171,6 +171,14 @@
                                             @else
                                                 <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Plano atual</button>
                                             @endif
+                                        @elseif(! $col['plano']->mpPlanId('mensal') && ! $col['plano']->mpPlanId('anual'))
+                                            {{-- Task 2b (2026-09-30): os 4 preapproval_plan foram ZERADOS em produção de
+                                                 propósito (preço da escada antiga) — renderizar o CTA ativo aqui levaria o
+                                                 cliente a um erro no Brick do MP. Fica fechado até a Task 5 ressincronizar. --}}
+                                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Assinatura em breve</button>
+                                            <a href="{{ $whatsappUrl }}?text={{ rawurlencode('Olá! Tenho interesse no plano '.$col['nome'].' e não encontrei o botão de assinar. Pode me ajudar?') }}"
+                                               target="_blank" rel="noopener"
+                                               class="mt-1 block text-center text-sm text-gray-500 underline hover:text-gray-700">Fale conosco</a>
                                         @else
                                             @php
                                                 $modo = $temAssinaturaAtiva ? 'trocar' : 'assinar';

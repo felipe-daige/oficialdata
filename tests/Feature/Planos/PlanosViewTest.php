@@ -55,7 +55,12 @@ it('renderiza os 5 tiers ativos com preços e assentos aprovados', function () {
     expect($html)->toContain('Acessos individuais inclusos');
 });
 
-it('marca o Gratuito como plano atual de quem não tem assinatura e oferece Assinar nos pagos', function () {
+it('marca o Gratuito como plano atual de quem não tem assinatura e oferece Assinar nos pagos com preapproval sincronizado', function () {
+    // Task 2b (2026-09-30): sem preapproval_plan sincronizado o botão nasce desabilitado (ver
+    // teste abaixo) — este cenário cobre o pós-Task 5, com os 4 pagos já sincronizados.
+    \App\Models\SubscriptionPlan::whereIn('codigo', ['essencial', 'profissional', 'escritorio', 'corporativo'])
+        ->update(['mp_preapproval_plan_id_mensal' => 'PLAN-MES-X', 'mp_preapproval_plan_id_anual' => 'PLAN-ANO-X']);
+
     $user = User::factory()->create();
     actingAs($user);
 
@@ -64,6 +69,20 @@ it('marca o Gratuito como plano atual de quem não tem assinatura e oferece Assi
     expect($html)->toContain('Plano atual');     // Gratuito (codigo `free`) é o atual
     expect($html)->toContain('data-assinar');    // botão real de assinar nos pagos (Fase 4)
     expect($html)->not->toContain('Assinar — em breve'); // placeholder antigo removido
+});
+
+it('sem preapproval sincronizado, os 4 pagos mostram "Assinatura em breve" em vez de botão ativo', function () {
+    // Task 2b (2026-09-30): os IDs de preapproval dos 4 pagos foram ZERADOS em produção de
+    // propósito (eram da escada antiga de preços) — o checkout self-service fica fechado até a
+    // Task 5 ressincronizar. `data-assinar` ativo levaria o cliente a um erro no Brick do MP.
+    $user = User::factory()->create();
+    actingAs($user);
+
+    $html = get('/app/planos')->assertOk()->getContent();
+
+    expect($html)->not->toContain('data-assinar')
+        ->and(substr_count($html, 'Assinatura em breve'))->toBe(4)
+        ->and($html)->toContain('Fale conosco');
 });
 
 it('avisa que o ciclo anual acima do teto do MP é fechado pelo atendimento', function () {

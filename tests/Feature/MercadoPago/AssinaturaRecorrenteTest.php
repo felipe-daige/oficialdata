@@ -374,6 +374,10 @@ it('cancelar sem assinatura ativa retorna 422', function () {
 
 it('a página /app/planos renderiza o gatilho de assinar com o SDK do MP e a public key', function () {
     config(['services.mercadopago.public_key' => 'TEST-PK-PLANOS']);
+    // Task 2b (2026-09-30): preapproval sincronizado — sem isto o botão nasce desabilitado
+    // ("Assinatura em breve"), o estado real de produção até a Task 5.
+    SubscriptionPlan::whereIn('codigo', ['essencial', 'profissional', 'escritorio', 'corporativo'])
+        ->update(['mp_preapproval_plan_id_mensal' => 'PLAN-MES-X', 'mp_preapproval_plan_id_anual' => 'PLAN-ANO-X']);
 
     $user = User::factory()->create();
     actingAs($user);
@@ -476,6 +480,11 @@ it('trocar sem assinatura viva age como assinatura nova', function () {
 });
 
 it('a página /app/planos mostra CTAs de upgrade/downgrade e "Voltar pro Free" quando há assinatura ativa', function () {
+    // Task 2b (2026-09-30): preapproval sincronizado — sem isto upgrade/downgrade nasce
+    // desabilitado ("Assinatura em breve"), o estado real de produção até a Task 5.
+    SubscriptionPlan::whereIn('codigo', ['essencial', 'profissional', 'escritorio', 'corporativo'])
+        ->update(['mp_preapproval_plan_id_mensal' => 'PLAN-MES-X', 'mp_preapproval_plan_id_anual' => 'PLAN-ANO-X']);
+
     $profissional = SubscriptionPlan::where('codigo', 'profissional')->first();
 
     $user = User::factory()->create();
