@@ -11,8 +11,8 @@ use App\Services\Entitlements\EntitlementService;
  *
  * São DOIS gates em série, e a ordem importa na mensagem que o cliente lê:
  *
- * 1. **Plano** (`api_tokens`, capability do Essencial para cima). Comercial, automático, o cliente
- *    resolve sozinho assinando.
+ * 1. **Plano** (`api_tokens`, capability do Pro para cima — Essencial não tem). Comercial,
+ *    automático, o cliente resolve sozinho assinando.
  * 2. **Liberação manual** (`accounts.api_liberada_em`). Operacional, e é a que nasce FECHADA.
  *
  * 🔴 O segundo gate existe porque o produto ainda não sustenta autoatendimento, e isso é medido,
@@ -79,7 +79,7 @@ final class AcessoApi
     public static function mensagem(?string $bloqueio): string
     {
         return match ($bloqueio) {
-            self::BLOQUEIO_PLANO => 'Tokens de API exigem trial Corporativo vigente ou assinatura ativa do plano Essencial ou superior.',
+            self::BLOQUEIO_PLANO => 'Tokens de API exigem trial Corporativo vigente ou assinatura ativa do plano Pro ou superior.',
             self::BLOQUEIO_LIBERACAO => 'O acesso à API está em liberação assistida: cada conta é habilitada individualmente pela nossa operação. Fale com o suporte para entrar na fila — a assinatura já está em dia.',
             default => '',
         };

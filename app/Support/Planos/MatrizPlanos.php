@@ -66,7 +66,7 @@ class MatrizPlanos
                 ['pdf_executivo', 'PDF executivo', null],
             ],
             'Operação' => [
-                ['api_tokens', 'Tokens, webhook e integração por API', 'Emissão de tokens Bearer, configuração de webhook e uso dos endpoints /v1. Exige assinatura ativa a partir do Pro; trial não libera.'],
+                ['api_tokens', 'Tokens, webhook e integração por API', 'Emissão de tokens Bearer, configuração de webhook e uso dos endpoints /v1. Exige assinatura a partir do Pro ou trial vigente, e a liberação manual da conta.'],
                 ['frequencia', 'Frequência mínima de monitoramento', null],
                 ['armazenamento', 'Armazenamento de arquivos', null],
                 ['retencao', 'Retenção do histórico', null],

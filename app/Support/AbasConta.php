@@ -79,7 +79,9 @@ class AbasConta
         ]);
     }
 
-    /** Só o dono com assinatura ativa Essencial ou superior. Trial não libera token de API. */
+    /** Só o dono com assinatura ativa Pro ou superior (Essencial não tem `api_tokens`) — ou trial
+     *  Corporativo vigente, que passa o gate de plano normalmente; a liberação manual da conta
+     *  continua exigida nos dois casos. */
     private static function podeGerenciarApi(): bool
     {
         if (! app()->bound(AccountContext::class)) {

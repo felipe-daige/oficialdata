@@ -124,7 +124,11 @@ function liberarApiTeste(\App\Models\User $user): \App\Models\User
     return $user;
 }
 
-function assinarPlanoTeste(\App\Models\User $user, string $codigo = 'essencial'): \App\Models\User
+// Default 'profissional' (Pro) desde a escada 2026-10: é o primeiro tier com `api_tokens` —
+// `tests/Feature/Api/*` chama este helper sem `$codigo` pedindo "conta paga com acesso à API", e
+// 'essencial' parou de servir isso quando Essencial perdeu `api_tokens` (ver AcessoApi). Chamador
+// que precisa de um tier específico já passa `$codigo` explícito (ex.: 'escritorio', 'enterprise').
+function assinarPlanoTeste(\App\Models\User $user, string $codigo = 'profissional'): \App\Models\User
 {
     if (! \App\Models\SubscriptionPlan::where('codigo', $codigo)->exists()) {
         (new \Database\Seeders\SubscriptionPlanSeeder)->run();

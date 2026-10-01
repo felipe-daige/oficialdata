@@ -75,7 +75,7 @@ it('conta recém-criada já tem empresa própria — o alvo da API não nasce ó
     expect($user->empresaPropria())->not->toBeNull();
 });
 
-it('o parceiro precisa do Essencial E da liberação manual antes de gerenciar tokens', function () {
+it('o parceiro precisa do Pro E da liberação manual antes de gerenciar tokens', function () {
     $user = parceiroRecemCadastrado($this);
     $conta = Account::where('owner_user_id', $user->id)->first();
 
@@ -84,7 +84,7 @@ it('o parceiro precisa do Essencial E da liberação manual antes de gerenciar t
     // Ser dono e estar em trial não basta: credencial de integração é benefício de assinatura.
     $this->actingAs($user)->get('/app/apis/tokens')->assertForbidden();
 
-    assinarPlanoTeste($user, 'essencial');
+    assinarPlanoTeste($user, 'profissional');
 
     // 🔴 E assinar TAMBÉM não basta enquanto `api.liberacao_manual` estiver ligado. Este passo é o
     // gate de maturidade (`App\Support\AcessoApi`): o produto ainda não sustenta autoatendimento,
@@ -108,7 +108,7 @@ it('o bônus do formulário NÃO paga a certidão — e o 402 diz o quanto falta
         'disponibilidade' => ['seg_manha'],
     ]);
     $user = $user->fresh();
-    assinarPlanoTeste($user, 'essencial');
+    assinarPlanoTeste($user, 'profissional');
     liberarApiTeste($user);
     $conta = Account::where('owner_user_id', $user->id)->first();
 
@@ -148,7 +148,7 @@ it('o bônus do formulário NÃO paga a certidão — e o 402 diz o quanto falta
 
 it('o orçamento responde ANTES de existir saldo — é como o parceiro decide integrar', function () {
     $user = parceiroRecemCadastrado($this);
-    assinarPlanoTeste($user, 'essencial');
+    assinarPlanoTeste($user, 'profissional');
     liberarApiTeste($user);
     $conta = Account::where('owner_user_id', $user->id)->first();
 

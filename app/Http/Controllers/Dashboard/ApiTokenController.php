@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Emissão e revogação dos tokens da API pública (`/app/apis/tokens`).
  *
- * 🔴 Só o DONO com assinatura ativa Essencial ou superior emite. O token abre o caixa da conta
+ * 🔴 Só o DONO com assinatura ativa Pro ou superior emite (Essencial não tem `api_tokens`). O token abre o caixa da conta
  * por integração — é decisão da mesma natureza de "Assinatura e saldo". Colaborador com acesso
  * de leitura contornaria o próprio papel; trial/Gratuito contornaria o entitlement comercial.
  *

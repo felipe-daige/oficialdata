@@ -91,7 +91,8 @@ class PaletteRegistry
         // tiram o nome da tela — destino ausente aqui aparece na auditoria como caminho cru.
         $itens[] = ['label' => 'Atividade da equipe', 'href' => '/app/perfil/equipe/atividade', 'grupo' => 'Conta', 'keywords' => ['trilha', 'auditoria', 'log', 'historico', 'acesso', 'quem fez', 'download'], 'gate' => 'equipe'];
         // Aba "API e consumo" de Minha conta. Mesmo gate da aba e do controller: dono com
-        // assinatura ativa Essencial ou superior. Também nomeia a trilha da topbar.
+        // assinatura ativa Pro ou superior (Essencial não tem `api_tokens`). Também nomeia a
+        // trilha da topbar.
         $itens[] = ['label' => 'API e consumo', 'href' => '/app/apis/tokens', 'grupo' => 'Conta', 'keywords' => ['token', 'integracao', 'bearer', 'webhook', 'chave', 'consumo', 'credencial'], 'gate' => 'dono_api'];
 
         // Painel de marketing: gate próprio (`perfil = marketing`, com o admin herdando). Entra no

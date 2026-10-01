@@ -110,7 +110,7 @@ it('troca o atalho de tokens por upgrade no marketplace para o Gratuito', functi
 
     $this->actingAs($owner)->get('/app/apis')
         ->assertOk()
-        ->assertSee('API no Essencial', false)
+        ->assertSee('API no Pro', false)
         ->assertDontSee('Meus tokens', false);
 
     [$pago] = donoDaConta();
@@ -118,7 +118,7 @@ it('troca o atalho de tokens por upgrade no marketplace para o Gratuito', functi
     $this->actingAs($pago)->get('/app/apis')
         ->assertOk()
         ->assertSee('Meus tokens', false)
-        ->assertDontSee('API no Essencial', false);
+        ->assertDontSee('API no Pro', false);
 });
 
 it('bloqueia a gestão após cancelamento sem apagar token existente', function () {

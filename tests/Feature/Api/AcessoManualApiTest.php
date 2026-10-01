@@ -23,17 +23,17 @@ uses(RefreshDatabase::class);
  * (~72s/pedido); nenhum lote com `origem = 'api'` existe em produção; e o p95 publicado em cada
  * spec é "não medido". Ver `App\Support\AcessoApi` e docs/plataforma/api/README.md.
  */
-function contaEssencialSemLiberacao(): array
+function contaProAtivoSemLiberacao(): array
 {
     $owner = User::factory()->create(['empresa' => 'Parceiro']);
-    assinarPlanoTeste($owner, 'essencial');
+    assinarPlanoTeste($owner, 'profissional');
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
 
     return [$conta, $owner];
 }
 
-it('nasce fechada: conta com Essencial ativo não emite token', function () {
-    [$conta, $owner] = contaEssencialSemLiberacao();
+it('nasce fechada: conta com Pro ativo não emite token', function () {
+    [$conta, $owner] = contaProAtivoSemLiberacao();
 
     expect(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_LIBERACAO)
         ->and(AcessoApi::liberado($conta))->toBeFalse();
@@ -43,7 +43,7 @@ it('nasce fechada: conta com Essencial ativo não emite token', function () {
 });
 
 it('a tela de tokens some da navegação e responde 403 enquanto a conta não é liberada', function () {
-    [, $owner] = contaEssencialSemLiberacao();
+    [, $owner] = contaProAtivoSemLiberacao();
 
     $this->actingAs($owner)->get('/app/apis/tokens')->assertForbidden();
 
@@ -51,11 +51,11 @@ it('a tela de tokens some da navegação e responde 403 enquanto a conta não é
     // a chamada para a ação: pedir liberação, não assinar de novo.
     $html = $this->actingAs($owner)->get('/app/apis')->assertOk()->getContent();
     expect($html)->toContain('Pedir acesso à API')
-        ->and($html)->not->toContain('API no Essencial');
+        ->and($html)->not->toContain('API no Pro');
 });
 
 it('o operador libera com motivo, e a trilha administrativa registra o ato', function () {
-    [$conta, $owner] = contaEssencialSemLiberacao();
+    [$conta, $owner] = contaProAtivoSemLiberacao();
     $admin = User::factory()->create(['is_admin' => true]);
 
     app(AdminAcaoService::class)->definirAcessoApi($admin, $owner, true, 'Piloto acompanhado do parceiro X');
@@ -72,7 +72,7 @@ it('o operador libera com motivo, e a trilha administrativa registra o ato', fun
 });
 
 it('token de conta não liberada toma 403 na porta, sem cobrar e sem tocar em origem', function () {
-    [$conta, $owner] = contaEssencialSemLiberacao();
+    [$conta, $owner] = contaProAtivoSemLiberacao();
 
     // Emitido enquanto a conta ESTAVA liberada — é o cenário de quem foi liberado e depois teve o
     // acesso retirado. A credencial não é apagada: fica dormente.
@@ -99,7 +99,7 @@ it('token de conta não liberada toma 403 na porta, sem cobrar e sem tocar em or
 });
 
 it('o interruptor global abre para todos sem tocar em conta nenhuma', function () {
-    [$conta, $owner] = contaEssencialSemLiberacao();
+    [$conta, $owner] = contaProAtivoSemLiberacao();
 
     config()->set('api.liberacao_manual', false);
 
@@ -116,7 +116,7 @@ it('sem plano, a mensagem manda assinar — não pedir liberação', function ()
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
 
     expect(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_PLANO)
-        ->and(AcessoApi::mensagem(AcessoApi::BLOQUEIO_PLANO))->toContain('Essencial');
+        ->and(AcessoApi::mensagem(AcessoApi::BLOQUEIO_PLANO))->toContain('Pro');
 });
 
 it('membro sem conta própria não pode ser liberado — a liberação é da conta', function () {
