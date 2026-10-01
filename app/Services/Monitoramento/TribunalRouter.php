@@ -5,6 +5,7 @@ namespace App\Services\Monitoramento;
 use App\Models\Processo;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Contracts\FonteSemMovimentacoes;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Monitoramento\TribunalCnj;
 
@@ -151,6 +152,12 @@ class TribunalRouter
             return 'Este tribunal está temporariamente indisponível na origem.';
         }
 
+        // A fonte acha o processo mas não lê os atos dele (TJPR, 2026-10-01): monitorar seria cobrar
+        // por uma trilha que nunca chega. A busca por documento segue valendo.
+        if ($fonte instanceof FonteSemMovimentacoes) {
+            return 'Neste tribunal conseguimos encontrar o processo, mas ainda não lemos as movimentações. O acompanhamento estará disponível quando a leitura entrar.';
+        }
+
         return null;
     }
 
@@ -176,7 +183,10 @@ class TribunalRouter
      */
     public function coberturaDetalhada(): array
     {
-        return $this->agruparPorTribunal($this->fontesVendaveis());
+        return $this->agruparPorTribunal(array_values(array_filter(
+            $this->fontesVendaveis(),
+            fn (FonteProcessual $f) => ! $f instanceof FonteSemMovimentacoes,
+        )));
     }
 
     /**

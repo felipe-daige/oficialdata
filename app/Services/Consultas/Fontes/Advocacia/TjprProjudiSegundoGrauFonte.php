@@ -2,8 +2,10 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteSemMovimentacoes;
+
 /** Pesquisa processual do TJPR (Projudi), 2º grau, por CPF/CNPJ/nome/número. */
-class TjprProjudiSegundoGrauFonte extends ProjudiProcessosFonteBase
+class TjprProjudiSegundoGrauFonte extends ProjudiProcessosFonteBase implements FonteSemMovimentacoes
 {
     public function chave(): string
     {

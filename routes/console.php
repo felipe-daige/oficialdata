@@ -101,16 +101,18 @@ Schedule::command('monitoramento:varrer-processos')->hourly()->withoutOverlappin
 // severidade baixa); prazo e decisão saem na hora e nunca esperam aqui. Fim de tarde e não manhã
 // de propósito: é resumo do que aconteceu, não pauta do dia — quem precisa agir hoje já foi
 // avisado. docs/verticais/advocacia/feats/digest-e-alertas.md
-Schedule::command('monitoramento:digest')->dailyAt('18:00')->withoutOverlapping();
+Schedule::command('monitoramento:digest')->dailyAt('18:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Vigilância da parte (processo NOVO contra o cliente). Hourly pelo mesmo motivo da varredura de
 // processos: cada vigilância é agendada para o dia dela, então o tick só pega o que venceu. O
 // comando sai cedo quando a feature está desligada — docs/verticais/advocacia/feats/vigilancia-da-parte.md
 Schedule::command('monitoramento:varrer-vigilancias')->hourly()->withoutOverlapping(90);
 // Monitoramento por OAB (DJEN) — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3.
+// 🔴 Horas em São Paulo (2026-10-01): sem `timezone()` o cron era lido em UTC e rodava de 04:15 a 18:15,
+// perdendo o fim da tarde. Vale para o digest e os resumos abaixo — tests/Feature/Monitoramento/AgendaHorarioSaoPauloTest.php.
 // A cada 2 h no horário comercial: o DJEN publica o dia ao longo da manhã e "no mesmo dia" é a
 // promessa. `--dias=30` no domingo é a reconciliação de cancelados (medido: 60 numa OAB só).
-Schedule::command('oab:varrer-djen')->cron('15 7-21/2 * * *')->withoutOverlapping(110);
-Schedule::command('oab:varrer-djen --dias=30')->weeklyOn(0, '03:30')->withoutOverlapping(180);
+Schedule::command('oab:varrer-djen')->cron('15 7-21/2 * * *')->timezone('America/Sao_Paulo')->withoutOverlapping(110);
+Schedule::command('oab:varrer-djen --dias=30')->weeklyOn(0, '03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(180);
 // Rebusca semanal da carteira por OAB nos tribunais marcados: pega processo novo que ainda não
 // publicou nada no DJEN (e por isso não chegou pela varredura diária).
 Schedule::call(fn () => \App\Models\OabMonitorada::where('status', 'ativa')->pluck('id')
@@ -120,17 +122,17 @@ Schedule::call(fn () => \App\Models\OabMonitorada::where('status', 'ativa')->plu
 // serviço parado. Mensal e não semanal de propósito: é prova de trabalho, não fila de trabalho, e
 // um e-mail rotineiro demais treinaria o usuário a filtrar justamente o canal do alerta real. Só
 // sai para quem NÃO teve processo novo no período. docs/verticais/advocacia/feats/vigilancia-da-parte.md
-Schedule::command('monitoramento:relatorio-vigilancia')->monthlyOn(1, '09:00')->withoutOverlapping();
+Schedule::command('monitoramento:relatorio-vigilancia')->monthlyOn(1, '09:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // LGPD fase 2.3: DRY-RUN diário (sem --force) — só lista/loga quem seria anonimizado.
 // A anonimização real é irreversível em prod, então continua manual (`--force`) de propósito.
 Schedule::command('lgpd:processar-exclusoes')->dailyAt('05:30');
 // Resumo semanal: segunda 08:00, depois do recalcular de 06:00 daquele dia.
-Schedule::command('alertas:enviar-resumo-semanal')->weeklyOn(1, '08:00')->withoutOverlapping();
+Schedule::command('alertas:enviar-resumo-semanal')->weeklyOn(1, '08:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Resumo semanal do MONITORAMENTO PROCESSUAL, por cliente — só para quem escolheu a cadência
 // `semanal`. Segunda 07:00 e não 18h como o digest: este e-mail é pauta da semana (e o repasse ao
 // cliente final), não fechamento do dia. Vem ANTES do resumo da conta das 08:00 para o e-mail de
 // trabalho chegar primeiro. docs/verticais/advocacia/feats/digest-e-alertas.md
-Schedule::command('monitoramento:resumo-semanal')->weeklyOn(1, '07:00')->withoutOverlapping();
+Schedule::command('monitoramento:resumo-semanal')->weeklyOn(1, '07:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Canário da camada RPA (docs/plataforma/rpa/README.md). Diário e não horário porque o que ele
 // vigia — layout de portal ASPX — muda em deploy do ONR, não em minutos; e às 07:20 de propósito,
 // dentro do expediente cartorário e antes do primeiro pedido do dia, para a quebra ser descoberta
