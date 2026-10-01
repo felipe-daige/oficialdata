@@ -196,7 +196,10 @@ class OabController extends Controller
             return response()->json([
                 'ok' => false,
                 'upgrade' => true,
-                'erro' => "Seu plano acompanha até {$teto} OAB".($teto > 1 ? 's' : '').'. Para incluir outra, troque de plano.',
+                // Teto 0 = o plano não inclui OAB (F8): "até 0 OAB" não é frase de gente.
+                'erro' => $teto === 0
+                    ? 'Seu plano não inclui monitoramento por OAB. Para usar, assine um plano.'
+                    : "Seu plano acompanha até {$teto} OAB".($teto > 1 ? 's' : '').'. Para incluir outra, troque de plano.',
             ], 422);
         }
 

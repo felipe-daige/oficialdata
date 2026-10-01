@@ -53,3 +53,30 @@ test('sem capability, o admin continua cadastrando (janela fechada de hoje)', fu
 
     $this->actingAs($user)->postJson('/app/oab', ['oab' => 'MS9117'])->assertOk();
 });
+
+test('🔴 capability 0 é ZERO, não "sem teto": recusa (F8)', function () {
+    $user = usuarioComTetoOab(0);
+
+    $this->actingAs($user)->postJson('/app/oab', ['oab' => 'MS9117'])
+        ->assertStatus(422)
+        ->assertJson(['ok' => false, 'upgrade' => true, 'erro' => 'Seu plano não inclui monitoramento por OAB. Para usar, assine um plano.']);
+});
+
+test('sem capability, o teto é nulo (ausente ≠ 0) (F8)', function () {
+    $user = usuarioComTetoOab(null);
+
+    expect(app(\App\Services\Entitlements\EntitlementService::class)->oabsMonitoradasInclusas($user))->toBeNull();
+});
+
+test('🔴 trial lê o plano EFETIVO: o plano do trial com 3 OABs deixa cadastrar até 3 (F8)', function () {
+    $user = usuarioComTetoOab(0);
+    $trial = \App\Models\SubscriptionPlan::where('codigo', config('trial.plano_codigo', 'enterprise'))->firstOrFail();
+    $trial->update(['capabilities' => array_merge((array) $trial->capabilities, ['oabs_monitoradas' => 3])]);
+    $user->forceFill(['trial_used' => true, 'trial_started_at' => now()->subDay(), 'trial_expires_at' => now()->addDays(20)])->save();
+    $user = $user->fresh();
+    OabMonitorada::create(['user_id' => $user->id, 'numero' => '11555', 'uf' => 'SP', 'estados' => ['SP'], 'status' => 'ativa']);
+    OabMonitorada::create(['user_id' => $user->id, 'numero' => '11556', 'uf' => 'SP', 'estados' => ['SP'], 'status' => 'ativa']);
+
+    $this->actingAs($user)->postJson('/app/oab', ['oab' => 'MS9117'])->assertOk();
+    $this->actingAs($user)->postJson('/app/oab', ['oab' => 'MS9118'])->assertStatus(422);
+});

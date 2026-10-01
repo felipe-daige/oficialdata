@@ -369,14 +369,18 @@ class EntitlementService
     /**
      * Quantas OABs a conta pode monitorar, ou `null` sem teto declarado (escada 2026-10: 1 · 3 ·
      * 10 · 30). O DJEN por OAB custa R$ 0; o que o teto limita é o captcha da busca semanal da
-     * carteira nos tribunais. `null` mantém o comportamento de hoje (sem teto), que só vale
-     * enquanto a tela está em janela fechada para admin.
+     * carteira nos tribunais. `null` (capability AUSENTE) mantém o comportamento de hoje (sem
+     * teto), que só vale enquanto a tela está em janela fechada para admin.
+     *
+     * 🔴 `0` é ZERO, não "sem teto" (decisão F8, 2026-09-30): o plano que declara 0 não inclui
+     * OAB. E lê o plano EFETIVO (`capability()`, que enxerga o trial), não o contratado: teto de
+     * OAB não é capability de PREÇO — custa ~R$ 0 —, e o trial precisa poder experimentar.
      */
     public function oabsMonitoradasInclusas(User $user): ?int
     {
-        $valor = $this->capabilityDePreco($user, 'oabs_monitoradas');
+        $valor = $this->capability($user, 'oabs_monitoradas');
 
-        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+        return is_numeric($valor) ? max(0, (int) $valor) : null;
     }
 
     /** Aplica o desconto do tier a um preço em R$, já arredondado para 2 casas. */
