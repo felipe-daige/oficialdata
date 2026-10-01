@@ -62,9 +62,9 @@ class PrecoMonitoramento
      * `preco_avulsa_infosimples`). `porVarredura()` segue existindo só como preço de
      * TABELA/referência.
      */
-    public function porVarreduraDe(User $user, ?string $chaveFonte = null): float
+    public function porVarreduraDe(User $user, ?string $chaveFonte = null, ?Processo $processo = null): float
     {
-        return $this->porVarreduraDaFonte($user, $chaveFonte);
+        return $this->porVarreduraDaFonte($user, $chaveFonte, $processo);
     }
 
     /**
@@ -93,7 +93,49 @@ class PrecoMonitoramento
      * ⚠️ Sem `$chaveFonte` o comportamento é o de antes. É o caso das telas que mostram um número
      * de referência da carteira inteira, onde não há UMA fonte a citar.
      */
-    public function porVarreduraDaFonte(User $user, ?string $chaveFonte): float
+    public function porVarreduraDaFonte(User $user, ?string $chaveFonte, ?Processo $processo = null): float
+    {
+        return $this->precoDaVarredura($user, $chaveFonte, fn () => $this->dentroDaFranquia($user, $processo));
+    }
+
+    /**
+     * O processo cabe na franquia de processos do plano?
+     *
+     * 🔴 Decisão POR PROCESSO desde 2026-10-01. Antes era da conta inteira (`usado < limite`): o Pro
+     * inclui 18 e, com 19 monitorados, as 19 varreduras pagavam — com exatamente 18 também. Agora
+     * os N monitorados mais ANTIGOS (`monitorado_desde`, depois `id`) são os inclusos e só o
+     * excedente paga; quem desligar um antigo abre a vaga para o seguinte, sem ação de ninguém.
+     *
+     * Sem processo (cotar um NOVO, ou processo não monitorado) a pergunta é "o próximo cabe?".
+     */
+    public function dentroDaFranquia(User $user, ?Processo $processo = null): bool
+    {
+        if ($processo === null || ! $processo->monitorado) {
+            return \App\Support\Consultas\FranquiaConsumo::paraUsuario($user->id)['processos']['dentro'];
+        }
+
+        $limite = $this->entitlements->processosMonitoradosInclusos($user);
+
+        if ($limite === null) {
+            return false;
+        }
+
+        $desde = $processo->monitorado_desde ?? $processo->created_at ?? now();
+
+        $antes = Processo::query()
+            ->where('user_id', $user->accountOwner()->id)
+            ->where('monitorado', true)
+            ->where('id', '!=', $processo->id)
+            ->where(fn ($q) => $q->whereRaw('COALESCE(monitorado_desde, created_at) < ?', [$desde])
+                ->orWhere(fn ($q) => $q->whereRaw('COALESCE(monitorado_desde, created_at) = ?', [$desde])
+                    ->where('id', '<', $processo->id)))
+            ->count();
+
+        return $antes < $limite;
+    }
+
+    /** @param  callable(): bool  $dentroDaFranquia  só avaliada quando a regra chega na franquia */
+    private function precoDaVarredura(User $user, ?string $chaveFonte, callable $dentroDaFranquia): float
     {
         if ($this->entitlements->consumoGratuito($user)) {
             return 0.0;
@@ -102,26 +144,28 @@ class PrecoMonitoramento
         $codigo = $this->entitlements->planoContratado($user)->codigo;
 
         if ($chaveFonte !== null && $chaveFonte !== '') {
-            $escada = (array) config("advocacia.precos_por_plano.{$chaveFonte}", []);
-
-            if (array_key_exists($codigo, $escada)) {
-                return max(0.0, (float) $escada[$codigo]);
-            }
-
             // Franquia de monitoramento (D16, 2026-09-14): dentro dela a varredura sai R$ 0,00.
             //
-            // 🔴 Vem ANTES de `planoAoCusto` porque aquele ramo devolve o repasse da fonte e o
-            // topo cairia nele, continuando a pagar. E DEPOIS da escada por fonte de propósito:
-            // `precos_por_plano` é número escrito à mão por fonte e por tier, e a franquia não
-            // pode apagar uma decisão que alguém digitou.
+            // 🔴 ANTES da escada por fonte desde 2026-10-01. Toda fonte de robô próprio tem degrau
+            // em `precos_por_plano` (Pro R$ 0,50), e com a escada na frente a cota de processos da
+            // escada 2026-10 (12/18/60/225) não valia em tribunal nenhum: toda verificação pagava. A
+            // escada passa a ser o preço do EXCEDENTE. E antes de `planoAoCusto`, que devolveria o
+            // repasse da fonte.
             //
             // ⚠️ NÃO reusa `consumoGratuito`: aquele é o liga-desliga da cortesia total de acordo
             // personalizado, e zeraria monitoramento, vigilância, dossiê e clearance junto.
             //
             // A franquia é em PROCESSOS e não em varreduras — a varredura agrupa processos numa
-            // chamada só, e processo é a unidade em que o monitoramento já é vendido.
-            if (\App\Support\Consultas\FranquiaConsumo::paraUsuario($user->id)['processos']['dentro']) {
+            // chamada só, e processo é a unidade em que o monitoramento já é vendido. Quais processos
+            // cabem: `dentroDaFranquia()`.
+            if ($dentroDaFranquia()) {
                 return 0.0;
+            }
+
+            $escada = (array) config("advocacia.precos_por_plano.{$chaveFonte}", []);
+
+            if (array_key_exists($codigo, $escada)) {
+                return max(0.0, (float) $escada[$codigo]);
             }
 
             // Plano AO CUSTO: paga o repasse da fonte, não a tabela. Vem depois da escada porque
@@ -253,24 +297,33 @@ class PrecoMonitoramento
         // unitário deixou de existir: no Corporativo, 10 dos 12 tribunais cobertos saem de graça e
         // só TRT2/TJRJ (InfoSimples) custam. Multiplicar a carteira inteira pelo preço genérico
         // mostrava mensalidade para quem não paga nada — a tela desmentida pela própria fatura.
+        //
+        // E a franquia por processo (2026-10-01): os N mais antigos são os inclusos, a mesma ordem de
+        // `dentroDaFranquia()` — calculada aqui de uma vez em vez de uma contagem por processo.
         $memo = [];
+        $limite = $this->entitlements->processosMonitoradosInclusos($user);
 
-        $total = Processo::query()
+        $processos = Processo::query()
             ->where('user_id', $user->id)
             ->where('monitorado', true)
-            ->get(['numero_cnj', 'grau', 'frequencia_dias'])
-            ->sum(function (Processo $processo) use ($user, &$memo) {
+            ->orderByRaw('COALESCE(monitorado_desde, created_at), id')
+            ->get(['id', 'numero_cnj', 'grau', 'frequencia_dias']);
+
+        $total = $processos->values()
+            ->map(function (Processo $processo, int $posicao) use ($user, $limite, &$memo) {
                 $chave = (string) $this->chaveFonteDe(
                     $processo->numero_cnj,
                     $processo->grau !== null ? (int) $processo->grau : null,
                 );
+                $dentro = $limite !== null && $posicao < $limite;
 
-                $memo[$chave] ??= $this->porVarreduraDaFonte($user, $chave === '' ? null : $chave);
+                $memo[$chave.'|'.(int) $dentro] ??= $this->precoDaVarredura($user, $chave === '' ? null : $chave, fn () => $dentro);
 
                 return $this->varredurasPorMes(
                     $processo->frequencia_dias !== null ? (int) $processo->frequencia_dias : null,
-                ) * $memo[$chave];
-            });
+                ) * $memo[$chave.'|'.(int) $dentro];
+            })
+            ->sum();
 
         return round($total, 2);
     }

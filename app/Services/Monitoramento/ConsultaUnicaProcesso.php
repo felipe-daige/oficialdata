@@ -48,7 +48,7 @@ class ConsultaUnicaProcesso
             return ['ok' => true, 'ja_em_andamento' => true];
         }
 
-        $preco = $this->precos->porVarreduraDe($user, $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau));
+        $preco = $this->precos->porVarreduraDe($user, $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau), $processo);
 
         // Mesmo tipo de lançamento do monitoramento, de propósito: é o que o estorno da varredura
         // (`monitoramento_processo_refund`) devolve quando o tribunal não responde.

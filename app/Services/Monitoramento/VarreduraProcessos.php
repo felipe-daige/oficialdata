@@ -286,6 +286,7 @@ class VarreduraProcessos
                     $this->precos->porVarreduraDe(
                         $user,
                         $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau),
+                        $processo,
                     ),
                     'monitoramento_processo_refund',
                     "Estorno da verificação de {$processo->numero_formatado} — {$motivo}",

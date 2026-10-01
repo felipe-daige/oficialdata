@@ -152,9 +152,12 @@ class CobrancaMonitoramento
         // com robô próprio custa R$ 0,00 do nosso caixa e tem escada própria (grátis no Corporativo);
         // tribunal via InfoSimples custa R$ 0,20 por chamada e segue no preço fixo do plano.
         // Cobrar o mesmo pelos dois é cobrar do cliente um custo que não existe.
+        // O PROCESSO vai junto: a franquia é decidida por processo (os N mais antigos são os
+        // inclusos), não pela conta inteira — ver `PrecoMonitoramento::dentroDaFranquia()`.
         $valor = $this->precos->porVarreduraDe(
             $user,
             $this->precos->chaveFonteDe($atual->numero_cnj, $atual->grau),
+            $atual,
         );
 
         if (! $this->saldo->deduct(
