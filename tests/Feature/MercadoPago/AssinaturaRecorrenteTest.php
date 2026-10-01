@@ -53,7 +53,7 @@ it('persiste as colunas novas de assinatura', function () {
 
     expect($sub->fresh()->status)->toBe('pendente');
     expect($plan->fresh()->mpPlanId('mensal'))->toBe('PLAN-MES-1');
-    expect($plan->precoCentavos('anual'))->toBe(99000);
+    expect($plan->precoCentavos('anual'))->toBe(47000); // Essencial anual (escada 2026-10)
 });
 
 it('client cria preapproval_plan, preapproval, consulta e cancela', function () {
@@ -81,8 +81,8 @@ it('sincroniza preapproval_plans dos tiers pagos e grava os ids', function () {
             ->push(['id' => 'PLAN-PRO-MES'], 201)
             ->push(['id' => 'PLAN-PRO-ANO'], 201)
             ->push(['id' => 'PLAN-ESC-MES'], 201)
-            ->push(['id' => 'PLAN-COR-MES'], 201)
-            ->push(['id' => 'PLAN-ENT-MES'], 201),
+            ->push(['id' => 'PLAN-ESC-ANO'], 201)
+            ->push(['id' => 'PLAN-COR-MES'], 201),
     ]);
 
     $this->artisan('assinatura:sincronizar-planos')->assertExitCode(0);
@@ -94,17 +94,20 @@ it('sincroniza preapproval_plans dos tiers pagos e grava os ids', function () {
     // Só o `free` (Gratuito, preço 0) fica de fora.
     expect(SubscriptionPlan::where('codigo', 'free')->first()->mp_preapproval_plan_id_mensal)->toBeNull();
 
-    // Mensal sincroniza; anual acima do teto do MP (R$ 4.000) é PULADO → fica nulo (checkout
-    // assistido). `escritorio` R$ 7.990, `corporativo` R$ 12.000 e `enterprise` R$ 30.000 no anual.
-    foreach ([
-        'escritorio' => 'PLAN-ESC-MES',
-        'corporativo' => 'PLAN-COR-MES',
-        'enterprise' => 'PLAN-ENT-MES',
-    ] as $codigo => $idMensal) {
-        $plano = SubscriptionPlan::where('codigo', $codigo)->first();
-        expect($plano->mp_preapproval_plan_id_mensal)->toBe($idMensal);
-        expect($plano->mp_preapproval_plan_id_anual)->toBeNull();
-    }
+    // `escritorio` (R$ 2.470/ano) está abaixo do teto do MP (R$ 4.000) e sincroniza nos dois
+    // ciclos. `corporativo` (R$ 8.990/ano) estoura o teto → anual fica nulo (checkout assistido).
+    // `enterprise` é inativo (plano do trial, fora da vitrine) e nem entra no laço do comando.
+    $esc = SubscriptionPlan::where('codigo', 'escritorio')->first();
+    expect($esc->mp_preapproval_plan_id_mensal)->toBe('PLAN-ESC-MES');
+    expect($esc->mp_preapproval_plan_id_anual)->toBe('PLAN-ESC-ANO');
+
+    $cor = SubscriptionPlan::where('codigo', 'corporativo')->first();
+    expect($cor->mp_preapproval_plan_id_mensal)->toBe('PLAN-COR-MES');
+    expect($cor->mp_preapproval_plan_id_anual)->toBeNull();
+
+    $ent = SubscriptionPlan::where('codigo', 'enterprise')->first();
+    expect($ent->mp_preapproval_plan_id_mensal)->toBeNull();
+    expect($ent->mp_preapproval_plan_id_anual)->toBeNull();
 });
 
 it('assinar cria preapproval com preço do backend e persiste subscription pendente', function () {
@@ -131,9 +134,9 @@ it('assinar cria preapproval com preço do backend e persiste subscription pende
     expect($sub->mp_preapproval_id)->toBe('PRE-NEW');
     expect($sub->ciclo)->toBe('mensal');
 
-    // valor enviado ao MP = catálogo (99.00), não o 1.00 do front.
+    // valor enviado ao MP = catálogo (47.00), não o 1.00 do front.
     Http::assertSent(fn ($req) => $req->url() === 'https://api.mercadopago.com/preapproval'
-        && $req['auto_recurring']['transaction_amount'] === 99.0
+        && $req['auto_recurring']['transaction_amount'] === 47.0
         && $req['card_token_id'] === 'card-token-xyz'
         && $req['preapproval_plan_id'] === 'PLAN-ESS-MES');
 });
@@ -164,10 +167,10 @@ it('re-assinar após cancelar reusa a linha (user_id é unique, não estoura)', 
 });
 
 it('assinar recusa cobrança acima do teto do MP (R$4k) → checkout assistido', function () {
-    // Escritório com os dois planos sincronizados; anual (R$7.990) > teto 4000, mensal (R$799) ok.
-    SubscriptionPlan::where('codigo', 'escritorio')->update([
-        'mp_preapproval_plan_id_anual' => 'PLAN-ESC-ANO',
-        'mp_preapproval_plan_id_mensal' => 'PLAN-ESC-MES',
+    // Comercial com os dois planos sincronizados; anual (R$ 8.990) > teto 4000, mensal (R$ 899) ok.
+    SubscriptionPlan::where('codigo', 'corporativo')->update([
+        'mp_preapproval_plan_id_anual' => 'PLAN-COR-ANO',
+        'mp_preapproval_plan_id_mensal' => 'PLAN-COR-MES',
     ]);
 
     Http::fake(['api.mercadopago.com/preapproval' => Http::response(['id' => 'PRE-MES', 'status' => 'authorized'], 201)]);
@@ -176,14 +179,14 @@ it('assinar recusa cobrança acima do teto do MP (R$4k) → checkout assistido',
     actingAs($user);
 
     // Anual: estoura o teto → 422 ANTES de chamar o MP.
-    postJson(route('app.assinatura.criar'), ['plano' => 'escritorio', 'ciclo' => 'anual', 'token' => 't'])
+    postJson(route('app.assinatura.criar'), ['plano' => 'corporativo', 'ciclo' => 'anual', 'token' => 't'])
         ->assertStatus(422)
         // A recusa entrega o caminho da venda: WhatsApp do atendimento (COMERCIAL, não o suporte
         // técnico), na própria mensagem.
         ->assertJsonPath('error', 'Valor acima do limite de cobrança automática do cartão. Fechamos este ciclo pelo WhatsApp: '.config('support.comercial_whatsapp_url'));
 
-    // Mensal (R$599) está abaixo do teto e segue normal.
-    postJson(route('app.assinatura.criar'), ['plano' => 'escritorio', 'ciclo' => 'mensal', 'token' => 't'])->assertOk();
+    // Mensal (R$ 899) está abaixo do teto e segue normal.
+    postJson(route('app.assinatura.criar'), ['plano' => 'corporativo', 'ciclo' => 'mensal', 'token' => 't'])->assertOk();
     expect(AccountSubscription::where('user_id', $user->id)->first()->mp_preapproval_id)->toBe('PRE-MES');
 
     // O teto barrou o anual ANTES do MP: nenhuma chamada ao preapproval pro ciclo anual.

@@ -67,9 +67,8 @@ it('instalador é idempotente e faz backfill dos logins existentes', function ()
 
 it('contabiliza membros e convites pendentes nos assentos do plano', function () {
     Notification::fake();
-    // Equipe (`escritorio`) foi de 5 para 12 assentos na cascata de 2026-09-14 (D2): cada tier
-    // herdou os assentos do de cima.
-    [$owner, $account] = accountOwnerWithPlan('escritorio'); // 12 assentos
+    // Escada 2026-10: Escritório tem 5 assentos (tabela de valores da escada).
+    [$owner, $account] = accountOwnerWithPlan('escritorio'); // 5 assentos
 
     $this->actingAs($owner)->post(route('app.equipe.convites.criar'), [
         'email' => 'colega@acme.test',
@@ -78,7 +77,7 @@ it('contabiliza membros e convites pendentes nos assentos do plano', function ()
     ])->assertRedirect();
 
     expect($account->invitations()->count())->toBe(1)
-        ->and(app(AccountService::class)->seatsIncluded($account))->toBe(12)
+        ->and(app(AccountService::class)->seatsIncluded($account))->toBe(5)
         ->and(app(AccountService::class)->seatsUsed($account))->toBe(2);
 
     Notification::assertSentOnDemand(AccountInvitationNotification::class);

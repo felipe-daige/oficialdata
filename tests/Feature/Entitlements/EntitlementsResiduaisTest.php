@@ -51,7 +51,7 @@ it('permitsExportFormat respeita a lista de formatos do plano', function () {
 
     $essencial = residuaisComPlano(User::factory()->create(), 'essencial');
     expect($svc->permitsExportFormat($essencial, 'csv'))->toBeTrue()
-        ->and($svc->permitsExportFormat($essencial, 'excel'))->toBeFalse();
+        ->and($svc->permitsExportFormat($essencial, 'excel'))->toBeTrue();
 
     $profissional = residuaisComPlano(User::factory()->create(), 'profissional');
     expect($svc->permitsExportFormat($profissional, 'excel'))->toBeTrue();
@@ -60,10 +60,10 @@ it('permitsExportFormat respeita a lista de formatos do plano', function () {
     expect($svc->permitsExportFormat($trial, 'excel'))->toBeTrue();
 });
 
-it('Essencial (export=[csv]) recebe 403 no export XLSX do BI', function () {
+it('Essencial exporta XLSX', function () {
     actingAs(residuaisComPlano(User::factory()->create(), 'essencial'))
         ->get('/app/bi/exportar-xlsx')
-        ->assertStatus(403);
+        ->assertStatus(200);
 });
 
 it('Essencial NÃO é barrado no export CSV do BI', function () {
@@ -89,9 +89,9 @@ it('trial ativo NÃO é barrado no export XLSX', function () {
 it('permits(bi_completo) é falso no Free e verdadeiro nos pagos', function () {
     $svc = app(EntitlementService::class);
 
-    // BI completo subiu para o Profissional na escada de 2026-08-17 — é o wedge do 99 → 299.
+    // BI completo é do Essencial pra cima na escada 2026-10 — o wedge do Free é o próprio BI completo.
     expect($svc->permits(User::factory()->create(), 'bi_completo'))->toBeFalse()
-        ->and($svc->permits(residuaisComPlano(User::factory()->create(), 'essencial'), 'bi_completo'))->toBeFalse()
+        ->and($svc->permits(residuaisComPlano(User::factory()->create(), 'essencial'), 'bi_completo'))->toBeTrue()
         ->and($svc->permits(residuaisComPlano(User::factory()->create(), 'profissional'), 'bi_completo'))->toBeTrue()
         ->and($svc->permits(residuaisTrialAtivo(User::factory()->create()), 'bi_completo'))->toBeTrue();
 });
@@ -133,9 +133,10 @@ it('Profissional NÃO é barrado nas abas analíticas do BI', function () {
     expect($status)->not->toBe(403);
 });
 
-it('Essencial É barrado nas abas analíticas do BI (BI completo é do Profissional pra cima)', function () {
-    actingAs(residuaisComPlano(User::factory()->create(), 'essencial'))
-        ->get('/app/bi/cfop')->assertStatus(403);
+it('Essencial NÃO é barrado nas abas analíticas do BI', function () {
+    $status = actingAs(residuaisComPlano(User::factory()->create(), 'essencial'))
+        ->get('/app/bi/cfop')->status();
+    expect($status)->not->toBe(403);
 });
 
 it('trial ativo NÃO é barrado nas abas analíticas do BI', function () {
@@ -209,7 +210,7 @@ it('retencaoMeses lê a capability do plano', function () {
     $svc = app(EntitlementService::class);
 
     expect($svc->retencaoMeses(User::factory()->create()))->toBe(6)
-        ->and($svc->retencaoMeses(residuaisComPlano(User::factory()->create(), 'essencial')))->toBe(12)
+        ->and($svc->retencaoMeses(residuaisComPlano(User::factory()->create(), 'essencial')))->toBeNull()
         ->and($svc->retencaoMeses(residuaisComPlano(User::factory()->create(), 'profissional')))->toBeNull()
         ->and($svc->retencaoMeses(residuaisTrialAtivo(User::factory()->create())))->toBeNull();
 });

@@ -51,5 +51,7 @@ it('a tela /app/planos mostra o saldo incluso em R$ (ledger é em reais)', funct
     actingAs(User::factory()->create())
         ->get('/app/planos')
         ->assertOk()
-        ->assertSee("R$\u{A0}15,00 em saldo/mês");  // essencial: R$ 15 inclusos, sem conversão
+        // Escada 2026-10: cota mensal substitui saldo incluso nos 4 pagos (`creditos_inclusos` = 0).
+        ->assertSee('Consultas por mês')
+        ->assertDontSee('em saldo/mês');
 });

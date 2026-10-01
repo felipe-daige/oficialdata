@@ -23,7 +23,7 @@ it('oferece limites e preços do Corporativo com apenas o saldo inicial, sem ass
     $plano = $this->permissoes->planFor($this->usuario);
     expect($plano->codigo)->toBe('enterprise')
         ->and($this->permissoes->can($this->usuario, 'api_tokens'))->toBeTrue()
-        ->and($plano->assentos_inclusos)->toBe(25)
+        ->and($plano->assentos_inclusos)->toBe(9999)
         ->and($this->permissoes->planoAoCusto($this->usuario))->toBeFalse()
         ->and($this->usuario->fresh()->credits)->toBe(20.0)
         ->and(AccountSubscription::count())->toBe(0);
