@@ -20,8 +20,12 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  *
  * ℹ️ A coluna `avulsa`/`varredura` (preço fixo por fonte e por verificação, D21/2026-08-22) não
  * mudou nesta task — só `creditos_inclusos`, as 4 cotas novas, `api_tokens` e `reunioes` mudaram
- * (ver `global-constraints.md` da task). `corporativo` e `enterprise` seguem em
- * `advocacia.planos_ao_custo`, que vence sobre o valor fixo de `avulsa`.
+ * (ver `global-constraints.md` da task).
+ *
+ * 🔴 `corporativo` deixou de chegar no ao-custo puro de `advocacia.planos_ao_custo`: a capability
+ * nova `margem_avulsa` (custo + 5% para ele, custo + valor fixo nos outros três pagos) intercepta
+ * ANTES em `CatalogoFontesAvulsas::regraComercial()`, e é quem vence agora — `enterprise` é o
+ * único tier que ainda cai no `advocacia.planos_ao_custo` (fora da vitrine, plano do trial).
  */
 beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
 

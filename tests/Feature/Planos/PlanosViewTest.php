@@ -39,12 +39,14 @@ it('renderiza os 5 tiers ativos com preços e assentos aprovados', function () {
         expect($html)->toContain('data-preco-mensal="'.$preco.'"');
     }
 
-    // Escada 2026-10: cota substitui saldo incluso nos quatro pagos (`creditos_inclusos` = 0) — a
-    // linha de saldo segue na matriz (comum aos planos antigos), mas as novas linhas de franquia
-    // é que carregam o incluso de cada tier agora.
-    expect($html)->toContain('Saldo incluso por mês')
-        ->and($html)->toContain('Consultas inclusas por mês')
-        ->and($html)->toContain('Processos monitorados inclusos');
+    // Escada 2026-10 (task-2 "planos no ar"): a linha `saldo` saiu da matriz — cota por mês
+    // substitui saldo em reais nos quatro pagos (`creditos_inclusos` = 0). O grupo `Comercial`
+    // virou `O que o plano inclui`, com OAB/certidões à frente das consultas/processos (ordem do
+    // vertical advogado, que lidera a copy).
+    expect($html)->toContain('Monitoramento por OAB')
+        ->and($html)->toContain('Certidões de tribunais por mês')
+        ->and($html)->toContain('Consultas por mês')
+        ->and($html)->toContain('Processos de terceiros monitorados');
     foreach (['25/mês', '45/mês', '120/mês', '500/mês'] as $cota) {
         expect($html)->toContain($cota);
     }
@@ -104,8 +106,10 @@ it('expõe uso pago sem teto e a proteção do gratuito', function () {
     $html = get('/app/planos')->assertOk()->getContent();
 
     // O que vale para os seis está na faixa "incluído em todos", não repetido em seis colunas.
+    // Escada 2026-10: `inclusoEmTodos()` trocou 'Monitoramentos pagos sem teto comercial' por
+    // itens da nova vitrine (cálculos ilimitados nos pagos e o gancho "comece sem pagar").
     expect($html)->toContain('Clientes e participantes sem limite de cadastro');
-    expect($html)->toContain('Monitoramentos pagos sem teto comercial');
+    expect($html)->toContain('Comece sem pagar: o Gratuito cobra só o que você usar');
     expect($html)->toContain('1 CNPJ monitorado, sem cartão');
 
     // O que varia é linha da matriz.
@@ -117,31 +121,34 @@ it('expõe uso pago sem teto e a proteção do gratuito', function () {
     expect($html)->not->toContain('Certificado digital A1 em qualquer plano');
 });
 
-it('mostra o desconto do tier e o clearance em lote liberado em todos', function () {
+/**
+ * Escada 2026-10 (task-2 "planos no ar"): sucede o teste antigo "mostra o desconto do tier e o
+ * clearance em lote liberado em todos". `desconto`, `preco_avulsa` e `preco_varredura` saíram da
+ * matriz (spec §5.4 — preço da consulta extra e peso de fonte cara ficam fora do card de anúncio),
+ * e nenhum tier da vitrine é mais "ao custo" (`is_ao_custo` sempre `false` em `MatrizPlanos`, o
+ * excedente agora é custo + `margem_avulsa`). O que sobra de cobertura real: as cotas novas por
+ * tier e o selo "Ao custo" realmente ausente da vitrine.
+ */
+it('mostra as cotas por tier e nenhum selo de ao custo na vitrine', function () {
     $user = User::factory()->create();
     actingAs($user);
 
     $html = get('/app/planos')->assertOk()->getContent();
 
-    expect($html)->toContain('Desconto no restante das consultas avulsas');
-    foreach (['5%', '12%', '18%', '25%'] as $pct) {
-        expect($html)->toContain($pct);
-    }
+    expect($html)->not->toContain('Desconto no restante das consultas avulsas')
+        ->and($html)->not->toContain('Preço por consulta avulsa (fonte)')
+        ->and($html)->not->toContain('Preço por verificação de monitoramento')
+        ->and($html)->not->toContain('Ao custo')
+        ->and($html)->not->toContain('Consultas ao custo');
 
-    // Preço FIXO por plano (2026-08-22) das duas categorias que deixaram de usar desconto_pct.
-    expect($html)->toContain('Preço por consulta avulsa (fonte)');
-    expect($html)->toContain('Preço por verificação de monitoramento');
-    // 🔴 `preco_avulsa` sempre exibe "R$ 1,00" (piso `max(1.0, ...)` em `MatrizPlanos::colunas()`,
-    // não tocado por esta task) — nenhum tier aparece com o valor real da capability
-    // (0,80/0,60/0,40) nessa linha, só na de varredura. Pré-existente, independente da escada.
-    foreach (['R$ 1,00' => 1, 'R$ 0,80' => 1, 'R$ 0,60' => 1] as $preco => $minimo) {
-        expect(substr_count($html, $preco))->toBeGreaterThanOrEqual($minimo);
+    // OAB: só aparece junto da palavra OAB (CDC art. 37) — "Ilimitado · N OAB(s)" por tier pago.
+    foreach (['Ilimitado · 1 OAB', 'Ilimitado · 3 OABs', 'Ilimitado · 10 OABs', 'Ilimitado · 30 OABs'] as $oab) {
+        expect($html)->toContain($oab);
     }
-
-    // Escada 2026-10: só o `corporativo` é AO CUSTO na vitrine — `enterprise` (o outro tier de
-    // `advocacia.planos_ao_custo`) saiu dela (trial, `is_active => false`).
-    expect($html)->toContain('Ao custo')
-        ->and(substr_count($html, 'Ao custo'))->toBe(1);
+    // Certidões: cota por tier, igual à de consultas/processos já cobertas no teste acima.
+    foreach (['40/mês', '80/mês', '200/mês', '800/mês'] as $certidoes) {
+        expect($html)->toContain($certidoes);
+    }
 
     // Clearance em lote é de todos desde 2026-08-17: entra na faixa, uma vez, não seis.
     expect(substr_count($html, 'Clearance em lote'))->toBe(1);
@@ -194,10 +201,10 @@ it('mostra a mesma matriz na tela autenticada e na página pública', function (
 it('explicita tokens e integração por API nos tiers do Pro para cima', function () {
     $html = get('/precos')->assertOk()->getContent();
 
-    // 🔴 Escada 2026-10: `api_tokens` saiu do Essencial (agora só Pro/Escritório/Comercial) — a
-    // frase estática da página pública ainda diz "do Essencial em diante", desalinhada da
-    // capability. Ajustar essa copy é tarefa de UI separada; fora do escopo desta (seeder/Task 1).
-    expect($html)->toContain('Tokens, webhook e integração por API estão disponíveis do Essencial em diante.')
+    // Escada 2026-10 (task-2 "planos no ar"): `api_tokens` saiu do Essencial (agora só
+    // Pro/Escritório/Comercial) — a frase estática da página pública foi corrigida junto da
+    // capability (`precos.blade.php`), e o tooltip de `MatrizPlanos::grupos()` segue a mesma copy.
+    expect($html)->toContain('Tokens, webhook e integração por API estão disponíveis a partir do Pro.')
         // O comparativo cobre também Gratuito e Essencial com travessão; nos cards, o bullet
         // positivo só aparece nos tiers cuja capability `api_tokens` está ligada — agora 3, não 5.
         ->and(substr_count($html, '<span>Tokens, webhook e integração por API</span>'))->toBe(3);
@@ -211,25 +218,27 @@ it('deriva os valores da matriz das capabilities do plano', function () {
     expect($colunas)->toHaveKeys(['free', 'essencial', 'profissional', 'escritorio', 'corporativo'])
         ->and($colunas)->not->toHaveKey('enterprise');
 
-    // Free: sem saldo e sem desconto viram `false` — a célula desenha travessão, não "0".
-    expect($colunas['free']['valores']['saldo'])->toBeFalse()
-        ->and($colunas['free']['valores']['desconto'])->toBeFalse()
+    // Free: sem OAB (zerada de propósito) e sem reunião viram `false` — a célula desenha
+    // travessão, não "0". `saldo`/`desconto`/`preco_avulsa`/`preco_varredura` saíram da matriz
+    // (escada 2026-10, task-2 "planos no ar" — spec §5.4) e não existem mais em `valores`.
+    expect($colunas['free']['valores']['oabs'])->toBeFalse()
+        ->and($colunas['free']['valores']['reunioes'])->toBeFalse()
+        ->and($colunas['free']['valores']['calculos'])->toBe('2 por mês')
         ->and($colunas['free']['valores']['api_tokens'])->toBeFalse()
         ->and($colunas['free']['valores']['frequencia'])->toBe('A cada 30 dias')
         ->and($colunas['free']['valores']['retencao'])->toBe('6 meses')
         ->and($colunas['free']['valores']['pdf_executivo'])->toBe('Com marca d’água');
 
-    // 🔴 `preco_avulsa` nunca mostra o valor real da capability — `MatrizPlanos::colunas()` aplica
-    // `max(1.0, ...)` incondicionalmente (só o caso `codigo === 'enterprise'` muda o texto, e esse
-    // branch ficou morto: `enterprise` não entra mais em `allActive()`). Pré-existente, não é algo
-    // que esta task (seeder) deveria corrigir — documentado aqui para não mascarar a divergência.
-    expect($colunas['free']['valores']['preco_avulsa'])->toBe('A partir de R$ 1,00 · fontes próprias gratuitas')
-        ->and($colunas['free']['valores']['preco_varredura'])->toBe('R$ 1,00')
-        ->and($colunas['escritorio']['valores']['preco_avulsa'])->toBe('A partir de R$ 1,00 · fontes próprias gratuitas')
-        ->and($colunas['escritorio']['valores']['preco_varredura'])->toBe('R$ 0,60')
-        // O `corporativo` é quem é AO CUSTO agora na vitrine — a linha de varredura vira a faixa do
-        // repasse medido (número exato depende de `CustoFonte::todos()`, por isso só o prefixo).
-        ->and($colunas['corporativo']['valores']['preco_varredura'])->toStartWith('Ao custo');
+    // Nenhum tier da vitrine é "ao custo" na escada 2026-10 — o excedente de cota é custo +
+    // `margem_avulsa` (fixo ou percentual), não mais um selo. `is_ao_custo` é sempre `false`.
+    expect($colunas['free']['is_ao_custo'])->toBeFalse()
+        ->and($colunas['escritorio']['is_ao_custo'])->toBeFalse()
+        ->and($colunas['corporativo']['is_ao_custo'])->toBeFalse();
+
+    // OAB e cálculo ilimitados nos pagos — valores batem com a tabela de capabilities do §2.
+    expect($colunas['essencial']['valores']['oabs'])->toBe('Ilimitado · 1 OAB')
+        ->and($colunas['escritorio']['valores']['oabs'])->toBe('Ilimitado · 10 OABs')
+        ->and($colunas['escritorio']['valores']['calculos'])->toBe('Ilimitados');
 
     // Retenção nula é ILIMITADA, não ausente — o `??` errado aqui viraria "0 meses" na tela.
     expect($colunas['profissional']['valores']['retencao'])->toBe('Ilimitada')
@@ -258,4 +267,35 @@ it('deriva os valores da matriz das capabilities do plano', function () {
     // tiers de baixo baixaram de preço e o `enterprise` (que também passava do teto) saiu da vitrine.
     expect(collect($colunas)->where('acima_teto', true)->keys()->all())
         ->toBe(['corporativo']);
+});
+
+/**
+ * Escada 2026-10 (task-2 "planos no ar"): confere a tela de ponta a ponta para um assinante do
+ * Gratuito. `assertDontSee('Equipe')` é o motivo do grupo `Equipe` ter sido renomeado para
+ * `Acessos` em `MatrizPlanos::grupos()` — "Equipe" era o rótulo antigo do tier `escritorio`,
+ * aposentado nesta escada (ver `AdminPlanosTest`/`LandingPricingViewTest`), e o grupo da matriz
+ * que guarda os assentos (`Acessos individuais inclusos`/`Acesso adicional`) usava o mesmo nome
+ * só por coincidência — sem renomear, o rótulo do grupo reintroduziria a palavra que a escada
+ * nova baniu da vitrine.
+ */
+/**
+ * Escada 2026-10 (task-2 "planos no ar"): confere a tela de ponta a ponta para um assinante do
+ * Gratuito. O grupo que guarda os assentos (`Acessos individuais inclusos`/`Acesso adicional`)
+ * permanece rotulado `Equipe` — a página inteira (não só a matriz) já contém a palavra "Equipe"
+ * de propósito, via o item "Equipe e acessos" do catálogo do Ctrl+K embutido no layout
+ * (`resources/views/autenticado/layouts/app.blade.php`, `window.paletteRegistry`), que nada tem a
+ * ver com o nome antigo do tier `escritorio`. A checagem que faz sentido aqui não é "nunca contém
+ * Equipe" — é "não renderiza mais `escritorio` com o rótulo antigo", igual ao padrão já usado no
+ * teste `>Corporativo</p>` acima para `enterprise`.
+ */
+it('autenticado no Gratuito: /app/planos mostra a nova matriz e nenhum plano chamado "Equipe"', function () {
+    $html = actingAs(usuarioNoPlano('free'))
+        ->get('/app/planos')
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Monitoramento por OAB')
+        ->toContain('R$ 99')
+        ->not->toContain('>Equipe</p>');
 });

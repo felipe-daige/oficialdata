@@ -632,7 +632,7 @@
                 <div>
                     <span class="pricing-kicker">01 — Planos de assinatura</span>
                     <h2 id="planos-title" class="pricing-heading">Um plano para cada tamanho de operação.</h2>
-                    <p class="pricing-lead">Os planos combinam acessos individuais, recursos de análise e saldo mensal. Tokens, webhook e integração por API estão disponíveis do Essencial em diante.</p>
+                    <p class="pricing-lead">Os planos combinam acessos individuais, recursos de análise e cota mensal de consultas, certidões e processos. Tokens, webhook e integração por API estão disponíveis a partir do Pro.</p>
                 </div>
                 <div class="pricing-cycle" role="group" aria-label="Ciclo de cobrança">
                     <button type="button" data-billing-cycle="monthly" aria-pressed="true">Mensal</button>

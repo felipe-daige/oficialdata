@@ -40,7 +40,7 @@
         @endif
 
         <x-abas-pagina familia="financeiro" atual="planos"
-            descricao="Mensalidade com saldo utilizável, desconto por uso e assentos de equipe. Tokens, webhook e integração por API estão disponíveis do Essencial em diante." />
+            descricao="Mensalidade com cota mensal de consultas, certidões e processos, além de assentos de equipe. Tokens, webhook e integração por API estão disponíveis a partir do Pro." />
 
         @php
             $donoTrial = auth()->user()->accountOwner();

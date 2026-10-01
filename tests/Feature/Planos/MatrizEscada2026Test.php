@@ -1,0 +1,39 @@
+<?php
+
+use App\Models\SubscriptionPlan;
+use App\Support\Planos\MatrizPlanos;
+use Database\Seeders\SubscriptionPlanSeeder;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
+
+test('a matriz mostra OAB ilimitada, certidões e consultas por plano', function () {
+    $col = MatrizPlanos::colunas(SubscriptionPlan::allActive())['profissional']['valores'];
+
+    expect($col['oabs'])->toBe('Ilimitado · 3 OABs')
+        ->and($col['certidoes'])->toBe('80/mês')
+        ->and($col['franquia_consultas'])->toBe('45/mês')
+        ->and($col['franquia_processos'])->toBe('18')
+        ->and($col['calculos'])->toBe('Ilimitados');
+});
+
+test('🔴 a palavra ilimitado só aparece junto de OAB, reunião ou cálculo', function () {
+    $textos = collect(MatrizPlanos::grupos())->flatten()->filter()->implode(' ')
+        .' '.collect(MatrizPlanos::colunas(SubscriptionPlan::allActive()))->pluck('valores')->flatten()->filter(fn ($v) => is_string($v))->implode(' ');
+
+    expect(preg_match('/processos ilimitados/iu', $textos))->toBe(0);
+});
+
+test('nenhum preço unitário ou desconto na matriz', function () {
+    $chaves = collect(MatrizPlanos::grupos())->flatten(1)->pluck(0)->all();
+
+    expect($chaves)->not->toContain('preco_avulsa')->not->toContain('preco_varredura')->not->toContain('desconto')->not->toContain('saldo');
+});
+
+test('o Comercial mostra reuniões ilimitadas e o Essencial não', function () {
+    $cols = MatrizPlanos::colunas(SubscriptionPlan::allActive());
+
+    expect($cols['corporativo']['valores']['reunioes'])->toBe('Ilimitadas')
+        ->and($cols['essencial']['valores']['reunioes'])->toBeFalse();
+});
