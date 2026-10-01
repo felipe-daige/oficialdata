@@ -82,6 +82,10 @@ class ProviderResolver
             // pelo 2Captcha (custo nosso). Caminho próprio da `pref_sp_cadin`, trocado por
             // `consultas.pref_sp_cadin_provider`; sem fallback pago.
             'cadin_sp' => app(\App\Services\Consultas\Providers\CadinSpProvider::class),
+            // AVCB/CLCB por endereço no Via Fácil Bombeiros (PM-SP) — HTTP + captcha de imagem lido
+            // pelo 2Captcha. Caminho próprio da `pm_sp_licenca_bombeiros`, trocado por
+            // `consultas.pm_sp_licenca_bombeiros_provider`; sem fallback pago.
+            'bombeiros_sp' => app(\App\Services\Consultas\Providers\BombeirosSpProvider::class),
             // Busca pública de marcas por titular do pePI (INPI) — a mesma página que a revenda
             // raspa, com login anônimo e sem captcha. Caminho próprio da `inpi_marcas_titular`,
             // trocado por `consultas.inpi_marcas_titular_provider`; sem fallback pago.

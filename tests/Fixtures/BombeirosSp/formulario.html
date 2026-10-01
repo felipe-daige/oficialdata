@@ -1,0 +1,494 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head id="Head1"><title>
+	Via Fácil - Bombeiros
+</title><link rel="stylesheet" href="../Styles/estilo.css" type="text/css" media="all" /><meta content="IE=EDGE" http-equiv="X-UA-Compatible" /><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><meta charset="UTF-8" />
+
+    <style type="text/css">
+        .captcha input {
+            clear: both;
+            width: 185px;
+            margin: 0 auto;
+        }
+
+        .btnPesquisar {
+            margin-left: 70px;
+        }
+
+        .detalhesAVCB {
+            font-size: 12px;
+            clear: both;
+            text-align: left;
+            width: 100%;
+            padding: 0px;
+            margin-top: 7px;
+            margin-right: 0;
+            margin-bottom: 7px;
+            margin-left: 0;
+        }
+
+        .labelDetalhes {
+            font-size: 12px;
+            display: block;
+            float: left;
+            width: 130px;
+            text-align: left;
+        }
+
+        .buscaLogradouro {
+            font-size: 12px;
+        }
+
+            .buscaLogradouro p {
+                padding: 7px;
+            }
+
+        /* GRID HTML */
+        div.grid {
+            overflow: scroll;
+            overflow-x: hidden;
+            height: 230px;
+            border: 1px solid #fff;
+            display: block;
+        }
+
+        .grid table {
+            border: 1px solid black;
+            border-collapse: collapse;
+            width: 96.6%;
+        }
+
+            .grid table th {
+                background-color: #CD0000;
+                color: #FFF;
+                font-weight: bold;
+                height: 12px;
+                text-align: center;
+                padding: 4px;
+            }
+
+            .grid table tr.linhaPar, table tr.linhaPar {
+                background-color: #E8E8E8;
+            }
+
+            .grid table tr.linhaImpar, table tr.linhaImpar {
+                background-color: #FFFFFF;
+            }
+
+            .grid table tr td {
+                height: 12px;
+                padding: 2px;
+                font-size: 10px;
+                text-align: left;
+                white-space: normal;
+            }
+
+        .linhaDestaque {
+            font-weight: bold;
+            height: 14px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #8B0000;
+            background-color: #9C9C9C;
+        }
+
+        /* FIM GRID HTML */
+
+        /* MAPA */
+        .infowindow {
+            width: auto;
+            min-height: 200px;
+            height: auto;
+            overflow: hidden;
+        }
+
+        /* FIM DO MAPA */
+
+        /* Lock Screen-related CSS Classes */
+        .LockOff {
+            visibility: hidden;
+            display: none;
+            position: absolute;
+            top: -100px;
+            left: -100px;
+        }
+
+        .LockBackground {
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            visibility: visible;
+            display: block;
+            width: 109%;
+            height: 95%;
+            z-index: 999;
+            padding-top: 20%;
+            background: #a6a6a6 url(/Styles/blitzer/images/ui-bg_dots-small_65_a6a6a6_2x2.png) 50% 50% repeat;
+            opacity: .40;
+            filter: alpha(Opacity=40);
+        }
+
+        .LockPane {
+            z-index: 1000;
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            padding-top: 25%;
+            visibility: visible;
+            display: block;
+            text-align: center;
+            width: 100%;
+        }
+
+            .LockPane div {
+                width: 20%;
+                background-color: #6B6A6A;
+                color: White;
+                font-size: large;
+                border: dotted 1px White;
+                padding: 9px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+        .botaoOutroLogradouro {
+            float: left;
+            margin-left: 5px;
+        }
+
+        .botaoOutroLogradouros {
+            float: right;
+            margin-right: 45px;
+        }
+    </style>
+
+    <script src="/sgsci/Scripts/jquery-1.5.2.min.js" type="text/javascript"></script>
+    <script src="/sgsci/Scripts/jquery.maskMoney.0.2.js" type="text/javascript"></script>
+    <script src="/sgsci/Scripts/SolicitacaoPT.js" type="text/javascript"></script>
+    <script type="text/javascript">
+
+        function criarGridPesquisaAVCB() {
+            var logradouro = $("#LogradouroPesquisa").val();
+            var municipio = $("#MunicipioPesquisaSelecionado").val();
+            var url = $('#hPesquisarLogradouroHandler').val();
+            url = url + "?Logradouro=" + encodeURI(logradouro) + "&Municipio=" + municipio + "&PesquisaPublica=true";
+
+            //envia os dados p/ pesquisa
+            $.get(url, function (data) {
+                $('#gridPesquisa').html(data);
+                $("#informacaoLocalizarProximo").show();
+                $("#btnSelecaoLogradouroProximo").show();
+                $("body").css("cursor", "default");
+                $("#btnPesquisarLogradouro").removeAttr('disabled');
+            });
+        }
+
+        $(function () {
+            $('#MunicipioPesquisa').change(function () {
+                $('#MunicipioPesquisaSelecionado').val($("#MunicipioPesquisa option:selected").text());
+                $('#MunicipioPesquisaSelecionadoCodigo').val($("#MunicipioPesquisa option:selected").val());
+            });
+
+            $("#rdList tr td").css({ backgroundColor: "white", border: "0" });
+            $("#rdList tr").css({ backgroundColor: "white", border: "0" });
+        });
+
+        function validaBusca() {
+            var isValid = false;
+
+            if ($('#MunicipioPesquisa').val() != ' - Selecione - ' &&
+                    $('#txtLogradouroPesquisa').val() != '') {
+                isValid = true;
+            }
+
+            if ($('#MunicipioPesquisa').val().toLowerCase().indexOf("selecione") >= 0 ||
+                $('#MunicipioPesquisa').val() == '') {
+                isValid = false;
+            }
+
+            if (!isValid) {
+                alert('Preencha os campos Município e Logradouro.');
+            }
+
+            $("#hdnTipoLicenca").val($("input:radio:checked").val());
+
+            return isValid;
+        }
+
+        function SelecionarEnderecoPesquisaPublica(codigoLogradouro, codigoMunicipio, municipio, bairro, endereco, maiorNumeroLogradouro) {
+            var numero = $('#NumeroPesquisa').val();
+            var tipo = $("#hdnTipoLicenca").val();
+            var url = $('#hEnderecoPesquisaPublica').val() + "?codigoLogradouro=" + codigoLogradouro + "&codigoMunicipio=" + codigoMunicipio + "&endereco=" + endereco + "&bairro=" + bairro + "&numero=" + numero + "&tipo=" + tipo;
+
+            skm_LockScreen('Processando requisi&ccedil;&atilde;o. Por favor, aguarde.');
+            location.href = url;
+        }
+
+        function skm_LockScreen(str) {
+            scroll(0, 0);
+            var back = document.getElementById('skm_LockBackground');
+            var pane = document.getElementById('skm_LockPane');
+            var text = document.getElementById('skm_LockPaneText');
+
+            if (back)
+                back.className = 'LockBackground';
+            if (pane)
+                pane.className = 'LockPane';
+            if (text)
+                text.innerHTML = str;
+        }
+
+        function travarTela() {
+            skm_LockScreen('Processando requisi&ccedil;&atilde;o. Por favor, aguarde.');
+        }
+
+        function selecionarLicenca(numero, tipolicenca, idlogradouro) {
+            if (tipolicenca == 'AVCB') selecionarAVCB(numero, idlogradouro);
+            if (tipolicenca == 'TAACB') selecionarTAACB(numero, idlogradouro);
+            if (tipolicenca == 'CLCB') selecionarCLCB(numero);
+        }
+
+        function selecionarTAACB(numero, idLogradouro) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?TAACB=' + numero + '&IdLogradouro=' + idLogradouro;
+        }
+
+        function selecionarAVCB(numero, idLogradouro) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?AVCB=' + numero + '&IdLogradouro=' + idLogradouro;
+        }
+
+        function selecionarCLCB(numero) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?CLCB=' + numero;
+        }
+    </script>
+
+    
+
+
+</head>
+
+<body class="resetBody">
+
+    <form method="post" action="./PesquisarAVCBLogradouro.aspx" id="form1" class="formPesquisaAvcb">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="2NUARuN4J7dULHWEemzYtoQyuJ7Gd1xcwFoY+7aPqBqUn0PJxh5AWoVOFna462WK/n43X1u1Bp60NyfKogle6DCmQOrUdGPCem/SURpygoFbxI/R2zAqyIM1xkIX9id5tJ/3jZKRV8a95QWvK3Ofk8YxUWc9Bi0hVAZZ2x/BaKS9dsax50fK6LEEusGgGYDc50gRPscwcTF/l1IXOaIkhQ9nFL/Q8GNpCZyuGkz+ywOQj0GAdKqqDISl7T66mZtBXqOY4bSjICc93rHKb/GmCrs7fQ8GBNEI4Pdi0r2tDHinVzEclO90zCSdtRfUzcrglGQ+81Wu6fQ3qtHxG7MKc364Jd5RWDYtuuTRzaaL8tiSfRzV+xtCbCtVvUwYdx2+KOql68bpk28DTZJ2WOshBUt8zwk3ZInJFfjNCFr+20k=" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<script src="/sgsci/WebResource.axd?d=pynGkmcFUV13He1Qd6_TZF95tNrDD8vT7jPApGrGCq19_wwAUFN1-ZWB5U2PvlLPIqgwsWT-GsH77jDCQbNIzQ2&amp;t=639190725332169432" type="text/javascript"></script>
+
+
+<script src="/sgsci/ScriptResource.axd?d=uHIkleVeDJf4xS50Krz-yErvqEoTFtkB2UnGMV9AEDGQrujUvHxScF7Eyg5Lbt_VSC_gfjAZXrwsW7hAEyI2W8HGCqwdfmxJnnhIL3SS2ito9qUZ-nIi2MgWAMa-rdTZCyE4BQDaEJhIFQFs8crrOn3UszlNgS7bqusDi2AQ-9w1&amp;t=ffffffffbec1863d" type="text/javascript"></script>
+<script src="/sgsci/ScriptResource.axd?d=Jw6tUGWnA15YEa3ai3FadMTbkKUAEgEdUPlBHMt51VknZJIRhWyoX8_rft6bTJFKzwna96du0l5noKIH79wUE6C6UacQEneO97eCrJdCwu2fjPryAL_NivOF2cxA5sZFH7T4WafXCeemnqpolAc2LT2RXFEAkTdOj1_BS2P6t3M1&amp;t=ffffffffbec1863d" type="text/javascript"></script>
+<script src="../Scripts/jquery-ui-1.8.14.custom.min.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.maskedinput-1.2.2.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.alphanumeric.pack.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.price_format.1.3.js" type="text/javascript"></script>
+<script src="../Scripts/FEntrada.js" type="text/javascript"></script>
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="BA0465D2" />
+	<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="r+LeMmZm8JoacwzldCcMD1OTSgOvXw6ZWHXz16IHddaSzUW3uKJ4wClhu/NJxQrmAosmh8wsh0CrhyyelChWxXImc8sZzw3c8tMMHXt0GNECnbNspCe8BL8v37YCpCONrqOaIwAXAOtYCc/rvU6TM1fhcPle5wEHHAyjcqKTdFVHw4sp6CNM2sv6KPZeWqm9Z2SxufICcue5bEWBb1djHSxppCkYucDFjBxoqf6KJNtgVsXS2Fv5T0nFN5aigSeJDwRv9VP+eZGheysz1wcfcnHvGGwaRPQpKrVQW5wkKM6E5nzh+LiI6KjNSfSkGg0nKKY5UwnNrzyzcrstiqj3Se6GaHJW/iP44Mriz/0OmKeS/41bYn+hqZdNIbgwpJQVT2/GHs+jYY031asCQrv4MQ==" />
+</div>
+        <script type="text/javascript">
+//<![CDATA[
+Sys.WebForms.PageRequestManager._initialize('ScriptManager', 'form1', ['tCaptcha$updCaptcha','updCaptcha'], [], [], 90, '');
+//]]>
+</script>
+
+        <script src="../Scripts/jquery.maxlength-min.js" type="text/javascript"></script>
+        <script src="../Scripts/jquery.tools.min.js" type="text/javascript"></script>
+        <script src="/sgsci/Scripts/PesquisarLogradouroSolicitacao.js" type="text/javascript"></script>
+        <div>
+            <img src="../Imagens/titulo.gif" height="100" alt="Banner" />
+        </div>
+        <br />
+        <br />
+        <div id="content">
+            <div class="titulo" style="text-align: center">
+                <br />
+                Consulta Licenças AVCB/CLCB/TAACB por Endereço<br />
+            </div>
+            <div id="pnlBusca">
+	
+                <p style="text-align: center; margin-left: -10px">
+                    
+                    Consulta AVCB/CLCB/TAACB emitidos pelo Sistema Via Fácil Bombeiros. 
+                </p>
+                <p style="text-align: center; margin-left: -10px">
+                    Este serviço não informa as edificações que encontram-se em processo de regularização no Corpo de Bombeiros 
+                </p>
+                <p style="text-align: center; margin-left: -10px">
+                    e também as que possuem Licenças emitidas fora do sistema.
+                </p>
+                <div style="background: #FFF; clear: both; width: 375px; margin: 0 auto;">
+                    <fieldset class="boxConsultaPublica">
+                        <div align="center">
+                            <b>CONSULTA POR ENDEREÇO</b>
+                        </div>
+                        <span>
+                            <label>
+                                No campo endereço, inserir o nome completo ou parte deste. 
+                            Devem ser desconsiderados os termos Rua, Avenida, Praça, Alameda, etc.
+                            </label>
+                            <br />
+                            <br />
+  
+                            <br />
+                            <label style="vertical-align: top">
+                                Município*:
+                            </label>
+                            <select name="MunicipioPesquisa" id="MunicipioPesquisa" style="margin-bottom: 10px;">
+		<option selected="selected" value=" - Selecione - ">- Selecione - </option>
+	</select><br />
+                            <label>
+                                Endereço*:
+                            </label>
+                            <input name="txtLogradouroPesquisa" type="text" id="txtLogradouroPesquisa" />
+                            Nº
+                                <input name="txtNumero" type="text" id="txtNumero" style="width:53px;" />
+                            <img src="../imagens/icon_ajuda.gif" title="O campo &quot;Nº&quot; não é obrigatório. Caso não seja preenchido, a consulta retornará todas as edificações com AVCB regularizado seguindo os critérios da consulta atual." />
+                            <br />
+                        </span>
+                    </fieldset>
+                    <br />
+                    <br />
+                    <br />
+                    <br />
+                    <br />
+                </div>
+                <div style="background: #FFF; clear: both; width: 250px; margin: 0 auto;">
+                    <span>
+                        
+<div>
+    <div style="clear: both; float: left; width: 20%">
+        <button type="button" id="Button1" name="mskbtnLogin" style="float: left; margin-top: 8px;" onclick="$('#btnCaptcha').click();">
+            <img src="/sgsci/Imagens/Refresh.png" />
+        </button>
+    </div>
+    <div style="float: right; width: 80%">
+        <div id="updCaptcha">
+		
+                <div>
+
+                    <script>   
+                        function maxPulo() {
+                            $(".inputs").keyup(function () {
+                                if (this.value.length == this.maxLength) {
+                                  $('#btnAutenticar').focus();
+                                }
+                            });
+                        }
+                        $(document).ready(function(){
+                            maxPulo();
+                        });
+                        Sys.Application.add_load(maxPulo);
+                    </script>
+
+                    
+                    <input type="submit" name="Captcha$btnCaptcha" value="" id="btnCaptcha" style="display: none; width: 25px;" />
+                    <span id="CaptchImg" style="height: 40px; float: right"><img border="0" style="background: url('data:image/png;base64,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') no-repeat scroll 0px 0px transparent;" src="/sgsci/Imagens/Transparent.gif"  title="Imagem de confirmação"></span>
+                    <input name="Captcha$txtCaptcha" type="text" maxlength="4" id="txtCaptcha" class="inputs" PlaceHolder="Captcha" style="width: 150px; height: 28px; float: right; margin-top: 5px;" />
+                    <input type="hidden" name="Captcha$hdnCpt" id="hdnCpt" value="A3125AF667DFEA8C7E44817272D8F141" />
+
+
+                </div>
+            
+	</div>
+    </div>
+</div>
+
+
+                    </span>
+                    <div style="width:400px; margin-top:20px!important;">
+                        <input type="submit" name="btnPesquisar" value="Pesquisar" onclick="javascript:return validaBusca();" id="btnPesquisar" class="btnPesquisar" style="display: inline-block; gap: 10px; margin-left:-10px; margin-top:20px!important" />
+                        <input type="submit" name="Button5" value="Retornar para página inicial" id="Button5" style="display: inline-block; gap: 10px;" />
+                    </div>
+                </div>
+                
+                <a name="divErrosAnchor" id="A1"></a>
+            
+</div>
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+            
+            
+            
+        </div>
+
+        <input type="hidden" id="hListarMunicipios" value="/sgsci/AjaxHandlers/ListarMunicipiosHandler.ashx" />
+        <input type="hidden" id="hPesquisarLogradouroHandler" value="/sgsci/AjaxHandlers/PesquisarLogradouroHandler.ashx" />
+        <input type="hidden" id="hEnderecoPesquisaPublica" value="/sgsci/Publico/PesquisarAVCBLogradouro.aspx" />
+
+        <input type="hidden" name="LogradouroPesquisa" id="LogradouroPesquisa" />
+        <input type="hidden" name="NumeroPesquisa" id="NumeroPesquisa" />
+        <input type="hidden" name="MunicipioPesquisaSelecionado" id="MunicipioPesquisaSelecionado" />
+        <input type="hidden" name="MunicipioPesquisaSelecionadoCodigo" id="MunicipioPesquisaSelecionadoCodigo" />
+        <input type="hidden" name="CheckRadio" id="CheckRadio" />
+        <input name="hdnTipoLicenca" type="hidden" id="hdnTipoLicenca" />
+
+        
+        <script type="text/javascript">
+            $(function () {
+                setTimeout(function () {
+                    $('#MunicipioPesquisa').val('3550308');
+                    $('#MunicipioPesquisaSelecionado').val('SAO PAULO');
+                    $('#MunicipioPesquisaSelecionadoCodigo').val('3550308');
+                }, 1000);
+            });
+        </script>
+
+        </form>
+
+    
+    <div id='skm_LockBackground' class='LockOff'>
+    </div>
+    <div id='skm_LockPane' class='LockOff'>
+        <div id='skm_LockPaneText'>
+            &nbsp;
+        </div>
+    </div>
+</body>
+</html>

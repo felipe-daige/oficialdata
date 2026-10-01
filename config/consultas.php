@@ -1478,6 +1478,14 @@ return [
         // `spu_dados_imoveis` (`SpuCadastroProvider`). Público, sem login e sem captcha; a URL do
         // portal novo (`patrimoniodetodos`, serviço 38) é só um link para cá. Ver
         // docs/plataforma/rpa/spu-dados-imoveis.md.
+        'bombeiros_sp' => [
+            'base_url' => env('BOMBEIROS_SP_BASE_URL', 'https://viafacil2.policiamilitar.sp.gov.br/sgsci/'),
+            'timeout' => (int) env('BOMBEIROS_SP_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('BOMBEIROS_SP_TENTATIVAS_CAPTCHA', 4),
+            'custo_captcha' => (float) env('BOMBEIROS_SP_CUSTO_CAPTCHA', 0.01),
+            // Códigos distintos do MESMO nome de logradouro a tentar (cada detalhe é um GET grátis).
+            'max_candidatos' => (int) env('BOMBEIROS_SP_MAX_CANDIDATOS', 3),
+        ],
         'cadin_sp' => [
             'base_url' => env('CADIN_SP_BASE_URL', 'https://www3.prefeitura.sp.gov.br/cadin/'),
             'timeout' => (int) env('CADIN_SP_TIMEOUT', 30),
@@ -1931,6 +1939,13 @@ return [
     // fallback pago: captcha não resolvido ou origem fora do ar vira `retry` sem cobrar. A revenda
     // volta sem deploy com CONSULTAS_PREF_SP_CADIN_PROVIDER=infosimples. Ver docs/plataforma/rpa/cadin-sp.md.
     'pref_sp_cadin_provider' => env('CONSULTAS_PREF_SP_CADIN_PROVIDER', 'cadin_sp'),
+
+    // Troca da fonte `pm_sp_licenca_bombeiros`: `bombeiros_sp` (default desde 2026-10-01, a consulta
+    // pública do Via Fácil Bombeiros, R$ 0 de provedor + R$ 0,01–0,03 de OCR) ou `infosimples` (a
+    // revenda). Medido ao vivo antes de ligar: AVCB vigente, nada consta, "AV" abreviado, Campinas e
+    // logradouro inexistente. Sem fallback pago. A revenda volta sem deploy com
+    // CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER=infosimples. Ver docs/plataforma/rpa/bombeiros-sp.md.
+    'pm_sp_licenca_bombeiros_provider' => env('CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER', 'bombeiros_sp'),
 
     // Troca da fonte `inpi_marcas_titular`: `infosimples` (default, a revenda) ou `inpi_pepi` (a
     // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.

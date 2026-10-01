@@ -140,3 +140,16 @@ it('o TwoCaptcha resolve a mesma tarefa e lê solution.text', function () {
     Http::assertSent(fn ($req) => str_contains($req->url(), 'createTask')
         && $req->data()['task']['type'] === 'ImageToTextTask');
 });
+
+it('o TwoCaptcha repassa o tamanho exato da resposta quando o captcha tem tamanho fixo', function () {
+    Http::fake([
+        '2captcha.test/createTask' => Http::response(['taskId' => 'ocr-2c']),
+        '2captcha.test/getTaskResult' => Http::response(['status' => 'ready', 'solution' => ['text' => 'AB12']]),
+    ]);
+
+    (new TwoCaptcha('chave-2c'))->resolverImagem('AQID', ['min' => 4, 'max' => 4]);
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'createTask')
+        && $req->data()['task']['minLength'] === 4
+        && $req->data()['task']['maxLength'] === 4);
+});

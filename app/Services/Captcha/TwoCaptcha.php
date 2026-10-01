@@ -220,9 +220,10 @@ class TwoCaptcha
      * (`body` = base64 sem o prefixo `data:`, solução em `solution.text`). Quem chama alterna pelo
      * provedor configurado; falha devolve `null` e o chamador traduz em `retry`, nunca em cobrança.
      *
-     * `$opcoes`: `case` (bool, distinção maiúscula/minúscula) · `module` (modelo).
+     * `$opcoes`: `case` (bool, distinção maiúscula/minúscula) · `module` (modelo) · `min`/`max`
+     * (tamanho da resposta).
      *
-     * @param  array{case?:bool,module?:string}  $opcoes
+     * @param  array{case?:bool,module?:string,min?:int,max?:int}  $opcoes
      */
     public function resolverImagem(string $base64, array $opcoes = []): ?string
     {
@@ -239,6 +240,14 @@ class TwoCaptcha
         }
         if (! empty($opcoes['module'])) {
             $task['module'] = (string) $opcoes['module'];
+        }
+        // Tamanho da resposta, quando o captcha é de tamanho fixo: o operador não devolve 3 letras
+        // para um desafio de 4 (Bombeiros SP, 2026-10-01: 2 de 4 erros eram de tamanho).
+        if (isset($opcoes['min'])) {
+            $task['minLength'] = (int) $opcoes['min'];
+        }
+        if (isset($opcoes['max'])) {
+            $task['maxLength'] = (int) $opcoes['max'];
         }
 
         $texto = $this->resolver($task, 'imagem-ocr', 'solution.text');

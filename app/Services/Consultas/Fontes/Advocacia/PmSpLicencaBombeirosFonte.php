@@ -51,8 +51,22 @@ class PmSpLicencaBombeirosFonte extends FonteDadosInfoSimples
         return (float) config('consultas.fontes.pm_sp_licenca_bombeiros', 1.00);
     }
 
+    /**
+     * `infosimples` (a revenda) ou `bombeiros_sp` (a consulta pública do Via Fácil, R$ 0 + OCR),
+     * trocado por `consultas.pm_sp_licenca_bombeiros_provider`. As duas entregam o mesmo envelope.
+     */
+    public function provider(): string
+    {
+        return (string) config('consultas.pm_sp_licenca_bombeiros_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'bombeiros_sp') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 

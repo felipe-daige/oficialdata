@@ -1,0 +1,432 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head id="Head1"><title>
+	Via Fácil - Bombeiros
+</title><link rel="stylesheet" href="../Styles/estilo.css" type="text/css" media="all" /><meta content="IE=EDGE" http-equiv="X-UA-Compatible" /><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><meta charset="UTF-8" />
+
+    <style type="text/css">
+        .captcha input {
+            clear: both;
+            width: 185px;
+            margin: 0 auto;
+        }
+
+        .btnPesquisar {
+            margin-left: 70px;
+        }
+
+        .detalhesAVCB {
+            font-size: 12px;
+            clear: both;
+            text-align: left;
+            width: 100%;
+            padding: 0px;
+            margin-top: 7px;
+            margin-right: 0;
+            margin-bottom: 7px;
+            margin-left: 0;
+        }
+
+        .labelDetalhes {
+            font-size: 12px;
+            display: block;
+            float: left;
+            width: 130px;
+            text-align: left;
+        }
+
+        .buscaLogradouro {
+            font-size: 12px;
+        }
+
+            .buscaLogradouro p {
+                padding: 7px;
+            }
+
+        /* GRID HTML */
+        div.grid {
+            overflow: scroll;
+            overflow-x: hidden;
+            height: 230px;
+            border: 1px solid #fff;
+            display: block;
+        }
+
+        .grid table {
+            border: 1px solid black;
+            border-collapse: collapse;
+            width: 96.6%;
+        }
+
+            .grid table th {
+                background-color: #CD0000;
+                color: #FFF;
+                font-weight: bold;
+                height: 12px;
+                text-align: center;
+                padding: 4px;
+            }
+
+            .grid table tr.linhaPar, table tr.linhaPar {
+                background-color: #E8E8E8;
+            }
+
+            .grid table tr.linhaImpar, table tr.linhaImpar {
+                background-color: #FFFFFF;
+            }
+
+            .grid table tr td {
+                height: 12px;
+                padding: 2px;
+                font-size: 10px;
+                text-align: left;
+                white-space: normal;
+            }
+
+        .linhaDestaque {
+            font-weight: bold;
+            height: 14px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #8B0000;
+            background-color: #9C9C9C;
+        }
+
+        /* FIM GRID HTML */
+
+        /* MAPA */
+        .infowindow {
+            width: auto;
+            min-height: 200px;
+            height: auto;
+            overflow: hidden;
+        }
+
+        /* FIM DO MAPA */
+
+        /* Lock Screen-related CSS Classes */
+        .LockOff {
+            visibility: hidden;
+            display: none;
+            position: absolute;
+            top: -100px;
+            left: -100px;
+        }
+
+        .LockBackground {
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            visibility: visible;
+            display: block;
+            width: 109%;
+            height: 95%;
+            z-index: 999;
+            padding-top: 20%;
+            background: #a6a6a6 url(/Styles/blitzer/images/ui-bg_dots-small_65_a6a6a6_2x2.png) 50% 50% repeat;
+            opacity: .40;
+            filter: alpha(Opacity=40);
+        }
+
+        .LockPane {
+            z-index: 1000;
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            padding-top: 25%;
+            visibility: visible;
+            display: block;
+            text-align: center;
+            width: 100%;
+        }
+
+            .LockPane div {
+                width: 20%;
+                background-color: #6B6A6A;
+                color: White;
+                font-size: large;
+                border: dotted 1px White;
+                padding: 9px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+        .botaoOutroLogradouro {
+            float: left;
+            margin-left: 5px;
+        }
+
+        .botaoOutroLogradouros {
+            float: right;
+            margin-right: 45px;
+        }
+    </style>
+
+    <script src="/sgsci/Scripts/jquery-1.5.2.min.js" type="text/javascript"></script>
+    <script src="/sgsci/Scripts/jquery.maskMoney.0.2.js" type="text/javascript"></script>
+    <script src="/sgsci/Scripts/SolicitacaoPT.js" type="text/javascript"></script>
+    <script type="text/javascript">
+
+        function criarGridPesquisaAVCB() {
+            var logradouro = $("#LogradouroPesquisa").val();
+            var municipio = $("#MunicipioPesquisaSelecionado").val();
+            var url = $('#hPesquisarLogradouroHandler').val();
+            url = url + "?Logradouro=" + encodeURI(logradouro) + "&Municipio=" + municipio + "&PesquisaPublica=true";
+
+            //envia os dados p/ pesquisa
+            $.get(url, function (data) {
+                $('#gridPesquisa').html(data);
+                $("#informacaoLocalizarProximo").show();
+                $("#btnSelecaoLogradouroProximo").show();
+                $("body").css("cursor", "default");
+                $("#btnPesquisarLogradouro").removeAttr('disabled');
+            });
+        }
+
+        $(function () {
+            $('#MunicipioPesquisa').change(function () {
+                $('#MunicipioPesquisaSelecionado').val($("#MunicipioPesquisa option:selected").text());
+                $('#MunicipioPesquisaSelecionadoCodigo').val($("#MunicipioPesquisa option:selected").val());
+            });
+
+            $("#rdList tr td").css({ backgroundColor: "white", border: "0" });
+            $("#rdList tr").css({ backgroundColor: "white", border: "0" });
+        });
+
+        function validaBusca() {
+            var isValid = false;
+
+            if ($('#MunicipioPesquisa').val() != ' - Selecione - ' &&
+                    $('#txtLogradouroPesquisa').val() != '') {
+                isValid = true;
+            }
+
+            if ($('#MunicipioPesquisa').val().toLowerCase().indexOf("selecione") >= 0 ||
+                $('#MunicipioPesquisa').val() == '') {
+                isValid = false;
+            }
+
+            if (!isValid) {
+                alert('Preencha os campos Município e Logradouro.');
+            }
+
+            $("#hdnTipoLicenca").val($("input:radio:checked").val());
+
+            return isValid;
+        }
+
+        function SelecionarEnderecoPesquisaPublica(codigoLogradouro, codigoMunicipio, municipio, bairro, endereco, maiorNumeroLogradouro) {
+            var numero = $('#NumeroPesquisa').val();
+            var tipo = $("#hdnTipoLicenca").val();
+            var url = $('#hEnderecoPesquisaPublica').val() + "?codigoLogradouro=" + codigoLogradouro + "&codigoMunicipio=" + codigoMunicipio + "&endereco=" + endereco + "&bairro=" + bairro + "&numero=" + numero + "&tipo=" + tipo;
+
+            skm_LockScreen('Processando requisi&ccedil;&atilde;o. Por favor, aguarde.');
+            location.href = url;
+        }
+
+        function skm_LockScreen(str) {
+            scroll(0, 0);
+            var back = document.getElementById('skm_LockBackground');
+            var pane = document.getElementById('skm_LockPane');
+            var text = document.getElementById('skm_LockPaneText');
+
+            if (back)
+                back.className = 'LockBackground';
+            if (pane)
+                pane.className = 'LockPane';
+            if (text)
+                text.innerHTML = str;
+        }
+
+        function travarTela() {
+            skm_LockScreen('Processando requisi&ccedil;&atilde;o. Por favor, aguarde.');
+        }
+
+        function selecionarLicenca(numero, tipolicenca, idlogradouro) {
+            if (tipolicenca == 'AVCB') selecionarAVCB(numero, idlogradouro);
+            if (tipolicenca == 'TAACB') selecionarTAACB(numero, idlogradouro);
+            if (tipolicenca == 'CLCB') selecionarCLCB(numero);
+        }
+
+        function selecionarTAACB(numero, idLogradouro) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?TAACB=' + numero + '&IdLogradouro=' + idLogradouro;
+        }
+
+        function selecionarAVCB(numero, idLogradouro) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?AVCB=' + numero + '&IdLogradouro=' + idLogradouro;
+        }
+
+        function selecionarCLCB(numero) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?CLCB=' + numero;
+        }
+    </script>
+
+    
+
+
+</head>
+
+<body class="resetBody">
+
+    <form method="post" action="./PesquisarAVCBLogradouro.aspx?codigoLogradouro=10192641&amp;codigoMunicipio=3550308&amp;endereco=RUA+ALFREDO+PUJOL&amp;bairro=SANTANA&amp;numero=930&amp;tipo=" id="form1" class="formPesquisaAvcb">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="jmzhXaIBxgzPdihJdLgKIANFT3BKeVZx49s3xfOfQ1rFcnVH7Ix/7eHp1Jz4b1Ew0Jm/voJMfh4E7fUAmz1rl4ANLGG0QxFXQCswmY6KWoVYJLF1jfVtLsYk6RrfN/MqGO+wMtqALFZhsqR5lP2HXasGfc8yUxN7SI6sqNgK7jytXhbU8Oj7o3HI1fQBiR7v+/Bn8QzqZiodjIIbmfC/cCclkzgsunue8OlAiN8k1JBL5Wm4EQ+tRkataJ06v1EjjUMRWRzyNAXa/wxYWouBBiKvXR6dSALQJembTPJONUImq00qaAHRUx/mWOqnGMdYrflE0T7Gm+i58yktjtcxtPH4aZ8fooDIYd3WRONxCvrSFwyWgD7oYsLfe7A5e2MhevbtHKOcUVQVOPCkkf5NyMfwEklikp1O9AbBvGziJQEmdFHVeusI2NFa/gJXdAiJNRamzbsCsgMOQ6jI20JzLlcfFnTTMT2Pd8fB9SK7A5WkfyjTaNpo2pHa81i36+kNayQphsSWoWMFN8uCOiCavk89hGt4lBtjyivPmOCXU43ouWVLql+9R+JeGOqHu4ys7WejNSbd1pfvvhIGdTsMTS7srcKK15WOPNyZ6xkizbGheNUX2liug+CdF0l6nFDKv0UjK1Y5ggXVKMf8lL/GIAG/ulfWzzyYfr26yF6M+kJ37KMKJPg6KZ1SIs3eX8UPwu3tjSpzy5ZmSeqcrxtvb8lQUgpyIqY81dBEaTUmL/bfChkD/fg+e3+QtjgOO7wjLwiIotfb8LwYki2A6RSBsWW0gjO7+yMC7j7Qa9/ZtrrGlFoSHbioC4g+YVIfPJTv9a5SzTUKLNMcgcwGl91gfm/qrqzca27N4W7k3Ms9GFoI9P5EB2Ck5F8yEjTe58irbAUGhwB7FILXwbqzcJL/MuEd0P4lOkHRnn+Y57W4pggRVudB8KvBg0jmOZxRyF5td/OhCsNxV0R/U2DI84UPR4cyy2ulB9VE90sOHh5YMFGA9fVWxZSZc2BJC1NHlhoJ" />
+
+
+<script src="/sgsci/ScriptResource.axd?d=uHIkleVeDJf4xS50Krz-yErvqEoTFtkB2UnGMV9AEDGQrujUvHxScF7Eyg5Lbt_VSC_gfjAZXrwsW7hAEyI2W8HGCqwdfmxJnnhIL3SS2ito9qUZ-nIi2MgWAMa-rdTZCyE4BQDaEJhIFQFs8crrOn3UszlNgS7bqusDi2AQ-9w1&amp;t=ffffffffbec1863d" type="text/javascript"></script>
+<script src="../Scripts/jquery-ui-1.8.14.custom.min.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.maskedinput-1.2.2.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.alphanumeric.pack.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.price_format.1.3.js" type="text/javascript"></script>
+<script src="../Scripts/FEntrada.js" type="text/javascript"></script>
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="BA0465D2" />
+<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="zK9BQRDMr6R7HqIHpaHnZXgtEERY42gIQUX+e61LXuuDUH2m7RKLrUEqlW3Lkra17pA5Yp0+9BVB+8YooD66kgq7otMbxlTmRk2FXVBB8Yt378qjodM0n0hLATz0eH3RBppQHJVfPiVTmspUgF32as7zG5sDI8zeH4yqbfft1qlFWoRZEyOMNrFa50hDVKqzYoM1YygS4Cy2Gy9hz4tZOYEQDrVWnIKhFPL2VnEKmUYo/mpoW0CVgaGNOqph5AY4sKOFXEJmyO3KxYKxObj1gw==" />
+        
+        <script src="../Scripts/jquery.maxlength-min.js" type="text/javascript"></script>
+        <script src="../Scripts/jquery.tools.min.js" type="text/javascript"></script>
+        <script src="/sgsci/Scripts/PesquisarLogradouroSolicitacao.js" type="text/javascript"></script>
+        <div>
+            <img src="../Imagens/titulo.gif" height="100" alt="Banner" />
+        </div>
+        <br />
+        <br />
+        <div id="content">
+            <div class="titulo" style="text-align: center">
+                <br />
+                Consulta Licenças AVCB/CLCB/TAACB por Endereço<br />
+            </div>
+            
+            
+
+            
+            <div id="pnlMapa">
+	
+                <hr />
+                <div id="mapa" style="display: none; width: 737px; height: 548px;"></div>
+            
+</div>
+            
+
+            
+            <div id="pnlDetalhe">
+	
+                <hr />
+                
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 830671
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">RUA ALFREDO PUJOL, 930</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">SANTANA</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Residencial (A - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                <p class="detalhesAVCB" style="padding-top: 8px;">
+                    <label>
+                        Data/Hora da Consulta:</label>
+                    <b>Esta consulta foi realizada em
+                            01/10/2026
+                        às
+                            14:54h</b>
+                </p>
+                <br clear="all" />
+                <hr />
+                <center>
+                    <input name="btnVoltar" type="button" id="btnVoltar" value="Voltar" onclick="javascript: history.back();" style="margin-right: 50px;" />
+                    <input type="submit" name="btnTelaInicial3" value="Tela de Busca Inicial" id="btnTelaInicial3" /></center>
+            
+</div>
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+            
+            
+            
+        </div>
+
+        <input type="hidden" id="hListarMunicipios" value="/sgsci/AjaxHandlers/ListarMunicipiosHandler.ashx" />
+        <input type="hidden" id="hPesquisarLogradouroHandler" value="/sgsci/AjaxHandlers/PesquisarLogradouroHandler.ashx" />
+        <input type="hidden" id="hEnderecoPesquisaPublica" value="/sgsci/Publico/PesquisarAVCBLogradouro.aspx" />
+
+        <input type="hidden" name="LogradouroPesquisa" id="LogradouroPesquisa" />
+        <input type="hidden" name="NumeroPesquisa" id="NumeroPesquisa" />
+        <input type="hidden" name="MunicipioPesquisaSelecionado" id="MunicipioPesquisaSelecionado" />
+        <input type="hidden" name="MunicipioPesquisaSelecionadoCodigo" id="MunicipioPesquisaSelecionadoCodigo" />
+        <input type="hidden" name="CheckRadio" id="CheckRadio" />
+        <input name="hdnTipoLicenca" type="hidden" id="hdnTipoLicenca" />
+
+        
+        <script type="text/javascript">
+            $(function () {
+                setTimeout(function () {
+                    $('#MunicipioPesquisa').val('3550308');
+                    $('#MunicipioPesquisaSelecionado').val('SAO PAULO');
+                    $('#MunicipioPesquisaSelecionadoCodigo').val('3550308');
+                }, 1000);
+            });
+        </script>
+
+        </form>
+
+    
+    <div id='skm_LockBackground' class='LockOff'>
+    </div>
+    <div id='skm_LockPane' class='LockOff'>
+        <div id='skm_LockPaneText'>
+            &nbsp;
+        </div>
+    </div>
+</body>
+</html>
