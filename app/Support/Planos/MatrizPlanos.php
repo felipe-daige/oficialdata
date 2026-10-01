@@ -66,7 +66,7 @@ class MatrizPlanos
                 ['oabs', 'Monitoramento por OAB', 'Todas as intimações das suas OABs, em todos os tribunais, no dia em que saem. Sem limite de processos.'],
                 ['certidoes', 'Certidões de tribunais por mês', 'Certidões de distribuição judicial, trabalhista, eleitoral e dos tribunais superiores.'],
                 ['franquia_consultas', 'Consultas por mês', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
-                ['franquia_processos', 'Processos de terceiros monitorados', 'Processos acompanhados pelo número, além dos que chegam pela sua OAB.'],
+                ['franquia_processos', 'Processos de terceiros monitorados', 'Processos de terceiros que você acompanha, além dos que chegam pela sua OAB.'],
                 ['calculos', 'Cálculos judiciais', null],
                 ['reunioes', 'Reuniões com o nosso time', null],
             ],
@@ -241,9 +241,11 @@ class MatrizPlanos
         $n = fn ($v) => number_format((int) $v, 0, ',', '.');
         $linhas = [];
 
-        // "Ilimitado" só junto da OAB (CDC art. 37). Sem OAB (Gratuito) o argumento é o uso avulso.
+        // "Ilimitado" só junto da OAB (CDC art. 37), sempre na frase canônica "copy sedutora
+        // 2026-10" (task-8): "Monitoramento de processos ilimitado pela sua OAB". Sem OAB
+        // (Gratuito) o argumento é o uso avulso.
         $linhas[] = $oabsN > 0
-            ? 'Monitoramento ilimitado · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's')
+            ? 'Monitoramento de processos ilimitado pela sua OAB · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's')
             : 'Pague só o que usar';
 
         if (($cert = $caps['certidoes_inclusas_mes'] ?? null) !== null) {

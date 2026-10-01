@@ -30,8 +30,10 @@ it('apresenta planos, kits de consulta e clearance com os catálogos atuais', fu
         ->assertSee('Plano Pro')
         // Escada 2026-10: `escritorio` passou a exibir o próprio nome (antes era "Equipe").
         ->assertSee('Plano Escritório')
-        // Armazenamento do Essencial baixou de 20 GB para 5 GB na escada 2026-10.
-        ->assertSee('5 GB para arquivos e comprovantes')
+        // Armazenamento do Essencial baixou de 20 GB para 5 GB na escada 2026-10. copy sedutora
+        // 2026-10 (task-8): o bullet de armazenamento saiu do CARD (lista enxuta de benefícios);
+        // o número de 5 GB segue visível na matriz comparativa completa.
+        ->assertSee('5 GB')
         ->assertSee('Validação')
         ->assertSee('Licitação')
         ->assertSee('Compliance')
@@ -56,10 +58,12 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
 
     $html = get('/precos')->assertOk()->getContent();
 
-    // Escada 2026-10: 5 cards na vitrine, não 6 — `enterprise` saiu (`is_active => false`, agora
-    // é só o plano do trial) e `SubscriptionPlan::allActive()` (quem alimenta `/precos`) não o
-    // devolve mais. Nomes: só `profissional` (Pro) e `corporativo` (Comercial) ainda divergem do
-    // `codigo`. Aqui o casamento é NOME × preço × usuários de propósito: é o que o visitante lê.
+    // copy sedutora 2026-10 (task-8): 4 cards pagos na vitrine, não 5 — o Gratuito segue existindo
+    // no sistema, só não é mais um tier anunciado ao lado dos pagos (a view filtra 'free' antes do
+    // loop). `enterprise` já tinha saído (`is_active => false`, agora é só o plano do trial) e
+    // `SubscriptionPlan::allActive()` não o devolve mais. Nomes: só `profissional` (Pro) e
+    // `corporativo` (Comercial) ainda divergem do `codigo`. Aqui o casamento é NOME × preço ×
+    // usuários de propósito: é o que o visitante lê.
     // Escada 2026-10 (Task 3): o card fala em "usuários", não mais em "acessos individuais".
     foreach ([
         'Essencial' => ['470', '1 usuário'],
@@ -85,19 +89,21 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
         ->not->toContain('de saldo por mês')
         ->not->toContain('% de desconto')
         ->not->toContain('Assento extra por R$')
-        ->toContain('grid-template-columns: repeat(5, minmax(0, 1fr))')
+        ->toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
         ->not->toContain('Certificado digital A1 disponível')
         ->not->toContain('R$&nbsp;249')
         ->not->toContain('R$&nbsp;599')
         // O tier de topo virou tier de tabela: nada de "sob consulta" na vitrine.
-        ->not->toContain('escopo e implantação personalizados');
+        ->not->toContain('escopo e implantação personalizados')
+        // copy sedutora 2026-10 (task-8): nenhum card nem coluna de matriz chamados "Gratuito".
+        ->not->toContain('pricing-plan-name">Gratuito<');
 
     // Escada 2026-10 (Task 3): o bullet de PDF executivo saiu dos cards (spec §5.2 fixa a lista de
     // bullets); a marca d'água por tier continua visível na matriz comparativa, que lê
-    // `MatrizPlanos` / `AppServiceProvider::TIERS_COM_MARCA_DAGUA` — Gratuito E Essencial (Task 4
-    // corrigiu `MatrizPlanos::colunas()`, que até então lia `$isFree` e deixava o Essencial
-    // anunciado "sem marca d'água" apesar de `TIERS_COM_MARCA_DAGUA` incluí-lo).
+    // `MatrizPlanos` / `AppServiceProvider::TIERS_COM_MARCA_DAGUA` (['free', 'essencial']). copy
+    // sedutora 2026-10 (task-8): com o Gratuito fora da matriz pública, só a coluna do Essencial
+    // carrega "Com marca d'água" — Pro, Escritório e Comercial ficam "Sem marca d'água".
     expect($html)->not->toContain('PDF executivo com marca d’água')
-        ->and(substr_count($html, 'Com marca d’água'))->toBe(2)
+        ->and(substr_count($html, 'Com marca d’água'))->toBe(1)
         ->and(substr_count($html, 'Sem marca d’água'))->toBe(3);
 });

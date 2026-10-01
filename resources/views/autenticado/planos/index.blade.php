@@ -15,6 +15,11 @@
     // A matriz existe porque o card antigo repetia 15 bullets por plano (90 linhas na tela) para
     // diferenciar os atributos; mostrar cada atributo uma vez e comparar na horizontal é o que o
     // comprador B2B faz de fato ao escolher tier.
+    // copy sedutora 2026-10 (task-8): a vitrine de cards vende só os 4 tiers pagos — o Gratuito
+    // continua existindo no sistema (seeder, cobrança, cadastro), só sai do cartão e da matriz
+    // comparativa recolhida. Quem está nele lê "Você está no Gratuito" na linha de status acima,
+    // não num card ao lado dos pagos.
+    $planos = collect($planos)->reject(fn ($plano) => $plano->codigo === 'free')->values();
     $colunas = \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtualCodigo);
     $grupos = \App\Support\Planos\MatrizPlanos::grupos();
     $inclusoEmTodos = \App\Support\Planos\MatrizPlanos::inclusoEmTodos();
@@ -25,7 +30,7 @@
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4">
 
-        {{-- Planos simples 2026-10 (estilo Linear/Notion): uma linha de status, 5 cards e a matriz
+        {{-- Planos simples 2026-10 (estilo Linear/Notion): uma linha de status, 4 cards pagos e a matriz
              completa recolhida embaixo. A regra de cobrança não mudou — só a tela. --}}
         <x-abas-pagina familia="financeiro" atual="planos" />
 
@@ -79,8 +84,8 @@
             </div>
         </div>
 
-        {{-- 5 cards. Linhas e preços saem de MatrizPlanos::colunas() — nunca número à mão. --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" data-planos-cards>
+        {{-- 4 cards pagos. Linhas e preços saem de MatrizPlanos::colunas() — nunca número à mão. --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-planos-cards>
             @foreach($colunas as $codigo => $col)
                 <div data-plano-card="{{ $codigo }}" @if($col['is_recomendado']) data-destaque @endif
                     class="relative flex flex-col rounded bg-white p-4"

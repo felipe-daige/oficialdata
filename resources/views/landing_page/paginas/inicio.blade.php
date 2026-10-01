@@ -751,7 +751,7 @@
                     <h3>Assinatura</h3>
                     {{-- Escada 2026-10 (spec §5): o card vende o plano pelo que ele entrega — OAB,
                          certidões, consultas e processos —, e o preço de entrada sai do banco. --}}
-                    <p>Monitoramento ilimitado pela sua OAB, com cota mensal de certidões de tribunais, consultas e processos de terceiros.</p>
+                    <p>Monitoramento de processos ilimitado pela sua OAB, com cota mensal de certidões de tribunais, consultas e processos de terceiros.</p>
                     <strong>
                         @if($planoDeEntradaMensal)
                             A partir de R$ {{ number_format($planoDeEntradaMensal, 0, ',', '.') }}/mês

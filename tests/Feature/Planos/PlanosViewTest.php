@@ -19,7 +19,7 @@ beforeEach(function () {
  * — "250 MB de armazenamento" virou a linha "Armazenamento de arquivos" com "250 MB" na célula.
  * O que se cobre continua o mesmo: os 6 tiers, os preços, e cada atributo que varia entre eles.
  */
-it('renderiza os 5 tiers ativos com preços e assentos aprovados', function () {
+it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', function () {
     $user = User::factory()->create();
     actingAs($user);
 
@@ -27,11 +27,13 @@ it('renderiza os 5 tiers ativos com preços e assentos aprovados', function () {
 
     // Escada 2026-10: `codigo` ficou estável e `nome` virou Gratuito/Essencial/Pro/Escritório/
     // Comercial — `enterprise` (nome "Corporativo") saiu da vitrine (trial, `is_active => false`)
-    // e não renderiza mais aqui.
-    foreach (['Gratuito', 'Essencial', 'Pro', 'Escritório', 'Comercial'] as $nome) {
+    // e não renderiza mais aqui. copy sedutora 2026-10 (task-8): o Gratuito também saiu do
+    // cartão/matriz — continua existindo no sistema, só não concorre ao lado dos pagos.
+    foreach (['Essencial', 'Pro', 'Escritório', 'Comercial'] as $nome) {
         expect($html)->toContain('>'.$nome.'</p>');
     }
-    expect($html)->not->toContain('>Corporativo</p>');
+    expect($html)->not->toContain('>Corporativo</p>')
+        ->and($html)->not->toContain('>Gratuito</p>');
 
     // Preço no cabeçalho da coluna: "R$&nbsp;" e o número dentro do span que o seletor de ciclo troca.
     expect($html)->toContain('R$&nbsp;');
@@ -55,7 +57,7 @@ it('renderiza os 5 tiers ativos com preços e assentos aprovados', function () {
     expect($html)->toContain('Acessos individuais inclusos');
 });
 
-it('marca o Gratuito como plano atual de quem não tem assinatura e oferece Assinar nos pagos com preapproval sincronizado', function () {
+it('quem está no Gratuito lê o status no topo e vê o CTA de assinar nos 4 cards pagos com preapproval sincronizado', function () {
     // Task 2b (2026-09-30): sem preapproval_plan sincronizado o botão nasce desabilitado (ver
     // teste abaixo) — este cenário cobre o pós-Task 5, com os 4 pagos já sincronizados.
     \App\Models\SubscriptionPlan::whereIn('codigo', ['essencial', 'profissional', 'escritorio', 'corporativo'])
@@ -66,9 +68,9 @@ it('marca o Gratuito como plano atual de quem não tem assinatura e oferece Assi
 
     $html = get('/app/planos')->assertOk()->getContent();
 
-    // planos simples 2026-10: o botão do plano vigente no card diz "Seu plano" (o selo "Plano
-    // atual" continua no cabeçalho da matriz recolhida).
-    expect($html)->toContain('Seu plano');       // Gratuito (codigo `free`) é o atual
+    // copy sedutora 2026-10 (task-8): o Gratuito não é mais card — quem está nele lê a linha de
+    // status no topo ("Você está no Gratuito"), não um "Seu plano" ao lado dos pagos.
+    expect($html)->toContain('Você está no Gratuito');
     expect($html)->toContain('data-assinar');    // botão real de assinar nos pagos (Fase 4)
     expect($html)->not->toContain('Assinar — em breve'); // placeholder antigo removido
 });
@@ -131,7 +133,9 @@ it('expõe uso pago sem teto e a proteção do gratuito', function () {
     // itens da nova vitrine (cálculos ilimitados nos pagos e o gancho "comece sem pagar").
     expect($html)->toContain('Clientes e participantes sem limite de cadastro');
     expect($html)->toContain('Comece sem pagar: o Gratuito cobra só o que você usar');
-    expect($html)->toContain('1 CNPJ monitorado, sem cartão');
+    // copy sedutora 2026-10 (task-8): "1 CNPJ monitorado, sem cartão" era o sub-rótulo da coluna
+    // Gratuito na matriz — some junto com a coluna, que não é mais exibida em /app/planos.
+    expect($html)->not->toContain('1 CNPJ monitorado, sem cartão');
 
     // O que varia é linha da matriz.
     expect($html)->toContain('Acesso adicional');
@@ -183,10 +187,12 @@ it('expõe o armazenamento incluído em cada tier', function () {
 
     expect($html)->toContain('Armazenamento de arquivos');
     // Escada 2026-10: `armazenamento_mb` da tabela de Valores — 1 TB saiu da vitrine com o
-    // `enterprise` (agora fora dela, plano do trial).
-    foreach (['250 MB', '5 GB', '15 GB', '50 GB', '200 GB'] as $quota) {
+    // `enterprise` (agora fora dela, plano do trial). copy sedutora 2026-10 (task-8): 250 MB era
+    // a cota do Gratuito, que não é mais coluna da matriz em /app/planos.
+    foreach (['5 GB', '15 GB', '50 GB', '200 GB'] as $quota) {
         expect($html)->toContain($quota);
     }
+    expect($html)->not->toContain('250 MB');
 });
 
 /**
@@ -223,17 +229,18 @@ it('mostra a mesma matriz na tela autenticada e na página pública', function (
     }
 });
 
-it('explicita tokens e integração por API nos tiers do Pro para cima', function () {
+it('explicita integração por API a partir do Pro no cabeçalho da seção', function () {
     $html = get('/precos')->assertOk()->getContent();
 
     // escada 2026-10 (commit c320449a redesenhou /precos por completo): a frase estática do
-    // cabeçalho da seção 01 ficou mais curta ("Integração por API a partir do Pro."), e o bullet
-    // positivo do card virou "Integração por API, com tokens e webhook" — mesma informação,
-    // copy nova. `api_tokens` segue fora do Essencial (só Pro/Escritório/Comercial).
+    // cabeçalho da seção 01 diz "Integração por API a partir do Pro." `api_tokens` segue fora do
+    // Essencial (só Pro/Escritório/Comercial) — a matriz comparativa cobre isso linha a linha.
+    // copy sedutora 2026-10 (task-8): o bullet "Integração por API, com tokens e webhook" SAIU dos
+    // cards — a lista de benefícios do cartão ficou só com a ordem fixa do brief (OAB, intimações,
+    // certidões, consultas, processos de terceiros, cálculos, usuários [+ reuniões/sob demanda no
+    // Comercial]); armazenamento e API continuam só na matriz comparativa completa.
     expect($html)->toContain('Integração por API a partir do Pro.')
-        // O comparativo cobre também Gratuito e Essencial com travessão; nos cards, o bullet
-        // positivo só aparece nos tiers cuja capability `api_tokens` está ligada — 3 dos 5.
-        ->and(substr_count($html, '<span>Integração por API, com tokens e webhook</span>'))->toBe(3);
+        ->and($html)->not->toContain('Integração por API, com tokens e webhook');
 });
 
 it('deriva os valores da matriz das capabilities do plano', function () {
@@ -319,31 +326,35 @@ it('autenticado no Gratuito: /app/planos mostra a nova matriz e nenhum plano cha
 });
 
 /**
- * Planos simples 2026-10: a tela vira 5 cards (rótulo de público estilo Notion + até 5 linhas lidas
- * de `MatrizPlanos::colunas()`) e a matriz completa fica recolhida atrás de "Comparar todos os
- * recursos" — continua no HTML inteira, porque é ela que os testes de matriz acima cobrem.
+ * Planos simples 2026-10: a tela vira 4 cards pagos (rótulo de público estilo Notion + até 5
+ * linhas lidas de `MatrizPlanos::colunas()`) e a matriz completa fica recolhida atrás de "Comparar
+ * todos os recursos" — continua no HTML inteira, porque é ela que os testes de matriz acima cobrem.
+ * copy sedutora 2026-10 (task-8): o Gratuito saiu do cartão (segue existindo no sistema; quem está
+ * nele lê a linha de status "Você está no Gratuito", não um card "Para experimentar").
  */
-it('planos simples: 5 cards com público, "Mais escolhido" no Pro e a matriz completa recolhida', function () {
+it('planos simples: 4 cards pagos com público, "Mais escolhido" no Pro e a matriz completa recolhida', function () {
     $html = actingAs(usuarioNoPlano('free'))->get('/app/planos')->assertOk()->getContent();
 
-    foreach (['Para experimentar', 'Para o advogado autônomo', 'Para o escritório pequeno',
+    foreach (['Para o advogado autônomo', 'Para o escritório pequeno',
         'Para escritórios em crescimento', 'Para operações grandes'] as $publico) {
         expect(substr_count($html, '>'.$publico.'<'))->toBe(1);
     }
+    expect($html)->not->toContain('>Para experimentar<');
 
     expect(substr_count($html, 'Mais escolhido'))->toBe(1)
         ->and($html)->toMatch('/data-plano-card="profissional"[^>]*data-destaque/s');
 
-    // Linhas do card derivadas das capabilities (nunca número à mão).
-    expect($html)->toContain('Monitoramento ilimitado · 3 OABs')
-        ->toContain('Monitoramento ilimitado · 1 OAB<')
+    // Linhas do card derivadas das capabilities (nunca número à mão). copy sedutora 2026-10
+    // (task-8): a frase canônica "Monitoramento de processos ilimitado pela sua OAB", sempre junto
+    // da OAB.
+    expect($html)->toContain('Monitoramento de processos ilimitado pela sua OAB · 3 OABs')
+        ->toContain('Monitoramento de processos ilimitado pela sua OAB · 1 OAB<')
         ->toContain('80 certidões de tribunais/mês')
         ->toContain('45 consultas/mês')
         ->toContain('18 processos de terceiros')
         ->toContain('3 usuários')
         ->toContain('Usuários ilimitados')
         ->toContain('Reuniões ilimitadas com o nosso time')
-        ->toContain('Pague só o que usar')
         ->toContain('R$ 3,30 por dia');
 
     expect($html)->toContain('Todos os planos incluem: cálculos judiciais ilimitados, clearance em lote, PDF executivo e dossiê de CNPJ.');

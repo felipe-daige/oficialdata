@@ -38,14 +38,14 @@
                 .$fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs').', '
                 .$fmtN($c['certidoes_inclusas_mes'] ?? 0).' certidões de tribunais e '
                 .$fmtN($c['consultas_inclusas_mes'] ?? 0).' consultas por mês, '
-                .$fmtN($c['processos_monitorados_inclusos'] ?? 0).' processos de terceiros monitorados e '
+                .$fmtN($c['processos_monitorados_inclusos'] ?? 0).' processos de terceiros e '
                 .($usuarios >= 9999 ? 'usuários ilimitados' : $fmtN($usuarios).' '.($usuarios === 1 ? 'usuário' : 'usuários'));
         })
         ->values();
     $respostaPlanos = 'O Gratuito não tem mensalidade: você paga só o que usar, com consulta a partir de R$ '
         .number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.').'.'
         .($planosPagos->isNotEmpty()
-            ? ' Os planos pagos monitoram sem limite os processos da sua OAB e incluem cálculos judiciais ilimitados. '.$planosPagos->implode('; ').'. A integração por API vem a partir do Pro. Comece grátis, sem cartão e sem fidelidade no mensal.'
+            ? ' Os planos pagos trazem monitoramento de processos ilimitado pela sua OAB e cálculos judiciais ilimitados. '.$planosPagos->implode('; ').'. A integração por API vem a partir do Pro. Comece grátis, sem cartão e sem fidelidade no mensal.'
             : '');
 
     $categorias = [
@@ -173,6 +173,14 @@
             'cat' => 'precos',
             'q' => 'Quanto custam os planos?',
             'a' => $respostaPlanos,
+            'link' => ['label' => 'Comparar os planos', 'url' => route('precos').'#planos'],
+        ],
+        [
+            // copy sedutora 2026-10 (task-8): responde o "ilimitado mesmo?" que o hero de /precos
+            // provoca — texto exato do brief, sem reescrita.
+            'cat' => 'precos',
+            'q' => 'O monitoramento de processos é ilimitado mesmo?',
+            'a' => 'Sim, para todos os processos das OABs que você cadastrar: acompanhamos as intimações de todos os tribunais todos os dias, sem limite de processos. Além disso, cada plano inclui uma quantidade de processos de terceiros, que você acompanha mesmo sem ser o advogado da causa.',
             'link' => ['label' => 'Comparar os planos', 'url' => route('precos').'#planos'],
         ],
         [
