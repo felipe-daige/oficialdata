@@ -118,6 +118,14 @@ abstract class EprocProcessosFonteBase extends EsajProcessosFonteBase implements
      */
     public function enderecoDaFicha(array $extras): ?string
     {
+        // Portal que declara `completar_fichas: false` não completa depois da busca (TJMS e TJSE,
+        // 2026-10-01): a ficha sai pela banda residencial paga, ~80 KB cada, e uma relação de 1.000
+        // custaria ~R$ 3 — mais que a consulta. Ficam as fichas abertas na própria busca; a trilha
+        // das demais chega quando o processo é monitorado (busca por número).
+        if (($this->portal()['completar_fichas'] ?? true) === false) {
+            return null;
+        }
+
         $endereco = trim((string) ($extras['ficha_url'] ?? ''));
 
         return $endereco !== '' ? $endereco : null;

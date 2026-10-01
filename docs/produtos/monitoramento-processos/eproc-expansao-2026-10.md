@@ -240,6 +240,15 @@ o portal num processo com mais de 10 eventos, prazo extraído, e roteamento prov
 `0…` do mesmo tribunal. Ligar = env + `config:cache` (www-data) em app/worker/scheduler + `queue:restart`
 **e conferir o PID** dos 3 workers (CLAUDE.md §queue:restart).
 
+### Completar fichas no TJMS e TJSE — desligado (2026-10-01)
+
+A busca abre 25 fichas; as demais seriam lidas depois por `CompletarFichasProcessuaisJob`. No TJMS e no
+TJSE cada ficha sai pela banda residencial paga (~80 KB): uma relação de 1.000 custaria ~78 MB, ~R$ 3 —
+mais que a consulta de R$ 1,00. Decisão do Felipe: portal declara `completar_fichas: false` e
+`EprocProcessosFonteBase::enderecoDaFicha()` devolve `null`, então a fila nem agenda. O `ficha_url`
+segue gravado; a trilha das demais chega quando o processo é monitorado (busca por número). TJAC
+completa normalmente (sai do nosso IP, de graça).
+
 ## Critérios de aceite
 
 - [x] Processo `5…` do TJMS/TJAC/TJSE monitorado lê o eproc; `0…` do mesmo tribunal segue no e-SAJ. (código + teste; prova real na Fase 3)

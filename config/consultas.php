@@ -1039,12 +1039,15 @@ return [
                         'custo_captcha' => (float) env('EPROC_TJMS_CUSTO_TURNSTILE', 0.01),
                         'teto_relacao' => 1000,
                         'via_proxy_residencial' => true,
+                        // Completar depois sairia ficha a ficha pela banda residencial paga.
+                        'completar_fichas' => false,
                     ],
                     'segundo-grau' => [
                         'habilitado' => (bool) env('EPROC_TJMS_2G_HABILITADO', false),
                         'url' => env('EPROC_TJMS_2G_URL', 'https://eproc2g-download.tjms.jus.br'),
                         'app' => 'eproc',
                         'via_proxy_residencial' => true,
+                        'completar_fichas' => false,
                     ],
                 ],
                 'tjse' => [
@@ -1058,6 +1061,7 @@ return [
                         'via_proxy_residencial' => true,
                         // Ficha pelo `hash` fora da sessão da busca devolve o formulário (medido).
                         'ficha_exige_sessao' => true,
+                        'completar_fichas' => false,
                     ],
                 ],
                 /*

@@ -256,3 +256,15 @@ it('a config de produção nasce desligada, nos hosts finais e com a saída medi
         // Sem acervo no eproc: o 2º grau do TJSE não existe aqui de propósito.
         ->and(data_get($p, 'tjse.segundo-grau'))->toBeNull();
 });
+
+it('TJMS e TJSE não completam fichas depois da busca: cada ficha sairia pela banda residencial paga', function () {
+    $extras = ['ficha_url' => 'externo_controlador.php?acao=processo_seleciona_publica&hash=abc'];
+
+    // Decisão de 2026-10-01: ~80 KB por ficha pelo residencial, ~R$ 3 numa relação de 1.000 — mais
+    // que o preço da consulta. Ficam as 25 fichas da busca; a trilha das demais chega no monitoramento.
+    expect((new TjmsEprocPrimeiroGrauFonte)->enderecoDaFicha($extras))->toBeNull()
+        ->and((new TjmsEprocSegundoGrauFonte)->enderecoDaFicha($extras))->toBeNull()
+        ->and((new TjseEprocPrimeiroGrauFonte)->enderecoDaFicha($extras))->toBeNull()
+        // O TJAC lê a ficha direto do nosso IP, de graça: completa normalmente.
+        ->and((new TjacEprocPrimeiroGrauFonte)->enderecoDaFicha($extras))->toBe($extras['ficha_url']);
+});
