@@ -6,6 +6,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaPendencia;
 use App\Services\Consultas\RetryConsultaService;
 use App\Services\Consultas\Saude\Contracts\PendenciaHandler;
+use App\Services\Consultas\Saude\EntregaPendencia;
 
 /**
  * Reprocessa uma consulta de CNPJ/CPF pendurada, redisparando o MESMO job da consulta original
@@ -45,7 +46,14 @@ class ConsultaCnpjPendenciaHandler implements PendenciaHandler
             (string) $pendencia->alvo_tipo,
             (int) $pendencia->alvo_id,
             [$pendencia->fonte],
-            precosVenda: null,
+            // O preço deste reteste é o que a pendência RETÉM, na chave VENDIDA (#2 residual,
+            // 2026-09-30). `null` fazia `montarJob` reprecificar o lote avulso pela tabela CHEIA:
+            // célula coberta pela cota (retém R$ 0) congelava o preço cheio na certidão de 2
+            // etapas e a falha da etapa 2 estornava dinheiro nunca cobrado. Lote de PLANO segue
+            // sem mapa — debita por fonte executada e estorna pelo custo interno.
+            precosVenda: $lote->ehAvulsoPorFontes()
+                ? [EntregaPendencia::chaveDoProduto((string) $pendencia->fonte) => round((float) $pendencia->valor_retido, 2)]
+                : null,
             // A sonda é a ÚNICA que atravessa o breaker aberto. Sem isto `fontesDe()` corta a
             // fonte `fora` antes do laço e o job "reprocessa" nada: a pendência só queima um
             // degrau da escada por ciclo até estornar, e o breaker nunca reabre porque reabrir

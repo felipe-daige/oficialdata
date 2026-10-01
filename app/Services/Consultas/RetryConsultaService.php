@@ -587,8 +587,9 @@ class RetryConsultaService
             // `$precosVenda` explícito = o que ESTA execução cobrou. A reconsulta manual passa o
             // mapa COM desconto: reter o preço cheio de uma fonte cobrada pela metade devolveria
             // ao cliente o dobro do que ele pagou quando a pendência esgotasse a escada.
-            // Sem ele (reteste automático da pendência) vale o preço de venda cheio do lote, que
-            // é o que aquele lote cobrou. Discriminante é `ehAvulsoPorFontes()`, não `plano`:
+            // O reteste automático da pendência passa o `valor_retido` dela (célula coberta pela
+            // cota = R$ 0 — `ConsultaCnpjPendenciaHandler`). Sem mapa nenhum vale o preço de venda
+            // cheio do lote. Discriminante é `ehAvulsoPorFontes()`, não `plano`:
             // lote de clearance tem plano E fontes nulos, e `precificar([])` devolve `[]` — um
             // array, não null —, o que zeraria `valorEstornavel` de todas as fontes.
             precosVenda: $precosVenda ?? ($lote->ehAvulsoPorFontes()
