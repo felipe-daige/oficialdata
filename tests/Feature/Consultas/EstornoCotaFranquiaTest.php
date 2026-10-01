@@ -165,3 +165,21 @@ describe('job pelo caminho direto', function () {
             ->and(Cache::get("consulta_estorno_fontes:{$loteId}:participante:{$participanteId}"))->toBe([]);
     });
 });
+
+test('🔴 pendência expirada de célula coberta devolve a cota, pela chave VENDIDA (#9)', function () {
+    [$lote, , $p] = loteComReservaEstornoCota(['certidao_stj', 'ceis']);
+
+    // O job pendurou pelo caminho direto; a pendência guarda a chave do produto, mas o estorno
+    // tem de achar a reserva mesmo se vier a chave da direta.
+    $pendencia = app(\App\Services\Consultas\Saude\PendenciaService::class)->pendurar(
+        userId: $lote->user_id, loteId: $lote->id, fonte: 'certidao_stj_direta',
+        alvoTipo: 'participante', alvoId: $p, alvoDocumento: null,
+        valorRetido: 0.0, codigo: 615, mensagem: null,
+    );
+    $pendencia->forceFill(['fonte' => 'certidao_stj_direta'])->save();
+
+    app(\App\Services\Consultas\Saude\PendenciaService::class)->estornar($pendencia->fresh(), 'prazo vencido');
+
+    expect(FranquiaConsumoRegistro::where('fonte_chave', 'certidao_stj')->value('estornado_em'))->not->toBeNull()
+        ->and(FranquiaConsumoRegistro::where('fonte_chave', 'ceis')->value('estornado_em'))->toBeNull();
+});
