@@ -74,6 +74,22 @@ return new class extends Migration
             });
         }
 
+        // Saldo congelado por assinatura (D17, 2026-09-15 — idempotente): cobre bancos onde
+        // account_subscriptions já existia. 🔴 Achado em 2026-10-01 (task-1 de `planos-no-ar`):
+        // esta coluna foi acrescentada ao bloco de CRIAÇÃO acima quando a migration já tinha
+        // rodado em produção (batch 1, 2026-01-14) e NUNCA ganhou o bloco idempotente — ela nunca
+        // existiu na produção real, então `AccountSubscription::saldoMensalDevido()` sempre caía
+        // no saldo do PLANO (nunca congelava nada) sem que nenhum teste pegasse (RefreshDatabase
+        // recria o schema do zero, passa pelo bloco de criação, sempre teve a coluna). Ver
+        // `feedback_editar_migration_aplicar_delta_prod` — mesmo padrão do `proration_pendente`
+        // logo abaixo, só que escrito 1 ciclo depois do bug.
+        if (Schema::hasTable('account_subscriptions')
+            && ! Schema::hasColumn('account_subscriptions', 'saldo_mensal_contratado')) {
+            Schema::table('account_subscriptions', function (Blueprint $table) {
+                $table->decimal('saldo_mensal_contratado', 12, 2)->nullable()->after('creditos_inclusos_saldo');
+            });
+        }
+
         // Coluna de proration (idempotente): cobre bancos onde account_subscriptions já existia.
         if (Schema::hasTable('account_subscriptions')
             && ! Schema::hasColumn('account_subscriptions', 'proration_pendente')) {
