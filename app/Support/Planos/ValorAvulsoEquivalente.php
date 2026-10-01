@@ -3,24 +3,27 @@
 namespace App\Support\Planos;
 
 use App\Models\SubscriptionPlan;
+use App\Support\Consultas\PrecoAvulsaInfosimplesResolver;
 
 /**
  * "Equivale a R$ X em consultas e certidões avulsas" — a linha de valor dos cards pagos da
  * escada 2026-10 (spec `docs/comercial/precos-planos/escada-2026-10.md` §5.2, gancho 2).
  *
- * A conta é a cota do plano ao preço avulso do Gratuito: consultas × R$ 1,00 + certidões ×
- * R$ 1,50. É verdadeira e fácil de conferir — e por isso mora num lugar só: a vitrine (/precos),
- * o início e o llms.txt leem daqui, nunca de um literal no blade.
+ * A conta é a cota do plano ao preço avulso do Gratuito: consultas × preço avulso + certidões ×
+ * preço avulso. Desde 79bf6f6f (2026-09-20) certidão de tribunal e consulta avulsa cobram o
+ * MESMO piso cheio — `PrecoAvulsaInfosimplesResolver::PADRAO`, o preço que `CatalogoFontesAvulsas`
+ * resolve para um comprador Gratuito (`$userId = null`). Nenhum literal aqui: muda lá, muda aqui.
+ * É por isso que a vitrine (/precos), o início e o llms.txt leem daqui, nunca de um literal no blade.
  *
  * Arredonda para BAIXO: a linha de valor nunca promete mais do que a conta dá.
  */
 final class ValorAvulsoEquivalente
 {
     /** Preço da consulta avulsa no Gratuito ("Consulta a partir de R$ 1,00"). */
-    public const PRECO_CONSULTA = 1.00;
+    public const PRECO_CONSULTA = PrecoAvulsaInfosimplesResolver::PADRAO;
 
-    /** Preço único das certidões de tribunal no avulso. */
-    public const PRECO_CERTIDAO = 1.50;
+    /** Preço único das certidões de tribunal no avulso — mesmo piso cheio da consulta. */
+    public const PRECO_CERTIDAO = PrecoAvulsaInfosimplesResolver::PADRAO;
 
     /**
      * @param  SubscriptionPlan|array<string, mixed>  $plano  plano ou as capabilities dele

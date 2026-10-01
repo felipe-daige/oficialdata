@@ -15,7 +15,7 @@ test('a página de preços vende a escada 2026-10', function () {
         ->assertSee('Comece grátis. Sem cartão, sem fidelidade no mensal.')
         ->assertSee('R$ 3,30 por dia')
         ->assertSee('Mais escolhido')
-        ->assertSee('Equivale a R$ 165')
+        ->assertSee('Equivale a R$ 125')
         ->assertSee('80 certidões de tribunais por mês')
         ->assertSee('Reuniões ilimitadas com o nosso time')
         ->assertSee('Em breve')
@@ -38,7 +38,7 @@ test('os cinco cards saem na ordem da escada, com os números do plano', functio
         ->and($posicoes->all())->toBe($posicoes->sort()->values()->all());
 
     // Linha de valor de cada card pago, e as cotas que o seeder gravou.
-    foreach (['85', '165', '420', '1.700'] as $valor) {
+    foreach (['65', '125', '320', '1.300'] as $valor) {
         expect($html)->toContain('Equivale a R$ '.$valor.' em consultas e certidões avulsas');
     }
     foreach (['40', '80', '200', '800'] as $n) {
@@ -81,13 +81,13 @@ test('o número do card muda quando a capability muda — não há literal no bl
     $this->get(route('precos'))
         ->assertSee('81 certidões de tribunais por mês')
         ->assertDontSee('80 certidões de tribunais por mês')
-        // 45 × 1,00 + 81 × 1,50 = 166,50 → arredonda para baixo, nunca promete a mais.
-        ->assertSee('Equivale a R$ 166');
+        // 45 × 1,00 + 81 × 1,00 = 126,00.
+        ->assertSee('Equivale a R$ 126');
 });
 
-test('o valor equivalente é consultas × R$ 1,00 + certidões × R$ 1,50', function () {
-    expect(ValorAvulsoEquivalente::de(['consultas_inclusas_mes' => 25, 'certidoes_inclusas_mes' => 40]))->toBe(85)
-        ->and(ValorAvulsoEquivalente::de(['consultas_inclusas_mes' => 500, 'certidoes_inclusas_mes' => 800]))->toBe(1700)
+test('o valor equivalente é consultas × R$ 1,00 + certidões × R$ 1,00', function () {
+    expect(ValorAvulsoEquivalente::de(['consultas_inclusas_mes' => 25, 'certidoes_inclusas_mes' => 40]))->toBe(65)
+        ->and(ValorAvulsoEquivalente::de(['consultas_inclusas_mes' => 500, 'certidoes_inclusas_mes' => 800]))->toBe(1300)
         ->and(ValorAvulsoEquivalente::de([]))->toBe(0);
 });
 
