@@ -677,3 +677,5 @@ tags: [backlog]
 - [ ] Fila do monitoramento: orçamento de GB do proxy residencial (TRT para antes do `402`) ([fila](produtos/monitoramento-processos/fila-varredura.md)).
 
 - [x] 2026-10-01 — eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologados e ativos em produção; TJTO exige gov.br, TJSE 2º fora; avulsa mantém cards separados — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md).
+- [ ] 2026-10-01 — Card ÚNICO por tribunal na consulta avulsa (todos os sistemas e graus, R$ 1,00), decidido — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md#decidido-depois-de-ligar--card-único-por-tribunal-2026-10-01-pendente).
+- [ ] 2026-10-01 — Próximos eproc: TJSP por CPF/CNPJ → TRF4 → TRF6 2º → TJTO (gov.br) → TJRS — [ranking](produtos/monitoramento-processos/mapa-sistemas-tribunais.md#próximos-do-eproc-ranking-de-2026-10-01).

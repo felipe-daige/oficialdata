@@ -249,6 +249,21 @@ mais que a consulta de R$ 1,00. Decisão do Felipe: portal declara `completar_fi
 segue gravado; a trilha das demais chega quando o processo é monitorado (busca por número). TJAC
 completa normalmente (sai do nosso IP, de graça).
 
+### Decidido depois de ligar — card ÚNICO por tribunal (2026-10-01, pendente)
+
+Decisão do Felipe: na consulta avulsa, **um card por tribunal** lê todos os sistemas (e-SAJ + eproc)
+e os dois graus, a **R$ 1,00** (pode subir para R$ 2,00 depois). Hoje a vitrine ainda tem um card por
+sistema e grau. Vale para todos os tribunais, não só os três desta spec. NÃO fazer card nacional
+(custo e tempo escalam com ~30 tribunais; se existir, é pacote à parte com preço próprio).
+
+Custo medido por consulta do card (nosso caixa): TJAC ~R$ 0,03 · TJMS ~R$ 0,14 · TJSE ~R$ 0,11 (captcha
++ ~3 MB de residencial a ~R$ 0,03–0,04/MB). Cuidados: gravar o GRAU certo de cada processo (senão o
+monitoramento lê o acervo errado); a página 2+ da relação é só do e-SAJ (o eproc entrega tudo na 1);
+monitoramento e vigilância NÃO devem herdar a mescla (já separam por sistema). Molde: a mescla do
+Colégio Recursal (`EsajProvider::comColegioRecursal`).
+
+Próximos tribunais eproc: [mapa de sistemas](mapa-sistemas-tribunais.md#próximos-do-eproc-ranking-de-2026-10-01).
+
 ## Critérios de aceite
 
 - [x] Processo `5…` do TJMS/TJAC/TJSE monitorado lê o eproc; `0…` do mesmo tribunal segue no e-SAJ. (código + teste; prova real na Fase 3)

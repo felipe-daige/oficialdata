@@ -98,10 +98,10 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 | destino | resposta em 2026-09-02 | o que falta |
 |---|---|---|
 | **TJAC** 1g e 2g | `eproc1g/2g.tjac.jus.br/eproc` | ativo (2026-10-01) |
-| **TJSC** 1g | `eprocwebcon.tjsc.jus.br/consulta1g` | construir |
+| ~~**TJSC** 1g e 2g~~ | `eprocwebcon.tjsc.jus.br/consulta{1,2}g` | ✅ **NO AR 2026-09-20**, Turnstile ([tjsc-eproc](../../provedores/tjsc-eproc/README.md)) |
 | ~~**TJMG** 1g~~ | `eproc-consulta-publica-1g.tjmg.jus.br/eproc` | ✅ **NO AR 2026-09-14, nos DOIS graus** (ver abaixo) |
 | ~~**TJRJ** 1g e 2g~~ | `eproc1g.tjrj.jus.br/eproc` · `eproc2g-cp.tjrj.jus.br/eproc` | ✅ **NO AR 2026-09-17, nos DOIS graus** — Turnstile; 1º grau direto (1 de 3 nós atende), 2º grau no host `-cp` e só pela saída residencial ([eproc direto](eproc-direto.md)) |
-| **TRF6** 1g e 2g | `eproc1g/2g.trf6.jus.br/eproc` | 🔴 já entregamos TRF6 por **PJe** |
+| **TRF6** 1g e 2g | `eproc1g/2g.trf6.jus.br/eproc` | 1º grau ✅ no ar (o PJe saiu em 2026-09-14); 2º grau com formulário idêntico e **sem smoke** — config declarada, fonte não nasce |
 | **STM** | `eproc1g.stm.jus.br/eproc_1g_prod` | construir |
 | **TJMMG** | `eproc.tjmmg.jus.br/eproc1g` | construir |
 | **TJMRS** 1g e 2g | `eproc1g/2g.tjmrs.jus.br/eproc` | construir |
@@ -112,6 +112,23 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 | **TJRS** | só a `acao=processo_consulta_publica` dá `403` de 9 b (`cloudflare`), inclusive de Chromium com UA real; as outras `acao` dão `302` p/ Keycloak | busca pública por parte fechada |
 | TRF2 (jfrj, jfes) | `200` com formulário, **sem busca por documento** | ver nota abaixo |
 | TRF4 (jfpr, jfrs, jfsc) | `200` em `/eprocV2`, **sem nenhum campo de busca** | remedir |
+
+### Próximos do eproc (ranking de 2026-10-01)
+
+Depois de TJAC/TJMS/TJSE ([spec](eproc-expansao-2026-10.md)), ordenado por processo novo que hoje
+ESCAPA da busca por CPF/CNPJ, não por facilidade:
+
+| # | destino | por quê | o que falta medir |
+|---|---|---|---|
+| 1 | **TJSP eproc por CPF/CNPJ** | o maior tribunal; 144 de 239 publicações do censo saem no eproc e a busca por documento hoje só lê o e-SAJ. A porta eproc (`consulta_unificada`) é só por NÚMERO e mostra 10 eventos | se a `consulta_unificada` (ou outra porta pública) busca por documento; Turnstile amarrado ao IP |
+| 2 | **TRF4** (jfpr/jfrs/jfsc) | Justiça Federal de 3 estados, toda em eproc | `/eprocV2` respondeu sem campo de busca — procurar o host de CONSULTA PÚBLICA (lição do `-cp` do TJRJ) |
+| 3 | **TRF6 2º grau** | barato: mesmo software do 1º, já no ar | um smoke por número e um por CNPJ |
+| 4 | **TJTO** | ~270 publicações/3 dias no eproc | busca pública atrás de gov.br — só com a sessão gov.br que já mantemos para TJSP/TJSC |
+| 5 | **TJRS** | ~155 publicações/3 dias | `403` do Cloudflare em datacenter e residencial; tentar navegador honesto (receita do `rpa`) |
+| 6 | STM, TJMMG, TJMRS | justiça militar, volume pequeno | formulário padrão `/eproc*`; baratos, baixo retorno |
+
+Fora: **TJAL** (consulta pública fechada por login), **TRF2** (sem busca por documento, nomes de campo
+randomizados), **TJSE 2º grau** (sem acervo no eproc).
 
 🔴 **Correção de 2026-09-02:** o TJSC esteve anotado aqui como "bot defense F5/Shape, muro real".
 Errado. O `bobcmn`/`TSPD` aparece na RAIZ do host; o caminho `/consulta1g/...` serve o formulário
