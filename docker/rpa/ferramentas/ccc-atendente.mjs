@@ -156,17 +156,25 @@ export const executar = async (argv) => {
       } else if (idade > 120000) {
         resultado = { status: 'erro', registros: [], mensagem: 'pedido expirado antes do atendimento' };
       } else {
-        try {
-          if (!browser || !browser.connected) {
-            browser = await comTeto(puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 60000 }), 30000, null);
+        // 2026-10-02 (lote 817): a exceção era engolida e TODO erro virava "Chrome do login
+        // indisponível" — com o Chrome de pé há 8 dias. Agora a causa vai ao log e há UMA nova
+        // tentativa com conexão e aba novas (aba fechada/navegada por outro processo é o caso comum).
+        for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
+          try {
+            if (!browser || !browser.connected) {
+              browser = await comTeto(puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 60000 }), 30000, null);
+              page = null;
+            }
+            if (!browser) throw new Error('sem chrome');
+            if (!page || page.isClosed()) page = await browser.newPage();
+            resultado = await comTeto(consultar(page, pedido), 90000, { status: 'erro', registros: [], mensagem: 'consulta travou' });
+            break;
+          } catch (e) {
+            console.log(`[ccc] ${new Date().toISOString()} tentativa ${tentativa} falhou: ${String(e && e.message || e).slice(0, 200)}`);
+            resultado = { status: 'erro', registros: [], mensagem: 'Falha passageira ao consultar o CCC' };
+            browser = null;
             page = null;
           }
-          if (!browser) throw new Error('sem chrome');
-          if (!page || page.isClosed()) page = await browser.newPage();
-          resultado = await comTeto(consultar(page, pedido), 90000, { status: 'erro', registros: [], mensagem: 'consulta travou' });
-        } catch {
-          resultado = { status: 'erro', registros: [], mensagem: 'Chrome do login indisponível' };
-          browser = null;
         }
         sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
         atendidos += 1;

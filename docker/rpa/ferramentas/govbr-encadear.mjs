@@ -97,6 +97,30 @@ const mte = () => ({
   importar: null,
 });
 
+// eproc de PROCESSOS do TJSP (≠ portal de certidões): `Entrar no Sistema` → gov.br. Medição de
+// 2026-10-02 — saber se o usuário logado tem busca por parte, que a consulta pública não tem
+// (docs/produtos/monitoramento-processos/mapa-sistemas-tribunais.md §Próximos do eproc). Logado, a
+// página traz o link de sair; a de entrada não.
+const eprocProcessosTjsp = () => ({
+  familia: 'eproc-processos',
+  rotulo: 'eproc TJSP · processos (1º grau)',
+  host: 'eproc1g.tjsp.jus.br',
+  entrada: 'https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=principal',
+  autenticado: (caminho, html) => /\/eproc\/controlador\.php/i.test(caminho) || /acao=sair|logout/i.test(html),
+  importar: null,
+});
+
+// SIGEF/INCRA — consulta de parcelas atrás de F5 TSPD + gov.br OIDC (`client_id=sigef.incra.gov.br`).
+// Fase 0 em docs/plataforma/rpa/sigef-parcelas.md: logado, testar se aceita CPF/CNPJ de terceiro.
+const sigef = () => ({
+  familia: 'sigef',
+  rotulo: 'SIGEF · consulta de parcelas (INCRA)',
+  host: 'sigef.incra.gov.br',
+  entrada: 'https://sigef.incra.gov.br/consultar/parcelas/',
+  autenticado: (caminho, html) => /^\/consultar\/parcelas/i.test(caminho) && SINAL_SESSAO.test(html),
+  importar: null,
+});
+
 // Tela logada do `certidao-online` da Sigfácil: o texto "Solicitar nova certidão" vem partido em
 // tags e a tela não traz "Sair" no corpo; o botão e o link de acompanhamento só existem logado.
 const SIGFACIL_LOGADO = /botao-certidao-simplificada|certidao-online\/lista-solicitacao/;
@@ -129,6 +153,8 @@ export const ALVOS = Object.freeze({
   jucap: portalServicos('jucap.ap'),
   ccc: ccc(),
   mte: mte(),
+  tjspeproc: eprocProcessosTjsp(),
+  sigef: sigef(),
 });
 
 const daFamilia = (familia) => Object.keys(ALVOS).filter((k) => ALVOS[k].familia === familia);

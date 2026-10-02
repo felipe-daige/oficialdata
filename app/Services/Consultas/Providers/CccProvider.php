@@ -14,6 +14,10 @@ use App\Services\Consultas\Dto\RespostaProvider;
  *
  * Sessão caída ou atendente parado é **fatal**, não retry: reenfileirar não traz o login humano de
  * volta, e o lote ficaria preso esperando o VNC. Doc: docs/plataforma/rpa/sintegra.md (2026-09-24).
+ *
+ * 🔴 `erro` (exceção passageira no atendente — aba fechada, navegação concorrente) é **retry**, não
+ * fatal: com a sessão VIVA, a próxima tentativa responde. Até 2026-10-02 caía em fatal e o lote 817
+ * saiu sem a CCC por um tropeço de segundos.
  */
 class CccProvider implements ConsultaProvider
 {
@@ -34,14 +38,15 @@ class CccProvider implements ConsultaProvider
         $status = match ($r['status']) {
             'sucesso' => 'sucesso',
             'nao_encontrado' => 'nao_encontrado',
+            'erro' => 'retry',
             default => 'fatal',
         };
 
         return new RespostaProvider(
             status: $status,
-            httpCode: $status === 'fatal' ? 503 : 200,
+            httpCode: $status === 'sucesso' || $status === 'nao_encontrado' ? 200 : 503,
             raw: ['status' => $r['status'], 'uf' => strtoupper($uf), 'registros' => $r['registros'], 'mensagem' => $r['mensagem']],
-            mensagem: $status === 'fatal'
+            mensagem: $status !== 'sucesso' && $status !== 'nao_encontrado'
                 ? ($r['status'] === 'sessao_expirada'
                     ? 'A sessão do CCC expirou; é preciso logar de novo no gov.br.'
                     : ($r['mensagem'] ?: 'O CCC não respondeu.'))

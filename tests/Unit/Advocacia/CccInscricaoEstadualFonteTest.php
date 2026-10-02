@@ -65,6 +65,18 @@ it('provider: sessão caída é fatal (retry não traz o login humano de volta) 
     expect($ok->status)->toBe('sucesso')->and($ok->raw['uf'])->toBe('SP');
 });
 
+it('provider: erro passageiro do atendente é retry, não fatal — a sessão segue viva (lote 817)', function () {
+    $r = (new CccProvider(cccServicoFixo(['status' => 'erro', 'registros' => [], 'mensagem' => 'Falha passageira ao consultar o CCC'])))
+        ->consultar('svrs/ccc', ['cnpj' => '61301776000136', 'uf' => 'MS']);
+
+    expect($r->status)->toBe('retry')->and($r->billable)->toBeFalse()->and($r->mensagem)->toContain('passageira');
+
+    // Atendente parado ou CCC fora do ar seguem fatais: retentar não traz nada de volta.
+    $fora = (new CccProvider(cccServicoFixo(['status' => 'indisponivel', 'registros' => [], 'mensagem' => 'fora'])))
+        ->consultar('svrs/ccc', ['cnpj' => '61301776000136', 'uf' => 'MS']);
+    expect($fora->status)->toBe('fatal');
+});
+
 it('está no registry, em janela de admin e com preço R$ 0', function () {
     expect(app(FonteRegistry::class)->get('ccc_ie'))->toBeInstanceOf(CccInscricaoEstadualFonte::class)
         ->and(JanelaFonte::emJanelaFechada('ccc_ie'))->toBeTrue()
