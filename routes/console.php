@@ -18,6 +18,10 @@ Schedule::command('alertas:recalcular')->dailyAt('06:00');
 // Medido em 2026-09-04: 200 mil consultas e 600 mil documentos em 2,4 s, memória constante.
 Schedule::command('investigacao:avisar-cruzamentos')->dailyAt('06:20');
 Schedule::command('trial:expirar-saldo')->dailyAt('01:00');
+// Índices de correção dos cálculos. Sem isto a série só andava quando alguém abria um cálculo
+// daquele índice, e o banco (fallback quando IPEADATA/BCB oscila) ficava meses atrás. 07h e 13h:
+// IBGE e FGV publicam de manhã, a segunda passada pega o dia de divulgação mesmo com a 1ª falhando.
+Schedule::command('indices:atualizar')->twiceDaily(7, 13)->withoutOverlapping(30);
 
 // Caixa nos provedores externos. DUAS vezes por dia, não de hora em hora: o alerta é preventivo
 // (o saldo ainda atende), a trava de reenvio é de 12 h, e checar mais vezes só produziria o mesmo

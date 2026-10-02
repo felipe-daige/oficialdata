@@ -81,6 +81,31 @@ class RepositorioIndices
     }
 
     /**
+     * Busca a série na fonte AGORA, ignorando cache quente e disjuntor, e grava no banco.
+     *
+     * A leitura normal só vai à fonte quando alguém abre um cálculo e o cache venceu — índice que
+     * ninguém usava ficava com o banco parado (IGP-M e IPCA-E presos em 08/2026 com setembro já
+     * publicado, 2026-10-02), e é esse banco que serve de fallback quando IPEADATA/BCB oscila.
+     * Chamado pelo `indices:atualizar` agendado. Falha LANÇA: devolver o banco aqui esconderia
+     * justamente a defasagem que o refresh existe para resolver.
+     */
+    public function atualizar(string $indice): Carbon
+    {
+        $pontos = $this->buscarNaFonte($indice);
+        if ($pontos === []) {
+            throw new IndiceIndisponivelException("Fonte de {$indice} devolveu série vazia.");
+        }
+
+        $this->persistir($indice, $pontos);
+        $mapa = collect($pontos)->pluck('valor', 'mes')->map(fn ($v) => (float) $v)->all();
+        Cache::put("indice_serie:{$indice}", $mapa, self::TTL_SEGUNDOS);
+        Cache::forget("indice_fonte_fora:{$indice}");
+        $this->memo[$indice] = $mapa;
+
+        return Carbon::parse(max(array_keys($mapa)));
+    }
+
+    /**
      * Cache quente (24h) → client (atualiza o banco) → banco (fallback de falha, 10min).
      *
      * @return array<string,float> mapa 'Y-m-01' => valor

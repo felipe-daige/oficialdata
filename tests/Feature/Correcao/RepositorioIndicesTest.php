@@ -281,3 +281,48 @@ it('banco vazio continua lançando, mesmo com a fonte marcada como fora', functi
             ->toThrow(IndiceIndisponivelException::class);
     }
 });
+
+it('atualizar ignora o cache quente e o disjuntor e traz o mês novo da fonte', function () {
+    $client = fakeClient([
+        ['mes' => '2026-08-01', 'valor' => 100.0],
+        ['mes' => '2026-09-01', 'valor' => 101.0],
+    ]);
+    $repo = new RepositorioIndices($client, fakeBcbClient());
+
+    // Série velha no cache (até agosto) e fonte marcada como fora: a leitura normal não sairia daí.
+    Cache::put('indice_serie:inpc', ['2026-08-01' => 100.0], 86400);
+    Cache::put('indice_fonte_fora:inpc', true, 600);
+
+    expect($repo->atualizar('inpc')->format('Y-m'))->toBe('2026-09')
+        ->and($client->chamadas)->toBe(1)
+        ->and(IndiceEconomicoCache::where('indice', 'inpc')->count())->toBe(2)
+        ->and(Cache::get('indice_serie:inpc'))->toHaveKey('2026-09-01');
+});
+
+it('atualizar com a fonte fora lança em vez de devolver o banco velho como se fosse novo', function () {
+    IndiceEconomicoCache::create(['indice' => 'tr', 'mes_referencia' => '2026-08-01', 'valor' => 1.0, 'coletado_em' => now()]);
+    $repo = new RepositorioIndices(fakeClient([]), fakeBcbClient());
+
+    expect(fn () => $repo->atualizar('tr'))->toThrow(RuntimeException::class);
+});
+
+it('indices:atualizar percorre o catálogo e não para no índice que falha', function () {
+    $this->app->instance(RepositorioIndices::class, new RepositorioIndices(
+        fakeClient([['mes' => '2026-09-01', 'valor' => 101.0]]),
+        fakeBcbClient(),
+        new class extends SidraClient
+        {
+            public function __construct() {}
+
+            public function buscarSerie(string $indice): array
+            {
+                throw new RuntimeException('offline');
+            }
+        },
+    ));
+
+    $this->artisan('indices:atualizar')
+        ->expectsOutputToContain('igpm: 09/2026')
+        ->expectsOutputToContain('tr: FALHOU')
+        ->assertExitCode(1);
+});

@@ -131,6 +131,13 @@ pra todo mundo — o guia avisa certo.
 `indices_economicos_cache` **não é per-tenant de propósito**: é cache de série pública (IPCA,
 SELIC…), igual para todo mundo. Escopo por usuário ali só multiplicaria chamada externa.
 
+**Refresh agendado (2026-10-02):** `indices:atualizar` roda às 07h e 13h e busca todas as séries
+do `CatalogoIndices` direto na fonte (`RepositorioIndices::atualizar()`, sem cache nem disjuntor).
+Antes a série só andava quando alguém abria um cálculo daquele índice: IGP-M e IPCA-E ficaram em
+08/2026 com setembro já publicado. Mês que a origem ainda não divulgou (IPCA/INPC sai do IBGE por
+volta do dia 10 do mês seguinte; IGP-DI/INCC da FGV idem) continua defasado — o cálculo usa o
+último disponível e marca `defasado`.
+
 ### Vínculo com "Processo" — vira `cliente_id`
 
 `CalculoAtualizacao.processo_id` apontava para `App\Models\Processo`, que não existe aqui. Decidido
