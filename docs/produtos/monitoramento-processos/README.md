@@ -1038,6 +1038,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-10-02 — TJSP eproc pelo nome da parte: índice diário da Lista de Distribuição pública (~11 mil processos/dia no 1º grau), fonte `tjsp_eproc_distribuicao` no ar e lida pela vigilância ([doc](eproc-distribuicao-tjsp.md)).
+
 - 2026-10-01 — TRF4 no ar pela Consulta Processual Unificada (`consulta.trf4.jus.br`): número nas três seções e no TRF, CPF/CNPJ no 1º e 2º grau; no PR e em SC a busca por documento só alcança processos antigos. TJSP: eproc sem busca pública por parte ([provedor](../../provedores/trf4-consulta/README.md)).
 
 - [x] 2026-10-01 — Fase 3: cinco fontes eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologadas por número/CNPJ e ativadas a pedido do usuário; 27 testes/147 asserções, prazos extraídos, catálogo e roteamento conferidos. Cards e-SAJ/eproc separados; TJSE 2º segue fora. Gates no .env, caches recarregados e PIDs dos três workers renovados.

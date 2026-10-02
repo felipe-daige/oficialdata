@@ -224,6 +224,10 @@ Schedule::command('rpa:sessao-manter')->hourly()->withoutOverlapping(90);
 // bloqueio do laço do `schedule:work` a cada 20 min, igual aos outros comandos HTTP-only da lista
 // acima (nenhum deles usa background). Lock de 5 min segue como segunda trava contra corrida dupla.
 Schedule::command('tjsp-eproc:sessao-manter')->cron('*/20 * * * *')->withoutOverlapping(5);
+// Índice da Lista de Distribuição do eproc do TJSP (2026-10-02): ontem e anteontem — o 2º dia pega
+// os lançamentos tardios (30/09 tinha 11.271 à noite e 11.273 na manhã seguinte). runInBackground:
+// a coleta leva ~2 min e não pode prender o laço do schedule:work. docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
+Schedule::command('eproc:distribuicao-coletar --dias=2')->dailyAt('06:30')->timezone('America/Sao_Paulo')->withoutOverlapping(60)->runInBackground();
 // Keep-alive das juntas (govbr-manter.mjs no rpa-1) relata a cada 5 min; restart do rpa-1 mata o
 // processo sem deixar ninguém relatar, então o SILÊNCIO é o sinal. Aviso 1× por episódio.
 Schedule::command('rpa:juntas-vigiar')->everyTenMinutes()->withoutOverlapping(5);

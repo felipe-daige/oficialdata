@@ -368,10 +368,45 @@ return new class extends Migration
             $table->unique(['oab_monitorada_id', 'djen_id']);
             $table->index(['oab_monitorada_id', 'data_disponibilizacao']);
         });
+
+        /*
+         * Índice da LISTA DE DISTRIBUIÇÃO pública do eproc (2026-10-02). No TJSP o eproc não tem busca
+         * pública por parte — só por número —, mas a lista do dia traz todo processo distribuído com
+         * as partes POR NOME (sem CPF/CNPJ). Coletada todo dia, ela é o que permite achar processo novo
+         * do eproc do TJSP para um cliente. Doc: docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
+         */
+        Schema::create('eproc_distribuicoes', function (Blueprint $table) {
+            $table->id();
+            $table->string('tribunal', 5);          // segmento CNJ (`8.26`)
+            $table->unsignedTinyInteger('grau');
+            $table->string('numero_cnj', 20);       // só dígitos
+            $table->string('classe')->nullable();
+            $table->string('assunto')->nullable();
+            $table->string('localidade')->nullable();
+            $table->string('orgao')->nullable();
+            $table->timestamp('distribuido_em')->nullable();
+            $table->date('dia_lista');               // o dia da lista que o trouxe
+            $table->timestamps();
+            $table->unique(['tribunal', 'grau', 'numero_cnj']);
+            $table->index(['tribunal', 'dia_lista']);
+        });
+
+        Schema::create('eproc_distribuicao_partes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('eproc_distribuicao_id')->constrained('eproc_distribuicoes')->onDelete('cascade');
+            $table->string('polo', 10);             // ativo · passivo
+            $table->string('papel', 80)->nullable(); // AUTOR, RÉU, EXEQUENTE…
+            $table->string('nome');
+            $table->string('nome_normalizado');     // `App\Support\NomeParte::normalizar()`
+            $table->index('nome_normalizado');
+            $table->index('eproc_distribuicao_id');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('eproc_distribuicao_partes');
+        Schema::dropIfExists('eproc_distribuicoes');
         Schema::dropIfExists('djen_comunicacoes');
         Schema::dropIfExists('oab_processos');
         Schema::dropIfExists('oabs_monitoradas');

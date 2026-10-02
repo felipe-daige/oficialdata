@@ -626,6 +626,9 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\Trf4ProcessosPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trf4ProcessosSegundoGrauFonte,
+            // TJSP eproc pelo índice da Lista de Distribuição (2026-10-02) — busca por NOME no banco,
+            // R$ 0. DEPOIS das e-SAJ do TJSP: sem número, o destino segue com elas.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte,
 
             /*
              * DataJud do CNJ — o HISTÓRICO por número, que fecha a janela de 15 movimentos da

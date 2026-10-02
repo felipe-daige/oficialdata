@@ -379,6 +379,7 @@ class ResultadoDetalhePresenter
         'trf6_eproc_processos',
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
+        'tjsp_eproc_distribuicao',
         // TJMG pelo eproc, os dois graus (2026-09-14) — mesma relação por parte das e-SAJ.
         'tjmg_eproc_primeiro_grau',
         'tjpr_scmpp_primeiro_grau',
@@ -730,6 +731,7 @@ class ResultadoDetalhePresenter
         'trf6_eproc_processos' => 'TRF6-EPR',
         'trf4_processos_primeiro_grau' => 'TRF4-1',
         'trf4_processos_segundo_grau' => 'TRF4-2',
+        'tjsp_eproc_distribuicao' => 'TJSP-EPR',
         'tjmg_eproc_primeiro_grau' => 'TJMG-1',
         'tjpr_scmpp_primeiro_grau' => 'TJPR-1',
         'tjpr_scmpp_segundo_grau' => 'TJPR-2',

@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\Consultas\Eproc\ColetorDistribuicaoEproc;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Coleta a Lista de Distribuição do eproc do TJSP (índice por nome de parte).
+ *
+ *   php artisan eproc:distribuicao-coletar                 # ontem, 1º e 2º grau
+ *   php artisan eproc:distribuicao-coletar --dia=2026-09-30 --grau=1
+ *   php artisan eproc:distribuicao-coletar --dias=7        # retroativo: os últimos 7 dias
+ *
+ * Doc: docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
+ */
+class EprocDistribuicaoColetarCommand extends Command
+{
+    protected $signature = 'eproc:distribuicao-coletar {--dia= : AAAA-MM-DD (padrão: ontem)} {--dias=1 : quantos dias para trás, terminando no --dia} {--grau=* : 1 e/ou 2 (padrão: ambos)}';
+
+    protected $description = 'Coleta a lista de distribuição pública do eproc do TJSP para o índice por nome de parte';
+
+    public function handle(ColetorDistribuicaoEproc $coletor): int
+    {
+        if (! (bool) config('consultas.providers.eproc_distribuicao.habilitado', false)) {
+            $this->warn('Coleta desligada (EPROC_DISTRIBUICAO_TJSP_HABILITADO).');
+
+            return self::SUCCESS;
+        }
+
+        $fim = $this->option('dia') ? Carbon::parse((string) $this->option('dia'), 'America/Sao_Paulo') : Carbon::yesterday('America/Sao_Paulo');
+        $dias = max(1, (int) $this->option('dias'));
+        $graus = array_values(array_intersect(array_map('intval', (array) $this->option('grau')) ?: [1, 2], [1, 2]));
+        $falhas = 0;
+
+        for ($i = $dias - 1; $i >= 0; $i--) {
+            $dia = $fim->copy()->subDays($i);
+
+            foreach ($graus as $grau) {
+                $r = $coletor->coletar($dia, $grau);
+                $this->line(sprintf('%s · %dº grau · %s · %d linhas · %d partes%s', $r['dia'], $grau, $r['status'], $r['linhas'], $r['partes'], $r['mensagem'] ? ' · '.$r['mensagem'] : ''));
+
+                if ($r['status'] !== 'sucesso') {
+                    $falhas++;
+                    Log::warning('Coleta da distribuição eproc TJSP falhou', $r);
+                }
+            }
+        }
+
+        return $falhas === 0 ? self::SUCCESS : self::FAILURE;
+    }
+}

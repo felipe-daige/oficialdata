@@ -163,6 +163,7 @@ class ProviderResolver
             // Provider próprio: o TJGO roda Projudi de fábrica, não o fork SCMPP do TJPR.
             'projudi_tjgo' => app(\App\Services\Consultas\Providers\ProjudiTjgoProvider::class),
             'trf4_consulta' => app(\App\Services\Consultas\Providers\Trf4ConsultaProvider::class),
+            'eproc_distribuicao' => app(\App\Services\Consultas\Providers\IndiceDistribuicaoProvider::class),
             // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
             // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um
             // navegador e parava em 30 processos; este é REST, e os hosts do legado devolvem `404`

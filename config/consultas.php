@@ -853,6 +853,17 @@ return [
          * portal busca por CPF/CNPJ, OAB e número, por origem (TRF, PR, RS, SC). Turnstile resolvido
          * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
          */
+        /*
+         * Índice da Lista de Distribuição pública do eproc do TJSP (2026-10-02) — o eproc do TJSP não
+         * busca por parte; a lista do dia traz todo processo distribuído com as partes por nome.
+         * Um Turnstile por grau por dia, pela saída residencial (~10 MB no 1º grau).
+         * docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
+         */
+        'eproc_distribuicao' => [
+            'habilitado' => (bool) env('EPROC_DISTRIBUICAO_TJSP_HABILITADO', false),
+            'timeout' => (int) env('EPROC_DISTRIBUICAO_TIMEOUT', 240),
+        ],
+
         'trf4_consulta' => [
             'habilitado' => (bool) env('TRF4_CONSULTA_HABILITADO', false),
             'url' => env('TRF4_CONSULTA_URL', 'https://consulta.trf4.jus.br/trf4'),
@@ -2724,6 +2735,7 @@ return [
         'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',
         'trf4_processos_primeiro_grau' => 'TRF4 — Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4 — Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
+        'tjsp_eproc_distribuicao' => 'TJSP — Processos novos no eproc, pelo nome da parte (São Paulo)',
         // Mesmo molde das e-SAJ: o cliente escolhe tribunal e grau, não sistema. Minas e Rio têm
         // uma porta só desde que as revendas saíram da prateleira, então "eproc" no rótulo não
         // distinguiria nada.

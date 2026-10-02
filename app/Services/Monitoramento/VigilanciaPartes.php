@@ -626,7 +626,9 @@ class VigilanciaPartes
         $fronteira = (int) Processo::where('user_id', $vigilancia->user_id)->max('id');
 
         $pagina = $vigilancia->paginaDaVez();
-        $raw = $this->consultar($fonte, $documento, $pagina);
+        $nome = $vigilancia->nomeDaParte();
+        $nome = $nome !== $documento && $nome !== '—' ? $nome : null;
+        $raw = $this->consultar($fonte, $documento, $pagina, $nome);
         $resultado['chamadas']++;
 
         if ($raw === null) {
@@ -655,7 +657,7 @@ class VigilanciaPartes
         // diferentes, e ler só o principal escondia metade do processo novo. Página 1 de cada: a
         // paginação da vigilância é a do acervo principal, e o eproc entrega a relação numa só.
         foreach ($this->router->outrosAcervosPorDocumento($fonte, $vigilancia->tribunal, (int) $vigilancia->grau) as $outra) {
-            $extra = $this->consultar($outra, $documento, 1);
+            $extra = $this->consultar($outra, $documento, 1, $nome);
             $resultado['chamadas']++;
 
             if ($extra === null) {
@@ -763,11 +765,14 @@ class VigilanciaPartes
     }
 
     /** @return array<string,mixed>|null */
-    private function consultar(FonteProcessual $fonte, string $documento, int $pagina): ?array
+    private function consultar(FonteProcessual $fonte, string $documento, int $pagina, ?string $nome = null): ?array
     {
         $entrada = array_filter([
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ',
             'documento' => $documento,
+            // O nome vai junto: o eproc identifica qual polo é o alvo por ele, e o índice da lista de
+            // distribuição do TJSP (`tjsp_eproc_distribuicao`) só sabe buscar POR NOME.
+            'nome' => $nome,
             'cpf' => strlen($documento) === 11 ? $documento : null,
             'cnpj' => strlen($documento) === 14 ? $documento : null,
             'pagina' => $pagina > 1 ? $pagina : null,

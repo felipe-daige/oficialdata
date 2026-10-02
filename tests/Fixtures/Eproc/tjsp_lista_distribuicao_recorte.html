@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon_P_SP.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_distribuicao_listar" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Lista de distribuição ::</title>
+<link rel="stylesheet" href="css/dist/bundle-bs4.4e03c2164e9d6fbfac1a.css"><link rel="stylesheet" href="css/dist/bundle-bs4-contrast.d48ad96935e61a07dafb.css"><link rel="stylesheet" href="css/dist/bundle-global.d8623d223e389968cb16.css"><link rel="stylesheet" href="css/dist/bundle-infra.74dcfa6d713134e5ef04.css"><link rel="stylesheet" href="css/dist/bundle-infra-contrast.079c8a1d7910fa75d7f4.css"><link href="infra_js/multiple-select/multiple-select.css?9.22.27-20261001-3.0.8" rel="stylesheet" type="text/css" media="all" />
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = false;</script>				<script charset="utf-8" src="js/dist/runtime.29e3254c61c00a76ae7c.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.3039ad4cb600f3010d90.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.ea72d3965a96975854a9.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.4ce3e37330ae2c42e136.js"></script><script charset="utf-8" src="js/dist/3354.202830f13311b592fae9.js"></script><script charset="utf-8" src="js/dist/main.897e85612e21bf910fc9.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.22.27-20261001-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.22.27-20261001-3.0.8"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.22.27-20261001-3.0.8"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.22.27-20261001-3.0.8"></script><script>
+        function validarProcesso(intParametroQuantidadeDias, gerarPlanilha = false){
+            if (document.getElementById('txtNumProcesso').value) {
+                if (!infraVerificarProcessoTrf4(document.getElementById('txtNumProcesso').value)) {
+                    alert('Número de processo não é válido');
+                    document.getElementById('txtNumProcesso').value = '';
+                    return false;
+                }
+
+                if (document.getElementById('txtDtaInicial').value) {
+                    if (!infraValidarData(document.getElementById('txtDtaInicial'))) {
+                        return false;
+                    }
+                }
+
+                if (document.getElementById('txtDtaFinal').value) {
+                    if (!infraValidarData(document.getElementById('txtDtaFinal'))) {
+                        return false;
+                    }
+                }
+
+                if (gerarPlanilha && (infraCompararDatas((document.getElementById('txtDtaInicial').value), (document.getElementById('txtDtaFinal').value)) > intParametroQuantidadeDias)) {
+                    alert("Intervalo de dias não pode ultrapassar "+intParametroQuantidadeDias+" dia(s).");
+                    return false;
+                }
+            }else{
+                return false;
+            }
+            return true;
+        }
+
+        function validarPeriodo(intParametroQuantidadeDias, gerarPlanilha = false) {
+            let dtaAtual = '02/10/2026';
+
+            if (!document.getElementById('txtDtaInicial').value) {
+                alert('Preencha a data de início da distribuição');
+                document.getElementById('txtDtaInicial').focus();
+                return false;
+            }
+
+            if (!document.getElementById('txtDtaFinal').value) {
+                alert('Preencha a data de fim da distribuição');
+                document.getElementById('txtDtaFinal').focus();
+                return false;
+            }
+
+            if (!infraValidarData(document.getElementById('txtDtaInicial'))) {
+                return false;
+            }
+
+            if (!infraValidarData(document.getElementById('txtDtaFinal'))) {
+                return false;
+            }
+
+            if(infraCompararDatas((document.getElementById('txtDtaInicial').value), (document.getElementById('txtDtaFinal').value)) < 0){
+                alert("A data inicial deve ser menor ou igual à data final.");
+                return false;
+            }
+
+            if(infraCompararDatas((document.getElementById('txtDtaInicial').value), dtaAtual) < 0 ){
+                alert("A data inicial deve ser menor ou igual à data atual.");
+                return false;
+            }
+
+            if(infraCompararDatas((document.getElementById('txtDtaFinal').value), dtaAtual) < 0 ){
+                alert("A data final deve ser menor ou igual à data atual.");
+                return false;
+            }
+
+            if (gerarPlanilha && (infraCompararDatas((document.getElementById('txtDtaInicial').value), (document.getElementById('txtDtaFinal').value)) > intParametroQuantidadeDias)) {
+                alert("Intervalo de dias não pode ultrapassar "+intParametroQuantidadeDias+" dia(s).");
+                return false;
+            }
+
+            return true;
+        }
+
+        function consultarProcessos(gerarPlanilha = false) {
+            const intParametroQuantidadeDias = 1;
+            const numProcesso = document.getElementById('txtNumProcesso').value.trim();
+            const dtaInicial = document.getElementById('txtDtaInicial').value.trim();
+            const dtaFinal = document.getElementById('txtDtaFinal').value.trim();
+
+            if (!numProcesso && !dtaInicial && !dtaFinal) {
+                alert("Preencha o número do processo e/ou o período de distribuição.");
+                return;
+            }
+
+            if ((dtaInicial && !dtaFinal) || (!dtaInicial && dtaFinal)) {
+                alert("Preencha ambas as datas para consulta por período.");
+                return;
+            }
+
+            if (dtaInicial && dtaFinal) {
+                if (!validarPeriodo(intParametroQuantidadeDias, gerarPlanilha)) {
+                    return;
+                }
+            }
+
+            if (numProcesso) {
+                if (!validarProcesso(intParametroQuantidadeDias, gerarPlanilha)) {
+                    return;
+                }
+            }
+
+            if(document.getElementById('txtNumProcesso').value == '') {
+                if (validarPeriodo(gerarPlanilha)) {
+                    document.getElementById('acao').value = 'processo_distribuicao_consultar';
+                    document.getElementById('hdnSubAcao').value = 'listar';
+                    document.getElementById('frmProcessoLista').submit();
+                }
+            }else{
+                if (validarProcesso(gerarPlanilha)) {
+                    document.getElementById('acao').value = 'processo_distribuicao_consultar';
+                    document.getElementById('hdnSubAcao').value = 'listar';
+                    document.getElementById('frmProcessoLista').submit();
+                }
+            }
+        }
+
+
+        function inicializar() {
+            infraEfeitoImagens();
+            infraEfeitoTabelas(true); //true indica que se tabela tiver checkboxes elas serão selecionáveis clicando na linha
+
+                    }
+
+        function downloadPlanilha(nomeArquivo, linkAjax, $botao = null) {
+            infraExibirAviso(false);
+            $.ajax({
+                type: 'GET',
+                url: linkAjax,
+                xhrFields: {
+                    responseType: 'blob'
+                },
+                success: (resultado) => {
+                    if (resultado?.erro) {
+                        alert(resultado?.mensagem);
+                    }
+                    const a = document.createElement('a');
+                    const url = window.URL.createObjectURL(resultado);
+                    a.href = url;
+                    a.download = nomeArquivo;
+                    document.body.append(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                },
+                error: () => alert('Não foi possível realizar o download do arquivo'),
+                complete: () => {
+                    infraOcultarAviso();
+                    if ($botao) $botao.disabled = true;
+                }
+            });
+        }
+
+        function controlaInputsData(objeto) {
+            const seletorDtaInicial = document.getElementById("txtDtaInicial");
+            const seletorDtaFinal = document.getElementById("txtDtaFinal");
+            const seletorImgInicial = document.getElementById("imgCalDataInicial");
+            const seletorImgFinal = document.getElementById("imgCalDataFinal");
+
+            if (objeto.value.trim().length > 0) {
+                seletorDtaInicial.value = '';
+                seletorDtaFinal.value = '';
+                seletorDtaInicial.readOnly  = true;
+                seletorDtaFinal.readOnly  = true;
+
+                seletorImgInicial.title = "Desabilitado - Número de Processo informado";
+                seletorImgFinal.title = "Desabilitado - Número de Processo informado";
+            } else {
+                let dtaAtual = '02/10/2026';
+
+                seletorDtaInicial.value = ('30/09/2026') ? '30/09/2026' : dtaAtual;
+                seletorDtaFinal.value = ('30/09/2026') ? '30/09/2026' : dtaAtual;
+                seletorDtaInicial.readOnly  = false;
+                seletorDtaFinal.readOnly  = false;
+
+                seletorImgInicial.title = "Selecionar Data Inicial";
+                seletorImgFinal.title = "Selecionar Data Final";
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('txtNumProcesso');
+            input.addEventListener('change', function () {
+                controlaInputsData(input);
+            });
+            input.dispatchEvent(new Event('change'));
+        });
+
+        function gerarPlanilha() {
+            const bolCaptchaCorreto = true;
+            if (!validarPeriodo(true) || !bolCaptchaCorreto) {
+                return;
+            }
+
+            infraExibirAviso(false);
+            $('#painel-download').html('');
+            
+            $.ajax({
+                type: 'POST',
+                url: 'externo_controlador_ajax.php?acao_ajax=processo_distribuicao_preparar_download',
+                data: {
+                    txtDtaInicial: $('#txtDtaInicial').val(),
+                    txtDtaFinal: $('#txtDtaFinal').val(),
+                    txtNumProcesso: $('#txtNumProcesso').val()
+                },
+                success: (resultado) => {
+                    if (resultado['arrNomesArquivosExcel'].length > 1) {
+                        $('#painel-download').html(resultado['htmlPainelDownloadPartes']);
+                    } else {
+                        // Converter base64 para Blob
+                        const byteCharacters = atob(resultado.arquivo);
+                        const byteNumbers = new Array(byteCharacters.length);
+                        for (let i = 0; i < byteCharacters.length; i++) {
+                            byteNumbers[i] = byteCharacters.charCodeAt(i);
+                        }
+                        const byteArray = new Uint8Array(byteNumbers);
+                        const blob = new Blob([byteArray], { type: 'application/vnd.ms-excel' });
+
+                        // Download
+                        const a = document.createElement('a');
+                        const url = window.URL.createObjectURL(blob);
+                        a.href = url;
+                        a.download = resultado['arrNomesArquivosExcel'][0];
+                        document.body.append(a);
+                        a.click();
+                        a.remove();
+                        window.URL.revokeObjectURL(url);
+                    }
+                },
+                error: () => {
+                    alert('Não foi possível realizar o download do arquivo');
+                },
+                complete: () => {
+                    infraOcultarAviso();
+                }
+            });
+        }
+
+
+        window.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('txtNumProcesso');
+            if (input) {
+                controlaInputsData(input);
+            }
+        });
+</script>
+</head>
+<body onload="infraProcessarResize(); infraProcessarMouseDown(); inicializar();" class="bootstrap-styles instancia-1g" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_distribuicao_listar"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_distribuicao_listar" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='http://www.tjsp.jus.br' title='http://www.tjsp.jus.br'>
+						<span class='pr-3 d-none text-white d-sm-block'>Cível - Tribunal de Justiça do Estado de São Paulo</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>SP</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-37"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=pauta_audiencias"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-2"
+           aria-label="Audiências"
+         >
+            <span class="menu-item-text">Audiências</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.tjsp.jus.br/auxiliaresdajustica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-32"
+           aria-label="Auxiliares da Justiça"
+         >
+            <span class="menu-item-text">Auxiliares da Justiça</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-40"
+           aria-label="CEJUSC Virtual"
+         >
+            <span class="menu-item-text">CEJUSC Virtual</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-40">
+                
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=FormularioAtermacao/CadastrarAtermacao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-42"
+           aria-label="Formulário Atermação"
+         >
+            <span class="menu-item-text">Formulário Atermação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-3"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-3">
+                
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-4"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=selecionar_tipo_jus_postulandi_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Cadastrar Jus Postulandi"
+         >
+            <span class="menu-item-text">Cadastrar Jus Postulandi</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.cnj.jus.br/tecnologia-da-informacao-e-comunicacao/justica-4-0/domicilio-judicial-eletronico"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-17"
+           aria-label="Domicílio Judicial Eletrônico"
+         target="_blank"  >
+            <span class="menu-item-text">Domicílio Judicial Eletrônico</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-6"
+           aria-label="Consulta Pública"
+         >
+            <span class="menu-item-text">Consulta Pública</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-6">
+                
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-26"
+           aria-label="Consulta Autenticidade de Certidão Narratória"
+         >
+            <span class="menu-item-text">Consulta Autenticidade de Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=certidaoexecucao/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-10"
+           aria-label="Consulta Certidão para Execuções"
+         >
+            <span class="menu-item-text">Consulta Certidão para Execuções</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-9"
+           aria-label="Consulta Documento pela Chave"
+         >
+            <span class="menu-item-text">Consulta Documento pela Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-8"
+           aria-label="Consulta de autenticidade de documento"
+         >
+            <span class="menu-item-text">Consulta de autenticidade de documento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=processo_distribuicao_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-31"
+           aria-label="Lista de Distribuição"
+         >
+            <span class="menu-item-text">Lista de Distribuição</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=relatorios/processosOrdemCronologicaJulgamento"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-18"
+           aria-label="Ordem Cronológica de Julgamento"
+         >
+            <span class="menu-item-text">Ordem Cronológica de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=tjsp@consulta_unificada_publica/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-39"
+           aria-label="Consulta Unificada"
+         >
+            <span class="menu-item-text">Consulta Unificada</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g-crim.tjsp.jus.br/eproc"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-44"
+           aria-label="Criminal Comum e Juizado Especial"
+         >
+            <span class="menu-item-text">Criminal Comum e Juizado Especial</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href=""
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-24"
+           aria-label="Custas processuais"
+         >
+            <span class="menu-item-text">Custas processuais</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g-ef.tjsp.jus.br/eproc"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-43"
+           aria-label="Execução Fiscal e Fazenda Pública"
+         >
+            <span class="menu-item-text">Execução Fiscal e Fazenda Pública</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-11"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-38"
+           aria-label="Jurisprudência"
+         >
+            <span class="menu-item-text">Jurisprudência</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=legislacao"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-12"
+           aria-label="Legislação"
+         >
+            <span class="menu-item-text">Legislação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-45"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=consultaPublica/sessoesDeJulgamento"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-28"
+           aria-label="Sessões de Julgamento"
+         >
+            <span class="menu-item-text">Sessões de Julgamento</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-13"
+           aria-label="Tutoriais"
+         >
+            <span class="menu-item-text">Tutoriais</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-13">
+                
+    <li class=''>
+
+        <a href="https://www.tjsp.jus.br/eproc/ManuaisTutoriais"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-14"
+           aria-label="Tutoriais eproc usuários externos"
+         >
+            <span class="menu-item-text">Tutoriais eproc usuários externos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://www.tjsp.jus.br/moodle/eproc/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-15"
+           aria-label="Tutoriais eproc usuários internos"
+         >
+            <span class="menu-item-text">Tutoriais eproc usuários internos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Lista de distribuição</h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form id="frmProcessoLista" method="post" action="externo_controlador.php?acao=processo_distribuicao_listar">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button type="button" accesskey="Q" id="btnPesquisar" onclick="consultarProcessos()" class="infraButton eproc-button-primary">Pes<span class="infraTeclaAtalho">q</span>uisar</button><button type="button" accesskey="N" id="btnNovaPesquisa" onclick="location.href='externo_controlador.php?acao=processo_distribuicao_listar'" class="infraButton"><span class="infraTeclaAtalho">N</span>ova Pesquisa</button><button type="button" accesskey="V" id="btnVoltar" onclick="location.href='externo_controlador.php?acao=principal&acao_origem=processo_distribuicao_listar'" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDadosDinamica" class="infraAreaDadosDinamica" >
+                <div id="painel-download"></div>
+
+        <fieldset class="eproc-fieldset mb-4">
+            <div class="form-row">
+                <label class="infraLabelObrigatorio col-12 mb-1">
+                   Distribuição do dia ou período:
+                </label>
+            </div>
+            <div class="form-row">
+                <div class="col-12 col-sm-auto mr-sm-3">
+                    <label id="lblPeriodo" for="txtDtaInicial" accesskey="o" class="infraLabelObrigatorio">De</label>
+                    <input type="text" id="txtDtaInicial" name="txtDtaInicial" class="infraText infraTxtDate"
+                           onkeydown="return infraMascaraData(this,event,10);"
+                           value="30/09/2026"/>
+                    <img id="imgCalDataInicial" title="Selecionar Data Inicial" alt="Selecionar Data Inicial"
+                         src="infra_css/imagens/calendario.gif"
+                         class="infraImgNormal"
+                         onclick="if (!document.getElementById('txtDtaInicial').readOnly) infraCalendario('txtDtaInicial', this);"/>
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <label id="lblAte" class="infraLabelObrigatorio">à</label>
+                    <input type="text" id="txtDtaFinal" name="txtDtaFinal" class="infraText infraTxtDate"
+                           onkeydown="return infraMascaraData(this,event,10);"
+                           value="30/09/2026"/>
+                    <img id="imgCalDataFinal" title="Selecionar Data Final" alt="Selecionar Data Final"
+                         src="infra_css/imagens/calendario.gif"
+                         class="infraImgNormal"
+                         onclick="if (!document.getElementById('txtDtaFinal').readOnly) infraCalendario('txtDtaFinal', this);"/>
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <div class="form-group ml-4 w-100"><span class="uic-input-wrapper"><input class="form-control form-control-sm" id="txtNumProcesso" name="txtNumProcesso" onkeypress="return infraMascaraNumero(this,event);" placeholder="Número do Processo" type="text" />
+</span>
+</div>
+                </div>
+            </div>
+            <input type="hidden" id="acao" name="acao" value="processo_distribuicao_listar"/>
+            <input type="hidden" id="hdnSubAcao" name="hdnSubAcao" value=""/>
+        </fieldset>
+
+        
+        </div>
+<div id="divInfraAreaTabela" class="infraAreaTabela" >
+<table class="infraTable" summary="Lista de Distribuição">
+<caption class="infraCaption">Lista de Processos (11.271 registros):</caption><tr><th class="infraTh" width="1%"><a href="javascript:void(0);" id="lnkInfraCheck" onclick="infraSelecaoMultipla('Infra');" tabindex="0"><img src="infra_css/imagens/check.gif" id="imgInfraCheck" title="Selecionar Tudo" alt="Selecionar Tudo" class="infraImg"/></a></th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Número Processo</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('NumProcesso','ASC','Infra',null);" tabindex="0" title="Ordenar Número Processo Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('NumProcesso','DESC','Infra',null);" tabindex="0" title="Ordenar Número Processo Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Classe</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesClasseClasseJudicial','ASC','Infra',null);" tabindex="0" title="Ordenar Classe Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesClasseClasseJudicial','DESC','Infra',null);" tabindex="0" title="Ordenar Classe Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Assunto</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesAssuntoAssuntoJudicial','ASC','Infra',null);" tabindex="0" title="Ordenar Assunto Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesAssuntoAssuntoJudicial','DESC','Infra',null);" tabindex="0" title="Ordenar Assunto Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Partes</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesTipoParteTipoParte','ASC','Infra',null);" tabindex="0" title="Ordenar Partes Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesTipoParteTipoParte','DESC','Infra',null);" tabindex="0" title="Ordenar Partes Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Localidade</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesLocalidadeLocalidadedeJudicial','ASC','Infra',null);" tabindex="0" title="Ordenar Localidade Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesLocalidadeLocalidadedeJudicial','DESC','Infra',null);" tabindex="0" title="Ordenar Localidade Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Órgão atual</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesOrgaoSecretaria','ASC','Infra',null);" tabindex="0" title="Ordenar Órgão atual Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('DesOrgaoSecretaria','DESC','Infra',null);" tabindex="0" title="Ordenar Órgão atual Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+<th class="infraTh">                <div class="d-flex  align-items-center">
+                    <div class="mr-auto">Autuação</div>
+                    <div class="flex-column align-self-end">
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('Autuacao','ASC','Infra',null);" tabindex="0" title="Ordenar Autuação Ascendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_up</i>
+            </a>
+                                    <a class="setas-ordenacao-bs4" onclick="infraAcaoOrdenar('Autuacao','DESC','Infra',null);" tabindex="0" title="Ordenar Autuação Descendente" href="#">
+                <i class="material-icons text-muted">arrow_drop_down</i>
+            </a>
+                    </div>
+                </div>                </th>
+</tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem0" name="chkInfraItem0" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem0"></label>
+    </div></td><td>4084130-38.2026.8.26.0002</td><td>PROCEDIMENTO DO JUIZADO ESPECIAL CÍVEL</td><td>Atraso na Entrega do Imóvel</td><td align="center"><br><b>Autor</b><br />EDER ALENCAR SILVA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BROOKLIN IN RESIDENCIAL EMPREENDIMENTO IMOBILIARIO SPE LTDA. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional II - Santo Amaro</td><td>Ofício Único da 1ª e 2ª Vara do JEC - Regional II - Santo Amaro</td><td>30/09/2026 02:13:07</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem1" name="chkInfraItem1" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem1"></label>
+    </div></td><td>4005760-23.2026.8.26.0268</td><td>Petição Cível</td><td>Adjudicação Compulsória (Direito Civil)</td><td align="center"><br><b>Autor</b><br />LUCIANO VIEIRA RODRIGUES - <b>REQUERENTE</b><br />X<BR /><b>Réu</b><br />IRENE VILHEGAS MAIURI - <b>REQUERIDO</b><br /><br /></td><td align="center">Itapecerica da Serra</td><td>3ª Vara da Comarca de Itapecerica da Serra</td><td>30/09/2026 08:05:36</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem2" name="chkInfraItem2" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem2"></label>
+    </div></td><td>4019534-27.2026.8.26.0008</td><td>Cumprimento Provisório de Decisão</td><td>Tratamento Médico-Hospitalar</td><td align="center"><br><b>Autor</b><br />JESSICA LIMA DE JESUS - <b>EXEQUENTE</b><br />X<BR /><b>Réu</b><br />AMPLA PLANOS DE SAUDE LTDA - <b>EXECUTADO</b><br />QUALICORP ADMINISTRADORA DE BENEFICIOS S.A. - <b>EXECUTADO</b><br /><br /></td><td align="center">São Paulo - Regional VIII - Tatuapé</td><td>UPJ da 1ª a 5ª Varas da Cíveis - Regional VIII - Tatuapé</td><td>30/09/2026 05:39:57</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem3" name="chkInfraItem3" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem3"></label>
+    </div></td><td>4009426-37.2026.8.26.9061</td><td>RECURSO DE MEDIDA CAUTELAR</td><td>Indenização por Dano Material</td><td align="center"><br><b>Autor</b><br />DISAL ADMINISTRADORA DE CONSORCIOS LTDA - <b>RECORRENTE</b><br />X<BR /><b>Réu</b><br />MAURICIO BACCILLI - <b>RECORRIDO</b><br /><br /></td><td align="center">Colégio Recursal dos Juizados Especiais</td><td>4ª Turma Recursal Cível</td><td>30/09/2026 10:36:04</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem4" name="chkInfraItem4" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem4"></label>
+    </div></td><td>4084465-57.2026.8.26.0002</td><td>Procedimento Comum Cível</td><td>Financiamento de Produto (Direito Civil)</td><td align="center"><br><b>Autor</b><br />SHELIDA CAROLINA SILVA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />GREEN VILLE COMERCIO DE VEICULOS S A - <b>RÉU</b><br />BANCO GM S.A - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional II - Santo Amaro</td><td>UPJ da 9ª a 14ª Varas Cíveis - Regional II - Santo Amaro</td><td>30/09/2026 15:54:27</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem5" name="chkInfraItem5" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem5"></label>
+    </div></td><td>4084129-53.2026.8.26.0002</td><td>Procedimento Comum Cível</td><td>Indenização por dano moral</td><td align="center"><br><b>Autor</b><br />CLAUDINEI BISPO DOS SANTOS - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />AMIL ASSISTENCIA MEDICA INTERNACIONAL S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional II - Santo Amaro</td><td>UPJ da 5ª a 8ª e 15ª Varas Cíveis - Regional II - Santo Amaro</td><td>30/09/2026 01:30:17</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem6" name="chkInfraItem6" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem6"></label>
+    </div></td><td>4015047-20.2026.8.26.0006</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />JOICE MOURA DA SILVA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO PAN S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional VI - Penha de França</td><td>UPJ da 1ª a 4ª Varas Cíveis - Regional VI - Penha de França</td><td>30/09/2026 23:02:22</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem7" name="chkInfraItem7" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem7"></label>
+    </div></td><td>4190574-92.2026.8.26.0100</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />MATHEUS DOURADO DE SOUZA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO RCI BRASIL S.A - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Central Cível</td><td>UPJ da 36ª a 40ª Varas Cíveis - Foro Central Cível</td><td>30/09/2026 23:05:34</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem8" name="chkInfraItem8" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem8"></label>
+    </div></td><td>4034212-50.2026.8.26.0007</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />JOSE ARAUJO LIMA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />SAFRA SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional VII - Itaquera</td><td>UPJ da 1ª a 6ª Varas Cíveis - Regional VII - Itaquera</td><td>30/09/2026 23:09:52</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem9" name="chkInfraItem9" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem9"></label>
+    </div></td><td>4030014-79.2026.8.26.0003</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />HELAINE DO CARMO TAVARES - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO VOLKSWAGEN S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional III - Jabaquara</td><td>UPJ da 1ª a 6ª Varas Cíveis - Regional III - Jabaquara</td><td>30/09/2026 23:30:13</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem10" name="chkInfraItem10" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem10"></label>
+    </div></td><td>4027486-38.2026.8.26.0564</td><td>Produção Antecipada da Prova</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />ROBERTO CALDARDO - <b>REQUERENTE</b><br />X<BR /><b>Réu</b><br />BANCO GM S.A - <b>REQUERIDO</b><br /><br /></td><td align="center">São Bernardo do Campo</td><td>2ª Vara Cível da Comarca de São Bernardo do Campo</td><td>30/09/2026 07:20:22</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem11" name="chkInfraItem11" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem11"></label>
+    </div></td><td>4002925-75.2026.8.26.0296</td><td>Produção Antecipada da Prova</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />WALTER SCAVASSA JUNIOR - <b>REQUERENTE</b><br />X<BR /><b>Réu</b><br />ITAU UNIBANCO S.A. - <b>REQUERIDO</b><br /><br /></td><td align="center">Jaguariúna</td><td>Ofício Único da 1ª e 2ª Vara Judicial da Comarca de Jaguariúna</td><td>30/09/2026 07:24:59</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem12" name="chkInfraItem12" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem12"></label>
+    </div></td><td>4189393-56.2026.8.26.0100</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />LUKAS LIMA DA SILVA FERREIRA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO GM S.A - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Central Cível</td><td>UPJ da 41ª a 45ª Varas Cíveis - Foro Central Cível</td><td>30/09/2026 07:33:06</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem13" name="chkInfraItem13" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem13"></label>
+    </div></td><td>4033750-63.2026.8.26.0405</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />FABIO DE SOUSA MARQUES - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />SANTANDER SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A. - <b>RÉU</b><br /><br /></td><td align="center">Osasco</td><td>UPJ da 5ª a 9ª Varas Civeis da Comarca de Osasco</td><td>30/09/2026 07:39:28</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem14" name="chkInfraItem14" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem14"></label>
+    </div></td><td>4084145-07.2026.8.26.0002</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />MARIA LUCIA COSTA DOS SANTOS - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />SANTANDER SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional II - Santo Amaro</td><td>UPJ da 9ª a 14ª Varas Cíveis - Regional II - Santo Amaro</td><td>30/09/2026 07:49:05</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem15" name="chkInfraItem15" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem15"></label>
+    </div></td><td>4006544-82.2026.8.26.0176</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />APOENO CASSIO DE SANTANA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BMP SOCIEDADE DE CREDITO AO MICROEMPREENDEDOR E A EMPRESA DE PEQUENO PORTE LTDA - <b>RÉU</b><br /><br /></td><td align="center">Embu das Artes</td><td>2ª Vara Judicial da Comarca de Embu das Artes</td><td>30/09/2026 10:20:51</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem16" name="chkInfraItem16" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem16"></label>
+    </div></td><td>4003629-69.2026.8.26.0270</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />HAMILTON DE OLIVEIRA ALMEIDA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO PAN S.A. - <b>RÉU</b><br /><br /></td><td align="center">Itapeva</td><td>3ª Vara Judicial da Comarca de Itapeva</td><td>30/09/2026 10:25:35</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem17" name="chkInfraItem17" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem17"></label>
+    </div></td><td>4003735-82.2026.8.26.0156</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />ELAINE HENRIQUE MOTA FERREIRA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO C6 S.A. - <b>RÉU</b><br /><br /></td><td align="center">Cruzeiro</td><td>2ª Vara Cível da Comarca de Cruzeiro</td><td>30/09/2026 10:30:39</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem18" name="chkInfraItem18" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem18"></label>
+    </div></td><td>4034047-03.2026.8.26.0007</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />CHRISTIAN REGINALDO - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO C6 S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional VII - Itaquera</td><td>UPJ da 1ª a 6ª Varas Cíveis - Regional VII - Itaquera</td><td>30/09/2026 10:34:02</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem19" name="chkInfraItem19" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem19"></label>
+    </div></td><td>4016489-44.2026.8.26.0451</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />NATALIA PUGA DE MELO ALMADA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO ITAUCARD S.A. - <b>RÉU</b><br /><br /></td><td align="center">Piracicaba</td><td>UPJ da 1ª a 7ª Varas Cíveis da Comarca de Piracicaba</td><td>30/09/2026 10:38:25</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem20" name="chkInfraItem20" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem20"></label>
+    </div></td><td>4084290-63.2026.8.26.0002</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />ADRIANO BORGES SILVA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />OMNI S.A. - SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional II - Santo Amaro</td><td>UPJ da 1ª a 4ª e 16ª Varas Cíveis - Regional II - Santo Amaro</td><td>30/09/2026 12:31:16</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem21" name="chkInfraItem21" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem21"></label>
+    </div></td><td>4189701-92.2026.8.26.0100</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />JANAIR RODRIGUES DOMINGAS - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO J. SAFRA S.A - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Central Cível</td><td>UPJ da 1ª a 5ª Varas Cíveis - Foro Central Cível</td><td>30/09/2026 12:35:26</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem22" name="chkInfraItem22" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem22"></label>
+    </div></td><td>4029877-97.2026.8.26.0003</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />VITOR OLIVEIRA COSTA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO VOLKSWAGEN S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional III - Jabaquara</td><td>UPJ da 1ª a 6ª Varas Cíveis - Regional III - Jabaquara</td><td>30/09/2026 13:22:39</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem23" name="chkInfraItem23" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem23"></label>
+    </div></td><td>4005539-42.2026.8.26.0526</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />LUCIANE APARECIDA DA SILVA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />CREDITAS SOCIEDADE DE CREDITO DIRETO S.A. - <b>RÉU</b><br /><br /></td><td align="center">Salto</td><td>3ª Vara da Comarca de Salto</td><td>30/09/2026 13:31:25</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem24" name="chkInfraItem24" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem24"></label>
+    </div></td><td>4189785-93.2026.8.26.0100</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />GERSON FREITAS DA SILVA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO PAN S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Central Cível</td><td>UPJ da 6ª a 10ª Varas Cíveis - Foro Central Cível</td><td>30/09/2026 13:35:43</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem25" name="chkInfraItem25" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem25"></label>
+    </div></td><td>4084326-08.2026.8.26.0002</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />GABRIEL ELIAS DOS SANTOS - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />SANTANDER SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional II - Santo Amaro</td><td>UPJ da 1ª a 4ª e 16ª Varas Cíveis - Regional II - Santo Amaro</td><td>30/09/2026 13:38:59</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem26" name="chkInfraItem26" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem26"></label>
+    </div></td><td>4002442-30.2026.8.26.0495</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />ELIANDRO ROGERIO MARCELINO - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />SANTANDER SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A. - <b>RÉU</b><br /><br /></td><td align="center">Registro</td><td>3ª Vara da Comarca de Registro</td><td>30/09/2026 13:46:16</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem27" name="chkInfraItem27" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem27"></label>
+    </div></td><td>4029883-07.2026.8.26.0003</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />SINVALDO RIBEIRO LOPES - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO DAYCOVAL S.A. - <b>RÉU</b><br /><br /></td><td align="center">São Paulo - Regional III - Jabaquara</td><td>UPJ da 1ª a 6ª Varas Cíveis - Regional III - Jabaquara</td><td>30/09/2026 13:49:40</td></td></tr>
+<tr class="infraTrClara"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem28" name="chkInfraItem28" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem28"></label>
+    </div></td><td>4009615-63.2026.8.26.0606</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />JOAO NUNES DA CRUZ - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO C6 S.A. - <b>RÉU</b><br /><br /></td><td align="center">Suzano</td><td>UPJ da 1ª a 5ª Varas Cíveis da Comarca de Suzano</td><td>30/09/2026 13:53:30</td></td></tr>
+<tr class="infraTrEscura"><td valign="center"><a id="lnkInfraID-" name="ID-"></a>    <div class="custom-control custom-checkbox form-group">
+        <input  class="custom-control-input" id="chkInfraItem29" name="chkInfraItem29" tabindex="0" title="" type="checkbox" value="" onclick="infraSelecionarItens(this,'Infra');">
+        <label class="custom-control-label" for="chkInfraItem29"></label>
+    </div></td><td>4001877-41.2026.8.26.0180</td><td>Procedimento Comum Cível</td><td>Práticas Abusivas (Direito Civil)</td><td align="center"><br><b>Autor</b><br />VANESSA CRISTINA CARVALHO DE PADUA - <b>AUTOR</b><br />X<BR /><b>Réu</b><br />BANCO PAN S.A. - <b>RÉU</b><br /><br /></td><td align="center">Espírito Santo do Pinhal</td><td>2ª Vara da Comarca de Espírito Santo do Pinhal</td><td>30/09/2026 13:57:02</td></td></tr></table>
+</div>
+
+<input type="hidden" id="hdnInfraNroItens" name="hdnInfraNroItens" value="11271"/>
+<input type="hidden" id="hdnInfraItemId" name="hdnInfraItemId" value=""/>
+<input type="hidden" id="hdnInfraItens" name="hdnInfraItens" value=""/>
+<input type="hidden" id="hdnInfraItensHash" name="hdnInfraItensHash" value=""/>
+<input type="hidden" id="hdnInfraItensSelecionados" name="hdnInfraItensSelecionados" value=""/>
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra"/>
+<div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><button tabindex="0" type="button" accesskey="Q" id="btnPesquisar" onclick="consultarProcessos()" class="infraButton eproc-button-primary">Pes<span class="infraTeclaAtalho">q</span>uisar</button>&nbsp;
+<button tabindex="0" type="button" accesskey="N" id="btnNovaPesquisa" onclick="location.href='externo_controlador.php?acao=processo_distribuicao_listar'" class="infraButton"><span class="infraTeclaAtalho">N</span>ova Pesquisa</button>&nbsp;
+<button tabindex="0" type="button" accesskey="V" id="btnVoltar" onclick="location.href='externo_controlador.php?acao=principal&acao_origem=processo_distribuicao_listar'" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    </form>
+                <link rel="stylesheet" href="css/dist/bundle-jquery-ui.e3bd7f6ac8b4ac3742bd.css">
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.4ce3e37330ae2c42e136.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.70273987203ae5d77fe6.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.22.27-20261001-3.0.8" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.22.27-20261001-3.0.8" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.22.27-20261001-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.22.27-20261001-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.22.27-20261001-3.0.8" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TJSP_Eproc_"/>
+
+                                                <input type="hidden" name="url_websocket" value="wss://eproc1g-wsk.tjsp.jus.br:443/wss">
+            <input type="hidden" name="url_gerar_ticket" value="controlador_ajax.php?acao_ajax=controle_acesso_websocket_gerar_ticket&acao_origem=processo_distribuicao_listar&hash=b2590c34c632cc3e03e99e7affd59eaa">
+            <input type="hidden" name="url_websocket_teste" value="controlador.php?acao=infra/teste_websocket/notificar&acao_origem=processo_distribuicao_listar&hash=046c55d162f5e5626e28ed39b50a66ab">
+        
+                
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>

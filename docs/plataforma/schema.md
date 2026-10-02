@@ -144,6 +144,8 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `vigilancias_parte` | 3 | `VigilanciaParte` | Varredura por parte, não por processo |
 | `oabs_monitoradas` | 0 (2026-09-29) | `OabMonitorada` | OAB acompanhada pela conta (F3 — `produtos/monitoramento-processos/djen-monitoramento-por-oab.md`). Unique `(user_id, numero, uf)`; `estados`/`estados_sugeridos` jsonb de UFs |
 | `oab_processos` | 0 (2026-09-29) | — (pivô de `OabMonitorada::processos`) | Carteira da OAB: `origem` = `djen` \| `tribunal` \| `ambos`. ⚠️ Escrever só por `OabMonitorada::vincular()` — a relação herda o escopo que esconde arquivado |
+| `eproc_distribuicoes` | ~11 mil/dia (2026-10-02) | `EprocDistribuicao` | Índice da Lista de Distribuição pública do eproc do TJSP (`produtos/monitoramento-processos/eproc-distribuicao-tjsp.md`). Unique `(tribunal, grau, numero_cnj)`; `dia_lista` = dia da lista que o trouxe. Coletado por `eproc:distribuicao-coletar` |
+| `eproc_distribuicao_partes` | ~27 mil/dia | `EprocDistribuicaoParte` | Partes de cada distribuição, só NOME (a lista não traz CPF/CNPJ). `nome_normalizado` (`App\Support\NomeParte`) indexado — é a chave de busca. `polo` `ativo`/`passivo` |
 | `djen_comunicacoes` | 0 (2026-09-29) | `DjenComunicacao` | Comunicação do DJEN por OAB. ⚠️ Unique `(oab_monitorada_id, djen_id)`, não global: a mesma publicação para duas OABs da conta são duas linhas. `status` `P`/`C` (cancelada) |
 
 ## Cálculos jurídicos
