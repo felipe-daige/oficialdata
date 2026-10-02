@@ -305,6 +305,9 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
     protected function chavesExtras(): array
     {
         return array_merge($this->chavesExtrasDeRelacaoSimples(), [
+            // Partes com o documento MASCARADO e os advogados, como a ficha do eproc publica — a
+            // conferência de homônimo do índice por nome lê daqui (2026-10-02).
+            'partes_documentos',
             'situacao',
             'tipo_incidente',
             'processo_principal',

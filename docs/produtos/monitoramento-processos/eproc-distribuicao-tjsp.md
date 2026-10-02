@@ -59,6 +59,23 @@ do 1º grau em 30/09 voltou sem lista; a 2ª fechou 11.273 de 11.273.
   MASCARADO com os 3 primeiros dígitos (`WILLIAN RICARDO FERREIRA (328.**********)`). Nome + prefixo
   do documento separa homônimo; custa um Turnstile por processo candidato.
 
+## Conferência de homônimo (2026-10-02)
+
+Processo que nasce com `extras.correspondencia = nome` dispara `ConferirProcessoDistribuicaoJob`
+(fila `monitoramento`): lê a ficha pela porta eproc (`FichaParser` grava `extras.partes_documentos`)
+e `ConferenciaParteDistribuicao` decide em 3 níveis, gravando `extras.conferencia`:
+
+| Nível | Régua | Efeito |
+|---|---|---|
+| `descartado` | prefixo do documento na ficha ≠ cliente | apaga o processo se não monitorado; sem alerta |
+| `confirmado` | prefixo igual + foro/vara na cidade do cliente (sem cidade: UF SP) | alerta severidade alta |
+| `provavel` | prefixo igual fora da região, ficha sem documento, ou nome com grafia diferente | alerta "confirme" + quadro na ficha do processo |
+
+O quadro (`processos/_conferencia.blade.php`) mostra lado a lado nome, CPF/CNPJ (mascarado dos dois
+lados), local, classe/assunto, advogados da parte e outras partes, com **É meu cliente** / **Não é**
+(`POST /app/processos/{id}/conferencia`, `ProcessosController::conferirCliente`). "Não é" apaga o
+processo não monitorado. A vigilância não alerta direto o achado por nome — só a conferência.
+
 ## Custo
 
 Um Turnstile por grau por dia + ~10 MB de banda residencial no 1º grau (o 2º sai direto) ≈ R$ 0,35/dia.
@@ -68,9 +85,11 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 - [ ] Retroativo mais longo (o eproc do TJSP recebe distribuição desde 2025): ~R$ 0,40/dia.
 - [ ] Card único por tribunal (TJSP = e-SAJ + porta eproc + este índice).
+- [x] Conferência de homônimo em 3 níveis com decisão do usuário.
 - [ ] Medir falso positivo de homônimo em PF antes de alertar PF na vigilância.
 
 ## Log
 
 - 2026-10-02 — Índice no ar: tabelas, coletor, agendamento, fonte `tjsp_eproc_distribuicao` liberada; Qualicorp achada em 52 processos com o retroativo pela metade.
 - 2026-10-02 — Retroativo de 30 dias concluído (setembro). Medido início (2º grau jul/2025; 1º antes de 25/10/2025), 2º grau direto sem proxy, CPF mascarado na ficha como chave contra homônimo.
+- 2026-10-02 — Conferência de homônimo no ar (prefixo do documento + região; provável vai ao usuário com as informações lado a lado).

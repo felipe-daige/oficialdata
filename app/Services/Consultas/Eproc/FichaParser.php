@@ -37,6 +37,9 @@ namespace App\Services\Consultas\Eproc;
  */
 class FichaParser
 {
+    /** @var list<array<string, mixed>> partes com documento mascarado da última ficha lida */
+    private array $documentos = [];
+
     /** Campos escalares da capa, por `id` do `<dd>` que os contém. */
     private const CAMPOS_CAPA = [
         'processo' => 'txtNumProcesso',
@@ -118,9 +121,14 @@ class FichaParser
         $registro += $this->valorDaCausa($html);
         $registro += $this->comarca($registro['vara'] ?? null);
 
+        $this->documentos = [];
         $partes = $this->partes($html);
         $registro += $partes;
         $registro['partes_rotulos'] = array_keys($partes);
+        // Cada parte com o documento MASCARADO que a ficha publica (`328.**********`) e os advogados.
+        // É o que separa homônimo no índice por nome da lista de distribuição do TJSP — ver
+        // `App\Services\Monitoramento\ConferenciaParteDistribuicao`.
+        $registro['partes_documentos'] = $this->documentos;
 
         $registro['ultimas_movimentacoes'] = $this->eventos($html);
 
@@ -242,6 +250,10 @@ class FichaParser
                 $rotulo = $rotulos[$i] ?? '';
                 $parte = $this->parte($celula);
 
+                if ($rotulo !== '' && $parte !== '') {
+                    $this->documentos[] = $this->documentoDaParte($celula, $rotulo);
+                }
+
                 if ($rotulo === '' || $parte === '') {
                     continue;
                 }
@@ -261,6 +273,31 @@ class FichaParser
      * A primeira linha é a parte; o documento mascarado (`(01.4****)`) sai, porque não identifica
      * ninguém e a linha da relação não o traz. As linhas seguintes são advogados.
      */
+    /**
+     * A parte com o documento mascarado e os advogados, sem reescrever nada.
+     *
+     * @return array{polo: string, nome: string, documento_mascarado: ?string, prefixo: ?string, advogados: list<string>}
+     */
+    private function documentoDaParte(string $celula, string $rotulo): array
+    {
+        $linhas = array_values(array_filter(
+            array_map(fn (string $l) => $this->texto($l), preg_split('/<br\s*\/?>/i', $celula) ?: []),
+            fn (string $l) => $l !== '',
+        ));
+        $primeira = preg_replace('/^-\s*/u', '', array_shift($linhas) ?? '') ?? '';
+        $mascara = preg_match('/\(([\d.\/-]*\*+[\d.\/*-]*)\)\s*$/u', $primeira, $m) ? $m[1] : null;
+        $nome = trim(preg_replace('/\s*\([\d.\/-]*\*+[\d.\/*-]*\)\s*$/u', '', $primeira) ?? $primeira);
+
+        return [
+            'polo' => $rotulo,
+            'nome' => $nome,
+            'documento_mascarado' => $mascara,
+            // Só os dígitos à mostra, na ordem: `328.**********` → `328`.
+            'prefixo' => $mascara !== null ? (preg_replace('/\D/', '', strstr($mascara, '*', true) ?: '') ?: null) : null,
+            'advogados' => array_values($linhas),
+        ];
+    }
+
     private function parte(string $celula): string
     {
         $linhas = array_values(array_filter(

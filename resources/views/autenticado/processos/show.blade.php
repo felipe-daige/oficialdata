@@ -235,6 +235,8 @@
          antigo o banner "primeira consulta" voltava em TODO reload de um processo já verificado
          que simplesmente não tinha nada pra trazer. Progresso em curso também mantém a espera
          visível quando a ficha já começou a ser gravada. --}}
+    @include('autenticado.processos._conferencia')
+
     @include('autenticado.processos._banner-progresso', [
         'bannerVisivel' => ($consultaEmAndamento ?? false) || ($desfechoSemHistorico ?? false)
             || ($processo->monitorado && $processo->ultima_verificacao_em === null),

@@ -675,6 +675,10 @@ class VigilanciaPartes
             ->where('id', '>', $fronteira)
             ->get();
 
+        // Achado só pelo NOME (lista de distribuição do TJSP) não alerta aqui: espera a conferência do
+        // documento na ficha (`ConferirProcessoDistribuicaoJob`), senão avisaria de processo de homônimo.
+        $novos = $novos->reject(fn (Processo $p) => (((array) $p->extras)['correspondencia'] ?? null) === 'nome')->values();
+
         if ($novos->isNotEmpty()) {
             $resultado['alertas'] += $this->alertarNovos($vigilancia, $novos);
         }

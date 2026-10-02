@@ -865,6 +865,9 @@ Route::middleware([
     // docs/produtos/monitoramento-processos/esaj-direto.md §chave.
     Route::post('app/processos/{id}/chave-eproc', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'salvarChaveEproc'])
         ->whereNumber('id')->name('app.processos.chave-eproc');
+    // Conferência do processo achado pelo nome na lista de distribuição do TJSP (2026-10-02).
+    Route::post('app/processos/{id}/conferencia', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'conferirCliente'])
+        ->whereNumber('id')->name('app.processos.conferencia');
     // Relatório PDF do processo — docs/verticais/advocacia/feats/relatorio-pdf-do-processo.md.
     // Gate `:export` sem formato = PDF universal (Free recebe com marca d'água, aplicada no
     // reports.layout); é a mesma regra dos demais exports do produto, não uma permissão nova.

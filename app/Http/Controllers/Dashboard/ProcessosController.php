@@ -2017,6 +2017,34 @@ class ProcessosController extends Controller
      * ⚠️ Nunca devolvida na resposta. A tela diz se existe, jamais qual é: eco de credencial num
      * JSON é como ela vaza para log de proxy e histórico de navegador.
      */
+    /**
+     * O usuário decide se o processo achado PELO NOME (lista de distribuição do TJSP) é do cliente.
+     * "Não é" tira o processo do acervo quando ninguém o monitora — é de um homônimo.
+     */
+    public function conferirCliente(Request $request, int $id)
+    {
+        $processo = Processo::where('user_id', Auth::id())->findOrFail($id);
+        $resposta = $request->validate(['resposta' => ['required', 'in:sim,nao']])['resposta'];
+
+        $extras = (array) $processo->extras;
+        $conferencia = (array) ($extras['conferencia'] ?? []);
+        $conferencia['nivel'] = $resposta === 'sim' ? 'confirmado' : 'descartado';
+        $conferencia['por'] = 'usuario';
+        $conferencia['usuario_id'] = Auth::id();
+        $conferencia['decidido_em'] = now()->toIso8601String();
+        $extras['conferencia'] = $conferencia;
+        $processo->extras = $extras;
+        $processo->save();
+
+        if ($resposta === 'nao' && ! $processo->monitorado) {
+            $processo->delete();
+
+            return response()->json(['ok' => true, 'removido' => true]);
+        }
+
+        return response()->json(['ok' => true, 'removido' => false, 'nivel' => $conferencia['nivel']]);
+    }
+
     public function salvarChaveEproc(Request $request, int $id)
     {
         $processo = Processo::where('user_id', Auth::id())->findOrFail($id);

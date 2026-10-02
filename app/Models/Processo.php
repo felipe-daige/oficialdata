@@ -81,6 +81,14 @@ class Processo extends Model
         static::addGlobalScope('arquivado', function ($query) {
             $query->whereNull($query->getModel()->qualifyColumn('arquivado_em'));
         });
+
+        // Processo achado SÓ PELO NOME na lista de distribuição do eproc do TJSP: confere na ficha
+        // (documento mascarado) antes de alguém confiar nele — homônimo sai do acervo.
+        static::created(function (Processo $processo) {
+            if ((((array) $processo->extras)['correspondencia'] ?? null) === 'nome') {
+                \App\Jobs\ConferirProcessoDistribuicaoJob::dispatch($processo->id)->afterCommit();
+            }
+        });
     }
 
     /** Inclui os dormentes (detalhe, varredura, filtro explícito do acervo). */
