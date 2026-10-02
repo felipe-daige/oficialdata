@@ -266,3 +266,12 @@ TRT18 sem requerente recusa, sessão residencial nova por pedido). Mutações (v
   esses destinos DIRETO pelo IP do contêiner, sem bloquear (o navegador faz o mesmo, só não pela saída
   paga), e loga `ceat: consumo do proxy no pedido` com os KB. Imagem delta `rpa-20261001-ceat-b-amd64`
   (FROM a de 2026-09-29 + `comum.js` + teste); 11/11 testes do nó; TRT7 emitido depois do deploy.
+- **2026-10-01** — **TRT1 pelo Chrome honesto: NÃO passa. Não refazer sem fato novo.** Três tentativas
+  pelo `rpa-ceat` (residencial): (1) token `RecaptchaV2EnterpriseTask` do 2Captcha, pelo mesmo proxy e
+  UA, injetado → *"Não foi possível confirmar que a consulta é legítima"*; (2) clique honesto na caixa
+  → desafio de imagens; (3) desafio resolvido pelo 2Captcha `GridTask` (o Chrome clica, a
+  classificação acertou) → o Google responde cada "Verificar" com um desafio NOVO (motos → bicicletas
+  → ônibus, 5+ rodadas em 9 min). Sessão marcada como robô. Achados úteis para outra rota: a máscara do
+  CNPJ come o 1º dígito se digitar antes dela montar (`digitarComMascara`); o `#recaptcha-anchor`
+  chega depois do iframe (esperar visível); clique em ladrilho de iframe OOPIF é `elementHandle.click()`,
+  coordenada de `boundingBox` + `page.mouse` não pega. TRT1 segue na revenda.
