@@ -79,7 +79,9 @@ class ColetorDistribuicaoEproc
         $cliente = function (int $timeout) use ($jar, $saida) {
             $http = Http::withOptions(['cookies' => $jar, 'allow_redirects' => true])
                 ->timeout($timeout)
-                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')]);
+                // 🔴 gzip: a banda residencial é cobrada por BYTE, e a lista de um dia cai de 9,8 MB para
+                // 0,96 MB comprimida (medido 2026-10-02). Sem pedir, o cliente baixava cru.
+                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent'), 'Accept-Encoding' => 'gzip, deflate']);
 
             return $saida === null ? $http : $saida->aplicar($http);
         };
