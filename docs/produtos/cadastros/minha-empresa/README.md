@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-23
+atualizado: 2026-10-02
 owner: Felipe + Claude
 tags: [produtos, cadastros, minha-empresa]
 ---
@@ -101,3 +101,11 @@ tags: [produtos, cadastros, minha-empresa]
 - 2026-07-23 — removida definitivamente a criação/leitura do Participante espelho. Consulta,
   histórico, score e monitoramento da empresa própria usam somente o Cliente; ver
   [`../perfil-cliente-participante/identidade-exclusiva.md`](../perfil-cliente-participante/identidade-exclusiva.md).
+- 2026-10-02 — **Empresa própria PF leva o nome da PESSOA.** O cadastro antigo gravava o campo
+  "empresa" (nome do escritório) como nome do CPF da dona — ela não se reconhecia na lista de
+  alvos e certidão de PF pedida para si sairia no nome do escritório. Regra única em
+  `GarantirEmpresaPropria::nomes()` (usada também pelo `AuthController`): PF = `name` + `sobrenome`,
+  escritório vai para `nome_fantasia`; PJ inalterado. Os 12 cadastros existentes foram corrigidos
+  por `empresa-propria:corrigir-nome-pf --aplicar` (ensaio sem a flag; nome antigo que já era da
+  pessoa fica o mais completo, sem fantasia). Estado anterior guardado em
+  `assets-privados/empresa-propria-nome-pf-antes-2026-10-02.json`.

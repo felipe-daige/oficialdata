@@ -701,8 +701,9 @@ class AuthController extends Controller
                 'user_id' => $user->id,
                 'tipo_pessoa' => $tipoPessoa,
                 'documento' => $validated['documento'],
-                'nome' => $validated['empresa'],
-                'razao_social' => $validated['empresa'],
+                ...($tipoPessoa === 'PF'
+                    ? \App\Actions\Clientes\GarantirEmpresaPropria::nomes('PF', $validated['empresa'], \App\Actions\Clientes\GarantirEmpresaPropria::nomeDaPessoa($user))
+                    : ['nome' => $validated['empresa'], 'razao_social' => $validated['empresa']]),
                 'telefone' => $validated['telefone'],
                 'email' => mb_strtolower(trim($validated['email'])),
                 'is_empresa_propria' => true,

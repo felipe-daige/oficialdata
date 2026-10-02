@@ -60,8 +60,7 @@ class GarantirEmpresaPropria
                 'user_id' => $user->id,
                 'tipo_pessoa' => $tipoPessoa,
                 'documento' => $documento,
-                'nome' => $user->empresa,
-                'razao_social' => $tipoPessoa === 'PJ' ? $user->empresa : null,
+                ...self::nomes($tipoPessoa, $user->empresa, self::nomeDaPessoa($user)),
                 'telefone' => $user->telefone,
                 'email' => $user->email,
                 'is_empresa_propria' => true,
@@ -81,5 +80,35 @@ class GarantirEmpresaPropria
 
             return null;
         }
+    }
+
+    /** Nome completo de quem se cadastrou — `name` + `sobrenome`, como a tela o mostra. */
+    public static function nomeDaPessoa(User $user): string
+    {
+        return trim(preg_replace('/\s+/', ' ', ($user->name ?? '').' '.($user->sobrenome ?? '')));
+    }
+
+    /**
+     * Campos de nome da empresa própria.
+     *
+     * 🔴 PF é a PRÓPRIA pessoa: o nome é o dela, e o do escritório (o campo "empresa" do cadastro)
+     * vai para `nome_fantasia`. Gravar o escritório como nome do CPF fazia a dona não se
+     * reconhecer na lista de alvos e mandaria o nome do escritório em certidão de pessoa física
+     * pedida para ela mesma (caso de 2026-10-02). PJ segue com o nome da empresa.
+     *
+     * @return array{nome: ?string, razao_social: ?string, nome_fantasia?: ?string}
+     */
+    public static function nomes(string $tipoPessoa, ?string $empresa, string $pessoa): array
+    {
+        $empresa = trim((string) $empresa);
+        if ($tipoPessoa !== 'PF' || $pessoa === '') {
+            return ['nome' => $empresa !== '' ? $empresa : null, 'razao_social' => $tipoPessoa === 'PJ' && $empresa !== '' ? $empresa : null];
+        }
+
+        return [
+            'nome' => $pessoa,
+            'razao_social' => $pessoa,
+            'nome_fantasia' => $empresa !== '' && mb_strtolower($empresa) !== mb_strtolower($pessoa) ? $empresa : null,
+        ];
     }
 }
