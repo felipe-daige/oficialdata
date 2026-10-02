@@ -46,9 +46,22 @@ do 1º grau em 30/09 voltou sem lista; a 2ª fechou 11.273 de 11.273.
   vigilância da parte a lê como o OUTRO acervo do TJSP. A vigilância passou a mandar o NOME da parte.
 - Na consulta avulsa é um card próprio até o card único por tribunal.
 
+## Medições de 2026-10-02 (madrugada)
+
+- **Saída:** o **2º grau responde direto** do nosso datacenter com o Turnstile resolvido sem proxy
+  (2.255 de 2.255 em 0,9 s). O **1º grau não**: sem a residencial responde "Falha no processamento da
+  solicitação" — o token fica amarrado ao IP. O coletor usa residencial só no 1º grau.
+- **Desde quando:** 2º grau vazio em 15/07/2025, **5 processos em 25/07/2025**, 36 em 01/08, 147 em
+  15/09, 286 em 15/10/2025, ~2.250/dia em 2026. 1º grau: **949 em 25/10/2025**, 796 em 15/11, 9.653 em
+  15/12/2025, ~10–11 mil/dia em 2026; antes de 25/10 a residencial falhou 3× nas datas sondadas
+  (instabilidade, não ausência) — o 1º grau começou antes disso, provavelmente junto do 2º (jul/2025).
+- **Homônimo:** a ficha do eproc do TJSP (porta `consulta_unificada`, por número) traz o CPF
+  MASCARADO com os 3 primeiros dígitos (`WILLIAN RICARDO FERREIRA (328.**********)`). Nome + prefixo
+  do documento separa homônimo; custa um Turnstile por processo candidato.
+
 ## Custo
 
-Um Turnstile por grau por dia + ~10 MB (1º) e ~2,5 MB (2º) de banda residencial ≈ R$ 0,40/dia.
+Um Turnstile por grau por dia + ~10 MB de banda residencial no 1º grau (o 2º sai direto) ≈ R$ 0,35/dia.
 Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Pendente
@@ -60,3 +73,4 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 ## Log
 
 - 2026-10-02 — Índice no ar: tabelas, coletor, agendamento, fonte `tjsp_eproc_distribuicao` liberada; Qualicorp achada em 52 processos com o retroativo pela metade.
+- 2026-10-02 — Retroativo de 30 dias concluído (setembro). Medido início (2º grau jul/2025; 1º antes de 25/10/2025), 2º grau direto sem proxy, CPF mascarado na ficha como chave contra homônimo.

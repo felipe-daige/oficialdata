@@ -19,9 +19,9 @@ use Illuminate\Support\Str;
  * para a `consulta_unificada`, só por número), e o login exige conta do próprio eproc. A lista do dia,
  * pública, traz TODO processo distribuído com as partes por nome — 11.271 no 1º grau em 30/09/2026.
  *
- * Transporte medido em 2026-10-02: o Turnstile (`0x4AAAAAABC6galUOytMs1K-`) é o da unificada e
- * AMARRA O TOKEN AO IP — resolvido pelo CapSolver através do MESMO proxy residencial que faz o POST
- * (ponto de egresso `tjsp_esaj_porta_eproc`, o mesmo da porta eproc do `EsajProvider`).
+ * Transporte medido em 2026-10-02: o 2º grau responde DIRETO do nosso datacenter, com o Turnstile
+ * (`0x4AAAAAABC6galUOytMs1K-`) resolvido sem proxy. O 1º grau amarra o token ao IP e exige a saída
+ * residencial (ponto `tjsp_esaj_porta_eproc`, token resolvido pelo MESMO proxy).
  *
  * 🔴 Lista que não fecha com o total declarado NÃO é gravada como completa: é `falha`, e o dia é
  * recoletado. Dia sem distribuição (fim de semana) vem com "nenhum registro" e é sucesso com zero.
@@ -47,8 +47,13 @@ class ColetorDistribuicaoEproc
     {
         // Medido em 2026-10-02: a 1ª tentativa do 1º grau voltou sem lista e a 2ª fechou 11.273 de
         // 11.273 — o token do Turnstile às vezes é recusado. Três tentativas, cada uma com saída nova.
+        // 🔴 Medido 2026-10-02: no 2º grau a lista responde DIRETO do nosso datacenter, com o Turnstile
+        // resolvido SEM proxy (01/10: 2.255 de 2.255 em 0,9 s) — só o captcha custa. No 1º grau o token
+        // tem de sair pela residencial.
         for ($tentativa = 1; $tentativa <= 3; $tentativa++) {
-            $r = $this->tentar($dia, $grau);
+            // 1º grau: o Turnstile do `consulta_1g` amarra ao IP ("Falha no processamento da
+            // solicitação" com token sem proxy, medido 2026-10-02) — residencial sempre.
+            $r = $this->tentar($dia, $grau, residencial: $grau === 1 || $tentativa === 3);
 
             if ($r['status'] === 'sucesso') {
                 return $r + ['tentativas' => $tentativa];
@@ -59,23 +64,25 @@ class ColetorDistribuicaoEproc
     }
 
     /** @return array{status: string, grau: int, dia: string, linhas: int, partes: int, total_declarado: ?int, mensagem: ?string} */
-    private function tentar(CarbonInterface $dia, int $grau): array
+    private function tentar(CarbonInterface $dia, int $grau, bool $residencial = false): array
     {
         $resumo = ['status' => 'falha', 'grau' => $grau, 'dia' => $dia->toDateString(), 'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => null];
 
-        $saida = Egresso::para('tjsp_esaj_porta_eproc', Str::random(10));
+        $saida = $residencial ? Egresso::para('tjsp_esaj_porta_eproc', Str::random(10)) : null;
 
-        if ($saida->recusa() || $saida->url() === null) {
+        if ($residencial && ($saida->recusa() || $saida->url() === null)) {
             return ['mensagem' => 'Sem saída residencial para o eproc do TJSP.'] + $resumo;
         }
 
         $jar = new CookieJar;
         $url = self::HOSTS[$grau].'/externo_controlador.php?acao=processo_distribuicao_listar';
-        $cliente = fn (int $timeout) => $saida->aplicar(
-            Http::withOptions(['cookies' => $jar, 'allow_redirects' => true])
+        $cliente = function (int $timeout) use ($jar, $saida) {
+            $http = Http::withOptions(['cookies' => $jar, 'allow_redirects' => true])
                 ->timeout($timeout)
-                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')])
-        );
+                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent')]);
+
+            return $saida === null ? $http : $saida->aplicar($http);
+        };
 
         try {
             $form = $this->utf8($cliente(60)->get($url)->body());
@@ -87,7 +94,11 @@ class ColetorDistribuicaoEproc
             return ['mensagem' => 'Formulário sem o Turnstile esperado.'] + $resumo;
         }
 
-        $token = ($this->capsolver ??= app(CapSolver::class))->resolverTurnstile($sk[1], $url, $saida->campos());
+        $capsolver = ($this->capsolver ??= app(CapSolver::class));
+        // O token é amarrado ao IP: direto, o CapSolver resolve sem proxy; pela residencial, através dela.
+        $token = $saida === null
+            ? $capsolver->resolverTurnstileSemProxy($sk[1], $url)
+            : $capsolver->resolverTurnstile($sk[1], $url, $saida->campos());
 
         if ($token === null) {
             return ['mensagem' => 'Turnstile não resolvido.'] + $resumo;
