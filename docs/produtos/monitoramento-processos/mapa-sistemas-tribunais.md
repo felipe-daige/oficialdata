@@ -120,7 +120,7 @@ ESCAPA da busca por CPF/CNPJ, não por facilidade:
 
 | # | destino | por quê | o que falta medir |
 |---|---|---|---|
-| 1 | **TRF4** (PR/RS/SC + TRF) | Justiça Federal de 3 estados. ✅ **Medido 2026-10-01:** o eproc não busca por parte, mas o portal `consulta.trf4.jus.br` busca por CPF/CNPJ, OAB e número, Turnstile aceito do nosso IP, ficha com prazo ([trf4-consulta](../../provedores/trf4-consulta/README.md)) | construir provider próprio (não é o HTML do eproc) |
+| 1 | **TRF4** (PR/RS/SC + TRF) | Justiça Federal de 3 estados. ✅ **Medido 2026-10-01:** o eproc não busca por parte, mas o portal `consulta.trf4.jus.br` busca por CPF/CNPJ, OAB e número, Turnstile aceito do nosso IP, ficha com prazo ([trf4-consulta](../../provedores/trf4-consulta/README.md)) | ✅ **NO AR 2026-10-01** (`trf4_processos_{primeiro,segundo}_grau`); PR/SC por documento só alcançam o legado |
 | 2 | ~~TJSP eproc por CPF/CNPJ~~ | 🔴 **Medido 2026-10-01: não existe busca pública por parte.** `eproc1g/2g.tjsp.jus.br` redirecionam `processo_consulta_publica` para a `consulta_unificada`, que só tem `num_processo` + `instancia` | só com sessão gov.br (como TJTO) |
 | 3 | **TRF6 2º grau** | barato: mesmo software do 1º, já no ar | um smoke por número e um por CNPJ |
 | 4 | **TJTO** | ~270 publicações/3 dias no eproc | busca pública atrás de gov.br — só com a sessão gov.br que já mantemos para TJSP/TJSC |

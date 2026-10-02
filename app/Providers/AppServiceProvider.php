@@ -620,6 +620,14 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjseEprocPrimeiroGrauFonte,
 
             /*
+             * TRF4 (PR/RS/SC) pela Consulta Processual Unificada — 2026-10-01. O eproc da 4ª Região
+             * não busca por parte; este portal busca por CPF/CNPJ, OAB e número. Cobertura NOVA:
+             * não havia fonte processual do TRF4. Ver docs/provedores/trf4-consulta/README.md.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\Trf4ProcessosPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf4ProcessosSegundoGrauFonte,
+
+            /*
              * DataJud do CNJ — o HISTÓRICO por número, que fecha a janela de 15 movimentos da
              * consulta pública do PJe (699 movimentos no processo medido, contra 15 exibidos).
              *

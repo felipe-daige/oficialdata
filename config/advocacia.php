@@ -380,6 +380,10 @@ $fontesPublicasValidadas = [
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
+    // TRF4 (PR/RS/SC) pela Consulta Processual Unificada — ligado em 2026-10-01 depois dos smokes
+    // por número (3 seções) e por CNPJ (1º e 2º grau). Ver docs/provedores/trf4-consulta/.
+    'trf4_processos_primeiro_grau',
+    'trf4_processos_segundo_grau',
     /*
      * TJPR pela consulta pública do Projudi — 2026-09-21. DESCOBRE por CPF/CNPJ nos dois graus.
      * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
@@ -849,6 +853,9 @@ $fontesPesquisaProcessual = [
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
+    // ✅ TRF4 (2026-10-01): Justiça Federal de PR, RS e SC — cobertura nova, 1º e 2º grau.
+    'trf4_processos_primeiro_grau',
+    'trf4_processos_segundo_grau',
     // ✅ TJPR Projudi (2026-09-21) — descoberta por CPF/CNPJ nos dois graus; disponibilidade diária
     // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
     'tjpr_projudi_primeiro_grau',
@@ -1781,6 +1788,8 @@ return [
         'tjdft_pje_segundo_grau' => 'estadual',
         // Federal, não estadual: é TRF, e o grupo alimenta o rótulo da vitrine e do detalhe.
         'trf6_eproc_processos' => 'federal',
+        'trf4_processos_primeiro_grau' => 'federal',
+        'trf4_processos_segundo_grau' => 'federal',
         // Justiça do Trabalho é ramo da Justiça FEDERAL — mesma leitura das certidões do TST.
         'trt1_pje_consulta_api_primeiro_grau' => 'federal',
         'trt1_pje_consulta_api_segundo_grau' => 'federal',
@@ -6352,6 +6361,23 @@ return [
             'essencial' => 0.60,    // Essencial (R$ 99)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
+        // TRF4 (2026-10-01) — mesma escada da família de captcha por consulta.
+        'trf4_processos_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trf4_processos_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
         // TJMG pelo eproc (2026-09-14) — a escada do TRF6, pelo mesmo motivo escrito acima: mesmo
         // captcha por consulta, e cobrar diferente do resto da família faria o cliente pagar mais
         // pelo tribunal onde a consulta é melhor.
@@ -7540,6 +7566,8 @@ return [
         'tjms_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica mato grosso do sul primeira instancia',
         'tjms_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica mato grosso do sul segunda instancia',
         'tjse_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica sergipe primeira instancia',
+        'trf4_processos_primeiro_grau' => 'processo judicial justica federal acao trf4 parana rio grande do sul santa catarina primeira instancia',
+        'trf4_processos_segundo_grau' => 'processo judicial justica federal recurso apelacao agravo trf4 segunda instancia',
         'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',
         'tjpr_projudi_segundo_grau' => 'processo judicial recurso apelacao agravo projudi tribunal de justica parana segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
@@ -7608,6 +7636,8 @@ return [
         'tjms_eproc_primeiro_grau' => 'ms mato grosso do sul campo grande processo judicial eproc acao',
         'tjms_eproc_segundo_grau' => 'ms mato grosso do sul processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjse_eproc_primeiro_grau' => 'se sergipe aracaju processo judicial eproc acao',
+        'trf4_processos_primeiro_grau' => 'pr rs sc parana rio grande do sul santa catarina curitiba porto alegre florianopolis justica federal processo',
+        'trf4_processos_segundo_grau' => 'pr rs sc justica federal trf4 recurso apelacao agravo segunda instancia',
         'tjpr_projudi_primeiro_grau' => 'pr parana curitiba processo judicial projudi acao',
         'tjpr_projudi_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo projudi segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',

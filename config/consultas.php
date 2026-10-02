@@ -847,6 +847,29 @@ return [
         // não reCAPTCHA Enterprise), e a busca é ÚNICA para 1º e 2º grau — sem marcador de
         // instância por linha. Medido em 2026-09-22 (residencial): sitekey e fluxo funcionaram
         // de primeira. Provider: ProjudiTjgoProvider. Ver docs/provedores/tjgo-projudi/README.md.
+        /*
+         * TRF4 — Consulta Processual Unificada (`consulta.trf4.jus.br`), medida em 2026-10-01
+         * (docs/provedores/trf4-consulta/README.md). O eproc da 4ª Região não busca por parte; este
+         * portal busca por CPF/CNPJ, OAB e número, por origem (TRF, PR, RS, SC). Turnstile resolvido
+         * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
+         */
+        'trf4_consulta' => [
+            'habilitado' => (bool) env('TRF4_CONSULTA_HABILITADO', false),
+            'url' => env('TRF4_CONSULTA_URL', 'https://consulta.trf4.jus.br/trf4'),
+            'timeout' => (int) env('TRF4_CONSULTA_TIMEOUT', 40),
+            // A relação vem numa página só e pode ser enorme (Caixa no RS: 8.391 processos, 3,1 MB, 63 s).
+            'timeout_relacao' => (int) env('TRF4_CONSULTA_TIMEOUT_RELACAO', 150),
+            'custo_captcha' => (float) env('TRF4_CONSULTA_CUSTO_CAPTCHA', 0.01),
+            // Fichas abertas por seção na busca por parte (sem token: mesma sessão).
+            'max_fichas' => (int) env('TRF4_CONSULTA_MAX_FICHAS', 25),
+            // Processos guardados por consulta (a origem não corta; gravar 8.391 estoura o job).
+            'max_processos' => (int) env('TRF4_CONSULTA_MAX_PROCESSOS', 2000),
+            // Páginas extras de eventos (10 por página): ficha da relação × busca por número.
+            'paginas_eventos_relacao' => (int) env('TRF4_CONSULTA_PAGINAS_EVENTOS_RELACAO', 2),
+            'paginas_eventos' => (int) env('TRF4_CONSULTA_PAGINAS_EVENTOS', 30),
+            'pausa_ms' => (int) env('TRF4_CONSULTA_PAUSA_MS', 300),
+        ],
+
         'projudi_tjgo' => [
             'habilitado' => (bool) env('PROJUDI_TJGO_HABILITADO', false),
             'url' => env('PROJUDI_TJGO_URL', 'https://projudi.tjgo.jus.br'),
@@ -2130,6 +2153,8 @@ return [
         'tjrj_eproc_primeiro_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_segundo_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'trf6_eproc_processos' => 'a consulta do TRF6 abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'trf4_processos_primeiro_grau' => 'a consulta do TRF4 percorre as três seções (PR, RS e SC) e pode levar alguns minutos',
+        'trf4_processos_segundo_grau' => 'a consulta do TRF4 abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'sigef_parcelas' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'sigef_detalhes_parcela' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'cenprot_sp_protestos' => 'a central de protestos de SP pode levar 1–3 minutos',
@@ -2697,6 +2722,8 @@ return [
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
         'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',
+        'trf4_processos_primeiro_grau' => 'TRF4 — Processos do 1º grau na Justiça Federal (PR, RS e SC)',
+        'trf4_processos_segundo_grau' => 'TRF4 — Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
         // Mesmo molde das e-SAJ: o cliente escolhe tribunal e grau, não sistema. Minas e Rio têm
         // uma porta só desde que as revendas saíram da prateleira, então "eproc" no rótulo não
         // distinguiria nada.

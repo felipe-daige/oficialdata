@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="viewport" content="width=device-width initial-scale=1.0"><title>:: Portal da Justiça Federal da 4ª Região ::</title>
+
+<link href="css/fontes/Lato.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/fontes/NotoMono.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/infra-tooltip.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/calendario/v1/infra-calendario.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/infra-local.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/mobile/infra-local.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/infra-ajax.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/alto-contraste.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<style type="text/css" >
+<!--/*--><![CDATA[/*><!--*/
+/*]]>*/-->
+</style>
+
+<script type="text/javascript">var INFRA_PATH_CSS="/infra_css",INFRA_PATH_IMAGENS="/infra_css/imagens",INFRA_PATH_JS="/infra_js",INFRA_PATH_SVG="/infra_css/svg",INFRA_LUPA_TIPO_JANELA=1,INFRA_BARRA_TIPO_JANELA=1,INFRA_TIPO_ALERTA=1;</script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-3.7.0.min.js?3.7.0"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.js?1.13.2"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/multiple-select.min.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraPagina.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraMenu.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAcaoMenu.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?v3-3.2.1-2025-1"></script>    
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/v1/InfraCalendario.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/maskedpwd/MaskedPassword.min.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtilPaginaPortal4R.js?756723323\"></script>
+
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+var PREFIXO_CAMINHO = '';
+
+//--><!]]>
+</script>
+<script type="text/javascript" charset="iso-8859-1" src="infra/ValidacaoAcompanhamento.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="includes/infra-local.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="utf-8" src="includes/rybena.js?positionPlayer=right&positionBar=right"></script>
+<script type="text/javascript" charset="iso-8859-1" src="infra/ValidacaoAcompanhamento.js?v3-3.2.1-2025-1"></script>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+function montarLayerDetalhes() {
+  var divDetalhes = document.getElementById('divDetalhes');
+  var strHtml = divDetalhes.innerHTML;
+  var divFundo = document.createElement('div');
+
+  divFundo.id = 'divInfraAvisoFundo';
+  divFundo.className = 'infraFundoTransparente';
+  divFundo.onclick = function () {
+    esconderDetalhes()
+  };
+
+  var div = document.createElement('div');
+
+  div.id = 'divInfraAviso';
+  div.className = 'infraAviso';
+  div.innerHTML = strHtml;
+  divFundo.appendChild(div);
+
+  if (INFRA_IE>0 && INFRA_IE<7) {
+    var ifr = document.createElement('iframe');
+    ifr.className = 'infraFundoIE';
+    divFundo.appendChild(ifr);
+  }
+
+  document.body.appendChild(divFundo);
+
+  var divFundo = document.getElementById('divInfraAvisoFundo');
+  if (INFRA_IE==0 || INFRA_IE>=7) {
+    divFundo.style.position = 'fixed';
+  }
+
+  divFundo.style.width = infraClientWidth() + 'px';
+  divFundo.style.height = infraClientHeight() + 'px';
+  divFundo.style.visibility = 'visible';
+
+  var divAviso = document.getElementById('divInfraAviso');
+  divAviso.style.top = '200px';
+  divAviso.style.left = Math.floor((infraClientWidth() - 800) / 2) + 'px';
+  divAviso.style.width = '780px';
+}
+
+function esconderDetalhes() {
+  document.getElementById('divInfraAvisoFundo').style.visibility = 'hidden';
+}
+
+function submeterFormularioOrdemConclusao() {
+  document.getElementById('frmOrdemConclusao').submit();
+}
+
+//--><!]]>
+</script>
+</head>
+
+<body  onload="inicializar();infraProcessarResize();">
+<noscript><div id="divSemJavascript">O processamento de javascript foi desativado, ou seu navegador não dá suporte a este recurso. Algumas funções do portal podem ser prejudicadas.</div></noscript><div id="divAreaGlobal">
+<section>
+  <header>
+  <div id="divAreaGlobalTopo" >
+<div id="divBarraAcessibilidade">
+    <ul><!--
+      --><li><a id="AItemBarraAcessibilidade1" href="#divAreaGlobalConteudo" accesskey="1">Ir para o conteúdo <span class="Invertido">1</span></a></li><!--
+      --><li><a id="AItemBarraAcessibilidade2" href="controlador.php?acao=acessibilidade" accesskey="2">Informações Acessibilidade <span class="Invertido">2</span></a></li><!--
+      --><li><a id="AItemBarraAcessibilidade3" tabindex="0" accesskey="3">Alto Contraste <span class="Invertido">3</span></a></li><!--
+    --></ul>
+  </div>
+  </div>
+  </header>
+
+<div id="divAreaBannerTribunal">
+<div id="divAreaGlobalPesquisa" role="search">
+    <div id="divMarcaJF"><h1><a href="https://www.trf4.jus.br/trf4/"><span class="LeitorDeTela">Portal Unificado da Justiça Federal da 4ª Região</span></a></h1></div>
+
+      <div id="divBuscaPortal">
+        <h2>o que você procura?</h2>
+        <form id="frmBuscaPortal" name="frmBuscaPortal" action="controlador.php?acao=pesquisar_portal" method="post" class="formulario">
+        <fieldset><legend>Busca no Portal TRF4</legend>
+          <label id="lblBuscaPortal" for="txtBuscaPortal" class="LeitorDeTela">Expressão de busca</label>
+          <input type="text" id="txtBuscaPortal" role="searchbox" name="q" /><input id="sbmBuscaPortal" type="submit" class="botao" value="Buscar no Portal" />
+          <input type="hidden" name="hdnIdMenu" id="hdnIdMenu" />
+          <input id="partialfields" name="partialfields" type="hidden" value="" />
+        </fieldset>
+        </form>
+      </div>
+
+</div>
+</div>
+
+<div id="divAreaBannerMobile">
+  <h1><a href="https://www.trf4.jus.br/trf4/"><span class="LeitorDeTela">Portal Unificado da Justiça Federal da 4ª Região</span>
+    <div id="divMarcaMobile"></div>
+    <div id="divOrgaosMobile">TRF4 | JFRS | JFSC | JFPR</div>
+  </a></h1>
+</div>
+<div id="divBordaInferior"></div>
+<div id="divContainerPopup"></div>
+  <div id="divAreaBreadcrumbs" role="region" aria-label="Posição atual no site"><a href="controlador.php?acao=principal">Inicial</a> &gt; <a href="controlador.php?acao=consulta_processual_pesquisa">Consulta Processual Unificada</a> &gt; <label class="DestacarFoco UltimoBreacrumb" tabindex="0">Resultado da Pesquisa</label>  </div>
+
+  <div id="divInfraAreaGlobal"></div>
+  <div id="divAreaGlobalConteudo" role="main">
+
+
+<div class="conteudo" id="divConteudo"><div id="spnCabecalho"><img id="imgIconeImprimir" src="imagens/icone_imprimir.jpg" style="cursor:pointer;" onclick="imprimirDIV('divConteudo');" align="right" /><span class="tituloPagina">Consulta Processual Unificada - Resultado da Pesquisa</span><br /><hr /></div><!--FIM DO spnCabecalho--><br /><strong>ATENÇÃO!</strong><br />1. A consulta processual eletrônica, pelo nome da parte e número do CPF, não exibe nenhuma informação sobre a existência de ações criminais, mesmo que transitadas em julgado e não possui natureza de certidão.<br /><br /><br />Processos  encontrados (CPF 00360305000104):<br /><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Porto Alegre</strong></div><br /><strong>9ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=88.00.02379-7&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">1. MANDADO DE SEGURANÇA - 88.00.02379-7 (RS)</a><br /><br /><strong>2ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=87.00.02222-5&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">2. MANDADO DE SEGURANÇA - 87.00.02222-5 (RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Pelotas</strong></div><br /><strong>1ª Vara Federal de Pelotas</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=0000728-19.2011.404.7110&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">3. CARTA PRECATÓRIA - 0000728-19.2011.404.7110 (RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Porto Alegre</strong></div><br /><strong>23ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028572-5&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">4. EXECUÇÃO FISCAL - 2009.71.00.028572-5 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028578-6&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">5. EXECUÇÃO FISCAL - 2009.71.00.028578-6 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028579-8&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">6. EXECUÇÃO FISCAL - 2009.71.00.028579-8 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028581-6&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">7. EXECUÇÃO FISCAL - 2009.71.00.028581-6 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028583-0&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">8. EXECUÇÃO FISCAL - 2009.71.00.028583-0 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028584-1&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">9. EXECUÇÃO FISCAL - 2009.71.00.028584-1 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028587-7&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">10. EXECUÇÃO FISCAL - 2009.71.00.028587-7 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.028591-9&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">11. EXECUÇÃO FISCAL - 2009.71.00.028591-9 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.027260-3&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">12. EXECUÇÃO FISCAL - 2009.71.00.027260-3 (RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.00.026694-9&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">13. EXECUÇÃO FISCAL - 2009.71.00.026694-9 (RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Caxias do Sul</strong></div><br /><strong>5ª Vara Federal de Caxias do Sul</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.07.004251-9&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">14. CARTA PRECATÓRIA - 2009.71.07.004251-9 (RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Uruguaiana</strong></div><br /><strong>2ª Vara Federal de Uruguaiana</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2002.71.03.000325-9&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">15. EXECUÇÃO DE TÍTULO EXTRAJUDICIAL - 2002.71.03.000325-9 (RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Porto Alegre</strong></div><br /><strong>1ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=00.06.89753-3&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">16. PROCEDIMENTO COMUM - 00.06.89753-3 (RS)</a><br /><br /><strong>8ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2004.71.50.007533-3&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">17. PROCEDIMENTO COMUM DO JUIZADO ESPECIAL CÍVEL - 2004.71.50.007533-3 (Processo Eletrônico - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Carazinho</strong></div><br /><strong>1ª Vara Federal de Carazinho</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2008.71.68.001474-6&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">18. PROCEDIMENTO COMUM DO JUIZADO ESPECIAL CÍVEL - 2008.71.68.001474-6 (Processo Eletrônico - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Porto Alegre</strong></div><br /><strong>8ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2009.71.50.004903-4&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">19. PROCEDIMENTO COMUM DO JUIZADO ESPECIAL CÍVEL - 2009.71.50.004903-4 (Processo Eletrônico - RS)</a><br /><br /><strong>10ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2010.71.50.019858-3&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">20. PROCEDIMENTO COMUM DO JUIZADO ESPECIAL CÍVEL - 2010.71.50.019858-3 (Processo Eletrônico - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Pelotas</strong></div><br /><strong>3ª Vara Federal de Pelotas</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2010.71.60.000225-0&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">21. PROCEDIMENTO COMUM DO JUIZADO ESPECIAL CÍVEL - 2010.71.60.000225-0 (Processo Eletrônico - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Canoas</strong></div><br /><strong>2ª Vara Federal de Canoas</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=2010.71.62.002688-0&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">22. PROCEDIMENTO COMUM DO JUIZADO ESPECIAL CÍVEL - 2010.71.62.002688-0 (Processo Eletrônico - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Rio Grande</strong></div><br /><strong>1ª Vara Federal de Rio Grande</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000021-27.2010.4.04.7101&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">23. EXECUÇÃO FISCAL - 5000021-27.2010.4.04.7101 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Santo Ângelo</strong></div><br /><strong>3ª Vara Federal de Santo Ângelo</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000055-93.2010.4.04.7103&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">24. EXECUÇÃO FISCAL - 5000055-93.2010.4.04.7103 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000096-60.2010.4.04.7103&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">25. EXECUÇÃO FISCAL - 5000096-60.2010.4.04.7103 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000100-97.2010.4.04.7103&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">26. EXECUÇÃO FISCAL - 5000100-97.2010.4.04.7103 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Santiago</strong></div><br /><strong>1ª Vara Federal de Santiago</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000054-57.2010.4.04.7120&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">27. EXECUÇÃO FISCAL - 5000054-57.2010.4.04.7120 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Porto Alegre</strong></div><br /><strong>16ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5002084-28.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">28. EXECUÇÃO FISCAL - 5002084-28.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Santo Ângelo</strong></div><br /><strong>3ª Vara Federal de Santo Ângelo</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000167-62.2010.4.04.7103&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">29. EXECUÇÃO FISCAL - 5000167-62.2010.4.04.7103 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5000169-32.2010.4.04.7103&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">30. EXECUÇÃO FISCAL - 5000169-32.2010.4.04.7103 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><div style="width:100%;background-color:#F0F0F0;"><strong style="color:#FF6600;">Porto Alegre</strong></div><br /><strong>16ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5002226-32.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">31. EMBARGOS DE TERCEIRO - 5002226-32.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5002838-67.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">32. PROCEDIMENTO COMUM - 5002838-67.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003319-30.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">33. EXECUÇÃO FISCAL - 5003319-30.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><strong>23ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003357-42.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">34. EXECUÇÃO FISCAL - 5003357-42.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><strong>19ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003364-34.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">35. EXECUÇÃO FISCAL - 5003364-34.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003365-19.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">36. EXECUÇÃO FISCAL - 5003365-19.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><strong>23ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003372-11.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">37. EXECUÇÃO FISCAL - 5003372-11.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><strong>16ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003376-48.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">38. EXECUÇÃO FISCAL - 5003376-48.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003399-91.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">39. EXECUÇÃO FISCAL - 5003399-91.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><strong>19ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003461-34.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">40. CUMPRIMENTO DE SENTENÇA - 5003461-34.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /><br /><strong>23ª Vara Federal de Porto Alegre</strong><br />&nbsp;&nbsp;&nbsp;<a href="controlador.php?acao=consulta_processual_resultado_pesquisa&txtValor=5003599-98.2010.4.04.7100&selOrigem=RS&chkMostrarBaixados=S&selForma=NU&txtDataFase=01/01/1970">41. EXECUÇÃO FISCAL - 5003599-98.2010.4.04.7100 (Processo Eletrônico - E-Proc V2 - RS)</a><br /></div><div id="spnNovaConsulta" style="text-align:center;width:100%;"><br />[<a href="controlador.php?acao=consulta_processual_pesquisa&strSecao=RS">Nova Consulta</a>]</div></div><!--divConteudo--><form id="frmOrdemConclusao" action="https://www2.trf4.jus.br/trf4/controlador.php?acao=pagina_listas_novo_cpc" method="post" target="_blank"><input type="hidden" name="selTipoLista" value="1" /><input type="hidden" name="selUfOrigem" value="RS" /><input type="hidden" name="txtProcesso" value="00360305000104" /><input type="hidden" name="acaoLocal" value="PRIMEIRA_BUSCA_PESQUISA" /></form>
+
+  </div>
+
+  <div id="divAreaGlobalRodape">
+    <footer>
+      <div id="divMenuRodape"><ul><!--
+        --><li><a href="controlador.php?acao=principal#divAcessoRapido" >Acesso Rápido</a></li><!--
+        --><li><a href="controlador.php?acao=agendamento_atendimento_gabinete_enviar" >Atendimento Virtual dos Gabinetes</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=266" >Audiências e Sessões</a></li><!--
+        --><li><a href="controlador.php?acao=principal#divAreaAvisos" >Avisos</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=260" >Balcão Virtual</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=247" >Dúvidas Frequentes</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=264" target="_blank">eproc</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=250" >Institucional</a></li><!--
+      --></ul><!--
+      --><ul><!--        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=322" >Intranet</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_visualizar&id_pagina=2136" >LGPD</a></li><!--
+        --><li><a href="controlador.php?acao=noticia_portal" >Notícias da 4ª Região</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=253" >Ouvidoria</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=265" >Plantões</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_visualizar&id_pagina=2062" >Sei - Usuários Externos</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=262" >Endereços e Telefones</a></li><!--
+      --></ul></div><!--
+      --><div id="divMarcaRodape">
+      Portal Unificado da Justiça Federal da 4ª Região
+      </div>
+    </footer>
+    <div id="divBarraFinal"></div>  </div>
+
+</section>
+</div>
+<div id="divAreaImpressao" class="Oculto"></div>
+<div id="divDetalhesPoliticaPrivacidade"><div id="divContainerPoliticaPrivacidade"><div id="divTextoAvisoPrivacidade">Este Portal utiliza a tecnologia de <i>cookies</i> para melhorar sua experiência de navegação.<br /> Para maiores informações, acesse nossa <a href="controlador.php?acao=pagina_visualizar&id_pagina=2200">página de Política de Privacidade</a>.</div><div id="divBotaoAvisoPrivacidade"><input type="button" id="btnAceitoPoliticaPrivacidade" value="Aceito" onclick="marcarAvisoPoliticaPrivacidadeAceito();" /> </div></div></div></body>
+</html>

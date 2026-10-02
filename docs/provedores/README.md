@@ -24,7 +24,7 @@ Ampliação processual de 2026-09-20, **implementada e ainda desligada**:
 | TJAC eproc | [tjac-eproc](tjac-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 | TJMS eproc | [tjms-eproc](tjms-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 | TJSE eproc | [tjse-eproc](tjse-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
-| TRF4 consulta processual | [trf4-consulta](trf4-consulta/README.md) | Medido 2026-10-01: CPF/CNPJ, OAB e número por `consulta.trf4.jus.br`, Turnstile, direto; falta implementar |
+| TRF4 consulta processual | [trf4-consulta](trf4-consulta/README.md) | ✅ No ar 2026-10-01 (1º e 2º grau). PR/SC por CPF/CNPJ só alcançam processos antigos; OAB não medida |
 
 Estado **medido no código em 2026-08-26**, não declarado.
 

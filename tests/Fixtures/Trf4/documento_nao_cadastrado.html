@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="viewport" content="width=device-width initial-scale=1.0"><title>:: Portal da Justiça Federal da 4ª Região ::</title>
+
+<link href="css/fontes/Lato.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/fontes/NotoMono.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/infra-tooltip.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/calendario/v1/infra-calendario.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/infra-local.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/mobile/infra-local.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/infra-ajax.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<link href="css/alto-contraste.css?v3-3.2.1-2025-1" rel="stylesheet" type="text/css" media="all"/>
+<style type="text/css" >
+<!--/*--><![CDATA[/*><!--*/
+#selForma {width:300px;}
+#txtValor {width:300px;}
+#txtChave {width:150px;}
+#selOrigem {width:300px;}
+#txtDataFase {width:80px;}
+/*]]>*/-->
+</style>
+
+<script type="text/javascript">var INFRA_PATH_CSS="/infra_css",INFRA_PATH_IMAGENS="/infra_css/imagens",INFRA_PATH_JS="/infra_js",INFRA_PATH_SVG="/infra_css/svg",INFRA_LUPA_TIPO_JANELA=1,INFRA_BARRA_TIPO_JANELA=1,INFRA_TIPO_ALERTA=1;</script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-3.7.0.min.js?3.7.0"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.js?1.13.2"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/multiple-select.min.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraPagina.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraMenu.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAcaoMenu.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?v3-3.2.1-2025-1"></script>    
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/v1/InfraCalendario.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/maskedpwd/MaskedPassword.min.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtilPaginaPortal4R.js?577118317\"></script>
+
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+var PREFIXO_CAMINHO = '';
+
+//--><!]]>
+</script>
+<script type="text/javascript" charset="iso-8859-1" src="infra/ValidacaoAcompanhamento.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="iso-8859-1" src="includes/infra-local.js?v3-3.2.1-2025-1"></script>
+<script type="text/javascript" charset="utf-8" src="includes/rybena.js?positionPlayer=right&positionBar=right"></script>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+
+//--><!]]>
+</script>
+</head>
+
+<body  onload="inicializar();infraProcessarResize();">
+<noscript><div id="divSemJavascript">O processamento de javascript foi desativado, ou seu navegador não dá suporte a este recurso. Algumas funções do portal podem ser prejudicadas.</div></noscript><div id="divAreaGlobal">
+<section>
+  <header>
+  <div id="divAreaGlobalTopo" >
+<div id="divBarraAcessibilidade">
+    <ul><!--
+      --><li><a id="AItemBarraAcessibilidade1" href="#divAreaGlobalConteudo" accesskey="1">Ir para o conteúdo <span class="Invertido">1</span></a></li><!--
+      --><li><a id="AItemBarraAcessibilidade2" href="controlador.php?acao=acessibilidade" accesskey="2">Informações Acessibilidade <span class="Invertido">2</span></a></li><!--
+      --><li><a id="AItemBarraAcessibilidade3" tabindex="0" accesskey="3">Alto Contraste <span class="Invertido">3</span></a></li><!--
+    --></ul>
+  </div>
+  </div>
+  </header>
+
+<div id="divAreaBannerTribunal">
+<div id="divAreaGlobalPesquisa" role="search">
+    <div id="divMarcaJF"><h1><a href="https://www.trf4.jus.br/trf4/"><span class="LeitorDeTela">Portal Unificado da Justiça Federal da 4ª Região</span></a></h1></div>
+
+      <div id="divBuscaPortal">
+        <h2>o que você procura?</h2>
+        <form id="frmBuscaPortal" name="frmBuscaPortal" action="controlador.php?acao=pesquisar_portal" method="post" class="formulario">
+        <fieldset><legend>Busca no Portal TRF4</legend>
+          <label id="lblBuscaPortal" for="txtBuscaPortal" class="LeitorDeTela">Expressão de busca</label>
+          <input type="text" id="txtBuscaPortal" role="searchbox" name="q" /><input id="sbmBuscaPortal" type="submit" class="botao" value="Buscar no Portal" />
+          <input type="hidden" name="hdnIdMenu" id="hdnIdMenu" />
+          <input id="partialfields" name="partialfields" type="hidden" value="" />
+        </fieldset>
+        </form>
+      </div>
+
+</div>
+</div>
+
+<div id="divAreaBannerMobile">
+  <h1><a href="https://www.trf4.jus.br/trf4/"><span class="LeitorDeTela">Portal Unificado da Justiça Federal da 4ª Região</span>
+    <div id="divMarcaMobile"></div>
+    <div id="divOrgaosMobile">TRF4 | JFRS | JFSC | JFPR</div>
+  </a></h1>
+</div>
+<div id="divBordaInferior"></div>
+<div id="divContainerPopup"></div>
+  <div id="divAreaBreadcrumbs" role="region" aria-label="Posição atual no site"><a href="controlador.php?acao=principal">Inicial</a> &gt; <label class="DestacarFoco UltimoBreacrumb" tabindex="0">Consulta Processual Unificada</label>  </div>
+
+  <div id="divInfraAreaGlobal"></div>
+  <div id="divAreaGlobalConteudo" role="main">
+
+
+<div class="conteudo" id="divConteudo"><span class="tituloPagina">Consulta Processual Unificada</span><br /><br /><a href="controlador.php?acao=pagina_visualizar&id_pagina=2175"><img src="imagens/banner-interna-pagamento-precatorios.jpg" alt="Precatórios" style="max-width: 100%"/></a><br /><br /><strong>ATENÇÃO!</strong><br/>Para realizar uma consulta processual, é necessário:<br/>1. Selecionar uma forma de pesquisa;<br/>2. Informar um <i>Processo</i>, <i>Nome da Parte</i>, <i>CPF</i>, <i>OAB</i> ou <i>Processo Originário</i>;<br/>3. Selecionar <i>Onde Consultar</i>.<br/>4. A consulta processual eletrônica, pelo nome da parte e número do CPF, não exibe nenhuma informação sobre a existência de ações criminais, mesmo que transitadas em julgado e não possui natureza de certidão.<br/>5. Para acessar os documentos dos processos eletrônicos é necessário estar logado no sistema. O cadastro é o mesmo utilizado no Processo Eletrônico do 1º grau (E-proc).<br/><br/><br/><form name="form1" id="frmPaginaConsultaProcessual" action="controlador.php" method="get" class="formulario" onsubmit="return validarFormularioConsultaProcessual(this);"><input type="hidden" id="acao" name="acao" value="consulta_processual_valida_pesquisa" /><input type="hidden" name="txtOrigemPesquisa" value="1" /><input type="hidden" name="seq" value="" /><label id="lblForma" accesskey="F" for="selForma" style="float:left;width:220px;"><span class="infraTeclaAtalho">F</span>orma da pesquisa:</label><select id="selFormaI" name="selForma" onchange="alterarLabelValor('');" ><option value="NU" >Número do Processo</option><option value="NC" >Nº do Processo Eletrônico com Chave</option><option value="NO" >Nome da Parte</option><option value="CP" selected="selected">CPF/CNPJ da Parte</option><option value="OA" >Número da OAB</option><option value="NP" >Número do Processo Originário</option><option value="CD" >Nº da CDA</option><option value="PA" >Nº do Processo Administrativo da CDA</option></select><br/><br/><label id="lblValor" accesskey="N" for="txtValor" style="float:left;width:220px;"><span class="infraTeclaAtalho">N</span>úmero do processo:</label><input type="text" id="txtValorI" name="txtValor"  value="29979036000140" /><br/><br/><div id="divChave"><label id="lblChave" accesskey="C" for="txtChave" style="float:left;width:220px;"><span class="infraTeclaAtalho">C</span>have:</label><input type="text" id="txtChaveI" name="txtChave"  value="" /><br/><br/></div><label id="lblOrigemI" accesskey="O" for="selOrigem" style="float:left;width:220px;"><span class="infraTeclaAtalho">O</span>nde consultar:</label><select id="selOrigemI" name="selOrigem"><option value="TRF">Tribunal Regional Federal da 4ª Região</option><option value="RS" >SJ Rio Grande do Sul</option><option value="SC" >SJ Santa Catarina</option><option value="PR" selected="selected">SJ Paraná</option></select><br/><br/><div id="divBaixados"><input type="checkbox" id="chkMostrarBaixadosI" name="chkMostrarBaixados" value="S" checked="checked"/> <label id="lblMostrarBaixadosI" accesskey="M" for="chkMostrarBaixadosI"><span class="infraTeclaAtalho">M</span>ostrar processos baixados ou arquivados</label><br/><br/></div><div id="divDataFase"><label id="lblDataFase" accesskey="U" for="txtDataFase" style="float:left;width:320px;"><span class="infraTeclaAtalho">Ú</span>ltima atualização de fase após:</label><input type="text" id="txtDataFase" name="txtDataFase" value="01/01/1970" style="float:left;" /><br/><br/></div><input id="botaoEnviar" type="submit" class="botao" value=" Pesquisar " /></form><script type="text/javascript">alterarLabelValor('interna');</script></div><!--divConteudo--><textarea id="txaInfraValidacao" name="txaInfraValidacao" style="display:none">CPF/CNPJ não cadastrado. Tente outra forma de consulta, por exemplo: Nome da Parte.</textarea>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+self.setTimeout('alert(document.getElementById(\'txaInfraValidacao\').value)',300);
+//--><!]]>
+</script>
+
+
+  </div>
+
+  <div id="divAreaGlobalRodape">
+    <footer>
+      <div id="divMenuRodape"><ul><!--
+        --><li><a href="controlador.php?acao=principal#divAcessoRapido" >Acesso Rápido</a></li><!--
+        --><li><a href="controlador.php?acao=agendamento_atendimento_gabinete_enviar" >Atendimento Virtual dos Gabinetes</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=266" >Audiências e Sessões</a></li><!--
+        --><li><a href="controlador.php?acao=principal#divAreaAvisos" >Avisos</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=260" >Balcão Virtual</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=247" >Dúvidas Frequentes</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=264" target="_blank">eproc</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=250" >Institucional</a></li><!--
+      --></ul><!--
+      --><ul><!--        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=322" >Intranet</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_visualizar&id_pagina=2136" >LGPD</a></li><!--
+        --><li><a href="controlador.php?acao=noticia_portal" >Notícias da 4ª Região</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=253" >Ouvidoria</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=265" >Plantões</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_visualizar&id_pagina=2062" >Sei - Usuários Externos</a></li><!--
+        --><li><a href="controlador.php?acao=pagina_menu_listar&id_pai=262" >Endereços e Telefones</a></li><!--
+      --></ul></div><!--
+      --><div id="divMarcaRodape">
+      Portal Unificado da Justiça Federal da 4ª Região
+      </div>
+    </footer>
+    <div id="divBarraFinal"></div>  </div>
+
+</section>
+</div>
+<div id="divAreaImpressao" class="Oculto"></div>
+<div id="divDetalhesPoliticaPrivacidade"><div id="divContainerPoliticaPrivacidade"><div id="divTextoAvisoPrivacidade">Este Portal utiliza a tecnologia de <i>cookies</i> para melhorar sua experiência de navegação.<br /> Para maiores informações, acesse nossa <a href="controlador.php?acao=pagina_visualizar&id_pagina=2200">página de Política de Privacidade</a>.</div><div id="divBotaoAvisoPrivacidade"><input type="button" id="btnAceitoPoliticaPrivacidade" value="Aceito" onclick="marcarAvisoPoliticaPrivacidadeAceito();" /> </div></div></div></body>
+</html>

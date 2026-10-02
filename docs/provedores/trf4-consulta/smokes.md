@@ -23,3 +23,27 @@ CapSolver sem proxy, saída direta). Nada persistido, nenhum débito de cliente.
 
 Total: 3 Turnstile, ~R$ 0,03 estimados (não conciliado). Artefatos em `/tmp/eproc-tjsp/trf4-*` do
 `oficialdata-app-1` e copiados para `assets-privados/smokes/eproc-tjsp-20261001/artefatos/`.
+
+## 2026-10-01 — smokes do provider (`Trf4ConsultaProvider`) e ativação
+
+Sonda `assets-privados/smokes/eproc-tjsp-20261001/trf4-provider.php`, gate só na memória, `max_fichas=2`.
+
+| chamada | alvo | resultado | custo |
+|---|---|---|---|
+| número 1º (RS) | `5000021-27.2010.4.04.7101` | ficha, **36 eventos 1→36** (3 páginas na sessão) | R$ 0,01 |
+| número 1º (PR) | `5004751-31.2026.4.04.7001` (DJEN) | 133 de 134 eventos (buraco → `eventos_publicos_parciais`) | R$ 0,01 |
+| número 1º (SC) | `5033884-06.2026.4.04.7200` (DJEN) | 26 eventos 1→26, 4 polos | R$ 0,01 |
+| CNPJ 2º (TRF) | Caixa `00360305000104` | **780 processos** | R$ 0,01 |
+| CNPJ 1º (PR+RS+SC) | Caixa | **8.391** (todos do RS), 42 s | R$ 0,03 |
+| CNPJ PR (sonda) | Caixa · BB `00000000000191` | 14 e 4 processos, **só numeração antiga** | R$ 0,02 |
+| CNPJ SC (sonda) | Caixa | 308 processos, **só numeração antiga** | R$ 0,01 |
+
+🔴 **No PR e em SC a busca por CPF/CNPJ não alcança o eproc V2** (só o legado); no RS alcança. Por
+número as três seções abrem o eproc. A fonte avisa isso no resultado (`normalizar()`), e conta as
+linhas de numeração antiga em `processos_numeracao_antiga`.
+
+Ligado em produção: `TRF4_CONSULTA_HABILITADO=true` (append no `.env`, inode preservado) →
+`config:cache` em app, worker 1/2/3 e scheduler → `queue:restart`, PIDs novos conferidos. Dentro do
+worker: as duas fontes `pronta()`, roteador manda `…4.04.70xx` ao 1º grau, card no catálogo.
+Total desta rodada: 9 Turnstile, ~R$ 0,09 estimados.
+

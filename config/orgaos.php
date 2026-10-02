@@ -647,6 +647,13 @@ return [
             'logo' => 'images/orgaos/justica-federal.svg',
             'referencia_url' => 'https://www.trf2.jus.br/themes/custom/pun_barrio5/logo.svg',
         ],
+        'trf4' => [
+            'nome' => 'Tribunal Regional Federal da 4ª Região (TRF4)',
+            'site' => 'https://www.trf4.jus.br/',
+            // Símbolo compartilhado da Justiça Federal — ver o comentário de `trf2`.
+            'logo' => 'images/orgaos/justica-federal.svg',
+            'referencia_url' => 'https://www.trf2.jus.br/themes/custom/pun_barrio5/logo.svg',
+        ],
         'trf5' => [
             'nome' => 'Tribunal Regional Federal da 5ª Região (TRF5)',
             'site' => 'https://www.trf5.jus.br/',
@@ -754,6 +761,8 @@ return [
         'certidao_trf3_eleitoral' => 'trf3',
         'certidao_trf6_eleitoral' => 'trf6',
         'trf6_eproc_processos' => 'trf6',
+        'trf4_processos_primeiro_grau' => 'trf4',
+        'trf4_processos_segundo_grau' => 'trf4',
         'tjmg_processos' => 'tjmg',
         // As duas certidões judiciais estaduais de MG (portal RUPE) usam a mesma marca do tribunal.
         'certidao_tjmg_civel' => 'tjmg',
