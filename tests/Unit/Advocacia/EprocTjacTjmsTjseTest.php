@@ -268,3 +268,12 @@ it('TJMS e TJSE não completam fichas depois da busca: cada ficha sairia pela ba
         // O TJAC lê a ficha direto do nosso IP, de graça: completa normalmente.
         ->and((new TjacEprocPrimeiroGrauFonte)->enderecoDaFicha($extras))->toBe($extras['ficha_url']);
 });
+
+it('a busca por OAB vale onde foi medida — e só lá', function () {
+    expect((new TjacEprocPrimeiroGrauFonte)->aceitaBuscaPorOab())->toBeTrue()
+        ->and((new TjmsEprocPrimeiroGrauFonte)->aceitaBuscaPorOab())->toBeTrue()
+        ->and((new TjmsEprocSegundoGrauFonte)->aceitaBuscaPorOab())->toBeTrue()
+        ->and((new TjseEprocPrimeiroGrauFonte)->aceitaBuscaPorOab())->toBeTrue()
+        ->and((new TjacEprocSegundoGrauFonte)->aceitaBuscaPorOab())->toBeFalse()
+        ->and((new TjmsEprocPrimeiroGrauFonte)->params(['oab' => 'MS11972'])['oab'] ?? null)->toBe('MS11972');
+});

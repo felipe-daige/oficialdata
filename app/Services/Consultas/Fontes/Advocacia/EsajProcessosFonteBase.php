@@ -158,6 +158,10 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         // TJMS (2026-09-30), depois do captcha: 1º grau 62 processos para a 9223/MS (reCAPTCHA,
         // R$ 0,01 por página da relação), 2º grau 6, sem captcha.
         'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau',
+        // eproc medido em 2026-10-01 (docs/provedores/{tjac,tjms,tjse}-eproc/smokes.md): AC003793 1.000
+        // no TJAC 1º, MS011972 520 no TJMS 1º, MS005738 1 no TJMS 2º, SE008398 1.000 no TJSE 1º.
+        // TJAC 2º não foi medido por OAB e fica de fora.
+        'tjac_eproc_primeiro_grau', 'tjms_eproc_primeiro_grau', 'tjms_eproc_segundo_grau', 'tjse_eproc_primeiro_grau',
     ];
 
     public function aceitaBuscaPorOab(): bool
