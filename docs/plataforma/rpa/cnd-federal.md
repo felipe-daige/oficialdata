@@ -397,6 +397,7 @@ satisfeita** (toda sonda tem de imprimir o status do `validar-contribuinte`).
 | Origem fora do ar | InfoSimples emitiu o mesmo CNPJ **22 s** depois do nosso `023` | ❌ |
 | Reputação de IP residencial | túnel SOCKS reverso pela máquina do Felipe | ❌ `023` × 3 — **mas ver a ressalva abaixo** |
 | Proxy BR de datacenter | Oracle SP | ❌ |
+| **Perfil corrigido + IP de ISP** (IPRoyal estático, UK) | 2026-10-02, `RPA_CND_PROXY` por ponte do `rpa-ceat`, 3 voltas, CNPJ `33560529000119` | ❌ `023` × 3 (79 s). O ISP alcança a Receita e não muda o veredito |
 | Migrar a VPS para São Paulo | implícito no anterior — o proxy JÁ é SP | ❌ não faça |
 | Proxy residencial de revendedor | IPRoyal comprado (US$ 6,25) | ❌ `.gov` é categoria restrita no setor: IPRoyal exige KYC + US$ 500; Webshare e Decodo, só KYC |
 | Token comprado pronto | `HCaptchaTask` **e** `HCaptchaTaskProxyless` | ❌ |
