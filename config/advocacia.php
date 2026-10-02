@@ -1528,6 +1528,11 @@ return [
         'registradores_matricula' => [
             'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
         ],
+        // A prévia é POR ESTADO: sem UF não há emolumento (`PesquisaPreviaBensFonte::precoPara`
+        // devolve null) nem pedido. Como só escopo, a UF ficava opcional, sem `*` e no card
+        // recolhido — o alvo CPF sem UF no cadastro travava em "Complete os dados" sem campo
+        // visível (Lucia, 2026-10-02). PJ continua sem digitar: a UF da sede preenche.
+        'pesquisa_previa_bens' => ['uf'],
         // Certidão de inteiro teor: MESMOS 4 campos da visualização. A API não expõe `PedidoPor`
         // nem campo de endereço, então só existe o caminho pela matrícula/CNM — pedir por endereço
         // é possível no portal (5 dias úteis) e inalcançável por aqui.

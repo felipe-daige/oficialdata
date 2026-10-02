@@ -1528,3 +1528,7 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
   de visualização ou inteiro teor, com abrir/baixar no próprio card. Corrigida a cadeia Pesquisa
   Nacional de Bens (indício) → documento registral (prova); backfill idempotente projetou os 19
   achados ONR antigos e a tabela derivada passou a 30 linhas. Teste: `BuscaDeBensTest`, 40 verdes.
+- **2026-10-02 — Prévia passou a EXIGIR a UF do alvo** (`advocacia.requisitos_alvo.pesquisa_previa_bens = ['uf']`).
+  Era só escopo: alvo CPF sem UF no cadastro travava em "Complete os dados para confirmar o valor"
+  sem campo visível (card recolhido, sem `*`) — caso da Lúcia. Agora o card abre com "UF *". PJ
+  segue preenchido pela sede. Teste em `CatalogoFontesAvulsasTest`.

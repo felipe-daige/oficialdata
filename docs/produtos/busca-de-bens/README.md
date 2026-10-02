@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-30
+atualizado: 2026-10-02
 owner: OficialData
 tags: [produtos, busca-de-bens]
 ---

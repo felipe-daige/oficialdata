@@ -208,3 +208,20 @@ test('especificidades explicitam entrega assincrona, autenticacao e LGPD', funct
     $lgpd = collect($catalogo->especificidades('antecedentes_pf'))->first(fn ($e) => str_contains($e['texto'], 'LGPD'));
     expect($lgpd['nivel'])->toBe('atencao');
 });
+
+// Lucia, 2026-10-02: alvo CPF sem UF no cadastro, a tela dizia "Complete os dados para confirmar o
+// valor" e não mostrava campo nenhum. A UF era só ESCOPO (opcional, sem `*`, card recolhido), mas
+// sem ela a prévia não tem preço (`PesquisaPreviaBensFonte::precoPara` devolve null) nem roda.
+// Requisito de alvo é o que faz a tela abrir o card e marcar o campo.
+test('pesquisa previa de bens exige a UF como requisito de alvo', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    expect($catalogo->requisitosAlvoDe('pesquisa_previa_bens'))->toContain('uf');
+
+    $fonte = collect($catalogo->grupos())
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->firstWhere('chave', 'pesquisa_previa_bens');
+
+    expect($fonte)->not->toBeNull()
+        ->and($fonte['requisitos_alvo'])->toContain('uf');
+});
