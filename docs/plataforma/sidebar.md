@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-01
+atualizado: 2026-10-02
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -22,7 +22,8 @@ Os títulos são pequenos orientadores, sem caixa, chevron ou interação de exp
 
 | Bloco | Destinos |
 |---|---|
-| Inicial, todas as visões | Início · Consultas |
+| Inicial, todas as visões | Início · Consultas · Investigação |
+| Inicial, advogado e imobiliária | Bens (acervo patrimonial, gate `BuscaBens::acervoLiberadoPara`) |
 | Jurídico, advogado | Processos · Prazos e audiências · Vigilância · OAB · Cálculos |
 | Jurídico, imobiliária | Processos · Prazos e audiências · Vigilância |
 | Fiscal, contador | Notas fiscais · Importação · Clearance · Inteligência |
@@ -37,9 +38,15 @@ Os títulos são pequenos orientadores, sem caixa, chevron ou interação de exp
   Nova consulta/Histórico/Monitoramento nas URLs existentes.
 - [x] Rótulos **16px**, ícones **20px**, linhas **44px** em todo o nav, inclusive Admin/Marketing; títulos de grupo 13px, seletor 14px. Abas internas do Admin também usam 16px/44px.
 - [x] Minha empresa, Status com badge, API e demais opções da conta ficam no rodapé.
-- [x] Investigação e Patrimônio permanecem no Ctrl+K. Visão filtra somente menu, sem gate
+- [x] Investigação tem item no topo comum (advogado, imobiliária e contador), sob o gate do
+  canvas (`BuscaBens::liberadaPara` + módulo `consultas`). Visão filtra somente menu, sem gate
   novo nas rotas; permissões reais continuam via `AccountContext`/`ModuloRotas`.
+- [x] **Bens** (`/app/bens`) logo abaixo de Investigação, só advogado e imobiliária
+  (`data-sidebar-visoes`); contador acessa pelo Ctrl+K. Gate do ACERVO
+  (`BuscaBens::acervoLiberadoPara`): com `busca_bens.acervo_publico` fechado só admin vê, sem selo Breve.
 - [x] Troca de visão AJAX, rollback, cleanup SPA, faixa ativa e rail 64 ↔ 256px preservados.
+
+- [x] Avatar do perfil mantém posição e círculo de 28px durante abertura/recolhimento do rail.
 
 ### Artefatos e invariantes
 
@@ -77,6 +84,12 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/assets-privados/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 2026-10-02 — Bens entra na sidebar para advogado e imobiliária, sob o gate do acervo.
+
+- 2026-10-02 — Investigação volta à sidebar no topo comum, visível nas três visões.
+
+- 2026-10-01 — Avatar fixado sem troca de alinhamento durante a animação; posição e dimensões constantes nos 112 quadros amostrados no Chromium com markup renderizado da sidebar.
 
 - 2026-10-01 — Tipografia ampliada estendida ao console Admin/Marketing e às abas internas do Admin.
 

@@ -111,6 +111,27 @@
             Consultas
         </x-sidebar.item>
         @endif
+        {{-- Investigação fica no topo comum, fora dos blocos de visão: advogado, imobiliária e
+             contador usam o canvas (Felipe, 2026-10-02). Mesmo gate da rota: módulo `consultas`
+             (ModuloRotas) + janela `BuscaBens::liberadaPara` do ator. --}}
+        @if($__permite('consultas') && \App\Support\BuscaBens::liberadaPara($__visaoUser))
+        <x-sidebar.item href="/app/investigacao">
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>
+            Investigação
+        </x-sidebar.item>
+        @endif
+        {{-- Bens = acervo do que as investigações localizaram (penhora, due diligence de imóvel,
+             fiador). Só advogado e imobiliária: para o contador é uso marginal e segue no Ctrl+K
+             (Felipe, 2026-10-02). Gate do acervo, não do canvas — enquanto a janela pública está
+             fechada só admin vê, e o item aparece sozinho quando ela abrir. --}}
+        @if($__permite('consultas') && \App\Support\BuscaBens::acervoLiberadoPara($__visaoUser))
+        <div data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
+            <x-sidebar.item href="/app/bens">
+                <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5"/></svg></x-slot:icon>
+                Bens
+            </x-sidebar.item>
+        </div>
+        @endif
 
         @if($__permite('processos'))
         <div class="sidebar__block" role="group" aria-label="Jurídico" data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>

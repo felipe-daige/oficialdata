@@ -190,7 +190,7 @@ it('menu tem grupos discretos e mantém destinos da conta no rodapé', function 
     $nav = substr($sidebar, strpos($sidebar, '<nav'), strpos($sidebar, '</nav>') - strpos($sidebar, '<nav'));
     expect($nav)->toContain('sidebar__block-heading')->toContain('Organização')->not->toContain('href="/app/status"')
         ->not->toContain('href="/app/apis"')->not->toContain('href="/app/minha-empresa"')
-        ->not->toContain('href="/app/investigacao"')->not->toContain('href="/app/bens"');
+        ->not->toContain('href="/app/bens"');
     foreach (['/app/status', '/app/apis', '/app/minha-empresa'] as $rota) {
         expect(substr($sidebar, strpos($sidebar, 'sidebar__user-menu')))->toContain('href="'.$rota.'"');
     }
@@ -657,10 +657,11 @@ it('Fiscal não tem popover e a ficha leva aos participantes do cliente', functi
 });
 
 it('mostra exatamente os destinos diários de cada visão na ordem', function () {
+    config(['busca_bens.publica' => true]);
     $esperados = [
-        'advogado' => ['/app/dashboard', '/app/consultas', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'contador' => ['/app/dashboard', '/app/consultas', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'advogado' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'contador' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/clientes', '/app/participantes', '/app/arquivos'],
     ];
     foreach ($esperados as $visao => $destinos) {
         $html = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
@@ -700,5 +701,35 @@ it('páginas fiscais têm uma única faixa de abas do assunto aberto', function 
         $html = \Illuminate\Support\Facades\Blade::render('<x-abas-produto familia="fiscal" :atual="$assunto" :secundaria="$aba" />', compact('assunto', 'aba'));
         expect(substr_count($html, '<nav '))->toBe(1)
             ->and($html)->toContain('data-abas-produto="'.$assunto.'"')->toContain('aria-current="page"');
+    }
+});
+
+it('Investigação some do menu quando a janela do canvas está fechada', function () {
+    config(['busca_bens.publica' => false]);
+    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
+    expect($sidebar)->not->toContain('href="/app/investigacao"');
+
+    config(['busca_bens.publica' => true]);
+    foreach (['advogado', 'imobiliaria', 'contador'] as $visao) {
+        $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
+        expect($sidebar)->toContain('href="/app/investigacao"');
+    }
+});
+
+it('Bens aparece só para advogado e imobiliária, e só com o acervo aberto ao ator', function () {
+    config(['busca_bens.publica' => true, 'busca_bens.acervo_publico' => false]);
+    $fechado = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]));
+    expect($fechado)->not->toContain('href="/app/bens"');
+
+    // Admin enxerga o acervo com a janela pública fechada — o item segue o mesmo gate.
+    $admin = sidebarDe(User::factory()->trialAtivo()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'advogado']]));
+    expect($admin)->toMatch('#<[^>]+data-sidebar-visoes="advogado imobiliaria"[^>]*>\s*<a[^>]+href="/app/bens"#');
+
+    config(['busca_bens.acervo_publico' => true]);
+    foreach (['advogado' => false, 'imobiliaria' => false, 'contador' => true] as $visao => $escondido) {
+        $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
+        preg_match('#<div([^>]*)data-sidebar-visoes="advogado imobiliaria"([^>]*)>\s*<a[^>]+href="/app/bens"#', $sidebar, $m);
+        expect($m)->not->toBeEmpty()
+            ->and(str_contains($m[1].$m[2], 'hidden'))->toBe($escondido);
     }
 });
