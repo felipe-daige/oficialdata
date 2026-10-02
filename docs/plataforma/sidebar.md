@@ -43,7 +43,8 @@ Os títulos são pequenos orientadores, sem caixa, chevron ou interação de exp
   novo nas rotas; permissões reais continuam via `AccountContext`/`ModuloRotas`.
 - [x] **Bens** (`/app/bens`) logo abaixo de Investigação, só advogado e imobiliária
   (`data-sidebar-visoes`); contador acessa pelo Ctrl+K. Gate do ACERVO
-  (`BuscaBens::acervoLiberadoPara`): com `busca_bens.acervo_publico` fechado só admin vê, sem selo Breve.
+  (`BuscaBens::acervoLiberadoPara`), sem selo Breve. `BUSCA_BENS_ACERVO_PUBLICO=true` desde 2026-10-02:
+  todos os clientes dessas visões veem.
 - [x] Troca de visão AJAX, rollback, cleanup SPA, faixa ativa e rail 64 ↔ 256px preservados.
 
 - [x] Avatar do perfil mantém posição e círculo de 28px durante abertura/recolhimento do rail.
@@ -85,7 +86,7 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 
 ### Log de progresso
 
-- 2026-10-02 — Bens entra na sidebar para advogado e imobiliária, sob o gate do acervo.
+- 2026-10-02 — Bens entra na sidebar para advogado e imobiliária, sob o gate do acervo; acervo aberto ao público no mesmo dia.
 
 - 2026-10-02 — Investigação volta à sidebar no topo comum, visível nas três visões.
 

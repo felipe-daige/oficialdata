@@ -18,9 +18,10 @@ return [
     // O canvas `/app/investigacao` — a superfície operacional. ABERTO em 2026-08-30.
     'publica' => env('BUSCA_BENS_PUBLICA', false),
 
-    // O acervo `/app/bens`. Continua FECHADO por decisão de produto (2026-08-30): a tela responde
-    // "o que já foi localizado" e, sem histórico na conta do cliente novo, ela abre vazia — o
-    // trabalho começa na investigação, e é para lá que o menu manda.
+    // O acervo `/app/bens`. Fechado de 2026-08-30 a 2026-10-02; ABERTO em 2026-10-02 (Felipe), junto
+    // com o item "Bens" na sidebar de advogado/imobiliária. A tela responde "o que já foi
+    // localizado" — cliente novo, sem histórico, cai no estado vazio e o trabalho começa na
+    // investigação.
     'acervo_publico' => env('BUSCA_BENS_ACERVO_PUBLICO', false),
 
     // O DOSSIÊ da investigação (gerar/baixar o PDF). Continua FECHADO (2026-08-30): ele cobra,
