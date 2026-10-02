@@ -42,6 +42,23 @@ Com uma sessão gov.br viva do encadeamento, abrir `/consultar/parcelas/` no Chr
 (a) o formulário aceita CPF/CNPJ de terceiro sem certificado digital? (b) o TSPD passa? (c) quanto
 dura a sessão do SIGEF com toque periódico? Se (a) falhar, parar aqui.
 
+## Teste barato feito (2026-10-02)
+
+Feito no Chrome honesto do login humano (`rpa-1`, rótulo `tjsp-eproc-processos`), R$ 0:
+
+- ✅ **TSPD passa** no Chrome honesto: `consultar/parcelas/` abre o formulário.
+- ✅ **Não exige login** para consultar (o Felipe confirmou no VNC). Logado pelo gov.br, o SIGEF só
+  avisa que as funções "do perfil" pedem certificado — a consulta não é uma delas.
+- ✅ A **pesquisa avançada aceita "CPF/CNPJ do(a) Detentor(a)"** de terceiro (campo de nome
+  embaralhado pelo F5 — localizar pelo RÓTULO, nunca pelo `name`), além de nome, CNS, matrícula,
+  código da parcela, SNCR, credenciado e vértice.
+- 🔴 **O envio tem hCaptcha** (`modulo_recaptcha.js` → `js.hcaptcha.com/1/api.js?render=explicit`).
+  Sem resolver, o "Pesquisar" não dispara (medido por automação: nenhuma navegação).
+
+Próximo passo para construir: resolver o hCaptcha dentro da aba (o `TwoCaptcha` tem o modo de grade
+`grade-hcaptcha`; o hCaptcha da Receita só passou com o Chrome honesto amd64 — memória de
+`cnd_federal`) e ler a relação. Sem isso, a fonte continua na revenda.
+
 ## Alternativa que não é caminho próprio
 
 O defeito que motivou o pedido (worker caindo no recibo do `612`, fonte paga 3×) é do **nosso**
