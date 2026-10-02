@@ -76,9 +76,18 @@ lados), local, classe/assunto, advogados da parte e outras partes, com **É meu 
 (`POST /app/processos/{id}/conferencia`, `ProcessosController::conferirCliente`). "Não é" apaga o
 processo não monitorado. A vigilância não alerta direto o achado por nome — só a conferência.
 
+## Coleta ao longo do dia (2026-10-02)
+
+A lista do dia corrente já sai ao vivo (medido às 17:36: veio até a distribuição de 17:36:29). Além da
+coleta das 06:30 (`--dias=2`, fecha ontem e anteontem), `--hoje` roda às **11h, 15h e 19h** em dia útil
+— de hora em hora ficava caro (decisão do Felipe). Cada coleta termina com
+`VigilanciaPartes::varrerIndiceDistribuicao()`: toda vigilância ativa do TJSP lê o índice na hora
+(leitura no nosso banco, sem cobrar, sem mover a cadência); o processo novo vai para a conferência.
+Atraso máximo de um processo distribuído em dia útil: ~4 h.
+
 ## Custo
 
-Um Turnstile por grau por dia + ~10 MB de banda residencial no 1º grau (o 2º sai direto) ≈ R$ 0,35/dia.
+Um Turnstile por grau por coleta (4 coletas em dia útil) + ~10 MB de banda residencial no 1º grau (o 2º sai direto) ≈ R$ 0,35/dia.
 Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Pendente
@@ -93,3 +102,4 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 - 2026-10-02 — Índice no ar: tabelas, coletor, agendamento, fonte `tjsp_eproc_distribuicao` liberada; Qualicorp achada em 52 processos com o retroativo pela metade.
 - 2026-10-02 — Retroativo de 30 dias concluído (setembro). Medido início (2º grau jul/2025; 1º antes de 25/10/2025), 2º grau direto sem proxy, CPF mascarado na ficha como chave contra homônimo.
 - 2026-10-02 — Conferência de homônimo no ar (prefixo do documento + região; provável vai ao usuário com as informações lado a lado).
+- 2026-10-02 — Coleta do dia corrente 3× (11/15/19h) + vigilâncias do TJSP leem o índice logo após cada coleta. Retroativo de 413 dias concluído (2,65 mi processos, ~2 GB); 74 dias do 1º grau refeitos.

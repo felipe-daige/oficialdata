@@ -103,3 +103,31 @@ it('a fonte avisa que achou pelo nome e desde quando cobre', function () {
 
     expect($bloco['mensagem'])->toContain('pelo NOME')->toContain('30/09/2026');
 });
+
+it('depois da coleta, toda vigilância do TJSP lê o índice na hora, sem cobrar nem mover a cadência', function () {
+    Illuminate\Support\Facades\Queue::fake();
+    $user = App\Models\User::factory()->create();
+    $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'documento' => '02558157000162', 'razao_social' => 'Qualicorp Administradora de Benefícios SA', 'ativo' => true]);
+    $proxima = now()->addDays(5)->startOfMinute();
+    foreach ([1, 2] as $grau) {
+        App\Models\VigilanciaParte::create([
+            'user_id' => $user->id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => $grau,
+            'status' => App\Models\VigilanciaParte::STATUS_ATIVA, 'frequencia_dias' => 7, 'preco_mensal' => 7, 'proxima_varredura_em' => $proxima,
+        ]);
+    }
+    indiceDistGravar('40195342720268260008', [['ativo', 'EXEQUENTE', 'JESSICA LIMA DE JESUS'], ['passivo', 'EXECUTADO', 'QUALICORP ADMINISTRADORA DE BENEFICIOS S.A.']]);
+    indiceDistGravar('40000000020268260100', [['ativo', 'AUTOR', 'OUTRA PESSOA'], ['passivo', 'RÉU', 'EMPRESA QUALQUER LTDA']]);
+
+    $vig = app(App\Services\Monitoramento\VigilanciaPartes::class);
+
+    expect($vig->varrerIndiceDistribuicao())->toBe(1)
+        // Segunda leitura do mesmo índice não inventa processo novo.
+        ->and($vig->varrerIndiceDistribuicao())->toBe(0);
+
+    $p = App\Models\Processo::where('user_id', $user->id)->sole();
+    expect($p->numero_cnj)->toBe('40195342720268260008')
+        ->and($p->extras['correspondencia'])->toBe('nome')
+        ->and(App\Models\VigilanciaParte::pluck('proxima_varredura_em')->map->eq($proxima)->all())->toBe([true, true]);
+
+    Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\ConferirProcessoDistribuicaoJob::class, 1);
+});

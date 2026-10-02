@@ -769,6 +769,51 @@ class VigilanciaPartes
     }
 
     /** @return array<string,mixed>|null */
+    /**
+     * Lê o índice da lista de distribuição do TJSP para TODA vigilância ativa do tribunal, logo depois
+     * de cada coleta (3× ao dia, 2026-10-02) — sem esperar a cadência da vigilância. É leitura no
+     * nosso banco: não chama origem, não cobra, não move a próxima varredura. O processo novo nasce
+     * com `correspondencia = nome` e o alerta sai pela conferência do documento
+     * (`ConferirProcessoDistribuicaoJob`), nunca daqui.
+     *
+     * @return int processos novos gravados
+     */
+    public function varrerIndiceDistribuicao(): int
+    {
+        $fonte = app(\App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte::class);
+
+        if (! $fonte->pronta()) {
+            return 0;
+        }
+
+        $novos = 0;
+
+        VigilanciaParte::query()
+            ->with(['participante', 'cliente'])
+            ->where('status', VigilanciaParte::STATUS_ATIVA)
+            ->where('tribunal', '8.26')
+            ->where(fn ($q) => $q->whereNull('pausada_motivo')->orWhere('pausada_motivo', 'cobertura'))
+            ->get()
+            // Uma leitura por parte: a mesma parte vigiada no 1º e no 2º grau é o mesmo nome.
+            ->unique(fn (VigilanciaParte $v) => $v->user_id.'|'.$v->participante_id.'|'.$v->cliente_id)
+            ->each(function (VigilanciaParte $v) use ($fonte, &$novos) {
+                $documento = $v->documento();
+                $nome = $v->nomeDaParte();
+
+                if ($documento === null || $nome === '' || $nome === '—' || $nome === $documento) {
+                    return;
+                }
+
+                $raw = $this->consultar($fonte, $documento, 1, $nome);
+
+                if ($raw !== null) {
+                    $novos += $this->persistencia->gravar($fonte, $raw, $v->user_id, $v->participante_id, $v->cliente_id)['novos'];
+                }
+            });
+
+        return $novos;
+    }
+
     private function consultar(FonteProcessual $fonte, string $documento, int $pagina, ?string $nome = null): ?array
     {
         $entrada = array_filter([

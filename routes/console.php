@@ -232,6 +232,10 @@ Schedule::command('tjsp-eproc:sessao-manter')->cron('*/20 * * * *')->withoutOver
 // os lançamentos tardios (30/09 tinha 11.271 à noite e 11.273 na manhã seguinte). runInBackground:
 // a coleta leva ~2 min e não pode prender o laço do schedule:work. docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
 Schedule::command('eproc:distribuicao-coletar --dias=2')->dailyAt('06:30')->timezone('America/Sao_Paulo')->withoutOverlapping(60)->runInBackground();
+// A lista do dia corrente já sai ao vivo (medido 2026-10-02 17:36: veio até a distribuição de 17:36:29).
+// 3 leituras no dia — de hora em hora ficava caro (decisão do Felipe, 2026-10-02). Cada coleta já faz
+// as vigilâncias do TJSP lerem o índice.
+Schedule::command('eproc:distribuicao-coletar --hoje')->cron('0 11,15,19 * * 1-5')->timezone('America/Sao_Paulo')->withoutOverlapping(60)->runInBackground();
 // Keep-alive das juntas (govbr-manter.mjs no rpa-1) relata a cada 5 min; restart do rpa-1 mata o
 // processo sem deixar ninguém relatar, então o SILÊNCIO é o sinal. Aviso 1× por episódio.
 Schedule::command('rpa:juntas-vigiar')->everyTenMinutes()->withoutOverlapping(5);
