@@ -74,7 +74,7 @@
                     </label>
                     <label class="cursor-pointer">
                         <input type="radio" name="ciclo" value="anual" class="sr-only">
-                        <span data-ciclo-opcao="anual" class="block px-3 py-1.5 rounded text-sm font-semibold transition-colors whitespace-nowrap">Anual −17%</span>
+                        <span data-ciclo-opcao="anual" class="block px-3 py-1.5 rounded text-sm font-semibold transition-colors whitespace-nowrap">Anual</span>
                     </label>
                 </div>
                 @if($temAssinaturaAtiva)
@@ -237,8 +237,8 @@
                                                 data-preco-sufixo class="text-sm font-medium text-gray-500">/mês</span></p>
                                         <p class="text-sm text-gray-500 mt-1 h-7 overflow-hidden leading-snug font-normal normal-case tracking-normal"
                                            data-preco-nota
-                                           data-nota-mensal="R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no ciclo anual (−17%)"
-                                           data-nota-anual="Equivale a R$ {{ number_format($col['preco_ano'] / 12, 0, ',', '.') }}/mês">R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no ciclo anual (−17%)</p>
+                                           data-nota-mensal="R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no ciclo anual"
+                                           data-nota-anual="Equivale a R$ {{ number_format($col['preco_ano'] / 12, 0, ',', '.') }}/mês">R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no ciclo anual</p>
                                     @endif
 
                                 </th>

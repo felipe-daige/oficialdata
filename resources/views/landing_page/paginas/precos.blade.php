@@ -56,13 +56,6 @@
     // Escada 2026-10 (docs/comercial/precos-planos/escada-2026-10.md §5): o advogado vem primeiro
     // na vitrine; imobiliária e contador entram depois, na mesma escada. Sem `enterprise` — ele
     // saiu da vitrine e virou só o plano do trial.
-    $planDescriptions = [
-        'free' => 'Para conhecer a plataforma e consultar quando precisar, pagando só o que usar.',
-        'essencial' => 'Para o advogado autônomo que quer as intimações da OAB e as certidões do mês no mesmo lugar.',
-        'profissional' => 'Para quem atende vários clientes por mês e precisa de certidões, consultas e integração por API.',
-        'escritorio' => 'Para escritórios com equipe: mais OABs, mais processos de terceiros e cota maior de certidões.',
-        'corporativo' => 'Para operações grandes, jurídicas, imobiliárias ou contábeis, com o nosso time por perto.',
-    ];
     // Degrau da vigilância diária por plano: o rótulo é o NOME do plano `escritorio` no banco,
     // nunca um literal (o nome antigo do degrau saiu da escada em 2026-10).
     $planoVigilanciaNome = $subscriptionPlans->firstWhere('codigo', 'escritorio')?->nome ?? 'Escritório';
@@ -109,12 +102,13 @@
         --pricing-yellow: #facc15;
         background: #ffffff;
         color: #111827;
+        font-family: var(--font-sans);
         overflow: hidden;
     }
     .pricing-page *, .pricing-page *::before, .pricing-page *::after { box-sizing: border-box; }
     .pricing-shell { width: min(100% - 2rem, 80rem); margin-inline: auto; }
     .pricing-serif {
-        font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+        font-family: var(--font-sans);
         font-optical-sizing: auto;
         letter-spacing: -0.025em;
     }
@@ -122,7 +116,7 @@
         display: inline-flex;
         align-items: center;
         gap: .65rem;
-        font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        font-family: var(--font-sans);
         font-size: 0.875rem;
         font-weight: 700;
         letter-spacing: .2em;
@@ -134,7 +128,7 @@
     .pricing-kicker--light { color: rgba(255,255,255,.64); }
     .pricing-heading {
         margin-top: .9rem;
-        font-family: 'Fraunces', Georgia, serif;
+        font-family: var(--font-sans);
         font-size: clamp(2rem, 4vw, 3.55rem);
         font-weight: 600;
         line-height: 1.04;
@@ -200,15 +194,15 @@
     }
     .pricing-ledger::after { content: ''; position: absolute; right: -1.5rem; bottom: -1.5rem; width: 6rem; height: 6rem; border: 1px solid rgba(253,230,138,.18); border-radius: 50%; pointer-events: none; }
     .pricing-ledger-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .25rem 1rem; }
-    .pricing-ledger-label { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.48); }
-    .pricing-live { display: inline-flex; align-items: center; gap: .4rem; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #bbf7d0; }
+    .pricing-ledger-label { font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.48); }
+    .pricing-live { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #bbf7d0; }
     .pricing-live::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,.12); animation: pricing-live-pulse 2.6s ease-in-out infinite; }
     @keyframes pricing-live-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(52,211,153,.12); } 50% { box-shadow: 0 0 0 7px rgba(52,211,153,.04); } }
     .pricing-balance-card { border-radius: 1rem; padding: 1.15rem 1.25rem; color: var(--pricing-ink); background: linear-gradient(145deg, #fffef8, #f7edcf); }
     .pricing-balance-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-    .pricing-balance-card small { display: block; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #7b7361; }
-    .pricing-balance-chip { flex: 0 0 auto; border: 1px solid rgba(11,20,36,.16); border-radius: 999px; padding: .22rem .5rem; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b6252; background: rgba(255,255,255,.55); }
-    .pricing-balance-value { margin-top: .5rem; font-family: 'Fraunces', Georgia, serif; font-size: clamp(2.35rem, 4.4vw, 3.25rem); font-weight: 650; line-height: 1; letter-spacing: -.04em; }
+    .pricing-balance-card small { display: block; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #7b7361; }
+    .pricing-balance-chip { flex: 0 0 auto; border: 1px solid rgba(11,20,36,.16); border-radius: 999px; padding: .22rem .5rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b6252; background: rgba(255,255,255,.55); }
+    .pricing-balance-value { margin-top: .5rem; font-family: var(--font-sans); font-size: clamp(2.35rem, 4.4vw, 3.25rem); font-weight: 650; line-height: 1; letter-spacing: -.04em; }
     .pricing-balance-note { margin-top: .55rem; font-size: 0.875rem; line-height: 1.45; color: #6b6252; }
 
     /* "O bônus cobre": a barra proporcional SAIU em 2026-08-19. O `--fill` era relativo ao kit que
@@ -217,19 +211,19 @@
        nisso. No lugar entra o dado que faltava: quantas fontes cada kit executa. */
     .pricing-runs { margin-top: .6rem; border: 1px solid rgba(255,255,255,.09); border-radius: .85rem; padding: .8rem .9rem; background: rgba(255,255,255,.045); }
     .pricing-runs-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding-bottom: .4rem; border-bottom: 1px solid rgba(255,255,255,.08); }
-    .pricing-runs-head span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
-    .pricing-runs-head em { font-family: ui-monospace, monospace; font-size: 0.875rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
+    .pricing-runs-head span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+    .pricing-runs-head em { font-family: var(--font-sans); font-size: 0.875rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
     .pricing-run { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .1rem .8rem; align-items: center; padding: .5rem 0; }
     .pricing-run + .pricing-run { border-top: 1px solid rgba(255,255,255,.06); }
     .pricing-run-name { grid-column: 1; font-size: 0.875rem; font-weight: 650; color: #fff; }
     /* Inline, não flex: com `gap` o número e a palavra ("2" / "fontes") ficavam separados pelo
        mesmo respiro dos separadores e liam como duas colunas. */
-    .pricing-run-meta { grid-column: 1; font-family: ui-monospace, monospace; font-size: 0.875rem; line-height: 1.5; letter-spacing: .02em; color: rgba(255,255,255,.42); }
+    .pricing-run-meta { grid-column: 1; font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.5; letter-spacing: .02em; color: rgba(255,255,255,.42); }
     .pricing-run-meta b { font-weight: 700; color: rgba(255,255,255,.68); }
     .pricing-run-meta i { font-style: normal; padding: 0 .25rem; opacity: .4; }
     /* O número dos alvos ocupa as duas linhas do item: é a resposta da coluna e precisa ficar
        alinhado ao bloco inteiro, não à primeira linha dele. */
-    .pricing-run-count { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: .25rem; font-family: ui-monospace, monospace; font-weight: 700; white-space: nowrap; color: #a7f3d0; }
+    .pricing-run-count { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: .25rem; font-family: var(--font-sans); font-weight: 700; white-space: nowrap; color: #a7f3d0; }
     .pricing-run-count b { font-size: 1.05rem; line-height: 1; letter-spacing: -.02em; }
     .pricing-run-count small { font-size: 0.875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(167,243,208,.62); }
 
@@ -238,16 +232,16 @@
        confusão que a pergunta 01 do FAQ desta página existe para desfazer. Agora o bloco diz que
        são preços de DEPOIS. */
     .pricing-ledger-band { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-top: .85rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.09); }
-    .pricing-ledger-band span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
-    .pricing-ledger-band em { font-family: ui-monospace, monospace; font-size: 0.875rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
+    .pricing-ledger-band span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+    .pricing-ledger-band em { font-family: var(--font-sans); font-size: 0.875rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
 
     /* 2×2, não 4 linhas: são quatro fatos curtos e empilhá-los somava ~190px ao painel — o hero
        passava dos 900px de viewport e a coluna da direita ficava 150px mais alta que a esquerda. */
     .pricing-ledger-rows { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .4rem; margin-top: .55rem; }
     .pricing-ledger-row { display: flex; flex-direction: column; gap: .15rem; border: 1px solid rgba(255,255,255,.09); border-radius: .7rem; padding: .55rem .7rem; background: rgba(255,255,255,.045); }
     .pricing-ledger-row span { font-size: 0.875rem; line-height: 1.3; color: rgba(255,255,255,.5); }
-    .pricing-ledger-row strong { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; color: #fff; }
-    .pricing-ledger-foot { margin-top: .7rem; padding-top: .65rem; border-top: 1px dashed rgba(255,255,255,.12); font-family: ui-monospace, monospace; font-size: 0.875rem; line-height: 1.5; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.38); }
+    .pricing-ledger-row strong { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: #fff; }
+    .pricing-ledger-foot { margin-top: .7rem; padding-top: .65rem; border-top: 1px dashed rgba(255,255,255,.12); font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.5; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.38); }
     @media (prefers-reduced-motion: reduce) { .pricing-live::before { animation: none; } }
 
     .pricing-paths { position: relative; z-index: 2; margin-top: -1.9rem; }
@@ -280,18 +274,15 @@
     .pricing-plan { position: relative; display: flex; min-width: 0; flex-direction: column; border: 1px solid #dce2ea; border-radius: 1rem; background: #fff; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
     .pricing-plan:hover { transform: translateY(-3px); border-color: #b8c6d8; box-shadow: 0 22px 45px -33px rgba(15,35,65,.55); }
     .pricing-plan--featured { border-color: var(--pricing-ink); box-shadow: 0 24px 55px -34px rgba(15,35,65,.52); }
-    .pricing-plan-band { min-height: 1.6rem; padding: .42rem .8rem; background: #eef3f8; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 750; letter-spacing: .13em; text-align: center; text-transform: uppercase; color: #728095; }
+    .pricing-plan-band { min-height: 1.6rem; padding: .42rem .8rem; background: #eef3f8; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .13em; text-align: center; text-transform: uppercase; color: #728095; }
     .pricing-plan--featured .pricing-plan-band { background: var(--pricing-ink); color: #fde68a; }
     .pricing-plan-body { display: flex; flex: 1; flex-direction: column; padding: 1.2rem 1.05rem 1.05rem; }
-    .pricing-plan-name { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; color: #6b7280; }
+    .pricing-plan-name { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; color: #6b7280; }
     .pricing-plan-price { min-height: 4.7rem; margin-top: .7rem; }
-    .pricing-plan-price strong { display: block; font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.75rem, 2.5vw, 2.25rem); font-weight: 650; line-height: 1; letter-spacing: -.035em; color: var(--pricing-ink); }
-    .pricing-plan-price strong span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
+    .pricing-plan-price strong { display: block; font-family: var(--font-sans); font-size: clamp(1.75rem, 2.5vw, 2.25rem); font-weight: 650; line-height: 1; letter-spacing: -.035em; color: var(--pricing-ink); }
+    .pricing-plan-price strong span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
     .pricing-plan-price small { display: block; margin-top: .45rem; font-size: 0.875rem; line-height: 1.35; color: #7b8491; }
-    .pricing-plan-description { min-height: 5.2rem; margin-top: .75rem; font-size: 0.875rem; line-height: 1.55; color: #5f6b7a; }
-    .pricing-plan-value { margin-top: .7rem; border-radius: .5rem; padding: .5rem .6rem; background: #ecfdf5; font-size: 0.875rem; font-weight: 650; line-height: 1.4; color: #065f46; }
     .pricing-plan-price small.pricing-plan-perday { margin-top: .35rem; font-weight: 700; color: #1e4fa0; }
-    .pricing-plan-sub { display: block; margin-top: .1rem; font-size: 0.875rem; color: #7b8491; }
     .pricing-plan-features strong { font-weight: 750; color: var(--pricing-ink); }
     .pricing-soon { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-top: 1.4rem; border: 1px dashed #cbd5e1; border-radius: 1rem; padding: 1rem 1.25rem; background: #fff; }
     .pricing-soon-badge { display: inline-block; border-radius: .35rem; padding: .2rem .5rem; font-size: 0.875rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -318,7 +309,7 @@
     .pricing-switch { padding: 2.75rem 0; background: #fff; }
     .pricing-switch-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; }
     .pricing-switch-item { border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1.15rem 1.3rem; background: #fff; }
-    .pricing-switch-item h3 { font-family: 'Fraunces', Georgia, serif; font-size: 1.1rem; font-weight: 650; letter-spacing: -.015em; color: var(--pricing-ink); }
+    .pricing-switch-item h3 { font-family: var(--font-sans); font-size: 1.1rem; font-weight: 650; letter-spacing: -.015em; color: var(--pricing-ink); }
     .pricing-switch-item p { margin-top: .4rem; font-size: 0.875rem; line-height: 1.55; color: #5f6b7a; }
 
     /* ── Matriz comparativa (mesmos dados da tela de planos autenticada, via App\Support\Planos\MatrizPlanos) */
@@ -384,12 +375,12 @@
     .pricing-product--process::before { background: #7c3aed; }
     .pricing-product--watch::before { background: #d97706; }
     .pricing-product--registry::before { background: #0f766e; }
-    .pricing-product-index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8993a1; }
+    .pricing-product-index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8993a1; }
     .pricing-product-status { display: inline-flex; align-items: center; gap: .35rem; letter-spacing: .08em; color: #047857; }
     .pricing-product-status::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: #10b981; }
-    .pricing-product h3 { margin-top: 1.1rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.55rem; font-weight: 650; letter-spacing: -.02em; color: var(--pricing-ink); }
-    .pricing-product-price { margin-top: .55rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 650; line-height: 1; letter-spacing: -.03em; color: var(--pricing-ink); }
-    .pricing-product-price span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
+    .pricing-product h3 { margin-top: 1.1rem; font-family: var(--font-sans); font-size: 1.55rem; font-weight: 650; letter-spacing: -.02em; color: var(--pricing-ink); }
+    .pricing-product-price { margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; line-height: 1; letter-spacing: -.03em; color: var(--pricing-ink); }
+    .pricing-product-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
     .pricing-product-description { margin-top: .8rem; font-size: 0.875rem; line-height: 1.55; color: #667085; }
     .pricing-product ul { display: grid; gap: .65rem; margin: 1.1rem 0 0; padding: 1.05rem 0 0; border-top: 1px dashed #dce2ea; list-style: none; }
     .pricing-product li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: #344054; }
@@ -398,17 +389,17 @@
 
     /* Kits: cartão MENOR que o de produto de propósito — são 12 e o olho compara preço, não copy. */
     .pricing-kits { margin-top: 1.6rem; border-top: 1px solid var(--pricing-line); padding-top: 1.6rem; }
-    .pricing-kits-head h3 { font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.25rem,2vw,1.6rem); font-weight: 650; line-height: 1.15; color: var(--pricing-ink); }
+    .pricing-kits-head h3 { font-family: var(--font-sans); font-size: clamp(1.25rem,2vw,1.6rem); font-weight: 650; line-height: 1.15; color: var(--pricing-ink); }
     .pricing-kits-head p { margin-top: .5rem; max-width: 56ch; font-size: 0.875rem; line-height: 1.6; color: #667085; }
     .pricing-kits-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; margin-top: 1.1rem; }
     .pricing-kit { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1rem; background: #fff; }
     .pricing-kit--sistema { border-color: #c9d8ea; background: #f7faff; }
     .pricing-kit-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-    .pricing-kit-tag { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a94a3; }
-    .pricing-kit-count { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; color: #5d6875; }
+    .pricing-kit-tag { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a94a3; }
+    .pricing-kit-count { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: #5d6875; }
     .pricing-kit h4 { margin-top: .55rem; font-size: 0.875rem; font-weight: 750; line-height: 1.25; color: var(--pricing-ink); }
-    .pricing-kit-price { margin-top: .45rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.35rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-kit-price span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a94a3; }
+    .pricing-kit-price { margin-top: .45rem; font-family: var(--font-sans); font-size: 1.35rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
+    .pricing-kit-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a94a3; }
     .pricing-kit-anchor { margin-top: .3rem; font-size: 0.875rem; color: #047857; }
     .pricing-kit-desc { margin-top: .5rem; font-size: 0.875rem; line-height: 1.5; color: #667085; }
     .pricing-kit-fontes { margin-top: auto; padding-top: .7rem; font-size: 0.875rem; line-height: 1.45; color: #94a0ae; }
@@ -422,16 +413,16 @@
     .pricing-documents { display: grid; grid-template-columns: minmax(0,.8fr) repeat(2,minmax(0,1fr)); gap: 1rem; align-items: stretch; }
     .pricing-documents-intro { display: flex; flex-direction: column; justify-content: space-between; border-radius: 1rem; padding: 1.5rem; color: #fff; background: var(--pricing-ink); }
     .pricing-documents-intro p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.65; color: rgba(255,255,255,.64); }
-    .pricing-document-code { margin-top: 2rem; font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
+    .pricing-document-code { margin-top: 2rem; font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
     .pricing-document-card { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.45rem; background: #fff; }
     .pricing-document-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-    .pricing-document-top span:first-child { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7b8491; }
+    .pricing-document-top span:first-child { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7b8491; }
     .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: 0.875rem; font-weight: 750; text-transform: uppercase; color: #047857; background: #ecfdf5; }
     .pricing-availability::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
     .pricing-availability--limited { color: #92400e; background: #fffbeb; }
-    .pricing-document-card h3 { margin-top: 1.15rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.5rem; font-weight: 650; color: var(--pricing-ink); }
-    .pricing-document-price { margin-top: .55rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-document-price span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; color: #7b8491; }
+    .pricing-document-card h3 { margin-top: 1.15rem; font-family: var(--font-sans); font-size: 1.5rem; font-weight: 650; color: var(--pricing-ink); }
+    .pricing-document-price { margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
+    .pricing-document-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; color: #7b8491; }
     .pricing-document-card p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.6; color: #667085; }
     .pricing-document-card ul { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed #dce2ea; list-style: none; }
     .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: #344054; }
@@ -444,13 +435,13 @@
     .pricing-wallet-proof svg { width: 1.05rem; height: 1.05rem; margin-top: .1rem; color: #047857; }
     .pricing-wallet-card { border: 1px solid #d6d1c5; border-radius: 1.2rem; padding: 1rem; background: rgba(255,255,255,.68); box-shadow: 0 28px 60px -40px rgba(45,38,25,.45); }
     .pricing-wallet-custom { border-radius: .9rem; padding: 1.4rem; color: #fff; background: var(--pricing-ink); }
-    .pricing-wallet-custom small { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.52); }
-    .pricing-wallet-custom strong { display: block; margin-top: .55rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 650; color: #fde68a; }
+    .pricing-wallet-custom small { font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.52); }
+    .pricing-wallet-custom strong { display: block; margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; color: #fde68a; }
     .pricing-wallet-custom p { margin-top: .45rem; font-size: 0.875rem; line-height: 1.5; color: rgba(255,255,255,.65); }
     .pricing-wallet-meta { margin-top: .9rem; display: grid; gap: .1rem; }
     .pricing-wallet-meta li { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 1rem; padding: .6rem .4rem; border-top: 1px solid #e6e1d6; }
     .pricing-wallet-meta li:first-child { border-top: 0; }
-    .pricing-wallet-meta span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: #8993a1; }
+    .pricing-wallet-meta span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: #8993a1; }
     .pricing-wallet-meta strong { font-size: 0.875rem; font-weight: 600; color: var(--pricing-ink); }
 
     .pricing-faq-grid { display: grid; grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); gap: clamp(2.5rem, 7vw, 6rem); align-items: start; }
@@ -461,7 +452,7 @@
     .pricing-faq-item[open] { border-color: #b8cce4; box-shadow: 0 16px 35px -28px rgba(15,35,65,.5); }
     .pricing-faq-item summary { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; padding: 1rem 1.1rem; cursor: pointer; list-style: none; }
     .pricing-faq-item summary::-webkit-details-marker { display: none; }
-    .pricing-faq-num { font-family: ui-monospace, monospace; font-size: 0.875rem; color: #94a3b8; }
+    .pricing-faq-num { font-family: var(--font-sans); font-size: 0.875rem; color: #94a3b8; }
     .pricing-faq-question { font-size: 0.875rem; font-weight: 750; color: #202938; }
     .pricing-faq-plus { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid #dfe5ec; border-radius: 50%; color: #64748b; transition: .2s ease; }
     .pricing-faq-plus::before { content: '+'; font-size: 1rem; line-height: 1; }
@@ -471,7 +462,7 @@
     .pricing-final { position: relative; padding: clamp(4rem, 8vw, 6.5rem) 0; background: var(--pricing-ink); overflow: hidden; }
     .pricing-final::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(to right,rgba(148,197,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,197,255,.05) 1px,transparent 1px); background-size: 46px 46px; -webkit-mask-image: radial-gradient(circle at center,#000,transparent 72%); mask-image: radial-gradient(circle at center,#000,transparent 72%); }
     .pricing-final-inner { position: relative; text-align: center; }
-    .pricing-final h2 { max-width: 50rem; margin: 1rem auto 0; font-family: 'Fraunces', Georgia, serif; font-size: clamp(2.2rem,5vw,4rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; color: #fff; }
+    .pricing-final h2 { max-width: 50rem; margin: 1rem auto 0; font-family: var(--font-sans); font-size: clamp(2.2rem,5vw,4rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; color: #fff; }
     .pricing-final p { max-width: 38rem; margin: 1rem auto 0; font-size: .95rem; line-height: 1.7; color: rgba(255,255,255,.68); }
     .pricing-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: 1.6rem; }
 
@@ -529,7 +520,6 @@
         .pricing-plan { border-radius: .9rem; }
         .pricing-plan-body { padding: 1.25rem; }
         .pricing-plan-price { min-height: auto; }
-        .pricing-plan-description { min-height: auto; }
         .pricing-plan-features { grid-template-columns: 1fr; }
         .pricing-product { min-height: auto; padding: 1.25rem; }
         .pricing-kits-grid { grid-template-columns: 1fr; }
@@ -682,7 +672,7 @@
                 </div>
                 <div class="pricing-cycle" role="group" aria-label="Ciclo de cobrança">
                     <button type="button" data-billing-cycle="monthly" aria-pressed="true">Mensal</button>
-                    <button type="button" data-billing-cycle="annual" aria-pressed="false">Anual <em>economize</em></button>
+                    <button type="button" data-billing-cycle="annual" aria-pressed="false">Anual</button>
                 </div>
             </header>
 
@@ -715,8 +705,8 @@
                         $processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0);
                         $usuarios = (int) $plan->assentos_inclusos;
                         $usuariosLabel = $usuarios >= 9999
-                            ? 'Usuários ilimitados'
-                            : $fmtN($usuarios).' '.($usuarios === 1 ? 'usuário' : 'usuários');
+                            ? 'Usuários — ilimitados'
+                            : 'Usuários — '.$fmtN($usuarios);
 
                         // Preço por dia (gancho 5): só no plano em destaque, mês de 30 dias.
                         $porDia = fn (float $mensal) => 'R$ '.number_format($mensal / 30, 2, ',', '.').' por dia';
@@ -729,17 +719,17 @@
                         ];
 
                         $itens = [
-                            ['Monitoramento de processos ilimitado pela sua OAB', $fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs')],
+                            'Processos pela sua OAB — ilimitados ('.$fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs').')',
+                            'Outros processos — '.$fmtN($processos).' incluídos',
+                            'Consultas — '.$fmtN($consultas).'/mês incluídas',
+                            'Certidões de tribunais — '.$fmtN($certidoes).'/mês incluídas',
                             'Intimações no dia em que saem',
-                            '<strong>'.$fmtN($certidoes).' certidões de tribunais por mês</strong>',
-                            $fmtN($consultas).' consultas por mês',
-                            $fmtN($processos).' processos de terceiros',
-                            'Cálculos judiciais ilimitados',
+                            'Cálculos judiciais — ilimitados',
+                            'Arquivos — '.$matrizColunas[$plan->codigo]['valores']['armazenamento'],
                             $usuariosLabel,
                         ];
                         if ($caps['reunioes'] ?? false) {
-                            $itens[] = 'Reuniões ilimitadas com o nosso time';
-                            $itens[] = 'Funcionalidades sob demanda, sujeitas a análise e prazo';
+                            $itens[] = 'Reuniões com o time — ilimitadas';
                         }
                     @endphp
                     <article class="pricing-plan {{ $isFeatured ? 'pricing-plan--featured' : '' }}">
@@ -754,17 +744,11 @@
                                 @endif
                                 <small data-plan-billing-note data-monthly-note="cobrança mensal" data-annual-note="R$ {{ number_format($annualPrice, 0, ',', '.') }} cobrados ao ano">cobrança mensal</small>
                             </div>
-                            <p class="pricing-plan-description">{{ $planDescriptions[$plan->codigo] ?? 'Plano OficialData para organizar e acompanhar sua operação.' }}</p>
-                            <p class="pricing-plan-value">Leva {{ \App\Support\Planos\ValorAvulsoEquivalente::rotulo($plan) }} em certidões e consultas por R$&nbsp;{{ number_format($monthlyPrice, 0, ',', '.') }}</p>
                             <div class="pricing-plan-divider"></div>
                             <ul class="pricing-plan-features">
                                 @foreach($itens as $item)
                                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg>
-                                        @if(is_array($item))
-                                            <span>{{ $item[0] }}<small class="pricing-plan-sub">{{ $item[1] }}</small></span>
-                                        @else
-                                            <span>{!! $item !!}</span>
-                                        @endif
+                                        <span>{{ $item }}</span>
                                     </li>
                                 @endforeach
                             </ul>
@@ -784,8 +768,8 @@
                 <h3 id="pricing-soon-title">O que estamos construindo</h3>
                 <ul>
                     <li>IA jurídica</li>
-                    <li>Modelos de petição</li>
-                    <li>Assistente de WhatsApp com domínio próprio</li>
+                    <li>Sites e atendimento</li>
+                    <li>Novos relatórios</li>
                 </ul>
             </aside>
         </div>

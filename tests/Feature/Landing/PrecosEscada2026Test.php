@@ -13,15 +13,14 @@ test('a página de preços vende a escada 2026-10', function () {
     $this->get(route('precos'))
         ->assertOk()
         ->assertSee('Todos os processos da sua OAB, vigiados todo dia. Sem limite.', false)
-        // 47/30 = 1,566... arredonda PARA CIMA no centavo de exibição: "menos de R$ 1,60".
-        ->assertSee('A partir de R$ 47 por mês, menos de R$ 1,60 por dia.', false)
+        // 49/30 = 1,633... arredonda PARA CIMA no décimo de exibição.
+        ->assertSee('A partir de R$ 49 por mês, menos de R$ 1,70 por dia.', false)
         ->assertSee('Comece grátis. Sem cartão. Cancele quando quiser, sem fidelidade no mensal.')
-        ->assertSee('R$ 3,30 por dia')
+        ->assertSee('R$ 3,63 por dia')
         ->assertSee('Mais escolhido')
-        ->assertSee('Leva R$ 125 em certidões e consultas por R$&nbsp;99', false)
-        ->assertSee('80 certidões de tribunais por mês')
+        ->assertSee('Certidões de tribunais — 50/mês incluídas')
         ->assertSee('Intimações no dia em que saem')
-        ->assertSee('Reuniões ilimitadas com o nosso time')
+        ->assertSee('Reuniões com o time — ilimitadas')
         ->assertSee('pela sua OAB')
         ->assertSee('Em breve')
         ->assertDontSee('Equipe')
@@ -47,9 +46,7 @@ test('nenhum card paga usa "processos ilimitados" sem "pela sua OAB", nem "pelo 
         ->not->toContain('processos de terceiros, pelo número')
         ->not->toContain('Processos acompanhados pelo número');
 
-    // As 4 linhas dos cards pagos + a description do JSON-LD (Product) — a única frase em que
-    // "ilimitado" aparece junto de "processos" nesta vitrine.
-    expect(substr_count($html, 'Monitoramento de processos ilimitado pela sua OAB'))->toBe(5);
+    expect(substr_count($html, 'Processos pela sua OAB — ilimitados'))->toBe(4);
 });
 
 test('a página de preços não expõe preço unitário de consulta extra', function () {
@@ -67,25 +64,20 @@ test('os quatro cards pagos saem na ordem da escada, com os números do plano', 
         ->and($posicoes->all())->toBe($posicoes->sort()->values()->all())
         ->and($html)->not->toContain('pricing-plan-name">Gratuito<');
 
-    // Linha de valor de cada card: "Leva R$ {equivale} em certidões e consultas por R$ {preço}".
-    foreach (['65' => '47', '125' => '99', '320' => '247', '1.300' => '899'] as $equivale => $preco) {
-        expect($html)->toContain('Leva R$ '.$equivale.' em certidões e consultas por R$&nbsp;'.$preco);
+    foreach (['20', '50', '200', '700'] as $n) {
+        expect($html)->toContain('Certidões de tribunais — '.$n.'/mês incluídas');
     }
-    foreach (['40', '80', '200', '800'] as $n) {
-        expect($html)->toContain($n.' certidões de tribunais por mês');
+    foreach (['25', '45', '120', '400'] as $n) {
+        expect($html)->toContain('Consultas — '.$n.'/mês incluídas');
     }
-    foreach (['25', '45', '120', '500'] as $n) {
-        expect($html)->toContain($n.' consultas por mês');
+    foreach (['10', '25', '60', '150'] as $n) {
+        expect($html)->toContain('Outros processos — '.$n.' incluídos');
     }
-    foreach (['12', '18', '60', '225'] as $n) {
-        expect($html)->toContain($n.' processos de terceiros');
-    }
-    expect($html)->toContain('1 OAB<')->toContain('3 OABs')->toContain('10 OABs')->toContain('30 OABs')
-        ->toContain('Usuários ilimitados')
-        ->toContain('Funcionalidades sob demanda, sujeitas a análise e prazo')
+    expect($html)->toContain('1 OAB)')->toContain('3 OABs)')->toContain('10 OABs)')->toContain('30 OABs)')
+        ->toContain('Usuários — ilimitados')
         ->toContain('IA jurídica')
-        ->toContain('Modelos de petição')
-        ->toContain('Assistente de WhatsApp com domínio próprio');
+        ->toContain('Sites e atendimento')
+        ->toContain('Novos relatórios');
 
     // Recorte só dos cards — a recarga de saldo avulso (seção 05) segue com checkout aberto, e o
     // hero também usa "Intimações no dia em que saem" (1x), por isso o bullet do card é contado
@@ -93,9 +85,13 @@ test('os quatro cards pagos saem na ordem da escada, com os números do plano', 
     $inicio = strpos($html, 'class="pricing-plans"');
     $cards = substr($html, $inicio, strpos($html, 'pricing-plans-note', $inicio) - $inicio);
 
-    // "Intimações no dia em que saem" e "Cálculos judiciais ilimitados": um bullet por card pago.
+    // Os benefícios comuns aparecem uma vez por card pago.
     expect(substr_count($cards, 'Intimações no dia em que saem'))->toBe(4)
-        ->and(substr_count($html, 'Cálculos judiciais ilimitados'))->toBe(4);
+        ->and(substr_count($cards, 'Cálculos judiciais — ilimitados'))->toBe(4);
+    foreach (['5 GB', '15 GB', '50 GB', '200 GB'] as $espaco) {
+        expect($cards)->toContain('Arquivos — '.$espaco);
+    }
+    expect($cards)->not->toContain('IA jurídica')->not->toContain('Sites e atendimento')->not->toContain('Novos relatórios');
 
     // Checkout de ASSINATURA fechado: nenhum CTA de card leva a checkout, todos levam ao cadastro,
     // e o rótulo do CTA é sempre "Começar grátis" (copy sedutora 2026-10).
@@ -111,10 +107,8 @@ test('o número do card muda quando a capability muda — não há literal no bl
     $pro->save();
 
     $this->get(route('precos'))
-        ->assertSee('81 certidões de tribunais por mês')
-        ->assertDontSee('80 certidões de tribunais por mês')
-        // 45 × 1,00 + 81 × 1,00 = 126,00.
-        ->assertSee('Leva R$ 126 em certidões e consultas por R$&nbsp;99', false);
+        ->assertSee('Certidões de tribunais — 81/mês incluídas')
+        ->assertDontSee('Certidões de tribunais — 50/mês incluídas');
 });
 
 test('o valor equivalente é consultas × R$ 1,00 + certidões × R$ 1,00', function () {
@@ -126,7 +120,9 @@ test('o valor equivalente é consultas × R$ 1,00 + certidões × R$ 1,00', func
 test('início, dúvidas e llms.txt falam da escada nova', function () {
     $this->get('/')->assertOk()
         ->assertSee('Monitoramento de processos ilimitado pela sua OAB')
-        ->assertSee('A partir de R$ 47/mês')
+        // A home agora compara os planos diretamente, com preços do banco em cada card.
+        ->assertSee('data-home-plan="essencial"', false)
+        ->assertSee(\App\Support\Dinheiro::brl(49), false)
         ->assertDontSee('processos ilimitados');
 
     $this->get(route('duvidas'))->assertOk()
@@ -139,7 +135,7 @@ test('início, dúvidas e llms.txt falam da escada nova', function () {
 
     $this->get('/llms.txt')->assertOk()
         ->assertSee('Essencial')
-        ->assertSee('R$ 47')
+        ->assertSee('R$ 49')
         ->assertSee('Comercial')
         ->assertSee('monitoramento de processos ilimitado pela sua OAB')
         ->assertDontSee('processos ilimitados')

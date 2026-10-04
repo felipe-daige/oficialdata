@@ -9,39 +9,34 @@ beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
 
 /**
  * Margem no PIOR caso (cliente esgota todas as cotas) calculada das capabilities semeadas —
- * a spec (escada 2026-10 §3) exige 60–70% em todos e a maior no Pro.
+ * A escada vigente exige margem acima de 70% no mensal e no anual.
  */
-function margemPiorCasoEscada(SubscriptionPlan $p): float
+function margemPiorCasoEscada(SubscriptionPlan $p, string $ciclo = 'mensal'): float
 {
     $c = $p->capabilities;
     $custo = ($c['consultas_inclusas_mes'] ?? 0) * 0.10
         + ($c['certidoes_inclusas_mes'] ?? 0) * 0.05
         + ($c['processos_monitorados_inclusos'] ?? 0) * 0.32
         + ($c['oabs_monitoradas'] ?? 0) * 0.32;
-    $preco = $p->preco_mensal_centavos / 100;
+    $preco = ($ciclo === 'anual' ? $p->preco_anual_centavos / 12 : $p->preco_mensal_centavos) / 100;
 
     return ($preco - $preco * 0.15 - $custo) / $preco;
 }
 
-test('os quatro pagos ficam entre 60% e 70% de margem no pior caso', function () {
+test('os quatro pagos ficam acima de 70% de margem no pior caso em ambos os ciclos', function () {
     foreach (['essencial', 'profissional', 'escritorio', 'corporativo'] as $codigo) {
-        $m = margemPiorCasoEscada(SubscriptionPlan::where('codigo', $codigo)->firstOrFail());
-        expect($m)->toBeGreaterThanOrEqual(0.60, $codigo)->toBeLessThanOrEqual(0.70, $codigo);
+        $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+        expect(margemPiorCasoEscada($plano))->toBeGreaterThan(0.70, $codigo.' mensal')
+            ->and(margemPiorCasoEscada($plano, 'anual'))->toBeGreaterThan(0.70, $codigo.' anual');
     }
 });
 
-test('o Pro tem a maior margem da escada', function () {
-    $margens = collect(['essencial', 'profissional', 'escritorio', 'corporativo'])
-        ->mapWithKeys(fn ($c) => [$c => margemPiorCasoEscada(SubscriptionPlan::where('codigo', $c)->firstOrFail())]);
-
-    expect($margens->sortDesc()->keys()->first())->toBe('profissional');
-});
-
 test('preços e nomes da escada 2026-10', function () {
-    $esperado = ['essencial' => ['Essencial', 4700], 'profissional' => ['Pro', 9900], 'escritorio' => ['Escritório', 24700], 'corporativo' => ['Comercial', 89900]];
-    foreach ($esperado as $codigo => [$nome, $centavos]) {
+    $esperado = ['essencial' => ['Essencial', 4900, 58800], 'profissional' => ['Pro', 10900, 130800], 'escritorio' => ['Escritório', 29700, 356400], 'corporativo' => ['Comercial', 89900, 1078800]];
+    foreach ($esperado as $codigo => [$nome, $mensal, $anual]) {
         $p = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
-        expect($p->nome)->toBe($nome)->and($p->preco_mensal_centavos)->toBe($centavos)->and((float) $p->creditos_inclusos)->toBe(0.0);
+        expect($p->nome)->toBe($nome)->and($p->preco_mensal_centavos)->toBe($mensal)
+            ->and($p->preco_anual_centavos)->toBe($anual)->and((float) $p->creditos_inclusos)->toBe(0.0);
     }
 });
 

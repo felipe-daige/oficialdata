@@ -37,7 +37,7 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
 
     // Preço no cabeçalho da coluna: "R$&nbsp;" e o número dentro do span que o seletor de ciclo troca.
     expect($html)->toContain('R$&nbsp;');
-    foreach (['47', '99', '247', '899'] as $preco) {
+    foreach (['49', '109', '297', '899'] as $preco) {
         expect($html)->toContain('data-preco-mensal="'.$preco.'"');
     }
 
@@ -49,7 +49,7 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
         ->and($html)->toContain('Certidões de tribunais por mês')
         ->and($html)->toContain('Consultas por mês')
         ->and($html)->toContain('Processos de terceiros monitorados');
-    foreach (['25/mês', '45/mês', '120/mês', '500/mês'] as $cota) {
+    foreach (['25/mês', '45/mês', '120/mês', '400/mês'] as $cota) {
         expect($html)->toContain($cota);
     }
 
@@ -93,7 +93,7 @@ it('avisa que o ciclo anual acima do teto do MP é fechado pelo atendimento', fu
     $user = User::factory()->create();
     actingAs($user);
 
-    // Escada 2026-10: só o anual do `corporativo` (R$ 8.990) passa do teto de cobrança automática
+    // Escada 2026-10: só o anual do `corporativo` (R$ 10.788) passa do teto de cobrança automática
     // do Mercado Pago (R$ 4.000) — os três tiers de baixo baixaram de preço e `enterprise` (que
     // também passava do teto) saiu da vitrine.
     $html = get('/app/planos')->assertOk()->getContent();
@@ -171,7 +171,7 @@ it('mostra as cotas por tier e nenhum selo de ao custo na vitrine', function () 
         expect($html)->toContain($oab);
     }
     // Certidões: cota por tier, igual à de consultas/processos já cobertas no teste acima.
-    foreach (['40/mês', '80/mês', '200/mês', '800/mês'] as $certidoes) {
+    foreach (['20/mês', '50/mês', '200/mês', '700/mês'] as $certidoes) {
         expect($html)->toContain($certidoes);
     }
 
@@ -290,7 +290,7 @@ it('deriva os valores da matriz das capabilities do plano', function () {
     expect($colunas['essencial']['valores']['franquia_consultas'])->toBe('25/mês')
         ->and($colunas['profissional']['valores']['franquia_consultas'])->toBe('45/mês')
         ->and($colunas['escritorio']['valores']['franquia_processos'])->toBe('60')
-        ->and($colunas['corporativo']['valores']['franquia_processos'])->toBe('225');
+        ->and($colunas['corporativo']['valores']['franquia_processos'])->toBe('150');
 
     // Só a página pública passa `null` como plano atual: visitante não tem assinatura.
     expect($colunas['profissional']['is_atual'])->toBeFalse()
@@ -321,7 +321,7 @@ it('autenticado no Gratuito: /app/planos mostra a nova matriz e nenhum plano cha
 
     expect($html)
         ->toContain('Monitoramento por OAB')
-        ->toContain('R$ 99')
+        ->toContain('R$ 109')
         ->not->toContain('>Equipe</p>');
 });
 
@@ -349,13 +349,13 @@ it('planos simples: 4 cards pagos com público, "Mais escolhido" no Pro e a matr
     // da OAB.
     expect($html)->toContain('Monitoramento de processos ilimitado pela sua OAB · 3 OABs')
         ->toContain('Monitoramento de processos ilimitado pela sua OAB · 1 OAB<')
-        ->toContain('80 certidões de tribunais/mês')
+        ->toContain('50 certidões de tribunais/mês')
         ->toContain('45 consultas/mês')
-        ->toContain('18 processos de terceiros')
+        ->toContain('25 processos de terceiros')
         ->toContain('3 usuários')
         ->toContain('Usuários ilimitados')
         ->toContain('Reuniões ilimitadas com o nosso time')
-        ->toContain('R$ 3,30 por dia');
+        ->toContain('R$ 3,63 por dia');
 
     expect($html)->toContain('Todos os planos incluem: cálculos judiciais ilimitados, clearance em lote, PDF executivo e dossiê de CNPJ.');
 

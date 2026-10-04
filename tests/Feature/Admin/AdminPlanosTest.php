@@ -29,9 +29,9 @@ it('admin lista os planos', function () {
         ->assertSee('Anual')
         ->assertSee('Acessos')
         ->assertSee('Assento extra')
-        // Preços da escada 2026-10 (Pro R$ 99, Escritório R$ 247).
-        ->assertSee("R$\u{A0}99,00")
-        ->assertSee("R$\u{A0}247,00")
+        // Preços da escada 2026-10 (Pro R$ 109, Escritório R$ 297).
+        ->assertSee("R$\u{A0}109,00")
+        ->assertSee("R$\u{A0}297,00")
         ->assertSee("R$\u{A0}39,00");
 });
 

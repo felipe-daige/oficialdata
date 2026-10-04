@@ -66,9 +66,9 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // usuários de propósito: é o que o visitante lê.
     // Escada 2026-10 (Task 3): o card fala em "usuários", não mais em "acessos individuais".
     foreach ([
-        'Essencial' => ['470', '1 usuário'],
-        'Pro' => ['990', '3 usuários'],
-        'Escritório' => ['2.470', '5 usuários'],
+        'Essencial' => ['588', 'Usuários — 1'],
+        'Pro' => ['1.308', 'Usuários — 3'],
+        'Escritório' => ['3.564', 'Usuários — 5'],
     ] as $nome => [$anual, $usuarios]) {
         // Ancorado no span do card: "Pro" solto casaria com qualquer "Processo" da página.
         expect($html)->toContain('pricing-plan-name">'.$nome.'<')
@@ -78,8 +78,8 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
 
     // Comercial (`corporativo`): assentos_inclusos = 9999 → "Usuários ilimitados" (spec §5.2).
     expect($html)->toContain('pricing-plan-name">Comercial<')
-        ->toContain('data-annual-note="R$ 8.990 cobrados ao ano"')
-        ->toContain('Usuários ilimitados')
+        ->toContain('data-annual-note="R$ 10.788 cobrados ao ano"')
+        ->toContain('Usuários — ilimitados')
         ->not->toContain('Equipe sob medida');
 
     // Escada 2026-10 (Task 3): cota substitui saldo incluso e desconto por tier — o card mostra a
