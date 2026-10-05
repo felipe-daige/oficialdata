@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-23
+atualizado: 2026-10-05
 owner: OficialData
 tags: [rpa, junta-comercial, jucer, ro, sigfacil, govbr, certificado-a1, utam]
 ---
@@ -21,6 +21,14 @@ tags: [rpa, junta-comercial, jucer, ro, sigfacil, govbr, certificado-a1, utam]
 > [`playbook-rpa-novo.md`](playbook-rpa-novo.md) (método: recon grátis pelo bundle) ·
 > [`../camada-consultas/sefaz-mg-cdt.md`](../camada-consultas/sefaz-mg-cdt.md) §7 (receita de mTLS
 > no chromium, reusada aqui).
+
+## 0. Atualização 2026-10-05 — o gov.br ACEITA o desafio resolvido na aba
+
+O §0.1 abaixo ("o gov.br recusa esse token") vale para o chromium arm64 de agosto. No Google Chrome
+amd64 honesto do `rpa-1` (perfil com dispositivo confiável + e-CNPJ), a mesma técnica de grade
+**passou** (2 e 4 rodadas). Virou o relogin automático das juntas: `ferramentas/govbr-relogar.mjs`,
+chamado pelo `govbr-manter.mjs --relogar jucees`. Detalhe e freios: `playbook-rpa-novo.md` §1.1.4.
+O Sigfácil (JUCEES/JUCESE) tem teto FIXO de 16h41 desde o login — é isso que o relogin cobre.
 
 ## 0. Retomada — leia isto primeiro (handoff de 2026-08-29)
 

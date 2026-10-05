@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
-const { proximoPasso, alvosManteveis, resumirManter, montarRelato } = await import('../ferramentas/govbr-manter.mjs');
+const { proximoPasso, alvosManteveis, resumirManter, montarRelato, deveEncerrar, deveRelogar, RELOGIN_MAXIMO_DIA } = await import('../ferramentas/govbr-manter.mjs');
 const { ALVOS } = await import('../ferramentas/govbr-encadear.mjs');
 
 const zero = { broker: 0, entrada: 0, depois: 0 };
@@ -68,4 +68,32 @@ test('relato ao Laravel leva juntas e ccc; alvo que o Laravel nao vigia fica de 
     { ts: 'x', alvo: 'tjsp', estado: 'VIVO', reentrou: false },
   ]);
   assert.deepEqual(corpo, { alvos: { jucees: { estado: 'VIVO', reentrou: false }, ccc: { estado: 'CAIU', reentrou: false } } });
+});
+
+test('uma rodada sem Chrome nao encerra: so varias seguidas', () => {
+  assert.equal(deveEncerrar(1), false);
+  assert.equal(deveEncerrar(2), false);
+  assert.equal(deveEncerrar(3), true);
+});
+
+const caiu = [{ alvo: 'jucees', estado: 'CAIU' }, { alvo: 'jucemg', estado: 'CAIU' }];
+const agora = Date.UTC(2026, 9, 5, 23, 0);
+
+test('relogin: só para alvo relogável que caiu', () => {
+  assert.equal(deveRelogar(caiu, ['jucees'], [], agora), true);
+  assert.equal(deveRelogar(caiu, [], [], agora), false);
+  assert.equal(deveRelogar([{ alvo: 'jucees', estado: 'VIVO' }, { alvo: 'jucemg', estado: 'CAIU' }], ['jucees'], [], agora), false);
+  // Chrome fora do ar não é queda de sessão: relogar não resolve.
+  assert.equal(deveRelogar([{ alvo: 'jucees', estado: 'SEM_CHROME' }], ['jucees'], [], agora), false);
+});
+
+test('relogin: no máximo 1 tentativa a cada 30 min', () => {
+  assert.equal(deveRelogar(caiu, ['jucees'], [agora - 29 * 60000], agora), false);
+  assert.equal(deveRelogar(caiu, ['jucees'], [agora - 31 * 60000], agora), true);
+});
+
+test('relogin: teto diário de tentativas (recusa do gov.br não vira torneira)', () => {
+  const dia = Array.from({ length: RELOGIN_MAXIMO_DIA }, (_, i) => agora - (i + 1) * 60 * 60000);
+  assert.equal(deveRelogar(caiu, ['jucees'], dia, agora), false);
+  assert.equal(deveRelogar(caiu, ['jucees'], dia.slice(1), agora), true);
 });

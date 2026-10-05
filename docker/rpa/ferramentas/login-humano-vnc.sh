@@ -16,7 +16,7 @@
 #   ./login-humano-vnc.sh sonda  --rotulo govbr [--intervalo 10]      # inicia (arquiva medição anterior)
 #   ./login-humano-vnc.sh sonda-status --rotulo govbr                  # resumo + últimas leituras
 #   ./login-humano-vnc.sh sonda-parar  --rotulo govbr
-#   ./login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucemg [--intervalo 5]   # keep-alive das juntas
+#   ./login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucemg [--intervalo 5] [--relogar jucees]   # keep-alive das juntas
 #   ./login-humano-vnc.sh manter-status --rotulo govbr
 #   ./login-humano-vnc.sh manter-parar  --rotulo govbr
 #   ./login-humano-vnc.sh atendente --rotulo govbr         # consulta IE no CCC a pedido do Laravel
@@ -62,6 +62,7 @@ PORTA_VNC=""
 ALVOS=""
 ESPERA="180"
 INTERVALO="10"
+RELOGAR=""
 SO_VNC=""
 QUAL="ccc"
 
@@ -82,6 +83,7 @@ while [ $# -gt 0 ]; do
     --alvos) ALVOS="$2"; shift 2 ;;
     --espera) ESPERA="$2"; shift 2 ;;
     --intervalo) INTERVALO="$2"; shift 2 ;;
+    --relogar) RELOGAR="$2"; shift 2 ;;
     --so-vnc) SO_VNC=1; shift ;;
     --qual) QUAL="$2"; shift 2 ;;
     *) echo "opção desconhecida: $1" >&2; uso ;;
@@ -191,11 +193,10 @@ encadear() {
   PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
   [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir' antes" >&2; exit 1; }
 
-  SCRIPT="$(cd "$(dirname "$0")" && pwd)/govbr-encadear.mjs"
+  copiar_ferramentas
   echo "== encadeando SSO em: $ALVOS (acompanhe no VNC; espera até ${ESPERA}s por alvo) ==" >&2
-  # STDIN + cwd /app: o import('puppeteer-core') resolve pelo node_modules da imagem.
-  docker exec -i -u www-data -w /app "$CONTAINER" \
-    node --input-type=module - --encadear --porta "$PORTA_CDP" --alvos "$ALVOS" --espera "$ESPERA" < "$SCRIPT"
+  docker exec -u www-data -w /app "$CONTAINER" \
+    node "${DIR_MANTER}/govbr-encadear.mjs" --encadear --porta "$PORTA_CDP" --alvos "$ALVOS" --espera "$ESPERA"
 }
 
 DIR_SONDA="/estado/govbr-sonda"
@@ -238,6 +239,18 @@ sonda_parar() {
 }
 
 DIR_MANTER="/estado/govbr-manter"
+
+# As ferramentas moram lado a lado em /estado (volume): `manter.mjs` e o encadeamento importam o
+# catálogo e o `cdp-cru.mjs` por caminho relativo. Copiadas a cada uso, então editar no host basta.
+copiar_ferramentas() {
+  AQUI="$(cd "$(dirname "$0")" && pwd)"
+  docker exec -u www-data "$CONTAINER" sh -c "mkdir -p ${DIR_MANTER}"
+  for f in govbr-encadear.mjs govbr-manter.mjs cdp-cru.mjs govbr-relogar.mjs; do
+    destino=$([ "$f" = govbr-manter.mjs ] && echo manter.mjs || echo "$f")
+    docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_MANTER}/${destino} && [ -s ${DIR_MANTER}/${destino} ]" < "$AQUI/$f" \
+      || { echo "falha ao copiar $f" >&2; exit 1; }
+  done
+}
 PADRAO_MANTER="govbr-manter/[m]anter.mjs"
 
 manter() {
@@ -247,17 +260,19 @@ manter() {
   PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
   [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear' antes" >&2; exit 1; }
 
-  AQUI="$(cd "$(dirname "$0")" && pwd)"
   # pkill SOZINHO (as chamadas seguintes carregam o caminho do script e casariam com o padrão).
   docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_MANTER}' 2>/dev/null || true"
-  docker exec -u www-data "$CONTAINER" sh -c "mkdir -p ${DIR_MANTER}"
-  for f in govbr-encadear.mjs govbr-manter.mjs; do
-    destino=$([ "$f" = govbr-manter.mjs ] && echo manter.mjs || echo "$f")
-    docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_MANTER}/${destino} && [ -s ${DIR_MANTER}/${destino} ]" < "$AQUI/$f" \
-      || { echo "falha ao copiar $f" >&2; exit 1; }
-  done
-  docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
-    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --alvos ${ALVOS} --intervalo ${INTERVALO} >> ${DIR_MANTER}/manter.log 2>&1"
+  copiar_ferramentas
+  # --relogar (2026-10-05): alvo que cai reloga o gov.br sozinho pelo e-CNPJ (govbr-relogar.mjs).
+  # A chave do 2Captcha sai do .env do projeto e vai só para o ambiente deste processo.
+  [[ "$RELOGAR" =~ ^[a-z0-9,]*$ ]] || { echo "--relogar deve ser [a-z0-9,]" >&2; exit 1; }
+  CHAVE_2C=""
+  if [ -n "$RELOGAR" ]; then
+    CHAVE_2C=$(grep '^TWOCAPTCHA_KEY=' "$(cd "$(dirname "$0")/../../.." && pwd)/.env" | cut -d= -f2- | tr -d "\"'")
+    [ -n "$CHAVE_2C" ] || { echo "--relogar exige TWOCAPTCHA_KEY no .env" >&2; exit 1; }
+  fi
+  docker exec -d -u www-data -w /app -e TWOCAPTCHA_KEY="$CHAVE_2C" "$CONTAINER" sh -c \
+    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --alvos ${ALVOS} --intervalo ${INTERVALO}${RELOGAR:+ --relogar ${RELOGAR}} >> ${DIR_MANTER}/manter.log 2>&1"
   sleep 3
   docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_MANTER}' >/dev/null" \
     && echo "keep-alive rodando a cada ${INTERVALO} min em: ${ALVOS}; acompanhe com: $0 manter-status --rotulo $ROTULO" >&2 \

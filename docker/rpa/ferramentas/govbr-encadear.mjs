@@ -16,13 +16,13 @@
  * eproc) e isso não se contorna aqui. Quando o alvo para no gov.br, o script avisa e espera.
  * Também não imprime cookie, nem query string (carrega `code`/`state` do OIDC).
  *
- * Roda DENTRO do `rpa-1` sem estar na imagem: o `login-humano-vnc.sh encadear` o manda por STDIN
- * (`node --input-type=module -`), e o `import('puppeteer-core')` resolve pelo cwd `/app`. Assim o
- * encadeamento não exige rebuild nem restart do `rpa-1` — restart que derruba a sessão de 1 h do
- * eproc (memory feedback-sessao-eproc-govbr-fragil-a-restart).
+ * Roda DENTRO do `rpa-1` sem estar na imagem: o `login-humano-vnc.sh encadear` copia este arquivo e
+ * o `cdp-cru.mjs` para `/estado/govbr-manter/` e roda de lá. Assim o encadeamento não exige rebuild
+ * nem restart do `rpa-1` — restart que derruba a sessão de 1 h do eproc
+ * (memory feedback-sessao-eproc-govbr-fragil-a-restart).
  *
  * Uso direto (normalmente via login-humano-vnc.sh):
- *   node --input-type=module - --encadear --porta PORTA_CDP --alvos eproc,jucees,jucemg [--espera 180]
+ *   node /estado/govbr-manter/govbr-encadear.mjs --encadear --porta PORTA_CDP --alvos eproc,jucees,jucemg [--espera 180]
  */
 
 const eproc = (uf) => ({
@@ -45,9 +45,14 @@ const sigfacil = (junta, host) => ({
   // que é 404 no SPA. A sessão está aberta — falta só ir à aplicação. `depois` é esse salto.
   depois: `https://www.${host}/certidao-online/`,
   // Páginas que o `govbr-manter.mjs` visita para manter a sessão da APLICAÇÃO viva.
-  manter: [`https://www.${host}/certidao-online/`],
-  autenticado: (caminho, html) => caminho.startsWith('/certidao-online')
-    && !/\/(pre-)?login\/?$/.test(caminho) && (SINAL_SESSAO.test(html) || SIGFACIL_LOGADO.test(html)),
+  // 🔴 São DUAS sessões (medido 2026-09-25 na JUCEES): a do `certidao-online` (a tela de escolha) e a
+  // do portal `/s/…`, que recebe o pedido de fato. Só a primeira era visitada: ela seguia `VIVO`
+  // enquanto o "Avançar" do formulário mandava ao gov.br. As duas precisam estar vivas.
+  manter: [`https://www.${host}/certidao-online/`, `https://www.${host}/s/meus-dados`],
+  autenticado: (caminho, html) => !/\/(pre-)?login\/?$/.test(caminho) && (
+    (caminho.startsWith('/certidao-online') && (SINAL_SESSAO.test(html) || SIGFACIL_LOGADO.test(html)))
+    || (caminho.startsWith('/s/meus-dados') && SIGFACIL_MEUS_DADOS.test(html))
+  ),
   importar: null,
 });
 
@@ -124,6 +129,8 @@ const sigef = () => ({
 // Tela logada do `certidao-online` da Sigfácil: o texto "Solicitar nova certidão" vem partido em
 // tags e a tela não traz "Sair" no corpo; o botão e o link de acompanhamento só existem logado.
 const SIGFACIL_LOGADO = /botao-certidao-simplificada|certidao-online\/lista-solicitacao/;
+// Portal `/s/meus-dados` logado: o formulário do cadastro do requerente (campo do CEP e botão Salvar).
+const SIGFACIL_MEUS_DADOS = /Meus Dados[\s\S]*(Logradouro|SALVAR)/i;
 
 // Tela da aplicação com saída de sessão. Sem isso, "chegou ao host" pode ser página de erro.
 const SINAL_SESSAO = /\bsair\b|logout/i;
@@ -340,8 +347,9 @@ export const executar = async (argv) => {
   const esperaMs = Math.max(30, Math.min(900, Number(argumento(argv, 'espera', 180)) || 180)) * 1000;
   process.env.ENCADEAR_PORTA = String(porta);
 
-  const { default: puppeteer } = await import('puppeteer-core');
-  const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 60000 });
+  // CDP cru, não Puppeteer: `puppeteer.connect` trava no Chrome 153 (ver `cdp-cru.mjs`).
+  const { conectar } = await import('./cdp-cru.mjs');
+  const browser = await conectar({ porta });
   const resultados = [];
   try {
     // A aba do humano: é nela que ele acompanha, e é nela que o encadeamento foi medido.

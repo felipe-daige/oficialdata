@@ -58,6 +58,10 @@ test('Sigfacil: tela de login nao e autenticado, aplicacao com Sair e', () => {
   // O retorno do login cai em /home (404): é OUTRO, e o `depois` leva à aplicação.
   assert.equal(classificar(alvo, { url: 'https://www.simplifica.es.gov.br/home', html: 'Erro 404' }), 'OUTRO');
   assert.equal(alvo.depois, 'https://www.simplifica.es.gov.br/certidao-online/');
+  // As DUAS sessões da Sigfácil: certidao-online e o portal /s/ (que recebe o pedido).
+  assert.deepEqual(alvo.manter, ['https://www.simplifica.es.gov.br/certidao-online/', 'https://www.simplifica.es.gov.br/s/meus-dados']);
+  assert.equal(classificar(alvo, { url: 'https://www.simplifica.es.gov.br/s/meus-dados', html: '<h2>Meus Dados</h2> Logradouro <button>SALVAR</button>' }), 'AUTENTICADO');
+  assert.equal(classificar(alvo, { url: 'https://www.simplifica.es.gov.br/s/meus-dados', html: '<p>carregando</p>' }), 'OUTRO');
   // Sem sinal de sessão a tela é incerta, não sucesso.
   assert.equal(classificar(alvo, { url: 'https://www.simplifica.es.gov.br/certidao-online/solicitar', html: '<p>carregando</p>' }), 'OUTRO');
 });

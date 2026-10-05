@@ -1,6 +1,6 @@
 ---
 status: vigente
-atualizado: 2026-08-21
+atualizado: 2026-10-05
 owner: OficialData
 tags: [rpa, playbook, metodo, aprendizados, alvo-novo]
 ---
@@ -315,6 +315,59 @@ docker/rpa/ferramentas/login-humano-vnc.sh manter-parar  --rotulo govbr
   sem relato = keep-alive morto (restart do `rpa-1` mata o Chrome e ninguém sobra para relatar).
   Testes: `tests/Feature/Rpa/JuntasSessaoVigiaTest.php`
 - ⚠️ Limite que sobra: morre com o Chrome (restart do `rpa-1`) — agora pelo menos AVISA
+- ⚠️ **Quedas observadas, CAUSA NÃO PROVADA (login 2026-09-24 15:48 SP):** JUCEMG caiu às 01:50
+  (~10 h — coincide com o "SSO Session Max" padrão do Keycloak) e JUCEES às 05:50 (~14 h, número sem
+  explicação). Nas horas anteriores as duas estavam `VIVO` a cada visita, sem buraco — então não foi
+  falta de ping. Mas a noite teve o defeito do `puppeteer.connect` e a cadência estava em 10 min (outra
+  sessão religou com `--intervalo 10`). Hipóteses em aberto: teto de sessão × evento do lado deles
+  (manutenção/reinício noturno) × algo nosso. **2ª medição** a partir de 2026-09-25 ~12:00 SP (login
+  pelo e-CNPJ, cadência 5 min, `cdp-cru.mjs`): queda ~10 h depois = teto; no mesmo relógio = evento
+  deles; muito depois = era nosso. Os alertas saíram
+- 🟢 **O cookie declara o teto (lido 2026-09-25):** na JUCEMG, `KEYCLOAK_SESSION` vence **10 h** depois
+  do login (`01:18Z` para login ~15:18Z) — é o SSO Session Max do realm, **fixo, não rolante**; bate com
+  a queda de 10h02 da 1ª noite. Keep-alive não passa dele: ao vencer, o Keycloak manda ao gov.br.
+  JUCEES só tem cookie de sessão (`sigfacil`, `auth_service`) — prazo no servidor, só medindo.
+  gov.br: `Govbrid`/`GovbrUid` valem até **2027-10** — é o **dispositivo confiável** (~13 meses), e é a
+  hipótese do "1 login por 1 ano" da InfoSimples: relogar SEM humano no mesmo navegador, se o gov.br
+  dispensar o captcha para dispositivo confiável + certificado.
+- 🔴 **Testado 2026-09-25 18:38 SP: NÃO dispensa.** Com o gov.br expirado, no Chrome confiável
+  (`Govbrid` válido), clicar em "Seu certificado digital" abre o **desafio de imagens do hCaptcha** —
+  com `element.click()` E com mouse real via `Input.dispatchMouseEvent`. Relogin do gov.br segue
+  exigindo humano (1 clique + captcha, pelo e-CNPJ). O "1 ano" da InfoSimples não se explica por isto;
+  pergunta aberta — ver a hipótese das sessões de APLICAÇÃO rolantes (como o eproc, vivo desde 22/09)
+- ✅ **Relogin AUTOMÁTICO no ar (2026-10-05) — `ferramentas/govbr-relogar.mjs`.** O desafio de
+  imagens se RESOLVE dentro da nossa aba: 2Captcha `GridTask` só diz quais ladrilhos clicar; clique é
+  `Input.dispatchMouseEvent` no alvo da página (a grade é OOPIF, lida pelo próprio websocket em
+  `/json/list`). O Login Único **aceitou** em 2 e em 4 rodadas, nos dois Chromes do rpa-1 (em agosto,
+  no chromium arm64, recusava `ERL0033800` — o que mudou é o navegador honesto). ~R$ 0,02 por grade.
+  O `manter` chama sozinho com `--relogar jucees` quando a JUCEES cai (freios: 1 tentativa/30 min,
+  12/dia — `deveRelogar`); com o gov.br de volta, as outras juntas caídas reentram pelo SSO na mesma
+  rodada (a JUCEMG voltou com `reentrou`). Medido também: **teto FIXO da Sigfácil = 16h41 desde o
+  login** (JUCEES 2×, JUCESE no mesmo minuto) e JUCEMG 10 h → 20 h; ping não estende nenhum dos dois.
+  Lançar: `login-humano-vnc.sh manter --rotulo tjsp-eproc-processos --alvos jucees,jucese,jucemg,ccc,mte --intervalo 5 --relogar jucees`
+  (lê `TWOCAPTCHA_KEY` do `.env`). Evidência das grades em `/estado/govbr-manter/relogin/`.
+- 🔴 A manutenção saía na PRIMEIRA rodada sem conexão ao CDP; duas vezes (2026-09-25 03:35 e 11:33 SP)
+  era falha passageira com o Chrome vivo. Agora encerra só com 3 rodadas seguidas (`deveEncerrar`)
+
+#### 1.1.5 Login pelo e-CNPJ (2026-09-25) — tira o dono da rotina
+
+✅ **O gov.br aceita o certificado A1 da empresa** (`F D D SERVICOS LTDA`, já no NSS `/home/rpa/.pki/nssdb`
+que o Chrome do VNC usa; a política `AutoSelectCertificateForUrls` escolhe sozinha). Na tela do
+gov.br: "Outras opções de identificação" → "Seu certificado digital" → captcha. **Sem senha, sem 2FA
+do celular do dono** — qualquer pessoa da equipe loga. Medido: **JUCEES e JUCEMG autenticaram**
+(a JUCEMG exibe o nome do responsável, que o e-CNPJ carrega).
+⚠️ O **"Contas gov.br"** recusa: *"não permite a autenticação utilizando credenciais de pessoa
+jurídica"* — a sonda (`govbr-sonda.mjs`, que lê `contas.acesso.gov.br`) não serve com esse login.
+
+🔴 **`puppeteer.connect` (puppeteer-core 23) TRAVA no Chrome 153** do `rpa-1`: o handshake completa e
+ele espera para sempre a inicialização de alvos novos (`tab`, `iframe` OOPIF, `browser_ui` do
+omnibox). Era a causa dos `SEM_CHROME` com o Chrome vivo (e da sonda parada 7 h). As ferramentas do
+login humano usam agora `docker/rpa/ferramentas/cdp-cru.mjs` (HTTP + websocket do DevTools, teto por
+comando). ⚠️ A rota `/tjsp-eproc/sessao/importar` do RPA ainda captura cookie por `puppeteer.connect`
+— sujeita à mesma trava; a manutenção HTTP do eproc não é afetada.
+
+⚠️ **Memória:** o `rpa-1` tem teto de **2 GB**; cada aba do Chrome do login custa ~140–185 MB. Abas
+esquecidas (3 do CCC, com ~20 h) foram fechadas pelo `/json/close`. Ferramenta nova fecha o que abre.
 
 ### 🔴 Contexto de browser ISOLADO, sempre
 

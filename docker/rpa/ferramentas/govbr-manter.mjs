@@ -54,6 +54,31 @@ export const proximoPasso = (alvo, estado, tentativas, msNoGovbr, host = '') => 
   return { esperar: true };
 };
 
+/**
+ * Encerrar só com o Chrome ausente em várias rodadas SEGUIDAS. 🔴 2026-09-25: a manutenção saía na
+ * PRIMEIRA rodada sem conexão, e duas vezes a conexão ao CDP só tinha falhado de passagem — o Chrome
+ * estava vivo, e as juntas ficaram sem manutenção até alguém notar.
+ */
+export const RODADAS_SEM_CHROME_PARA_ENCERRAR = 3;
+
+/**
+ * Relogin automático do gov.br (`govbr-relogar.mjs`, e-CNPJ + desafio resolvido na aba), ligado por
+ * `--relogar jucees`. Motivo (medido 2026-10-05): a sessão da JUCEES tem TETO FIXO de ~16h41 desde
+ * o login — ping não estende, então sem isto alguém abre o VNC a cada 16 h.
+ *
+ * Freios: no máximo 1 tentativa a cada 30 min e 12 por 24 h (~R$ 0,10 de grade por tentativa).
+ * Uma recusa do gov.br não pode virar torneira de dinheiro nem martelar o Login Único.
+ */
+export const RELOGIN_INTERVALO_MS = 30 * 60000;
+export const RELOGIN_MAXIMO_DIA = 12;
+export const deveRelogar = (linhas, relogaveis, tentativas, agora) => {
+  if (!linhas.some((l) => l.estado === 'CAIU' && relogaveis.includes(l.alvo))) return false;
+  const recentes = tentativas.filter((t) => agora - t < 24 * 3600000);
+  if (recentes.length >= RELOGIN_MAXIMO_DIA) return false;
+  return recentes.every((t) => agora - t >= RELOGIN_INTERVALO_MS);
+};
+export const deveEncerrar = (seguidas) => seguidas >= RODADAS_SEM_CHROME_PARA_ENCERRAR;
+
 /** Último estado de cada junta, desde quando está viva sem cair, e quantas reentradas fez. */
 export const resumirManter = (medicoes) => {
   const por = {};
@@ -106,11 +131,6 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const comTeto = (promessa, ms, reserva) => Promise.race([promessa, new Promise((r) => { setTimeout(() => r(reserva), ms).unref?.(); })]);
 const hostDe = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
 
-const carregarPuppeteer = async () => {
-  const { createRequire } = await import('node:module');
-  const { pathToFileURL } = await import('node:url');
-  return (await import(pathToFileURL(createRequire('/app/package.json').resolve('puppeteer-core')).href)).default;
-};
 
 /** Visita UMA página de manutenção de um alvo e devolve o desfecho. */
 const visitar = async (browser, alvo, url) => {
@@ -158,15 +178,34 @@ export const executar = async (argv) => {
   const intervaloMs = Math.max(2, Math.min(60, Number(argumento(argv, 'intervalo', 5)) || 5)) * 60000;
   const dir = argumento(argv, 'saida', '/estado/govbr-manter');
   await mkdir(dir, { recursive: true });
-  const puppeteer = await carregarPuppeteer();
+  // CDP cru, não Puppeteer: `puppeteer.connect` trava no Chrome 153 (ver `cdp-cru.mjs`).
+  const { conectar } = await import('./cdp-cru.mjs');
+  let seguidasSemChrome = 0;
+  const relogaveis = String(argumento(argv, 'relogar', '') || '').split(',').filter(Boolean);
+  const tentativasRelogin = [];
 
   for (;;) {
     let browser;
     const linhas = [];
     try {
-      browser = await comTeto(puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 60000 }), 30000, null);
+      browser = await comTeto(conectar({ porta }).catch(() => null), 30000, null);
       if (!browser) throw new Error('sem chrome');
       for (const chave of chaves) linhas.push({ ts: new Date().toISOString(), alvo: chave, ...(await manterAlvo(browser, chave)) });
+
+      if (deveRelogar(linhas, relogaveis, tentativasRelogin, Date.now())) {
+        tentativasRelogin.push(Date.now());
+        const alvoRelogin = linhas.find((l) => l.estado === 'CAIU' && relogaveis.includes(l.alvo)).alvo;
+        const { relogar } = await import('./govbr-relogar.mjs');
+        const r = await comTeto(relogar({ porta, alvo: alvoRelogin }).catch((e) => ({ ok: false, motivo: e.message })), 6 * 60000, { ok: false, motivo: 'teto de 6 min' });
+        console.log(`[manter] relogin gov.br por ${alvoRelogin}: ${r.ok ? 'OK' : 'FALHOU'} (${r.motivo}${r.rodadas ? `, ${r.rodadas} rodadas` : ''})`);
+        if (r.ok) {
+          // O gov.br voltou: toda junta caída reentra pelo SSO (a JUCEMG também, enquanto ele viver).
+          for (const l of linhas.filter((x) => x.estado === 'CAIU')) {
+            Object.assign(l, { ts: new Date().toISOString(), ...(await manterAlvo(browser, l.alvo)), relogou: true });
+            if (l.estado === 'VIVO') l.reentrou = true;
+          }
+        }
+      }
     } catch {
       // Chrome do login morreu (restart do rpa-1, fechar): não há mais sessão para manter.
       for (const chave of chaves) linhas.push({ ts: new Date().toISOString(), alvo: chave, estado: 'SEM_CHROME', reentrou: false });
@@ -178,7 +217,8 @@ export const executar = async (argv) => {
     await writeFile(join(dir, 'status.json'), JSON.stringify(resumirManter(await lerMedicoes(dir)), null, 2));
     const relato = await relatar(linhas);
     console.log(`[manter] ${linhas.map((l) => `${l.alvo}=${l.estado}${l.reentrou ? '(reentrou)' : ''}`).join(' ')} · relato ${relato}`);
-    if (linhas.every((l) => l.estado === 'SEM_CHROME')) return 3;
+    seguidasSemChrome = linhas.every((l) => l.estado === 'SEM_CHROME') ? seguidasSemChrome + 1 : 0;
+    if (deveEncerrar(seguidasSemChrome)) return 3;
     await dormir(intervaloMs);
   }
 };
