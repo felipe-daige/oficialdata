@@ -682,3 +682,4 @@ tags: [backlog]
 - [x] 2026-10-01 — TRF4 no ar (PR/RS/SC + TRF, por número e CPF/CNPJ; PR/SC por documento só legado) — [provedor](provedores/trf4-consulta/README.md).
 - [x] 2026-10-02 — TJSP eproc pelo nome: índice diário da Lista de Distribuição no ar; falta retroativo longo e medir homônimo PF — [doc](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md).
 - [x] 2026-10-04 — Escada paga reprificada para R$ 49 · 109 · 297 · 899, processos 10/25/60/150 e cotas de certidões ajustadas, anual a 12 mensalidades e margem variável projetada acima de 70% nos dois ciclos ([Preços](comercial/precos-planos/README.md)).
+- 2026-09-27 — Jurisprudência: F0 na Hetzner por túnel. Retomar pelo plano da F1 — decisões abertas (disco/volume, partição de `trechos`) em [Retomar daqui](produtos/jurisprudencia/README.md#retomar-daqui-estado-em-2026-09-27).

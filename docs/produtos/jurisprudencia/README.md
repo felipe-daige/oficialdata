@@ -203,6 +203,37 @@ Cada fase tem plano de implementação próprio.
 - **Adaptadores (Node):** fixtures com respostas reais de STJ, TJSP, TJRS e TJPR.
 - **Qualidade:** base dos Temas do STJ, acertos@10.
 
+## Retomar daqui (estado em 2026-09-27)
+
+**Feito:** spec e medição aprovadas; F0 entregue e revisada (nó `juris` na Hetzner, túnel da VPS BR,
+`php artisan juris:saude` = ok). Bancada de LLM: `gpt-5.6-luna` na indexação.
+
+**Próximo passo: plano da F1** (coleta + indexação + motor do STJ). Ainda NÃO escrito.
+
+**Decisões em aberto, antes ou durante o plano da F1:**
+1. **Disco.** A Hetzner tem 75 GB; a F1 com voto vetorizado pede ~150–180 GB. Recomendação dada:
+   anexar um Volume Hetzner de 250 GB (ou 200 GB) para o banco, e o B2 só para bruto e backups. O
+   usuário ia criar o volume; **conferir se existe** (`lsblk` na Hetzner) e montar o banco nele antes
+   de qualquer carga.
+2. **Particionar `trechos` por tribunal?** Decidir antes da carga (reparticionar depois é caro).
+3. **RAM:** o HNSW do STJ com voto (~36 GB) não cabe nos 7,7 GB; a busca vai ler do disco. Medir a
+   latência na F1; saídas: mais RAM ou menos dimensões.
+4. **Chaves do B2:** pendentes com o usuário. A interface `{ guardar, ler }` já existe (`armazem-bruto.js`).
+
+**Pendências da revisão final da F0, a resolver no começo da F1** (graves para a F1, inofensivas hoje):
+- Usar role de aplicação **sem superusuário** e rede Docker própria (`juris-internal`) no lugar de `postgres-internal`.
+- `schema.sql` "idempotente" só acrescenta: CHECK ou tipo alterado não chega ao banco existente → constraints nomeadas + `ALTER`, ou tabela `schema_versao`.
+- `aplicarSchema` no boot com `SET lock_timeout='5s'` (`CREATE INDEX IF NOT EXISTS` espera escritor).
+- Partição não herda identity: gravar sempre via `decisoes`, nunca `decisoes_<tribunal>`.
+- `init: true` + tratamento de SIGTERM; gravar o `.gz` em arquivo temporário e renomear.
+- `/saude` com `ok` derivado de banco + pgvector + schema + partições.
+- `validarBusca`: `null` em `de`/`ate`, data impossível (`2024-02-31`), recusar chave desconhecida.
+- Teste do timeout de conexão de 3 s (host inalcançável) e regex de slug triplicado.
+
+**Operar o nó:** `ssh -i /root/.ssh/juris_hetzner root@178.104.14.138` (só chave), código em `/opt/juris`,
+`docker compose ps` lá. Túnel na VPS BR: `systemctl status juris-tunel`. Medição descartável em
+`/root/juris-medicao` (VPS BR; inclui `bancada.py` para comparar LLMs).
+
 ## Riscos abertos
 
 - **Bloqueio de IP / termos de uso** nos portais com captcha (TJSP, TJMG, TJRJ). Mitigação: ritmo por
