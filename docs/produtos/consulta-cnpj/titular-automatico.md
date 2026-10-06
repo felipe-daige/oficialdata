@@ -1,0 +1,123 @@
+---
+status: pendente
+atualizado: 2026-10-06
+owner: Felipe + Claude
+tags: [produtos, consulta-cnpj, investigacao, cadastro]
+---
+
+# Titular automático — o dono do telefone ou da placa vira cadastro sozinho
+
+Pacote D da rodada de 2026-10-02 (A: nome da PF + UF + spinner · B: atalho direto ·
+C: [histórico por identificador](historico-por-identificador.md) · D: este).
+
+## Problema
+
+Quando a busca reversa acha quem é o titular de um telefone (`titular_telefone`) ou o proprietário
+de uma placa (`confirmacao_veicular`), o resultado mostra uma linha por pessoa com um seletor de 3
+opções ("Parte relacionada a…", "minha empresa", "Cadastrar como Cliente") e o botão **Guardar**.
+O usuário leigo pula esse passo: queria só a consulta. A pessoa descoberta morre na tela, e o
+canvas de investigação dela nunca mostra o telefone, porque o canvas só procura buscas feitas
+PARA o documento, não as que o NOMEARAM.
+
+Medido em 2026-10-06: 14 buscas de telefone (9 com titular), 11 de placa, 4 de e-mail.
+
+## Decisões (Felipe, 2026-10-06)
+
+- **Telefone e placa salvam sozinhos.** A fonte aponta UMA pessoa (titular; proprietário e, se
+  diferente, possuidor), e a consulta já foi paga.
+- **E-mail continua manual, com um clique.** A origem devolve uma LISTA de cadastros associados,
+  sem método declarado (o smoke de 2026-08-27 trouxe quem não era o dono de um e-mail pessoal).
+  Salvar a lista encheria o cadastro de homônimos. O seletor some; o vínculo segue a regra abaixo.
+- **Regra de vínculo:**
+  - alvo da consulta é um cliente → participante ligado a ESSE cliente;
+  - alvo é a empresa própria (padrão do atalho sem alvo escolhido) → ligado à empresa própria;
+  - alvo é participante → ligado ao `cliente_id` desse participante;
+  - documento já é cliente ou participante da conta → não cria nem muda vínculo;
+  - documento é o do próprio alvo → nada.
+- **Abordagem: salva quando o resultado chega, no servidor** (no job), não quando alguém abre a
+  tela. Regra de negócio no backend; funciona mesmo que ninguém abra o resultado.
+
+## Componentes
+
+### 1. Action `App\Actions\Consultas\GuardarDocumentoDescoberto`
+
+Extraída de `ConsultaController::guardarDocumentoDoResultado` (hoje ~110 linhas no controller),
+sem mudar o comportamento do endpoint:
+
+- valida que o documento foi devolvido por este resultado (`DocumentosNomeados::contem`);
+- documento já cliente/participante da conta → devolve a ficha existente (`status: existente`);
+- PF exige a finalidade do lote (`consulta_lotes.sensivel_finalidade`, mesma guarda de hoje);
+- cria participante `papel = investigado` (o documento veio de busca investigativa) ou cliente
+  (`novo_cliente`), e aplica a ficha descoberta (`DocumentosNomeados::ficha` → endereço etc.);
+- devolve `{status: criado|existente|pulado, tipo, id, motivo?}`.
+
+O endpoint vira um adaptador HTTP fino sobre a Action. O `origem_ref` do participante ganha, no
+caminho automático, `{"automatico": true, "resultado_id": <id>}` além da trilha LGPD de hoje.
+
+### 2. Salvamento automático — `App\Services\Consultas\TitularAutomatico`
+
+Chamado no `ProcessarConsultaJob` logo depois de `PersistenciaCnpj::gravar` de
+`titular_telefone` ou `confirmacao_veicular` com sucesso.
+
+Pula (sem erro, com log `info`) quando:
+
+- o lote tem `origem = ConsultaLote::ORIGEM_API` — integração por sistema não ganha cadastro
+  que não pediu;
+- a fonte não devolveu documento válido E nome;
+- o documento é o do alvo;
+- é PF e o lote não tem finalidade declarada (o botão manual continua na tela);
+- o alvo não tem cliente resolvível pela regra de vínculo.
+
+Falha ao salvar **nunca derruba a consulta**: `try/catch`, `Log::warning`, segue o job.
+
+Idempotente: reprocessar o mesmo resultado não cria segundo participante (a Action já devolve
+`existente` para documento da conta).
+
+### 3. Tela do resultado
+
+`ResultadoDetalhePresenter` (blocos `titular_telefone` e `confirmacao_veicular`):
+
+- documento já salvo pelo automático → linha
+  "**Lucia Devecchi** (CPF …) guardada como parte relacionada a **sua empresa** ·
+  [Abrir ficha] · [Desfazer]";
+- documento já era da conta antes → selo "No seu cadastro" (como hoje) + [Abrir ficha];
+- automático pulou (PF sem finalidade, etc.) → botão **Guardar** de um clique, sem seletor.
+
+`titular_email`: cada candidato com **Guardar** de um clique, vínculo pela regra; sem seletor.
+
+**Desfazer** — `POST /app/consulta/resultado/{resultado}/desfazer-titular`:
+apaga o participante só se `origem_ref.automatico = true`, `origem_ref.resultado_id` é este
+resultado, é da conta, e ele ainda não tem notas, processos, consultas próprias nem monitoramento.
+Caso contrário, 422 com texto de gente: "Não dá para desfazer: esta pessoa já tem consultas ou
+processos. Você pode editar a ficha." + link.
+
+### 4. Canvas de investigação
+
+`GrafoService::buscasReversasPorDocumento` passa a trazer também os resultados em que o documento
+é o TITULAR — `resultado_dados->'titular_telefone'->>'titular_documento'` e
+`confirmacao_veicular.proprietario_documento`/`possuidor_documento` — além dos feitos PARA ele.
+No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explicação que já existe
+("a base aponta, não prova titularidade"). Escopo de conta igual ao de hoje.
+
+## Fora de escopo
+
+- Salvar automaticamente candidatos de e-mail.
+- Retroativo: as 9 buscas de telefone já feitas não são processadas (pode virar comando depois).
+- Mudar o vínculo de quem já está no cadastro.
+
+## Testes
+
+- Action: endpoint manual com o mesmo comportamento (testes atuais do `guardarDocumentoDoResultado`
+  verdes); documento existente não duplica.
+- Automático: cria participante ligado ao cliente do alvo; à empresa própria quando o alvo é ela;
+  ao `cliente_id` do participante-alvo; pula próprio alvo, lote API, PF sem finalidade; falha não
+  derruba o job; reprocessar não duplica.
+- Desfazer: apaga o automático não usado; recusa o manual, o de outro resultado, o já usado e o de
+  outra conta.
+- Presenter: linha "guardada como…" com Desfazer; e-mail sem seletor.
+- Canvas: titular mostra o telefone vindo de uma busca feita para outro alvo.
+
+## Log de progresso
+
+- 2026-10-06 — desenho aprovado no chat (abordagem 1: salvar no job; regra de vínculo; e-mail
+  manual com um clique).
