@@ -93,3 +93,27 @@ it('alvo excluido devolve ref nula e alvo existente devolve ref e nome', functio
         ->and($com[0]['alvo_nome'])->toBe('Horizonte Ltda')
         ->and($sem[0]['alvo_ref'])->toBeNull();
 });
+
+it('rota responde os grupos para quem tem o piloto e fecha para quem nao tem', function () {
+    config(['consulta_alvo.publico' => false]);
+    $admin = User::factory()->create(['is_admin' => true]);
+    loteComResultado($admin, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
+
+    $this->actingAs($admin)->getJson('/app/consultas/alvos/ja-consultados?termo=rwd8j94')
+        ->assertOk()
+        ->assertJsonPath('grupos.0.rotulo', 'Placa RWD8J94');
+
+    $this->actingAs($admin)->getJson('/app/consultas/alvos/ja-consultados?termo=Lucia')
+        ->assertOk()->assertJsonPath('grupos', []);
+
+    $comum = User::factory()->create();
+    $this->actingAs($comum)->getJson('/app/consultas/alvos/ja-consultados?termo=rwd8j94')->assertForbidden();
+});
+
+it('a etapa alvos entrega a url da busca ao js', function () {
+    config(['consulta_alvo.publico' => false]);
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    expect($this->actingAs($admin)->get('/app/consultas/alvos')->assertOk()->getContent())
+        ->toContain('data-url-ja-consultados="'.route('app.consulta.alvos.ja-consultados').'"');
+});

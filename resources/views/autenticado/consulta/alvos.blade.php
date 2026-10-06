@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="{{ asset('css/consulta-alvos.css') }}?v={{ filemtime(public_path('css/consulta-alvos.css')) }}">
 <div id="consulta-alvos" class="ca" data-limite-relacao="{{ $limiteRelacao }}"
      data-url-atalhos="{{ route('app.consulta.alvos.atalhos') }}"
+     data-url-ja-consultados="{{ route('app.consulta.alvos.ja-consultados') }}"
      data-url-previa="{{ route('app.consulta.alvos.previa') }}"
      data-url-resolver="{{ route('app.consulta.nova.alvo.resolver') }}"
      data-url-resolver-lote="{{ route('app.consulta.nova.alvo.resolver-lote') }}"

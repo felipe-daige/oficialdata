@@ -126,4 +126,13 @@ class ConsultaAlvosController extends Controller
             'resultados' => $guardar->execute(Auth::user(), $validated['documentos']),
         ]);
     }
+
+    /** "Você já consultou" — docs/produtos/consulta-cnpj/historico-por-identificador.md */
+    public function jaConsultados(Request $request, \App\Services\Consultas\HistoricoPorIdentificador $historico)
+    {
+        abort_unless(Auth::check() && ConsultaPorAlvo::liberada(), 403);
+        $termo = is_string($request->query('termo')) ? mb_substr($request->query('termo'), 0, 80) : '';
+
+        return response()->json(['grupos' => $historico->buscar(Auth::user(), $termo)]);
+    }
 }

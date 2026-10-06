@@ -1411,6 +1411,8 @@ Route::middleware([
     // docs/produtos/consulta-cnpj/fluxo-por-alvo.md
     Route::get('app/consultas/alvos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'index'])->name('app.consulta.alvos');
     Route::get('app/consultas/alvos/atalhos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'atalhos'])->name('app.consulta.alvos.atalhos');
+    Route::get('app/consultas/alvos/ja-consultados', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'jaConsultados'])
+        ->middleware('throttle:60,1,consulta-alvos-ja-consultados')->name('app.consulta.alvos.ja-consultados');
     Route::post('app/consultas/alvos/previa', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'previa'])
         ->middleware('throttle:30,1,consulta-alvos-previa')->name('app.consulta.alvos.previa');
     // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
