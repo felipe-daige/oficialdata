@@ -46,7 +46,13 @@ class TitularAutomatico
                 if ($doc === '' || $doc === $docAlvo) {
                     continue;
                 }
-                $saida = $this->guardar->execute($linha, $doc, $nome, $clienteId, automatico: true);
+                // Por pessoa: dois workers no mesmo lote batem no índice único (user_id, documento) e
+                // o segundo não pode levar junto o possuidor que vinha depois.
+                try {
+                    $saida = $this->guardar->execute($linha, $doc, $nome, $clienteId, automatico: true);
+                } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                    continue; // o outro worker já guardou
+                }
                 if ($saida['status'] === 'pulado') {
                     Log::info('titular automático pulado', ['resultado_id' => $linha->id, 'fonte' => $resultado->chave, 'motivo' => $saida['motivo']]);
                 }
@@ -59,7 +65,8 @@ class TitularAutomatico
     /** @return list<array{0: ?string, 1: ?string}> */
     private function pessoas(ResultadoFonte $r): array
     {
-        $d = $r->dados;
+        // No job `dados` é a saída de `normalizar()`: [chave => bloco, consultas_realizadas => …].
+        $d = (array) ($r->dados[$r->chave] ?? $r->dados);
 
         return $r->chave === 'titular_telefone'
             ? [[$d['titular_documento'] ?? null, $d['titular_nome'] ?? null]]
