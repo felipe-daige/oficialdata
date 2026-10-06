@@ -57,8 +57,21 @@ mesma guarda de acesso das outras rotas da etapa Alvos. Rota nova exige `route:c
 Serviço `App\Services\Consultas\HistoricoPorIdentificador`:
 
 1. Classifica o termo (tabela acima). Sem tipo → `[]`.
-2. Consulta `consulta_resultados` ⋈ `consulta_lotes` com `consulta_lotes.user_id = dono`,
-   `created_at >= agora − retenção`, e a chave do tipo igual ao termo normalizado.
+2. Consulta `consulta_resultados` dos lotes visíveis no histórico (mesmo recorte de
+   `consultaCnpjLotesQuery`: `user_id` do dono, `deConsulta()`, sem lote da empresa própria, dentro
+   da retenção), com a chave do tipo igual ao termo normalizado **e o bloco da fonte presente no
+   resultado**:
+
+   | Tipo | Fontes que contam |
+   |---|---|
+   | matrícula | `registradores_matricula`, `registradores_certidao` |
+   | telefone | `titular_telefone` |
+   | e-mail | `titular_email` |
+   | placa | `confirmacao_veicular` |
+
+   🔴 O filtro por fonte não é enfeite: `_alvo_contexto` também guarda o telefone e o e-mail DA
+   PESSOA (dados PF do alvo), e sem ele o bloco diria "você consultou este telefone" de uma
+   certidão qualquer. Medido em 2026-10-06 numa linha com telefone + placa + e-mail juntos.
 3. Agrupa por (tipo, identificador, cartório, município, UF) — a mesma matrícula em dois
    cartórios são dois imóveis. Mantém o lote mais recente de cada grupo.
 4. Até 5 grupos, do mais recente para o mais antigo.
@@ -130,3 +143,6 @@ Matrícula 8990 · 1º RI · Fartura/SP         28/09 · Lucia Devecchi
 ## Log de progresso
 
 - 2026-10-06 — desenho aprovado no chat (abordagem 1: busca direta no jsonb; escopo (a)).
+- 2026-10-06 — filtro por fonte acrescentado (o contexto guarda telefone/e-mail da própria pessoa).
+  Pedido novo do Felipe — telefone pesquisado ligado ao CPF/CNPJ do titular no canvas de
+  investigação — vai para o pacote D, que já cria o titular.
