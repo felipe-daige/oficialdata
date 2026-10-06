@@ -6,6 +6,8 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
+use App\Services\Consultas\Dto\ResultadoFonte;
+use App\Services\Consultas\TitularAutomatico;
 use App\Support\PapelParticipante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -72,4 +74,67 @@ it('a action pula PF sem finalidade e documento que a consulta nao devolveu', fu
     expect(app(GuardarDocumentoDescoberto::class)->execute($r, '52998224725', 'Joao', $propria->id)['status'])->toBe('pulado')
         ->and(app(GuardarDocumentoDescoberto::class)->execute($r, '11144477735', 'Outro', $propria->id)['status'])->toBe('pulado')
         ->and(Participante::count())->toBe(0);
+});
+
+function rodarAutomatico(ConsultaResultado $r, string $fonte): void
+{
+    app(TitularAutomatico::class)->aposResultado(
+        (int) $r->consulta_lote_id,
+        $r->participante_id ? 'participante' : 'cliente',
+        (int) ($r->participante_id ?: $r->cliente_id),
+        new ResultadoFonte($fonte, (array) ($r->resultado_dados[$fonte] ?? []), 'sucesso'),
+    );
+}
+
+it('titular do telefone vira participante da empresa propria quando o alvo e ela', function () {
+    [$user, $propria] = contaComPropria();
+    $r = resultadoTitular($user, ['cliente_id' => $propria->id],
+        ['titular_telefone' => ['titular_documento' => '529.982.247-25', 'titular_nome' => 'Joao Titular']]);
+
+    rodarAutomatico($r, 'titular_telefone');
+    rodarAutomatico($r, 'titular_telefone'); // retry do job
+
+    expect(Participante::where('documento', '52998224725')->count())->toBe(1)
+        ->and(Participante::where('documento', '52998224725')->value('cliente_id'))->toBe($propria->id);
+});
+
+it('alvo participante liga o titular ao cliente do participante', function () {
+    [$user, $propria] = contaComPropria();
+    $cli = Cliente::forceCreate(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'nome' => 'Horizonte']);
+    $par = Participante::forceCreate(['user_id' => $user->id, 'cliente_id' => $cli->id, 'documento' => '11144477735',
+        'tipo_documento' => 'PF', 'razao_social' => 'Alvo', 'origem_tipo' => 'MANUAL', 'papel' => 'investigado']);
+    $r = resultadoTitular($user, ['participante_id' => $par->id],
+        ['titular_telefone' => ['titular_documento' => '52998224725', 'titular_nome' => 'Joao Titular']]);
+
+    rodarAutomatico($r, 'titular_telefone');
+
+    expect(Participante::where('documento', '52998224725')->value('cliente_id'))->toBe($cli->id);
+});
+
+it('placa salva proprietario e possuidor e ignora o proprio alvo', function () {
+    [$user, $propria] = contaComPropria();
+    $r = resultadoTitular($user, ['cliente_id' => $propria->id], ['confirmacao_veicular' => [
+        'placa' => 'RWD8J94',
+        'proprietario_documento' => '39053344705', 'proprietario_nome' => 'Ana Dona', // o próprio alvo
+        'possuidor_documento' => '52998224725', 'possuidor_nome' => 'Joao Possuidor',
+    ]]);
+
+    rodarAutomatico($r, 'confirmacao_veicular');
+
+    expect(Participante::pluck('documento')->all())->toBe(['52998224725']);
+});
+
+it('lote da API e email nao salvam sozinhos, e erro nao derruba', function () {
+    [$user, $propria] = contaComPropria();
+    $api = resultadoTitular($user, ['cliente_id' => $propria->id],
+        ['titular_telefone' => ['titular_documento' => '52998224725', 'titular_nome' => 'Joao']], ['origem' => ConsultaLote::ORIGEM_API]);
+    $email = resultadoTitular($user, ['cliente_id' => $propria->id],
+        ['titular_email' => ['candidatos' => [['documento' => '11144477735', 'nome' => 'Cand']]]]);
+
+    rodarAutomatico($api, 'titular_telefone');
+    rodarAutomatico($email, 'titular_email');
+    app(TitularAutomatico::class)->aposResultado(999999, 'cliente', 999999,
+        new ResultadoFonte('titular_telefone', ['titular_documento' => '52998224725', 'titular_nome' => 'X'], 'sucesso'));
+
+    expect(Participante::count())->toBe(0);
 });
