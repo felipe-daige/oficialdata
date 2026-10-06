@@ -2735,7 +2735,7 @@ return [
         'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',
         'trf4_processos_primeiro_grau' => 'TRF4 — Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4 — Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
-        'tjsp_eproc_distribuicao' => 'TJSP — Processos novos no eproc, pelo nome da parte (São Paulo)',
+        'tjsp_eproc_distribuicao' => 'TJSP / eproc — Processos do 1º e 2º grau (desde jul/2025)',
         // Mesmo molde das e-SAJ: o cliente escolhe tribunal e grau, não sistema. Minas e Rio têm
         // uma porta só desde que as revendas saíram da prateleira, então "eproc" no rótulo não
         // distinguiria nada.
