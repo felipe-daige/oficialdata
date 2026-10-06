@@ -132,3 +132,11 @@ No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explica
   com WIP alheio; o canvas cobre o **telefone**, a placa segue pelo caminho de bens (rodada
   própria). Falta: validação no celular → `concluido`.
 
+- 2026-10-06 — revisão final: **crítico corrigido** (`69e23b04`) — no job o `ResultadoFonte`
+  traz `[chave => bloco]` e o serviço lia o nível de cima, então nada era criado; os testes
+  passavam porque entregavam o bloco aberto (agora usam o formato do job). Também: `try` por
+  pessoa contra a corrida no índice único; Desfazer recusa quem já está em processo, vigilância,
+  grupo, lote em fila, certidão, bem ou alerta (o delete cascatearia ou soltaria esses vínculos);
+  texto "Guardamos Fulano (CPF) como parte relacionada a…". Pendentes menores: índice da query
+  "como titular" do canvas; docblock deslocado no controller; rótulo do um clique quando o alvo
+  é a empresa própria.
