@@ -174,3 +174,12 @@ segue infosimples. Chamada própria com CPF sintético 52998224725/página1 reto
 ATENDENTE_INDISPONIVEL, retry, billable false, price0, origemRespondeu false.
 Sem consulta à origem, sem tarefa captcha, sem InfoSimples; gasto desta etapa zero.
 Este smoke valida encaminhamento e falha honesta, não a entrega de parcelas.
+
+## 2026-10-06 — auditoria833 não é smoke do robô próprio
+
+Consulta do usuário passou na InfoSimples por config cache local antigo dos
+workers: code612, 42.331ms, comprovante da revenda. Custo de provedor R$0,30
+registrado no ProvedorCusto, billable true; lote creditos_cobrados0. Sem nova
+chamada nesta auditoria. Caches dos três workers limpos e fila sinalizada para
+recarga; configuração fresca dos três confirmou rpa_sigef_parcelas/gate true.
+Não somar custo dessa revenda ao ledger USD de captcha da homologação.

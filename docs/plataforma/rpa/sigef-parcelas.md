@@ -177,3 +177,23 @@ A sonda de GET curto é experimento, não entrega da relação.
 - 2026-10-05 — Seleção própria, DTO, cliente por rota, servidor/delta e sonda implementados sem ativação. 6 testes PHP/10 Node22; hCaptcha validado HTTP200, GET F5 persiste mesmo sem captcha no GET e sem barra. Custo conhecido USD 0.084; relação/atendente/deploy pendentes.
 
 - 2026-10-06 — Por pedido explícito, parcelas selecionada para teste no provider próprio; nó delta implantado isoladamente. Smoke gratuito retornou ATENDENTE_INDISPONIVEL sem cobrança; detalhes segue InfoSimples. Entrega/atendente/F5 continuam pendentes.
+
+## Auditoria do lote 833 — correção da troca nos workers
+
+Em 2026-10-06, lote833 (10:45:08–10:45:55 BRT) **ainda usou InfoSimples**:
+ledger fonte_chamadas confirma `infosimples/incra/sigef/parcelas`, code612,
+42.331 ms; resultado1776 Negativa com comprovante da revenda. Lote registra
+R$0,00 cobrado ao cliente; ledger de provedor registra custo R$0,30, billable true.
+Não foi teste do caminho próprio.
+
+Causa verificada: app estava sem cache e provider próprio, mas os três workers
+tinham **config cache local** com infosimples/gatefalse. `queue:restart` isolado
+não remove cache. Correção: em CADA worker, `php artisan config:clear` seguido
+de `php artisan queue:restart`. Bootstrap novo dos três verificou
+provider rpa_sigef_parcelas, gate true, cached false. Não reconsultar o lote833
+nem substituir sua proveniência; próxima execução deve usar o provider próprio,
+que ainda devolve ATENDENTE_INDISPONIVEL, sem relação homologada.
+
+- 2026-10-06 — Auditoria833 encontrou troca parcial por cache local nos workers;
+  caches dos três limpos e processos sinalizados para recarga após jobs. Lote833
+  permanece revenda (R$0,30 fornecedor/R$0 cliente); não é prova do robô próprio.
