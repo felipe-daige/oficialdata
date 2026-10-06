@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-02
+atualizado: 2026-10-04
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjsp, distribuicao, indice]
 ---
@@ -57,7 +57,8 @@ do 1º grau em 30/09 voltou sem lista; a 2ª fechou 11.273 de 11.273.
   (instabilidade, não ausência) — o 1º grau começou antes disso, provavelmente junto do 2º (jul/2025).
 - **Homônimo:** a ficha do eproc do TJSP (porta `consulta_unificada`, por número) traz o CPF
   MASCARADO com os 3 primeiros dígitos (`WILLIAN RICARDO FERREIRA (328.**********)`). Nome + prefixo
-  do documento separa homônimo; custa um Turnstile por processo candidato.
+  do documento ajuda a descartar homônimo com prefixo diferente; prefixo igual não prova
+  identidade. Custa um Turnstile por processo candidato.
 
 ## Conferência de homônimo (2026-10-02)
 
@@ -68,8 +69,13 @@ e `ConferenciaParteDistribuicao` decide em 3 níveis, gravando `extras.conferenc
 | Nível | Régua | Efeito |
 |---|---|---|
 | `descartado` | prefixo do documento na ficha ≠ cliente | apaga o processo se não monitorado; sem alerta |
-| `confirmado` | prefixo igual + foro/vara na cidade do cliente (sem cidade: UF SP) | alerta severidade alta |
-| `provavel` | prefixo igual fora da região, ficha sem documento, ou nome com grafia diferente | alerta "confirme" + quadro na ficha do processo |
+| `confirmado` | confirmação explícita do usuário | identidade atribuída pelo usuário |
+| `confirmado` (empresa) | CNPJ: razão social completa idêntica — sem abrir ficha (2026-10-05) | alerta severidade alta |
+| `provavel` | prefixo igual, inclusive na mesma região, ficha sem documento, ou grafia diferente | alerta "confirme" + quadro na ficha |
+
+**Alerta só de processo NOVO** (2026-10-05): distribuído depois do início da vigilância (`eproc_distribuicoes.distribuido_em`).
+O histórico desde jul/2025 entra no acervo calado — sem isso, um grande litigante viraria milhares de "processo novo".
+Empresa não abre ficha porque um Bradesco (116 mil processos no índice) custaria um Turnstile por processo.
 
 O quadro (`processos/_conferencia.blade.php`) mostra lado a lado nome, CPF/CNPJ (mascarado dos dois
 lados), local, classe/assunto, advogados da parte e outras partes, com **É meu cliente** / **Não é**
@@ -98,6 +104,9 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 - [ ] Medir falso positivo de homônimo em PF antes de alertar PF na vigilância.
 
 ## Log
+
+- 2026-10-05 — Empresa confere pela razão social (sem ficha); alerta só de processo distribuído após o início da vigilância.
+- 2026-10-04 — Prefixo mascarado e região deixaram de confirmar identidade automaticamente: coincidência permanece provável até decisão do usuário. Não equivale a carteira completa por CPF/CNPJ; registros confirmados antes desta revisão não foram alterados em lote.
 
 - 2026-10-02 — Índice no ar: tabelas, coletor, agendamento, fonte `tjsp_eproc_distribuicao` liberada; Qualicorp achada em 52 processos com o retroativo pela metade.
 - 2026-10-02 — Retroativo de 30 dias concluído (setembro). Medido início (2º grau jul/2025; 1º antes de 25/10/2025), 2º grau direto sem proxy, CPF mascarado na ficha como chave contra homônimo.

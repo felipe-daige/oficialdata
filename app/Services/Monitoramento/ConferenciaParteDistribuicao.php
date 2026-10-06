@@ -10,14 +10,17 @@ use App\Support\NomeParte;
  * Confere se o processo achado PELO NOME na lista de distribuição do TJSP é mesmo do cliente.
  *
  * A lista só traz nome; a ficha do eproc traz o documento da parte MASCARADO com os primeiros dígitos
- * (`WILLIAN RICARDO FERREIRA (328.**********)`). A régua (decisão do Felipe, 2026-10-02):
+ * (`WILLIAN RICARDO FERREIRA (328.**********)`). Régua revisada em 2026-10-04:
  *
  * - **descartado** — a parte com o nome do cliente tem prefixo de documento DIFERENTE: homônimo.
- * - **confirmado** — prefixo igual E o processo corre na região do cliente (cidade ou UF do cadastro).
- * - **provavel** — prefixo igual em outra região, ou a ficha não publica documento: quem decide é o
+ * - **provavel** — prefixo igual, inclusive na mesma região, ou ficha sem documento: quem decide é o
  *   usuário, com tudo lado a lado (`informacoes`), pelos botões "É meu cliente" / "Não é".
  *
- * Nunca decide sem a ficha: sem `partes_documentos` devolve `null` (ainda não conferido).
+ * Nunca decide PF sem a ficha: sem `partes_documentos` devolve `null` (ainda não conferido).
+ *
+ * **Empresa (CNPJ) não abre ficha** (2026-10-05): razão social completa idêntica já confirma — homônimo
+ * exato de razão social é raro, e um grande litigante (Bradesco: 116 mil processos no índice) custaria
+ * um Turnstile por processo. Medição do falso positivo PJ: doc da feature.
  */
 class ConferenciaParteDistribuicao
 {
@@ -28,13 +31,29 @@ class ConferenciaParteDistribuicao
         $partes = $extras['partes_documentos'] ?? null;
         $cliente = $processo->participante ?? $processo->cliente;
 
-        if (! is_array($partes) || $partes === [] || $cliente === null) {
+        if ($cliente === null) {
             return null;
         }
 
         $nomeCliente = trim((string) ($cliente->razao_social ?? $cliente->nome ?? ''));
         $alvo = NomeParte::normalizar($nomeCliente);
         $documento = Documento::normalizar((string) ($cliente->documento ?? ''));
+
+        if (! $this->precisaDaFicha($processo) && (! is_array($partes) || $partes === [])) {
+            return ['nivel' => 'confirmado', 'motivo' => 'Razão social idêntica à do cadastro.', 'informacoes' => [
+                'nome_no_processo' => $nomeCliente,
+                'nome_do_cliente' => $nomeCliente,
+                'documento_do_cliente' => $this->mascarar($documento),
+                'comarca' => $processo->foro ?: ($extras['comarca'] ?? null),
+                'vara' => $processo->vara,
+                'classe' => $processo->classe,
+                'assunto' => $processo->assunto,
+            ]];
+        }
+
+        if (! is_array($partes) || $partes === []) {
+            return null;
+        }
 
         $daParte = collect($partes)->first(fn (array $p) => NomeParte::normalizar((string) ($p['nome'] ?? '')) === $alvo);
         $outras = collect($partes)->reject(fn (array $p) => $p === $daParte)->values();
@@ -71,9 +90,20 @@ class ConferenciaParteDistribuicao
 
         $mesmaRegiao = $this->mesmaRegiao($informacoes['comarca'], $processo->vara, $cliente->municipio ?? null, $cliente->uf ?? null, $processo->tribunal);
 
-        return $mesmaRegiao
-            ? ['nivel' => 'confirmado', 'motivo' => 'Nome, início do documento e região conferem.', 'informacoes' => $informacoes]
-            : ['nivel' => 'provavel', 'motivo' => 'Nome e início do documento conferem, mas o processo corre fora da região do cliente.', 'informacoes' => $informacoes];
+        // Prefixo e região são indícios: homônimos podem compartilhar ambos.
+        // A confirmação exige a decisão do usuário no fluxo de conferência.
+        return ['nivel' => 'provavel', 'motivo' => $mesmaRegiao
+            ? 'Nome, início do documento e região conferem, mas o documento mascarado não confirma a identidade.'
+            : 'Nome e início do documento conferem, mas o processo corre fora da região do cliente.',
+            'informacoes' => $informacoes];
+    }
+
+    /** Só pessoa física precisa da ficha (CPF mascarado); empresa confere pela razão social. */
+    public function precisaDaFicha(Processo $processo): bool
+    {
+        $cliente = $processo->participante ?? $processo->cliente;
+
+        return strlen(Documento::normalizar((string) ($cliente->documento ?? ''))) !== 14;
     }
 
     /** O processo corre na cidade do cliente — ou, sem cidade no cadastro, no estado dele. */

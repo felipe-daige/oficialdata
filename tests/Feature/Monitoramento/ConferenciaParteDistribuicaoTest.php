@@ -10,7 +10,7 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /**
  * Conferência do processo achado PELO NOME na lista de distribuição do TJSP (2026-10-02):
- * prefixo do CPF mascarado na ficha + região decidem descartado / confirmado / provável.
+ * Prefixo diferente descarta; coincidência permanece provável até confirmação do usuário.
  */
 beforeEach(function () {
     Queue::fake();
@@ -40,11 +40,12 @@ it('prefixo diferente é homônimo: descartado', function () {
     expect(app(ConferenciaParteDistribuicao::class)->conferir($p)['nivel'])->toBe('descartado');
 });
 
-it('prefixo igual e mesma cidade: confirmado', function () {
+it('homônimo com prefixo igual e mesma cidade permanece provável até confirmação do usuário', function () {
     $p = conferenciaProcesso($this->user, ['documento' => '11122233344', 'razao_social' => 'João da Silva', 'municipio' => 'São Paulo', 'uf' => 'SP'],
         [parteFicha('JOAO DA SILVA', '111')]);
 
-    expect(app(ConferenciaParteDistribuicao::class)->conferir($p)['nivel'])->toBe('confirmado');
+    $r = app(ConferenciaParteDistribuicao::class)->conferir($p);
+    expect($r['nivel'])->toBe('provavel')->and($r['motivo'])->toContain('não confirma a identidade');
 });
 
 it('prefixo igual em outra cidade: provável, com as informações para o usuário decidir', function () {
@@ -107,4 +108,34 @@ it('processo achado pelo nome agenda a conferência ao nascer', function () {
     conferenciaProcesso($this->user, ['documento' => '11122233344', 'razao_social' => 'João da Silva'], []);
 
     Queue::assertPushed(\App\Jobs\ConferirProcessoDistribuicaoJob::class);
+});
+
+it('empresa confere pela razão social, sem abrir a ficha', function () {
+    $p = conferenciaProcesso($this->user, ['documento' => '60746948000112', 'razao_social' => 'Banco Bradesco S.A.'], []);
+    $c = app(ConferenciaParteDistribuicao::class);
+
+    expect($c->precisaDaFicha($p))->toBeFalse()
+        ->and($c->conferir($p))->toMatchArray(['nivel' => 'confirmado', 'motivo' => 'Razão social idêntica à do cadastro.']);
+});
+
+it('alerta só processo distribuído depois do início da vigilância; o histórico entra calado', function () {
+    Queue::fake();
+    $cliente = Cliente::create(['user_id' => $this->user->id, 'documento' => '60746948000112', 'razao_social' => 'Banco Bradesco S.A.', 'ativo' => true]);
+    App\Models\VigilanciaParte::create([
+        'user_id' => $this->user->id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1,
+        'status' => App\Models\VigilanciaParte::STATUS_ATIVA, 'frequencia_dias' => 7, 'preco_mensal' => 7, 'proxima_varredura_em' => now()->addDay(),
+    ]);
+    $processos = [];
+    foreach (['40000000120258260100' => now()->subMonths(3), '40000000220268260100' => now()] as $numero => $quando) {
+        App\Models\EprocDistribuicao::create(['tribunal' => '8.26', 'grau' => 1, 'numero_cnj' => $numero, 'distribuido_em' => $quando, 'dia_lista' => $quando->toDateString()]);
+        $processos[$numero] = Processo::create(['user_id' => $this->user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => $numero, 'tribunal' => '8.26', 'grau' => 1, 'extras' => ['correspondencia' => 'nome']]);
+    }
+
+    $alertas = Mockery::mock(App\Services\AlertaCentralService::class);
+    $alertas->shouldReceive('registrarAlertaMonitoramento')->once()->withArgs(fn ($a) => $a['processo_id'] === $processos['40000000220268260100']->id);
+    foreach ($processos as $p) {
+        (new App\Jobs\ConferirProcessoDistribuicaoJob($p->id))->handle(app(App\Services\Monitoramento\TribunalRouter::class), app(App\Services\Consultas\ProviderResolver::class), app(App\Services\Consultas\Persistencia\PersistenciaProcessos::class), app(ConferenciaParteDistribuicao::class), $alertas);
+    }
+
+    expect($processos['40000000120258260100']->fresh()->extras['conferencia']['nivel'])->toBe('confirmado');
 });
