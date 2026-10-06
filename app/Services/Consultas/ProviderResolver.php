@@ -224,6 +224,7 @@ class ProviderResolver
             // `CrfFgtsFonte::provider()` lê `consultas.crf_fgts_provider` (default `infosimples`).
             // Devolve o envelope no formato da InfoSimples, então a fonte não ganha ramo novo.
             'rpa_crf_fgts' => app(\App\Services\Consultas\Providers\RpaCrfFgtsProvider::class),
+            'rpa_sigef_parcelas' => app(\App\Services\Consultas\Providers\RpaSigefParcelasProvider::class),
             // Situação cadastral de CPF direto na Receita, caminho próprio da `cadastro_pf`. Troca
             // STAGED por `consultas.cadastro_pf_provider` (default `infosimples`). Envelope no formato
             // InfoSimples; sem fallback pago (robô falhou = INDETERMINADO/retry sem cobrar).

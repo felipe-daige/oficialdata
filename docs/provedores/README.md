@@ -30,6 +30,7 @@ Estado **medido no código em 2026-08-26**, não declarado.
 
 | Provedor | Dir | Papel | Estado |
 |---|---|---|---|
+| **INCRA/SIGEF próprio** | [`incra-sigef/`](incra-sigef/README.md) | Parcelas por CPF/CNPJ do detentor na mesma chave `sigef_parcelas` | **Homologação, desligado.** SSO e hCaptcha HTTP200 provados; GET ainda rejeitado pelo F5 |
 | **InfoSimples** | [`infosimples/`](infosimples/README.md) | Origem principal — certidões, processos, cadastros, protestos, DF-e | **Em produção.** `CONSULTAS_INFOSIMPLES_ATIVO=true` + `INFOSIMPLES_TOKEN` no `.env`. 77 classes `Fonte` registradas |
 | **DirectData** | [`directdata/`](directdata/README.md) | 2º provedor. Base agregada de **descoberta** (revendida, sem comprovante oficial) — acha, não prova | **Implementado e commitado, gate DESLIGADO.** Token no `.env`; `CONSULTAS_DIRECTDATA_ATIVO=false` até o 1º smoke pago. Ver bloco abaixo |
 | **Asaas** | [`asaas/`](asaas/README.md) | Gateway de pagamento (receber + **pagar** guia de junta por QR Pix) | **Sandbox provado ponta a ponta 2026-09-25** (guia autorizada → `DONE`; pagamento fora do serviço → `REFUSED`). Produção CONFIGURADA 2026-09-25 (chave, whitelist, webhook com token próprio); `ASAAS_AMBIENTE` segue `sandbox` até o 1º pedido real. Conta bancária da PJ `PENDING` no Asaas |

@@ -28,7 +28,7 @@ tags: [sigef, incra, imovel-rural, recon, govbr, f5-tspd, caminho-proprio]
 
 ## O que isso exige
 
-1. Sessão gov.br **humana** (novamente exigida na medição de 2026-10-05 abaixo) (VNC, [`playbook-rpa-novo.md` §1.1](playbook-rpa-novo.md)), encadeada
+1. Sessão gov.br válida (SSO existente recuperou o acesso em 2026-10-05 sem intervenção humana) (VNC, [`playbook-rpa-novo.md` §1.1](playbook-rpa-novo.md)), encadeada
    para o SIGEF, com **keep-alive próprio da aplicação** — o gov.br sozinho morre em ~90 min (§1.1.3).
    Custo operacional recorrente: alguém reloga quando cair.
 2. Chrome honesto para o TSPD, e a consulta **dentro da aba** (o cookie não sai do navegador).
@@ -81,7 +81,8 @@ lado — comprovante/job — e existe com qualquer provider. Consertá-lo indepe
   terminou na home. Fechada somente a aba criada pela sonda; Chrome e abas
   originais preservados, CDP desconectado sem `browser.close()`.
 - [x] JS público `static/js/modulo_recaptcha.js` lido, HTTP 200, gratuitamente.
-- [ ] Formulário acessível com sessão válida; resolver o desafio e medir a resposta.
+- [x] Formulário recuperado pelo botão oficial Entrar/SSO existente; hCaptcha resolvido na própria aba.
+- [ ] GET da relação aceito pelo F5 depois da validação hCaptcha HTTP200.
 - [ ] Relação positiva real, paginação e comprovante; fixture da consulta própria.
 - [ ] Provider na mesma chave, nó delta próprio, testes e ativação sem fallback pago.
 
@@ -107,12 +108,49 @@ não lista hCaptcha: o método legado `CapSolver::resolverHCaptcha` do projeto
 não comprova suporte comercial atual. Não foi feita chamada paga para tentar
 uma tarefa não documentada. Não há comparação de taxa de sucesso no SIGEF ainda.
 
-**Bloqueio operacional:** é necessário restaurar o acesso ao formulário no Chrome
-preservado e confirmar a exigência atual de login. Isso foi solicitado ao operador;
-nenhum login gov.br automatizado, credencial extraída ou gasto pago nesta rodada.
-Não ativar um provider que não leu a relação, nem transformar home/login em negativa.
-A revenda permanece como caminho explícito vigente; não foi adicionado fallback.
+**Revalidação posterior na mesma sessão (2026-10-05):** o botão oficial Entrar
+reutilizou o SSO encadeado sem VNC nem novo login humano. O aviso e-CNPJ limita o
+perfil, mas a consulta abriu. A conclusão anterior de bloqueio por sessão estava
+incompleta: foi corrigida com o teste do handshake oficial.
+
+Quatro execuções produziram token hCaptcha na própria aba, com custo conhecido acumulado **USD 0.084**,
+registrado no [ledger](../../provedores/incra-sigef/smokes.md). A segunda observou
+POST `/recaptcha/validacao` HTTP200 seguido de GET rejeitado pelo F5. Esse GET
+levava o campo do alvo vazio: a rolagem antes do clique de teclado estava errada.
+O terceiro smoke verificou o CPF por valor exato e continuou rejeitado. O quinto
+enviou a referência `imgInstructions` que faltava no desafio, produziu token e
+validou HTTP200; o GET sem textareas de captcha e sem barra final também foi
+rejeitado. Nenhuma dessas mudanças isoladamente resolveu o F5. Uma tarefa
+CoordinatesTask retornou errorId12 sem informar custo; não inferir custo/reembolso.
+Não foi lida relação própria; F5 continua falha, nunca negativa.
+
+**Artefatos em homologação, sem ativação:** `config/sigef.php`,
+`RpaSigefParcelasProvider`, `SigefParcelasResultadoV1` e classificador de imagem
+`docker/rpa/src/sigef/classificador.mjs`. A mesma fonte e o resolver aceitam seleção explícita
+`CONSULTAS_SIGEF_PARCELAS_PROVIDER=rpa_sigef_parcelas`, mas o padrão continua
+`infosimples`. `RPA_SIGEF_HABILITADO=false` mantém o ramo próprio indisponível;
+não há fallback. O ramo próprio não lê nem envia credenciais gov.br. O DTO exige alvo, página,
+contagens coerentes, UUIDs únicos e caminho de comprovante antes de aceitar dados.
+Testes cobrem falha sem cobrança e bloqueio de gasto sem ledger/deadline.
+`Dockerfile.sigef` prepara delta sobre a imagem CJF-j; o servidor próprio
+`src/sigef/servidor.mjs` autentica e troca arquivos no volume compartilhado com
+um atendente, sem receber cookies nem perfil. Cancela pedidos vencidos/desconectados
+e recusa atendente sem heartbeat. **Não implantado:** atendente e leitura real
+ainda faltam; a fixture sanitizada é comprovante histórico da revenda, não do
+robô. Testes PHP próprios e regressão de paginação: 27 passaram (118 asserções).
+Dez testes Node22 passaram; Pint passou.
+
+Sonda reproduzível: `ferramentas/sigef-smoke.mjs`, copiando também `cdp-cru.mjs`
+para um diretório de homologação no nó existente. Usa só aba SIGEF já aberta,
+verifica CPF sintético, nunca fecha navegador. `SIGEF_CAPTURE_ONLY=1` não gasta;
+execução paga exige ledger preparado e `SIGEF_SMOKE_REGISTRADO=1`, teto quatro
+tarefas. Só grade nove imagens homologada; imagem única é recusada antes de gasto.
+A sonda de GET curto é experimento, não entrega da relação.
 
 ## Log de progresso
 
 - 2026-10-05 — Recon gratuito: TSPD passa, mas consulta redireciona para home exigindo gov.br prata/ouro em duas sessões novas e na sessão preservada; contrato do POST de validação hCaptcha medido; implementação/homologação aguardam formulário acessível. R$ 0,00.
+
+- 2026-10-05 — SSO existente recuperou formulário sem humano; hCaptcha resolvido duas vezes (USD 0.042), validação HTTP200 medida, GET ainda rejeitado; provider/DTO e classificador em homologação, sem ativação.
+
+- 2026-10-05 — Seleção própria, DTO, cliente por rota, servidor/delta e sonda implementados sem ativação. 6 testes PHP/10 Node22; hCaptcha validado HTTP200, GET F5 persiste mesmo sem captcha no GET e sem barra. Custo conhecido USD 0.084; relação/atendente/deploy pendentes.

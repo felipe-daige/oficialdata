@@ -685,3 +685,5 @@ tags: [backlog]
 - 2026-09-27 — Jurisprudência: F0 na Hetzner por túnel. Retomar pelo plano da F1 — decisões abertas (disco/volume, partição de `trechos`) em [Retomar daqui](produtos/jurisprudencia/README.md#retomar-daqui-estado-em-2026-09-27).
 
 - 2026-10-05 — `sigef_parcelas`: recon próprio sem gasto; consulta agora exige sessão gov.br e redireciona à home. Homologação bloqueada antes do hCaptcha; contrato e próximos passos em [SIGEF](plataforma/rpa/sigef-parcelas.md).
+
+- 2026-10-05 — SIGEF próprio: seleção/DTO/broker delta e testes preparados sem ativação; SSO existente e hCaptcha HTTP200 provados, GET F5 persiste; custo conhecido USD 0.084, relação/atendente/deploy pendentes ([doc](plataforma/rpa/sigef-parcelas.md)).

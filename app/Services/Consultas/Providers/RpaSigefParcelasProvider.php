@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Dto\SigefParcelasResultadoV1;
+use App\Services\Rpa\RpaClient;
+
+/** Uma tentativa própria, sem chamada InfoSimples, inclusive na falha. */
+class RpaSigefParcelasProvider implements ConsultaProvider
+{
+    public function __construct(private ?RpaClient $rpa = null) {}
+
+    public function nome(): string
+    {
+        return 'rpa_sigef_parcelas';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $documento = preg_replace('/\D/', '', (string) ($params['cpf'] ?? $params['cnpj'] ?? '')) ?? '';
+        $pagina = filter_var($params['pagina'] ?? 1, FILTER_VALIDATE_INT);
+        if ($slug !== 'incra/sigef/parcelas' || ! in_array(strlen($documento), [11, 14], true)
+            || $pagina === false || $pagina < 1 || $pagina > 5) {
+            return $this->falha('PARAMETRO_INVALIDO', 'Documento ou página SIGEF inválidos.', 'fatal');
+        }
+        if (! config('sigef.habilitado', false)) {
+            return $this->falha('SIGEF_DESABILITADO', 'Consulta própria SIGEF indisponível.', 'fatal');
+        }
+
+        $r = ($this->rpa ??= app(RpaClient::class))->sigefParcelasConsultar($documento, $pagina);
+        $dto = SigefParcelasResultadoV1::deRpa($r, $documento, $pagina);
+        if ($dto === null) {
+            return $this->falha((string) ($r['codigo'] ?? 'FORMA_INESPERADA'),
+                'O robô SIGEF não entregou uma relação comprovada. Nada foi cobrado.');
+        }
+
+        // "VAZIO" já exige ausência explícita + alvo/página conferidos + comprovante.
+        return new RespostaProvider('sucesso', 200, [
+            'code' => 200,
+            'data' => [$dto->paraProvider()],
+        ], billable: false, price: 0.0, origemRespondeu: true);
+    }
+
+    private function falha(string $codigo, string $mensagem, string $status = 'retry'): RespostaProvider
+    {
+        return new RespostaProvider($status, 0, ['_codigo' => $codigo, '_motivo' => $mensagem],
+            $mensagem, billable: false, price: 0.0, origemRespondeu: false);
+    }
+}

@@ -293,6 +293,15 @@ class RpaClient
         ], static fn ($v) => $v !== null && $v !== ''), (int) config('rpa.mpsp.timeout', 180));
     }
 
+    /** Relação SIGEF em nó delta dedicado; sem fallback para o nó das sessões. */
+    public function sigefParcelasConsultar(string $documento, int $pagina = 1): array
+    {
+        return $this->chamar('post', '/sigef/parcelas/consultar', [
+            'documento' => $documento,
+            'pagina' => $pagina,
+        ], (int) config('sigef.timeout', 180));
+    }
+
     /**
      * CRF FGTS direto na CAIXA: situação do empregador e, se REGULAR, o certificado em PDF.
      *
@@ -991,6 +1000,11 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        // SIGEF nunca envia uma rota nova ao rpa-1 que preserva as sessões gov.br.
+        if (str_starts_with($rota, '/sigef/')) {
+            return (string) config('sigef.base_url', 'http://rpa-sigef:3000');
+        }
+
         // Certidão Unificada do CJF: nó próprio até o `rpa` ser reconstruído com a rota (ver
         // `rpa.cjf.base_url` e o serviço `rpa-cjf` no compose).
         if (str_starts_with($rota, '/cjf/')) {

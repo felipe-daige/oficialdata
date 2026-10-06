@@ -1,0 +1,5 @@
+# Somente delta; nunca usar este Dockerfile para rebuild/recreate do rpa-1.
+FROM felipedaige/oficialdata:rpa-20260929-cjf-j-amd64
+COPY src/sigef/ /app/sigef/
+ENTRYPOINT []
+CMD ["node", "/app/sigef/servidor.mjs"]

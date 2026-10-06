@@ -15,6 +15,22 @@ use App\Services\Consultas\Fontes\FonteGovBrInfoSimples;
  */
 class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
 {
+    public function provider(): string
+    {
+        return (string) config('sigef.provider', 'infosimples');
+    }
+
+    public function pronta(): bool
+    {
+        if ($this->provider() === 'infosimples') {
+            return parent::pronta();
+        }
+
+        return $this->provider() === 'rpa_sigef_parcelas'
+            && config('sigef.habilitado', false)
+            && app(\App\Services\Rpa\RpaClient::class)->configurado();
+    }
+
     public function chave(): string
     {
         return 'sigef_parcelas';
@@ -40,6 +56,13 @@ class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
     public function params(array $alvo): array
     {
         $pagina = is_numeric($alvo['pagina'] ?? null) ? max(1, (int) $alvo['pagina']) : 1;
+
+        if ($this->provider() === 'rpa_sigef_parcelas') {
+            $campo = strtoupper((string) ($alvo['tipo_pessoa'] ?? 'PJ')) === 'PF' ? 'cpf' : 'cnpj';
+
+            return [$campo => preg_replace('/\D/', '', (string) ($alvo[$campo] ?? $alvo['documento'] ?? '')),
+                'pagina' => $pagina];
+        }
 
         return parent::params($alvo) + ['pagina' => $pagina];
     }
@@ -208,7 +231,7 @@ class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
                 .'. Esta consulta trouxe '.$quantidadeExibida.' '
                 .($quantidadeExibida === 1 ? 'parcela' : 'parcelas').'.';
 
-        return [
+        $bloco = [
             'status' => $total === 0 ? 'Negativa' : 'Positiva',
             'nada_consta' => $total === 0,
             'total_registros' => $total,
@@ -218,5 +241,16 @@ class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
             'tem_mais_paginas' => $temMais,
             'mensagem' => $data['mensagem'] ?? $mensagemPadrao,
         ];
+
+        if (is_string($data['arquivo_rpa'] ?? null)) {
+            $bloco['arquivo_rpa'] = $data['arquivo_rpa'];
+        }
+
+        return $bloco;
+    }
+
+    public function arquivoDoRpa(array $bloco): ?string
+    {
+        return $bloco['arquivo_rpa'] ?? null;
     }
 }
