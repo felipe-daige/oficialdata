@@ -107,6 +107,11 @@
           "css": "#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnOkSQL",
           "critico": true,
           "descricao": "carrega o imóvel. É o postback que FAZ NASCER os botões do bloco imobiliário."
+        },
+        "okIptu": {
+          "css": "#ctl00_ctl00_ConteudoPrincipal_ContentPlaceHolder1_btnOKIPTU",
+          "critico": true,
+          "descricao": "'OK' do txtSQL na HOME (input type=submit, medido em duc-home.html de 2026-09-14). É o caminho humano para o frm014. 🔴 O GET direto no frm014?doc= devolveu ERR_EMPTY_RESPONSE e precedeu o desafio do WAF em 2026-10-05 — não pular a Home."
         }
       },
       "nota": "Emitir/Solicitar do bloco imobiliário NÃO estão aqui: nascem do postback do okSql e são medidos na Tarefa 2. O login NÃO é no gov.br: o DUC redireciona para o SenhaWeb STS, que oferece certificado direto, gov.br ou senha+captcha.",

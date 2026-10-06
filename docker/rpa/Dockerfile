@@ -131,6 +131,8 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY seletores.json ./
+# Intermediárias que a origem não manda no handshake — ver src/certificado.js.
+COPY intermediarias ./intermediarias
 COPY src ./src
 # Os testes entram na imagem de propósito: eles provam a fundação (fila serial, mutex por conta,
 # renovação proativa, redação de log) no MESMO runtime que roda em produção. São ~4 KB.

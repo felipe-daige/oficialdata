@@ -183,6 +183,17 @@ class RpaClient
     }
 
     /**
+     * O imóvel na Central de Certidões do DUC (postback do `btnOkSQL`) — onde nascem os botões da
+     * certidão imobiliária. Só lê: nenhum Emitir/Solicitar é clicado.
+     *
+     * @return array<string, mixed>
+     */
+    public function ducImovelNaCentral(string $sql): array
+    {
+        return $this->chamar('post', '/duc/imovel/central', ['sql' => $sql]);
+    }
+
+    /**
      * Canário: valida a FORMA do retorno, nunca o valor. R$ 0 por corrida — não loga, não protocola.
      *
      * @return array<string, mixed>

@@ -24,7 +24,7 @@ const existe = async (page, css) => (await page.$(css)) !== null;
  * seletor que está perfeito, enquanto a resposta certa é PARAR e esperar. Nós não resolvemos
  * captcha — mesma invariante do ONR, da JUCER e do TJMG.
  */
-const desafioAntibot = async (page) => {
+export const desafioAntibot = async (page) => {
   const marca = await page.evaluate(
     `(() => { const t = document.body ? document.body.innerText : ''; return {
         suporte: /Support ID|Suporte ID/i.test(t),

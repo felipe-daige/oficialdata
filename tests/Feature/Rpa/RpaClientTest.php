@@ -452,3 +452,13 @@ it('roteia /cadastro-pf/ para o nó próprio quando configurado', function () {
 
     Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa-cadastro-pf:3000/'));
 });
+
+it('imóvel na Central de Certidões do DUC manda o SQL para a rota da Central', function () {
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'sql' => '00904701662'], 200)]);
+
+    app(RpaClient::class)->ducImovelNaCentral('00904701662');
+
+    Http::assertSent(fn ($req) => $req->method() === 'POST'
+        && str_ends_with($req->url(), '/duc/imovel/central')
+        && $req['sql'] === '00904701662');
+});

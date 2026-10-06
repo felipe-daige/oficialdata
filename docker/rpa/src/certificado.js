@@ -1,11 +1,38 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { config } from './config.js';
 import { log } from './log.js';
 
 const exec = promisify(execFile);
+
+const DIR_INTERMEDIARIAS = fileURLToPath(new URL('../intermediarias/', import.meta.url));
+
+/**
+ * Intermediárias que a ORIGEM deixa de mandar no handshake.
+ *
+ * 🔴 O chromium do Linux não busca intermediária faltante pelo AIA (o Chrome do Windows/macOS busca),
+ * então servidor com cadeia incompleta dá `ERR_CERT_AUTHORITY_INVALID` aqui e abre normal no
+ * navegador do Felipe. Medido em 2026-10-05: `duc.prefeitura.sp.gov.br` entrega só a folha
+ * (`*.prefeitura.sp.gov.br`), sem a `Sectigo Public Server Authentication CA OV R36` que o
+ * `senhawebsts.` do mesmo órgão manda. Com a intermediária no banco NSS (trust `,,` — não vira
+ * raiz, só completa o caminho até a Sectigo R46, que o Chrome já confia) o DUC abre.
+ *
+ * Um `.pem` por arquivo em `docker/rpa/intermediarias/`; o apelido no NSS é o nome do arquivo.
+ */
+const importarIntermediarias = async (nssdb, listados) => {
+  if (!existsSync(DIR_INTERMEDIARIAS)) return;
+
+  for (const arquivo of readdirSync(DIR_INTERMEDIARIAS).filter((a) => a.endsWith('.pem'))) {
+    const apelido = `intermediaria-${arquivo.replace(/\.pem$/, '')}`;
+    if (listados.includes(apelido)) continue;
+
+    await exec('certutil', ['-d', `sql:${nssdb}`, '-A', '-n', apelido, '-t', ',,', '-i', `${DIR_INTERMEDIARIAS}${arquivo}`]);
+    log.info('intermediária importada no banco NSS', { apelido });
+  }
+};
 
 /**
  * Certificado digital A1 (e-CNPJ) dentro do chromium, para portal que autentica por mTLS.
@@ -52,6 +79,10 @@ export const prepararCertificado = async () => {
     }
 
     const { stdout: antes } = await exec('certutil', ['-d', `sql:${nssdb}`, '-L']).catch(() => ({ stdout: '' }));
+    await importarIntermediarias(nssdb, antes).catch((e) =>
+      log.aviso('falha ao importar intermediárias no banco NSS', { erro: e.message }),
+    );
+
     if (antes.includes(config.certificado.titular)) {
       log.info('certificado A1 já presente no banco NSS', { titular: config.certificado.titular });
       return true;

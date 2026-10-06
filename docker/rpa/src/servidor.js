@@ -21,7 +21,9 @@ import {
   varrerSessoesJucer,
 } from './jucer/login.js';
 import { empresasDoSocio, responderCaptchaBusca, sessoesJucespEstado, varrerSessoesJucesp } from './jucesp/busca.js';
-import { debitosImovel as ducDebitosImovel } from './duc/imovel.js';
+import { comChromeHonesto } from './navegador-honesto.js';
+import { garantirProxyLocal } from './proxy-local.js';
+import { debitosImovel as ducDebitosImovel, imovelNaCentral as ducImovelNaCentral } from './duc/imovel.js';
 import { contaDuc, garantirSessao as ducGarantirSessao, manterSessao as ducManterSessao, situacaoSessao as ducSituacaoSessao } from './duc/login.js';
 import { config, contaOnr, credencialOnr, seletores } from './config.js';
 import { CODIGO, ESTADO, FalhaRpa, comoFalha } from './erros.js';
@@ -108,6 +110,24 @@ const lerCorpo = (req) =>
 
 // A identidade da conta ONR mora em `config.js` (`contaOnr`) desde 2026-09-12: eram cinco cópias
 // da mesma linha, e com DUAS contas no ar a cópia esquecida carrega o jar do titular errado.
+
+/**
+ * DUC roda no Chrome HONESTO (`navegador-honesto.js`), não no compartilhado.
+ *
+ * 🔴 Medido em 2026-10-05 e 2026-10-06 com o navegador de `navegador.js`: o login por certificado
+ * passa, mas a PRIMEIRA página de dado com sessão (`frm014`, pelo link direto e pelo formulário da
+ * Home) volta `ERR_EMPTY_RESPONSE`, a sessão morre e o login seguinte cai no desafio de imagem do
+ * F5 da Prodam-SP. Cadência descartada (20 s entre idas, 2 logins no dia). É o padrão do bot
+ * defense que o Chrome honesto já venceu no hCaptcha da Receita e no Turnstile do MPF.
+ *
+ * O e-CNPJ continua valendo: o banco NSS é o de `$HOME/.pki/nssdb` (independe do perfil) e a
+ * política `AutoSelectCertificateForUrls` é do sistema. O proxy entra pela ponte local.
+ */
+const comChromeDuc = async (tarefa) => {
+  const ponte = await garantirProxyLocal().catch(() => null);
+  const args = ponte ? [`--proxy-server=${ponte}`, '--proxy-bypass-list=<-loopback>'] : [];
+  return comChromeHonesto('duc', (page) => tarefa(page), args);
+};
 
 const rotas = {
   'GET /saude': async () => ({
@@ -683,12 +703,14 @@ const rotas = {
    */
   'GET /duc/sessao': async () => ducSituacaoSessao(),
   'POST /duc/sessao': async ({ forcar = false }) =>
-    emFila(contaDuc(), 'duc-sessao', () => comPagina((page) => ducGarantirSessao(page, { forcar }))),
+    emFila(contaDuc(), 'duc-sessao', () => comChromeDuc((page) => ducGarantirSessao(page, { forcar }))),
   'POST /duc/imovel/debitos': async ({ sql }) =>
-    emFila(contaDuc(), 'duc-debitos', () => comPagina((page) => ducDebitosImovel(page, { sql }))),
+    emFila(contaDuc(), 'duc-debitos', () => comChromeDuc((page) => ducDebitosImovel(page, { sql }))),
+  'POST /duc/imovel/central': async ({ sql }) =>
+    emFila(contaDuc(), 'duc-central', () => comChromeDuc((page) => ducImovelNaCentral(page, { sql }))),
 
   'POST /duc/sessao/manter': async () =>
-    emFila(contaDuc(), 'duc-manter', () => comPagina((page) => ducManterSessao(page))),
+    emFila(contaDuc(), 'duc-manter', () => comChromeDuc((page) => ducManterSessao(page))),
 };
 
 const servidor = createServer(async (req, res) => {
