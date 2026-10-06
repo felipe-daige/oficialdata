@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-06
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, fluxo-por-alvo, historico]
@@ -146,3 +146,8 @@ Matrícula 8990 · 1º RI · Fartura/SP         28/09 · Lucia Devecchi
 - 2026-10-06 — filtro por fonte acrescentado (o contexto guarda telefone/e-mail da própria pessoa).
   Pedido novo do Felipe — telefone pesquisado ligado ao CPF/CNPJ do titular no canvas de
   investigação — vai para o pacote D, que já cria o titular.
+- 2026-10-06 — implementado e no ar: `HistoricoPorIdentificador` (commit `d85398a8`), rota
+  `app.consulta.alvos.ja-consultados` (`8734ba9a`), bloco "Você já consultou" + "Consultar de novo"
+  na etapa Alvos e atalho de e-mail/certidão de inteiro teor na etapa 2 (sem commit: dependem do
+  WIP do fluxo por alvo). Conferido em prod: Lucia + "8990" → Piraju/SP (lote 810) e Fartura/SP
+  (lote 789). Falta: validação no celular → `concluido`.
