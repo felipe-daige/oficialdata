@@ -37,6 +37,8 @@ e-CNPJ; checkbox de ciência) → AVANÇAR → `/s/consultaprevia/atualizar-pass
 cadastrais da empresa, com administradores e "Solicitar atualização") → AVANÇAR → (não percorrido:
 deve gerar o DUA). 🔴 Os cliques do SPA só funcionam com mouse real (`Input.dispatchMouseEvent`);
 `element.click()` no AVANÇAR não sai do passo 1. A "Lista de Solicitações" segue vazia.
+✅ **Decisão do dono (2026-10-06): a guia sai em nome da EMPRESA PAGADORA** — "OUTROS" com o CNPJ
+da OficialData (F D D SERVICOS LTDA, `63.112.970/0001-07`), nunca o CPF do dono que o portal preenche.
 
 ## 0. Retomada — leia isto primeiro (handoff de 2026-08-29)
 
