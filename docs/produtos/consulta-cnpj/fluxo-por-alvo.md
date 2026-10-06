@@ -98,10 +98,12 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
    linha diz qual certidão vence ou saiu positiva, e quando.
 2. Digitar um CNPJ que já está na carteira. A prévia mostra "Já está na sua carteira". Adicionar:
    ele entra na relação como 01.
-3. Digitar um CNPJ que não está na carteira. A prévia traz a ficha da Receita. Adicionar, preencher
-   "Como guardar" e confirmar: ele entra na relação. No banco, conferir que virou participante ou
-   cliente com o mesmo `papel` que o fluxo atual daria.
-4. Colar 5 documentos, sendo 1 repetido e 1 com dígito verificador errado. As contagens batem:
+3. Digitar um CNPJ que não está na carteira. A prévia traz a ficha da Receita. Adicionar: ele vira
+   **cliente sozinho**, com razão social e endereço da Receita, e entra na relação (desde 2026-10-06).
+   CPF fora da carteira ainda abre "Como guardar", porque pede a finalidade (LGPD).
+4. Colar uma lista com CNPJs fora da carteira: eles são guardados como cliente sozinhos, em lotes de
+   20 em série ("Guardando… N de M"), e a lista é reconferida. Depois, colar 5 documentos, sendo 1
+   repetido e 1 com dígito verificador errado. As contagens batem:
    aparece "1 repetido, contado uma vez" (contado na tela, porque o servidor descarta a repetição
    sem avisar) e "1 inválido", com o motivo na lista abaixo. "Adicionar N" põe só os válidos na
    relação e, se sobrou alguém fora dela, os números são recontados na hora.
@@ -133,3 +135,4 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 
 - 2026-09-30 — Tour guiado (10 passos) e chips de telefone/placa trancados por conta; 36 testes do piloto verdes.
 - 2026-09-30 — Virada: fluxo por alvo aberto a todos; sidebar e Ctrl+K apontam para ele pela própria flag. `app-test` fixa `CONSULTA_ALVO_PUBLICO=false` no compose (vale na próxima recriação). Roteiro de validação com consulta paga (passos 7 e 8) ainda não executado.
+- 2026-10-06 — **CNPJ fora da carteira vira cliente sozinho** (pedido do Felipe: a tela pedia "adicionar à carteira" documento a documento, na busca e na lista colada). `App\Actions\Consultas\GuardarCnpjsNaCarteira` + `POST /app/consultas/alvos/carteira` (`throttle:60,1`): ficha pública da Receita (`FichaCadastralPublica::respostasDeMuitas`, minhareceita com cache de 12 h), teto do plano pelo `firstOrCreateClienteComCap`, ficha aplicada pelo `AtualizarFichaCadastralService`. Lotes de 20 por chamada, o front manda em série com progresso. Sem ficha não cria (`indisponivel`/`inexistente`, nunca cliente anônimo); no teto volta `limite`; quem já está na carteira volta como está. CPF continua no formulário (finalidade, LGPD). Validado com a Receita real em transação desfeita (5 documentos, 0,4 s). Testes: `tests/Feature/Consulta/GuardarCnpjsNaCarteiraTest.php` (10).

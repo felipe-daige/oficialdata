@@ -103,4 +103,27 @@ class ConsultaAlvosController extends Controller
             'na_carteira' => $naCarteira,
         ]);
     }
+
+    /**
+     * Guarda na carteira, como cliente, os CNPJs que ainda não estão nela (lista colada ou busca).
+     * Lote pequeno por chamada: a tela manda os documentos em série, de
+     * `GuardarCnpjsNaCarteira::MAX_POR_CHAMADA` em `MAX_POR_CHAMADA`. CPF fica de fora (LGPD).
+     */
+    public function guardarNaCarteira(Request $request, \App\Actions\Consultas\GuardarCnpjsNaCarteira $guardar)
+    {
+        if (! ConsultaPorAlvo::liberada()) {
+            return response()->json(['success' => false, 'error' => 'Recurso indisponível.'], 403);
+        }
+
+        $max = \App\Actions\Consultas\GuardarCnpjsNaCarteira::MAX_POR_CHAMADA;
+        $validated = $request->validate([
+            'documentos' => 'required|array|min:1|max:'.$max,
+            'documentos.*' => 'required|string|max:20',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'resultados' => $guardar->execute(Auth::user(), $validated['documentos']),
+        ]);
+    }
 }

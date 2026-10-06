@@ -272,8 +272,55 @@
                 campo.focus();
                 return;
             }
-            if (j.success && j.status === 'novo' && j.requer_associacao) { formNovo(j, onde, nomeSugerido); return; }
+            if (j.success && j.status === 'novo' && j.requer_associacao) {
+                // CNPJ fora da carteira vira cliente sozinho, com a ficha da Receita. CPF segue o
+                // formulário: guardar pessoa física exige a finalidade (LGPD).
+                if (j.tipo_pessoa === 'PJ' && raiz.dataset.urlCarteira) { guardarCnpjDireto(j, onde, nomeSugerido); return; }
+                formNovo(j, onde, nomeSugerido);
+                return;
+            }
             mostrarErro(onde, erroDe(j, 'Não deu para usar este documento.'));
+        }
+        // Lotes de `data-carteira-lote` (20), EM SÉRIE: uma lista de centenas não dispara centenas de
+        // idas à Receita de uma vez. `aoLote(feitos, total)` informa o progresso; `vivo()` falso
+        // interrompe (a lista mudou no meio).
+        function guardarNaCarteira(docs, aoLote, vivo) {
+            var tamanho = Math.max(1, parseInt(raiz.dataset.carteiraLote, 10) || 20);
+            var resultados = [];
+            var i = 0;
+            function proximo() {
+                if (i >= docs.length || (vivo && !vivo())) return Promise.resolve(resultados);
+                var lote = docs.slice(i, i + tamanho);
+                return req(raiz.dataset.urlCarteira, { method: 'POST', body: { documentos: lote } }).then(function (j) {
+                    var r = (j.success && j.resultados) || lote.map(function (d) {
+                        return { documento: d, status: 'indisponivel', motivo: erroDe(j, 'Não deu para guardar agora.') };
+                    });
+                    resultados = resultados.concat(r);
+                    i += lote.length;
+                    if (aoLote) aoLote(Math.min(i, docs.length), docs.length);
+                    return proximo();
+                });
+            }
+            return proximo();
+        }
+        function guardarCnpjDireto(j, onde, nomeSugerido) {
+            var host = onde || previa;
+            mostrarAviso(host, 'Guardando ' + fmtDoc(j.documento) + ' na sua carteira…');
+            guardarNaCarteira([j.documento]).then(function (rs) {
+                var x = rs[0];
+                if (x && (x.status === 'criado' || x.status === 'existente') && x.item) {
+                    aoResolver(Object.assign({ success: true, status: x.status }, x.item), onde, nomeSugerido);
+                    return;
+                }
+                // Sem ficha da Receita, no teto do plano ou erro: volta ao formulário de sempre.
+                formNovo(j, onde, nomeSugerido);
+                if (x && x.motivo) mostrarErro(host, x.motivo);
+            });
+        }
+        function mostrarAviso(alvo, msg) {
+            var velho = alvo.querySelector(':scope > .ca-aviso-carteira');
+            if (velho) velho.remove();
+            alvo.insertAdjacentHTML('beforeend', '<p class="ca-sub ca-aviso-carteira" role="status">' + esc(msg) + '</p>');
         }
         function mostrarErro(onde, msg) {
             var alvo = onde || previa;
@@ -619,7 +666,9 @@
             });
             return repetidos;
         }
-        function conferirLista(aviso) {
+        // `semGuardar`: a reconferência depois de guardar não tenta de novo quem ficou de fora
+        // (sem ficha, no teto do plano) — senão cada recontagem voltaria à Receita.
+        function conferirLista(aviso, semGuardar) {
             var seq = ++colarSeq;
             if (!lista.value.trim()) { contagem.innerHTML = ''; return; }
             contagem.innerHTML = '<span class="ca-sub">Conferindo a lista na sua carteira…</span>';
@@ -629,6 +678,24 @@
                 var achados = (j.encontrados || []).map(itemDeResposta);
                 var novos = achados.filter(function (a) { return !naRelacao(a.ref); });
                 var fora = j.nao_encontrados || [];
+                var foraCnpj = fora.filter(function (d) { return d.tipo_pessoa === 'PJ'; }).map(function (d) { return d.documento; });
+                if (!semGuardar && foraCnpj.length && raiz.dataset.urlCarteira) {
+                    // CNPJ fora da carteira vira cliente sozinho, com a ficha da Receita, e a lista é
+                    // conferida de novo: ele volta como "na carteira", pronto para a relação.
+                    var progresso = function (feitos, total) {
+                        contagem.innerHTML = '<span class="ca-sub" role="status">Guardando na sua carteira com os dados da Receita… '
+                            + feitos + ' de ' + total + ' ' + (total === 1 ? 'CNPJ' : 'CNPJs') + '</span>';
+                    };
+                    progresso(0, foraCnpj.length);
+                    guardarNaCarteira(foraCnpj, progresso, function () { return seq === colarSeq; }).then(function (rs) {
+                        if (seq !== colarSeq) return;
+                        var guardados = rs.filter(function (x) { return x.status === 'criado'; }).length;
+                        var falhas = rs.filter(function (x) { return x.status !== 'criado' && x.status !== 'existente'; }).length;
+                        conferirLista((guardados ? plural(guardados, 'CNPJ guardado', 'CNPJs guardados') + ' na carteira como cliente. ' : '')
+                            + (falhas ? plural(falhas, 'não pôde ser guardado', 'não puderam ser guardados') + ' agora (sem resposta da Receita ou limite do plano).' : ''), true);
+                    });
+                    return;
+                }
                 var invalidos = j.invalidos || [];
                 var repetidos = contarRepetidos(lista.value);
                 var html = (aviso ? '<p class="ca-sub" style="flex-basis:100%" role="status">' + esc(aviso) + '</p>' : '')
@@ -640,7 +707,7 @@
                     + '<span class="ca-espaco"></span>'
                     + (novos.length ? '<button type="button" class="ca-btn-pri" id="ca-colar-add">Adicionar ' + novos.length + ' à relação</button>' : '');
                 if (fora.length) {
-                    html += '<div class="ca-fora" style="flex-basis:100%"><span class="ca-sub">Fora da carteira entra um a um, porque é preciso dizer como guardar. Toque num documento para abrir no campo:</span><ul>'
+                    html += '<div class="ca-fora" style="flex-basis:100%"><span class="ca-sub">Fora da carteira entra um a um: CPF pede a finalidade, e CNPJ que não deu para guardar sozinho pede os dados. Toque num documento para abrir no campo:</span><ul>'
                         + fora.slice(0, 20).map(function (d) { return '<li><button type="button" class="ca-link" data-levar="' + esc(d.documento) + '">' + esc(fmtDoc(d.documento)) + '</button></li>'; }).join('')
                         + (fora.length > 20 ? '<li>e mais ' + (fora.length - 20) + '</li>' : '') + '</ul></div>';
                 }
@@ -660,7 +727,7 @@
                         contagem.innerHTML = '<p class="ca-sub" role="status">' + esc(aviso) + '</p>';
                     } else {
                         // Sobrou quem não entra direto: reconta para os números não ficarem velhos.
-                        conferirLista(aviso);
+                        conferirLista(aviso, true);
                     }
                 });
             });

@@ -48,18 +48,31 @@ class FichaCadastralPublica
     public function consultarMuitas(array $cnpjs, int &$limite): array
     {
         $fichas = [];
-        $limite = max(0, $limite);
-        $respostas = isset($this->consulta)
-            ? $this->consulta->consultarMuitas($cnpjs, $limite)
-            : $this->umaAUma($cnpjs, $limite);
 
-        foreach ($respostas as $cnpj => $resposta) {
+        foreach ($this->respostasDeMuitas($cnpjs, $limite) as $cnpj => $resposta) {
             if (($resposta['status'] ?? null) === 'sucesso' && is_array($resposta['dados'] ?? null)) {
                 $fichas[$cnpj] = $resposta['dados'];
             }
         }
 
         return $fichas;
+    }
+
+    /**
+     * O lote COM o status de cada CNPJ (`sucesso`, `nao_encontrado`, `indisponivel`), para quem
+     * precisa distinguir "a Receita não conhece" de "a origem não respondeu" — `consultarMuitas`
+     * devolve só as fichas e perde essa diferença. Mesmo orçamento de idas novas.
+     *
+     * @param  list<string>  $cnpjs
+     * @return array<string, array{status:string, cnpj:string, dados:array, consultado_em:?string, do_cache:bool}>
+     */
+    public function respostasDeMuitas(array $cnpjs, int &$limite): array
+    {
+        $limite = max(0, $limite);
+
+        return isset($this->consulta)
+            ? $this->consulta->consultarMuitas($cnpjs, $limite)
+            : $this->umaAUma($cnpjs, $limite);
     }
 
     /**

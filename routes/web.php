@@ -1413,6 +1413,9 @@ Route::middleware([
     Route::get('app/consultas/alvos/atalhos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'atalhos'])->name('app.consulta.alvos.atalhos');
     Route::post('app/consultas/alvos/previa', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'previa'])
         ->middleware('throttle:30,1,consulta-alvos-previa')->name('app.consulta.alvos.previa');
+    // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
+    Route::post('app/consultas/alvos/carteira', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarNaCarteira'])
+        ->middleware('throttle:60,1,consulta-alvos-carteira')->name('app.consulta.alvos.carteira');
 
     // O catálogo comercial em PDF, servido ao lado dos filtros da vitrine. Sem gate de plano: o
     // arquivo traz preço de TABELA e nome de fonte, a mesma informação que a tela já mostra a todo

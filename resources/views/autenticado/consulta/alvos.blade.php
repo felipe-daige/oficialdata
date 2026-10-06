@@ -11,6 +11,8 @@
      data-url-previa="{{ route('app.consulta.alvos.previa') }}"
      data-url-resolver="{{ route('app.consulta.nova.alvo.resolver') }}"
      data-url-resolver-lote="{{ route('app.consulta.nova.alvo.resolver-lote') }}"
+     data-url-carteira="{{ route('app.consulta.alvos.carteira') }}"
+     data-carteira-lote="{{ \App\Actions\Consultas\GuardarCnpjsNaCarteira::MAX_POR_CHAMADA }}"
      data-vinculos='@json(\App\Support\VinculoParticipante::opcoes())'
      data-vinculo-padrao="{{ \App\Support\VinculoParticipante::padrao() }}"
      data-finalidade-min="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"
