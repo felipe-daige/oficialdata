@@ -30,6 +30,11 @@ class RpaSigefParcelasProvider implements ConsultaProvider
         }
 
         $r = ($this->rpa ??= app(RpaClient::class))->sigefParcelasConsultar($documento, $pagina);
+        if (($r['codigo'] ?? null) === 'ATENDENTE_INDISPONIVEL') {
+            return $this->falha('ATENDENTE_INDISPONIVEL',
+                'A consulta própria SIGEF está indisponível: o atendente do navegador ainda não está disponível. Nada foi cobrado.',
+                'fatal');
+        }
         $dto = SigefParcelasResultadoV1::deRpa($r, $documento, $pagina);
         if ($dto === null) {
             return $this->falha((string) ($r['codigo'] ?? 'FORMA_INESPERADA'),

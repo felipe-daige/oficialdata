@@ -64,3 +64,15 @@ it('preserva o comprovante próprio na normalização para o job adotar', functi
     $bloco = $fonte->normalizar(['code' => 200, 'data' => [$dto->paraProvider()]])['sigef_parcelas'];
     expect($bloco['nada_consta'])->toBeTrue()->and($fonte->arquivoDoRpa($bloco))->toBe('rpa/sigef/teste.pdf');
 });
+
+it('atendente indisponível encerra a tentativa sem repetição e sem cobrança', function () {
+    config(['sigef.habilitado' => true]);
+    $client = Mockery::mock(RpaClient::class);
+    $client->shouldReceive('sigefParcelasConsultar')->once()->andReturn([
+        'estado' => 'FALHA', 'codigo' => 'ATENDENTE_INDISPONIVEL',
+    ]);
+    $r = (new RpaSigefParcelasProvider($client))->consultar('incra/sigef/parcelas', ['cpf' => '52998224725']);
+    expect($r->status)->toBe('fatal')->and($r->billable)->toBeFalse()
+        ->and($r->price)->toBe(0.0)->and($r->origemRespondeu)->toBeFalse()
+        ->and($r->mensagem)->toContain('atendente do navegador');
+});

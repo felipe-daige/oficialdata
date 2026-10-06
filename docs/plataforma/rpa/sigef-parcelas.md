@@ -197,3 +197,9 @@ que ainda devolve ATENDENTE_INDISPONIVEL, sem relação homologada.
 - 2026-10-06 — Auditoria833 encontrou troca parcial por cache local nos workers;
   caches dos três limpos e processos sinalizados para recarga após jobs. Lote833
   permanece revenda (R$0,30 fornecedor/R$0 cliente); não é prova do robô próprio.
+
+- 2026-10-06 — Lote834 confirmou três tentativas rpa_sigef_parcelas/retry,
+  sem chamada InfoSimples, sem custo de fornecedor e R$0 cliente. Sem relação
+  entregue (resultado1777 com mensagem de erro). Provider agora encerra
+  ATENDENTE_INDISPONIVEL como fatal estornável, com mensagem explícita, sem
+  três repetições. 7 testes PHP/35 asserções e Pint passaram. Ainda falta atendente.
