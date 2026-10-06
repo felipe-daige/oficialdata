@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-06
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, investigacao, cadastro]
@@ -121,3 +121,14 @@ No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explica
 
 - 2026-10-06 — desenho aprovado no chat (abordagem 1: salvar no job; regra de vínculo; e-mail
   manual com um clique).
+- 2026-10-06 — implementado e no ar. Commits: porta única `FichaAlvoDescoberto` + Action
+  `GuardarDocumentoDescoberto` (`fda6ef6c`), `TitularAutomatico` (`2d83089d`), rota e endpoint de
+  Desfazer (`630f5b89`), canvas do titular (`ed7fb61e`). Sem commit (dependem do WIP do fluxo por
+  alvo no mesmo arquivo): gancho no `ProcessarConsultaJob`, delegação dos 3 métodos do
+  `ConsultaController`, presenter ("guardada como… · Desfazer", `umClique`), blade e testes de
+  tela. Workers reiniciados (PIDs trocados).
+- Desvios do desenho (rulings): o endpoint `guardarDocumentoDoResultado` NÃO virou adaptador fino
+  — segue com corpo próprio e só a criação passa pela porta única, para mexer menos no controller
+  com WIP alheio; o canvas cobre o **telefone**, a placa segue pelo caminho de bens (rodada
+  própria). Falta: validação no celular → `concluido`.
+
