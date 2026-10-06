@@ -45,6 +45,7 @@ passaram limpas — **o IP não é banido de nascença, nós merecemos o bloquei
 | 2026-09-14 06:23 | desafio de imagem (F5 BIG-IP, "Support ID", Prodam-SP) |
 | 2026-09-14 09:26 (timer automático) | `ERR_CONNECTION_RESET` + `DESAFIO_ANTIBOT` |
 | 2026-09-14 15:03 (~9 h depois) | ainda `ERR_CONNECTION_RESET` |
+| **2026-10-05 21:12 (~3 semanas depois)** | **ainda `ERR_CONNECTION_RESET`**, já no `GET` da Home do DUC (`frm01_Inicio.aspx`) — não chegou ao SenhaWeb, nenhum login gasto. 1 tentativa só, via `rpa-duc-probe` sem proxy |
 
 ⚠️ `ERR_CONNECTION_RESET` é bloqueio mais duro que a tela de captcha: reset de TCP, sem página.
 **Não foi testado de novo desde 14/09.** Nove dias depois, é plausível que tenha soltado —
