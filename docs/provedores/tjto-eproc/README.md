@@ -47,3 +47,48 @@ A sonda inicial lia antes de renderizar e marcou false indevidamente: não usar 
 - 2026-10-06 — Contrato próprio medido, fontes e atendente integrados; sessão expira apesar de ping, reentrada pelo broker validada. Ver ledger para smokes finais.
 
 O formulário é reservado por grau por até cinco minutos durante o solver; o keep-alive não o recarrega e outra consulta do mesmo grau espera via retry. A reserva usa UUID do pedido, não aceita URL arbitrária.
+
+## TJTO além do eproc — Fase 1 em 2026-10-06
+
+**Cobertura integral não homologada.** Eproc 1º/2º ativo não equivale a todos os acervos.
+A [página oficial de certidões](https://www.tjto.jus.br/servicos/certidoes)
+cita **EPROC, SPROC, SEEU e SICAP**, o último nas certidões de 2º grau. Certidões automáticas
+pesquisam apenas eproc; certidões manuais abrangem os quatro. Essa afirmação não comprova
+acesso automatizado, relação completa nem monitoramento dos outros três.
+
+| Acervo | Prova de 06/10 | Situação |
+|---|---|---|
+| eproc 1º/2º | Atendente autenticado nos dois graus às 13:44 UTC, com reentrada automática | Entregue no escopo público medido; sessão continua necessária |
+| SPROC | Link oficial no [Portal TIC](https://www.tjto.jus.br/tic); consulta pública HTTP sem login encontrada dentro do logon | Viável para investigação do histórico, ainda sem conector |
+| SEEU | HTTP 405 AWS WAF no host principal e em `seeuintegra`; Chrome honesto direto e residencial chegou ao desafio visual | Bloqueado nesta medição: dois vouchers AWS não abriram o formulário |
+| SICAP judicial | Citado oficialmente para 2º grau, sem porta de consulta localizada; hostname presumido `sicap.tjto.jus.br` não resolveu | Não homologado; DNS negativo não prova extinção do acervo |
+
+SPROC: entrada oficial `http://sproc.tjto.jus.br/sprocinter/paginas/`; link público
+`/SPROCNEWCONSULTAS/sprocprincipal.htm`. HTTPS falhou na negociação TLS, HTTP respondeu 200.
+A busca `Juridico/ResConProcParte_Certidao.asp`, GET com `TXT_NOMEPARTE`, `TXT_NOMEUND`,
+`TXT_CODUND`, `natureza`, devolveu **119 cadastros de partes** para o nome INSTITUTO NACIONAL
+DO SEGURO SOCIAL (100 na primeira página), não 119 processos. Cadastro `1645185`, CNPJ
+`29.979.036/0538-56`, declarou **209 processos**; isso não identifica a matriz pesquisada no
+eproc. Amostra `2009.0005.5892-8/0`: ficha pública com **22 movimentações**, incluindo baixa
+por digitalização, **sem CNJ de destino**. Formulário por número aceita protocolo antigo
+`TXT_NUMERO`/`TXT_NANT`, recurso `TXT_RECURSO`, e `CMB_NUMMOV=99` para todas as movimentações.
+Não fabricar CNJ nem transformar nome em confirmação documental; paginação completa e
+mapeamento protocolo antigo → processo eproc permanecem pendentes.
+
+SEEU: consulta `https://seeu.pje.jus.br/seeu/processo/consultaPublica.do?actionType=iniciar`.
+Chrome descartável via spawn + puppeteer.connect, sem stealth: HTTP405/“Human Verification”;
+“Iniciar” abriu captcha visual. Pela saída residencial, dois `AmazonTask` devolveram vouchers
+aceitos por `submitCaptcha`, mas o reload conservou o desafio (13:44 UTC). Não houve consulta
+processual, débito de cliente ou chamada InfoSimples; custo dos dois vouchers não reconciliado.
+A fonte existente `CnjSeeuProcessosFonte` não é entrega TJTO: só pesquisa documento, não atende
+número, `tribunaisAtendidos()` vazio e gate específico desligado. Não ligar esse índice nacional
+como porta genérica `8.27`: execução penal é uma fração do tribunal.
+
+Provas HTML/PNG privadas: `assets-privados/smokes/tjto-integral-20261006/`. Chrome compartilhado
+`tjsp-eproc-processos` e rpa-1 preservados; somente Chromes próprios descartáveis encerrados.
+Nenhuma implementação ou gate adicional publicado antes de contrato positivo. Próximas provas:
+SEEU positivo por número/documento; vínculo legado SPROC/CNJ e paginação; localização do SICAP
+judicial (não confundir com SICAP-LCO do TCE). Processos não públicos dependem de autorização
+específica e não entram na promessa de consulta pública integral.
+
+- 2026-10-06 — Expansão integral medida: SPROC público positivo sem CNJ, SEEU bloqueado pelo WAF e SICAP sem porta localizada; entrega permanece restrita ao eproc homologado.

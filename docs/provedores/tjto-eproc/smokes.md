@@ -48,3 +48,9 @@ Arquivados sob `assets-privados/smokes/eproc-expansao-20261005/`. A página 2 pr
 Durante homologação houve retries antes do solver por formulário ainda não inicializado e por heartbeat ainda ausente no início do atendente. Corrigida carga via `eproc.ajax.load` oficial, espera do iframe e reserva durante solver. Não converteram em negativa nem debitaram cliente. Valor R$0,015 é referência operacional do provider, não fatura reconciliada.
 
 Regressão final: **65 testes / 291 asserções; reforço do normalizer TJTO: 9 testes / 30 asserções** em `tests/phpunit-eproc.xml`; Node **16 testes** da ponte/catálogo gov.br. Pint passou. Workers finais: `1023185/1023141/1023048`, diferentes dos PIDs anteriores. Sem rota nova, portanto sem route:cache necessário; sem migration. Chrome compartilhado e rpa-1 preservados.
+
+## 2026-10-06 — Reconhecimento dos acervos fora do eproc
+
+SPROC público HTTP200: busca nominal INSS, 119 cadastros de partes (primeira página 100); cadastro 1645185/CNPJ filial 29.979.036/0538-56 declara 209 processos. Ficha 2009.0005.5892-8/0 com 22 movimentos, sem CNJ, baixa por digitalização. Sem busca por OAB.
+
+SEEU principal e integra HTTP405; Chrome honesto direto/residencial confirma captcha AWS. Dois vouchers AmazonTask aplicados, desafio persiste às 13:44 UTC; custo não reconciliado, zero débito de cliente/InfoSimples e sem resultado processual. SICAP: porta não localizada, hostname presumido sem DNS não é prova de extinção. Provas privadas em assets-privados/smokes/tjto-integral-20261006/. [Contrato e limites](README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).

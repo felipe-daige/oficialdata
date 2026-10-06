@@ -689,3 +689,5 @@ tags: [backlog]
 - 2026-10-05 — SIGEF próprio: seleção/DTO/broker delta e testes preparados sem ativação; SSO existente e hCaptcha HTTP200 provados, GET F5 persiste; custo conhecido USD 0.084, relação/atendente/deploy pendentes ([doc](plataforma/rpa/sigef-parcelas.md)).
 
 - [x] 2026-10-05 — [Expansão eproc](produtos/monitoramento-processos/eproc-expansao-2026-10.md): TRF6 2º ligado com número/CNPJ, fixture real e Chrome honesto; TJTO medido e integrado nos dois graus com gov.br/reentrada; TJRS 403 também em Chrome honesto, prova registrada e tentativas encerradas.
+
+- [ ] 2026-10-06 — TJTO integral: homologar SEEU (AWS WAF), vínculo SPROC/CNJ e paginação, localizar SICAP judicial; [provas e limites](provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).

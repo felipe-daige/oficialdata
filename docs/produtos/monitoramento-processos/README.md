@@ -1109,3 +1109,12 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 - [x] 2026-10-05 — TRF6 2º grau medido, integrado e ligado: INSS 1.000 (teto declarado), número com 16 eventos e prazo; Chrome honesto sem conta, fixtures reais, testes e PIDs renovados ([contrato](../../provedores/trf6-eproc/README.md)).
 - [x] 2026-10-06 — TJTO 1º/2º medidos e integrados com sessão gov.br encadeada, fixtures reais, gates e reentrada; TJRS 403 também em Chrome honesto nos dois graus, prova registrada e frente encerrada.
+
+## TJTO — cobertura integral em avaliação (2026-10-06)
+
+- [x] Eproc 1º/2º permanece autenticado; inventário oficial ampliado para SPROC, SEEU e SICAP judicial.
+- [x] Fase 1 SPROC: consulta pública nominal e ficha real com 22 movimentos; número antigo sem CNJ, vínculo com eproc pendente.
+- [ ] SEEU positivo por número/documento: AWS WAF persistiu em Chrome honesto direto/residencial após dois vouchers. Fonte nacional existente não acompanha por número.
+- [ ] SPROC paginado com correspondência segura ao CNJ e acesso SICAP: ainda não homologados.
+
+Log: 2026-10-06 — Não declarar TJTO integral; três acervos adicionais documentados com provas e impedimentos no [contrato TJTO](../../provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
