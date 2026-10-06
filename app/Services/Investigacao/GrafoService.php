@@ -2697,6 +2697,33 @@ class GrafoService
             }
         }
 
+        // Pacote D (2026-10-06): também as buscas em que o documento foi APONTADO como titular do
+        // telefone — feitas para outro alvo. Sem isto o canvas do titular nunca mostrava o número.
+        // O bloco vai marcado `_como_titular`: no desenho não há proveniência saindo dele.
+        // docs/produtos/consulta-cnpj/titular-automatico.md
+        $placeholders = implode(',', array_fill(0, count($docs), '?'));
+        $comoTitular = DB::table('consulta_resultados as cr')
+            ->leftJoin('participantes as p', 'p.id', '=', 'cr.participante_id')
+            ->leftJoin('clientes as c', 'c.id', '=', 'cr.cliente_id')
+            ->where(fn ($q) => $q->where('p.user_id', $userId)->orWhere('c.user_id', $userId))
+            ->where('cr.status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereRaw("regexp_replace(cr.resultado_dados->'titular_telefone'->>'titular_documento', '[^0-9]', '', 'g') in ({$placeholders})", $docs)
+            ->orderByDesc('cr.consultado_em')
+            ->limit(self::MAX_RESULTADOS_LIDOS)
+            ->pluck('cr.id');
+
+        foreach (ConsultaResultado::whereIn('id', $comoTitular)->get() as $r) {
+            $dados = (array) $r->resultado_dados;
+            $titular = $this->digitos((string) ($dados['titular_telefone']['titular_documento'] ?? ''));
+
+            // Busca feita PARA o próprio titular já entrou pelo caminho de cima.
+            if ($titular === '' || ! in_array($titular, $docs, true) || $this->digitos((string) ($r->alvo_documento ?? '')) === $titular) {
+                continue;
+            }
+
+            $mapa[$titular][] = array_intersect_key($dados, array_flip(['titular_telefone', '_alvo_contexto'])) + ['_como_titular' => true];
+        }
+
         return $mapa;
     }
 
@@ -2909,6 +2936,8 @@ class GrafoService
         string $documentoDoAlvo,
     ): void {
         $contexto = (array) ($blocos['_alvo_contexto'] ?? []);
+        // Canvas do TITULAR: a consulta partiu de outro alvo. Liga número → titular, sem proveniência.
+        $comoTitular = ($blocos['_como_titular'] ?? false) === true;
 
         $fontes = [
             [
@@ -2980,21 +3009,39 @@ class GrafoService
                 'meta' => [],
             ];
 
-            $daOrigem = $this->aresta(
-                $pessoaId,
-                $idContato,
-                $fonte['vinculoContato'],
-                null,
-                'consulta_resultados',
-                ['proveniencia' => true, 'cor' => '#a5b4fc'],
-            );
-            $arestas[$daOrigem['id']] ??= $daOrigem;
+            if (! $comoTitular) {
+                $daOrigem = $this->aresta(
+                    $pessoaId,
+                    $idContato,
+                    $fonte['vinculoContato'],
+                    null,
+                    'consulta_resultados',
+                    ['proveniencia' => true, 'cor' => '#a5b4fc'],
+                );
+                $arestas[$daOrigem['id']] ??= $daOrigem;
+            }
 
             foreach ($fonte['pessoas'] as $pessoa) {
                 $doc = $this->digitos((string) ($pessoa['documento'] ?? ''));
 
                 // O próprio alvo não vira um segundo nó: ele já é a raiz de onde a consulta saiu.
-                if (! $this->documentoValido($doc) || $doc === $documentoDoAlvo) {
+                if (! $this->documentoValido($doc)) {
+                    continue;
+                }
+                if ($doc === $documentoDoAlvo) {
+                    // No canvas do titular, a raiz É o titular: liga o número a ela.
+                    if ($comoTitular) {
+                        $aresta = $this->aresta(
+                            $idContato,
+                            $pessoaId,
+                            $fonte['vinculoPessoa'],
+                            Bem::CONFIANCA_INDICIO,
+                            'consulta_resultados',
+                            ['hipotese' => $fonte['hipotese'], 'fonte' => 'titular_telefone'],
+                        );
+                        $arestas[$aresta['id']] ??= $aresta;
+                    }
+
                     continue;
                 }
 
