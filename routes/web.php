@@ -1564,6 +1564,12 @@ Route::middleware([
             ->middleware('throttle:30,1,resultado-guardar-documento')
             ->name('resultado.guardar-documento')
             ->whereNumber('resultado');
+        // Desfaz o titular que o job salvou sozinho (pacote D). Só o automático DESTE resultado e
+        // ainda não usado. docs/produtos/consulta-cnpj/titular-automatico.md
+        Route::post('/resultado/{resultado}/desfazer-titular', [ConsultaController::class, 'desfazerTitularAutomatico'])
+            ->middleware('throttle:30,1,resultado-desfazer-titular')
+            ->name('resultado.desfazer-titular')
+            ->whereNumber('resultado');
         // Correção explícita do CPF recém-criado. Só passa antes do primeiro histórico e nunca
         // move resultados/comprovantes entre pessoas.
         Route::post('/nova/alvo/corrigir-cpf', [ConsultaController::class, 'corrigirDocumentoAlvoPf'])

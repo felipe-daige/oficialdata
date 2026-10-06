@@ -2784,6 +2784,39 @@ class ConsultaController extends Controller
      * a pessoa, não afirmar que ela é a procurada. Por isso o papel é `INVESTIGADO` e o alvo do
      * resultado não é tocado — nenhum vínculo de "é este" é criado em lugar nenhum.
      */
+    /** Desfaz o titular salvo sozinho por ESTE resultado — docs/produtos/consulta-cnpj/titular-automatico.md */
+    public function desfazerTitularAutomatico(Request $request, int $resultado): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Usuário não autenticado.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $user = Auth::user();
+        $p = Participante::where('user_id', $user->id)->whereKey((int) $request->input('participante_id'))->first();
+        $linha = ConsultaResultado::with(['participante', 'cliente'])->find($resultado);
+        $dono = $linha?->participante ?: $linha?->cliente;
+
+        if (! $p || ! $dono || (int) $dono->user_id !== (int) $user->id) {
+            return response()->json(['success' => false, 'error' => 'Não encontrado.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $ref = (array) $p->origem_ref;
+        if (($ref['automatico'] ?? false) !== true || (int) ($ref['resultado_id'] ?? 0) !== (int) $linha->id) {
+            return response()->json(['success' => false, 'error' => 'Esta pessoa não foi guardada automaticamente por esta consulta.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $usado = ConsultaResultado::where('participante_id', $p->id)->exists()
+            || MonitoramentoAssinatura::where('participante_id', $p->id)->exists()
+            || $this->participanteTemMovimento($p->id);
+        if ($usado) {
+            return response()->json(['success' => false, 'error' => 'Não dá para desfazer: esta pessoa já tem consultas, notas ou monitoramento. Você pode editar a ficha.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $p->delete();
+
+        return response()->json(['success' => true, 'removido' => true]);
+    }
+
     public function guardarDocumentoDoResultado(Request $request, int $resultado): JsonResponse
     {
         if (! Auth::check()) {
