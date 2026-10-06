@@ -245,7 +245,7 @@ DIR_MANTER="/estado/govbr-manter"
 copiar_ferramentas() {
   AQUI="$(cd "$(dirname "$0")" && pwd)"
   docker exec -u www-data "$CONTAINER" sh -c "mkdir -p ${DIR_MANTER}"
-  for f in govbr-encadear.mjs govbr-manter.mjs cdp-cru.mjs govbr-relogar.mjs; do
+  for f in govbr-encadear.mjs govbr-manter.mjs cdp-cru.mjs govbr-relogar.mjs jucees-pedido.mjs; do
     destino=$([ "$f" = govbr-manter.mjs ] && echo manter.mjs || echo "$f")
     docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_MANTER}/${destino} && [ -s ${DIR_MANTER}/${destino} ]" < "$AQUI/$f" \
       || { echo "falha ao copiar $f" >&2; exit 1; }

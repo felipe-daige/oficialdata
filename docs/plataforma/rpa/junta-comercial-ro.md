@@ -40,6 +40,33 @@ deve gerar o DUA). 🔴 Os cliques do SPA só funcionam com mouse real (`Input.d
 ✅ **Decisão do dono (2026-10-06): a guia sai em nome da EMPRESA PAGADORA** — "OUTROS" com o CNPJ
 da OficialData (F D D SERVICOS LTDA, `63.112.970/0001-07`), nunca o CPF do dono que o portal preenche.
 
+### 0.0.1 Roteiro do 1º pedido pago (pronto em 2026-10-06, ainda NÃO rodado)
+
+O mais barato que passa pelo pagamento é o **inteiro teor de 1 ato de empresário individual,
+R$ 16,74** (`Tabela_Valores_2026.pdf`; a simplificada de MEI nem consta da tabela — talvez R$ 0, mas
+não exercita o Pix). O alvo tem de ser um empresário individual registrado na JUCEES.
+
+```
+# 1. Ensaio (R$ 0, nada é criado): chega à lista de atos e mostra o escolhido
+docker exec -u www-data oficialdata-rpa-1 sh -c 'cd /estado/govbr-manter && node jucees-pedido.mjs guia --porta 35235 --cnpj <CNPJ>'
+# 2. Gera o DUA (cria a solicitação; guia não paga só expira) → valor + pix + evidência
+docker exec -u www-data oficialdata-rpa-1 sh -c 'cd /estado/govbr-manter && node jucees-pedido.mjs guia --porta 35235 --cnpj <CNPJ> [--ato <ARQ>] --gerar'
+# 3. Confere o QR na Asaas (simulação) e só então paga
+docker exec -u www-data oficialdata-app-1 php artisan juntas:pagar-guia '<PIX>' 16.74 --producao
+docker exec -u www-data oficialdata-app-1 php artisan juntas:pagar-guia '<PIX>' 16.74 --producao --confirmar --referencia='JUCEES inteiro teor <ARQ>'
+# 4. Acompanha e baixa
+docker exec -u www-data oficialdata-rpa-1 sh -c 'cd /estado/govbr-manter && node jucees-pedido.mjs listar --porta 35235'
+docker exec -u www-data oficialdata-rpa-1 sh -c 'cd /estado/govbr-manter && node jucees-pedido.mjs baixar --porta 35235 --protocolo <P>'
+```
+
+- A porta é a do Chrome do keep-alive (`DevToolsActivePort` de `/tmp/login-humano-tjsp-eproc-processos/perfil`).
+- ⚠️ **O que só o passo 2 real vai revelar:** a tela do DUA (o botão de confirmar da lista é
+  "Salvar"; o Pix pode estar no texto, num campo ou só num PDF/imagem do DUA). Tudo vai para
+  `/estado/jucees-pedidos/<carimbo>-resultado/` — se o `pix` vier `null`, o mapeamento sai dali.
+- ⚠️ **Recebedor:** `ASAAS_RECEBEDORES_GUIA` tem só `18715615000160`. A simulação do passo 3 mostra o
+  CNPJ do recebedor do DUA-ES; se não estiver na lista, conferir que é a SEFAZ-ES e incluir no `.env`.
+- Ensaio do passo 1 feito com o Banestes (S.A., 672 atos): preenche "OUTROS" + nosso CNPJ e para.
+
 ## 0. Retomada — leia isto primeiro (handoff de 2026-08-29)
 
 ### 0.1 O solucionador de hCaptcha está PRONTO. A parede mudou de lugar.
