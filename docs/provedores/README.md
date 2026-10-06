@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-01
+atualizado: 2026-10-06
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -14,7 +14,7 @@ tags: [provedor, integracao, pago, contrato]
 
 ## Provedores
 
-Ampliação processual de 2026-09-20, **implementada e ainda desligada**:
+Ampliação processual: estado medido e pendências por origem:
 
 | Origem | Contrato | Pendência para ativar |
 |---|---|---|
@@ -24,6 +24,8 @@ Ampliação processual de 2026-09-20, **implementada e ainda desligada**:
 | TJAC eproc | [tjac-eproc](tjac-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 | TJMS eproc | [tjms-eproc](tjms-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 | TJSE eproc | [tjse-eproc](tjse-eproc/README.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
+| TJTO eproc | [tjto-eproc](tjto-eproc/README.md) | Dois graus: número/CNPJ positivos via sessão gov.br existente; keep-alive e reentrada medidos (2026-10-06) |
+| TRF6 eproc | [trf6-eproc](trf6-eproc/README.md) | 2º grau ligado em 2026-10-05, Chrome honesto; número/CNPJ e teto medidos |
 | TRF4 consulta processual | [trf4-consulta](trf4-consulta/README.md) | ✅ No ar 2026-10-01 (1º e 2º grau). PR/SC por CPF/CNPJ só alcançam processos antigos; OAB não medida |
 
 Estado **medido no código em 2026-08-26**, não declarado.

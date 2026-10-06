@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-01
+atualizado: 2026-10-06
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -1106,3 +1106,6 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - 2026-09-20 — TJSC: CPF autorizado retornou nenhum registro nos dois graus; reconhecido marcador real de resposta vazia com 23 testes aprovados. Falta ocorrência positiva por CPF e acompanhamento recorrente; gates desligados.
 
 - [x] 2026-09-21 — Filtro de tribunal visível no acervo geral e por cliente, com opções da conta e seleção preservada na paginação e navegação local.
+
+- [x] 2026-10-05 — TRF6 2º grau medido, integrado e ligado: INSS 1.000 (teto declarado), número com 16 eventos e prazo; Chrome honesto sem conta, fixtures reais, testes e PIDs renovados ([contrato](../../provedores/trf6-eproc/README.md)).
+- [x] 2026-10-06 — TJTO 1º/2º medidos e integrados com sessão gov.br encadeada, fixtures reais, gates e reentrada; TJRS 403 também em Chrome honesto nos dois graus, prova registrada e frente encerrada.

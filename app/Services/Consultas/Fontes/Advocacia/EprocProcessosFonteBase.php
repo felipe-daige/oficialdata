@@ -85,6 +85,10 @@ abstract class EprocProcessosFonteBase extends EsajProcessosFonteBase implements
             return false;
         }
 
+        if (($portal['navegador_honesto'] ?? false) && ! app(\App\Services\Consultas\Eproc\NavegadorTransporte::class)->disponivel()) {
+            return false;
+        }
+
         // Portal que só responde pela saída residencial (o `-cp` do TJRJ recusa o nosso datacenter
         // no balanceador) não nasce sem ela: a fonte só saberia dar `retry`, e tribunal "coberto"
         // que nunca responde é pior que tribunal descoberto. Mesma trava das 44 do `pjekz`.

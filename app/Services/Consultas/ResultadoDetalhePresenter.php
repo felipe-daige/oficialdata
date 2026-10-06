@@ -377,6 +377,9 @@ class ResultadoDetalhePresenter
         'trt24_pje_consulta_api_segundo_grau',
         // TRF6 pelo eproc — acervo DIFERENTE do que a PJe do mesmo tribunal lê, não duplicata.
         'trf6_eproc_processos',
+        'trf6_eproc_segundo_grau',
+        'tjto_eproc_primeiro_grau',
+        'tjto_eproc_segundo_grau',
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
         'tjsp_eproc_distribuicao',
@@ -729,6 +732,9 @@ class ResultadoDetalhePresenter
         // O sufixo diz o SISTEMA de propósito: os dois são TRF6 e leem acervos distintos, e a
         // fita precisa mostrar por qual porta a resposta veio.
         'trf6_eproc_processos' => 'TRF6-EPR',
+        'trf6_eproc_segundo_grau' => 'TRF6-EPR-2G',
+        'tjto_eproc_primeiro_grau' => 'TJTO-EPR-1G',
+        'tjto_eproc_segundo_grau' => 'TJTO-EPR-2G',
         'trf4_processos_primeiro_grau' => 'TRF4-1',
         'trf4_processos_segundo_grau' => 'TRF4-2',
         'tjsp_eproc_distribuicao' => 'TJSP-EPR',

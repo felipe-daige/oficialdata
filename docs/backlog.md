@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-10-06
 owner: OficialData
 tags: [backlog]
 ---
@@ -687,3 +687,5 @@ tags: [backlog]
 - 2026-10-05 — `sigef_parcelas`: recon próprio sem gasto; consulta agora exige sessão gov.br e redireciona à home. Homologação bloqueada antes do hCaptcha; contrato e próximos passos em [SIGEF](plataforma/rpa/sigef-parcelas.md).
 
 - 2026-10-05 — SIGEF próprio: seleção/DTO/broker delta e testes preparados sem ativação; SSO existente e hCaptcha HTTP200 provados, GET F5 persiste; custo conhecido USD 0.084, relação/atendente/deploy pendentes ([doc](plataforma/rpa/sigef-parcelas.md)).
+
+- [x] 2026-10-05 — [Expansão eproc](produtos/monitoramento-processos/eproc-expansao-2026-10.md): TRF6 2º ligado com número/CNPJ, fixture real e Chrome honesto; TJTO medido e integrado nos dois graus com gov.br/reentrada; TJRS 403 também em Chrome honesto, prova registrada e tentativas encerradas.

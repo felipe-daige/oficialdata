@@ -1,0 +1,69 @@
+/** Ponte de navegação eproc. Só TRF6 2º: cookies não saem do Chrome descartável. */
+import {mkdir,readdir,readFile,writeFile,rename,rm,stat} from 'node:fs/promises';
+import {join} from 'node:path';
+import {abrirChromeHonesto} from '../src/navegador-honesto.js';
+export const validar = p => {
+ if(!/^[a-f0-9-]{36}$/.test(p?.id??'') || !/^[a-zA-Z0-9]{10}$/.test(p?.sessao??'')) throw Error('pedido inválido');
+ if(p.metodo==='FECHAR') return p;
+ const u=new URL(p.url);
+ const acao=u.searchParams.get('acao')||'';
+ if(u.protocol!=='https:' || u.hostname!=='eproc2g.trf6.jus.br' || u.port || u.username || u.password || u.pathname!=='/eproc/externo_controlador.php' || !['processo_consulta_publica','processo_seleciona_publica'].includes(acao) || !['GET','POST'].includes(p.metodo)) throw Error('destino recusado');
+ if(p.metodo==='POST' && acao!=='processo_consulta_publica') throw Error('ação recusada');
+ return p;
+};
+export const preencher = (form, campos) => {
+ // O onclick do rádio LIMPA o documento: escolher o tipo antes de preencher.
+ for (const [k,v] of Object.entries(campos)) {
+  const radio = [...form.elements].find(e => e.name === k && e.type === 'radio' && e.value === String(v));
+  if (radio) radio.click();
+ }
+ for (const [k,v] of Object.entries(campos)) {
+  const el = [...form.elements].find(e => e.name === k && !['radio','checkbox','submit'].includes(e.type));
+  if (el) el.value = String(v);
+ }
+ form.requestSubmit();
+};
+const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+const atomico=async(p,d)=>{await writeFile(p+'.tmp',JSON.stringify(d),{mode:0o600});await rename(p+'.tmp',p);};
+export async function executar(raiz='/dados/app/private/rpa/eproc-transporte') {
+ const sessoes=new Map();
+ for(const d of ['pedidos','respostas'])await mkdir(join(raiz,d),{recursive:true,mode:0o700});
+ const limpar=async id=>{const s=sessoes.get(id);if(s){s.navegador.disconnect();await s.fechar();sessoes.delete(id);}};
+ let batimento=0,encerrar=false;
+ const parar=()=>{encerrar=true;};
+ process.once('SIGTERM',parar);process.once('SIGINT',parar);
+ try {while(!encerrar){
+ if(Date.now()-batimento>10000){await atomico(join(raiz,'status.json'),{ts:new Date().toISOString(),sessoes:sessoes.size});batimento=Date.now();}
+ for(const [id,s]of sessoes)if(Date.now()-s.usada>300000)await limpar(id);
+ const nomes=(await readdir(join(raiz,'pedidos'))).filter(n=>n.endsWith('.json')).sort();
+ for(const nome of nomes){
+ let p;const arq=join(raiz,'pedidos',nome),em=arq+'.atendendo';
+ try{await rename(arq,em);}catch{continue;}
+ try{
+ p=validar(JSON.parse(await readFile(em,'utf8')));
+ if(p.id+'.json'!==nome || Math.abs(Date.now()/1000-p.criado_em)>90)throw Error('pedido vencido');
+ if(p.metodo==='FECHAR'){await limpar(p.sessao);await atomico(join(raiz,'respostas',nome),{fechado:true});continue;}
+ let s=sessoes.get(p.sessao);
+ if(!s){if(sessoes.size>=2)throw Error('capacidade esgotada');const chrome=await abrirChromeHonesto('eproc-trf6');s={...chrome,page:(await chrome.navegador.pages())[0],usada:Date.now()};sessoes.set(p.sessao,s);}
+ s.usada=Date.now();const page=s.page;let resposta;
+ if(p.metodo==='GET'){
+ resposta=await page.goto(p.url,{waitUntil:'domcontentloaded',timeout:45000});
+ if(new URL(p.url).searchParams.get('acao')==='processo_consulta_publica')await page.waitForSelector('#frmProcessoLista',{timeout:20000});
+ }else{
+ if(new URL(page.url()).hostname!=='eproc2g.trf6.jus.br')throw Error('sessão fora da origem');
+ resposta=await Promise.all([
+ page.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),
+ page.$eval('#frmProcessoLista',preencher,p.campos||{}),
+ ]).then(xs=>xs[0]);
+ }
+ if(new URL(page.url()).hostname!=='eproc2g.trf6.jus.br')throw Error('redirecionamento fora da origem');
+ await atomico(join(raiz,'respostas',nome),{http:resposta?.status()??200,html:await page.content()});s.usada=Date.now();
+ }catch{if(p?.sessao)await limpar(p.sessao);await atomico(join(raiz,'respostas',nome),{erro:'Navegador eproc indisponível ou origem não reconhecida.'});}
+ finally{await rm(em,{force:true});}
+ }
+ // Respostas de quem desistiu não guardam indefinidamente conteúdo processual.
+ for(const nome of await readdir(join(raiz,'respostas'))){const arq=join(raiz,'respostas',nome);if(Date.now()-(await stat(arq)).mtimeMs>120000)await rm(arq,{force:true});}
+ await dormir(200);
+ }}finally{process.removeListener('SIGTERM',parar);process.removeListener('SIGINT',parar);for(const id of sessoes.keys())await limpar(id);await rm(join(raiz,'status.json'),{force:true});}
+}
+if(process.argv.includes('--executar'))await executar();

@@ -99,3 +99,6 @@ export const comChromeHonesto = async (rotulo, tarefa, argsExtras = []) => {
     await fechar();
   }
 };
+
+/** Sessão descartável para o atendente eproc; ele é responsável pelo fechamento. */
+export const abrirChromeHonesto = abrir;

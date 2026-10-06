@@ -1,6 +1,6 @@
 ---
 status: congelado
-atualizado: 2026-09-21
+atualizado: 2026-10-05
 owner: OficialData
 tags: [provedor, tjrs, eproc, processos]
 ---
@@ -51,3 +51,10 @@ abrir uma consulta pública sem conta — o que não depende de nós.
 - 2026-09-20 — Integração construída e desligada: HTTP 403 na rede disponível, inclusive via saída residencial testada.
 - 2026-09-21 — Root cause corrigido: o 403 é regra de WAF na string `acao=processo_consulta_publica` (determinística; sem sessão o app dá 302, não 403), e a única ação de consulta pública é a bloqueada — caminho público lacrado por desenho. Ver [smokes](smokes.md).
 - 2026-09-21 — Cadeia de SSO medida (`eproc → PDPJ → broker tjrs → keycloak-eks.tjrs.jus.br realm eproc → base nativa`): **nenhum realm federa gov.br**. Porta é conta nativa do eproc TJRS (OAB), **vetada pela decisão de produto (nunca OAB)**. **Frente CONGELADA** — sem chave viável. Gates OFF.
+
+
+## Remedição de 2026-10-05
+
+- [x] Chrome honesto (spawn + connect, zero stealth) medido em ambos os graus.
+- [x] HTTP 403 `Forbidden` nos dois, provas privadas registradas no [ledger](smokes.md).
+- [x] Frente interrompida após a reprovação; ambos os gates permanecem false.

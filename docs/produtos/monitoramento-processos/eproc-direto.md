@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-01
+atualizado: 2026-10-06
 owner: OficialData
 tags: [produtos, monitoramento-processos, eproc, tjmg, tjrj, trf6, cobertura]
 ---
@@ -33,6 +33,7 @@ O contraste, no mesmo dia e no mesmo tribunal (TJMG):
 | fonte | tribunal | grau | host | proxy |
 |---|---|---|---|---|
 | `trf6_eproc_processos` | TRF6 (`4.06`) | 1º | `eproc1g.trf6.jus.br` | BR |
+| `trf6_eproc_segundo_grau` | TRF6 (`4.06`) | 2º | `eproc2g.trf6.jus.br` | Chrome honesto, sem conta; F5 medido em 2026-10-05 |
 | `tjmg_eproc_primeiro_grau` | TJMG (`8.13`) | 1º | `eproc-consulta-publica-1g.tjmg.jus.br` | **dispensado** |
 | `tjmg_eproc_segundo_grau` | TJMG (`8.13`) | 2º | `eproc-consulta-publica-2g.tjmg.jus.br` | **dispensado** |
 | `tjrj_eproc_primeiro_grau` | TJRJ (`8.19`) | 1º | `eproc1g.tjrj.jus.br` | **dispensado** · nó fixado · Turnstile |
@@ -346,3 +347,7 @@ processo. Ausência é recuperável; atribuição errada, não.
 **Medido** nos 2.000 registros do INSS no TJSC (2026-09-20): 1000/1000 no 1º grau (`Reu` 999,
 `Executado` 1) e 863/1000 no 2º (`Reu` 507, `Autor` 356). Os 137 vazios do 2º grau são exatamente
 as linhas em que o portal não nomeia o alvo. Testes: `tests/Unit/Advocacia/ParteConsultadaEprocTest.php`.
+
+- 2026-10-05 — TRF6 2º ligado com transporte de navegação honesta; teto 1.000 medido, número com 16 eventos. [Contrato](../../provedores/trf6-eproc/README.md).
+
+- 2026-10-06 — TJTO não usa o formulário padrão: EprocProvider delega ao contrato próprio gov.br, duas fontes com heartbeat por grau; [contrato](../../provedores/tjto-eproc/README.md). TJRS permanece desligado após 403 honesto.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-10-06
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -203,3 +203,5 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 - 2026-09-10 — Piso público e exceções de acordo integrados à cobrança final e ao retry do catálogo.
 
 - 2026-09-10 — Corrigida distinção: assinatura Corporativo vigente cobra custo do provedor atual, sem piso, inclusive API; trial mantém cobrança das fontes de investigação. `corporativoAssinado` não confunde benefício de trial com assinatura.
+
+- 2026-10-05 — Eproc TRF6 2º grau usa transporte por Chrome honesto via ponte privada; parser/solver e classificação continuam no Laravel, ausência de batimento bloqueia venda; [contrato](../../provedores/trf6-eproc/README.md).

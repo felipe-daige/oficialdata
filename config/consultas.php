@@ -1108,19 +1108,35 @@ return [
                  * `nao_encontrado` para processo nativo do TRF6 (0 de 3 no censo, contra 2 de 2
                  * nos herdados do TRF1), e o DJEN mostra 232 de 250 publicações saindo pelo eproc.
                  */
+                'tjto' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJTO_1G_HABILITADO', false),
+                        'url' => 'https://eproc1.tjto.jus.br',
+                        'app' => 'eprocV2_prod_1grau',
+                        'completar_fichas' => false,
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJTO_2G_HABILITADO', false),
+                        'url' => 'https://eproc2.tjto.jus.br',
+                        'app' => 'eprocV2_prod_2grau',
+                        'completar_fichas' => false,
+                    ],
+                ],
                 'trf6' => [
                     'primeiro-grau' => [
                         'url' => env('EPROC_TRF6_1G_URL', 'https://eproc1g.trf6.jus.br'),
                         'app' => 'eproc',
                         'via_proxy' => true,
                     ],
-                    // Formulário idêntico ao do 1º grau (`txtCpfCnpj`, `txtStrOAB`,
-                    // `txtInfraCaptcha`), mas SEM smoke de resultado. Fica declarado e a fonte de
-                    // 2º grau não nasce: portal que responde não é acervo medido.
+                    // Medido 2026-10-05: F5 exige Chrome honesto também no POST por número.
                     'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TRF6_2G_HABILITADO', false),
                         'url' => env('EPROC_TRF6_2G_URL', 'https://eproc2g.trf6.jus.br'),
                         'app' => 'eproc',
-                        'via_proxy' => true,
+                        'navegador_honesto' => true,
+                        'teto_relacao' => 1000,
+                        // Sem completar mil fichas pelo navegador; número é lido na varredura.
+                        'completar_fichas' => false,
                     ],
                 ],
                 /*
@@ -2163,6 +2179,7 @@ return [
         'tjse_eproc_primeiro_grau' => 'a consulta do TJSE abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_primeiro_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjrj_eproc_segundo_grau' => 'a consulta do TJRJ abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'trf6_eproc_segundo_grau' => 'a consulta do TRF6 2º grau abre fichas no navegador e pode levar alguns minutos',
         'trf6_eproc_processos' => 'a consulta do TRF6 abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'trf4_processos_primeiro_grau' => 'a consulta do TRF4 percorre as três seções (PR, RS e SC) e pode levar alguns minutos',
         'trf4_processos_segundo_grau' => 'a consulta do TRF4 abre a ficha de cada processo e pode levar cerca de 1 minuto',
@@ -2732,6 +2749,9 @@ return [
         'trf6_pje_processos' => 'TRF6/PJe — Processos na Justiça Federal (Minas Gerais)',
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
+        'trf6_eproc_segundo_grau' => 'TRF6 / eproc — Processos do 2º grau (Minas Gerais)',
+        'tjto_eproc_primeiro_grau' => 'TJTO / eproc — Processos do 1º grau',
+        'tjto_eproc_segundo_grau' => 'TJTO / eproc — Processos do 2º grau',
         'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',
         'trf4_processos_primeiro_grau' => 'TRF4 — Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4 — Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',

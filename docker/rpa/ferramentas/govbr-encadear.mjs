@@ -135,7 +135,15 @@ const SIGFACIL_MEUS_DADOS = /Meus Dados[\s\S]*(Logradouro|SALVAR)/i;
 // Tela da aplicação com saída de sessão. Sem isso, "chegou ao host" pode ser página de erro.
 const SINAL_SESSAO = /\bsair\b|logout/i;
 
+const tjto = (grau) => {
+  const entrada = `https://eproc${grau}.tjto.jus.br/eprocV2_prod_${grau}grau/externo_controlador.php?acao=tjto@md_tjto_consulta_publica/listar`;
+  return { familia: 'tjto', rotulo: `TJTO ${grau}º`, host: `eproc${grau}.tjto.jus.br`, entrada, manter: [entrada], importar: null,
+    autenticado: (_c, html) => /id=["']cpf["']/.test(html) && /Respons.vel Pela Consulta/.test(html) };
+};
+
 export const ALVOS = Object.freeze({
+  tjto1: tjto(1),
+  tjto2: tjto(2),
   tjsp: eproc('tjsp'),
   tjsc: eproc('tjsc'),
   // Mapeados em 2026-09-23 (docs/plataforma/rpa/junta-comercial-ro.md).
@@ -193,6 +201,8 @@ const decodificar = (s) => s.replace(/&amp;/g, '&');
 
 /** Link do botão gov.br num Keycloak (IdP `brasilcidadao`/`gov.br`), absoluto. Outro IdP: null. */
 export const linkBroker = (html, base) => {
+  const tjto = /href\s*=\s*["'](https:\/\/idp\.tjto\.jus\.br\/connect\/authorize[^"']*)["']/i.exec(String(html));
+  if (tjto && new URL(base).hostname.endsWith('.tjto.jus.br')) return new URL(decodificar(tjto[1]), base).toString();
   for (const [, href] of String(html).matchAll(/href\s*=\s*["']([^"']*\/broker\/([^/"']+)\/login[^"']*)["']/gi)) {
     const idp = /\/broker\/([^/"']+)\/login/i.exec(href)[1].toLowerCase();
     if (!/brasilcidadao|gov\.?br|govbr/.test(idp)) continue;
@@ -230,6 +240,7 @@ export const classificar = (alvo, { url, html = '' }) => {
   if (keycloak) return linkBroker(html, url) ? 'BROKER' : 'LOGIN';
   if (u.hostname !== alvo.host) return 'OUTRO';
   if (alvo.autenticado(u.pathname, String(html))) return 'AUTENTICADO';
+  if (alvo.familia === 'tjto' && linkBroker(html, url)) return 'BROKER';
   if (/\/(pre-)?login\/?$|identificarSolicitante/i.test(u.pathname) || /identificarSolicitante/.test(html)) return 'LOGIN';
   return 'OUTRO';
 };

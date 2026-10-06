@@ -352,6 +352,9 @@ $fontesPublicasValidadas = [
      * ⚠️ ÚNICA fonte processual com custo por chamada: ~R$ 0,015 de 2Captcha.
      */
     'trf6_eproc_processos',
+    'trf6_eproc_segundo_grau',
+    'tjto_eproc_primeiro_grau',
+    'tjto_eproc_segundo_grau',
     /*
      * TJMG pelo EPROC, os dois graus — 2026-09-14. Provado do IP de produção, sem proxy: 1.000
      * processos por CNPJ em cada grau (teto declarado pelo portal), fichas com a trilha inteira
@@ -839,6 +842,9 @@ $fontesPesquisaProcessual = [
      * responde pela Justiça Federal de Minas é o eproc, que busca por PARTE — a chave da vitrine.
      */
     'trf6_eproc_processos',
+    'trf6_eproc_segundo_grau',
+    'tjto_eproc_primeiro_grau',
+    'tjto_eproc_segundo_grau',
     // ✅ TJMG pelo eproc, 1º e 2º grau (2026-09-14) — a porta que devolveu o card a Minas no mesmo
     // dia em que o PJe saiu. Ver `TjmgEprocPrimeiroGrauFonte`.
     'tjmg_eproc_primeiro_grau',
@@ -1797,6 +1803,9 @@ return [
         'tjdft_pje_segundo_grau' => 'estadual',
         // Federal, não estadual: é TRF, e o grupo alimenta o rótulo da vitrine e do detalhe.
         'trf6_eproc_processos' => 'federal',
+        'trf6_eproc_segundo_grau' => 'federal',
+        'tjto_eproc_primeiro_grau' => 'estadual',
+        'tjto_eproc_segundo_grau' => 'estadual',
         'trf4_processos_primeiro_grau' => 'federal',
         'tjsp_eproc_distribuicao' => 'estadual',
         'trf4_processos_segundo_grau' => 'federal',
@@ -6369,6 +6378,17 @@ return [
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
             'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+
+        'tjto_eproc_primeiro_grau' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
+        'tjto_eproc_segundo_grau' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
+        'trf6_eproc_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TRF4 (2026-10-01) — mesma escada da família de captcha por consulta.

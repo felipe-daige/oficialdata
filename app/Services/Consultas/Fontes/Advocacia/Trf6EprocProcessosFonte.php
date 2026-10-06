@@ -43,12 +43,11 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  * nesta família: medido no mesmo insumo, devolveu `naa` para `Tnaa` e `4akj` para `4aKJ`.
  * Detalhe do fluxo e das armadilhas em {@see \App\Services\Consultas\Providers\EprocProvider}.
  *
- * ## ⚠️ Só 1º grau, e é medição
+ * ## Só 1º grau nesta fonte
  *
- * O `eproc2g.trf6.jus.br` responde com o formulário completo e está declarado na config, mas
- * **nenhum processo foi consultado nele**. Portal que responde não é acervo medido — foi
- * exatamente essa confusão que manteve cinco acervos de 2º grau do e-SAJ fora por meses, e
- * declarar `grausAtendidos() === [1, 2]` aqui faria o `TribunalRouter` prometer o que ninguém viu.
+ * Desde 2026-10-05 o 2º tem fonte própria ({@see Trf6EprocSegundoGrauFonte}), após smoke real
+ * por número/CNPJ. Ela usa Chrome honesto por causa do F5 e declara teto 1.000 medido;
+ * esta fonte mantém grau, transporte e teto anteriores. Contrato: docs/provedores/trf6-eproc/README.md.
  */
 class Trf6EprocProcessosFonte extends EprocProcessosFonteBase
 {

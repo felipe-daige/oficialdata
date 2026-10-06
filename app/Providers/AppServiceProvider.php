@@ -552,6 +552,9 @@ class AppServiceProvider extends ServiceProvider
              * As e-SAJ custam R$ 0,00.
              */
             new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocSegundoGrauFonte,
 
             /*
              * TJMG pelo eproc, 1º e 2º grau — 2026-09-14. Provado do IP de produção, sem proxy:

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-01
+atualizado: 2026-10-06
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjac, tjms, tjse, tjto, expansao, spec]
 ---
@@ -293,3 +293,14 @@ Próximos tribunais eproc: [mapa de sistemas](mapa-sistemas-tribunais.md#próxim
 
 TJRS (bloqueado), TRF2/TRF4 (eproc federal — spec própria), e-SAJ do TJRN (Akamai, só legado),
 PJe e Projudi.
+
+## Ampliação ordenada de 2026-10-05 — TRF6 2º, TJTO, TJRS
+
+- [x] TRF6 2º: Fase 1 por número/CNPJ; F5 exige Chrome honesto também no POST.
+- [x] TRF6 2º: fonte `trf6_eproc_segundo_grau`, fixture real, gate default false, catálogo e preço do 1º; ligada após testes e workers renovados. [Contrato](../../provedores/trf6-eproc/README.md).
+- [x] TJTO: sessão gov.br encadeada, número/CNPJ medidos nos dois graus, fixtures reais e integração própria. Sessão expira apesar do keep-alive, reentrada via broker medida; [contrato e smokes](../../provedores/tjto-eproc/README.md).
+- [x] TJRS: Chrome honesto medido nos dois graus → HTTP 403 `Forbidden`. [Prova](../../provedores/tjrs-eproc/smokes.md); tentativas encerradas, gates false.
+
+O transporte do TRF6 2º usa atendente em arquivos privados, como o CCC; parser/solver seguem
+no `EprocProvider`. Não há rota HTTP nova nem alteração de schema. Cookies ficam no Chrome;
+ponte sem batimento retira a fonte da cobertura. Não se herda teto do 2º no 1º.

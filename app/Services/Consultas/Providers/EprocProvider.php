@@ -95,6 +95,9 @@ class EprocProvider implements ConsultaProvider
      */
     private array $sessoes = [];
 
+    /** Sessões descartáveis do transporte honesto, encerradas ao terminar a consulta. */
+    private array $sessoesNavegador = [];
+
     /** Só a RELAÇÃO, sem abrir ficha — ver `EsajProvider::$somenteRelacao`. */
     private bool $somenteRelacao = false;
 
@@ -146,7 +149,16 @@ class EprocProvider implements ConsultaProvider
      */
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        $resposta = $this->executar($slug, $params);
+        try {
+            $resposta = str_starts_with($slug, 'eproc/tjto/')
+                ? app(TjtoEprocProvider::class)->consultar($slug, $params)
+                : $this->executar($slug, $params);
+        } finally {
+            foreach (array_keys($this->sessoesNavegador) as $sessao) {
+                app(\App\Services\Consultas\Eproc\NavegadorTransporte::class)->fechar($sessao);
+            }
+            $this->sessoesNavegador = [];
+        }
         $alvoNome = trim((string) ($params['alvo_nome'] ?? ''));
 
         if ($alvoNome === '' || ! isset($resposta->raw['data'][0]['processos'])) {
@@ -787,6 +799,10 @@ class EprocProvider implements ConsultaProvider
         $url = $this->url($portal, 'externo_controlador.php?acao=processo_consulta_publica'
             .'&acao_origem=principal&acao_retorno=processo_consulta_publica');
 
+        if ($portal['navegador_honesto']) {
+            return $this->peloNavegador($portal, $url, 'POST', $campos);
+        }
+
         try {
             return $this->cliente($portal, $jar)
                 ->asForm()
@@ -799,6 +815,10 @@ class EprocProvider implements ConsultaProvider
 
     private function pegar(array $portal, string $caminho, CookieJar $jar): ?Response
     {
+        if ($portal['navegador_honesto']) {
+            return $this->peloNavegador($portal, $this->url($portal, $caminho));
+        }
+
         try {
             $resposta = $this->cliente($portal, $jar)->get($this->url($portal, $caminho));
         } catch (\Throwable) {
@@ -850,6 +870,15 @@ class EprocProvider implements ConsultaProvider
         $resolver = $this->dns ?? fn (string $h): array => gethostbynamel($h) ?: [];
 
         return $host === '' ? [] : array_values(array_unique($resolver($host)));
+    }
+
+    private function peloNavegador(array $portal, string $url, string $metodo = 'GET', array $campos = []): ?Response
+    {
+        $sessao = $portal['proxy_sessao'];
+        $this->sessoesNavegador[$sessao] = true;
+
+        return app(\App\Services\Consultas\Eproc\NavegadorTransporte::class)
+            ->requisitar($sessao, $url, $metodo, $campos);
     }
 
     private function cliente(array $portal, CookieJar $jar)
@@ -1066,6 +1095,7 @@ class EprocProvider implements ConsultaProvider
             'fallback_publico' => $alternativa,
             'app' => preg_match('/^[a-z0-9_]+$/i', $app) === 1 ? $app : 'eproc',
             'via_proxy' => (bool) ($portal['via_proxy'] ?? false),
+            'navegador_honesto' => (bool) ($portal['navegador_honesto'] ?? false),
             // Saída RESIDENCIAL, que não é o proxy BR acima: o `-cp` do TJRJ recusa o datacenter no
             // balanceador da AWS (`403` de 520 b) e responde `200` pelo IPRoyal. Sessão pegajosa,
             // porque a sessão do captcha e as fichas que vêm depois têm de sair do mesmo endereço.

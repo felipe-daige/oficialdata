@@ -1,6 +1,6 @@
 ---
-status: levantamento
-atualizado: 2026-10-01
+status: em-andamento
+atualizado: 2026-10-06
 owner: OficialData
 tags: [monitoramento-processos, cobertura, eproc, pje, projudi, esaj, expansao]
 ---
@@ -122,9 +122,9 @@ ESCAPA da busca por CPF/CNPJ, não por facilidade:
 |---|---|---|---|
 | 1 | **TRF4** (PR/RS/SC + TRF) | Justiça Federal de 3 estados. ✅ **Medido 2026-10-01:** o eproc não busca por parte, mas o portal `consulta.trf4.jus.br` busca por CPF/CNPJ, OAB e número, Turnstile aceito do nosso IP, ficha com prazo ([trf4-consulta](../../provedores/trf4-consulta/README.md)) | ✅ **NO AR 2026-10-01** (`trf4_processos_{primeiro,segundo}_grau`); PR/SC por documento só alcançam o legado |
 | 2 | **TJSP eproc por parte** | 🔴 Não há busca pública por parte (a consulta pública vira `consulta_unificada`, só número) e o login é conta do eproc, sem gov.br. ✅ **2026-10-02: índice da Lista de Distribuição pública, por NOME** ([eproc-distribuicao-tjsp](eproc-distribuicao-tjsp.md)) | processo novo coberto desde o início da coleta; acervo antigo por documento segue sem caminho |
-| 3 | **TRF6 2º grau** | barato: mesmo software do 1º, já no ar | um smoke por número e um por CNPJ |
-| 4 | **TJTO** | ~270 publicações/3 dias no eproc | busca pública atrás de gov.br — só com a sessão gov.br que já mantemos para TJSP/TJSC |
-| 5 | **TJRS** | ~155 publicações/3 dias | `403` do Cloudflare em datacenter e residencial; tentar navegador honesto (receita do `rpa`) |
+| 3 | **TRF6 2º grau** | ✅ medido e ligado em 2026-10-05; F5 exige Chrome honesto, HTTP com cookie não basta | INSS 1.000 (teto), número com 16 eventos; [contrato e smokes](../../provedores/trf6-eproc/README.md) |
+| 4 | **TJTO** | ~270 publicações/3 dias no eproc | gov.br encadeado; número/CNPJ positivos nos dois graus, contrato próprio e sessão com reentrada — [provedor](../../provedores/tjto-eproc/README.md) |
+| 5 | **TJRS** | ~155 publicações/3 dias | `403` também em Chrome honesto, spawn + connect sem stealth, nos dois graus (05/10); [prova](../../provedores/tjrs-eproc/smokes.md). Tentativas encerradas, gates false |
 | 6 | STM, TJMMG, TJMRS | justiça militar, volume pequeno | formulário padrão `/eproc*`; baratos, baixo retorno |
 
 Fora: **TJAL** (consulta pública fechada por login), **TRF2** (sem busca por documento, nomes de campo

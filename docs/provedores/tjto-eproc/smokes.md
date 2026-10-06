@@ -1,0 +1,50 @@
+---
+status: concluido
+atualizado: 2026-10-06
+owner: OficialData
+tags: [provedor, tjto, eproc, processos, govbr]
+---
+
+# Smokes — TJTO eproc
+
+Ledger append-only. Sem consulta à OAB do Felipe, sem InfoSimples, sem débito de cliente.
+
+## 2026-10-05/06 — Fase 1
+
+- Gov.br encadeado no Chrome existente `tjsp-eproc-processos`, consentimento autorizado pelo usuário; 2º reutilizou o SSO sem novo consentimento.
+- CNPJ INSS `29.979.036/0001-40`: 1º **24.636** registros, 25 na página; 2º **142**, 25 na página; HTTP 200 JSON.
+- Número 1º `0000001-02.2008.8.27.2742`: capa, partes e **94 eventos**, sequência 1–94.
+- Número 2º `0000059-23.2025.8.27.2705`: Apelação Cível, relator MARCO ANTHONY STEVESON VILLAS BOAS, **1 evento**.
+- Número do 1º no 2º: mensagem ambígua “não existe ou exige chave”; não é prova negativa.
+- Solver na medição: reCAPTCHA v2 2Captcha; tentativas/valor ainda dependem de reconciliação, não declarar fatura fechada.
+- Fixtures em `tests/Fixtures/Eproc/tjto_*`; originais e sonda v2 em `assets-privados/smokes/eproc-expansao-20261005/`.
+
+## 2026-10-06 — ativação e workers
+
+Gates TJTO ligados após regressão (64 testes/289 asserções). `config:cache` app + três workers + scheduler; `queue:restart`. PIDs anteriores `882389/882342/882517`, depois `928313/928288/928579`. Parser/normalização corrigidos depois com teste adicional (9 testes TJTO/26 asserções) e novo restart; conferir PIDs finais abaixo. Sem rota nova nem migration.
+
+## 2026-10-06 — duração da sessão
+
+Sonda inicial inválida: marcador lido antes da renderização. Sonda v2: 1º vivo às 03:47:11–04:01:32 UTC, caído às 04:03:34. Janela 14–16 min desde a reentrada observada, apesar de keep-alive 2min. Reentrada pelo broker recuperou 1º às 04:41 UTC sem login humano. 2º permaneceu vivo por cerca de duas horas após encadeamento; não medida a expiração final. Atendente tenta broker uma vez e retira grau da venda quando não autenticado.
+
+## 2026-10-06 — primeiro smoke de produção
+
+Via FonteRegistry + ProviderResolver, sem override de gate, portal ou sessão: número 2º sucesso, 1 processo, 1 evento, custo R$0 (`tjto-prod-segundo-processo-044010`). Smokes finais abaixo.
+
+
+## 2026-10-06 — smokes finais pelo motor de produção
+
+Sem override de gate, portal ou sessão, via FonteRegistry + ProviderResolver; sem débito de cliente.
+
+| Entrada | Resposta | Prova privada |
+|---|---|---|
+| Número 1º `0000001-02.2008.8.27.2742` | sucesso, 1 ficha, 94 eventos, custo R$0 | `tjto-prod-primeiro-processo-044125` |
+| CNPJ INSS 1º, página 1 | sucesso, **24.636 total**, 100 na página, primeira ficha 94 eventos; estimativa solver R$0,015 | `tjto-prod-primeiro-documento-044723` |
+| Número 2º `0000059-23.2025.8.27.2705` | sucesso, 1 ficha, 1 evento, custo R$0 | `tjto-prod-segundo-processo-044736` |
+| CNPJ INSS 2º, **página 2** | sucesso, **142 total**, 42 na página, primeiro `0016790-75.2026.8.27.2700`, 23 eventos; estimativa solver R$0,015 | `tjto-prod-segundo-documento-044956` |
+
+Arquivados sob `assets-privados/smokes/eproc-expansao-20261005/`. A página 2 prova continuação com deslocamento 100, sem duplicar a primeira página. Truncamento da captura declarado separadamente do total; não há teto presumido de 100.
+
+Durante homologação houve retries antes do solver por formulário ainda não inicializado e por heartbeat ainda ausente no início do atendente. Corrigida carga via `eproc.ajax.load` oficial, espera do iframe e reserva durante solver. Não converteram em negativa nem debitaram cliente. Valor R$0,015 é referência operacional do provider, não fatura reconciliada.
+
+Regressão final: **65 testes / 291 asserções; reforço do normalizer TJTO: 9 testes / 30 asserções** em `tests/phpunit-eproc.xml`; Node **16 testes** da ponte/catálogo gov.br. Pint passou. Workers finais: `1023185/1023141/1023048`, diferentes dos PIDs anteriores. Sem rota nova, portanto sem route:cache necessário; sem migration. Chrome compartilhado e rpa-1 preservados.
