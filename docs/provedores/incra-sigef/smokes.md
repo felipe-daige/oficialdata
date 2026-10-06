@@ -164,3 +164,13 @@ CPF já conferido. A hipótese do GET permanece em teste apenas se nascer token.
   não assumir custo nem reembolso. Origem gratuita; zero chamadas InfoSimples nesta sessão.
 - Hipóteses “só tamanho do GET” e “só barra final” não resolvem o bloqueio medido.
   Relação própria, positiva e negativa, ainda não homologadas. Não ativar fonte própria.
+
+## 2026-10-06 — implantação e smoke gratuito do encaminhamento
+
+Autorização explícita do usuário para trocar parcelas ao nosso provider. Delta
+CJF-j construído como `rpa-sigef-20261006-a`; `compose up --no-deps rpa-sigef`,
+nenhum recreate de rpa-1. Provider efetivo rpa_sigef_parcelas, gate true; detalhes
+segue infosimples. Chamada própria com CPF sintético 52998224725/página1 retornou
+ATENDENTE_INDISPONIVEL, retry, billable false, price0, origemRespondeu false.
+Sem consulta à origem, sem tarefa captcha, sem InfoSimples; gasto desta etapa zero.
+Este smoke valida encaminhamento e falha honesta, não a entrega de parcelas.

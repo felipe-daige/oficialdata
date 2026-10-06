@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-06
 owner: OficialData
 tags: [incra, sigef, rpa, parcelas]
 ---
@@ -53,3 +53,10 @@ Nó/atendente ainda não implantados: **GET F5 bloqueado mesmo após hCaptcha HT
 
 - 2026-10-05 — Seleção/gate, DTO e broker testados, sem ativação; custo conhecido
   USD 0.084 no ledger, uma tarefa recusada sem custo informado; relação própria pendente.
+
+## Seleção para teste — 2026-10-06
+
+Usuário pediu troca: parcelas seleciona `rpa_sigef_parcelas`, habilitado, nó delta
+`rpa-sigef-20261006-a` implantado. Ainda **sem atendente/entrega homologada**.
+Smoke gratuito retornou ATENDENTE_INDISPONIVEL sem cobrança ou fallback.
+Detalhes da parcela continua InfoSimples. A implantação não comprova a relação.

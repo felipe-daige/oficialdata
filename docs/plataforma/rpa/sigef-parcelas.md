@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-06
 owner: OficialData
 tags: [sigef, incra, imovel-rural, recon, govbr, f5-tspd, caminho-proprio]
 ---
@@ -10,6 +10,27 @@ tags: [sigef, incra, imovel-rural, recon, govbr, f5-tspd, caminho-proprio]
 > **É RPA, e o mais caro dos quatro.** Hoje a fonte sai 100% pela revenda
 > (`incra/sigef/parcelas`, R$ 0,25 medido, ~60–96 s). Motivo do pedido: lote #807, em que o recibo
 > do `612` derrubou o worker 3× e a fonte foi paga 3×. Fase 0 feita em 2026-09-30, **R$ 0,00**.
+
+## Estado operacional em 2026-10-06
+
+Troca **solicitada pelo usuário para teste**, sem homologação de entrega:
+`sigef_parcelas` usa `rpa_sigef_parcelas`, gate habilitado e URL
+`http://rpa-sigef:3000`. Nó dedicado `oficialdata-rpa-sigef-1`, imagem delta
+`felipedaige/oficialdata:rpa-sigef-20261006-a` sobre CJF-j. Somente esse nó foi
+criado; `rpa-1` e Chrome preservados. Configuração recarregada e workers receberam
+`queue:restart` (reinício dos processos após jobs, sem recreate de containers).
+
+**Ainda não entrega parcelas:** falta atendente; smoke gratuito do provider
+retornou `ATENDENTE_INDISPONIVEL`, status retry, billable false, price 0,
+origemRespondeu false. Sem chamada InfoSimples ou captcha pago nessa ativação.
+O bloqueio F5 da consulta real continua pendente. Não anunciar produção homologada.
+`sigef_detalhes_parcela` continua InfoSimples e pode cobrar.
+
+Teste no catálogo: escolher **Parcelas por titular**, informar CPF/CNPJ.
+Hoje a expectativa é falha operacional sem cobrança, não uma relação positiva
+ou negativa. **Detalhes da parcela** exige `parcela_codigo` e não testa este robô.
+O custo próprio completo em reais ainda não foi homologado; não confundir custo
+zero desta tentativa falha com custo zero de execução bem-sucedida com captcha.
 
 ## O que se mediu
 
@@ -154,3 +175,5 @@ A sonda de GET curto é experimento, não entrega da relação.
 - 2026-10-05 — SSO existente recuperou formulário sem humano; hCaptcha resolvido duas vezes (USD 0.042), validação HTTP200 medida, GET ainda rejeitado; provider/DTO e classificador em homologação, sem ativação.
 
 - 2026-10-05 — Seleção própria, DTO, cliente por rota, servidor/delta e sonda implementados sem ativação. 6 testes PHP/10 Node22; hCaptcha validado HTTP200, GET F5 persiste mesmo sem captcha no GET e sem barra. Custo conhecido USD 0.084; relação/atendente/deploy pendentes.
+
+- 2026-10-06 — Por pedido explícito, parcelas selecionada para teste no provider próprio; nó delta implantado isoladamente. Smoke gratuito retornou ATENDENTE_INDISPONIVEL sem cobrança; detalhes segue InfoSimples. Entrega/atendente/F5 continuam pendentes.
