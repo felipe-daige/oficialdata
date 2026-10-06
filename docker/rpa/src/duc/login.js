@@ -214,6 +214,15 @@ export const garantirSessao = async (page, { forcar = false } = {}) => {
     if (estado.viva && (await restaurar(page, jar))) {
       const check = await conferirSessao(page);
       if (check.logado) return { ...check, reaproveitada: true, jar: estado };
+      // 🔴 Desafio do WAF já na Home: logar agora é mais uma ida ao portal que só agrava o bloqueio
+      // (medido em 2026-10-06 — o relogin caía no mesmo desafio). Para aqui.
+      if (check.tela === 'antibot') {
+        throw new FalhaRpa(
+          CODIGO.DESAFIO_ANTIBOT,
+          'o WAF da Prefeitura/Prodam-SP interpôs desafio de imagem na Home. Parar e esperar, não relogar.',
+          { contexto: { url: check.url } },
+        );
+      }
       // Jar dentro da validade mas o portal não reconhece: ele mente ou foi derrubado do outro lado.
       log.aviso('jar do DUC dentro da validade mas sessão recusada pelo portal', { conta, tela: check.tela });
       await descartarSessao(conta, FAMILIA);

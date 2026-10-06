@@ -49,6 +49,9 @@ passaram limpas — **o IP não é banido de nascença, nós merecemos o bloquei
 | 2026-10-05 21:22 · **proxy ISP IPRoyal** (`85.120.13.46`, UK) | túnel passa; DUC entrega cadeia TLS INCOMPLETA (falta intermediário `Sectigo Public Server Authentication CA OV R36`, sha256 `65:42:D1:76…85:30`) → chromium `ERR_CERT_AUTHORITY_INVALID`. Contorno: `certutil -A -t ",,"` do intermediário no nssdb da sonda (FS do container — some no recreate; falta levar ao Dockerfile) |
 | 2026-10-05 21:24 · ISP | 🟢 **e-CNPJ LOGOU** (29 s, `logado:true`, tela home) |
 | 2026-10-05 21:24–21:25 · ISP | 🔴 `frm014` SQL `00904701662` → `ERR_EMPTY_RESPONSE`; SQL `00904606074` → sessão caída, relogin → **desafio de imagem F5** (Suporte ID 18005424313994346994). Parado (Ruling M). §6 segue SEM resposta. Hipótese: deep-link direto no `frm014` sem navegar pela Home é o gatilho |
+| 2026-10-06 00:46 · ISP, caminho humano (`txtSQL`+`btnOKIPTU` da Home) | login ok; `frm014` de novo `ERR_EMPTY_RESPONSE` → **hipótese do deep-link DESCARTADA**. 00:53 relogin → desafio |
+| 2026-10-06 13:26 · ISP, **Chrome honesto**, Central (`btnCentralCertidoes`→`txtSQL`→`btnOkSQL`) | login ok, Central abriu, sessão viva; `btnOkSQL` → timeout 45 s de navegação (é postback parcial). 13:29 → **desafio já na Home** com o jar |
+| **Conclusão 2026-10-06** | O F5 pune o ATO de consultar SQL (`frm014` e `btnOkSQL`), não cadência nem deep-link nem navegador automatizado. Login e navegação passam. Abertas: (a) IP estrangeiro (ISP sai em Londres) em página de dado; (b) SQL de terceiro numa sessão PJ dar erro que o F5 mascara. **Experimento decisivo: o Felipe consultar o mesmo SQL no navegador dele, da conexão residencial (§7.1).** |
 
 ⚠️ `ERR_CONNECTION_RESET` é bloqueio mais duro que a tela de captcha: reset de TCP, sem página.
 **Não foi testado de novo desde 14/09.** Nove dias depois, é plausível que tenha soltado —

@@ -15,6 +15,19 @@ const submeter = (page, css) =>
     page.evaluate(`document.querySelector(${JSON.stringify(css)}).click()`),
   ]);
 
+/**
+ * Postback PARCIAL (UpdatePanel): o `btnOkSQL` da Central re-renderiza o bloco sem navegar.
+ * Medido em 2026-10-06: esperar `waitForNavigation` ali estoura 45 s com a sessão viva. Espera a
+ * rede assentar — e, se o portal decidir navegar mesmo assim, a navegação também assenta a rede.
+ */
+const submeterParcial = async (page, css) => {
+  await Promise.all([
+    page.waitForNetworkIdle({ idleTime: 1500, timeout: 45000 }),
+    page.evaluate(`document.querySelector(${JSON.stringify(css)}).click()`),
+  ]);
+  await page.waitForNetworkIdle({ idleTime: 1500, timeout: 15000 }).catch(() => undefined);
+};
+
 const exigir = async (page, seletores, rotulo) => {
   for (const css of seletores) {
     if (await existe(page, css)) continue;
@@ -90,7 +103,7 @@ export const imovelNaCentral = async (page, { sql }) => {
   await espacar('central-sql');
   await page.$eval(campo, (el) => { el.value = ''; });
   await page.type(campo, sql, { delay: 60 });
-  await submeter(page, ok);
+  await submeterParcial(page, ok);
   await pararSeAntibot(page, 'duc-central-sql-antibot');
 
   return { sql, url: page.url(), html: await page.content() };
