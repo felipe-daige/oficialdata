@@ -691,3 +691,5 @@ tags: [backlog]
 - [x] 2026-10-05 — [Expansão eproc](produtos/monitoramento-processos/eproc-expansao-2026-10.md): TRF6 2º ligado com número/CNPJ, fixture real e Chrome honesto; TJTO medido e integrado nos dois graus com gov.br/reentrada; TJRS 403 também em Chrome honesto, prova registrada e tentativas encerradas.
 
 - [ ] 2026-10-06 — TJTO integral: homologar SEEU (AWS WAF), vínculo SPROC/CNJ e paginação, localizar SICAP judicial; [provas e limites](provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
+
+- [x] 2026-10-06 — [SIGEF parcelas](plataforma/rpa/sigef-parcelas.md): atendente próprio, relação/PDF e fixtures reais; lote834 reparado com evidência própria, sem cobrança; captcha intermitente documentado.

@@ -7,30 +7,55 @@ tags: [sigef, incra, imovel-rural, recon, govbr, f5-tspd, caminho-proprio]
 
 # INCRA/SIGEF — Parcelas por detentor (caminho próprio de `sigef_parcelas`)
 
-> **É RPA, e o mais caro dos quatro.** Hoje a fonte sai 100% pela revenda
-> (`incra/sigef/parcelas`, R$ 0,25 medido, ~60–96 s). Motivo do pedido: lote #807, em que o recibo
-> do `612` derrubou o worker 3× e a fonte foi paga 3×. Fase 0 feita em 2026-09-30, **R$ 0,00**.
-
 ## Estado operacional em 2026-10-06
 
-Troca **solicitada pelo usuário para teste**, sem homologação de entrega:
-`sigef_parcelas` usa `rpa_sigef_parcelas`, gate habilitado e URL
-`http://rpa-sigef:3000`. Nó dedicado `oficialdata-rpa-sigef-1`, imagem delta
-`felipedaige/oficialdata:rpa-sigef-20261006-a` sobre CJF-j. Somente esse nó foi
-criado; `rpa-1` e Chrome preservados. Configuração recarregada e workers receberam
-`queue:restart` (reinício dos processos após jobs, sem recreate de containers).
+`sigef_parcelas` está selecionada para o provider próprio `rpa_sigef_parcelas`,
+com gate habilitado em app e workers. Não há fallback InfoSimples.
+`sigef_detalhes_parcela` continua na revenda e exige `parcela_codigo`.
 
-**Ainda não entrega parcelas:** falta atendente; smoke gratuito do provider
-retornou `ATENDENTE_INDISPONIVEL`, status retry, billable false, price 0,
-origemRespondeu false. Sem chamada InfoSimples ou captcha pago nessa ativação.
-O bloqueio F5 da consulta real continua pendente. Não anunciar produção homologada.
-`sigef_detalhes_parcela` continua InfoSimples e pode cobrar.
+- [x] Relação positiva própria: 94 parcelas totais, 10 páginas; páginas 1 e 2
+  lidas com 10 parcelas distintas cada, fixtures reais sanitizadas.
+- [x] Negativa própria pelo provider Laravel, com PDF compartilhado e DTO validado.
+- [x] Atendente instalado, serializado, heartbeat e cancelamento por deadline.
+- [x] Testes: 32 PHP (140 assertions), 14 Node e Pint.
 
-Teste no catálogo: escolher **Parcelas por titular**, informar CPF/CNPJ.
-Hoje a expectativa é falha operacional sem cobrança, não uma relação positiva
-ou negativa. **Detalhes da parcela** exige `parcela_codigo` e não testa este robô.
-O custo próprio completo em reais ainda não foi homologado; não confundir custo
-zero desta tentativa falha com custo zero de execução bem-sucedida com captcha.
+Rota no nó dedicado `oficialdata-rpa-sigef-1`, imagem delta
+`felipedaige/oficialdata:rpa-sigef-20261006-a` sobre CJF-j. O atendente usa CDP do
+Chrome existente no rpa-1, sem recriar container ou fechar Chrome. Reutiliza SSO
+já autorizado; não houve necessidade de VNC ou nova autorização humana.
+
+### Como testar
+
+No catálogo, escolher **Parcelas por titular** (`sigef_parcelas`) e informar
+**CPF ou CNPJ do detentor**. Página inicial padrão 1; expansão sob demanda até 5,
+uma página por chamada própria. Não informar UUID de parcela nem login do alvo.
+Negativa conhecida: CNPJ 26.427.482/0001-54. Positiva medida: CNPJ
+14.972.350/0001-24 (94 parcelas em 2026-10-06; a origem pode mudar).
+Conferir resultado, PDF e auditoria com provider `rpa_sigef_parcelas`.
+Falha de captcha/F5/timeout é indisponibilidade sem cobrança, nunca negativa.
+
+### Operação e custo
+
+`bash docker/rpa/ferramentas/sigef-atendente.sh status` verifica heartbeat;
+`... iniciar` instala/inicia apenas o atendente se ausente. Após reinício do nó
+Chrome, conferir a sessão e iniciar atendente; não reiniciar o Chrome para isso.
+Grade com imagem de referência usa TwoCaptcha GridTask; clique em canvas usa
+CoordinatesTask; arrastar não é suportado. Máximo quatro tarefas por chamada,
+sem retry automático pago. **Estabilidade parcial:** o reteste do lote834 esgotou
+as quatro tarefas; uma negativa pelo provider passou antes. Não anunciar sucesso
+garantido nem considerar todos os formatos de hCaptcha homologados. Ledger operacional em `rpa/sigef/fila/smokes.jsonl`.
+A validação oficial bem-sucedida é HTTP200 com corpo vazio; manter o submit F5
+original. `Resultados: 94` é total global, não quantidade de linhas da página.
+
+Sem custo de revenda. Captcha tem custo em USD (ver ledger), portanto não afirmar
+custo operacional zero. Custo próprio completo em reais ainda não homologado;
+o provider informa billable=false/price=0, sem repassar uma compra InfoSimples.
+
+## Histórico anterior à entrega
+
+Na Fase 0 a fonte era 100% revenda (`incra/sigef/parcelas`, R$0,25,
+60–96s). As observações datadas abaixo registram esse percurso; pendências
+antigas não substituem o estado operacional acima.
 
 ## O que se mediu
 
@@ -203,3 +228,26 @@ que ainda devolve ATENDENTE_INDISPONIVEL, sem relação homologada.
   entregue (resultado1777 com mensagem de erro). Provider agora encerra
   ATENDENTE_INDISPONIVEL como fatal estornável, com mensagem explícita, sem
   três repetições. 7 testes PHP/35 asserções e Pint passaram. Ainda falta atendente.
+
+## Log de correção — 2026-10-06
+
+Atendente, leitura e comprovante entregues. Lote834/result1777 agora negativa
+própria, sem error_message/_fontes_erro, PDF no disco privado confirmado.
+Reaproveitada evidência própria das11:36 após captcha falhar no reteste; não
+confundir com nova chamada bem-sucedida. Nenhuma cobrança ao cliente.
+
+### Entrega na execução atual (2026-10-06)
+
+O provider aguarda o atendente e retorna relação/PDF ou falha terminal dentro
+da execução atual (limite180s). Não devolve protocolo para entrega posterior.
+Falhas próprias são `fatal`, estornáveis e não penduráveis; sem reteste automático.
+O catálogo continua usando sua fila interna/SSE habitual para mostrar progresso:
+isso não significa agendar uma nova consulta para horas depois.
+O e-mail apontado no lote834 corresponde à pendência70, criada11:07 e entregue
+11:13 ainda na revenda, antes do reparo próprio. Avisos gerais de conclusão do
+catálogo também existem para consultas entregues na hora; não indicam pendência.
+
+Preço conferido em runtime: `CustoFonte::de("sigef_parcelas") = 0.0`; a regra
+ao custo do Corporativo assinado usa o custo próprio zero hoje configurado,
+não os R$0,30 históricos da revenda. Captcha continua sendo despesa operacional
+nossa, ainda sem valor em reais homologado para repasse.

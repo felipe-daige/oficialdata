@@ -29,7 +29,7 @@ A consulta na origem é gratuita; classificação hCaptcha é custo nosso, não 
 ## Estado
 
 - [x] SSO existente reutilizado sem humano; formulário e grade nove imagens medidos.
-- [ ] Relação e paginação próprias homologadas; provider e nó delta ativados.
+- [x] Relação positiva (94 totais, páginas 1/2) e negativa próprias medidas; provider, nó delta e atendente ativos.
 
 ## Log
 
@@ -49,14 +49,17 @@ Servidor delta autentica e enfileira pedido com deadline no volume compartilhado
 Respostas aceitas pelo DTO exigem `estado=SUCESSO|VAZIO`, alvo e página conferidos,
 `total_registros`, `total_paginas`, `parcelas` coerentes e `arquivo` PDF relativo
 a `rpa/sigef/`. Falha/timeout sem resultado comprovado não é cobrado.
-Nó/atendente ainda não implantados: **GET F5 bloqueado mesmo após hCaptcha HTTP200**.
+Nó delta e atendente implantados. GET F5 corrigido preservando submit original e aguardando novo documento no retorno SSO.
 
 - 2026-10-05 — Seleção/gate, DTO e broker testados, sem ativação; custo conhecido
   USD 0.084 no ledger, uma tarefa recusada sem custo informado; relação própria pendente.
 
-## Seleção para teste — 2026-10-06
+## Ativação — 2026-10-06
 
 Usuário pediu troca: parcelas seleciona `rpa_sigef_parcelas`, habilitado, nó delta
-`rpa-sigef-20261006-a` implantado. Ainda **sem atendente/entrega homologada**.
-Smoke gratuito retornou ATENDENTE_INDISPONIVEL sem cobrança ou fallback.
-Detalhes da parcela continua InfoSimples. A implantação não comprova a relação.
+`rpa-sigef-20261006-a` implantado, atendente ativo, negativa própria pelo Laravel
+com PDF e positiva de 94 parcelas pelo Chrome. Detalhes da parcela continua
+InfoSimples. Testes: 32 PHP, 14 Node; fixtures próprias positivas/negativa.
+
+- 2026-10-06 — Corrigidos SSO/F5, parser de total global, atendente, comprovante e
+  classificação na aba; instruções de teste e operação no documento RPA.

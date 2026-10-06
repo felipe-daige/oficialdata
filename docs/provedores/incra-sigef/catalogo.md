@@ -9,7 +9,7 @@ tags: [incra, sigef, catalogo]
 
 | Chave | Origem | Entrada | Custo de origem | Estado |
 |---|---|---|---|---|
-| `sigef_parcelas` | Consulta de Parcelas | CPF/CNPJ do detentor | R$ 0; classificação captcha separada | Selecionado para teste; atendente indisponível |
+| `sigef_parcelas` | Consulta de Parcelas | CPF/CNPJ do detentor | R$ 0; classificação captcha separada | Próprio ativo; negativa e positiva medidas; captcha intermitente |
 
 Contrato em [README](README.md), custos reais em [smokes](smokes.md).
 `sigef_detalhes_parcela` permanece fora desta implementação.

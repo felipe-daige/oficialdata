@@ -1,0 +1,260 @@
+{
+  "caminho": "/consultar/parcelas",
+  "documento": "14972350000124",
+  "texto": "Consultar\nDocumentos\nSobre\nEntrar\nPlataforma de Governança Territorial\nConsulta de Parcelas\nCPF/CNPJ do(a) Detentor(a)\nNome do(a) Detentor(a)\nCódigo do Cartório (CNS)\nNº da Matrícula/Transcrição\nCódigo da Parcela\nProtocolo de envio\n\nProtocolo de envio da planilha.\n\nCódigo do(a) Credenciado(a)\n\nCredenciado(a) responsável técnico(a) pela parcela.\n\nCódigo do Vértice\n\nCódigo de um dos vértices que compõe a parcela.\n\nCódigo do Imóvel (SNCR/INCRA)\n\nCódigo SNCR do imóvel.\n\nPesquisar\nResultados: 94\nNome\tÁrea (ha)\tDetentor(a)\tCNS\tMatrícula\t\nAções\n\nFazenda Rio Corrente\t175,6627\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (1 de 12)\t\n\nFazenda Rio Corrente\t174,7988\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (2 de 12)\t\n\nFazenda Rio Corrente\t204,3873\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (3 de 12)\t\n\nFazenda Rio Corrente\t170,3752\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (4 de 12)\t\n\nFazenda Rio Corrente\t251,8364\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (5 de 12)\t\n\nFazenda Rio Corrente\t247,6917\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (6 de 12)\t\n\nFazenda Rio Corrente\t240,2542\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (7 de 12)\t\n\nFazenda Rio Corrente\t172,1273\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (8 de 12)\t\n\nFazenda Rio Corrente\t188,7055\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (9 de 12)\t\n\nFazenda Rio Corrente\t236,0438\tXXXXXXRRENTE AGRICOXXXXXX\t06.354-5\t4528 (10 de 12)\t\n\n\n‹‹\n1\n2\n3\n4\n...\n7\n8\n9\n10\n››\nTotal: 94\n\nREDES SOCIAIS\n\n  \n  \nTodos os direitos reservados © - INCRA | Contatos | Sobre",
+  "resultados": 94,
+  "total": 94,
+  "ausenciaExplicita": false,
+  "tabelas": [
+    {
+      "headers": [
+        "Nome",
+        "Área (ha)",
+        "Detentor(a)",
+        "CNS",
+        "Matrícula",
+        "Ações"
+      ],
+      "linhas": [
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "175,6627",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (1 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/dca4a53a-236c-439e-aaa6-d2bb66a5e179/"
+            },
+            {
+              "texto": "175,6627",
+              "path": "/geo/parcela/detalhe/dca4a53a-236c-439e-aaa6-d2bb66a5e179/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "174,7988",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (2 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/02ab3e72-4cd1-4b40-80f4-3f21dd75f2ff/"
+            },
+            {
+              "texto": "174,7988",
+              "path": "/geo/parcela/detalhe/02ab3e72-4cd1-4b40-80f4-3f21dd75f2ff/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "204,3873",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (3 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/2ef5c21e-d232-46bf-b2d7-7238841c82c4/"
+            },
+            {
+              "texto": "204,3873",
+              "path": "/geo/parcela/detalhe/2ef5c21e-d232-46bf-b2d7-7238841c82c4/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "170,3752",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (4 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/5354c079-1bed-44d1-ab44-23a10b537060/"
+            },
+            {
+              "texto": "170,3752",
+              "path": "/geo/parcela/detalhe/5354c079-1bed-44d1-ab44-23a10b537060/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "251,8364",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (5 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/17638aed-dd4f-4076-a78e-1ae0fe04630a/"
+            },
+            {
+              "texto": "251,8364",
+              "path": "/geo/parcela/detalhe/17638aed-dd4f-4076-a78e-1ae0fe04630a/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "247,6917",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (6 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/55d2bd88-65a8-45b6-a8f2-4320b0c788d0/"
+            },
+            {
+              "texto": "247,6917",
+              "path": "/geo/parcela/detalhe/55d2bd88-65a8-45b6-a8f2-4320b0c788d0/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "240,2542",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (7 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/7b94567d-cbe9-4518-a643-5fc9e9732131/"
+            },
+            {
+              "texto": "240,2542",
+              "path": "/geo/parcela/detalhe/7b94567d-cbe9-4518-a643-5fc9e9732131/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "172,1273",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (8 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/ab1dc9c9-1917-4257-b443-24c1f9ed54b3/"
+            },
+            {
+              "texto": "172,1273",
+              "path": "/geo/parcela/detalhe/ab1dc9c9-1917-4257-b443-24c1f9ed54b3/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "188,7055",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (9 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/845ba951-9ade-4d45-bde6-dcca74af4599/"
+            },
+            {
+              "texto": "188,7055",
+              "path": "/geo/parcela/detalhe/845ba951-9ade-4d45-bde6-dcca74af4599/"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            "Fazenda Rio Corrente",
+            "236,0438",
+            "XXXXXXRRENTE AGRICOXXXXXX",
+            "06.354-5",
+            "4528 (10 de 12)",
+            ""
+          ],
+          "links": [
+            {
+              "texto": "Fazenda Rio Corrente",
+              "path": "/geo/parcela/detalhe/21eec39d-c2bd-4e44-b455-203353ef019a/"
+            },
+            {
+              "texto": "236,0438",
+              "path": "/geo/parcela/detalhe/21eec39d-c2bd-4e44-b455-203353ef019a/"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "paginacao": [
+    {
+      "texto": "1",
+      "pagina": null
+    },
+    {
+      "texto": "2",
+      "pagina": "2"
+    },
+    {
+      "texto": "3",
+      "pagina": "3"
+    },
+    {
+      "texto": "4",
+      "pagina": "4"
+    },
+    {
+      "texto": "7",
+      "pagina": "7"
+    },
+    {
+      "texto": "8",
+      "pagina": "8"
+    },
+    {
+      "texto": "9",
+      "pagina": "9"
+    },
+    {
+      "texto": "10",
+      "pagina": "10"
+    },
+    {
+      "texto": "››",
+      "pagina": "2"
+    }
+  ]
+}

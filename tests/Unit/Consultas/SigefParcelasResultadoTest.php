@@ -26,7 +26,7 @@ it('recusa F5 e login sem transformar em nada consta nem acionar revenda', funct
     $client->shouldReceive('sigefParcelasConsultar')->once()->with('52998224725', 1)
         ->andReturn(['estado' => 'FALHA', 'codigo' => 'F5_REJEITOU']);
     $r = (new RpaSigefParcelasProvider($client))->consultar('incra/sigef/parcelas', ['cpf' => '52998224725']);
-    expect($r->status)->toBe('retry')->and($r->billable)->toBeFalse()
+    expect($r->status)->toBe('fatal')->and($r->billable)->toBeFalse()
         ->and($r->price)->toBe(0.0)->and($r->origemRespondeu)->toBeFalse();
 });
 
@@ -76,3 +76,19 @@ it('atendente indisponível encerra a tentativa sem repetição e sem cobrança'
         ->and($r->price)->toBe(0.0)->and($r->origemRespondeu)->toBeFalse()
         ->and($r->mensagem)->toContain('atendente do navegador');
 });
+
+it('falha própria termina na consulta atual sem pendência para entrega posterior', function (string $codigo) {
+    config(['sigef.habilitado' => true]);
+    $client = Mockery::mock(RpaClient::class);
+    $client->shouldReceive('sigefParcelasConsultar')->once()->andReturn([
+        'estado' => 'FALHA', 'codigo' => $codigo,
+    ]);
+    $r = (new RpaSigefParcelasProvider($client))->consultar('incra/sigef/parcelas', ['cpf' => '52998224725']);
+    $resultado = new App\Services\Consultas\Dto\ResultadoFonte(
+        chave: 'sigef_parcelas', dados: [], status: $r->status,
+        billable: $r->billable, codigo: $r->httpCode,
+    );
+    expect($resultado->ehPenduravel())->toBeFalse()
+        ->and($resultado->ehFalhaEstornavel())->toBeTrue()
+        ->and($r->status)->toBe('fatal')->and($r->price)->toBe(0.0);
+})->with(['CAPTCHA_NAO_RESOLVIDO', 'TIMEOUT', 'F5_REJEITOU', 'ATENDENTE_INDISPONIVEL']);

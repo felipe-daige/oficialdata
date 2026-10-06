@@ -183,3 +183,81 @@ registrado no ProvedorCusto, billable true; lote creditos_cobrados0. Sem nova
 chamada nesta auditoria. Caches dos três workers limpos e fila sinalizada para
 recarga; configuração fresca dos três confirmou rpa_sigef_parcelas/gate true.
 Não somar custo dessa revenda ao ledger USD de captcha da homologação.
+
+## 2026-10-06 — preparação da correção e2e após lote834
+
+Sonda gratuita no botão oficial, sem captcha: POST /recaptcha/validacao retornou
+HTTP400, corpo vazio, sem F5. O próximo smoke usa o CNPJ já consultado nos lotes
+833/834 (26427482000154), no Chrome preservado, teto quatro tarefas GridTask,
+com imagem de referência quando existir. Não alterar form.submit nem omitir
+campos: medir corpo real da validação antes de classificar HTTP200 como sucesso.
+Capturar resultado para fixture sanitizada apenas se a relação vier da origem.
+
+### Resultado da primeira correção gratuita
+
+Checkbox gerou token sem createTask. POST validação HTTP200, corpo **vazio**,
+sem F5; submit original preservado trouxe Resultados0, ausência explícita,
+Total0 e input do alvo 26427482000154. Primeira relação própria negativa lida.
+O campo após preparação F5 tem name vazio e data-biai: aguardar o adaptador
+antes de digitar e não sobrescrever form.submit. Hipótese de corrida do adaptador
+agora será retestada pelo driver, sem afirmar que explica toda rejeição antiga.
+
+### Preparação dos testes do atendente
+
+Mesma negativa do lote834 e positivo histórico da mesma conta, CNPJ14972350000124
+(resultado1346, 94 parcelas/10 páginas pela revenda). Até quatro tarefas GridTask
+por execução; custos no journal protegido do atendente e resumo neste ledger.
+Testar primeira página positiva e, depois de ler os links reais, uma página
+adicional. Nunca consultar InfoSimples como fallback nem reutilizar relação antiga.
+
+### Positiva própria e página2 medidas
+
+Tasks 84047938927 e 84047942874, GridTask com referência, ready, USD0.006 cada.
+Total da etapa USD0.012; acumulado conhecido de captcha USD0.096 (permanece uma
+tarefa antiga sem custo informado). Resultado próprio: 94 totais, 10 páginas,
+10 linhas na primeira. Link oficial page=2 trouxe outras 10 linhas, total94,
+sem novo captcha. Fixtures sanitizadas positiva-pagina1/2 e negativa-propria.
+A hipótese de esperar data-biai antes do foco foi descartada: o F5 muda campos
+no foco/submit; o driver espera retorno SSO em documento novo, usa rótulo e
+preserva form.submit. Corpo vazio HTTP200 da validação foi confirmado.
+
+### Preparação do smoke pela API própria e pelo job
+
+Subir atendente no nó do Chrome sem restart; negativa conhecida26427482000154,
+primeiro via RpaSigefParcelasProvider e depois reconsulta só da fonte falhada
+no lote834, preservando auditoria de chamadas. Teto4 tarefas por execução,
+sem InfoSimples. Confirmar PDF compartilhado, DTO e persistência do resultado.
+
+### Primeira chamada via atendente
+
+Falhou sem gasto em DESAFIO_NAO_SUPORTADO (imagem única); sem PDF nem cobrança.
+Estender somente formato de clique em canvas, contrato CoordinatesTask já
+conhecido: enviar referência quando houver, validar coordenadas dentro do
+recorte. Drag/slide continuam recusados. Nova tentativa mesma negativa, teto4
+GridTask/CoordinatesTask, sem repetir automaticamente uma falha com captcha.
+
+### Provider próprio confirmado — 2026-10-06 11:36 BRT
+
+Pedido `25e9ba05-0835-4b38-affb-b203169d60c4`: sucesso, negativa oficial,
+PDF legível pelo Laravel em storage/app/rpa/sigef, billable=false, price=0.
+Tasks 84048013559, 84048015818 e 84048017917: USD0.006 cada; etapa USD0.018,
+acumulado conhecido USD0.114. A verificação via disco local retornou falso
+porque sua raiz é app/private; o arquivador lê corretamente app/rpa.
+Próximo smoke já preparado acima: job de reparo do lote834, somente sigef_parcelas,
+cliente572, preço explícito zero, teto4 tarefas e nenhum fallback InfoSimples.
+
+### Reteste do job e reaproveitamento da evidência própria
+
+Pedido acecbde3-44c0-48a4-a753-923788b6b24e atingiu limite4 sem resolver o
+captcha. Tasks 84048102147, 84048105649 (GridTask), 84048108749 e 84048112354
+(CoordinatesTask), USD0.006 cada; etapa USD0.024, acumulado conhecido USD0.138.
+Sem InfoSimples e sem cobrança ao cliente.
+O lote834 já continha negativa InfoSimples anterior (11:13 BRT), preservada em
+backup privado antes do reparo. Para evitar novo gasto, a resposta exata observada
+no provider às11:36 e seu PDF foram reaproveitados pelo cache dedup do job, com
+mesmo CNPJ/página/provider e custo0. Isso não é nova chamada bem-sucedida: é
+reprocessamento de evidência própria já obtida, não prova de estabilidade do captcha.
+
+Reparo confirmado às11:49: result1777 sem erro, negativa própria e comprovante
+privado existente. Pendência70 era anterior: criada11:07 e entregue11:13 pela
+revenda; não foi criada pelo reparo próprio. Provider atual não pendura falhas.

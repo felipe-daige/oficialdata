@@ -38,7 +38,7 @@ class RpaSigefParcelasProvider implements ConsultaProvider
         $dto = SigefParcelasResultadoV1::deRpa($r, $documento, $pagina);
         if ($dto === null) {
             return $this->falha((string) ($r['codigo'] ?? 'FORMA_INESPERADA'),
-                'O robô SIGEF não entregou uma relação comprovada. Nada foi cobrado.');
+                'Não foi possível concluir a consulta no SIGEF. Nada foi cobrado.', 'fatal');
         }
 
         // "VAZIO" já exige ausência explícita + alvo/página conferidos + comprovante.

@@ -69,7 +69,7 @@ class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
 
     public function paginasPorChamada(): int
     {
-        return 10;
+        return $this->provider() === 'rpa_sigef_parcelas' ? 1 : 10;
     }
 
     public function itemPaginadoSingular(): string
