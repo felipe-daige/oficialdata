@@ -30,6 +30,14 @@ amd64 honesto do `rpa-1` (perfil com dispositivo confiável + e-CNPJ), a mesma t
 chamado pelo `govbr-manter.mjs --relogar jucees`. Detalhe e freios: `playbook-rpa-novo.md` §1.1.4.
 O Sigfácil (JUCEES/JUCESE) tem teto FIXO de 16h41 desde o login — é isso que o relogin cobre.
 
+**Fluxo da simplificada na JUCEES, mapeado em 2026-10-06 (R$ 0, nenhum pedido criado):**
+`certidao-online/` → "CERTIDÃO SIMPLIFICADA" → `/s/consultaprevia/` (passo 1: NIRE **ou** CNPJ **ou**
+nome; "boleto em nome de" REQUERENTE/EMPRESA/OUTROS — o REQUERENTE vem preenchido com o CPF do dono do
+e-CNPJ; checkbox de ciência) → AVANÇAR → `/s/consultaprevia/atualizar-passo` (passo 2: dados
+cadastrais da empresa, com administradores e "Solicitar atualização") → AVANÇAR → (não percorrido:
+deve gerar o DUA). 🔴 Os cliques do SPA só funcionam com mouse real (`Input.dispatchMouseEvent`);
+`element.click()` no AVANÇAR não sai do passo 1. A "Lista de Solicitações" segue vazia.
+
 ## 0. Retomada — leia isto primeiro (handoff de 2026-08-29)
 
 ### 0.1 O solucionador de hCaptcha está PRONTO. A parede mudou de lugar.
