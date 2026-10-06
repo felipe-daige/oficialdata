@@ -46,6 +46,9 @@ passaram limpas — **o IP não é banido de nascença, nós merecemos o bloquei
 | 2026-09-14 09:26 (timer automático) | `ERR_CONNECTION_RESET` + `DESAFIO_ANTIBOT` |
 | 2026-09-14 15:03 (~9 h depois) | ainda `ERR_CONNECTION_RESET` |
 | **2026-10-05 21:12 (~3 semanas depois)** | **ainda `ERR_CONNECTION_RESET`**, já no `GET` da Home do DUC (`frm01_Inicio.aspx`) — não chegou ao SenhaWeb, nenhum login gasto. 1 tentativa só, via `rpa-duc-probe` sem proxy |
+| 2026-10-05 21:22 · **proxy ISP IPRoyal** (`85.120.13.46`, UK) | túnel passa; DUC entrega cadeia TLS INCOMPLETA (falta intermediário `Sectigo Public Server Authentication CA OV R36`, sha256 `65:42:D1:76…85:30`) → chromium `ERR_CERT_AUTHORITY_INVALID`. Contorno: `certutil -A -t ",,"` do intermediário no nssdb da sonda (FS do container — some no recreate; falta levar ao Dockerfile) |
+| 2026-10-05 21:24 · ISP | 🟢 **e-CNPJ LOGOU** (29 s, `logado:true`, tela home) |
+| 2026-10-05 21:24–21:25 · ISP | 🔴 `frm014` SQL `00904701662` → `ERR_EMPTY_RESPONSE`; SQL `00904606074` → sessão caída, relogin → **desafio de imagem F5** (Suporte ID 18005424313994346994). Parado (Ruling M). §6 segue SEM resposta. Hipótese: deep-link direto no `frm014` sem navegar pela Home é o gatilho |
 
 ⚠️ `ERR_CONNECTION_RESET` é bloqueio mais duro que a tela de captcha: reset de TCP, sem página.
 **Não foi testado de novo desde 14/09.** Nove dias depois, é plausível que tenha soltado —
