@@ -693,3 +693,5 @@ tags: [backlog]
 - [ ] 2026-10-06 — TJTO integral: homologar SEEU (AWS WAF), vínculo SPROC/CNJ e paginação, localizar SICAP judicial; [provas e limites](provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
 
 - [x] 2026-10-06 — [SIGEF parcelas](plataforma/rpa/sigef-parcelas.md): atendente próprio, relação/PDF e fixtures reais; lote834 reparado com evidência própria, sem cobrança; captcha intermitente documentado.
+
+- 2026-10-06 — TJTO: SPROC histórico cível PJ entregue e ativo; SEEU, SICAP judicial e vínculo legado/CNJ pendentes ([contrato](provedores/tjto-sproc/README.md)).

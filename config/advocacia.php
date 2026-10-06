@@ -353,6 +353,7 @@ $fontesPublicasValidadas = [
      */
     'trf6_eproc_processos',
     'trf6_eproc_segundo_grau',
+    'tjto_sproc_historico',
     'tjto_eproc_primeiro_grau',
     'tjto_eproc_segundo_grau',
     /*
@@ -843,6 +844,7 @@ $fontesPesquisaProcessual = [
      */
     'trf6_eproc_processos',
     'trf6_eproc_segundo_grau',
+    'tjto_sproc_historico',
     'tjto_eproc_primeiro_grau',
     'tjto_eproc_segundo_grau',
     // ✅ TJMG pelo eproc, 1º e 2º grau (2026-09-14) — a porta que devolveu o card a Minas no mesmo
@@ -1804,6 +1806,7 @@ return [
         // Federal, não estadual: é TRF, e o grupo alimenta o rótulo da vitrine e do detalhe.
         'trf6_eproc_processos' => 'federal',
         'trf6_eproc_segundo_grau' => 'federal',
+        'tjto_sproc_historico' => 'estadual',
         'tjto_eproc_primeiro_grau' => 'estadual',
         'tjto_eproc_segundo_grau' => 'estadual',
         'trf4_processos_primeiro_grau' => 'federal',
@@ -2195,6 +2198,11 @@ return [
     // campos nunca liberam execução: a autoridade operacional continua sendo FonteRegistry +
     // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
     'catalogo_fontes' => [
+        'tjto_sproc_historico' => [
+            'descricao' => 'Histórico cível do SPROC do Tocantins. Busca por razão social com confirmação do CNPJ publicado; exige ambos. Protocolos antigos, sem acompanhamento de processos migrados.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PJ'],
+            'especificidades' => [['rotulo' => 'Acervo histórico', 'peso' => 4, 'texto' => 'CNPJ isolado não localiza a parte. Cadastros sem documento ou com outra grafia podem ficar de fora. Não representa toda a carteira TJTO nem substitui o eproc ou o SEEU.']],
+        ],
         // TRT23 — fora de venda desde 2026-09-14 (ver `fontes_em_manutencao`). O texto diz a
         // REGIÃO, e não "o PJe": o cliente escolhe tribunal, e os outros 21 seguem vendendo.
         'trt23_pje_consulta_api_primeiro_grau' => [

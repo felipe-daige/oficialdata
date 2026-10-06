@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjto_sproc', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -620,6 +620,10 @@ return [
         //
         // ⚠️ `url` é o gate de emergência: vazia, `pronta()` vira false e as quatro certidões
         // saem da venda sem deploy.
+        'tjto_sproc' => [
+            'habilitado' => (bool) env('TJTO_SPROC_HABILITADO', false),
+            'tempo_max_s' => 240,
+        ],
         'tjba_certidoes' => [
             'url' => env('TJBA_CERTIDOES_URL', 'https://portalcertidoesws.tjba.jus.br'),
             'timeout' => (int) env('TJBA_CERTIDOES_TIMEOUT', 120),
@@ -2750,6 +2754,7 @@ return [
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
         'trf6_eproc_segundo_grau' => 'TRF6 / eproc — Processos do 2º grau (Minas Gerais)',
+        'tjto_sproc_historico' => 'TJTO / SPROC — Histórico cível',
         'tjto_eproc_primeiro_grau' => 'TJTO / eproc — Processos do 1º grau',
         'tjto_eproc_segundo_grau' => 'TJTO / eproc — Processos do 2º grau',
         'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',

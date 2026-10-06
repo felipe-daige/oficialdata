@@ -405,6 +405,7 @@ class ResultadoDetalhePresenter
         'tjms_eproc_primeiro_grau',
         'tjms_eproc_segundo_grau',
         'tjse_eproc_primeiro_grau',
+        'tjto_sproc_historico',
         // TJRJ pelo eproc, os dois graus (2026-09-17).
         'tjrj_eproc_primeiro_grau',
         'tjrj_eproc_segundo_grau',
@@ -754,6 +755,7 @@ class ResultadoDetalhePresenter
         'tjms_eproc_primeiro_grau' => 'TJMS-1',
         'tjms_eproc_segundo_grau' => 'TJMS-2',
         'tjse_eproc_primeiro_grau' => 'TJSE-1',
+        'tjto_sproc_historico' => 'TJTO-SPROC',
         'tjrj_eproc_primeiro_grau' => 'TJRJ-1',
         'tjrj_eproc_segundo_grau' => 'TJRJ-2',
         'tjdft_pje_primeiro_grau' => 'TJDFT-1',
@@ -1996,7 +1998,8 @@ class ResultadoDetalhePresenter
 
     private function comProcessosMonitoraveis(array $bloco, ConsultaResultado $resultado): array
     {
-        if (($bloco['chave'] ?? null) === 'cadastro') {
+        if (($bloco['chave'] ?? null) === 'cadastro'
+            || ($resultado->resultado_dados[$bloco['chave'] ?? '']['acervo_historico'] ?? false)) {
             return $bloco;
         }
 

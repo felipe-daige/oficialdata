@@ -931,6 +931,7 @@ return [
         'tjsc_eproc_segundo_grau' => 'tjsc',
         'tjac_eproc_primeiro_grau' => 'tjac',
         'tjac_eproc_segundo_grau' => 'tjac',
+        'tjto_sproc_historico' => 'tjto',
         'tjto_eproc_primeiro_grau' => 'tjto',
         'tjto_eproc_segundo_grau' => 'tjto',
         'tjms_eproc_primeiro_grau' => 'tjms',

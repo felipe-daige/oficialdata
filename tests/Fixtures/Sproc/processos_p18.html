@@ -1,0 +1,1045 @@
+
+
+<html>
+<script language="VBScript">
+Sub SF_KeyDown(Controle)
+    Select Case window.event.keyCode 
+        Case 40, 13 'ENTER, Seta P/ Baixo
+             window.event.keyCode=9
+        case 8,46
+               window.event.keyCode=35
+               if Controle.Seleciona = 1 Then
+                  Controle.value  = ""                  
+                  Controle.Seleciona = 0
+               Else
+                  Sl_RetiraUltimo Controle
+               end if
+
+      Case 114 'F3
+           if Controle.Mask = "99/99/9999" Then 
+             controle.value = right("00" & day(date),2) & "/" & right("00" & month(date),2) & "/" & right("20" & Year(date) ,4)
+             window.event.keyCode=35
+           end if 
+           if Controle.Mask = "99:99" Then 
+             controle.value = mid(time,1,2) & ":" & mid(time,4,2)
+             window.event.keyCode=35
+           end if 
+    End Select
+End Sub
+
+Sub SF_OnSelectStart(Controle) 
+    Controle.Seleciona = 1
+End Sub
+
+Sub Sl_RetiraUltimo(Controle)
+    if len(Controle.value) > 0 then
+       Controle.value = left(Controle.value,len(Controle.value)-1) 
+    End If
+End Sub
+
+Function FF_KeyPress(Controle)
+    if Controle.Mask = "" Then
+       Sl_Formatar_Moeda window.event.keyCode,Controle
+    Else
+       Sl_Formatar_Mascara window.event.keyCode,Controle
+    End If
+    window.event.keyCode =0
+End Function
+
+Sub Sl_Formatar_Mascara(Valor,Controle)
+    If Controle.Mask = "9999.9999.9999-9" Then
+       If chr(Valor) = 0 And Controle.Value = "" Then
+          exit sub                  
+       End If   
+    End if
+    if len(Controle.value)=0 and instr("9#",left(Controle.mask,1))=0 then
+       Controle.value = left(Controle.mask,1)
+    End if
+    Do While True
+       if len(Controle.value) >= Len(Controle.mask) then exit do
+       Select Case Mid(Controle.Mask,Len(Controle.value)+1,1)
+       Case "9"
+          if valor >= 48 and valor <= 57 Then 
+             Controle.value = Controle.value & chr(valor)
+          Else
+             exit do
+          End if   
+       Case "#"
+          if valor = 0 then exit do
+          Controle.value = Controle.value & chr(valor)   
+       Case Else
+          Controle.value = Controle.value & Mid(Controle.Mask,Len(Controle.value)+1,1)
+       End Select
+       valor=0
+    Loop
+    
+End Sub
+
+Sub InsereMascara(Controle,valor)
+Dim i 
+    Controle.value=""
+    if isnull(valor) then exit sub 
+    For i = 1 to Len(valor)
+        Sl_Formatar_Mascara asc(mid(valor,i,1)),Controle
+    Next
+End Sub
+
+Function RemoveMascara(Controle)
+Dim wl_string,i
+
+    wl_string=""
+    For i = 1 to Len(Controle.value)
+        if mid(Controle.Mask,i,1)="9" or mid(Controle.Mask,i,1)="#" then
+            wl_string = wl_string & mid(Controle.value,i,1)
+        End If
+    Next
+    RemoveMascara = wl_string
+
+End Function
+
+
+Function FF_CPF(Controle)
+   Dim WL_DSSoma
+   Dim WL_DSResto
+   Dim WL_DSInd
+   Dim VL_Numero(9)
+   Dim VL_Digito(2)
+   Dim WL_DSCPF
+
+   FF_CPF = False
+
+   WL_DSCPF = RemoveMascara(Controle)	
+
+   if trim(WL_DSCPF)="" then 
+      FF_CPF = True
+      exit Function
+   End if
+					
+   WL_DSCPF = String(11 - Len(WL_DSCPF), "0") + WL_DSCPF
+
+  'Preenche Vetor com Valores do Número do CPF
+   For WL_DSInd = 1 To 9
+       VL_Numero(WL_DSInd) = Mid(WL_DSCPF, WL_DSInd, 1)
+   Next
+			  
+  'Verifica Primeiro Dígito
+   WL_DSSoma = (VL_Numero(9) * 2) + (VL_Numero(8) * 3) + (VL_Numero(7) * 4) + (VL_Numero(6) * 5) + (VL_Numero(5) * 6) + (VL_Numero(4) * 7) + (VL_Numero(3) * 8) + (VL_Numero(2) * 9) + (VL_Numero(1) * 10)
+   WL_DSResto = WL_DSSoma Mod 11
+  'Atribui valor para o primerio dígito
+   If WL_DSResto = 0 Or WL_DSResto = 1 Then
+      VL_Digito(1) = 0
+   Else
+      VL_Digito(1) = 11 - WL_DSResto
+   End If
+			      
+  'Verifica Segundo Dígito
+   WL_DSSoma = (VL_Digito(1) * 2) + (VL_Numero(9) * 3) + (VL_Numero(8) * 4) + (VL_Numero(7) * 5) + (VL_Numero(6) * 6) + (VL_Numero(5) * 7) + (VL_Numero(4) * 8) + (VL_Numero(3) * 9) + (VL_Numero(2) * 10) + (VL_Numero(1) * 11)
+   WL_DSResto = WL_DSSoma Mod 11
+ 'Atribui Valor para o segundo dígito
+   If WL_DSResto = 0 Or WL_DSResto = 1 Then
+      VL_Digito(2) = 0
+   Else
+      VL_Digito(2) = 11 - WL_DSResto
+   End If
+ 'Retorna Valor do Dígito.
+  If Right(Controle.value, 2) <> VL_Digito(1) & VL_Digito(2) Then
+     Controle.focus
+     MsgBox "Número do CPF inválido.", vbOKOnly + vbInformation
+     Exit Function
+  End If
+		      
+  FF_CPF = True
+End Function
+
+Function FF_PISPASEP(Controle)
+    Dim WL_NRPISPASEP 
+    Dim WL_NRSOMA 
+    Dim WL_NRRESTO
+    Dim i 
+    Dim VL_Numero(10) 
+    
+    FF_PISPASEP = False
+    
+    WL_NRPISPASEP = RemoveMascara(Controle)
+
+    if trim(WL_NRPISPASEP)="" then 
+       FF_PISPASEP = True
+       exit Function
+    End if
+
+    WL_NRPISPASEP = String(11 - Len(WL_NRPISPASEP), "0") + WL_NRPISPASEP
+    
+    'Preenche Vetor com Valores do Número do CPF
+    For i = 1 To 10
+        VL_Numero(i) = Mid(WL_NRPISPASEP, i, 1)
+    Next
+
+    'Verifica Dígito
+    WL_NRSOMA = (VL_Numero(10) * 2) + (VL_Numero(9) * 3) + (VL_Numero(8) * 4) + (VL_Numero(7) * 5) + (VL_Numero(6) * 6) + (VL_Numero(5) * 7) + (VL_Numero(4) * 8) + (VL_Numero(3) * 9) + (VL_Numero(2) * 2) + (VL_Numero(1) * 3)
+    WL_NRRESTO = WL_NRSOMA Mod 11
+    'Atribui valor para o primeiro dígito
+    If WL_NRRESTO = 0 Or WL_NRRESTO = 1 Then
+       WL_NRRESTO = 0
+    Else
+       WL_NRRESTO = 11 - WL_NRRESTO
+    End If
+    
+    'Retorna Valor do Dígito.
+    If Right(WL_NRPISPASEP, 1) <> WL_NRRESTO Then
+       Controle.focus
+       If Controle.Mask = "###.#####.##-#" Then 'WF_NRTypeControl = CF_Pis Then
+          MsgBox "Número do PIS inválido.", vbOKOnly + vbInformation
+       Else
+          MsgBox "Número do PASEP inválido.", vbOKOnly + vbInformation
+       End If
+       Exit Function
+    End If
+    FF_PISPASEP = True
+    
+End Function
+
+Function FF_TituloEleitor(Controle)
+    Dim WL_DSTITELE
+    Dim WL_NRSOMA
+    Dim WL_NRRESTO
+    Dim i
+    Dim VL_Numero(10)
+    Dim VL_Digito(2)
+    
+    FF_TituloEleitor = False
+
+    WL_DSTITELE = RemoveMascara(Controle)
+
+    if trim(WL_DSTITELE)="" then 
+       FF_TituloEleitor = True
+       exit Function
+    End if
+
+    WL_DSTITELE = String(12 - Len(WL_DSTITELE), "0") + WL_DSTITELE
+    
+    'Preenche Vetor com Valores do Número do Título de Eleitor
+    For i = 1 To 10
+       VL_Numero(i) = Mid(WL_DSTITELE, i, 1)
+    Next
+
+    'Verifica Primeiro Dígito
+    WL_NRSOMA = (VL_Numero(8) * 2) + (VL_Numero(7) * 3) + (VL_Numero(6) * 4) + (VL_Numero(5) * 5) + (VL_Numero(4) * 6) + (VL_Numero(3) * 7) + (VL_Numero(2) * 8) + (VL_Numero(1) * 9)
+    WL_NRRESTO = WL_NRSOMA Mod 11
+    'Atribui valor para o primerio dígito
+    If WL_NRRESTO = 0 Or WL_NRRESTO = 1 Then
+       VL_Digito(1) = 0
+    Else
+       VL_Digito(1) = 11 - WL_NRRESTO
+    End If
+    
+    'Verifica Segundo Dígito.
+    WL_NRSOMA = (VL_Digito(1) * 2) + (VL_Numero(10) * 3) + (VL_Numero(9) * 4)
+    WL_NRRESTO = WL_NRSOMA Mod 11
+    'Atribui Valor para o segundo dígito.
+    If WL_NRRESTO = 0 Or WL_NRRESTO = 1 Then
+       VL_Digito(2) = 0
+    Else
+       VL_Digito(2) = 11 - WL_NRRESTO
+    End If
+    
+    'Retorna Valor do Dígito.
+    If Right(WL_DSTITELE, 2) <> VL_Digito(1) & VL_Digito(2) Then
+       Controle.focus
+       MsgBox "Número do Título de Eleitor inválido.", vbOKOnly + vbInformation
+       Exit Function
+    End If
+    FF_TituloEleitor = True
+
+End Function
+
+Function FF_CGC(Controle)
+    Dim WL_DSSoma 
+    Dim WL_DSResto
+    Dim i
+    dim VL_Numero(12)
+    Dim VL_Digito(2)
+    Dim WL_DSCGC
+
+    FF_CGC = False
+
+    WL_DSCGC = RemoveMascara(Controle)
+
+    if trim(WL_DSCGC)="" then 
+       FF_CGC = True
+       exit Function
+    End if
+
+    'Preenche Vetor com Valores do Número do CPF
+    WL_DSCGC = String(14 - Len(WL_DSCGC), "0") + WL_DSCGC
+    For i = 1 To 12
+        VL_Numero(i) = Mid(WL_DSCGC, i, 1)
+    Next
+
+    'Verifica Primeiro Dígito
+    WL_DSSoma = (VL_Numero(12) * 2) + (VL_Numero(11) * 3) + (VL_Numero(10) * 4) + (VL_Numero(9) * 5) + (VL_Numero(8) * 6) + (VL_Numero(7) * 7) + (VL_Numero(6) * 8) + (VL_Numero(5) * 9) + (VL_Numero(4) * 2) + (VL_Numero(3) * 3) + (VL_Numero(2) * 4) + (VL_Numero(1) * 5)
+    WL_DSResto = WL_DSSoma Mod 11
+    'Atribui valor para o primerio dígito
+    If WL_DSResto = 0 Or WL_DSResto = 1 Then
+        VL_Digito(1) = 0
+    Else
+        VL_Digito(1) = 11 - WL_DSResto
+    End If
+    
+    'Verifica Segundo Dígito
+    WL_DSSoma = (VL_Digito(1) * 2) + (VL_Numero(12) * 3) + (VL_Numero(11) * 4) + (VL_Numero(10) * 5) + (VL_Numero(9) * 6) + (VL_Numero(8) * 7) + (VL_Numero(7) * 8) + (VL_Numero(6) * 9) + (VL_Numero(5) * 2) + (VL_Numero(4) * 3) + (VL_Numero(3) * 4) + (VL_Numero(2) * 5) + (VL_Numero(1) * 6)
+    WL_DSResto = WL_DSSoma Mod 11
+    'Atribui Valor para o segundo dígito
+    If WL_DSResto = 0 Or WL_DSResto = 1 Then
+        VL_Digito(2) = 0
+    Else
+        VL_Digito(2) = 11 - WL_DSResto
+    End If
+    'Retorna Valor do Dígito
+    If Right(Controle.value, 2) <> VL_Digito(1) & VL_Digito(2) Then
+       Controle.focus 
+       MsgBox "Número do CNPJ inválido.", vbOKOnly + vbInformation
+       Exit Function
+    End If
+    
+    FF_CGC = True
+
+End Function
+
+
+Function FF_VerificaData(Controle)
+    
+    if trim(Controle.value)="" then exit function
+    
+    if len(Controle.value)<10 then sl_completadata controle
+
+    if len(Controle.value)<10 then 
+       controle.focus
+       msgbox "Data inválida.",16
+    elseif not isdate(Controle.value) then
+       controle.focus
+       msgbox "Data inválida.",16
+    elseif len(Controle.value)=1 or len(Controle.value)=4 then
+       controle.focus
+       msgbox "Data inválida.",16
+    elseif cint(mid(Controle.value,4,2)) > 12 then  
+       controle.focus
+       msgbox "Mês inválido.",16
+    elseif cint(right(Controle.value,4)) < 1900 Then
+       controle.focus
+       msgbox "Ano inválido.",16
+    End If    
+    
+End Function
+
+Sub SL_CompletaData(Controle)
+   If len(Controle.value)=2 then Controle.value=Controle.value & "/"
+   if len(Controle.value)=3 then Controle.value=Controle.value & right("00" & month(date),2)
+   if len(Controle.value)=5 then Controle.value=Controle.value & "/"
+   if len(Controle.value)=6 then Controle.value=Controle.value & right("20" & year(date),4)
+   if len(Controle.value)=8 then
+      if right(Controle.value,2) < 40 then
+         Controle.value = left(Controle.value,6) & "20" & right(Controle.value,2)
+      else    
+         Controle.value = left(Controle.value,6) & "19" & right(Controle.value,2)
+      End IF   
+   End If 
+End Sub
+
+Function FF_Moeda(Controle)
+  
+    if trim(Controle.value)="" then exit Function
+    
+    Dim wl_Fixo,wl_Decimal,QtdePontos,i,PosInicio,caracter
+
+    wl_Fixo=instr(Controle.value,Controle.SeparadorEntrada)
+    if wl_Fixo=0 then
+       wl_Fixo = Controle.value 
+       wl_Decimal=string(Controle.NumeroDecimais,"0")
+    Else
+       wl_Decimal = left(mid(Controle.value,wl_fixo+1) & string(Controle.NumeroDecimais,"0"),Controle.NumeroDecimais)
+       wl_Fixo = left(Controle.value,wl_fixo-1)
+    End If   
+    
+    QtdePontos = fix(len(wl_fixo)/3)
+    if len(wl_fixo) mod 3 = 0 then
+       QtdePontos = QtdePontos - 1
+    End if 
+        
+    if QtdePontos>0 then
+       PosInicio=3
+       For i = 1 to QtdePontos
+           wl_fixo = left(wl_fixo,len(wl_fixo)-PosInicio) & Controle.SeparadorSaida & Right(wl_fixo,PosInicio)
+           PosInicio=PosInicio+4
+       Next
+    End if
+    
+    if wl_fixo="" then wl_fixo=0
+    Controle.value = Controle.Prefixo
+    Controle.value=Controle.value & wl_fixo & Controle.SeparadorEntrada & wl_decimal   
+    
+End Function
+
+Function RemoveMascaraMoeda(Controle,Tipo)
+Dim wl_string,i
+
+    wl_string=""
+    For i = 1 to Len(Controle.value)
+        if instr("0123456789",mid(Controle.value,i,1))>0 then
+           wl_string = wl_string & mid(Controle.value,i,1)
+        Elseif mid(Controle.Value,i,1)=Controle.SeparadorEntrada then
+           if Tipo = 1 then
+              wl_string = wl_string & Controle.SeparadorEntrada
+           Else
+              wl_string = wl_string & Controle.SeparadorSaida
+           End if
+        End If
+    Next
+    RemoveMascaraMoeda = wl_string
+
+End Function
+
+Sub Sl_Formatar_Moeda(Valor,Controle)
+dim posicao
+    'Testar se numero ou , ou .
+    if not ((valor >= 48 and valor <= 57) or valor = asc(Controle.SeparadorEntrada) or valor = asc(Controle.SeparadorSaida)) Then exit sub
+    if valor = asc(Controle.SeparadorEntrada) or valor = asc(Controle.SeparadorSaida) then
+       if instr(Controle.value,chr(valor))>0 then
+          Msgbox "Caracter separador de decimais já foi inserido.",48
+          exit sub
+       End if    
+       Controle.value = Controle.value & Controle.SeparadorEntrada
+       exit sub
+    end if
+    'Testar se já foi inserido o separador
+    posicao = instr(Controle.value,Controle.SeparadorEntrada)
+    if posicao = 0 then posicao= instr(Controle.value,Controle.SeparadorEntrada)
+    
+    if posicao=0 then
+       if cint(len(Controle.value)) >= cint(Controle.NumeroInteiros) then exit sub
+    Else
+       if cint(len(controle.value))-cint(posicao) >= cint(Controle.NumeroDecimais) then exit sub
+    End if   
+    controle.value = controle.value & chr(valor)
+End Sub
+
+Sub InsereMascaraMoeda(Controle,Valor)
+    Dim wl_string,i,w_principal,w_decimais
+    wl_string=""
+
+    For i = 1 to Len(Valor)
+      if instr("0123456789",mid(Valor,i,1))>0 Then
+         wl_string = wl_string & mid(Valor,i,1)
+      elseif mid(Valor,i,1)= Controle.SeparadorSaida Then    
+         wl_string = wl_string & Controle.SeparadorEntrada
+      elseif mid(Valor,i,1)= Controle.SeparadorEntrada Then    
+         wl_string = wl_string & Controle.SeparadorEntrada
+      End If
+    Next
+
+    i = instr(wl_string,Controle.SeparadorEntrada)
+    if i = 0 then
+       w_principal= wl_string
+       w_decimais = "0000000000000"
+    else
+       w_principal = left(wl_string,i-1)
+       w_decimais = mid(wl_string,i+1)  & "0000000000000"
+    end if
+    w_decimais = left(w_decimais,Controle.NumeroDecimais)
+
+   'Controle.Value = Controle.Prefixo & wl_string
+   Controle.Value = Controle.Prefixo & w_principal & Controle.SeparadorEntrada & w_decimais 'wl_string
+End Sub
+
+Function FormatarData(Conteudo,MascaraEntrada,MascaraSaida)
+
+       dim dia,mes,ano
+       if left(MascaraEntrada,2)="MM" then
+          mes = left(conteudo,instr(conteudo,"/")-1)
+          dia = mid(conteudo,len(mes)+2,instr(len(mes)+2,conteudo,"/")-(len(mes)+2))
+       Else
+          dia = left(conteudo,instr(conteudo,"/")-1)
+          mes = mid(conteudo,len(dia)+2,instr(len(dia)+2,conteudo,"/")-(len(dia)+2))
+       End If
+       ano = mid(conteudo,len(dia)+len(mes)+3)
+
+       if len(ano)=2 then
+          if ano < "50" then
+             ano = "20" & ano
+          else
+             ano = "19" & ano
+          end if
+       end if
+       if len(dia) < 2 then
+          dia = "0" & dia
+       End if
+       if len(mes) < 2 then
+          mes = "0" & mes
+       End if
+
+       if UCASE(MascaraSaida) = "MM/DD/YYYY" then 
+          FormatarData=mes & "/" & dia & "/" & ano
+       else 
+          if UCASE(MascaraSaida) = "YYYYMMDD" then 
+             FormatarData=ano & mes & dia 
+          else
+             FormatarData=dia & "/" & mes & "/" & ano
+          End if
+       End If
+
+End Function
+
+Function FormatarDado(Conteudo,Mascara)
+    dim valor
+    Dim wl_string
+
+    wl_string="" 
+    if instr("9#",left(Mascara,1))=0 then
+       wl_string = left(Mascara,1)
+    End if
+
+    Do While conteudo<>""
+       valor =left(conteudo,1)
+       if len(wl_string) >= Len(Mascara) then exit do
+       Select Case Mid(Mascara,Len(wl_string)+1,1)
+       Case "9"
+          conteudo = mid(conteudo,2)
+          if instr("0123456789",valor)>0 Then 
+             wl_string = wl_string & valor
+          End if   
+       Case "#"
+           wl_string = wl_string & valor   
+       Case Else
+          wl_string = wl_string & Mid(Mascara,Len(wl_string)+1,1)
+       End Select
+'       valor=0
+    Loop
+    FormatarDado=wl_string
+
+End Function
+
+Function FormatarMoeda(Conteudo,Prefixo,SeparadorEntrada,SeparadorSaida,NumeroDecimais)
+ 
+    Dim wl_Fixo,wl_Decimal,QtdePontos,i,PosInicio,caracter
+
+    wl_Fixo=instr(Conteudo,SeparadorEntrada)
+    if wl_Fixo=0 then
+       wl_Fixo = conteudo 
+       wl_Decimal=string(NumeroDecimais,"0")
+    Else
+       wl_Decimal = left(mid(conteudo,wl_fixo+1) & string(NumeroDecimais,"0"),NumeroDecimais)
+
+       wl_Fixo = left(conteudo,wl_fixo-1)
+    End If   
+    
+    QtdePontos = fix(len(wl_fixo)/3)
+    if len(wl_fixo) mod 3 = 0 then
+       QtdePontos = QtdePontos - 1
+    End if 
+        
+    if QtdePontos>0 then
+       PosInicio=3
+       For i = 1 to QtdePontos
+           wl_fixo = left(wl_fixo,len(wl_fixo)-PosInicio) & SeparadorEntrada & Right(wl_fixo,PosInicio)
+           PosInicio=PosInicio+4
+       Next
+    End if
+    
+    if wl_fixo="" then wl_fixo=0
+    FormatarMoeda=Prefixo & wl_fixo & SeparadorSaida & wl_decimal   
+    
+End Function
+
+Function FF_FormataNumeroProcesso(Controle)      
+   DIm WL_Processo
+   WL_Processo = RemoveMascara(Controle)
+   if Len(Trim(WL_PROCESSO)) = 0 Then
+      Exit Function
+   End If 
+   If Len(WL_Processo) < 6 Then
+      MsgBox "Tamanho do Numero do Processo menor que o mínimo", vbExclamation
+      Controle.focus
+      Exit Function
+   ElseIf cint(Left(WL_Processo, 4)) < 1900 Then
+      MsgBox "Ano do Processo deve ser maior do que 1900", vbExclamation
+      Controle.focus
+      Exit Function
+   ElseIf CLng(Left(WL_Processo, 4)) > CLng(Year(Date)) Then
+      MsgBox "Ano do Processo não pede ser superior ao Ano Corrente", vbExclamation
+      Controle.focus
+      Exit Function
+   Else
+      WL_Processo = Left(WL_PROcesso, 4) & Left("0000000000000", 13 - Len(WL_PROcesso)) & Mid(WL_PROcesso, 5)
+      Controle.Value = Left(wl_processo, 4) & "." & Mid(wl_processo, 5, 4) & "." & Mid(wl_processo, 9, 4) & "-" & Mid(wl_processo, 13, 1)
+   End If
+End Function
+
+Function FF_VerificaHora(Controle)    
+    Dim wl_aux , wl_text , I 
+
+    If Trim(Controle.value) = "" Then Exit Function
+    
+    If Len(Trim(Controle.value)) <> 5 Then
+       MsgBox "Hora Inválida!", 16
+       Controle.focus
+       Exit Function
+    ElseIf CInt(Left(Controle.value, 2)) > 23 Or CInt(Right(Controle.value, 2)) > 59 Then
+       MsgBox "Hora Inválida!", 16
+       Controle.focus
+       Exit Function
+    End If
+        
+    wl_aux = ""
+    For I = 1 To Len(Controle.value)
+        If InStr("0123456789", Mid(Controle.value, I, 1)) > 0 Then wl_aux = wl_aux & Mid(Controle.value, I, 1)
+    Next
+    wl_text = ""
+    For I = 1 To Len(wl_aux)
+        wl_text = wl_text & Mid(wl_aux, I, 1)
+        If I = 2 Then wl_text = wl_text & ":"
+    Next    
+    Controle.value = wl_text    
+End Function
+
+Function FG_Informacao(Informacao, Localizacao) 
+         Dim WL_DSInformacao 
+         Dim I 
+         Dim WL_NRLocal 
+         
+         WL_DSInformacao = ""
+         WL_NRLocal = 0
+         I = 1
+         While I <= Len(Informacao)
+             If Mid(Informacao, I, 1) <> "|" Then
+                WL_DSInformacao = WL_DSInformacao & Mid(Informacao, I, 1)
+                I = I + 1
+             ElseIf Mid(Informacao, I, 2) = "||" Then
+                I = I + 2
+                WL_NRLocal = WL_NRLocal + 1
+                If WL_NRLocal = Localizacao Then
+                   FG_Informacao = WL_DSInformacao
+                   Exit Function
+                Else
+                   WL_DSInformacao = ""
+                End If
+             End If
+         Wend         
+End Function
+
+</script><script language="vbscript">
+'****************************************
+'Rotinas Gerais
+'****************************************
+Dim VF_OJForm(1)   'Objetos forms;  
+Dim WF_NRQtdForms  'Quantidade de forms do formulário;
+''Limpar
+Sub SF_Limpar(OJForm,Qtde_Forms)
+    Dim I        
+    Dim CTL_Control
+    For I = 0 to Qtde_Forms
+       For Each CTL_Control In OJForm(I)
+          If Ucase(CTL_Control.type) <> "BUTTON" Then
+              CTL_Control.value = ""
+              CTL_Control.Disabled = False
+          End IF            
+       Next   
+    Next        
+End Sub 
+
+' Propiedade DataFld deve ser preenchida para cada campo de
+' entrada de dados :
+' 1º Parametro : Nome do atributo no banco de dados.
+' 2º Parametro : Indica se o campo faz parte da chave primária.(1 -> Verdade, 0 - Falso);
+' 3º Parametro : Indica se o campo é obrigatório. (1 -> Verdade, 0 - Falso);
+' 4º Parametro : Tipo do campo. (1 - Inteiro, 2 - real, 3 - Data, 4 - String);
+' Exemplo : MATRICULA_USUARIO;-1;-1;1
+'Teste para mensagens de campos obrigatórios.
+
+'**********************************************************
+' Função para retirar atributo de string que está na
+' propriedade DataFld dos atributos de entrada de dados
+'**********************************************************
+Function FF_Retira_String(Linha,Posicao)
+ Dim WL_DSAux,WL_NRCont,WL_NRPos
+ Dim VL_Acao(4)
+
+ WL_DSAux = Linha
+ For WL_NRCont = 0 to 4 
+    VL_Acao(WL_NRCont)=""
+ next
+ WL_NRCont = 0
+ Do while len(WL_DSAux)>0
+   WL_NRPos=instr(WL_DSAux,"|")   
+   if WL_NRPos > 0 then
+      VL_Acao(WL_NRCont) = Left(WL_DSAux,WL_NRPos-1)
+      WL_NRCont=WL_NRCont+1
+      WL_DSAux = mid(WL_DSAux,WL_NRPos+1)
+   else
+      VL_Acao(WL_NRCont) = WL_DSAux
+      WL_NRCont=WL_NRCont+1
+      WL_DSAux = ""
+   end if   
+ Loop
+ FF_Retira_String = VL_Acao(Posicao-1)
+End Function
+
+'*************************************************************
+' Funções para verificar se o tipo de dados digitado no campo
+' está compatível com o tipo definido na propreidade DataFLD
+'*************************************************************
+Function FF_Verifica_Tipo(Value,Tipo) 
+  Dim i ,WF_DScaracter
+  For i = 1 to len(value)
+     WF_DScaracter = mid(value,i,1)
+     select case Tipo 
+       Case 1
+          if instr("0123456789",WF_DScaracter)=0 then
+             FF_Verifica_Tipo = False
+             Exit Function
+          End if
+       Case 2  
+          if instr("0123456789.,",WF_DScaracter)=0 then
+             FF_Verifica_Tipo=False
+             Exit Function
+          End if    
+     End Select     
+  Next
+  FF_Verifica_Tipo = True
+End Function
+
+Function FF_Valida_Campos(Controle)
+   FF_Valida_Campos=False
+  
+   Select Case  FF_Retira_String(Controle.DataFld,4)
+	 Case "1"
+	   if not FF_Verifica_tipo(Controle.Value,1) then
+          Alert Controle.title & " deve ser inteiro."
+	      exit Function
+	   End If  
+	 Case "2"
+	   if not FF_Verifica_tipo(Controle.Value,2) then
+	      Alert Controle.title & " deve ser numérico."
+	      exit Function
+	      End If  
+	 Case "3"
+      if Controle.Value <> "" Then
+	     if not Isdate(Controle.Value) then
+	        Alert Controle.title & " deve ser data."
+	        exit Function
+       End If  
+      end If
+'	 Case "5"	  	   	 
+	   'if  cint(Len(Controle.Value)) > cint(Controle.DataSrc) Then
+	    '  Alert Controle.title & " deve possuir somente " & Controle.DataSrc & " caracteres."
+	     ' exit Function
+	   'End If  	   
+  End Select
+  
+   FF_Valida_Campos=true
+End Function
+
+Function FF_TestaDados(OJForm,Qtde_Forms) 
+    Dim I     
+    Dim CTL_Control
+    FF_TestaDados = False
+    For I = 0 to Qtde_Forms
+      For Each CTL_Control In OJForm(I)        
+        if CTL_Control.DataFld <> "" Then      
+           '1º)Teste : Verificar se todos os campos obrigatórios estão preenchidos.
+           If FF_Retira_String(CTL_Control.DataFld,3)="1"  Then
+              Select Case FF_Retira_String(CTL_Control.DataFld,4)
+                     Case 1,2,3,4
+                         If CTL_Control.value = "" Then                                            
+                             Alert ctl_control.title & " é obrigatório."		      
+                             If CTL_Control.Type <> "hidden" Then    
+    		                         ctl_control.Focus		        
+                             end if 
+		                         Exit Function
+		                      End if 
+		             Case 5, 6
+		                 if RemoveMascara(CTL_Control) = "" Then
+                       Alert ctl_control.title & " é obrigatório."		      
+		                   If CTL_Control.Type <> "hidden" Then 
+		                      ctl_control.Focus		        
+		                   End if 
+                       Exit Function
+		                 End If     
+		             Case 7
+		                 if RemoveMascaraMoeda(CTL_Control,2) = "" Then
+                       Alert ctl_control.title & " é obrigatório."		      
+		                   If CTL_Control.Type <> "hidden" Then 
+		                      ctl_control.Focus		        
+		                   End if 
+                       Exit Function
+		                 End If     		        
+		      End Select
+		   End if            
+		   If Not FF_Valida_Campos(CTL_Control) Then
+	          Exit Function
+           End If 	      	      
+        End If   		
+      Next    		
+    Next    
+    FF_TestaDados = True   
+End Function
+
+' 1º Parametro : Nome do atributo no banco de dados.
+' 2º Parametro : Indica se o campo faz parte da chave primária.(-1 -> Verdade, 0 - Falso);
+' 3º Parametro : Indica se o campo é obrigatório. (1 -> Verdade, 0 - Falso);
+' 4º Parametro : Tipo do campo. 
+'(1 - Inteiro, 2 - real, 3 - Data, 4 - String, 5 - Campo String Com Mascara,
+' 6 - Campo Inteiro Com Mascara,   7 - Moeda com mascara
+' Exemplo : MATRICULA_USUARIO;-1;-1;1
+Function FF_Insert(NomeTabela,TipoSql,OJForm,Sequencial)
+   Dim WL_DSSql    
+   Dim CTL_Control 
+
+   'TipoSQL :
+   '1 - Sequencial
+   '2 - Valor Máximo para chave primária
+   '3 - Chave primária na tela
+
+   WL_DSSql = " Insert Into " & NomeTabela 
+   If TipoSql = 3 Then
+      WL_DSSql = WL_DSSql & " ("  
+   Else
+      WL_DSSql = WL_DSSql & " (" & Sequencial & ","
+   End If
+   'Nome dos Campos    
+    For Each CTL_Control In OJForm(I)        
+      If CTL_Control.DataFld <> "" And ucase(FF_Retira_String(CTL_Control.DataFld,5)) = ucase(NomeTabela) Then               
+         WL_DSSql = WL_DSSql & FF_Retira_String(CTL_Control.DataFld,1) & ","	             
+      End If   	           		
+    Next    		
+    WL_DSSql = Mid(WL_DSSql,1,Len(WL_DSSql)-1)  
+    WL_DSSql = WL_DSSql & ") "
+    if TipoSql = 1 Then
+       WL_DSSql = WL_DSSql & " Values (SQ_" & Mid(NomeTabela,4,len(NomeTabela)) & ".NextVal,"
+    Elseif TipoSql = 2 Then
+       WL_DSSql = WL_DSSql & " Select NVL(Max(" & Sequencial & "),0)-(-1),"       
+    ElseIf TipoSql = 3 Then
+       WL_DSSql = WL_DSSql & " Values (" 
+    End if   
+    'Valores dos campos.
+    For Each CTL_Control In OJForm(I)        
+      If CTL_Control.DataFld <> "" And ucase(FF_Retira_String(CTL_Control.DataFld,5)) = ucase(NomeTabela) Then                           
+        If CTL_Control.value <> "" Then
+            Select Case FF_Retira_String(CTL_Control.DataFld,4)
+                   Case 1,2
+                       WL_DSSql = WL_DSSql & CTL_Control.value & ","                                                   
+                   Case 3                       
+                       WL_DSSql = WL_DSSql & "TO_Date('" & CTL_Control.value & "','dd/mm/yyyy hh24:mi')" & ","                       
+                   Case 4    
+                       WL_DSSql = WL_DSSql & "'" & UCASE(Trim(CTL_Control.value)) & "',"                                                            
+                   Case 5
+					    if RemoveMascara(CTL_Control) <> "" then
+					       WL_DSSql = WL_DSSql & "'" & RemoveMascara(CTL_Control) & "',"
+					    Else
+					       WL_DSSql = WL_DSSql & "Null,"
+					    End If   
+         			Case 6
+					    if RemoveMascara(CTL_Control) <> "" Then
+					       WL_DSSql = WL_DSSql & RemoveMascara(CTL_Control) & ","    
+					    Else
+					       WL_DSSql = WL_DSSql & "Null,"
+					    End if   
+					Case 7
+					    if  RemoveMascaraMoeda(CTL_Control,2) <> "" Then
+					       WL_DSSql = WL_DSSql & RemoveMascaraMoeda(CTL_Control,2) & ","                     
+					    Else   
+					       WL_DSSql = WL_DSSql & "Null,"
+					    End If   
+             End Select                                         
+        Else
+             WL_DSSql = WL_DSSql & "Null,"
+        End If    
+      End If   	           		
+    Next    		        
+    WL_DSSql = Mid(WL_DSSql,1,Len(WL_DSSql)-1)  
+    If TipoSql = 1 Or TipoSql = 3 Then
+       WL_DSSql = WL_DSSql &  ")"                  
+    Else
+       WL_DSSql = WL_DSSql & " From "  & NomeTabela 
+    End If   
+    FF_Insert = WL_DSSql    
+End Function
+'Update
+Function FF_Update(NomeTabela,OJForm,Chave,ValorChave)
+   Dim WL_DSSql    
+   Dim CTL_Control 
+   
+   WL_DSSql = " Update " & NomeTabela  & " Set "      
+   For Each CTL_Control In OJForm(I)              
+      If CTL_Control.DataFld <> "" And ucase(FF_Retira_String(CTL_Control.DataFld,5)) = ucase(NomeTabela) Then            
+         'Nome dos Campos             
+         WL_DSSql = WL_DSSql & FF_Retira_String(CTL_Control.DataFld,1) & " = "	                      
+         'Valores
+                  
+	     If CTL_Control.value <> "" And ucase(FF_Retira_String(CTL_Control.DataFld,5)) = ucase(NomeTabela) Then	 
+		      Select Case FF_Retira_String(CTL_Control.DataFld,4)
+		             Case 1,2
+		                 WL_DSSql = WL_DSSql & CTL_Control.value & ","                                
+		             Case 3
+		                 WL_DSSql = WL_DSSql & "TO_Date('" & FormatDateTime(CTL_Control.value, 0) & "','dd/mm/yy hh24:mi')" & ","
+		             Case 4    
+		                 WL_DSSql = WL_DSSql & "'" & UCASE(CTL_Control.value) & "',"                                                            
+                     Case 5
+                         if RemoveMascara(CTL_Control) <> "" then
+                            WL_DSSql = WL_DSSql & "'" & RemoveMascara(CTL_Control) & "',"
+                         Else
+                            WL_DSSql = WL_DSSql & "Null,"
+                         End If   
+                     Case 6
+                         if RemoveMascara(CTL_Control) <> "" Then
+                            WL_DSSql = WL_DSSql & RemoveMascara(CTL_Control) & ","    
+                         Else
+                            WL_DSSql = WL_DSSql & "Null,"
+                         End if   
+                     Case 7
+                         if  RemoveMascaraMoeda(CTL_Control,2) <> "" Then
+                            WL_DSSql = WL_DSSql & RemoveMascaraMoeda(CTL_Control,2) & ","                     
+                         Else   
+                            WL_DSSql = WL_DSSql & "Null,"
+                         End If   
+		       End Select                                         
+		 Else
+		       WL_DSSql = WL_DSSql & "Null,"
+		 End If    
+      End if
+   Next   
+   WL_DSSql = Mid(WL_DSSql,1,Len(WL_DSSql)-1)        
+   WL_DSSql = WL_DSSql &  " Where " & Chave & " = " & ValorChave                 
+   FF_Update = WL_DSSql
+End Function
+
+Function RemoveMascaraMoeda(Controle,Tipo)
+    Dim wl_string,i
+    wl_string=""
+    For i = 1 to Len(Controle.value)
+        if instr("0123456789",mid(Controle.value,i,1))>0 then
+           wl_string = wl_string & mid(Controle.value,i,1)
+        Elseif mid(Controle.Value,i,1)=Controle.SeparadorEntrada then
+           if Tipo = 1 then
+              wl_string = wl_string & Controle.SeparadorEntrada
+           Else
+              wl_string = wl_string & Controle.SeparadorSaida
+           End if
+        End If
+    Next
+    RemoveMascaraMoeda = wl_string
+End Function
+
+Function RemoveMascara(Controle)
+Dim wl_string,i
+
+    wl_string=""
+    For i = 1 to Len(Controle.value)
+        if mid(Controle.Mask,i,1)="9" or mid(Controle.Mask,i,1)="#" then
+            wl_string = wl_string & mid(Controle.value,i,1)
+        End If
+    Next
+    RemoveMascara = wl_string
+
+End Function
+</script>
+<body>
+
+
+<form method="post" action="ResConProcFase.asp" name="Consulta_Documento">  
+	<input id="TXT_PARAM1"  type="hidden"  value="1535448">
+	<input id="TXT_PARAM2"  type="hidden"  value="">
+	<input id="TXT_PARAM3"  type="hidden"  value="">
+	<input id="TXT_PARAM4"  type="hidden"  value="">
+	<input id="TXT_SOURCE"  type="hidden"  value="ResConProcParte">
+	<input id="CHK_PARTE"   type="hidden"  value="">
+	<input id="CMB_NUMMOV"  type="hidden"  value="99">
+	<input id="TXT_NRAbosolutePage" type="hidden" value="18">
+</form>
+
+<script language="VBScript">
+  Sub SF_ConsultaPagina(TipoOperacao)               
+      Dim WL_DSHref             
+      WL_DSHref = "&"        
+      WL_DSHref = WL_DSHref & "TXT_PARAM1="     & window.Consulta_Documento.TXT_PARAM1.Value   & "&"        
+      WL_DSHref = WL_DSHref & "TXT_PARAM2="     & window.Consulta_Documento.TXT_PARAM2.Value   & "&"        
+      WL_DSHref = WL_DSHref & "TXT_PARAM3="     & window.Consulta_Documento.TXT_PARAM3.Value   & "&"        
+      WL_DSHref = WL_DSHref & "TXT_PARAM4="     & window.Consulta_Documento.TXT_PARAM4.Value   & "&"        	  	  
+      WL_DSHref = WL_DSHref & "TXT_SOURCE="     & window.Consulta_Documento.TXT_SOURCE.Value   & "&"        
+      WL_DSHref = WL_DSHref & "CMB_NUMMOV="     & window.Consulta_Documento.CMB_NUMMOV.Value   & "&"        
+      WL_DSHref = WL_DSHref & "CHK_PARTE="      & window.Consulta_Documento.CHK_PARTE.Value   & "&"        
+      WL_DSHref = WL_DSHref & "NRAbsolutePage=" & Window.Consulta_Documento.TXT_NRAbosolutePage.Value
+      Consulta_Documento.Action = "ResConProc01.asp?TipoOperacao=" & TipoOperacao & WL_DSHref  & "&txt_palavra="
+      Consulta_Documento.Submit
+  End Sub
+</script>
+
+
+<basefont FACE="Verdana, Arial, Helvetica">
+<div align=center><img src="../imagens/IMG_TribunalJustica2.gif"></div> 
+<br>&nbsp;
+
+<!--
+'********************************
+' Parâmteros usado na pesquisa
+'********************************
+<table width="60%" border="0" cellspacing="0" cellpadding="0" align="center">
+	<tr><td colspan=2 align=center bgcolor="#6699CC">
+		 	<font size=1><i><b>Consulta realizada com os seguintes parâmetros:</b></i></font>
+	    </td>
+	</tr>
+	<tr bgcolor=#EFFFFF>
+
+			<td width=50%><font size=1>Sequêncial da Parte</font></td>
+
+		<td width=50%><font size=1>1535448</font></td>
+
+	<tr bgcolor=#EFFFFF>
+		<td width=50%><font size=1>Unidade</font></td>
+		<td width=50%><font size=1></font></td>
+	</tr>
+
+	<tr bgcolor=#EFFFFF>
+		<td width=50%><font size=1>Número de Movimentações</font></td>
+		<td width=50%><font size=1>99</font></td>
+	</tr>
+
+	<tr bgcolor=#EFFFFF>
+		<td width=50%><font size=1>Mostra dados das Partes?</font></td>
+		<td width=50%><font size=1>
+			sim
+			</font></td>
+	</tr>
+
+	<tr bgcolor=#EFFFFF>
+		<td width=50%><font size=1>Nº de Ocorrências retornadas</font></td>
+		<td width=50%><font size=1>372</font></td>
+	</tr>
+</table>
+-->
+
+
+   	    <font size="1">Mostrando de 341 a 360</font></td>             
+	      
+
+<br>
+
+<table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3214-6&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3214-6/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 08/11/2010 17:35      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : ANTONIA PEREIRA DA ROCHA 002.787.101-07</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:10/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3215-4&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3215-4/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 08/11/2010 17:35      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : BENEDITA GOMES TEIXEIRA 025.650.534-95</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:10/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3391-6&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3391-6/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:35      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : ALDO DIAS DA LUZ 412.833.683-15</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:22/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3392-4&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3392-4/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:35      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : MARIA DAS GRAÇAS COSTA 014.326.871-66</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:22/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3483-1&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3483-1/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:37      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : DOMINGAS COSTA VIANA SILVA 648.938.981-91</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3484-0&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3484-0/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:37      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : MARIA DE LOURDES DOS SANTOS 286.007.621-20</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3485-8&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3485-8/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:38      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : JUSSELINA DE SOUSA BEZERRA 002.983.381-73</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3486-6&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3486-6/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:38      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : NAIR DO CARMO SILVA</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3487-4&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3487-4/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:39      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : MARIA DAS GRAÇAS BARBOSA CARVALHO 010.593.281-78</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3488-2&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3488-2/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:39      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : MILTON RODRIGUES DOS SANTOS</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.3489-0&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.3489-0/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 11/11/2010 16:40      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : MANOEL PEREIRA DA SILVA 713.700.643-49</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4598 - TO MARCUS VINÍCIUS SCATENA COSTA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:16/11/2010 Recebimento:23/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2010.0011.5715-7&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2010.0011.5715-7/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 17/11/2010 17:33      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) ADALGIZA VIANA DE SANTANA<br>Órgão Julgador: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : TEREZA LOPES DA SILVA 195.797.801-53</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4128 - TO MARCOS PAULO FÁVARO</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 229901 - SP MARCOS PAULO FÁVARO</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:18/11/2010 Recebimento:22/11/2010<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Remessa à Justiça Federal   Em:19/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0000.7119-2&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0000.7119-2/0</a></font><font size=1> - ORDINÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 21/01/2011 17:14      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) MILENE DE CARVALHO HENRIQUE<br>Órgão Julgador: 2ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : MARIA SOARES DA SILVA 031.795.391-51</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 2893 - TO GASPAR FERREIRA DE SOUSA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 2ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA Remessa:25/01/2011 Recebimento:26/01/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Concluso   Em:26/01/2011<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0002.6707-0&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0002.6707-0/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 15/03/2011 09:06      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) LILIAN BESSA OLINTO<br>Órgão Julgador: 2ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : GILDEMAR FREITAS MOURA 533.941.861-87</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4512 - TO SHEZIO DIEGO OLIVEIRA REZENDE</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 2ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:05/05/2011 Recebimento:09/05/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Baixa por digitalização   Em:01/09/2014<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0005.5210-7&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0005.5210-7/0</a></font><font size=1> - RESTABELECIMENTO</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 16/05/2011 17:32      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) SÉRGIO APARECIDO PAIO<br>Órgão Julgador: 1ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : GONÇALO LOPES BEZERRA 180.773.741-15</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 4512 - TO SHEZIO DIEGO OLIVEIRA REZENDE</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: ÚNICA VARA DA COMARCA DE FILADÉLFIA Remessa:24/08/2011 Recebimento:24/08/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Arquivamento   Em:18/08/2014<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0008.1504-3&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0008.1504-3/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 13/07/2011 13:10      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) MILENE DE CARVALHO HENRIQUE<br>Órgão Julgador: 2ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : ANTONIO ELIZALDO DE SOUSA 969.530.801-59</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 1440 - TO ROBERTO PEREIRA URBANO</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 2ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA Remessa:14/10/2011 Recebimento:17/10/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Informação   Em:31/01/2014<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0009.8063-0&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0009.8063-0/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 01/09/2011 13:36      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) LILIAN BESSA OLINTO<br>Órgão Julgador: 2ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : JOSE VEROSMAN DIAS DE LIMA  002.351.471-09</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 1440 - TO ROBERTO PEREIRA URBANO</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 2ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:02/09/2011 Recebimento:13/09/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Baixa por digitalização   Em:27/08/2014<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0010.3247-6&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0010.3247-6/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 26/09/2011 10:04      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) LILIAN BESSA OLINTO<br>Órgão Julgador: 2ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : FRANCISCO DE SOUSA SANTOS</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 13243 - PA JOACI VICENTE ALVES DA SILVA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 2ª VARA CÍVEL DA COMARCA DE ARAGUAÍNA Remessa:26/01/2012 Recebimento:26/01/2012<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Arquivamento   Em:29/07/2014<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0010.3248-4&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0010.3248-4/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 26/09/2011 10:06      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) SÉRGIO APARECIDO PAIO<br>Órgão Julgador: 1ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : EDSON AVILAR COSTA 669.662.802-91</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 13243 - PA JOACI VICENTE ALVES DA SILVA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA Remessa:27/09/2011 Recebimento:27/09/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Arquivamento   Em:28/05/2012<br></font></td></tr><tr><td></font>		</td>	</tr></table><br><table width=95% border=0 cellspacing=0 cellpadding=0 align=center>	<tr bgcolor=#CFBF9F>	<td><font size=2 color=#FFFFFF><b><A HREF=ResConProc02.asp?TXT_PARAM1=2011.0010.7178-1&TXT_PARAM2=0&CMB_NUMMOV=99&TXT_SOURCE=ResConProcParte&CHK_PARTE=>2011.0010.7178-1/0</a></font><font size=1> - AÇÃO PREVIDENCIÁRIA</b></font></td></tr><tr><td><font size=1>Data do Protocolo: 29/09/2011 16:08      </font>		</td>	</tr>	<tr>	<td><font size=1><tr><td><font size=1>Relator: Exmo(a) Sr(a) SÉRGIO APARECIDO PAIO<br>Órgão Julgador: 1ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA<br></font></td></tr><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><table width=100% border=0 cellspacing=0 cellpadding=0 align=center><tr><td><font size=1>Requerente : NEUZILIA GOMES DE SOUZA SILVA 275.461.101-06</font></td></tr><tr><td><font size=1>&nbsp;&nbsp; Rep. Jurídico : 3470 - TO ORLANDO DIAS DE ARRUDA</font></td></tr><tr><td><font size=1>Requerido : INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS</font></td></tr></table></td></tr></table><tr><td><font size=1>Localização: 1ª VARA DE FAZENDA E REGISTROS PÚBLICOS DA COMARCA DE ARAGUAÍNA Remessa:30/11/2011 Recebimento:01/12/2011<br></font></td></tr><tr><td><tr><td><font size=1>Última Movimentação: Baixa por digitalização   Em:10/07/2014<br></font></td></tr><tr><td></font>		</td>	</tr></table><br>
+
+
+
+<p>&nbsp;</p>
+ 
+    <center><input id="CMD_Primeira" title="Consulta Primeira Página" type="button" value="Primeira" tabIndex="1" style="LEFT: 10px; TOP: 341px" onclick="SF_ConsultaPagina 1">
+    <input id="CMD_Anterior" title="Consulta Página Anterior" type="button" value="Anterior" tabIndex="2" style="LEFT: 10px; TOP: 341px" onclick="SF_ConsultaPagina 2">                  
+    <input id="CMD_Proximo" title="Consulta Próxima Página" type="button" value="Próxima" tabIndex="3" style="LEFT: 10px; TOP: 341px" onclick="SF_ConsultaPagina 3">
+    <input id="CMD_Ultima" title="Consulta Última Página" type="button" value="Última" tabIndex="4" style="LEFT: 10px; TOP: 341px" onclick="SF_ConsultaPagina 4"></p></center>   
+    
+
+
+<br>
+<center>	
+	<a HREF="#" onClick="print()"><IMG src="../imagens/Btn_Imprimir.gif" border=0></a>&nbsp;&nbsp;
+	<a href=javascript:history.go(-1)><IMG src="../imagens/Btn_Voltar.gif" border=0"></a>
+</center>
+</body>
+</html>
+

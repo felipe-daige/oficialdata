@@ -553,6 +553,7 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoSprocHistoricoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocSegundoGrauFonte,
 

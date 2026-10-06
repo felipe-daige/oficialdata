@@ -252,7 +252,7 @@ acesso automatizado, relação completa nem monitoramento dos outros três.
 | Acervo | Prova de 06/10 | Situação |
 |---|---|---|
 | eproc 1º/2º | Atendente autenticado nos dois graus às 13:44 UTC, com reentrada automática | Entregue no escopo público medido; sessão continua necessária |
-| SPROC | Link oficial no [Portal TIC](https://www.tjto.jus.br/tic); consulta pública HTTP sem login encontrada dentro do logon | Viável para investigação do histórico, ainda sem conector |
+| SPROC | Link oficial no [Portal TIC](https://www.tjto.jus.br/tic); consulta pública HTTP sem login encontrada dentro do logon | [Conector histórico cível PJ ativo](../../provedores/tjto-sproc/README.md) |
 | SEEU | HTTP 405 AWS WAF no host principal e em `seeuintegra`; Chrome honesto direto e residencial chegou ao desafio visual | Bloqueado nesta medição: dois vouchers AWS não abriram o formulário |
 | SICAP judicial | Citado oficialmente para 2º grau, sem porta de consulta localizada; hostname presumido `sicap.tjto.jus.br` não resolveu | Não homologado; DNS negativo não prova extinção do acervo |
 
@@ -265,8 +265,8 @@ DO SEGURO SOCIAL (100 na primeira página), não 119 processos. Cadastro `164518
 eproc. Amostra `2009.0005.5892-8/0`: ficha pública com **22 movimentações**, incluindo baixa
 por digitalização, **sem CNJ de destino**. Formulário por número aceita protocolo antigo
 `TXT_NUMERO`/`TXT_NANT`, recurso `TXT_RECURSO`, e `CMB_NUMMOV=99` para todas as movimentações.
-Não fabricar CNJ nem transformar nome em confirmação documental; paginação completa e
-mapeamento protocolo antigo → processo eproc permanecem pendentes.
+Não fabricar CNJ nem transformar nome em confirmação documental; paginação completa foi homologada na entrega SPROC abaixo;
+mapeamento protocolo antigo → processo eproc permanece pendente.
 
 SEEU: consulta `https://seeu.pje.jus.br/seeu/processo/consultaPublica.do?actionType=iniciar`.
 Chrome descartável via spawn + puppeteer.connect, sem stealth: HTTP405/“Human Verification”;
@@ -283,3 +283,10 @@ Nenhuma implementação ou gate adicional publicado antes de contrato positivo. 
 SEEU positivo por número/documento; vínculo legado SPROC/CNJ e paginação; localização do SICAP
 judicial (não confundir com SICAP-LCO do TCE). Processos não públicos dependem de autorização
 específica e não entram na promessa de consulta pública integral.
+
+### Entrega SPROC posterior à Fase 1 — 2026-10-06
+
+Fonte `tjto_sproc_historico` ativa por env: CNPJ exato + razão social, histórico cível PJ.
+INSS matriz: 372 processos nas 19 páginas; primeira ficha 43 atos, protocolo direto 22 atos.
+Histórico sem acompanhamento e sem CNJ inventado. SEEU/SICAP continuam sem homologação.
+Contrato e ledger: [SPROC](../../provedores/tjto-sproc/README.md).
