@@ -32,6 +32,8 @@ Uma versão só (**Bens**). Mesmo pedido do R1 (`relatorio_pedidos.tipo = 'bens'
 | Base | **R$ 99,00** | alvo + até 5 empresas em que ele é sócio |
 | Empresa extra | **R$ 9,90** cada | acima de 5, até 20 |
 | Pesquisa de imóveis por UF | **preço da fonte por UF** | emolumento do registro de imóveis + margem ONR, de `PesquisaPreviaBensFonte::precosPorUf()` — SP R$ 7,62 de emolumento, RJ R$ 122,39 (16×). Zero UF é permitido |
+| **Busca nacional** (opção) | **soma das 26 UFs com preço** | botão "Todos os estados" marca as 26 UFs vendáveis; MA fica fora (a origem devolve emolumento 0,00 = desconhecido). Medido em 2026-10-07: emolumentos R$ 880,13, venda no Gratuito R$ 1.100,21. A tela mostra o total antes de pagar |
+| Base própria de imóveis | **incluso** | acervo OficialData (§4.2), custo zero |
 
 - Planos pagos: o **mesmo desconto percentual** do R1 (`margem_avulsa`) só sobre a **base e as empresas
   extras**. A pesquisa de imóveis segue o preço da própria fonte (já tem margem ONR por tier).
@@ -48,19 +50,26 @@ Uma versão só (**Bens**). Mesmo pedido do R1 (`relatorio_pedidos.tipo = 'bens'
 
 1. **Mesma tela, mesmo pedido, mesmo job do R1.** Terceiro card em `/app/relatorios` ("Busca de
    bens"); nada de tela nova nem tabela nova.
-2. **Imóveis só onde o cliente marcar UF.** Cada UF é um pedido pago na origem; não existe "busca
-   nacional" honesta por esse preço. A UF da sede (CNPJ) ou do endereço (base privada, CPF) vem
-   pré-marcada.
+2. **Imóveis por UF marcada, ou busca nacional.** Cada UF é um pedido pago na origem, então a busca
+   nacional é a soma das UFs (26 com preço), mostrada antes do pagamento. A UF da sede (CNPJ) ou do
+   endereço (base privada, CPF) vem pré-marcada; "Todos os estados" marca as 26.
 3. **A rede entra no relatório**: as empresas em que o alvo é sócio (`participacao_societaria`) são
    consultadas nas bases de bens sem emolumento (SPU, SIGEF, INPI). É o que acha o bem "blindado" na
    holding. Imóvel por registro de imóveis da empresa fica fora (custo por UF × empresa).
 4. **Sem semáforo de risco.** O R3 não julga o alvo: mede **patrimônio localizado**. A capa traz um
    "termômetro" por regra (§6), não cor de risco.
-5. **Veículos não entram** (não temos busca de veículo por CPF/CNPJ; `confirmacao_veicular` exige a
+5. **Veículos não entram** (a única busca por CPF/CNPJ, `historico_veicular`, está desligada; `confirmacao_veicular` exige a
    placa). Entra quando a Consultei for plugada, como no Completo do R1. O PDF diz isso na metodologia.
 6. **Valores a receber (BCB) só para CPF**: a fonte exige data de nascimento, que sai da identificação
    do R1 (base privada → Receita). Sem data confirmada, a fonte fica "não consultada", sem travar o
    pedido em `aguardando_dados` (diferente do R1: aqui a identificação PF não é o produto).
+7. **Base própria de imóveis entra sempre, de graça, e nunca se passa por cartório** (Felipe,
+   2026-10-07). É o acervo `bens_encontrados` de TODAS as contas: imóveis que qualquer pesquisa
+   anterior já ligou a este CPF/CNPJ (em 2026-10-07: 736 imóveis matriculados vindos da pesquisa
+   prévia, 66 da União, 14 rurais). Serve para achar onde procurar e para mostrar o que já se sabe sem
+   pagar emolumento de novo. 🔴 **Só a certidão do cartório tem fé pública.** O PDF separa as camadas
+   com selo próprio (§7) e diz, em toda página que tiver dado da base própria, que ela não substitui a
+   certidão de matrícula.
 
 ## 4. Conteúdo
 
@@ -72,6 +81,14 @@ CNPJ inexistente. **Diferença:** CPF sem data confirmável **não** vai para `a
 segue sem `bcb_valores_receber` (decisão 6).
 
 ### 4.2 Patrimônio do alvo (etapa 2)
+
+**Base própria (antes de tudo, local, R$ 0):** `bens_encontrados` onde `alvo_documento = documento`,
+de qualquer conta, menos os gravados pelo próprio pedido. Entra com tipo, UF, município, cartório e
+matrícula quando houver, a **fonte original** (pesquisa prévia, SPU, SIGEF, INPI, BCB), e a data em
+que foi vista (`consultado_em`). 🔴 Nunca expõe de qual conta, cliente ou lote veio — só o bem e
+quando ele foi visto. UFs onde a base própria já tem imóvel aparecem destacadas no formulário
+("já visto aqui em dd/mm/aaaa") para o cliente decidir se paga a pesquisa daquela UF.
+
 
 | Grupo | Fonte (chave) | CPF | CNPJ | Observação |
 |---|---|---|---|---|
@@ -112,14 +129,16 @@ Opções do pedido (UFs de imóvel, empresas extras) vão em `composicao.opcoes`
 | `TermometroBens` (novo) | regra do §6, pura e testável, no lugar do `Semaforo` |
 | `MontarRelatorioBens` (novo) + `resources/views/reports/relatorio/bens.blade.php` | PDF do §7, mesmo `PdfReport`, conferência `rel` |
 | `LeituraRelatorio` | aceita um `instrucao` por tipo (texto do R3 fala de penhorabilidade, não de risco). Fallback por regra próprio |
-| `RelatoriosController` + view | terceiro card; formulário com UFs de imóvel (preço por UF ao lado de cada uma) e campo "empresas extras"; `orcamento` devolve o detalhamento |
+| `RelatoriosController` + view | terceiro card; formulário com UFs de imóvel (preço por UF ao lado de cada uma), botão "Todos os estados" com o total, destaque das UFs onde a base própria já viu imóvel, e campo "empresas extras"; `orcamento` devolve o detalhamento |
+| `BaseProprioBens` (novo, `app/Services/Relatorios/`) | lê `bens_encontrados` por `alvo_documento` de todas as contas; devolve bens sem identificar conta/cliente/lote. 🔴 Hoje só há índice `(user_id, alvo_documento)`: adicionar índice em `alvo_documento` **editando** a migration de `bens_encontrados` + `CREATE INDEX` manual em prod (sem migration nova) e registrar em `docs/plataforma/schema.md` |
+| Timeout da etapa | a pesquisa prévia é **serial por conta ONR** (`pesquisa_previa_pedidos`, ~1 min cada, medir). Busca nacional = ~26 min só nela: o teto da etapa de patrimônio é por UF (`relatorios.bens.timeout_por_uf_min`), não os 30 min fixos do R1 |
 
 ## 6. Termômetro patrimonial (regra, sem IA)
 
 | Faixa | Gatilho (qualquer um) |
 |---|---|
-| **Bens localizados** | imóvel na pesquisa por UF; imóvel da União; parcela rural; valores a receber > 0; marca registrada; empresa do alvo com bem localizado |
-| **Indícios** | nenhum bem, mas participação ativa em empresa com capital social ≥ R$ 100 mil, ou sócio em empresa ativa em SP pela JUCESP |
+| **Bens localizados** | imóvel na pesquisa por UF (registro de imóveis); imóvel da União; parcela rural; valores a receber > 0; marca registrada; empresa do alvo com bem localizado |
+| **Indícios** | nenhum bem pelas fontes oficiais desta consulta, mas imóvel na **base própria**; ou participação ativa em empresa com capital social ≥ R$ 100 mil, ou sócio em empresa ativa em SP pela JUCESP |
 | **Nada localizado** | nenhum dos dois, e todas as fontes responderam |
 | **Inconclusivo** | nenhum dos dois, e alguma fonte de bem não respondeu |
 
@@ -129,10 +148,25 @@ A capa lista o que acendeu a faixa, com contagem por tipo. Base privada nunca en
 
 Padrão `PdfReport` (DejaVu, 11 pt, hash, rodapé, conferência `rel`). Ordem:
 
-1. Capa: termômetro, contagem por tipo de bem, alvo, UFs pesquisadas.
+1. Capa: termômetro, contagem por tipo de bem, alvo, UFs pesquisadas (ou "busca nacional — 26 UFs").
+   Legenda das camadas de origem, com selo em todo bem listado:
+
+   | Selo | O que é | Fé pública |
+   |---|---|---|
+   | **Cartório** | certidão de matrícula ou inteiro teor emitida pelo registro de imóveis | **sim — só esta** |
+   | **Registro de imóveis (pesquisa)** | pesquisa prévia no ONR: indica que há matrícula em nome do alvo | não; aponta onde pedir a certidão |
+   | **Fonte oficial** | SPU, SIGEF/INCRA, INPI, BCB, Receita | não para propriedade; é registro do órgão |
+   | **Base própria OficialData** | o que já tínhamos visto antes, com data | **não** |
+
+   Nenhum bem do R3 sai com o selo "Cartório" (o R3 não compra certidão); o selo existe na legenda
+   para dizer ao leitor onde está a prova.
 2. Leitura escrita (IA com trava de números; fallback por regra).
 3. Identificação e vínculos (reaproveitar as seções do R1).
 4. Imóveis por UF: cartório, matrícula quando a origem informa, município; "nada localizado" por UF.
+   Logo depois, **Imóveis já vistos na base própria**, seção separada com selo e a frase fixa:
+   "Dado da base própria da OficialData, sem fé pública. Só a certidão do cartório comprova a
+   propriedade e a situação atual do imóvel." Bem que aparece nas duas camadas é listado uma vez,
+   na oficial, com "também visto em dd/mm/aaaa".
 5. Imóveis da União e rurais (SIGEF com detalhes das parcelas).
 6. Marcas, valores a receber.
 7. Empresas do alvo: uma subseção por empresa com o que foi achado nela.
@@ -153,6 +187,8 @@ Iguais ao R1 (§5.3 dele), mais:
 | `pesquisa_previa_bens` falha numa UF | a UF sai "não respondeu"; **sem estorno parcial automático** (emolumento pode ter sido cobrado na origem; reconciliação é do motor). Termômetro no máximo "Inconclusivo" se nada mais achou |
 | Empresa da rede sem resposta | listada como não consultada; não muda o termômetro |
 | Saldo sem 1º depósito com UF marcada | recusa no `store`, antes de cobrar |
+| Pesquisa de uma UF não chegou a ser paga na origem | **estorno do preço daquela UF** (exceção à regra do R1). A prova é do motor: `pesquisa_previa_pedidos` guarda `saldo_antes`/`saldo_depois`. Na busca nacional são até R$ 1.100 em jogo — reter dinheiro de UF não pesquisada seria cobrança sem entrega. Pesquisa paga na origem sem resposta legível: sem estorno, UF "não respondeu" |
+| Saldo da conta ONR insuficiente para as UFs marcadas | checar antes de cobrar (o RPA expõe o saldo); faltando, recusar o pedido com mensagem de indisponibilidade temporária, sem cobrar |
 
 ## 9. Testes (mínimo)
 
@@ -162,7 +198,11 @@ Iguais ao R1 (§5.3 dele), mais:
 - `ExigeDeposito`: conta sem depósito com UF marcada recebe 422 e não é cobrada; sem UF, passa.
 - Job: etapa de patrimônio abre um lote por UF de imóvel; detalhes do SIGEF só com parcela; empresas
   ordenadas por capital, limitadas a N, só ativas; CPF sem data segue sem BCB e sem `aguardando_dados`.
-- `TermometroBens`: cada gatilho; base privada ignorada; inconclusivo × nada localizado.
+- `TermometroBens`: cada gatilho; base privada ignorada; base própria só leva a "Indícios"; inconclusivo × nada localizado.
+- `BaseProprioBens`: acha bem de outra conta pelo documento; não devolve `user_id`, `cliente_id`, `participante_id` nem `consulta_lote_id`; ignora o que o próprio pedido gravou.
+- Busca nacional: marca as 26 UFs com preço, MA fora; total do orçamento = soma de `precosPorUf`.
+- Estorno por UF: pesquisa não paga na origem devolve o preço da UF uma vez; paga e sem resposta não devolve.
+- PDF: selo de camada em todo bem; frase de fé pública presente quando há base própria.
 - PDF: bytes > 1 KB, seções presentes, "registro não prova propriedade" presente.
 - Tela: não-admin vê o card "Em breve" e 403 no POST; admin vê UFs com preço.
 
@@ -178,6 +218,7 @@ Iguais ao R1 (§5.3 dele), mais:
 
 - Veículos (aguarda Consultei), aeronaves e embarcações.
 - Pesquisa de imóveis por UF nas empresas da rede.
+- Veículos por `historico_veicular` (Direct Data, R$ 1,80 de custo): a fonte existe mas está `pronta() = false`. Se for religada, entra como "Fonte de descoberta" com selo próprio — decisão à parte.
 - Matrícula e inteiro teor automáticos (isso é o R2; aqui só o link para comprar).
 - Dossiê investigativo do canvas: **não tocar** (`DossiePedidoService`, `LeituraAssistida`, canvas).
 - Landing pública e API `/v1`.
@@ -214,7 +255,11 @@ Iguais ao R1 (§5.3 dele), mais:
 - Preço da base (R$ 99) contra o mercado (eDossiê R$ 5 a R$ 500; BuscaAtivos R$ 4.990+ com analista).
 - Empresa extra: R$ 9,90 é o mesmo da UF extra do R1; revisar depois do smoke.
 - Monitoramento de bens como adicional (avisar quando surgir imóvel novo).
+- 🔴 **Reuso entre contas da base própria** (decisão 7): o dado é registro público sobre o alvo e não revela
+  quem consultou, mas é reaproveitamento de resultado pago por outra conta. Conferir com o jurídico
+  (termos de uso e LGPD, finalidade) antes de liberar para não-admin.
 
 ## Log
 
 - 2026-10-07 — spec escrita para execução em outro terminal, fontes conferidas no catálogo de produção.
+- 2026-10-07 — incluídas busca nacional (26 UFs, total antes de pagar, estorno por UF não pesquisada) e base própria de imóveis (`bens_encontrados` de todas as contas), com camadas de origem e a regra de que só a certidão do cartório tem fé pública.
