@@ -39,7 +39,7 @@ painel e não deve ser necessário aqui.
 
 | Endpoint | O quê | Cobra? |
 |---|---|---|
-| `GET /consultas` | consultas liberadas para a conta: `id`, `name` (técnico, ex.: `kyc_pf`), `display_name`, `description`, `is_active` | não |
+| `GET /consultas` | consultas liberadas para a conta. **Na prática (2026-10-07) devolve mais que a doc:** `id`, `name`, `display_name`, `description`, `price`, `status`, `category_id`, **`parametros`** (nomes exatos do corpo: `cpf`, `cnpj`, `cpfCnpj`, `nome`, `telefone`, `referenceMonth`, `referenceYear`), **`produtos`** (produto de origem), `usado_hoje`, `usado_mes`, `limite_diario`, `limite_mensal`, `expira_em`, `horario_disponivel` | não |
 | `POST /consultas/executar/{id}` | executa; corpo varia por consulta (ex.: `{"cpf": "12345678900"}`); campo obrigatório vazio → 400 | sim, se `success` |
 | `GET /consultas/resultado/{consultaId}` | resultado de execução assíncrona; guardado por **1 hora** | não |
 
@@ -49,8 +49,8 @@ painel e não deve ser necessário aqui.
 e o resultado sai em `GET /consultas/resultado/{consultaId}` (202 = pendente, repetir a cada 2 s até
 15 vezes; 200 = pronto; 500 = o provedor falhou). Depois de 1 hora, só pelo log (§4).
 
-⚠️ **A doc não publica os campos de entrada nem o formato de `resultados` de cada consulta.** O
-exemplo é sempre o `kyc_pf`. O formato da resposta do protesto, do SCR etc. **só se descobre
+⚠️ A doc não publica o formato de `resultados` de cada consulta (o exemplo é sempre o `kyc_pf`).
+Os **campos de entrada** saem de `parametros` em `GET /consultas`. O formato da resposta do protesto, do SCR etc. **só se descobre
 executando** — por isso o smoke de cada consulta vem antes de qualquer normalizer.
 
 ## 4. Logs, consumo e faturamento (todos sem custo)
@@ -87,10 +87,9 @@ execuções que falharam no provedor (`failed`) não entram". ⚠️ **Não diz 
 
 ## 6. A confirmar (ordem de trabalho)
 
-1. **Passo 0 — grátis:** login + `GET /consultas`. Confirma se o `#` da tabela é o `id`, quais
-   consultas estão ativas nesta conta e os `name` técnicos.
-2. Campos de entrada de cada consulta (a doc não lista; 400 diz o que falta — confirmar que 400 não
-   é cobrado).
+1. ~~Passo 0~~ ✅ 2026-10-07: login OK (`twoFactorRequired: false`), `#` = `id`, 74 consultas,
+   parâmetros e produto de origem por consulta — ver [`catalogo.md`](catalogo.md).
+2. ~~Campos de entrada~~ ✅ vêm em `parametros`.
 3. Formato de `resultados` por consulta — smoke pago, registrado em [`smokes.md`](smokes.md).
 4. "Nada consta" é cobrado? (`/faturamento` depois do smoke).
 5. Com a Sollos (suporte@sollosconsultas.com.br / diretoria@sollosit.com.br): origem real de cada

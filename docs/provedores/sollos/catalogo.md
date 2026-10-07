@@ -16,9 +16,10 @@ Transcrita em 2026-10-07 do PDF recebido da Sollos (gerado em **26/08/2026, 14:1
 `.md` irmão naquele diretório é OCR com erros e sem a maioria dos preços — os valores abaixo foram
 conferidos no PDF.
 
-⚠️ O `#` é o número que a tabela mostra ao lado de cada consulta. **Hipótese não confirmada:** que
-seja o `id` de `POST /consultas/executar/{id}`. Confirmar em `GET /consultas` (grátis) antes de
-qualquer chamada paga.
+✅ **Confirmado em 2026-10-07 (`GET /consultas`, grátis):** o `#` da tabela é o `id` de
+`POST /consultas/executar/{id}`. A conta tem **74 consultas** liberadas (a tabela de agosto lista 64),
+todas `em_producao`, sem limite diário/mensal configurado. Lista completa da conta no fim deste
+arquivo — ela vence a tabela do PDF onde as duas divergem.
 
 Decisão de 2026-10-07 (Felipe): **Sollos substitui a Consultei** como fornecedor de crédito,
 cadastral licenciado e veículos para os relatórios. A proposta da Consultei fica arquivada.
@@ -129,3 +130,92 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 | 6 | CCF, Classe Econômica e Renda, SCPC+Protesto+Score, Define Risco+Score, SCR | Completo do R1 |
 | não agora | Antecedentes Criminais (#127) | dado sensível; exige base legal + DPIA (mesmo motivo de `antecedentes_pf` estar desligada) |
 | não agora | Celular, Busca Nome, Localiza+Contatos+Sócios | mesmo papel e risco de origem da Skynet; só atrás de `fontes_liberacao_por_conta` |
+
+## Lista da conta (`GET /consultas`, 2026-10-07) — fonte de verdade
+
+Dump: `assets-privados/smokes/sollos-catalogo-20261007/consultas.json`. `produtos` é o produto de
+origem por trás da consulta: **ids diferentes podem chamar o MESMO produto a preços diferentes**
+(ex.: #39 a R$ 0,28 e #35 a R$ 0,79 são ambos `protestos-pf`).
+
+Divergências com a tabela do PDF: **fora da conta** #21, #22 (processos PJ avançado/completo), #84,
+#85 (motor de crédito) e #78 (já inativa); **#20** é `processos-basico-pf` a R$ 0,80 (o PDF chama de
+"Avançado"); **novas na conta:** #146–#151, #185/#186 (protesto IEPTB), #187/#188, #216, #217, #219,
+#224, #225. SCR #9/#10/#16/#17/#130/#131 exigem `referenceMonth` e `referenceYear`; #26 e #75
+("auto") não.
+
+| id | name (técnico) | parâmetros | produto(s) de origem | preço |
+|---:|---|---|---|---:|
+| 9 | `consulta-scr-pf` | `cpf`, `referenceMonth`, `referenceYear` | `scr-pf` | R$ 1,75 |
+| 10 | `consulta-scr-pj` | `cnpj`, `referenceMonth`, `referenceYear` | `scr-pj` | R$ 1,75 |
+| 16 | `consulta-scr-pf-2` | `cpf`, `referenceMonth`, `referenceYear` | `scr-pf` | R$ 1,75 |
+| 17 | `consulta-scr-pj-2` | `cnpj`, `referenceMonth`, `referenceYear` | `scr-pj` | R$ 1,75 |
+| 19 | `processos-ampliado-pf` | `cpf` | `processos-ampliados-pf` | R$ 1,40 |
+| 20 | `processos-basico-pf` | `cpf` | `processos-basico-pf` | R$ 0,80 |
+| 26 | `scr-pj-auto` | `cnpj` | `scr-pj` | R$ 1,75 |
+| 32 | `QUOD RESTRITIVO + AÇÕES PF ` | `cpf` | `quod-pf` | R$ 0,69 |
+| 34 | `QUOD RESTRITIVO + AÇÕES PJ` | `cnpj` | `quod-pj` | R$ 0,89 |
+| 35 | `consulta-protestos-pf` | `cpf` | `protestos-pf` | R$ 0,79 |
+| 36 | `consulta-protestos-pj` | `cnpj` | `protestos-pj` | R$ 0,79 |
+| 39 | `protestos-2` | `cpf` | `protestos-pf` | R$ 0,28 |
+| 40 | `protestos-pj-2` | `cnpj` | `protestos-pj` | R$ 0,28 |
+| 41 | `scpc-basico-pf` | `cpf` | `restricoes-pf` | R$ 0,20 |
+| 42 | `crednet-pf` | `cpf` | `serasa-score-oficial-pf` | R$ 5,49 |
+| 43 | `crednet-pj` | `cnpj` | `serasa-score-oficial-pj` | R$ 5,90 |
+| 49 | `scpc-score-pf` | `cpf` | `scpc-score` | R$ 0,89 |
+| 50 | `BVS acerta-essencial-positivo` | `cpf` | `essencial-positivo-new-pf` | R$ 1,29 |
+| 52 | `divida-ativa-cadin-pf` | `cpf` | `divida-ativa-completa-pf` | R$ 0,19 |
+| 53 | `protesto-nacional-informacoes-pf` | `cpf` | `protesto-nacional-sintese-cadastral-pf` | R$ 0,79 |
+| 54 | `rating-avancado-restricoes-pf` | `cpf` | `scpc-rating-risco-feature-pf` | R$ 1,75 |
+| 55 | `ccf-pf` | `cpf` | `ccf-pf` | R$ 0,20 |
+| 56 | `classe-economica-renda-pf` | `cpf` | `sintese-classe-renda-pf` | R$ 0,15 |
+| 57 | `scpc-net-portal-restricoes-pj` | `cnpj` | `scpc-net-portal-restricoes-pj` | R$ 2,49 |
+| 58 | `BVS SCPC NET + PROTESTO + SCORE PJ` | `cnpj` | `scpc-net-portal-pj` | R$ 0,89 |
+| 59 | `divida-ativa-cadin-pj` | `cnpj` | `divida-ativa-completa-pj` | R$ 0,19 |
+| 60 | `protesto-nacional-sintese-cadastral-pj` | `cnpj` | `protesto-nacional-sintese-cadastral-pj` | R$ 0,79 |
+| 61 | `rating-avancado-restricoes-pj` | `cnpj` | `sintese-cadastral-pj` | R$ 1,75 |
+| 62 | `ccf-pj` | `cnpj` | `ccf-pj` | R$ 0,20 |
+| 75 | `scr-pf-auto` | `cpf` | `scr-pf` | R$ 1,75 |
+| 77 | `boa-vista-quod-acoes-pf` | `cpf` | `quod-pf`, `scpc-net-protesto-nacional-pf` | R$ 1,25 |
+| 79 | `CADASTRAL LOCALIZA + CONTATOS + SÓCIOS CNPJ` | `cnpj` | `sintese-completa-socios-pj` | R$ 0,12 |
+| 80 | `CADASTRAL LOCALIZA + CONTATOS + SÓCIOS CPF` | `cpf` | `sintese-completa-socios-pf` | R$ 0,15 |
+| 81 | `consulta-celular` | `telefone` | `consulta-de-celular` | R$ 0,12 |
+| 82 | `consulta-nome` | `nome` | `nome-plus-avancado` | R$ 0,15 |
+| 83 | `classe-economica-renda-pf` | `cpf` | `sintese-classe-renda-pf` | R$ 0,12 |
+| 86 | `crednet-protesto-pj` | `cnpj` | `serasa-score-oficial-pj` | R$ 5,49 |
+| 88 | `BVS Define Risco Positivo + score PJ` | `cnpj` | `scpc_net_portal_score_feature_pj_new` | R$ 1,29 |
+| 103 | `PROCESSOS JUDICIAIS BASICO PF` | `cpf` | `processos-basico-pf` | R$ 0,50 |
+| 104 | `PROCESSOS JUDICIAIS BASICO PJ` | `cnpj` | `processos-basico-pj` | R$ 0,50 |
+| 109 | `crednet-protesto-pf` | `cpf` | `serasa-score-oficial-pf` | R$ 5,90 |
+| 115 | `spc-serasa-pf` | `cpf` | `serasa-ultra-pf` | R$ 5,49 |
+| 116 | `spc-serasa-pj` | `cnpj` | `serasa-ultra-pj` | R$ 5,49 |
+| 118 | `quod-cadastral-pf` | `cpf` | `quod-cadastral-pf` | R$ 0,59 |
+| 119 | `quod-cadastral-pj` | `cnpj` | `quod-cadastral-pj` | R$ 0,79 |
+| 124 | `raio-x-rating-avancado-pj` | `cnpj` | `scpc_sintese_pj_new` | R$ 9,90 |
+| 125 | `raio-x-rating-premium-pf` | `cpf` | `scpc_crednet_sintese_pf_new` | R$ 15,90 |
+| 126 | `raio-x-empresarial-rating-premium` | `cnpj` | `scpc_crednet_sintese_pj_new` | R$ 15,90 |
+| 127 | `antecedentes-criminais` | `cpf` | `antecedentes-criminais` | R$ 0,80 |
+| 128 | `SERASA + SPC CDL - PF V2` | `cpf` | `max-brasil-premium-pf` | R$ 4,90 |
+| 129 | `SERASA + SPC CDL - PJ V2` | `cnpj` | `max-brasil-premium-pj` | R$ 5,90 |
+| 130 | `scr-credenciado-pf` | `cpf`, `referenceMonth`, `referenceYear` | `scr-pf` | R$ 1,75 |
+| 131 | `scr-bacen-credenciado-pj` | `cnpj`, `referenceMonth`, `referenceYear` | `scr-pj` | R$ 1,75 |
+| 135 | `serasa-ultra-pf` | `cpf` | `serasa-score-oficial-pf` | R$ 5,49 |
+| 136 | `serasa-ultra-pj` | `cnpj` | `serasa-score-oficial-pj` | R$ 4,90 |
+| 138 | `SERASA CONTIGÊNCIA PF` | `cpf` | `serasa-contigencia-pf` | R$ 8,90 |
+| 139 | `LOCALIZA BENS MOVEIS` | `cpfCnpj` | `veiculo-por-cpf-cnpj` | R$ 4,90 |
+| 142 | `PROTESTO BUREAU PF` | `cpf` | `protesto-nacional-new-pf` | R$ 0,49 |
+| 143 | `PROTESTO BUREAU PJ ` | `cnpj` | `protesto-nacional-new-pj` | R$ 0,79 |
+| 146 | `RELSERASA RELATORIO SIMPLES  PF + SCORE + DECISÃO` | `cpf` | `sintese-completa-socios-pf`, `serasa-relatorio-simples-pf-contigencia` | R$ 4,90 |
+| 147 | `SERASA RELATORIO SIMPLES  PJ + SCORE + DECISÃO` | `cnpj` | `sintese-completa-socios-pj`, `serasa-relatorio-simples-pj-contigencia` | R$ 4,90 |
+| 148 | `SERASA + SPC CDL - PF` | `cpf` | `spc-serasa-cdl-pf` | R$ 5,49 |
+| 149 | `SERASA + SPC CDL - PJ` | `cnpj` | `spc-serasa-cdl-pj` | R$ 5,49 |
+| 150 | `Serasa Relatório Simples + SCORE OFICIAL PF` | `cpf` | `sintese-completa-socios-pf`, `serasa-simples-score-v2-pf` | R$ 4,50 |
+| 151 | `serasa-relatorio-simples+ SCORE OFICIAL PJ` | `cnpj` | `sintese-completa-socios-pj`, `serasa-simples-score-v2-pj` | R$ 4,50 |
+| 185 | `protesto-nacional-iptb-pf` | `cpf` | `protesto-nacional-iptb-pf` | R$ 2,00 |
+| 186 | `protesto-nacional-iptb-pj` | `cnpj` | `protesto-nacional-iptb-pj` | R$ 2,00 |
+| 187 | `scpc-net-protesto-nacional-pf` | `cpf` | `scpc-net-protesto-nacional-pf` | R$ 0,68 |
+| 188 | `scpc-net-protesto-nacional-pj` | `cnpj` | `scpc-net-protesto-nacional-pj` | R$ 0,68 |
+| 216 | `protesto nacional exclusivo` | `cpfCnpj` | `protesto-nacional-novo` | R$ 1,40 |
+| 217 | `protesto-nacional-completo-data` | `cpfCnpj` | `protesto-data-completo` | R$ 1,80 |
+| 219 | `scpc-net-exclusiva-pf` | `cpf` | `scpc-net-exclusiva-pf` | R$ 0,45 |
+| 224 | `serasa-relatorio-simples-pf-score-decisao-24h` | `cpf` | `sintese-completa-socios-pf`, `serasa-simples-score-v2-pf`, `serasa-relatorio-simples-padronizado-pf` | R$ 4,90 |
+| 225 | `serasa-relatorio-simples-pj-score-decisao-24h` | `cnpj` | `sintese-completa-socios-pj`, `serasa-simples-score-v2-pj`, `serasa-relatorio-simples-padronizado-pj` | R$ 4,90 |

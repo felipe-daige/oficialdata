@@ -29,3 +29,4 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 
 | Data | Consulta (#/id) | Alvo | HTTP / status | Tempo | Custo | Fato observado | Dump |
 |---|---|---|---|---|---|---|---|
+| 2026-10-07 | login + `GET /consultas` (passo 0) | — | 200 / 200 | — | R$ 0,00 | 74 consultas; `#` = `id`; `parametros` e `produtos` por consulta | `assets-privados/smokes/sollos-catalogo-20261007/consultas.json` |
