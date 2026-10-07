@@ -103,6 +103,51 @@ return new class extends Migration
             $table->boolean('ativo')->default(true);
             $table->timestamps();
         });
+
+        // R1 — relatório de pessoa ou empresa (docs/produtos/relatorios/r1-pessoa-empresa.md).
+        // O PEDIDO pago uma vez; os lotes que ele abre nascem a R$ 0 (`consulta_lotes.origem =
+        // 'relatorio'`) e ficam listados em `lotes`, por etapa. A linha guarda também o RESULTADO
+        // (semáforo, achados, arquivo, hash) para a tela reoferecer o download sem regerar.
+        Schema::create('relatorio_pedidos', function (Blueprint $table) {
+            $table->id();
+            // Dono da conta (quem paga), como em `consulta_lotes.user_id`.
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('account_id')->nullable()->constrained('accounts')->nullOnDelete();
+            // Quem clicou — membro da equipe ou o próprio dono.
+            $table->foreignId('ator_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('tipo', 20)->default('essencial');
+            $table->string('documento', 14);
+            $table->string('tipo_pessoa', 2);
+            $table->string('nome_informado', 200)->nullable();
+            $table->jsonb('ufs')->default('[]');
+            $table->text('finalidade');
+            // Alvo dos lotes (Cliente ou Participante da conta).
+            $table->string('alvo_tipo', 20)->nullable();
+            $table->unsignedBigInteger('alvo_id')->nullable();
+            // fila · processando · aguardando_dados · pronto · falhou
+            $table->string('status', 20)->default('fila');
+            // identificacao · principal · processos · montagem
+            $table->string('etapa', 20)->default('identificacao');
+            $table->timestamp('etapa_iniciada_em')->nullable();
+            $table->jsonb('dados_identificacao')->nullable();
+            $table->jsonb('lotes')->default('{}');
+            $table->jsonb('composicao')->nullable();
+            $table->string('semaforo', 10)->nullable();
+            $table->jsonb('achados')->nullable();
+            $table->text('leitura_ia')->nullable();
+            $table->decimal('preco_cobrado', 10, 2)->default(0);
+            $table->unsignedBigInteger('saldo_transacao_id')->nullable();
+            $table->timestamp('estornado_em')->nullable();
+            $table->string('arquivo_path')->nullable();
+            $table->string('hash_doc', 32)->nullable();
+            $table->unsignedInteger('paginas')->nullable();
+            $table->text('erro')->nullable();
+            $table->timestamp('concluido_em')->nullable();
+            $table->timestamps();
+
+            $table->index(['user_id', 'created_at']);
+            $table->index(['status', 'etapa']);
+        });
     }
 
     /**
@@ -110,6 +155,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('relatorio_pedidos');
         Schema::dropIfExists('fonte_precos');
         Schema::dropIfExists('consulta_kit_usuarios');
         Schema::dropIfExists('consulta_kits');

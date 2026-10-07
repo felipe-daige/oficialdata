@@ -56,6 +56,7 @@ class PaletteRegistry
             // que estamos fechando; quem já a conhece continua chegando pelo botão do painel.
             ['label' => 'Monitoramento', 'href' => '/app/monitoramento', 'grupo' => 'Consultas', 'keywords' => ['monitorar', 'recorrente', 'automatico', 'assinar', 'vigiar cnpj', 'monitorados', 'pausar', 'cancelar', 'assinatura', 'freio', 'limite de consumo']],
             ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
+            ['label' => 'Relatórios de pessoa ou empresa', 'href' => '/app/relatorios', 'grupo' => 'Consultas', 'keywords' => ['relatorio', 'relatorios', 'dossie', 'due diligence', 'semaforo', 'risco', 'posso fazer negocio', 'pdf']],
             // O canvas responde "quem se liga a quem" — a pergunta é digitada como "sócio",
             // "grupo econômico" ou "laranja", quase nunca como "investigação".
             ['label' => 'Canvas de investigação', 'href' => '/app/investigacao', 'grupo' => 'Consultas', 'keywords' => ['investigacao', 'socio', 'socios', 'quadro societario', 'qsa', 'grupo economico', 'holding', 'rede', 'grafo', 'mapa', 'laranja', 'vinculo', 'participacao societaria', 'quem e socio']],

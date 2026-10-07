@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-10-07 — [R1 Essencial](produtos/relatorios/r1-pessoa-empresa.md): `/app/relatorios`, job por etapas, semáforo, PDF e cobrança única, só admin; smoke BB/SP provou o teto de 20 páginas; visual claro/escuro desktop/celular.
+
 - [x] 2026-10-01 — Fonte ampliada também no menu Admin/Marketing e abas internas do Admin; [sidebar](plataforma/sidebar.md).
 
 - [x] 2026-10-01 — Sidebar revista após feedback: mais acessos em grupos discretos, fonte de 16px e uma faixa de abas fiscais; [detalhes](plataforma/sidebar.md).

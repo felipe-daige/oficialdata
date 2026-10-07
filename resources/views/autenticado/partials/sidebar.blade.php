@@ -120,6 +120,14 @@
             Investigação
         </x-sidebar.item>
         @endif
+        {{-- Relatórios (R1, 2026-10-07): topo comum, todas as visões. Quem ainda não pode pedir vê o
+             selo "Em breve" e a tela com os cards; o gate de verdade é o do controller. --}}
+        @if($__permite('consultas'))
+        <x-sidebar.item href="/app/relatorios" :pill="\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($__visaoUser) ? null : 'Em breve'" pill-tom="breve">
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
+            Relatórios
+        </x-sidebar.item>
+        @endif
         {{-- Bens = acervo do que as investigações localizaram (penhora, due diligence de imóvel,
              fiador). Só advogado e imobiliária: para o contador é uso marginal e segue no Ctrl+K
              (Felipe, 2026-10-02). Gate do acervo, não do canvas — enquanto a janela pública está

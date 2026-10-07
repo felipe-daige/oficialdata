@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-07
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
@@ -8,7 +8,7 @@ tags: [produtos, relatorios, dossie, due-diligence, design]
 # R1 — Relatório de pessoa ou empresa (design aprovado em 2026-10-07)
 
 > Índice e inventário: [`README.md`](README.md). Este arquivo é o **design** do R1, aprovado pelo
-> Felipe em conversa em 2026-10-07. Próximo passo: plano de implementação.
+> Felipe em conversa em 2026-10-07. **Essencial construído em 2026-10-07, liberado só ao admin** (§14).
 
 ## 1. Objetivo
 
@@ -225,6 +225,58 @@ consultada").
 - Bens leves (SPU, SIGEF, INPI, BCB) no R1 ou só no R3.
 - Monitoramento mensal como adicional.
 
+## 14. Estado da implementação (2026-10-07)
+
+- [x] Essencial completo, **só admin** (`RELATORIOS_LIBERADO_PARA=admin`): tela `/app/relatorios`, item na
+      sidebar (selo "Em breve" para os demais), Ctrl+K, job por etapas, semáforo, PDF, cobrança única e estorno.
+- [ ] Liberar para todos (`RELATORIOS_LIBERADO_PARA=todos` + `config:cache` + reciclar workers).
+- [ ] Completo (Consultei) — só o card.
+
+**Peças (código):** `config/relatorios.php` · `App\Models\RelatorioPedido` · `App\Services\Relatorios\{RelatorioPedidoService,
+ComposicaoEssencial, AlvoRelatorio, LoteRelatorio, LeitorResultados, Semaforo, MontarRelatorio, LeituraRelatorio}` ·
+`App\Jobs\Relatorios\GerarRelatorioJob` · `RelatoriosController` · `resources/views/autenticado/relatorios/index.blade.php` ·
+`resources/views/reports/relatorio/essencial.blade.php` · `public/css/relatorios.css` · testes em `tests/Feature/Relatorios/`.
+
+**Decisões tomadas na construção (divergem ou detalham o §4–§7):**
+
+- **Chaves vendidas**, não as `_direta`: `certidao_trf`, `certidao_stj`, `certidao_mpf`, `ceat_trt`. O
+  `CaminhoDiretoResolver` troca pelo robô e a leitura acha o bloco pelas duas chaves.
+- **Protestos:** `protestos` (IEPTB) está pausada e `cenprot_sp_protestos` não está liberada; o Essencial usa a
+  primeira disponível da lista e, sem nenhuma, o PDF lista protesto como "não consultada". **`falencias`** sai
+  (pausada): falência vem da certidão de falência do TJ de cada UF.
+- **Fonte indisponível no momento do pedido** (pausada, despublicada) vira "não consultada" e **não** acende o
+  amarelo; só acende a fonte que foi tentada e não respondeu. Sem isso nenhum relatório sairia verde.
+- **Processos** rodam quando a certidão do TJ **não saiu negativa** (positiva, indeterminada, "Em andamento"
+  ou sem resposta) e nas UFs que só têm fonte processual. Motivo medido no smoke: as certidões do TJSP pelo
+  SAJ direto são de duas etapas e voltam "Em andamento" — com "só positiva" o relatório de SP nunca teria
+  processos.
+- **Um lote por UF** (o motor grava um resultado por alvo por lote). O lote base usa a UF da **sede** (CNPJ)
+  com federais, estaduais e municipais; o TJ da sede só entra se ela foi marcada.
+- **UF do CPF:** sem UF marcada, usa a UF do endereço da base privada (nada de Skynet antes do pagamento).
+- **Preço Comercial** (`margem_avulsa` `pct`): custo estimado + %, limitado ao preço de tabela. Corporativo
+  assinado: custo estimado.
+- **Leitura escrita:** Gemini com trava de números (só cita número longo que está nos fatos); sem chave ou
+  com falha, sai texto por regra. Classe própria (`LeituraRelatorio`) — `LeituraAssistida` do dossiê não foi tocada.
+- **Base privada no PDF:** só nome, nascimento, situação informada e até 3 endereços; telefone, e-mail e
+  parentes ficam fora (minimização).
+- PDF em Meus Arquivos (`arquivos/{user}/relatorio-…pdf`), conferência pública `rel`.
+
+**Mapa UF → TJ (preenchido a partir das fontes liberadas):** certidões de uma etapa em SP, AL, RS, DF, RJ, MG,
+BA e MS (só falência, PJ); só processos em CE, AC, AM, SC, TO, SE, PR e GO; sem cobertura nas demais. TRF4
+(PR/SC/RS) e TRF6 (MG) têm processos federais. Detalhe em `config/relatorios.php`.
+
+**Smoke real (2026-10-07, pedido #1):** Banco do Brasil 00.000.000/0001-91, UF SP, conta admin (Comercial,
+R$ 0,97). Sede DF → lote base DF + lote TJSP. Certidões do TJSP "Em andamento" → processos do e-SAJ 1º e 2º
+grau: 1º grau com 40 páginas na origem, **20 buscadas e "Há mais 20 páginas (cerca de 500 processos)"
+declarado no PDF**; 448 + 248 processos listados (30 mostrados por tribunal). Semáforo amarelo (STJ, CEAT,
+CND Estadual DF, PGFN, processos; CND Federal sem resposta). PDF de 24 páginas, ~35 min no total — a etapa de processos levou ~28 min, perto do teto de 30
+(`etapa_timeout_min`), porque a expansão de páginas roda na fila `expansao`, a última, abrindo a ficha de
+cada processo. Acima do teto o relatório sai com o que já chegou.
+
+**Validação visual:** claro/escuro em desktop (1440) e celular (390), formulário identificado, grade de UFs,
+preço e histórico.
+
 ## Log
 
 - 2026-10-07 — design aprovado em conversa e escrito.
+- 2026-10-07 — Essencial construído (só admin), smoke BB/SP com teto de 20 páginas e validação visual; §14.

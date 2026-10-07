@@ -1,0 +1,226 @@
+<?php
+
+use App\Jobs\ExpandirPaginasJob;
+use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Relatorios\AlvoRelatorio;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\Bus;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/**
+ * A máquina de etapas (§5.2). Os lotes do motor são simulados: o que se testa é a DECISÃO de cada
+ * etapa a partir do que os lotes gravaram — avançar, esperar, pedir dado, falhar com estorno.
+ */
+function relJobPedido(array $extra = []): RelatorioPedido
+{
+    $user = User::factory()->create(['is_admin' => true, 'cnpj' => '11222333000181', 'empresa' => 'Escritório Teste']);
+    app(SaldoService::class)->add($user, 100);
+    $tipo = $extra['tipo_pessoa'] ?? 'PJ';
+    $doc = $extra['documento'] ?? ($tipo === 'PJ' ? '00000000000191' : '52998224725');
+    $alvo = app(AlvoRelatorio::class)->resolver($user, $doc, $tipo, null, 'Análise de risco de contrato.');
+    app(SaldoService::class)->deduct($user, 39);
+
+    return RelatorioPedido::create(array_merge([
+        'user_id' => $user->id,
+        'documento' => $doc,
+        'tipo_pessoa' => $tipo,
+        'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco de contrato.',
+        'status' => RelatorioPedido::STATUS_PROCESSANDO,
+        'etapa' => RelatorioPedido::ETAPA_IDENTIFICACAO,
+        'etapa_iniciada_em' => now(),
+        'preco_cobrado' => 39,
+        'alvo_tipo' => $alvo['tipo'],
+        'alvo_id' => $alvo['id'],
+    ], $extra));
+}
+
+function relJobRodar(RelatorioPedido $pedido): RelatorioPedido
+{
+    app()->call([new GerarRelatorioJob($pedido->id), 'handle']);
+
+    return $pedido->fresh();
+}
+
+/** Lote fechado com o resultado dado, registrado na etapa. */
+function relJobLote(RelatorioPedido $pedido, string $etapa, array $dados): ConsultaLote
+{
+    $lote = ConsultaLote::create([
+        'user_id' => $pedido->user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1,
+        'creditos_cobrados' => 0, 'origem' => ConsultaLote::ORIGEM_RELATORIO, 'fontes_selecionadas' => [],
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => $pedido->alvo_tipo === 'participante' ? $pedido->alvo_id : null,
+        'cliente_id' => $pedido->alvo_tipo === 'cliente' ? $pedido->alvo_id : null,
+        'alvo_tipo' => $pedido->alvo_tipo,
+        'resultado_dados' => $dados,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(),
+    ]);
+    $lotes = (array) $pedido->lotes;
+    $lotes[$etapa][] = $lote->id;
+    $pedido->update(['lotes' => $lotes]);
+
+    return $lote;
+}
+
+if (! function_exists('todasAsChavesDoR1')) {
+    function todasAsChavesDoR1(): array
+    {
+        $c = config('relatorios.composicao');
+        $chaves = array_merge(
+            $c['identificacao']['PJ'], $c['identificacao']['PF'], $c['confirmacao_pf'],
+            $c['federais']['PJ'], $c['federais']['PF'], $c['estaduais']['PJ'], $c['dividas']['PJ'],
+            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['cenprot_sp_protestos'],
+        );
+        foreach (config('relatorios.tj') as $uf) {
+            foreach ((array) ($uf['certidoes'] ?? []) as $lista) {
+                $chaves = array_merge($chaves, $lista);
+            }
+            $chaves = array_merge($chaves, $uf['processos']);
+        }
+
+        return array_values(array_unique($chaves));
+    }
+}
+
+beforeEach(function () {
+    Bus::fake();
+    config()->set('services.gemini.key', '');
+    // Toda fonte do R1 conta como disponível: o que muda entre ambientes é o provider ligado.
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class, [app(\App\Services\Consultas\FonteRegistry::class)])->makePartial();
+    $catalogo->shouldReceive('aceitaTipo')->andReturnTrue();
+    app()->bind(ComposicaoEssencial::class, fn () => (new ComposicaoEssencial($catalogo))->comDisponiveis(todasAsChavesDoR1()));
+});
+
+it('identificação de CNPJ abre o lote e espera', function () {
+    $pedido = relJobRodar(relJobPedido());
+
+    expect($pedido->lotesDa('identificacao'))->toHaveCount(1)
+        ->and($pedido->etapa)->toBe('identificacao');
+    Bus::assertDispatched(GerarRelatorioJob::class);
+});
+
+it('CNPJ identificado avança para a etapa principal com a sede', function () {
+    $pedido = relJobPedido();
+    relJobLote($pedido, 'identificacao', [
+        'razao_social' => 'BANCO DO BRASIL SA', 'situacao_cadastral' => 'ATIVA',
+        'endereco' => ['uf' => 'DF', 'municipio' => 'BRASILIA'],
+    ]);
+
+    $pedido = relJobRodar($pedido);
+
+    expect($pedido->etapa)->toBe('principal')
+        ->and($pedido->dados_identificacao['uf'])->toBe('DF')
+        ->and($pedido->dados_identificacao['nome'])->toBe('BANCO DO BRASIL SA')
+        ->and($pedido->ufs)->toBe(['SP']);
+});
+
+it('CNPJ que a Receita não devolve falha e estorna tudo', function () {
+    $pedido = relJobPedido();
+    relJobLote($pedido, 'identificacao', ['_fontes_erro' => ['cadastro' => ['status' => 'fatal']]]);
+
+    $pedido = relJobRodar($pedido);
+    $dono = User::find($pedido->user_id);
+
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_FALHOU)
+        ->and($pedido->estornado_em)->not->toBeNull()
+        ->and(round(app(SaldoService::class)->getBalance($dono), 2))->toBe(100.0);
+});
+
+it('CPF sem data de nascimento vai para aguardando_dados sem cobrar de novo', function () {
+    $pedido = relJobPedido(['tipo_pessoa' => 'PF']);
+    relJobLote($pedido, 'identificacao', ['investigativa_cpf' => ['nome' => 'FULANO DE TAL', 'status' => 'Positiva', 'enderecos' => []]]);
+
+    $pedido = relJobRodar($pedido);
+
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_AGUARDANDO_DADOS)
+        ->and($pedido->erro)->toContain('data de nascimento')
+        ->and($pedido->estornado_em)->toBeNull();
+});
+
+it('CPF com data da base privada pede a confirmação da Receita', function () {
+    $pedido = relJobPedido(['tipo_pessoa' => 'PF']);
+    relJobLote($pedido, 'identificacao', ['investigativa_cpf' => ['nome' => 'FULANO', 'nascimento' => '07/08/1980', 'enderecos' => ['RUA X, 1 - CENTRO, CAMPO GRANDE-MS 79040040']]]);
+
+    $pedido = relJobRodar($pedido);
+
+    expect($pedido->dados_identificacao['nascimento_iso'])->toBe('1980-08-07')
+        ->and($pedido->dados_identificacao['uf_privada'])->toBe('MS')
+        ->and($pedido->lotesDa('identificacao'))->toHaveCount(2)
+        ->and($pedido->etapa)->toBe('identificacao');
+});
+
+it('CPF confirmado pela Receita avança', function () {
+    $pedido = relJobPedido(['tipo_pessoa' => 'PF', 'ufs' => []]);
+    relJobLote($pedido, 'identificacao', [
+        'investigativa_cpf' => ['nome' => 'FULANO', 'nascimento' => '07/08/1980', 'enderecos' => ['RUA X, CAMPO GRANDE-MS 79040040']],
+        'cadastro_pf' => ['nome' => 'FULANO DE TAL', 'situacao_cadastral' => 'REGULAR', 'falecido' => false],
+    ]);
+
+    $pedido = relJobRodar($pedido);
+
+    expect($pedido->etapa)->toBe('principal')
+        ->and($pedido->ufs)->toBe(['MS'])
+        ->and($pedido->dados_identificacao['nome'])->toBe('FULANO DE TAL');
+});
+
+it('processos rodam só onde a certidão do TJ não saiu negativa', function (string $status, bool $roda) {
+    $pedido = relJobPedido([
+        'etapa' => 'processos',
+        'composicao' => ['principal' => ['SP' => ['certidao_tjsp_civel', 'certidao_tjsp_falencias', 'certidao_trf']]],
+        'dados_identificacao' => ['uf' => 'SP'],
+    ]);
+    relJobLote($pedido, 'principal', [
+        'certidao_tjsp_civel' => ['status' => $status],
+        'certidao_tjsp_falencias' => ['status' => 'Negativa'],
+        'certidao_trf' => ['status' => 'Negativa'],
+    ]);
+
+    $pedido = relJobRodar($pedido);
+
+    if ($roda) {
+        expect($pedido->composicao['processos'])->toBe(['SP' => ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']])
+            ->and($pedido->lotesDa('processos'))->toHaveCount(1);
+    } else {
+        expect($pedido->composicao['processos'])->toBe([])
+            ->and($pedido->etapa)->toBe('montagem');
+    }
+})->with([
+    'positiva' => ['Positiva', true],
+    'negativa' => ['Negativa', false],
+]);
+
+it('expande até 20 páginas por tribunal e registra o que sobrou', function () {
+    $pedido = relJobPedido([
+        'etapa' => 'processos',
+        'composicao' => ['principal' => ['SP' => []], 'processos' => ['SP' => ['tjsp_esaj_primeiro_grau']]],
+    ]);
+    relJobLote($pedido, 'processos', [
+        'tjsp_esaj_primeiro_grau' => ['status' => 'Positiva', 'registros' => [['processo' => '1']], 'pagina_atual' => 1, 'total_paginas' => 50, 'total_registros' => 25],
+    ]);
+
+    $pedido = relJobRodar($pedido);
+
+    expect($pedido->composicao['paginacao']['tjsp_esaj_primeiro_grau'])
+        ->toMatchArray(['total_paginas' => 50, 'buscadas_ate' => 20, 'restantes' => 30])
+        ->and($pedido->lotesDa('expansao'))->toHaveCount(1);
+    Bus::assertDispatched(ExpandirPaginasJob::class, fn ($job) => $job->paginas === range(2, 20) && $job->precoPagina === 0.0);
+});
+
+it('etapa que estoura o teto segue com o que respondeu', function () {
+    config()->set('relatorios.etapa_timeout_min', 30);
+    $pedido = relJobPedido(['etapa' => 'principal', 'etapa_iniciada_em' => now()->subMinutes(31), 'composicao' => ['principal' => ['SP' => ['ceis']]]]);
+    $lote = relJobLote($pedido, 'principal', []);
+    $lote->update(['status' => ConsultaLote::STATUS_PROCESSANDO]);
+
+    expect(relJobRodar($pedido)->etapa)->toBe('processos');
+});

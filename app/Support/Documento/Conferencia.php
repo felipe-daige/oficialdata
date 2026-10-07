@@ -44,6 +44,7 @@ final class Conferencia
         'cat' => 'Catálogo de itens',
         'proc' => 'Relatório processual',
         'doc' => 'Relatório',
+        'rel' => 'Relatório de pessoa ou empresa',
     ];
 
     /** Monta o código assinado de um documento. */

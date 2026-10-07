@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-07
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
@@ -15,7 +15,7 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 | Status | Doc | Assunto |
 |---|---|---|
-| pendente | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | design do R1 (Essencial e Completo) |
+| em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial construído (só admin), Completo "Em breve" |
 
 ## 1. Contexto
 
@@ -226,3 +226,4 @@ _(nenhuma ainda)_
 ## Log
 
 - 2026-10-07 — spec aberta com inventário conferido no código e no banco e pesquisa de mercado.
+- 2026-10-07 — R1 Essencial construído e no ar só para admin ([`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §14).

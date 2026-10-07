@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Support\CertidaoBadge;
+
+/**
+ * Lê o `resultado_dados` de um lote e diz, por fonte, o que ela respondeu — em cinco palavras que
+ * o semáforo e o PDF entendem.
+ *
+ * - `negativa`       : respondeu e não há apontamento (inclui "positiva com efeitos de negativa").
+ * - `positiva`       : respondeu com apontamento.
+ * - `indeterminada`  : respondeu sem veredito (CND 611, pedido em andamento, autorização pendente).
+ * - `nao_respondeu`  : foi pedida e não entregou resposta (falha, timeout, origem fora).
+ * - `nao_consultada` : nem chegou a rodar (excluída pela aplicabilidade: falta dado, fora de cobertura).
+ *
+ * 🔴 O bloco pode estar sob a chave VENDIDA ou sob a do caminho DIRETO que rodou no lugar dela
+ * (`certidao_trf` → `certidao_trf_direta`). Procurar só uma das duas daria "não respondeu" para a
+ * certidão que o robô emitiu.
+ */
+class LeitorResultados
+{
+    public const NEGATIVA = 'negativa';
+
+    public const POSITIVA = 'positiva';
+
+    public const INDETERMINADA = 'indeterminada';
+
+    public const NAO_RESPONDEU = 'nao_respondeu';
+
+    public const NAO_CONSULTADA = 'nao_consultada';
+
+    /** Grupo de cada fonte no relatório. Fonte do TJ e processual saem da config por UF. */
+    private const GRUPOS = [
+        'cadastro' => 'identificacao',
+        'cadastro_pf' => 'identificacao',
+        'participacao_societaria' => 'identificacao',
+        'investigativa_cpf' => 'privada',
+        'busca_cpf_por_nome' => 'privada',
+        'cnd_federal' => 'fiscal',
+        'cnd_estadual' => 'fiscal',
+        'cnd_municipal' => 'fiscal',
+        'crf_fgts' => 'fiscal',
+        'cndt' => 'trabalhista',
+        'ceat_trt' => 'trabalhista',
+        'certidao_trf' => 'judicial_federal',
+        'certidao_stj' => 'judicial_federal',
+        'certidao_mpf' => 'judicial_federal',
+        'pgfn_devedores' => 'divida',
+        'protestos' => 'protesto',
+        'cenprot_sp_protestos' => 'protesto',
+        'ceis' => 'sancao',
+        'cnep' => 'sancao',
+        'improbidade' => 'sancao',
+        'sit_trabalho_escravo' => 'sancao',
+        'ofac_sancoes' => 'sancao',
+        'onu_sancoes' => 'sancao',
+    ];
+
+    /** O bloco que a fonte gravou, pela chave vendida ou pela direta. */
+    public function bloco(array $dados, string $chave): ?array
+    {
+        if ($chave === 'cadastro') {
+            return isset($dados['razao_social']) || isset($dados['situacao_cadastral']) ? $dados : null;
+        }
+
+        foreach ($this->chavesPossiveis($chave) as $k) {
+            if (isset($dados[$k]) && is_array($dados[$k])) {
+                return $dados[$k];
+            }
+        }
+
+        return null;
+    }
+
+    public function situacao(array $dados, string $chave): string
+    {
+        $bloco = $this->bloco($dados, $chave);
+        $erro = $this->erroDe($dados, $chave);
+
+        if ($bloco === null) {
+            foreach ($this->chavesPossiveis($chave) as $k) {
+                if (isset($dados['_fontes_excluidas'][$k])) {
+                    return self::NAO_CONSULTADA;
+                }
+            }
+
+            return self::NAO_RESPONDEU;
+        }
+
+        if ($chave === 'cadastro') {
+            return $this->situacaoCadastralIrregular((string) ($bloco['situacao_cadastral'] ?? ''))
+                ? self::POSITIVA : self::NEGATIVA;
+        }
+
+        $meta = $this->metaDe($dados, $chave);
+        if (($meta['status'] ?? null) === 'nao_encontrado') {
+            return self::NEGATIVA;
+        }
+
+        $badge = CertidaoBadge::classificar($bloco, $chave === 'cnd_federal');
+        $rotulo = $badge['label'] ?? '—';
+
+        if (! empty($badge['indeterminado'])) {
+            return self::INDETERMINADA;
+        }
+
+        return match ($rotulo) {
+            'Regular', 'Não encontrada', 'Sem registro' => self::NEGATIVA,
+            'Irregular' => self::POSITIVA,
+            'Indeterminada', 'Autorização pendente', CertidaoBadge::STATUS_EM_ANDAMENTO => self::INDETERMINADA,
+            'Indisponível', '—' => $erro !== null || ($meta['status'] ?? null) !== 'sucesso'
+                ? self::NAO_RESPONDEU : $this->porRegistros($bloco),
+            default => $this->porRegistros($bloco),
+        };
+    }
+
+    /** Lista de registros do bloco (processos, sanções, débitos, protestos), sem mexer no formato. */
+    public function registros(array $dados, string $chave): array
+    {
+        $bloco = $this->bloco($dados, $chave) ?? [];
+
+        foreach (['registros', 'processos', 'resultados', 'cartorios', 'participacoes'] as $campo) {
+            if (isset($bloco[$campo]) && is_array($bloco[$campo]) && array_is_list($bloco[$campo])) {
+                return $bloco[$campo];
+            }
+        }
+
+        return [];
+    }
+
+    public function grupoDe(string $chave): string
+    {
+        if (isset(self::GRUPOS[$chave])) {
+            return self::GRUPOS[$chave];
+        }
+
+        foreach ((array) config('relatorios.tj', []) as $uf) {
+            foreach ((array) ($uf['certidoes'] ?? []) as $natureza => $lista) {
+                if (in_array($chave, (array) $lista, true)) {
+                    return 'tj_'.$natureza;
+                }
+            }
+            if (in_array($chave, (array) ($uf['processos'] ?? []), true)) {
+                return 'processos';
+            }
+        }
+
+        foreach ((array) config('relatorios.trf_processos', []) as $lista) {
+            if (in_array($chave, (array) $lista, true)) {
+                return 'processos';
+            }
+        }
+
+        return 'outros';
+    }
+
+    /** O que mostrar ao lado do nome da fonte: o status como a origem escreveu, quando houver. */
+    public function statusTexto(array $dados, string $chave): ?string
+    {
+        $bloco = $this->bloco($dados, $chave);
+        if ($bloco === null) {
+            return null;
+        }
+        if ($chave === 'cadastro') {
+            return (string) ($bloco['situacao_cadastral'] ?? '') ?: null;
+        }
+
+        $status = $bloco['status'] ?? null;
+
+        return is_string($status) && $status !== '' ? $status : null;
+    }
+
+    /** Arquivo do comprovante arquivado (disco local), quando houver. */
+    public function comprovante(array $dados, string $chave): ?string
+    {
+        $bloco = $this->bloco($dados, $chave) ?? [];
+        $path = trim((string) ($bloco['comprovante_arquivo'] ?? ''));
+
+        return $path !== '' ? $path : null;
+    }
+
+    public function metaDe(array $dados, string $chave): array
+    {
+        foreach ($this->chavesPossiveis($chave) as $k) {
+            if (isset($dados['_fontes_meta'][$k]) && is_array($dados['_fontes_meta'][$k])) {
+                return $dados['_fontes_meta'][$k];
+            }
+        }
+
+        return [];
+    }
+
+    public function erroDe(array $dados, string $chave): ?array
+    {
+        foreach ($this->chavesPossiveis($chave) as $k) {
+            if (isset($dados['_fontes_erro'][$k]) && is_array($dados['_fontes_erro'][$k])) {
+                return $dados['_fontes_erro'][$k];
+            }
+        }
+
+        return null;
+    }
+
+    /** INAPTA, SUSPENSA, BAIXADA, NULA, CANCELADA, óbito — o §6 manda para o vermelho. */
+    public function situacaoCadastralIrregular(string $situacao): bool
+    {
+        $s = mb_strtoupper(trim($situacao));
+        if ($s === '') {
+            return false;
+        }
+
+        foreach (['INAPT', 'SUSPENS', 'BAIXAD', 'NUL', 'CANCELAD', 'OBITO', 'ÓBITO', 'FALECID', 'TITULAR FALECIDO'] as $marca) {
+            if (str_contains($s, $marca)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> */
+    private function chavesPossiveis(string $chave): array
+    {
+        $direta = CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
+
+        return $direta !== null ? [$chave, $direta] : [$chave];
+    }
+
+    private function porRegistros(array $bloco): string
+    {
+        if (array_key_exists('nada_consta', $bloco)) {
+            return $bloco['nada_consta'] ? self::NEGATIVA : self::POSITIVA;
+        }
+
+        $total = $bloco['total_registros'] ?? null;
+        if (is_numeric($total)) {
+            return (int) $total > 0 ? self::POSITIVA : self::NEGATIVA;
+        }
+
+        return self::INDETERMINADA;
+    }
+}

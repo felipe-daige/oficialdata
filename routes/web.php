@@ -915,6 +915,20 @@ Route::middleware([
         ->where('tipo', 'participante|cliente')->whereNumber('id')
         ->name('app.bens.alvo');
 
+    // R1 — relatório de pessoa ou empresa (docs/produtos/relatorios/r1-pessoa-empresa.md).
+    // `store` COBRA uma vez e despacha o job de etapas; o resto lê. Gate de produto no controller
+    // (`RelatorioPedidoService::liberadoPara`): hoje só admin pede, todo mundo vê "Em breve".
+    Route::prefix('app/relatorios')->name('app.relatorios.')->group(function () {
+        $ctrl = \App\Http\Controllers\Dashboard\RelatoriosController::class;
+
+        Route::get('/', [$ctrl, 'index'])->name('index');
+        Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1')->name('orcamento');
+        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
+        Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
+        Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');
+    });
+
     // Canvas de investigação — a MESMA matéria-prima da Busca de Bens, vista como rede
     // (docs/produtos/investigacao/README.md). `/app/bens` responde "que bens este documento tem";
     // aqui a pergunta é "quem se liga a quem", que é a que o advogado faz antes de penhorar.

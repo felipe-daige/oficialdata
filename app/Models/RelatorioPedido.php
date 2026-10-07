@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Um pedido de relatório de pessoa ou empresa (R1). Spec: docs/produtos/relatorios/r1-pessoa-empresa.md.
+ *
+ * O pedido é a COMPRA: cobra uma vez, e os lotes de consulta que ele abre nascem a R$ 0. O job
+ * (`GerarRelatorioJob`) anda pelas `ETAPAS` e a linha guarda o resultado — semáforo, achados,
+ * arquivo e hash — para a tela reoferecer o download sem regerar.
+ */
+class RelatorioPedido extends Model
+{
+    public const STATUS_FILA = 'fila';
+
+    public const STATUS_PROCESSANDO = 'processando';
+
+    public const STATUS_AGUARDANDO_DADOS = 'aguardando_dados';
+
+    public const STATUS_PRONTO = 'pronto';
+
+    public const STATUS_FALHOU = 'falhou';
+
+    /** Estados em que um novo pedido para o mesmo documento seria compra repetida. */
+    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS];
+
+    public const ETAPA_IDENTIFICACAO = 'identificacao';
+
+    public const ETAPA_PRINCIPAL = 'principal';
+
+    public const ETAPA_PROCESSOS = 'processos';
+
+    public const ETAPA_MONTAGEM = 'montagem';
+
+    public const ETAPAS = [
+        self::ETAPA_IDENTIFICACAO => 'Identificação',
+        self::ETAPA_PRINCIPAL => 'Certidões',
+        self::ETAPA_PROCESSOS => 'Processos',
+        self::ETAPA_MONTAGEM => 'Montagem',
+    ];
+
+    public const SEMAFORO_VERDE = 'verde';
+
+    public const SEMAFORO_AMARELO = 'amarelo';
+
+    public const SEMAFORO_VERMELHO = 'vermelho';
+
+    protected $table = 'relatorio_pedidos';
+
+    protected $fillable = [
+        'user_id', 'account_id', 'ator_user_id', 'tipo', 'documento', 'tipo_pessoa', 'nome_informado',
+        'ufs', 'finalidade', 'alvo_tipo', 'alvo_id', 'status', 'etapa', 'etapa_iniciada_em',
+        'dados_identificacao', 'lotes', 'composicao', 'semaforo', 'achados', 'leitura_ia',
+        'preco_cobrado', 'saldo_transacao_id', 'estornado_em', 'arquivo_path', 'hash_doc', 'paginas',
+        'erro', 'concluido_em',
+    ];
+
+    protected $casts = [
+        'ufs' => 'array',
+        'dados_identificacao' => 'array',
+        'lotes' => 'array',
+        'composicao' => 'array',
+        'achados' => 'array',
+        'preco_cobrado' => 'decimal:2',
+        'etapa_iniciada_em' => 'datetime',
+        'estornado_em' => 'datetime',
+        'concluido_em' => 'datetime',
+    ];
+
+    protected $attributes = [
+        'ufs' => '[]',
+        'lotes' => '{}',
+        'status' => self::STATUS_FILA,
+        'etapa' => self::ETAPA_IDENTIFICACAO,
+        'tipo' => 'essencial',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function aberto(): bool
+    {
+        return in_array($this->status, self::ABERTOS, true);
+    }
+
+    public function pronto(): bool
+    {
+        return $this->status === self::STATUS_PRONTO && filled($this->arquivo_path);
+    }
+
+    /** Lotes abertos por esta etapa (ids). */
+    public function lotesDa(string $etapa): array
+    {
+        return array_values(array_map('intval', (array) (($this->lotes ?? [])[$etapa] ?? [])));
+    }
+
+    /** Todos os lotes de consulta do pedido, na ordem das etapas (expansões de página fora). */
+    public function todosLotes(): array
+    {
+        $ids = [];
+        foreach (array_keys(self::ETAPAS) as $etapa) {
+            $ids = array_merge($ids, $this->lotesDa($etapa));
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    public function rotuloStatus(): string
+    {
+        return match ($this->status) {
+            self::STATUS_FILA => 'Na fila',
+            self::STATUS_PROCESSANDO => 'Em andamento · '.(self::ETAPAS[$this->etapa] ?? $this->etapa),
+            self::STATUS_AGUARDANDO_DADOS => 'Aguardando a data de nascimento',
+            self::STATUS_PRONTO => 'Pronto',
+            default => 'Não concluído',
+        };
+    }
+
+    public function documentoFormatado(): string
+    {
+        return (string) (\App\Support\Documento::formatar((string) $this->documento) ?? $this->documento);
+    }
+}

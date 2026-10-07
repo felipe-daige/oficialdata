@@ -32,7 +32,7 @@ class ModuloRotas
         // `app.bens` (Busca de Bens) entra em `consultas`: é leitura do que a consulta paga já
         // trouxe, e sem o mapeamento a rota nasceria SEM módulo — ou seja, aberta a qualquer
         // membro, inclusive o que teve `consultas` revogado.
-        'consultas' => ['app.consulta', 'app.consultas', 'app.monitoramento', 'app.risk', 'app.bens', 'app.investigacao'],
+        'consultas' => ['app.consulta', 'app.consultas', 'app.monitoramento', 'app.risk', 'app.bens', 'app.investigacao', 'app.relatorios'],
         // Vertical advocacia (seção DIREITO). Ficava sem módulo: um membro sem consultas
         // abria processo, prazo e cálculo à vontade porque nenhum prefixo casava.
         'processos' => [
@@ -48,7 +48,7 @@ class ModuloRotas
         'clientes' => ['/app/cliente', '/app/clientes', '/app/participante', '/app/participantes'],
         'documentos' => ['/app/importacao', '/app/notas', '/app/clearance', '/app/arquivos'],
         // /app/score-fiscal responde por app.risk.* — o caminho não denuncia o nome da rota.
-        'consultas' => ['/app/consulta', '/app/consultas', '/app/monitoramento', '/app/score-fiscal', '/app/bens', '/app/investigacao'],
+        'consultas' => ['/app/consulta', '/app/consultas', '/app/monitoramento', '/app/score-fiscal', '/app/bens', '/app/investigacao', '/app/relatorios'],
         'processos' => [
             '/app/processos', '/app/prazos', '/app/vigilancia', '/app/calculos',
             '/app/atualizacao-judicial', '/app/custo-processo',

@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Jobs\ExpandirPaginasJob;
+use App\Jobs\ProcessarConsultaJob;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\RelatorioPedido;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
+use App\Services\Consultas\Aplicabilidade\Modo;
+use App\Services\Consultas\FecharLoteService;
+use App\Services\Consultas\Persistencia\PersistenciaCnpj;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Abre os lotes de consulta de um pedido de relatório — a R$ 0.
+ *
+ * 🔴 É o `ExecutarLoteAvulsoService` sem a parte do dinheiro, e de propósito: o relatório já foi
+ * pago no pedido. Débito aqui seria cobrança dupla; e o `precosVenda` zerado faz o estorno por
+ * fonte do motor devolver zero (sem ele, o job estornaria o CUSTO INTERNO da fonte que falhasse).
+ * Todo o resto — breaker, comprovante arquivado, persistência, fechamento — é o motor de sempre.
+ *
+ * A aplicabilidade é decidida pela matriz canônica em modo OFERTA (sem sair para a rede): fonte que
+ * não se aplica ao alvo (falta dado, fora de cobertura) fica gravada em `_fontes_excluidas` e o
+ * PDF a mostra como "não consultada".
+ */
+class LoteRelatorio
+{
+    public function __construct(
+        private CatalogoFontesAvulsas $catalogo,
+        private AplicabilidadeMatriz $matriz,
+        private PersistenciaCnpj $persistencia,
+    ) {}
+
+    /** @param list<string> $fontes */
+    public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa): ConsultaLote
+    {
+        $tipoPessoa = (string) $pedido->tipo_pessoa;
+        $matriz = $this->matriz->montar($fontes, [$alvo], Modo::OFERTA);
+        $aplicaveis = $matriz->fontesDe($alvo);
+        $sensivel = $this->catalogo->selecaoTemSensivel($aplicaveis);
+
+        $lote = ConsultaLote::create([
+            'user_id' => $pedido->user_id,
+            'cliente_id' => null,
+            'plano_id' => null,
+            'fontes_selecionadas' => $aplicaveis,
+            'status' => ConsultaLote::STATUS_PROCESSANDO,
+            'total_participantes' => 1,
+            'creditos_cobrados' => 0,
+            'tab_id' => 'relatorio-'.$pedido->id.'-'.$etapa,
+            'origem' => ConsultaLote::ORIGEM_RELATORIO,
+            // A finalidade declarada no pedido vale para as fontes sensíveis que ele roda.
+            'sensivel_finalidade' => $sensivel ? $pedido->finalidade : null,
+            'sensivel_base_legal' => $sensivel ? config('advocacia.sensivel.base_legal') : null,
+            'sensivel_declarado_em' => $sensivel ? now() : null,
+        ]);
+
+        if (($alvo['tipo'] ?? null) === 'participante') {
+            $lote->participantes()->syncWithoutDetaching([(int) $alvo['id']]);
+        }
+
+        $exclusoes = $matriz->exclusoesDe($alvo);
+        if ($exclusoes !== []) {
+            $this->persistencia->gravarFontesExcluidas($lote->id, (string) $alvo['tipo'], (int) $alvo['id'], $exclusoes);
+        }
+
+        $this->registrar($pedido, $etapa, $lote->id);
+
+        if ($aplicaveis === []) {
+            $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now()]);
+
+            return $lote;
+        }
+
+        $job = new ProcessarConsultaJob(
+            loteId: $lote->id,
+            alvoTipo: (string) $alvo['tipo'],
+            alvoId: (int) $alvo['id'],
+            userId: (int) $pedido->user_id,
+            tabId: (string) $lote->tab_id,
+            consultasIncluidas: $this->catalogo->atributosDe($aplicaveis, $tipoPessoa),
+            alvo: $alvo,
+            etapas: $this->catalogo->etapasDe($aplicaveis, $tipoPessoa),
+            somenteFontes: $this->catalogo->fontesExecutaveisPara($aplicaveis, $tipoPessoa),
+            precosVenda: array_fill_keys($aplicaveis, 0.0),
+        );
+
+        $loteId = $lote->id;
+        Bus::batch([$job])
+            ->name("relatorio-{$pedido->id}-{$etapa}-{$loteId}")
+            ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => 'relatorio']))
+            ->dispatch();
+
+        Log::info('relatorio: lote aberto', [
+            'pedido' => $pedido->id, 'etapa' => $etapa, 'lote' => $loteId, 'fontes' => $aplicaveis,
+        ]);
+
+        return $lote;
+    }
+
+    /**
+     * Busca as páginas 2..`$ate` de uma fonte paginada, a R$ 0, pelo mesmo job da compra de páginas.
+     *
+     * @param  list<int>  $paginas
+     */
+    public function expandir(RelatorioPedido $pedido, ConsultaResultado $resultado, string $chaveFonte, array $paginas): ConsultaLote
+    {
+        $lote = ConsultaLote::create([
+            'user_id' => $pedido->user_id,
+            'plano_id' => null,
+            'status' => ConsultaLote::STATUS_PROCESSANDO,
+            'total_participantes' => 1,
+            'creditos_cobrados' => 0,
+            'fontes_selecionadas' => [$chaveFonte],
+            'origem' => ConsultaLote::ORIGEM_RELATORIO,
+            'resultado_resumo' => [
+                'modo' => 'expansao_paginas',
+                'engine' => 'laravel',
+                'resultado_origem_id' => $resultado->getKey(),
+                'fonte' => $chaveFonte,
+                'paginas' => $paginas,
+                'paginas_concluidas' => 0,
+                'preco_pagina' => 0,
+                'relatorio_pedido_id' => $pedido->id,
+            ],
+        ]);
+
+        $this->registrar($pedido, 'expansao', $lote->id);
+
+        ExpandirPaginasJob::dispatch(
+            loteId: (int) $lote->id,
+            resultadoId: (int) $resultado->getKey(),
+            chaveFonte: $chaveFonte,
+            paginas: $paginas,
+            userId: (int) $pedido->user_id,
+            precoPagina: 0.0,
+        );
+
+        return $lote;
+    }
+
+    /** Todos os lotes listados já fecharam? Lote apagado conta como fechado (não há o que esperar). */
+    public function fechados(array $ids): bool
+    {
+        if ($ids === []) {
+            return true;
+        }
+
+        $abertos = ConsultaLote::whereIn('id', $ids)
+            ->whereNotIn('status', [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO])
+            ->count();
+
+        return $abertos === 0;
+    }
+
+    private function registrar(RelatorioPedido $pedido, string $etapa, int $loteId): void
+    {
+        $lotes = (array) ($pedido->lotes ?? []);
+        $lotes[$etapa] = array_values(array_unique(array_merge((array) ($lotes[$etapa] ?? []), [$loteId])));
+        $pedido->lotes = $lotes;
+        $pedido->save();
+    }
+}

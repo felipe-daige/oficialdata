@@ -1,0 +1,540 @@
+<?php
+
+namespace App\Jobs\Relatorios;
+
+use App\Models\ConsultaResultado;
+use App\Models\RelatorioPedido;
+use App\Services\Consultas\Contracts\FontePaginada;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Relatorios\AlvoRelatorio;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\LeitorResultados;
+use App\Services\Relatorios\LoteRelatorio;
+use App\Services\Relatorios\MontarRelatorio;
+use App\Services\Relatorios\RelatorioPedidoService;
+use App\Support\Cpf;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * A máquina de etapas do relatório (§5.2): identificação → principal → processos → montagem.
+ *
+ * Cada execução faz UM passo e, se precisa esperar lotes, se re-agenda (`espera_segundos`). Não
+ * segura worker esperando: os lotes do motor rodam nos mesmos workers, e um job parado esperando
+ * outro job na mesma fila é o jeito clássico de travar a fila inteira.
+ *
+ * 🔴 Estado mora no PEDIDO (`etapa`, `lotes`, `dados_identificacao`, `composicao`), nunca na
+ * instância do job: o job é descartável e re-despachado a cada passo, e um worker reiniciado no
+ * meio retoma de onde a linha diz.
+ */
+class GerarRelatorioJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    public int $timeout = 300;
+
+    public function __construct(public int $pedidoId) {}
+
+    public function handle(
+        LoteRelatorio $lotes,
+        ComposicaoEssencial $composicao,
+        AlvoRelatorio $alvos,
+        LeitorResultados $leitor,
+        RelatorioPedidoService $pedidos,
+        FonteRegistry $registry,
+    ): void {
+        $pedido = RelatorioPedido::find($this->pedidoId);
+        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO], true)) {
+            return;
+        }
+
+        if ($pedido->status === RelatorioPedido::STATUS_FILA || $pedido->etapa_iniciada_em === null) {
+            $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa_iniciada_em' => $pedido->etapa_iniciada_em ?? now()]);
+        }
+
+        match ($pedido->etapa) {
+            RelatorioPedido::ETAPA_IDENTIFICACAO => $this->identificacao($pedido, $lotes, $composicao, $alvos, $leitor, $pedidos),
+            RelatorioPedido::ETAPA_PRINCIPAL => $this->principal($pedido, $lotes, $composicao, $alvos),
+            RelatorioPedido::ETAPA_PROCESSOS => $this->processos($pedido, $lotes, $composicao, $alvos, $leitor, $registry),
+            RelatorioPedido::ETAPA_MONTAGEM => $this->montagem($pedido),
+            default => null,
+        };
+    }
+
+    /** Falha definitiva do job (três exceções seguidas): nada foi entregue, devolve tudo. */
+    public function failed(\Throwable $e): void
+    {
+        $pedido = RelatorioPedido::find($this->pedidoId);
+        if ($pedido === null || ! $pedido->aberto()) {
+            return;
+        }
+
+        Log::error('relatorio: job falhou', ['pedido' => $pedido->id, 'etapa' => $pedido->etapa, 'erro' => $e->getMessage()]);
+
+        $pedido->update([
+            'status' => RelatorioPedido::STATUS_FALHOU,
+            'erro' => 'Falha interna ao montar o relatório. O valor foi devolvido ao seu saldo.',
+            'concluido_em' => now(),
+        ]);
+        app(RelatorioPedidoService::class)->estornarTotal($pedido, 'falha interna');
+    }
+
+    // ── Etapa 1 ─────────────────────────────────────────────────────────────────────────────────
+
+    private function identificacao(
+        RelatorioPedido $pedido,
+        LoteRelatorio $lotes,
+        ComposicaoEssencial $composicao,
+        AlvoRelatorio $alvos,
+        LeitorResultados $leitor,
+        RelatorioPedidoService $pedidos,
+    ): void {
+        $ident = (array) ($pedido->dados_identificacao ?? []);
+        $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO);
+
+        if ($ids === []) {
+            $fontes = $composicao->identificacao($pedido->tipo_pessoa);
+            if ($pedido->tipo_pessoa === 'PF' && ! $this->reservarBasePrivada($fontes)) {
+                $this->esperar(300);
+
+                return;
+            }
+            $lotes->abrir($pedido, $alvos->montar($pedido, (string) ($ident['uf'] ?? '')), $fontes, RelatorioPedido::ETAPA_IDENTIFICACAO);
+            $this->esperar();
+
+            return;
+        }
+
+        if (! $lotes->fechados($ids) && ! $this->estourou($pedido)) {
+            $this->esperar();
+
+            return;
+        }
+
+        $dados = $this->dadosDosLotes($ids, $pedido);
+
+        if ($pedido->tipo_pessoa === 'PJ') {
+            $this->identificarPj($pedido, $dados, $pedidos);
+
+            return;
+        }
+
+        $this->identificarPf($pedido, $dados, $lotes, $composicao, $alvos, $leitor, $pedidos);
+    }
+
+    private function identificarPj(RelatorioPedido $pedido, array $dados, RelatorioPedidoService $pedidos): void
+    {
+        $razao = trim((string) ($dados['razao_social'] ?? ''));
+        if ($razao === '') {
+            $this->falhar($pedido, $pedidos, 'A Receita Federal não devolveu este CNPJ. Confira o número; o valor foi devolvido ao seu saldo.');
+
+            return;
+        }
+
+        $endereco = (array) ($dados['endereco'] ?? []);
+        $uf = strtoupper(trim((string) ($endereco['uf'] ?? $dados['uf'] ?? '')));
+        $municipio = trim((string) ($endereco['municipio'] ?? $dados['municipio'] ?? ''));
+
+        $ident = array_merge((array) ($pedido->dados_identificacao ?? []), [
+            'nome' => $razao,
+            'uf' => $uf !== '' ? $uf : ((array) $pedido->dados_identificacao)['uf'] ?? null,
+            'municipio' => $municipio !== '' ? $municipio : (((array) $pedido->dados_identificacao)['municipio'] ?? null),
+            'situacao' => $dados['situacao_cadastral'] ?? null,
+            'data_inicio_atividade' => $dados['data_inicio_atividade'] ?? null,
+        ]);
+
+        $ufs = $pedido->ufs ?: array_filter([$ident['uf'] ?? null]);
+        $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
+    }
+
+    private function identificarPf(
+        RelatorioPedido $pedido,
+        array $dados,
+        LoteRelatorio $lotes,
+        ComposicaoEssencial $composicao,
+        AlvoRelatorio $alvos,
+        LeitorResultados $leitor,
+        RelatorioPedidoService $pedidos,
+    ): void {
+        $ident = (array) ($pedido->dados_identificacao ?? []);
+        $privada = (array) ($leitor->bloco($dados, 'investigativa_cpf') ?? []);
+
+        // O que a base privada sabe da pessoa — indício, só para chegar à Receita.
+        if ($privada !== [] && ! isset($ident['privada_lida'])) {
+            $ident['privada_lida'] = true;
+            $ident['nome'] = $ident['nome'] ?? (trim((string) ($privada['nome'] ?? '')) ?: null);
+            $ident['nascimento_iso'] = $ident['nascimento_iso'] ?? $this->dataIso((string) ($privada['nascimento'] ?? ''));
+            $ident['uf_privada'] = $this->ufDoEndereco((array) ($privada['enderecos'] ?? []));
+        }
+
+        // Sem data pela CPF: tenta pelo nome que o cliente informou, uma vez.
+        $buscaNome = $composicao->buscaPorNome();
+        if (empty($ident['nascimento_iso']) && filled($pedido->nome_informado) && $buscaNome !== null && empty($ident['busca_nome_feita'])) {
+            if (! $this->reservarBasePrivada([$buscaNome])) {
+                $this->esperar(300);
+
+                return;
+            }
+            $ident['busca_nome_feita'] = true;
+            $pedido->update(['dados_identificacao' => $ident]);
+            $lotes->abrir($pedido, $alvos->montar($pedido, '', ['nome_busca' => $pedido->nome_informado]), [$buscaNome], RelatorioPedido::ETAPA_IDENTIFICACAO);
+            $this->esperar();
+
+            return;
+        }
+
+        if (empty($ident['nascimento_iso']) && ! empty($ident['busca_nome_feita'])) {
+            foreach ((array) (($leitor->bloco($dados, (string) $buscaNome) ?? [])['candidatos'] ?? []) as $candidato) {
+                if (Cpf::digitos((string) ($candidato['cpf'] ?? '')) === $pedido->documento) {
+                    $ident['nascimento_iso'] = $this->dataIso((string) ($candidato['nascimento'] ?? ''));
+                }
+            }
+        }
+
+        $cadastroPf = (array) ($leitor->bloco($dados, 'cadastro_pf') ?? []);
+        $confirmada = trim((string) ($cadastroPf['nome'] ?? '')) !== '';
+
+        if ($confirmada) {
+            $ident['nome'] = trim((string) $cadastroPf['nome']);
+            $ident['situacao'] = $cadastroPf['situacao_cadastral'] ?? $cadastroPf['status'] ?? null;
+            $ident['falecido'] = (bool) ($cadastroPf['falecido'] ?? false);
+            $ident['nascimento_confirmado'] = true;
+            $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
+            $ident['uf'] = $ufs[0] ?? null;
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
+
+            return;
+        }
+
+        $tentativas = (int) ($ident['confirmacoes'] ?? 0);
+        $confirmacao = $composicao->confirmacaoPf();
+
+        if (! empty($ident['nascimento_iso']) && $confirmacao !== [] && $tentativas < (int) ($ident['confirmacoes_permitidas'] ?? 1)) {
+            $ident['confirmacoes'] = $tentativas + 1;
+            $pedido->update(['dados_identificacao' => $ident]);
+            $lotes->abrir($pedido, $alvos->montar($pedido, '', ['birthdate' => $ident['nascimento_iso']]), $confirmacao, RelatorioPedido::ETAPA_IDENTIFICACAO);
+            $this->esperar();
+
+            return;
+        }
+
+        // Sem confirmação possível: a Receita fora do ar não pode travar o relatório inteiro — se a
+        // base privada achou a pessoa, segue com a identificação marcada como não confirmada.
+        if ($confirmacao === [] && ($ident['nome'] ?? null)) {
+            $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
+            $ident['uf'] = $ufs[0] ?? null;
+            $ident['nascimento_confirmado'] = false;
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
+
+            return;
+        }
+
+        // §5.3: a Receita recusou (ou não há data) — pede a data na tela, sem cobrança extra.
+        $pedido->update([
+            'dados_identificacao' => $ident,
+            'status' => RelatorioPedido::STATUS_AGUARDANDO_DADOS,
+            'erro' => empty($ident['nascimento_iso'])
+                ? 'Não encontramos a data de nascimento deste CPF. Informe a data para continuar.'
+                : 'A Receita Federal não confirmou a data de nascimento encontrada. Informe a data correta para continuar.',
+        ]);
+    }
+
+    // ── Etapa 2 ─────────────────────────────────────────────────────────────────────────────────
+
+    private function principal(RelatorioPedido $pedido, LoteRelatorio $lotes, ComposicaoEssencial $composicao, AlvoRelatorio $alvos): void
+    {
+        $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL);
+
+        if ($ids === []) {
+            $ident = (array) ($pedido->dados_identificacao ?? []);
+            $ufBase = (string) ($ident['uf'] ?? ($pedido->ufs[0] ?? ''));
+            $mapa = $composicao->principal($pedido->tipo_pessoa, $ufBase, (array) $pedido->ufs);
+
+            $comp = (array) ($pedido->composicao ?? []);
+            $comp['principal'] = $mapa;
+            $comp['indisponiveis'] = $composicao->indisponiveis();
+            $comp['ufs_sem_cobertura'] = $composicao->ufsSemCobertura((array) $pedido->ufs, $pedido->tipo_pessoa);
+            $pedido->update(['composicao' => $comp]);
+
+            foreach ($mapa as $uf => $fontes) {
+                $lotes->abrir($pedido, $alvos->montar($pedido, (string) $uf), $fontes, RelatorioPedido::ETAPA_PRINCIPAL);
+            }
+            $this->esperar();
+
+            return;
+        }
+
+        if (! $lotes->fechados($ids) && ! $this->estourou($pedido)) {
+            $this->esperar();
+
+            return;
+        }
+
+        $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
+    }
+
+    // ── Etapa 3 ─────────────────────────────────────────────────────────────────────────────────
+
+    private function processos(
+        RelatorioPedido $pedido,
+        LoteRelatorio $lotes,
+        ComposicaoEssencial $composicao,
+        AlvoRelatorio $alvos,
+        LeitorResultados $leitor,
+        FonteRegistry $registry,
+    ): void {
+        $comp = (array) ($pedido->composicao ?? []);
+
+        if (! array_key_exists('processos', $comp)) {
+            $dados = $this->dadosDosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL), $pedido);
+            $mapa = $this->processosAPedir($pedido, $dados, $composicao, $leitor);
+
+            $comp['processos'] = $mapa;
+            $pedido->update(['composicao' => $comp]);
+
+            foreach ($mapa as $uf => $fontes) {
+                $lotes->abrir($pedido, $alvos->montar($pedido, (string) $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS);
+            }
+            if ($mapa === []) {
+                $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
+
+                return;
+            }
+            $this->esperar();
+
+            return;
+        }
+
+        $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS);
+        if (! $lotes->fechados($ids) && ! $this->estourou($pedido)) {
+            $this->esperar();
+
+            return;
+        }
+
+        // Paginação: até `paginas_max_por_tribunal` por fonte, a R$ 0 (o pedido já pagou).
+        if (! array_key_exists('paginacao', $comp)) {
+            $comp['paginacao'] = $this->expandirPaginas($pedido, $ids, $lotes, $registry);
+            $pedido->update(['composicao' => $comp]);
+            if ($pedido->lotesDa('expansao') !== []) {
+                $this->esperar();
+
+                return;
+            }
+        }
+
+        if (! $lotes->fechados($pedido->lotesDa('expansao')) && ! $this->estourou($pedido)) {
+            $this->esperar();
+
+            return;
+        }
+
+        $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
+    }
+
+    /**
+     * §4.3: processos só onde a certidão do tribunal não saiu negativa — e nas UFs que não têm
+     * certidão online, onde a pesquisa processual É a evidência.
+     *
+     * @return array<string, list<string>> UF => fontes processuais
+     */
+    private function processosAPedir(RelatorioPedido $pedido, array $dados, ComposicaoEssencial $composicao, LeitorResultados $leitor): array
+    {
+        $tipo = $pedido->tipo_pessoa;
+        $mapa = [];
+        $ufs = (array) $pedido->ufs;
+
+        foreach ($ufs as $uf) {
+            $certidoes = array_merge(...array_values($composicao->certidoesTj($uf, $tipo) ?: [[]]));
+            $rodar = $certidoes === [];
+            foreach ($certidoes as $chave) {
+                if ($leitor->situacao($dados, $chave) !== LeitorResultados::NEGATIVA) {
+                    $rodar = true;
+                }
+            }
+            if ($rodar && ($fontes = $composicao->processosDaUf($uf, $tipo)) !== []) {
+                $mapa[$uf] = $fontes;
+            }
+        }
+
+        // Justiça Federal: certidão do CJF não negativa → processos do TRF das UFs marcadas.
+        if ($this->algumLoteTem($pedido, 'certidao_trf')) {
+            if ($leitor->situacao($dados, 'certidao_trf') !== LeitorResultados::NEGATIVA) {
+                $jaPedidas = [];
+                foreach ($ufs as $uf) {
+                    $federais = array_values(array_diff($composicao->processosFederais($uf, $tipo), $jaPedidas));
+                    if ($federais !== []) {
+                        $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], $federais)));
+                        $jaPedidas = array_merge($jaPedidas, $federais);
+                    }
+                }
+            }
+        }
+
+        return $mapa;
+    }
+
+    private function algumLoteTem(RelatorioPedido $pedido, string $chave): bool
+    {
+        foreach ((array) data_get($pedido->composicao, 'principal', []) as $fontes) {
+            if (in_array($chave, (array) $fontes, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<int>  $ids  lotes da etapa de processos
+     * @return array<string, array{total_paginas: int, buscadas_ate: int, restantes: int}>
+     */
+    private function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry): array
+    {
+        $teto = max(1, (int) config('relatorios.paginas_max_por_tribunal', 20));
+        $saida = [];
+
+        foreach (ConsultaResultado::whereIn('consulta_lote_id', $ids)->get() as $resultado) {
+            $dados = (array) $resultado->resultado_dados;
+            foreach ($dados as $chave => $bloco) {
+                if (! is_array($bloco) || str_starts_with((string) $chave, '_')) {
+                    continue;
+                }
+                $fonte = $registry->get((string) $chave);
+                $total = (int) ($bloco['total_paginas'] ?? 0);
+                if (! $fonte instanceof FontePaginada || $total < 2) {
+                    continue;
+                }
+
+                $ate = min($total, $teto, $fonte->paginaMaximaConsultavel() ?? $total);
+                $coletadas = array_map('intval', array_merge([(int) ($bloco['pagina_atual'] ?? 1)], (array) ($bloco['paginas_coletadas'] ?? [])));
+                $faltam = array_values(array_diff(range(1, $ate), $coletadas));
+
+                $saida[(string) $chave] = [
+                    'total_paginas' => $total,
+                    'buscadas_ate' => $ate,
+                    'restantes' => max(0, $total - $ate),
+                    'resultado_id' => (int) $resultado->id,
+                ];
+
+                if ($faltam !== []) {
+                    $lotes->expandir($pedido, $resultado, (string) $chave, $faltam);
+                    $pedido->refresh();
+                }
+            }
+        }
+
+        return $saida;
+    }
+
+    // ── Etapa 4 ─────────────────────────────────────────────────────────────────────────────────
+
+    private function montagem(RelatorioPedido $pedido): void
+    {
+        app(MontarRelatorio::class)->gerar($pedido);
+    }
+
+    // ── Apoio ───────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * O `resultado_dados` do alvo somado entre os lotes listados. Chaves comuns de controle
+     * (`_fontes_meta`, `_fontes_erro`, `_fontes_excluidas`) são unidas, não sobrescritas.
+     */
+    public static function dadosDosLotes(array $ids, ?RelatorioPedido $pedido = null): array
+    {
+        $soma = [];
+        $resultados = ConsultaResultado::whereIn('consulta_lote_id', $ids)->orderBy('id')->get();
+
+        foreach ($resultados as $resultado) {
+            foreach ((array) $resultado->resultado_dados as $chave => $valor) {
+                if (in_array($chave, ['_fontes_meta', '_fontes_erro', '_fontes_excluidas'], true)) {
+                    $soma[$chave] = array_replace((array) ($soma[$chave] ?? []), (array) $valor);
+
+                    continue;
+                }
+                $soma[$chave] = $valor;
+            }
+        }
+
+        return $soma;
+    }
+
+    private function avancar(RelatorioPedido $pedido, string $etapa, array $extra = []): void
+    {
+        $pedido->update(array_merge($extra, ['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]));
+        self::dispatch($pedido->id);
+    }
+
+    private function esperar(?int $segundos = null): void
+    {
+        self::dispatch($this->pedidoId)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
+    }
+
+    private function estourou(RelatorioPedido $pedido): bool
+    {
+        $inicio = $pedido->etapa_iniciada_em;
+
+        return $inicio !== null && $inicio->lt(now()->subMinutes(max(1, (int) config('relatorios.etapa_timeout_min', 30))));
+    }
+
+    private function falhar(RelatorioPedido $pedido, RelatorioPedidoService $pedidos, string $mensagem): void
+    {
+        $pedido->update(['status' => RelatorioPedido::STATUS_FALHOU, 'erro' => $mensagem, 'concluido_em' => now()]);
+        $pedidos->estornarTotal($pedido, 'identificação não concluída');
+    }
+
+    /** Teto por hora da base privada, contado no sistema inteiro (§5.4). */
+    private function reservarBasePrivada(array $fontes): bool
+    {
+        $privadas = array_intersect($fontes, ['investigativa_cpf', 'busca_cpf_por_nome']);
+        if ($privadas === []) {
+            return true;
+        }
+
+        $chave = 'relatorios:base_privada:'.now()->format('YmdH');
+        $limite = max(1, (int) config('relatorios.skynet_por_hora', 20));
+        $usados = (int) Cache::get($chave, 0);
+        if ($usados + count($privadas) > $limite) {
+            return false;
+        }
+        Cache::put($chave, $usados + count($privadas), now()->addHours(2));
+
+        return true;
+    }
+
+    private function dataIso(string $data): ?string
+    {
+        $data = trim($data);
+        if (preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $data, $m)) {
+            return checkdate((int) $m[2], (int) $m[1], (int) $m[3]) ? "{$m[3]}-{$m[2]}-{$m[1]}" : null;
+        }
+        if (preg_match('#^\d{4}-\d{2}-\d{2}$#', $data)) {
+            return $data;
+        }
+
+        return null;
+    }
+
+    /** "…, CAMPO GRANDE-MS 79040040" → MS. */
+    private function ufDoEndereco(array $enderecos): ?string
+    {
+        foreach ($enderecos as $endereco) {
+            $texto = is_array($endereco) ? implode(' ', array_map('strval', $endereco)) : (string) $endereco;
+            if (preg_match('/[-\/\s]([A-Z]{2})\s*\d{5}-?\d{3}\b/', $texto, $m) && in_array($m[1], ComposicaoEssencial::UFS, true)) {
+                return $m[1];
+            }
+            if (preg_match('/-([A-Z]{2})\b/', $texto, $m) && in_array($m[1], ComposicaoEssencial::UFS, true)) {
+                return $m[1];
+            }
+        }
+
+        return null;
+    }
+}

@@ -101,6 +101,7 @@ class TrilhaConta
     private const CONSUMO_LABELS = [
         'consulta_lote' => 'Consulta de CNPJ/CPF',
         'consulta_retry' => 'Reconsulta de fonte',
+        'relatorio' => 'Relatório de pessoa ou empresa',
         'clearance_lote' => 'Clearance de documentos',
         'monitoramento_assinatura' => 'Monitoramento de CNPJ',
         'monitoramento_processo' => 'Monitoramento processual',

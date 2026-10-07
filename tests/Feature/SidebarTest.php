@@ -659,9 +659,9 @@ it('Fiscal não tem popover e a ficha leva aos participantes do cliente', functi
 it('mostra exatamente os destinos diários de cada visão na ordem', function () {
     config(['busca_bens.publica' => true]);
     $esperados = [
-        'advogado' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'contador' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'advogado' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'contador' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/clientes', '/app/participantes', '/app/arquivos'],
     ];
     foreach ($esperados as $visao => $destinos) {
         $html = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));

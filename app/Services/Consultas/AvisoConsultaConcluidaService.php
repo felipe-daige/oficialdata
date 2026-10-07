@@ -50,7 +50,8 @@ class AvisoConsultaConcluidaService
     public function avisar(?ConsultaLote $lote): void
     {
         try {
-            if ($lote === null || $lote->origem === ConsultaLote::ORIGEM_API) {
+            // Relatório: cada etapa é um lote, e quem avisa é o pedido — não um e-mail por etapa.
+            if ($lote === null || in_array($lote->origem, [ConsultaLote::ORIGEM_API, ConsultaLote::ORIGEM_RELATORIO], true)) {
                 return;
             }
 

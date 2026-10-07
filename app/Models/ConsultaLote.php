@@ -56,6 +56,12 @@ class ConsultaLote extends Model
      */
     public const ORIGEM_API = 'api';
 
+    /**
+     * Lote aberto por um pedido de relatório (`relatorio_pedidos`). Nasce a R$ 0: quem cobra é o
+     * pedido, uma vez. Sem esta marca o aviso de "consulta concluída" mandaria um e-mail por etapa.
+     */
+    public const ORIGEM_RELATORIO = 'relatorio';
+
     protected $fillable = [
         'user_id',
         'cliente_id',
