@@ -16,7 +16,7 @@ use App\Support\Egresso\Egresso;
  * três é populado aqui, então o ramo escolhido é inerte.
  *
  * Custa um token de Turnstile por consulta (residencial). Ver `ProjudiTjgoProvider` e
- * docs/provedores/tjgo-projudi/README.md.
+ * docs/provedores/tjgo/projudi.md.
  */
 class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
 {

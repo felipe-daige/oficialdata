@@ -47,7 +47,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *
  * Desde 2026-10-05 o 2º tem fonte própria ({@see Trf6EprocSegundoGrauFonte}), após smoke real
  * por número/CNPJ. Ela usa Chrome honesto por causa do F5 e declara teto 1.000 medido;
- * esta fonte mantém grau, transporte e teto anteriores. Contrato: docs/provedores/trf6-eproc/README.md.
+ * esta fonte mantém grau, transporte e teto anteriores. Contrato: docs/provedores/trf6/eproc.md.
  */
 class Trf6EprocProcessosFonte extends EprocProcessosFonteBase
 {

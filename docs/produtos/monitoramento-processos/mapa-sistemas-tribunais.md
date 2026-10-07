@@ -100,7 +100,7 @@ Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolv
 | destino | resposta em 2026-09-02 | o que falta |
 |---|---|---|
 | **TJAC** 1g e 2g | `eproc1g/2g.tjac.jus.br/eproc` | ativo (2026-10-01) |
-| ~~**TJSC** 1g e 2g~~ | `eprocwebcon.tjsc.jus.br/consulta{1,2}g` | ✅ **NO AR 2026-09-20**, Turnstile ([tjsc-eproc](../../provedores/tjsc-eproc/README.md)) |
+| ~~**TJSC** 1g e 2g~~ | `eprocwebcon.tjsc.jus.br/consulta{1,2}g` | ✅ **NO AR 2026-09-20**, Turnstile ([tjsc-eproc](../../provedores/tjsc/eproc.md)) |
 | ~~**TJMG** 1g~~ | `eproc-consulta-publica-1g.tjmg.jus.br/eproc` | ✅ **NO AR 2026-09-14, nos DOIS graus** (ver abaixo) |
 | ~~**TJRJ** 1g e 2g~~ | `eproc1g.tjrj.jus.br/eproc` · `eproc2g-cp.tjrj.jus.br/eproc` | ✅ **NO AR 2026-09-17, nos DOIS graus** — Turnstile; 1º grau direto (1 de 3 nós atende), 2º grau no host `-cp` e só pela saída residencial ([eproc direto](eproc-direto.md)) |
 | **TRF6** 1g e 2g | `eproc1g/2g.trf6.jus.br/eproc` | 1º grau ✅ no ar (o PJe saiu em 2026-09-14); 2º grau com formulário idêntico e **sem smoke** — config declarada, fonte não nasce |
@@ -122,11 +122,11 @@ ESCAPA da busca por CPF/CNPJ, não por facilidade:
 
 | # | destino | por quê | o que falta medir |
 |---|---|---|---|
-| 1 | **TRF4** (PR/RS/SC + TRF) | Justiça Federal de 3 estados. ✅ **Medido 2026-10-01:** o eproc não busca por parte, mas o portal `consulta.trf4.jus.br` busca por CPF/CNPJ, OAB e número, Turnstile aceito do nosso IP, ficha com prazo ([trf4-consulta](../../provedores/trf4-consulta/README.md)) | ✅ **NO AR 2026-10-01** (`trf4_processos_{primeiro,segundo}_grau`); PR/SC por documento só alcançam o legado |
+| 1 | **TRF4** (PR/RS/SC + TRF) | Justiça Federal de 3 estados. ✅ **Medido 2026-10-01:** o eproc não busca por parte, mas o portal `consulta.trf4.jus.br` busca por CPF/CNPJ, OAB e número, Turnstile aceito do nosso IP, ficha com prazo ([trf4-consulta](../../provedores/trf4/consulta.md)) | ✅ **NO AR 2026-10-01** (`trf4_processos_{primeiro,segundo}_grau`); PR/SC por documento só alcançam o legado |
 | 2 | **TJSP eproc por parte** | 🔴 Não há busca pública por parte (a consulta pública vira `consulta_unificada`, só número) e o login é conta do eproc, sem gov.br. ✅ **2026-10-02: índice da Lista de Distribuição pública, por NOME** ([eproc-distribuicao-tjsp](eproc-distribuicao-tjsp.md)) | processo novo coberto desde o início da coleta; acervo antigo por documento segue sem caminho |
-| 3 | **TRF6 2º grau** | ✅ medido e ligado em 2026-10-05; F5 exige Chrome honesto, HTTP com cookie não basta | INSS 1.000 (teto), número com 16 eventos; [contrato e smokes](../../provedores/trf6-eproc/README.md) |
-| 4 | **TJTO** | ~270 publicações/3 dias no eproc | gov.br encadeado; número/CNPJ positivos nos dois graus, contrato próprio e sessão com reentrada — [provedor](../../provedores/tjto-eproc/README.md) |
-| 5 | **TJRS** | ~155 publicações/3 dias | `403` também em Chrome honesto, spawn + connect sem stealth, nos dois graus (05/10); [prova](../../provedores/tjrs-eproc/smokes.md). Tentativas encerradas, gates false |
+| 3 | **TRF6 2º grau** | ✅ medido e ligado em 2026-10-05; F5 exige Chrome honesto, HTTP com cookie não basta | INSS 1.000 (teto), número com 16 eventos; [contrato e smokes](../../provedores/trf6/eproc.md) |
+| 4 | **TJTO** | ~270 publicações/3 dias no eproc | gov.br encadeado; número/CNPJ positivos nos dois graus, contrato próprio e sessão com reentrada — [provedor](../../provedores/tjto/eproc.md) |
+| 5 | **TJRS** | ~155 publicações/3 dias | `403` também em Chrome honesto, spawn + connect sem stealth, nos dois graus (05/10); [prova](../../provedores/tjrs/eproc-smokes.md). Tentativas encerradas, gates false |
 | 6 | STM, TJMMG, TJMRS | justiça militar, volume pequeno | formulário padrão `/eproc*`; baratos, baixo retorno |
 
 Fora: **TJAL** (consulta pública fechada por login), **TRF2** (sem busca por documento, nomes de campo
@@ -203,7 +203,7 @@ forms de login (`formLogin`, `LogOnCorporativo`, `LoginCertificado`), e a leitur
 parou aí. Mas ao lado deles há um link solto e público, sem passar por nenhum login:
 `./BuscaProcesso?PaginaAtual=4&TipoConsultaProcesso=24` ("Pública processual", título "Consultar
 Processos de 1º e 2º grau"). Contrato medido, fonte construída — ver
-[docs/provedores/tjgo-projudi/README.md](../../provedores/tjgo-projudi/README.md). TJPR e TJBA
+[docs/provedores/tjgo/projudi.md](../../provedores/tjgo/projudi.md). TJPR e TJBA
 seguem com a leitura antiga (frame montado por JS): não foram resondados.
 
 ## Ordem sugerida, por retorno medido
@@ -254,7 +254,7 @@ acesso automatizado, relação completa nem monitoramento dos outros três.
 | Acervo | Prova de 06/10 | Situação |
 |---|---|---|
 | eproc 1º/2º | Atendente autenticado nos dois graus às 13:44 UTC, com reentrada automática | Entregue no escopo público medido; sessão continua necessária |
-| SPROC | Link oficial no [Portal TIC](https://www.tjto.jus.br/tic); consulta pública HTTP sem login encontrada dentro do logon | [Conector histórico cível PJ ativo](../../provedores/tjto-sproc/README.md) |
+| SPROC | Link oficial no [Portal TIC](https://www.tjto.jus.br/tic); consulta pública HTTP sem login encontrada dentro do logon | [Conector histórico cível PJ ativo](../../provedores/tjto/sproc.md) |
 | SEEU | HTTP 405 AWS WAF no host principal e em `seeuintegra`; Chrome honesto direto e residencial chegou ao desafio visual | Bloqueado nesta medição: dois vouchers AWS não abriram o formulário |
 | SICAP judicial | Citado oficialmente para 2º grau, sem porta de consulta localizada; hostname presumido `sicap.tjto.jus.br` não resolveu | Não homologado; DNS negativo não prova extinção do acervo |
 
@@ -291,4 +291,4 @@ específica e não entram na promessa de consulta pública integral.
 Fonte `tjto_sproc_historico` ativa por env: CNPJ exato + razão social, histórico cível PJ.
 INSS matriz: 372 processos nas 19 páginas; primeira ficha 43 atos, protocolo direto 22 atos.
 Histórico sem acompanhamento e sem CNJ inventado. SEEU/SICAP continuam sem homologação.
-Contrato e ledger: [SPROC](../../provedores/tjto-sproc/README.md).
+Contrato e ledger: [SPROC](../../provedores/tjto/sproc.md).

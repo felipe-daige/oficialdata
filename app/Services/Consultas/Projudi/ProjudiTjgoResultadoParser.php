@@ -20,7 +20,7 @@ namespace App\Services\Consultas\Projudi;
  * elas moram na ficha, lida por `ficha()` (atrás de `Id_Processo`, POST na mesma sessão).
  *
  * Medido em 2026-09-22, alvo `00000000000191` (Banco do Brasil): 15 processos na página 1 de
- * 1.945. Ver docs/provedores/tjgo-projudi/smokes.md.
+ * 1.945. Ver docs/provedores/tjgo/projudi-smokes.md.
  */
 class ProjudiTjgoResultadoParser
 {
@@ -160,7 +160,7 @@ class ProjudiTjgoResultadoParser
      * Enquanto o recurso corre, a ficha ganha o bloco "Dados Recurso" (`Serventia Recurso` = a
      * Câmara) — é ele que dá o 2º grau. Sem ele, o grau sai da `Serventia` (vara/juizado → 1). E
      * `julgado_segundo_grau` diz se os autos já passaram pelo tribunal. Medido em 2026-09-22: ver
-     * docs/provedores/tjgo-projudi/README.md.
+     * docs/provedores/tjgo/projudi.md.
      *
      * Rótulos são lidos por `<div> RÓTULO </div><span>VALOR</span>`. Silêncio da origem é silêncio
      * nosso: campo vazio fica de fora, grau não reconhecido fica de fora.

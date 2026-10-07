@@ -7,7 +7,7 @@ use DOMNode;
 use DOMXPath;
 use RuntimeException;
 
-/** Contrato real do SPROC público: docs/provedores/tjto-sproc/README.md. */
+/** Contrato real do SPROC público: docs/provedores/tjto/sproc.md. */
 class TjtoSprocParser
 {
     private function dom(string $html): DOMXPath

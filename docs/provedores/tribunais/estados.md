@@ -18,33 +18,33 @@ militar sem TJM próprio deve ser investigada no TJ competente; não inferir aus
 
 | UF / estado | Estadual | Federal | Trabalho | Eleitoral | Militar estadual com tribunal próprio | Próxima frente |
 |---|---|---|---|---|---|---|
-| AC — Acre | [TJAC](tjac.md) | [TRF1](trf1.md) | [TRT14](trt14.md) | [TRE-AC](tre-ac.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| AL — Alagoas | [TJAL](tjal.md) | [TRF5](trf5.md) | [TRT19](trt19.md) | [TRE-AL](tre-al.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| AP — Amapá | [TJAP](tjap.md) | [TRF1](trf1.md) | [TRT8](trt8.md) | [TRE-AP](tre-ap.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| AM — Amazonas | [TJAM](tjam.md) | [TRF1](trf1.md) | [TRT11](trt11.md) | [TRE-AM](tre-am.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| BA — Bahia | [TJBA](tjba.md) | [TRF1](trf1.md) | [TRT5](trt5.md) | [TRE-BA](tre-ba.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| CE — Ceará | [TJCE](tjce.md) | [TRF5](trf5.md) | [TRT7](trt7.md) | [TRE-CE](tre-ce.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| DF — Distrito Federal | [TJDFT](tjdft.md) | [TRF1](trf1.md) | [TRT10](trt10.md) | [TRE-DF](tre-df.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| ES — Espírito Santo | [TJES](tjes.md) | [TRF2](trf2.md) | [TRT17](trt17.md) | [TRE-ES](tre-es.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| GO — Goiás | [TJGO](tjgo.md) | [TRF1](trf1.md) | [TRT18](trt18.md) | [TRE-GO](tre-go.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| MA — Maranhão | [TJMA](tjma.md) | [TRF1](trf1.md) | [TRT16](trt16.md) | [TRE-MA](tre-ma.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| MT — Mato Grosso | [TJMT](tjmt.md) | [TRF1](trf1.md) | [TRT23](trt23.md) | [TRE-MT](tre-mt.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| MS — Mato Grosso do Sul | [TJMS](tjms.md) | [TRF3](trf3.md) | [TRT24](trt24.md) | [TRE-MS](tre-ms.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| MG — Minas Gerais | [TJMG](tjmg.md) | [TRF6](trf6.md) | [TRT3](trt3.md) | [TRE-MG](tre-mg.md) | [TJMMG](tjmmg.md) | Escolher após fechar ou registrar limites da frente atual |
-| PA — Pará | [TJPA](tjpa.md) | [TRF1](trf1.md) | [TRT8](trt8.md) | [TRE-PA](tre-pa.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| PB — Paraíba | [TJPB](tjpb.md) | [TRF5](trf5.md) | [TRT13](trt13.md) | [TRE-PB](tre-pb.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| PR — Paraná | [TJPR](tjpr.md) | [TRF4](trf4.md) | [TRT9](trt9.md) | [TRE-PR](tre-pr.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| PE — Pernambuco | [TJPE](tjpe.md) | [TRF5](trf5.md) | [TRT6](trt6.md) | [TRE-PE](tre-pe.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| PI — Piauí | [TJPI](tjpi.md) | [TRF1](trf1.md) | [TRT22](trt22.md) | [TRE-PI](tre-pi.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| RJ — Rio de Janeiro | [TJRJ](tjrj.md) | [TRF2](trf2.md) | [TRT1](trt1.md) | [TRE-RJ](tre-rj.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| RN — Rio Grande do Norte | [TJRN](tjrn.md) | [TRF5](trf5.md) | [TRT21](trt21.md) | [TRE-RN](tre-rn.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| RS — Rio Grande do Sul | [TJRS](tjrs.md) | [TRF4](trf4.md) | [TRT4](trt4.md) | [TRE-RS](tre-rs.md) | [TJMRS](tjmrs.md) | Escolher após fechar ou registrar limites da frente atual |
-| RO — Rondônia | [TJRO](tjro.md) | [TRF1](trf1.md) | [TRT14](trt14.md) | [TRE-RO](tre-ro.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| RR — Roraima | [TJRR](tjrr.md) | [TRF1](trf1.md) | [TRT11](trt11.md) | [TRE-RR](tre-rr.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| SC — Santa Catarina | [TJSC](tjsc.md) | [TRF4](trf4.md) | [TRT12](trt12.md) | [TRE-SC](tre-sc.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| SP — São Paulo | [TJSP](tjsp.md) | [TRF3](trf3.md) | [TRT2](trt2.md), [TRT15](trt15.md) | [TRE-SP](tre-sp.md) | [TJMSP](tjmsp.md) | Escolher após fechar ou registrar limites da frente atual |
-| SE — Sergipe | [TJSE](tjse.md) | [TRF5](trf5.md) | [TRT20](trt20.md) | [TRE-SE](tre-se.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| TO — Tocantins | [TJTO](tjto.md) | [TRF1](trf1.md) | [TRT10](trt10.md) | [TRE-TO](tre-to.md) | Ver TJ | Certidões TJTO; SEEU/SICAP pendentes |
+| AC — Acre | [TJAC](../tjac/README.md) | [TRF1](../trf1/README.md) | [TRT14](../trt14/README.md) | [TRE-AC](../tre-ac/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| AL — Alagoas | [TJAL](../tjal/README.md) | [TRF5](../trf5/README.md) | [TRT19](../trt19/README.md) | [TRE-AL](../tre-al/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| AP — Amapá | [TJAP](../tjap/README.md) | [TRF1](../trf1/README.md) | [TRT8](../trt8/README.md) | [TRE-AP](../tre-ap/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| AM — Amazonas | [TJAM](../tjam/README.md) | [TRF1](../trf1/README.md) | [TRT11](../trt11/README.md) | [TRE-AM](../tre-am/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| BA — Bahia | [TJBA](../tjba/README.md) | [TRF1](../trf1/README.md) | [TRT5](../trt5/README.md) | [TRE-BA](../tre-ba/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| CE — Ceará | [TJCE](../tjce/README.md) | [TRF5](../trf5/README.md) | [TRT7](../trt7/README.md) | [TRE-CE](../tre-ce/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| DF — Distrito Federal | [TJDFT](../tjdft/README.md) | [TRF1](../trf1/README.md) | [TRT10](../trt10/README.md) | [TRE-DF](../tre-df/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| ES — Espírito Santo | [TJES](../tjes/README.md) | [TRF2](../trf2/README.md) | [TRT17](../trt17/README.md) | [TRE-ES](../tre-es/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| GO — Goiás | [TJGO](../tjgo/README.md) | [TRF1](../trf1/README.md) | [TRT18](../trt18/README.md) | [TRE-GO](../tre-go/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| MA — Maranhão | [TJMA](../tjma/README.md) | [TRF1](../trf1/README.md) | [TRT16](../trt16/README.md) | [TRE-MA](../tre-ma/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| MT — Mato Grosso | [TJMT](../tjmt/README.md) | [TRF1](../trf1/README.md) | [TRT23](../trt23/README.md) | [TRE-MT](../tre-mt/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| MS — Mato Grosso do Sul | [TJMS](../tjms/README.md) | [TRF3](../trf3/README.md) | [TRT24](../trt24/README.md) | [TRE-MS](../tre-ms/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| MG — Minas Gerais | [TJMG](../tjmg/README.md) | [TRF6](../trf6/README.md) | [TRT3](../trt3/README.md) | [TRE-MG](../tre-mg/README.md) | [TJMMG](../tjmmg/README.md) | Escolher após fechar ou registrar limites da frente atual |
+| PA — Pará | [TJPA](../tjpa/README.md) | [TRF1](../trf1/README.md) | [TRT8](../trt8/README.md) | [TRE-PA](../tre-pa/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| PB — Paraíba | [TJPB](../tjpb/README.md) | [TRF5](../trf5/README.md) | [TRT13](../trt13/README.md) | [TRE-PB](../tre-pb/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| PR — Paraná | [TJPR](../tjpr/README.md) | [TRF4](../trf4/README.md) | [TRT9](../trt9/README.md) | [TRE-PR](../tre-pr/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| PE — Pernambuco | [TJPE](../tjpe/README.md) | [TRF5](../trf5/README.md) | [TRT6](../trt6/README.md) | [TRE-PE](../tre-pe/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| PI — Piauí | [TJPI](../tjpi/README.md) | [TRF1](../trf1/README.md) | [TRT22](../trt22/README.md) | [TRE-PI](../tre-pi/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| RJ — Rio de Janeiro | [TJRJ](../tjrj/README.md) | [TRF2](../trf2/README.md) | [TRT1](../trt1/README.md) | [TRE-RJ](../tre-rj/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| RN — Rio Grande do Norte | [TJRN](../tjrn/README.md) | [TRF5](../trf5/README.md) | [TRT21](../trt21/README.md) | [TRE-RN](../tre-rn/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| RS — Rio Grande do Sul | [TJRS](../tjrs/README.md) | [TRF4](../trf4/README.md) | [TRT4](../trt4/README.md) | [TRE-RS](../tre-rs/README.md) | [TJMRS](../tjmrs/README.md) | Escolher após fechar ou registrar limites da frente atual |
+| RO — Rondônia | [TJRO](../tjro/README.md) | [TRF1](../trf1/README.md) | [TRT14](../trt14/README.md) | [TRE-RO](../tre-ro/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| RR — Roraima | [TJRR](../tjrr/README.md) | [TRF1](../trf1/README.md) | [TRT11](../trt11/README.md) | [TRE-RR](../tre-rr/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| SC — Santa Catarina | [TJSC](../tjsc/README.md) | [TRF4](../trf4/README.md) | [TRT12](../trt12/README.md) | [TRE-SC](../tre-sc/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| SP — São Paulo | [TJSP](../tjsp/README.md) | [TRF3](../trf3/README.md) | [TRT2](../trt2/README.md), [TRT15](../trt15/README.md) | [TRE-SP](../tre-sp/README.md) | [TJMSP](../tjmsp/README.md) | Escolher após fechar ou registrar limites da frente atual |
+| SE — Sergipe | [TJSE](../tjse/README.md) | [TRF5](../trf5/README.md) | [TRT20](../trt20/README.md) | [TRE-SE](../tre-se/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| TO — Tocantins | [TJTO](../tjto/README.md) | [TRF1](../trf1/README.md) | [TRT10](../trt10/README.md) | [TRE-TO](../tre-to/README.md) | Ver TJ | Certidões TJTO; SEEU/SICAP pendentes |
 
 ## Como trabalhar uma UF
 

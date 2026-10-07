@@ -5,7 +5,7 @@ use App\Services\Consultas\Projudi\ProjudiResultadoParser;
 
 /**
  * Fixtures REAIS da consulta pública do Projudi (TJPR), capturadas em 2026-09-21 (CNPJ da Copel),
- * já em UTF-8 como o provider entrega ao parser. Ver docs/provedores/tjpr-scmpp/smokes.md.
+ * já em UTF-8 como o provider entrega ao parser. Ver docs/provedores/tjpr/scmpp-smokes.md.
  */
 function projudiFixture(string $grau): string
 {

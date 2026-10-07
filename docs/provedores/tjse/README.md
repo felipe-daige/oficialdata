@@ -1,0 +1,37 @@
+---
+status: em-andamento
+atualizado: 2026-10-07
+owner: OficialData
+tags: [judicial, tribunal, tjse]
+---
+
+# TJSE — memória de cobertura
+
+[Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
+
+Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **SE**.
+
+## Onde retomar
+
+Eproc de 1º grau tem contrato próprio. O censo não comprovou acervo eproc de 2º grau; não criar fonte gêmea por suposição. Sistema próprio/legado e certidões exigem medição específica.
+
+## Documentos neste diretório
+
+- [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
+
+## Contratos, provas e contexto
+
+- [tjse-eproc — contrato](eproc.md) · [smokes](eproc-smokes.md)
+- [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
+
+## Critério para encerrar a frente
+
+- [ ] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações.
+- [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade.
+- [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo.
+- [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
+
+## Log
+
+- 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

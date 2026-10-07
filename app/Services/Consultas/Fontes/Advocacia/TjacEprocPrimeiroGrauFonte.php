@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\FonteReconheceNumero;
 /**
  * TJAC — eproc oficial (1º grau). Divide o tribunal com o e-SAJ ({@see TjacEsajPrimeiroGrauFonte}):
  * sequencial `5…` nasce aqui; `0…` aqui é processo MIGRADO do e-SAJ com o mesmo número.
- * Medição: docs/provedores/tjac-eproc/smokes.md. Gate `EPROC_TJAC_1G_HABILITADO`.
+ * Medição: docs/provedores/tjac/eproc-smokes.md. Gate `EPROC_TJAC_1G_HABILITADO`.
  */
 class TjacEprocPrimeiroGrauFonte extends EprocProcessosFonteBase implements FonteReconheceNumero
 {

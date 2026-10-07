@@ -5,7 +5,7 @@ owner: OficialData
 tags: [advocacia, certidoes, tjsp, infosimples, duas-etapas, sp, caminho-direto]
 ---
 
-> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjsp.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tjsp/README.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
 
 # Certidões de distribuição do TJSP — 5 documentos por uma família de endpoints
 

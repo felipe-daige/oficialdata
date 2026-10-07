@@ -216,8 +216,8 @@ controller chama) e o caminho de estorno com falha real da origem — este só t
 - 2026-07-29 — spec criada; preço (R$ 0,50/página) e gatilho (botão no resultado) decididos por
   Felipe.
 - 2026-09-23 — expansão grava no acervo; tela da busca soma as janelas das expansões e oferece a compra no topo; teto por fonte (TJGO 5/execução).
-- 2026-09-23 — TJGO: página N>1 reaproveita a sessão da busca (sem captcha, ~30 s/página); detalhe em docs/provedores/tjgo-projudi/README.md.
+- 2026-09-23 — TJGO: página N>1 reaproveita a sessão da busca (sem captcha, ~30 s/página); detalhe em docs/provedores/tjgo/projudi.md.
 - 2026-09-23 — card da consulta: pesquisas processuais fora da lista manual deixam de virar certidão (ganham a oferta); preço da oferta no card = preço cobrado.
 - 2026-09-23 — 50 páginas por compra, teto de 200 por consulta com aviso + suporte, fila `expansao`, exceção `beneficios.teto_paginas` no acordo.
 - 2026-09-23 — TJPR Projudi: provider entregava `total`/`tem_mais_paginas` em vez de `total_encontrado`/`paginas`/`pagina_atual`, e a relação saía cortada na página 1 sem oferta. Corrigido; 20 por página.
-- 2026-09-24 — TJPR: página N>1 reaproveita a sessão da busca (POST do `#navigator`, sem captcha, ~5 s/página); detalhe em docs/provedores/tjpr-scmpp/README.md.
+- 2026-09-24 — TJPR: página N>1 reaproveita a sessão da busca (POST do `#navigator`, sem captcha, ~5 s/página); detalhe em docs/provedores/tjpr/scmpp.md.

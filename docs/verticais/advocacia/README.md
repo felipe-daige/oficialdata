@@ -527,7 +527,7 @@ php artisan alertas:recalcular            # inclui o detector de certidão vence
   busca por número de processo não confirmada (formato testado sem máscara falhou), ficha e página
   2+ não implementadas, sem canário próprio. **Código liberado, deploy OFF**
   (`PROJUDI_TJGO_HABILITADO=false` — falta preço por plano, decisão comercial). Ver
-  [docs/provedores/tjgo-projudi/README.md](../../provedores/tjgo-projudi/README.md).
+  [docs/provedores/tjgo/projudi.md](../../provedores/tjgo/projudi.md).
 
 - **2026-09-22:** **TJMT — 3 cards nascem DIRETO em manutenção** (`certidao_tjmt_civel`,
   `certidao_tjmt_criminal`, `tjmt_processos`), sem classe `Fonte`. Sondado antes de construir:

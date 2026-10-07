@@ -14,8 +14,8 @@ tags: [produtos, monitoramento-processos, eproc, trf2, jfrj, jfes, federal, expa
 > Leia antes de codar: `CLAUDE.md`, [`eproc-direto.md`](eproc-direto.md) (§Adicionar outra
 > instalação, §As armadilhas desta família), a spec irmã
 > [`eproc-expansao-2026-10.md`](eproc-expansao-2026-10.md) (mesmo rito, com a Fase 1 já executada
-> como exemplo) e os provedores federais já no ar: [`trf6-eproc`](../../provedores/trf6-eproc/README.md)
-> (eproc federal) e [`trf4-consulta`](../../provedores/trf4-consulta/README.md).
+> como exemplo) e os provedores federais já no ar: [`trf6-eproc`](../../provedores/trf6/eproc.md)
+> (eproc federal) e [`trf4-consulta`](../../provedores/trf4/consulta.md).
 
 ## Por que
 

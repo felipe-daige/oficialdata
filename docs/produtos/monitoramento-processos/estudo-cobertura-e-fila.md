@@ -34,7 +34,7 @@ tags: [produtos, monitoramento-processos, cobertura, fila, estudo, esaj, eproc, 
    migrado é cobrar por uma trilha parada que parece "sem novidade".
 3. **TJPR (Projudi) está vendável para monitoramento e não entrega movimentação nenhuma.** A busca
    pública devolve só a RELAÇÃO (17 + 15 processos no acervo, **0 movimentações**); a ficha não é
-   completada (`docs/provedores/tjpr-scmpp/README.md` §limite). E 78% das chamadas de 30 dias falham
+   completada (`docs/provedores/tjpr/scmpp.md` §limite). E 78% das chamadas de 30 dias falham
    no reCAPTCHA por score.
 4. **DJEN roda de madrugada, não em "horário comercial".** `oab:varrer-djen` usa `cron('15 7-21/2 * * *')`
    sem `->timezone()`; o scheduler avalia em UTC (`config/app.php`) → roda 04:15–18:15 SP. A

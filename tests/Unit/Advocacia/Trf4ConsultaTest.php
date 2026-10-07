@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * TRF4 pela Consulta Processual Unificada — medida em 2026-10-01. Fixtures = HTML REAL (latin-1);
  * a relação da Caixa no RS (8.391 processos) foi recortada nas primeiras linhas, sem edição.
- * Contrato: docs/provedores/trf4-consulta/README.md.
+ * Contrato: docs/provedores/trf4/consulta.md.
  */
 beforeEach(function () {
     config()->set('consultas.providers.trf4_consulta', [

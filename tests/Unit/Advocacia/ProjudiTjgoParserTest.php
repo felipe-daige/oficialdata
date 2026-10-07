@@ -5,7 +5,7 @@ use App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser;
 /**
  * Fixtures REAIS da consulta pública do Projudi (TJGO), capturadas em 2026-09-22 (Banco do Brasil
  * `00000000000191` e o CNPJ-teste `11222333000181`, que não tem processo nenhum). Ver
- * docs/provedores/tjgo-projudi/smokes.md.
+ * docs/provedores/tjgo/projudi-smokes.md.
  */
 function projudiTjgoFixture(string $nome): string
 {

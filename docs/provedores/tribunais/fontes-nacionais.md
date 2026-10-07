@@ -39,8 +39,8 @@ a partir do nome. CEAT pode exigir regional/comarca; consultar seus parâmetros 
 | [mandado_prisao](../../../app/Services/Consultas/Fontes/Advocacia/MandadoPrisaoFonte.php) | `infosimples` | sim |
 
 Contrato próprio: [CNJ improbidade](../cnj-improbidade/README.md). BNMP/mandados e improbidade
-não são carteira processual integral. Banco de falências foi associado ao [TST](tst.md) pela
-classe/slug; quitação eleitoral ao [TSE](tse.md), não a cada TRE por inferência.
+não são carteira processual integral. Banco de falências foi associado ao [TST](../tst/README.md) pela
+classe/slug; quitação eleitoral ao [TSE](../tse/README.md), não a cada TRE por inferência.
 
 ## Ministério Público — fontes correlatas, não tribunais
 

@@ -5,7 +5,7 @@ owner: OficialData
 tags: [advocacia, certidoes, tjal, saj, caminho-proprio, al]
 ---
 
-> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjal.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tjal/README.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
 
 # Certidões de distribuição do TJAL — as primeiras que nascem sem revenda
 

@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\FonteReconheceNumero;
 /**
  * TJMS — eproc oficial (2º grau), só pela saída residencial. Divide o tribunal com o e-SAJ
  * ({@see TjmsEsajSegundoGrauFonte}): sequencial `5…` nasce aqui (354 de 354 no DJEN de 29/09–01/10).
- * Medição: docs/provedores/tjms-eproc/smokes.md. Gate `EPROC_TJMS_2G_HABILITADO`.
+ * Medição: docs/provedores/tjms/eproc-smokes.md. Gate `EPROC_TJMS_2G_HABILITADO`.
  */
 class TjmsEprocSegundoGrauFonte extends EprocProcessosFonteBase implements FonteReconheceNumero
 {

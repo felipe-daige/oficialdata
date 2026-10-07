@@ -8,7 +8,7 @@ use App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser;
  * Capturas REAIS de 2026-09-22, com CPF de advogado, nome de pessoa física e coluna de servidor
  * trocados por marcadores: `1grau` e `julgado_2grau` da busca do Banco do Brasil, `camara` da busca
  * do Estado de Goiás (`7085858-12.2011.8.09.0051`, parado na 3ª Câmara Cível). Ver
- * docs/provedores/tjgo-projudi/README.md.
+ * docs/provedores/tjgo/projudi.md.
  */
 function tjgoFicha(string $nome): array
 {

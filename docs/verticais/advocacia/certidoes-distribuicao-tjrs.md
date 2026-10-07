@@ -5,7 +5,7 @@ owner: OficialData
 tags: [advocacia, certidoes, tjrs, rs, distribuicao, sul, pf]
 ---
 
-> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjrs.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tjrs/README.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
 
 # Certidões do TJRS — 11 das 12 vendendo
 

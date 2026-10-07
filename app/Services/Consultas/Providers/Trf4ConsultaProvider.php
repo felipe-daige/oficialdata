@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
  * O eproc da 4ª Região não busca por parte: "Consulta Processo sem Chave" leva a
  * `consulta.trf4.jus.br/trf4/controlador.php`, que busca por CPF/CNPJ (`CP`), OAB (`OA`) e número
  * (`NU`), POR ORIGEM (`TRF`, `PR`, `RS`, `SC`). Medido em 2026-10-01 —
- * docs/provedores/trf4-consulta/README.md.
+ * docs/provedores/trf4/consulta.md.
  *
  * - **Turnstile** (`0x4AAAAAAAz9OO6niUx_NsLp`), resolvido SEM proxy e aceito do nosso IP. Um token
  *   por busca; as fichas da MESMA sessão abrem sem token novo (medido).

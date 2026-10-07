@@ -5,7 +5,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 use App\Services\Consultas\Contracts\FonteReconheceNumero;
 use App\Services\Consultas\Eproc\TjtoTransporte;
 
-/** TJTO consulta pública gov.br, contrato medido em docs/provedores/tjto-eproc/. */
+/** TJTO consulta pública gov.br, contrato medido em docs/provedores/tjto/. */
 class TjtoEprocPrimeiroGrauFonte extends EprocProcessosFonteBase implements FonteReconheceNumero
 {
     public function chave(): string

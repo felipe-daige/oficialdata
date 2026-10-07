@@ -572,7 +572,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjprProjudiPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjprProjudiSegundoGrauFonte,
             // TJGO — Projudi "de fábrica", busca ÚNICA (1º e 2º grau juntos). Turnstile via
-            // residencial. Ver docs/provedores/tjgo-projudi/README.md.
+            // residencial. Ver docs/provedores/tjgo/projudi.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrsEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjscEprocPrimeiroGrauFonte,
@@ -626,7 +626,7 @@ class AppServiceProvider extends ServiceProvider
             /*
              * TRF4 (PR/RS/SC) pela Consulta Processual Unificada — 2026-10-01. O eproc da 4ª Região
              * não busca por parte; este portal busca por CPF/CNPJ, OAB e número. Cobertura NOVA:
-             * não havia fonte processual do TRF4. Ver docs/provedores/trf4-consulta/README.md.
+             * não havia fonte processual do TRF4. Ver docs/provedores/trf4/consulta.md.
              */
             new \App\Services\Consultas\Fontes\Advocacia\Trf4ProcessosPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trf4ProcessosSegundoGrauFonte,

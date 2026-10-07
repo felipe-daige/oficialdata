@@ -44,8 +44,8 @@ tags: [produtos, monitoramento-processos]
   há chave no grupo, identificação do processo retornado e declaração de histórico incompleto.
   Fallback HTTP alternativo no SC; portal assistido nos três estados. **Não está liberado para
   produção:** RS segue em 403; SC tem número/CNPJ positivos com Turnstile e aguarda CPF/acompanhamento; PR recusa acesso anônimo previsto no §5º. Sem PJe,
-  DataJud ou DJEN na ampliação. [RS](../../provedores/tjrs-eproc/README.md),
-  [SC](../../provedores/tjsc-eproc/README.md), [PR](../../provedores/tjpr-scmpp/README.md).
+  DataJud ou DJEN na ampliação. [RS](../../provedores/tjrs/eproc.md),
+  [SC](../../provedores/tjsc/eproc.md), [PR](../../provedores/tjpr/scmpp.md).
 - [ ] Homologar RS/SC com respostas reais nos dois graus e PR após esclarecer acesso anônimo com SETI; só então
   ativar a cobertura. Testes simulados não autorizam anunciar histórico integral ou cobertura real.
 
@@ -1043,7 +1043,7 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 - 2026-10-02 — TJSP eproc pelo nome da parte: índice diário da Lista de Distribuição pública (~11 mil processos/dia no 1º grau), fonte `tjsp_eproc_distribuicao` no ar e lida pela vigilância ([doc](eproc-distribuicao-tjsp.md)).
 
-- 2026-10-01 — TRF4 no ar pela Consulta Processual Unificada (`consulta.trf4.jus.br`): número nas três seções e no TRF, CPF/CNPJ no 1º e 2º grau; no PR e em SC a busca por documento só alcança processos antigos. TJSP: eproc sem busca pública por parte ([provedor](../../provedores/trf4-consulta/README.md)).
+- 2026-10-01 — TRF4 no ar pela Consulta Processual Unificada (`consulta.trf4.jus.br`): número nas três seções e no TRF, CPF/CNPJ no 1º e 2º grau; no PR e em SC a busca por documento só alcança processos antigos. TJSP: eproc sem busca pública por parte ([provedor](../../provedores/trf4/consulta.md)).
 
 - [x] 2026-10-01 — Fase 3: cinco fontes eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologadas por número/CNPJ e ativadas a pedido do usuário; 27 testes/147 asserções, prazos extraídos, catálogo e roteamento conferidos. Cards e-SAJ/eproc separados; TJSE 2º segue fora. Gates no .env, caches recarregados e PIDs dos três workers renovados.
 
@@ -1110,7 +1110,7 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 - [x] 2026-09-21 — Filtro de tribunal visível no acervo geral e por cliente, com opções da conta e seleção preservada na paginação e navegação local.
 
-- [x] 2026-10-05 — TRF6 2º grau medido, integrado e ligado: INSS 1.000 (teto declarado), número com 16 eventos e prazo; Chrome honesto sem conta, fixtures reais, testes e PIDs renovados ([contrato](../../provedores/trf6-eproc/README.md)).
+- [x] 2026-10-05 — TRF6 2º grau medido, integrado e ligado: INSS 1.000 (teto declarado), número com 16 eventos e prazo; Chrome honesto sem conta, fixtures reais, testes e PIDs renovados ([contrato](../../provedores/trf6/eproc.md)).
 - [x] 2026-10-06 — TJTO 1º/2º medidos e integrados com sessão gov.br encadeada, fixtures reais, gates e reentrada; TJRS 403 também em Chrome honesto nos dois graus, prova registrada e frente encerrada.
 
 ## TJTO — cobertura integral em avaliação (2026-10-06)
@@ -1121,8 +1121,8 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - [x] SPROC histórico cível PJ paginado, confirmado por CNPJ, ativo por env; sem acompanhamento do protocolo antigo.
 - [ ] Correspondência SPROC/CNJ e acesso SICAP: ainda não homologados.
 
-Log: 2026-10-06 — Não declarar TJTO integral; três acervos adicionais documentados com provas e impedimentos no [contrato TJTO](../../provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
+Log: 2026-10-06 — Não declarar TJTO integral; três acervos adicionais documentados com provas e impedimentos no [contrato TJTO](../../provedores/tjto/eproc.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
 
-- 2026-10-06 — [SPROC TJTO](../../provedores/tjto-sproc/README.md) publicado: 372 processos confirmados, 43/22 movimentos nos smokes, 23 testes/173 asserções, workers renovados; SEEU/SICAP pendentes.
+- 2026-10-06 — [SPROC TJTO](../../provedores/tjto/sproc.md) publicado: 372 processos confirmados, 43/22 movimentos nos smokes, 23 testes/173 asserções, workers renovados; SEEU/SICAP pendentes.
 
 - [x] 2026-10-07 — Organização judicial por estado e tribunal concluída: 27 UFs, fichas individuais, fontes locais conferidas e memórias redirecionadas ([entrada](../../provedores/tribunais/estados.md)); homologação das fontes continua independente.

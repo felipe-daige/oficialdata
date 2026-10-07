@@ -16,7 +16,7 @@ tags: [produtos, monitoramento-processos, eproc, tjac, tjms, tjse, tjto, expansa
 >
 > Leia antes de codar: `CLAUDE.md`, [`eproc-direto.md`](eproc-direto.md) (§Adicionar outra
 > instalação e §As armadilhas desta família — todas valem aqui) e
-> [`docs/provedores/tjsc-eproc/`](../../provedores/tjsc-eproc/README.md), que é a instalação mais
+> [`docs/provedores/tjsc/`](../../provedores/tjsc/eproc.md), que é a instalação mais
 > recente e o molde a copiar.
 
 ## Por que estes tribunais
@@ -117,8 +117,8 @@ Cada chamada paga entra no `smokes.md` do provedor (ver Fase 2). Orçamento: at�
 
 ✅ **Concluída.** 23 captchas (12 imagem 2Captcha + 11 Turnstile CapSolver), **~R$ 0,29 estimados**
 de R$ 2,00 (estimativas configuradas, extrato não conciliado), gate ligado só na memória do processo
-de sonda, nada persistido nem cobrado. Ledger por tribunal: [TJAC](../../provedores/tjac-eproc/smokes.md) ·
-[TJMS](../../provedores/tjms-eproc/smokes.md) · [TJSE](../../provedores/tjse-eproc/smokes.md).
+de sonda, nada persistido nem cobrado. Ledger por tribunal: [TJAC](../../provedores/tjac/eproc-smokes.md) ·
+[TJMS](../../provedores/tjms/eproc-smokes.md) · [TJSE](../../provedores/tjse/eproc-smokes.md).
 Artefatos (HTML + `result.json` por chamada, scripts): `assets-privados/smokes/eproc-expansao-20261001/`.
 
 | destino | host REAL da consulta | saída | captcha | por número | por CNPJ | por OAB | teto declarado | ficha sem sessão |
@@ -299,9 +299,9 @@ PJe e Projudi.
 ## Ampliação ordenada de 2026-10-05 — TRF6 2º, TJTO, TJRS
 
 - [x] TRF6 2º: Fase 1 por número/CNPJ; F5 exige Chrome honesto também no POST.
-- [x] TRF6 2º: fonte `trf6_eproc_segundo_grau`, fixture real, gate default false, catálogo e preço do 1º; ligada após testes e workers renovados. [Contrato](../../provedores/trf6-eproc/README.md).
-- [x] TJTO: sessão gov.br encadeada, número/CNPJ medidos nos dois graus, fixtures reais e integração própria. Sessão expira apesar do keep-alive, reentrada via broker medida; [contrato e smokes](../../provedores/tjto-eproc/README.md).
-- [x] TJRS: Chrome honesto medido nos dois graus → HTTP 403 `Forbidden`. [Prova](../../provedores/tjrs-eproc/smokes.md); tentativas encerradas, gates false.
+- [x] TRF6 2º: fonte `trf6_eproc_segundo_grau`, fixture real, gate default false, catálogo e preço do 1º; ligada após testes e workers renovados. [Contrato](../../provedores/trf6/eproc.md).
+- [x] TJTO: sessão gov.br encadeada, número/CNPJ medidos nos dois graus, fixtures reais e integração própria. Sessão expira apesar do keep-alive, reentrada via broker medida; [contrato e smokes](../../provedores/tjto/eproc.md).
+- [x] TJRS: Chrome honesto medido nos dois graus → HTTP 403 `Forbidden`. [Prova](../../provedores/tjrs/eproc-smokes.md); tentativas encerradas, gates false.
 
 O transporte do TRF6 2º usa atendente em arquivos privados, como o CCC; parser/solver seguem
 no `EprocProvider`. Não há rota HTTP nova nem alteração de schema. Cookies ficam no Chrome;

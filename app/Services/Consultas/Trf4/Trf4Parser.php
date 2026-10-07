@@ -7,7 +7,7 @@ namespace App\Services\Consultas\Trf4;
  *
  * Não é o HTML do eproc: o eproc da 4ª Região não busca por parte, e quem busca é este portal
  * clássico, que cobre os processos eletrônicos (eproc V2) e os antigos. Medido em 2026-10-01 —
- * docs/provedores/trf4-consulta/README.md.
+ * docs/provedores/trf4/consulta.md.
  *
  * Saída no shape `data[0].processos[]` da família (e-SAJ/eproc), para a persistência e o
  * `TribunalRouter` funcionarem sem mudança.

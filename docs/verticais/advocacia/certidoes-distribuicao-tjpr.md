@@ -5,7 +5,7 @@ owner: OficialData
 tags: [advocacia, certidoes, tjpr, pr, distribuicao, rpa, custas, pix]
 ---
 
-> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjpr.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tjpr/README.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
 
 # Certidões de distribuição do Paraná — duas origens, e as duas cobram
 

@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
  * `0x4AAAAAABeYdOewv6AT0dzB`). Nenhuma linha do provider do TJPR serve aqui. O que se reaproveita
  * é o CONTRATO acima: `data[0].processos[]`.
  *
- * ## Medido em 2026-09-22 (residencial), docs/provedores/tjgo-projudi/smokes.md
+ * ## Medido em 2026-09-22 (residencial), docs/provedores/tjgo/projudi-smokes.md
  *
  * Turnstile resolvido com `CapSolver::resolverTurnstile()` (proxy residencial — o padrão seguro
  * por default, igual TJSP; **não medido** se passaria sem proxy, e não vale a pena gastar um
@@ -40,7 +40,7 @@ use Illuminate\Support\Str;
  * vivo**: o TJGO estava fora do ar no dia desta implementação, então o reuso do token na página 2+
  * segue o comportamento medido do PRÓPRIO JS da origem (que reusa o mesmo valor do DOM), não uma
  * chamada nossa já provada. Primeira expansão real que rodar é a medição — ver
- * docs/provedores/tjgo-projudi/README.md.
+ * docs/provedores/tjgo/projudi.md.
  */
 class ProjudiTjgoProvider implements ConsultaProvider
 {

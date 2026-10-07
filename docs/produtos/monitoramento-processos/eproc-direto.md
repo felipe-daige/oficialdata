@@ -129,8 +129,8 @@ As quatro fontes dos dois graus estão registradas. Gates `EPROC_TJRS_{1|2}G_HAB
 `EPROC_TJSC_{1|2}G_HABILITADO` ficam **false**: RS respondeu 403 mesmo com User-Agent; SC entrega formulário com User-Agent
 de navegador e Turnstile. POST por número/CNPJ e ficha foram homologados nos dois graus
 após compatibilizar cookies `/consulta1g/` e `/consulta2g/`; falta CPF/acompanhamento. A sonda anterior sem esse
-perfil não demonstrava bloqueio de IP. Contratos: [TJRS](../../provedores/tjrs-eproc/README.md) e
-[TJSC](../../provedores/tjsc-eproc/README.md).
+perfil não demonstrava bloqueio de IP. Contratos: [TJRS](../../provedores/tjrs/eproc.md) e
+[TJSC](../../provedores/tjsc/eproc.md).
 
 - [x] HTTP + CAPTCHA, configuração por grau, chave opcional `txtNumChave` e fallback público.
 - [x] Chave recusada volta à consulta pública sem afirmar ampliação do histórico; custo soma
@@ -141,7 +141,7 @@ perfil não demonstrava bloqueio de IP. Contratos: [TJRS](../../provedores/tjrs-
   Remover marca de janela exige sequência completa de eventos, não apenas presença do evento 1.
 - [ ] Homologar captura real, limites, chave autorizada e acompanhamento antes de ligar.
 
-**PR é outra família:** [SCMPP/Projudi](../../provedores/tjpr-scmpp/README.md), oficial e por número
+**PR é outra família:** [SCMPP/Projudi](../../provedores/tjpr/scmpp.md), oficial e por número
 CNJ, sem descoberta CPF/CNPJ. Nenhum DataJud, DJEN ou PJe nesta ampliação.
 
 ### Adicionar outra instalação
@@ -348,6 +348,6 @@ processo. Ausência é recuperável; atribuição errada, não.
 `Executado` 1) e 863/1000 no 2º (`Reu` 507, `Autor` 356). Os 137 vazios do 2º grau são exatamente
 as linhas em que o portal não nomeia o alvo. Testes: `tests/Unit/Advocacia/ParteConsultadaEprocTest.php`.
 
-- 2026-10-05 — TRF6 2º ligado com transporte de navegação honesta; teto 1.000 medido, número com 16 eventos. [Contrato](../../provedores/trf6-eproc/README.md).
+- 2026-10-05 — TRF6 2º ligado com transporte de navegação honesta; teto 1.000 medido, número com 16 eventos. [Contrato](../../provedores/trf6/eproc.md).
 
-- 2026-10-06 — TJTO não usa o formulário padrão: EprocProvider delega ao contrato próprio gov.br, duas fontes com heartbeat por grau; [contrato](../../provedores/tjto-eproc/README.md). TJRS permanece desligado após 403 honesto.
+- 2026-10-06 — TJTO não usa o formulário padrão: EprocProvider delega ao contrato próprio gov.br, duas fontes com heartbeat por grau; [contrato](../../provedores/tjto/eproc.md). TJRS permanece desligado após 403 honesto.

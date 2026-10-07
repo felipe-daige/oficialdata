@@ -702,3 +702,5 @@ tags: [backlog]
 - [ ] eproc do TRF2 (JFRJ/JFES/2º grau) — [spec](produtos/monitoramento-processos/eproc-trf2.md).
 
 - 2026-10-07 — Memória judicial organizada por estado/tribunal; próxima frente TJTO certidões, SEEU/SICAP pendentes ([índice](provedores/tribunais/estados.md)).
+
+- 2026-10-07 — Documentação judicial reunida por fonte institucional (`provedores/<tribunal>/`); contratos por sistema dentro dela, referências e memória corrigidas.

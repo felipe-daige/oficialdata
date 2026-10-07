@@ -7,7 +7,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *
  * Herda do e-SAJ pelo mesmo motivo do eproc: o CONTRATO `data[0].processos[]` é o mesmo, então
  * persistência, roteador e relatório funcionam sem mudança. O que muda é o provider
- * (`Trf4ConsultaProvider`) e o gate. Spec: docs/provedores/trf4-consulta/README.md.
+ * (`Trf4ConsultaProvider`) e o gate. Spec: docs/provedores/trf4/consulta.md.
  */
 abstract class Trf4ProcessosFonteBase extends EsajProcessosFonteBase
 {

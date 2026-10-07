@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
  * sai no shape `data[0].processos[]`, então `ProcessosDeRelacaoSimples`, a persistência, o teto e a
  * cobrança/estorno funcionam sem mudança.
  *
- * ## O muro, medido em 2026-09-21 (ver docs/provedores/tjpr-scmpp/smokes.md)
+ * ## O muro, medido em 2026-09-21 (ver docs/provedores/tjpr/scmpp-smokes.md)
  *
  * 🔴 reCAPTCHA **Enterprise por SCORE**. Do IP de datacenter, todo token é recusado — não é tipo de
  * token, é a reputação do egresso que o `createAssessment` do tribunal reprova. Pela SAÍDA

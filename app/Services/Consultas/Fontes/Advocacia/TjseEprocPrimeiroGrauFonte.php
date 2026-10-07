@@ -5,7 +5,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 /**
  * TJSE — eproc oficial (1º grau), só pela saída residencial. Único sistema do tribunal: não disputa
  * número com ninguém. O 2º grau não existe aqui de propósito — o eproc dele não tem acervo.
- * Medição: docs/provedores/tjse-eproc/smokes.md. Gate `EPROC_TJSE_1G_HABILITADO`.
+ * Medição: docs/provedores/tjse/eproc-smokes.md. Gate `EPROC_TJSE_1G_HABILITADO`.
  */
 class TjseEprocPrimeiroGrauFonte extends EprocProcessosFonteBase
 {

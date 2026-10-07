@@ -385,7 +385,7 @@ $fontesPublicasValidadas = [
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
     // TRF4 (PR/RS/SC) pela Consulta Processual Unificada — ligado em 2026-10-01 depois dos smokes
-    // por número (3 seções) e por CNPJ (1º e 2º grau). Ver docs/provedores/trf4-consulta/.
+    // por número (3 seções) e por CNPJ (1º e 2º grau). Ver docs/provedores/trf4/.
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // TJSP eproc pelo índice da lista de distribuição (2026-10-02). Ver docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
@@ -395,7 +395,7 @@ $fontesPublicasValidadas = [
      * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
      * 🔴 A disponibilidade DIÁRIA é do CANÁRIO (`consulta:canario-projudi`, breaker): a fonte só
      * VENDE quando o canário confirma o pool BR saudável, e sai sozinha quando queima. Estar aqui
-     * é "elegível a vender", não "vendendo agora". Ver `docs/provedores/tjpr-scmpp/README.md`.
+     * é "elegível a vender", não "vendendo agora". Ver `docs/provedores/tjpr/scmpp.md`.
      */
     'tjpr_projudi_primeiro_grau',
     'tjpr_projudi_segundo_grau',
@@ -405,7 +405,7 @@ $fontesPublicasValidadas = [
      * via residencial — mesma trava do TJPR, sem canário/breaker próprio ainda: `pronta()` some
      * sozinha se a residencial cair, mas não há disjuntor automático por taxa de recusa. Medido em
      * produção: Banco do Brasil, 15 processos reais na página 1 de 1.945. Ver
-     * docs/provedores/tjgo-projudi/README.md.
+     * docs/provedores/tjgo/projudi.md.
      */
     'tjgo_projudi_processos',
     /*

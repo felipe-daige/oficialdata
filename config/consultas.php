@@ -818,7 +818,7 @@ return [
 
         // Consulta PÚBLICA do Projudi (TJPR) por CPF/CNPJ — DESCOBRE processos, ao contrário do
         // SCMPP (CNJ-only). reCAPTCHA Enterprise por SCORE: só passa pela saída residencial
-        // (medido 2026-09-21, docs/provedores/tjpr-scmpp/smokes.md). Provider: ProjudiPublicoProvider.
+        // (medido 2026-09-21, docs/provedores/tjpr/scmpp-smokes.md). Provider: ProjudiPublicoProvider.
         'projudi' => [
             'timeout' => (int) env('PROJUDI_TIMEOUT', 60),
             'user_agent' => env('PROJUDI_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
@@ -850,10 +850,10 @@ return [
         // Projudi "de fábrica" (não o fork SCMPP do TJPR): outro form, outro captcha (Turnstile,
         // não reCAPTCHA Enterprise), e a busca é ÚNICA para 1º e 2º grau — sem marcador de
         // instância por linha. Medido em 2026-09-22 (residencial): sitekey e fluxo funcionaram
-        // de primeira. Provider: ProjudiTjgoProvider. Ver docs/provedores/tjgo-projudi/README.md.
+        // de primeira. Provider: ProjudiTjgoProvider. Ver docs/provedores/tjgo/projudi.md.
         /*
          * TRF4 — Consulta Processual Unificada (`consulta.trf4.jus.br`), medida em 2026-10-01
-         * (docs/provedores/trf4-consulta/README.md). O eproc da 4ª Região não busca por parte; este
+         * (docs/provedores/trf4/consulta.md). O eproc da 4ª Região não busca por parte; este
          * portal busca por CPF/CNPJ, OAB e número, por origem (TRF, PR, RS, SC). Turnstile resolvido
          * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
          */
@@ -921,7 +921,7 @@ return [
             'pausa_ms' => (int) env('PROJUDI_TJGO_PAUSA_MS', 350),
         ],
 
-        // SCMPP/Projudi oficial — contrato em docs/provedores/tjpr-scmpp/README.md.
+        // SCMPP/Projudi oficial — contrato em docs/provedores/tjpr/scmpp.md.
         'tjpr_scmpp' => [
             'habilitado' => (bool) env('TJPR_SCMPP_HABILITADO', false),
             'id_consultante' => env('TJPR_SCMPP_ID_CONSULTANTE'),

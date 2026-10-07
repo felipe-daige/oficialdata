@@ -7,7 +7,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Scmpp\ProcessoParser;
 use Illuminate\Support\Facades\Http;
 
-/** SCMPP oficial do Projudi, MNI 2.2.2. Contrato: docs/provedores/tjpr-scmpp/README.md. */
+/** SCMPP oficial do Projudi, MNI 2.2.2. Contrato: docs/provedores/tjpr/scmpp.md. */
 class TjprScmppProvider implements ConsultaProvider
 {
     public function __construct(private readonly ProcessoParser $parser = new ProcessoParser) {}
