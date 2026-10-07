@@ -104,7 +104,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
   identidade já conhecida (`PrivCpfDataService`, grátis). Conta com acesso à fonte sensível vê **dois
   botões** — consulta investigativa (`investigativa_cpf`) e Receita (`cadastro_pf`, cota do plano ou
   R$ 0,20) — e escolhe; conta sem acesso vê só a Receita (a oculta não se anuncia). Nome vindo da
-  investigativa serve à busca e não é exibido a quem não tem o acesso. Mesmo modal do card único.
+  investigativa serve à busca e não é exibido a quem não tem o acesso. Independe do card único (adiado).
 - [x] Conferência de homônimo em 3 níveis com decisão do usuário.
 - [ ] Medir falso positivo de homônimo em PF antes de alertar PF na vigilância.
 
