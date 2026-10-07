@@ -95,6 +95,18 @@ class TjspEprocDistribuicaoFonte extends EsajProcessosFonteBase implements Fonte
             && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
     }
 
+    /** O índice cobre os dois graus: o grau é o da LINHA da lista, não o primeiro que a fonte atende. */
+    public function dadosProcessoDe(array $registro): array
+    {
+        $dados = parent::dadosProcessoDe($registro);
+
+        if (in_array((int) ($registro['grau'] ?? 0), [1, 2], true)) {
+            $dados['grau'] = (int) $registro['grau'];
+        }
+
+        return $dados;
+    }
+
     public function tetoDaRelacao(): ?int
     {
         return null;

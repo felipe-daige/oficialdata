@@ -131,3 +131,9 @@ it('depois da coleta, toda vigilância do TJSP lê o índice na hora, sem cobrar
 
     Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\ConferirProcessoDistribuicaoJob::class, 1);
 });
+
+it('o processo do 2º grau achado no índice nasce como 2º grau', function () {
+    $dados = (new TjspEprocDistribuicaoFonte)->dadosProcessoDe(['processo' => '4030377-75.2026.8.26.0000', 'grau' => 2, 'correspondencia' => 'nome']);
+
+    expect($dados['grau'])->toBe(2);
+});

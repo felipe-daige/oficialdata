@@ -91,12 +91,28 @@ coleta das 06:30 (`--dias=2`, fecha ontem e anteontem), `--hoje` roda às **11h,
 (leitura no nosso banco, sem cobrar, sem mover a cadência); o processo novo vai para a conferência.
 Atraso máximo de um processo distribuído em dia útil: ~4 h.
 
+## QA de 2026-10-07 (lote 856, user 1)
+
+| Alvo | Achados pelo nome | Resultado da conferência |
+|---|---|---|
+| CAFE UTAM S A (PJ) | 6 | 6 confirmados pela razão social, sem ficha |
+| JOSE GERALDO FERREIRA (PF, nome comum, CPF 818…) | 13 | 11 descartados (CPF da ficha 333/007/765/610/020/020/946… ≠ 818) · 2 do 2º grau prováveis (ficha fechada) |
+| GURDOGLIAN DIEISANE DE OLIVEIRA (PF, nome raro, CPF 062…) | 1 | provável — ficha com 062, processo em SP e cadastro sem cidade |
+
+**Falso positivo PF medido:** nome comum = 11 de 13 achados eram homônimos (85%), todos pegos pelo
+prefixo; nome raro = 0 de 1. Nenhum descarte errado. Bugs achados e corrigidos no mesmo dia: o
+processo de 2º grau nascia como 1º (40 registros corrigidos); gravar a ficha apagava a marca
+`correspondencia = nome`; a ficha do 2º grau do eproc não abre pela porta (`retry`/`nao_encontrado`)
+→ agora vira provável com as partes da lista em vez de ficar sem decisão.
+
 ## Custo
 
 Um Turnstile por grau por coleta (4 coletas em dia útil) + ~10 MB de banda residencial no 1º grau (o 2º sai direto) ≈ R$ 0,35/dia.
 Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Pendente
+
+- [ ] Ficha do 2º grau do eproc do TJSP: a porta não abre (2026-10-07). Medir o caminho (eproc2g `consulta_unificada`?) para ter o CPF mascarado também no 2º grau.
 
 - [ ] Retroativo mais longo (o eproc do TJSP recebe distribuição desde 2025): ~R$ 0,40/dia.
 - [ ] Card único por tribunal (TJSP = e-SAJ + porta eproc + este índice).
@@ -110,6 +126,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Log
 
+- 2026-10-07 — QA no lote 856: conferência validada (11/13 homônimos descartados no nome comum); corrigidos grau do 2º grau, marca de origem perdida e ficha fechada sem decisão.
 - 2026-10-05 — Empresa confere pela razão social (sem ficha); alerta só de processo distribuído após o início da vigilância.
 - 2026-10-04 — Prefixo mascarado e região deixaram de confirmar identidade automaticamente: coincidência permanece provável até decisão do usuário. Não equivale a carteira completa por CPF/CNPJ; registros confirmados antes desta revisão não foram alterados em lote.
 

@@ -139,3 +139,15 @@ it('alerta só processo distribuído depois do início da vigilância; o histór
 
     expect($processos['40000000120258260100']->fresh()->extras['conferencia']['nivel'])->toBe('confirmado');
 });
+
+it('ficha fechada (2º grau): provável com as partes da lista, nunca silêncio', function () {
+    $p = conferenciaProcesso($this->user, ['documento' => '81858108691', 'razao_social' => 'José Geraldo Ferreira'], [],
+        ['grau' => 2, 'polos' => ['autor' => 'JOSE GERALDO FERREIRA', 'reu' => 'MERCADO PAGO LTDA | MERCADOLIVRE LTDA']]);
+    $p->extras = array_merge($p->extras, ['ficha_indisponivel' => true]);
+    $p->save();
+
+    $r = app(ConferenciaParteDistribuicao::class)->conferir($p);
+
+    expect($r['nivel'])->toBe('provavel')
+        ->and($r['informacoes']['outras_partes'])->toBe(['reu: MERCADO PAGO LTDA', 'reu: MERCADOLIVRE LTDA']);
+});

@@ -51,6 +51,24 @@ class ConferenciaParteDistribuicao
             ]];
         }
 
+        if ((! is_array($partes) || $partes === []) && ! empty($extras['ficha_indisponivel'])) {
+            return ['nivel' => 'provavel', 'motivo' => 'A ficha deste processo não está aberta para consulta: confira pelas partes e pelo local.', 'informacoes' => [
+                'nome_no_processo' => $nomeCliente,
+                'nome_do_cliente' => $nomeCliente,
+                'documento_do_cliente' => $documento !== '' ? $this->mascarar($documento) : null,
+                'comarca' => $processo->foro ?: ($extras['comarca'] ?? null),
+                'vara' => $processo->vara,
+                'regiao_do_cliente' => trim(implode(' / ', array_filter([$cliente->municipio ?? null, $cliente->uf ?? null]))) ?: null,
+                'classe' => $processo->classe,
+                'assunto' => $processo->assunto,
+                // Sem ficha, as partes vêm da lista de distribuição (`polos` do processo).
+                'outras_partes' => collect((array) $processo->polos)
+                    ->flatMap(fn ($nomes, $polo) => array_map(fn ($n) => $polo.': '.trim($n), explode('|', (string) $nomes)))
+                    ->reject(fn ($linha) => NomeParte::normalizar(substr($linha, strpos($linha, ':') + 1)) === $alvo)
+                    ->values()->all(),
+            ]];
+        }
+
         if (! is_array($partes) || $partes === []) {
             return null;
         }

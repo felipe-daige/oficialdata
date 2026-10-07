@@ -55,7 +55,7 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
         }
 
         // A ficha já foi lida (partes com documento)? Senão, lê agora pela porta eproc.
-        if (! isset(((array) $processo->extras)['partes_documentos']) && $conferencia->precisaDaFicha($processo)) {
+        if (! isset(((array) $processo->extras)['partes_documentos']) && empty(((array) $processo->extras)['ficha_indisponivel']) && $conferencia->precisaDaFicha($processo)) {
             $fonte = $router->resolver($processo->numero_cnj, $processo->grau ?: 1);
 
             if ($fonte === null) {
@@ -65,15 +65,31 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
             $entrada = ['processo' => $processo->numero_cnj, 'grau' => $processo->grau ?: 1, 'sistema' => 'eproc'];
             $resp = $providers->resolver($fonte->provider())->consultar($fonte->slugPara($entrada), $fonte->params($entrada));
 
-            if ($resp->status !== 'sucesso') {
+            // Ficha fechada: "não encontrado", ou a porta falhando até a última tentativa (o 2º grau do
+            // eproc do TJSP, medido em 2026-10-07). Nunca fica sem decisão — vai ao usuário.
+            if ($resp->status === 'nao_encontrado' || ($resp->status !== 'sucesso' && $this->attempts() >= $this->tries)) {
+                // A porta não abre a ficha (medido 2026-10-07: o 2º grau do eproc do TJSP volta "não
+                // encontrado"). Não há documento a conferir — quem decide é o usuário, pelo quadro.
+                $extras = (array) $processo->extras;
+                $extras['ficha_indisponivel'] = true;
+                $processo->extras = $extras;
+                $processo->save();
+            } elseif ($resp->status !== 'sucesso') {
                 // Porta fora do ar: tenta de novo mais tarde, sem decidir nada.
                 $this->release($this->backoff);
 
                 return;
-            }
+            } else {
+                $persistencia->gravar($fonte, $resp->raw, $processo->user_id, $processo->participante_id, $processo->cliente_id, $processo->numero_cnj);
+                $processo->refresh();
 
-            $persistencia->gravar($fonte, $resp->raw, $processo->user_id, $processo->participante_id, $processo->cliente_id, $processo->numero_cnj);
-            $processo->refresh();
+                // Gravar a ficha reescreve os extras e apagava a marca de origem: o processo deixava
+                // de se dizer "achado pelo nome" (medido no lote 856).
+                $extras = (array) $processo->extras;
+                $extras['correspondencia'] = 'nome';
+                $processo->extras = $extras;
+                $processo->save();
+            }
         }
 
         $resultado = $conferencia->conferir($processo);
@@ -88,7 +104,18 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
         $processo->save();
 
         if ($resultado['nivel'] === 'descartado' && ! $processo->monitorado) {
-            Log::info('Processo da lista de distribuição descartado como homônimo', ['processo_id' => $processo->id]);
+            // O processo sai do acervo: o log é a única prova do descarte (medição de falso positivo).
+            Log::info('Processo da lista de distribuição descartado como homônimo', [
+                'processo_id' => $processo->id,
+                'numero_cnj' => $processo->numero_cnj,
+                'user_id' => $processo->user_id,
+                'cliente_id' => $processo->cliente_id,
+                'participante_id' => $processo->participante_id,
+                'nome_no_processo' => $resultado['informacoes']['nome_no_processo'] ?? null,
+                'documento_no_processo' => $resultado['informacoes']['documento_no_processo'] ?? null,
+                'documento_do_cliente' => $resultado['informacoes']['documento_do_cliente'] ?? null,
+                'comarca' => $resultado['informacoes']['comarca'] ?? null,
+            ]);
             $processo->delete();
 
             return;
