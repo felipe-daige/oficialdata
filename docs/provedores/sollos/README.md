@@ -13,7 +13,7 @@ tags: [provedor, sollos, contrato, credito, protesto]
 
 Empresa do grupo Sollos IT (`sollosit.com.br`). Credenciais recebidas por WhatsApp em 2026-09-14:
 **login por e-mail e senha da conta** (não há API key separada). Ficam no `.env`
-(`SOLLOS_EMAIL`, `SOLLOS_PASSWORD`) — nunca em repo, doc ou log. Conta **pós-paga**.
+(`SOLLOS_TOKEN`; `SOLLOS_EMAIL`/`SOLLOS_PASSWORD` só para o login alternativo) — nunca em repo, doc ou log. Conta **pós-paga**.
 
 ## 1. Base URL
 
@@ -29,7 +29,11 @@ não usar até a Sollos dizer que é o mesmo serviço.
 { "email": "<conta>", "password": "<senha>" }
 ```
 
-Resposta 200: `{ "twoFactorRequired": false, "token": "<JWT>" }`. O token vai no header
+**Preferir o token fixo do painel (`SOLLOS_TOKEN`, prefixo `sk_`)**, gerado pelo Felipe em
+2026-10-07: vai no mesmo header `x-access-token`, no lugar do JWT, e não expira (vale até ser apagado
+no painel). Validado com `GET /consultas` → 200. O login abaixo fica como alternativa.
+
+Resposta 200 do login: `{ "twoFactorRequired": false, "token": "<JWT>" }`. O token vai no header
 **`x-access-token`** em toda chamada. Segundo a doc, **não expira** (revogação só pelo suporte) e,
 para integração por API, `twoFactorRequired` sempre volta `false`. O fluxo de 2FA
 (`POST /auth/confirm-2fa` com `userId` = tempToken e `token` = TOTP de 6 dígitos) existe para o
