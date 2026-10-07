@@ -100,6 +100,11 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 - [ ] Retroativo mais longo (o eproc do TJSP recebe distribuição desde 2025): ~R$ 0,40/dia.
 - [ ] Card único por tribunal (TJSP = e-SAJ + porta eproc + este índice).
+- [ ] Nome automático por CPF quando o alvo PF não tem nome (decisão do Felipe, 2026-10-07): antes de tudo,
+  identidade já conhecida (`PrivCpfDataService`, grátis). Conta com acesso à fonte sensível vê **dois
+  botões** — consulta investigativa (`investigativa_cpf`) e Receita (`cadastro_pf`, cota do plano ou
+  R$ 0,20) — e escolhe; conta sem acesso vê só a Receita (a oculta não se anuncia). Nome vindo da
+  investigativa serve à busca e não é exibido a quem não tem o acesso. Mesmo modal do card único.
 - [x] Conferência de homônimo em 3 níveis com decisão do usuário.
 - [ ] Medir falso positivo de homônimo em PF antes de alertar PF na vigilância.
 
