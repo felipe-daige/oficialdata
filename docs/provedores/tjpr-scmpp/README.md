@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjpr, scmpp, projudi, processos]
 ---
 
+> **Memória do tribunal:** [TJPR](../tribunais/tjpr.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJPR — SCMPP/Projudi oficial
 
 ## Correção da paginação em 2026-09-23

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [verticais, advocacia, certidoes]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/estados.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # Certidões — como funciona
 
 > ✅ **Entrega de 2026-08-21 revisada** (faixas pós-vencimento + escada no perfil). A revisão

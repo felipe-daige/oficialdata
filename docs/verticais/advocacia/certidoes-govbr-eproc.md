@@ -5,6 +5,8 @@ owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/estados.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # As certidões atrás do GOV.BR — eproc do TJSP e TJSC
 
 > **O que é:** a última frente do TJSP que ainda sai pela revenda, mais o TJSC inteiro. Quatro fontes,

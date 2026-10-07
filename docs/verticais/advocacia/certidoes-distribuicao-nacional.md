@@ -5,6 +5,8 @@ owner: OficialData
 tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, brasil-salomao]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/estados.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # Certidões de distribuição — cobertura nacional (27 UFs)
 
 > 📋 **Spec + registro do que já foi construído.** Hoje vendem **SP, MG, AL, MS, RS (11 certidões,

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [advocacia, tjmg, certidao, rupe, rpa, captcha, duas-etapas, mg]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjmg.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # SDD — Certidão Judicial Cível e Criminal do TJMG (sistema RUPE)
 
 > **Documento de desenho, escrito para ser implementado por quem não estava na sessão da

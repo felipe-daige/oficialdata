@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjsc, eproc, processos]
 ---
 
+> **Memória do tribunal:** [TJSC](../tribunais/tjsc.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJSC — eproc oficial
 
 ## Documentos neste diretório

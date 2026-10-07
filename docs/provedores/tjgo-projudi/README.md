@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjgo, projudi, processos]
 ---
 
+> **Memória do tribunal:** [TJGO](../tribunais/tjgo.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJGO — Projudi, consulta pública "Pública processual"
 
 > 🟢 **NO AR desde 2026-09-22.** `PROJUDI_TJGO_HABILITADO=true`, mesmo preço da família

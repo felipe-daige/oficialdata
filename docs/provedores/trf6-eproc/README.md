@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, trf6, eproc, processos]
 ---
 
+> **Memória do tribunal:** [TRF6](../tribunais/trf6.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TRF6 — eproc oficial
 
 ## Documentos neste diretório

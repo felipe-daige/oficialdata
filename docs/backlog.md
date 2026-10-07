@@ -700,3 +700,5 @@ tags: [backlog]
 - 2026-10-06 — TJTO: SPROC histórico cível PJ entregue e ativo; SEEU, SICAP judicial e vínculo legado/CNJ pendentes ([contrato](provedores/tjto-sproc/README.md)).
 
 - [ ] eproc do TRF2 (JFRJ/JFES/2º grau) — [spec](produtos/monitoramento-processos/eproc-trf2.md).
+
+- 2026-10-07 — Memória judicial organizada por estado/tribunal; próxima frente TJTO certidões, SEEU/SICAP pendentes ([índice](provedores/tribunais/estados.md)).

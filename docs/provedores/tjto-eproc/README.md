@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
 
+> **Memória do tribunal:** [TJTO](../tribunais/tjto.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJTO — consulta pública do eproc
 
 ## Documentos neste diretório

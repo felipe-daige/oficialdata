@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, trf4, eproc, processos, justica-federal]
 ---
 
+> **Memória do tribunal:** [TRF4](../tribunais/trf4.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TRF4 — Consulta Processual Unificada (Justiça Federal do PR, RS e SC)
 
 ## Documentos neste diretório

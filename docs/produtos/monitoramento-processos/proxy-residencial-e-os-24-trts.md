@@ -1,9 +1,11 @@
 ---
-status: medido
+status: indefinido
 atualizado: 2026-09-03
 owner: OficialData
 tags: [monitoramento-processos, pje, trt, proxy-residencial, eproc]
 ---
+
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
 
 # O blocker caiu: proxy residencial destrava os 24 TRTs e o eproc de TJMS
 
@@ -19,8 +21,8 @@ como `RPA_PROXY_RESIDENCIAL_*`, **`ATIVO=false`**, chave separada da Oracle como
 à senha. Sem `_country-br` a saída cai na Ásia (medido: `202.231.175.242`).
 
 ```
-usuario: CMI0TOv0Ziehhedh
-senha:   O7gYIcFLNvNAXhq6_country-br_session-<id>_lifetime-30m
+usuario: <RPA_PROXY_RESIDENCIAL_USUARIO do ambiente>
+senha:   <RPA_PROXY_RESIDENCIAL_SENHA do ambiente>_country-br_session-<id>_lifetime-30m
 ```
 
 ⚠️ **Sessão pegajosa é obrigatória, não é otimização.** Sem `_session-`, cada conexão sai por

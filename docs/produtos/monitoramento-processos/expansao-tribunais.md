@@ -5,6 +5,8 @@ owner: agente dedicado (NÃO é o agente do monit
 tags: [produtos, monitoramento-processos, expansao-tribunais]
 ---
 
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
+
 # Expansão de cobertura — consulta processual por tribunal
 
 > **Status:** PAUSADO por decisão (2026-07-31) — expansão passa a ser **puxada por demanda**, não

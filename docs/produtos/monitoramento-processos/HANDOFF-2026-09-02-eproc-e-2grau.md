@@ -1,9 +1,11 @@
 ---
-status: fechado
+status: indefinido
 atualizado: 2026-09-03
 owner: OficialData
 tags: [handoff, monitoramento-processos, esaj, eproc, pje, trt, djen]
 ---
+
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
 
 # Handoff — 2º grau do e-SAJ, TRF6 no eproc, e o mapa nacional
 

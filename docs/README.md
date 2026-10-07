@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-08-23
+atualizado: 2026-10-07
 owner: Claude
 tags: [documentacao, convencao, indice]
 ---
+
+> **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](provedores/tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
 
 # OficialData — Documentação
 

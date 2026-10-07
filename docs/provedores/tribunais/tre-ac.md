@@ -1,0 +1,36 @@
+---
+status: pendente
+atualizado: 2026-10-07
+owner: OficialData
+tags: [judicial, tribunal, tre-ac]
+---
+
+# TRE-AC — memória de cobertura
+
+[Estados](estados.md) · [Convenções e índice](README.md) · [Fontes nacionais](fontes-nacionais.md)
+
+Ramo: **Eleitoral**. Recorte territorial para organizar o trabalho: **AC**.
+
+## Onde retomar
+
+Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+
+## Fontes verificadas no código e runtime
+
+Sem fonte específica identificada. Fontes nacionais não são automaticamente homologação local.
+
+## Contratos, provas e contexto
+
+- Contrato específico ainda precisa ser consolidado; não criar parâmetros ou prometer cobertura com base apenas no nome do tribunal.
+- [Inventário documental completo](referencias.md): specs, produto, sistemas e memórias anteriores.
+
+## Critério para encerrar a frente
+
+- [ ] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações.
+- [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade.
+- [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo.
+- [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
+
+## Log
+
+- 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

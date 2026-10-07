@@ -5,6 +5,8 @@ owner: OficialData
 tags: [monitoramento-processos, cobertura, eproc, pje, projudi, esaj, expansao]
 ---
 
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
+
 > ⚠️ **Desatualizado em 2026-10-01** — o registry tem 34 tribunais e 67 destinos tribunal+grau vendáveis (21 TRTs, TJSC, TJDFT, TJPR, TJGO, TRF6…). Estado medido: [`estudo-cobertura-e-fila.md`](estudo-cobertura-e-fila.md).
 
 # Mapa de sistemas dos tribunais — o que cada TJ realmente roda

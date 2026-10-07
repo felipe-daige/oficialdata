@@ -5,6 +5,8 @@ owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjac, tjms, tjse, tjto, expansao, spec]
 ---
 
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
+
 # Spec — expansão do eproc: TJAC, TJMS, TJSE (e TJTO a investigar)
 
 > Para o agente que vai implementar. Escrita em 2026-10-01 a partir de medição feita no mesmo dia

@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-07
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+> **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](../../provedores/tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
 
 # Monitoramento de movimentações processuais
 
@@ -1122,3 +1124,5 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 Log: 2026-10-06 — Não declarar TJTO integral; três acervos adicionais documentados com provas e impedimentos no [contrato TJTO](../../provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
 
 - 2026-10-06 — [SPROC TJTO](../../provedores/tjto-sproc/README.md) publicado: 372 processos confirmados, 43/22 movimentos nos smokes, 23 testes/173 asserções, workers renovados; SEEU/SICAP pendentes.
+
+- [x] 2026-10-07 — Organização judicial por estado e tribunal concluída: 27 UFs, fichas individuais, fontes locais conferidas e memórias redirecionadas ([entrada](../../provedores/tribunais/estados.md)); homologação das fontes continua independente.

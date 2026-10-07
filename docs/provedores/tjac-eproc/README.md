@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjac, eproc, processos]
 ---
 
+> **Memória do tribunal:** [TJAC](../tribunais/tjac.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJAC — eproc oficial
 
 ## Documentos neste diretório

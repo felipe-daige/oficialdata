@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjse, eproc, processos]
 ---
 
+> **Memória do tribunal:** [TJSE](../tribunais/tjse.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJSE — eproc oficial
 
 ## Documentos neste diretório

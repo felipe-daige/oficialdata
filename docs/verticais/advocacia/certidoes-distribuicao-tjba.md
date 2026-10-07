@@ -5,6 +5,8 @@ owner: OficialData
 tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjba.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # Certidões de distribuição — TJBA (Bahia)
 
 > 📋 **Ficha de medição + registro do que foi construído.** Medido e construído em 2026-09-17.

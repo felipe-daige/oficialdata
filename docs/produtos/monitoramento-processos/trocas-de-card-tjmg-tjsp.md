@@ -1,9 +1,11 @@
 ---
-status: medido
+status: indefinido
 atualizado: 2026-09-03
 owner: OficialData
 tags: [monitoramento-processos, tjmg, tjsp, pje, esaj, vitrine, infosimples]
 ---
+
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
 
 # Trocas de card: TJMG e TJSP saem da fonte paga
 

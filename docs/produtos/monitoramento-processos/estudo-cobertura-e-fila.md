@@ -5,6 +5,8 @@ owner: Felipe
 tags: [produtos, monitoramento-processos, cobertura, fila, estudo, esaj, eproc, pje, projudi, trt, datajud, djen]
 ---
 
+> **Leitura por tribunal (07/10/2026):** este documento preserva medições e decisões datadas. Retome pelo [índice por estado](../../provedores/tribunais/estados.md); fontes/config atuais estão nas fichas dos tribunais. Contagens e pendências antigas abaixo não são o catálogo vigente.
+
 # Estudo de cobertura e fila do monitoramento — 2026-10-01
 
 > Medição feita em 2026-10-01, só leitura e sondas, **sem código de produção**. Cada número tem

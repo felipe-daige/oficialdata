@@ -5,6 +5,8 @@ owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
 
+> **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
+
 # Provedores externos
 
 > **1 diretório por fornecedor de dado.** Este bucket existe porque o produto deixou de ter um

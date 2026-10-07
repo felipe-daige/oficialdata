@@ -5,6 +5,8 @@ owner: OficialData
 tags: [advocacia, tribunais, validacao, qualidade, esaj, pje]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/estados.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # Conferência das fontes de tribunal
 
 Como provar que o que entregamos ao cliente é o que o tribunal diz — fonte por fonte, com

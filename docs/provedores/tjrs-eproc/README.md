@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjrs, eproc, processos]
 ---
 
+> **Memória do tribunal:** [TJRS](../tribunais/tjrs.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJRS — eproc oficial
 
 ## Documentos neste diretório

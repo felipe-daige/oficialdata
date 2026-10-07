@@ -5,6 +5,8 @@ owner: OficialData
 tags: [advocacia, certidoes, tjms, ms, saj, eproc, distribuicao]
 ---
 
+> **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tribunais/tjms.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
+
 # Certidões de distribuição do TJMS — 1 das 5 vendendo
 
 > 📋 **Levantamento (Fase 0/1 do protocolo, sem código).** O TJMS publica **5 modelos** no mesmo

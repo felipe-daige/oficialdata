@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, tjms, eproc, processos]
 ---
 
+> **Memória do tribunal:** [TJMS](../tribunais/tjms.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
+
 # TJMS — eproc oficial
 
 ## Documentos neste diretório
