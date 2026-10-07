@@ -1,0 +1,101 @@
+---
+status: pendente
+atualizado: 2026-10-07
+owner: Felipe
+tags: [provedor, sollos, contrato, credito, protesto]
+---
+
+# Sollos Consultas — contrato da API
+
+> **Catálogo e preços: [`catalogo.md`](catalogo.md).** Ledger de chamadas pagas: [`smokes.md`](smokes.md).
+> Levantado em 2026-10-07 da documentação pública (`https://api.reference.sollosit.dev.br/`, Mintlify),
+> **sem nenhuma chamada à API**. Tudo marcado "a confirmar" depende do passo 0 (§6).
+
+Empresa do grupo Sollos IT (`sollosit.com.br`). Credenciais recebidas por WhatsApp em 2026-09-14:
+**login por e-mail e senha da conta** (não há API key separada). Ficam no `.env`
+(`SOLLOS_EMAIL`, `SOLLOS_PASSWORD`) — nunca em repo, doc ou log. Conta **pós-paga**.
+
+## 1. Base URL
+
+`https://api.sollosconsultas.vanced.tec.br` — a que a Sollos entregou e a que todas as páginas de
+endpoint da documentação usam. ⚠️ A página de introdução cita `https://api.sollosconsultas.com.br`;
+não usar até a Sollos dizer que é o mesmo serviço.
+
+## 2. Autenticação
+
+`POST /auth/login` · `Content-Type: application/json`
+
+```json
+{ "email": "<conta>", "password": "<senha>" }
+```
+
+Resposta 200: `{ "twoFactorRequired": false, "token": "<JWT>" }`. O token vai no header
+**`x-access-token`** em toda chamada. Segundo a doc, **não expira** (revogação só pelo suporte) e,
+para integração por API, `twoFactorRequired` sempre volta `false`. O fluxo de 2FA
+(`POST /auth/confirm-2fa` com `userId` = tempToken e `token` = TOTP de 6 dígitos) existe para o
+painel e não deve ser necessário aqui.
+
+## 3. Consultas
+
+| Endpoint | O quê | Cobra? |
+|---|---|---|
+| `GET /consultas` | consultas liberadas para a conta: `id`, `name` (técnico, ex.: `kyc_pf`), `display_name`, `description`, `is_active` | não |
+| `POST /consultas/executar/{id}` | executa; corpo varia por consulta (ex.: `{"cpf": "12345678900"}`); campo obrigatório vazio → 400 | sim, se `success` |
+| `GET /consultas/resultado/{consultaId}` | resultado de execução assíncrona; guardado por **1 hora** | não |
+
+**Execução híbrida:** a requisição fica aberta até ~30 s. Terminou → **200** com
+`{ "status": "completed", "query_execution": <id do log>, "data_execucao": "dd/mm/aaaa hh:mm:ss",
+"resultados": { ... } }`. Passou → **202/504** com `{ "consultaId": "<hash>", "message": "..." }`
+e o resultado sai em `GET /consultas/resultado/{consultaId}` (202 = pendente, repetir a cada 2 s até
+15 vezes; 200 = pronto; 500 = o provedor falhou). Depois de 1 hora, só pelo log (§4).
+
+⚠️ **A doc não publica os campos de entrada nem o formato de `resultados` de cada consulta.** O
+exemplo é sempre o `kyc_pf`. O formato da resposta do protesto, do SCR etc. **só se descobre
+executando** — por isso o smoke de cada consulta vem antes de qualquer normalizer.
+
+## 4. Logs, consumo e faturamento (todos sem custo)
+
+| Endpoint | O quê |
+|---|---|
+| `GET /consultas/logs?days=15&page_size=25&cursor=` | histórico da conta: `id`, `query_name`, `status` (`success`/`failed`), `response_time_ms`, `executed_at`; paginação por `pagination.nextCursor` |
+| `GET /consultas/logs/details/{query_execution}` | uma execução: `document` (entrada), `response` (o mesmo `resultados`), `status`, tempo |
+| `GET /consultas/logs/user/{id}` | histórico por usuário da conta |
+| `GET /consultas/consumo` | quantidades por dia, semana, mês, bimestre, ano — **sem valor** |
+| `GET /consultas/faturamento?start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` | "execuções e seus valores" no período (formato não documentado; até 31 dias) |
+
+`logs/details` é o que permite **reconciliar sem pagar de novo**: execução que caiu no meio volta
+pelo `query_execution`.
+
+## 5. Códigos e cobrança
+
+| HTTP | Significado |
+|---|---|
+| 200 | executada (`completed`) |
+| 202 | aceita, pendente |
+| 400 | parâmetro faltando ou inválido |
+| 401 | token ausente, inválido ou revogado |
+| 403 | sem permissão **ou limite diário/mensal da consulta atingido** |
+| 404 | recurso inexistente |
+| 500 | falha interna ou do provedor de origem |
+
+Erro sempre como `{ "message": "..." }`.
+
+**Cobrança (doc de consumo):** "apenas execuções com `status: success` são contabilizadas;
+execuções que falharam no provedor (`failed`) não entram". ⚠️ **Não diz se "nada consta" é
+`success`.** Quase certamente é (a consulta respondeu), mas confirmar no primeiro smoke pelo
+`/faturamento`.
+
+## 6. A confirmar (ordem de trabalho)
+
+1. **Passo 0 — grátis:** login + `GET /consultas`. Confirma se o `#` da tabela é o `id`, quais
+   consultas estão ativas nesta conta e os `name` técnicos.
+2. Campos de entrada de cada consulta (a doc não lista; 400 diz o que falta — confirmar que 400 não
+   é cobrado).
+3. Formato de `resultados` por consulta — smoke pago, registrado em [`smokes.md`](smokes.md).
+4. "Nada consta" é cobrado? (`/faturamento` depois do smoke).
+5. Com a Sollos (suporte@sollosconsultas.com.br / diretoria@sollosit.com.br): origem real de cada
+   item ("Provedor 01/02", "New", "Contingência"), permissão de revenda, finalidade exigida para
+   bureau de crédito, DPA, limites por consulta e por segundo, se alguma consulta devolve
+   comprovante/PDF, e a diferença entre as duas URLs (§1).
+
+Sem SLA publicado. Atendimento comercial em horário comercial, seg–sex.
