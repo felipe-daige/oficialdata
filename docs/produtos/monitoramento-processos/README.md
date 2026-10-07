@@ -122,6 +122,7 @@ tags: [produtos, monitoramento-processos]
 | ✅ `concluido` | [`estudo-cobertura-e-fila.md`](estudo-cobertura-e-fila.md) | Estudo de 2026-10-01: cobertura, busca (número/CPF/OAB), frescor, custo e fila por sistema |
 | ⏳ `em-andamento` | [`fila-varredura.md`](fila-varredura.md) | Redesenho da fila da varredura (despacho por origem, vencimento espalhado, prioridade, medidor) |
 | ⏸️ `pendente` | [`eproc-expansao-2026-10.md`](eproc-expansao-2026-10.md) | Spec para outro agente: eproc do TJAC, TJMS e TJSE (roteamento por número), TJTO a investigar |
+| ⏸️ `pendente` | [`eproc-trf2.md`](eproc-trf2.md) | Spec para outro agente: eproc do TRF2 (JFRJ, JFES, 2º grau), campos sorteados, seção pelo número |
 
 ## Contexto
 

@@ -695,3 +695,5 @@ tags: [backlog]
 - [x] 2026-10-06 — [SIGEF parcelas](plataforma/rpa/sigef-parcelas.md): atendente próprio, relação/PDF e fixtures reais; lote834 reparado com evidência própria, sem cobrança; captcha intermitente documentado.
 
 - 2026-10-06 — TJTO: SPROC histórico cível PJ entregue e ativo; SEEU, SICAP judicial e vínculo legado/CNJ pendentes ([contrato](provedores/tjto-sproc/README.md)).
+
+- [ ] eproc do TRF2 (JFRJ/JFES/2º grau) — [spec](produtos/monitoramento-processos/eproc-trf2.md).
