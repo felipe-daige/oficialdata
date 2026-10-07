@@ -16,6 +16,7 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 | Status | Doc | Assunto |
 |---|---|---|
 | em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial construído (só admin), Completo "Em breve" |
+| pendente | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3: busca de bens para execução — spec pronta para execução |
 
 ## 1. Contexto
 
@@ -102,8 +103,8 @@ investigativo: [`investigacao/dossie-exportavel-prospeccao.md`](../investigacao/
       Essencial R$ 39 (+ R$ 9,90/UF), Completo "Em breve".
 - [ ] **R2 — Dossiê de compra de imóvel** (vendedor + matrícula). Ponto de partida: kits do
       vendedor PF/PJ + RI Digital. Âncora: R$ 149 a R$ 299 + emolumento.
-- [ ] **R3 — Relatório de busca de bens** (execução). Ponto de partida: kit Busca de Bens +
-      dossiê investigativo. Âncora: R$ 99 a R$ 499.
+- [ ] **R3 — Relatório de busca de bens** (execução). **Spec pronta em 2026-10-07:
+      [`r3-busca-de-bens.md`](r3-busca-de-bens.md)** — R$ 99 + empresas extras + pesquisa de imóveis por UF.
 
 ### R1 — Dossiê de pessoa ou empresa (rascunho de 2026-10-07)
 
@@ -227,3 +228,4 @@ _(nenhuma ainda)_
 
 - 2026-10-07 — spec aberta com inventário conferido no código e no banco e pesquisa de mercado.
 - 2026-10-07 — R1 Essencial construído e no ar só para admin ([`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §14).
+- 2026-10-07 — spec do R3 (busca de bens) escrita para execução ([`r3-busca-de-bens.md`](r3-busca-de-bens.md)).

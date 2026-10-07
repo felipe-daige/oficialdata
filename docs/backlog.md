@@ -7,6 +7,7 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [ ] 2026-10-07 — [R3 Busca de bens](produtos/relatorios/r3-busca-de-bens.md): spec pronta para execução (mesmo pedido/job do R1, termômetro patrimonial, pesquisa de imóveis por UF).
 - [x] 2026-10-07 — [R1 Essencial](produtos/relatorios/r1-pessoa-empresa.md): `/app/relatorios`, job por etapas, semáforo, PDF e cobrança única, só admin; smoke BB/SP provou o teto de 20 páginas; visual claro/escuro desktop/celular.
 
 - [x] 2026-10-01 — Fonte ampliada também no menu Admin/Marketing e abas internas do Admin; [sidebar](plataforma/sidebar.md).
