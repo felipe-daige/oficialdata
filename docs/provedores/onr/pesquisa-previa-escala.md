@@ -70,16 +70,18 @@ pessoal (`principal`) seguem no `rpa-1` por `RpaClient::paraContaOnr`.
 | 13:54, 14:01 | "não chegou a ser pedida" | conta pessoal sem saldo; 2ª tentativa reaproveitou o pedido falho | virada para PJ; idempotência só reaproveita pedido vivo/divergente/≤24 h |
 | 12:05–15:00 | API estornada, ONR "lento" | download serial de resultado grande + Laravel desistindo aos 180 s + pedidos abandonados empilhando na fila serial do `rpa-1` | nó próprio, páginas em paralelo, trava por pedido, job por pedido |
 | 15:00–15:25 | (testes) download do BB nunca termina | gateway do PNB corta página aos 30 s (`400 Timeout awaiting`) | página adaptativa 100→25→10 (imagem `c`, **não provada até o fim**) |
-| 15:09, 15:20 | **"indisponível por um problema com o ONR"** | `CaixaOnr` lê saldo DERIVADO (último marco − gastos das DUAS contas) = R$ −3,51, real da PJ = R$ 104,11 | marco 11 registrado com o saldo real. 🔴 **causa de raiz aberta** |
+| 14:24, 15:09, 15:20 | **"indisponível por um problema com o ONR"** | `CaixaOnr` recusava pelo saldo DERIVADO: marco de R$ 100 (30/09) − gastos = R$ −3,51; real da PJ = R$ 104,11. O derivado errou por um depósito de R$ 100 na PJ nunca registrado como marco e pelo pedido 16 (conta pessoal) descontado do caixa da PJ | marco 11 com o saldo real; **gate corrigido**: estimativa não recusa sozinha, o portal confirma (≤10 s, R$ 0) e só a leitura recusa |
 
 **Pendências, por prioridade:**
 
-1. 🔴 **Marvin (conta 79 / user 620) tentou e foi barrado pela tela:** Micromix Plant Health
-   `21478715000124` (15:09) e Proyeast `17644084000107` (15:20), SP — clientes 673/674. Nenhum lote
-   nem pedido existe. Ou ele refaz (agora passa), ou entregar à mão sem custo (o lote 890 foi assim:
-   pedido 20 na PJ + card em `EM_EMISSAO` com `preco_cobrado` 0; o job de entrega fez o resto).
-2. 🔴 **`CaixaOnr` lendo saldo real da conta atual** (`SaldoOnr`, com cache) em vez do derivado —
-   senão qualquer depósito não registrado volta a bloquear a venda. Derivado só como reserva.
+1. ✅ **Proyeast `17644084000107` (Marvin, 15:20) entregue sem custo:** lote 896 (`creditos_cobrados`
+   0, preço 0 no card), pedido 21 `PB261000037010` na PJ, R$ 7,62 do nosso caixa. Positiva: 2
+   matrículas em 327 cartórios de SP, comprovante arquivado, aviso enviado pelo job de entrega.
+   Micromix `21478715000124` (15:09): o Felipe disse que já estava resolvida; no sistema não existe
+   lote nem pedido dela (conferido 15:50).
+2. ✅ **`CaixaOnr` não recusa mais por estimativa** — ver Log de progresso. Saldo real da PJ depois
+   do pedido 21: R$ 96,49 (~12 Pesquisas Prévias SP). Acabando de verdade, o gate recusa
+   (correto) e o cliente lê "problema com o ONR": depositar antes.
 3. Prova ponta a ponta de resultado GRANDE com a imagem `c` (os testes 889/892/893 foram tirados da
    entrega: `devolvido_em` = 2026-09-01). Pedido 19 (BB) está pago e `Respondido` no ONR.
 4. Protocolo `PB261000036458` "Aguardando pagamento" na conta PJ **sem linha nossa** — criado fora do
@@ -97,6 +99,12 @@ adaptativa) · `91fa500c` (download não abre disjuntor).
 ## Log de progresso
 
 - 2026-10-08 — Diagnóstico a partir do lote 889; plano registrado.
+- 2026-10-08 — `CaixaOnr`: derivado abaixo do emolumento não recusa mais sozinho; lê o portal
+  (`SaldoOnr::noPortal`, prazo `CaixaOnr::PRAZO_LEITURA_S` = 10 s, porque a leitura entra na fila
+  por conta do robô e pode estar atrás de um pagamento). Leitura confirma → recusa; leitura cobre ou
+  não responde → libera com `Log::warning` (sinal de que falta registrar marco). Medido em prod:
+  leitura 2 s, R$ 0. Testes em `CaixaOnrBloqueiaVendaTest`. Origem: 3 recusas falsas do Marvin
+  (14:24, 15:09, 15:20) com R$ 104,11 na conta.
 - 2026-10-08 — L0–L4 no Laravel: pagamento sem resposta = PAGO sem confirmação (emolumento entra no
   ledger quando a origem prova); trava por pedido no download (TTL = `resultado_timeout` + 5 min);
   `resultado_timeout` 900 s; entrega em `runInBackground` com trava de 30 min; varredura parte do

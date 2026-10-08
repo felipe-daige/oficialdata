@@ -47,14 +47,14 @@ class SaldoOnr
     }
 
     /** Saldo bruto no portal, com cache curto. `null` quando não deu para ler. */
-    public function noPortal(bool $forcar = false): ?float
+    public function noPortal(bool $forcar = false, ?int $timeout = null): ?float
     {
         if ($forcar) {
             Cache::forget($this->chaveCache());
         }
 
-        return Cache::remember($this->chaveCache(), 60, function () {
-            $r = $this->rpa->saldo();
+        return Cache::remember($this->chaveCache(), 60, function () use ($timeout) {
+            $r = $this->rpa->saldo($timeout);
 
             return EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA
                 ? null

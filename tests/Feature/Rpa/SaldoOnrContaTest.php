@@ -34,7 +34,7 @@ function rpaComSaldo(float $saldo): object
             // De propósito sem chamar o pai: nada aqui abre socket.
         }
 
-        public function saldo(): array
+        public function saldo(?int $timeout = null): array
         {
             $this->leituras++;
 

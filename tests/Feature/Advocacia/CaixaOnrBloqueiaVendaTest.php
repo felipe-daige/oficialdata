@@ -3,8 +3,10 @@
 use App\Models\ProvedorSaldo;
 use App\Models\User;
 use App\Services\Consultas\Cartorio\CaixaOnr;
+use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\Provedores\SaldoProvedorService;
+use App\Services\Rpa\RpaClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /**
@@ -32,6 +34,16 @@ function marcoOnr(float $saldo): void
     ]);
 }
 
+/** O que o portal do ONR responde ao ser lido — `null` = não respondeu (robô ocupado, sessão caída). */
+function portalOnrCaixa(?float $saldo): void
+{
+    $rpa = Mockery::mock(RpaClient::class);
+    $rpa->shouldReceive('saldo')->andReturn($saldo === null
+        ? ['estado' => 'FALHA']
+        : ['estado' => 'SUCESSO', 'saldo' => $saldo]);
+    app()->instance(RpaClient::class, $rpa);
+}
+
 function alvoMatriculaCaixa(): array
 {
     return [
@@ -43,6 +55,7 @@ function alvoMatriculaCaixa(): array
 
 it('recusa quando o caixa do ONR não cobre o emolumento', function () {
     marcoOnr(10.00);
+    portalOnrCaixa(10.00);
 
     expect(app(CaixaOnr::class)->motivoSemCaixa(23.08))->toBe(CaixaOnr::MENSAGEM);
 });
@@ -56,6 +69,7 @@ it('libera quando o caixa cobre, e quando o caixa é desconhecido', function () 
 
 it('a matrícula não é vendida sem caixa — a mensagem manda para o suporte', function () {
     marcoOnr(10.00);
+    portalOnrCaixa(10.00);
 
     $motivo = (new RegistradoresMatriculaFonte)->motivoVendaBloqueada(alvoMatriculaCaixa());
 
@@ -67,9 +81,46 @@ it('a matrícula não é vendida sem caixa — a mensagem manda para o suporte',
 
 it('a cotação da tela já devolve o bloqueio, antes do clique', function () {
     marcoOnr(10.00);
+    portalOnrCaixa(10.00);
 
     $this->actingAs(User::factory()->create())
         ->getJson('/app/consulta/nova/fontes/preco-cartorio?uf=MS&municipio=CAMPO%20GRANDE&cartorio=1&fonte=registradores_matricula')
         ->assertStatus(422)
         ->assertJson(['success' => false, 'bloqueado' => true, 'error' => CaixaOnr::MENSAGEM]);
+});
+
+/*
+ * 2026-10-08: o derivado marcava R$ −3,51 — depósito de R$ 100 na conta PJ nunca registrado como
+ * marco, e o emolumento de um pedido da conta pessoal descontado do caixa da PJ — com R$ 104,11 de
+ * verdade na conta. A tela recusou duas Pesquisas Prévias de SP de um cliente pagante.
+ */
+it('estimativa abaixo do emolumento não recusa sozinha: o portal confirma e libera', function () {
+    marcoOnr(-3.51);
+    portalOnrCaixa(104.11);
+
+    expect(app(CaixaOnr::class)->motivoSemCaixa(7.62))->toBeNull()
+        ->and((new PesquisaPreviaBensFonte)->motivoVendaBloqueada([
+            'tipo_pessoa' => 'PJ', 'documento' => '17644084000107', 'uf' => 'SP',
+        ]))->toBeNull();
+});
+
+it('portal sem resposta não vira recusa — sem saber, não se nega venda', function () {
+    marcoOnr(-3.51);
+    portalOnrCaixa(null);
+
+    expect(app(CaixaOnr::class)->motivoSemCaixa(7.62))->toBeNull();
+});
+
+it('a confirmação no portal tem prazo curto — não pendura a tela atrás de um pagamento', function () {
+    marcoOnr(-3.51);
+
+    // A leitura entra na MESMA fila por conta do robô: atrás de um pagamento (até 240 s), o prazo
+    // padrão de 180 s deixaria a cotação girando por minutos.
+    $rpa = Mockery::mock(RpaClient::class);
+    $rpa->shouldReceive('saldo')->once()
+        ->withArgs(fn (?int $timeout = null) => $timeout !== null && $timeout <= 15)
+        ->andReturn(['estado' => 'SUCESSO', 'saldo' => 104.11]);
+    app()->instance(RpaClient::class, $rpa);
+
+    expect(app(CaixaOnr::class)->motivoSemCaixa(7.62))->toBeNull();
 });

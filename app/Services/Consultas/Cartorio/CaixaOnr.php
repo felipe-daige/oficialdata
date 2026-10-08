@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Cartorio;
 
 use App\Services\Provedores\SaldoProvedorService;
+use App\Services\Rpa\SaldoOnr;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -13,17 +14,30 @@ use Illuminate\Support\Facades\Log;
  * que deve falar com o suporte — nada de saldo, depósito ou fila, que são assunto nosso. A fila de
  * crédito (`FilaCreditoService`) continua existindo por baixo para o que escapar deste gate.
  *
- * Lê o saldo DERIVADO (último marco conferido − gasto do ledger), que é grátis e instantâneo — o
- * `SaldoOnr` lê o portal numa corrida de browser e não serve para responder a uma tela. Saldo
- * desconhecido (sem marco) não bloqueia: recusar venda por falta de informação seria pior que
- * deixar a fila de crédito cuidar.
+ * Lê primeiro o saldo DERIVADO (último marco conferido − gasto do ledger), que é grátis e
+ * instantâneo e libera a imensa maioria das vendas sem tocar no portal.
+ *
+ * 🔴 **Estimativa nunca recusa venda sozinha** (2026-10-08). O derivado marcava R$ −3,51 com
+ * R$ 104,11 de verdade na conta PJ — um depósito de R$ 100 que ninguém registrou como marco, e o
+ * emolumento de um pedido da conta pessoal descontado do caixa da PJ — e a tela recusou duas
+ * Pesquisas Prévias de um cliente pagante. Quando o derivado diz "não cobre", o `SaldoOnr` lê o
+ * portal (≈2 s, R$ 0) e só a LEITURA recusa. A leitura entra na fila por conta do robô e pode estar
+ * atrás de um pagamento, por isso o prazo curto: sem resposta, o saldo é desconhecido, e saldo
+ * desconhecido não bloqueia — recusar venda por falta de informação seria pior que deixar a fila de
+ * crédito cuidar.
  */
 class CaixaOnr
 {
     public const MENSAGEM = 'Esta consulta está indisponível no momento por um problema com o Operador '
         .'Nacional do Registro Eletrônico de Imóveis (ONR). Entre em contato com o suporte.';
 
-    public function __construct(private SaldoProvedorService $saldos) {}
+    /** Prazo da leitura de confirmação: a tela espera isto, nunca o prazo padrão do robô. */
+    public const PRAZO_LEITURA_S = 10;
+
+    public function __construct(
+        private SaldoProvedorService $saldos,
+        private SaldoOnr $onr,
+    ) {}
 
     /** A mensagem para o cliente quando o caixa não cobre, ou `null` quando a venda pode seguir. */
     public function motivoSemCaixa(?float $emolumento): ?string
@@ -32,16 +46,39 @@ class CaixaOnr
             return null;
         }
 
-        $saldo = $this->saldos->situacao(SaldoProvedorService::RIDIGITAL)['saldo'] ?? null;
+        $situacao = $this->saldos->situacao(SaldoProvedorService::RIDIGITAL);
+        $saldo = $situacao['saldo'] ?? null;
 
         if ($saldo === null || (float) $saldo >= $emolumento) {
             return null;
         }
 
+        $estimado = $situacao['origem'] !== SaldoProvedorService::ORIGEM_LIDO;
+
+        if ($estimado) {
+            $lido = $this->onr->noPortal(timeout: self::PRAZO_LEITURA_S);
+
+            if ($lido === null || $lido >= $emolumento) {
+                // A estimativa errou (ou não deu para conferir): a venda segue. O log é o aviso de
+                // que falta registrar marco — o derivado está longe da conta de verdade.
+                Log::warning('Caixa do ONR: estimativa abaixo do emolumento, venda liberada pela leitura do portal', [
+                    'saldo_derivado' => (float) $saldo,
+                    'saldo_lido' => $lido,
+                    'emolumento' => $emolumento,
+                    'conta' => $this->onr->conta(),
+                ]);
+
+                return null;
+            }
+
+            $saldo = $lido;
+        }
+
         // O cliente não vê o motivo; o log é onde o operador descobre que precisa depositar.
         Log::warning('Venda de cartório recusada: caixa do ONR não cobre o emolumento', [
-            'saldo_derivado' => (float) $saldo,
+            'saldo_lido' => (float) $saldo,
             'emolumento' => $emolumento,
+            'conta' => $this->onr->conta(),
         ]);
 
         return self::MENSAGEM;

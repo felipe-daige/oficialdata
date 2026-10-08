@@ -239,8 +239,8 @@ it('pesquisa prévia respondida avisa o assento que consultou', function () {
     $linha = new ConsultaResultado(['consulta_lote_id' => $lote->id]);
 
     Notification::fake();
-    $metodo = new ReflectionMethod(App\Console\Commands\RpaPesquisaPreviaEntregarCommand::class, 'avisar');
-    $metodo->invoke(app(App\Console\Commands\RpaPesquisaPreviaEntregarCommand::class), $pedido, $linha, true, []);
+    $metodo = new ReflectionMethod(App\Services\Rpa\EntregaPesquisaPrevia::class, 'avisar');
+    $metodo->invoke(app(App\Services\Rpa\EntregaPesquisaPrevia::class), $pedido, $linha, true, []);
 
     Notification::assertSentTo($assento, PesquisaPreviaProntaNotification::class);
     Notification::assertNotSentTo($dono, PesquisaPreviaProntaNotification::class);

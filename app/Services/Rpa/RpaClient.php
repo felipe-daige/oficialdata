@@ -632,10 +632,17 @@ class RpaClient
         return $this->chamar('post', '/jucer/login/descartar', ['sessao' => $sessao]);
     }
 
-    /** Saldo pré-pago da conta no PNB. Grátis. @return array<string, mixed> */
-    public function saldo(): array
+    /**
+     * Saldo pré-pago da conta no PNB. Grátis.
+     *
+     * `$timeout` existe para quem responde a uma TELA: a leitura entra na fila por conta do robô e,
+     * atrás de um pagamento, esperaria o prazo padrão inteiro.
+     *
+     * @return array<string, mixed>
+     */
+    public function saldo(?int $timeout = null): array
     {
-        return $this->chamar('post', '/onr/pnb/saldo');
+        return $this->chamar('post', '/onr/pnb/saldo', [], $timeout);
     }
 
     /**
