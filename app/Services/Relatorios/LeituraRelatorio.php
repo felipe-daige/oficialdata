@@ -38,6 +38,12 @@ class LeituraRelatorio
     public function porRegra(array $fatos): string
     {
         $nome = (string) ($fatos['alvo']['nome'] ?? 'O alvo');
+        if (($fatos['tipo'] ?? null) === 'bens') {
+            return $nome.': '.($fatos['termometro']['rotulo'] ?? 'Inconclusivo').'. '
+                .'O levantamento indica onde aprofundar a pesquisa patrimonial, sem garantir propriedade atual ou penhorabilidade. '
+                .'Dados já vistos na base própria são indícios históricos. Só a certidão do cartório tem fé pública. '
+                .'Ausência de registro se limita às bases consultadas e à data da consulta. Consulte as fontes não respondidas e não consultadas.';
+        }
         $cor = (string) ($fatos['semaforo']['cor'] ?? '');
         $gatilhos = array_column((array) ($fatos['semaforo']['gatilhos'] ?? []), 'texto');
         $consultadas = (int) ($fatos['totais']['consultadas'] ?? 0);
@@ -85,7 +91,7 @@ class LeituraRelatorio
                 ->retry(2, 3000, throw: false)
                 ->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')])
                 ->post("{$base}/models/{$modelo}:generateContent", [
-                    'systemInstruction' => ['parts' => [['text' => $this->instrucao()]]],
+                    'systemInstruction' => ['parts' => [['text' => $this->instrucao().(($fatos['tipo'] ?? null) === 'bens' ? '\nEste é o R3 de busca de bens para execução: ignore semáforo de risco; explique apenas o termômetro patrimonial fornecido. Nunca garanta propriedade ou penhorabilidade. Base própria é indício histórico e só a certidão do cartório tem fé pública. Não confunda capital social com bens penhoráveis.' : '')]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => "FATOS DO RELATÓRIO (JSON):\n\n".$json]]]],
                     'generationConfig' => [
                         'responseMimeType' => 'application/json',

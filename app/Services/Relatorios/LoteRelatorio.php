@@ -38,7 +38,7 @@ class LoteRelatorio
     /** @param list<string> $fontes */
     public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa): ConsultaLote
     {
-        $tipoPessoa = (string) $pedido->tipo_pessoa;
+        $tipoPessoa = (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa);
         $matriz = $this->matriz->montar($fontes, [$alvo], Modo::OFERTA);
         $aplicaveis = $matriz->fontesDe($alvo);
         $sensivel = $this->catalogo->selecaoTemSensivel($aplicaveis);
@@ -74,6 +74,11 @@ class LoteRelatorio
             $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now()]);
 
             return $lote;
+        }
+
+        if ($pedido->tipo === 'bens') {
+            $alvo['referencia_tipo'] = 'consulta_lote';
+            $alvo['referencia_id'] = $lote->id;
         }
 
         $job = new ProcessarConsultaJob(

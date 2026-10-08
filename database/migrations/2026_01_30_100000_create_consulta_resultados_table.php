@@ -61,6 +61,7 @@ return new class extends Migration
             $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
             $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
             $table->string('alvo_tipo', 20);        // participante | cliente
+            $table->index('alvo_documento', 'bens_encontrados_documento_idx');
             $table->string('alvo_documento', 14);   // CPF ou CNPJ, só dígitos
             $table->string('tipo', 40);             // chave da fonte (certidao_stj, cnd_federal, ...)
             $table->string('orgao', 160)->nullable();

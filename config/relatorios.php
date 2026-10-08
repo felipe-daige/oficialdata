@@ -21,6 +21,14 @@ return [
     'liberado_para' => env('RELATORIOS_LIBERADO_PARA', 'admin'),
 
     // Preço do plano Gratuito. Planos pagos aplicam `margem_avulsa` (mesmo % das consultas).
+    'bens' => [
+        'precos' => ['base' => 99.00, 'empresa_extra' => 9.90],
+        'empresas_inclusas' => 5, 'empresas_max' => 20, 'sigef_detalhes_max' => 10,
+        'timeout_por_uf_min' => 3, 'timeout_base_min' => 30,
+        'fontes' => ['spu_dados_imoveis', 'spu_certidao_imoveis', 'sigef_parcelas', 'inpi_marcas_titular', 'bcb_valores_receber', 'participacao_societaria', 'jucesp_nire_socio', 'pgfn_devedores'],
+        'fontes_empresas' => ['spu_dados_imoveis', 'sigef_parcelas', 'inpi_marcas_titular'],
+    ],
+
     'precos' => [
         'essencial' => (float) env('RELATORIOS_PRECO_ESSENCIAL', 39.00),
         'uf_extra' => (float) env('RELATORIOS_PRECO_UF_EXTRA', 9.90),

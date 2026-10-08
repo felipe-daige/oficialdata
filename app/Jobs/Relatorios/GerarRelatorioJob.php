@@ -51,12 +51,23 @@ class GerarRelatorioJob implements ShouldQueue
         FonteRegistry $registry,
     ): void {
         $pedido = RelatorioPedido::find($this->pedidoId);
+        if ($pedido !== null && $pedido->tipo === 'bens' && $pedido->status === RelatorioPedido::STATUS_PRONTO) {
+            app(\App\Services\Relatorios\ExecutarRelatorioBens::class)->reconciliarUfs($pedido);
+
+            return;
+        }
         if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO], true)) {
             return;
         }
 
         if ($pedido->status === RelatorioPedido::STATUS_FILA || $pedido->etapa_iniciada_em === null) {
             $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa_iniciada_em' => $pedido->etapa_iniciada_em ?? now()]);
+        }
+
+        if ($pedido->tipo === 'bens' && $pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO) {
+            app(\App\Services\Relatorios\ExecutarRelatorioBens::class)->executar($pedido);
+
+            return;
         }
 
         match ($pedido->etapa) {
@@ -150,7 +161,7 @@ class GerarRelatorioJob implements ShouldQueue
             'data_inicio_atividade' => $dados['data_inicio_atividade'] ?? null,
         ]);
 
-        $ufs = $pedido->ufs ?: array_filter([$ident['uf'] ?? null]);
+        $ufs = $pedido->tipo === 'bens' ? (array) $pedido->ufs : ($pedido->ufs ?: array_filter([$ident['uf'] ?? null]));
         $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
     }
 
@@ -206,7 +217,7 @@ class GerarRelatorioJob implements ShouldQueue
             $ident['situacao'] = $cadastroPf['situacao_cadastral'] ?? $cadastroPf['status'] ?? null;
             $ident['falecido'] = (bool) ($cadastroPf['falecido'] ?? false);
             $ident['nascimento_confirmado'] = true;
-            $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
+            $ufs = $pedido->tipo === 'bens' ? (array) $pedido->ufs : ($pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]));
             $ident['uf'] = $ufs[0] ?? null;
             $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
 
@@ -228,10 +239,18 @@ class GerarRelatorioJob implements ShouldQueue
         // Sem confirmação possível: a Receita fora do ar não pode travar o relatório inteiro — se a
         // base privada achou a pessoa, segue com a identificação marcada como não confirmada.
         if ($confirmacao === [] && ($ident['nome'] ?? null)) {
-            $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
+            $ufs = $pedido->tipo === 'bens' ? (array) $pedido->ufs : ($pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]));
             $ident['uf'] = $ufs[0] ?? null;
             $ident['nascimento_confirmado'] = false;
             $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
+
+            return;
+        }
+
+        if ($pedido->tipo === 'bens') {
+            $ident['nascimento_confirmado'] = false;
+            $ident['uf'] = $ident['uf_privada'] ?? null;
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident]);
 
             return;
         }

@@ -50,8 +50,11 @@ class RelatorioPedidoService
      * @param  list<string>  $ufs
      * @return array{bruto: float, total: float, desconto_pct: float|null, custo_estimado: float, regra: string, ufs: int}
      */
-    public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null): array
+    public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0): array
     {
+        if ($tipo === 'bens') {
+            return app(PrecoRelatorioBens::class)->precificar($owner, $tipoPessoa, $ufs, $extras);
+        }
         $ufs = $this->composicao->normalizarUfs($ufs);
         $qtd = max(1, count($ufs));
         $bruto = round((float) config('relatorios.precos.essencial', 39.00)
@@ -97,6 +100,10 @@ class RelatorioPedidoService
      */
     public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
     {
+        $tipo = (string) ($dados['tipo'] ?? 'essencial');
+        if (! in_array($tipo, ['essencial', 'bens'], true) || ($tipo === 'bens' && ! $ator->is_admin)) {
+            abort(403);
+        }
         $documento = (string) $dados['documento'];
         $ufs = $this->composicao->normalizarUfs((array) ($dados['ufs'] ?? []));
 
@@ -104,6 +111,7 @@ class RelatorioPedidoService
         // Pedido aberto do mesmo documento na conta = o mesmo pedido, sem segunda cobrança.
         $aberto = RelatorioPedido::where('user_id', $owner->id)
             ->where('documento', $documento)
+            ->where('tipo', $tipo)
             ->whereIn('status', RelatorioPedido::ABERTOS)
             ->latest('id')
             ->first();
@@ -111,18 +119,28 @@ class RelatorioPedidoService
             return $aberto;
         }
 
-        $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null);
+        $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0));
+
+        if ($tipo === 'bens' && $ufs !== []) {
+            if (\App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', (int) $owner->id)) {
+                throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
+            }
+            if (! in_array('pesquisa_previa_bens', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)
+                || ! app(\App\Services\Rpa\SaldoOnr::class)->comporta($preco['emolumentos'])) {
+                throw new \RuntimeException(\App\Services\Consultas\Cartorio\CaixaOnr::MENSAGEM);
+            }
+        }
 
         if (! $this->saldo->hasEnough($owner, $preco['total'])) {
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo) {
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,
                 'account_id' => $owner->ownedAccount()->value('id'),
                 'ator_user_id' => $ator->id,
-                'tipo' => 'essencial',
+                'tipo' => $tipo,
                 'documento' => $documento,
                 'tipo_pessoa' => (string) $dados['tipo_pessoa'],
                 'nome_informado' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
@@ -136,14 +154,14 @@ class RelatorioPedidoService
                     'municipio' => $dados['municipio_base'] ?? null,
                     'nome' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
                 ]),
-                'composicao' => ['preco' => $preco],
+                'composicao' => ['preco' => $preco, 'opcoes' => ['ufs_imoveis' => $ufs, 'empresas_extras' => (int) ($dados['empresas_extras'] ?? 0)]],
             ]);
 
             $debito = $this->saldo->debitar(
                 $owner,
                 $preco['total'],
                 self::TIPO_LANCAMENTO,
-                'Relatório Essencial · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)',
+                'Relatório '.($tipo === 'bens' ? 'Busca de bens' : 'Essencial').' · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)',
             );
 
             if ($debito === false) {
@@ -177,7 +195,7 @@ class RelatorioPedidoService
                 return;
             }
 
-            $valor = (float) $linha->preco_cobrado;
+            $valor = max(0, (float) $linha->preco_cobrado - array_sum((array) data_get($linha->composicao, 'estornos_ufs', [])));
             if ($valor > 0 && ($owner = User::find($linha->user_id)) !== null) {
                 $this->saldo->add(
                     $owner,
@@ -193,13 +211,56 @@ class RelatorioPedidoService
         });
     }
 
+    /** Só devolve UF terminal comprovadamente não debitada; ambiguidade exige reconciliação. */
+    public function estornarUf(RelatorioPedido $pedido, string $uf): void
+    {
+        DB::transaction(function () use ($pedido, $uf) {
+            $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            $comp = (array) $linha->composicao;
+            if ($linha->tipo !== 'bens' || $linha->estornado_em !== null || isset($comp['estornos_ufs'][$uf])) {
+                return;
+            }
+            $lote = $comp['lotes_ufs'][$uf] ?? null;
+            if (! $lote) {
+                return;
+            }
+            $origem = \App\Models\PesquisaPreviaPedido::where('referencia_tipo', 'consulta_lote')
+                ->where('referencia_id', $lote)->where('uf', $uf)->first();
+            if ($origem !== null) {
+                if ($origem->estado !== \App\Models\PesquisaPreviaPedido::FALHA || $origem->debitou()
+                    || $origem->pago_em !== null || (float) $origem->valor_pago > 0
+                    || ($origem->tocouOPortal() && ($origem->saldo_antes === null || $origem->saldo_depois === null))) {
+                    return;
+                }
+            } else {
+                // Exclusão/fatal não faturável antes de enfileirar também prova que nada foi pago.
+                $loteFechado = \App\Models\ConsultaLote::whereKey($lote)->whereIn('status', ['concluido', 'erro', 'finalizado'])->exists();
+                $dados = \App\Jobs\Relatorios\GerarRelatorioJob::dadosDosLotes([$lote]);
+                $meta = data_get($dados, '_fontes_meta.pesquisa_previa_bens', []);
+                $excluida = isset($dados['_fontes_excluidas']['pesquisa_previa_bens']);
+                if (! $loteFechado || (! $excluida && ! (($meta['billable'] ?? null) === false && ($meta['status'] ?? null) === 'fatal'))) {
+                    return;
+                }
+            }
+            $valor = (float) ($comp['preco']['imoveis_por_uf'][$uf] ?? 0);
+            if ($valor > 0) {
+                $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: self::TIPO_ESTORNO,
+                    description: 'Estorno UF '.$uf.' não paga na origem — relatório #'.$linha->id, source: $linha);
+            }
+            $comp['estornos_ufs'][$uf] = $valor;
+            $linha->update(['composicao' => $comp]);
+            $pedido->refresh();
+        });
+    }
+
     /** O que a tela mostra sobre um pedido — sem caminho de arquivo. */
     public function paraTela(RelatorioPedido $pedido): array
     {
         $etapas = [];
         $ordem = array_keys(RelatorioPedido::ETAPAS);
         $atual = array_search($pedido->etapa, $ordem, true);
-        foreach (RelatorioPedido::ETAPAS as $chave => $rotulo) {
+        $rotulos = $pedido->tipo === 'bens' ? ['identificacao' => 'Identificação', 'principal' => 'Patrimônio', 'processos' => 'Aprofundamento', 'montagem' => 'Montagem'] : RelatorioPedido::ETAPAS;
+        foreach ($rotulos as $chave => $rotulo) {
             $i = array_search($chave, $ordem, true);
             $etapas[] = [
                 'chave' => $chave,
@@ -213,6 +274,8 @@ class RelatorioPedidoService
             'id' => $pedido->id,
             'documento' => $pedido->documentoFormatado(),
             'nome' => (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? ''),
+            'tipo' => $pedido->tipo,
+            'tipo_rotulo' => $pedido->tipo === 'bens' ? 'Busca de bens' : 'Essencial',
             'tipo_pessoa' => $pedido->tipo_pessoa,
             'ufs' => $pedido->ufs ?? [],
             'status' => $pedido->status,
@@ -223,7 +286,7 @@ class RelatorioPedidoService
             'pronto' => $pedido->pronto(),
             'aguardando_dados' => $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS,
             'semaforo' => $pedido->semaforo,
-            'semaforo_rotulo' => Semaforo::rotulo($pedido->semaforo),
+            'semaforo_rotulo' => $pedido->tipo === 'bens' ? TermometroBens::rotulo(data_get($pedido->achados, 'termometro.faixa')) : Semaforo::rotulo($pedido->semaforo),
             'semaforo_hex' => Semaforo::hex($pedido->semaforo),
             'preco' => (float) $pedido->preco_cobrado,
             'preco_label' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),

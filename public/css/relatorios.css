@@ -81,3 +81,9 @@
 }
 .rel-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .rel-vazio { font-size: 15px; color: var(--ui-text-muted); }
+
+@media (min-width:960px) { .rel-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+/* R3 shares the form and theme tokens of R1. */
+.rel-campo select { width:100%; min-height:48px; padding:12px; font:inherit; color:var(--ui-text); background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:6px; }
+.rel-campo select:focus-visible { outline:2px solid var(--ui-focus); outline-offset:2px; }
+#rel-opcoes-bens { display:grid; gap:12px; margin-top:16px; }

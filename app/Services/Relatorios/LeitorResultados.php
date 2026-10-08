@@ -33,6 +33,14 @@ class LeitorResultados
 
     /** Grupo de cada fonte no relatório. Fonte do TJ e processual saem da config por UF. */
     private const GRUPOS = [
+        'pesquisa_previa_bens' => 'imoveis',
+        'spu_dados_imoveis' => 'imoveis_uniao',
+        'spu_certidao_imoveis' => 'imoveis_uniao',
+        'sigef_parcelas' => 'rural',
+        'sigef_detalhes_parcela' => 'rural',
+        'inpi_marcas_titular' => 'marcas',
+        'bcb_valores_receber' => 'valores',
+        'jucesp_nire_socio' => 'participacoes',
         'cadastro' => 'identificacao',
         'cadastro_pf' => 'identificacao',
         'participacao_societaria' => 'identificacao',

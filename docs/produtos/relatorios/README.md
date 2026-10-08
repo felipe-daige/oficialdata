@@ -16,7 +16,7 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 | Status | Doc | Assunto |
 |---|---|---|
 | em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial construído (só admin), Completo "Em breve" |
-| pendente | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3: busca de bens para execução — spec pronta para execução |
+| em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; smoke pago SP pendente por caixa ONR |
 
 ## 1. Contexto
 
@@ -229,3 +229,5 @@ _(nenhuma ainda)_
 - 2026-10-07 — spec aberta com inventário conferido no código e no banco e pesquisa de mercado.
 - 2026-10-07 — R1 Essencial construído e no ar só para admin ([`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §14).
 - 2026-10-07 — spec do R3 (busca de bens) escrita para execução ([`r3-busca-de-bens.md`](r3-busca-de-bens.md)).
+
+- 2026-10-07 — R3 construído (admin), busca nacional, acervo próprio e estorno por UF; visual conferido, smoke SP bloqueado sem débito por caixa ONR (spec §15).

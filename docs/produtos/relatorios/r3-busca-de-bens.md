@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-07
 owner: Felipe
 tags: [produtos, relatorios, bens, execucao, advocacia, design]
@@ -263,3 +263,110 @@ Iguais ao R1 (§5.3 dele), mais:
 
 - 2026-10-07 — spec escrita para execução em outro terminal, fontes conferidas no catálogo de produção.
 - 2026-10-07 — incluídas busca nacional (26 UFs, total antes de pagar, estorno por UF não pesquisada) e base própria de imóveis (`bens_encontrados` de todas as contas), com camadas de origem e a regra de que só a certidão do cartório tem fé pública.
+
+## 14. Plano de implementação — writing-plans (2026-10-07)
+
+**Goal:** entregar Bens no pedido, job e tela existentes, exclusivo do admin.
+**Architecture:** identificação compartilhada do R1; estratégia `ExecutarRelatorioBens`
+para patrimônio e aprofundamento; composição, preço, acervo sanitizado e montagem próprios.
+**Tech Stack:** Laravel 12, PostgreSQL, fila database, Blade, PdfReport/Dompdf, Playwright.
+**Spec:** este arquivo, §§1–12; execução nativa nesta sessão, autorizada sem aprovação intermediária.
+
+### Restrições globais
+
+- Mesmo pedido/job/tela, `tipo = bens`, sem dossiê investigativo ou migration nova.
+- 26 UFs vendáveis, MA fora, preço antes de cobrar; certidão é a única prova com fé pública.
+- Nenhum identificador de conta, cliente, participante ou lote no acervo compartilhado.
+- Testes no container; revisão claro/escuro desktop/celular; commit só dos próprios hunks.
+
+### Foco de revisão
+
+- Zero UFs deve permanecer zero depois da identificação e custar apenas base/extras.
+- Dois pedidos de tipos diferentes para o mesmo documento não podem se confundir.
+- Saldo ONR desconhecido não autoriza débito; saldo deve cobrir a soma dos emolumentos.
+- Falha paga/ambígua não recebe estorno por UF; falha comprovadamente não paga recebe uma vez.
+- Dados manuais e campos privados em detalhes nunca atravessam contas no acervo.
+
+### Task 1: composição, acervo, preço e gates
+
+Arquivos: `ComposicaoBens.php`, `BaseProprioBens.php`, `PrecoRelatorioBens.php`,
+`RelatorioPedidoService.php`, `config/relatorios.php`, migration existente de resultados,
+`tests/Feature/Relatorios/RelatorioBensTest.php`.
+Interfaces: `patrimonio(string,array):array`, `empresas():array`, `detalhesSigef():array`,
+`indisponiveis():array`, `buscar(string,array):array`, `precificar(User,string,array,int):array`.
+- [x] Testar CPF/PJ, 26 UFs, zero UFs, 7 empresas, desconto separado, acervo de outra conta e ausência de IDs.
+- [x] Rodar Pest e observar falha antes da implementação.
+- [x] Implementar filtro pelo catálogo, whitelist de campos, preço da fonte e gate depósito/saldo ONR.
+- [x] Rodar Pest e Pint; registrar índice em schema e aplicar índice idempotente no banco existente.
+
+### Task 2: execução por etapas e estorno
+
+Arquivos: `ExecutarRelatorioBens.php`, `GerarRelatorioJob.php`, `LoteRelatorio.php`,
+`RelatorioPedidoService.php`, teste do R3.
+Interfaces: `executar(RelatorioPedido):void`, lotes a R$ 0, referência do ONR ao lote,
+`estornarUf(RelatorioPedido,string):void` com lock de pedido e prova do ledger.
+- [x] Testar CPF sem data, um lote por UF, empresas ativas ordenadas/limitadas, detalhes condicionais, estorno idempotente.
+- [x] Implementar patrimônio, paginação SIGEF até teto da fonte, detalhes e empresas; timeout proporcional às UFs.
+- [x] Rodar regressão de Relatórios e Pint.
+
+### Task 3: relatório e interface
+
+Arquivos: `TermometroBens.php`, `MontarRelatorioBens.php`, `LeituraRelatorio.php`,
+`reports/relatorio/bens.blade.php`, `RelatoriosController.php`, view de relatórios e CSS.
+Interfaces: termômetro puro `avaliar(array,array,array,bool):array`; payload de PDF com origem por bem;
+orcamento com preços por UF, total nacional e UFs do acervo; opções gravadas em composicao.
+- [x] Testar os quatro estados, base própria só como indício, selos e PDF >1 KB, admin/403.
+- [x] Implementar terceiro card e seleção Bens, UFs com preço e todos os estados, extras e total.
+- [x] Validar Chromium claro/escuro desktop/celular e alternância de tema.
+
+### Task 4: homologação e commit
+
+- [x] Atualizar config em app/workers/scheduler e reciclar workers.
+- [ ] Smoke real admin com CNPJ público e SP, salvar saída e medir fontes sem repetir chamadas pagas.
+- [x] Registrar resultado/limitações na spec, README, ledger pago e uma linha no backlog.
+- [x] Revisar diff contra snapshot inicial; commit via índice temporário sem absorver alterações anteriores.
+
+**Decisões de execução:** zero UF explícito nunca recebe UF automática; empresas extras = 0–15;
+acervo compartilhado inclui somente imóveis de fontes oficiais, excluindo associações manuais e
+campos livres dos detalhes. Referência ONR é o lote exclusivo daquela UF, para reconciliar sem
+misturar pedidos antigos. Falha ambígua segue pendente de reconciliação, nunca presumida gratuita.
+O saldo ONR disponível usa `SaldoOnr` (portal menos reservas), sem revelar caixa ao cliente.
+
+
+## 15. Estado construído e homologação (2026-10-07)
+
+- [x] `tipo=bens` no pedido e no job R1, identificação compartilhada, exclusivo admin mesmo com R1 liberado para todos.
+- [x] Base R$ 99, até 5 empresas, até 15 extras a R$ 9,90; desconto somente na base/extras, ONR pelo preço da fonte.
+- [x] Busca nacional de 26 UFs, MA sem preço excluído, total antecipado e zero UF explícito preservado.
+- [x] Acervo de imóveis oficiais de todas as contas com whitelist de campos, data/origem, exclusão de associações manuais e dados do próprio pedido.
+- [x] Estratégia `ExecutarRelatorioBens`: um lote por UF, expansão SIGEF até teto da fonte, detalhes até 10 parcelas e empresas ativas por capital.
+- [x] PDF próprio, termômetro por regra, leitura Gemini/fallback, origem em cada bem, avisos de fé pública, limitações e próximos passos.
+- [x] Estorno idempotente por UF terminal comprovadamente não paga; reconciliação continua depois do PDF. Estorno total desconta devoluções parciais anteriores.
+- [x] Índice por documento na migration existente e banco de produção; nenhum schema novo.
+- [x] Chromium claro/escuro, desktop 1440 e celular 390: sem overflow, 26 selecionadas, MA fora, zero UFs e total consistente; screenshots em `assets-privados/r3-homologacao/`.
+- [ ] Smoke pago SP completo: bloqueado por caixa ONR; não há resultado real R3 nem medição de duração própria para declarar homologação integral.
+
+**Smoke tentado:** conta admin Felipe (#1), CNPJ público Banco do Brasil
+00.000.000/0001-91, só SP. Orçamento Comercial R$ 8,25 (base/fontes R$ 0,25 + SP
+R$ 8,00; emolumento R$ 7,62). Leitura do portal: R$ 20,46; reserva anterior MG
+R$ 44,90 (`pesquisa_previa_pedidos` #15, enfileirado em 2026-10-03); disponível
+R$ -24,44. O pedido foi recusado **antes de criar `relatorio_pedidos` ou debitar**.
+Nenhuma chamada paga do R3 foi feita. Reserva anterior preservada. Evidências
+em `assets-privados/r3-homologacao/smoke-real.log` e `onr-status.log`.
+
+**Decisões adicionais verificadas no código:** BCB aceita CNPJ no catálogo atual, mas o
+R3 o exclui explicitamente para cumprir o escopo PF desta spec. O SVR prova existência de
+valores, não informa quantia: não inventamos valor >0. A lista normalizada da JUCESP não
+confirma situação cadastral ativa; sem confirmação ela é vínculo histórico e não acende o
+termômetro. Marcas ainda em exame são listadas, mas só registro vigente/concedido acende
+“Bens localizados”. Recortes/paginação incompletos impedem “Nada localizado”.
+
+**Timeout:** 30 min de base + 3 min por UF para patrimônio; aprofundamento 30 min.
+Valores conservadores parametrizados, sujeitos à medição do smoke pendente. Referência
+SIGEF existente: 9,4–15,2 s sem classificação, variável quando há captcha; contrato vivo
+migrado por outra sessão para `docs/provedores/incra/sigef.md`. Não alegar que esse tempo
+é a duração do R3 nacional. Config aplicada nos cinco containers e workers reciclados.
+
+- 2026-10-07 — R3 construído sobre R1, exclusivo admin; testes e visual conferidos, tentativa SP recusada sem débito por saldo ONR reservado insuficiente; smoke pago permanece pendente.
+
+**Validação final:** 103 testes de Relatórios/373 asserções e Pint aprovados; última revisão Chromium 1440/390 claro/escuro, sem erros e sem overflow. A falha transitória de revisão automática por limite de uso foi resolvida na retomada.
