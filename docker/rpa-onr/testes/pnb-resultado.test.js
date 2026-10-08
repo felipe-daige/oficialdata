@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { PAGINAS_PARALELAS, resultado, sessaoCobre } from '../src/onr/pnb.js';
+import { LIMITE_PAGINA_RESULTADO_MS, PAGINAS_PARALELAS, resultado, resultadoSeRespondido, sessaoCobre } from '../src/onr/pnb.js';
 
 /**
  * O download do resultado da Pesquisa Prévia — medido no lote 889 (2026-10-08).
@@ -72,4 +72,57 @@ test('sessão que vence antes do fim do download não serve, mesmo com mais de 5
   assert.equal(sessaoCobre({ venceEm: agora + 8 * 60_000 }, 20 * 60_000, agora), false);
   assert.equal(sessaoCobre({ venceEm: agora + 30 * 60_000 }, 20 * 60_000, agora), true);
   assert.equal(sessaoCobre(null, 5 * 60_000, agora), false);
+});
+
+/**
+ * 2026-10-08, pedido 19 (Banco do Brasil, SP): o ONR já tinha respondido (`Respondido` em 578 ms
+ * pela sonda), mas cada página de 100 linhas levava mais que os 12 s do `fetch` comum e o download
+ * estourava em TIMEOUT a cada minuto. As páginas do resultado têm prazo próprio.
+ */
+test('as páginas do resultado usam o prazo próprio, maior que o das chamadas comuns', async () => {
+  const limites = [];
+  const page = {
+    evaluate: async (_fn, args) => {
+      limites.push(args.limiteMs);
+      const pagina = JSON.parse(JSON.stringify(args.corpo)).pagina;
+      return { status: 200, json: { result: { total_paginas: 3, status_pesquisa: 'Respondido', itens: [{ matricula: String(pagina) }] } }, texto: null };
+    },
+  };
+
+  await resultado(page, sessao, 'slug');
+
+  assert.equal(limites.length, 3);
+  assert.ok(limites.every((l) => l === LIMITE_PAGINA_RESULTADO_MS), `limites usados: ${limites}`);
+  assert.ok(LIMITE_PAGINA_RESULTADO_MS > 12_000);
+});
+
+test('resultado ainda em processamento devolve só o status, sem baixar as páginas', async () => {
+  const pedidas = [];
+  const page = {
+    evaluate: async (_fn, args) => {
+      const corpo = JSON.parse(JSON.stringify(args.corpo));
+      pedidas.push(corpo.total_itens_pagina);
+      return { status: 200, json: { result: { total_paginas: 50, status_pesquisa: 'Processando', itens: [] } }, texto: null };
+    },
+  };
+
+  const r = await resultadoSeRespondido(page, sessao, 'slug');
+
+  assert.equal(r.status, 'Processando');
+  assert.equal(r.resultado, null);
+  assert.deepEqual(pedidas, [1], 'só a sonda de 1 item deveria ter ido à origem');
+});
+
+test('resultado respondido é baixado inteiro depois da sonda', async () => {
+  const page = {
+    evaluate: async (_fn, args) => {
+      const corpo = JSON.parse(JSON.stringify(args.corpo));
+      return { status: 200, json: { result: { total_paginas: 2, status_pesquisa: 'Respondido', itens: corpo.total_itens_pagina === 1 ? [] : [{ matricula: String(corpo.pagina) }] } }, texto: null };
+    },
+  };
+
+  const r = await resultadoSeRespondido(page, sessao, 'slug');
+
+  assert.equal(r.status, 'Respondido');
+  assert.deepEqual(r.resultado.itens.map((i) => i.matricula), ['1', '2']);
 });

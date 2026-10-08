@@ -23,6 +23,13 @@ const LIMITE_FETCH_MS = 12000;
  * Páginas do resultado baixadas ao mesmo tempo. Teto baixo de propósito: a API do PNB já pendura
  * sozinha (~1 em 2 chamadas de listagem em 2026-08-19), e martelar a origem piora isso.
  */
+/**
+ * Prazo de UMA página do resultado. Próprio, e maior que `LIMITE_FETCH_MS`: num resultado enorme a
+ * origem leva mais de 12 s para montar cada página de 100 linhas — pedido 19 (Banco do Brasil, SP,
+ * 2026-10-08) estava `Respondido` e o download estourava em TIMEOUT a cada minuto.
+ */
+export const LIMITE_PAGINA_RESULTADO_MS = Math.max(LIMITE_FETCH_MS, Number(process.env.RPA_ONR_LIMITE_PAGINA_MS ?? 60_000) || 60_000);
+
 export const PAGINAS_PARALELAS = Math.max(1, Number(process.env.RPA_ONR_PAGINAS_PARALELAS ?? 4) || 4);
 const TENTATIVAS = 3;
 // Respiro entre tentativas: a pendura do ONR é uma JANELA, não um sorteio por requisição.
@@ -225,7 +232,7 @@ export const cunharSessao = async (page, { margemMs = MARGEM_PADRAO_MS } = {}) =
  * Uma chamada à API do PNB. O `fetch` roda DENTRO da página (contexto do app), então herda a origem
  * e evita CORS — e é o mesmo caminho que o app usa, byte a byte.
  */
-export const api = async (page, sessao, metodo, caminho, corpo = null) => {
+export const api = async (page, sessao, metodo, caminho, corpo = null, { limiteMs = LIMITE_FETCH_MS } = {}) => {
   const { token, perfilId } = sessao;
 
   const bater = () =>
@@ -259,7 +266,7 @@ export const api = async (page, sessao, metodo, caminho, corpo = null) => {
           return { status: 0, pendurou, json: null, texto: String(e).slice(0, 200) };
         }
       },
-      { base: API, metodo, caminho, corpo, token, perfilId, limiteMs: LIMITE_FETCH_MS },
+      { base: API, metodo, caminho, corpo, token, perfilId, limiteMs },
     );
 
   // 🔴 A API do ONR pendura de forma INTERMITENTE (medido em 2026-08-19: ~1 em 2 chamadas de
@@ -269,7 +276,7 @@ export const api = async (page, sessao, metodo, caminho, corpo = null) => {
   for (let tentativa = 1; tentativa <= TENTATIVAS; tentativa += 1) {
     resposta = await bater();
     if (!resposta.pendurou) break;
-    log.aviso('PNB pendurou, retentando', { caminho, tentativa, limiteMs: LIMITE_FETCH_MS });
+    log.aviso('PNB pendurou, retentando', { caminho, tentativa, limiteMs });
     // Uma espera só: a linha estava duplicada e cada pendura custava 2× o backoff.
     if (tentativa < TENTATIVAS) await new Promise((r) => setTimeout(r, BACKOFF_MS));
   }
@@ -384,11 +391,20 @@ export const cobertura = async (page, sessao, plataformaId = 2) => {
  */
 export const resultado = async (page, sessao, slug) => {
   const comecou = Date.now();
-  const pedir = (pagina) =>
-    api(page, sessao, 'POST', `/v1/pnb/pesquisa_previa/pesquisa/${slug}/resultado`, {
-      pagina,
-      total_itens_pagina: 100,
-    });
+  let paginaMaisLentaMs = 0;
+  const pedir = async (pagina) => {
+    const inicio = Date.now();
+    const r = await api(
+      page,
+      sessao,
+      'POST',
+      `/v1/pnb/pesquisa_previa/pesquisa/${slug}/resultado`,
+      { pagina, total_itens_pagina: 100 },
+      { limiteMs: LIMITE_PAGINA_RESULTADO_MS },
+    );
+    paginaMaisLentaMs = Math.max(paginaMaisLentaMs, Date.now() - inicio);
+    return r;
+  };
 
   // 🔴 PAGINA, e ignorar isso é o defeito mais caro possível neste produto. Medido em 2026-08-19:
   // uma pesquisa em SP varre 328 cartórios e volta 100 por página. `itens[]` são os cartórios
@@ -420,7 +436,7 @@ export const resultado = async (page, sessao, slug) => {
   const itens = [...(base.itens ?? [])];
   for (const pagina of restantes) itens.push(...porPagina.get(pagina));
 
-  log.info('resultado baixado', { slug, paginas, itens: itens.length, ms: Date.now() - comecou });
+  log.info('resultado baixado', { slug, paginas, itens: itens.length, ms: Date.now() - comecou, paginaMaisLentaMs });
 
   // `paginas_lidas` viaja junto: se um dia a origem paginar diferente, a conferência de
   // `itens.length` contra `total_itens` denuncia — em vez de sumir um achado em silêncio.
@@ -619,6 +635,23 @@ export const sondarStatus = async (page, sessao, slug) => {
   });
 
   return r?.result?.status_pesquisa ?? null;
+};
+
+/**
+ * O resultado SÓ se a origem já respondeu: sonda o status (1 item, ~0,6 s) e só então baixa as
+ * páginas. Pedido em processamento devolve o status com `resultado: null` — tentar montar a página
+ * cheia de um resultado ainda aberto é o que pendurava a origem (pedido 19, 2026-10-08).
+ */
+export const resultadoSeRespondido = async (page, sessao, slug) => {
+  const status = await sondarStatus(page, sessao, slug);
+
+  if (!status || /processando|aguardando/i.test(status)) {
+    return { status, resultado: null };
+  }
+
+  const r = await resultado(page, sessao, slug);
+
+  return { status: r?.status_pesquisa ?? status, resultado: r };
 };
 
 /**

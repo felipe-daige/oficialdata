@@ -37,6 +37,7 @@ import {
   pagarPendente,
   pesquisa,
   resultado,
+  resultadoSeRespondido,
   saldo,
   sondarStatus,
 } from './onr/pnb.js';
@@ -425,9 +426,9 @@ const rotas = {
     return emFila(conta, 'pnb-resultado', () =>
       seNaoAbandonada(req, 'pnb-resultado', () => comPagina(async (page) => {
         const sessao = await cunharSessao(page, { margemMs: MARGEM_DOWNLOAD_MS });
-        const r = await resultado(page, sessao, String(corpo.slug ?? ''));
+        const r = await resultadoSeRespondido(page, sessao, String(corpo.slug ?? ''));
 
-        return { estado: ESTADO.SUCESSO, status: r?.status_pesquisa ?? null, resultado: r };
+        return { estado: ESTADO.SUCESSO, status: r.status ?? null, resultado: r.resultado };
       })),
     );
   },
