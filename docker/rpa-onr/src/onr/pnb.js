@@ -1,4 +1,4 @@
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { config, contaOnr, seletores } from '../config.js';
@@ -390,22 +390,38 @@ export const cobertura = async (page, sessao, plataformaId = 2) => {
  * Laravel (`RpaPesquisaPreviaAdapter`), não aqui — parser não sobe para a regra de negócio.
  */
 /**
- * Tamanhos de página tentados, do maior para o menor. O gateway do PNB corta a requisição aos 30 s
- * e devolve `400 "TimeoutError: Timeout awaiting 'request' for 30000ms"` — e o custo de montar a
- * página cresce com o número de linhas (pedido 19, Banco do Brasil/SP: 1 linha em 0,6 s, 100 linhas
- * sem resposta). O caso comum fica nos 100; só o resultado enorme encolhe.
+ * Tamanhos de página, do maior para o menor. O gateway do PNB corta a requisição aos 30 s e devolve
+ * `400 "TimeoutError: Timeout awaiting 'request' for 30000ms"` — e o custo de montar a página cresce
+ * com as linhas que ela cobre (pedido 19, Banco do Brasil/SP: 1 linha em 0,6 s, 100 linhas sem
+ * resposta). O caso comum fica nos 100; só o trecho pesado encolhe.
+ *
+ * 🔴 Cada tamanho DIVIDE o anterior: é o que deixa trocar uma página que estourou pelas sub-páginas
+ * que cobrem exatamente as mesmas linhas (`inicio = (pagina − 1) × tamanho`). Um `10` depois do `25`
+ * não fecharia a conta e pularia ou repetiria linha.
  */
-const TAMANHOS_PAGINA = [100, 25, 10];
+const TAMANHOS_PAGINA = [100, 25, 5, 1];
+
+/** Linhas que podem sair como não lidas antes de o download inteiro ser dado como falho. */
+export const LINHAS_NAO_LIDAS_MAX = Math.max(0, Number(process.env.RPA_ONR_LINHAS_NAO_LIDAS_MAX ?? 5) || 0);
 
 const gatewayEstourou = (e) =>
   e?.contexto?.status === 400 && /Timeout awaiting/i.test(String(e?.contexto?.corpo ?? ''));
 
-export const resultado = async (page, sessao, slug) => {
+export const resultado = async (page, sessao, slug, { cache = null } = {}) => {
+  // Resultado já baixado inteiro por uma chamada anterior: nada vai à origem.
+  const salvo = cache ? await cache.ler() : null;
+  if (salvo?.final) {
+    log.info('resultado servido do cache em disco', { slug, itens: salvo.final.itens?.length ?? 0 });
+    return salvo.final;
+  }
+
   const comecou = Date.now();
   let paginaMaisLentaMs = 0;
-  let tamanho = TAMANHOS_PAGINA[0];
-  const pedirUmaVez = async (pagina) => {
+  let pedidas = 0;
+  let divisoes = 0;
+  const pedirUmaVez = async (pagina, tamanho) => {
     const inicio = Date.now();
+    pedidas += 1;
     const r = await api(
       page,
       sessao,
@@ -417,67 +433,249 @@ export const resultado = async (page, sessao, slug) => {
     paginaMaisLentaMs = Math.max(paginaMaisLentaMs, Date.now() - inicio);
     return r;
   };
-  // Página do meio do download que esbarra no gateway tem UMA segunda chance, no mesmo tamanho.
-  const pedir = async (pagina) => {
-    try {
-      return await pedirUmaVez(pagina);
-    } catch (e) {
-      if (!gatewayEstourou(e)) throw e;
-      return pedirUmaVez(pagina);
-    }
-  };
 
   // 🔴 PAGINA, e ignorar isso é o defeito mais caro possível neste produto. Medido em 2026-08-19:
-  // uma pesquisa em SP varre 328 cartórios e volta 100 por página. `itens[]` são os cartórios
-  // CONSULTADOS (só os com `gerou_ocorrencias: true` trazem matrícula) — então um achado na página
-  // 3 simplesmente não existiria para nós, e o cliente leria "nada consta" depois de pagar.
-  // A primeira página escolhe o tamanho: encolhe enquanto o gateway estoura.
-  let primeira = null;
-  for (const t of TAMANHOS_PAGINA) {
-    tamanho = t;
-    try {
-      primeira = await pedirUmaVez(1);
-      break;
-    } catch (e) {
-      if (!gatewayEstourou(e) || t === TAMANHOS_PAGINA[TAMANHOS_PAGINA.length - 1]) throw e;
-      log.aviso('página grande demais para o gateway do PNB; reduzindo', { slug, de: t });
+  // uma pesquisa em SP varre 328 cartórios e volta 100 por página — um achado na página 3 que não
+  // fosse baixado simplesmente não existiria para nós, e o cliente leria "nada consta" depois de pagar.
+  //
+  // A unidade de trabalho é um TRECHO de linhas (`inicio` + nível de tamanho), não uma página. Trecho
+  // que estoura o gateway vira os trechos do tamanho seguinte, que cobrem as mesmas linhas — em
+  // qualquer ponto do download, não só na página 1 (pedido 19: a página 1 passava em 100 e as do
+  // meio estouravam). Tamanho que estourou uma vez não é tentado de novo (`piso`): cada tentativa
+  // perdida custa os 30 s do gateway. Só a página de 1 linha ganha uma segunda chance no mesmo tamanho.
+  //
+  // O piso GLOBAL para no 25 (`PISO_MAXIMO`): abaixo disso a divisão vale só para o trecho que
+  // estourou. Uma linha excepcional não pode mandar o resto do resultado sair linha a linha — num
+  // CNPJ grande seriam milhares de pedidos.
+  //
+  // Linha que estoura até SOZINHA (pedido 19: uma perto da 700) não derruba o download: volta para o
+  // FIM da fila — o ONR pode terminar de montá-la nesse meio-tempo — e, se ainda não vier, sai
+  // declarada em `linhas_nao_lidas`, com `total_itens` da origem maior que as linhas entregues
+  // (o Laravel mostra LEITURA INCOMPLETA). Acima de `LINHAS_NAO_LIDAS_MAX` não é mais exceção, é
+  // a origem fora do ar: o download falha inteiro, como antes.
+  const ULTIMO = TAMANHOS_PAGINA.length - 1;
+  const PISO_MAXIMO = 1;
+  let piso = 0;
+  const adiadas = [];
+  const naoLidas = [];
+  let ultimoEstouro = null;
+  // Trechos já baixados — de uma chamada anterior que caiu ou foi abandonada, se houver. A chave é a
+  // linha inicial; `cobertas` diz que linhas já temos, para a retomada não pedir nem duplicar nada.
+  let meta = salvo?.meta ?? null;
+  let metaTamanho = salvo?.metaTamanho ?? null;
+  let limite = Number(meta?.total_itens) > 0 ? Number(meta.total_itens) : Infinity;
+  const pedacos = new Map();
+  const cobertas = new Set();
+  const guardar = (inicio, tamanho, itens) => {
+    // Defesa: um trecho nunca sobrepõe linha que já temos — sobreposição seria linha duplicada no
+    // resultado. Se acontecer, guarda linha a linha só o que é novo.
+    let sobrepoe = false;
+    for (let l = inicio; l < inicio + tamanho && !sobrepoe; l += 1) sobrepoe = cobertas.has(l);
+    if (sobrepoe) {
+      itens.forEach((item, i) => {
+        if (!cobertas.has(inicio + i)) guardar(inicio + i, 1, [item]);
+      });
+      return;
     }
-  }
+    pedacos.set(inicio, { tamanho, itens });
+    for (let l = inicio; l < inicio + tamanho; l += 1) cobertas.add(l);
+  };
+  for (const [inicio, { tamanho, itens }] of salvo?.pedacos ?? []) guardar(Number(inicio), Number(tamanho), itens);
+  if (pedacos.size > 0) log.info('retomando download do resultado', { slug, trechos: pedacos.size, linhas: cobertas.size });
 
-  const base = primeira?.result ?? null;
-  if (base === null) return null;
+  // Gravação em disco em série e espaçada: um download de 10 min com centenas de trechos não pode
+  // virar centenas de escritas do JSON inteiro, nem duas escritas cruzadas no mesmo arquivo.
+  let gravando = Promise.resolve();
+  let ultimaGravacao = Date.now();
+  const gravar = (extra = {}) => {
+    if (!cache) return gravando;
+    ultimaGravacao = Date.now();
+    const estado = extra.final
+      ? { final: extra.final }
+      : { meta: meta && { ...meta, itens: undefined }, metaTamanho, pedacos: [...pedacos.entries()] };
+    gravando = gravando.then(() => cache.gravar(estado));
+    return gravando;
+  };
+  const fila = [];
 
-  // 🔴 `total_paginas`/`total_itens` vêm DENTRO de `result`, não no envelope. Ler do envelope dava
-  // sempre 1 página — e a correção da paginação não corrigia nada, em silêncio.
-  const paginas = Number(base.total_paginas ?? primeira.total_paginas ?? 1) || 1;
+  const dividir = (tarefa, nivel) => {
+    const fim = Math.min(tarefa.inicio + TAMANHOS_PAGINA[tarefa.nivel], limite);
+    const subtarefas = [];
+    for (let i = tarefa.inicio; i < fim; i += TAMANHOS_PAGINA[nivel]) subtarefas.push({ inicio: i, nivel });
+    fila.unshift(...subtarefas);
+  };
 
-  // Páginas 2..N em PARALELO, com teto, e montadas na ORDEM das páginas. Em série, um CNPJ com
-  // muitos imóveis levou 470–679 s (lote 889) e o Laravel desistia antes de o download acabar.
-  const restantes = Array.from({ length: Math.max(0, paginas - 1) }, (_, i) => i + 2);
-  const porPagina = new Map();
-  let proxima = 0;
-  const trabalhador = async () => {
-    while (proxima < restantes.length) {
-      const pagina = restantes[proxima];
-      proxima += 1;
-      porPagina.set(pagina, ((await pedir(pagina))?.result ?? {}).itens ?? []);
+  const executar = async (tarefa) => {
+    const tamanho = TAMANHOS_PAGINA[tarefa.nivel];
+    const fim = Math.min(tarefa.inicio + tamanho, limite);
+    let jaTemos = 0;
+    for (let l = tarefa.inicio; l < fim; l += 1) if (cobertas.has(l)) jaTemos += 1;
+    if (fim > tarefa.inicio && jaTemos === fim - tarefa.inicio) return;
+    if (jaTemos > 0) {
+      // Parte do trecho veio numa chamada anterior: refaz só o resto, em páginas menores.
+      dividir(tarefa, tarefa.nivel + 1);
+      return;
+    }
+    if (tarefa.nivel < piso) {
+      dividir(tarefa, piso);
+      return;
+    }
+    try {
+      const r = (await pedirUmaVez(tarefa.inicio / tamanho + 1, tamanho))?.result ?? null;
+      if (r !== null && meta === null) {
+        meta = r;
+        metaTamanho = tamanho;
+        if (Number(r.total_itens) > 0) limite = Number(r.total_itens);
+      }
+      guardar(tarefa.inicio, tamanho, r?.itens ?? []);
+      if (Date.now() - ultimaGravacao > 3_000) gravar();
+    } catch (e) {
+      if (!gatewayEstourou(e)) throw e;
+      if (tarefa.nivel === ULTIMO) {
+        ultimoEstouro = e;
+        if (tarefa.segunda) {
+          naoLidas.push(tarefa.inicio);
+          log.aviso('linha não veio nem sozinha; segue declarada como não lida', { slug, linha: tarefa.inicio });
+          if (naoLidas.length > LINHAS_NAO_LIDAS_MAX) throw e;
+          return;
+        }
+        adiadas.push({ ...tarefa, segunda: true });
+        return;
+      }
+      divisoes += 1;
+      const proximo = Math.max(piso, tarefa.nivel + 1);
+      piso = Math.max(piso, Math.min(proximo, PISO_MAXIMO));
+      log.aviso('trecho pesado demais para o gateway do PNB; dividindo', {
+        slug, inicio: tarefa.inicio, de: tamanho, para: TAMANHOS_PAGINA[proximo],
+      });
+      dividir(tarefa, proximo);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(PAGINAS_PARALELAS, restantes.length) }, trabalhador));
 
-  const itens = [...(base.itens ?? [])];
-  for (const pagina of restantes) itens.push(...porPagina.get(pagina));
+  // Primeiro trecho em série até a origem dizer o tamanho do resultado — é ele que diz quantas
+  // páginas existem e onde o resultado acaba (sub-página além do fim não é pedida).
+  // Primeiro trecho em série até a origem dizer o tamanho do resultado (numa retomada, o cache já
+  // sabe) — é ele que diz quantas páginas existem e onde o resultado acaba (sub-página além do fim
+  // não é pedida).
+  let totalLinhas = 0;
+  let paginas = 1;
+  const baixarTudo = async () => {
+    const retomada = pedacos.size > 0;
+    if (meta === null) fila.push({ inicio: 0, nivel: 0 });
+    while (meta === null && fila.length > 0) await executar(fila.shift());
+    if (meta === null) return;
+    for (let i = fila.length - 1; i >= 0; i -= 1) if (fila[i].inicio >= limite) fila.splice(i, 1);
 
-  log.info('resultado baixado', { slug, paginas, itensPorPagina: tamanho, itens: itens.length, ms: Date.now() - comecou, paginaMaisLentaMs });
+    // 🔴 `total_paginas`/`total_itens` vêm DENTRO de `result`, não no envelope. Ler do envelope dava
+    // sempre 1 página — e a correção da paginação não corrigia nada, em silêncio.
+    // Sem `total_itens`, o tamanho do resultado sai de `total_paginas` × o tamanho em que ela foi lida.
+    totalLinhas = Number.isFinite(limite) ? limite : (Number(meta.total_paginas ?? 1) || 1) * metaTamanho;
+    paginas = metaTamanho === TAMANHOS_PAGINA[0]
+      ? Number(meta.total_paginas ?? 1) || 1
+      : Math.ceil(totalLinhas / TAMANHOS_PAGINA[0]);
+    // Numa retomada a página 1 entra de novo (o que dela já veio é pulado); numa primeira chamada
+    // o que sobrou dela já está na fila, e reenfileirar faria o mesmo trecho ser pedido duas vezes.
+    for (let pagina = retomada ? 1 : 2; pagina <= paginas; pagina += 1) {
+      fila.push({ inicio: (pagina - 1) * TAMANHOS_PAGINA[0], nivel: 0 });
+    }
+
+    // Trechos em PARALELO, com teto. Em série, um CNPJ com muitos imóveis levou 470–679 s (lote 889)
+    // e o Laravel desistia antes de o download acabar. Trecho dividido volta para a frente da fila.
+    const trabalhador = async () => {
+      while (fila.length > 0) await executar(fila.shift());
+    };
+    await Promise.all(Array.from({ length: Math.min(PAGINAS_PARALELAS, Math.max(1, fila.length)) }, trabalhador));
+
+    // Segunda chance das linhas que estouraram sozinhas: em série e só agora, depois de todo o resto.
+    for (const tarefa of adiadas.splice(0)) await executar(tarefa);
+    if (naoLidas.length > LINHAS_NAO_LIDAS_MAX) throw ultimoEstouro;
+  };
+
+  try {
+    await baixarTudo();
+  } catch (e) {
+    // Caiu no meio: o que já veio fica em disco para a próxima chamada retomar daí.
+    await gravar();
+    throw e;
+  }
+  if (meta === null) return null;
+
+  // Montadas na ORDEM das linhas, não na ordem em que chegaram.
+  const itens = [...pedacos.keys()].sort((x, y) => x - y).flatMap((inicio) => pedacos.get(inicio).itens);
+
+  log.info('resultado baixado', {
+    slug, paginas, itensPorPagina: TAMANHOS_PAGINA[piso], itens: itens.length, pedidas, divisoes, naoLidas,
+    ms: Date.now() - comecou, paginaMaisLentaMs,
+  });
 
   // `paginas_lidas` viaja junto: se um dia a origem paginar diferente, a conferência de
   // `itens.length` contra `total_itens` denuncia — em vez de sumir um achado em silêncio.
-  return {
+  const { itens: _primeiras, ...base } = meta;
+  const final = {
     ...base,
     itens,
-    total_itens: base.total_itens ?? primeira.total_itens ?? itens.length,
+    // O total da ORIGEM, nunca o lido: é a diferença entre os dois que acusa a leitura parcial.
+    total_itens: meta.total_itens ?? totalLinhas,
     paginas_lidas: paginas,
-    itens_por_pagina: tamanho,
+    itens_por_pagina: TAMANHOS_PAGINA[piso],
+    linhas_nao_lidas: naoLidas.sort((x, y) => x - y),
+  };
+
+  // Completo vira DEFINITIVO (a próxima chamada nem vai à origem). Parcial fica só como trechos:
+  // a próxima chamada tenta de novo apenas as linhas que faltaram.
+  await gravar(naoLidas.length === 0 ? { final } : {});
+
+  return final;
+};
+
+const RESULTADO_VALIDADE_MS = 7 * 24 * 3600 * 1000;
+
+/**
+ * Cache em disco do download do resultado, por pedido (`slug`), no volume de estado do nó.
+ *
+ * Existe pelo pedido 19 (BB/SP, 2026-10-08): mais de 2.800 linhas e mais de 9 min de download. O
+ * Laravel desiste aos 9 min; o robô termina sozinho e grava aqui, e a próxima busca recebe tudo na
+ * hora. Se o download cai no meio, a próxima chamada retoma dos trechos gravados.
+ *
+ * Vale 7 dias — a janela de entrega tardia do Laravel. Contém dado pessoal (matrículas e nomes):
+ * nada além disso fica guardado, e o vencido é apagado na próxima gravação.
+ */
+export const cacheEmDisco = (slug, diretorio = join(config.estado.diretorio, 'onr', 'resultados')) => {
+  const seguro = String(slug ?? '').replace(/[^a-zA-Z0-9-]/g, '');
+  if (seguro === '') return null;
+  const arquivo = join(diretorio, `${seguro}.json`);
+
+  const apagarVencidos = async () => {
+    for (const nome of await readdir(diretorio).catch(() => [])) {
+      const caminho = join(diretorio, nome);
+      const info = await stat(caminho).catch(() => null);
+      if (info && Date.now() - info.mtimeMs > RESULTADO_VALIDADE_MS) await unlink(caminho).catch(() => {});
+    }
+  };
+
+  return {
+    arquivo,
+    ler: async () => {
+      try {
+        const info = await stat(arquivo);
+        if (Date.now() - info.mtimeMs > RESULTADO_VALIDADE_MS) return null;
+        return JSON.parse(await readFile(arquivo, 'utf8'));
+      } catch {
+        return null;
+      }
+    },
+    gravar: async (estado) => {
+      try {
+        await mkdir(diretorio, { recursive: true });
+        const temporario = `${arquivo}.${process.pid}.tmp`;
+        await writeFile(temporario, JSON.stringify(estado), { mode: 0o640 });
+        await rename(temporario, arquivo);
+        await apagarVencidos();
+      } catch (e) {
+        // Cache é otimização: falhar aqui não pode derrubar um download que deu certo.
+        log.aviso('cache do resultado não gravou', { slug: seguro, erro: e.message });
+      }
+    },
   };
 };
 
@@ -675,14 +873,14 @@ export const sondarStatus = async (page, sessao, slug) => {
  * páginas. Pedido em processamento devolve o status com `resultado: null` — tentar montar a página
  * cheia de um resultado ainda aberto é o que pendurava a origem (pedido 19, 2026-10-08).
  */
-export const resultadoSeRespondido = async (page, sessao, slug) => {
+export const resultadoSeRespondido = async (page, sessao, slug, opcoes = {}) => {
   const status = await sondarStatus(page, sessao, slug);
 
   if (!status || /processando|aguardando/i.test(status)) {
     return { status, resultado: null };
   }
 
-  const r = await resultado(page, sessao, slug);
+  const r = await resultado(page, sessao, slug, opcoes);
 
   return { status: r?.status_pesquisa ?? status, resultado: r };
 };

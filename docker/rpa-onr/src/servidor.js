@@ -37,6 +37,7 @@ import {
   pagarPendente,
   pesquisa,
   resultado,
+  cacheEmDisco,
   resultadoSeRespondido,
   saldo,
   sondarStatus,
@@ -421,12 +422,24 @@ const rotas = {
 
   // Resultado de um pedido já pago. Grátis, e é a etapa 2 do motor de consultas: o poll do
   // cliente não pode depender de a mesma chamada que pagou continuar viva.
+  //
+  // Resultado já baixado inteiro (cache em disco, `cacheEmDisco`) volta na hora, SEM entrar na fila:
+  // ler um arquivo não disputa o navegador da conta, e é justamente a chamada que chega depois de um
+  // download longo que o Laravel abandonou aos 9 min.
   'POST /onr/pnb/resultado': async (corpo, req) => {
     const conta = contaOnr();
+    const slug = String(corpo.slug ?? '');
+    const cache = cacheEmDisco(slug);
+    const pronto = cache ? (await cache.ler())?.final : null;
+    if (pronto) {
+      log.info('resultado servido do cache em disco', { slug, itens: pronto.itens?.length ?? 0 });
+      return { estado: ESTADO.SUCESSO, status: pronto.status_pesquisa ?? 'Respondido', resultado: pronto };
+    }
+
     return emFila(conta, 'pnb-resultado', () =>
       seNaoAbandonada(req, 'pnb-resultado', () => comPagina(async (page) => {
         const sessao = await cunharSessao(page, { margemMs: MARGEM_DOWNLOAD_MS });
-        const r = await resultadoSeRespondido(page, sessao, String(corpo.slug ?? ''));
+        const r = await resultadoSeRespondido(page, sessao, slug, { cache });
 
         return { estado: ESTADO.SUCESSO, status: r.status ?? null, resultado: r.resultado };
       })),

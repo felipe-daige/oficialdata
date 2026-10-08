@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { LIMITE_PAGINA_RESULTADO_MS, PAGINAS_PARALELAS, resultado, resultadoSeRespondido, sessaoCobre } from '../src/onr/pnb.js';
+import { mkdtemp, utimes } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { LIMITE_PAGINA_RESULTADO_MS, PAGINAS_PARALELAS, cacheEmDisco, resultado, resultadoSeRespondido, sessaoCobre } from '../src/onr/pnb.js';
 
 /**
  * O download do resultado da Pesquisa Prévia — medido no lote 889 (2026-10-08).
@@ -162,4 +166,203 @@ test('400 que não é estouro do gateway sobe na hora, sem encolher página', as
   };
 
   await assert.rejects(() => resultado(page, sessao, 'slug'), /devolveu 400/);
+});
+
+/**
+ * Página falsa com linhas PESADAS: a página estoura o gateway quando cobre uma linha pesada e é maior
+ * que o teto daquela linha. Responde paginando de verdade (`inicio = (pagina − 1) × tamanho`).
+ */
+const paginaComLinhasPesadas = ({ totalItens, pesadas }) => {
+  const pedidas = [];
+  const page = {
+    evaluate: async (_fn, args) => {
+      const { pagina, total_itens_pagina: tamanho } = JSON.parse(JSON.stringify(args.corpo));
+      pedidas.push({ pagina, tamanho });
+      const inicio = (pagina - 1) * tamanho;
+      const fim = Math.min(inicio + tamanho, totalItens);
+      const estoura = Object.entries(pesadas).some(([linha, teto]) => Number(linha) >= inicio && Number(linha) < fim && tamanho > teto);
+      if (estoura) {
+        return { status: 400, json: null, texto: "TimeoutError: Timeout awaiting 'request' for 30000ms : http://prd-gateway-api-router-service:1881/v1/pnb" };
+      }
+      const itens = Array.from({ length: Math.max(0, fim - inicio) }, (_, i) => ({ matricula: String(inicio + i) }));
+      return { status: 200, json: { result: { total_paginas: Math.ceil(totalItens / tamanho), total_itens: totalItens, status_pesquisa: 'Respondido', itens } }, texto: null };
+    },
+  };
+  return { page, pedidas };
+};
+
+const todasAsLinhas = (n) => Array.from({ length: n }, (_, i) => String(i));
+
+/**
+ * Pedido 19 (Banco do Brasil, SP), 2ª medição em 2026-10-08: a página 1 de 100 linhas passava, as
+ * páginas do meio estouravam o gateway e ganhavam nova chance no MESMO tamanho — 30 s jogados fora
+ * e o download inteiro caía em `400`. O encolhimento só valia para a página 1.
+ */
+test('página do MEIO pesada: só aquele trecho é refeito em páginas menores, sem repetir o tamanho que estourou', async () => {
+  const { page, pedidas } = paginaComLinhasPesadas({ totalItens: 500, pesadas: { 250: 25 } });
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(500));
+  assert.equal(pedidas.filter((p) => p.pagina === 3 && p.tamanho === 100).length, 1, 'a página 3 de 100 só pode ser tentada uma vez');
+  assert.ok(pedidas.some((p) => p.tamanho === 25), 'o trecho pesado deveria ter descido para 25');
+});
+
+test('linha que nem em 25 nem em 5 cabe desce até página de 1 linha e o download fecha inteiro', async () => {
+  const { page, pedidas } = paginaComLinhasPesadas({ totalItens: 230, pesadas: { 152: 1 } });
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(230));
+  assert.ok(pedidas.some((p) => p.tamanho === 1 && p.pagina === 153), 'a linha 152 deveria sair sozinha numa página de 1');
+  assert.ok(pedidas.filter((p) => p.tamanho === 1).length <= 5, 'só o bloco de 5 da linha pesada vira páginas de 1');
+});
+
+test('página pesada no meio não pede página além do fim do resultado', async () => {
+  const { page, pedidas } = paginaComLinhasPesadas({ totalItens: 210, pesadas: { 205: 5 } });
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(210));
+  assert.ok(pedidas.every((p) => (p.pagina - 1) * p.tamanho < 210), `pediu além do fim: ${JSON.stringify(pedidas)}`);
+});
+
+/**
+ * Pedido 19 (BB/SP), 3ª medição em 2026-10-08: uma linha perto da 700 estoura os 30 s do gateway
+ * SOZINHA, numa página de 1. Derrubar o download inteiro por ela jogava fora milhares de linhas lidas,
+ * estornava o cliente e perdia o emolumento. A linha volta para o fim da fila (o ONR pode terminar de
+ * montá-la nesse meio-tempo) e, se ainda assim não vier, o resultado sai com ela declarada como não
+ * lida — `total_itens` da origem maior que as linhas entregues, que o Laravel mostra como LEITURA
+ * INCOMPLETA.
+ */
+test('linha que estoura até sozinha não derruba o download: sai declarada como não lida', async () => {
+  const { page } = paginaComLinhasPesadas({ totalItens: 120, pesadas: { 7: 0 } });
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(120).filter((l) => l !== '7'));
+  assert.equal(r.total_itens, 120, 'o total é o da ORIGEM, para a leitura parcial ser detectada');
+  assert.deepEqual(r.linhas_nao_lidas, [7]);
+});
+
+test('a linha que estourou é tentada de novo só no FIM, depois do resto do resultado', async () => {
+  const ordem = [];
+  let falhasDa7 = 0;
+  const page = {
+    evaluate: async (_fn, args) => {
+      const { pagina, total_itens_pagina: tamanho } = JSON.parse(JSON.stringify(args.corpo));
+      const inicio = (pagina - 1) * tamanho;
+      const fim = Math.min(inicio + tamanho, 120);
+      ordem.push(`${inicio}:${tamanho}`);
+      if (inicio <= 7 && 7 < fim && (tamanho > 1 || falhasDa7++ === 0)) {
+        return { status: 400, json: null, texto: "TimeoutError: Timeout awaiting 'request' for 30000ms" };
+      }
+      const itens = Array.from({ length: Math.max(0, fim - inicio) }, (_, i) => ({ matricula: String(inicio + i) }));
+      return { status: 200, json: { result: { total_paginas: Math.ceil(120 / tamanho), total_itens: 120, status_pesquisa: 'Respondido', itens } }, texto: null };
+    },
+  };
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(120), 'na segunda chance, no fim, a linha veio');
+  assert.deepEqual(r.linhas_nao_lidas, []);
+  assert.equal(ordem.at(-1), '7:1', `a segunda chance da linha 7 deveria ser o último pedido: ${ordem}`);
+});
+
+test('muitas linhas que não vêm nem sozinhas: o erro sobe, nada é entregue pela metade', async () => {
+  const pesadas = Object.fromEntries([3, 9, 14, 22, 31, 40].map((l) => [l, 0]));
+  const { page } = paginaComLinhasPesadas({ totalItens: 120, pesadas });
+
+  await assert.rejects(() => resultado(page, sessao, 'slug'), /devolveu 400/);
+});
+
+test('origem sem `total_itens` e página 1 dividida: o tamanho sai de `total_paginas`, sem laço infinito', async () => {
+  const totalItens = 60;
+  const page = {
+    evaluate: async (_fn, args) => {
+      const { pagina, total_itens_pagina: tamanho } = JSON.parse(JSON.stringify(args.corpo));
+      if (tamanho > 25) {
+        return { status: 400, json: null, texto: "TimeoutError: Timeout awaiting 'request' for 30000ms" };
+      }
+      const inicio = (pagina - 1) * tamanho;
+      const itens = Array.from({ length: Math.max(0, Math.min(tamanho, totalItens - inicio)) }, (_, i) => ({ matricula: String(inicio + i) }));
+      return { status: 200, json: { result: { total_paginas: Math.ceil(totalItens / tamanho), status_pesquisa: 'Respondido', itens } }, texto: null };
+    },
+  };
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(totalItens));
+});
+
+/**
+ * Pedido 19 (BB/SP), 2026-10-08: mais de 2.800 linhas e mais de 9 min de download. O Laravel desiste
+ * aos 9 min, o robô termina sozinho — e o que ele baixou se perdia. A próxima busca (30 min depois)
+ * recomeçava do zero e estourava de novo. O que foi baixado fica em disco, por pedido.
+ */
+const cacheEmMemoria = () => {
+  const box = { estado: null, gravacoes: 0 };
+  return {
+    box,
+    ler: async () => (box.estado === null ? null : JSON.parse(JSON.stringify(box.estado))),
+    gravar: async (estado) => {
+      box.estado = JSON.parse(JSON.stringify(estado));
+      box.gravacoes += 1;
+    },
+  };
+};
+
+test('resultado completo fica no cache: a segunda chamada não vai à origem', async () => {
+  const { page, pedidas } = paginaComLinhasPesadas({ totalItens: 250, pesadas: {} });
+  const cache = cacheEmMemoria();
+
+  const primeiro = await resultado(page, sessao, 'slug', { cache });
+  const antes = pedidas.length;
+  const segundo = await resultado(page, sessao, 'slug', { cache });
+
+  assert.equal(pedidas.length, antes, 'a segunda chamada não podia pedir nada à origem');
+  assert.deepEqual(segundo.itens, primeiro.itens);
+});
+
+test('download que caiu no meio retoma de onde parou, sem pedir de novo nem duplicar linha', async () => {
+  const cache = cacheEmMemoria();
+  const pesadas = Object.fromEntries([203, 209, 214, 222, 231, 240].map((l) => [l, 0]));
+  const caiu = paginaComLinhasPesadas({ totalItens: 300, pesadas });
+  await assert.rejects(() => resultado(caiu.page, sessao, 'slug', { cache }), /devolveu 400/);
+
+  const { page, pedidas } = paginaComLinhasPesadas({ totalItens: 300, pesadas: {} });
+  const r = await resultado(page, sessao, 'slug', { cache });
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(300));
+  const linhasPedidas = pedidas.flatMap((p) => Array.from({ length: p.tamanho }, (_, i) => (p.pagina - 1) * p.tamanho + i));
+  assert.ok(linhasPedidas.every((l) => l >= 200 && l < 300), `retomada pediu linha já baixada: ${JSON.stringify(pedidas)}`);
+});
+
+test('resultado parcial não vira definitivo: a próxima chamada só tenta as linhas que faltaram', async () => {
+  const cache = cacheEmMemoria();
+  const parcial = await resultado(paginaComLinhasPesadas({ totalItens: 120, pesadas: { 7: 0 } }).page, sessao, 'slug', { cache });
+  assert.deepEqual(parcial.linhas_nao_lidas, [7]);
+
+  const { page, pedidas } = paginaComLinhasPesadas({ totalItens: 120, pesadas: {} });
+  const r = await resultado(page, sessao, 'slug', { cache });
+
+  assert.deepEqual(r.itens.map((i) => i.matricula), todasAsLinhas(120));
+  assert.deepEqual(r.linhas_nao_lidas, []);
+  assert.deepEqual(pedidas, [{ pagina: 8, tamanho: 1 }], `só a linha 7 deveria ir à origem: ${JSON.stringify(pedidas)}`);
+});
+
+test('cache em disco: grava, relê, ignora vencido e não aceita slug com caminho', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onr-cache-'));
+  const cache = cacheEmDisco('a7369091-e360', dir);
+
+  assert.equal(await cache.ler(), null);
+  await cache.gravar({ final: { itens: [{ matricula: '1' }] } });
+  assert.deepEqual((await cache.ler()).final.itens, [{ matricula: '1' }]);
+
+  const velho = (Date.now() - 8 * 24 * 3600 * 1000) / 1000;
+  await utimes(join(dir, 'a7369091-e360.json'), velho, velho);
+  assert.equal(await cache.ler(), null, 'cache de mais de 7 dias não vale');
+
+  assert.equal(cacheEmDisco('../../etc/passwd', dir).arquivo, join(dir, 'etcpasswd.json'));
+  assert.equal(cacheEmDisco('', dir), null);
 });
