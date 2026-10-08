@@ -56,7 +56,7 @@ respondeu, o emolumento saiu, e o cliente recebeu estorno sem resultado. Ledger:
 ## 🔁 Retomar daqui (handoff de 2026-10-08, ~15h40 BRT)
 
 **Produção agora:** Pesquisa Prévia sai pela **conta PJ** (`pj-a1`) no nó `rpa-onr`
-(imagem `rpa-20261008-onr-c-amd64`); `.env` tem `RPA_ONR_BASE_URL=http://rpa-onr:3000` e
+(imagem `rpa-20261008-onr-g-amd64`); `.env` tem `RPA_ONR_BASE_URL=http://rpa-onr:3000` e
 `RPA_ONR_CONTA=pj-a1` (config cacheado em app/worker×3/scheduler). Sessão PJ importada de login
 humano (Web PKI) e mantida pelo `rpa:sessao-manter` (janela de 4 h rolante) — se cair, refazer o
 login no navegador com o e-CNPJ e importar o cookie DIRETO no `rpa-onr` (`POST /onr/sessao/importar`;
@@ -83,8 +83,14 @@ pessoal (`principal`) seguem no `rpa-1` por `RpaClient::paraContaOnr`.
 2. ✅ **`CaixaOnr` não recusa mais por estimativa** — ver Log de progresso. Saldo real da PJ depois
    do pedido 22: R$ 88,87 (~11 Pesquisas Prévias SP). Acabando de verdade, o gate recusa
    (correto) e o cliente lê "problema com o ONR": depositar antes.
-3. Prova ponta a ponta de resultado GRANDE com a imagem `c` (os testes 889/892/893 foram tirados da
-   entrega: `devolvido_em` = 2026-09-01). Pedido 19 (BB) está pago e `Respondido` no ONR.
+3. ✅ **Resultado grande** (imagens `d`→`g`, 2026-10-08): o pedido 19 (BB/SP) tem **200.631
+   linhas** (2.007 páginas de 100) e a origem corta qualquer página aos 30 s, com o trecho pesado
+   mudando a cada tentativa (carga do ONR, não linha fixa). Inteiro levaria ~13 h. Hoje: trecho que
+   estoura vira 25 → 5 → 1 linha em qualquer ponto; linha que nem sozinha vem volta ao fim e sai em
+   `linhas_nao_lidas` (até 5); cada chamada segura a fila no máximo 7 min (`RPA_ONR_RESULTADO_PRAZO_MS`)
+   e devolve o que leu com o total da origem → card **LEITURA INCOMPLETA**; progresso em disco
+   (`/estado/onr/resultados/{slug}.json`, 7 dias) e a próxima chamada continua dali. Medido: 445 s,
+   14.850/200.631 linhas, fila livre depois. Resultado normal (≈330 linhas) segue em 1–2 s.
 4. Protocolo `PB261000036458` "Aguardando pagamento" na conta PJ **sem linha nossa** — criado fora do
    sistema (provável navegador logado). Vence sozinho em 5 dias; não pagar.
 5. API para o Marvin: plano Pro ou acordo + `api_liberada_em` + token com `consultas:pesquisa-previa-bens`.
@@ -100,6 +106,15 @@ adaptativa) · `91fa500c` (download não abre disjuntor).
 ## Log de progresso
 
 - 2026-10-08 — Diagnóstico a partir do lote 889; plano registrado.
+- 2026-10-08 — **1ª API de ponta a ponta com sucesso** (lote 900, conta 1, token 8 revogado em
+  seguida): `POST /v1/consultas/pesquisa-previa-bens` 202 às 17:32:57, ONR respondeu 17:33:24,
+  `GET /v1/consultas/900` com resultado completo (Negativa, 327 cartórios), `documento_url` → PDF
+  200 (96 KB). R$ 9,14 cobrados, R$ 7,62 de emolumento da PJ. Comprovante saiu SINTÉTICO (o
+  oficial do PNB vem estourando 60 s — pendência).
+- 2026-10-08 — Robô `rpa-onr` (commits `db95e4ec`, `c7d0946a`, imagem `g`): download por trecho
+  (100→25→5→1) em qualquer página, linha teimosa adiada e declarada não lida, cache em disco com
+  retomada, prazo de 7 min por chamada. 32 testes node no build. BB/SP: 200.631 linhas, devolvido
+  parcial em 445 s sem prender a fila (antes: 44 min de fila presa e nada entregue).
 - 2026-10-08 — `CaixaOnr`: derivado abaixo do emolumento não recusa mais sozinho; lê o portal
   (`SaldoOnr::noPortal`, prazo `CaixaOnr::PRAZO_LEITURA_S` = 10 s, porque a leitura entra na fila
   por conta do robô e pode estar atrás de um pagamento). Leitura confirma → recusa; leitura cobre ou
