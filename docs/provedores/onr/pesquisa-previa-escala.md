@@ -77,10 +77,11 @@ pessoal (`principal`) seguem no `rpa-1` por `RpaClient::paraContaOnr`.
 1. ✅ **Proyeast `17644084000107` (Marvin, 15:20) entregue sem custo:** lote 896 (`creditos_cobrados`
    0, preço 0 no card), pedido 21 `PB261000037010` na PJ, R$ 7,62 do nosso caixa. Positiva: 2
    matrículas em 327 cartórios de SP, comprovante arquivado, aviso enviado pelo job de entrega.
-   Micromix `21478715000124` (15:09): o Felipe disse que já estava resolvida; no sistema não existe
-   lote nem pedido dela (conferido 15:50).
+   Micromix `21478715000124` (15:09) entregue do mesmo jeito: lote 897 (R$ 0), pedido 22
+   `PB261000037189`, Negativa (nada em 327 cartórios de SP). Saiu dentro da espera de tela, então
+   nenhum e-mail foi para ele. Saldo real da PJ depois: R$ 88,87.
 2. ✅ **`CaixaOnr` não recusa mais por estimativa** — ver Log de progresso. Saldo real da PJ depois
-   do pedido 21: R$ 96,49 (~12 Pesquisas Prévias SP). Acabando de verdade, o gate recusa
+   do pedido 22: R$ 88,87 (~11 Pesquisas Prévias SP). Acabando de verdade, o gate recusa
    (correto) e o cliente lê "problema com o ONR": depositar antes.
 3. Prova ponta a ponta de resultado GRANDE com a imagem `c` (os testes 889/892/893 foram tirados da
    entrega: `devolvido_em` = 2026-09-01). Pedido 19 (BB) está pago e `Respondido` no ONR.
