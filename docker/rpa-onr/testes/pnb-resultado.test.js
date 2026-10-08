@@ -126,3 +126,40 @@ test('resultado respondido é baixado inteiro depois da sonda', async () => {
   assert.equal(r.status, 'Respondido');
   assert.deepEqual(r.resultado.itens.map((i) => i.matricula), ['1', '2']);
 });
+
+/**
+ * Pedido 19 (Banco do Brasil, SP, 2026-10-08): o gateway do PNB desiste da página aos 30 s e devolve
+ * `400 "TimeoutError: Timeout awaiting 'request' for 30000ms"`. A sonda de 1 linha sai em 0,6 s — o
+ * custo cresce com o tamanho da página. Resultado enorme baixa em páginas menores.
+ */
+test('gateway do PNB estourando com página grande: cai para páginas menores e baixa tudo', async () => {
+  const totalItens = 60;
+  const tamanhos = [];
+  const page = {
+    evaluate: async (_fn, args) => {
+      const { pagina, total_itens_pagina: tamanho } = JSON.parse(JSON.stringify(args.corpo));
+      tamanhos.push(tamanho);
+      if (tamanho > 25) {
+        return { status: 400, json: null, texto: "TimeoutError: Timeout awaiting 'request' for 30000ms : http://prd-gateway-api-router-service:1881/v1/pnb" };
+      }
+      const inicio = (pagina - 1) * tamanho;
+      const itens = Array.from({ length: Math.max(0, Math.min(tamanho, totalItens - inicio)) }, (_, i) => ({ matricula: String(inicio + i) }));
+      return { status: 200, json: { result: { total_paginas: Math.ceil(totalItens / tamanho), total_itens: totalItens, status_pesquisa: 'Respondido', itens } }, texto: null };
+    },
+  };
+
+  const r = await resultado(page, sessao, 'slug');
+
+  assert.equal(r.itens.length, totalItens);
+  assert.deepEqual(r.itens.map((i) => i.matricula), Array.from({ length: totalItens }, (_, i) => String(i)));
+  assert.equal(r.itens_por_pagina, 25);
+  assert.ok(tamanhos.includes(100) && !tamanhos.includes(10), `tamanhos pedidos: ${[...new Set(tamanhos)]}`);
+});
+
+test('400 que não é estouro do gateway sobe na hora, sem encolher página', async () => {
+  const page = {
+    evaluate: async () => ({ status: 400, json: { msg: 'slug inválido' }, texto: null }),
+  };
+
+  await assert.rejects(() => resultado(page, sessao, 'slug'), /devolveu 400/);
+});

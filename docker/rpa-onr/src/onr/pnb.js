@@ -389,28 +389,60 @@ export const cobertura = async (page, sessao, plataformaId = 2) => {
  * Devolve o payload cru do PNB; a TRADUÇÃO para o DTO `ConsultaPesquisaPrevia_v4` acontece no
  * Laravel (`RpaPesquisaPreviaAdapter`), não aqui — parser não sobe para a regra de negócio.
  */
+/**
+ * Tamanhos de página tentados, do maior para o menor. O gateway do PNB corta a requisição aos 30 s
+ * e devolve `400 "TimeoutError: Timeout awaiting 'request' for 30000ms"` — e o custo de montar a
+ * página cresce com o número de linhas (pedido 19, Banco do Brasil/SP: 1 linha em 0,6 s, 100 linhas
+ * sem resposta). O caso comum fica nos 100; só o resultado enorme encolhe.
+ */
+const TAMANHOS_PAGINA = [100, 25, 10];
+
+const gatewayEstourou = (e) =>
+  e?.contexto?.status === 400 && /Timeout awaiting/i.test(String(e?.contexto?.corpo ?? ''));
+
 export const resultado = async (page, sessao, slug) => {
   const comecou = Date.now();
   let paginaMaisLentaMs = 0;
-  const pedir = async (pagina) => {
+  let tamanho = TAMANHOS_PAGINA[0];
+  const pedirUmaVez = async (pagina) => {
     const inicio = Date.now();
     const r = await api(
       page,
       sessao,
       'POST',
       `/v1/pnb/pesquisa_previa/pesquisa/${slug}/resultado`,
-      { pagina, total_itens_pagina: 100 },
+      { pagina, total_itens_pagina: tamanho },
       { limiteMs: LIMITE_PAGINA_RESULTADO_MS },
     );
     paginaMaisLentaMs = Math.max(paginaMaisLentaMs, Date.now() - inicio);
     return r;
+  };
+  // Página do meio do download que esbarra no gateway tem UMA segunda chance, no mesmo tamanho.
+  const pedir = async (pagina) => {
+    try {
+      return await pedirUmaVez(pagina);
+    } catch (e) {
+      if (!gatewayEstourou(e)) throw e;
+      return pedirUmaVez(pagina);
+    }
   };
 
   // 🔴 PAGINA, e ignorar isso é o defeito mais caro possível neste produto. Medido em 2026-08-19:
   // uma pesquisa em SP varre 328 cartórios e volta 100 por página. `itens[]` são os cartórios
   // CONSULTADOS (só os com `gerou_ocorrencias: true` trazem matrícula) — então um achado na página
   // 3 simplesmente não existiria para nós, e o cliente leria "nada consta" depois de pagar.
-  const primeira = await pedir(1);
+  // A primeira página escolhe o tamanho: encolhe enquanto o gateway estoura.
+  let primeira = null;
+  for (const t of TAMANHOS_PAGINA) {
+    tamanho = t;
+    try {
+      primeira = await pedirUmaVez(1);
+      break;
+    } catch (e) {
+      if (!gatewayEstourou(e) || t === TAMANHOS_PAGINA[TAMANHOS_PAGINA.length - 1]) throw e;
+      log.aviso('página grande demais para o gateway do PNB; reduzindo', { slug, de: t });
+    }
+  }
 
   const base = primeira?.result ?? null;
   if (base === null) return null;
@@ -436,7 +468,7 @@ export const resultado = async (page, sessao, slug) => {
   const itens = [...(base.itens ?? [])];
   for (const pagina of restantes) itens.push(...porPagina.get(pagina));
 
-  log.info('resultado baixado', { slug, paginas, itens: itens.length, ms: Date.now() - comecou, paginaMaisLentaMs });
+  log.info('resultado baixado', { slug, paginas, itensPorPagina: tamanho, itens: itens.length, ms: Date.now() - comecou, paginaMaisLentaMs });
 
   // `paginas_lidas` viaja junto: se um dia a origem paginar diferente, a conferência de
   // `itens.length` contra `total_itens` denuncia — em vez de sumir um achado em silêncio.
@@ -445,6 +477,7 @@ export const resultado = async (page, sessao, slug) => {
     itens,
     total_itens: base.total_itens ?? primeira.total_itens ?? itens.length,
     paginas_lidas: paginas,
+    itens_por_pagina: tamanho,
   };
 };
 
