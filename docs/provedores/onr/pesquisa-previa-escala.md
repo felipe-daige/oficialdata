@@ -46,12 +46,53 @@ respondeu, o emolumento saiu, e o cliente recebeu estorno sem resultado. Ledger:
 - [x] R3 · Nó próprio `rpa-onr` (imagem `rpa-20261008-onr-a-amd64`, `docker/rpa-onr/`) — fila serial só do ONR; Laravel roteia `/onr/*` por `RPA_ONR_BASE_URL` (vazio = `rpa-1`).
 - [x] R4 · Leitura cujo cliente desistiu não executa (`seNaoAbandonada`, checado quando a vez chega). Pagamento e criação nunca são pulados.
 - [x] R5 · Backoff duplicado removido.
-- [ ] R6 · Conta PJ no nó novo + smoke pago. 🔴 **Bloqueado por login humano**: o login por
+- [x] R6 · Conta PJ no nó novo + smoke pago (pedidos 19 e 20, saldo caiu R$ 7,62 cada). 🔴 **Bloqueado por login humano**: o login por
   certificado do portal é Lacuna Web PKI (assinatura no navegador por extensão + app nativo), não
   mTLS — `autenticarPorCertificado` (2026-09-12) nunca rodou e falha com "Node is either not clickable"
   (o `#SignInButton` mora num modal aberto por `#btnCallLogin`). Protocolar exige login forte
   (gov.br ou certificado) por sessão IMPORTADA (`rpa:sessao-importar`), mantida pelo
   `rpa:sessao-manter` — o mesmo laço humano da conta pessoal hoje.
+
+## 🔁 Retomar daqui (handoff de 2026-10-08, ~15h40 BRT)
+
+**Produção agora:** Pesquisa Prévia sai pela **conta PJ** (`pj-a1`) no nó `rpa-onr`
+(imagem `rpa-20261008-onr-c-amd64`); `.env` tem `RPA_ONR_BASE_URL=http://rpa-onr:3000` e
+`RPA_ONR_CONTA=pj-a1` (config cacheado em app/worker×3/scheduler). Sessão PJ importada de login
+humano (Web PKI) e mantida pelo `rpa:sessao-manter` (janela de 4 h rolante) — se cair, refazer o
+login no navegador com o e-CNPJ e importar o cookie DIRETO no `rpa-onr` (`POST /onr/sessao/importar`;
+o `rpa:sessao-importar` passa pelo RpaClient e iria ao nó da conta atual). Pedidos antigos da conta
+pessoal (`principal`) seguem no `rpa-1` por `RpaClient::paraContaOnr`.
+
+**Por que deu tanto erro hoje (todos com causa e correção):**
+
+| Hora | Sintoma para o cliente | Causa | Correção |
+|---|---|---|---|
+| 13:54, 14:01 | "não chegou a ser pedida" | conta pessoal sem saldo; 2ª tentativa reaproveitou o pedido falho | virada para PJ; idempotência só reaproveita pedido vivo/divergente/≤24 h |
+| 12:05–15:00 | API estornada, ONR "lento" | download serial de resultado grande + Laravel desistindo aos 180 s + pedidos abandonados empilhando na fila serial do `rpa-1` | nó próprio, páginas em paralelo, trava por pedido, job por pedido |
+| 15:00–15:25 | (testes) download do BB nunca termina | gateway do PNB corta página aos 30 s (`400 Timeout awaiting`) | página adaptativa 100→25→10 (imagem `c`, **não provada até o fim**) |
+| 15:09, 15:20 | **"indisponível por um problema com o ONR"** | `CaixaOnr` lê saldo DERIVADO (último marco − gastos das DUAS contas) = R$ −3,51, real da PJ = R$ 104,11 | marco 11 registrado com o saldo real. 🔴 **causa de raiz aberta** |
+
+**Pendências, por prioridade:**
+
+1. 🔴 **Marvin (conta 79 / user 620) tentou e foi barrado pela tela:** Micromix Plant Health
+   `21478715000124` (15:09) e Proyeast `17644084000107` (15:20), SP — clientes 673/674. Nenhum lote
+   nem pedido existe. Ou ele refaz (agora passa), ou entregar à mão sem custo (o lote 890 foi assim:
+   pedido 20 na PJ + card em `EM_EMISSAO` com `preco_cobrado` 0; o job de entrega fez o resto).
+2. 🔴 **`CaixaOnr` lendo saldo real da conta atual** (`SaldoOnr`, com cache) em vez do derivado —
+   senão qualquer depósito não registrado volta a bloquear a venda. Derivado só como reserva.
+3. Prova ponta a ponta de resultado GRANDE com a imagem `c` (os testes 889/892/893 foram tirados da
+   entrega: `devolvido_em` = 2026-09-01). Pedido 19 (BB) está pago e `Respondido` no ONR.
+4. Protocolo `PB261000036458` "Aguardando pagamento" na conta PJ **sem linha nossa** — criado fora do
+   sistema (provável navegador logado). Vence sozinho em 5 dias; não pagar.
+5. API para o Marvin: plano Pro ou acordo + `api_liberada_em` + token com `consultas:pesquisa-previa-bens`.
+   Depositar na PJ (R$ 104,11 ≈ 13 pesquisas SP).
+6. Higiene: revogar token 7 (smoke, vence amanhã); apagar `tests/phpunit-pagamentos.xml` + banco
+   `oficialdata_test_pagamentos`; fonte `pesquisa_previa_bens` está `degradado` na saúde (não bloqueia).
+
+**Commits do dia:** `bfab90e0` `7b023589` (estorno MP) · `12914809` (e-mail diz o canal) ·
+`b71f777c` (tempos na spec) · `db07e591` (L0–L4) · `1ade870a` `3928ee88` (nó `rpa-onr`, roteamento por
+conta) · `18268252` (job por pedido, idempotência) · `cee894ba` `60ba2313` (sonda de status, página
+adaptativa) · `91fa500c` (download não abre disjuntor).
 
 ## Log de progresso
 
