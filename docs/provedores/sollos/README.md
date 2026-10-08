@@ -85,9 +85,16 @@ pelo `query_execution`.
 Erro sempre como `{ "message": "..." }`.
 
 **Cobrança (doc de consumo):** "apenas execuções com `status: success` são contabilizadas;
-execuções que falharam no provedor (`failed`) não entram". ⚠️ **Não diz se "nada consta" é
-`success`.** Quase certamente é (a consulta respondeu), mas confirmar no primeiro smoke pelo
-`/faturamento`.
+execuções que falharam no provedor (`failed`) não entram". ✅ **Medido em 2026-10-07:** nada consta
+é `success` e **é cobrado**; erro 500 (`success: false`) **não é cobrado** e aparece em
+`/faturamento` como `nao_cobradas.com_erro`.
+
+**Envelope real** (difere da doc): `{ "status": "completed", "success": true|false, "id": <consulta>,
+"name": "...", "data_execucao": "dd/mm/aaaa, hh:mm:ss", "query_execution": <log>, "resultados": {...} }`.
+Erro de provedor volta **HTTP 500 com `status: completed` e `success: false`**, e `resultados =
+{ "error": "...", "status": 500 }` — decidir pelo `success`, nunca pelo `status`.
+`/consultas/faturamento` devolve `total`, `queries_realizadas`, `detalhes` por consulta e
+`nao_cobradas`; o dia é contado em **UTC** (chamada das 21h de Brasília cai no dia seguinte).
 
 ## 6. A confirmar (ordem de trabalho)
 
@@ -95,7 +102,7 @@ execuções que falharam no provedor (`failed`) não entram". ⚠️ **Não diz 
    parâmetros e produto de origem por consulta — ver [`catalogo.md`](catalogo.md).
 2. ~~Campos de entrada~~ ✅ vêm em `parametros`.
 3. Formato de `resultados` por consulta — smoke pago, registrado em [`smokes.md`](smokes.md).
-4. "Nada consta" é cobrado? (`/faturamento` depois do smoke).
+4. ~~"Nada consta" é cobrado?~~ ✅ sim (smoke de protestos, [`smokes.md`](smokes.md)).
 5. Com a Sollos (suporte@sollosconsultas.com.br / diretoria@sollosit.com.br): origem real de cada
    item ("Provedor 01/02", "New", "Contingência"), permissão de revenda, finalidade exigida para
    bureau de crédito, DPA, limites por consulta e por segundo, se alguma consulta devolve
