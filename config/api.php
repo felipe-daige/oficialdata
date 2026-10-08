@@ -110,6 +110,20 @@ return [
     */
     'liberacao_manual' => filter_var(env('API_LIBERACAO_MANUAL', true), FILTER_VALIDATE_BOOL),
 
+    /*
+    | Piloto comercial de API por CONTA (2026-10-08): `account_id => último dia` (inclusive, data de
+    | Brasília). Dispensa só o gate de PLANO (`api_tokens`); a liberação manual acima continua
+    | exigida, e a conta segue no plano e nos preços dela.
+    |
+    | Existe porque o acordo personalizado não serve para isso: ele troca a tabela de preço inteira.
+    | Na conta 79 (Gratuito), o acordo em modo "normal" mudou 313 preços (CND de R$ 4,90 para
+    | R$ 0,40) e foi revertido. Vencido o prazo, a conta volta a precisar de plano — sem tocar em
+    | nada. Ver `App\Support\AcessoApi::emPiloto()`.
+    */
+    'piloto_contas' => [
+        79 => '2026-11-07', // NSIGHTS — Pesquisa Prévia pela API, piloto de 30 dias decidido em 2026-10-08
+    ],
+
     'rate_limit' => [
         'por_minuto' => (int) env('API_RATE_LIMIT_POR_MINUTO', 60),
     ],

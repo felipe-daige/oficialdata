@@ -52,7 +52,7 @@ final class AcessoApi
             return self::BLOQUEIO_PLANO;
         }
 
-        if (! app(EntitlementService::class)->can($dono, 'api_tokens')) {
+        if (! app(EntitlementService::class)->can($dono, 'api_tokens') && ! self::emPiloto($conta)) {
             return self::BLOQUEIO_PLANO;
         }
 
@@ -64,6 +64,17 @@ final class AcessoApi
         }
 
         return $conta->api_liberada_em === null ? self::BLOQUEIO_LIBERACAO : null;
+    }
+
+    /**
+     * Piloto comercial por conta (`api.piloto_contas`): dispensa o gate de PLANO até o último dia,
+     * inclusive, pela data de Brasília — o dia comercial, não o UTC que vira às 21h.
+     */
+    public static function emPiloto(Account $conta): bool
+    {
+        $ate = ((array) config('api.piloto_contas', []))[$conta->id] ?? null;
+
+        return is_string($ate) && $ate !== '' && now('America/Sao_Paulo')->toDateString() <= $ate;
     }
 
     public static function liberado(?Account $conta): bool
