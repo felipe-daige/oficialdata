@@ -21,6 +21,7 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 - Assinatura: preapproval mensal/anual → webhook → concessão mensal do saldo incluso.
 - Recarga por tempo: recompra periódica do valor configurado pelo usuário.
 - Recarga por saldo baixo: cobrança MIT quando o saldo cruza o limite configurado.
+- Oferta exclusiva (preço negociado): `preapproval_plan` próprio no MP, link `init_point` enviado ao cliente; `services.mercadopago.ofertas_exclusivas` mapeia o plano MP → conta + plano da escada, e o webhook `authorized` assina a conta (qualquer e-mail pagador). Plano é da escada, nunca código novo — ~95 regras de preço são chaveadas pelo código. Não troca conta com outra cobrança recorrente viva.
 
 ## Regras
 
@@ -133,6 +134,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-08 — Oferta exclusiva via link do MP: 1ª = Brasil Salomão (Fabiana, conta 37), Comercial por R$ 699/mês (`e448c1bea9104434bde15e34d464e3a1`). `AtivarAssinaturaMercadoPago::vincularOfertaExclusiva` + `OfertaExclusivaTest`.
 - 2026-08-18 — `/app/faixa-comercial` reescrita: KPIs, rateio por produto, régua mensal e extrato
   passam a ler o **ledger** (`ExtratoConsumoService`) em vez de `creditos_cobrados`; filtro de
   período por URL (`mes|6m|tudo|YYYY-MM`, mês clicável na régua); vitrine de recarga duplicada

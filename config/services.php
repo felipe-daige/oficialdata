@@ -69,6 +69,13 @@ return [
         // Teto de cobrança por transação do preapproval MP (BRL). Acima disso, o MP recusa
         // ("Cannot pay an amount greater than R$ 4000.00") → roteamos pra checkout assistido (WhatsApp).
         'preapproval_teto_centavos' => (int) env('MERCADO_PAGO_PREAPPROVAL_TETO_CENTAVOS', 400000),
+        // Ofertas exclusivas: preapproval_plan próprio no MP (preço negociado) → conta + plano da
+        // escada. O link (init_point) vai direto ao cliente e o webhook assina a conta ao autorizar,
+        // seja qual for o e-mail pagador. Ver AtivarAssinaturaMercadoPago::vincularOfertaExclusiva.
+        'ofertas_exclusivas' => [
+            // Brasil Salomão (Fabiana, conta 37): Comercial por R$ 699/mês — venda de 2026-10-09.
+            'e448c1bea9104434bde15e34d464e3a1' => ['user_id' => 553, 'plano' => 'corporativo'],
+        ],
         // Auto top-up por saldo baixo: cooldown entre cobranças (min) + teto diário de recompras.
         'auto_topup' => [
             // Chave de go-live: só expõe o opt-in e aceita o setup quando ligado (default off).
