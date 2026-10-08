@@ -35,6 +35,13 @@ class PesquisaPreviaPedido extends Model
     /** 🔴 Dinheiro fora e a origem não confirma. NUNCA vira retry — vira chamado. */
     public const DIVERGENTE = 'divergente';
 
+    /**
+     * `erro.codigo` de um pagamento que pode ter acontecido: a chamada ao robô não voltou (timeout,
+     * container inalcançável, pendura da origem). O pedido fica PAGO para nunca ser pago de novo, e a
+     * conferência seguinte confirma — ver `PesquisaPreviaService::pagar()`.
+     */
+    public const ERRO_PAGAMENTO_SEM_CONFIRMACAO = 'PAGAMENTO_SEM_CONFIRMACAO';
+
     protected $table = 'pesquisa_previa_pedidos';
 
     protected $guarded = [];
@@ -95,6 +102,11 @@ class PesquisaPreviaPedido extends Model
     public function tocouOPortal(): bool
     {
         return $this->protocolo !== null;
+    }
+
+    public function pagamentoSemConfirmacao(): bool
+    {
+        return ($this->erro['codigo'] ?? null) === self::ERRO_PAGAMENTO_SEM_CONFIRMACAO;
     }
 
     /** O dinheiro saiu? A prova é a queda de saldo, não o status que o portal devolveu. */

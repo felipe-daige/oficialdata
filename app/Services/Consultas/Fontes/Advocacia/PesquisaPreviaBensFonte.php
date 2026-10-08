@@ -455,13 +455,15 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             'preco_cobrado' => $raw['preco_cobrado'] ?? null,
             'consultado_em' => $raw['consultado_em'] ?? null,
             'previsao_entrega_em' => $previsao,
-            'mensagem' => 'Pedido protocolado e pago no ONR'
+            // Lido pela tela E pela API: sem "tela", sem emoji, e sem afirmar o pagamento — depois de
+            // um timeout no pagar ele fica sem confirmação até a origem provar (lote 889).
+            'mensagem' => 'Pedido protocolado no ONR'
                 .($protocolo !== '' ? ' sob o protocolo '.$protocolo : '')
                 .'. A varredura dos cartórios do estado costuma responder em poucos minutos, mas '
-                .'desta vez passou do tempo que a tela espera. Você não precisa fazer nada: o '
-                .'resultado aparece aqui sozinho e você recebe um aviso. 🔴 Não peça de novo — '
-                .'cada pedido é um emolumento novo, e este já está pago. Se a resposta não vier, '
-                .'o valor volta integralmente para o seu saldo.',
+                .'desta vez está levando mais tempo. Não é preciso fazer nada: o resultado aparece '
+                .'aqui assim que chegar, com aviso por e-mail. Não peça de novo, porque cada pedido '
+                .'é um emolumento novo de cartório. Se a resposta não vier no prazo, o valor volta '
+                .'integralmente para o seu saldo.',
         ]);
     }
 

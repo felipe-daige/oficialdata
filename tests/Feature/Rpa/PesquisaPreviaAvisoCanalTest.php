@@ -100,3 +100,18 @@ it('resultado pronto de pedido da API diz o canal e não fala em tela de process
         ->and($html)->toContain('889')
         ->and($html)->not->toContain('tela de processamento');
 });
+
+/**
+ * O card de acompanhamento é lido pela tela E pela API (`errors[]`/`mensagem` do protocolo). Lote
+ * 889: dizia "protocolado e pago" com o pagamento sem confirmação, falava em "tela" para um
+ * integrador e trazia emoji — texto que o cliente lê vai sem emoji.
+ */
+it('a mensagem do pedido em acompanhamento serve aos dois canais', function () {
+    $bloco = (new App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte)
+        ->normalizar(['_em_emissao' => true, 'protocolo' => 'PB261000034475', 'pedido_id' => 17], 'sucesso')['pesquisa_previa_bens'];
+
+    expect($bloco['mensagem'])->toContain('PB261000034475')
+        ->and($bloco['mensagem'])->not->toContain('pago')
+        ->and($bloco['mensagem'])->not->toContain('tela')
+        ->and($bloco['mensagem'])->not->toMatch('/[\x{1F300}-\x{1FAFF}]/u');
+});

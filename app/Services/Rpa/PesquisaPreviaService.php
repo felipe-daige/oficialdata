@@ -7,6 +7,7 @@ use App\Models\PesquisaPreviaPedido;
 use App\Models\User;
 use App\Services\Rpa\Dto\PesquisaPreviaConsulta;
 use App\Support\Documento;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -22,6 +23,14 @@ use Illuminate\Support\Facades\Log;
  */
 class PesquisaPreviaService
 {
+    /**
+     * Chamada que não voltou (timeout, container inalcançável, pendura da origem): não se sabe o que
+     * o robô fez. No `pagar`, o dinheiro pode ter saído — diferente de recusa (`SALDO`,
+     * `FORMA_INESPERADA` com saldo intacto), que prova que NÃO pagou. No resultado, o robô pode
+     * seguir baixando.
+     */
+    private const SEM_RESPOSTA = ['TIMEOUT', 'RPA_INALCANCAVEL', 'RESPOSTA_ILEGIVEL'];
+
     public function __construct(
         private RpaClient $rpa,
         private RpaDisponibilidade $disponibilidade,
@@ -256,6 +265,27 @@ class PesquisaPreviaService
             $ctx = (array) ($r['contexto'] ?? []);
             $debitou = (bool) ($ctx['debitouMesmoComErro'] ?? false);
 
+            // 🔴 Sem resposta não é recusa. Lote 889: o débito levou segundos e a chamada seguiu
+            // esperando e baixando o resultado até o Laravel desistir; voltar para CRIADO convidava
+            // o próximo run do job a pagar de novo. PAGO sem confirmação sai da trilha de pagamento,
+            // e `buscarResultado`/`conferir` confirmam pelo status da origem.
+            if (! $debitou && in_array($r['codigo'] ?? null, self::SEM_RESPOSTA, true)) {
+                $pedido->update([
+                    'estado' => PesquisaPreviaPedido::PAGO,
+                    'erro' => [
+                        'codigo' => PesquisaPreviaPedido::ERRO_PAGAMENTO_SEM_CONFIRMACAO,
+                        'mensagem' => 'O robô não respondeu ao pagamento; confirmar pela origem antes de qualquer nova tentativa.',
+                        'contexto' => ['codigo_original' => $r['codigo'] ?? null, 'mensagem_original' => $r['mensagem'] ?? null],
+                    ],
+                ]);
+
+                Log::warning('Pesquisa Prévia: pagamento sem confirmação, tratado como pago', [
+                    'pedido' => $pedido->id, 'protocolo' => $pedido->protocolo, 'codigo' => $r['codigo'] ?? null,
+                ]);
+
+                return $pedido->refresh();
+            }
+
             $pedido->update([
                 'estado' => $debitou ? PesquisaPreviaPedido::DIVERGENTE : PesquisaPreviaPedido::CRIADO,
                 'saldo_antes' => $ctx['saldoAntes'] ?? $pedido->saldo_antes,
@@ -332,7 +362,20 @@ class PesquisaPreviaService
             return $pedido;
         }
 
+        // 🔴 Um download por pedido. O robô não cancela o que o Laravel abandona: no lote 889 cada
+        // desistência aos 180 s deixou um download de ~10 min na fila serial, e a entrega pediu 16
+        // vezes em 1 h. A trava só sai quando o robô RESPONDE; sem resposta ela fica até o TTL,
+        // que cobre o tempo que o robô ainda pode estar baixando.
+        $trava = 'pesquisa-previa:resultado:'.$pedido->id;
+        if (! Cache::add($trava, now()->toIso8601String(), (int) config('rpa.onr.resultado_timeout', 900) + 300)) {
+            return $pedido;
+        }
+
         $r = $this->rpa->resultadoPesquisa((string) $pedido->pesquisa_slug);
+
+        if (! in_array($r['codigo'] ?? null, self::SEM_RESPOSTA, true)) {
+            Cache::forget($trava);
+        }
 
         if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
             return $pedido;
@@ -347,7 +390,7 @@ class PesquisaPreviaService
             'conferido_em' => now(),
         ]);
 
-        return $pedido->refresh();
+        return $this->confirmarPagamentoAmbiguo($pedido->refresh());
     }
 
     /**
@@ -400,6 +443,35 @@ class PesquisaPreviaService
         }
 
         $pedido->update($mudancas);
+
+        return $this->confirmarPagamentoAmbiguo($pedido->refresh());
+    }
+
+    /**
+     * Pagamento que ficou sem confirmação e a origem agora prova: status de pedido pago
+     * (processando/respondido) ou cobrança `Efetivado`. Só então o emolumento entra no ledger — uma
+     * vez, porque o marcador sai junto.
+     */
+    private function confirmarPagamentoAmbiguo(PesquisaPreviaPedido $pedido): PesquisaPreviaPedido
+    {
+        if (! $pedido->pagamentoSemConfirmacao()) {
+            return $pedido;
+        }
+
+        $provado = $pedido->status_pagamento === 'Efetivado'
+            || in_array($pedido->estado, [PesquisaPreviaPedido::RESPONDIDO, PesquisaPreviaPedido::VAZIO], true)
+            || str_contains(mb_strtolower((string) $pedido->status_pesquisa), 'processando');
+
+        if (! $provado) {
+            return $pedido;
+        }
+
+        $pedido->update([
+            'erro' => null,
+            'valor_pago' => $pedido->valor_pago ?? $pedido->valor_orcado,
+            'pago_em' => $pedido->pago_em ?? now(),
+        ]);
+        $this->registrarEmolumento($pedido, (float) ($pedido->valor_pago ?? 0));
 
         return $pedido->refresh();
     }

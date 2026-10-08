@@ -641,7 +641,7 @@ class RpaClient
      */
     public function resultadoPesquisa(string $slug): array
     {
-        return $this->chamar('post', '/onr/pnb/resultado', ['slug' => $slug]);
+        return $this->chamar('post', '/onr/pnb/resultado', ['slug' => $slug], (int) config('rpa.onr.resultado_timeout', 900));
     }
 
     /**

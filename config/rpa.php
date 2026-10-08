@@ -362,6 +362,18 @@ return [
         // espera. Subir isto sem mexer nos dois troca a tela de espera por uma tela que congela.
         'espera_tela_segundos' => (int) env('RPA_ONR_ESPERA_TELA', 180),
         'espera_intervalo_segundos' => (int) env('RPA_ONR_ESPERA_INTERVALO', 3),
+        // Quanto o Laravel espera o robô BAIXAR o resultado de um pedido já pago. Próprio, e maior
+        // que `rpa.timeout`: o download pagina 100 linhas por vez e um CNPJ com muitos imóveis levou
+        // 470–679 s (lote 889, 2026-10-08). Desistir antes não cancela nada no robô — o pedido
+        // abandonado roda inteiro na fila serial. Só é chamado fora de request web (entrega tardia,
+        // reconciliação), nunca da tela.
+        'resultado_timeout' => (int) env('RPA_ONR_RESULTADO_TIMEOUT', 900),
+
+        // Depois do estorno (`prazo_devolucao_minutos`) o pedido segue pago no ONR: se o resultado
+        // chegar, é entregue sem custo — por esta janela, e com uma busca a cada N minutos (não a
+        // cada minuto, que é o ritmo da entrega comum).
+        'entrega_pos_devolucao_dias' => (int) env('RPA_ONR_ENTREGA_POS_DEVOLUCAO_DIAS', 7),
+        'entrega_pos_devolucao_intervalo_minutos' => (int) env('RPA_ONR_ENTREGA_POS_DEVOLUCAO_INTERVALO', 30),
 
         // Prazo TÍPICO da varredura, em minutos de relógio (o portal responde de madrugada: não há
         // expediente a respeitar aqui). Alimenta a previsão do painel de acompanhamento quando a

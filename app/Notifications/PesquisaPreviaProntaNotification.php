@@ -151,6 +151,11 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
             ));
         }
 
+        if (($this->bloco['entregue_apos_devolucao'] ?? false) === true) {
+            $mail->line('Este resultado chegou **depois do estorno**. Ele fica com você sem custo: o valor '
+                .'devolvido continua no seu saldo.');
+        }
+
         $mail->line('**Você não precisa pedir de novo** — este pedido já foi pago e concluído. Cada '
             .'nova busca é um emolumento novo de cartório.');
 

@@ -53,26 +53,19 @@ class RpaPesquisaPreviaEntregarCommand extends Command
             return self::FAILURE;
         }
 
-        $pedidos = PesquisaPreviaPedido::query()
-            ->when($this->option('pedido'), fn ($q) => $q->whereKey((int) $this->option('pedido')))
-            ->when(! $this->option('pedido'), fn ($q) => $q->whereIn('estado', [
-                PesquisaPreviaPedido::CRIADO,
-                PesquisaPreviaPedido::PAGO,
-                PesquisaPreviaPedido::RESPONDIDO,
-                PesquisaPreviaPedido::VAZIO,
-            ]))
-            ->orderBy('id')
-            ->limit((int) $this->option('limite'))
-            ->get();
+        $pares = $this->emEspera();
 
         $entregues = 0;
         $devolvidos = 0;
 
-        foreach ($pedidos as $pedido) {
-            $linha = $this->linhaEmEspera($pedido);
+        foreach ($pares as [$pedido, $linha]) {
+            $devolvida = $this->devolvida($linha);
 
-            if ($linha === null) {
-                continue; // nenhum card esperando por este pedido (smoke, teste, pedido avulso)
+            // Card já estornado: o resultado ainda é entregue se chegar, mas sem martelar a origem —
+            // uma busca a cada `entrega_pos_devolucao_intervalo_minutos`, não a cada minuto.
+            if ($devolvida && $pedido->conferido_em !== null
+                && $pedido->conferido_em->gt(now()->subMinutes((int) config('rpa.onr.entrega_pos_devolucao_intervalo_minutos', 30)))) {
+                continue;
             }
 
             // Pago e sem payload: busca o resultado. Leitura grátis — é o passo que faltava.
@@ -81,21 +74,83 @@ class RpaPesquisaPreviaEntregarCommand extends Command
             }
 
             if (in_array($pedido->estado, [PesquisaPreviaPedido::RESPONDIDO, PesquisaPreviaPedido::VAZIO], true)) {
-                $this->entregar($pedido, $linha);
+                $this->entregar($pedido, $linha, aposDevolucao: $devolvida);
                 $entregues++;
 
                 continue;
             }
 
-            if ($this->venceu($pedido)) {
+            // 🔴 Estorno uma vez só: card já devolvido segue esperando o resultado, nunca devolve de novo.
+            if (! $devolvida && $this->venceu($pedido)) {
                 $this->devolver($pedido, $linha, $saldo);
                 $devolvidos++;
             }
         }
 
-        $this->info("Entregues: {$entregues} · devolvidos: {$devolvidos} · avaliados: ".$pedidos->count());
+        $this->info("Entregues: {$entregues} · devolvidos: {$devolvidos} · avaliados: ".count($pares));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Os pedidos com card esperando, partindo do CARD.
+     *
+     * 🔴 Até 2026-10-08 partia de `pesquisa_previa_pedidos` com `limit 25` por id, incluindo todo
+     * pedido RESPONDIDO do histórico — que fica RESPONDIDO para sempre depois de entregue. Com mais
+     * de 25 no histórico, pedido novo nunca entrava na varredura. Partir do card que espera é o que
+     * escala: o conjunto é só o que está em aberto.
+     *
+     * @return list<array{0: PesquisaPreviaPedido, 1: ConsultaResultado}>
+     */
+    private function emEspera(): array
+    {
+        if ($this->option('pedido')) {
+            $pedido = PesquisaPreviaPedido::find((int) $this->option('pedido'));
+            $linha = $pedido ? $this->linhaEmEspera($pedido) : null;
+
+            return $pedido && $linha ? [[$pedido, $linha]] : [];
+        }
+
+        $janela = max(1, (int) config('rpa.onr.entrega_pos_devolucao_dias', 7));
+
+        $linhas = ConsultaResultado::query()
+            ->where('created_at', '>=', now()->subDays($janela + 1))
+            ->whereRaw("resultado_dados->'pesquisa_previa_bens'->>'pedido_id' IS NOT NULL")
+            ->where(fn ($q) => $this->esperando($q, $janela))
+            ->orderBy('id')
+            ->limit((int) $this->option('limite'))
+            ->get();
+
+        $pedidos = PesquisaPreviaPedido::query()
+            ->whereKey($linhas->map(fn (ConsultaResultado $l) => (int) $l->resultado_dados['pesquisa_previa_bens']['pedido_id'])->all())
+            ->whereIn('estado', [
+                PesquisaPreviaPedido::CRIADO,
+                PesquisaPreviaPedido::PAGO,
+                PesquisaPreviaPedido::RESPONDIDO,
+                PesquisaPreviaPedido::VAZIO,
+            ])
+            ->get()
+            ->keyBy('id');
+
+        return $linhas
+            ->map(fn (ConsultaResultado $l) => [$pedidos->get((int) $l->resultado_dados['pesquisa_previa_bens']['pedido_id']), $l])
+            ->filter(fn (array $par) => $par[0] !== null)
+            ->values()
+            ->all();
+    }
+
+    /** Card em acompanhamento, ou estornado há menos de `$janela` dias (o resultado ainda vale entregar). */
+    private function esperando($q, int $janela): void
+    {
+        $q->whereRaw("resultado_dados->'pesquisa_previa_bens'->>'status_consulta' = 'EM_EMISSAO'")
+            ->orWhere(fn ($q) => $q
+                ->whereRaw("resultado_dados->'pesquisa_previa_bens'->>'status_consulta' = 'INDISPONIVEL'")
+                ->whereRaw("resultado_dados->'pesquisa_previa_bens'->>'devolvido_em' >= ?", [now()->subDays($janela)->toIso8601String()]));
+    }
+
+    private function devolvida(ConsultaResultado $linha): bool
+    {
+        return (($linha->resultado_dados['pesquisa_previa_bens'] ?? [])['devolvido_em'] ?? null) !== null;
     }
 
     /**
@@ -112,12 +167,12 @@ class RpaPesquisaPreviaEntregarCommand extends Command
                 "resultado_dados->'pesquisa_previa_bens'->>'pedido_id' = ?",
                 [(string) $pedido->id],
             )
-            ->whereRaw("resultado_dados->'pesquisa_previa_bens'->>'status_consulta' = 'EM_EMISSAO'")
+            ->where(fn ($q) => $this->esperando($q, max(1, (int) config('rpa.onr.entrega_pos_devolucao_dias', 7))))
             ->first();
     }
 
     /** Resultado em mãos: o bloco de espera vira o bloco de verdade e o cliente é avisado. */
-    private function entregar(PesquisaPreviaPedido $pedido, ConsultaResultado $linha): void
+    private function entregar(PesquisaPreviaPedido $pedido, ConsultaResultado $linha, bool $aposDevolucao = false): void
     {
         $fonte = new PesquisaPreviaBensFonte;
         $bloco = $fonte->normalizar((array) ($pedido->resultado ?? []))[$fonte->chave()] ?? [];
@@ -126,6 +181,11 @@ class RpaPesquisaPreviaEntregarCommand extends Command
         // depois, e não fingir que sempre esteve ali.
         $bloco['entregue_em'] = now()->toIso8601String();
         $bloco['identificadores'] = ['numero_pedido' => $pedido->protocolo];
+        if ($aposDevolucao) {
+            // Chegou depois do estorno: fica com o cliente sem custo, como a mensagem do estorno prometeu.
+            $bloco['entregue_apos_devolucao'] = true;
+            $bloco['devolvido_em'] = $linha->resultado_dados['pesquisa_previa_bens']['devolvido_em'] ?? null;
+        }
 
         // 🔴 O DOCUMENTO TAMBÉM É DA ENTREGA TARDIA. O caminho síncrono monta o comprovante inline;
         // aqui não montava nada, e quem esperou além da tela recebia o resultado no card sem peça
@@ -154,6 +214,7 @@ class RpaPesquisaPreviaEntregarCommand extends Command
         ]);
 
         $this->avisar($pedido, $linha, pronta: true, bloco: $bloco);
+        $this->avisarWebhook($linha);
     }
 
     /**
@@ -170,9 +231,14 @@ class RpaPesquisaPreviaEntregarCommand extends Command
             'status_consulta' => 'INDISPONIVEL',
             'identificadores' => ['numero_pedido' => $pedido->protocolo],
             'pedido_id' => $pedido->id,
-            'mensagem' => 'O ONR não devolveu o resultado do pedido '.$pedido->protocolo
-                .' dentro do prazo. O valor voltou integralmente para o seu saldo. O pedido segue '
-                .'registrado do nosso lado: se a resposta chegar depois, ela aparece aqui.',
+            // Marca o estorno: é o que impede devolver duas vezes e mantém o card na varredura, para
+            // o resultado ainda ser entregue se chegar (`emEspera`).
+            'devolvido_em' => now()->toIso8601String(),
+            'valor_devolvido' => $valor,
+            // Sem culpar o ONR: no lote 889 ele respondeu, e quem não trouxe o resultado a tempo fomos nós.
+            'mensagem' => 'O resultado do pedido '.$pedido->protocolo.' não foi entregue dentro do prazo. '
+                .'O valor voltou integralmente para o seu saldo. O pedido segue registrado do nosso '
+                .'lado: se a resposta chegar depois, ela aparece aqui sem custo.',
         ]);
 
         if ($valor > 0 && $lote?->user !== null) {
@@ -194,6 +260,13 @@ class RpaPesquisaPreviaEntregarCommand extends Command
         ]);
 
         $this->avisar($pedido, $linha, pronta: false);
+        $this->avisarWebhook($linha);
+    }
+
+    /** Pedido da API: o integrador fica sabendo pelo webhook, além do e-mail. Best-effort. */
+    private function avisarWebhook(ConsultaResultado $linha): void
+    {
+        app(\App\Services\Api\WebhookApiService::class)->notificarConclusao($linha->lote);
     }
 
     /**

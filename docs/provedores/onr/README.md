@@ -17,6 +17,7 @@ tags: [provedor, origem, onr]
 - [f4-f5-multi-uf-e-qualificada](f4-f5-multi-uf-e-qualificada.md): contrato/contexto técnico existente; observar sua data.
 - [onr-ridigital](onr-ridigital.md): contrato/contexto técnico existente; observar sua data.
 - [pesquisa-previa-arquitetura](pesquisa-previa-arquitetura.md): contrato/contexto técnico existente; observar sua data.
+- [pesquisa-previa-escala](pesquisa-previa-escala.md): robustez e escala da Pesquisa Prévia para a API (lote 889, 2026-10-08).
 
 ## Contrato e autoridade
 
