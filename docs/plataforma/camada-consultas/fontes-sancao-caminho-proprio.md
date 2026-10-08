@@ -34,10 +34,10 @@ sobre uso real em produção — ver `consulta_resultados.resultado_dados->'cons
 
 **5 desde antes deste doc:** `CeisFonte`, `CnepFonte`, `CepimFonte`, `LenienciaFonte` rodam via
 `provider() === 'portal_transparencia'` (API oficial e gratuita da CGU) — contrato completo em
-[`../../provedores/portal-transparencia/README.md`](../../provedores/portal-transparencia/README.md).
+[`../../provedores/portal-transparencia/README.md`](../../provedores/cgu/portal-transparencia.md).
 `ImprobidadeFonte` roda via `provider() === 'cnj_improbidade'` (RPA que resolve reCAPTCHA v2 do portal
 oficial do CNJ) — contrato em
-[`../../provedores/cnj-improbidade/README.md`](../../provedores/cnj-improbidade/README.md).
+[`../../provedores/cnj-improbidade/README.md`](../../provedores/cnj/improbidade.md).
 
 **+4 implementadas e flipadas por este doc, NO AR desde 2026-09-05:** `CertidaoTcuFonte`,
 `TcuCniInidoneoFonte`, `TcuCniInabilitadoFonte` (`provider() === 'tcu_certidoes'`, API pública do TCU
@@ -85,7 +85,7 @@ o resto = **zero**.
 | `tcu_cnp` | ✅ **Implementada 2026-09-29** — `POST certidoes.apps.tcu.gov.br/api/publico/certidoes/processos/{pessoa-juridica\|pessoa-fisica}` + Altcha, R$ 0 | Ver Log de 2026-09-29 |
 | `pgfn_devedores` | Portal público `listadevedores.pgfn.gov.br`, sem login (API Serpro existe mas é paga) | Achar o endpoint JSON por trás da SPA — recon tipo `CndFederalDiretaFonte` |
 | `cenprot_sp_protestos` | `protestosp.com.br/consulta-gratuita-de-protesto`, público, sem captcha aparente | Confirmar se o payload grátis tem a mesma profundidade (endereço/telefone/cartório) que a InfoSimples paga |
-| `sefaz_mg_protesto` | ✅ **NO AR 2026-10-01** pelo SIARE (`siare_mg`), sem captcha: [`rpa/siare-mg-protesto.md`](../rpa/siare-mg-protesto.md) | O alerta de `CAPTCHA=1` era da tela irmã (NCM). A do protesto vem com o bloco de captcha vazio |
+| `sefaz_mg_protesto` | ✅ **NO AR 2026-10-01** pelo SIARE (`siare_mg`), sem captcha: [`rpa/siare-mg-protesto.md`](../../provedores/sefaz-mg/siare-mg-protesto.md) | O alerta de `CAPTCHA=1` era da tela irmã (NCM). A do protesto vem com o bloco de captcha vazio |
 | `ibama_debitos` (SICAFI) | Sem reCAPTCHA nas páginas estáticas checadas | Confirmar no POST real — checagem estática não roda JS |
 | `ibama_regularidade` (CTF) | Idem | Idem |
 | `sit_trabalho_escravo` | **Não é API/portal de consulta** — é PDF/XLS/CSV do MTE, ~2×/ano | Motor NOVO (ingestão + índice), mas tecnicamente simples: sem captcha, sem anti-bot |
@@ -393,8 +393,8 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
 
 ## Referências
 
-- [`../../provedores/portal-transparencia/README.md`](../../provedores/portal-transparencia/README.md) — contrato do caminho nativo já em produção (CEIS/CNEP/CEPIM/Leniência)
-- [`../../provedores/cnj-improbidade/README.md`](../../provedores/cnj-improbidade/README.md) — contrato do RPA de Improbidade
+- [`../../provedores/portal-transparencia/README.md`](../../provedores/cgu/portal-transparencia.md) — contrato do caminho nativo já em produção (CEIS/CNEP/CEPIM/Leniência)
+- [`../../provedores/cnj-improbidade/README.md`](../../provedores/cnj/improbidade.md) — contrato do RPA de Improbidade
 - [`../../provedores/infosimples/README.md`](../../provedores/infosimples/README.md) — catálogo/preço/params de todas as fontes ainda em revenda
 - memory `project-fontes-sancao-caminho-proprio` — versão local desta investigação, com os achados brutos dos 4 agentes de pesquisa
 

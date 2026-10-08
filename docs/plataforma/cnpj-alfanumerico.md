@@ -250,7 +250,7 @@ docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --exec
 
 ## Referências
 
-- [`dump-rfb.md`](dump-rfb.md) — a carga que expôs o problema
+- [`dump-rfb.md`](../provedores/receita-federal/dump-rfb.md) — a carga que expôs o problema
 - [`../produtos/busca-de-bens/estado-atual.md`](../produtos/busca-de-bens/estado-atual.md) — log
   dos 3 bugs (escape do CSV, CNPJ alfanumérico, o leitor)
 - [`../backlog.md`](../backlog.md) — 1 linha desta task

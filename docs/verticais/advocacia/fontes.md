@@ -158,7 +158,7 @@ Preço de venda default é R$ 1,00 por fonte — margem confortável, salvo nas 
 > (sem o truncamento de 15 registros da revenda). Custo de provedor **R$ 0** para as 4 no ramo
 > `portal_transparencia`; a linha R$ 0,24 acima vale só enquanto o flip da fonte
 > (`CONSULTAS_{CEIS,CNEP,CEPIM,LENIENCIA}_PROVIDER`, default `infosimples`) não for virado. Sem
-> fallback. Contrato: [`../../provedores/portal-transparencia/README.md`](../../provedores/portal-transparencia/README.md).
+> fallback. Contrato: [`../../provedores/portal-transparencia/README.md`](../../provedores/cgu/portal-transparencia.md).
 
 ## Dívida ativa PGE-SP
 

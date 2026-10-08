@@ -27,7 +27,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *
  * `CapSolver::resolverRecaptchaV3()` já existe. O que falta é o `EsajProvider` pedir o token e
  * mandá-lo no `search.do`, e um smoke que devolva contador. Custo estimado pelos números já
- * medidos na casa (`docs/plataforma/rpa/cndt-tst.md`): ~R$ 0,015 por solve no 2Captcha,
+ * medidos na casa (`docs/provedores/tst/cndt-tst.md`): ~R$ 0,015 por solve no 2Captcha,
  * ~US$ 0,008 no CapSolver. Seria a ÚNICA fonte e-SAJ com custo de caixa.
  *
  * ✅ O 2º grau do mesmo tribunal é grátis e sem captcha — {@see TjmsEsajSegundoGrauFonte}.

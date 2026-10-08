@@ -33,7 +33,7 @@ use App\Services\Consultas\Manifesto\ManifestoFonte;
  * O shape descrito acima (`data[0]` = registro + `sancoes[]` de escalares, ver `SancaoPortalTransparencia`)
  * é o da **revenda InfoSimples**. Com `provider() === 'portal_transparencia'` o shape de origem é o
  * da API oficial da CGU (1 item = 1 impedimento no `data[]` do topo) — ver `PortalTransparenciaTradutor`
- * e `docs/provedores/portal-transparencia/README.md` §4 (shapes medidos).
+ * e `docs/provedores/cgu/portal-transparencia.md` §4 (shapes medidos).
  */
 class CepimFonte extends FonteListaInfoSimples implements FonteComercial, FonteSemComprovanteDaOrigem
 {

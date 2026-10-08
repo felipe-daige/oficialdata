@@ -24,7 +24,7 @@ use Illuminate\Console\Command;
  * 2. a chave do 2Captcha, que classifica os ladrilhos;
  * 3. o A1 no banco NSS do contêiner, que o boot monta sozinho (`certificadoA1: true` na saúde).
  *
- * Contrato e armadilhas: docs/plataforma/rpa/junta-comercial-ro.md
+ * Contrato e armadilhas: docs/provedores/jucer/junta-comercial-ro.md
  */
 class JucerSmokeLoginCommand extends Command
 {

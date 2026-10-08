@@ -18,7 +18,7 @@ use Illuminate\Console\Command;
  * existir. O webhook de validação de saque (app-1) aceita o token dos dois painéis e lê a autorização
  * do cache compartilhado, então aprova o pagamento feito daqui.
  *
- * Robô da guia: `docker/rpa/ferramentas/jucees-pedido.mjs`. Doc: docs/plataforma/rpa/junta-comercial-ro.md.
+ * Robô da guia: `docker/rpa/ferramentas/jucees-pedido.mjs`. Doc: docs/provedores/jucer/junta-comercial-ro.md.
  */
 class JuntasPagarGuiaCommand extends Command
 {

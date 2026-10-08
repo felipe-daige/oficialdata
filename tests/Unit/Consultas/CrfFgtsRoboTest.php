@@ -12,7 +12,7 @@ use App\Services\Rpa\RpaClient;
  * "sem empregador" estornar e o "IRREGULAR/PGFN" virar INDETERMINADO pelo código que já existe na
  * `CrfFgtsFonte` — dois caminhos, uma regra de veredito. Textos medidos em 2026-09-28.
  *
- * Contrato e medições: docs/plataforma/rpa/crf-fgts.md
+ * Contrato e medições: docs/provedores/caixa/crf-fgts.md
  */
 function crfRoboCom(array $resposta): RpaCrfFgtsProvider
 {

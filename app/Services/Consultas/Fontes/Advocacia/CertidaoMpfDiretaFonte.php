@@ -13,7 +13,7 @@ use App\Support\Documento;
  * em vez da revenda. O cliente compra `certidao_mpf` e não sabe por onde saiu — quem troca a
  * instância é o {@see \App\Services\Consultas\CaminhoDiretoResolver}, e só com `pronta()`.
  *
- * Medido em 2026-09-28 (`RpaMpfProvider`, doc `docs/plataforma/rpa/mpf-certidao.md`): Chrome
+ * Medido em 2026-09-28 (`RpaMpfProvider`, doc `docs/provedores/mpf/mpf-certidao.md`): Chrome
  * honesto ganha o token do Turnstile, ~8,5 s, R$ 0. PF e PJ, negativa e positiva — o PDF é o mesmo
  * que a revenda entregava.
  *

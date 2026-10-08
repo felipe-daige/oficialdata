@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
  * entrega ESTRUTURA, montada pelo `LicenciamentoParser`, para a `Fonte` normalizar sem saber que
  * do outro lado existe uma tabela com `<font>` aninhado.
  *
- * São duas telas encadeadas (contrato medido em `docs/plataforma/rpa/cetesb.md`):
+ * São duas telas encadeadas (contrato medido em `docs/provedores/cetesb/cetesb.md`):
  *   1. `POST processo_resultado.asp` com `cgc` → a relação de unidades do documento;
  *   2. `GET processo_resultado2.asp?nmuncp&nseqnc&cgc` → cadastro e solicitações de UMA unidade.
  *

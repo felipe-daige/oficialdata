@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Log;
  * entrega, o desfecho é honesto — nada de certidão, nada de cobrança.
  *
  * ⚠️ Não recolocar sem decisão explícita. Se um dia voltar, o histórico do que foi medido está em
- * `docs/plataforma/rpa/cnd-federal.md`.
+ * `docs/provedores/receita-federal/cnd-federal.md`.
  *
  * 🔴 **Três desfechos, e a diferença entre eles é dinheiro e reputação:**
  *
@@ -60,7 +60,7 @@ use Illuminate\Support\Facades\Log;
  * ⚠️ **Exige Google Chrome em amd64 no nó de RPA** — satisfeito pelo contêiner padrão desde
  * 2026-09-06, quando a produção virou `x86_64`. Com o chromium do Debian em arm64 o placar é
  * 0/120; com o `.deb` oficial do Google em amd64, 8/10 — a diferença é o binário, e o Google não
- * publica Chrome para Linux arm64. Contrato e medições: `docs/plataforma/rpa/cnd-federal.md`.
+ * publica Chrome para Linux arm64. Contrato e medições: `docs/provedores/receita-federal/cnd-federal.md`.
  */
 class RfbCertidoesProvider implements ConsultaProvider
 {

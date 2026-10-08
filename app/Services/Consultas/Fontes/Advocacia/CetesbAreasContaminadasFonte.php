@@ -11,7 +11,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * Irmã do `cetesb_licenciamento` no assunto e oposta dele na chave de busca: o licenciamento entra
  * por CNPJ; **este cadastro não tem documento nenhum**. A relação publicada traz razão social,
  * endereço e classificação da área — não o CNPJ do responsável (medido em 2026-08-26, contrato em
- * `docs/plataforma/rpa/cetesb-areas-contaminadas.md`). Duas consequências que precisam sobreviver
+ * `docs/provedores/cetesb/cetesb-areas-contaminadas.md`). Duas consequências que precisam sobreviver
  * ao código e à tela:
  *
  * 🔴 **O resultado é INDÍCIO, não certidão sobre o documento consultado.** Nunca dizer "o CNPJ X

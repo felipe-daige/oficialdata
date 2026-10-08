@@ -10,7 +10,7 @@ namespace App\Support\Consultas;
  * ausência de UF tem de devolver `null` — nunca um default. Preço de repasse com UF chutada cobra
  * Alagoas e paga Pará.
  *
- * Medição e contrato da origem: docs/plataforma/rpa/crc-registro-civil/README.md.
+ * Medição e contrato da origem: docs/provedores/registro-civil/crc.md.
  */
 final class EmolumentoCrc
 {

@@ -34,7 +34,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * importa ao histórico, mas não conta como restrição de hoje.
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — as regras da família, em
- * `docs/plataforma/rpa/geosampa.md` §5. Risco geotécnico não é irregularidade de ninguém: é
+ * `docs/provedores/prefeitura-sp/geosampa.md` §5. Risco geotécnico não é irregularidade de ninguém: é
  * atributo do terreno.
  */
 class GeoSampaGeotecnicoFonte implements Fonte, FonteSemComprovanteDaOrigem

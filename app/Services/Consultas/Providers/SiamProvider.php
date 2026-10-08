@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
  * Gêmeo do `CetesbProvider`: origem pública gratuita, sem token, sem login, sem captcha e sem WAF,
  * respondendo a HTTP direto. `billable: false` e `price: 0.0` são declaração, não omissão. O HTML
  * nunca sai daqui — quem entrega o `raw` já entrega ESTRUTURA, montada pelo `ProcessoParser`.
- * Contrato e medições: `docs/plataforma/rpa/siam-mg.md`.
+ * Contrato e medições: `docs/provedores/semad-mg/siam-mg.md`.
  *
  * 🔴 **São DUAS perguntas, não uma.** O mesmo documento pode aparecer no SIAM em dois papéis, e
  * eles retornam conjuntos DIFERENTES (medido: VALE devolve 44 processos como empreendedor e 50

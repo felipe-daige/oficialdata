@@ -21,7 +21,7 @@ zero de contexto sem repetir nada.
 >
 > 🔴 **E o obstáculo real, agora nomeado:** *não existe oráculo da nota*. `siteverify` exige o
 > segredo da Receita. Sem ler a nota, qualquer mexida no ambiente é tiro no escuro com **1 bit de
-> retorno por corrida**. Detalhe completo em [`rpa/cnd-federal.md`](rpa/cnd-federal.md)
+> retorno por corrida**. Detalhe completo em [`rpa/cnd-federal.md`](../provedores/receita-federal/cnd-federal.md)
 > §"A FRONTEIRA MEDIDA".
 >
 > **Morreram junto, medidos:** token vencido · máquina estrangulada (A/B de 8× em velocidade, mesmo
@@ -37,7 +37,7 @@ zero de contexto sem repetir nada.
 > capturado e validado (§4). Com o widget fora do jogo na Rota A e a Rota C sem peça faltando, **a
 > próxima sessão constrói a Rota C** — é o único caminho que não depende de uma nota ilegível.
 
-> **Leia junto:** [`rpa/cnd-federal.md`](rpa/cnd-federal.md) é o doc vivo e tem o contrato da API, as
+> **Leia junto:** [`rpa/cnd-federal.md`](../provedores/receita-federal/cnd-federal.md) é o doc vivo e tem o contrato da API, as
 > medições antigas e as sondas. Este handoff é só o **estado + o que fazer agora**.
 
 ---

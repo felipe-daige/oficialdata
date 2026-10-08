@@ -4,7 +4,7 @@ namespace App\Services\Rpa\Dto;
 
 /**
  * ENTRADA de `ConsultaPesquisaPrevia_v4` — os nomes são os do Web Service oficial do ONR, de
- * propósito (contrato medido em docs/plataforma/rpa/onr-ridigital.md §1.3).
+ * propósito (contrato medido em docs/provedores/onr/onr-ridigital.md §1.3).
  *
  * O RPA é UMA implementação deste contrato. Quando o convênio sair, o adapter muda e este DTO não.
  *

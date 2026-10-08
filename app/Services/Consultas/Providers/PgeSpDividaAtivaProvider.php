@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
  * PGE-SP — débitos inscritos na Dívida Ativa do Estado de São Paulo por CPF/CNPJ, direto da consulta
  * pública do Site do Contribuinte (`dividaativa.pge.sp.gov.br/sc/pages/consultas/consultarDebito.jsf`),
  * no lugar da revenda InfoSimples (`pge/sp/divida-ativa`, R$ 0,24). Contrato:
- * `docs/plataforma/rpa/pge-sp-divida-ativa.md`.
+ * `docs/provedores/pge-sp/pge-sp-divida-ativa.md`.
  *
  * JSF 1.x + RichFaces 3.3 (A4J), sem login, com reCAPTCHA v2 comprado pela {@see RecaptchaV2Cascata}.
  * Sequência capturada do Chrome real (2026-10-01):

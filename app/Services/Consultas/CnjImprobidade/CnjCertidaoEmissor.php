@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  * 🔴 Falha aqui NÃO invalida a consulta — o veredito já foi entregue. Devolve `erro` preenchido e
  * o provider (Task 8) marca SUCESSO degradado (sem estorno). Nunca lança, nunca sinaliza `fatal`.
  *
- * Fluxo medido (Fase 0, docs/plataforma/rpa/cnj-improbidade.md §Certidão):
+ * Fluxo medido (Fase 0, docs/provedores/cnj/cnj-improbidade.md §Certidão):
  * `GET {base_url}certidao.php?tipoCertidao=N|P&cpfCnpj=<doc>&tipoPessoa=F|J` na mesma sessão (jar).
  * Sucesso = 200 + corpo começando com `%PDF` (Content-Type `application/x-download`, ~78 KB).
  */

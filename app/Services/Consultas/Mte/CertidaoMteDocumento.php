@@ -8,7 +8,7 @@ use App\Support\Documento;
  * Leitura da Certidão de Débitos Trabalhistas que o eProcesso da SIT/MTE emite em
  * `eprocesso.sit.trabalho.gov.br/Certidao/Emitir` (multas da fiscalização do trabalho).
  *
- * Medido em 2026-09-28 sobre PDFs reais (docs/plataforma/rpa/mte-certidao.md): positiva de CNPJ com
+ * Medido em 2026-09-28 sobre PDFs reais (docs/provedores/mte/mte-certidao.md): positiva de CNPJ com
  * anexo de 2 processos, negativa de CNPJ e negativa de CPF. O texto chega pronto do atendente
  * (`pdftotext -layout` no `rpa-1`), porque a imagem de produção não tem `pdftotext`.
  *

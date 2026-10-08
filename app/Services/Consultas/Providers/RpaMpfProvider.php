@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  * Certidão Negativa do MPF pelo robô próprio — caminho direto da `certidao_mpf`, que a revenda
  * cobrava a R$ 0,25 médio (26 chamadas de 31/08 a 24/09/2026). A certidão é gratuita na origem.
  *
- * Medido em 2026-09-28 (`docs/plataforma/rpa/mpf-certidao.md`): a API pública do MPF emite por HTTP,
+ * Medido em 2026-09-28 (`docs/provedores/mpf/mpf-certidao.md`): a API pública do MPF emite por HTTP,
  * mas exige um token do Cloudflare Turnstile que só um Chrome honesto ganha (clique no checkbox,
  * ~1 s, sem desafio de imagem). O robô emite, baixa o PDF para o volume e devolve o texto; o
  * veredito sai daqui, por {@see CertidaoMpfDocumento}. ~8,5 s de ponta a ponta, PF e PJ.

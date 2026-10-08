@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Cache;
  * esta fonte não entrega, e é por isso que `pronta()` exige liberação explícita.
  * ✅ **Satisfeito desde 2026-09-06**: a produção é `x86_64` e o `oficialdata-rpa-1` traz
  * `google-chrome` 153 amd64 no próprio contêiner (conferido 2026-09-10) — o nó separado por túnel
- * SSH deixou de ser necessário. Medições: `docs/plataforma/rpa/cnd-federal.md`.
+ * SSH deixou de ser necessário. Medições: `docs/provedores/receita-federal/cnd-federal.md`.
  *
  * 🔴 **A ordem é CONSULTAR primeiro, emitir só se não houver certidão válida no período.** A
  * emissão nova pode devolver `SemDireitoCertidao` num alvo que TEM certidão publicada e legível

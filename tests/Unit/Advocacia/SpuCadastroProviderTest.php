@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Caminho próprio da `spu_dados_imoveis`: o ASP legado do SPUnet. As três páginas são as REAIS,
- * em bytes, colhidas em 2026-09-30 (docs/plataforma/rpa/spu-dados-imoveis.md): a relação dos 14
+ * em bytes, colhidas em 2026-09-30 (docs/provedores/spu/spu-dados-imoveis.md): a relação dos 14
  * imóveis da Petrobras, a ficha do primeiro RIP e a tela do erro 6020. O mojibake é da origem.
  */
 function paginaSpu(string $arquivo): string

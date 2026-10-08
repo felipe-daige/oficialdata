@@ -6,7 +6,7 @@ use App\Services\Rpa\EstadoLeitura;
 
 /**
  * Um item de `ResultadoConsulta[]` — a ocorrência de um cartório (contrato oficial em
- * docs/plataforma/rpa/onr-ridigital.md §1.3).
+ * docs/provedores/onr/onr-ridigital.md §1.3).
  */
 final class OcorrenciaPesquisaPrevia
 {

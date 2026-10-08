@@ -10,7 +10,7 @@ namespace App\Services\Api;
  * detecção de saúde — reimplementar isso num caminho à parte é como nasce um segundo caminho de
  * dinheiro.
  *
- * Origem pública e gratuita: R$ 0,00 de provedor. Levantamento: `docs/plataforma/rpa/cetesb.md`.
+ * Origem pública e gratuita: R$ 0,00 de provedor. Levantamento: `docs/provedores/cetesb/cetesb.md`.
  */
 class EspecificacaoCetesbLicenciamento extends EspecificacaoApiBase
 {

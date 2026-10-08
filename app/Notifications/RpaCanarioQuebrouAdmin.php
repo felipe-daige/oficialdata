@@ -156,7 +156,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
             self::codigoDeForma($codigo) => $cndt
                 ? [
                     'Comparar a resposta da origem com o contrato e corrigir `app/Services/Consultas/Cndt/CndtOrigem.php`.',
-                    'O contrato medido está em `docs/plataforma/rpa/cndt-tst.md` §4. A CNDT não tem '
+                    'O contrato medido está em `docs/provedores/tst/cndt-tst.md` §4. A CNDT não tem '
                         .'seletor desde 2026-09-05 — é API JSON, não navegador.',
                 ]
                 : [

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [judicial, tribunal, tjam]
 ---
 
+> **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
+
 # TJAM — memória de cobertura
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)

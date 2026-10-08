@@ -26,7 +26,7 @@
 #
 # `atendente` (2026-09-24): consome `storage/app/private/rpa/ccc/pedidos` e consulta o CCC na aba
 # logada do Chrome de `abrir` — o cookie nunca sai do Chrome. Pré-requisito: `encadear --alvos ccc`
-# e o `ccc` no `manter`. Lógica em `ccc-atendente.mjs`; doc em docs/plataforma/rpa/sintegra.md.
+# e o `ccc` no `manter`. Lógica em `ccc-atendente.mjs`; doc em docs/provedores/sefaz-rs/sintegra.md.
 #
 # `manter` (2026-09-24): o gov.br morre em ~90 min e ping não o renova; o que dura é a sessão da
 # APLICAÇÃO mantida viva. Visita a tela de certidão de cada junta a cada N min no Chrome de `abrir`,
@@ -291,7 +291,7 @@ manter_parar() {
 }
 
 # `--qual` escolhe o atendente (2026-09-28): `ccc` (padrão) ou `mte` (certidão do MTE, eProcesso da
-# SIT — docs/plataforma/rpa/mte-certidao.md). Cada um tem diretório, processo e fila próprios.
+# SIT — docs/provedores/mte/mte-certidao.md). Cada um tem diretório, processo e fila próprios.
 case "$QUAL" in
   ccc|mte) ;;
   *) echo "--qual deve ser ccc ou mte" >&2; exit 1 ;;

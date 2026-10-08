@@ -119,7 +119,7 @@ contrário: **origens que aceitavam o IP alemão recusam o IP do datacenter bras
 do TST devolvem `403` para ele. Pelo proxy residencial, `200` em 2,3 s. Não é rota (o `ping` já
 falhava dos dois lados — o TST bloqueia ICMP) e não é país.
 
-Ligado por `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true`. Detalhe em [`rpa/cndt-tst.md`](rpa/cndt-tst.md).
+Ligado por `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true`. Detalhe em [`rpa/cndt-tst.md`](../provedores/tst/cndt-tst.md).
 
 ### 3.2 Nove TRTs barram o datacenter
 
@@ -208,7 +208,7 @@ o país não importou), variáveis `RPA_PROXY_ISP_*` no `.env`. Medido:
   "Consultar" (RichFaces/A4J, clique por `page.mouse`) → "Obtenha o Certificado" → "Visualizar"
   devolve a página imprimível com número e validade do CRF. Provado com o CNPJ da própria CAIXA.
 - robô, provider e nó `rpa-crf` (egresso `RPA_CRF_PROXY_*` ← `RPA_PROXY_ISP_*`) em
-  [`rpa/crf-fgts.md`](rpa/crf-fgts.md) (2026-09-28).
+  [`rpa/crf-fgts.md`](../provedores/caixa/crf-fgts.md) (2026-09-28).
 
 **Proxy MOBILE (IPRoyal, 4G/5G):** credencial própria no `.env` — `RPA_PROXY_MOBILE_HOST`,
 `RPA_PROXY_MOBILE_PORTA`, `RPA_PROXY_MOBILE_USUARIO`, `RPA_PROXY_MOBILE_SENHA` — mesmo host/porta do

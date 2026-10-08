@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
  * veem o botão com o selo "Em breve".
  *
  * Fechado porque a sessão do CCC depende de login humano no gov.br (VNC) e ainda não se sabe quanto
- * ela sobrevive (docs/plataforma/rpa/sintegra.md, 2026-09-24). Lê o ATOR, nunca o dono da conta:
+ * ela sobrevive (docs/provedores/sefaz-rs/sintegra.md, 2026-09-24). Lê o ATOR, nunca o dono da conta:
  * `auth()->user()` em rota de conta é o dono (mesma regra de `BuscaBens`).
  */
 final class ConsultaIeCcc

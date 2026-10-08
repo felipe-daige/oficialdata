@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
  * CNJ — Cadastro de Improbidade Administrativa e Inelegibilidade, direto de
  * `www.cnj.jus.br/improbidade_adm/consultar_requerido.php`, no lugar da revenda InfoSimples.
  *
- * ## Caminho (medido — Fase 0, `docs/plataforma/rpa/cnj-improbidade.md` §T8)
+ * ## Caminho (medido — Fase 0, `docs/provedores/cnj/cnj-improbidade.md` §T8)
  *
  * HTTP puro + jar de cookies (molde `EprocProvider`) + solver reCAPTCHA v2 (2Captcha). O portal é
  * PHP legado com sajax: cada `?rs=<func>&rsargs[]=...` devolve `+:var res = <valor>; res;`, e o
@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Log;
  *    revenda InfoSimples quando `consultas.improbidade_fallback_infosimples` (default `true`), senão
  *    `retry` billable:false. Nunca vira veredito.
  *
- * Recon e contrato: `docs/plataforma/rpa/cnj-improbidade.md`.
+ * Recon e contrato: `docs/provedores/cnj/cnj-improbidade.md`.
  */
 class CnjImprobidadeProvider implements ConsultaProvider
 {

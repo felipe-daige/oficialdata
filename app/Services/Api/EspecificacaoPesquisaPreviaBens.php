@@ -15,8 +15,8 @@ use App\Services\Consultas\FonteRegistry;
  * Todo número aqui é MEDIDO, e o docblock diz onde. Onde não foi medido, o campo é `null` e a
  * página escreve "não medido" — inventar latência é prometer SLA que ninguém verificou.
  *
- * Contrato de origem: `docs/plataforma/rpa/onr-ridigital.md` §1.3 (`ConsultaPesquisaPrevia_v4`).
- * Desenho ponta a ponta: `docs/plataforma/rpa/pesquisa-previa-arquitetura.md`.
+ * Contrato de origem: `docs/provedores/onr/onr-ridigital.md` §1.3 (`ConsultaPesquisaPrevia_v4`).
+ * Desenho ponta a ponta: `docs/provedores/onr/pesquisa-previa-arquitetura.md`.
  */
 class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
 {

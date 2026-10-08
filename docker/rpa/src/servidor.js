@@ -151,7 +151,7 @@ const rotas = {
     },
     credencial: {
       // `modo` é o que responde "qual conta está no ar": `senha` = a pessoal com saldo,
-      // `certificado` = a PJ da OficialData. Ver docs/plataforma/rpa/onr-ridigital.md §2.6.
+      // `certificado` = a PJ da OficialData. Ver docs/provedores/onr/onr-ridigital.md §2.6.
       modo: config.onr.modo,
       conta: contaOnr(),
       pronta: credencialOnr().pronta,

@@ -9,7 +9,7 @@ import { armarDesafio, lerDesafio, recarregarDesafio, responderDesafio } from '.
  * Login no Empresa Fácil de Rondônia (Sigfácil) pelo **Login Único do gov.br**, com certificado
  * digital A1.
  *
- * Contrato medido e as armadilhas: docs/plataforma/rpa/junta-comercial-ro.md
+ * Contrato medido e as armadilhas: docs/provedores/jucer/junta-comercial-ro.md
  *
  * O caminho tem quatro obstáculos, e nenhum deles dá erro legível quando você erra:
  *

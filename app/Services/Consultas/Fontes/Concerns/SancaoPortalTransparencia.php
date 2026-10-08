@@ -20,7 +20,7 @@ namespace App\Services\Consultas\Fontes\Concerns;
  * O shape descrito acima é o da **revenda InfoSimples** (`provider() === 'infosimples'`). Com
  * `provider() === 'portal_transparencia'` o shape de origem é o da API oficial da CGU (1 item = 1
  * impedimento/acordo no `data[]` do topo, objeto estruturado) — ver `PortalTransparenciaTradutor` e
- * `docs/provedores/portal-transparencia/README.md` §4 (shapes medidos). No ramo nativo
+ * `docs/provedores/cgu/portal-transparencia.md` §4 (shapes medidos). No ramo nativo
  * `relacaoNoTopo()` é `true` e o `mapearSucesso()` deste trait fica inerte.
  */
 trait SancaoPortalTransparencia

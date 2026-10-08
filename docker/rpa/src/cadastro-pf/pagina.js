@@ -1,7 +1,7 @@
 /**
  * Parsers puros da página de resultado da consulta pública de situação cadastral de CPF
  * (`ConsultaPublicaExibir.asp`). Só extraem/classificam texto — o veredito e a cobrança são do
- * Laravel (`RpaCadastroPfProvider`). Contrato: docs/plataforma/rpa/cadastro-pf.md
+ * Laravel (`RpaCadastroPfProvider`). Contrato: docs/provedores/receita-federal/cadastro-pf.md
  *
  * A entrada é o `innerText` da página. A Receita devolve `Ano do óbito` só quando a situação é
  * "Titular Falecido"; vivo não traz o rótulo (`anoObito = 0`), e o `> 0` a jusante decide `falecido`.

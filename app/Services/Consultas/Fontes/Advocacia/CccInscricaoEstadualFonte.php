@@ -22,7 +22,7 @@ use App\Support\Uf;
  * Fonte de DADO, sem veredito: IE "Não habilitada" é situação cadastral, não irregularidade fiscal.
  * Consulta pela UF do cadastro do alvo — o CCC exige a UF. Origem gratuita.
  *
- * Docs: docs/plataforma/rpa/sintegra.md · docs/plataforma/camada-consultas/ficha-alvo-painel.md.
+ * Docs: docs/provedores/sefaz-rs/sintegra.md · docs/plataforma/camada-consultas/ficha-alvo-painel.md.
  */
 class CccInscricaoEstadualFonte implements Fonte
 {

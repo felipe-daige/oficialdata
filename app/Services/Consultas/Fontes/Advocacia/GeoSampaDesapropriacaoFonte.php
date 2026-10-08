@@ -42,7 +42,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * não do decreto. Não usar como sinal de validade; a linha o carrega apenas como procedência.
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — as regras da família, em
- * `docs/plataforma/rpa/geosampa.md` §5. Aqui elas pesam mais que nas irmãs: a Certidão de
+ * `docs/provedores/prefeitura-sp/geosampa.md` §5. Aqui elas pesam mais que nas irmãs: a Certidão de
  * Desapropriação da Prefeitura é o documento que o cartório aceita, e esta consulta não a substitui.
  */
 class GeoSampaDesapropriacaoFonte implements Fonte, FonteSemComprovanteDaOrigem

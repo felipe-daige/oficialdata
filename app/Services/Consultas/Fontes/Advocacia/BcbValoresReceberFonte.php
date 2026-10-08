@@ -20,7 +20,7 @@ use DateTimeInterface;
  * - `infosimples` (default): a revenda, R$ 0,15 por chamada.
  * - `bcb_svr`: a consulta pública do SVR, com o captcha resolvido pelo 2Captcha (custo nosso de
  *   centavos), mesmo envelope (`BcbSvrProvider`). Sem documento da origem nos DOIS desfechos — o
- *   comprovante passa a ser sempre o nosso. Recon: docs/plataforma/rpa/bcb-valores-receber.md.
+ *   comprovante passa a ser sempre o nosso. Recon: docs/provedores/banco-central/bcb-valores-receber.md.
  */
 class BcbValoresReceberFonte extends FonteInfoSimplesBase implements FonteComprovanteFicha, FonteSemComprovanteDaOrigem
 {

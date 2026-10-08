@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  * não-encontrado) — senão falha de captcha/navegador votaria no breaker como queda de origem (lição
  * da CNDT, memory `feedback_breaker_billable_nao_cobre_robo_proprio`).
  *
- * Contrato e medições: docs/plataforma/rpa/cadastro-pf.md
+ * Contrato e medições: docs/provedores/receita-federal/cadastro-pf.md
  */
 class RpaCadastroPfProvider implements ConsultaProvider
 {

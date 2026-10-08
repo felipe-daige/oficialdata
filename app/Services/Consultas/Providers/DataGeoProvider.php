@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
  * 🔴 **A origem do dado de áreas contaminadas NÃO é `cetesb.sp.gov.br`.** Aquele domínio está atrás
  * de AWS WAF Bot Control e responde `202` a tudo, inclusive aos PDFs que ele mesmo publica. O
  * cadastro que a CETESB divulga está servido aqui, aberto — contrato medido em
- * `docs/plataforma/rpa/cetesb-areas-contaminadas.md` (2026-08-26, custo R$ 0,00).
+ * `docs/provedores/cetesb/cetesb-areas-contaminadas.md` (2026-08-26, custo R$ 0,00).
  *
  * Duas armadilhas do GeoServer que o desenho já contorna:
  *   1. **WFS global desabilitado.** `/geoserver/wfs` responde `Service WFS is disabled`; quem

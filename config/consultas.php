@@ -131,7 +131,7 @@ return [
         // formulário público `processo_consulta.asp`, medido em 2026-08-23 respondendo `200` a
         // `curl` puro do container do app — sem WAF, sem captcha, sem login. Por isso NÃO passa
         // pelo container de RPA: chromium aqui seria peso morto. Contrato e medições em
-        // `docs/plataforma/rpa/cetesb.md`.
+        // `docs/provedores/cetesb/cetesb.md`.
         //
         // ⚠️ O RESTO do domínio `cetesb.sp.gov.br` está atrás de AWS WAF Bot Control. O caminho
         // aberto é ESTE, e só ele — não generalizar para outras telas da CETESB sem medir.
@@ -150,7 +150,7 @@ return [
         // SIAM/MG — processos ambientais de Minas (SEMAD, FEAM, IEF, IGAM), RASPADO por HTTP
         // direto. Mesma natureza da CETESB: JSP legado, público, sem token, sem login, sem captcha
         // e sem WAF, medido em 2026-08-24 respondendo `200` a `curl` puro. Contrato e medições em
-        // `docs/plataforma/rpa/siam-mg.md`. **Não passa pelo container de RPA.**
+        // `docs/provedores/semad-mg/siam-mg.md`. **Não passa pelo container de RPA.**
         // WebCidadão (Memory Informática) — sistema tributário de prefeituras. A certidão sai de
         // graça e sem login; o gate é um reCAPTCHA v2, resolvido pelo CapSolver (custo NOSSO).
         // ⚠️ O `host` é separado do `base_url` porque o `action` do form JSF vem como caminho
@@ -1486,7 +1486,7 @@ return [
          * CNJ — Cadastro de Improbidade Administrativa e Inelegibilidade, direto de
          * `consultar_requerido.php` (PHP legado, sajax, ISO-8859-1, sem login). reCAPTCHA v2
          * checkbox resolvido por 2Captcha; a saída imita o `data[0]` da InfoSimples.
-         * Recon e contrato: docs/plataforma/rpa/cnj-improbidade.md.
+         * Recon e contrato: docs/provedores/cnj/cnj-improbidade.md.
          */
         'cnj_improbidade' => [
             'base_url' => env('CNJ_IMPROBIDADE_BASE_URL', 'https://www.cnj.jus.br/improbidade_adm/'),
@@ -1497,7 +1497,7 @@ return [
             // ids do `?validar=form` (`#divTabelaProcesso`, `#divAvisoPesquisarRequerido`). O
             // CnjResultadoParser lê pela href das âncoras (`visualizar_condenacao.php` /
             // `visualizar_processo.php`) e pelo marcador `Nenhum Requerido encontrado` — contrato
-            // medido em docs/plataforma/rpa/cnj-improbidade.md.
+            // medido em docs/provedores/cnj/cnj-improbidade.md.
             // Latência medida no 1º lote real — null = não medido (nunca estimativa).
             'latencia_p50_s' => env('CNJ_IMPROBIDADE_LATENCIA_P50_S') !== null ? (int) env('CNJ_IMPROBIDADE_LATENCIA_P50_S') : null,
             'latencia_p95_s' => env('CNJ_IMPROBIDADE_LATENCIA_P95_S') !== null ? (int) env('CNJ_IMPROBIDADE_LATENCIA_P95_S') : null,
@@ -1602,7 +1602,7 @@ return [
         // SPU — cadastro de imóveis da União no ASP legado do SPUnet, caminho próprio da
         // `spu_dados_imoveis` (`SpuCadastroProvider`). Público, sem login e sem captcha; a URL do
         // portal novo (`patrimoniodetodos`, serviço 38) é só um link para cá. Ver
-        // docs/plataforma/rpa/spu-dados-imoveis.md.
+        // docs/provedores/spu/spu-dados-imoveis.md.
         'pge_sp' => [
             'base_url' => env('PGE_SP_BASE_URL', 'https://www.dividaativa.pge.sp.gov.br'),
             'timeout' => (int) env('PGE_SP_TIMEOUT', 60),
@@ -1643,7 +1643,7 @@ return [
 
         // INPI — busca pública de marcas por titular do pePI, caminho próprio da
         // `inpi_marcas_titular` (`InpiPepiProvider`). Login anônimo, sem captcha. Ver
-        // docs/plataforma/rpa/inpi-marcas-titular.md.
+        // docs/provedores/inpi/inpi-marcas-titular.md.
         'inpi_pepi' => [
             'base_url' => env('INPI_PEPI_BASE_URL', 'https://busca.inpi.gov.br/pePI'),
             'timeout' => (int) env('INPI_PEPI_TIMEOUT', 40),
@@ -1652,7 +1652,7 @@ return [
         // BCB — consulta PÚBLICA do Sistema de Valores a Receber, caminho próprio da
         // `bcb_valores_receber` (`BcbSvrProvider`). Sem gov.br; captcha próprio de imagem resolvido
         // pelo 2Captcha (CapSolver acertou 0/6, 2Captcha 3/4 — medido em 2026-09-30). Ver
-        // docs/plataforma/rpa/bcb-valores-receber.md.
+        // docs/provedores/banco-central/bcb-valores-receber.md.
         'bcb_svr' => [
             'base_url' => env('BCB_SVR_BASE_URL', 'https://valoresareceber.bcb.gov.br/publico/rest'),
             'timeout' => (int) env('BCB_SVR_TIMEOUT', 30),
@@ -1682,7 +1682,7 @@ return [
         // GeoServer. É a origem REAL do cadastro de áreas contaminadas que a CETESB divulga: o
         // domínio `cetesb.sp.gov.br` está atrás de AWS WAF Bot Control e responde `202` a tudo,
         // enquanto aqui o WFS é aberto — sem token, sem login, sem captcha. Contrato medido em
-        // `docs/plataforma/rpa/cetesb-areas-contaminadas.md` (2026-08-26, R$ 0,00).
+        // `docs/provedores/cetesb/cetesb-areas-contaminadas.md` (2026-08-26, R$ 0,00).
         //
         // 🔴 A URL é a do WORKSPACE (`/geoserver/datageo/ows`). O WFS GLOBAL (`/geoserver/wfs`)
         // está DESABILITADO e responde `Service WFS is disabled` — foi o que escondeu esta base
@@ -1844,7 +1844,7 @@ return [
     // ✅ DECIDIDO (2026-08-29, reafirmado em 2026-09-12): vira quando o saldo da pessoal acabar,
     // e não antes. Virar com a PJ zerada manda todo pedido para a fila de crédito e deixa os
     // R$ 97,74 restantes presos na conta velha. Ordem da virada — depositar, virar, reciclar — e
-    // checklist completo: docs/plataforma/rpa/onr-ridigital.md §2.6.
+    // checklist completo: docs/provedores/onr/onr-ridigital.md §2.6.
     //
     // NÃO é GOV.BR: `608` em `registradores/info-conta` provou que a credencial de sistema GOV.BR
     // não abre este portal. Ao contrário das demais fontes, aqui a conta é NOSSA por decisão de
@@ -2046,7 +2046,7 @@ return [
 
     // Troca STAGED da fonte `cndt`: qual provider a `CndtFonte` usa. `infosimples` (default) é a
     // revenda atual; `rpa_cndt` é a emissão própria pelo contêiner de RPA
-    // (docs/plataforma/rpa/cndt-tst.md). Reversível sem deploy — CNDT já teve remoção revertida
+    // (docs/provedores/tst/cndt-tst.md). Reversível sem deploy — CNDT já teve remoção revertida
     // pelo Felipe (2026-07-16), então a flip para o RPA só vira default depois do smoke pago (F3).
     // `chave`, `slug` e `custoCreditos` da fonte não mudam; o slug InfoSimples só é usado quando
     // este valor é `infosimples`. ENV: CONSULTAS_CNDT_PROVIDER.
@@ -2055,64 +2055,64 @@ return [
     // De quem o CRF FGTS vem HOJE: `infosimples` (revenda, default) ou `rpa_crf_fgts` (robô próprio
     // na CAIXA, R$ 0 de provedor). Mesma fonte e mesma chave `crf_fgts` nos dois — reversível sem
     // deploy. O robô depende do nó `rpa-crf` e do proxy ISP dele (a CAIXA barra IP de datacenter).
-    // Ver docs/plataforma/rpa/crf-fgts.md. ENV: CONSULTAS_CRF_FGTS_PROVIDER.
+    // Ver docs/provedores/caixa/crf-fgts.md. ENV: CONSULTAS_CRF_FGTS_PROVIDER.
     'crf_fgts_provider' => env('CONSULTAS_CRF_FGTS_PROVIDER', 'infosimples'),
 
     // De quem a situação cadastral de CPF vem HOJE: `infosimples` (revenda `receita-federal/cpf`,
     // default) ou `rpa_cadastro_pf` (robô próprio na Receita, R$ 0 de provedor, hCaptcha resolvido
     // na própria aba). Mesma fonte e chave `cadastro_pf` nos dois — reversível sem deploy. O robô
-    // não tem fallback pago: não passou = INDETERMINADO sem cobrar. Ver docs/plataforma/rpa/cadastro-pf.md.
+    // não tem fallback pago: não passou = INDETERMINADO sem cobrar. Ver docs/provedores/receita-federal/cadastro-pf.md.
     // ENV: CONSULTAS_CADASTRO_PF_PROVIDER.
     'cadastro_pf_provider' => env('CONSULTAS_CADASTRO_PF_PROVIDER', 'infosimples'),
 
     // Troca STAGED da fonte `improbidade`: qual provider a `ImprobidadeFonte` usa. `infosimples`
     // (default) é a revenda atual; `cnj_improbidade` é a emissão própria do portal do CNJ
-    // (docs/plataforma/rpa/cnj-improbidade.md). Reversível sem deploy — flip para CNJ só vira
+    // (docs/provedores/cnj/cnj-improbidade.md). Reversível sem deploy — flip para CNJ só vira
     // default depois do smoke pago. `chave` e `slug` da fonte não mudam; o slug InfoSimples só é
     // usado quando este valor é `infosimples`. ENV: CONSULTAS_IMPROBIDADE_PROVIDER.
     'improbidade_provider' => env('CONSULTAS_IMPROBIDADE_PROVIDER', 'infosimples'),
 
     // Troca da fonte `spu_dados_imoveis`: `infosimples` (default, a revenda) ou `spu_cadastro` (o
     // ASP público do SPUnet, R$ 0). Sem fallback pago: a origem fora do ar vira `retry` sem cobrar.
-    // Ver docs/plataforma/rpa/spu-dados-imoveis.md. ENV: CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER.
+    // Ver docs/provedores/spu/spu-dados-imoveis.md. ENV: CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER.
     'spu_dados_imoveis_provider' => env('CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER', 'infosimples'),
 
     // Troca da fonte `sefaz_mg_protesto`: `siare_mg` (default desde 2026-10-01, a consulta pública
     // de protesto do SIARE/SEF-MG, R$ 0, sem captcha) ou `infosimples` (a revenda). Medido ao vivo
     // antes de ligar: 2 positivos (5 e 1 PTA) e 1 negativo, iguais aos da revenda. Sem fallback pago:
     // a origem fora do ar vira `retry` sem cobrar. A revenda volta sem deploy com
-    // CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER=infosimples. Ver docs/plataforma/rpa/siare-mg-protesto.md.
+    // CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER=infosimples. Ver docs/provedores/sefaz-mg/siare-mg-protesto.md.
     'sefaz_mg_protesto_provider' => env('CONSULTAS_SEFAZ_MG_PROTESTO_PROVIDER', 'siare_mg'),
 
     // Troca da fonte `pref_sp_cadin`: `cadin_sp` (default desde 2026-10-01, a consulta pública do
     // CADIN Municipal, R$ 0 de provedor + ~R$ 0,01 de OCR por captcha) ou `infosimples` (a revenda).
     // Medido ao vivo antes de ligar: 9 de 9 captchas aceitos de primeira, positivos e negativos. Sem
     // fallback pago: captcha não resolvido ou origem fora do ar vira `retry` sem cobrar. A revenda
-    // volta sem deploy com CONSULTAS_PREF_SP_CADIN_PROVIDER=infosimples. Ver docs/plataforma/rpa/cadin-sp.md.
+    // volta sem deploy com CONSULTAS_PREF_SP_CADIN_PROVIDER=infosimples. Ver docs/provedores/prefeitura-sp/cadin-sp.md.
     'pref_sp_cadin_provider' => env('CONSULTAS_PREF_SP_CADIN_PROVIDER', 'cadin_sp'),
 
     // Troca da fonte `pm_sp_licenca_bombeiros`: `bombeiros_sp` (default desde 2026-10-01, a consulta
     // pública do Via Fácil Bombeiros, R$ 0 de provedor + R$ 0,01–0,03 de OCR) ou `infosimples` (a
     // revenda). Medido ao vivo antes de ligar: AVCB vigente, nada consta, "AV" abreviado, Campinas e
     // logradouro inexistente. Sem fallback pago. A revenda volta sem deploy com
-    // CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER=infosimples. Ver docs/plataforma/rpa/bombeiros-sp.md.
+    // CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER=infosimples. Ver docs/provedores/bombeiros-sp/bombeiros-sp.md.
     'pm_sp_licenca_bombeiros_provider' => env('CONSULTAS_PM_SP_LICENCA_BOMBEIROS_PROVIDER', 'bombeiros_sp'),
 
     // Troca da fonte `pge_sp_divida_ativa`: `pge_sp` (default desde 2026-10-01, a consulta pública do
     // Site do Contribuinte da PGE-SP, R$ 0 de provedor + ~R$ 0,02 de reCAPTCHA) ou `infosimples` (a
     // revenda). Medido ao vivo antes de ligar: 27 CDAs em 4 tipos (o mesmo total da revenda), 2 CDAs e
     // nada consta. Sem fallback pago. A revenda volta sem deploy com
-    // CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER=infosimples. Ver docs/plataforma/rpa/pge-sp-divida-ativa.md.
+    // CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER=infosimples. Ver docs/provedores/pge-sp/pge-sp-divida-ativa.md.
     'pge_sp_divida_ativa_provider' => env('CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER', 'pge_sp'),
 
     // Troca da fonte `inpi_marcas_titular`: `infosimples` (default, a revenda) ou `inpi_pepi` (a
-    // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/plataforma/rpa/inpi-marcas-titular.md.
+    // busca pública do INPI, R$ 0). Sem fallback pago. Ver docs/provedores/inpi/inpi-marcas-titular.md.
     // ENV: CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER.
     'inpi_marcas_titular_provider' => env('CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER', 'infosimples'),
 
     // Troca da fonte `bcb_valores_receber`: `infosimples` (default, a revenda) ou `bcb_svr` (a
     // consulta pública do SVR + 2Captcha). Sem fallback pago. Ver
-    // docs/plataforma/rpa/bcb-valores-receber.md. ENV: CONSULTAS_BCB_VALORES_RECEBER_PROVIDER.
+    // docs/provedores/banco-central/bcb-valores-receber.md. ENV: CONSULTAS_BCB_VALORES_RECEBER_PROVIDER.
     'bcb_valores_receber_provider' => env('CONSULTAS_BCB_VALORES_RECEBER_PROVIDER', 'infosimples'),
 
     // Fallback para InfoSimples quando o provider nativo (CNJ) não consegue responder (fora do ar,

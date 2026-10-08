@@ -298,7 +298,7 @@ idêntico:
 
 A terceira linha é a que mais informa: foi exatamente a receita do navegador honesto que virou o
 jogo na CND Federal (8/10 contra 0/120 do caminho disfarçado, ver
-[`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md)). **Aqui ela não muda
+[`../../plataforma/rpa/cnd-federal.md`](../../provedores/receita-federal/cnd-federal.md)). **Aqui ela não muda
 nada** — então o gov.br não está lendo as mesmas bandeiras que a Receita lia.
 
 ### O que sobra

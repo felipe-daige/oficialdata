@@ -539,7 +539,7 @@ mesma coisa; fundir é decisão de layout do dossiê inteiro, não deste card.
 | **O dossiê vende à la carte, não o kit fechado** | 2026-08-25 | ver §6.11; o kit continua existindo e é aplicado sozinho quando a seleção bate com ele |
 | **O dossiê abre por identidade e rede, não pelos bens** | 2026-08-25 | ver §6.12; a rede sai do MESMO `GrafoService` do canvas, sem chamada nova |
 | **NÃO pedir endpoints novos à InfoSimples** | 2026-08-12 | O caminho ONR passa a ser: falar direto com ARISP/ONR sobre acesso institucional, ou integrar contra o portal. A decisão sai da mão de terceiro |
-| **Os dois ramos do ONR foram resolvidos: existe Web Service oficial, e o RPA será construído** | 2026-08-18 | O ONR publica integração via Web Service para **usuário corporativo** (`ws.onr.org.br/pesquisaprevia.asmx`, produção no ar), com `ConsultaPesquisaPrevia_v4` devolvendo matrícula, preço decomposto e `UltimaAtualizacao` por cartório — depende de `IDParceiro` concedido em convênio, em negociação. Até sair, o RPA sobre o portal é a ponte, atrás do MESMO contrato. Desenho, invariantes e fases em [`../../plataforma/rpa/README.md`](../../plataforma/rpa/README.md); contrato medido em [`../../plataforma/rpa/onr-ridigital.md`](../../plataforma/rpa/onr-ridigital.md) |
+| **Os dois ramos do ONR foram resolvidos: existe Web Service oficial, e o RPA será construído** | 2026-08-18 | O ONR publica integração via Web Service para **usuário corporativo** (`ws.onr.org.br/pesquisaprevia.asmx`, produção no ar), com `ConsultaPesquisaPrevia_v4` devolvendo matrícula, preço decomposto e `UltimaAtualizacao` por cartório — depende de `IDParceiro` concedido em convênio, em negociação. Até sair, o RPA sobre o portal é a ponte, atrás do MESMO contrato. Desenho, invariantes e fases em [`../../plataforma/rpa/README.md`](../../plataforma/rpa/README.md); contrato medido em [`../../plataforma/rpa/onr-ridigital.md`](../../provedores/onr/onr-ridigital.md) |
 | Kit com 4 fontes | 2026-08-11 | ver §3.2 |
 | Tela não cobra | 2026-08-11 | reusa o painel à la carte inteiro |
 | `bens_encontrados` persistida (e não derivada na leitura) | 2026-08-11 | escolha do Felipe; habilita "bem novo desde a última busca" no futuro |
@@ -1173,7 +1173,7 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
   ~45 min em 3 fatias) e gravou `app/Services/Consultas/Cartorio/dados/emolumentos-onr.php`.
   Piso de emolumento: visualização **R$ 9,45** (Aiuruoca/MG; era BH R$ 9,79), inteiro teor
   **R$ 33,82** (Jaraguá do Sul/SC; era Taquaritinga R$ 76,98). Vitrine: **R$ 12,41** e **R$ 42,88**
-  (eram R$ 12,84 e R$ 96,83). Faixa medida por UF no log de `docs/plataforma/rpa/onr-ridigital.md`.
+  (eram R$ 12,84 e R$ 96,83). Faixa medida por UF no log de `docs/provedores/onr/onr-ridigital.md`.
   AC, CE, MA e RR não publicam preço de inteiro teor ("CÁLCULO CARTÓRIO *") — a fonte já não
   vendia ali, e o piso as exclui.
 - [x] **2026-09-24 — Atalho de cotação por matrícula no resultado da Pesquisa Prévia, com o preço REAL.**

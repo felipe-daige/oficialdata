@@ -287,7 +287,7 @@ container e o `www-data` passa a dar **500 Permission denied** — enquanto o ti
   não tem API, então não há base URL para o cliente trocar. Os metadados (nome, órgão, jurisdição
   `['BR']`, latência p50 = 13 s medida) derivam de `CndtFonte::manifesto()` — fonte única. Exemplo
   de resposta = a fixture única `tests/Fixtures/Consultas/cndt-v1-exemplo.json` (smoke real, nº
-  73893848/2026). Ver [`../rpa/cndt-tst.md`](../rpa/cndt-tst.md) §6.5.
+  73893848/2026). Ver [`../rpa/cndt-tst.md`](../../provedores/tst/cndt-tst.md) §6.5.
 - **2026-08-21** — Redesenho da página de doc. Campos agrupados em blocos (`data[]` · `imoveis[]` ·
   `cobertura`) com prefixo esmaecido, chip de `null`, linha em âmbar onde há alerta, âncora e
   *copiar* por campo, e filtro com contagem; `TextoDoc::temAlerta()` como dono único do marcador.

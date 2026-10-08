@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Log;
  * como queda da origem (a lição da CNDT em 2026-09-14, memory
  * `feedback_breaker_billable_nao_cobre_robo_proprio`).
  *
- * Contrato e medições: docs/plataforma/rpa/crf-fgts.md
+ * Contrato e medições: docs/provedores/caixa/crf-fgts.md
  */
 class RpaCrfFgtsProvider implements ConsultaProvider
 {

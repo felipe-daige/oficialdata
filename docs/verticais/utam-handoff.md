@@ -8,7 +8,7 @@ tags: [handoff, utam, siam, semad, ief, sessao]
 # Handoff — sessão de 2026-08-24 (fontes da UTAM)
 
 > Arquivo **temporário de sessão**. O conteúdo vivo já está em [`utam.md`](utam.md) e
-> [`../plataforma/rpa/siam-mg.md`](../plataforma/rpa/siam-mg.md) — este aqui existe só enquanto o
+> [`../plataforma/rpa/siam-mg.md`](../provedores/semad-mg/siam-mg.md) — este aqui existe só enquanto o
 > código não for commitado. Depois disso, vai para `docs/_arquivo/` ou some.
 
 ## Onde parei
@@ -32,7 +32,7 @@ revelou na tela foram corrigidos na mesma sessão.
 3. **Opcional — nível 3 do SIAM.** Órgão, tipo de regularização e **autos de infração** por
    empreendimento. É de graça, mas custa **1 requisição por processo** (94 na VALE). O
    `ProcessoParser` já guarda o `cod_empreendimento` de cada linha. Detalhes em
-   [`../plataforma/rpa/siam-mg.md`](../plataforma/rpa/siam-mg.md#nível-3--existe-e-não-é-aberto-hoje).
+   [`../plataforma/rpa/siam-mg.md`](../provedores/semad-mg/siam-mg.md#nível-3--existe-e-não-é-aberto-hoje).
 
 ## Estado da produção
 
@@ -131,7 +131,7 @@ app/Services/Consultas/Fontes/Advocacia/SiamProcessosFonte.php        (novo)
 app/Services/Consultas/Contracts/FonteSemComprovanteDaOrigem.php      (novo)
 tests/Unit/Advocacia/SiamProcessosFonteTest.php                       (novo)
 tests/Unit/Advocacia/FonteAmbientalNaoEVereditoTest.php               (novo)
-docs/plataforma/rpa/siam-mg.md                                        (novo)
+docs/provedores/semad-mg/siam-mg.md                                        (novo)
 docs/verticais/utam-handoff.md                                        (este arquivo)
 app/Services/Consultas/ResultadoDetalhePresenter.php
 app/Services/Consultas/ComprovanteArquivador.php

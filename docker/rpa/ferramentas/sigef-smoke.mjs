@@ -3,7 +3,7 @@
  * SIGEF_SMOKE_REGISTRADO=1 exige preparação prévia no ledger e limita a quatro tarefas. */
 import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
 import {conectar} from './cdp-cru.mjs';
-if(process.env.SIGEF_CAPTURE_ONLY!=='1'&&process.env.SIGEF_SMOKE_REGISTRADO!=='1')throw Error('Registrar preparação e teto em docs/provedores/incra-sigef/smokes.md antes do gasto');
+if(process.env.SIGEF_CAPTURE_ONLY!=='1'&&process.env.SIGEF_SMOKE_REGISTRADO!=='1')throw Error('Registrar preparação e teto em docs/provedores/incra/sigef-smokes.md antes do gasto');
 const port=Number(readFileSync('/tmp/login-humano-tjsp-eproc-processos/perfil/DevToolsActivePort','utf8').split('\n')[0]);
 const note=d=>{appendFileSync('/tmp/sigef-smoke.jsonl',JSON.stringify({ts:new Date().toISOString(),...d})+'\n',{mode:0o600});console.log(JSON.stringify(d));};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

@@ -4,7 +4,7 @@
  * Camada RPA — portal autenticado como fonte quando não há API.
  *
  * Desenho, invariantes e fases: docs/plataforma/rpa/README.md
- * Alvo 1 (ONR / RI Digital), contrato medido: docs/plataforma/rpa/onr-ridigital.md
+ * Alvo 1 (ONR / RI Digital), contrato medido: docs/provedores/onr/onr-ridigital.md
  *
  * 🔴 O RPA é PONTE, não destino. Tudo aqui nasce atrás do MESMO contrato que a integração oficial
  * vai ter (`ConsultaPesquisaPrevia_v4`); quando o convênio do Web Service sair, troca-se o adapter
@@ -44,7 +44,7 @@ return [
      * chromium do Debian em arm64 em **120 de 120** tentativas e aceita o Google Chrome oficial em
      * amd64 em **8 de 10**. Perfil, egresso, marca, GPU, histórico e disfarce foram todos
      * eliminados por medição — sobrou o binário, e o Google não publica Chrome para Linux arm64.
-     * Ver `docs/plataforma/rpa/cnd-federal.md`.
+     * Ver `docs/provedores/receita-federal/cnd-federal.md`.
      *
      * ⚠️ **Vazio por padrão, e é assim que tem de ficar até alguém montar o nó.** Sem valor, a
      * chamada cai no `base_url` normal, onde ela simplesmente não passa — o que é melhor do que
@@ -73,7 +73,7 @@ return [
          * manda.
          *
          * 🔴 **45 s, e o número sai da distribuição medida — não do que o robô gostaria.** Medição
-         * de 2026-09-04 (docs/plataforma/rpa/cnd-federal.md), receita de produção no nó E4.Flex
+         * de 2026-09-04 (docs/provedores/receita-federal/cnd-federal.md), receita de produção no nó E4.Flex
          * (2 OCPU / 16 GB, sa-saopaulo-1), 4 alvos:
          *
          *   3 de 4 resolveram na PRIMEIRA tentativa de captcha → 9,3 s · 10,9 s · 9,7 s
@@ -235,7 +235,7 @@ return [
     ],
 
     // Junta Comercial de RO (JUCER), pelo Sigfácil. Contrato medido e as paredes:
-    // docs/plataforma/rpa/junta-comercial-ro.md
+    // docs/provedores/jucer/junta-comercial-ro.md
     //
     // 🔴 O emolumento é do ESTADO e é ALTO: R$ 76,04 a certidão simplificada (0,6382 UPF, tabela
     // 2025). Não é fonte de R$ 1,00 — é repasse com margem, como a matrícula do ONR. Quem mexer no
@@ -338,7 +338,7 @@ return [
         'finalidade_padrao' => (int) env('CONSULTAS_REGISTRADORES_FINALIDADE', 2),
 
         // API do PNB (app.onr.org.br). Medida paga em 2026-08-19 (smoke R$ 7,62). O contrato
-        // completo está em docs/plataforma/rpa/onr-ridigital.md §2.5. Só protocola com login FORTE
+        // completo está em docs/provedores/onr/onr-ridigital.md §2.5. Só protocola com login FORTE
         // (gov.br/certificado) — e-mail+senha lê mas não cria pedido.
         'api_base' => env('RPA_ONR_API_BASE', 'https://api2.onr.org.br'),
 
@@ -442,7 +442,7 @@ return [
         // A virada NÃO é só este valor: vai junto com `RPA_ONR_MODO=certificado`,
         // `CONSULTAS_REGISTRADORES_TIPO_LOGIN=corporativo` e o certificado em
         // `CONSULTAS_REGISTRADORES_CERT_CAMINHO`. Ordem e checklist:
-        // docs/plataforma/rpa/onr-ridigital.md §2.6. Virar antes de depositar na PJ manda todo
+        // docs/provedores/onr/onr-ridigital.md §2.6. Virar antes de depositar na PJ manda todo
         // pedido para a fila de crédito — o saldo lá é R$ 0.
         'conta' => env('RPA_ONR_CONTA', 'principal'),
 
@@ -539,7 +539,7 @@ return [
     /**
      * CNDT — Certidão Negativa de Débitos Trabalhistas, direto de `cndt-certidao.tst.jus.br` (TST).
      *
-     * SDD, contrato medido e plano de fases: docs/plataforma/rpa/cndt-tst.md.
+     * SDD, contrato medido e plano de fases: docs/provedores/tst/cndt-tst.md.
      *
      * A origem é GRATUITA — não há emolumento. A trava é de ATO (dirigir robô num sistema de
      * tribunal + o gasto de OCR nosso), no espírito da `rpa.tjmg.permitir_protocolo`. O captcha é

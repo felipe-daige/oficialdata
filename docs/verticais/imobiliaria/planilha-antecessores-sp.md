@@ -255,4 +255,4 @@ entrega, não por escopo — vale conferir antes de prometer ao cliente.
 
 **5. A15/A81 (CND da Receita) sai HOJE pela InfoSimples a R$ 0,30.** O robô próprio está barrado
 pelo `023`; existe porta oficial (API Consulta CND do SERPRO, que consulta terceiros e usa o
-e-CNPJ que já temos), pendente de cotação. Ver [`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md).
+e-CNPJ que já temos), pendente de cotação. Ver [`../../plataforma/rpa/cnd-federal.md`](../../provedores/receita-federal/cnd-federal.md).

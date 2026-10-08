@@ -302,7 +302,7 @@ class ProcessarConsultaJob implements ShouldQueue
         $totalFontes = count($fontes);
         // Quem decide entre o provedor e o caminho DIRETO (municipal, estadual MG, federal) —
         // um gate por fonte, cada um com razão econômica própria, documentados na classe.
-        // Ver docs/plataforma/camada-consultas/sefaz-mg-cdt.md e docs/plataforma/rpa/cnd-federal.md.
+        // Ver docs/plataforma/camada-consultas/sefaz-mg-cdt.md e docs/provedores/receita-federal/cnd-federal.md.
         //
         // Resolvido aqui, e não no construtor: o job é serializado na fila, e instância de fonte no
         // payload viajaria a cada tentativa sem necessidade nenhuma.

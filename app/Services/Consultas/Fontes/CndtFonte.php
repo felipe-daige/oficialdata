@@ -25,7 +25,7 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
 
     /**
      * De quem a CNDT vem HOJE. Troca STAGED (decisão do Felipe, 2026-09-01): `infosimples` até o
-     * RPA próprio (`docs/plataforma/rpa/cndt-tst.md`) estar provado; então `CONSULTAS_CNDT_PROVIDER`
+     * RPA próprio (`docs/provedores/tst/cndt-tst.md`) estar provado; então `CONSULTAS_CNDT_PROVIDER`
      * vira `rpa_cndt`, reversível sem deploy. `slug()` e `custoCreditos()` seguem válidos — o slug
      * InfoSimples só é usado enquanto este valor é `infosimples`.
      */
@@ -83,7 +83,7 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
      * com a regra de dinheiro por classe. Renumerar o provider fica para depois.
      *
      * `latenciaP95Segundos` fica `null` até o primeiro lote real (medido: desafio ~6–8 s + OCR
-     * 2Captcha ~5 s ≈ ~13 s na 1ª tentativa — 3 smokes, `docs/provedores/cndt-tst/smokes.md`).
+     * 2Captcha ~5 s ≈ ~13 s na 1ª tentativa — 3 smokes, `docs/provedores/tst/cndt-smokes.md`).
      */
     public function manifesto(): ManifestoFonte
     {
@@ -110,7 +110,7 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
                 'síncrona: a origem gera o PDF na hora; sem protocolo, sem etapa 2 (latência ~13 s p50)',
                 'documento entregue: o PDF é gravado por nós no volume e adotado pelo motor; nunca uma URL da origem',
             ],
-            // Do smoke (`docs/provedores/cndt-tst/smokes.md`). O p95 fica `null` até o 1º lote real
+            // Do smoke (`docs/provedores/tst/cndt-smokes.md`). O p95 fica `null` até o 1º lote real
             // — `RPA_CNDT_LATENCIA_P95_S` preenche sem deploy. Nunca estimativa: null é "não medido".
             latenciaP50Segundos: (int) config('rpa.cndt.latencia_p50_s', 13),
             latenciaP95Segundos: config('rpa.cndt.latencia_p95_s'),

@@ -49,7 +49,7 @@ Conferido assim que o portal voltou: `PB260800065219` pago sem pedido no PNB; `P
 saldo debitado e cobrança em aberto. **Decidido: deixar o pendente vencer (24/08) e dispensar os
 chamados** — os R$ 15,24 ficam como perda registrada, porque o que importava era o defeito não
 voltar, e isso já está coberto (linha antes do dinheiro, `divergente` fora da varredura, disjuntor
-abrindo por `TIMEOUT`). Trilha completa em [`rpa/auditoria-15-24-onr.md`](rpa/auditoria-15-24-onr.md).
+abrindo por `TIMEOUT`). Trilha completa em [`rpa/auditoria-15-24-onr.md`](../provedores/onr/auditoria-15-24-onr.md).
 
 ### 2. Fases 2–8 da API
 
@@ -89,7 +89,7 @@ empurrado**, não a lembrança de ter empurrado.
 ## Log
 
 - **2026-08-22** — Handoffs F2/F3 destilados e apagados: `perfil_id` no cabeçalho foi para
-  [`rpa/onr-ridigital.md`](rpa/onr-ridigital.md), a trilha de saldo para a auditoria, e multi-UF,
+  [`rpa/onr-ridigital.md`](../provedores/onr/onr-ridigital.md), a trilha de saldo para a auditoria, e multi-UF,
   projeção e certificado A1 viraram linha no [`../backlog.md`](../backlog.md).
 - **2026-08-22 (tarde)** — Disjuntor da origem corrigido (abre por `TIMEOUT` na 2ª seguida, ouvindo
   o tráfego que já existe), copy do e-mail do canário separada por causa (origem fora ≠ forma

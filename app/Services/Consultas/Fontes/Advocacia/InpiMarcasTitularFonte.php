@@ -12,7 +12,7 @@ use App\Services\Consultas\Fontes\FonteListaInfoSimples;
  * - `infosimples` (default): a revenda, R$ 0,15 por chamada, com `site_receipt`.
  * - `inpi_pepi`: a busca pública do pePI, R$ 0, mesmo envelope (`InpiPepiProvider`). Sem documento
  *   da origem: o comprovante é o nosso (`FonteSemComprovanteDaOrigem`, inerte com a revenda).
- *   Recon: docs/plataforma/rpa/inpi-marcas-titular.md.
+ *   Recon: docs/provedores/inpi/inpi-marcas-titular.md.
  */
 class InpiMarcasTitularFonte extends FonteListaInfoSimples implements FonteSemComprovanteDaOrigem
 {

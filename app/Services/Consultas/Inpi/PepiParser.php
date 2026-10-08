@@ -4,7 +4,7 @@ namespace App\Services\Consultas\Inpi;
 
 /**
  * Lê as telas da busca de marcas por titular do pePI (`busca.inpi.gov.br/pePI`). Contrato medido
- * em `docs/plataforma/rpa/inpi-marcas-titular.md`. As páginas são ISO-8859-1 e vêm INTEIRAS em
+ * em `docs/provedores/inpi/inpi-marcas-titular.md`. As páginas são ISO-8859-1 e vêm INTEIRAS em
  * latin-1 (sem o mojibake da SPU).
  */
 class PepiParser

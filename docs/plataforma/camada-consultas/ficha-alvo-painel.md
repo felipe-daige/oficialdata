@@ -46,7 +46,7 @@ identidade à vista.
    na resposta sem sobrescrever. **Várias IEs sem uma Normal clara** (ex.: produtor rural + substituto
    tributário): nada é gravado e a ficha lista cada uma com "Usar esta". **Janela fechada:** só admin executa (`App\Support\ConsultaIeCcc`,
    lido do ator); os demais veem o botão apagado com "Em breve". Depende de sessão gov.br humana —
-   operação em `docs/plataforma/rpa/sintegra.md` (2026-09-24).
+   operação em `docs/provedores/sefaz-rs/sintegra.md` (2026-09-24).
 
 ## Decisão: a ficha é read-only, exceto IE e IM
 

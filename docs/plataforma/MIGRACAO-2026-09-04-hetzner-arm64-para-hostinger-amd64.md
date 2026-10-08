@@ -363,7 +363,7 @@ residencial, `200` em 2,3 s. O disjuntor abriu sozinho e tirou a fonte do catál
 comportamento correto — mas a fonte estava no chão.
 
 Corrigido no mesmo dia: `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true` e a montagem do proxy extraída para
-`App\Support\ProxyResidencial`. Detalhe e medição em [`rpa/cndt-tst.md`](rpa/cndt-tst.md).
+`App\Support\ProxyResidencial`. Detalhe e medição em [`rpa/cndt-tst.md`](../provedores/tst/cndt-tst.md).
 
 **A lição, que vale para as próximas fontes:** alcance é do par **origem × IP de saída**, nunca da
 fonte sozinha. "Funciona sem proxy" é uma afirmação datada e amarrada ao endereço em que foi

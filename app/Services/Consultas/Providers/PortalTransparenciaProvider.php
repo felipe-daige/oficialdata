@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * Portal da Transparência (CGU) — API oficial de dados abertos, no lugar da revenda InfoSimples
  * das 4 fontes de sanção (CEIS, CNEP, CEPIM, leniência). Contrato medido:
- * `docs/provedores/portal-transparencia/README.md` (§2 endpoints e param do alvo, §4 shapes).
+ * `docs/provedores/cgu/portal-transparencia.md` (§2 endpoints e param do alvo, §4 shapes).
  *
  * 🔴 A API NÃO valida a entrada: documento inválido, param errado ou ausente devolvem `200` + a
  * primeira página GLOBAL do acervo (sanções de terceiros). Guard em duas camadas: valida 11/14

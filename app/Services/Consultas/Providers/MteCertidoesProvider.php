@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  *
  * 🔴 **SEM FALLBACK** (decisão do dono, 2026-09-28): sessão caída ou atendente parado é `fatal`,
  * sem cobrar — não cai na revenda paga e não é `retry`, porque reenfileirar não traz de volta o
- * login humano. Doc: docs/plataforma/rpa/mte-certidao.md.
+ * login humano. Doc: docs/provedores/mte/mte-certidao.md.
  */
 class MteCertidoesProvider implements ConsultaProvider
 {

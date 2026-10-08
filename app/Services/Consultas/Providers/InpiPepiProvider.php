@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
  *
  * Família CETESB/SIAM: pública, gratuita, sem captcha. A única cerimônia é o login ANÔNIMO (o botão
  * "Continuar" sem usuário), que abre a sessão onde a busca e a paginação moram — daí o jar de
- * cookies por consulta. `price: 0.0`. Contrato: `docs/plataforma/rpa/inpi-marcas-titular.md`.
+ * cookies por consulta. `price: 0.0`. Contrato: `docs/provedores/inpi/inpi-marcas-titular.md`.
  *
  *  1. `GET /servlet/LoginController?action=login` — sessão anônima.
  *  2. `POST /servlet/MarcasServletController` (`Action=searchNome`, `tipoPesquisa=BY_CNPJ_NOME`) —

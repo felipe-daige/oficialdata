@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * outra implementação chama `ConsultaPesquisaPrevia_v4` direto e devolve o MESMO DTO — por isso
  * nenhum JSON do PNB atravessa daqui para cima.
  *
- * O contrato da API foi medido pago em 2026-08-19 (docs/plataforma/rpa/onr-ridigital.md §2.5). Os
+ * O contrato da API foi medido pago em 2026-08-19 (docs/provedores/onr/onr-ridigital.md §2.5). Os
  * dois pontos que este adapter existe para blindar:
  *
  * 🔴 **Três estados, nunca dois.** `status_pesquisa` + `gerou_ocorrencia` decidem SUCESSO/VAZIO, e

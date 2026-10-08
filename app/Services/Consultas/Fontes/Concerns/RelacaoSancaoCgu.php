@@ -20,7 +20,7 @@ namespace App\Services\Consultas\Fontes\Concerns;
  *
  * O shape descrito acima é o da **revenda InfoSimples** (`provider() === 'infosimples'`). Com
  * `provider() === 'portal_transparencia'` o shape de origem é o da API oficial da CGU — ver
- * `PortalTransparenciaTradutor` e `docs/provedores/portal-transparencia/README.md` §4 (shapes
+ * `PortalTransparenciaTradutor` e `docs/provedores/cgu/portal-transparencia.md` §4 (shapes
  * medidos). O tradutor entrega este mesmo envelope (`data[]` no topo), então o mapeamento abaixo
  * não muda entre os dois providers.
  */

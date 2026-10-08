@@ -143,7 +143,7 @@ duas metades negativas.
 
 Imagem **delta** no nó `rpa-cjf` (hoje `rpa-20260929-cjf-j-amd64`, sobre a `cjf-i`: `+ em-paralelo.js`,
 `navegador-honesto.js` com perfil de nome único, as rotas `/trf3/certidoes` e `/trf6/certidoes`;
-contexto em `assets-privados/rpa/releases/20260929-cjf-j/`) (mesmo motivo do CJF/MPF — ver [`cjf-certidao-unificada.md`](cjf-certidao-unificada.md) §Deploy):
+contexto em `assets-privados/rpa/releases/20260929-cjf-j/`) (mesmo motivo do CJF/MPF — ver [`cjf-certidao-unificada.md`](../../provedores/cjf/cjf-certidao-unificada.md) §Deploy):
 `rpa-20260928-cjf-h-amd64` = `FROM rpa-20260928-cjf-f-amd64` + `src/trf3/` + `src/trf6/` + o
 `servidor.js` DELA com as duas rotas + `testes/trf3-trf6.test.js`. O Laravel roteia `/trf3/*` e
 `/trf6/*` por `rpa.trf3.base_url` / `rpa.trf6.base_url` (`RpaClient::baseUrlDe`).

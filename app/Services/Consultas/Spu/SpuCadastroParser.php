@@ -5,7 +5,7 @@ namespace App\Services\Consultas\Spu;
 /**
  * Lê as telas do cadastro de imóveis da União no ASP legado do SPUnet
  * (`atendimentovirtual2.spu.planejamento.gov.br/Cadastro/`). Contrato medido em
- * `docs/plataforma/rpa/spu-dados-imoveis.md`.
+ * `docs/provedores/spu/spu-dados-imoveis.md`.
  *
  * 🔴 **A origem é mojibake na fonte, não no transporte.** O HTML é ISO-8859-1, mas parte dos
  * acentos já sai do servidor como os três bytes do caractere de substituição (`EF BF BD`) — no

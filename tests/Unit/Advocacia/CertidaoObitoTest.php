@@ -14,7 +14,7 @@ use App\Support\Consultas\MargemOnrResolver;
  * documento não pode sair carimbado com veredito de regularidade, que o cartório não emitiu.
  *
  * Tabela medida em 2026-09-01 no endpoint público de preço do portal, sem sessão e sem custo —
- * docs/plataforma/rpa/crc-registro-civil/README.md.
+ * docs/provedores/registro-civil/crc.md.
  */
 beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['certidao_obito', 'obito_registro']);

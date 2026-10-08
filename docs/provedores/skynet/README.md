@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
 
+> **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
+
 # Skynet — contrato observado
 
 > Agregador privado acessado pelo `@Skynet07Robot` através da ponte MTProto da OficialData. É

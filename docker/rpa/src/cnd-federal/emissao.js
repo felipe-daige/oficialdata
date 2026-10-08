@@ -10,7 +10,7 @@ import { log } from '../log.js';
 /**
  * CND Federal (RFB/PGFN) emitida DIRETO na Receita, sem provedor pago.
  *
- * Contrato medido ponta a ponta em 2026-09-03 — doc completo em `docs/plataforma/rpa/cnd-federal.md`.
+ * Contrato medido ponta a ponta em 2026-09-03 — doc completo em `docs/provedores/receita-federal/cnd-federal.md`.
  * PJ e PF já entregaram PDF real por este caminho.
  *
  * 🟢 **A MESMA SPA emite a Certidão de Regularidade Fiscal de OBRA** (`tipo: 'OBRA'`, rota
@@ -49,7 +49,7 @@ import { log } from '../log.js';
  *
  * ⚠️ **Este alvo EXIGE Google Chrome em amd64.** Com o chromium do Debian em arm64 o placar é 0/120;
  * com o `.deb` oficial do Google em amd64, 8/10. A diferença é o binário, e o Google não publica
- * Chrome para Linux arm64 — ver `docs/plataforma/rpa/cnd-federal.md` §"O `023` CAIU".
+ * Chrome para Linux arm64 — ver `docs/provedores/receita-federal/cnd-federal.md` §"O `023` CAIU".
  *
  * A origem AUTORIZA robô por escrito (500 req/s da mesma origem entre 08:00 e 00:00, texto na
  * página de login do e-CAC). O ritmo daqui fica quatro ordens de grandeza abaixo disso.
@@ -146,7 +146,7 @@ const sorteio = (min, max) => Math.round(min + Math.random() * (max - min));
  * ⚠️ **E ela NÃO resolveu o `023`** — medido no mesmo dia, mesmo alvo, mesmo IP: 4/4 recusadas com
  * `webdriver = false`. Fica porque apagar um sinal real de automação é certo por si só, não porque
  * tenha destravado a origem. Quem for investigar o `023` de novo: esta pista está QUEIMADA.
- * Medições: `docs/plataforma/rpa/cnd-federal.md`.
+ * Medições: `docs/provedores/receita-federal/cnd-federal.md`.
  *
  * ⚠️ Vale para ESTE alvo. ONR, JUCER e TJMG continuam no `navegador.js` compartilhado — lá o stealth
  * é o que faz funcionar.

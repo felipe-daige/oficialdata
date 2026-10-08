@@ -5,7 +5,7 @@ use App\Services\Consultas\Dto\CndtResultadoV1;
 
 /**
  * `CndtResultadoV1` é o contrato de saída TIPADO da fonte `cndt` no ramo `rpa_cndt`
- * (F4 — `docs/plataforma/rpa/cndt-tst.md` §6.5 / `contrato-fonte-comercial.md`).
+ * (F4 — `docs/provedores/tst/cndt-tst.md` §6.5 / `contrato-fonte-comercial.md`).
  *
  * O que se prende:
  *  - as 3 classes legais da CNDT e o que cada uma significa (regular? emitiu negativa?);

@@ -2,7 +2,7 @@
  * Atendente da Certidão de Débitos Trabalhistas do MTE (SIT/eProcesso) — caminho direto da
  * `mte_certidao_debitos`, que a revenda cobrava a R$ 0,275 médio. Na origem a certidão é gratuita.
  *
- * Por que existe (2026-09-28, docs/plataforma/rpa/mte-certidao.md): emitir exige login gov.br, e a
+ * Por que existe (2026-09-28, docs/provedores/mte/mte-certidao.md): emitir exige login gov.br, e a
  * sessão vive no Chrome do login humano (`login-humano-vnc.sh`, rótulo `govbr`), aberta pelo
  * `encadear --alvos mte` e mantida pelo `manter`. O POST de emissão leva um token do Cloudflare
  * Turnstile INVISÍVEL que só a página ganha. Por isso a emissão acontece NA PRÓPRIA ABA logada, pelo

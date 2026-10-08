@@ -1,0 +1,291 @@
+---
+status: pendente
+atualizado: 2026-08-30
+owner: OficialData
+tags: [rpa, onr, pesquisa-previa, busca-de-bens, multi-uf, pesquisa-qualificada]
+---
+
+# F4 (multi-UF) e F5 (Pesquisa Qualificada) — handoff
+
+> **Para quem chega frio.** Este doc existe para uma sessão começar sem reler a conversa anterior.
+> Ele diz **onde o produto está**, **o que exatamente falta**, e **as armadilhas que custam
+> dinheiro**. Contexto de arquitetura: [`README.md`](../../plataforma/rpa/README.md). Contrato medido do portal:
+> [`onr-ridigital.md`](onr-ridigital.md). Estado do produto que consome isto:
+> [`../../produtos/busca-de-bens/estado-atual.md`](../../produtos/busca-de-bens/estado-atual.md).
+
+## 0. A regra que governa tudo aqui
+
+🔴 **Emolumento não estorna.** Todo pedido no ONR debita o saldo pré-pago no ato, e nem o portal nem
+nós desfazemos. Consequência prática, e vale para as duas fases deste doc:
+
+- **cobrar antes de protocolar**, nunca depois;
+- **fan-out automático é proibido** — cada seta do encadeamento é clique do usuário, com preço à
+  vista;
+- **reconciliar antes de criar pedido novo** (isto virou código na F3: `DUPLICATA_NA_ORIGEM`);
+- meio-construído é pior que não construído: um multi-UF que erre a chave de idempotência paga N
+  vezes o mesmo pedido.
+
+## 1. Onde o produto está (29–30/08/2026)
+
+### Entregue e no ar
+
+| Fase | Estado |
+|---|---|
+| F1 Fundação · F2 Pesquisa Prévia · **F3 Reconciliação** | ✅ entregues |
+| F4 Multi-UF | ❌ **este doc, §3** |
+| F5 Pesquisa Qualificada | ❌ **este doc, §4** |
+| F6 Avulsas/monitoramento · F7 Web Service | ❌ depois |
+
+A F3 fechou em 2026-08-29 (`App\Services\Rpa\ReconciliacaoPesquisaPrevia`,
+`rpa:reconciliar --listagem [--aplicar]`, agendada 06:40) e **a primeira varredura real achou 4
+pedidos pagos e R$ 30,48 sem linha nossa** — a prova de que a fase era pré-requisito, não zelo.
+Junto entrou a **trava anti-duplicata** em `PesquisaPreviaService::podeProtocolar()`.
+
+### O que o cliente consegue hoje
+
+`CPF/CNPJ + 1 UF` → matrículas em que o documento aparece → visualização (`registradores_matricula`)
+ou certidão de inteiro teor (`registradores_certidao`). 26 UFs vendáveis de 27 mapeadas (MA vem com
+emolumento `0,00` na origem, e **zero é desconhecido, não grátis**).
+
+### Os números que enquadram as duas fases
+
+```
+emolumento por UF:  R$ 7,62 (SP)  →  R$ 122,39 (RJ)      # 16x de dispersão
+cobertura:          3.567 cartórios, 85 indisponíveis    # medido 2026-08-19
+varredura nacional: 26 pedidos, ~R$ 900                  # é o que a F4 vai deixar pedir num clique
+confirmar 1 imóvel: ~R$ 60 (matrícula)                   # é o que a F5 vai baratear
+```
+
+⚠️ **A prévia NUNCA confirma titularidade.** Toda linha nasce `INDICIO`/`INDETERMINADO`: o alvo pode
+ser dono, ex-dono, credor, usufrutuário, locador ou cônjuge. Quem confirma é a matrícula (cara, uma
+por imóvel) ou a Pesquisa Qualificada (a F5). Um alvo com 18 matrículas custa R$ 1.080 para saber
+quais são dele — é essa conta que a F5 ataca.
+
+---
+
+## 2. Mapa dos arquivos (os dois trabalhos passam por aqui)
+
+| Camada | Arquivo | Papel |
+|---|---|---|
+| Fonte | `app/Services/Consultas/Fontes/Advocacia/PesquisaPreviaBensFonte.php` | `FontePrecoDinamico`; `precoPara()` por UF, `precosPorUf()` em uma passada, `aplicavelPara()` exige UF com preço |
+| Serviço | `app/Services/Rpa/PesquisaPreviaService.php` | `enfileirar` → `criar` → `pagar` → `buscarResultado` → `conferir`; `podeProtocolar()` é o portão |
+| Reconciliação | `app/Services/Rpa/ReconciliacaoPesquisaPrevia.php` | `varrer()` e `duplicataNaOrigem()` (F3) |
+| Model | `app/Models/PesquisaPreviaPedido.php` | estados + `chaveIdempotencia(user, documento, **uf**, refTipo, refId)` |
+| Cliente | `app/Services/Rpa/RpaClient.php` | única porta para o container |
+| Container | `docker/rpa/src/onr/pnb.js` + `servidor.js` | **imagem BUILDADA, não bind-mount** — mexer lá exige rebuild |
+| Config | `config/rpa.php` → `onr` | tetos, cobertura por UF, `janela_duplicata_dias` |
+| Tela | `resources/views/autenticado/bens/_recomendacoes.blade.php` | o `<select id="bensPreviaUf">` e o `bensRecalcular()` |
+| Painel de cobertura | `resources/views/autenticado/partials/cobertura-previa-onr.blade.php` | UF, cartórios, emolumento; autossuficiente |
+| Execução/cobrança | `ConsultaController::executarFontes` | 🔴 **o ÚNICO caminho de cobrança** |
+
+---
+
+## 3. F4 — Multi-UF
+
+### O problema, exato
+
+Hoje a tela deixa escolher **uma** UF (`<select id="bensPreviaUf">`), com o emolumento de cada
+estado à vista. Quem quer varrer o Brasil precisa repetir a operação 26 vezes, à mão. A fase pede:
+**várias UFs numa escolha, com orçamento somado explícito antes do disparo, e uma cobrança por
+estado.**
+
+### 🔴 O nó técnico: `dados_pf` é UMA entrada por alvo
+
+`ConsultaController::executarFontes` recebe `participante_ids` / `cliente_ids` e um `dados_pf`
+indexado por `{tipo, id}`. **O escopo (`uf`) é um campo do ALVO, não da fonte.** Logo, "o mesmo
+participante em 3 UFs" não tem como ser expresso no contrato atual: a segunda entrada do mesmo
+`{tipo, id}` colide com a primeira.
+
+É por isso que a F4 não é trabalho de tela. Três desenhos possíveis, do mais barato ao mais correto:
+
+| Desenho | Como | Custo/risco |
+|---|---|---|
+| **A. Fila no cliente** | o painel dispara N execuções sequenciais, uma por UF, cada uma pelo caminho single-UF de hoje | não toca no executor; mas o "lote" vira N lotes, e o acompanhamento/estorno fica espalhado em N telas |
+| **B. Escopo por par (fonte, alvo)** | `dados_pf` ganha um eixo de escopo repetível: a mesma fonte aparece N vezes para o mesmo alvo, com `uf` diferente | é o desenho certo e o mais invasivo: mexe em lote, dedup intra-lote, progresso SSE e estorno |
+| **C. Fonte parametrizada por lista** | `pesquisa_previa_bens` aceita `ufs: []` e o job fan-out internamente | 🔴 **descartado**: viola "fan-out automático é proibido" e esconde N cobranças atrás de uma linha de lote |
+
+**Recomendação: B**, e há um precedente a estudar antes de desenhar —
+[[project-aplicabilidade-matriz-fonte-alvo]] já trata a decisão como **par (fonte, alvo)**. Se a
+matriz de aplicabilidade já pensa por par, o escopo também pode.
+
+### O que já está pronto e não precisa ser refeito
+
+- ✅ **Preço por UF numa passada**: `PesquisaPreviaBensFonte::precosPorUf($alvo)`. Existe justamente
+  por causa disto — chamar `precoPara()` 27 vezes custou **156 queries e 166 ms** no dossiê
+  (medido 2026-08-25), porque `MargemOnrResolver::paraAlvo()` resolve o tier com `User::find` +
+  assinatura a cada chamada.
+- ✅ **Idempotência já é por UF**: `PesquisaPreviaPedido::chaveIdempotencia()` inclui a UF, então
+  três UFs do mesmo alvo/referência já coexistem sem colidir. Nada a mudar aqui.
+- ✅ **Trava anti-duplicata contra a origem** (F3). É o pré-requisito: sem ela, N estados de uma vez
+  multiplicam por N o risco de pagar duas vezes.
+- ✅ **Painel de cobertura** com UF, cartórios, indisponíveis e emolumento, autossuficiente.
+
+### Invariantes da F4
+
+1. **O orçamento aparece ANTES do clique, somado e discriminado.** "26 estados · R$ 903,17 · 26
+   cobranças separadas" — nunca só o total, e nunca só o unitário. A dispersão de 16x é o dado
+   comercial: quem marca RJ sem ver R$ 122,39 vai reclamar, com razão.
+2. **UF sem preço não é vendida.** MA fica fora do seletor (não some da tela: aparece com a
+   ressalva). Zero é desconhecido, não grátis.
+3. **Nenhum atalho "selecionar todos os estados" sem confirmação de valor.** Um clique que gasta
+   ~R$ 900 pede o mesmo cerimonial de um checkout, não um checkbox de cabeçalho.
+4. **O estorno continua por fonte fatal**, e agora por (fonte, UF): uma UF que falha não pode
+   devolver o valor das outras 25.
+5. **Cobrar antes de protocolar**, como hoje.
+
+### Como validar sem gastar
+
+`RPA_ONR_PERMITIR_PROTOCOLO=false` no ambiente de teste e o adapter recusa antes de clicar; o
+container recusa de novo do outro lado. Todo o desenho de tela, orçamento e contrato se desenvolve
+com a trava fechada.
+
+---
+
+## 4. F5 — Pesquisa Qualificada
+
+### O que ela é, e por que vale a pena
+
+| | Pesquisa **Prévia** (`/PO/`) | Pesquisa **Qualificada** (`/CE/`) |
+|---|---|---|
+| Papel | descobre | **confirma** |
+| Entrada | CPF/CNPJ + UF | CPF/CNPJ + UF + cidade + **cartórios escolhidos** |
+| Saída | número da matrícula | **direitos ativos e ônus, detalhados** |
+| Prazo | ~1 min | **imediato se nada consta; até 5 dias úteis com ocorrência** |
+| Preço | emolumento por UF | **tabela de custas de cada estado** (varia por UF) |
+| Valor legal | conferência, **não é certidão** | conferência, **não é certidão** |
+
+Ela é o passo que hoje só a matrícula (~R$ 60/imóvel) entrega. Num alvo com 18 matrículas, é a
+diferença entre R$ 1.080 e um pedido só.
+
+### 🔴 Os três fatos que mudam o desenho
+
+1. **É assíncrona de DIAS.** Não cabe em job síncrono nem em SSE. É o padrão de **pedido represado +
+   notificação**, que o produto já tem rodando nas certidões de 2 etapas
+   ([[project-certidoes-2-etapas-email]]).
+2. **"Matrícula não informada" ou registro desatualizado na prévia OBRIGA a qualificada** — que
+   cobra emolumento novo. **O funil tem 3 cobranças, não 1**, e a tela precisa dizer isso antes.
+3. **O container não fala `/CE/` ainda.** `docker/rpa/src/onr/pnb.js` implementa `pesquisa`
+   (`/PO/`), `listagem`, `cobertura`, `saldo`, `resultado`, `cobranca`, `pagar`. Não há rota de
+   qualificada — e `docker/rpa` é **imagem buildada**, então a F5 exige rebuild e deploy do
+   container, ao contrário de tudo que se faz só no `app/`.
+
+### O maquinário que já existe para copiar (não reinventar)
+
+| Peça | Onde | O que resolve |
+|---|---|---|
+| `FonteDuasEtapas` | `app/Services/Consultas/Contracts/FonteDuasEtapas.php` | contrato de fonte que protocola agora e colhe depois |
+| `FonteEtapa2Processando` | `app/Services/Consultas/Contracts/` | o estado "protocolado, aguardando" |
+| `CertidaoPedido` + `CertidaoPedidoService` | `app/Models/`, `app/Services/Consultas/` | máquina de estados do pedido represado |
+| `certidoes:verificar-pedidos` | comando agendado | o sweep da etapa 2 |
+| `PesquisaPreviaPedido` | `app/Models/` | máquina de estados **desta** camada, com `DIVERGENTE` |
+| Referências vivas | `TjrjPedidoFonte`, `TjscPedidoCertidaoFonte`, `TjspDistribuicaoFonteBase` | três fontes de 2 etapas já em produção |
+
+**Decisão de desenho a tomar na hora:** a qualificada reusa `CertidaoPedido` (a trilha genérica de
+pedido represado) ou ganha estados novos em `PesquisaPreviaPedido` (que já entende saldo, cobrança e
+divergência do ONR)? A segunda parece mais próxima — o dinheiro e a conciliação já moram lá —, mas
+**medir antes**: se `CertidaoPedido` já entrega notificação e sweep prontos, duplicá-los é o erro.
+
+### Invariantes da F5
+
+1. **Cliente cobrado só depois do parse do resultado**, nunca no protocolo. É a regra que
+   `PesquisaPreviaService` inteiro protege, e a origem já mostrou tirar dinheiro e não entregar.
+2. **Pedido nunca nasce órfão.** Foi o defeito que custou dois protocolos perdidos no TJSP/TJSC:
+   ato praticado na origem sem linha nossa é dinheiro que ninguém colhe. Gravar antes, sempre.
+3. **Retry cego é proibido.** `620`/duplicidade é **billable** em várias origens; a trava
+   anti-duplicata da F3 vale aqui inteira.
+4. **"Nada consta" é resposta legítima**, e resposta rápida. Não tratar como falha.
+5. **Escolher cartório é escolher preço.** A qualificada entra por cartório: a tela precisa do rol
+   (existe: `CoberturaOnr::cartoriosDados()` e `GET /app/bens/cartorios/{uf}`).
+
+---
+
+## 5. Ordem sugerida
+
+1. **F4 primeiro.** É menor, o pré-requisito (F3) já entrou, e ela multiplica o valor da descoberta
+   que já funciona.
+2. **F5 depois**, porque exige rebuild do container e uma decisão de arquitetura (§4) que fica mais
+   fácil com a F4 tendo esclarecido como o escopo por UF viaja.
+
+⚠️ **Não fazer:** desenho C da §3 (fan-out interno da fonte), nem "selecionar todos os estados" sem
+cerimonial de valor, nem reimplementar pedido represado do zero.
+
+---
+
+## 6. Pendências fora do código (não são tarefa de dev)
+
+| Item | Estado |
+|---|---|
+| **4 pedidos órfãos, R$ 30,48** | achados pela F3 em 29/08, todos no CPF `44227304873` nas datas dos smokes (19–20/08). Decisão do Felipe: baixar como custo de desenvolvimento ou abrir chamado pelo `Cancelado` que foi cobrado. 🔴 **Não reprotocolar nenhum.** |
+| **Conta ONR PJ + certificado** | decidida para a virada do saldo. 🔴 No **mesmo deploy**: conta corporativa **não expõe créditos no `info-conta`**, então `SaldoOnr` fica cego e a trava de saldo passaria a recusar TODO pedido. Resolver a leitura junto |
+| **Sessão forte** | protocolar exige login gov.br/certificado importado à mão (`rpa:sessao-importar`); `rpa:sessao-manter` empurra a janela de hora em hora sem gastar login. Conferir com `rpa:sessao` antes de vender |
+| **Gate da tela** | `BUSCA_BENS_PUBLICA=true` + `config:cache` em app, 3 workers e scheduler. ⚠️ Editar `.env` por ferramenta quebra a permissão do `www-data` e o save atômico troca o inode do bind-mount — editar no host e conferir com `grep` DENTRO do container |
+| **Zona dos imóveis: 0 de 722** | o mecanismo entrou em 29/08 (declaração do usuário + cruzamento com o INCRA), mas nenhum imóvel tem zona ainda. Não é bug: é falta de alimentação |
+| **Commit** | 🔴 o working tree tem **371 arquivos modificados**, dos quais ~34 são do trabalho de 29–30/08 e **8 já estavam sujos antes**. Nada foi commitado por decisão do Felipe. Lista em `scratchpad/meus-arquivos.txt` da sessão anterior; se ela sumiu, `git status` + este doc reconstroem |
+
+---
+
+## 7. Comandos úteis
+
+```bash
+# Estado da sessão do portal (leitura pura, R$ 0)
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan rpa:sessao
+
+# Reconciliação: nossas linhas → origem (agendada 9h e 16h)
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan rpa:reconciliar
+
+# F3: origem → nós, atrás de pedido pago sem linha nossa. ENSAIO sem --aplicar
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan rpa:reconciliar --listagem
+
+# ⚠️ ATENÇÃO — são DUAS coberturas diferentes, e o comando cobre só uma delas.
+#
+# (a) MATRÍCULA/CERTIDÃO, por MUNICÍPIO (o que o autocomplete do cartório usa). Tem comando,
+#     é grátis (página pública de taxas), e demora ~7 min: 108 requisições com pausa.
+#
+#     🔴 ARMADILHA MEDIDA EM 2026-08-30: o comando varreu o portal inteiro e morreu na ÚLTIMA
+#     linha com `Permission denied` ao gravar
+#     `app/Services/Consultas/Cartorio/dados/cobertura-onr.php`. O arquivo estava `claude:claude`
+#     porque uma sessão anterior o gravou com a tool Write. `chgrp www-data` + `chmod 664` NÃO
+#     bastou — o diretório tem ACL, e `group::r-x` com `mask::rw-` deixava o grupo só com leitura.
+#     O que resolveu foi `chown www-data:www-data` (o irmão que funcionava, `cartorios-onr.php`,
+#     já estava assim). Conferir ANTES de gastar os 7 minutos:
+#         stat -c '%U:%G %a' app/Services/Consultas/Cartorio/dados/cobertura-onr.php
+#     Esperado: www-data:www-data 664. Ver [[project-env-permissoes-www-data]].
+#
+#     ⚠️ Medição PARCIAL (`--uf=`) não avança o `medido_em` do snapshot, de propósito: só a
+#     varredura completa pode datar a cobertura.
+#
+#     ✅ Rodada completa em 2026-08-30 (`medido_em` avançou de 14/08). 27 UFs nos dois serviços:
+#     matrícula 3.100 municípios, certidão 3.352, 252 só-certidão, 17 UFs divergentes entre os
+#     dois. Achado da rodada: o portal vazou DOIS registros do ambiente de teste dele
+#     (`ZX TESTE GO`, `ZX_BOLETO MUP`), que entrariam no autocomplete como comarca de verdade —
+#     o comando passou a filtrá-los por `MARCAS_DE_TESTE` e a AVISAR o que descartou.
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan onr:medir-cobertura
+#
+# (b) PESQUISA PRÉVIA, por UF (cartórios + indisponíveis + EMOLUMENTO) — é esta que a F4 precisa,
+#     e ela NÃO TEM COMANDO. Vive à mão em `config/rpa.php` → `onr.cobertura_por_uf`, medida em
+#     2026-08-19 via `RpaClient::cobertura()` (que chama `GET /v1/pnb/pesquisa_previa/estados/
+#     servicos/2` no container). Também é grátis.
+#
+#     🔴 Tarefa pequena que vale a pena fazer JUNTO com a F4: transformar isto em comando
+#     (`onr:medir-cobertura-previa`), que regrave o config e IMPRIMA O DIFF. Enquanto for manual,
+#     o preço da vitrine envelhece em silêncio — e o preço aqui varia 16x entre UFs, então
+#     emolumento defasado é margem negativa, não detalhe. Regravar exige atualizar também
+#     `cobertura_medida_em`, que é o que a tela exibe: cobertura sem data é promessa sem lastro.
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker \
+  --execute='print_r(app(App\Services\Rpa\RpaClient::class)->cobertura());'
+
+# Canário: valida a FORMA do portal. Não loga, não protocola, R$ 0
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan rpa:canario
+
+# Container do RPA não sobe no `up -d` normal (profile)
+docker compose --profile rpa up -d rpa
+
+# Testes
+docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Rpa tests/Feature/Advocacia --compact'
+docker exec oficialdata-app-test-1 sh -c './vendor/bin/pint <arquivos>'
+```
+
+⚠️ **Depois de mexer em rota, config ou fonte nova:** `route:cache` **e** `config:cache` (app, 3
+workers, scheduler) **e** `queue:restart` — o worker é processo longo e carrega o container de
+serviços na memória ao subir. Sem reciclar, o `FonteRegistry` dele é o de antes do deploy e o lote
+**cobra sem entregar** (foi o lote #423).

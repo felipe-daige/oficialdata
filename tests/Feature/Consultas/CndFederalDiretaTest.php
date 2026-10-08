@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
  * dívida todo alvo consultado num dia ruim. É exatamente o bug do `certidao_tcu` (2026-07-29), e
  * por isso o primeiro teste aqui é o do veredito.
  *
- * Contrato e medições: docs/plataforma/rpa/cnd-federal.md
+ * Contrato e medições: docs/provedores/receita-federal/cnd-federal.md
  */
 it('🔴 sem PDF devolve INDETERMINADO — nunca Positiva', function () {
     $fonte = new CndFederalDiretaFonte;

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * OCR de captcha texto-em-imagem (`ImageToTextTask`). Entrou na F2 da CNDT/TST
- * (`docs/plataforma/rpa/cndt-tst.md`): o portal do TST serve um captcha PRÓPRIO de imagem e o
+ * (`docs/provedores/tst/cndt-tst.md`): o portal do TST serve um captcha PRÓPRIO de imagem e o
  * `RpaCndtProvider` resolve por aqui.
  *
  * O que estes casos travam:

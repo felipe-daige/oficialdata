@@ -129,7 +129,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `certidao_pedidos` | 6 | `CertidaoPedido` | Máquina de estados das 2 trilhas assíncronas. `entrega` = `protocolo` \| `email` |
 | `certidao_emails_quarentena` | 19 | `CertidaoEmailQuarentena` | E-mail que não casou com pedido aberto. Nunca chuta |
 | `cartorio_documentos_pedidos` | 4 | `CartorioDocumentoPedido` | Matrícula/certidão de imóvel via RI Digital do ONR |
-| `pesquisa_previa_pedidos` | 9 | `PesquisaPreviaPedido` | Pesquisa Prévia de bens no ONR, feita pelo RPA: fila serial por `conta`, `idempotency_key` UNIQUE contra pagar duas vezes, `saldo_antes`/`saldo_depois` como prova de débito. `consulta_lote_id` (2026-09-25) é o lote que pediu — o emolumento é debitado num job da fila `rpa`, e sem ele o custo entrava no ledger sem lote. [ONR](rpa/onr-ridigital.md) |
+| `pesquisa_previa_pedidos` | 9 | `PesquisaPreviaPedido` | Pesquisa Prévia de bens no ONR, feita pelo RPA: fila serial por `conta`, `idempotency_key` UNIQUE contra pagar duas vezes, `saldo_antes`/`saldo_depois` como prova de débito. `consulta_lote_id` (2026-09-25) é o lote que pediu — o emolumento é debitado num job da fila `rpa`, e sem ele o custo entrava no ledger sem lote. [ONR](../provedores/onr/onr-ridigital.md) |
 
 ## Monitoramento processual
 
@@ -229,7 +229,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 
 ## Banco `rfb` — fora do `fiscaldock`, de propósito
 
-📘 [`dump-rfb.md`](dump-rfb.md)
+📘 [`dump-rfb.md`](../provedores/receita-federal/dump-rfb.md)
 
 > ⚠️ **Estas tabelas NÃO estão no banco do app** e não aparecem na varredura de `pg_tables` abaixo.
 > Vivem no banco `rfb` (conexão Laravel `rfb`): o núcleo societário ocupa ~2,8 GB e a projeção de

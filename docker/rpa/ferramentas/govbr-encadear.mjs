@@ -75,7 +75,7 @@ const portalServicos = (junta) => ({
 // CCC (Cadastro Centralizado de Contribuinte) da SVRS: IE de todas as UFs numa tela só.
 // `/NFE/CCC` → 302 `/Soe/Login?provider=OpenIdConnect` → sso.acesso.gov.br. Sem sessão o portal
 // SEMPRE redireciona, então estar em `/NFE/CCC` já é a prova de login. Contexto e a porta
-// alternativa (SOE-RS por certificado): docs/plataforma/rpa/sintegra.md §"2026-09-23".
+// alternativa (SOE-RS por certificado): docs/provedores/sefaz-rs/sintegra.md §"2026-09-23".
 const ccc = () => ({
   familia: 'ccc',
   rotulo: 'CCC · Cadastro Centralizado de Contribuinte (SVRS)',
@@ -116,7 +116,7 @@ const eprocProcessosTjsp = () => ({
 });
 
 // SIGEF/INCRA — consulta de parcelas atrás de F5 TSPD + gov.br OIDC (`client_id=sigef.incra.gov.br`).
-// Fase 0 em docs/plataforma/rpa/sigef-parcelas.md: logado, testar se aceita CPF/CNPJ de terceiro.
+// Fase 0 em docs/provedores/incra/sigef-parcelas.md: logado, testar se aceita CPF/CNPJ de terceiro.
 const sigef = () => ({
   familia: 'sigef',
   rotulo: 'SIGEF · consulta de parcelas (INCRA)',
@@ -146,7 +146,7 @@ export const ALVOS = Object.freeze({
   tjto2: tjto(2),
   tjsp: eproc('tjsp'),
   tjsc: eproc('tjsc'),
-  // Mapeados em 2026-09-23 (docs/plataforma/rpa/junta-comercial-ro.md).
+  // Mapeados em 2026-09-23 (docs/provedores/jucer/junta-comercial-ro.md).
   jucees: sigfacil('es', 'simplifica.es.gov.br'),
   jucetins: sigfacil('to', 'simplifica.to.gov.br'),
   jucern: sigfacil('rn', 'redesim.rn.gov.br'),

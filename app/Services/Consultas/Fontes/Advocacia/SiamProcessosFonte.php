@@ -27,7 +27,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * UF não está na base, e o ambiental FEDERAL (IBAMA, CAR) é outro conjunto de fontes. A consulta
  * roda mesmo com alvo de fora — a unidade em MG é justamente o que se quer descobrir.
  *
- * Contrato medido: `docs/plataforma/rpa/siam-mg.md`. Origem gratuita — custo de provedor R$ 0.
+ * Contrato medido: `docs/provedores/semad-mg/siam-mg.md`. Origem gratuita — custo de provedor R$ 0.
  */
 class SiamProcessosFonte implements Fonte, FonteSemComprovanteDaOrigem
 {

@@ -5,6 +5,8 @@ owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
 
+> **Fontes próprias e revenda:** contratos específicos agora ficam nos [diretórios das origens](../../provedores/origens.md); cada órgão reúne seus serviços, catálogo e smokes. Este documento mantém regras compartilhadas do projeto.
+
 # Camada de consultas — o motor
 
 > **Hub do motor.** Tudo que uma consulta atravessa entre o clique e o resultado persistido vive

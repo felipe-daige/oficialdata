@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  *
  * A chamada à API da CGU é REAL, mas GRATUITA (custo R$ 0). Usa `PORTAL_TRANSPARENCIA_API_KEY` do
  * `.env`. Rodar só com documento conhecido, anotando o resultado em
- * `docs/provedores/portal-transparencia/smokes.md`.
+ * `docs/provedores/cgu/portal-transparencia-smokes.md`.
  */
 class PortalTransparenciaSmokeCommand extends Command
 {

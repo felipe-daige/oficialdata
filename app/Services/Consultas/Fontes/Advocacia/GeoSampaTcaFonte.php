@@ -41,7 +41,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * incidir" e manda confirmar na SVMA, nunca "incide".
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — regras da família
- * (`docs/plataforma/rpa/geosampa.md` §5). Ter TCA não é irregularidade de ninguém: é atributo do
+ * (`docs/provedores/prefeitura-sp/geosampa.md` §5). Ter TCA não é irregularidade de ninguém: é atributo do
  * imóvel, e frequentemente prova de que a supressão foi feita COM autorização.
  *
  * ⚠️ **Cobertura: município de São Paulo.** Fora dele não há SQL e a fonte fica INDISPONÍVEL —

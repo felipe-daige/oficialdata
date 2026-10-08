@@ -18,7 +18,7 @@ use App\Services\Consultas\Manifesto\ManifestoFonte;
  * O shape do envelope que esta fonte normaliza (ver trait `RelacaoSancaoCgu`) é o da **revenda
  * InfoSimples** (`provider() === 'infosimples'`, default). Com `provider() === 'portal_transparencia'`
  * o shape de origem é o da API oficial da CGU — ver `PortalTransparenciaTradutor` e
- * `docs/provedores/portal-transparencia/README.md` §4 (shapes medidos).
+ * `docs/provedores/cgu/portal-transparencia.md` §4 (shapes medidos).
  */
 class CnepFonte extends FonteListaInfoSimples implements FonteComercial, FonteSemComprovanteDaOrigem
 {
@@ -44,7 +44,7 @@ class CnepFonte extends FonteListaInfoSimples implements FonteComercial, FonteSe
      * De quem a punição vem HOJE. Troca STAGED per-fonte: `infosimples` (revenda, default) até a
      * API oficial da CGU estar provada em prod; então `CONSULTAS_CNEP_PROVIDER=portal_transparencia`,
      * reversível sem deploy. `slug()` e `custoCreditos()` seguem válidos — o slug InfoSimples só é
-     * usado enquanto este valor é `infosimples`. Contrato: `docs/provedores/portal-transparencia/README.md`.
+     * usado enquanto este valor é `infosimples`. Contrato: `docs/provedores/cgu/portal-transparencia.md`.
      */
     public function provider(): string
     {

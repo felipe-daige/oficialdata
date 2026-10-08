@@ -91,7 +91,7 @@ $fontesPublicasValidadas = [
     // ⚠️ `geosampa_tca` fica DE FORA: o desfecho negativo está provado, mas o POSITIVO não — em 3
     // lotes cujo polígono encosta (0,5 m) num polígono de TCA, a fonte devolveu NAO_ENCONTRADO.
     // Enquanto isso não for explicado, liberá-la seria vender um "não incide" que pode ser defeito
-    // de filtro, e não resposta da base. Ver docs/plataforma/rpa/geosampa.md.
+    // de filtro, e não resposta da base. Ver docs/provedores/prefeitura-sp/geosampa.md.
     'geosampa_imovel_notificado',
     'geosampa_vegetacao_significativa',
     // 🟢 Destravada em 2026-09-09, DEPOIS de explicado o "não incide" que a mantinha gateada: o
@@ -606,7 +606,7 @@ $fontesPublicasValidadas = [
      |
      | Entra aqui, na lista VERSIONADA, e não no `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` do `.env`
      | como as outras diretas: a liberação nasceu de uma medição publicada
-     | (`docs/plataforma/rpa/cnd-federal.md`) e vale ser auditável no git, não estado de ambiente.
+     | (`docs/provedores/receita-federal/cnd-federal.md`) e vale ser auditável no git, não estado de ambiente.
      */
     // 🔴 DESLIGADA de novo em 2026-09-04 (2ª vez no mesmo dia), e desta vez por DOIS motivos que se
     // somam. Ligar de volta é descomentar a linha — mas só depois de os dois caírem.
@@ -628,10 +628,10 @@ $fontesPublicasValidadas = [
     //
     // ⚠️ Religar só faz sentido com o `023` reaberto E com um nó que caiba no orçamento de 20 s do
     // cliente (`rpa.cnd_federal.timeout`): o free tier gasta 165–218 s por volta. Medições em
-    // docs/plataforma/rpa/cnd-federal.md §"Medição 2026-09-04".
+    // docs/provedores/receita-federal/cnd-federal.md §"Medição 2026-09-04".
     //
     // Histórico do 1º desligamento (lote 555, o `retry` que fazia o motor retentar o robô em
-    // ciclos de ~10 min): docs/plataforma/rpa/cnd-federal.md §"POR QUE FOI DESLIGADA".
+    // ciclos de ~10 min): docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA".
     // 🔴 DESLIGADA — mas por um motivo DIFERENTE do que se pensava, e a diferença importa para
     // quem for religar.
     //
@@ -663,7 +663,7 @@ $fontesPublicasValidadas = [
     // 'cnd_federal_direta',
 
     // Justiça Federal pelo robô próprio no portal do CJF (2026-09-27), caminho direto das
-    // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/plataforma/rpa/cjf-certidao-unificada.md),
+    // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/provedores/cjf/cjf-certidao-unificada.md),
     // mas DESLIGADA até dois passos que não são código:
     //   1. rebuild da imagem do `rpa-1` com a rota `POST /cjf/certidao` — a imagem no ar é de
     //      2026-09-23 e não a tem; recriar o contêiner derruba a sessão gov.br do eproc e o
@@ -683,7 +683,7 @@ $fontesPublicasValidadas = [
     'certidao_stj_direta',
     // MPF pelo robô próprio (2026-09-28): Chrome honesto só para o token do Turnstile, ~8–16 s, PF e
     // PJ, no nó `rpa-cjf`. Tirar daqui devolve a `certidao_mpf` à revenda sem deploy.
-    // docs/plataforma/rpa/mpf-certidao.md
+    // docs/provedores/mpf/mpf-certidao.md
     'certidao_mpf_direta',
     // TRF3 e TRF6 pelos caminhos próprios (2026-09-29), no nó `rpa-cjf`. TRF3: Chrome honesto pelo
     // Akamai + Turnstile, 13–18 s. TRF6: os DOIS portais (eproc por HTTP + PJe pelo robô), ~20 s — a
@@ -704,7 +704,7 @@ $fontesPublicasValidadas = [
     // MTE pelo eProcesso da SIT (2026-09-28): emitida na aba logada do login humano (gov.br pelo e-CNPJ
     // + Turnstile invisível), R$ 0, PF e PJ, ~8–14 s. SEM fallback: sessão caída = indisponível sem
     // cobrar. Tirar daqui devolve a `mte_certidao_debitos` à revenda sem deploy.
-    // docs/plataforma/rpa/mte-certidao.md
+    // docs/provedores/mte/mte-certidao.md
     'mte_certidao_debitos_direta',
 ];
 
@@ -3208,7 +3208,7 @@ return [
         // proteger) e por isso o chip precisa dizer que o casamento é por nome: quem lê "3 áreas"
         // sem essa ressalva atribui passivo ambiental a um homônimo.
         // IE pelo CCC (SVRS) — as 27 UFs numa tela só. Janela fechada (`fontes_janela_admin`):
-        // depende de sessão gov.br humana no rpa-1. docs/plataforma/rpa/sintegra.md.
+        // depende de sessão gov.br humana no rpa-1. docs/provedores/sefaz-rs/sintegra.md.
         'ccc_ie' => [
             'tipos_pessoa' => ['PJ'],
             'descricao' => 'Inscrição estadual, situação e DF-e habilitados no Cadastro Centralizado de '
@@ -6279,7 +6279,7 @@ return [
         /*
          * TJMS 1º grau — escada igual, mas é a ÚNICA fonte e-SAJ com custo de caixa: reCAPTCHA v3,
          * ~R$ 0,015/solve (2Captcha) ou ~US$ 0,008 (CapSolver), pelos números já medidos em
-         * `docs/plataforma/rpa/cndt-tst.md`. A escada existe desde já porque
+         * `docs/provedores/tst/cndt-tst.md`. A escada existe desde já porque
          * `VigilanciaPartes::fonteComEscadaPropria()` usa a PRESENÇA dela como teste de "é robô
          * próprio" — sem a entrada, o destino seria precificado como fonte paga da InfoSimples.
          *

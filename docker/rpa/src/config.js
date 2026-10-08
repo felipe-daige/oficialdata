@@ -140,7 +140,7 @@ export const config = {
    */
   /**
    * Junta Comercial de RO (JUCER), pelo Sigfácil. Contrato e paredes:
-   * docs/plataforma/rpa/junta-comercial-ro.md
+   * docs/provedores/jucer/junta-comercial-ro.md
    *
    * 🔴 O `portal` leva `www.` de propósito — sem ele o SPA quebra no boot e o login redireciona
    * para um host que não existe em DNS público.
@@ -183,7 +183,7 @@ export const config = {
     // O default é `senha` porque é a conta que tem SALDO. A PJ foi criada e autenticada em
     // 2026-09-12 com o e-CNPJ, mas nasceu com R$ 0 — virar antes do depósito faria todo pedido
     // cair na fila de crédito. A ordem da virada está no runbook: depositar, virar, reciclar.
-    // Ver docs/plataforma/rpa/onr-ridigital.md §2.6.
+    // Ver docs/provedores/onr/onr-ridigital.md §2.6.
     //
     // 🔴 A conta PJ **não tem senha**, de propósito (decisão do Felipe, 2026-09-12): no modo
     // `certificado` o par e-mail/senha não é lido nem enviado. Sem fallback — certificado que
@@ -237,7 +237,7 @@ export const config = {
   },
 
   /**
-   * CNDT — emissão direta de `cndt-certidao.tst.jus.br` (TST). Contrato: docs/plataforma/rpa/cndt-tst.md
+   * CNDT — emissão direta de `cndt-certidao.tst.jus.br` (TST). Contrato: docs/provedores/tst/cndt-tst.md
    *
    * A origem é GRATUITA — não há emolumento. A trava aqui é de ATO: dirigir robô num sistema de
    * tribunal + o gasto de OCR nosso. Espelha a do TJMG.

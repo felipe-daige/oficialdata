@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  * 🔴 NÃO cobra saldo do cliente. NÃO persiste em `consulta_lotes` / `consulta_resultados`. Mas a
  *    chamada ao provider é REAL: usa `services.twocaptcha.key` de verdade e consome um token do
  *    2Captcha (~R$ 0,01) a cada execução contra a origem. É recon, e recon aqui custa dinheiro —
- *    rodar só com documento conhecido, anotando o resultado em `docs/provedores/cnj-improbidade/smokes.md`.
+ *    rodar só com documento conhecido, anotando o resultado em `docs/provedores/cnj/improbidade-smokes.md`.
  *
  * O PDF da Certidão oficial, quando emitido, é gravado pelo próprio provider em
  * `storage/app/rpa/improbidade/…`; este comando só reporta o caminho (e o tamanho, com `--salvar-pdf`).

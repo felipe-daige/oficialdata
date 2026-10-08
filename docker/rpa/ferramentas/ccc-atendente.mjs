@@ -1,7 +1,7 @@
 /**
  * Atendente do CCC (Cadastro Centralizado de Contribuinte, SVRS) — IE de qualquer UF por CNPJ/CPF.
  *
- * Por que existe (2026-09-24, docs/plataforma/rpa/sintegra.md): o CCC só abre logado no gov.br, e a
+ * Por que existe (2026-09-24, docs/provedores/sefaz-rs/sintegra.md): o CCC só abre logado no gov.br, e a
  * sessão vive no Chrome do login humano (`login-humano-vnc.sh`, rótulo `govbr`), aberta pelo
  * `encadear --alvos ccc` e mantida pelo `manter`. O cookie NUNCA sai desse Chrome: o Laravel deixa um
  * pedido em arquivo no storage compartilhado, este processo consulta NA PRÓPRIA ABA logada e devolve

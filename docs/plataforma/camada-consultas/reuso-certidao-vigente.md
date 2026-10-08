@@ -83,7 +83,7 @@ dentro da margem, recusa de vencida, arquivo sumido, isolamento por usuário, is
 
 ## Ver também
 
-- [`../rpa/cnd-federal.md`](../rpa/cnd-federal.md) — a fonte que motivou isto, e a decomposição de
+- [`../rpa/cnd-federal.md`](../../provedores/receita-federal/cnd-federal.md) — a fonte que motivou isto, e a decomposição de
   onde vão os 155–386 s
 - [`auto-retry-e-dedup-intra-lote.md`](auto-retry-e-dedup-intra-lote.md) — o outro mecanismo que
   evita chamada repetida, no escopo de UM lote

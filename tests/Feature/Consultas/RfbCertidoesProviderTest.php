@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
  *     DELA são insuficientes. Medido num CNPJ com certidão válida publicada que ainda assim teve a
  *     emissão recusada.
  *
- * Contrato medido: docs/plataforma/rpa/cnd-federal.md
+ * Contrato medido: docs/provedores/receita-federal/cnd-federal.md
  */
 /** Cliente de RPA que devolve uma resposta fixa, sem sair para a rede. */
 function rpaCndFederalFake(array $resposta): RpaClient

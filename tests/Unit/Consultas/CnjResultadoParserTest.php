@@ -4,7 +4,7 @@ use App\Services\Consultas\CnjImprobidade\CnjResultadoParser;
 use App\Services\Consultas\Dto\ImprobidadeClasse;
 
 /**
- * Contrato medido na Fase 0: docs/plataforma/rpa/cnj-improbidade.md.
+ * Contrato medido na Fase 0: docs/provedores/cnj/cnj-improbidade.md.
  * A entrada de `analisar()` é o CORPO sajax de `pesquisarRequeridoGetTabela`
  * (`+:var res = '<table ...>'; res;`), já em UTF-8 — não a página `?validar=form`.
  */

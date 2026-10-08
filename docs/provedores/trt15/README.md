@@ -5,6 +5,8 @@ owner: OficialData
 tags: [judicial, tribunal, trt15]
 ---
 
+> **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
+
 # TRT15 — memória de cobertura
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)

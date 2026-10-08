@@ -5,6 +5,8 @@ owner: Claude
 tags: [provedor, directdata, contrato, openapi]
 ---
 
+> **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
+
 # Direct Data — contrato e veredito por API
 
 > **Levantado em 2026-08-14** do ambiente de homologação, direto do OpenAPI. Documento da feature
@@ -521,7 +523,7 @@ Quem responde a pergunta hoje são **duas fontes do registro civil**, por atendi
 `obito_registro` (busca do assento — cartório, livro e folha, R$ 8,00, preço plano no país) e
 `certidao_obito` (a certidão, com fé pública, emolumento por UF de R$ 18,60 a R$ 182,65). Desenho,
 preço e o que falta para vender:
-[`../../plataforma/rpa/crc-registro-civil/`](../../plataforma/rpa/crc-registro-civil/README.md).
+[`../../plataforma/rpa/crc-registro-civil/`](../registro-civil/crc.md).
 
 ⚠️ **O que sobrou de dívida:** a data do óbito deixou de vir de graça (ela fechava a janela da busca
 do assento) e o canvas perdeu a pergunta "este CPF morreu?" como fonte fixa — restou o `ano_obito`

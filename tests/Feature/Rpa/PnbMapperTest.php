@@ -7,7 +7,7 @@ use App\Services\Rpa\RpaPesquisaPreviaAdapter;
 
 /**
  * O mapper PNB->DTO da F2, provado contra o JSON REAL do smoke pago de 2026-08-19
- * (docs/plataforma/rpa/onr-ridigital.md §2.5). Nenhuma chamada, nenhum custo.
+ * (docs/provedores/onr/onr-ridigital.md §2.5). Nenhuma chamada, nenhum custo.
  */
 function adapter(): RpaPesquisaPreviaAdapter
 {

@@ -13,7 +13,7 @@ import { resolverDesafioNaAba } from './desafio.js';
  * e a cobrança são do Laravel (`RpaCadastroPfProvider`). Sem fallback pago — captcha esgotado devolve
  * `CAPTCHA_FALHOU` e o Laravel trata como INDETERMINADO sem cobrar.
  *
- * Contrato: docs/plataforma/rpa/cadastro-pf.md
+ * Contrato: docs/provedores/receita-federal/cadastro-pf.md
  */
 const URL = 'https://servicos.receita.fazenda.gov.br/Servicos/CPF/ConsultaSituacao/ConsultaPublica.asp';
 

@@ -29,7 +29,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * 🔴 **Nenhuma delas por `bbox`.** A `area_influencia_metro` tem uma feição de **34 km × 21 km** e
  * as linhas são `ge_linha` — a caixa de qualquer uma cobre meia cidade, e o `bbox` acusaria todo
  * imóvel de São Paulo. Todas vão por `dwithin`, que é preciso. Ver
- * `docs/plataforma/rpa/geosampa.md` §4f.
+ * `docs/provedores/prefeitura-sp/geosampa.md` §4f.
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — as regras da família.
  */

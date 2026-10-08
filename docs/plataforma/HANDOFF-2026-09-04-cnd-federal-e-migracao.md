@@ -37,7 +37,7 @@ Produção está estável e não depende de nada que esteja para ser desligado.
   **custo medido** (`piorVoltaMs`). Sem isso, qualquer orçamento abaixo de ~80 s admitia UMA volta
   só: o robô parava achando que não cabia outra quando cabiam seis. ⚠️ O arquivo também tem
   alterações de **outra sessão** (`claude-8a`, tmux `cnd`) — por isso não foi commitado.
-- `docs/plataforma/rpa/cnd-federal.md` — mesma situação: minhas seções novas convivem com as dela.
+- `docs/provedores/receita-federal/cnd-federal.md` — mesma situação: minhas seções novas convivem com as dela.
 
 ---
 
@@ -154,7 +154,7 @@ entregamos"* — e o cliente não sabe por quê. Vale reabrir quando o robô vol
 
 ## 8. Leituras obrigatórias antes de mexer
 
-- `docs/plataforma/rpa/cnd-federal.md` — contrato da API, medições, o que está MORTO
+- `docs/provedores/receita-federal/cnd-federal.md` — contrato da API, medições, o que está MORTO
 - `config/advocacia.php` → bloco `cnd_federal_direta` (comentado, com o histórico dos dois desligamentos)
 - `config/rpa.php` → `cnd_federal.timeout` (por que 45 e por que está casado com o nó)
 - `app/Services/Consultas/CaminhoDiretoResolver.php` — é ele que troca paga ↔ robô

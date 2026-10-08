@@ -440,7 +440,7 @@ migração de 2026-09-06 a produção é `x86_64` e o próprio `oficialdata-rpa-
 simplesmente não é oferecida — 🔴 **não há fallback para a paga desde 2026-09-04**: o cliente fica
 sem a certidão e sem cobrança.
 
-Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md).
+Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](../../provedores/receita-federal/cnd-federal.md).
 
 ## Histórico
 

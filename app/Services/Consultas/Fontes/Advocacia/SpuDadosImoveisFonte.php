@@ -37,7 +37,7 @@ use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
  * - `spu_cadastro`: o ASP público do SPUnet, R$ 0, mesmo envelope (`SpuCadastroProvider`). A origem
  *   não emite documento, então o comprovante é o NOSSO (ficha + relação + páginas com procedência),
  *   pelos dois contratos abaixo — que não fazem nada enquanto a revenda entrega `site_receipt`.
- *   Recon: docs/plataforma/rpa/spu-dados-imoveis.md.
+ *   Recon: docs/provedores/spu/spu-dados-imoveis.md.
  */
 class SpuDadosImoveisFonte extends FonteDadosInfoSimples implements FonteComprovanteFicha, FonteSemComprovanteDaOrigem
 {

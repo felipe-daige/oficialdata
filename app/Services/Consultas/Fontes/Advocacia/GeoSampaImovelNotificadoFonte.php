@@ -31,7 +31,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * mais barato — é o único exato.
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — regras da família
- * (`docs/plataforma/rpa/geosampa.md` §5). Estar notificado é fato do IMÓVEL, e o cadastro municipal
+ * (`docs/provedores/prefeitura-sp/geosampa.md` §5). Estar notificado é fato do IMÓVEL, e o cadastro municipal
  * não tem fé pública: quem precisa do documento continua precisando pedi-lo à Prefeitura.
  *
  * ⚠️ **Cobertura: município de São Paulo.** Imóvel de outra cidade não tem SQL e a fonte fica

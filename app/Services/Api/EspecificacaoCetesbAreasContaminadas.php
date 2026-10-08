@@ -12,7 +12,7 @@ namespace App\Services\Api;
  * o que volta é candidato por semelhança de razão social, nunca vínculo confirmado por documento.
  *
  * Contrato medido (7.271 áreas) e a sujeira da base:
- * `docs/plataforma/rpa/cetesb-areas-contaminadas.md`.
+ * `docs/provedores/cetesb/cetesb-areas-contaminadas.md`.
  */
 class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
 {

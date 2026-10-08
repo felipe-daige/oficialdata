@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  * O cookie NUNCA sai de lá: este serviço deixa um pedido em arquivo no storage compartilhado e o
  * `docker/rpa/ferramentas/ccc-atendente.mjs` consulta na própria aba logada, devolvendo só o
  * resultado. Não há rota HTTP no `rpa-1` porque ela exigiria rebuild e restart do contêiner — o que
- * derruba a sessão do eproc. Contexto e medições: docs/plataforma/rpa/sintegra.md (2026-09-24).
+ * derruba a sessão do eproc. Contexto e medições: docs/provedores/sefaz-rs/sintegra.md (2026-09-24).
  *
  * Grátis na origem (nenhum provedor no meio), por isso ninguém é cobrado aqui.
  */

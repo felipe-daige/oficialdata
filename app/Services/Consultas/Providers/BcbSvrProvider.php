@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * Banco Central — Valores a Receber, direto da consulta PÚBLICA do SVR
  * (`valoresareceber.bcb.gov.br/publico`), no lugar da revenda InfoSimples (`bcb/valores-receber`,
- * R$ 0,15 por chamada). Contrato: `docs/plataforma/rpa/bcb-valores-receber.md`.
+ * R$ 0,15 por chamada). Contrato: `docs/provedores/banco-central/bcb-valores-receber.md`.
  *
  * A consulta pública NÃO exige gov.br (só a área logada, que mostra saldo e instituição, exige o
  * gov.br do próprio titular). Ela diz apenas SE existem valores — exatamente o que a revenda

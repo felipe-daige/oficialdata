@@ -4,7 +4,7 @@ namespace App\Services\Consultas\Dto;
 
 /**
  * As três — e apenas três — classes legais de uma CNDT emitida (Certidão Negativa de Débitos
- * Trabalhistas, TST). Contrato medido da origem: `docs/plataforma/rpa/cndt-tst.md` §4.1.
+ * Trabalhistas, TST). Contrato medido da origem: `docs/provedores/tst/cndt-tst.md` §4.1.
  *
  * 🔴 `POSITIVA_COM_EFEITO_NEGATIVA` é REGULAR: existe débito, mas garantido ou com exigibilidade
  * suspensa. Tratá-la como a `POSITIVA` pura (que acusa "consta") já mordeu due diligence noutras

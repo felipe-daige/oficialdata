@@ -34,7 +34,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * cadastrada na CETESB justamente quando a origem afirma que não está.
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — as duas regras duras da família, em
- * `docs/plataforma/rpa/geosampa.md` §5.
+ * `docs/provedores/prefeitura-sp/geosampa.md` §5.
  */
 class GeoSampaAreasContaminadasFonte implements Fonte, FonteSemComprovanteDaOrigem
 {

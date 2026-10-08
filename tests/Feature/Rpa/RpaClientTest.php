@@ -392,7 +392,7 @@ it('sem nó próprio configurado, a CND Federal usa o endereço padrão', functi
 });
 
 /**
- * DUC da Prefeitura de SP (docs/plataforma/rpa/duc-prefeitura-sp.md). O `duc:smoke-login` foi
+ * DUC da Prefeitura de SP (docs/provedores/prefeitura-sp/duc-prefeitura-sp.md). O `duc:smoke-login` foi
  * commitado chamando métodos que não existiam — este bloco crava que cada um chega à rota do
  * `servidor.js` com o verbo e o corpo que ela lê.
  */

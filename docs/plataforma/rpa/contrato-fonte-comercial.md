@@ -10,7 +10,7 @@ tags: [rpa, api, contrato, comercial, manifesto, doc-automatica, versionamento]
 > 🟢 **1º PILOTO NO AR (2026-09-01): a fonte `cndt`.** `FonteComercial` (interface),
 > `App\Services\Consultas\Manifesto\{ManifestoFonte,ManifestoCodigo}` e o DTO versionado
 > `App\Services\Consultas\Dto\CndtResultadoV1` existem e são exercitados por teste. `CndtFonte`
-> implementa `manifesto()`. Ver [`cndt-tst.md`](cndt-tst.md) §6.5. O restante das 93 fontes segue
+> implementa `manifesto()`. Ver [`cndt-tst.md`](../../provedores/tst/cndt-tst.md) §6.5. O restante das 93 fontes segue
 > por retrofit — esta spec continua sendo o alvo.
 >
 > Complementa o [`playbook-rpa-novo.md`](playbook-rpa-novo.md) §Fase 9 — lá está *quando* fazer,
@@ -256,7 +256,7 @@ Toda fonte nova declara sua capacidade medida. Sem isso o SLA é chute.
   DTO no ramo `rpa_cndt` (a projeção `projetarBloco()` é idêntica ao mapeamento antigo — zero
   regressão). Escopo do piloto: só o ramo próprio (o fallback InfoSimples da `cndt` antecede o
   contrato); marcadores textuais (sem `FonteCodigoNoPdf` ainda); `manifesto.codigos` **documenta** o
-  mapa para o catálogo 6xx sem renumerar o provider. Detalhe: [`cndt-tst.md`](cndt-tst.md) §6.5.
+  mapa para o catálogo 6xx sem renumerar o provider. Detalhe: [`cndt-tst.md`](../../provedores/tst/cndt-tst.md) §6.5.
 - **2026-08-21** — Doc criado. Gap medido no código: `normalizar(): array` impede doc automática;
   19 marcadores de borda existem e não são publicados; catálogo 6xx já implementado e não publicado.
   Nada implementado ainda.

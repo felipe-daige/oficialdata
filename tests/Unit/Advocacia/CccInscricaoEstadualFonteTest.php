@@ -8,7 +8,7 @@ use App\Support\JanelaFonte;
 
 /**
  * `ccc_ie`: IE de qualquer UF pelo CCC (SVRS), atendida no Chrome logado do rpa-1.
- * Contrato medido em 2026-09-24 (docs/plataforma/rpa/sintegra.md).
+ * Contrato medido em 2026-09-24 (docs/provedores/sefaz-rs/sintegra.md).
  */
 function cccServicoFixo(array $resposta): CccConsultaService
 {

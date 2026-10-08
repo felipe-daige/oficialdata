@@ -6,7 +6,7 @@ import { log } from '../log.js';
 /**
  * Resolve o desafio VISUAL do hCaptcha **dentro da nossa própria aba**.
  *
- * Contrato medido e o porquê: docs/plataforma/rpa/junta-comercial-ro.md §4.3
+ * Contrato medido e o porquê: docs/provedores/jucer/junta-comercial-ro.md §4.3
  *
  * 🔴 **A diferença para o caminho antigo é de onde o token NASCE, e é ela que faz funcionar.**
  * Comprar o token pronto de uma farm entrega um `h-captcha-response` bem formado que o gov.br

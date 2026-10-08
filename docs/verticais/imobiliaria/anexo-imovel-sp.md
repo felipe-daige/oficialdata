@@ -10,7 +10,7 @@ tags: [verticais, imobiliaria, due-diligence, imovel, sao-paulo, geosampa]
 > **O que é:** um cliente mandou a planilha `Lista Padrão Imóvel Urbano SP.xlsx` — o checklist real
 > que o escritório dele preenche numa due diligence de imóvel urbano na capital. Este doc rastreia
 > **cada linha do Anexo I contra o que a plataforma entrega**, e é a lista de trabalho da frente.
-> **Onde mora o contrato das origens:** [`../../plataforma/rpa/geosampa.md`](../../plataforma/rpa/geosampa.md).
+> **Onde mora o contrato das origens:** [`../../plataforma/rpa/geosampa.md`](../../provedores/prefeitura-sp/geosampa.md).
 > **Onde mora o ICP e os kits:** [`README.md`](README.md).
 > **Irmã:** [`anexo-antecessores-sp.md`](anexo-antecessores-sp.md) — a planilha
 > `Lista Padrão Antecessor(es) SP.xlsx`, sobre o VENDEDOR, com o mesmo rastreio linha a linha
@@ -337,7 +337,7 @@ gov.br/Senhaweb. Aqui credencial é obstáculo real, não suposição.
 **4. A52 (CND de obra/CNO) — 🟡 CONSTRUÍDA em 2026-09-09, falta o smoke.** A fonte é `cnd_obra`,
 sai da **mesma SPA** que o robô da `cnd_federal` já vence e reusa captcha, sessão, ordem
 consultar-antes-de-emitir e download do PDF. Contrato em
-[`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md) § "A MESMA SPA emite
+[`../../plataforma/rpa/cnd-federal.md`](../../provedores/receita-federal/cnd-federal.md) § "A MESMA SPA emite
 CERTIDÃO DE OBRA".
 
 - ⚠️ **O que falta é um CNO REAL.** Não temos nenhum: ele não sai do SQL, da matrícula nem do CNPJ
@@ -411,7 +411,7 @@ CERTIDÃO DE OBRA".
 - 2026-09-09 (recon A52, R$ 0) — **a Certidão de Obra sai da MESMA SPA da `cnd_federal`.** Rota
   `#/home/cno`, campo `niContribuinte` idêntico ao que o robô já preenche, mesmo hCaptcha, mesmos
   botões Consultar/Emitir; muda só `tipoContribuinte:'OBRA'` e o campo extra `afericao` (3 dígitos).
-  Contrato completo em [`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md)
+  Contrato completo em [`../../plataforma/rpa/cnd-federal.md`](../../provedores/receita-federal/cnd-federal.md)
   § "A MESMA SPA emite CERTIDÃO DE OBRA". ⚠️ A entrada é o número do CNO, que **não derivamos** —
   confirmar com o escritório que eles o têm.
 - 2026-09-09 (2ª remedição) — a trava de A29/A30 **não é o nosso IP**, como a entrada anterior dizia.

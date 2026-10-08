@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Caminho próprio da `bcb_valores_receber`: a consulta PÚBLICA do SVR. Os corpos imitam o que a
- * origem respondeu em 2026-09-30 (docs/plataforma/rpa/bcb-valores-receber.md): `{imagemBase64, hash}`
+ * origem respondeu em 2026-09-30 (docs/provedores/banco-central/bcb-valores-receber.md): `{imagemBase64, hash}`
  * no captcha, `{"temValorAReceber": true|false}` na consulta e `412` no captcha errado.
  */
 function ocrBcb(?string ...$respostas): TwoCaptcha

@@ -595,5 +595,5 @@ parâmetros. Reveja sua integração."* É o mesmo muro da §4.3 do README (2026
 exige a cifra própria dela, e o contrato não está na doc pública (conferido de novo em
 `infosimples.com/consultas/receita-federal-cte`). **Consequência para a virada da conta ONR:** o
 caminho por certificado de `CredencialRegistradores` (base64 cru) recebe `604` em toda chamada. A
-§2.6 de `docs/plataforma/rpa/onr-ridigital.md` não pode ser executada como está até alguém colar o
+§2.6 de `docs/provedores/onr/onr-ridigital.md` não pode ser executada como está até alguém colar o
 esquema de cifra do painel. Custo R$ 0,00.

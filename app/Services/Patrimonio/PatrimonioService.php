@@ -636,7 +636,7 @@ class PatrimonioService
      *
      * 🔴 **O tipo é `imovel_matriculado`, nunca `imovel_urbano`.** O registro de imóveis não separa
      * zona: a fazenda e o apartamento são matriculados na mesma serventia, e o contrato do PNB
-     * (§1.3 de docs/plataforma/rpa/onr-ridigital.md) não devolve campo nenhum de zona. Carimbar
+     * (§1.3 de docs/provedores/onr/onr-ridigital.md) não devolve campo nenhum de zona. Carimbar
      * "urbano" aqui — como se fez até 2026-08-29, em 722 linhas de produção — é a tela concluindo o
      * que a fonte calou. Quando outra base prova a zona, ela entra em `detalhes.zona` pelo
      * `marcarZonaRural()`; até lá, o card diz "zona não informada".

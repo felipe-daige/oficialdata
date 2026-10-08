@@ -5,6 +5,8 @@ owner: Claude
 tags: [documentacao, convencao, indice]
 ---
 
+> **Fontes próprias e revenda:** contratos específicos agora ficam nos [diretórios das origens](provedores/origens.md); cada órgão reúne seus serviços, catálogo e smokes. Este documento mantém regras compartilhadas do projeto.
+
 > **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](provedores/tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
 
 # OficialData — Documentação
@@ -168,7 +170,7 @@ dentro.
 | [`plataforma/rpa/`](plataforma/rpa/README.md) | **Camada RPA** — portal autenticado como fonte quando não há API. Invariantes, contrato-adapter e checklist de alvo novo; alvo 1 é o ONR/RI Digital |
 | [`plataforma/pagamento-de-custas.md`](plataforma/pagamento-de-custas.md) | ⏳ **Pagar a ORIGEM** quando o pedido só existe depois da guia compensada (PR, BA, CE). Contrato único com `assistido` e `btg`; o Mercado Pago só recebe, não paga |
 | [`plataforma/egresso-e-proxies.md`](plataforma/egresso-e-proxies.md) | **De qual IP cada fonte é falada.** Os dois proxies (navegador × residencial), quem precisa de cada um — 9 TRTs e a CNDT recusam o datacenter — e o método para refazer a medição ao trocar de servidor |
-| [`plataforma/dump-rfb.md`](plataforma/dump-rfb.md) | **Dump da RFB** — quadro societário nacional carregado aqui dentro (banco `rfb`, carga mensal, `rfb:socios-sync`) |
+| [`plataforma/dump-rfb.md`](provedores/receita-federal/dump-rfb.md) | **Dump da RFB** — quadro societário nacional carregado aqui dentro (banco `rfb`, carga mensal, `rfb:socios-sync`) |
 | [`plataforma/design-system/`](plataforma/design-system/README.md) | DANFE Modernizado — regra visual de toda view autenticada |
 | [`plataforma/canais-de-contato.md`](plataforma/canais-de-contato.md) | **Dois WhatsApp e qual toca.** Suporte técnico × número da empresa: a pergunta que decide, o mapa de cada superfície e por que nenhum número volta a ser cravado em blade |
 | [`plataforma/telas-de-erro.md`](plataforma/telas-de-erro.md) | As 7 telas de erro (401→503) no DANFE Modernizado. Favicon explícito, por que o 500 não pode tocar em sessão nem em banco, e por que `@vite` em comentário mata a view |
@@ -190,7 +192,7 @@ dentro.
 |---|---|
 | [`provedores/infosimples/`](provedores/infosimples/README.md) | Provedor principal hoje. Contrato + catálogo + ledger de smokes |
 | [`provedores/directdata/`](provedores/directdata/README.md) | Contrato levantado do OpenAPI 2026-08-14 (146 endpoints, 721 schemas) + cardápio comercial |
-| [`provedores/cndt-tst/`](provedores/cndt-tst/README.md) | CNDT própria por RPA sobre `cndt-certidao.tst.jus.br` (TST). F3 ativa em produção desde 2026-09-01; OCR por 2Captcha. Fallback InfoSimples reversível por `CONSULTAS_CNDT_PROVIDER` |
+| [`provedores/cndt-tst/`](provedores/tst/cndt.md) | CNDT própria por RPA sobre `cndt-certidao.tst.jus.br` (TST). F3 ativa em produção desde 2026-09-01; OCR por 2Captcha. Fallback InfoSimples reversível por `CONSULTAS_CNDT_PROVIDER` |
 | [`provedores/openai/`](provedores/openai/README.md) | LLM (GPT) e embeddings da Jurisprudência com IA. Chave no `.env`, ainda não ligada a config; 1 smoke (US$ 0,019) |
 
 **A divisão de 3 camadas vale para todo provedor** — ver [`provedores/`](provedores/README.md):

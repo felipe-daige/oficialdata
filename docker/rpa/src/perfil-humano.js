@@ -10,7 +10,7 @@
  * navegador e perguntar de cada resposta se uma máquina de verdade responderia aquilo**. Foi assim
  * que apareceram o WebGL nulo (o de maior peso, corrigido por flag em `navegador.js`) e todos os
  * demais. A sonda da auditoria vive fora do git; o retrato que ela produz está em
- * docs/plataforma/rpa/cnd-federal.md.
+ * docs/provedores/receita-federal/cnd-federal.md.
  *
  * 🔴 A REGRA que governa este arquivo: **coerência vence disfarce.** Um Chrome de Linux com
  * SwiftShader é um navegador que EXISTE (VM, VPS, servidor sem GPU) e passa. Um "Windows sem Segoe

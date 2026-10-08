@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Caminho próprio da `inpi_marcas_titular`: a busca pública do pePI. As páginas são as REAIS,
- * em bytes (ISO-8859-1), colhidas em 2026-09-30 (docs/plataforma/rpa/inpi-marcas-titular.md): os
+ * em bytes (ISO-8859-1), colhidas em 2026-09-30 (docs/provedores/inpi/inpi-marcas-titular.md): os
  * dois titulares do CNPJ da Petrobras, a 1ª página de processos de um deles (1.022, 52 páginas) e
  * a resposta de documento sem titular.
  */

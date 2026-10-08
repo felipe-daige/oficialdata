@@ -302,7 +302,7 @@ class CapSolver
      * nosso IP e o portal recusa **em silêncio** — a resposta é a página do formulário de volta,
      * com `200`, e o erro escondido num `<textarea id="txaInfraValidacao" style="display:none">`.
      * Com `AntiTurnstileTask` e o MESMO proxy BR usado no POST, resolve em ~3 s. É o mesmo padrão
-     * que `docs/plataforma/rpa/junta-comercial-ro.md` registrou para o hCaptcha.
+     * que `docs/provedores/jucer/junta-comercial-ro.md` registrou para o hCaptcha.
      *
      * ⚠️ Quem chama precisa sair pelo MESMO proxy. Resolver aqui e navegar por outro endereço é
      * exatamente o caso que falha calado.

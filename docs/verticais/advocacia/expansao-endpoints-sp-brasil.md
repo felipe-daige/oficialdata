@@ -150,7 +150,7 @@ Com o smoke dos 3 feito em 2026-07-29, a F2 está concluída no que era possíve
 > Flip per-fonte (`CONSULTAS_{CEIS,CNEP,CEPIM,LENIENCIA}_PROVIDER`, default `infosimples`), pendente
 > de go-live. **CEAF continua na InfoSimples.** O shape descrito abaixo é o da **revenda** e vale só
 > enquanto o flip for `infosimples`; o shape oficial da CGU está em
-> [`../../provedores/portal-transparencia/README.md`](../../provedores/portal-transparencia/README.md)
+> [`../../provedores/portal-transparencia/README.md`](../../provedores/cgu/portal-transparencia.md)
 > §4 e na spec `docs/superpowers/specs/2026-09-03-portal-transparencia-nativo-design.md` §3.
 
 #### Contrato da família Portal da Transparência (fechado no smoke de 2026-07-29)

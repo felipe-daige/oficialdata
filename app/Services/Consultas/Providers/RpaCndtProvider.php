@@ -42,7 +42,7 @@ use Illuminate\Support\Str;
  * 🔴 **Captcha não resolvido é falha NOSSA → `retry`**, com um teto de
  * `config('rpa.cndt.tentativas_captcha')` desafios. Nunca cobra o cliente, nunca vira veredito.
  *
- * Desenho e contrato medido: `docs/plataforma/rpa/cndt-tst.md`.
+ * Desenho e contrato medido: `docs/provedores/tst/cndt-tst.md`.
  */
 class RpaCndtProvider implements ConsultaProvider
 {

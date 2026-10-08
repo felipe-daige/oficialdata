@@ -23,7 +23,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * A consulta é feita mesmo assim quando o alvo é de fora — a empresa pode ter filial em SP, e é
  * justamente esse o caso que se quer descobrir.
  *
- * Contrato medido: `docs/plataforma/rpa/cetesb.md`. Origem gratuita — custo de provedor R$ 0.
+ * Contrato medido: `docs/provedores/cetesb/cetesb.md`. Origem gratuita — custo de provedor R$ 0.
  */
 class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
 {

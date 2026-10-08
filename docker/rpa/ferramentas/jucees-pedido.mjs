@@ -11,7 +11,7 @@
  *   listar  --porta P            Lista de Solicitações (protocolo, tipo, empresa, status).
  *   baixar  --porta P --protocolo X   Baixa o PDF da certidão liberada para /estado/jucees-pedidos/.
  *
- * Fluxo medido (docs/plataforma/rpa/junta-comercial-ro.md §0):
+ * Fluxo medido (docs/provedores/jucer/junta-comercial-ro.md §0):
  * - inteiro teor: `/certidao-online/inteiro-teor` (NIRE|CNPJ|nome + "boleto em nome de") → AVANÇAR →
  *   `/certidao-online/lista-arquivamento` (checkbox por ato, value `<arquivamento>_<cod>_<cod>`) →
  *   botão de confirmar → Resultado (DUA). R$ 16,74 por ato para empresário individual.

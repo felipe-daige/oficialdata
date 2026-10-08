@@ -6,7 +6,7 @@ use App\Services\Api\EspecificacaoCndt;
 use App\Services\Consultas\Fontes\CndtFonte;
 
 /**
- * Card de API própria da CNDT (F4 · `docs/plataforma/rpa/cndt-tst.md` §6.5).
+ * Card de API própria da CNDT (F4 · `docs/provedores/tst/cndt-tst.md` §6.5).
  *
  * Entra no catálogo pelo critério da OPERAÇÃO, não do transporte: o TST não tem API, então não há
  * base URL para o cliente trocar. A doc SAI do `CndtFonte::manifesto()` — fonte única.

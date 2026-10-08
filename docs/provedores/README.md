@@ -14,7 +14,33 @@ tags: [provedor, integracao, pago, contrato]
 > novo fornecedor é um diretório com o mesmo molde de 3 arquivos — nada em `plataforma/` precisa
 > mudar para plugar um.
 
-## Provedores
+## Organização atual por órgão e provedor
+
+**Comece em [Origens](origens.md)** ou procure a chave no [catálogo operacional completo](catalogo-operacional.md).
+Cada origem tem seu diretório: `caixa/`, `receita-federal/`, `pgfn/`, `incra/`, `onr/`, `tjms/` etc.
+Dentro dele ficam visão geral, catálogo operacional, contratos por serviço/sistema e smokes.
+Para trabalho judicial por UF: [Estados](tribunais/estados.md).
+
+A instituição que produz o dado não é necessariamente quem executa a consulta: uma origem pode
+ter caminho próprio, revenda, fluxo assistido e reserva. O catálogo de cada órgão registra essas
+relações; a implementação e `CaminhoDiretoResolver` decidem a execução por alvo/configuração.
+Não renomear chaves de código por consequência desta organização documental.
+
+**Onde registrar:** contrato específico → órgão; protocolo/smoke → ledger do órgão/serviço;
+regra compartilhada de automação → `plataforma/rpa/`; produto/tela → `produtos/`.
+Para fornecedor terceiro, conservar contrato e ledger comercial no diretório do fornecedor.
+Não duplicar parâmetros entre catálogo e contrato nem reescrever o histórico dos smokes.
+
+**Snapshot verificado em 07/10/2026:** 302 implementações no registry, 217 chaves na vitrine PF/PJ,
+197 selecionáveis em ao menos um tipo e 26 pares de caminho direto. Três entradas planejadas
+TJMT sem classe estão identificadas. Contagens não provam disponibilidade externa ou custo zero.
+
+## Contexto anterior e convenções existentes
+
+As tabelas abaixo preservam medições das suas datas. Para retomar trabalho e conferir o estado
+local atual, usar os índices acima. Não usar uma contagem antiga como estado de produção.
+
+## Provedores — medições históricas
 
 Ampliação processual: estado medido e pendências por origem:
 
@@ -35,13 +61,13 @@ Estado **medido no código em 2026-08-26**, não declarado.
 
 | Provedor | Dir | Papel | Estado |
 |---|---|---|---|
-| **INCRA/SIGEF próprio** | [`incra-sigef/`](incra-sigef/README.md) | Parcelas por CPF/CNPJ do detentor na mesma chave `sigef_parcelas` | **Homologação, desligado.** SSO e hCaptcha HTTP200 provados; GET ainda rejeitado pelo F5 |
+| **INCRA/SIGEF próprio** | [`incra-sigef/`](incra/sigef.md) | Parcelas por CPF/CNPJ do detentor na mesma chave `sigef_parcelas` | **Homologação, desligado.** SSO e hCaptcha HTTP200 provados; GET ainda rejeitado pelo F5 |
 | **InfoSimples** | [`infosimples/`](infosimples/README.md) | Origem principal — certidões, processos, cadastros, protestos, DF-e | **Em produção.** `CONSULTAS_INFOSIMPLES_ATIVO=true` + `INFOSIMPLES_TOKEN` no `.env`. 77 classes `Fonte` registradas |
 | **DirectData** | [`directdata/`](directdata/README.md) | 2º provedor. Base agregada de **descoberta** (revendida, sem comprovante oficial) — acha, não prova | **Implementado e commitado, gate DESLIGADO.** Token no `.env`; `CONSULTAS_DIRECTDATA_ATIVO=false` até o 1º smoke pago. Ver bloco abaixo |
 | **Asaas** | [`asaas/`](asaas/README.md) | Gateway de pagamento (receber + **pagar** guia de junta por QR Pix) | **Sandbox provado ponta a ponta 2026-09-25** (guia autorizada → `DONE`; pagamento fora do serviço → `REFUSED`). Produção CONFIGURADA 2026-09-25 (chave, whitelist, webhook com token próprio); `ASAAS_AMBIENTE` segue `sandbox` até o 1º pedido real. Conta bancária da PJ `PENDING` no Asaas |
 | **Skynet** | [`skynet/`](skynet/README.md) | Agregador privado de descoberta via bot Telegram; nome e ficha investigativa PF | **Em produção na investigação.** `/nome` e `/cpf3` ligados; R$ 1,00 cada |
 | **MinhaReceita** | *(sem dir)* | Cadastral gratuito (`minhareceita.org`) | **Em produção** via `MinhaReceitaProvider`. Sem contrato pago a documentar — se um dia cobrar, ganha dir |
-| **CNDT/TST** | [`cndt-tst/`](cndt-tst/README.md) | CNDT própria, por RPA sobre `cndt-certidao.tst.jus.br` — no lugar da revenda InfoSimples | **F2 provada 2026-09-01** (`RpaCndtProvider`, emissão real). Origem gratuita; custo = OCR (`RPA_CNDT_OCR_PROVIDER=2captcha`, o CapSolver só acerta ~25%). Gate `CONSULTAS_CNDT_PROVIDER` ainda em `infosimples` até a F3 |
+| **CNDT/TST** | [`cndt-tst/`](tst/cndt.md) | CNDT própria, por RPA sobre `cndt-certidao.tst.jus.br` — no lugar da revenda InfoSimples | **F2 provada 2026-09-01** (`RpaCndtProvider`, emissão real). Origem gratuita; custo = OCR (`RPA_CNDT_OCR_PROVIDER=2captcha`, o CapSolver só acerta ~25%). Gate `CONSULTAS_CNDT_PROVIDER` ainda em `infosimples` até a F3 |
 | **OpenAI** | [`openai/`](openai/README.md) | LLM (GPT) + embeddings da [Jurisprudência com IA](../produtos/jurisprudencia/README.md) — não é fonte de dado | **Só spike (2026-09-26).** Chave no `.env`, não ligada a config; 1 smoke de US$ 0,019 |
 
 ### DirectData — o que existe hoje (medido 2026-08-27)

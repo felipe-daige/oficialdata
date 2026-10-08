@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  * Por isso este serviço não fala HTTP: deixa um pedido em arquivo no storage compartilhado e o
  * `docker/rpa/ferramentas/mte-atendente.mjs` emite NA PRÓPRIA ABA logada, devolvendo o caminho do
  * PDF no volume e o texto dele. Mesmo molde do `CccConsultaService` — ver o docblock de lá para o
- * porquê de não haver rota HTTP no `rpa-1`. Doc: docs/plataforma/rpa/mte-certidao.md.
+ * porquê de não haver rota HTTP no `rpa-1`. Doc: docs/provedores/mte/mte-certidao.md.
  */
 class MteCertidaoService
 {

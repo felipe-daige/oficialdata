@@ -63,7 +63,7 @@ class ProviderResolver
             // motivo do `rfb_dump`: herdar job, progresso, estorno, trilha e detecção de saúde.
             'cetesb' => app(CetesbProvider::class),
             // CCC da SVRS: IE de qualquer UF, atendida pelo `ccc-atendente.mjs` no Chrome logado do
-            // rpa-1 — o cookie gov.br nunca sai de lá. docs/plataforma/rpa/sintegra.md.
+            // rpa-1 — o cookie gov.br nunca sai de lá. docs/provedores/sefaz-rs/sintegra.md.
             'ccc' => app(\App\Services\Consultas\Providers\CccProvider::class),
             // JUCESP Online pelo NOSSO robô. Quarto da família que substitui fonte paga (depois de
             // `esaj`), e o único que autentica por CERTIFICADO no domínio do estado — escapa do

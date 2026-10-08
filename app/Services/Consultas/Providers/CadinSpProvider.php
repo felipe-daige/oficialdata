@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * CADIN Municipal de São Paulo — pendências inscritas por CPF/CNPJ, direto da consulta PÚBLICA da
  * Prefeitura (`www3.prefeitura.sp.gov.br/cadin/Pesq_Deb.aspx`), no lugar da revenda InfoSimples
- * (`pref/sp/sao-paulo/cadin`, R$ 0,20). Contrato: `docs/plataforma/rpa/cadin-sp.md`.
+ * (`pref/sp/sao-paulo/cadin`, R$ 0,20). Contrato: `docs/provedores/prefeitura-sp/cadin-sp.md`.
  *
  * ASP.NET WebForms, sem login, aberto ao IPv4 da VPS. Por tentativa:
  *

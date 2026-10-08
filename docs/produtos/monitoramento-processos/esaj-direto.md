@@ -380,7 +380,7 @@ de erro que faz a decisão parecer mais óbvia do que é — e a decisão contin
 ⚠️ **Só o TJSP aceita IP estrangeiro.** `www2.tjal.jus.br` e `consultasaj.tjam.jus.br` **resolvem o
 DNS** daqui e depois estouram o tempo na conexão; pelo proxy BR (a VM Oracle de São Paulo que o RPA
 já usa) respondem `200` na hora — TJAL devolveu 2.000 processos com o MESMO parser, sem uma linha de
-ajuste. É o mesmo padrão que [`../../plataforma/rpa/junta-comercial-ro.md`](../../plataforma/rpa/junta-comercial-ro.md)
+ajuste. É o mesmo padrão que [`../../plataforma/rpa/junta-comercial-ro.md`](../../provedores/jucer/junta-comercial-ro.md)
 já registrou para portal de governo estadual.
 
 ⚠️ `esaj.tjac.jus.br` e `esaj.tjce.jus.br` **não resolvem DNS** desta VPS. `esaj.tjba.jus.br` e

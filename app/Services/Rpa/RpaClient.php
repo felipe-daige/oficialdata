@@ -144,7 +144,7 @@ class RpaClient
 
     /**
      * DUC da Prefeitura de SP: só reporta se o e-CNPJ está pronto no container — não abre
-     * navegador nem toca no portal. Ver `docs/plataforma/rpa/duc-prefeitura-sp.md`.
+     * navegador nem toca no portal. Ver `docs/provedores/prefeitura-sp/duc-prefeitura-sp.md`.
      *
      * @return array<string, mixed>
      */

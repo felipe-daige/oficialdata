@@ -5,7 +5,7 @@ namespace App\Services\Rpa\Dto;
 use App\Services\Rpa\EstadoLeitura;
 
 /**
- * SAÍDA de `ConsultaPesquisaPrevia_v4`, campo a campo (docs/plataforma/rpa/onr-ridigital.md §1.3).
+ * SAÍDA de `ConsultaPesquisaPrevia_v4`, campo a campo (docs/provedores/onr/onr-ridigital.md §1.3).
  *
  * 🔴 **Campo não raspado é `null`, NUNCA `0`.** Um `vlTaxaIss` ausente que vire `0.00` fecha a conta
  * do cliente errada e ninguém percebe até o fechamento do mês. Todos os monetários são `?float` de

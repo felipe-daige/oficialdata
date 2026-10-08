@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Entra na JUCER (Empresa Fácil de RO) pelo Login Único do gov.br com o certificado A1.
  *
- * Contrato, hosts e as armadilhas medidas: `docs/plataforma/rpa/junta-comercial-ro.md`.
+ * Contrato, hosts e as armadilhas medidas: `docs/provedores/jucer/junta-comercial-ro.md`.
  *
  * 🔴 **O desafio do hCaptcha é resolvido DENTRO da nossa aba, não comprado pronto.** Esta é a
  * diferença entre entrar e tomar `ERL0033800`. Um token de farm é bem formado e mesmo assim

@@ -9,7 +9,7 @@ tags: [plataforma, rpa, prefeitura-sp, duc, imobiliaria, waf]
 
 **Leia junto, nesta ordem:**
 1. [`HANDOFF-2026-09-14-duc-prefeitura-sp.md`](HANDOFF-2026-09-14-duc-prefeitura-sp.md) — inventário das 11 consultas, recon, insumos
-2. [`rpa/duc-prefeitura-sp.md`](rpa/duc-prefeitura-sp.md) — recon técnico
+2. [`rpa/duc-prefeitura-sp.md`](../provedores/prefeitura-sp/duc-prefeitura-sp.md) — recon técnico
 3. `docs/superpowers/specs/2026-09-14-duc-imobiliario-design.md` — spec do bloco imobiliário (gitignored)
 4. `docs/superpowers/plans/2026-09-14-duc-imobiliario.md` — plano, 8 tarefas (gitignored)
 5. `.superpowers/sdd/2026-09-14-duc-imobiliario/progress.md` — **ledger com 13 rulings** (gitignored)

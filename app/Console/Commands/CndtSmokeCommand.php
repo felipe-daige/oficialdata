@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\File;
  * Ex: php artisan cndt:smoke 19131243000197 --fixtures
  *
  * 🔴 Salve a saída em arquivo ANTES de rodar (`> smoke.txt 2>&1`) e registre o resultado em
- * `docs/provedores/cndt-tst/smokes.md` — data, alvo, classe, tentativas de OCR, latência, custo.
+ * `docs/provedores/tst/cndt-smokes.md` — data, alvo, classe, tentativas de OCR, latência, custo.
  */
 class CndtSmokeCommand extends Command
 {
@@ -180,7 +180,7 @@ class CndtSmokeCommand extends Command
         }
 
         $this->newLine();
-        $this->info('✓ Smoke concluído. Registre em docs/provedores/cndt-tst/smokes.md.');
+        $this->info('✓ Smoke concluído. Registre em docs/provedores/tst/cndt-smokes.md.');
 
         return self::SUCCESS;
     }

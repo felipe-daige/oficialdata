@@ -25,7 +25,7 @@ class ImprobidadeFonte extends FonteListaInfoSimples implements FonteCodigoNoPdf
 
     /**
      * De quem a improbidade vem HOJE. Flip STAGED reversível sem deploy: `infosimples` (a revenda,
-     * default) até o caminho nativo (`docs/plataforma/rpa/cnj-improbidade.md`) estar provado, então
+     * default) até o caminho nativo (`docs/provedores/cnj/cnj-improbidade.md`) estar provado, então
      * `CONSULTAS_IMPROBIDADE_PROVIDER=cnj_improbidade`. `slug()` e `custoCreditos()` seguem válidos —
      * o slug InfoSimples só é usado enquanto este valor é `infosimples`.
      */

@@ -47,7 +47,7 @@ use Illuminate\Support\Str;
  *
  * 🔴 **2Captcha, não CapSolver.** Medido no mesmo insumo: para `Tnaa` o CapSolver devolveu `naa`
  * (comeu um caractere) e para `4aKJ` devolveu `4akj`; o 2Captcha devolveu `tnaa` em 5,3 s. É a
- * mesma reprovação que `docs/plataforma/rpa/cndt-tst.md` já registrou para o captcha do PJe/TST.
+ * mesma reprovação que `docs/provedores/tst/cndt-tst.md` já registrou para o captcha do PJe/TST.
  *
  * ✅ **E o que salva a caixa: o eproc NÃO valida maiúscula.** `tnaa` foi aceito para `Tnaa` — o
  * POST devolveu a ficha. Nenhum dos dois solvers acerta caixa nesta fonte; se um dia um eproc

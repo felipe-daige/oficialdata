@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Cache;
  * o mesmo download do PDF em base64. A diferença inteira cabe em três linhas de contrato —
  * `tipoContribuinte: 'OBRA'`, `tipoContribuinteEnum: 'CNO'` e o campo `identificadorAfericao` —
  * lidas no bundle da própria origem em 2026-09-09. Contrato:
- * `docs/plataforma/rpa/cnd-federal.md` § "A MESMA SPA emite CERTIDÃO DE OBRA".
+ * `docs/provedores/receita-federal/cnd-federal.md` § "A MESMA SPA emite CERTIDÃO DE OBRA".
  *
  * 🔴 **Diferente da `cnd_federal_direta`, esta é PRODUTO, não caminho.** Aquela é uma instância de
  * execução da `cnd_federal` e por isso fica fora da vitrine (o cliente compra "CND Federal" e não

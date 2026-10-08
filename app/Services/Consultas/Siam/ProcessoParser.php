@@ -5,7 +5,7 @@ namespace App\Services\Consultas\Siam;
 /**
  * Parser das duas telas do SIAM/MG (`siam.mg.gov.br/siam/processo/`).
  *
- * Contrato medido em 2026-08-24, R$ 0 — ver `docs/plataforma/rpa/siam-mg.md`. É JSP legado do
+ * Contrato medido em 2026-08-24, R$ 0 — ver `docs/provedores/semad-mg/siam-mg.md`. É JSP legado do
  * Oracle Portal: tabela `class="OraTable"`, células sem semântica e **resposta em ISO-8859-1 sem
  * declarar charset**. Vale aqui a mesma disciplina do `LicenciamentoParser` da CETESB: o parse roda
  * sobre os BYTES ORIGINAIS e a conversão latin1 → UTF-8 é a ÚLTIMA coisa que acontece com cada
@@ -94,7 +94,7 @@ class ProcessoParser
 
             // O drill de 3º nível é `javascript:escolheEmprto(692037)`. Guardamos o código porque
             // ele é a chave do detalhe (órgão, tipo de regularização, autos de infração) que hoje
-            // NÃO é aberto — ver a nota "Nível 3" em docs/plataforma/rpa/siam-mg.md.
+            // NÃO é aberto — ver a nota "Nível 3" em docs/provedores/semad-mg/siam-mg.md.
             preg_match('/escolheEmprto\(\s*(\d+)/i', $linha, $cod);
 
             $saida[] = [

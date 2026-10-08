@@ -1,5 +1,5 @@
 {
-  "_nota": "Par request/response REAL da fonte `cndt` (ramo rpa_cndt), contrato v1, gerado pelo caminho de código F4. Arquivo ÚNICO: exemplo da doc (manifesto.exemplo) E fixture de teste (CndtFonteTest). Origem: smoke pago autorizado por Felipe em 2026-09-01, OCR 2Captcha 1 solve, CNPJ OPEN KNOWLEDGE BRASIL. Ledger: docs/provedores/cndt-tst/smokes.md. PDF correspondente: assets-privados/referencias/cndt/pdf-negativa.pdf.",
+  "_nota": "Par request/response REAL da fonte `cndt` (ramo rpa_cndt), contrato v1, gerado pelo caminho de código F4. Arquivo ÚNICO: exemplo da doc (manifesto.exemplo) E fixture de teste (CndtFonteTest). Origem: smoke pago autorizado por Felipe em 2026-09-01, OCR 2Captcha 1 solve, CNPJ OPEN KNOWLEDGE BRASIL. Ledger: docs/provedores/tst/cndt-smokes.md. PDF correspondente: assets-privados/referencias/cndt/pdf-negativa.pdf.",
   "request": {
     "documento": "19131243000197",
     "tipo_pessoa": "PJ"

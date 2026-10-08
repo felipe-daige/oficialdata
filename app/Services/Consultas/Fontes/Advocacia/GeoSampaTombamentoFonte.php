@@ -31,7 +31,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * 🔴 **Isto NÃO é a certidão.** A Prefeitura publica as camadas como dado aberto e emite a
  * *Certidão de Incidência de Legislação Municipal e Estadual de Patrimônio Cultural* no balcão; só
  * ela tem fé pública. O texto afirma "consta / não consta na base cartográfica do Município" e diz
- * que não substitui a certidão. Ver a regra dura em `docs/plataforma/rpa/geosampa.md` §5.
+ * que não substitui a certidão. Ver a regra dura em `docs/provedores/prefeitura-sp/geosampa.md` §5.
  *
  * 🔴 **Fonte de DADO: sem veredito.** Imóvel tombado não é irregularidade do proprietário — é
  * atributo do bem, e frequentemente um atributo valioso. Pintá-lo de vermelho no dossiê acusaria de

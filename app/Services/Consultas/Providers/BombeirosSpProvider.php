@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * PM-SP / Corpo de Bombeiros — AVCB/CLCB/TAACB por ENDEREÇO, direto da consulta pública do Via Fácil
  * Bombeiros (`viafacil2.policiamilitar.sp.gov.br/sgsci`), no lugar da revenda InfoSimples
- * (`pm/sp/licenca-bombeiros`, R$ 0,20). Contrato: `docs/plataforma/rpa/bombeiros-sp.md`.
+ * (`pm/sp/licenca-bombeiros`, R$ 0,20). Contrato: `docs/provedores/bombeiros-sp/bombeiros-sp.md`.
  *
  * ASP.NET, sem login, aberto ao IPv4 da VPS. O fluxo é o da tela, na ordem do navegador:
  *

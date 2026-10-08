@@ -10,7 +10,7 @@ namespace App\Services\Api;
  *
  * ⚠️ A origem busca por SUBSTRING, e um mesmo documento pode ter vários cadastros de empreendedor
  * (filiais, municípios). Contrato dos 2 caminhos e as armadilhas de parsing:
- * `docs/plataforma/rpa/siam-mg.md`.
+ * `docs/provedores/semad-mg/siam-mg.md`.
  */
 class EspecificacaoSiamProcessos extends EspecificacaoApiBase
 {

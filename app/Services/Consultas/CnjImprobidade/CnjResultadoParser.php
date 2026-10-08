@@ -11,7 +11,7 @@ use App\Services\Consultas\Dto\ImprobidadeClasse;
  * 🔴 **A entrada NÃO é o HTML de `consultar_requerido.php?validar=form`.** É o corpo cru do
  * endpoint sajax, no envelope `+:var res = '<table ...>'; res;` — o valor é um literal JS de
  * string com `\'`, `\"` e `\n` escapados. `analisar()` recorta o envelope, desescapa e só então
- * lê a `<table>`. Contrato medido em 2026-09-03: `docs/plataforma/rpa/cnj-improbidade.md`.
+ * lê a `<table>`. Contrato medido em 2026-09-03: `docs/provedores/cnj/cnj-improbidade.md`.
  *
  * 🔴 **Sem `<table>` reconhecida (ex.: o corpo é o objeto de erro `+:var res = { 0: ... }`) =
  * INDETERMINADO.** A origem que respondeu com erro/aviso NUNCA vira "negativa" por omissão — é o

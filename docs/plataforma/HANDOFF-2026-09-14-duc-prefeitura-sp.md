@@ -12,7 +12,7 @@ para TODAS as possíveis consultas e certidões."*
 
 Este doc existe para a próxima sessão começar do zero de contexto e não repetir nada.
 
-> **Leia junto:** [`rpa/duc-prefeitura-sp.md`](rpa/duc-prefeitura-sp.md) é o recon técnico (telas,
+> **Leia junto:** [`rpa/duc-prefeitura-sp.md`](../provedores/prefeitura-sp/duc-prefeitura-sp.md) é o recon técnico (telas,
 > nomes de controle, campos). Este handoff é **estado + decisões + o que fazer agora**.
 
 ---
@@ -166,7 +166,7 @@ O SQL de 11 dígitos é `cd_setor_fiscal(3) + cd_quadra_fiscal(3) + cd_lote(4) +
 
 | Arquivo | O que é |
 |---|---|
-| `docs/plataforma/rpa/duc-prefeitura-sp.md` | 🆕 recon técnico do portal |
+| `docs/provedores/prefeitura-sp/duc-prefeitura-sp.md` | 🆕 recon técnico do portal |
 | `docs/plataforma/HANDOFF-2026-09-14-duc-prefeitura-sp.md` | 🆕 este doc |
 | `docs/verticais/imobiliaria/anexo-imovel-sp.md` | § "O BLOCO DO DUC CAIU" + cardápio da Central |
 | `docs/verticais/imobiliaria/planilha-imovel-urbano-sp.md` | 🆕 planilha do cliente convertida (35 linhas) |

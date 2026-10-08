@@ -705,3 +705,5 @@ tags: [backlog]
 - 2026-10-07 — Memória judicial organizada por estado/tribunal; próxima frente TJTO certidões, SEEU/SICAP pendentes ([índice](provedores/tribunais/estados.md)).
 
 - 2026-10-07 — Documentação judicial reunida por fonte institucional (`provedores/<tribunal>/`); contratos por sistema dentro dela, referências e memória corrigidas.
+
+- 2026-10-07 — Fontes do catálogo organizadas por instituição; contratos próprios reunidos, pares comercial/direto e memória conferidos ([origens](provedores/origens.md)).

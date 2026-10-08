@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Contrato de saída TIPADO e VERSIONADO da fonte `cndt` no ramo `rpa_cndt` (F4 —
- * `docs/plataforma/rpa/cndt-tst.md` §6.5, `contrato-fonte-comercial.md`).
+ * `docs/provedores/tst/cndt-tst.md` §6.5, `contrato-fonte-comercial.md`).
  *
  * 🔴 O DTO é a verdade; `resultado_dados` é projeção derivada dele (nunca o contrário).
  * 🔴 Campo não lido é `null`, NUNCA `0`/`''`/`false`.

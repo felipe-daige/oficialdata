@@ -6,7 +6,7 @@ namespace App\Services\Consultas\Cetesb;
  * Parser das DUAS telas do "Consulte o andamento de seu processo" da CETESB
  * (`licenciamento.cetesb.sp.gov.br/cetesb/processo_consulta.asp`).
  *
- * Contrato medido em 2026-08-23, R$ 0 — ver `docs/plataforma/rpa/cetesb.md`. É ASP legado dos anos
+ * Contrato medido em 2026-08-23, R$ 0 — ver `docs/provedores/cetesb/cetesb.md`. É ASP legado dos anos
  * 2000: tabela sobre tabela, `<font>` aninhado e nenhuma classe semântica. Por isso o parser NÃO
  * navega por seletor de posição (`table[3] > tr[2] > td[1]`), que quebraria na primeira mudança de
  * layout, e sim por ÂNCORA de conteúdo:

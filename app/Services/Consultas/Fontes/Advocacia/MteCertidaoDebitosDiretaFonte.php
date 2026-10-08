@@ -12,7 +12,7 @@ use App\Support\Documento;
  * Chrome do login humano, em vez da revenda. O cliente compra `mte_certidao_debitos` e não sabe por
  * onde saiu — quem troca a instância é o {@see \App\Services\Consultas\CaminhoDiretoResolver}.
  *
- * Medido em 2026-09-28 (doc `docs/plataforma/rpa/mte-certidao.md`): login gov.br pelo e-CNPJ
+ * Medido em 2026-09-28 (doc `docs/provedores/mte/mte-certidao.md`): login gov.br pelo e-CNPJ
  * (encadeamento, alvo `mte`), emissão para QUALQUER CPF/CNPJ, Turnstile invisível resolvido pela
  * própria página, ~14 s, R$ 0. PF e PJ, negativa e positiva — a positiva bateu com a da revenda.
  *

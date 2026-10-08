@@ -19,7 +19,7 @@ O que a Pesquisa Prévia do ONR ensinou, escrito para o **próximo alvo** (CNIB,
 que vier). Cada item aqui custou corrida, dinheiro ou diagnóstico errado. Não é teoria.
 
 > Complementa o [`README.md`](README.md) (fundação e invariantes) e o
-> [`pesquisa-previa-arquitetura.md`](pesquisa-previa-arquitetura.md) (desenho de um alvo pronto).
+> [`pesquisa-previa-arquitetura.md`](../../provedores/onr/pesquisa-previa-arquitetura.md) (desenho de um alvo pronto).
 > Aqui é o **método**: a ordem de fazer as coisas e as armadilhas de cada etapa.
 
 ---

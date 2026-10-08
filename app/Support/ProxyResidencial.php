@@ -116,7 +116,7 @@ class ProxyResidencial
      * conta de tráfego no zero — se resolve recarregando, e nenhum nó, nenhuma espera e nenhum
      * deploy muda isso. Um `402` vindo da ORIGEM seria dela. Enquanto as duas chegavam como
      * `ORIGEM_INALCANCAVEL`, 19 h de saída morta (2026-09-18) apareceram como "o TST não responde",
-     * e o operador foi mandado conferir um portal intacto — ver `docs/plataforma/rpa/cndt-tst.md` §4.6.
+     * e o operador foi mandado conferir um portal intacto — ver `docs/provedores/tst/cndt-tst.md` §4.6.
      *
      * Quem assina a recusa é o cabeçalho `X-Response-Origin: proxy-server`, que o IPRoyal põe na
      * resposta dele e a origem não tem como forjar do outro lado do túnel. Sem ele, o status é da

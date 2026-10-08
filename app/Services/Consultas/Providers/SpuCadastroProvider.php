@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
  *
  * Família CETESB/SIAM: origem pública e gratuita, sem login, sem captcha, respondendo a HTTP puro.
  * `billable: false` e `price: 0.0` são declaração — não há provedor no meio nem captcha comprado.
- * Contrato e medições: `docs/plataforma/rpa/spu-dados-imoveis.md`.
+ * Contrato e medições: `docs/provedores/spu/spu-dados-imoveis.md`.
  *
  *  1. `GET Cadastro/Cad_Lista{CNPJ|CPF}.asp?...` — a relação de imóveis do responsável. Sem sessão
  *     (medido: o frame abre direto). O `POST` do formulário só redireciona para cá.

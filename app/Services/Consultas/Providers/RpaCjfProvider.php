@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  * Caminho direto das `certidao_trf` / `certidao_trf_criminal`, que saíam pela revenda a R$ 0,23
  * médios (33 chamadas no ledger de 31/08 a 24/09/2026). A certidão é gratuita na origem e o
  * reCAPTCHA v3 do portal está desligado no próprio front, então não há solver a pagar: o custo é
- * o nó de RPA. Contrato e medições: `docs/plataforma/rpa/cjf-certidao-unificada.md`.
+ * o nó de RPA. Contrato e medições: `docs/provedores/cjf/cjf-certidao-unificada.md`.
  *
  * O provider não decide veredito: entrega o texto cru do PDF e as regiões que vieram. Quem lê
  * "NÃO CONSTAM" é a fonte ({@see \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase}).

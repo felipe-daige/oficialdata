@@ -25,7 +25,7 @@ class Bem
      *
      * 🔴 É o tipo da Pesquisa Nacional de Bens do ONR, e ele existe porque o registro **não separa
      * zona**. O RI matricula o lote da cidade e a fazenda na mesma serventia, e o contrato medido
-     * (`ConsultaPesquisaPrevia_v4`, docs/plataforma/rpa/onr-ridigital.md §1.3) devolve
+     * (`ConsultaPesquisaPrevia_v4`, docs/provedores/onr/onr-ridigital.md §1.3) devolve
      * `IDCartorio` · `NomeCartorio` · `Matricula` · `UltimaAtualizacao` · `QtdeOcorrencias` —
      * **nenhum campo de zona**.
      *

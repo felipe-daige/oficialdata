@@ -19,7 +19,7 @@ import { log } from '../log.js';
  * que é igual em qualquer origem.
  *
  * Contrato do GridTask (body/rows/columns/comment/imgInstructions) é o mesmo provado em
- * `App\Services\Captcha\TwoCaptcha::classificarGrade`. Ver docs/plataforma/rpa/cadastro-pf.md.
+ * `App\Services\Captcha\TwoCaptcha::classificarGrade`. Ver docs/provedores/receita-federal/cadastro-pf.md.
  */
 const SEL_CHECKBOX = 'iframe[src*="frame=checkbox"], #hcaptcha iframe';
 

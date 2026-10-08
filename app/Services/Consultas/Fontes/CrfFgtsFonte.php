@@ -20,7 +20,7 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
      *
      * A chave `crf_fgts`, o preço e o veredito são os MESMOS nos dois ramos: o `RpaCrfFgtsProvider`
      * devolve o envelope no formato da InfoSimples, e as regras abaixo (`620` sem empregador estorna,
-     * `620` com PGFN vira INDETERMINADO) valem para os dois sem cópia. Ver docs/plataforma/rpa/crf-fgts.md.
+     * `620` com PGFN vira INDETERMINADO) valem para os dois sem cópia. Ver docs/provedores/caixa/crf-fgts.md.
      */
     public function provider(): string
     {

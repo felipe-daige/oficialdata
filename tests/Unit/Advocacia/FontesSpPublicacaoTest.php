@@ -409,7 +409,7 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          *
          * 🔴 É DADO, não certidão: entra em `FonteSemVeredito`, e o texto diz que não substitui a
          * Certidão de Melhoramento Viário da Prefeitura. Contrato em
-         * `docs/plataforma/rpa/geosampa.md`.
+         * `docs/provedores/prefeitura-sp/geosampa.md`.
          */
         'geosampa_melhoramento_viario',
         // Mesma família, 4 camadas numa consulta (bem tombado + 3 envoltórias). Smoke real
@@ -518,7 +518,7 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'ceat_trt_direta',
         // MTE (2026-09-28): caminho DIRETO da `mte_certidao_debitos` pelo eProcesso da SIT, emitido
         // na aba logada do login humano. Provado com emissões reais PF e PJ, negativa e positiva —
-        // ver docs/plataforma/rpa/mte-certidao.md. Não é card: a vitrine segue com a vendida.
+        // ver docs/provedores/mte/mte-certidao.md. Não é card: a vitrine segue com a vendida.
         'mte_certidao_debitos_direta',
         // TCU (2026-09-29): contas julgadas irregulares e o recorte eleitoral, fontes NOVAS pelo
         // portal do TCU (R$ 0), provadas ao vivo com negativa e positiva.

@@ -27,7 +27,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
  * atestado do estado atual — e o parecer precisa poder dizer isso.
  *
  * 🔴 **Dado, nunca certidão** e **fonte sem veredito** — regras da família
- * (`docs/plataforma/rpa/geosampa.md` §5). Vegetação protegida não é irregularidade de ninguém: é
+ * (`docs/provedores/prefeitura-sp/geosampa.md` §5). Vegetação protegida não é irregularidade de ninguém: é
  * atributo do terreno.
  *
  * ⚠️ **Cobertura: município de São Paulo.** Fora dele não há SQL e a fonte fica INDISPONÍVEL.

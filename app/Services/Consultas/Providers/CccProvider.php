@@ -13,7 +13,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
  * do `rpa-1` (o cookie gov.br nunca sai de lá). Origem gratuita — `billable` é sempre `false`.
  *
  * Sessão caída ou atendente parado é **fatal**, não retry: reenfileirar não traz o login humano de
- * volta, e o lote ficaria preso esperando o VNC. Doc: docs/plataforma/rpa/sintegra.md (2026-09-24).
+ * volta, e o lote ficaria preso esperando o VNC. Doc: docs/provedores/sefaz-rs/sintegra.md (2026-09-24).
  *
  * 🔴 `erro` (exceção passageira no atendente — aba fechada, navegação concorrente) é **retry**, não
  * fatal: com a sessão VIVA, a próxima tentativa responde. Até 2026-10-02 caía em fatal e o lote 817

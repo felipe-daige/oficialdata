@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 /**
  * Consulta a situação cadastral de CPF pelo robô próprio SEM cobrar saldo nem persistir — o gate que
  * decide o flip da fonte `cadastro_pf` para `rpa_cadastro_pf`. Chama o RpaClient direto, fora do
- * pipeline de lote (que é quem cobra e grava). Ver docs/plataforma/rpa/cadastro-pf.md §Smoke.
+ * pipeline de lote (que é quem cobra e grava). Ver docs/provedores/receita-federal/cadastro-pf.md §Smoke.
  */
 class CadastroPfSmoke extends Command
 {

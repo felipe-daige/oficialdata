@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * CNDT (TST) por HTTP direto — `docs/plataforma/rpa/cndt-tst.md`.
+ * CNDT (TST) por HTTP direto — `docs/provedores/tst/cndt-tst.md`.
  *
  * ⚠️ **Reescrito em 2026-09-05, quando a origem trocou de stack.** O TST substituiu o JSF 1.2 +
  * RichFaces por uma API JSON stateless, e a emissão deixou de precisar de navegador: os fakes agora

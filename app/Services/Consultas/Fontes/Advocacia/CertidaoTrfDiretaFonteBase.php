@@ -15,7 +15,7 @@ use App\Support\EmailPedidoCertidao;
  * vez de pagar a revenda. O cliente compra `certidao_trf` / `certidao_trf_criminal` e não sabe por
  * onde saiu — quem troca a instância é o {@see \App\Services\Consultas\CaminhoDiretoResolver}.
  *
- * Medido em 2026-09-27 (doc: `docs/plataforma/rpa/cjf-certidao-unificada.md`):
+ * Medido em 2026-09-27 (doc: `docs/provedores/cjf/cjf-certidao-unificada.md`):
  *  - reCAPTCHA v3 DESLIGADO no front; o backend aceita o header vazio. R$ 0 de captcha.
  *  - Borda F5 recusa o POST por HTTP puro e bloqueia o IP depois de poucas recusas; pelo Chrome
  *    da casa, do mesmo IP de datacenter, passou todas as vezes. Por isso é RPA.
