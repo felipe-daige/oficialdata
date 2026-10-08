@@ -245,6 +245,7 @@ class RpaPesquisaPreviaEntregarCommand extends Command
                     $linha->consulta_lote_id,
                     $pronta,
                     $bloco,
+                    $linha->lote?->origem,
                 ));
         } catch (\Throwable $e) {
             Log::warning('Falha ao avisar Pesquisa Prévia', [

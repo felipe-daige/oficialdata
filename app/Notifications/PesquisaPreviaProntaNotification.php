@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\ConsultaLote;
 use App\Support\Mail\Blocos;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,6 +28,10 @@ use Illuminate\Support\Facades\Storage;
  * imóvel ou não. O `$bloco` (desfecho já normalizado pela fonte) dá o número de imóveis, o alcance
  * da busca e o caminho do comprovante, que vai ANEXO. Só escalares/arrays: o payload é serializado
  * na fila.
+ *
+ * O e-mail diz POR ONDE o pedido entrou (`$origem` do lote): API ou consulta na plataforma. Quem
+ * integra casa o aviso com o próprio sistema pelo protocolo da API, que é o id do lote; quem usa a
+ * tela não tem protocolo de API. Até 2026-10-08 os dois recebiam o mesmo texto (lote 889).
  */
 class PesquisaPreviaProntaNotification extends Notification implements ShouldQueue
 {
@@ -42,7 +47,21 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
         public ?int $loteId,
         public bool $pronta,
         public array $bloco = [], // desfecho normalizado: ocorrencia, imoveis, cobertura, comprovante_arquivo
+        public ?string $origem = null, // `consulta_lotes.origem`; null em aviso enfileirado antes do campo
     ) {}
+
+    private function viaApi(): bool
+    {
+        return $this->origem === ConsultaLote::ORIGEM_API;
+    }
+
+    /** Por onde o pedido entrou — e, na API, o protocolo que o integrador acompanha. */
+    private function canal(): array
+    {
+        return $this->viaApi()
+            ? ['Pedido feito por' => 'API', 'Protocolo da API' => $this->loteId !== null ? (string) $this->loteId : null]
+            : ['Pedido feito por' => 'Consulta na plataforma'];
+    }
 
     public function via(object $notifiable): array
     {
@@ -68,12 +87,17 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
 
         $anexou = $this->anexarComprovante($mail);
 
+        $assunto = $this->viaApi() ? 'Busca de imóveis pela API' : 'Busca de imóveis';
+
         $mail->subject($achou
-                ? 'Busca de imóveis · '.$imoveis.' '.($imoveis === 1 ? 'imóvel encontrado' : 'imóveis encontrados')
-                : 'Busca de imóveis · nada consta')
+                ? $assunto.' · '.$imoveis.' '.($imoveis === 1 ? 'imóvel encontrado' : 'imóveis encontrados')
+                : $assunto.' · nada consta')
             ->greeting('O ONR respondeu.')
-            ->line('A varredura dos cartórios de registro de imóveis levou mais que o normal, então '
-                .'a tela de processamento não pôde esperar. O resultado chegou e já está na sua consulta.');
+            ->line($this->viaApi()
+                ? 'A varredura dos cartórios de registro de imóveis levou mais que o normal. O resultado '
+                    .'chegou e já está disponível no protocolo '.$this->loteId.' da API.'
+                : 'A varredura dos cartórios de registro de imóveis levou mais que o normal, então '
+                    .'a tela de processamento não pôde esperar. O resultado chegou e já está na sua consulta.');
 
         // O desfecho é a mensagem do e-mail: fora do corpo do texto, em cartão.
         $mail->line(Blocos::hero(
@@ -84,6 +108,7 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
         ));
 
         $mail->line(Blocos::ficha(array_filter([
+            ...$this->canal(),
             'Documento pesquisado' => $this->bloco['pesquisado_documento'] ?? $this->documento,
             'Nome no cadastro do ONR' => $this->bloco['pesquisado_nome'] ?? null,
             'Estado' => $this->bloco['uf'] ?? $this->uf,
@@ -141,12 +166,16 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
     {
         $mail = Blocos::comEtiqueta(new MailMessage, 'Valor devolvido', Blocos::AMBAR);
 
-        $mail->subject('A busca de imóveis do titular não foi entregue — o valor voltou')
-            ->greeting('O ONR não respondeu a tempo.')
-            ->line('O pedido foi protocolado e pago no ONR, mas o resultado da varredura não chegou '
+        // Não culpa o ONR: no lote 889 ele respondeu, e quem não trouxe o resultado a tempo fomos nós.
+        $mail->subject($this->viaApi()
+                ? 'A busca de imóveis pela API não foi entregue — o valor voltou'
+                : 'A busca de imóveis do titular não foi entregue — o valor voltou')
+            ->greeting('O resultado não chegou a tempo.')
+            ->line('O pedido foi protocolado e pago no ONR, mas o resultado não foi entregue '
                 .'dentro do prazo. **O valor já voltou integralmente para o seu saldo** — você não '
                 .'precisa pedir estorno nem falar com o suporte.')
             ->line(Blocos::ficha(array_filter([
+                ...$this->canal(),
                 'Documento pesquisado' => $this->documento,
                 'Estado' => $this->uf,
                 'Protocolo no ONR' => $this->protocolo,
