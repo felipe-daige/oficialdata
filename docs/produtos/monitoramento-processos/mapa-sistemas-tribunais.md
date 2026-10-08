@@ -129,8 +129,12 @@ ESCAPA da busca por CPF/CNPJ, não por facilidade:
 | 5 | **TJRS** | ~155 publicações/3 dias | `403` também em Chrome honesto, spawn + connect sem stealth, nos dois graus (05/10); [prova](../../provedores/tjrs/eproc-smokes.md). Tentativas encerradas, gates false |
 | 6 | STM, TJMMG, TJMRS | justiça militar, volume pequeno | formulário padrão `/eproc*`; baratos, baixo retorno |
 
-Fora: **TJAL** (consulta pública fechada por login), **TRF2** (sem busca por documento, nomes de campo
-randomizados), **TJSE 2º grau** (sem acervo no eproc).
+Fora: **TJAL** (consulta pública fechada por login), **TJSE 2º grau** (sem acervo no eproc).
+
+**TRF2 voltou à fila (remedido em 2026-10-07):** o formulário TEM busca por CPF/CNPJ (rádio PF/PJ +
+campo, que a sonda de 2026-09-02 não viu) e por OAB; os nomes de campo são sorteados a cada carga,
+casáveis pelo rótulo; três hosts (`eproc-consulta.jfrj`, `.jfes`, `.trf2`) abrem do datacenter com
+Turnstile. Seção pelo número: origem `51…` RJ, `50…` ES. [Spec](eproc-trf2.md).
 
 🔴 **Correção de 2026-09-02:** o TJSC esteve anotado aqui como "bot defense F5/Shape, muro real".
 Errado. O `bobcmn`/`TSPD` aparece na RAIZ do host; o caminho `/consulta1g/...` serve o formulário
