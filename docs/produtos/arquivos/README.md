@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-09
+atualizado: 2026-10-07
 owner: Codex
 tags: [produtos, arquivos]
 ---
@@ -128,6 +128,9 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 
 ## Decisões já tomadas
 
+- **2026-10-07 — relatório é um item só.** `AgrupadorRelatorios` junta o PDF do relatório e os comprovantes
+  dos lotes dele (via `RelatorioNoHistorico`); filtro e busca olham dentro do grupo; `resumo()` e a cota
+  seguem na lista plana. O PDF do relatório não se exclui por aqui.
 - **2026-07-13 — filesystem como fonte do MVP.** Evita migration e já incorpora os comprovantes
   criados antes da tela, sem backfill.
 - **2026-07-13 — quota combina bytes físicos e lógicos.** Uploads e comprovantes usam o tamanho
@@ -169,6 +172,7 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 
 ## Log de progresso
 
+- 2026-10-07 — Relatório R1 agrupado num item (PDF + comprovantes em retrátil), sem mudar cota nem disco.
 - 2026-07-13 — spec criada; arquitetura filesystem-first e defaults comerciais iniciais definidos.
 - 2026-07-13 — `/app/arquivos` entregue com upload múltiplo, busca/filtro/paginação, download,
   exclusão de uploads, comprovantes protegidos, quota por plano e integração à sidebar/paleta.

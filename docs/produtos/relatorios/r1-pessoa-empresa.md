@@ -277,8 +277,16 @@ cada processo. Acima do teto o relatório sai com o que já chegou.
 **Validação visual:** claro/escuro em desktop (1440) e celular (390), formulário identificado, grade de UFs,
 preço e histórico.
 
+**Relatório nas telas de histórico (2026-10-07):** um pedido abre 3 a 6 lotes e cada um arquiva os próprios
+comprovantes (28 a 42 arquivos por pedido nos 3 primeiros). Agora o relatório é **uma linha** no histórico de
+consultas (a do 1º lote; etapas num retrátil com link para cada lote) e **um item** em `/app/arquivos` (o PDF,
+com os comprovantes num retrátil). Todos os arquivos continuam no disco e na cota; o PDF do relatório não é
+excluível pela central (é o download de `/app/relatorios`). Lote de relatório sem pedido vira consulta comum.
+Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupado{Historico,Arquivos}Test`.
+
 ## Log
 
 - 2026-10-07 — design aprovado em conversa e escrito.
 - 2026-10-07 — Essencial construído (só admin), smoke BB/SP com teto de 20 páginas e validação visual; §14.
 - 2026-10-07 — protesto pela Sollos: resumo sempre, datas só se positivo.
+- 2026-10-07 — Relatório agrupado: uma linha no histórico de consultas e um item em Meus Arquivos (comprovantes em retrátil); §14.

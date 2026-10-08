@@ -86,6 +86,7 @@ class ArquivoUsuarioService
                     // órfão — a consulta que o gerou não existe mais — e a tela diz isso, em vez
                     // de deixar a coluna muda.
                     'origem_ref' => $origens[$path]['ref'] ?? null,
+                    'origem_lote_id' => $origens[$path]['lote_id'] ?? null,
                     'dono_documento' => $this->donoDocumento($origens[$path] ?? null, $origem, $path),
                     'dono_nome' => $origens[$path]['nome'] ?? null,
                     'origem' => $origem,
@@ -583,6 +584,8 @@ class ArquivoUsuarioService
                 'nome' => $resultado->participante?->razao_social
                     ?? $resultado->cliente?->razao_social
                     ?? $resultado->cliente?->nome,
+                // Lote de origem: é por ele que o comprovante de um relatório se agrupa no PDF.
+                'lote_id' => (int) $resultado->consulta_lote_id,
             ];
             foreach ((array) $resultado->resultado_dados as $chaveFonte => $bloco) {
                 if (! is_array($bloco)) {
@@ -722,6 +725,7 @@ class ArquivoUsuarioService
                         : $fonte['rotulo'].' · '.$this->nomeFonte((string) $linha->tipo),
                     'documento' => $linha->alvo_documento ?? null,
                     'nome' => null,
+                    'lote_id' => $loteId,
                     'entrega' => \App\Services\Consultas\ComprovanteArquivador::ehDocumentoEntrega((string) $linha->tipo),
                 ];
             }

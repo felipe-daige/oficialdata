@@ -4823,6 +4823,13 @@ class ConsultaController extends Controller
         $baseQuery = $this->consultaCnpjLotesQuery($user->id, $retencaoMeses)
             ->with('plano');
 
+        // Um relatório é UMA linha (a do primeiro lote); os outros lotes dele vão para o retrátil.
+        $relatorioNoHistorico = app(\App\Services\Relatorios\RelatorioNoHistorico::class);
+        $lotesDeRelatorioOcultos = $relatorioNoHistorico->lotesOcultos($user->id);
+        if ($lotesDeRelatorioOcultos !== []) {
+            $baseQuery->whereNotIn('consulta_lotes.id', $lotesDeRelatorioOcultos);
+        }
+
         if (! empty($validated['busca'])) {
             $busca = trim($validated['busca']);
 
@@ -4950,6 +4957,10 @@ class ConsultaController extends Controller
             'lotes' => $lotes,
             'previewsLotes' => $previewsLotes,
             'lotesProcessuais' => $lotesProcessuais,
+            'relatoriosHistorico' => $relatorioNoHistorico->linhas(
+                $user->id,
+                $lotes->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            ),
             'filtros' => $filtros,
             'filtrosAtivos' => count(array_filter($filtros, fn ($value) => $value !== null && $value !== '')),
             'planosFiltro' => $planosFiltro,

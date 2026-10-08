@@ -134,6 +134,10 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach($lotes as $lote)
+                                @if(isset($relatoriosHistorico[$lote->id]))
+                                    @include('autenticado.consulta._linha-relatorio', ['grupo' => $relatoriosHistorico[$lote->id]])
+                                    @continue
+                                @endif
                                 @php
                                     $preview = $previewsLotes->get($lote->id);
                                     $statusMeta = $preview['status'];

@@ -7,6 +7,7 @@
         'upload' => ['Upload', '#1e4679'],
         'comprovante' => ['Sistema', '#047857'],
         'importacao' => ['Importação', '#7c3aed'],
+        'relatorio' => ['Relatório', '#1e4679'],
     ];
 @endphp
 
@@ -220,6 +221,7 @@
                                                         @else
                                                             <p class="text-sm text-gray-500 truncate">{{ $arquivo['mime_type'] }}</p>
                                                         @endif
+                                                        @include('autenticado.arquivos._filhos-relatorio')
                                                     </div>
                                                 </div>
                                             </td>
@@ -316,7 +318,7 @@
                                                             </button>
                                                         </form>
                                                     @else
-                                                        <span class="p-1.5 text-gray-300" title="Exclusão pela tela de importações">
+                                                        <span class="p-1.5 text-gray-300" title="{{ ($arquivo['origem'] ?? null) === 'relatorio' ? 'O PDF do relatório fica guardado para download em Relatórios' : 'Exclusão pela tela de importações' }}">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V8a4 4 0 018 0v3m-9 0h10v9H7v-9z"></path></svg>
                                                         </span>
                                                     @endif
@@ -351,6 +353,7 @@
                                                     {{ $arquivo['origem_ref'] ?? 'Origem não localizada' }}
                                                 </p>
                                             @endif
+                                            @include('autenticado.arquivos._filhos-relatorio')
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-2 mt-3">
