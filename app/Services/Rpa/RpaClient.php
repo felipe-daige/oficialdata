@@ -27,6 +27,9 @@ class RpaClient
      */
     public function __construct(private RpaDisponibilidade $disponibilidade = new RpaDisponibilidade) {}
 
+    /** Leituras de pedido já pago: o desfecho delas não mede a origem para pedidos novos. */
+    private const ROTAS_ONR_FORA_DO_DISJUNTOR = ['/onr/pnb/resultado', '/onr/pnb/comprovante'];
+
     /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */
     private ?string $contaOnr = null;
 
@@ -1000,7 +1003,11 @@ class RpaClient
         // da Pesquisa Prévia chama `disponivel()`. Alimentá-lo com chamadas de CNDT/TJMG/JUCER
         // acoplava alvos: um sucesso da CNDT chamava `fechar()` no disjuntor do ONR, e um `TIMEOUT`
         // da CNDT sujava o streak do ONR. Cada alvo tem o seu (a CNDT usa `CndtDisponibilidade`).
-        if (str_starts_with($rota, '/onr/')) {
+        //
+        // 🔴 Fora do disjuntor: LER o que já foi pago (resultado, comprovante). Um resultado enorme que
+        // estoura não diz nada sobre o ONR aceitar pedidos novos — em 2026-10-08 o download do Banco
+        // do Brasil abriu o disjuntor com 14 `TIMEOUT` e tirou a Pesquisa Prévia da tela de todos.
+        if (str_starts_with($rota, '/onr/') && ! in_array($rota, self::ROTAS_ONR_FORA_DO_DISJUNTOR, true)) {
             $this->disponibilidade->registrar($json);
         }
 

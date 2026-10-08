@@ -120,3 +120,33 @@ it('pedido em andamento é reaproveitado: clique duplo não paga duas vezes', fu
 
     expect($servico->enfileirar($user, $consulta, 'participante', 5)->id)->toBe($primeiro->id);
 })->with([PesquisaPreviaPedido::ENFILEIRADO, PesquisaPreviaPedido::CRIADO, PesquisaPreviaPedido::PAGO, PesquisaPreviaPedido::DIVERGENTE, PesquisaPreviaPedido::RESPONDIDO]);
+
+/**
+ * 2026-10-08: o download do resultado do Banco do Brasil (pedido já pago) voltava `TIMEOUT` a cada
+ * minuto e abriu o disjuntor do ONR com 14 falhas — a Pesquisa Prévia sumiu da tela e o Marvin não
+ * conseguiu consultar. Ler um resultado enorme não diz nada sobre o ONR aceitar pedidos novos.
+ */
+it('download de resultado que estoura não abre o disjuntor do ONR', function () {
+    Http::fake(['rpa:3000/onr/pnb/resultado' => Http::response(['estado' => 'FALHA', 'codigo' => 'TIMEOUT', 'mensagem' => 'PNB não respondeu'], 500)]);
+    $rpa = app(App\Services\Rpa\RpaClient::class);
+    $disjuntor = app(App\Services\Rpa\RpaDisponibilidade::class);
+    $disjuntor->fechar();
+
+    foreach (range(1, 5) as $i) {
+        $rpa->resultadoPesquisa('slug-'.$i);
+    }
+
+    expect($disjuntor->disponivel())->toBeTrue()
+        ->and($disjuntor->falhasSeguidas())->toBe(0);
+});
+
+it('origem que não responde a uma chamada de pedido segue abrindo o disjuntor', function () {
+    Http::fake(['rpa:3000/onr/pnb/saldo' => Http::response(['estado' => 'FALHA', 'codigo' => 'TIMEOUT', 'mensagem' => 'PNB não respondeu'], 500)]);
+    $disjuntor = app(App\Services\Rpa\RpaDisponibilidade::class);
+    $disjuntor->fechar();
+
+    app(App\Services\Rpa\RpaClient::class)->saldo();
+    app(App\Services\Rpa\RpaClient::class)->saldo();
+
+    expect($disjuntor->disponivel())->toBeFalse();
+});
