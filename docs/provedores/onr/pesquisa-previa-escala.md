@@ -41,12 +41,17 @@ respondeu, o emolumento saiu, e o cliente recebeu estorno sem resultado. Ledger:
 
 ### Robô — nó próprio `rpa-onr` (imagem delta, padrão `rpa-cjf`)
 
-- [ ] R1 · Páginas do resultado em paralelo (concorrência limitada) e renovação de sessão por página.
-- [ ] R2 · `pagar` devolve logo após o pagamento + status; download é a etapa 2.
-- [ ] R3 · Fila do ONR fora do semáforo compartilhado com TJMG/JUCER/PJe.
-- [ ] R4 · Requisição abandonada pelo cliente não executa (checar conexão antes de começar).
-- [ ] R5 · Backoff duplicado no retry de pendura (`api()` dorme 2× o intervalo).
-- [ ] R6 · Conta PJ no nó novo (vira sem recriar o `rpa-1` nem derrubar gov.br) + smoke pago.
+- [x] R1 · Páginas do resultado em paralelo (teto 4, `RPA_ONR_PAGINAS_PARALELAS`) e margem de 20 min na sessão de quem baixa.
+- [x] R2 · Reformulado: o `pagar` do robô segue pagando, esperando e baixando (é o que dá o resultado na tela em ~80 s); o Laravel espera 240 s (`rpa.onr.pagar_timeout`, cabe no job de 300 s) e, se passar, a L0 trata como pago sem confirmação.
+- [x] R3 · Nó próprio `rpa-onr` (imagem `rpa-20261008-onr-a-amd64`, `docker/rpa-onr/`) — fila serial só do ONR; Laravel roteia `/onr/*` por `RPA_ONR_BASE_URL` (vazio = `rpa-1`).
+- [x] R4 · Leitura cujo cliente desistiu não executa (`seNaoAbandonada`, checado quando a vez chega). Pagamento e criação nunca são pulados.
+- [x] R5 · Backoff duplicado removido.
+- [ ] R6 · Conta PJ no nó novo + smoke pago. 🔴 **Bloqueado por login humano**: o login por
+  certificado do portal é Lacuna Web PKI (assinatura no navegador por extensão + app nativo), não
+  mTLS — `autenticarPorCertificado` (2026-09-12) nunca rodou e falha com "Node is either not clickable"
+  (o `#SignInButton` mora num modal aberto por `#btnCallLogin`). Protocolar exige login forte
+  (gov.br ou certificado) por sessão IMPORTADA (`rpa:sessao-importar`), mantida pelo
+  `rpa:sessao-manter` — o mesmo laço humano da conta pessoal hoje.
 
 ## Log de progresso
 
@@ -59,3 +64,6 @@ respondeu, o emolumento saiu, e o cliente recebeu estorno sem resultado. Ledger:
   webhook da API no estorno e na entrega tardia; mensagem do card sem "pago", "tela" ou emoji.
   Testes: `PesquisaPreviaPagamentoAmbiguoTest`, `PesquisaPreviaEntregaTardiaTest`,
   `PesquisaPreviaAvisoCanalTest`.
+- 2026-10-08 — Robô: nó `rpa-onr` no ar SEM tráfego (R1, R3–R5; 15 testes node no build);
+  `pagar_timeout` 240 s; roteamento `/onr/*` por `RPA_ONR_BASE_URL`. Smoke grátis do login PJ por
+  certificado falhou e revelou o Web PKI (R6 bloqueado por login humano).

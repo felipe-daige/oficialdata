@@ -525,7 +525,7 @@ Escrito em 2026-09-12, com a conta velha no ar — de propósito: escrever isto 
 
 | Peça | Onde | Estado |
 |---|---|---|
-| Login por certificado no portal | `docker/rpa/src/onr/login.js` → `autenticarPorCertificado` | pronto, inerte (`RPA_ONR_MODO=senha`) |
+| Login por certificado no portal | `docker/rpa/src/onr/login.js` → `autenticarPorCertificado` | 🔴 **não funciona** (medido 2026-10-08): o portal usa Lacuna Web PKI (assinatura no navegador), não mTLS. Ver [pesquisa-previa-escala](pesquisa-previa-escala.md) |
 | `AutoSelectCertificateForUrls` cobrindo `ridigital.org.br` e `onr.org.br` | `docker/rpa/Dockerfile` | pronto — **exige rebuild da imagem** |
 | Identidade da conta em UM lugar | `docker/rpa/src/config.js` → `contaOnr()` | pronto (eram 5 cópias de `contaId(config.onr.login)`) |
 | Saldo e cache por CONTA | `SaldoOnr::chaveCache()`, `SaldoProvedorService` | pronto |

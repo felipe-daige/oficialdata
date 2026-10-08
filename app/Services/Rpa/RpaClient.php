@@ -708,7 +708,7 @@ class RpaClient
      */
     public function pagarPendente(string $slug, string $cobrancaId): array
     {
-        return $this->chamar('post', '/onr/pnb/pagar', ['slug' => $slug, 'cobrancaId' => $cobrancaId]);
+        return $this->chamar('post', '/onr/pnb/pagar', ['slug' => $slug, 'cobrancaId' => $cobrancaId], (int) config('rpa.onr.pagar_timeout', 240));
     }
 
     /**
@@ -1014,6 +1014,13 @@ class RpaClient
         // SIGEF nunca envia uma rota nova ao rpa-1 que preserva as sessões gov.br.
         if (str_starts_with($rota, '/sigef/')) {
             return (string) config('sigef.base_url', 'http://rpa-sigef:3000');
+        }
+
+        // ONR (Pesquisa Prévia): nó próprio `rpa-onr` — fila serial só do ONR (no `rpa-1` ela é
+        // dividida com TJMG/JUCER/PJe) e conta PJ por certificado sem recriar o `rpa-1`. Vazio = nó
+        // principal. docs/provedores/onr/pesquisa-previa-escala.md
+        if (str_starts_with($rota, '/onr/') && (string) config('rpa.onr.base_url', '') !== '') {
+            return (string) config('rpa.onr.base_url');
         }
 
         // Certidão Unificada do CJF: nó próprio até o `rpa` ser reconstruído com a rota (ver

@@ -369,6 +369,12 @@ return [
         // reconciliação), nunca da tela.
         'resultado_timeout' => (int) env('RPA_ONR_RESULTADO_TIMEOUT', 900),
 
+        // O `/onr/pnb/pagar` paga, espera a resposta (até 180 s no robô) e baixa o resultado. Com o
+        // `rpa.timeout` comum (180 s) qualquer download virava "sem resposta". Teto: o job da fila
+        // `rpa` morre aos 300 s (`ProcessarPesquisaPreviaRpaJob::$timeout`) — este valor tem de caber
+        // nele com folga para o `criar`.
+        'pagar_timeout' => (int) env('RPA_ONR_PAGAR_TIMEOUT', 240),
+
         // Depois do estorno (`prazo_devolucao_minutos`) o pedido segue pago no ONR: se o resultado
         // chegar, é entregue sem custo — por esta janela, e com uma busca a cada N minutos (não a
         // cada minuto, que é o ritmo da entrega comum).
@@ -457,6 +463,11 @@ return [
         // docs/provedores/onr/onr-ridigital.md §2.6. Virar antes de depositar na PJ manda todo
         // pedido para a fila de crédito — o saldo lá é R$ 0.
         'conta' => env('RPA_ONR_CONTA', 'principal'),
+
+        // Nó próprio do ONR (`rpa-onr` no compose). Vazio = as rotas `/onr/*` seguem no `rpa-1`.
+        // 🔴 `conta` acima tem de ser a MESMA palavra do `RPA_ONR_CONTA` do nó que atende: ela nomeia
+        // a reserva de saldo e o jar de sessão.
+        'base_url' => env('RPA_ONR_BASE_URL', ''),
 
         'cobertura_por_uf' => [
             'AC' => ['cartorios' => 22, 'indisponiveis' => 0, 'valor' => 25.25],

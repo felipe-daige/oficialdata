@@ -721,6 +721,53 @@ services:
     profiles:
       - rpa
 
+  # Nó PRÓPRIO do ONR (Pesquisa Prévia), imagem DELTA (docker/rpa-onr/Dockerfile). Existe por três
+  # motivos medidos no lote 889 (2026-10-08): a fila serial do `rpa-1` é dividida com TJMG/JUCER/PJe
+  # e um download grande segurou todos por horas; a conta PJ entra por certificado e exige política
+  # do Chrome que a imagem do `rpa-1` não tem; recriar o `rpa-1` derruba as sessões gov.br.
+  # Só recebe tráfego quando o Laravel tem `RPA_ONR_BASE_URL=http://rpa-onr:3000` E
+  # `RPA_ONR_CONTA=pj-a1` (a reserva de saldo é por conta). Modo e conta ficam FIXOS aqui, fora do
+  # `.env`: as mesmas variáveis alimentam o `rpa-1`, e um recreate dele não pode virar de conta.
+  # Volume de estado PRÓPRIO: o jar da PJ não pode encostar no da conta pessoal.
+  # Subir/recriar só ele: `docker compose --profile rpa up -d --no-deps rpa-onr`.
+  # docs/provedores/onr/pesquisa-previa-escala.md
+  rpa-onr:
+    image: felipedaige/oficialdata:rpa-20261008-onr-a-amd64
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    shm_size: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - rpa_onr_estado:/estado
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
+      RPA_PROXY_ATIVO: "false"
+      RPA_A1_PFX: ${RPA_A1_PFX:-/dados/app/private/certificados/sistema/fdd-63112970000107.pfx}
+      RPA_A1_SENHA: ${CONSULTAS_A1_SENHA:-}
+      RPA_ONR_MODO: certificado
+      RPA_ONR_CONTA: pj-a1
+      RPA_ONR_CERT_TIMEOUT_MS: ${RPA_ONR_CERT_TIMEOUT_MS:-45000}
+      RPA_ONR_SESSAO_TTL_MIN: ${RPA_ONR_SESSAO_TTL_MIN:-240}
+      RPA_ONR_MANTER_A_CADA_MIN: ${RPA_ONR_MANTER_A_CADA_MIN:-90}
+      RPA_ONR_PERMITIR_PROTOCOLO: ${RPA_ONR_PERMITIR_PROTOCOLO:-false}
+      RPA_ONR_TETO_EMOLUMENTO: ${RPA_ONR_TETO_EMOLUMENTO:-150}
+      RPA_ONR_PAGINAS_PARALELAS: ${RPA_ONR_PAGINAS_PARALELAS:-4}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
   rpa-cjf:
     image: felipedaige/oficialdata:rpa-20260929-cjf-j-amd64
     restart: unless-stopped
@@ -938,6 +985,7 @@ volumes:
   app_storage:
     external: true
   rpa_estado:
+  rpa_onr_estado:
   telegram_estado:
 
 networks:

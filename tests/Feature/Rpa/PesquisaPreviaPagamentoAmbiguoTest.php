@@ -126,3 +126,37 @@ it('a trava sai quando o resultado volta, e a próxima busca acontece', function
 it('a busca do resultado espera mais que a chamada comum ao robô', function () {
     expect((int) config('rpa.onr.resultado_timeout'))->toBeGreaterThan((int) config('rpa.timeout'));
 });
+
+/**
+ * O `pagar` do robô paga, espera a resposta (até 180 s) e baixa o resultado: com 180 s de timeout no
+ * Laravel, qualquer download não trivial virava "sem resposta". O teto tem de caber no job (300 s),
+ * senão o worker mata o job no meio da chamada.
+ */
+it('o pagamento espera mais que a chamada comum e cabe no job da fila rpa', function () {
+    $pagar = (int) config('rpa.onr.pagar_timeout');
+
+    expect($pagar)->toBeGreaterThan((int) config('rpa.timeout'))
+        ->and($pagar)->toBeLessThan((new App\Jobs\ProcessarPesquisaPreviaRpaJob(1))->timeout);
+});
+
+/**
+ * Nó próprio do ONR (`rpa-onr`): fila serial só dele e conta PJ por certificado, sem recriar o
+ * `rpa-1`. Vazio = tudo como antes, no nó principal.
+ */
+it('rotas do ONR vão para o nó próprio quando ele está configurado', function () {
+    config()->set('rpa.onr.base_url', 'http://rpa-onr:3000');
+    Http::fake(['rpa-onr:3000/*' => Http::response(['estado' => 'SUCESSO', 'status' => 'Processando'], 200)]);
+
+    app(App\Services\Rpa\RpaClient::class)->resultadoPesquisa('slug');
+
+    Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa-onr:3000/onr/pnb/resultado'));
+});
+
+it('sem nó próprio, as rotas do ONR seguem no nó principal', function () {
+    config()->set('rpa.onr.base_url', '');
+    Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'status' => 'Processando'], 200)]);
+
+    app(App\Services\Rpa\RpaClient::class)->resultadoPesquisa('slug');
+
+    Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa:3000/onr/pnb/resultado'));
+});
