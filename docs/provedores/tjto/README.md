@@ -23,6 +23,8 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 
 ## Documentos neste diretório
 
+- [Spec de certidões](certidoes-spec.md): plano executável para a próxima sessão, com fases, critérios e restrições de produção.
+
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
@@ -42,3 +44,5 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+- 2026-10-07 — Spec de certidões criada para retomada após clear; implementação pendente.
