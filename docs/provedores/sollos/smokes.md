@@ -46,3 +46,19 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 - **#186 (IEPTB, R$ 2,00) falhou** — reavaliar só se o #217 divergir de algum caso real.
 - Cobrança: `success` é cobrado mesmo com nada consta; `failed` não.
 | 2026-10-07 | `consulta:smoke-fonte protestos_resumo` e `protestos` (fontes do sistema) | mesmo CNPJ do smoke anterior | 200 / success | — | R$ 2,08 | ponta a ponta pelo provider e pelas fontes: resumo 7 títulos sem data, completo 7 títulos com data, `billable: true`, preço 0,28 / 1,80 | `storage/app/smoke-sollos/` |
+| 2026-10-07 | #139 Localiza Bens Móveis | CNPJ do smoke de protestos | 200 / success | 14,2 s | R$ 4,90 | `{"veiculos": []}` | `sollos-fase-a-20261007/139-pj.json` |
+| 2026-10-07 | #139 Localiza Bens Móveis | CPF do dono (4 veículos no nosso acervo, Direct Data/placa) | 200 / success | 13,7 s | R$ 4,90 | `veiculos: []` | `.../139-pf-dono.json` |
+| 2026-10-07 | #139 Localiza Bens Móveis | CPF de terceiro com Mercedes C180 2016 achado pela Direct Data em 27/08 | 200 / success | — | R$ 4,90 | `veiculos: []` — **3 de 3 vazios em alvos com veículo conhecido: fonte suspeita, não vender** | `.../139-pf-terceiro.json` |
+| 2026-10-07 | #59 CADIN Nacional PJ | CNPJ do smoke de protestos | 200 / success | 1,2 s | R$ 0,19 | `dados.divida_ativa` = `total` + por origem (`sida`, `fgts`, `previdencia`, `bb`, `bacen`, `anm`) + `detalhes[]` (data, valor, observações com nº de inscrição, situação, origem). **R$ 1.108.735,45 (SIDA, parcelada no SISPAR) onde a nossa `pgfn_devedores` (posição 06/2026) diz Negativa.** Vem junto o cadastro RFB completo + QSA | `.../59-pj.json` |
+| 2026-10-07 | #52 CADIN Nacional PF | CPF do dono | 200 / success | 0,7 s | R$ 0,19 | `divida_ativa.total = 0`. Vem junto cadastro PF completo: nome, nascimento, pais, RG, endereço, telefones, empresas relacionadas — **dado pessoal de terceiro: gate de finalidade** | `.../52-pf-dono.json` |
+| 2026-10-07 | #104 Processos Básico PJ | CNPJ do smoke de protestos | 200 / success | 2,9 s | R$ 0,50 | `total_active/passive = 0`, listas vazias | `.../104-pj.json` |
+| 2026-10-07 | #103 Processos Básico PF | CPF do dono | 200 / success | 1,2 s | R$ 0,50 | zero | `.../103-pf-dono.json` |
+| 2026-10-07 | #104 Processos Básico PJ | Banco do Brasil | 200 / success | 6,7 s | R$ 0,50 | **zero processos para o BB** (o R1 achou 448 só no TJSP 1º grau): **fonte suspeita, não vender** | `.../104-pj-bb.json` |
+
+### Conclusão da Fase A (2026-10-07, faturamento do dia R$ 21,02 incluindo os protestos; Fase A = R$ 16,58)
+
+- **CADIN (#52/#59): aprovado.** Formato rico e acha dívida que a nossa base PGFN não acha.
+- **Veículos (#139): reprovado por ora.** Vazio em 3 alvos com veículo conhecido. Perguntar à Sollos
+  qual a origem, a cobertura e se precisa de outro parâmetro. Não gastar mais até a resposta.
+- **Processos nacional (#103/#104): reprovado por ora.** Zero para o Banco do Brasil. Mesma pergunta.
+- Os quatro vazios foram `success: true` e **cobrados** — fonte que responde vazio custa igual.

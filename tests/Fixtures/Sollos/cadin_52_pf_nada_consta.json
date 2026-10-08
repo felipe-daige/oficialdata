@@ -1,0 +1,26 @@
+{
+ "status": "completed",
+ "success": true,
+ "id": 52,
+ "name": "DÍVIDA ATIVA CADIN NACIONAL PF",
+ "data_execucao": "07/10/2026, 21:47:17",
+ "query_execution": 2,
+ "resultados": {
+  "dados": {
+   "cpf": "52998224725",
+   "documento": "52998224725",
+   "nome": "FULANO DE TAL",
+   "nascimento": "01/01/1980",
+   "divida_ativa": {
+    "total": 0,
+    "anm": 0,
+    "bacen": 0,
+    "bb": 0,
+    "fgts": 0,
+    "previdencia": 0,
+    "sida": 0,
+    "detalhes": []
+   }
+  }
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "status": "completed",
+ "success": true,
+ "id": 59,
+ "name": "DÍVIDA ATIVA CADIN NACIONAL PJ",
+ "data_execucao": "07/10/2026, 21:47:17",
+ "query_execution": 1,
+ "resultados": {
+  "dados": {
+   "cnpj": "06007841000107",
+   "cnpj_formatado": "06.007.841/0001-07",
+   "razao_social": "BRANDAO E TORRES CONSTRUCOES LTDA.",
+   "situacao_cadastral": "ATIVA",
+   "uf": "AL",
+   "municipio_nome": "MACEIO",
+   "divida_ativa": {
+    "total": 1108735.45,
+    "anm": 0,
+    "bacen": 0,
+    "bb": 0,
+    "fgts": 0,
+    "previdencia": 0,
+    "sida": 1108735.45,
+    "detalhes": [
+     {
+      "data_informacao": "30/09/2024",
+      "valor": 1108735.45,
+      "observacoes": "DEVEDOR:PRINCIPAL\nUF:AL\nUNIDADE RESPONSAVEL:5ª REGIÃO\nNUMERO_INSCRICAO:4342403846605\nSITUAÇÃO:Benefício Fiscal\nESTADO:ATIVA NAO AJUIZAVEL NEGOCIADA NO SISPAR\nORIGEM:R D Ativa - Simples Nacional\nEM JUIZO:NAO\n",
+      "origem": "sida"
+     }
+    ]
+   }
+  }
+ }
+}
