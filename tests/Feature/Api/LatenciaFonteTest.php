@@ -94,10 +94,12 @@ it('não mistura fontes: cada uma publica a própria espera', function () {
     expect(app(LatenciaFonteService::class)->medir('registradores_certidao')['amostras'])->toBe(0);
 });
 
-it('a Pesquisa Prévia mantém o 72 s do lote 351 enquanto a produção não dá amostras', function () {
-    // Medição de UMA execução ainda é melhor que "não medido" — mas cede lugar ao percentil real
-    // assim que ele existir.
-    expect(app(App\Services\Api\EspecificacaoPesquisaPreviaBens::class)->limites()['latencia_p50_s'])->toBe(72);
+it('a Pesquisa Prévia usa os 11 pedidos da tela enquanto a API não dá amostras', function () {
+    // Mediana 76 s e máximo 126 s nos pedidos da tela até 2026-10-08 — cedem lugar ao percentil
+    // da API assim que ele existir.
+    $limites = app(App\Services\Api\EspecificacaoPesquisaPreviaBens::class)->limites();
+    expect($limites['latencia_p50_s'])->toBe(76)
+        ->and($limites['latencia_p95_s'])->toBe(130);
 
     $owner = User::factory()->create();
     foreach (range(1, 20) as $i) {

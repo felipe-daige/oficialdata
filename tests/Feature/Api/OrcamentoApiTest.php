@@ -60,8 +60,9 @@ it('orça o alvo real com o preço que a venda cobraria', function () {
     // por API é revendedor e paga 10%, qualquer que seja o plano. Na TELA a escada por tier
     // continua valendo — ver `MargemOnrResolver`.
     expect($r->json('data.0.preco.total'))->toBe(round(16.90 * 1.10, 2));
-    // Invariante 7: o que não foi medido é `null` — e o p95 da Pesquisa Prévia não foi.
-    expect($r->json('data.0.limites.latencia_p95_s'))->toBeNull();
+    // Invariante 7: o que não foi medido é `null`. O p95 da Pesquisa Prévia foi medido na tela
+    // (11 pedidos, máximo 126 s, publicado arredondado para 130 s).
+    expect($r->json('data.0.limites.latencia_p95_s'))->toBe(130);
     expect($r->json('data.0.limites.teto_hora'))->toBe(50);
 });
 

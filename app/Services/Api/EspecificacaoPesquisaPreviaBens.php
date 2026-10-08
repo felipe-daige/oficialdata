@@ -219,7 +219,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'protocolo' => '4713',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4713',
-                'intervalo_consulta_segundos' => 72,
+                'intervalo_consulta_segundos' => 76,
             ]],
             'site_receipts' => [],
             'errors' => [],
@@ -340,23 +340,25 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
     }
 
     /**
-     * 🔴 **Duas medições, e a de produção vence quando existe.**
+     * 🔴 **Duas medições, e a da API vence quando existe.**
      *
-     * O lote 351 (docs/plataforma/rpa/playbook-rpa-novo.md §Fase 5) cronometrou UMA execução: 72 s
-     * do clique ao comprovante, ~53 s deles a origem pensando. É medição de verdade, mas de uma
-     * amostra — não sabe de fila, de throttle nem do dia em que o PNB está lento. Assim que houver
-     * 20 execuções por API em 30 dias, o percentil real substitui o número único; até lá o 72 s
-     * segura o campo, porque um número medido uma vez ainda é melhor do que "não medido".
+     * Até a API ter 20 execuções em 30 dias (`LatenciaFonteService` só conta lote com origem
+     * `api`), o campo usa os pedidos FEITOS PELA TELA, que passam pelo mesmo robô e pela mesma
+     * fila: 11 respondidos até 2026-10-08 (SP, MS, AL), do pedido à resposta, mediana 76 s,
+     * média 80 s, mínimo 63 s, máximo 126 s. O p95 publicado é o máximo arredondado (130 s):
+     * com 11 amostras não existe percentil 95 de verdade, e o máximo é o lado honesto.
+     * Antes disso o campo dizia 72 s (uma execução, lote 351) e o p95 "não medido".
      *
-     * O p95 continua `null` até a produção dar amostras: chutá-lo seria SLA que ninguém verificou.
+     * Fora da conta: pedido que trava no pagamento e passa do `timeout_maximo_s` vira
+     * `em_emissao` e é entregue pela varredura (`rpa:pesquisa-previa-entregar`), sem prazo.
      */
     public function limites(): array
     {
         $medido = app(LatenciaFonteService::class)->medir((string) $this->chaveFonte());
 
         return [
-            'latencia_p50_s' => $medido['latencia_p50_s'] ?? 72,
-            'latencia_p95_s' => $medido['latencia_p95_s'],
+            'latencia_p50_s' => $medido['latencia_p50_s'] ?? 76,
+            'latencia_p95_s' => $medido['latencia_p95_s'] ?? 130,
             // 🔴 PROMESSA declarada, não observação (decisão de 2026-09-01): a sessão do portal é
             // única por conta, o job serializa por ela (`WithoutOverlapping("rpa:conta:{conta}")`)
             // e 3600 / 72 ≈ 50. Lote maior entra em FILA, não é recusado. Sobe somando conta no

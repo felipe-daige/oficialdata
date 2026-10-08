@@ -88,7 +88,7 @@ it('aceita com 202, cobra UMA vez e pelo mesmo valor que o orçamento disse', fu
         // cliente somar a mesma consulta duas vezes.
         ->assertJsonPath('header.billable', true)
         ->assertJsonPath('header.price', $cotado)
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 72);
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 76);
 
     // 🔴 Orçar e cobrar têm de dar o MESMO número: é a razão de os dois passarem pelo
     // `precificar()`. Divergir aqui é o cliente integrar por um preço e receber outro na fatura.
