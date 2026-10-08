@@ -126,7 +126,7 @@ it('avisa os admins uma vez por estorno, com o saldo que sobrou', function () {
         && $n->payment->is($pay));
 });
 
-it('webhook de chargeback processa o pagamento contestado', function () {
+it('webhook de chargeback processa o pagamento contestado', function (string $tipo) {
     [$user, $pay] = compraCreditada('PAY-W1');
 
     Http::swap(new \Illuminate\Http\Client\Factory);
@@ -139,12 +139,12 @@ it('webhook de chargeback processa o pagamento contestado', function () {
     $assinatura = "ts={$ts},v1=".hash_hmac('sha256', "id:cb-1;request-id:r1;ts:{$ts};", 'webhook-secret-xyz');
 
     $this->withHeaders(['x-signature' => $assinatura, 'x-request-id' => 'r1'])
-        ->postJson('/api/mercado-pago/webhook?type=chargebacks&data_id=CB-1', ['type' => 'chargebacks', 'data' => ['id' => 'CB-1']])
+        ->postJson("/api/mercado-pago/webhook?type={$tipo}&data_id=CB-1", ['type' => $tipo, 'data' => ['id' => 'CB-1']])
         ->assertOk();
 
     expect($user->fresh()->credits)->toBe(0.0)
         ->and(estornosDe($pay)->count())->toBe(1);
-});
+})->with(['chargebacks', 'topic_chargebacks_wh']);
 
 it('o aviso ao admin renderiza no e-mail e no Telegram', function () {
     $user = User::factory()->create(['name' => 'Marvin', 'email' => 'm@x.test']);

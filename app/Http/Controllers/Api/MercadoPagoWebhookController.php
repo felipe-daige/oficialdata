@@ -56,9 +56,10 @@ class MercadoPagoWebhookController extends Controller
                 response()->json(['status' => 'ok'], 200),
                 fn () => $this->processar->execute($resourceId),
             ),
-            // Contestação no cartão: o recurso é o chargeback; quem decide o saldo é o status de cada
+            // Contestação no cartão (o painel envia `topic_chargebacks_wh`; o IPN legado, `chargebacks`).
+            // O recurso é o chargeback; quem decide o saldo é o status de cada
             // pagamento contestado, consultado de novo na API (mesmo caminho do `payment`).
-            $type === 'chargebacks' => tap(
+            in_array($type, ['chargebacks', 'topic_chargebacks_wh'], true) => tap(
                 response()->json(['status' => 'ok'], 200),
                 function () use ($resourceId) {
                     $chargeback = (new MercadoPagoClient)->buscarChargeback($resourceId);
