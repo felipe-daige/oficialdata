@@ -211,7 +211,7 @@ class PesquisaPreviaService
             finalidade: (int) $pedido->finalidade,
         );
 
-        $r = $this->rpa->criarPedido($consulta);
+        $r = $this->rpa->paraContaOnr($pedido->conta)->criarPedido($consulta);
 
         if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
             $ctx = (array) ($r['contexto'] ?? []);
@@ -256,7 +256,7 @@ class PesquisaPreviaService
             throw new \RuntimeException('Pagamento bloqueado: `rpa.onr.permitir_protocolo` está desligado.');
         }
 
-        $r = $this->rpa->pagarPendente((string) $pedido->pesquisa_slug, (string) $pedido->cobranca_uuid);
+        $r = $this->rpa->paraContaOnr($pedido->conta)->pagarPendente((string) $pedido->pesquisa_slug, (string) $pedido->cobranca_uuid);
 
         // Toda tentativa de pagamento pode ter mexido no saldo — inclusive as que falharam (medido).
         $this->saldo->esquecer();
@@ -371,7 +371,7 @@ class PesquisaPreviaService
             return $pedido;
         }
 
-        $r = $this->rpa->resultadoPesquisa((string) $pedido->pesquisa_slug);
+        $r = $this->rpa->paraContaOnr($pedido->conta)->resultadoPesquisa((string) $pedido->pesquisa_slug);
 
         if (! in_array($r['codigo'] ?? null, self::SEM_RESPOSTA, true)) {
             Cache::forget($trava);
@@ -405,13 +405,13 @@ class PesquisaPreviaService
         $mudancas = ['conferido_em' => now()];
 
         if ($pedido->cobranca_uuid !== null) {
-            $cobranca = $this->rpa->cobranca((string) $pedido->cobranca_uuid);
+            $cobranca = $this->rpa->paraContaOnr($pedido->conta)->cobranca((string) $pedido->cobranca_uuid);
             if (EstadoLeitura::de($cobranca['estado'] ?? 'FALHA') !== EstadoLeitura::FALHA) {
                 $mudancas['status_pagamento'] = $cobranca['status'] ?? null;
             }
         }
 
-        $lista = $this->rpa->listagem(['texto' => $pedido->protocolo]);
+        $lista = $this->rpa->paraContaOnr($pedido->conta)->listagem(['texto' => $pedido->protocolo]);
         $linha = collect((array) ($lista['pedidos'] ?? []))
             ->first(fn (array $x) => ($x['protocolo'] ?? null) === $pedido->protocolo);
 

@@ -77,7 +77,9 @@ class ImprimirComprovantePesquisaPreviaJob implements ShouldQueue
             return;
         }
 
-        $oficial = $rpa->comprovanteOficial($this->slug);
+        // A tela do relatório só abre na sessão da conta que fez o pedido (ver `paraContaOnr`).
+        $conta = \App\Models\PesquisaPreviaPedido::where('pesquisa_slug', $this->slug)->value('conta');
+        $oficial = $rpa->paraContaOnr($conta)->comprovanteOficial($this->slug);
         $caminho = (string) ($oficial['caminhoLaravel'] ?? '');
 
         if ($caminho === '') {

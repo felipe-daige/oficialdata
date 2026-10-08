@@ -160,3 +160,32 @@ it('sem nó próprio, as rotas do ONR seguem no nó principal', function () {
 
     Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa:3000/onr/pnb/resultado'));
 });
+
+/**
+ * Virada de conta com pedido em voo: o pedido 17 (lote 889) é da conta pessoal, e a PJ não enxerga
+ * pedido de outra conta. Rotear `/onr/*` só pela config global deixaria ele sem entrega para sempre.
+ */
+it('pedido de outra conta segue no nó onde a sessão dele vive', function () {
+    config()->set('rpa.onr.base_url', 'http://rpa-onr:3000');
+    config()->set('rpa.onr.conta', 'pj-a1');
+    Http::fake(['*' => Http::response(['estado' => 'SUCESSO', 'status' => 'Processando'], 200)]);
+
+    $antigo = pedidoPendenteDePagamento();
+    $antigo->update(['estado' => PesquisaPreviaPedido::PAGO, 'conta' => 'principal']);
+    app(PesquisaPreviaService::class)->buscarResultado($antigo);
+
+    Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa:3000/onr/pnb/resultado'));
+    Http::assertNotSent(fn ($req) => str_starts_with($req->url(), 'http://rpa-onr:3000'));
+});
+
+it('pedido da conta atual vai ao nó próprio dela', function () {
+    config()->set('rpa.onr.base_url', 'http://rpa-onr:3000');
+    config()->set('rpa.onr.conta', 'pj-a1');
+    Http::fake(['*' => Http::response(['estado' => 'SUCESSO', 'status' => 'Processando'], 200)]);
+
+    $novo = pedidoPendenteDePagamento();
+    $novo->update(['estado' => PesquisaPreviaPedido::PAGO, 'conta' => 'pj-a1']);
+    app(PesquisaPreviaService::class)->buscarResultado($novo);
+
+    Http::assertSent(fn ($req) => str_starts_with($req->url(), 'http://rpa-onr:3000/onr/pnb/resultado'));
+});

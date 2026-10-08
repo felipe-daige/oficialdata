@@ -27,6 +27,24 @@ class RpaClient
      */
     public function __construct(private RpaDisponibilidade $disponibilidade = new RpaDisponibilidade) {}
 
+    /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */
+    private ?string $contaOnr = null;
+
+    /**
+     * O cliente para falar com o ONR em nome de UMA conta — a do pedido, não a da config.
+     *
+     * Cada conta vive no nó onde está a sessão dela: a atual no `rpa.onr.base_url` (nó próprio), as
+     * outras no nó principal. Pedido criado antes de uma virada de conta (o 17, lote 889) ainda é
+     * lido, conferido e entregue pela conta que o criou — a outra não o enxerga.
+     */
+    public function paraContaOnr(?string $conta): static
+    {
+        $clone = clone $this;
+        $clone->contaOnr = $conta !== null && $conta !== '' ? $conta : null;
+
+        return $clone;
+    }
+
     /** Códigos que NÃO se retentam. Vieram do container; a lista está espelhada em `src/erros.js`. */
     /**
      * A trava de ato do TJMG, como código.
@@ -1019,7 +1037,8 @@ class RpaClient
         // ONR (Pesquisa Prévia): nó próprio `rpa-onr` — fila serial só do ONR (no `rpa-1` ela é
         // dividida com TJMG/JUCER/PJe) e conta PJ por certificado sem recriar o `rpa-1`. Vazio = nó
         // principal. docs/provedores/onr/pesquisa-previa-escala.md
-        if (str_starts_with($rota, '/onr/') && (string) config('rpa.onr.base_url', '') !== '') {
+        if (str_starts_with($rota, '/onr/') && (string) config('rpa.onr.base_url', '') !== ''
+            && ($this->contaOnr === null || $this->contaOnr === (string) config('rpa.onr.conta', 'principal'))) {
             return (string) config('rpa.onr.base_url');
         }
 
