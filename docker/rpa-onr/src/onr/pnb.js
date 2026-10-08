@@ -401,13 +401,21 @@ export const cobertura = async (page, sessao, plataformaId = 2) => {
  */
 const TAMANHOS_PAGINA = [100, 25, 5, 1];
 
+/**
+ * Quanto tempo UMA chamada de resultado pode segurar a fila da conta. Pedido 19 (BB/SP, 2026-10-08):
+ * 200.631 linhas, ~13 h para baixar inteiro, e nenhuma outra Pesquisa Prévia andava enquanto isso.
+ * Tem de caber, com folga para o trecho em voo (30 s do gateway), no `rpa.onr.resultado_timeout` do
+ * Laravel (540 s).
+ */
+export const PRAZO_RESULTADO_MS = Math.max(30_000, Number(process.env.RPA_ONR_RESULTADO_PRAZO_MS ?? 420_000) || 420_000);
+
 /** Linhas que podem sair como não lidas antes de o download inteiro ser dado como falho. */
 export const LINHAS_NAO_LIDAS_MAX = Math.max(0, Number(process.env.RPA_ONR_LINHAS_NAO_LIDAS_MAX ?? 5) || 0);
 
 const gatewayEstourou = (e) =>
   e?.contexto?.status === 400 && /Timeout awaiting/i.test(String(e?.contexto?.corpo ?? ''));
 
-export const resultado = async (page, sessao, slug, { cache = null } = {}) => {
+export const resultado = async (page, sessao, slug, { cache = null, prazoMs = PRAZO_RESULTADO_MS } = {}) => {
   // Resultado já baixado inteiro por uma chamada anterior: nada vai à origem.
   const salvo = cache ? await cache.ler() : null;
   if (salvo?.final) {
@@ -416,6 +424,7 @@ export const resultado = async (page, sessao, slug, { cache = null } = {}) => {
   }
 
   const comecou = Date.now();
+  const prazoEsgotado = () => Date.now() - comecou >= prazoMs;
   let paginaMaisLentaMs = 0;
   let pedidas = 0;
   let divisoes = 0;
@@ -581,13 +590,18 @@ export const resultado = async (page, sessao, slug, { cache = null } = {}) => {
 
     // Trechos em PARALELO, com teto. Em série, um CNPJ com muitos imóveis levou 470–679 s (lote 889)
     // e o Laravel desistia antes de o download acabar. Trecho dividido volta para a frente da fila.
+    // O prazo só impede trecho NOVO de começar: o que já está em voo termina (no pior caso, os 30 s
+    // do gateway depois do prazo).
     const trabalhador = async () => {
-      while (fila.length > 0) await executar(fila.shift());
+      while (fila.length > 0 && !prazoEsgotado()) await executar(fila.shift());
     };
     await Promise.all(Array.from({ length: Math.min(PAGINAS_PARALELAS, Math.max(1, fila.length)) }, trabalhador));
 
     // Segunda chance das linhas que estouraram sozinhas: em série e só agora, depois de todo o resto.
-    for (const tarefa of adiadas.splice(0)) await executar(tarefa);
+    for (const tarefa of adiadas.splice(0)) {
+      if (prazoEsgotado()) fila.push(tarefa);
+      else await executar(tarefa);
+    }
     if (naoLidas.length > LINHAS_NAO_LIDAS_MAX) throw ultimoEstouro;
   };
 
@@ -599,6 +613,15 @@ export const resultado = async (page, sessao, slug, { cache = null } = {}) => {
     throw e;
   }
   if (meta === null) return null;
+
+  // Prazo esgotado com trecho ainda na fila: o resultado sai PARCIAL (o total da origem denuncia) e
+  // a fila da conta fica livre. O progresso fica no cache — a próxima chamada continua dali.
+  const incompleto = fila.length > 0;
+  if (incompleto) {
+    log.aviso('prazo do download esgotado; devolvendo o que foi lido', {
+      slug, linhasLidas: cobertas.size, totalNaOrigem: limite, trechosPendentes: fila.length, prazoMs,
+    });
+  }
 
   // Montadas na ORDEM das linhas, não na ordem em que chegaram.
   const itens = [...pedacos.keys()].sort((x, y) => x - y).flatMap((inicio) => pedacos.get(inicio).itens);
@@ -619,11 +642,12 @@ export const resultado = async (page, sessao, slug, { cache = null } = {}) => {
     paginas_lidas: paginas,
     itens_por_pagina: TAMANHOS_PAGINA[piso],
     linhas_nao_lidas: naoLidas.sort((x, y) => x - y),
+    incompleto,
   };
 
   // Completo vira DEFINITIVO (a próxima chamada nem vai à origem). Parcial fica só como trechos:
   // a próxima chamada tenta de novo apenas as linhas que faltaram.
-  await gravar(naoLidas.length === 0 ? { final } : {});
+  await gravar(naoLidas.length === 0 && !incompleto ? { final } : {});
 
   return final;
 };

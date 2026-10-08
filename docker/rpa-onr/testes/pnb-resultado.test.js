@@ -366,3 +366,29 @@ test('cache em disco: grava, relê, ignora vencido e não aceita slug com caminh
   assert.equal(cacheEmDisco('../../etc/passwd', dir).arquivo, join(dir, 'etcpasswd.json'));
   assert.equal(cacheEmDisco('', dir), null);
 });
+
+/**
+ * Pedido 19 (BB/SP), 4ª medição em 2026-10-08: 200.631 linhas. Em 44 min o robô leu 11.087 — o
+ * resultado inteiro levaria ~13 h, com a fila da conta presa o tempo todo (nenhuma outra Pesquisa
+ * Prévia andava). Cada chamada tem prazo: esgotado, devolve o que leu com o total da origem e solta
+ * a fila; o progresso fica no cache para a chamada seguinte continuar.
+ */
+test('prazo da chamada esgotado: devolve o que leu, com o total da origem, sem segurar a fila', async () => {
+  const { page, medida } = paginaFalsa({ totalPaginas: 200, itensPorPagina: 100, atrasoMs: 15 });
+  const cache = cacheEmMemoria();
+  const inicio = Date.now();
+
+  const r = await resultado(page, sessao, 'slug', { cache, prazoMs: 120 });
+
+  assert.ok(Date.now() - inicio < 1_000, `segurou a fila por ${Date.now() - inicio} ms`);
+  assert.equal(r.incompleto, true);
+  assert.equal(r.total_itens, 20_000, 'o total é o da origem');
+  assert.ok(r.itens.length > 0 && r.itens.length < 20_000, `leu ${r.itens.length}`);
+  assert.ok(medida.pedidas.length < 200);
+  assert.equal(cache.box.estado.final, undefined, 'parcial por prazo não pode virar definitivo');
+
+  const segunda = await resultado(page, sessao, 'slug', { cache, prazoMs: 60_000 });
+  assert.equal(segunda.incompleto, false);
+  assert.equal(segunda.itens.length, 20_000);
+  assert.equal(new Set(medida.pedidas).size, 200, 'a segunda chamada continuou de onde parou');
+});
