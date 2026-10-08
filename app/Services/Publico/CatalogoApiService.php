@@ -126,6 +126,7 @@ class CatalogoApiService
     private const ORIGEM_LABEL = [
         'infosimples' => 'Parceiro de integração',
         'directdata' => 'Parceiro de integração',
+        'sollos' => 'Parceiro de integração',
         'minhareceita' => 'Base pública aberta',
         'rpa_onr' => 'Integração própria',
     ];

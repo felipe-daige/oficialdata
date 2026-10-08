@@ -378,6 +378,15 @@ class GerarRelatorioJob implements ShouldQueue
             }
         }
 
+        // Protesto: o resumo (sem datas) deu positivo → busca as datas. Não depende de UF; vai no
+        // lote da primeira UF do mapa, ou da UF base quando não há processo a pedir.
+        if ($this->algumLoteTem($pedido, 'protestos_resumo')
+            && $leitor->situacao($dados, 'protestos_resumo') === LeitorResultados::POSITIVA
+            && ($comDatas = $composicao->protestosComDatas($tipo)) !== null) {
+            $uf = array_key_first($mapa) ?? (string) (data_get($pedido->dados_identificacao, 'uf') ?: ($ufs[0] ?? ''));
+            $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], [$comDatas])));
+        }
+
         return $mapa;
     }
 

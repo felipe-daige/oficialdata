@@ -201,6 +201,7 @@ class ResultadoDetalhePresenter
         'ceis',
         'cnep',
         'protestos',
+        'protestos_resumo',
         'falencias',
         'pgfn_devedores',
         'ibama_embargos',
@@ -629,6 +630,7 @@ class ResultadoDetalhePresenter
         'ceis' => 'CEIS',
         'cnep' => 'CNEP',
         'protestos' => 'PROT',
+        'protestos_resumo' => 'PROT',
         'falencias' => 'FALÊN',
         'pgfn_devedores' => 'PGFN',
         'ibama_embargos' => 'IBAMA-EMB',
@@ -895,7 +897,8 @@ class ResultadoDetalhePresenter
         'cgu_cnc_agente_publico' => 'A Controladoria-Geral da União (CGU)',
         'ceis' => 'O Portal da Transparência (CGU)',
         'cnep' => 'O Portal da Transparência (CGU)',
-        'protestos' => 'O IEPTB (cartórios de protesto)',
+        'protestos' => 'A base nacional de protestos (cartórios de protesto)',
+        'protestos_resumo' => 'A base nacional de protestos (cartórios de protesto)',
         // Quem registra óbito é o CARTÓRIO de registro civil — a base consultada é revendida, mas
         // o aviso de "origem fora do ar" tem de nomear quem detém o registro, não o revendedor.
         'obito' => 'O cartório de registro civil (base nacional de óbitos)',
@@ -1750,6 +1753,7 @@ class ResultadoDetalhePresenter
                 // No `default` cairia em `blocoCertidao`, que descarta a relação — e a relação É o
                 // produto: sem ela o card diz "Positiva" sem dizer onde nem quanto.
                 'protestos',
+                'protestos_resumo',
                 'tjmg_processos',
                 'sefaz_mg_cadin',
                 'sefaz_sp_cadin',
@@ -4335,6 +4339,9 @@ class ResultadoDetalhePresenter
             // desejado aqui (e o defeito quando a chave importa).
             'data_protesto' => 'Protesto em',
             'valor_protestado' => 'Valor protestado',
+            // Protestos pela Sollos (2026-10-07): o título carrega o NOME do cartório, que a base
+            // anterior não trazia.
+            'cartorio' => 'Cartório',
             // Histórico Veicular (Direct Data): a linha é o VEÍCULO. Sem estes rótulos o presenter
             // descartava os quatro campos e imprimia "Registro retornado pela fonte." três vezes —
             // o cliente pagou, a origem devolveu placa e chassi, e a tela não mostrou nenhum dos

@@ -86,6 +86,13 @@ class MontarRelatorio
             ];
         }
 
+        // Protesto com datas respondeu: ele substitui o resumo (mesmos títulos, com data). Sem isto o
+        // PDF mostraria o mesmo protesto duas vezes e o semáforo contaria dois gatilhos.
+        if (isset($linhas['protestos'], $linhas['protestos_resumo'])
+            && $linhas['protestos']['situacao'] !== LeitorResultados::NAO_RESPONDEU) {
+            unset($linhas['protestos_resumo']);
+        }
+
         // Situação cadastral entra no semáforo como item próprio (§6: inapta/baixada/óbito = vermelho).
         $itensSemaforo = array_values($linhas);
         $situacaoCadastral = (string) ($ident['situacao'] ?? $resultados['situacao_cadastral'] ?? '');

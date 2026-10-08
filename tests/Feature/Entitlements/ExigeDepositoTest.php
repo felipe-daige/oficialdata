@@ -27,6 +27,8 @@ beforeEach(function () {
     config([
         'consultas.directdata_ativo' => true,
         'consultas.providers.directdata.token' => 'teste',
+        'consultas.sollos_ativo' => true,
+        'consultas.providers.sollos.token' => 'teste',
         'advocacia.fontes_publicas_liberadas' => ['protestos'],
         'advocacia.fontes_em_manutencao' => [],
         'advocacia.fontes_exigem_deposito' => ['protestos', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
@@ -128,5 +130,5 @@ it('a lista de produção mora no nível raiz de config/advocacia.php', function
     $config = require config_path('advocacia.php');
 
     expect($config['fontes_exigem_deposito'] ?? null)
-        ->toBe(['protestos', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao']);
+        ->toBe(['protestos', 'protestos_resumo', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao']);
 });

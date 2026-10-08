@@ -129,18 +129,17 @@ test('TJSP: 200 sem relação mas com paginação segue como página vazia', fun
 });
 
 /**
- * `protestos` migrou para a Direct Data em 2026-08-27 (`ProtestosOnline`), mas a regra desta suíte
- * é a MESMA e vale para o outro envelope: relação ausente no sucesso não é relação vazia. Lá os
- * sinais chamam `constamProtestos` / `numeroTotalProtestos` / `protestos[]`.
+ * `protestos` é Sollos #217 desde 2026-10-07, mas a regra desta suíte é a MESMA e vale para o outro
+ * envelope: relação ausente no sucesso não é relação vazia. Lá o sinal é `num_protestos`.
  */
 test('protestos: contagem de títulos da origem é sinal; sem ela e sem cartórios, indetermina', function () {
     $fonte = new ProtestosFonte;
 
     $comContagem = $fonte->normalizar([
-        'retorno' => ['numeroTotalProtestos' => 0],
+        'success' => true, 'resultados' => ['num_protestos' => 0, 'dados' => []],
     ], 'sucesso')['protestos'];
 
-    $vazio = $fonte->normalizar(['retorno' => []], 'sucesso')['protestos'];
+    $vazio = $fonte->normalizar(['success' => true, 'resultados' => []], 'sucesso')['protestos'];
 
     expect($comContagem['status'])->toBe('Negativa')
         ->and($comContagem['total_titulos'])->toBe(0)

@@ -4,6 +4,9 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // Protestos nacionais pela Sollos (2026-10-07): resumo sem datas. A irmã com datas (`protestos`)
+    // já está liberada pelo CSV do .env.
+    'protestos_resumo',
     // TCU — contas julgadas irregulares (PF/PJ) e o recorte eleitoral (só CPF), fontes NOVAS sem
     // par na revenda. Portal público do TCU, R$ 0 de provedor, medido ao vivo em 2026-09-29
     // (negativas no nosso CNPJ/CPF, positiva na SISTAL, que consta da lista pública).
@@ -1950,6 +1953,7 @@ return [
         // Passivo e insolvência
         'pgfn_devedores' => 'federal',
         'protestos' => 'cartorio',
+        'protestos_resumo' => 'cartorio',
         'cenprot_sp_protestos' => 'cartorio',
         // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
         // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
@@ -2080,7 +2084,7 @@ return [
      * Nacional e a cadeia do RI Digital. Saldo de trial, bônus e crédito manual não liberam.
      * Regra em `App\Support\Consultas\ExigeDeposito`.
      */
-    'fontes_exigem_deposito' => ['protestos', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
+    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
 
     /*
      * Fontes FORA DE VENDA por decisão NOSSA — manutenção comercial.
@@ -3691,8 +3695,15 @@ return [
         // não da origem. A Direct Data lê o mesmo IEPTB sem login, e manter a flag pintaria na
         // vitrine um selo "Certificado digital" que já não existe.
         'protestos' => [
-            'descricao' => 'Títulos protestados em cartórios de protesto do país inteiro, pela base nacional do '
-                .'IEPTB.',
+            'descricao' => 'Títulos protestados em cartórios do país inteiro, COM a data de cada protesto, '
+                .'o valor e o cartório. Não informa quem protestou e não é certidão de cartório.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => false,
+        ],
+        'protestos_resumo' => [
+            'descricao' => 'Quantidade, valor total e cartórios dos títulos protestados no país inteiro. '
+                .'SEM a data dos protestos — para ver as datas, use "Protestos Nacionais — com a data de '
+                .'cada protesto". Não informa quem protestou e não é certidão de cartório.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
         ],
@@ -5782,10 +5793,11 @@ return [
         'cgu_cnc' => 2.00,
         'cgu_cnc_agente_publico' => 2.00,
 
-        // Protestos IEPTB nacional (Direct Data, custo de tabela R$ 3,50). Único preço do catálogo
-        // ditado pelo CUSTO, não pelo padrão de R$ 1,00: a R$ 1,00 cada consulta perderia R$ 2,50.
-        // Este é o preço CHEIO (sem assinatura); a escada por tier está em `precos_por_plano`.
-        'protestos' => 5.90,
+        // Protestos nacionais pela Sollos (2026-10-07, Felipe): COM datas (#217, custo R$ 1,80) a
+        // R$ 4,90 e o resumo SEM datas (#39/#40, custo R$ 0,28) a R$ 2,99. Preço CHEIO (Gratuito);
+        // a escada por tier do `protestos` está em `precos_por_plano`.
+        'protestos' => 4.90,
+        'protestos_resumo' => 2.99,
 
         // Histórico Veicular Nacional (Direct Data, custo de tabela R$ 1,80). Fora do padrão
         // de R$ 1,00 pelo mesmo motivo do `protestos`: o custo é próprio e alto demais para o
@@ -6114,8 +6126,10 @@ return [
     | daria à tabela de custo o poder de zerar fonte por engano de digitação.
     */
     'custo_provedor_tabela' => [
-        // Direct Data — as quatro. Custo de tabela citado nas escadas de `precos_por_plano`.
-        'protestos' => 3.50,
+        // Sollos (2026-10-07): protestos com datas (#217) e resumo sem datas (#39/#40).
+        'protestos' => 1.80,
+        'protestos_resumo' => 0.28,
+        // Direct Data — as três restantes. Custo de tabela citado nas escadas de `precos_por_plano`.
         'historico_veicular' => 1.80,
         'obito_parentescos' => 1.44,
         // 🔴 R$ 3,00 é MAIOR que o preço cheio de R$ 1,00 desta fonte: fora do Corporativo ela
@@ -6139,7 +6153,9 @@ return [
      * ⚠️ Robô próprio que passe a ter custo real (proxy pago, resolvedor de captcha) precisa
      * entrar aqui E ganhar linha de custo — as duas coisas, ou o repasse continua vendendo a zero.
      */
-    'provedores_pagos' => ['infosimples', 'directdata'],
+    // `sollos` desde 2026-10-07 (protestos): sem ele aqui o custo da fonte viraria R$ 0,00 e o plano
+    // ao custo / custo + % venderia protesto abaixo do que a Sollos nos cobra.
+    'provedores_pagos' => ['infosimples', 'directdata', 'sollos'],
 
     /*
      * Planos que pagam a varredura AO CUSTO em vez do preço de tabela.
@@ -6965,11 +6981,13 @@ return [
         // esta linha ser lida (`CatalogoFontesAvulsas::precoDe`). A linha fica como piso de
         // segurança — se `planos_ao_custo` for esvaziado, o topo volta para R$ 4,00 e não para o
         // cheio de R$ 5,90. Mesma coisa nas duas escadas abaixo.
+        // Reescalada em 2026-10-07 com a troca para a Sollos (custo R$ 1,80, cheio R$ 4,90): os
+        // mesmos degraus de R$ 0,50, abaixo do cheio.
         'protestos' => [
-            'enterprise' => 4.00,   // exibido como "Corporativo"
-            'corporativo' => 4.50,  // exibido como "Escritório"
-            'escritorio' => 5.00,   // exibido como "Equipe"
-            // `profissional`, `essencial` e `free` não entram: pagam o cheio (R$ 5,90).
+            'enterprise' => 3.00,   // exibido como "Corporativo"
+            'corporativo' => 3.50,  // exibido como "Escritório"
+            'escritorio' => 4.00,   // exibido como "Equipe"
+            // `profissional`, `essencial` e `free` não entram: pagam o cheio (R$ 4,90).
         ],
         // Decisão comercial de 2026-08-27, sobre custo de tabela de R$ 1,80: R$ 3,00 no tier mais
         // caro (definido pelo Felipe) e os mesmos degraus do `protestos` — +R$ 0,50 por tier abaixo,
@@ -7538,7 +7556,8 @@ return [
         'cnj_seeu_processos' => 'execucao penal preso pena crime cumprimento de pena',
 
         // Protesto e dívida.
-        'protestos' => 'titulo protestado cartorio de protesto divida protestada ieptb nacional',
+        'protestos' => 'titulo protestado cartorio de protesto divida protestada ieptb nacional data do protesto',
+        'protestos_resumo' => 'titulo protestado cartorio de protesto divida protestada nacional resumo quantidade valor',
         'cenprot_sp_protestos' => 'titulo protestado cartorio de protesto divida protestada sao paulo',
         'pgfn_devedores' => 'divida ativa devedor inadimplente lista de devedores uniao',
         'pge_sp_divida_ativa' => 'divida ativa devedor inadimplente estado sao paulo',
@@ -7878,7 +7897,7 @@ return [
                 'sefaz_mg_protesto',
                 'sefaz_mg_cadin',
                 'sefaz_sp_cadin',
-                'pgfn_devedores', 'protestos', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
+                'pgfn_devedores', 'protestos', 'protestos_resumo', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
                 'pge_sp_divida_ativa', 'pge_sp_cndt',
                 // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
                 // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`

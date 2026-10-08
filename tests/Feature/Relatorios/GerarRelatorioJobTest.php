@@ -79,7 +79,7 @@ if (! function_exists('todasAsChavesDoR1')) {
         $chaves = array_merge(
             $c['identificacao']['PJ'], $c['identificacao']['PF'], $c['confirmacao_pf'],
             $c['federais']['PJ'], $c['federais']['PF'], $c['estaduais']['PJ'], $c['dividas']['PJ'],
-            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['cenprot_sp_protestos'],
+            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['protestos_resumo', 'protestos', 'cenprot_sp_protestos'],
         );
         foreach (config('relatorios.tj') as $uf) {
             foreach ((array) ($uf['certidoes'] ?? []) as $lista) {
@@ -224,3 +224,25 @@ it('etapa que estoura o teto segue com o que respondeu', function () {
 
     expect(relJobRodar($pedido)->etapa)->toBe('processos');
 });
+
+// Protesto: o resumo sem datas (R$ 0,28) roda sempre; a consulta com datas (R$ 1,80) só quando ele
+// dá positivo — nada consta é cobrado pela Sollos (2026-10-07).
+it('busca as datas do protesto só quando o resumo deu positivo', function (string $status, bool $busca) {
+    $pedido = relJobPedido([
+        'etapa' => 'processos',
+        'composicao' => ['principal' => ['SP' => ['protestos_resumo', 'certidao_tjsp_civel']]],
+        'dados_identificacao' => ['uf' => 'SP'],
+    ]);
+    relJobLote($pedido, 'principal', [
+        'protestos_resumo' => ['status' => $status, 'nada_consta' => $status === 'Negativa', 'total_titulos' => $status === 'Positiva' ? 7 : 0],
+        'certidao_tjsp_civel' => ['status' => 'Negativa'],
+    ]);
+
+    $pedido = relJobRodar($pedido);
+    $pedidas = array_merge(...array_values($pedido->composicao['processos'] ?: [[]]));
+
+    expect(in_array('protestos', $pedidas, true))->toBe($busca);
+})->with([
+    'positivo busca as datas' => ['Positiva', true],
+    'nada consta não busca' => ['Negativa', false],
+]);

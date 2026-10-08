@@ -571,6 +571,8 @@ test('fonte pausada na origem fica visivel como manutencao e sai da selecao', fu
     // fonte não-InfoSimples é justamente o que ele promete (o gate mora no registry, por chave).
     config()->set('consultas.directdata_ativo', true);
     config()->set('consultas.providers.directdata.token', 'test-token');
+    config()->set('consultas.sollos_ativo', true);
+    config()->set('consultas.providers.sollos.token', 'test-token');
     config()->set('advocacia.fontes_publicas_liberadas', ['cadastro_pf', 'quitacao_eleitoral', 'protestos']);
 
     $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);

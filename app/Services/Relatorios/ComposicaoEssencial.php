@@ -44,6 +44,14 @@ class ComposicaoEssencial
         return $this->filtrar((array) config('relatorios.composicao.confirmacao_pf', []), 'PF');
     }
 
+    /** A consulta de protesto COM datas, quando disponível — roda só se o resumo deu positivo. */
+    public function protestosComDatas(string $tipoPessoa): ?string
+    {
+        $chave = (string) config('relatorios.composicao.protestos_datas', '');
+
+        return $chave !== '' && $this->filtrar([$chave], $tipoPessoa) !== [] ? $chave : null;
+    }
+
     public function buscaPorNome(): ?string
     {
         $chave = (string) config('relatorios.composicao.busca_por_nome', '');

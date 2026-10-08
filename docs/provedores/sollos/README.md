@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-07
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
@@ -109,3 +109,23 @@ Erro de provedor volta **HTTP 500 com `status: completed` e `success: false`**, 
    comprovante/PDF, e a diferença entre as duas URLs (§1).
 
 Sem SLA publicado. Atendimento comercial em horário comercial, seg–sex.
+
+## 7. Fontes no ar (2026-10-07)
+
+Gate `CONSULTAS_SOLLOS_ATIVO=true`, provider `App\Services\Consultas\Providers\SollosProvider`,
+base `App\Services\Consultas\Fontes\FonteSollosBase`. `sollos` está em
+`advocacia.provedores_pagos` — sem isso o custo viraria R$ 0,00 e o plano ao custo venderia abaixo
+do que a Sollos cobra.
+
+| Chave | Consulta Sollos | Custo | Preço Gratuito | O que entrega |
+|---|---|---:|---:|---|
+| `protestos` | #217 (`cpfCnpj`) | R$ 1,80 | R$ 4,90 | **COM a data de cada protesto**, valor, cartório (nome, endereço, telefone) |
+| `protestos_resumo` | #39 (`cpf`) / #40 (`cnpj`) | R$ 0,28 | R$ 2,99 | quantidade, valor total e cartórios — **SEM datas** |
+
+A diferença vendida é a data, e está no nome dos cards ("— com a data de cada protesto" ×
+"— resumo, sem datas"). Nenhuma das duas informa o credor. `protestos` trocou de provedor mantendo a
+chave (era Direct Data, R$ 3,50, marcada "fora" à mão em 06/10 e reaberta na troca). As duas exigem
+o 1º depósito (`ExigeDeposito`).
+
+**No relatório R1:** roda `protestos_resumo` sempre e `protestos` (com datas) só quando o resumo dá
+positivo — nada consta é cobrado, então a de datas em todo alvo seria R$ 1,52 desperdiçado.

@@ -56,6 +56,8 @@ class ProviderResolver
             'minhareceita' => app(MinhaReceitaProvider::class),
             'infosimples' => app(InfoSimplesProvider::class),
             'directdata' => app(DirectDataProvider::class),
+            // Sollos Consultas (2026-10-07): protestos nacionais hoje; crédito e cadastral depois.
+            'sollos' => app(\App\Services\Consultas\Providers\SollosProvider::class),
             // Origem PÚBLICA e gratuita, raspada por HTTP direto — sem token, sem fatura e sem o
             // container de RPA (o formulário responde a curl puro, medido). Entra aqui pelo mesmo
             // motivo do `rfb_dump`: herdar job, progresso, estorno, trilha e detecção de saúde.

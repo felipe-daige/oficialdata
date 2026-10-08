@@ -26,6 +26,8 @@ beforeEach(function () {
     // registry, e o caso do dataset passaria sem exercitar nada.
     config()->set('consultas.directdata_ativo', true);
     config()->set('consultas.providers.directdata.token', 'test-token');
+    config()->set('consultas.sollos_ativo', true);
+    config()->set('consultas.providers.sollos.token', 'test-token');
     // A CND estadual direta de MG só sai do registry com liberação de produto E certificado
     // configurado — os dois gates de `pronta()`.
     config()->set('advocacia.fontes_publicas_liberadas', array_merge(
@@ -155,24 +157,20 @@ dataset('fontes_novas', [
             'longitude' => -49.01712969,
         ]],
     ], 'Área Reabilitada para o Uso Declarado (AR)'],
-    // Protestos IEPTB nacional (Direct Data). Envelope `{metaDados, retorno}`, não `data[]` —
-    // primeira fonte de LISTA de outro provedor a passar por aqui. Payload REAL do smoke pago de
-    // 2026-08-27, reduzido a 1 título: o card tem de mostrar o município do cartório, que é a
-    // única coisa que responde "onde protestar" (a origem não devolve o nome do cartório).
-    'Protestos IEPTB (Direct Data)' => ['protestos', ['metaDados' => ['mensagem' => 'Sucesso'], 'retorno' => [
-        'documentoConsultado' => '07.298.800/0001-80',
-        'constamProtestos' => true,
-        'numeroTotalProtestos' => 1,
-        'valorTotalProtestos' => 'R$ 26.524,86',
-        'observacoes' => 'A entidade possui protestos',
-        'protestos' => [[
-            'estado' => 'SP', 'numeroTotalProtestosUF' => 1, 'valorTotalProtestosEstado' => 'R$ 26.524,86',
-            'cartorios' => [[
-                'codigoCidade' => '3530201', 'cidade' => 'MIRANTE DO PARANAPANEMA',
-                'numeroProtestos' => 1, 'valorTotalProtestosCartorio' => 'R$ 26.524,86',
-                'titulos' => [['dataProtesto' => '31/08/2021', 'valorProtestado' => 'R$ 26.524,86', 'documento' => '07.298.800/0001-80']],
-            ]],
-        ]],
+    // Protestos nacionais pela Sollos (2026-10-07). Envelope `{success, resultados}`, payload no
+    // formato REAL do smoke pago (reduzido a 1 título): o card tem de mostrar o município e o
+    // cartório — "onde pedir a certidão". A versão com datas mostra a data; a resumo, não.
+    'Protestos com datas (Sollos #217)' => ['protestos', ['status' => 'completed', 'success' => true, 'resultados' => [
+        'num_protestos' => 1, 'valor_total' => '26524,86',
+        'dados' => [['uf' => 'SP', 'cartorios' => [[
+            'municipio' => 'MIRANTE DO PARANAPANEMA', 'num_protestos' => 1, 'descricao' => 'TABELIAO DE PROTESTO',
+            'protesto' => [['data_protesto' => '31/08/2021', 'valor_protestado' => '26524,86']],
+        ]]]],
+    ]], 'MIRANTE DO PARANAPANEMA'],
+    'Protestos resumo (Sollos #40)' => ['protestos_resumo', ['status' => 'completed', 'success' => true, 'resultados' => [
+        'protestoresumo' => ['totalocorrencias' => 1, 'valortotal' => '26.524,86'],
+        'protesto' => [['nome' => 'TABELIAO DE PROTESTO', 'cidade' => 'MIRANTE DO PARANAPANEMA', 'uf' => 'SP', 'protestos' => 1,
+            'protesto' => [['valor' => '26.524,86', 'valorProtestado' => '26.524,86', 'data' => 'NAO DIVULGADO']]]],
     ]], 'MIRANTE DO PARANAPANEMA'],
     'Antecedentes SP' => ['antecedentes_sp', ['data' => [[
         'atestado_codigo' => 'ABC123', 'conseguiu_emitir_certidao_negativa' => true,

@@ -45,3 +45,4 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 - Sem comprovante/PDF: o comprovante é sintético nosso, com selo de base agregada (não cartório).
 - **#186 (IEPTB, R$ 2,00) falhou** — reavaliar só se o #217 divergir de algum caso real.
 - Cobrança: `success` é cobrado mesmo com nada consta; `failed` não.
+| 2026-10-07 | `consulta:smoke-fonte protestos_resumo` e `protestos` (fontes do sistema) | mesmo CNPJ do smoke anterior | 200 / success | — | R$ 2,08 | ponta a ponta pelo provider e pelas fontes: resumo 7 títulos sem data, completo 7 títulos com data, `billable: true`, preço 0,28 / 1,80 | `storage/app/smoke-sollos/` |

@@ -137,6 +137,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ProtestosResumoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ImprobidadeFonte,

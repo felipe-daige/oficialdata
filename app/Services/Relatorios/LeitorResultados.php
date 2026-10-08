@@ -49,6 +49,7 @@ class LeitorResultados
         'certidao_mpf' => 'judicial_federal',
         'pgfn_devedores' => 'divida',
         'protestos' => 'protesto',
+        'protestos_resumo' => 'protesto',
         'cenprot_sp_protestos' => 'protesto',
         'ceis' => 'sancao',
         'cnep' => 'sancao',

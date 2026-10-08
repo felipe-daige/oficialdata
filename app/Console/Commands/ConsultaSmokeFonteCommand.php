@@ -220,9 +220,11 @@ class ConsultaSmokeFonteCommand extends Command
         // ordem de grandeza 10x a InfoSimples), e anunciar "~R$0,20" antes de uma chamada de
         // R$ 3,50 treinava o operador a confirmar sem ler. Cada provedor diz o seu.
         $paga
-            ? $this->warn('⚠️  Isto faz 1 consulta PAGA ao '.($fonte->provider() === 'directdata'
-                ? 'Direct Data (preço de TABELA do catálogo, R$ 1,80–4,55 conforme a API)'
-                : 'InfoSimples (~R$0,20–0,26)').'. Não cobra saldo nem persiste.')
+            ? $this->warn('⚠️  Isto faz 1 consulta PAGA ao '.match ($fonte->provider()) {
+                'directdata' => 'Direct Data (preço de TABELA do catálogo, R$ 1,80–4,55 conforme a API)',
+                'sollos' => 'Sollos (preço da consulta na conta — docs/provedores/sollos/catalogo.md)',
+                default => 'InfoSimples (~R$0,20–0,26)',
+            }.'. Não cobra saldo nem persiste.')
             : $this->info("Origem GRATUITA ({$fonte->provider()}): a chamada não custa nada. Não cobra saldo nem persiste.");
         $this->line("Fonte: {$chave} | slug: {$slug} | tipo: {$tipoPessoa}");
 

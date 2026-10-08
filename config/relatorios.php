@@ -62,8 +62,12 @@ return [
             'PJ' => ['cnd_estadual', 'cnd_municipal'],
             'PF' => [],
         ],
-        // `protestos` (IEPTB nacional) está pausada na origem; a primeira disponível da lista entra.
-        'protestos' => ['protestos', 'cenprot_sp_protestos'],
+        // Protesto nacional pela Sollos (2026-10-07): roda o RESUMO sem datas (R$ 0,28) e, só quando ele
+        // dá positivo, a consulta COM datas (`protestos_datas`, R$ 1,80) na etapa de processos. Nada
+        // consta é cobrado pela Sollos, então rodar a de datas em todo alvo seria R$ 1,52 jogado fora.
+        // A primeira disponível da lista entra; a irmã de SP fica de reserva.
+        'protestos' => ['protestos_resumo', 'cenprot_sp_protestos'],
+        'protestos_datas' => 'protestos',
         'dividas' => [
             'PJ' => ['pgfn_devedores'],
             'PF' => ['pgfn_devedores'],

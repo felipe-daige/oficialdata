@@ -100,6 +100,9 @@ return [
     'directdata_teste_cpfs' => array_filter(explode(',', (string) env('CONSULTAS_DIRECTDATA_TESTE_CPFS', ''))),
     'directdata_teste_cnpjs' => array_filter(explode(',', (string) env('CONSULTAS_DIRECTDATA_TESTE_CNPJS', ''))),
 
+    // Gate da Sollos Consultas (docs/provedores/sollos/README.md), na mesma forma dos outros dois.
+    'sollos_ativo' => (bool) env('CONSULTAS_SOLLOS_ATIVO', false),
+
     // Providers cujas chamadas NÃO custam dinheiro. Existe para o ferramental (hoje o
     // `consulta:smoke-fonte`) saber quando pular os guard-rails que só fazem sentido com saldo em
     // risco: allowlist de documento de teste, aviso de chamada paga e a confirmação interativa.
@@ -1713,6 +1716,23 @@ return [
         //
         // 🔴 O token vai na QUERY STRING (apiKey/in:query, imposição do provedor). O
         // DirectDataProvider nunca loga a URL por causa disso.
+        // Sollos Consultas — contrato: docs/provedores/sollos/README.md. Token fixo do painel
+        // (`sk_…`) no header `x-access-token`; o `slug` da fonte é o id numérico da consulta.
+        'sollos' => [
+            'base_url' => env('SOLLOS_BASE_URL', 'https://api.sollosconsultas.vanced.tec.br'),
+            'token' => env('SOLLOS_TOKEN'),
+            'timeout' => (int) env('SOLLOS_TIMEOUT', 60),
+            'polling_tentativas' => (int) env('SOLLOS_POLLING_TENTATIVAS', 15),
+            'polling_segundos' => (int) env('SOLLOS_POLLING_SEGUNDOS', 2),
+            // Id da consulta por chave de fonte (conferido em `GET /consultas`, 2026-10-07).
+            'consultas' => [
+                'protestos' => '217',
+                'protestos_resumo_pf' => '39',
+                'protestos_resumo_pj' => '40',
+            ],
+            // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
+            'precos' => ['217' => 1.80, '39' => 0.28, '40' => 0.28],
+        ],
         'directdata' => [
             'base_url' => env('DIRECTDATA_BASE_URL', 'https://apiv3.directd.com.br'),
             'token' => env('DIRECTDATA_TOKEN'),
@@ -2344,6 +2364,7 @@ return [
         'ceaf' => 'integridade',
         'tce_sp_apenados' => 'integridade',
         'protestos' => 'passivo',
+        'protestos_resumo' => 'passivo',
         'cenprot_sp_protestos' => 'passivo',
         'falencias' => 'passivo',
         'cadastro_pf' => 'cadastrais',
@@ -2629,7 +2650,10 @@ return [
         // "Nacionais" no rótulo é o que separa esta da irmã paulista na vitrine: as duas viviam
         // como "Protestos em Cartório", e o cliente escolhia pela sigla entre parênteses. O
         // ALCANCE é a diferença que importa na hora de comprar, então ele vai no nome.
-        'protestos' => 'Protestos Nacionais (IEPTB)',
+        // Duas consultas, mesma relação de títulos: a diferença vendida é a DATA, e ela vai no nome
+        // (Felipe, 2026-10-07). Sollos #217 × #39/#40 — ver ProtestosFonte e ProtestosResumoFonte.
+        'protestos' => 'Protestos Nacionais — com a data de cada protesto',
+        'protestos_resumo' => 'Protestos Nacionais — resumo, sem datas',
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
         'historico_veicular' => 'Veículos por CPF/CNPJ — Nacional',
@@ -3448,7 +3472,10 @@ return [
         // (`ieptb/protestos`, R$ 0,32 + login GOV.BR do solicitante + limite diário) e passou para
         // a Direct Data (`ProtestosOnline`), sem login. O custo é o de TABELA do catálogo
         // Direct Data — conferir na primeira fatura e corrigir aqui se divergir.
-        'protestos' => (float) env('CONSULTA_CREDITOS_PROTESTOS', 3.50),
+        // Desde 2026-10-07: Sollos #217 (com datas) a R$ 1,80 e #39/#40 (resumo, sem datas) a R$ 0,28,
+        // preços da conta conferidos em `GET /consultas` e no `/faturamento`.
+        'protestos' => (float) env('CONSULTA_CREDITOS_PROTESTOS', 1.80),
+        'protestos_resumo' => (float) env('CONSULTA_CREDITOS_PROTESTOS_RESUMO', 0.28),
         // Histórico Veicular Nacional (Direct Data `HistoricoVeiculosNacional`). Custo de
         // TABELA do catálogo — conferir na primeira fatura e corrigir aqui se divergir.
         // A irmã `ConsultaVeicularFrotasNacional` traz renavam+motor a mais por R$ 4,55

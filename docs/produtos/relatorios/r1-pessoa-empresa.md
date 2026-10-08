@@ -241,9 +241,10 @@ ComposicaoEssencial, AlvoRelatorio, LoteRelatorio, LeitorResultados, Semaforo, M
 
 - **Chaves vendidas**, não as `_direta`: `certidao_trf`, `certidao_stj`, `certidao_mpf`, `ceat_trt`. O
   `CaminhoDiretoResolver` troca pelo robô e a leitura acha o bloco pelas duas chaves.
-- **Protestos:** `protestos` (IEPTB) está pausada e `cenprot_sp_protestos` não está liberada; o Essencial usa a
-  primeira disponível da lista e, sem nenhuma, o PDF lista protesto como "não consultada". **`falencias`** sai
-  (pausada): falência vem da certidão de falência do TJ de cada UF.
+- **Protestos (atualizado 2026-10-07):** Sollos. O Essencial roda `protestos_resumo` (sem datas, R$ 0,28) e,
+  **só se der positivo**, `protestos` (com a data de cada protesto, R$ 1,80) na etapa de processos; o PDF
+  mostra uma linha só (a com datas, quando respondeu). Contrato: `docs/provedores/sollos/README.md` §7.
+  **`falencias`** sai (pausada): falência vem da certidão de falência do TJ de cada UF.
 - **Fonte indisponível no momento do pedido** (pausada, despublicada) vira "não consultada" e **não** acende o
   amarelo; só acende a fonte que foi tentada e não respondeu. Sem isso nenhum relatório sairia verde.
 - **Processos** rodam quando a certidão do TJ **não saiu negativa** (positiva, indeterminada, "Em andamento"
@@ -280,3 +281,4 @@ preço e histórico.
 
 - 2026-10-07 — design aprovado em conversa e escrito.
 - 2026-10-07 — Essencial construído (só admin), smoke BB/SP com teto de 20 páginas e validação visual; §14.
+- 2026-10-07 — protesto pela Sollos: resumo sempre, datas só se positivo.

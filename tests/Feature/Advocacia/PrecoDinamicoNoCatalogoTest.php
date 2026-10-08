@@ -247,6 +247,8 @@ it('a Direct Data fica FORA do preço ao custo e mantém a escada, com piso no c
     // Escritório, R$ 1,00 de margem perdida por consulta. "Ao custo" nasceu sobre o custo homogêneo
     // (~R$ 0,24) da InfoSimples; a Direct Data é outro provedor, com outra ordem de grandeza.
     config()->set('advocacia.fontes_publicas_liberadas', ['protestos']);
+    config()->set('consultas.sollos_ativo', true);
+    config()->set('consultas.providers.sollos.token', 'test-token');
 
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $user = App\Models\User::factory()->create();
@@ -259,14 +261,15 @@ it('a Direct Data fica FORA do preço ao custo e mantém a escada, com piso no c
 
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect($catalogo->precoDe('protestos', [], $user->id))->toBe(4.00)
-        ->and($catalogo->precificar(['protestos'], $user->id)['total'])->toBe(4.00)
+    // Reescalada em 2026-10-07 (Sollos, custo R$ 1,80): degrau do topo R$ 3,00.
+    expect($catalogo->precoDe('protestos', [], $user->id))->toBe(3.00)
+        ->and($catalogo->precificar(['protestos'], $user->id)['total'])->toBe(3.00)
         // O degrau do topo, e ele fica ACIMA do custo de R$ 3,50 — é a escada dando margem, que é
         // o que a decisão de 2026-09-14 preservou.
-        ->and(config('advocacia.precos_por_plano.protestos.enterprise'))->toBe(4.00)
-        ->and(\App\Support\Consultas\CustoFonte::de('protestos'))->toBe(3.50)
+        ->and(config('advocacia.precos_por_plano.protestos.enterprise'))->toBe(3.00)
+        ->and(\App\Support\Consultas\CustoFonte::de('protestos'))->toBe(1.80)
         // Os outros tiers NÃO se mexem: a escada de 2026-08-27 continua valendo inteira.
-        ->and(config('advocacia.precos_por_plano.protestos.corporativo'))->toBe(4.50);
+        ->and(config('advocacia.precos_por_plano.protestos.corporativo'))->toBe(3.50);
 });
 
 it('fonte inclusa no plano é sempre robô próprio — inclusão de fonte PAGA é vender abaixo do custo', function () {

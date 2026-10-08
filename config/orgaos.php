@@ -874,6 +874,7 @@ return [
         'cenprot_sp_protestos' => 'cenprot',
         // Base nacional do IEPTB, servida pelo mesmo CENPROT da consulta de SP.
         'protestos' => 'cenprot',
+        'protestos_resumo' => 'cenprot',
         // Banco Nacional de Falências e Recuperações: a origem é o TST (`tribunal/tst/
         // banco-falencias`), a mesma da CNDT e do CEAT.
         'falencias' => 'tst',

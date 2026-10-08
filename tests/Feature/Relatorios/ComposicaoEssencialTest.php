@@ -24,7 +24,7 @@ if (! function_exists('todasAsChavesDoR1')) {
         $chaves = array_merge(
             $c['identificacao']['PJ'], $c['identificacao']['PF'], $c['confirmacao_pf'],
             $c['federais']['PJ'], $c['federais']['PF'], $c['estaduais']['PJ'], $c['dividas']['PJ'],
-            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['cenprot_sp_protestos'],
+            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['protestos_resumo', 'protestos', 'cenprot_sp_protestos'],
         );
         foreach (config('relatorios.tj') as $uf) {
             foreach ((array) ($uf['certidoes'] ?? []) as $lista) {
@@ -84,8 +84,16 @@ it('fonte indisponível sai do pedido e é listada', function () {
         ->and($c->indisponiveis())->toContain('cndt', 'certidao_tjsp_civel');
 });
 
+it('protesto roda o resumo sem datas; a consulta com datas fica para depois', function () {
+    $c = relComposicaoCom(todasAsChavesDoR1());
+
+    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos_resumo')->not->toContain('protestos')
+        ->and($c->protestosComDatas('PF'))->toBe('protestos');
+});
+
 it('protesto usa a primeira fonte disponível da lista', function () {
-    $lotes = relComposicaoCom(todasAsChavesDoR1())->principal('PF', 'SP', ['SP']);
+    $sem = array_values(array_diff(todasAsChavesDoR1(), ['protestos_resumo']));
+    $lotes = relComposicaoCom($sem)->principal('PF', 'SP', ['SP']);
 
     expect($lotes['SP'])->toContain('cenprot_sp_protestos')->not->toContain('protestos');
 });

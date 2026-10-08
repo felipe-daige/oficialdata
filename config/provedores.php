@@ -41,6 +41,7 @@ return [
         'minhareceita' => 'Minha Receita (grátis)',
         'rpa_onr' => 'RI Digital — RPA',
         'skynet' => 'Bot do Telegram (Skynet)',
+        'sollos' => 'Sollos Consultas',
     ],
 
     /*
