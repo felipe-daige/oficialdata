@@ -16,7 +16,7 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 | Status | Doc | Assunto |
 |---|---|---|
 | em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial construído (só admin), Completo "Em breve" |
-| em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; teste pago CPF/SP manual pelo usuário, condicionado ao caixa ONR |
+| em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
 
 ## 1. Contexto
 
@@ -235,3 +235,5 @@ _(nenhuma ainda)_
 - 2026-10-07 — Tocantins incluído em “Completo” (processos e certidões): cível 1º/2º para PF/PJ e criminal 1º/2º para PF na composição do Essencial. Falência PJ com custas fica fora. Runtime PF/PJ confirmado, 10 testes/36 asserções e desktop/mobile claro/escuro validados; nenhuma emissão ou cobrança nova.
 
 - 2026-10-07 — R3 entregue para teste manual CPF/SP pelo usuário; agente dispensado de chamada paga, instruções e bloqueio de caixa no §15 da spec.
+
+- 2026-10-07 — Reserva MG após erro encerrada por autorização do usuário; pessoal R$ 20,46 livres, PJ R$ 76,92; R3 CPF/SP liberado para teste manual.

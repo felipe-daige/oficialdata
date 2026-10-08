@@ -36,3 +36,5 @@ Providers declarados no registry: `infosimples`, `rpa_onr`.
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+- 2026-10-07 — Saldos separados conferidos: pessoal R$ 20,46, PJ R$ 76,92; pedido MG #15 abandonado pelo usuário sem protocolo/débito, reserva zerada ([ledger](smokes.md)).
