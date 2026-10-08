@@ -58,7 +58,8 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 ### Conclusão da Fase A (2026-10-07, faturamento do dia R$ 21,02 incluindo os protestos; Fase A = R$ 16,58)
 
 - **CADIN (#52/#59): aprovado.** Formato rico e acha dívida que a nossa base PGFN não acha.
-- **Veículos (#139): reprovado por ora.** Vazio em 3 alvos com veículo conhecido. Perguntar à Sollos
+- **Veículos (#139): reprovado por ora.** Vazio em 4 alvos (3 com veículo conhecido; o 4º, CPF indicado pelo Felipe, também vazio). Perguntar à Sollos
   qual a origem, a cobertura e se precisa de outro parâmetro. Não gastar mais até a resposta.
 - **Processos nacional (#103/#104): reprovado por ora.** Zero para o Banco do Brasil. Mesma pergunta.
 - Os quatro vazios foram `success: true` e **cobrados** — fonte que responde vazio custa igual.
+| 2026-10-07 | #139 Localiza Bens Móveis | CPF indicado pelo Felipe | 200 / success | — | R$ 4,90 | `veiculos: []` — 4º vazio seguido | `sollos-fase-a-20261007/139-pf-terceiro-2.json` |
