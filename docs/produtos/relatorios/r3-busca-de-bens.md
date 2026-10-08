@@ -322,7 +322,7 @@ orcamento com preços por UF, total nacional e UFs do acervo; opções gravadas 
 ### Task 4: homologação e commit
 
 - [x] Atualizar config em app/workers/scheduler e reciclar workers.
-- [ ] Smoke real admin com CNPJ público e SP, salvar saída e medir fontes sem repetir chamadas pagas.
+- [ ] Validação paga manual pelo usuário: conta admin, CPF e somente SP; não executar smoke pago pelo agente (orientação de 2026-10-07).
 - [x] Registrar resultado/limitações na spec, README, ledger pago e uma linha no backlog.
 - [x] Revisar diff contra snapshot inicial; commit via índice temporário sem absorver alterações anteriores.
 
@@ -344,7 +344,7 @@ O saldo ONR disponível usa `SaldoOnr` (portal menos reservas), sem revelar caix
 - [x] Estorno idempotente por UF terminal comprovadamente não paga; reconciliação continua depois do PDF. Estorno total desconta devoluções parciais anteriores.
 - [x] Índice por documento na migration existente e banco de produção; nenhum schema novo.
 - [x] Chromium claro/escuro, desktop 1440 e celular 390: sem overflow, 26 selecionadas, MA fora, zero UFs e total consistente; screenshots em `assets-privados/r3-homologacao/`.
-- [ ] Smoke pago SP completo: bloqueado por caixa ONR; não há resultado real R3 nem medição de duração própria para declarar homologação integral.
+- [ ] Validação paga manual CPF/SP pelo usuário; agente dispensado do smoke pago. Sem resultado real R3 nem medição de duração própria para declarar homologação integral.
 
 **Smoke tentado:** conta admin Felipe (#1), CNPJ público Banco do Brasil
 00.000.000/0001-91, só SP. Orçamento Comercial R$ 8,25 (base/fontes R$ 0,25 + SP
@@ -370,3 +370,9 @@ migrado por outra sessão para `docs/provedores/incra/sigef.md`. Não alegar que
 - 2026-10-07 — R3 construído sobre R1, exclusivo admin; testes e visual conferidos, tentativa SP recusada sem débito por saldo ONR reservado insuficiente; smoke pago permanece pendente.
 
 **Validação final:** 103 testes de Relatórios/373 asserções e Pint aprovados; última revisão Chromium 1440/390 claro/escuro, sem erros e sem overflow. A falha transitória de revisão automática por limite de uso foi resolvida na retomada.
+
+**Entrega para teste manual (2026-10-07):** por orientação expressa do usuário, nenhuma nova consulta paga será executada pelo agente. Em `/app/relatorios`, na conta admin, escolher **Busca de bens**, informar/selecionar o CPF, identificar o alvo, deixar somente **SP**, empresas extras **0**, informar finalidade, conferir o orçamento e clicar **Pagar e gerar relatório**. A identificação PF sem nascimento confirmado não bloqueia o R3. A pesquisa paga é prévia de bens, sem matrícula/inteiro teor automático. Acompanhar até o PDF e conferir origem de cada bem.
+
+Rotas e worker conferidos em produção. A leitura gratuita atual do caixa ONR confirmou R$ 20,46 e reserva MG #15 de R$ 44,90: disponível R$ -24,44; SP exige R$ 7,62 de emolumento. É necessário recompor o saldo disponível ONR ou reconciliar o pedido anterior antes de gerar com SP. Não remover reserva nem contornar o gate para testar. O saldo pré-pago do usuário é verificado separadamente pelo orçamento.
+
+- 2026-10-07 — Teste pago delegado ao usuário, CPF/SP; fluxo pronto, rotas e worker conferidos, bloqueio de caixa ONR vigente registrado.
