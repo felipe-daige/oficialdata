@@ -117,3 +117,16 @@ it('a etapa alvos entrega a url da busca ao js', function () {
     expect($this->actingAs($admin)->get('/app/consultas/alvos')->assertOk()->getContent())
         ->toContain('data-url-ja-consultados="'.route('app.consulta.alvos.ja-consultados').'"');
 });
+
+// Pendência menor (2026-10-08): "8 990" gravado com espaço e telefone com o 0 de tronco ("067…")
+// não eram achados — PHP e SQL normalizavam diferente.
+it('acha matricula gravada com espaco e telefone com zero de tronco', function () {
+    $user = User::factory()->create();
+    loteComResultado($user, ['imovel_matricula' => '8 990', 'imovel_cartorio' => '1', 'imovel_municipio' => 'PIRAJU', 'imovel_uf' => 'SP'], ['registradores_matricula' => ['ok' => true]]);
+    loteComResultado($user, ['telefone' => '067999710175'], ['titular_telefone' => ['ok' => true]]);
+
+    expect(HistoricoPorIdentificador::classificar('067 99971-0175'))->toBe(['tipo' => 'telefone', 'valor' => '67999710175'])
+        ->and(app(HistoricoPorIdentificador::class)->buscar($user, '8990'))->toHaveCount(1)
+        ->and(app(HistoricoPorIdentificador::class)->buscar($user, '(67) 99971-0175'))->toHaveCount(1)
+        ->and(app(HistoricoPorIdentificador::class)->buscar($user, '067999710175'))->toHaveCount(1);
+});

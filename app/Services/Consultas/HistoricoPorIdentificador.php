@@ -64,6 +64,10 @@ class HistoricoPorIdentificador
             if (strlen($d) >= 12 && str_starts_with($d, '55')) {
                 $d = substr($d, 2);
             }
+            // 0 de tronco ("067…"): 11 ou 12 dígitos começando em 0 viram o DDD + número.
+            if ((strlen($d) === 11 || strlen($d) === 12) && str_starts_with($d, '0')) {
+                $d = substr($d, 1);
+            }
             if (strlen($d) === 10 || strlen($d) === 11) {
                 return ['tipo' => 'telefone', 'valor' => $d];
             }
@@ -71,7 +75,7 @@ class HistoricoPorIdentificador
             return $d !== '' && strlen($d) <= 9 ? ['tipo' => 'matricula', 'valor' => $d] : null;
         }
         if (preg_match('/^[A-Za-z0-9.\/-]{1,20}$/', $t) && preg_match('/\d/', $t)) {
-            return ['tipo' => 'matricula', 'valor' => strtoupper((string) preg_replace('/[.\/-]/', '', $t))];
+            return ['tipo' => 'matricula', 'valor' => strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', $t))];
         }
 
         return null;
@@ -89,8 +93,9 @@ class HistoricoPorIdentificador
         $normalizado = match ($c['tipo']) {
             'email' => "lower(trim({$expr}))",
             'placa' => "upper(regexp_replace({$expr}, '[[:space:]-]', '', 'g'))",
-            'telefone' => "regexp_replace(regexp_replace({$expr}, '[^0-9]', '', 'g'), '^55([0-9]{10,11})$', '\\1')",
-            default => "upper(regexp_replace(trim({$expr}), '[./-]', '', 'g'))",
+            // DDI 55 e 0 de tronco saem nos dois lados (PHP e SQL), senão "067…" nunca casa.
+            'telefone' => "regexp_replace(regexp_replace(regexp_replace({$expr}, '[^0-9]', '', 'g'), '^55([0-9]{10,11})$', '\\1'), '^0([0-9]{10,11})$', '\\1')",
+            default => "upper(regexp_replace({$expr}, '[^0-9A-Za-z]', '', 'g'))",
         };
 
         $retencao = $this->entitlements->retencaoMeses($user);
