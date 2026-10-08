@@ -709,4 +709,5 @@ tags: [backlog]
 - 2026-10-07 — Fontes do catálogo organizadas por instituição; contratos próprios reunidos, pares comercial/direto e memória conferidos ([origens](provedores/origens.md)).
 
 - 2026-10-07 — R3 busca de bens construído só admin; homologar smoke pago SP após caixa ONR comportar emolumento/reservas ([spec](produtos/relatorios/r3-busca-de-bens.md) §15).
-- [ ] 2026-10-07 — [Certidões TJTO](provedores/tjto/certidoes-spec.md): medir e integrar seis tipos, dois graus, emissão automática e requerimento manual; spec pronta para execução.
+
+- [ ] 2026-10-07 — [Certidões TJTO](provedores/tjto/certidoes.md): automática homologada/ativa (9 chaves, 16 capacidades PF/PJ, lotes 868/869); requerimento manual e custas PJ pendentes.

@@ -557,6 +557,15 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjtoSprocHistoricoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('civel', 1),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('criminal', 1),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('falencia', 1),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('execucao_fiscal', 1),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('geral', 1),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('tutela_curatela', 1),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('civel', 2),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('criminal', 2),
+            new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('geral', 2),
 
             /*
              * TJMG pelo eproc, 1º e 2º grau — 2026-09-14. Provado do IP de produção, sem proxy:

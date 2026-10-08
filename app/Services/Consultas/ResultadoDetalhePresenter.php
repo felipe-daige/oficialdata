@@ -157,6 +157,15 @@ class ResultadoDetalhePresenter
         'certidao_tjba_interdicao',
         'certidao_tjba_eleitoral_2g',
         'certidao_tjba_juizado_criminal',
+        'certidao_tjto_civel_1g',
+        'certidao_tjto_criminal_1g',
+        'certidao_tjto_falencia_1g',
+        'certidao_tjto_execucao_fiscal_1g',
+        'certidao_tjto_geral_1g',
+        'certidao_tjto_tutela_curatela_1g',
+        'certidao_tjto_civel_2g',
+        'certidao_tjto_criminal_2g',
+        'certidao_tjto_geral_2g',
         'certidao_tjdft_civel',
         'certidao_tjdft_falencia',
         'certidao_tjdft_criminal',
@@ -525,6 +534,15 @@ class ResultadoDetalhePresenter
 
     /** Fontes de regularidade exibidas no strip agrupado da tabela (sigla compacta). */
     private const SIGLAS = [
+        'certidao_tjto_civel_1g' => 'TJTO',
+        'certidao_tjto_criminal_1g' => 'TJTO',
+        'certidao_tjto_falencia_1g' => 'TJTO',
+        'certidao_tjto_execucao_fiscal_1g' => 'TJTO',
+        'certidao_tjto_geral_1g' => 'TJTO',
+        'certidao_tjto_tutela_curatela_1g' => 'TJTO',
+        'certidao_tjto_civel_2g' => 'TJTO',
+        'certidao_tjto_criminal_2g' => 'TJTO',
+        'certidao_tjto_geral_2g' => 'TJTO',
         'cnd_federal' => 'FED',
         'cnd_estadual' => 'EST',
         'cnd_municipal' => 'MUN',
@@ -796,6 +814,15 @@ class ResultadoDetalhePresenter
     // indisponibilidade é na ORIGEM (governo/Caixa/etc.), não no OficialData. Público: fonte
     // única também do campo `orgao` do registro de certidões (CertidaoRegistro).
     public const ORGAO = [
+        'certidao_tjto_civel_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_criminal_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_falencia_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_execucao_fiscal_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_geral_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_tutela_curatela_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_civel_2g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_criminal_2g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
+        'certidao_tjto_geral_2g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
         'cnd_federal' => 'A Receita Federal/PGFN',
         'cnd_estadual' => 'A Secretaria da Fazenda Estadual (SEFAZ)',
         'cnd_municipal' => 'A Prefeitura',

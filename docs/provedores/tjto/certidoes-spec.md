@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-07
 owner: OficialData
 tags: [tjto, certidoes, spec, integracao]
@@ -187,3 +187,19 @@ Bloqueado não conta como entregue. Publicar as capacidades comprovadas sem ocul
 
 - 2026-10-07 — Spec preparada para retomada após clear; pesquisa oficial e artefatos locais
   conferidos, sem emissão, pagamento, implementação ou mudança de gates.
+
+## Execução em 07/10/2026
+
+- [x] Fase 1 automática: formulários, métodos/parâmetros, consulta local com 302, matriz real,
+  PDF/verificador, vigência e custo observado documentados antes da implementação correspondente.
+- [x] Fase 2 automática: provider próprio, nove fontes/catálogo/PDF privado/CertidaoRegistro;
+  gates independentes por grau/tipo/PF-PJ, sem fallback pago, Chrome ou identidade fixa de solicitante.
+- [x] Fase 3 automática: 37 testes, 320 asserções e Pint próprio; lotes reais 868/869 com
+  16 PDFs e verificador, vigência, saldo R$ 0 sob a regra real da conta; lote 870 sem falso veredito.
+- [ ] Fase 1/2/3 manual: formulário/SSO/matriz/estados inspecionados, mas faltam dados do
+  solicitante real, protocolo salvo, cotação oficial, idempotência/retomada e documento emitido.
+  Não há autorização para assumir identidade do operador por todos os clientes ou pagar valor desconhecido.
+
+A execução permanece **em andamento** por causa do manual. Tipos sem formulário de 2º grau e
+custas PJ não foram publicados como entregues. [Contrato](certidoes.md), [catálogo](certidoes-catalogo.md),
+[ledger de homologação](certidoes-smokes.md) guardam prova e próximos passos.

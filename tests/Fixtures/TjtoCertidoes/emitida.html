@@ -1,0 +1,83 @@
+window_certidao = window.open('externo_controlador.php?acao=visualizar_pdf_certidao_judicial&idCertidao=965df408', 'tjto_certidao', 'Location=no, scrollbars=yes');
+<form id="frmProcessoLista" method="post" onsubmit="return OnSubmitForm();" action="externo_controlador.php?acao=cj_online_off&acao_origem=&acao_retorno=cj_online_off">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton"><span class="infraTeclaAtalho">C</span>onsultar</button><button type="button" accesskey="J" name="btnCertidao" id="btnCertidao" value="Verificação de Validade da Certidão Judicial Online" onclick="location.href='externo_controlador.php?acao=cj&acao_origem=&acao_retorno=cj_online'" class="infraButton">Verificar Validade de Certidão Judicial</button><button type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=cj_online_off&acao_origem='" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDadosDinamica" class="infraAreaDadosDinamica" >
+                            <div class="form-group row">
+                <label id="lblCpfCnpj" for="txtCpfCnpj" accesskey="p" class="col-md-2 col-form-label">
+                    C<span class="infraTeclaAtalho">P</span>F / CNPJ:
+                </label>
+                <div class="col-md-5">
+                    <input placeholder="CPF / CNPJ" type="text" onkeyup="showHideMessageDaj();retirarPontos(this,event);"
+                           name="txtCpfCnpj" class="form-control form-control-sm" tabindex="0"
+                           id="txtCpfCnpj" value="63112970000107" >
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-md-2">Competência:</div>
+                <div class="col-md-10">
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio"
+                               id="competenciaGeral"
+                               name="competencia"
+                               class="custom-control-input"
+                               onclick="showHideMessageDaj()"
+                               value="1"
+                                                    >
+                        <label id="lblCompetenciaGeral" onclick="showHideMessageDaj()" for="competenciaGeral"
+                               class="custom-control-label"> Geral </label>
+                    </div>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio"
+                               id="competenciaCivel"
+                               class="custom-control-input"
+                               name="competencia"
+                               onclick="showHideMessageDaj()"
+                               value="2"
+                            checked                        >
+                        <label id="lblCompetenciaCivel" onclick="showHideMessageDaj()" for="competenciaCivel"
+                               class="custom-control-label"> Cível</label>
+                    </div>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio"
+                               id="competenciaCriminal"
+                               name="competencia"
+                               class="custom-control-input"
+                               onclick="showHideMessageDaj()"
+                               value="3"
+                                                    >
+                        <label id="lblCompetenciaCriminal" onclick="showHideMessageDaj()" for="competenciaCriminal"
+                               class="custom-control-label"> Criminal</label>
+                         </div>
+                                                        </div>
+            </div>
+
+            <div class="form-group row" id="dajPago" style="display: none">
+                <div class="col-md-12">
+                    <div style="color: #007ebd; margin-bottom: 1rem; padding: 0; font-weight: bold" class="col-md-10">A certidão escolhida somente pode ser gerada com a emissão e pagamento de um boleto no CNPJ da pessoa jurídica.</div>
+                </div>
+            </div>
+
+                            <div class="form-group row">
+                    <label id="lblStrParte" for="txtStrParte" accesskey="N" class="col-md-2 col-form-label">
+                        <span class="infraTeclaAtalho">N</span>ome:</label>
+                    </label>
+                    <div class="col-md-5">
+                        <input placeholder="Nome" type="text"
+                               name="txtStrParte" class="form-control form-control-sm"
+                               id="txtStrParte" tabindex="0" value="F. D. D. SERVICOS LTDA">
+                    </div>
+                </div>
+                            <input type="hidden" id="radioSelected" value="2">
+
+        <div class="form-group row ml-1">Certidão NEGATIVA emitida com o número 965df408.<br>Para nova consulta, favor informar o campo acima.</div>
+
+        </div>
+<div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><button tabindex="0" type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton"><span class="infraTeclaAtalho">C</span>onsultar</button>&nbsp;
+<button tabindex="0" type="button" accesskey="J" name="btnCertidao" id="btnCertidao" value="Verificação de Validade da Certidão Judicial Online" onclick="location.href='externo_controlador.php?acao=cj&acao_origem=&acao_retorno=cj_online'" class="infraButton">Verificar Validade de Certidão Judicial</button>&nbsp;
+<button tabindex="0" type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=cj_online_off&acao_origem='" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    </form>

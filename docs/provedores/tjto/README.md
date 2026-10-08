@@ -17,13 +17,19 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 **Frente atual: certidões.** Eproc 1º/2º e SPROC cível PJ têm homologação registrada em 06/10. SPROC exige razão social + CNPJ publicado; não oferece acompanhamento após migração. SEEU (WAF) e SICAP judicial (porta não localizada) ficam pendentes, sem retomar antes das certidões salvo orientação do usuário.
 
-Não há fonte de certidão TJTO identificada no registry desta leitura. Próxima Fase 1: separar emissão automática e manual, tipos cível/criminal/falência, graus, PF/PJ, autenticação, custo, prazo e PDF verificável. A [página oficial de certidões](https://www.tjto.jus.br/servicos/certidoes) é ponto de investigação; não equivale a integração pronta. Não foi feita nova emissão nesta organização.
+Nove fontes de certidão automática entregues e ativas: seis tipos de 1º grau e cível/criminal/geral
+no 2º. Homologação do produto nos lotes **868/869**: nove PDFs PF e sete PJ, arquivados e
+verificados, com validade oficial de 60 dias. [Matriz e gates](certidoes-catalogo.md).
+Requerimento manual permanece não homologado: exige solicitante real, dados completos e eventual
+orçamento/pagamento. Encaminhamento não cria protocolo nem determina veredito; falha estorna.
+Falência/Execuções Fiscais PJ ficam fechadas; positivo/negativa com rol ainda sem documento real.
 
 Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe. Consulta pública não cobre segredo de justiça. **Cobertura integral não comprovada.**
 
 ## Documentos neste diretório
 
-- [Spec de certidões](certidoes-spec.md): plano executável para a próxima sessão, com fases, critérios e restrições de produção.
+- [Spec de certidões](certidoes-spec.md): execução em andamento, emissão automática homologada; manual pendente.
+- [Contrato de certidões](certidoes.md) · [Modalidades](certidoes-catalogo.md) · [Smokes](certidoes-smokes.md).
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
@@ -41,8 +47,15 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 - [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
+## Fases de certidões
+
+- [x] Emissão automática homologada: 9 chaves, 16 capacidades PF/PJ; lote 870 confirma manual sem veredito/protocolo.
+- [ ] Requerimento manual completo, custas PJ autorizadas e documento manual real.
+
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 
 - 2026-10-07 — Spec de certidões criada para retomada após clear; implementação pendente.
+
+- 2026-10-07 — Certidões automáticas homologadas e ativas após Fase 1; 37 testes/320 asserções, dinheiro/arquivamento/validade e regressões TJTO. Chrome preservado; manual segue aberto.

@@ -117,7 +117,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjto_sproc', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjto_sproc', 'tjto_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -623,6 +623,51 @@ return [
         //
         // ⚠️ `url` é o gate de emergência: vazia, `pronta()` vira false e as quatro certidões
         // saem da venda sem deploy.
+        // Contrato medido: docs/provedores/tjto/certidoes.md; nunca herda gate processual.
+        'tjto_certidoes' => [
+            'capacidades' => [
+                1 => [
+                    'civel' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_CIVEL_1G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_CIVEL_1G_PJ_HABILITADO', false),
+                    ],
+                    'criminal' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_CRIMINAL_1G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_CRIMINAL_1G_PJ_HABILITADO', false),
+                    ],
+                    'falencia' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_FALENCIA_1G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_FALENCIA_1G_PJ_HABILITADO', false),
+                    ],
+                    'execucao_fiscal' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_EXECUCAO_FISCAL_1G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_EXECUCAO_FISCAL_1G_PJ_HABILITADO', false),
+                    ],
+                    'geral' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_GERAL_1G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_GERAL_1G_PJ_HABILITADO', false),
+                    ],
+                    'tutela_curatela' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_TUTELA_CURATELA_1G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_TUTELA_CURATELA_1G_PJ_HABILITADO', false),
+                    ],
+                ],
+                2 => [
+                    'civel' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_CIVEL_2G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_CIVEL_2G_PJ_HABILITADO', false),
+                    ],
+                    'criminal' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_CRIMINAL_2G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_CRIMINAL_2G_PJ_HABILITADO', false),
+                    ],
+                    'geral' => [
+                        'PF' => (bool) env('TJTO_CERTIDOES_GERAL_2G_PF_HABILITADO', false),
+                        'PJ' => (bool) env('TJTO_CERTIDOES_GERAL_2G_PJ_HABILITADO', false),
+                    ],
+                ],
+            ],
+        ],
         'tjto_sproc' => [
             'habilitado' => (bool) env('TJTO_SPROC_HABILITADO', false),
             'tempo_max_s' => 240,
@@ -2241,6 +2286,15 @@ return [
     // (ex: cnd_federal/cndt/crf_fgts = certidoes_federais), p/ o strip avançar por grupo e não
     // repetir um "loop" por fonte. As chaves de etapa vêm de PlanoCatalog (resolvedEtapas).
     'fonte_etapa' => [
+        'certidao_tjto_civel_1g' => 'certidoes_judiciais',
+        'certidao_tjto_criminal_1g' => 'certidoes_judiciais',
+        'certidao_tjto_falencia_1g' => 'certidoes_judiciais',
+        'certidao_tjto_execucao_fiscal_1g' => 'certidoes_judiciais',
+        'certidao_tjto_geral_1g' => 'certidoes_judiciais',
+        'certidao_tjto_tutela_curatela_1g' => 'certidoes_judiciais',
+        'certidao_tjto_civel_2g' => 'certidoes_judiciais',
+        'certidao_tjto_criminal_2g' => 'certidoes_judiciais',
+        'certidao_tjto_geral_2g' => 'certidoes_judiciais',
         'cadastro' => 'cadastrais',
         'analise_fiscal' => 'cadastrais',
         'cnd_federal' => 'certidoes_federais',
@@ -2486,6 +2540,15 @@ return [
     // Dá feedback textual por fonte mesmo quando várias caem na mesma etapa/grupo (ex: as 3
     // federais). Fallback = a própria chave quando não mapeada.
     'fonte_nome' => [
+        'certidao_tjto_civel_1g' => 'Certidão Cível — 1º grau, eproc (TJTO)',
+        'certidao_tjto_criminal_1g' => 'Certidão Criminal — 1º grau, eproc (TJTO)',
+        'certidao_tjto_falencia_1g' => 'Certidão Falência e Recuperações — 1º grau, eproc (TJTO)',
+        'certidao_tjto_execucao_fiscal_1g' => 'Certidão Execuções Fiscais — 1º grau, eproc (TJTO)',
+        'certidao_tjto_geral_1g' => 'Certidão Geral — 1º grau, eproc (TJTO)',
+        'certidao_tjto_tutela_curatela_1g' => 'Certidão Tutela e Curatela — 1º grau, eproc (TJTO)',
+        'certidao_tjto_civel_2g' => 'Certidão Cível — 2º grau, eproc (TJTO)',
+        'certidao_tjto_criminal_2g' => 'Certidão Criminal — 2º grau, eproc (TJTO)',
+        'certidao_tjto_geral_2g' => 'Certidão Geral — 2º grau, eproc (TJTO)',
         // 🔴 Era "Fonte Investigativa" — nome que descrevia a NOSSA intenção, não o que o cliente
         // recebe. Quem lia a vitrine sem já conhecer a fonte não descobria que ali estão endereços,
         // telefones, e-mails, parentes e sociedades de um CPF. As irmãs da mesma ponte já nomeiam a
@@ -3295,6 +3358,15 @@ return [
     ],
 
     'fontes' => [
+        'certidao_tjto_civel_1g' => 0.00,
+        'certidao_tjto_criminal_1g' => 0.00,
+        'certidao_tjto_falencia_1g' => 0.00,
+        'certidao_tjto_execucao_fiscal_1g' => 0.00,
+        'certidao_tjto_geral_1g' => 0.00,
+        'certidao_tjto_tutela_curatela_1g' => 0.00,
+        'certidao_tjto_civel_2g' => 0.00,
+        'certidao_tjto_criminal_2g' => 0.00,
+        'certidao_tjto_geral_2g' => 0.00,
         'cnd_federal' => (float) env('CONSULTA_CREDITOS_CND_FEDERAL', 0.40),
         // Caminho DIRETO da mesma certidão, por robô próprio na Receita: origem gratuita e sem
         // 🔴 O MESMO preço da `cnd_federal` — e não zero. É o produto que tem preço, não o caminho:

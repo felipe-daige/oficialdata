@@ -256,6 +256,15 @@ vitrine para localizar caminhos próprios e reservas sem confundi-los com produt
 | `tjto_eproc_primeiro_grau` | [tjto](tjto/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjto_eproc_segundo_grau` | [tjto](tjto/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjto_sproc_historico` | [tjto](tjto/catalogo-operacional.md) | `tjto_sproc` | PJ |
+| `certidao_tjto_civel_1g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
+| `certidao_tjto_criminal_1g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
+| `certidao_tjto_falencia_1g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF |
+| `certidao_tjto_execucao_fiscal_1g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF |
+| `certidao_tjto_geral_1g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
+| `certidao_tjto_tutela_curatela_1g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
+| `certidao_tjto_civel_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
+| `certidao_tjto_criminal_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
+| `certidao_tjto_geral_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
 | `trf2_processos` | [trf2](trf2/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf3` | [trf3](trf3/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf3_criminal` | [trf3](trf3/catalogo-operacional.md) | `rpa_trf3` | PF, PJ |

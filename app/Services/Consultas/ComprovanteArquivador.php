@@ -156,6 +156,15 @@ class ComprovanteArquivador
 
     /** Rótulos amigáveis por chave de fonte (mesmas chaves de resultado_dados). */
     private const ROTULOS_FONTE = [
+        'certidao_tjto_civel_1g' => 'TJTO — Cível, 1º grau',
+        'certidao_tjto_criminal_1g' => 'TJTO — Criminal, 1º grau',
+        'certidao_tjto_falencia_1g' => 'TJTO — Falência e Recuperações, 1º grau',
+        'certidao_tjto_execucao_fiscal_1g' => 'TJTO — Execuções Fiscais, 1º grau',
+        'certidao_tjto_geral_1g' => 'TJTO — Geral, 1º grau',
+        'certidao_tjto_tutela_curatela_1g' => 'TJTO — Tutela e Curatela, 1º grau',
+        'certidao_tjto_civel_2g' => 'TJTO — Cível, 2º grau',
+        'certidao_tjto_criminal_2g' => 'TJTO — Criminal, 2º grau',
+        'certidao_tjto_geral_2g' => 'TJTO — Geral, 2º grau',
         'cadastro' => 'Cadastro CNPJ',
         'cnd_federal' => 'CND Federal',
         'cnd_estadual' => 'CND Estadual',

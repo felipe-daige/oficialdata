@@ -154,6 +154,7 @@ class ProviderResolver
             // provider antes de reintroduzir navegador aqui.
             'tjba_certidoes' => app(TjbaCertidoesProvider::class),
             'tjto_sproc' => app(\App\Services\Consultas\Providers\TjtoSprocProvider::class),
+            'tjto_certidoes' => app(\App\Services\Consultas\Providers\TjtoCertidoesProvider::class),
             'tjrj_certidoes' => app(TjrjCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);

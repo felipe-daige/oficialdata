@@ -1,0 +1,20 @@
+window_certidao = window.open('externo_controlador.php?acao=visualizar_pdf_certidao_judicial&idCertidao=965df408', 'tjto_certidao', 'Location: no');
+<form id="frmProcessoLista" method="post" onsubmit="return OnSubmitForm();" action="externo_controlador.php?acao=cj&acao_origem=&acao_retorno=cj">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton"><span class="infraTeclaAtalho">C</span>onsultar</button><button type="button" accesskey="J" name="btnCertidao" id="btnCertidao" value="Certidão Judicial Online" onclick="location.href='externo_controlador.php?acao=cj_online&acao_origem=&acao_retorno=cj'" class="infraButton">Certidão Judicial Online</button><button type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=cj&acao_origem='" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDadosDinamica" class="infraAreaDadosDinamica" >
+                            <label id="lblCertidao" for="txtCertidao" accesskey="c" class="infraLabelObrigatorio">Nº da Certidão a ser
+                verificada:</label>
+            <input type="text" id="txtCertidao" name="txtCertidao" class="infraText" value="965df408"
+                   maxlength="10" tabindex="0"/>
+
+        <div class="form-group row ml-1">Consulta de certidão realizada com sucesso.<br>Para nova consulta, favor informar o campo acima.</div>
+
+        </div>
+<div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><button tabindex="0" type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton"><span class="infraTeclaAtalho">C</span>onsultar</button>&nbsp;
+<button tabindex="0" type="button" accesskey="J" name="btnCertidao" id="btnCertidao" value="Certidão Judicial Online" onclick="location.href='externo_controlador.php?acao=cj_online&acao_origem=&acao_retorno=cj'" class="infraButton">Certidão Judicial Online</button>&nbsp;
+<button tabindex="0" type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=cj&acao_origem='" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    </form>

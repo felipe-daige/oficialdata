@@ -19,6 +19,15 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [tjto_sproc_historico](../../../app/Services/Consultas/Fontes/Advocacia/TjtoSprocHistoricoFonte.php) | `tjto_sproc` | Próprio | sim | fora da vitrine / sim | — |
 | [tjto_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjtoEprocPrimeiroGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
 | [tjto_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjtoEprocSegundoGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
+| `certidao_tjto_civel_1g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
+| `certidao_tjto_criminal_1g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
+| `certidao_tjto_falencia_1g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / fechado por custas | — |
+| `certidao_tjto_execucao_fiscal_1g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / fechado por custas | — |
+| `certidao_tjto_geral_1g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
+| `certidao_tjto_tutela_curatela_1g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
+| `certidao_tjto_civel_2g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
+| `certidao_tjto_criminal_2g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
+| `certidao_tjto_geral_2g` / `TjtoCertidaoFonte` | `tjto_certidoes` | Próprio automático eproc | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 
@@ -26,3 +35,5 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
 - [Contrato comercial das fontes](../../plataforma/rpa/contrato-fonte-comercial.md): disponibilidade, autenticação, custo, duração e falhas.
+
+Certidões homologadas pelo produto nos lotes 868/869/870, não apenas por `pronta()`. [Contrato](certidoes.md), [matriz/preços](certidoes-catalogo.md), [ledger](certidoes-smokes.md). Requerimento manual não integra a entrega e permanece fechado.

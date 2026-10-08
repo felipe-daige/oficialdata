@@ -4,6 +4,16 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // TJTO: só emissão automática com PDF/verificador; manual estorna (contrato do tribunal).
+    'certidao_tjto_civel_1g',
+    'certidao_tjto_criminal_1g',
+    'certidao_tjto_falencia_1g',
+    'certidao_tjto_execucao_fiscal_1g',
+    'certidao_tjto_geral_1g',
+    'certidao_tjto_tutela_curatela_1g',
+    'certidao_tjto_civel_2g',
+    'certidao_tjto_criminal_2g',
+    'certidao_tjto_geral_2g',
     // Protestos nacionais pela Sollos (2026-10-07): resumo sem datas. A irmã com datas (`protestos`)
     // já está liberada pelo CSV do .env.
     'protestos_resumo',
@@ -1645,6 +1655,15 @@ return [
     // buckets que não são governo brasileiro e não cabem em nenhuma delas sem mentir —
     // `cartorio` (registro público delegado: protesto, matrícula) e `internacional`.
     'esferas' => [
+        'certidao_tjto_civel_1g' => 'estadual',
+        'certidao_tjto_criminal_1g' => 'estadual',
+        'certidao_tjto_falencia_1g' => 'estadual',
+        'certidao_tjto_execucao_fiscal_1g' => 'estadual',
+        'certidao_tjto_geral_1g' => 'estadual',
+        'certidao_tjto_tutela_curatela_1g' => 'estadual',
+        'certidao_tjto_civel_2g' => 'estadual',
+        'certidao_tjto_criminal_2g' => 'estadual',
+        'certidao_tjto_geral_2g' => 'estadual',
         // Pessoa física
         'investigativa_cpf' => 'privada',
         'busca_cpf_por_nome' => 'privada',
@@ -2202,6 +2221,51 @@ return [
     // campos nunca liberam execução: a autoridade operacional continua sendo FonteRegistry +
     // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
     'catalogo_fontes' => [
+        'certidao_tjto_civel_1g' => [
+            'descricao' => 'Certidão Cível do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_criminal_1g' => [
+            'descricao' => 'Certidão Criminal do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_falencia_1g' => [
+            'descricao' => 'Certidão Falência e Recuperações do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_execucao_fiscal_1g' => [
+            'descricao' => 'Certidão Execuções Fiscais do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_geral_1g' => [
+            'descricao' => 'Certidão Geral do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_tutela_curatela_1g' => [
+            'descricao' => 'Certidão Tutela e Curatela do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_civel_2g' => [
+            'descricao' => 'Certidão Cível do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_criminal_2g' => [
+            'descricao' => 'Certidão Criminal do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
+        'certidao_tjto_geral_2g' => [
+            'descricao' => 'Certidão Geral do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
+            'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+        ],
         'tjto_sproc_historico' => [
             'descricao' => 'Histórico cível do SPROC do Tocantins. Busca por razão social com confirmação do CNPJ publicado; exige ambos. Protocolos antigos, sem acompanhamento de processos migrados.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PJ'],
@@ -5669,6 +5733,15 @@ return [
     ],
 
     'precos' => [
+        'certidao_tjto_civel_1g' => 1.00,
+        'certidao_tjto_criminal_1g' => 1.00,
+        'certidao_tjto_falencia_1g' => 1.00,
+        'certidao_tjto_execucao_fiscal_1g' => 1.00,
+        'certidao_tjto_geral_1g' => 1.00,
+        'certidao_tjto_tutela_curatela_1g' => 1.00,
+        'certidao_tjto_civel_2g' => 1.00,
+        'certidao_tjto_criminal_2g' => 1.00,
+        'certidao_tjto_geral_2g' => 1.00,
         // Consulta cadastral (situação + raio-X tributário) é GRÁTIS (minhareceita, custo zero) —
         // plano Gratuito.
         'cadastro' => 0.00,
@@ -6156,6 +6229,19 @@ return [
     // `sollos` desde 2026-10-07 (protestos): sem ele aqui o custo da fonte viraria R$ 0,00 e o plano
     // ao custo / custo + % venderia protesto abaixo do que a Sollos nos cobra.
     'provedores_pagos' => ['infosimples', 'directdata', 'sollos'],
+
+    // TJTO automático: custo de origem medido, sem pagamento de custas.
+    'custo_proprio' => [
+        'certidao_tjto_civel_1g' => 0.00,
+        'certidao_tjto_criminal_1g' => 0.00,
+        'certidao_tjto_falencia_1g' => 0.00,
+        'certidao_tjto_execucao_fiscal_1g' => 0.00,
+        'certidao_tjto_geral_1g' => 0.00,
+        'certidao_tjto_tutela_curatela_1g' => 0.00,
+        'certidao_tjto_civel_2g' => 0.00,
+        'certidao_tjto_criminal_2g' => 0.00,
+        'certidao_tjto_geral_2g' => 0.00,
+    ],
 
     /*
      * Planos que pagam a varredura AO CUSTO em vez do preço de tabela.
@@ -7775,7 +7861,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
+            'fontes' => ['certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

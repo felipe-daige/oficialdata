@@ -1,0 +1,63 @@
+---
+status: em-andamento
+atualizado: 2026-10-07
+owner: OficialData
+tags: [tjto, certidoes, smoke, ledger]
+---
+
+# TJTO — ledger de certidões
+
+Append-only. [Contrato](certidoes.md) · [Catálogo](certidoes-catalogo.md).
+Provas privadas: `assets-privados/smokes/tjto-certidoes-20261007/`. Sem cookies/tokens nos docs.
+
+## 2026-10-07 — Fase 1, antes de implementar
+
+- Formulários oficiais 1º (1–7) e 2º (1–3), sem CAPTCHA/login. GET HTTP anônimo confirmado.
+- INSS: consulta CNJ inoperante → consulta local pelo nome real. 1º cível/criminal/geral/tutela e
+  2º cível/geral encaminham ao requerimento manual; 2º criminal emitiu `9a6747d1`.
+- CNPJ da própria empresa, já utilizado em fixtures do projeto: 1º cível/criminal/geral/tutela e
+  2º geral encaminham ao manual. 2º cível `bb292e87`; criminal `4be6b7ee`.
+- HTTP isolado: 2º cível `965df408`, emissão 07/10/2026 23:04:28 Brasília; PDF de uma página,
+  documento/título/grau conferidos; verificador `cj` reconheceu o código e ofereceu o mesmo PDF.
+- PDF criminal `4be6b7ee` baixado e conferido; ambos declaram validade de 60 dias e só eproc.
+- Nenhum pagamento, chamada InfoSimples, solver ou débito de cliente. Desembolso observado R$0;
+  isso não elimina a ressalva de despesas PJ impressa no documento.
+- Portal manual aberto pelo SSO existente; formulário/ListarDados e estados inspecionados.
+  Lista do solicitante vazia; nenhum protocolo salvo, boleto pago ou documento manual obtido.
+- Chrome `tjsp-eproc-processos` PID 517954 e atendente TJTO PID 804838 preservados; rpa-1 não
+  recriado. Sonda própria corrigida após detectar que a tela local limpa documento/competência.
+
+Não é homologação de produto. PF, custas, protocolo manual e PDFs de outras modalidades pendentes.
+
+## 2026-10-07 — Matriz PF/PJ autorizada, sem pagamento
+
+CPF do solicitante autorizado, sem publicar identidade pessoal: seis PDFs PF 1º e três PF 2º. Brasil Salomão (`44230464000160`): Cível/Criminal/Geral/Tutela 1º e Cível/Criminal/Geral 2º com PDF negativo. Originais privados em `assets-privados/smokes/tjto-certidoes-20261007/`; textos PF versionados sanitizados. Nove formatos negativos medidos; positivo/negativa com rol e documento manual não obtidos.
+
+Brasil: 1º cível `4e93102b`, criminal `983c8e30`, geral `792f6d67`, tutela `83a46723`; 2º cível `c9da3b1f`, criminal `6ecc78d7`, geral `ceddf336`. Custo observado R$ 0; ressalva PJ não autoriza pagamento futuro.
+
+## 2026-10-07 — produto em produção (lotes criados às 23h25 Brasília)
+
+- Provider real: 16 capacidades com PDF e verificador, R$ 0 de origem; emissões em aproximadamente
+  1,7–2,0 s. Uma cível PF 2º foi recusada por divergência e reemitida corretamente (`9e597e6c`);
+  não mascarar a recusa. Registro e PDF privado em `producao/` no diretório de evidências.
+- Lote **868**, PF autorizada: nove documentos negativos com PDF privado e registro de certidão.
+- Lote **869**, Brasil Salomão: sete documentos negativos com PDF privado e registro de certidão.
+- Ambos conferidos no verificador antes de entregar; emissão 07/10, vigência **06/12/2026**.
+  Não há protocolo manual. Regra comercial real da conta/cota cobrou R$ 0, sem transação de débito.
+- Lote **870**, INSS: Cível 1º e Geral 2º encaminhados ao manual, `nada_consta=null`, sem PDF,
+  protocolo ou registro vigente fabricados. Cobrado R$ 0; teste transacional isolado prova estorno
+  de R$ 1,25 exatamente uma vez para esse mesmo desfecho, com fechamento repetido.
+- Gates env: 16 capacidades ligadas, PJ Falência/Execuções Fiscais desligadas; defaults false.
+  Cache atualizado em app/workers/scheduler e `queue:restart` realizado. PIDs workers antes:
+  1307252/1307588/1308293; depois: 1367918/1368004/1367666. Não foi reiniciado rpa-1/Chrome.
+- Testes direcionados/regressões: **37 passaram, 320 asserções**; Pint passou nos sete arquivos
+  próprios. Guard global de renderização falhou apenas em duas chaves TJBA de trabalho concorrente
+  (`tjba_carteira_cnpj`, `tjba_carteira_falencias_cnpj`); guard específico confirma as nove novas.
+
+A homologação não inclui protocolo manual, positivo ou negativo com rol, custas PJ nem os acervos
+manuais SPROC/SEEU/SICAP. Consulta anônima não demonstra duração do SSO; manual exige solicitante
+real, sem identidade pessoal fixa por cliente. Não houve uso de OAB nem pagamento externo.
+
+- Revisão visual: HTML renderizado real com CSS/JS/Inter locais em contexto isolado; claro/escuro, desktop 1440×1000 e celular 390×844. Cards institucionais, tipos PF/PJ, títulos e notas conferidos; sem overflow horizontal nem erros JS. Capturas privadas `visual/`. Não foi usado login pessoal como identidade de produto.
+
+- Recarga final após ajuste de marca/entrada/ordem: workers 1390292/1390170/1390115; Chrome 517954, keepalive 781553 e atendente TJTO 804838 preservados. Alternância pelo botão de tema conferida no contexto isolado.
