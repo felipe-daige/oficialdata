@@ -133,6 +133,9 @@ class ConsultaAlvosController extends Controller
         abort_unless(Auth::check() && ConsultaPorAlvo::liberada(), 403);
         $termo = is_string($request->query('termo')) ? mb_substr($request->query('termo'), 0, 80) : '';
 
-        return response()->json(['grupos' => $historico->buscar(Auth::user(), $termo)]);
+        return response()->json([
+            'grupos' => $historico->buscar(Auth::user(), $termo),
+            'encontrados' => $historico->encontrados(Auth::user(), $termo),
+        ]);
     }
 }

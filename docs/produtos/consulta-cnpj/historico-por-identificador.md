@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-08
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, fluxo-por-alvo, historico]
 ---
@@ -121,9 +121,32 @@ Matrícula 8990 · 1º RI · Fartura/SP         28/09 · Lucia Devecchi
   seguem normais.
 - Botões com alvo de toque ≥ 44px, texto ≥ 14px (público leigo e mais velho).
 
+## Encontrado em consultas (2026-10-08)
+
+Segundo bloco, abaixo de "Você já consultou": o que uma consulta DESCOBRIU sem o usuário ter
+digitado. Decisão do Felipe (2026-10-08): entram **matrículas, placas, telefones/e-mails e
+empresas**; cada linha tem **Ver** + **Consultar** (com confirmação de preço antes de cobrar).
+
+Mesma rota (`ja-consultados`), chave nova `encontrados` na resposta —
+`HistoricoPorIdentificador::encontrados()`:
+
+| Termo | Onde procura | Ver | Consultar |
+|---|---|---|---|
+| matrícula | `bens_encontrados` com matrícula (`detalhes.matricula`, exata) | ficha de bens do alvo | link da oferta `registradores_matricula` de `OfertasPatrimonio::paraBem` (o mesmo do canvas; cartório resolvido) |
+| placa | `bens_encontrados` veículo (placa normalizada) | ficha de bens | oferta `confirmacao_veicular` (some quando já confirmada) |
+| CNPJ (14 dígitos válidos) | `bens_encontrados` empresa | ficha de bens | — (a sugestão de carteira logo abaixo já cadastra/consulta o CNPJ) |
+| telefone / e-mail | `investigativa_cpf.telefones[].numero` / `.emails[]` dos lotes visíveis | resultado do lote | busca reversa (`titular_telefone`/`titular_email`) com a pessoa da ficha como alvo, pelo atalho do "Consultar de novo" |
+
+- Fontes que são o próprio "consultado" (ex.: placa vinda de `confirmacao_veicular`) ficam fora,
+  para não repetir a linha do bloco de cima.
+- Escopo da conta (`user_id`) e retenção do plano (`consultado_em` do bem; lote para contatos).
+- Uma linha por (identificador, cartório, alvo); até 5. Medido em prod: 17 ms.
+- Visual conferido em harness com o CSS real (`consulta-alvos.css` + build), claro/escuro, 1280 e
+  390 px: sem rolagem horizontal, botões ≥ 44 px. Falta a conferência na página viva.
+
 ## Fora de escopo
 
-- Achados de consulta (`bens_encontrados`, grafo da investigação) — bloco futuro.
+- Nós do grafo da investigação que não viram `bens_encontrados` nem ficha investigativa.
 - Busca por SQL/CAR/CIB/NIRF (1 linha medida no banco todo).
 - Titular automático de telefone/e-mail — é o pacote D.
 
@@ -151,3 +174,6 @@ Matrícula 8990 · 1º RI · Fartura/SP         28/09 · Lucia Devecchi
   na etapa Alvos e atalho de e-mail/certidão de inteiro teor na etapa 2 (sem commit: dependem do
   WIP do fluxo por alvo). Conferido em prod: Lucia + "8990" → Piraju/SP (lote 810) e Fartura/SP
   (lote 789). Falta: validação no celular → `concluido`.
+- 2026-10-08 — "Encontrado em consultas" implementado (serviço + rota + bloco JS); testes
+  `EncontradoEmConsultasTest` (6). JS segue sem commit, junto do WIP do fluxo por alvo.
+

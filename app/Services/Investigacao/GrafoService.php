@@ -683,11 +683,12 @@ class GrafoService
 
             $alvos = $this->alvosPorDocumento($userId, $docs);
             $bens = $this->bensPorDocumento($userId, $docs);
+            $veiculosComoDono = $this->veiculosComoDonoPorDocumento($userId, $docs);
             // UMA query por nível: quem a base de veículos aponta como dono das placas deste
             // nível, já casado com o cadastro do usuário. Por bem, seriam dezenas.
             $donosVeiculo = $this->donosDeVeiculo->paraBens(
                 $userId,
-                collect($bens)->flatten(1)->all(),
+                collect($bens)->flatten(1)->merge(collect($veiculosComoDono)->flatten(1))->all(),
             );
             $cadastros = $this->cadastrosPorDocumento($userId, $docs);
             $cadastros = $this->comFichasPublicas($docs, $cadastros, $chamadasPublicasRestantes);
@@ -801,6 +802,33 @@ class GrafoService
                     // O dono de hoje da placa. Entra na fila como qualquer documento consultável:
                     // é gente de verdade, com bens e sociedades próprias — e quando ele já é
                     // cliente do usuário, é exatamente a ligação que o quadro existe para mostrar.
+                    foreach ($this->donosDoVeiculo($donosVeiculo[$bem->id] ?? [], $noBem['id'], $nivel + 1) as [$noDono, $arestaDono]) {
+                        if (! isset($nos[$noDono['id']]) && count($nos) >= self::MAX_NOS) {
+                            $truncado = true;
+
+                            break 4;
+                        }
+
+                        $nos[$noDono['id']] ??= $noDono;
+                        $arestas[$arestaDono['id']] ??= $arestaDono;
+                        $fila[] = $noDono['documento'];
+                    }
+                }
+
+                // 1b. Placa consultada para OUTRO alvo em que este documento é o dono/possuidor.
+                // Só o carro e a aresta carro → dono: a consulta não partiu dele, então nada sai
+                // dele para o carro (mesma regra do telefone "como titular").
+                foreach ($veiculosComoDono[$doc] ?? [] as $bem) {
+                    [$noBem] = $this->doBem($bem, $id, $nivel + 1, $doc);
+
+                    if (! isset($nos[$noBem['id']]) && count($nos) >= self::MAX_NOS) {
+                        $truncado = true;
+
+                        break 3;
+                    }
+
+                    $nos[$noBem['id']] ??= $noBem;
+
                     foreach ($this->donosDoVeiculo($donosVeiculo[$bem->id] ?? [], $noBem['id'], $nivel + 1) as [$noDono, $arestaDono]) {
                         if (! isset($nos[$noDono['id']]) && count($nos) >= self::MAX_NOS) {
                             $truncado = true;
@@ -3504,6 +3532,51 @@ class GrafoService
      * @param  list<string>  $docs
      * @return array<string, \Illuminate\Support\Collection<int, BemEncontrado>>
      */
+    /**
+     * Veículos consultados para OUTRO alvo em que a base aponta um destes documentos como
+     * proprietário ou possuidor. Sem isto a placa só aparecia no canvas de quem pagou a busca,
+     * nunca no do dono — o mesmo buraco que o telefone "como titular" fechou no pacote D.
+     *
+     * Medido em 2026-10-08: 19 veículos no banco todo; seq scan, sem índice.
+     *
+     * @param  list<string>  $docs
+     * @return array<string, list<BemEncontrado>>
+     */
+    private function veiculosComoDonoPorDocumento(int $userId, array $docs): array
+    {
+        if ($docs === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($docs), '?'));
+        $sqlDoc = fn (string $campo) => "regexp_replace(coalesce(detalhes->>'{$campo}', ''), '[^0-9]', '', 'g') in ({$placeholders})";
+
+        $bens = BemEncontrado::doUsuario($userId)
+            ->where('tipo', Bem::TIPO_VEICULO)
+            ->whereNotIn('alvo_documento', $docs)
+            ->where(fn ($q) => $q->whereRaw($sqlDoc('proprietario_documento'), $docs)
+                ->orWhereRaw($sqlDoc('possuidor_documento'), $docs))
+            ->orderByDesc('consultado_em')
+            ->get();
+
+        $mapa = [];
+        foreach ($bens as $bem) {
+            $detalhes = (array) ($bem->detalhes ?? []);
+            $donos = array_unique(array_filter([
+                $this->digitos((string) ($detalhes['proprietario_documento'] ?? '')),
+                $this->digitos((string) ($detalhes['possuidor_documento'] ?? '')),
+            ]));
+
+            foreach ($donos as $doc) {
+                if (in_array($doc, $docs, true)) {
+                    $mapa[$doc][] = $bem;
+                }
+            }
+        }
+
+        return $mapa;
+    }
+
     private function bensPorDocumento(int $userId, array $docs): array
     {
         if ($docs === []) {

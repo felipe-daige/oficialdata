@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-08
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, investigacao, cadastro]
 ---
@@ -147,3 +147,11 @@ No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explica
   `busca_cpf_por_nome`) — corrigido: só o bloco de telefone/placa mostra (`mostraGuardados`).
   Também: rótulo "sua empresa" no um clique; histórico acha matrícula com espaço e telefone com
   0 de tronco (`072334f6`).
+- 2026-10-08 — sobras fechadas. **Placa no canvas do dono:** `GrafoService::veiculosComoDonoPorDocumento`
+  traz o veículo consultado para OUTRO alvo em que o documento é `proprietario_documento`/
+  `possuidor_documento`; no canvas do dono aparece o carro com a aresta carro → dono
+  (proprietário ou detentor), sem aresta saindo do dono (a consulta não partiu dele). Teste:
+  `PlacaNoCanvasDoDonoTest`. **Índice da query "como titular": não criado** — medido 17–20 ms em
+  586 resultados (4,3 MB, ~370/mês), seq scan dominado por detoast do jsonb; rever acima de ~5 mil
+  resultados ou 100 ms. A busca de veículos como dono lê 19 linhas, também sem índice.
+

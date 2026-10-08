@@ -2,10 +2,14 @@
 
 namespace App\Services\Consultas;
 
+use App\Models\BemEncontrado;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Services\Patrimonio\OfertasPatrimonio;
+use App\Support\Bem;
+use App\Support\Cnpj;
 use App\Support\NomeFonte;
 
 /**
@@ -41,7 +45,16 @@ class HistoricoPorIdentificador
         'placa' => ['placa'],
     ];
 
-    public function __construct(private EntitlementService $entitlements) {}
+    /** Oferta que o "Consultar" de um bem achado usa — a mesma do canvas e do dossiê de bens. */
+    private const OFERTA_DO_BEM = [
+        'matricula' => 'registradores_matricula',
+        'placa' => 'confirmacao_veicular',
+    ];
+
+    public function __construct(
+        private EntitlementService $entitlements,
+        private OfertasPatrimonio $ofertas,
+    ) {}
 
     /** @return array{tipo: string, valor: string}|null */
     public static function classificar(string $termo): ?array
@@ -98,13 +111,7 @@ class HistoricoPorIdentificador
             default => "upper(regexp_replace({$expr}, '[^0-9A-Za-z]', '', 'g'))",
         };
 
-        $retencao = $this->entitlements->retencaoMeses($user);
-        $lotes = ConsultaLote::query()
-            ->where('user_id', $user->id)
-            ->deConsulta()
-            ->whereDoesntHave('cliente', fn ($q) => $q->where('is_empresa_propria', true))
-            ->when($retencao !== null, fn ($q) => $q->where('consulta_lotes.created_at', '>=', now()->subMonths($retencao)))
-            ->select('consulta_lotes.id');
+        $lotes = $this->lotesVisiveis($user);
 
         $linhas = ConsultaResultado::query()
             ->with(['lote:id,created_at', 'participante:id,razao_social', 'cliente:id,nome,razao_social'])
@@ -145,6 +152,158 @@ class HistoricoPorIdentificador
         }
 
         return array_values($grupos);
+    }
+
+    /** Mesmo recorte do histórico: a busca nunca mostra o que o histórico esconde. */
+    private function lotesVisiveis(User $user)
+    {
+        $retencao = $this->entitlements->retencaoMeses($user);
+
+        return ConsultaLote::query()
+            ->where('user_id', $user->id)
+            ->deConsulta()
+            ->whereDoesntHave('cliente', fn ($q) => $q->where('is_empresa_propria', true))
+            ->when($retencao !== null, fn ($q) => $q->where('consulta_lotes.created_at', '>=', now()->subMonths($retencao)))
+            ->select('consulta_lotes.id');
+    }
+
+    /**
+     * "Encontrado em consultas": o identificador que uma consulta DESCOBRIU, sem o usuário tê-lo
+     * digitado — matrícula da pesquisa prévia, placa e empresa achadas no nome de alguém, telefone
+     * e e-mail da ficha investigativa. Separado de {@see self::buscar()} de propósito: "eu
+     * pesquisei" e "apareceu num resultado" são afirmações diferentes. Decisão do Felipe,
+     * 2026-10-08. docs/produtos/consulta-cnpj/historico-por-identificador.md
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function encontrados(User $user, string $termo): array
+    {
+        $digitos = (string) preg_replace('/\D/', '', $termo);
+        $c = strlen($digitos) === 14 && preg_match('/^[\d.\/\-\s]+$/', trim($termo)) && Cnpj::valido($digitos)
+            ? ['tipo' => 'empresa', 'valor' => $digitos]
+            : self::classificar($termo);
+
+        if ($c === null) {
+            return [];
+        }
+
+        $itens = in_array($c['tipo'], ['telefone', 'email'], true)
+            ? $this->contatosDaFicha($user, $c['tipo'], $c['valor'])
+            : $this->bensAchados($user, $c['tipo'], $c['valor']);
+
+        return array_slice($itens, 0, self::MAX_GRUPOS);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function bensAchados(User $user, string $tipo, string $valor): array
+    {
+        $retencao = $this->entitlements->retencaoMeses($user);
+
+        $bens = BemEncontrado::doUsuario($user->id)
+            ->when($retencao !== null, fn ($q) => $q->where('consultado_em', '>=', now()->subMonths($retencao)))
+            // A placa confirmada pela placa é o que o usuário DIGITOU: já sai em "Você já consultou".
+            ->whereNotIn('fonte', self::FONTES[$tipo] ?? [])
+            ->tap(fn ($q) => match ($tipo) {
+                'matricula' => $q->whereIn('tipo', Bem::TIPOS_IMOVEL_COM_MATRICULA)
+                    ->whereRaw("upper(regexp_replace(coalesce(detalhes->>'matricula', ''), '[^0-9A-Za-z]', '', 'g')) = ?", [$valor]),
+                'placa' => $q->where('tipo', Bem::TIPO_VEICULO)
+                    ->whereRaw("upper(regexp_replace(coalesce(nullif(detalhes->>'placa', ''), identificador, ''), '[^0-9A-Za-z]', '', 'g')) = ?", [$valor]),
+                default => $q->where('tipo', Bem::TIPO_EMPRESA)
+                    ->whereRaw("regexp_replace(coalesce(identificador, ''), '[^0-9]', '', 'g') = ?", [$valor]),
+            })
+            ->with(['participante:id,razao_social', 'cliente:id,nome,razao_social'])
+            ->orderByDesc('consultado_em')
+            ->limit(50)
+            ->get();
+
+        $itens = [];
+        foreach ($bens as $bem) {
+            $alvoTipo = $bem->participante_id ? 'participante' : ($bem->cliente_id ? 'cliente' : null);
+            $alvoId = $bem->participante_id ?: $bem->cliente_id;
+            $registro = $bem->registro() ?? [];
+            // Mesma matrícula/placa/empresa achada para o mesmo alvo em duas pesquisas: uma linha.
+            $chave = $tipo.'|'.$valor.'|'.mb_strtoupper((string) ($registro['cartorio'] ?? '')).'|'.$alvoTipo.':'.$alvoId;
+            if (isset($itens[$chave])) {
+                continue;
+            }
+
+            $oferta = isset(self::OFERTA_DO_BEM[$tipo])
+                ? collect($this->ofertas->paraBem($bem, (string) $bem->alvo_documento))
+                    ->first(fn ($o) => ($o['chave'] ?? null) === self::OFERTA_DO_BEM[$tipo] && ($o['disponivel'] ?? false))
+                : null;
+
+            $itens[$chave] = [
+                'tipo' => $tipo,
+                'identificador' => $valor,
+                'rotulo' => match ($tipo) {
+                    'matricula' => implode(' · ', array_filter([
+                        'Matrícula '.($registro['matricula'] ?? $valor),
+                        $registro['cartorio'] ?? null,
+                        // O nome do cartório já traz a cidade quase sempre; UF sozinha só sem os dois.
+                        $bem->municipio ? mb_convert_case(mb_strtolower($bem->municipio), MB_CASE_TITLE).($bem->uf ? '/'.$bem->uf : '')
+                            : (isset($registro['cartorio']) ? null : $bem->uf),
+                    ])),
+                    'placa' => implode(' · ', array_filter(['Placa '.$valor, $bem->descricao])),
+                    default => trim(($bem->descricao ? preg_replace('/\s*·.*$/u', '', (string) $bem->descricao).' · ' : '').Cnpj::formatar($valor)),
+                },
+                'fonte' => $bem->fonte,
+                'fonte_nome' => NomeFonte::de($bem->fonte),
+                'consultado_em' => optional($bem->consultado_em)->toDateString(),
+                'alvo_nome' => $bem->participante?->razao_social ?: ($bem->cliente?->razao_social ?: $bem->cliente?->nome),
+                'ver_url' => $alvoTipo ? route('app.bens.alvo', ['tipo' => $alvoTipo, 'id' => $alvoId], false) : null,
+                'ver_rotulo' => 'Ver bens',
+                // Link pronto da oferta (prefill do cartório já resolvido); o preço é confirmado lá.
+                'consultar_url' => $oferta['url'] ?? null,
+                'consultar_rotulo' => $oferta ? ($tipo === 'placa' ? 'Consultar placa' : 'Consultar matrícula') : null,
+            ];
+        }
+
+        return array_values($itens);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function contatosDaFicha(User $user, string $tipo, string $valor): array
+    {
+        $condicao = $tipo === 'telefone'
+            ? "exists (select 1 from jsonb_array_elements(case when jsonb_typeof(consulta_resultados.resultado_dados->'investigativa_cpf'->'telefones') = 'array' then consulta_resultados.resultado_dados->'investigativa_cpf'->'telefones' else '[]'::jsonb end) t
+                 where regexp_replace(regexp_replace(regexp_replace(t->>'numero', '[^0-9]', '', 'g'), '^55([0-9]{10,11})$', '\\1'), '^0([0-9]{10,11})$', '\\1') = ?)"
+            : "exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(consulta_resultados.resultado_dados->'investigativa_cpf'->'emails') = 'array' then consulta_resultados.resultado_dados->'investigativa_cpf'->'emails' else '[]'::jsonb end) e
+                 where lower(trim(e)) = ?)";
+
+        $linhas = ConsultaResultado::query()
+            ->with(['lote:id,created_at', 'participante:id,razao_social', 'cliente:id,nome,razao_social'])
+            ->whereIn('consulta_lote_id', $this->lotesVisiveis($user))
+            ->whereRaw("jsonb_exists(consulta_resultados.resultado_dados, 'investigativa_cpf')")
+            ->whereRaw($condicao, [$valor])
+            ->orderByDesc('consulta_lote_id')
+            ->limit(50)
+            ->get();
+
+        $itens = [];
+        foreach ($linhas as $r) {
+            $ref = $r->participante_id ? 'participante:'.$r->participante_id : ($r->cliente_id ? 'cliente:'.$r->cliente_id : null);
+            if (isset($itens[$ref ?? 'sem:'.$r->id])) {
+                continue; // uma linha por pessoa: a ficha mais recente vence
+            }
+            $itens[$ref ?? 'sem:'.$r->id] = [
+                'tipo' => $tipo,
+                'identificador' => $valor,
+                'rotulo' => self::rotulo($tipo, $valor, []),
+                'fonte' => 'investigativa_cpf',
+                'fonte_nome' => NomeFonte::de('investigativa_cpf'),
+                'consultado_em' => optional($r->lote?->created_at)->toDateString(),
+                'alvo_nome' => $r->participante?->razao_social ?: ($r->cliente?->razao_social ?: $r->cliente?->nome),
+                'ver_url' => '/app/consulta/lote/'.$r->consulta_lote_id,
+                'ver_rotulo' => 'Ver resultado',
+                // "Consultar" = busca reversa do contato, com a pessoa da ficha como alvo. Vai pelo
+                // mesmo atalho do "Consultar de novo" (confirmação com preço antes de cobrar).
+                'consultar_fonte' => $tipo === 'telefone' ? 'titular_telefone' : 'titular_email',
+                'alvo_ref' => $ref,
+                'dados' => [$tipo => $valor],
+            ];
+        }
+
+        return array_values($itens);
     }
 
     private static function rotulo(string $tipo, string $valor, array $dados): string
