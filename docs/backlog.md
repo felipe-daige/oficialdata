@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-10-08 — [R4 Inquilino](produtos/relatorios/r4-inquilino.md): construído só para admin (parecer de locação, crédito Sollos sem CCF/sócios, despejo); smoke real MS = Aprovar com garantia.
+
 - [x] 2026-10-07 — [Sollos](provedores/sollos/README.md): protestos nacionais no ar — `protestos` com datas (R$ 4,90) e `protestos_resumo` sem datas (R$ 2,99); R1 busca as datas só se o resumo der positivo.
 - [ ] 2026-10-07 — [R3 Busca de bens](produtos/relatorios/r3-busca-de-bens.md): spec pronta para execução (mesmo pedido/job do R1, termômetro patrimonial, pesquisa de imóveis por UF).
 - [x] 2026-10-07 — [R1 Essencial](produtos/relatorios/r1-pessoa-empresa.md): `/app/relatorios`, job por etapas, semáforo, PDF e cobrança única, só admin; smoke BB/SP provou o teto de 20 páginas; visual claro/escuro desktop/celular.

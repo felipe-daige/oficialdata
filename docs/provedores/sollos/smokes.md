@@ -63,3 +63,14 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 - **Processos nacional (#103/#104): reprovado por ora.** Zero para o Banco do Brasil. Mesma pergunta.
 - Os quatro vazios foram `success: true` e **cobrados** — fonte que responde vazio custa igual.
 | 2026-10-07 | #139 Localiza Bens Móveis | CPF indicado pelo Felipe | 200 / success | — | R$ 4,90 | `veiculos: []` — 4º vazio seguido | `sollos-fase-a-20261007/139-pf-terceiro-2.json` |
+
+### R4 — relatório do inquilino, pedido #4 (2026-10-08)
+
+| Data | Chamada | Alvo | HTTP / status | Tempo | Custo | Observado | Arquivo |
+|---|---|---|---|---|---|---|---|
+| 2026-10-08 | #118 Quod Cadastral PF (`cadastro_quod`, lote 872) | CPF do dono | 200 / success | lote 2 s | R$ 0,59 | identificação: nome e nascimento lidos e conferidos na Receita | — |
+| 2026-10-08 | #49 Score PF (`credito_score_pf`, lote 874) | CPF do dono | 200 / success | lote 47 s (5 fontes) | R$ 0,89 | Negativa, score 371 "Regular" — igual ao de 2026-10-07 | — |
+| 2026-10-08 | #83 Renda PF (`renda_presumida`, lote 874) | CPF do dono | 200 / success | idem | R$ 0,12 | vazio de novo (sem renda estimada) | — |
+| 2026-10-08 | resumo de protestos (`protestos_resumo`, lote 874) | CPF do dono | 200 / success | idem | R$ 0,28 | Negativa; protesto com datas não pedido | — |
+| 2026-10-08 | CADIN Nacional (`cadin_nacional`, lote 874) | CPF do dono | 200 / success | idem | R$ 0,19 | Negativa | — |
+

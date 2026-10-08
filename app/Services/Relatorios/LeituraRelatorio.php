@@ -44,6 +44,9 @@ class LeituraRelatorio
                 .'Dados já vistos na base própria são indícios históricos. Só a certidão do cartório tem fé pública. '
                 .'Ausência de registro se limita às bases consultadas e à data da consulta. Consulte as fontes não respondidas e não consultadas.';
         }
+        if (($fatos['tipo'] ?? null) === 'inquilino') {
+            return $this->porRegraInquilino($fatos, $nome);
+        }
         $cor = (string) ($fatos['semaforo']['cor'] ?? '');
         $gatilhos = array_column((array) ($fatos['semaforo']['gatilhos'] ?? []), 'texto');
         $consultadas = (int) ($fatos['totais']['consultadas'] ?? 0);
@@ -72,6 +75,29 @@ class LeituraRelatorio
         return implode("\n\n", $partes);
     }
 
+    /** R4: o parecer de locação em texto, com a garantia sugerida e os limites do bureau. */
+    private function porRegraInquilino(array $fatos, string $nome): string
+    {
+        $parecer = (array) ($fatos['parecer'] ?? []);
+        $gatilhos = array_column((array) ($parecer['gatilhos'] ?? []), 'texto');
+        $partes = [match ($parecer['cor'] ?? '') {
+            'vermelho' => "Parecer para locação: Alto risco. {$nome} tem apontamentos graves para assumir o aluguel pretendido.",
+            'amarelo' => "Parecer para locação: Aprovar com garantia. {$nome} tem pontos que pedem garantia antes de fechar o contrato.",
+            default => "Parecer para locação: Aprovar. Não encontramos impedimento para {$nome} nas bases consultadas.",
+        }];
+        if ($gatilhos !== []) {
+            $partes[] = 'O que definiu o parecer: '.implode('; ', array_map(fn ($g) => mb_strtolower(mb_substr((string) $g, 0, 1)).mb_substr((string) $g, 1), array_slice($gatilhos, 0, 6)))
+                .(count($gatilhos) > 6 ? '; entre outros listados adiante.' : '.');
+        }
+        if (($parecer['cor'] ?? '') === 'amarelo') {
+            $partes[] = 'Garantias usuais: fiador, seguro-fiança ou caução. Nenhum dado isolado de bureau justifica recusar o pretendente.';
+        }
+        $partes[] = 'Score, negativações e renda presumida são estimativas de bureau de crédito, não comprovação: peça holerite ou extrato. '
+            .'Ausência de registro é ausência na base consultada, na data da consulta.';
+
+        return implode("\n\n", $partes);
+    }
+
     private function porIa(array $fatos): ?string
     {
         if (trim((string) config('services.gemini.key', '')) === '') {
@@ -91,7 +117,7 @@ class LeituraRelatorio
                 ->retry(2, 3000, throw: false)
                 ->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')])
                 ->post("{$base}/models/{$modelo}:generateContent", [
-                    'systemInstruction' => ['parts' => [['text' => $this->instrucao().(($fatos['tipo'] ?? null) === 'bens' ? '\nEste é o R3 de busca de bens para execução: ignore semáforo de risco; explique apenas o termômetro patrimonial fornecido. Nunca garanta propriedade ou penhorabilidade. Base própria é indício histórico e só a certidão do cartório tem fé pública. Não confunda capital social com bens penhoráveis.' : '')]]],
+                    'systemInstruction' => ['parts' => [['text' => $this->instrucao().(($fatos['tipo'] ?? null) === 'inquilino' ? "\nEste é o R4, análise de pretendente a locação: explique apenas o parecer de locação fornecido (Aprovar, Aprovar com garantia ou Alto risco) e os gatilhos dele. Score, negativação e renda são estimativas de bureau, não comprovação. Nunca recomende recusar por dado isolado de bureau; no amarelo, cite fiador, seguro-fiança ou caução." : '').(($fatos['tipo'] ?? null) === 'bens' ? '\nEste é o R3 de busca de bens para execução: ignore semáforo de risco; explique apenas o termômetro patrimonial fornecido. Nunca garanta propriedade ou penhorabilidade. Base própria é indício histórico e só a certidão do cartório tem fé pública. Não confunda capital social com bens penhoráveis.' : '')]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => "FATOS DO RELATÓRIO (JSON):\n\n".$json]]]],
                     'generationConfig' => [
                         'responseMimeType' => 'application/json',

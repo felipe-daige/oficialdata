@@ -17,6 +17,7 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 |---|---|---|
 | em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial construído (só admin), Completo "Em breve" |
 | em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
+| em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 construído, só admin: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo |
 
 ## 1. Contexto
 

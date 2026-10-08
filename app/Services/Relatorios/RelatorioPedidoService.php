@@ -46,6 +46,16 @@ class RelatorioPedidoService
         return config('relatorios.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin;
     }
 
+    /** R4 tem gate próprio: abrir o R1 para todos não abre o inquilino (§2 de r4-inquilino.md). */
+    public static function inquilinoLiberado(?User $ator): bool
+    {
+        if ($ator === null) {
+            return false;
+        }
+
+        return config('relatorios.inquilino.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin;
+    }
+
     /**
      * @param  list<string>  $ufs
      * @return array{bruto: float, total: float, desconto_pct: float|null, custo_estimado: float, regra: string, ufs: int}
@@ -54,6 +64,9 @@ class RelatorioPedidoService
     {
         if ($tipo === 'bens') {
             return app(PrecoRelatorioBens::class)->precificar($owner, $tipoPessoa, $ufs, $extras);
+        }
+        if ($tipo === 'inquilino') {
+            return app(PrecoRelatorioInquilino::class)->precificar($owner, $tipoPessoa, $this->composicao->normalizarUfs($ufs));
         }
         $ufs = $this->composicao->normalizarUfs($ufs);
         $qtd = max(1, count($ufs));
@@ -101,7 +114,8 @@ class RelatorioPedidoService
     public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
     {
         $tipo = (string) ($dados['tipo'] ?? 'essencial');
-        if (! in_array($tipo, ['essencial', 'bens'], true) || ($tipo === 'bens' && ! $ator->is_admin)) {
+        if (! array_key_exists($tipo, RelatorioPedido::TIPOS) || ($tipo === 'bens' && ! $ator->is_admin)
+            || ($tipo === 'inquilino' && ! self::inquilinoLiberado($ator))) {
             abort(403);
         }
         $documento = (string) $dados['documento'];
@@ -131,6 +145,14 @@ class RelatorioPedidoService
             }
         }
 
+        // R4: as fontes de crédito e protesto exigem o 1º depósito (§2). Recusa ANTES de cobrar.
+        if ($tipo === 'inquilino') {
+            $credito = (array) config('relatorios.inquilino.composicao.credito.'.$dados['tipo_pessoa'], []);
+            if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada($credito, (int) $owner->id)) {
+                throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
+            }
+        }
+
         if (! $this->saldo->hasEnough($owner, $preco['total'])) {
             throw new \RuntimeException('saldo_insuficiente');
         }
@@ -154,14 +176,16 @@ class RelatorioPedidoService
                     'municipio' => $dados['municipio_base'] ?? null,
                     'nome' => filled($dados['nome'] ?? null) ? trim((string) $dados['nome']) : null,
                 ]),
-                'composicao' => ['preco' => $preco, 'opcoes' => ['ufs_imoveis' => $ufs, 'empresas_extras' => (int) ($dados['empresas_extras'] ?? 0)]],
+                'composicao' => ['preco' => $preco, 'opcoes' => $tipo === 'inquilino'
+                    ? ['aluguel' => round((float) ($dados['aluguel'] ?? 0), 2), 'aceite_autorizacao' => true, 'aceite_em' => now()->toIso8601String(), 'aceite_ator_id' => $ator->id]
+                    : ['ufs_imoveis' => $ufs, 'empresas_extras' => (int) ($dados['empresas_extras'] ?? 0)]],
             ]);
 
             $debito = $this->saldo->debitar(
                 $owner,
                 $preco['total'],
                 self::TIPO_LANCAMENTO,
-                'Relatório '.($tipo === 'bens' ? 'Busca de bens' : 'Essencial').' · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)',
+                'Relatório '.(RelatorioPedido::TIPOS[$tipo] ?? 'Essencial').' · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)',
             );
 
             if ($debito === false) {
@@ -259,7 +283,7 @@ class RelatorioPedidoService
         $etapas = [];
         $ordem = array_keys(RelatorioPedido::ETAPAS);
         $atual = array_search($pedido->etapa, $ordem, true);
-        $rotulos = $pedido->tipo === 'bens' ? ['identificacao' => 'Identificação', 'principal' => 'Patrimônio', 'processos' => 'Aprofundamento', 'montagem' => 'Montagem'] : RelatorioPedido::ETAPAS;
+        $rotulos = $pedido->rotulosEtapas();
         foreach ($rotulos as $chave => $rotulo) {
             $i = array_search($chave, $ordem, true);
             $etapas[] = [
@@ -275,7 +299,7 @@ class RelatorioPedidoService
             'documento' => $pedido->documentoFormatado(),
             'nome' => (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? ''),
             'tipo' => $pedido->tipo,
-            'tipo_rotulo' => $pedido->tipo === 'bens' ? 'Busca de bens' : 'Essencial',
+            'tipo_rotulo' => $pedido->rotuloTipo(),
             'tipo_pessoa' => $pedido->tipo_pessoa,
             'ufs' => $pedido->ufs ?? [],
             'status' => $pedido->status,
@@ -286,7 +310,11 @@ class RelatorioPedidoService
             'pronto' => $pedido->pronto(),
             'aguardando_dados' => $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS,
             'semaforo' => $pedido->semaforo,
-            'semaforo_rotulo' => $pedido->tipo === 'bens' ? TermometroBens::rotulo(data_get($pedido->achados, 'termometro.faixa')) : Semaforo::rotulo($pedido->semaforo),
+            'semaforo_rotulo' => match ($pedido->tipo) {
+                'bens' => TermometroBens::rotulo(data_get($pedido->achados, 'termometro.faixa')),
+                'inquilino' => ParecerLocacao::rotulo($pedido->semaforo),
+                default => Semaforo::rotulo($pedido->semaforo),
+            },
             'semaforo_hex' => Semaforo::hex($pedido->semaforo),
             'preco' => (float) $pedido->preco_cobrado,
             'preco_label' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),

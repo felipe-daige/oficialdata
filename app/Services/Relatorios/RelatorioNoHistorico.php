@@ -89,9 +89,7 @@ class RelatorioNoHistorico
     /** @return list<array{rotulo: string, lote_id: int}> */
     public function etapas(RelatorioPedido $pedido): array
     {
-        $rotulos = $pedido->tipo === 'bens'
-            ? ['identificacao' => 'Identificação', 'principal' => 'Patrimônio', 'processos' => 'Aprofundamento', 'montagem' => 'Montagem']
-            : RelatorioPedido::ETAPAS;
+        $rotulos = $pedido->rotulosEtapas();
         $rotulos['expansao'] = 'Páginas extras';
 
         $etapas = [];

@@ -40,6 +40,15 @@ class GerarRelatorioJob implements ShouldQueue
 
     public int $timeout = 300;
 
+    /**
+     * Tipos com etapas próprias depois da identificação (que é comum a todos). O R1 segue nas
+     * etapas deste job; tipo novo = uma estratégia com `executar(RelatorioPedido)`.
+     */
+    private const ESTRATEGIAS = [
+        'bens' => \App\Services\Relatorios\ExecutarRelatorioBens::class,
+        'inquilino' => \App\Services\Relatorios\ExecutarRelatorioInquilino::class,
+    ];
+
     public function __construct(public int $pedidoId) {}
 
     public function handle(
@@ -64,8 +73,8 @@ class GerarRelatorioJob implements ShouldQueue
             $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa_iniciada_em' => $pedido->etapa_iniciada_em ?? now()]);
         }
 
-        if ($pedido->tipo === 'bens' && $pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO) {
-            app(\App\Services\Relatorios\ExecutarRelatorioBens::class)->executar($pedido);
+        if (isset(self::ESTRATEGIAS[$pedido->tipo]) && $pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO) {
+            app(self::ESTRATEGIAS[$pedido->tipo])->executar($pedido);
 
             return;
         }
@@ -111,7 +120,9 @@ class GerarRelatorioJob implements ShouldQueue
         $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO);
 
         if ($ids === []) {
-            $fontes = $composicao->identificacao($pedido->tipo_pessoa);
+            $fontes = $pedido->tipo === 'inquilino'
+                ? app(\App\Services\Relatorios\ComposicaoInquilino::class)->identificacao($pedido->tipo_pessoa)
+                : $composicao->identificacao($pedido->tipo_pessoa);
             if ($pedido->tipo_pessoa === 'PF' && ! $this->reservarBasePrivada($fontes)) {
                 $this->esperar(300);
 
@@ -176,6 +187,19 @@ class GerarRelatorioJob implements ShouldQueue
     ): void {
         $ident = (array) ($pedido->dados_identificacao ?? []);
         $privada = (array) ($leitor->bloco($dados, 'investigativa_cpf') ?? []);
+
+        // R4: o cadastro do bureau licenciado (Quod) faz o papel da base privada — nome, nascimento
+        // e endereços para chegar à Receita. Telefone não sai daqui.
+        $quod = (array) ($leitor->bloco($dados, 'cadastro_quod') ?? []);
+        if ($privada === [] && trim((string) ($quod['nome'] ?? '')) !== '') {
+            $privada = [
+                'nome' => $quod['nome'],
+                'nascimento' => (string) ($quod['data_nascimento'] ?? ''),
+                'enderecos' => array_values(array_map(fn ($r) => (string) ($r['contato'] ?? ''), array_filter(
+                    (array) ($quod['registros'] ?? []), fn ($r) => is_array($r) && ($r['tipo'] ?? '') === 'Endereço',
+                ))),
+            ];
+        }
 
         // O que a base privada sabe da pessoa — indício, só para chegar à Receita.
         if ($privada !== [] && ! isset($ident['privada_lida'])) {
@@ -340,7 +364,7 @@ class GerarRelatorioJob implements ShouldQueue
 
         // Paginação: até `paginas_max_por_tribunal` por fonte, a R$ 0 (o pedido já pagou).
         if (! array_key_exists('paginacao', $comp)) {
-            $comp['paginacao'] = $this->expandirPaginas($pedido, $ids, $lotes, $registry);
+            $comp['paginacao'] = self::expandirPaginas($pedido, $ids, $lotes, $registry);
             $pedido->update(['composicao' => $comp]);
             if ($pedido->lotesDa('expansao') !== []) {
                 $this->esperar();
@@ -424,7 +448,7 @@ class GerarRelatorioJob implements ShouldQueue
      * @param  list<int>  $ids  lotes da etapa de processos
      * @return array<string, array{total_paginas: int, buscadas_ate: int, restantes: int}>
      */
-    private function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry): array
+    public static function expandirPaginas(RelatorioPedido $pedido, array $ids, LoteRelatorio $lotes, FonteRegistry $registry): array
     {
         $teto = max(1, (int) config('relatorios.paginas_max_por_tribunal', 20));
         $saida = [];
@@ -559,6 +583,10 @@ class GerarRelatorioJob implements ShouldQueue
                 return $m[1];
             }
             if (preg_match('/-([A-Z]{2})\b/', $texto, $m) && in_array($m[1], ComposicaoEssencial::UFS, true)) {
+                return $m[1];
+            }
+            // Quod: "RUA A, 10 - CENTRO - CAMPO GRANDE/MS - CEP 79000000".
+            if (preg_match('#/([A-Z]{2})\b#', $texto, $m) && in_array($m[1], ComposicaoEssencial::UFS, true)) {
                 return $m[1];
             }
         }

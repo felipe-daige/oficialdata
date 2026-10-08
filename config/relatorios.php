@@ -29,6 +29,37 @@ return [
         'fontes_empresas' => ['spu_dados_imoveis', 'sigef_parcelas', 'inpi_marcas_titular'],
     ],
 
+    /*
+    | R4 — Relatório do inquilino (docs/produtos/relatorios/r4-inquilino.md). Só admin no lançamento,
+    | independente do R1. Bureau de crédito ACENDE o parecer (contrato licenciado, §3.1).
+    */
+    'inquilino' => [
+        'liberado_para' => env('RELATORIOS_INQUILINO_LIBERADO_PARA', 'admin'),
+        'precos' => ['PF' => 29.00, 'PJ' => 39.00, 'uf_extra' => 9.90],
+        'renda_minima_multiplo' => 3,
+        'aluguel_max' => 1000000,
+        'finalidade_padrao' => 'Análise cadastral e de crédito para locação de imóvel',
+        // Faixa do score (§5). O #49 devolve texto às vezes ("REGULAR"); o #88 só o número (0–1000).
+        // O texto da origem prevalece; sem ele, o número decide (decisão de 2026-10-07).
+        'score' => [
+            'faixas_alto_risco' => ['Baixo'],
+            'faixas_intermediarias' => ['Regular', 'Médio'],
+            'alto_risco_ate' => 300,
+            'intermediario_ate' => 500,
+        ],
+        // Detector de locação: trechos SEM acento e em minúsculas, procurados em classe + assunto.
+        'detector_locacao' => ['despejo', 'locacao', 'alugue', 'renovatoria'],
+        'composicao' => [
+            'identificacao' => ['PF' => ['cadastro_quod'], 'PJ' => ['cadastro', 'cadastro_quod']],
+            'credito' => [
+                'PF' => ['credito_score_pf', 'cheque_sem_fundo', 'renda_presumida'],
+                'PJ' => ['credito_score_pj', 'cheque_sem_fundo', 'restricoes_socios_pj'],
+            ],
+            'dividas' => ['cadin_nacional', 'pgfn_devedores'],
+            'trabalhista' => ['PF' => [], 'PJ' => ['cndt']],
+        ],
+    ],
+
     'precos' => [
         'essencial' => (float) env('RELATORIOS_PRECO_ESSENCIAL', 39.00),
         'uf_extra' => (float) env('RELATORIOS_PRECO_UF_EXTRA', 9.90),

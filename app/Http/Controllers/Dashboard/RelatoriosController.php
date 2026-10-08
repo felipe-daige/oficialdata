@@ -57,6 +57,9 @@ class RelatoriosController extends Controller
 
         $data = [
             'bensLiberado' => (bool) $this->ator()?->is_admin,
+            'inquilinoLiberado' => RelatorioPedidoService::inquilinoLiberado($this->ator()),
+            'inquilinoPrecos' => (array) config('relatorios.inquilino.precos', []),
+            'inquilinoFinalidade' => (string) config('relatorios.inquilino.finalidade_padrao', ''),
             'bensPrecosUf' => app(\App\Services\Relatorios\ComposicaoBens::class)->precosPorUf($owner),
             'liberado' => $liberado,
             'historico' => $historico,
@@ -83,7 +86,7 @@ class RelatoriosController extends Controller
         abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
 
         $validated = $request->validate([
-            'tipo' => 'nullable|in:essencial,bens',
+            'tipo' => 'nullable|in:essencial,bens,inquilino',
             'empresas_extras' => 'nullable|integer|min:0|max:15',
             'documento' => 'required|string|max:20',
             'ufs' => 'nullable|array|max:27',
@@ -92,6 +95,7 @@ class RelatoriosController extends Controller
 
         $tipoRelatorio = $validated['tipo'] ?? 'essencial';
         abort_if($tipoRelatorio === 'bens' && ! $this->ator()?->is_admin, 403);
+        abort_if($tipoRelatorio === 'inquilino' && ! RelatorioPedidoService::inquilinoLiberado($this->ator()), 403);
 
         [$documento, $tipo, $erro] = $this->classificar($validated['documento']);
         if ($erro !== null) {
@@ -132,7 +136,11 @@ class RelatoriosController extends Controller
             'ufs' => $ufs,
             'tipo' => $tipoRelatorio,
             'base_propria' => $tipoRelatorio === 'bens' ? app(\App\Services\Relatorios\BaseProprioBens::class)->buscar($documento) : [],
-            'ufs_sem_cobertura' => $tipoRelatorio === 'bens' ? [] : $this->composicao->ufsSemCobertura($ufs, $tipo),
+            'ufs_sem_cobertura' => match ($tipoRelatorio) {
+                'bens' => [],
+                'inquilino' => app(\App\Services\Relatorios\ComposicaoInquilino::class)->ufsSemCobertura($ufs, $tipo),
+                default => $this->composicao->ufsSemCobertura($ufs, $tipo),
+            },
             'preco' => $preco,
             'preco_label' => 'R$ '.number_format($preco['total'], 2, ',', '.'),
             'bruto_label' => 'R$ '.number_format($preco['bruto'], 2, ',', '.'),
@@ -145,17 +153,26 @@ class RelatoriosController extends Controller
 
         $min = (int) config('advocacia.sensivel.finalidade_min', 10);
         $validated = $request->validate([
-            'tipo' => 'nullable|in:essencial,bens',
+            'tipo' => 'nullable|in:essencial,bens,inquilino',
             'empresas_extras' => 'nullable|integer|min:0|max:15',
             'documento' => 'required|string|max:20',
             'nome' => 'nullable|string|max:200',
-            'ufs' => 'nullable|array|max:27',
+            'ufs' => 'required_if:tipo,inquilino|nullable|array|max:27',
             'ufs.*' => 'string|size:2',
             'finalidade' => "required|string|min:{$min}|max:2000",
+            // R4 (§3.3 e §3.5): o aluguel transforma renda em capacidade de pagamento; o aceite
+            // registra que o pretendente autorizou a análise (LGPD art. 7º, X e V).
+            'aluguel' => 'required_if:tipo,inquilino|nullable|numeric|min:1|max:'.(int) config('relatorios.inquilino.aluguel_max', 1000000),
+            'aceite' => 'accepted_if:tipo,inquilino',
+        ], [
+            'aluguel.required_if' => 'Informe o valor do aluguel.',
+            'aceite.accepted_if' => 'Confirme que o pretendente autorizou a análise.',
+            'ufs.required_if' => 'Marque a UF do imóvel.',
         ]);
 
         $tipoRelatorio = $validated['tipo'] ?? 'essencial';
         abort_if($tipoRelatorio === 'bens' && ! $this->ator()?->is_admin, 403);
+        abort_if($tipoRelatorio === 'inquilino' && ! RelatorioPedidoService::inquilinoLiberado($this->ator()), 403);
 
         [$documento, $tipo, $erro] = $this->classificar($validated['documento']);
         if ($erro !== null) {
@@ -187,13 +204,14 @@ class RelatoriosController extends Controller
                 'nome' => $validated['nome'] ?? null,
                 'ufs' => $ufs,
                 'finalidade' => $validated['finalidade'],
+                'aluguel' => isset($validated['aluguel']) ? (float) $validated['aluguel'] : null,
                 'uf_base' => $ufBase,
                 'municipio_base' => $municipioBase,
             ]);
         } catch (\RuntimeException $e) {
             $mensagem = $e->getMessage() === 'saldo_insuficiente'
                 ? 'Saldo insuficiente para este relatório. Recarregue o saldo e tente de novo.'
-                : ($tipoRelatorio === 'bens' ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
+                : (in_array($tipoRelatorio, ['bens', 'inquilino'], true) ? $e->getMessage() : 'Não foi possível cobrar o relatório agora. Nada foi debitado; tente de novo.');
 
             return response()->json(['success' => false, 'error' => $mensagem, 'recarregar_url' => $e->getMessage() === 'saldo_insuficiente' ? '/app/saldo' : null], 422);
         }

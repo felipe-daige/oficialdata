@@ -42,6 +42,19 @@ class RelatorioPedido extends Model
         self::ETAPA_MONTAGEM => 'Montagem',
     ];
 
+    /** Tipos vendidos e o nome de cada um na tela, no extrato e no histórico. */
+    public const TIPOS = [
+        'essencial' => 'Essencial',
+        'bens' => 'Busca de bens',
+        'inquilino' => 'Inquilino',
+    ];
+
+    /** Nome das etapas por tipo: a máquina é a mesma, o que cada etapa faz muda. */
+    private const ETAPAS_POR_TIPO = [
+        'bens' => [self::ETAPA_IDENTIFICACAO => 'Identificação', self::ETAPA_PRINCIPAL => 'Patrimônio', self::ETAPA_PROCESSOS => 'Aprofundamento', self::ETAPA_MONTAGEM => 'Montagem'],
+        'inquilino' => [self::ETAPA_IDENTIFICACAO => 'Identificação', self::ETAPA_PRINCIPAL => 'Crédito e certidões', self::ETAPA_PROCESSOS => 'Processos', self::ETAPA_MONTAGEM => 'Montagem'],
+    ];
+
     public const SEMAFORO_VERDE = 'verde';
 
     public const SEMAFORO_AMARELO = 'amarelo';
@@ -110,11 +123,22 @@ class RelatorioPedido extends Model
         return array_values(array_unique($ids));
     }
 
+    /** @return array<string, string> */
+    public function rotulosEtapas(): array
+    {
+        return self::ETAPAS_POR_TIPO[$this->tipo] ?? self::ETAPAS;
+    }
+
+    public function rotuloTipo(): string
+    {
+        return self::TIPOS[$this->tipo] ?? 'Essencial';
+    }
+
     public function rotuloStatus(): string
     {
         return match ($this->status) {
             self::STATUS_FILA => 'Na fila',
-            self::STATUS_PROCESSANDO => 'Em andamento · '.(self::ETAPAS[$this->etapa] ?? $this->etapa),
+            self::STATUS_PROCESSANDO => 'Em andamento · '.($this->rotulosEtapas()[$this->etapa] ?? $this->etapa),
             self::STATUS_AGUARDANDO_DADOS => 'Aguardando a data de nascimento',
             self::STATUS_PRONTO => 'Pronto',
             default => 'Não concluído',

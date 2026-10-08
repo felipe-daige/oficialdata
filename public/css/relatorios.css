@@ -87,3 +87,36 @@
 .rel-campo select { width:100%; min-height:48px; padding:12px; font:inherit; color:var(--ui-text); background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:6px; }
 .rel-campo select:focus-visible { outline:2px solid var(--ui-focus); outline-offset:2px; }
 #rel-opcoes-bens { display:grid; gap:12px; margin-top:16px; }
+
+/* R4: aceite da autorização do pretendente — alvo de toque de 44px, texto no tom do formulário. */
+.rel-aceite { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font-size: 15px; line-height: 1.5; color: var(--ui-text); cursor: pointer; }
+.rel-aceite input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--ui-action); }
+.rel-aceite input:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* Pedido progressivo: relatório, alvo, cobertura e confirmação. */
+.rel-navegacao { scroll-margin-top: 90px; display: grid; gap: 12px; }
+.rel-navegacao ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.rel-navegacao button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text-soft); font: inherit; font-size: 16px; cursor: pointer; }
+.rel-navegacao button span { font-weight: 700; }
+.rel-navegacao button[aria-current="step"] { background: var(--ui-tint-action-bg); color: var(--ui-tint-action-text); border-color: var(--ui-action); font-weight: 600; }
+.rel-navegacao button:hover:not(:disabled) { border-color: var(--ui-action); }
+.rel-navegacao button:disabled { color: var(--ui-text-muted); background: var(--ui-surface-muted); cursor: not-allowed; }
+.rel-navegacao button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.rel-navegacao-acoes { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; }
+.rel-voltar-alvo { align-self: flex-start; }
+#rel-resumo-escolhas { overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+    .rel-navegacao ol { gap: 6px; }
+    .rel-navegacao button { flex-direction: column; gap: 4px; padding: 10px 6px; font-size: 14px; }
+    .rel-navegacao-acoes { flex-direction: column-reverse; }
+}
+
+@media (max-width: 640px) {
+    .rel-navegacao ol { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .rel-navegacao li { grid-column: span 2; }
+    .rel-navegacao li:nth-child(n+4) { grid-column: span 3; }
+    #rel-andamento .rel-navegacao-acoes { flex-direction: column; align-items: stretch; }
+    #rel-andamento .rel-btn { width: 100%; }
+}
+
+.rel-historico-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

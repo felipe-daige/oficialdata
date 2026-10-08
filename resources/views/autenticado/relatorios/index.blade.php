@@ -11,7 +11,8 @@
      data-precos-bens='@json($bensPrecosUf ?? [])'
      data-liberado="{{ $liberado ? '1' : '0' }}"
      data-cobertura='@json($cobertura)'
-     data-finalidade-min="{{ $finalidadeMin }}">
+     data-finalidade-min="{{ $finalidadeMin }}"
+     data-inquilino-finalidade="{{ $inquilinoFinalidade ?? '' }}">
     <div class="rel-wrap">
         <div>
             <h1 class="rel-titulo">Relatórios</h1>
@@ -41,7 +42,7 @@
                 @if($liberado)
                 <form id="rel-form" novalidate>
                     <h3 id="rel-pedido-titulo">Novo relatório Essencial</h3>
-                    <div class="rel-campo"><label for="rel-tipo">Relatório</label><select id="rel-tipo"><option value="essencial">Essencial</option>@if($bensLiberado ?? false)<option value="bens">Busca de bens</option>@endif</select></div>
+                    <div class="rel-campo"><label for="rel-tipo">Relatório</label><select id="rel-tipo"><option value="essencial">Essencial</option>@if($bensLiberado ?? false)<option value="bens">Busca de bens</option>@endif @if($inquilinoLiberado ?? false)<option value="inquilino">Inquilino</option>@endif</select></div>
                     <div class="rel-col">
                         <div class="rel-linha">
                             <div class="rel-campo">
@@ -80,6 +81,10 @@
                                 <div id="rel-acervo-bens" class="rel-aviso"></div>
                                 <p class="rel-ajuda">Só a certidão do cartório tem fé pública. Base própria e pesquisa prévia indicam onde aprofundar. UF não paga na origem tem seu preço devolvido; pagamento com resposta pendente exige reconciliação.</p>
                             </div>
+                            <div id="rel-opcoes-inquilino" class="rel-col" hidden>
+                                <div class="rel-campo"><label for="rel-aluguel">Valor do aluguel (R$)</label><input id="rel-aluguel" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Ex.: 2.500,00" aria-describedby="rel-aluguel-ajuda"><span class="rel-ajuda" id="rel-aluguel-ajuda">Comparamos com a renda presumida: o mercado pede renda de pelo menos 3 aluguéis.</span></div>
+                                <label class="rel-aceite" for="rel-aceite"><input type="checkbox" id="rel-aceite"> <span>Declaro que o pretendente autorizou esta análise para fins de locação.</span></label>
+                            </div>
                             <div id="rel-sem-cobertura" class="rel-aviso" hidden></div>
 
                             <div class="rel-campo">
@@ -111,6 +116,17 @@
                     <ul class="rel-card__lista"><li>Imóveis, parcelas rurais, marcas e valores a receber</li><li>Base própria OficialData inclusa, com data e origem</li><li>Busca nacional em 26 UFs, com total antes de pagar</li></ul>
                     <p class="rel-ajuda">Só a certidão do cartório tem fé pública. Pesquisa indica onde procurar.</p>
                     @if($bensLiberado ?? false)<button type="button" class="rel-btn rel-btn--primario" id="rel-novo-bens">Gerar busca de bens →</button>
+                    @else<button type="button" class="rel-btn rel-btn--secundario" disabled>Disponível em breve</button>@endif
+                </section>
+                <section class="rel-card" aria-labelledby="rel-inquilino-titulo">
+                    <div class="rel-card__topo"><h3 class="rel-card__nome" id="rel-inquilino-titulo">Inquilino</h3>
+                    @unless($inquilinoLiberado ?? false)<span class="rel-selo" style="background-color:#e5e7eb;color:#374151">Em breve</span>@endunless</div>
+                    <p class="rel-card__descricao">Saiba se pode alugar para este CPF ou CNPJ, e com que garantia.</p>
+                    <div class="rel-card__preco"><strong>{{ $brl((float) ($inquilinoPrecos['PF'] ?? 29)) }}</strong><span>CPF · CNPJ {{ $brl((float) ($inquilinoPrecos['PJ'] ?? 39)) }}</span></div>
+                    <p class="rel-ajuda">UF do imóvel inclusa · outra UF {{ $brl((float) ($inquilinoPrecos['uf_extra'] ?? 9.90)) }} · desconto conforme seu plano</p>
+                    <ul class="rel-card__lista"><li>Parecer de locação: aprovar, aprovar com garantia ou alto risco</li><li>Score, negativações e renda presumida contra o aluguel</li><li>Despejos e cobranças de aluguel na Justiça</li></ul>
+                    <p class="rel-ajuda">Exige autorização do pretendente e o primeiro depósito de saldo da conta.</p>
+                    @if($inquilinoLiberado ?? false)<button type="button" class="rel-btn rel-btn--primario" id="rel-novo-inquilino">Escolher Inquilino →</button>
                     @else<button type="button" class="rel-btn rel-btn--secundario" disabled>Disponível em breve</button>@endif
                 </section>
 
@@ -203,6 +219,15 @@
     var precosBens = JSON.parse(raiz.dataset.precosBens || '{}');
     var extrasBens = document.getElementById('rel-empresas-extras');
     function bensAtivo() { return relTipo.value === 'bens'; }
+    function inquilinoAtivo() { return relTipo.value === 'inquilino'; }
+    var finalidadeInquilino = raiz.dataset.inquilinoFinalidade || '';
+    /** "2.500,00" / "2500.5" → 2500.5; vazio ou inválido → null. */
+    function valorAluguel() {
+        var t = (document.getElementById('rel-aluguel').value || '').replace(/[^\d,.]/g, '');
+        if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+        var n = parseFloat(t);
+        return isFinite(n) && n > 0 ? n : null;
+    }
     function dinheiro(valor) { return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
     var tipoAtual = null;
     var timerOrcamento = null;
@@ -236,7 +261,7 @@
 
     function pintarCobertura(tipo) {
         raiz.querySelectorAll('#rel-ufs input').forEach(function(i) { i.disabled = bensAtivo() && precosBens[i.value] == null; if(i.disabled) i.checked = false; });
-        document.getElementById('rel-ufs-rotulo').textContent = bensAtivo() ? 'UFs da pesquisa de imóveis' : 'UFs do Tribunal de Justiça';
+        document.getElementById('rel-ufs-rotulo').textContent = bensAtivo() ? 'UFs da pesquisa de imóveis' : (inquilinoAtivo() ? 'UF do imóvel' : 'UFs do Tribunal de Justiça');
         document.getElementById('rel-ufs-ajuda').textContent = bensAtivo() ? 'Cada UF tem seu próprio preço. Você pode selecionar 26 UFs ou seguir sem pesquisa por UF.' : 'A primeira UF está inclusa. Confira a cobertura judicial por UF.';
 
         raiz.querySelectorAll('.rel-uf').forEach(function (el) {
@@ -253,7 +278,7 @@
         if (bensAtivo() && r.preco && r.preco.precos_por_uf) precosBens = r.preco.precos_por_uf;
         pintarCobertura(tipoAtual);
         mostrar(document.getElementById('rel-opcoes-bens'), bensAtivo());
-        document.getElementById('rel-ufs-rotulo').textContent = bensAtivo() ? 'UFs da pesquisa de imóveis' : 'UFs do Tribunal de Justiça';
+        document.getElementById('rel-ufs-rotulo').textContent = bensAtivo() ? 'UFs da pesquisa de imóveis' : (inquilinoAtivo() ? 'UF do imóvel' : 'UFs do Tribunal de Justiça');
         document.getElementById('rel-ufs-ajuda').textContent = bensAtivo() ? 'Cada UF tem seu próprio preço. É possível pesquisar 26 UFs ou seguir sem pesquisa por UF. Tab e Espaço ou Enter para selecionar.' : 'Selecione os estados no mapa ou nos cards. A primeira UF está inclusa no preço. Pelo teclado, use Tab e Espaço ou Enter.';
         if (bensAtivo()) {
             document.getElementById('rel-nacional-preco').textContent = 'Pesquisa nacional: ' + Object.keys(precosBens).length + ' UFs · ' + dinheiro(r.preco.nacional_total) + ' de pesquisa, além da base e empresas extras. MA sem preço disponível.';
@@ -265,7 +290,8 @@
         var linhas = ['<strong>' + esc(r.documento) + '</strong> · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa')];
         if (id.nome) linhas.push(esc(id.nome) + (id.situacao ? ' · ' + esc(id.situacao) : ''));
         if (id.uf) linhas.push('Sede: ' + esc(id.municipio || '') + '/' + esc(id.uf));
-        if (tipoAtual === 'PF' && !bensAtivo()) linhas.push('O nome e a data de nascimento são localizados na base privada e conferidos na Receita Federal. Sem UF marcada, usamos a do endereço encontrado.');
+        if (tipoAtual === 'PF' && inquilinoAtivo()) linhas.push('Nome e data de nascimento vêm do cadastro em bureau de crédito e são conferidos na Receita Federal.');
+        else if (tipoAtual === 'PF' && !bensAtivo()) linhas.push('O nome e a data de nascimento são localizados na base privada e conferidos na Receita Federal. Sem UF marcada, usamos a do endereço encontrado.');
         document.getElementById('rel-ident').innerHTML = linhas.join('<br>');
         if (marcarUfs) {
             raiz.querySelectorAll('#rel-ufs input').forEach(function (i) { i.checked = (r.ufs || []).indexOf(i.value) !== -1; });
@@ -306,11 +332,20 @@
 
     function trocarRelatorio() {
         pagar.disabled = true;
-        document.getElementById('rel-pedido-titulo').textContent = bensAtivo() ? 'Nova busca de bens' : 'Novo relatório Essencial';
+        document.getElementById('rel-pedido-titulo').textContent = bensAtivo() ? 'Nova busca de bens' : (inquilinoAtivo() ? 'Novo relatório do inquilino' : 'Novo relatório Essencial');
         mostrar(document.getElementById('rel-opcoes-bens'), bensAtivo());
+        mostrar(document.getElementById('rel-opcoes-inquilino'), inquilinoAtivo());
+        var fin = document.getElementById('rel-finalidade');
+        if (inquilinoAtivo() && !fin.value.trim()) fin.value = finalidadeInquilino;
+        else if (!inquilinoAtivo() && fin.value.trim() === finalidadeInquilino) fin.value = '';
         if (tipoAtual) { pintarCobertura(tipoAtual); orcar(true); }
     }
     relTipo.addEventListener('change', trocarRelatorio);
+    var novoInquilino = document.getElementById('rel-novo-inquilino');
+    if (novoInquilino) novoInquilino.addEventListener('click', function () {
+        relTipo.value = 'inquilino'; trocarRelatorio();
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' }); doc.focus({ preventScroll: true });
+    });
     var novoBens = document.getElementById('rel-novo-bens');
     if (novoBens) novoBens.addEventListener('click', function () {
         relTipo.value = 'bens'; trocarRelatorio();
@@ -329,10 +364,15 @@
         var fin = document.getElementById('rel-finalidade').value.trim();
         if (fin.length < minFinalidade) { setErro('Descreva a finalidade com pelo menos ' + minFinalidade + ' caracteres.'); return; }
         if (!bensAtivo() && tipoAtual === 'PJ' && ufsMarcadas().length === 0) { setErro('Marque pelo menos uma UF.'); return; }
+        if (inquilinoAtivo()) {
+            if (ufsMarcadas().length === 0) { setErro('Marque a UF do imóvel.'); return; }
+            if (valorAluguel() === null) { setErro('Informe o valor do aluguel.'); document.getElementById('rel-aluguel').focus(); return; }
+            if (!document.getElementById('rel-aceite').checked) { setErro('Confirme que o pretendente autorizou a análise.'); document.getElementById('rel-aceite').focus(); return; }
+        }
         pagar.disabled = true; pagar.textContent = 'Gerando…';
-        http('POST', '/app/relatorios', { tipo: relTipo.value, empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, ufs: ufsMarcadas(), finalidade: fin })
+        http('POST', '/app/relatorios', { tipo: relTipo.value, empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && document.getElementById('rel-aceite').checked })
             .then(function (r) {
-                form.reset(); mostrar(etapa2, false);
+                form.reset(); mostrar(document.getElementById('rel-opcoes-inquilino'), inquilinoAtivo()); mostrar(etapa2, false);
                 acompanhar(r.pedido);
             })
             .catch(function (e) {
@@ -353,7 +393,7 @@
     function pintarPedido(p) {
         pedidoAtual = p;
         mostrar(painel, true);
-        document.getElementById('rel-andamento-titulo').textContent = (p.tipo === 'bens' ? 'Busca de bens · ' : 'Relatório de ') + (p.nome || p.documento);
+        document.getElementById('rel-andamento-titulo').textContent = (p.tipo === 'bens' ? 'Busca de bens · ' : (p.tipo === 'inquilino' ? 'Inquilino · ' : 'Relatório de ')) + (p.nome || p.documento);
         var st = document.getElementById('rel-andamento-status');
         st.textContent = p.pronto ? p.semaforo_rotulo : p.rotulo;
         st.style.backgroundColor = p.pronto ? p.semaforo_hex : (p.status === 'falhou' ? '#b91c1c' : (p.aguardando_dados ? '#b45309' : '#1e4679'));
