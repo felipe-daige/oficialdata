@@ -61,3 +61,7 @@ real, sem identidade pessoal fixa por cliente. Não houve uso de OAB nem pagamen
 - Revisão visual: HTML renderizado real com CSS/JS/Inter locais em contexto isolado; claro/escuro, desktop 1440×1000 e celular 390×844. Cards institucionais, tipos PF/PJ, títulos e notas conferidos; sem overflow horizontal nem erros JS. Capturas privadas `visual/`. Não foi usado login pessoal como identidade de produto.
 
 - Recarga final após ajuste de marca/entrada/ordem: workers 1390292/1390170/1390115; Chrome 517954, keepalive 781553 e atendente TJTO 804838 preservados. Alternância pelo botão de tema conferida no contexto isolado.
+
+## 2026-10-07 — Composição dos relatórios e mapa de cobertura
+
+Sem consulta externa, pedido, emissão ou custo adicional. Runtime de `ComposicaoEssencial` confirmou `certidoes=true` e `processos=true` para TO em PF/PJ. Composição: cível 1º/2º para ambos, criminal 1º/2º para PF; falência PJ fora por custas não homologadas. Dez testes existentes passaram (36 asserções). HTML real do controller revisado em Chromium isolado a 1440/390 px, claro/escuro, com alternância e sem overflow/erro JS; TO aparece em “Completo”. Chamadas de busca/orçamento foram simuladas somente na revisão visual; não prova emissão nova. Capturas privadas em `assets-privados/smokes/tjto-certidoes-20261007/visual/relatorios/`. Chrome compartilhado preservado.

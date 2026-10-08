@@ -59,3 +59,5 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 - 2026-10-07 — Spec de certidões criada para retomada após clear; implementação pendente.
 
 - 2026-10-07 — Certidões automáticas homologadas e ativas após Fase 1; 37 testes/320 asserções, dinheiro/arquivamento/validade e regressões TJTO. Chrome preservado; manual segue aberto.
+
+- 2026-10-07 — Relatórios passam a incluir certidões cíveis 1º/2º (PF/PJ) e criminais 1º/2º (PF) junto aos processos eproc. TO aparece como “Completo” na legenda de processos + certidões; isso não encerra as lacunas de cobertura integral/manual/custas PJ.

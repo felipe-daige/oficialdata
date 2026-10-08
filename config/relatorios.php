@@ -131,7 +131,11 @@ return [
         'AC' => ['certidoes' => [], 'processos' => ['tjac_esaj_primeiro_grau', 'tjac_esaj_segundo_grau', 'tjac_eproc_primeiro_grau', 'tjac_eproc_segundo_grau']],
         'AM' => ['certidoes' => [], 'processos' => ['tjam_esaj_primeiro_grau', 'tjam_esaj_segundo_grau']],
         'SC' => ['certidoes' => [], 'processos' => ['tjsc_eproc_primeiro_grau', 'tjsc_eproc_segundo_grau']],
-        'TO' => ['certidoes' => [], 'processos' => ['tjto_eproc_primeiro_grau', 'tjto_eproc_segundo_grau']],
+        'TO' => [
+            // Automáticas homologadas; falência PJ exige custas e permanece fora do relatório.
+            'certidoes' => ['civel' => ['certidao_tjto_civel_1g', 'certidao_tjto_civel_2g'], 'criminal' => ['certidao_tjto_criminal_1g', 'certidao_tjto_criminal_2g'], 'falencia' => []],
+            'processos' => ['tjto_eproc_primeiro_grau', 'tjto_eproc_segundo_grau'],
+        ],
         'SE' => ['certidoes' => [], 'processos' => ['tjse_eproc_primeiro_grau']],
         'PR' => ['certidoes' => [], 'processos' => ['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau']],
         'GO' => ['certidoes' => [], 'processos' => ['tjgo_projudi_processos']],

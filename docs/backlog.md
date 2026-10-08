@@ -711,3 +711,5 @@ tags: [backlog]
 - 2026-10-07 — R3 busca de bens construído só admin; homologar smoke pago SP após caixa ONR comportar emolumento/reservas ([spec](produtos/relatorios/r3-busca-de-bens.md) §15).
 
 - [ ] 2026-10-07 — [Certidões TJTO](provedores/tjto/certidoes.md): automática homologada/ativa (9 chaves, 16 capacidades PF/PJ, lotes 868/869); requerimento manual e custas PJ pendentes.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): TO em “Completo” com processos e certidões automáticas comprovadas; custas PJ/manual seguem fora, runtime PF/PJ e desktop/mobile claro/escuro validados.
