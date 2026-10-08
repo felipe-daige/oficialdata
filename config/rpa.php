@@ -367,7 +367,11 @@ return [
         // 470–679 s (lote 889, 2026-10-08). Desistir antes não cancela nada no robô — o pedido
         // abandonado roda inteiro na fila serial. Só é chamado fora de request web (entrega tardia,
         // reconciliação), nunca da tela.
-        'resultado_timeout' => (int) env('RPA_ONR_RESULTADO_TIMEOUT', 900),
+        'resultado_timeout' => (int) env('RPA_ONR_RESULTADO_TIMEOUT', 540),
+
+        // Mesma pesquisa (usuário + documento + UF + alvo) dentro desta janela reaproveita o pedido
+        // respondido em vez de pagar outro emolumento. Fora dela, consulta nova = pedido novo.
+        'reuso_resultado_horas' => (int) env('RPA_ONR_REUSO_RESULTADO_HORAS', 24),
 
         // O `/onr/pnb/pagar` paga, espera a resposta (até 180 s no robô) e baixa o resultado. Com o
         // `rpa.timeout` comum (180 s) qualquer download virava "sem resposta". Teto: o job da fila

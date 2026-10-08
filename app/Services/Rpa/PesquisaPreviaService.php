@@ -59,9 +59,31 @@ class PesquisaPreviaService
         $documento = Documento::normalizar($consulta->cpfCnpj) ?? '';
         $chave = PesquisaPreviaPedido::chaveIdempotencia($user->id, $documento, $consulta->uf, $referenciaTipo, $referenciaId);
 
-        $existente = PesquisaPreviaPedido::where('idempotency_key', $chave)->first();
+        // 🔴 Reaproveita só pedido EM ANDAMENTO — é contra clique duplo e retry que a trava existe.
+        // Até 2026-10-08 devolvia o pedido antigo em qualquer estado, para sempre: o pedido 18 (falha
+        // por conta sem saldo) fazia toda nova consulta do Marvin para o mesmo CNPJ falhar e estornar.
+        // Falha, ou resultado mais velho que a janela → a consulta nova é pedido novo, com resultado
+        // atual; a chave ganha sufixo porque `idempotency_key` é UNIQUE.
+        // Divergente sempre volta (dinheiro fora sem serviço é caso de chamado, nunca de pagar outro);
+        // resultado recente também, por `rpa.onr.reuso_resultado_horas`.
+        $existente = PesquisaPreviaPedido::query()
+            ->where(fn ($q) => $q->where('idempotency_key', $chave)->orWhere('idempotency_key', 'like', $chave.':%'))
+            ->where(fn ($q) => $q
+                ->whereIn('estado', [
+                    PesquisaPreviaPedido::ENFILEIRADO, PesquisaPreviaPedido::CRIADO,
+                    PesquisaPreviaPedido::PAGO, PesquisaPreviaPedido::DIVERGENTE,
+                ])
+                ->orWhere(fn ($q) => $q
+                    ->whereIn('estado', [PesquisaPreviaPedido::RESPONDIDO, PesquisaPreviaPedido::VAZIO])
+                    ->where('updated_at', '>=', now()->subHours((int) config('rpa.onr.reuso_resultado_horas', 24)))))
+            ->latest('id')
+            ->first();
         if ($existente !== null) {
             return $existente;
+        }
+
+        if (PesquisaPreviaPedido::where('idempotency_key', $chave)->exists()) {
+            $chave .= ':'.strtolower((string) \Illuminate\Support\Str::ulid());
         }
 
         $pedido = $this->novaLinha($user, $consulta, $referenciaTipo, $referenciaId, [
@@ -367,13 +389,15 @@ class PesquisaPreviaService
         // vezes em 1 h. A trava só sai quando o robô RESPONDE; sem resposta ela fica até o TTL,
         // que cobre o tempo que o robô ainda pode estar baixando.
         $trava = 'pesquisa-previa:resultado:'.$pedido->id;
-        if (! Cache::add($trava, now()->toIso8601String(), (int) config('rpa.onr.resultado_timeout', 900) + 300)) {
+        if (! Cache::add($trava, now()->toIso8601String(), (int) config('rpa.onr.resultado_timeout', 540) + 300)) {
             return $pedido;
         }
 
         $r = $this->rpa->paraContaOnr($pedido->conta)->resultadoPesquisa((string) $pedido->pesquisa_slug);
 
-        if (! in_array($r['codigo'] ?? null, self::SEM_RESPOSTA, true)) {
+        // Só segura a trava quando QUEM desistiu foi o Laravel: aí o robô pode seguir baixando. Se
+        // o robô respondeu — mesmo com erro da origem (`TIMEOUT` do PNB) —, ele não está fazendo nada.
+        if (($r['codigo'] ?? null) !== 'RPA_INALCANCAVEL') {
             Cache::forget($trava);
         }
 
