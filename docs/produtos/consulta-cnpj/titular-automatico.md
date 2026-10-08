@@ -140,3 +140,10 @@ No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explica
   texto "Guardamos Fulano (CPF) como parte relacionada a…". Pendentes menores: índice da query
   "como titular" do canvas; docblock deslocado no controller; rótulo do um clique quando o alvo
   é a empresa própria.
+- 2026-10-08 — retroativo aplicado em prod (`titular:retroativo --aplicar`): 5 participantes
+  criados (#6273–#6277; contas 1, 561, 577) de 20 buscas lidas; conferidos conta, cliente,
+  `papel`, `automatico`/`resultado_id`, trilha LGPD, sem duplicata. A conferência achou a linha
+  "Guardamos…" repetida quando outra fonte do mesmo resultado nomeia a pessoa (resultado 1372,
+  `busca_cpf_por_nome`) — corrigido: só o bloco de telefone/placa mostra (`mostraGuardados`).
+  Também: rótulo "sua empresa" no um clique; histórico acha matrícula com espaço e telefone com
+  0 de tronco (`072334f6`).
