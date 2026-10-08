@@ -51,6 +51,17 @@ class MercadoPagoClient
     }
 
     /**
+     * Consulta um chargeback por id. O webhook `chargebacks` traz o id da CONTESTAÇÃO, não do
+     * pagamento; os pagamentos contestados vêm em `payments`.
+     *
+     * @return array<string, mixed>
+     */
+    public function buscarChargeback(string $chargebackId): array
+    {
+        return $this->request()->get($this->baseUrl.'/v1/chargebacks/'.$chargebackId)->json() ?? [];
+    }
+
+    /**
      * Cria um preapproval_plan (template de assinatura por tier × ciclo).
      *
      * @param  array<string, mixed>  $body

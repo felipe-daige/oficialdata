@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-10-08
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -31,6 +31,7 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
   `PricingCatalogService::buildCustomDeposit()`, que barra abaixo de `minimum_deposit`.
 - O backend é a fonte do valor liberado; o frontend nunca define quanto entra no saldo.
 - Webhooks são idempotentes: o mesmo pagamento aprovado movimenta saldo uma única vez.
+- **Estorno e chargeback tiram o saldo (2026-10-08).** Pagamento creditado que vira `refunded`/`charged_back`, ou recebe reembolso parcial (`transaction_amount_refunded`), debita da conta o valor devolvido (`purchase_refund`, ligado ao `MercadoPagoPayment`) e avisa os admins por e-mail + Telegram (`CompraEstornadaAdmin`). Pode deixar o saldo **negativo**, de propósito: o consumo fica travado até cobrir. Ver § Estorno e chargeback.
 - `Compliance` é liberado somente após a primeira compra confirmada.
 - Falha de pagamento não movimenta saldo.
 
@@ -84,6 +85,25 @@ registra o instante da liberação. São dois freios distintos: o unique impede 
 pagamento duas vezes, e `credited_at` impede liberar saldo duas vezes para um registro que já
 existia. O MP reenvia notificação — tratar reenvio como cobrança nova é o erro clássico aqui.
 
+### Estorno e chargeback
+
+`ProcessarPagamentoMercadoPago::estornarDevolvido()` calcula o **total devolvido até agora** (tudo em
+`refunded`/`charged_back`; a fração `transaction_amount_refunded / valor` no parcial, que mantém o
+status `approved`) e debita só a diferença para o que o ledger já tirou daquele pagamento
+(`purchase_refund` com `source` = o pagamento). Reenvio do webhook não tira duas vezes; parcial
+seguido de total completa.
+
+- O débito é `SaldoService::estornarCompra()`, o único que pode deixar `credits` negativo. Não passa
+  por `debitar()`: o teto do membro e a checagem de caixa recusariam, e o auto top-up cobraria o
+  cartão de novo logo depois da contestação.
+- O webhook `chargebacks` traz o id da contestação: `GET /v1/chargebacks/{id}` → `payments[]` →
+  cada pagamento entra no mesmo processamento do `payment`. 🔴 O tópico precisa estar marcado no
+  painel do Mercado Pago (Webhooks → Contestações), senão o caminho depende só do `payment` mudar de
+  status.
+- Chargeback revertido a nosso favor (status volta a `approved`) **não recredita sozinho**: é
+  `manual_add` pelo admin, que já recebeu o aviso.
+- Pagamento que nunca creditou não debita nada.
+
 ### Recarga automática — os dois gatilhos
 
 `gatilho` decide o motor da recarga, e eles têm riscos diferentes:
@@ -134,6 +154,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-08 — Estorno e chargeback do Mercado Pago passam a tirar o saldo (`estornarDevolvido`, `SaldoService::estornarCompra`, webhook `chargebacks`, aviso `CompraEstornadaAdmin`). Motivo: compra de R$ 1.000 da conta 620 paga com cartão de terceiro; até aqui o saldo de uma compra contestada continuava gastável. `EstornoCompraTest`.
 - 2026-10-08 — Oferta exclusiva via link do MP: 1ª = Brasil Salomão (Fabiana, conta 37), Comercial por R$ 699/mês (`e448c1bea9104434bde15e34d464e3a1`). `AtivarAssinaturaMercadoPago::vincularOfertaExclusiva` + `OfertaExclusivaTest`.
 - 2026-08-18 — `/app/faixa-comercial` reescrita: KPIs, rateio por produto, régua mensal e extrato
   passam a ler o **ledger** (`ExtratoConsumoService`) em vez de `creditos_cobrados`; filtro de

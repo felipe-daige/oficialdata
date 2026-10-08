@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\MercadoPago\ProcessarPagamentoMercadoPago;
 use App\Http\Controllers\Controller;
+use App\Services\MercadoPago\MercadoPagoClient;
 use App\Services\MercadoPago\MercadoPagoSignature;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,17 @@ class MercadoPagoWebhookController extends Controller
             $type === 'payment' => tap(
                 response()->json(['status' => 'ok'], 200),
                 fn () => $this->processar->execute($resourceId),
+            ),
+            // Contestação no cartão: o recurso é o chargeback; quem decide o saldo é o status de cada
+            // pagamento contestado, consultado de novo na API (mesmo caminho do `payment`).
+            $type === 'chargebacks' => tap(
+                response()->json(['status' => 'ok'], 200),
+                function () use ($resourceId) {
+                    $chargeback = (new MercadoPagoClient)->buscarChargeback($resourceId);
+                    foreach ((array) ($chargeback['payments'] ?? []) as $paymentId) {
+                        $this->processar->execute((string) $paymentId);
+                    }
+                },
             ),
             $type === 'subscription_authorized_payment' => tap(
                 response()->json(['status' => 'ok'], 200),

@@ -253,6 +253,59 @@ class SaldoService
         SaldoBaixoNotifier::aposRecarga($user);
     }
 
+    /**
+     * Tira da conta o saldo de uma compra que o Mercado Pago devolveu ao pagador (reembolso ou
+     * chargeback).
+     *
+     * 🔴 É o único débito que pode deixar o saldo NEGATIVO, de propósito. O dinheiro já voltou
+     * para o cartão: se o cliente gastou parte antes da contestação, recusar o débito por "saldo
+     * insuficiente" deixaria o consumo pago por nós sem rastro nenhum. Saldo negativo é a dívida
+     * registrada no ledger — e `hasEnough()` já barra qualquer consumo até ela ser coberta.
+     *
+     * Por isso não passa por `debitar()`: lá o teto do membro e a checagem de caixa recusam, e
+     * os efeitos pós-débito (auto top-up, aviso de saldo baixo) cobrariam o cartão de novo logo
+     * depois de ele contestar.
+     */
+    public function estornarCompra(User $user, float $amount, string $description, Model $source): ?SaldoTransacao
+    {
+        $user = $user->accountOwner();
+        $amount = round($amount, 2);
+
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($user, $amount, $description, $source) {
+            $freshUser = User::lockForUpdate()->find($user->id);
+
+            if (! $freshUser) {
+                return null;
+            }
+
+            $freshUser->credits = round($freshUser->credits - $amount, 2);
+            // O balde promocional nunca passa do saldo total: sem isto a conta negativa ainda
+            // exibiria "saldo de teste" disponível.
+            $freshUser->trial_credits_remaining = round(min(
+                (float) $freshUser->trial_credits_remaining,
+                max(0.0, (float) $freshUser->credits)
+            ), 2);
+            $freshUser->save();
+
+            $user->credits = $freshUser->credits;
+            $user->trial_credits_remaining = $freshUser->trial_credits_remaining;
+
+            $transacao = $this->logTransaction($user, -$amount, (float) $freshUser->credits, 'purchase_refund', $description, $source);
+
+            Log::warning('Compra estornada no Mercado Pago: saldo retirado', [
+                'user_id' => $user->id,
+                'amount' => $amount,
+                'novo_saldo' => $freshUser->credits,
+            ]);
+
+            return $transacao;
+        });
+    }
+
     private function trialAtivo(User $user): bool
     {
         return (bool) $user->trial_used

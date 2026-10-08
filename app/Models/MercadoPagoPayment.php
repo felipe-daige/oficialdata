@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Pagamento via Mercado Pago (Fase 1 — fundação de pagamentos + pacote avulso).
  *
- * Estados: pending -> approved (libera saldo) | rejected | cancelled | refunded (futuro).
+ * Estados: pending -> approved (libera saldo) | rejected | cancelled; depois de approved pode virar
+ * refunded ou charged_back, e aí o saldo comprado sai da conta (`ProcessarPagamentoMercadoPago`).
  * Idempotência: UNIQUE em mp_payment_id + idempotency_key; o timestamp de processamento trava liberação dupla.
  */
 class MercadoPagoPayment extends Model
@@ -22,6 +23,8 @@ class MercadoPagoPayment extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUS_REFUNDED = 'refunded';
+
+    public const STATUS_CHARGED_BACK = 'charged_back';
 
     protected $fillable = [
         'user_id',
