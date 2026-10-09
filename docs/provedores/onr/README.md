@@ -43,6 +43,15 @@ O PDF deve ter carimbo `SOLICITADO POR:` ou `Visualização disponibilizada pelo
 cabeçalho PDF e sha256. Node arquiva imediatamente em `/dados/app/private/rpa/ridigital/vm/`;
 Laravel confere bytes, hash e prova novamente antes da entrega pelo motor existente.
 
+Retenção da origem: Felipe informou em 09/10/2026 que os PDFs somem do histórico do ONR
+após 120 dias. O arquivo privado deve ser preservado no primeiro download, sem depender
+de recuperação futura pelo portal. Falha de leitura de pedido antigo nunca autoriza outro
+pedido pago; conferir primeiro o acervo arquivado.
+Histórico e disponibilidade são distintos: na prova de 09/10, VM031067994 ainda constava
+na listagem, mas o botão PDF informou expiração em 01/10/2026. Não se presume que toda
+visualização listada continue disponível por 120 dias. O fluxo atual retorna retry após timeout
+ao receber esse aviso, sem pagamento nem substituição do PDF privado existente.
+
 `POST /onr/vm/preparar` só percorre formulário e cotação, sem concluir. `POST /onr/vm/pedido`
 permanece fechado por `RPA_ONR_VM_PERMITIR_PEDIDO=false`; Laravel também exige
 `CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=false` virar `true`. Nenhuma autorização

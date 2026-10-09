@@ -81,3 +81,19 @@ Publicação: imagem `rpa-20261008-onr-j-amd64`, após consulta de pedidos de Pe
 `sucesso`, anexo `31239928`, mesmo sha256 acima. Config cache atualizado em app, workers 1–3
 e scheduler; `queue:restart` renovou PIDs dos workers para 968835/968902/969063.
 Regressão final: 45 testes Laravel (128 asserts), mais 6 API (15 asserts). Total gasto permanece R$ 0.
+
+## 2026-10-09 — segunda matrícula existente: prazo de visualização expirado, R$ 0
+
+A pedido do Felipe, tentativa gratuita de baixar `VM031067994`, matrícula 8990, 1º RI
+Piraju/SP, pedido local #75/lote 810, já entregue e arquivado. Listagem respondeu em 5,3 s;
+`ri:vm-conferir` retornou `retry` depois do timeout de 60 s esperando VMPDF, sem novo pedido.
+Inspeção do postback gratuito de `btnPDF`, com scripts apenas lidos e não executados,
+confirmou HTTP 200 e protocolo correto, mas aviso explícito do portal:
+“Esse pedido não pode mais ser visualizado. O prazo para visualização expirou em 01/10/2026”.
+Não houve novo download nem comparação de dois PDFs nesta prova.
+
+O PDF privado previamente entregue continua presente em `comprovantes/596/2026/09/`,
+sha256 `ce51c00f3fa91bcf2734cb221ae48579d3766e50156422b6fe61854181515029`.
+Felipe informou retenção de 120 dias no histórico ONR; esta medição mostra que aparecer
+na listagem não garante disponibilidade para visualizar. Preservar o primeiro download.
+Nenhum solver, pedido ou débito; gasto desta verificação e acumulado da frente **R$ 0,00**.
