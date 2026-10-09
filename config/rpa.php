@@ -279,6 +279,12 @@ return [
     'onr' => [
         'ri_listagem_timeout' => (int) env('RPA_ONR_RI_LISTAGEM_TIMEOUT', 90),
         'ri_documento_timeout' => (int) env('RPA_ONR_RI_DOCUMENTO_TIMEOUT', 240),
+        // Certidão própria (docs/provedores/onr/robos-matricula-certidao.md): a conferência lista o
+        // pedido (`ri_listagem_timeout`, acima) e baixa até N anexos no MESMO job — job (600 s) >
+        // listagem + N × `ri_certidao_documento_timeout` (90 + 3×150 = 540). O teto do documento é
+        // próprio: o `ri_documento_timeout` de cima (240 s) é da VM.
+        'ri_certidao_documento_timeout' => (int) env('RPA_ONR_RI_CERTIDAO_DOCUMENTO_TIMEOUT', 150),
+        'ri_certidao_max_anexos' => (int) env('RPA_ONR_RI_CERTIDAO_MAX_ANEXOS', 3),
         // Teto da impressão do comprovante oficial. Menor que `rpa.timeout` de propósito:
         // a chamada acontece depois da espera de tela, e a soma das duas tem de caber na
         // vida do SSE do progresso (5 min).

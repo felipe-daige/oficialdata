@@ -165,6 +165,31 @@ class RpaClient
         ]), 90);
     }
 
+    /**
+     * "Meus pedidos" de CERTIDÃO do RI Digital pela conta do nó `rpa-onr`, com TODOS os anexos de
+     * cada pedido — a certidão e o recibo do cartório chegam juntos, e a ordem na tela não diz qual
+     * é qual. Com `$protocolo`, só o pedido dele. Leitura: não protocola, não gasta.
+     *
+     * @return array<string, mixed>
+     */
+    public function riCertidaoListagem(?string $protocolo = null): array
+    {
+        return $this->chamar('post', '/onr/certidao/listagem', array_filter(['protocolo' => $protocolo]),
+            (int) config('rpa.onr.ri_listagem_timeout', 90));
+    }
+
+    /**
+     * Baixa UM anexo do pedido pelo id para o volume compartilhado e diz se ele PROVA ser a
+     * certidão. `arquivo` volta relativo ao disco `local`. Leitura: não gasta.
+     *
+     * @return array<string, mixed>
+     */
+    public function riCertidaoDocumento(string $protocolo, string $anexoId): array
+    {
+        return $this->chamar('post', '/onr/certidao/documento', ['protocolo' => $protocolo, 'anexo_id' => $anexoId],
+            (int) config('rpa.onr.ri_certidao_documento_timeout', 150));
+    }
+
     /** Leitura gratuita da grade VM da conta PJ. */
     public function riVmListagem(?string $protocolo = null, ?string $desde = null, ?string $ate = null): array
     {
