@@ -44,6 +44,7 @@ import {
 } from './onr/pnb.js';
 import { conferirSessao, garantirSessao, importarSessao, manterSessao, situacaoSessao } from './onr/login.js';
 import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
+import { restaurarSessao } from './onr/ridigital/sessao.js';
 import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao, protocolar as eprocProtocolar } from './tjsp-eproc/login.js';
 import {
   confirmarSolicitacao,
@@ -249,12 +250,13 @@ const rotas = {
   },
 
   // F0 dos robôs de matrícula/certidão (docs/provedores/onr/robos-matricula-certidao.md): LÊ a
-  // listagem "Meus pedidos" e guarda HTML + tabelas REDIGIDOS no volume. Não pede, não paga.
+  // listagem "Meus pedidos" e guarda HTML + tabelas REDIGIDOS no volume. Não pede, não paga e NUNCA
+  // loga: restaura o jar guardado, e sessão caída é SESSAO_EXPIRADA (ver ridigital/sessao.js).
   'POST /onr/ridigital/espiar': async (corpo) => {
     const conta = contaOnr();
     return emFila(conta, 'ri-espiar', () =>
       comPagina(async (page) => {
-        await garantirSessao(page);
+        await restaurarSessao(page);
         return espiarRiDigital(page, { servico: String(corpo.servico ?? '') });
       }),
     );
