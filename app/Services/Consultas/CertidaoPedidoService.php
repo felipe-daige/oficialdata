@@ -55,6 +55,16 @@ class CertidaoPedidoService
         ?int $loteId,
         ?float $precoVenda = null,
     ): ?CertidaoPedido {
+        if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaDiretaFonte
+            && isset($etapa1Data['_pedido_vm_id'])) {
+            $intencao = CertidaoPedido::findOrFail((int) $etapa1Data['_pedido_vm_id']);
+            if ($intencao->alvo_tipo !== $alvoTipo || (int) $intencao->{$alvoTipo.'_id'} !== $alvoId) {
+                throw new \LogicException('Intenção de matrícula pertence a outro alvo.');
+            }
+
+            return app(\App\Services\Consultas\Cartorio\MatriculaOnrPedidoService::class)->ativar(
+                $intencao, $userId, $loteId, (string) ($etapa1Data['numero_pedido'] ?? ''));
+        }
         $correlacao = $fonte->extrairCorrelacao($etapa1Data);
         if ($correlacao === []) {
             return null;
@@ -348,6 +358,16 @@ class CertidaoPedidoService
         // `fontes_publicas_liberadas` devolve a conferência à revenda, sem deploy.
         $vendida = $fonte;
         $fonte = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($fonte);
+        if (isset($pedido->correlacao['vm_escopo'])) {
+            // Intenção própria não muda de provider por gate transitório: nunca comprar fallback.
+            $propria = $this->registry->get('registradores_matricula_direta');
+            if (! $propria instanceof FonteDuasEtapas) {
+                $pedido->update(['proxima_verificacao_em' => now()->addMinutes(5)]);
+
+                return;
+            }
+            $fonte = $propria;
+        }
 
         // Prazo DESTE cartório, congelado na etapa 1. É o que decide onde o backoff denso termina —
         // e a fonte é instância única do registry, então gravar aqui (mesmo com null) é o que

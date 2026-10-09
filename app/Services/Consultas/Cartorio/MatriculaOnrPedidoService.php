@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Services\Consultas\Cartorio;
+
+use App\Jobs\AcompanharMatriculaOnrJob;
+use App\Models\CartorioDocumentoPedido;
+use App\Models\CertidaoPedido;
+use App\Models\ProvedorCusto;
+use App\Models\User;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Provedores\RegistroCustoProvedor;
+use App\Services\Rpa\RpaClient;
+use App\Support\Documento;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/** Intenção antes do HTTP, protocolo antes de qualquer efeito, sem repetição do ato ambíguo. */
+class MatriculaOnrPedidoService
+{
+    public const PREPARANDO = 'vm_protocolando';
+
+    public function __construct(private RpaClient $rpa, private CaixaOnr $caixa) {}
+
+    public function pedir(array $params): RespostaProvider
+    {
+        if (! config('consultas.registradores.direta.protocolo.matricula', false)) {
+            return $this->resposta('fatal', 'Pedido próprio de matrícula ainda não liberado.');
+        }
+        $lote = app(RegistroCustoProvedor::class)->loteAtual();
+        if (! User::find($params['user_id'] ?? null) || $lote === null
+            || ! in_array($params['referencia_tipo'] ?? '', ['participante', 'cliente'], true)
+            || (int) ($params['referencia_id'] ?? 0) <= 0
+            || ! in_array((string) ($params['finalidade'] ?? ''), ['1', '2', '3'], true)) {
+            return $this->resposta('fatal', 'O pedido não chegou com usuário, lote, alvo e finalidade válidos. Nenhum ato foi enviado.');
+        }
+        $emolumento = (float) ($params['preco']['emolumento'] ?? 0);
+        if ($emolumento <= 0 || ($motivo = $this->caixa->motivoSemCaixa($emolumento)) !== null) {
+            return $this->resposta('fatal', $motivo ?? 'Cotação do emolumento ausente. Nenhum ato foi enviado.');
+        }
+        $escopo = hash('sha256', json_encode([$params['user_id'], $lote, $params['referencia_tipo'], $params['referencia_id'],
+            Str::slug($params['uf'] ?? ''), Str::slug($params['municipio'] ?? ''), (int) ($params['cartorio'] ?? 0),
+            ltrim(preg_replace('/\D/', '', (string) ($params['matricula'] ?? '')), '0'), $params['finalidade']]));
+        [$pedido, $novo] = DB::transaction(function () use ($params, $escopo, $lote) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['vm:'.$escopo]);
+            $p = CertidaoPedido::where('tipo', 'registradores_matricula')->where('correlacao->vm_escopo', $escopo)->first();
+            if ($p) {
+                return [$p, false];
+            }
+            $contexto = array_intersect_key($params, array_flip(['uf', 'municipio', 'cartorio', 'matricula', 'finalidade', 'preco']));
+            $p = CertidaoPedido::create([
+                'user_id' => $params['user_id'], 'alvo_tipo' => $params['referencia_tipo'],
+                $params['referencia_tipo'].'_id' => $params['referencia_id'],
+                'alvo_documento' => Documento::normalizar($params['documento'] ?? '') ?? '',
+                'tipo' => 'registradores_matricula', 'slug_obter' => 'ri/vm/conferir', 'estado' => self::PREPARANDO,
+                'correlacao' => ['vm_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(), 'vm_fase' => 'preparacao'],
+                'alvo_contexto' => $contexto, 'consulta_lote_id' => $lote, 'solicitado_em' => now(),
+            ]);
+
+            return [$p, true];
+        });
+        if (! $novo) {
+            return $this->doPedido($pedido);
+        }
+        $imovel = array_intersect_key($params, array_flip(['uf', 'municipio', 'cartorio', 'matricula', 'finalidade']));
+        $preparo = $this->rpa->riVmPreparar($imovel);
+        if (($preparo['estado'] ?? '') !== 'SUCESSO'
+            || ($preparo['pedido_permitido'] ?? false) !== true
+            || round((float) ($preparo['emolumento'] ?? 0), 2) !== round($emolumento, 2)
+            || (float) ($preparo['saldo'] ?? -1) < $emolumento) {
+            return $this->recusarAntesDoAto($pedido, 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.');
+        }
+        $token = null;
+        if ($preparo['captcha'] ?? null) {
+            // Solver só após os portões e o caixa. Testes de dinheiro usam fake, jamais token pago.
+            $token = app(\App\Services\Captcha\RecaptchaV2Cascata::class)->resolver(
+                (string) $preparo['captcha'], (string) $preparo['url'], solvers: ['capsolver'], tetoSegundos: 90);
+            if ($token === null) {
+                return $this->recusarAntesDoAto($pedido, 'O desafio do ONR não foi resolvido. Nenhum pedido foi enviado.');
+            }
+        }
+        $c = $pedido->correlacao;
+        $c['vm_fase'] = 'envio';
+        $pedido->update(['correlacao' => $c]); // durável ANTES do único HTTP que pode debitar
+        AcompanharMatriculaOnrJob::dispatch($pedido->id)->delay(now()->addMinutes(2));
+        $r = $this->rpa->riVmPedido($imovel + ['chave_idempotencia' => $c['chave_idempotencia'],
+            'emolumento' => $emolumento, 'captcha_token' => $token]);
+        if (in_array($r['estado'] ?? '', ['PROTOCOLADO', 'JA_EXISTE'], true)
+            && preg_match('/^VM\d{6,}$/D', (string) ($r['protocolo'] ?? ''))) {
+            $this->confirmar($pedido, $r['protocolo'], is_numeric($r['emolumento_debitado'] ?? null) ? (float) $r['emolumento_debitado'] : null);
+
+            return $this->doPedido($pedido->refresh());
+        }
+        if (in_array($r['estado'] ?? '', ['SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
+            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'], true)) {
+            return $this->recusarAntesDoAto($pedido, 'O ONR recusou o pedido antes do ato: '.$r['estado']);
+        }
+
+        // HTTP perdido / estado desconhecido / candidato na origem: somente a listagem decide.
+        return $this->doPedido($pedido->refresh());
+    }
+
+    public function ativar(CertidaoPedido $pedido, int $userId, ?int $loteId, string $protocolo): CertidaoPedido
+    {
+        if ($pedido->user_id !== $userId || $pedido->consulta_lote_id !== $loteId
+            || ($pedido->correlacao['numero_pedido'] ?? '') !== $protocolo || ! isset($pedido->correlacao['vm_escopo'])) {
+            throw new \LogicException('Intenção de matrícula pertence a outro pedido.');
+        }
+        if ($pedido->estado === self::PREPARANDO) {
+            $pedido->update(['estado' => CertidaoPedido::SOLICITADA, 'proxima_verificacao_em' => now()->addMinute()]);
+        }
+
+        return $pedido;
+    }
+
+    public function confirmar(CertidaoPedido $pedido, string $protocolo, ?float $emolumento): void
+    {
+        if (! preg_match('/^VM\d{6,}$/D', $protocolo)) {
+            throw new \LogicException('Protocolo VM inválido.');
+        }
+        DB::transaction(function () use ($pedido, $protocolo) {
+            $p = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            $atual = $p->correlacao['numero_pedido'] ?? null;
+            if ($atual && $atual !== $protocolo) {
+                throw new \LogicException('Protocolo gravado não pode ser substituído.');
+            }
+            $p->update(['correlacao' => array_replace($p->correlacao, ['numero_pedido' => $protocolo, 'vm_fase' => 'confirmado'])]);
+        });
+        $pedido->refresh(); // protocolo salvo ANTES do ledger ou registro comercial
+        try {
+            if ($emolumento !== null && $emolumento > 0) {
+                DB::transaction(function () use ($pedido, $emolumento) {
+                    $p = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+                    if ($p->correlacao['vm_custo_registrado'] ?? false) {
+                        return;
+                    }
+                    ProvedorCusto::create(['provedor' => 'ridigital',
+                        'slug' => 'emolumento/registradores_matricula/'.$p->correlacao['chave_idempotencia'],
+                        'fonte_chave' => 'registradores_matricula', 'custo_reais' => $emolumento,
+                        'preco_cliente_reais' => $p->alvo_contexto['preco']['total'] ?? null,
+                        'billable' => true, 'code' => 200, 'status' => 'sucesso',
+                        'consulta_lote_id' => $p->consulta_lote_id, 'origem' => 'consulta', 'created_at' => now()]);
+                    $p->update(['correlacao' => array_replace($p->correlacao, ['vm_custo_registrado' => true])]);
+                });
+            }
+            app(RegistroPedidosCartorio::class)->registrar('registradores_matricula', (array) $pedido->alvo_contexto,
+                $pedido->user_id, CartorioDocumentoPedido::ORIGEM_PROTOCOLO, $protocolo, $pedido->consulta_lote_id);
+        } catch (\Throwable $e) {
+            Log::error('Matrícula ONR: protocolo salvo, contabilidade/registro pendente', ['pedido_id' => $pedido->id, 'erro' => $e->getMessage()]);
+        }
+    }
+
+    private function doPedido(CertidaoPedido $p): RespostaProvider
+    {
+        if ($protocolo = $p->correlacao['numero_pedido'] ?? null) {
+            return new RespostaProvider('sucesso', 200, ['data' => [['numero_pedido' => $protocolo, '_pedido_vm_id' => $p->id]]],
+                billable: false, price: 0.0, origemRespondeu: true);
+        }
+        if ($p->estado === CertidaoPedido::FALHOU) {
+            return $this->resposta('fatal', $p->erro ?? 'O pedido não foi enviado.');
+        }
+
+        return $this->resposta('retry', 'A resposta do pedido não foi confirmada. Reconciliação pela listagem; o ato não será repetido.');
+    }
+
+    private function recusarAntesDoAto(CertidaoPedido $p, string $motivo): RespostaProvider
+    {
+        $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => $motivo, 'concluido_em' => now()]);
+
+        return $this->resposta('fatal', $motivo);
+    }
+
+    private function resposta(string $status, string $mensagem): RespostaProvider
+    {
+        return new RespostaProvider($status, 0, ['errors' => [$mensagem], 'data' => []], $mensagem, billable: false, price: 0.0);
+    }
+}

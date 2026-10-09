@@ -241,6 +241,7 @@ class AppServiceProvider extends ServiceProvider
             // de cartório (R$ 22,95 em SP capital), pago da nossa conta pré-paga no portal — não é
             // crédito de API. Gated; sem crédito no portal o pedido é represado, não falhado.
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,

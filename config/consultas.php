@@ -1900,6 +1900,10 @@ return [
     // NUNCA hardcodar a senha: fica só no .env do host (fora do git). Sem credencial, as fontes
     // `registradores/*` ficam INDISPONÍVEL (não chamam, não cobram, não protocolam pedido pago).
     'registradores' => [
+        'direta' => [
+            'protocolo' => ['matricula' => (bool) env('CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO', false)],
+            'matricula' => ['cadencia_minutos' => [1, 2, 5, 10, 30], 'max_verificacoes' => 48],
+        ],
         'login' => env('CONSULTAS_REGISTRADORES_LOGIN'),
         'senha' => env('CONSULTAS_REGISTRADORES_SENHA'),
 
@@ -2518,6 +2522,7 @@ return [
         'onr_mapa_registro' => 'cadastrais',
         'pesquisa_previa_bens' => 'cadastrais',
         'registradores_matricula' => 'cadastrais',
+        'registradores_matricula_direta' => 'cadastrais',
         'registradores_certidao' => 'cadastrais',
         'spu_dados_imoveis' => 'cadastrais',
         'spu_certidao_imoveis' => 'cadastrais',
@@ -2964,6 +2969,7 @@ return [
         'onr_mapa_registro' => 'ONR — Cartório do imóvel rural (por CAR)',
         'pesquisa_previa_bens' => 'Imóveis do titular — busca por CPF/CNPJ (ONR)',
         'registradores_matricula' => 'Matrícula do imóvel — visualização (RI Digital/ONR)',
+        'registradores_matricula_direta' => 'Matrícula do imóvel — visualização (RI Digital/ONR)',
         'registradores_certidao' => 'Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR)',
         'spu_dados_imoveis' => 'SPU — Imóveis da União do titular',
         'spu_certidao_imoveis' => 'SPU — Certidão de imóveis da União',
@@ -3703,6 +3709,7 @@ return [
         // é fixado por lei estadual e varia por município, então preço fixo aqui ou come a margem
         // num cartório caro, ou assusta num barato. 60 cobre com folga o pior caso conhecido.
         'registradores_matricula' => (float) env('CONSULTA_CREDITOS_REGISTRADORES_MATRICULA', 60.00),
+        'registradores_matricula_direta' => (float) env('CONSULTA_CREDITOS_REGISTRADORES_MATRICULA', 60.00),
         // Mesmo raciocínio de teto, com emolumento 3,3× maior: R$ 76,98 medido em Taquaritinga/SP
         // (2026-08-12, cobrado ao centavo igual à tabela pública). 130 cobre praças mais caras que
         // a única que conhecemos, sem virar preço de venda — quem cobra é `precoPara()`.

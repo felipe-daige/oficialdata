@@ -38,6 +38,8 @@ class RpaClient
         '/onr/certidao/documento',
         '/onr/vm/listagem',
         '/onr/vm/documento',
+        '/onr/vm/preparar',
+        '/onr/vm/pedido',
     ];
 
     /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */
@@ -87,6 +89,9 @@ class RpaClient
      */
     public const ESTADOS_INTERMEDIARIOS = [
         '/jucesp/socio-empresas' => ['CAPTCHA_PENDENTE'],
+        '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
+            'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
+            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
     ];
 
     public function configurado(): bool
@@ -153,6 +158,35 @@ class RpaClient
     public function riEspiar(string $servico): array
     {
         return $this->chamar('post', '/onr/ridigital/espiar', ['servico' => $servico], 90);
+    }
+
+    /** Leitura gratuita da grade VM da conta PJ. */
+    public function riVmListagem(?string $protocolo = null, ?string $desde = null, ?string $ate = null): array
+    {
+        return $this->chamar('post', '/onr/vm/listagem', array_filter(['protocolo' => $protocolo, 'desde' => $desde, 'ate' => $ate]),
+            (int) config('rpa.onr.ri_listagem_timeout', 90));
+    }
+
+    /** Download gratuito de documento de pedido existente. */
+    public function riVmDocumento(string $protocolo, string $anexoId): array
+    {
+        return $this->chamar('post', '/onr/vm/documento', ['protocolo' => $protocolo, 'anexo_id' => $anexoId],
+            (int) config('rpa.onr.ri_documento_timeout', 240));
+    }
+
+    public function riVmPreparar(array $imovel): array
+    {
+        return $this->chamar('post', '/onr/vm/preparar', $imovel, 180);
+    }
+
+    /** Ato não idempotente no portal. Chave e intenção precisam existir ANTES desta chamada. */
+    public function riVmPedido(array $pedido): array
+    {
+        if (! config('consultas.registradores.direta.protocolo.matricula', false)) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/vm/pedido', $pedido, 300);
     }
 
     /** Cookies de login humano, nunca senha gov.br. Porta CDP sempre local ao container RPA. */

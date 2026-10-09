@@ -1,0 +1,59 @@
+<?php
+
+use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Providers\RpaRiDigitalVmProvider;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    config(['rpa.token' => 'test', 'rpa.onr.base_url' => 'http://rpa-onr:3000']);
+    Storage::fake('local');
+    Process::fake(['*' => Process::result(output: 'SOLICITADO POR: empresa DATA: 08/10/2026')]);
+    $this->arquivo = 'rpa/ridigital/vm/VM031239928/31239928.pdf';
+    $this->pdf = "%PDF-1.7\nfixture";
+    Storage::disk('local')->put($this->arquivo, $this->pdf);
+    $this->documento = ['estado' => 'SUCESSO', 'protocolo' => 'VM031239928', 'anexo_id' => '31239928', 'arquivo' => $this->arquivo, 'sha256' => hash('sha256', $this->pdf), 'prova' => ['achado' => true]];
+});
+
+function fakeVmRi(array $documento, string $estado = 'SUCESSO'): void
+{
+    Http::preventStrayRequests();
+    Http::fake(['rpa-onr:3000/onr/vm/listagem' => Http::response(['estado' => $estado, 'pedidos' => [['numero_pedido' => 'VM031239928', 'itens' => [['anexo_id' => '31239928']]]]]), 'rpa-onr:3000/onr/vm/documento' => Http::response($documento)]);
+}
+
+it('confere bytes, hash e carimbo independentemente da prova do robô', function () {
+    fakeVmRi($this->documento);
+    $r = app(RpaRiDigitalVmProvider::class)->consultar('ri/vm/conferir', ['protocolo' => 'VM031239928']);
+    expect($r->status)->toBe('sucesso')->and($r->billable)->toBeFalse()->and($r->raw['data'][0]['arquivo'])->toBe($this->arquivo);
+    Http::assertSentCount(2);
+});
+
+it('não entrega bytes divergentes nem caminho fora do pedido', function (string $campo, string $valor) {
+    fakeVmRi(array_replace($this->documento, [$campo => $valor]));
+    expect(app(RpaRiDigitalVmProvider::class)->consultar('ri/vm/conferir', ['protocolo' => 'VM031239928'])->status)->toBe('retry');
+})->with([['sha256', str_repeat('a', 64)], ['arquivo', '../segredo.pdf'], ['protocolo', 'VM031067994']]);
+
+it('print, ausência e sessão transitória nunca autorizam outro pedido', function () {
+    fakeVmRi($this->documento);
+    Process::fake(['*' => Process::result(output: 'VISUALIZAR PEDIDOS')]);
+    expect(app(RpaRiDigitalVmProvider::class)->consultar('ri/vm/conferir', ['protocolo' => 'VM031239928'])->status)->toBe('nao_encontrado');
+
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/pedido'));
+});
+
+it('direta confere sem protocolar e mantém o produto vendido', function () {
+    config(['advocacia.fontes_publicas_liberadas' => ['registradores_matricula_direta']]);
+    $registry = app(FonteRegistry::class);
+    $direta = $registry->get('registradores_matricula_direta');
+    expect($direta)->not->toBeNull()->and($direta->protocoloPronto())->toBeFalse()
+        ->and($direta->etapa2AindaProcessando(['errors' => ['RI_EM_ABERTO']]))->toBeTrue();
+    expect(app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($registry->get('registradores_matricula')))->toBe($direta);
+});
+
+it('sessão caída é retry técnico, sem pedido nem fallback', function () {
+    fakeVmRi($this->documento, 'FALHA');
+    expect(app(RpaRiDigitalVmProvider::class)->consultar('ri/vm/conferir', ['protocolo' => 'VM031239928'])->status)->toBe('retry');
+    Http::assertSentCount(1);
+});

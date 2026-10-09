@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-09
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -26,15 +26,51 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `rpa_onr`.
+Providers declarados no registry: `infosimples`, `rpa_onr`, `rpa_ridigital_vm` (visualização própria).
+
+### Visualização própria — conta PJ
+
+A chave vendida continua `registradores_matricula`; o `CaminhoDiretoResolver` usa
+`registradores_matricula_direta` na conferência. O provider específico `rpa_ridigital_vm` evita
+misturar a implementação da certidão de inteiro teor, mantida em outra frente.
+
+No `rpa-onr`, `POST /onr/vm/listagem` aceita `protocolo`, `desde` e `ate` (datas ISO), lê todas
+as páginas e falha se a paginação estiver incompleta. A grade medida não publica estado:
+ausência ou leitura transitória conserva o pedido em emissão. `POST /onr/vm/documento` aceita
+`protocolo` e `anexo_id`; na VM, o identificador é o `idpedido` da ação `btnPDF`, confirmado
+contra o protocolo. `Doc. Fiscais` é recibo. Não se escolhe documento pela ordem da tela.
+O PDF deve ter carimbo `SOLICITADO POR:` ou `Visualização disponibilizada pelo RI Digital`,
+cabeçalho PDF e sha256. Node arquiva imediatamente em `/dados/app/private/rpa/ridigital/vm/`;
+Laravel confere bytes, hash e prova novamente antes da entrega pelo motor existente.
+
+`POST /onr/vm/preparar` só percorre formulário e cotação, sem concluir. `POST /onr/vm/pedido`
+permanece fechado por `RPA_ONR_VM_PERMITIR_PEDIDO=false`; Laravel também exige
+`CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=false` virar `true`. Nenhuma autorização
+paga foi concedida nesta frente. Solver também só roda após portões e caixa confirmados.
+Intenção durável, trava do imóvel entre chaves e protocolo antecedem os efeitos; timeout ou
+ambiguidade só agenda `AcompanharMatriculaOnrJob`, nunca um novo ato. A reserva do imóvel no
+volume `/estado` não expira automaticamente; liberar exige reconciliação humana.
+Emolumento efetivo confirmado vai a `provedor_custos`, provider `ridigital`, uma vez por intenção.
+O nó retorna após o ato; a espera e a reconciliação ficam em jobs curtos no Laravel.
+
+A conferência começa em 1 minuto (interface do motor e varredura em minutos), depois usa
+2/5/10/30 minutos, até 48 verificações. A reconciliação da intenção própria tem 24 tentativas;
+ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredura geral de
+órfãos e homologação de pedido próprio seguem pendentes. Sessão caída exige restauração
+assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
 ## Próximos passos e manutenção
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
+- [x] Visualização: parser, download com prova/sha256 e reconciliação homologados com pedido já pago (lote 901), R$ 0.
+- [x] Pedido próprio implementado com portões fechados e testes de dinheiro com fakes.
+- [ ] Autorizar uma prova paga específica e homologar o pedido próprio antes de liberá-lo.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-09 — Caminho próprio de visualização, fixtures reais e proteção financeira implementados; VM031239928 bate o PDF do lote 901. Gasto R$ 0; pedido próprio fechado, aguardando prova autorizada. Inteiro teor permanece em outra frente.
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 

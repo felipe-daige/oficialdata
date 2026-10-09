@@ -53,17 +53,17 @@ it('com certificado, manda o pfx em base64 e NÃO manda e-mail nem senha', funct
     @unlink($pfx);
 });
 
-it('certificado configurado mas ilegível cai para e-mail e senha, com log de erro', function () {
+it('certificado configurado mas ilegível não troca para outra credencial, com log de erro', function () {
     config()->set('consultas.registradores.certificado_caminho', '/caminho/que/nao/existe.pfx');
     config()->set('consultas.registradores.certificado_senha', 'x');
 
     Illuminate\Support\Facades\Log::shouldReceive('error')->once();
 
-    // Cair calado faria os pedidos saírem pela conta errada sem ninguém perceber até a fatura —
-    // por isso o fallback existe, mas é barulhento.
+    // O certificado identifica a conta PJ. Não substituir por senha quando ele não está legível:
+    // um ato irreversível pode sair de outra conta. O código já recusa; a expectativa era antiga.
     $cred = credencialDa();
 
-    expect($cred['email'])->toBe('conta@exemplo.com.br');
+    expect($cred)->toBe([]);
 });
 
 it('tipo_login entra nos dois modos quando configurado', function () {

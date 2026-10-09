@@ -153,6 +153,9 @@ $fontesPublicasValidadas = [
     'certidao_tjsp_civel_direta',
     'certidao_tjsp_criminal_direta',
     'certidao_tjsp_execucao_penal_direta',
+    // ONR PJ: conferência gratuita homologada com VM031239928 (lote 901).
+    // O protocolo próprio tem portões separados, fechados por padrão em Laravel e Node.
+    'registradores_matricula_direta',
     // TJMS — a certidão cível do estado, liberada em 2026-09-11 junto com o caminho direto. A vendida
     // estava construída e NUNCA liberada (nenhuma chamada, nenhum pedido, R$ 0,00 de histórico), então
     // isto ABRE venda nova em vez de trocar o custo de algo que já vendia. Provada ponta a ponta pelo

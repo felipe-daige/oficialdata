@@ -40,6 +40,7 @@ return [
         'ridigital' => 'RI Digital (ONR)',
         'minhareceita' => 'Minha Receita (grátis)',
         'rpa_onr' => 'RI Digital — RPA',
+        'rpa_ridigital_vm' => 'RI Digital — visualização própria',
         'skynet' => 'Bot do Telegram (Skynet)',
         'sollos' => 'Sollos Consultas',
     ],

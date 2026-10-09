@@ -344,6 +344,13 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
 
     public function reconciliarPedido(array $alvo): array
     {
+        $direta = \App\Services\Consultas\CaminhoDiretoResolver::certidaoDiretaDe($this->chave());
+        if ($direta instanceof RegistradoresMatriculaDiretaFonte && $direta->pronta()) {
+            // Conferência ligada: inclusive a ambiguidade de um pedido da revenda é lida sem custo.
+            // Falha da leitura própria nunca consulta automaticamente a lista paga.
+            return $direta->reconciliarPedido($alvo);
+        }
+
         $credencial = $this->credencialRegistradores();
 
         if ($credencial === []) {

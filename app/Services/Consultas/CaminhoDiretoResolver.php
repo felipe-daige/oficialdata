@@ -65,6 +65,7 @@ class CaminhoDiretoResolver
      * pela chave do erro (a que rodou).
      */
     public const CAMINHOS_DIRETOS = [
+        'registradores_matricula' => 'registradores_matricula_direta',
         'cnd_municipal' => 'cnd_municipal_direta',
         'cnd_estadual' => 'cnd_estadual_direta_mg',
         'cnd_federal' => 'cnd_federal_direta',

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): conferência própria e pedido com proteção financeira implementados; falta uma prova paga autorizada e varredura geral de órfãos (R$ 0 nesta frente).
+
 # OficialData — Backlog
 
 - [x] 2026-10-08 — [R4 Inquilino](produtos/relatorios/r4-inquilino.md): construído só para admin (parecer de locação, crédito Sollos sem CCF/sócios, despejo); smoke real MS = Aprovar com garantia.

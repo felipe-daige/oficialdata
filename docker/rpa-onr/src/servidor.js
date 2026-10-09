@@ -43,6 +43,11 @@ import {
   sondarStatus,
 } from './onr/pnb.js';
 import { conferirSessao, garantirSessao, importarSessao, manterSessao, situacaoSessao } from './onr/login.js';
+import { listarVm, restaurarSessaoVm } from './onr/ridigital/vm.js';
+import { documentoVm } from './onr/ridigital/vm-documento.js';
+import { pedirVm, pedidoVmPermitido } from './onr/ridigital/vm-pedido.js';
+import { prepararFormularioVm } from './onr/ridigital/vm-formulario.js';
+import { prazoVm } from './onr/ridigital/vm-prazo.js';
 import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
 import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao, protocolar as eprocProtocolar } from './tjsp-eproc/login.js';
@@ -260,6 +265,34 @@ const rotas = {
         return espiarRiDigital(page, { servico: String(corpo.servico ?? '') });
       }),
     );
+  },
+
+  'POST /onr/vm/listagem': async (corpo, req) => emFila(contaOnr(), 'vm-listagem', () =>
+    seNaoAbandonada(req, 'vm-listagem', () => comPagina(async page => {
+      await restaurarSessaoVm(page);
+      return listarVm(page, { protocolo: String(corpo.protocolo ?? '').trim() || null,
+        desde: String(corpo.desde ?? '').trim() || null, ate: String(corpo.ate ?? '').trim() || null });
+    }))),
+  'POST /onr/vm/documento': async (corpo, req) => emFila(contaOnr(), 'vm-documento', () =>
+    seNaoAbandonada(req, 'vm-documento', () => comPagina(async page => {
+      await restaurarSessaoVm(page);
+      return documentoVm(page, { protocolo: String(corpo.protocolo ?? ''), anexoId: String(corpo.anexo_id ?? '') });
+    }))),
+  'POST /onr/vm/preparar': async (corpo, req) => emFila(contaOnr(), 'vm-preparar', () =>
+    seNaoAbandonada(req, 'vm-preparar', () => comPagina(async page => {
+      await restaurarSessaoVm(page);
+      await listarVm(page);
+      const p = await prazoVm(() => prepararFormularioVm(page, corpo), 85000);
+      return { estado: 'SUCESSO', saldo: p.saldo, emolumento: p.emolumento, captcha: p.captcha,
+        url: p.url, pedido_permitido: pedidoVmPermitido() };
+    }))),
+  'POST /onr/vm/pedido': async corpo => {
+    if (!pedidoVmPermitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
+    // Ato não é abandonado após cliente HTTP desconectar: intenção/protocolo continuam duráveis.
+    return emFila(contaOnr(), 'vm-pedido', () => comPagina(async page => {
+      await restaurarSessaoVm(page);
+      return pedirVm(page, corpo);
+    }));
   },
 
   // Leitura da API do PNB — grátis (não protocola, não cobra). Prova o caminho token->API que a

@@ -277,6 +277,8 @@ return [
     ],
 
     'onr' => [
+        'ri_listagem_timeout' => (int) env('RPA_ONR_RI_LISTAGEM_TIMEOUT', 90),
+        'ri_documento_timeout' => (int) env('RPA_ONR_RI_DOCUMENTO_TIMEOUT', 240),
         // Teto da impressão do comprovante oficial. Menor que `rpa.timeout` de propósito:
         // a chamada acontece depois da espera de tela, e a soma das duas tem de caber na
         // vida do SSE do progresso (5 min).

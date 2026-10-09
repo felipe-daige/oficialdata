@@ -103,14 +103,17 @@ class ReconciliacaoMatriculaOnr
     }
 
     /**
-     * O casamento com os dois desfechos separados.
+     * Expõe o casamento para a listagem própria; ambiguidade não confirma ausência de débito.
      *
-     * `ambiguo` existe porque "não achei" e "achei dois" levam ao mesmo `protocolo => null` e a
-     * conclusões opostas sobre o dinheiro: no primeiro caso dá para afirmar ao cliente que nenhum
-     * emolumento foi cobrado, no segundo não.
-     *
-     * @return array{protocolo: ?string, ambiguo: bool}
+     * @return array{respondeu: bool, protocolo: ?string}
      */
+    public function resultadoNaLista(array $imovel, array $pedidos, ?CarbonInterface $referencia = null): array
+    {
+        $casamento = $this->casar($imovel, $pedidos, $referencia);
+
+        return ['respondeu' => ! $casamento['ambiguo'], 'protocolo' => $casamento['protocolo']];
+    }
+
     private function casar(array $imovel, array $pedidos, ?CarbonInterface $referencia = null): array
     {
         $alvo = $this->normalizarImovel($imovel);
