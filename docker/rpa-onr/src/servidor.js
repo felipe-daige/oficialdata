@@ -50,6 +50,7 @@ import { prepararFormularioVm } from './onr/ridigital/vm-formulario.js';
 import { prazoVm } from './onr/ridigital/vm-prazo.js';
 import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
+import { baixarAnexo } from './onr/ridigital/download.js';
 import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao, protocolar as eprocProtocolar } from './tjsp-eproc/login.js';
 import {
   confirmarSolicitacao,
@@ -264,6 +265,22 @@ const rotas = {
         await restaurarSessao(page);
         return espiarRiDigital(page, { servico: String(corpo.servico ?? '') });
       }),
+    );
+  },
+
+  // Robô da CERTIDÃO de inteiro teor (docs/provedores/onr/robos-matricula-certidao.md): baixa UM
+  // anexo de "Meus pedidos" pelo ID dele e devolve a prova calculada aqui, sobre o texto do PDF. Só
+  // LÊ: não pede, não paga e NUNCA loga (sessão caída é SESSAO_EXPIRADA). Por isso pode ser
+  // abandonada na fila, como a leitura da pesquisa prévia.
+  'POST /onr/certidao/documento': async (corpo, req) => {
+    const conta = contaOnr();
+    return emFila(conta, 'ri-documento', () =>
+      seNaoAbandonada(req, 'ri-documento', () =>
+        comPagina(async (page) => {
+          await restaurarSessao(page);
+          return baixarAnexo(page, { servico: 'certidao', protocolo: String(corpo.protocolo ?? ''), anexoId: String(corpo.anexo_id ?? '') });
+        }),
+      ),
     );
   },
 
