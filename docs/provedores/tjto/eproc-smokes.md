@@ -54,3 +54,14 @@ Regressão final: **65 testes / 291 asserções; reforço do normalizer TJTO: 9 
 SPROC público HTTP200: busca nominal INSS, 119 cadastros de partes (primeira página 100); cadastro 1645185/CNPJ filial 29.979.036/0538-56 declara 209 processos. Ficha 2009.0005.5892-8/0 com 22 movimentos, sem CNJ, baixa por digitalização. Sem busca por OAB.
 
 SEEU principal e integra HTTP405; Chrome honesto direto/residencial confirma captcha AWS. Dois vouchers AmazonTask aplicados, desafio persiste às 13:44 UTC; custo não reconciliado, zero débito de cliente/InfoSimples e sem resultado processual. SICAP: porta não localizada, hostname presumido sem DNS não é prova de extinção. Provas privadas em assets-privados/smokes/tjto-integral-20261006/. [Contrato e limites](eproc.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
+
+## 2026-10-09 — Religação do atendente após o incidente de CPU
+
+Sem chamada paga e sem consulta de cliente. Atendente morto às 09:46 (`Network.enable timed out`);
+6 abas órfãs dele fechadas por `/json/close` (listar 1º/2º e duas fichas); `cj_online_off` e
+`paginaLogin`, de origem incerta, preservadas. Versão nova religada às 11:05 por `tjto-atendente.sh`:
+keep-alive das 11:05:50 e 11:08:00 com **1º grau autenticado** (reentrada pelo broker) e **2º grau
+"login humano necessário"**; em cada ciclo a aba de keep-alive abre e fecha, registro volta a `[]`.
+Ensaio ponta a ponta em Chrome descartável (DNS do TJTO bloqueado): órfã do registro fechada na
+partida, aba alheia congelada intocada, FICHA presa em "carregando" encerrada por timeout com a aba
+fechada, SIGTERM sai com 0 e remove o `status.json`.

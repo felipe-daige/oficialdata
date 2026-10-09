@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-06
+atualizado: 2026-10-09
 owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
@@ -36,6 +36,44 @@ Keep-alive do atendente: dois minutos por grau. A sessão da aplicação pode ex
 
 A sonda inicial lia antes de renderizar e marcou false indevidamente: não usar seus registros para duração. Sonda v2 arquivada privadamente. Nunca encerrar o Chrome `tjsp-eproc-processos` nem recriar o rpa-1.
 
+### Abas do atendente — incidente de 2026-10-09
+
+Uma ficha do 2º grau ficou em "carregando" no Chrome confiável: o GPU process (swiftshader) comeu
+2 núcleos por 9 h e a Hostinger limitou a VPS a 40%. Às 09:46 o atendente morreu com
+`Network.enable timed out`: rejeição sem dono do puppeteer 23.11 (`Page.#onAttachedToTarget` →
+`FrameManager.onAttachedToTarget`) quando um iframe (OOPIF) de página anexada tem o renderer parado.
+Ficaram 6 abas órfãs, e o `status.json` parado tirou as fontes do ar. Achado junto: depois de
+reconectar, o mapa de abas guardava `Page` da conexão morta e o keep-alive falharia para sempre.
+
+Regra atual do `tjto-atendente.mjs`:
+- **Só abas próprias.** `targetFilter` aceita o alvo `browser`, os ids próprios, a aba nova durante o
+  `newPage` (o alvo `tab` chega com URL vazia; a página filha, `about:blank`) e alvo cujo **pai** já
+  foi aceito (a página dentro do `tab`, iframes, workers). Iframe de aba alheia não passa: se passasse,
+  o `connect` esperaria por ele na partida e travaria.
+- **Toda aba fecha:** keep-alive e FICHA abrem e fecham a própria aba em `finally`; a do PREPARAR fica
+  reservada até o BUSCAR do mesmo pedido ou o vencimento de 5 min. Teto de 90 s por operação (o
+  `TjtoTransporte` desiste em 90 s) fecha a aba na hora; `protocolTimeout` 75 s (acima do `fetch` de
+  60 s do BUSCAR).
+- **Fechar é HTTP** (`/json/close/<id>`, funciona com renderer congelado) e só conta quando a aba sumiu
+  da lista. **Nunca a última aba:** se for a única página, abre `about:blank` antes — fechar a última
+  encerraria o Chrome do login confiável.
+- **Registro** `/tmp/tjto-atendente-abas.json` (no rpa-1): ids das abas abertas; a partida e cada
+  reconexão fecham as que sobraram de um processo morto.
+- **Rejeição sem dono não mata:** vira suspeita, e o laço reconecta limpando as abas (no máximo uma
+  reconexão a cada 30 s).
+
+Entrega sem recriar o rpa-1: `tjto-atendente.sh` copia o `.mjs` para `/app` (sem bind-mount) e sobe o
+processo; a imagem não muda. Testes em Chrome descartável na imagem do RPA, com o rpa-1 intocado:
+
+```bash
+docker run --rm --cpus 1 --memory 1500m --entrypoint node \
+  -v $PWD/docker/rpa/ferramentas:/app/ferramentas:ro -v $PWD/docker/rpa/testes:/app/testes:ro \
+  felipedaige/oficialdata:rpa-20260923-a-amostra-amd64 --test /app/testes/tjto-atendente.test.mjs
+```
+
+O teste de controle prova o incidente (processo filho com `connect` sem filtro morre com a mesma
+pilha); mutantes sem `targetFilter` ou sem a guarda da última aba ficam vermelhos.
+
 ## Validação
 
 - [x] Fase 1 número/CNPJ nos dois graus, fixtures reais (somente nome do usuário autenticado substituído).
@@ -43,10 +81,12 @@ A sonda inicial lia antes de renderizar e marcou false indevidamente: não usar 
 - [x] Atendente com validação estrita de grau, ação, documento, número e página.
 - [x] Gates de produção ligados e workers renovados; PIDs no ledger.
 - [x] Smokes finais produção número/CNPJ nos dois graus e página 2 do 2º grau.
+- [x] Atendente só toca abas próprias e fecha todas (2026-10-09): 7 testes em Chrome descartável.
 
 ## Log
 
 - 2026-10-06 — Contrato próprio medido, fontes e atendente integrados; sessão expira apesar de ping, reentrada pelo broker validada. Ver ledger para smokes finais.
+- 2026-10-09 — Atendente refeito após o incidente de CPU: filtro de abas próprias, fechamento em todo desfecho, registro de órfãs e rejeição sem dono sem derrubar o processo. 6 abas órfãs fechadas; atendente religado às 11:05 (1º grau autenticado pela reentrada do broker, 2º pede login humano).
 
 O formulário é reservado por grau por até cinco minutos durante o solver; o keep-alive não o recarrega e outra consulta do mesmo grau espera via retry. A reserva usa UUID do pedido, não aceita URL arbitrária.
 
