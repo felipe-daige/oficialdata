@@ -56,7 +56,7 @@ respondeu, o emolumento saiu, e o cliente recebeu estorno sem resultado. Ledger:
 ## 🔁 Retomar daqui (handoff de 2026-10-08, ~15h40 BRT)
 
 **Produção agora:** Pesquisa Prévia sai pela **conta PJ** (`pj-a1`) no nó `rpa-onr`
-(imagem `rpa-20261008-onr-g-amd64`); `.env` tem `RPA_ONR_BASE_URL=http://rpa-onr:3000` e
+(imagem `rpa-20261008-onr-h-amd64`, pagamento sem esperar a origem); `.env` tem `RPA_ONR_BASE_URL=http://rpa-onr:3000` e
 `RPA_ONR_CONTA=pj-a1` (config cacheado em app/worker×3/scheduler). Sessão PJ importada de login
 humano (Web PKI) e mantida pelo `rpa:sessao-manter` (janela de 4 h rolante) — se cair, refazer o
 login no navegador com o e-CNPJ e importar o cookie DIRETO no `rpa-onr` (`POST /onr/sessao/importar`;
@@ -83,6 +83,22 @@ pessoal (`principal`) seguem no `rpa-1` por `RpaClient::paraContaOnr`.
 2. ✅ **`CaixaOnr` não recusa mais por estimativa** — ver Log de progresso. Saldo real da PJ depois
    do pedido 22: R$ 88,87 (~11 Pesquisas Prévias SP). Acabando de verdade, o gate recusa
    (correto) e o cliente lê "problema com o ONR": depositar antes.
+2b. ✅ **Vazão** (commit `828b4e24`, imagem `h`): o pagamento volta logo após o débito (`esperar:
+   false`, interruptor `RPA_ONR_PAGAR_SEM_ESPERAR`) e `AcompanharPesquisaPreviaJob` sonda a cada 5–15 s
+   fora da trava; job que termina chama o próximo ENFILEIRADO da conta e `rpa:pesquisa-previa-despachar`
+   (1/min) é a rede. Antes: ~20/h e, em rajada, o 2º pedido parado para sempre. Medido: trava de 5–20 s
+   por pagamento (ONR lento à noite: 21 s), 2º pedido 3 s após o 1º, entrega em 55–126 s. Nome: CNPJ sem
+   nome usa a razão social da Receita; CPF sem nome = 422 na API, sem cobrar.
+   🔴 Lição: logo após o débito o PNB mostra "Aguardando pagamento" — pedido pago com prova nunca volta a
+   CRIADO (`buscarResultado`).
+2c. **Marvin (conta 79): piloto de API LIBERADO** até 2026-11-07 (`api.piloto_contas`, commit
+   `232d6a74`), plano e preços dele intactos (Gratuito; R$ 9,14 por Pesquisa Prévia SP pela API). Ele
+   gera o token em `/app/apis/tokens`. 🔴 **Caixa da PJ: R$ 47,46** (~6 pesquisas SP) e matrícula/
+   certidão de outros clientes saem do MESMO caixa — depositar antes de ele integrar.
+2d. Coordenação: o agente dos robôs de matrícula/certidão (spec `robos-matricula-certidao.md`) mexe no
+   mesmo nó, `servidor.js`, `Dockerfile` e conta PJ. Próxima letra de imagem: **`i`** (a `h` é a do
+   ar). Recriar o `rpa-onr` derruba sonda/pagamento em voo: conferir `pesquisa_previa_pedidos` em
+   `enfileirado`/`criado` antes. WIP alheio na rota `/v1`: trava de 1 aceite por conta em 5 s (`429`).
 3. ✅ **Resultado grande** (imagens `d`→`g`, 2026-10-08): o pedido 19 (BB/SP) tem **200.631
    linhas** (2.007 páginas de 100) e a origem corta qualquer página aos 30 s, com o trecho pesado
    mudando a cada tentativa (carga do ONR, não linha fixa). Inteiro levaria ~13 h. Hoje: trecho que
@@ -106,6 +122,10 @@ adaptativa) · `91fa500c` (download não abre disjuntor).
 ## Log de progresso
 
 - 2026-10-08 — Diagnóstico a partir do lote 889; plano registrado.
+- 2026-10-08 — Vazão (commit `828b4e24`, imagem `h`): pagar sem esperar, acompanhamento curto, fila
+  por conta sem perder pedido, nome do pesquisado (Receita/422). Provas pagas: lotes 904/905 (422
+  nome, estornados), 906/907 (simultâneos, ok), 908 (ok, 126 s). Caixa PJ R$ 47,46 ao fim. Piloto
+  de API da conta 79 até 2026-11-07 (`232d6a74`).
 - 2026-10-08 — **1ª API de ponta a ponta com sucesso** (lote 900, conta 1, token 8 revogado em
   seguida): `POST /v1/consultas/pesquisa-previa-bens` 202 às 17:32:57, ONR respondeu 17:33:24,
   `GET /v1/consultas/900` com resultado completo (Negativa, 327 cartórios), `documento_url` → PDF
