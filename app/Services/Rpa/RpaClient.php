@@ -28,7 +28,17 @@ class RpaClient
     public function __construct(private RpaDisponibilidade $disponibilidade = new RpaDisponibilidade) {}
 
     /** Leituras de pedido já pago: o desfecho delas não mede a origem para pedidos novos. */
-    private const ROTAS_ONR_FORA_DO_DISJUNTOR = ['/onr/pnb/resultado', '/onr/pnb/comprovante'];
+    private const ROTAS_ONR_FORA_DO_DISJUNTOR = [
+        '/onr/pnb/resultado',
+        '/onr/pnb/comprovante',
+        // Robôs de matrícula/certidão: só LEEM pedido existente. Tela que mudou ali não diz nada
+        // sobre o ONR aceitar Pesquisa Prévia — e o disjuntor dela é o que some com o card de todos.
+        '/onr/ridigital/espiar',
+        '/onr/certidao/listagem',
+        '/onr/certidao/documento',
+        '/onr/vm/listagem',
+        '/onr/vm/documento',
+    ];
 
     /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */
     private ?string $contaOnr = null;
@@ -132,6 +142,17 @@ class RpaClient
     public function manterSessao(): array
     {
         return $this->chamar('post', '/onr/sessao/manter');
+    }
+
+    /**
+     * F0 dos robôs de matrícula/certidão: o nó abre "Meus pedidos" e grava HTML + tabelas
+     * REDIGIDOS em `storage/app/private/rpa/ridigital/espiar/`. Leitura, R$ 0.
+     *
+     * @return array<string, mixed>
+     */
+    public function riEspiar(string $servico): array
+    {
+        return $this->chamar('post', '/onr/ridigital/espiar', ['servico' => $servico], 90);
     }
 
     /** Cookies de login humano, nunca senha gov.br. Porta CDP sempre local ao container RPA. */

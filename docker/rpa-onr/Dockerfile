@@ -16,6 +16,9 @@
 #                                      diverge dela: falta o bloco `pje`, entre outros)
 #   src/onr/login.js                → da árvore (login por certificado, commit d4636266)
 #   src/onr/pnb.js                  → da árvore + paralelismo/margem/backoff
+#   src/onr/ridigital/*             → da árvore (robôs de matrícula/certidão do RI Digital: só LEEM
+#                                      "Meus pedidos", nunca pedem nem pagam). Os testes e as fixtures
+#                                      (testes/ridigital-*.test.js, testes/fixtures/) rodam no build.
 FROM felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
 
 USER root
@@ -35,9 +38,11 @@ RUN mkdir -p /etc/opt/chrome/policies/managed \
 
 COPY src/config.js src/servidor.js /app/src/
 COPY src/onr/login.js src/onr/pnb.js /app/src/onr/
-COPY testes/pnb-resultado.test.js /app/testes/
+COPY src/onr/ridigital/ /app/src/onr/ridigital/
+COPY testes/pnb-resultado.test.js testes/ridigital-*.test.js /app/testes/
+COPY testes/fixtures/ /app/testes/fixtures/
 
 RUN node --check /app/src/servidor.js \
- && node --test /app/testes/pnb-resultado.test.js /app/testes/pnb.test.js
+ && node --test /app/testes/pnb-resultado.test.js /app/testes/pnb.test.js /app/testes/ridigital-*.test.js
 
 USER www-data

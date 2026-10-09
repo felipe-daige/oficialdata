@@ -43,6 +43,7 @@ import {
   sondarStatus,
 } from './onr/pnb.js';
 import { conferirSessao, garantirSessao, importarSessao, manterSessao, situacaoSessao } from './onr/login.js';
+import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao, protocolar as eprocProtocolar } from './tjsp-eproc/login.js';
 import {
   confirmarSolicitacao,
@@ -245,6 +246,18 @@ const rotas = {
   'POST /onr/sessao/manter': async () => {
     const conta = contaOnr();
     return emFila(conta, 'sessao-manter', () => comPagina((page) => manterSessao(page)));
+  },
+
+  // F0 dos robôs de matrícula/certidão (docs/provedores/onr/robos-matricula-certidao.md): LÊ a
+  // listagem "Meus pedidos" e guarda HTML + tabelas REDIGIDOS no volume. Não pede, não paga.
+  'POST /onr/ridigital/espiar': async (corpo) => {
+    const conta = contaOnr();
+    return emFila(conta, 'ri-espiar', () =>
+      comPagina(async (page) => {
+        await garantirSessao(page);
+        return espiarRiDigital(page, { servico: String(corpo.servico ?? '') });
+      }),
+    );
   },
 
   // Leitura da API do PNB — grátis (não protocola, não cobra). Prova o caminho token->API que a
