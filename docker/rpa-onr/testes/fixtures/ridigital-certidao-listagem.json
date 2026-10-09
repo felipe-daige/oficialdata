@@ -1,0 +1,197 @@
+[
+  {
+    "indice": 0,
+    "id": "Grid",
+    "contexto": "",
+    "linhas": [
+      {
+        "celulas": [
+          {
+            "texto": "Visualizar Certidão",
+            "acoes": []
+          },
+          {
+            "texto": "Protocolo",
+            "acoes": []
+          },
+          {
+            "texto": "Número Registral",
+            "acoes": []
+          },
+          {
+            "texto": "Data",
+            "acoes": []
+          },
+          {
+            "texto": "Status *",
+            "acoes": []
+          },
+          {
+            "texto": "Pagamento",
+            "acoes": []
+          },
+          {
+            "texto": "Documentos Fiscais",
+            "acoes": []
+          },
+          {
+            "texto": "Mensagem",
+            "acoes": []
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "javascript:fncDetalhes(\"45496115\")",
+                  "title": "Detalhes - Clique aqui para visualizar as solicitações deste pedido"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "P26100278497D",
+            "acoes": []
+          },
+          {
+            "texto": "20261008-1-164368-4255142-88",
+            "acoes": [
+              {
+                "tag": "button",
+                "texto": "",
+                "atributos": {
+                  "onclick": "return copiarNumeroRegistral(this);",
+                  "title": "Copiar número registral"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "08/10/2026",
+            "acoes": []
+          },
+          {
+            "texto": "Respondido",
+            "acoes": []
+          },
+          {
+            "texto": "",
+            "acoes": []
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "input",
+                "texto": "",
+                "atributos": {
+                  "onclick": "return doc('P26100278497D,0,,45496115');",
+                  "id": "Grid__ctl3_ImageButton1",
+                  "name": "Grid:_ctl3:ImageButton1",
+                  "title": "Clique aqui para visualizar a NFe do serviço de processamento e o recibo de custas e emolumentos"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "lstConsultaPedidos.aspx?IDPedido=45496115",
+                  "id": "Grid__ctl3_hyAbrir",
+                  "title": "Mensagens",
+                  "target": "_self"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "javascript:fncDetalhes(\"45468045\")",
+                  "title": "Detalhes - Clique aqui para visualizar as solicitações deste pedido"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "P26100250427D",
+            "acoes": []
+          },
+          {
+            "texto": "20261008-1-062661-4220581-97",
+            "acoes": [
+              {
+                "tag": "button",
+                "texto": "",
+                "atributos": {
+                  "onclick": "return copiarNumeroRegistral(this);",
+                  "title": "Copiar número registral"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "08/10/2026",
+            "acoes": []
+          },
+          {
+            "texto": "Respondido",
+            "acoes": []
+          },
+          {
+            "texto": "",
+            "acoes": []
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "input",
+                "texto": "",
+                "atributos": {
+                  "onclick": "return doc('P26100250427D,0,,45468045');",
+                  "id": "Grid__ctl4_ImageButton1",
+                  "name": "Grid:_ctl4:ImageButton1",
+                  "title": "Clique aqui para visualizar a NFe do serviço de processamento e o recibo de custas e emolumentos"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "lstConsultaPedidos.aspx?IDPedido=45468045",
+                  "id": "Grid__ctl4_hyAbrir",
+                  "title": "Mensagens",
+                  "target": "_self"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
