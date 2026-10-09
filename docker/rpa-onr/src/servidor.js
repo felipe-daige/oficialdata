@@ -256,14 +256,18 @@ const rotas = {
   },
 
   // F0 dos robôs de matrícula/certidão (docs/provedores/onr/robos-matricula-certidao.md): LÊ a
-  // listagem "Meus pedidos" e guarda HTML + tabelas REDIGIDOS no volume. Não pede, não paga e NUNCA
-  // loga: restaura o jar guardado, e sessão caída é SESSAO_EXPIRADA (ver ridigital/sessao.js).
+  // listagem "Meus pedidos" — ou, com `id_pedido`, o DETALHE daquele pedido, onde ficam os anexos —
+  // e guarda HTML + tabelas REDIGIDOS no volume. Não pede, não paga e NUNCA loga: restaura o jar
+  // guardado, e sessão caída é SESSAO_EXPIRADA (ver ridigital/sessao.js).
   'POST /onr/ridigital/espiar': async (corpo) => {
     const conta = contaOnr();
     return emFila(conta, 'ri-espiar', () =>
       comPagina(async (page) => {
         await restaurarSessao(page);
-        return espiarRiDigital(page, { servico: String(corpo.servico ?? '') });
+        return espiarRiDigital(page, {
+          servico: String(corpo.servico ?? ''),
+          idPedido: String(corpo.id_pedido ?? '').trim() || null,
+        });
       }),
     );
   },

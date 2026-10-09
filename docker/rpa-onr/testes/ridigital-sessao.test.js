@@ -165,4 +165,10 @@ test('a rota de espiar restaura a sessão guardada e não passa pelo login', asy
   assert.match(codigo, /await restaurarSessao\(page\)/);
   assert.doesNotMatch(codigo, /garantirSessao|importarSessao|manterSessao|conferirSessao/);
   assert.match(fonte, /import \{ restaurarSessao \} from '\.\/onr\/ridigital\/sessao\.js';/);
+  // O detalhe de um pedido é pelo `id_pedido` do corpo; vazio ou ausente = a listagem.
+  assert.match(
+    codigo,
+    /espiarRiDigital\(page, \{[^}]*\bidPedido: String\(corpo\.id_pedido \?\? ''\)\.trim\(\) \|\| null\b/,
+    'a rota tem de repassar o id_pedido do corpo ao espiar',
+  );
 });

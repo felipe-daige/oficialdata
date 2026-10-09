@@ -9,10 +9,36 @@ export const PAGINAS = Object.freeze({
   certidao: 'https://ridigital.org.br/CertidaoDigital/lstPedidos.aspx',
 });
 
+/**
+ * DETALHE de um pedido: é ali, e não na listagem, que ficam os anexos (recibo do cartório ×
+ * certidão). A listagem da certidão tem uma linha por PEDIDO e o abre com `fncDetalhes(IDPedido)`
+ * (F0, 2026-10-09). Só a certidão tem essa tela mapeada.
+ */
+export const DETALHES = Object.freeze({
+  certidao: 'https://ridigital.org.br/CertidaoDigital/lstConsultaPedidos.aspx',
+});
+
+// Chave PRÓPRIA do mapa: `PAGINAS['constructor']` existe (é herdado de Object) e não é tela nenhuma.
 export const urlDaPagina = (servico) => {
-  const url = PAGINAS[servico];
-  if (!url) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `serviço desconhecido: ${String(servico)}`);
-  return url;
+  if (!Object.hasOwn(PAGINAS, servico)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `serviço desconhecido: ${String(servico)}`);
+  }
+  return PAGINAS[servico];
+};
+
+/** O IDPedido entra na URL: só dígitos, nada que acrescente parâmetro ou caminho. */
+export const urlDoDetalhe = (servico, idPedido) => {
+  if (!Object.hasOwn(DETALHES, servico)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `serviço sem tela de detalhe: ${String(servico)}`);
+  }
+  const id = String(idPedido ?? '');
+  if (!/^\d{6,10}$/.test(id)) {
+    throw new FalhaRpa(
+      CODIGO.FORMA_INESPERADA,
+      `IDPedido inválido (só dígitos, de 6 a 10): ${JSON.stringify(id.slice(0, 24))}`,
+    );
+  }
+  return `${DETALHES[servico]}?IDPedido=${id}`;
 };
 
 /** O portal manda para o login quando a sessão caiu — e devolve 200, então só a URL denuncia. */
