@@ -58,7 +58,7 @@ e o `seNaoAbandonada`.
 | `POST /onr/vm/listagem` | `protocolo` **ou** janela `desde`/`ate` | pedidos [{`protocolo`, `data`, `cartorio`, `matricula`, `status_origem`, `anexos`: [{`id`, `nome`}]}] |
 | `POST /onr/vm/documento` | `protocolo`, `anexo_id` | `arquivo` (relativo a `storage/`, no volume `/dados` que o nó já monta), `bytes`, `sha256`, `prova` {`tipo`, `achado`, `codigo`} — o PDF não viaja no corpo, mesmo padrão do comprovante da pesquisa prévia |
 | `POST /onr/certidao/pedido` | idem VM, com `tipo_certidao` e `pedido_por` no lugar de `finalidade` | mesmos estados da VM |
-| `POST /onr/certidao/listagem` | idem | idem — **inclui todos os anexos** (no #85 são 2; na página cada anexo é a chave `c=` do link de download, e `_52444573` recibo e `_52444574` certidão são os nomes dos arquivos baixados — ver "Detalhe do pedido" abaixo) |
+| `POST /onr/certidao/listagem` | `protocolo` (obrigatório) | `SUCESSO` ou `VAZIO` com pedidos [{`numero_pedido`, `id_pedido`, `itens`: [{`protocolo`, `cartorio`, `tipo`, `status_origem`, `mensagem`, `anexo_id`, `anexo_ids_candidatos`}]}] — **todos os anexos, em dois passos** (lista → detalhe): acha a linha do protocolo na grade de `lstPedidos.aspx` (ou, se a página padrão não a mostra, pelo filtro "Protocolo P"), tira dela o `IDPedido` e abre `lstConsultaPedidos.aspx?IDPedido=`, exigindo `#lblNumeroPedido` igual ao protocolo. `anexo_id` é a chave opaca `c=` do link de Download, lida por análise da URL (no #85 são 2; `52444573` recibo e `52444574` certidão são os nomes dos arquivos baixados — ver "Detalhe do pedido" abaixo). Pedido achado sem anexo é `SUCESSO` com `itens: []`; `VAZIO` só com a grade carregada e sem o protocolo mesmo depois do filtro, e qualquer outra dúvida é falha (`SELETOR_AUSENTE`, `FORMA_INESPERADA`, `SESSAO_EXPIRADA`) |
 | `POST /onr/certidao/documento` | `protocolo`, `anexo_id` | idem |
 
 Regras do robô:
@@ -118,7 +118,14 @@ na conta PJ, R$ 0; tabelas redigidas em
   = página atual). O tamanho da página não dá para medir com 2 itens.
 - **Busca por número existe**, por postback (`btnFiltrar`, não exercitado): "Protocolo P:"
   (`txtNumero`), "Protocolo S:" (`txtProtocoloS`), "Número Registral:" (`txtProtocoloNS`, até 40),
-  "Mensagens:" (Todas, Lidas, Não lidas) e "Status:" (`dpdStatus`, §4.5).
+  "Mensagens:" (Todas, Lidas, Não lidas) e "Status:" (`dpdStatus`, §4.5). A tela tem um script
+  próprio que, 700 ms depois da última tecla em `txtNumero`/`txtProtocoloS`/`txtProtocoloNS`, chama
+  `lstPedidos.aspx/InvalidateMyLastListCache` (cache da lista no servidor). A listagem em dois passos
+  (`POST /onr/certidao/listagem`) usa essa busca quando a página padrão não mostra o protocolo: digita
+  em `txtNumero`, espera a invalidação e só então clica em `btnFiltrar` (sem a espera o clique
+  descarrega a página antes e a invalidação nunca chega). Exercitada só num portal simulado (Chrome,
+  sem rede); o comportamento do filtro no portal real, inclusive a grade de uma busca sem resultado,
+  segue não medido.
 - **Na origem a certidão fica 120 dias** após a emissão ("As certidões solicitadas no RI Digital
   ficarão disponíveis por 120 dias após sua emissão", aviso da página). Depois disso só o que nós
   arquivamos.
@@ -478,3 +485,9 @@ registrada); `fatal` não pendura.
   fixtures: uma linha por anexo; o anexo é a chave `c=` do link de download (os números `5244457x` só
   existem no nome do arquivo); nada na página separa o recibo da certidão; o download é GET direto na
   mesma aba (§3.1, §4.3, §4.5, §5.1, §5.6).
+- 2026-10-09 — Listagem da certidão em dois passos (código; o nó ainda não foi republicado):
+  `POST /onr/certidao/listagem` recebe o `protocolo`, acha o `IDPedido` na lista (ou pelo filtro
+  "Protocolo P") e lê os anexos no detalhe, exigindo `#lblNumeroPedido` igual ao protocolo; `anexo_id`
+  é a chave do link de Download. `VAZIO` só com a grade carregada e sem o protocolo depois do filtro
+  (filtro não aplicado, grade ausente ou tela de outro pedido são falha, nunca "não existe"). Testes
+  sobre as três fixtures; o filtro por número só num portal simulado (§3.1).

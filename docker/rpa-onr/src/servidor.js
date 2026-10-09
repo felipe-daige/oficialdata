@@ -51,6 +51,7 @@ import { prazoVm } from './onr/ridigital/vm-prazo.js';
 import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
 import { baixarAnexo } from './onr/ridigital/download.js';
+import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
 import { importarSessao as eprocImportarSessao, manterSessao as eprocManterSessao, protocolar as eprocProtocolar } from './tjsp-eproc/login.js';
 import {
   confirmarSolicitacao,
@@ -283,6 +284,22 @@ const rotas = {
         comPagina(async (page) => {
           await restaurarSessao(page);
           return baixarAnexo(page, { servico: 'certidao', protocolo: String(corpo.protocolo ?? ''), anexoId: String(corpo.anexo_id ?? '') });
+        }),
+      ),
+    );
+  },
+
+  // Listagem dos anexos de UM pedido de certidão, em dois passos (lista → detalhe), com a CHAVE de
+  // cada anexo (docs/provedores/onr/robos-matricula-certidao.md §3.1). Só LÊ: não pede, não paga e
+  // NUNCA loga (sessão caída é SESSAO_EXPIRADA). Por isso pode ser abandonada na fila. O protocolo é
+  // obrigatório: vazio é recusado pelo robô antes de navegar, nunca vira "todos os pedidos".
+  'POST /onr/certidao/listagem': async (corpo, req) => {
+    const conta = contaOnr();
+    return emFila(conta, 'ri-listagem', () =>
+      seNaoAbandonada(req, 'ri-listagem', () =>
+        comPagina(async (page) => {
+          await restaurarSessao(page);
+          return listarRiDigital(page, { servico: 'certidao', protocolo: String(corpo.protocolo ?? '').trim() });
         }),
       ),
     );
