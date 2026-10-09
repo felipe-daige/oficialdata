@@ -1,0 +1,236 @@
+[
+  {
+    "indice": 0,
+    "id": "Grid",
+    "contexto": "",
+    "linhas": [
+      {
+        "celulas": [
+          {
+            "texto": "Detalhes",
+            "acoes": []
+          },
+          {
+            "texto": "Protocolo",
+            "acoes": []
+          },
+          {
+            "texto": "Cartório",
+            "acoes": []
+          },
+          {
+            "texto": "Tipo de Pesquisa",
+            "acoes": []
+          },
+          {
+            "texto": "Status",
+            "acoes": []
+          },
+          {
+            "texto": "Visualizar",
+            "acoes": []
+          },
+          {
+            "texto": "Download",
+            "acoes": []
+          },
+          {
+            "texto": "Mensagem",
+            "acoes": []
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "javascript:fncDetalhes(\"S26100270024D\")",
+                  "title": "Clique aqui para visualizar os detalhes desta solicitação"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "S26100270024D",
+            "acoes": []
+          },
+          {
+            "texto": "01º DOURADOS - MS",
+            "acoes": []
+          },
+          {
+            "texto": "Nº de Matrícula/CNM",
+            "acoes": []
+          },
+          {
+            "texto": "Respondido",
+            "acoes": []
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "javascript:alertaMatricula(\"RedigidoA1\", \"\");",
+                  "title": "Clique aqui para visualizar essa certidão"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "../Downloads/DownloadAnexosPedidos.aspx?c=RedigidoA1",
+                  "title": "Clique aqui para realizar o download"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "../CertidaoDigital/ComunicacaoCertidoes.aspx?IDSolicitacao=62659716",
+                  "id": "Grid__ctl3_hyAbrir",
+                  "title": "Mensagens",
+                  "target": "_self"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "javascript:fncDetalhes(\"S26100270024D\")",
+                  "title": "Clique aqui para visualizar os detalhes desta solicitação"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "S26100270024D",
+            "acoes": []
+          },
+          {
+            "texto": "01º DOURADOS - MS",
+            "acoes": []
+          },
+          {
+            "texto": "Nº de Matrícula/CNM",
+            "acoes": []
+          },
+          {
+            "texto": "Respondido",
+            "acoes": []
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "javascript:alertaMatricula(\"RedigidoB2\", \"\");",
+                  "title": "Clique aqui para visualizar essa certidão"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "../Downloads/DownloadAnexosPedidos.aspx?c=RedigidoB2",
+                  "title": "Clique aqui para realizar o download"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "acoes": [
+              {
+                "tag": "a",
+                "texto": "",
+                "atributos": {
+                  "href": "../CertidaoDigital/ComunicacaoCertidoes.aspx?IDSolicitacao=62659716",
+                  "id": "Grid__ctl4_hyAbrir",
+                  "title": "Mensagens",
+                  "target": "_self"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "indice": 1,
+    "id": "rdTipoContaDev",
+    "contexto": "",
+    "linhas": [
+      {
+        "celulas": [
+          {
+            "texto": "Conta Corrente",
+            "acoes": [
+              {
+                "tag": "input",
+                "texto": "",
+                "atributos": {
+                  "id": "rdTipoContaDev_0",
+                  "name": "rdTipoContaDev",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "texto": "Poupança",
+            "acoes": [
+              {
+                "tag": "input",
+                "texto": "",
+                "atributos": {
+                  "id": "rdTipoContaDev_1",
+                  "name": "rdTipoContaDev",
+                  "value": "2"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

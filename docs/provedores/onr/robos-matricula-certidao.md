@@ -58,7 +58,7 @@ e o `seNaoAbandonada`.
 | `POST /onr/vm/listagem` | `protocolo` **ou** janela `desde`/`ate` | pedidos [{`protocolo`, `data`, `cartorio`, `matricula`, `status_origem`, `anexos`: [{`id`, `nome`}]}] |
 | `POST /onr/vm/documento` | `protocolo`, `anexo_id` | `arquivo` (relativo a `storage/`, no volume `/dados` que o nó já monta), `bytes`, `sha256`, `prova` {`tipo`, `achado`, `codigo`} — o PDF não viaja no corpo, mesmo padrão do comprovante da pesquisa prévia |
 | `POST /onr/certidao/pedido` | idem VM, com `tipo_certidao` e `pedido_por` no lugar de `finalidade` | mesmos estados da VM |
-| `POST /onr/certidao/listagem` | idem | idem — **inclui todos os anexos** (no #85 eram `_52444573` recibo e `_52444574` certidão) |
+| `POST /onr/certidao/listagem` | idem | idem — **inclui todos os anexos** (no #85 são 2; na página cada anexo é a chave `c=` do link de download, e `_52444573` recibo e `_52444574` certidão são os nomes dos arquivos baixados — ver "Detalhe do pedido" abaixo) |
 | `POST /onr/certidao/documento` | `protocolo`, `anexo_id` | idem |
 
 Regras do robô:
@@ -107,10 +107,10 @@ na conta PJ, R$ 0; tabelas redigidas em
   de Processamento de Dados" e o "Recibo de Custas e Emolumentos" do ONR, não a certidão).
 - **Os anexos ficam um nível abaixo**, na página de detalhe `lstConsultaPedidos.aspx?IDPedido=…`. A
   grade colada em 2026-10-08 (Detalhes · Protocolo · Cartório · Tipo de Pesquisa · Status · Visualizar
-  · Download · Mensagem, com os protocolos `S…`) deve ser dessa página: nenhuma dessas colunas nem
-  protocolo `S…` aparece na listagem, e o "Detalhes" leva para lá. Esta F0 não leu o detalhe.
-  Consequência: listar anexos e baixar por id passam pela página de detalhe, com o `IDPedido` tirado
-  da listagem. Procurar o id do anexo em `lstPedidos.aspx` nunca o acha.
+  · Download · Mensagem, com os protocolos `S…`) é dessa página (confirmado na leitura do detalhe,
+  bloco seguinte): nenhuma dessas colunas nem protocolo `S…` aparece na listagem, e o "Detalhes" leva
+  para lá. Consequência: listar anexos e baixar por id passam pela página de detalhe, com o
+  `IDPedido` tirado da listagem. Procurar o id do anexo em `lstPedidos.aspx` nunca o acha.
 - **Página padrão:** sem filtro de data. "Página 1 de 1", "2 Itens": os 2 pedidos de certidão da
   conta PJ, que são os 2 do nosso banco (#85 `P26100250427D` e #87 `P26100278497D`, ambos de
   08/10/2026). Pedidos finalizados até 31/12/2021 não aparecem (aviso da página).
@@ -128,6 +128,64 @@ na conta PJ, R$ 0; tabelas redigidas em
   foram decifrados.
 - **A sessão do robô (certificado da conta PJ) enxerga os pedidos que a InfoSimples protocolou** (#85
   e #87): a conferência própria dos pedidos da revenda roda sobre a mesma conta, como a §3.2 supõe.
+
+**Detalhe do pedido de certidão — medido em 2026-10-09** (F0, fase 2: 3 leituras de
+`CertidaoDigital/lstConsultaPedidos.aspx?IDPedido=…` na conta PJ, R$ 0, pela rota
+`POST /onr/ridigital/espiar` com `id_pedido`; #85 duas vezes, #87 uma; tabelas redigidas em
+`docker/rpa-onr/testes/fixtures/ridigital-certidao-detalhe-85.json` e `…-87.json`, o HTML fica só no
+volume):
+
+- **Cabeçalho acima da grade, em dois quadros:** "Nº Pedido" em `span#lblNumeroPedido`
+  (`P26100250427D` no #85, `P26100278497D` no #87) e "Número Registral (NR)" em `span#lblNSID`, com
+  botão de copiar (`#btnCopiarNR`, `data-nr`). O protocolo `P…` do pedido só aparece aí; a grade traz
+  os protocolos `S…` das solicitações.
+- **Grade `id="Grid"`** (de novo a 1ª filha do `div.table-responsive`, `contexto` vazio no JSON).
+  Colunas: Detalhes · Protocolo · Cartório · Tipo de Pesquisa · Status · Visualizar · Download ·
+  Mensagem, a grade colada em 2026-10-08.
+- **Uma linha por ANEXO, não por solicitação.** #85: 2 linhas, as duas da solicitação `S26100270024D`
+  (`01º DOURADOS - MS`, `Nº de Matrícula/CNM`, `Respondido`). #87: 1 linha (`S26100302294D`,
+  `02º DOURADOS - MS`). O rodapé conta linhas de anexo ("Página 1 de 1"; `lblTotalRegistros` "2 Itens"
+  no #85, "1 Item" no #87); pelo viewstate, a paginação está ligada com `PageSize` 10.
+- **O id do anexo é uma chave opaca**, a mesma nas colunas Visualizar e Download da linha:
+  `href="../Downloads/DownloadAnexosPedidos.aspx?c=<chave>"` e
+  `href="javascript:alertaMatricula(\"<chave>\", \"\");"`. A chave tem 10 caracteres `[0-9A-Za-z]`,
+  com maiúsculas e minúsculas. Saiu igual, e na mesma ordem, em duas cargas do #85 com 5 min de
+  intervalo na mesma sessão; entre sessões não foi medido. **`52444573` e `52444574` não aparecem na
+  página, nem no viewstate:** são os nomes dos arquivos que o download devolve
+  (`S26100270024D_52444573.pdf`, download manual de 2026-10-08, ver
+  [registradores-certid](../infosimples/registradores-certid.md)). Consequência: o id que a listagem
+  pode devolver e o download pode receber é a chave; o número só aparece depois de baixar. Nas
+  fixtures as chaves foram trocadas por substitutos da mesma forma (`RedigidoA1`, `RedigidoB2`,
+  `RedigidoC3`), porque são o único parâmetro do download e podem valer como link de acesso. As
+  reais ficam só no volume.
+- **O #85 mostra os dois anexos, e nada na página diz qual é o recibo.** As duas linhas têm o mesmo
+  texto e, no viewstate, os mesmos campos ocultos (`1`, `4`, `4`, `C`, "Sem informação adicional");
+  só a chave muda. Ordem: linha 1 (`Grid__ctl3`) e linha 2 (`Grid__ctl4`), estável entre as duas
+  cargas. A revenda entregava "o primeiro anexo da linha", que era o recibo; isso sugere o recibo na
+  linha 1, mas a página não prova. Quem decide é a prova no PDF (§4.2, §4.4).
+- **Download** (coluna Download, `a.download-td`): link direto, GET na mesma aba para
+  `https://ridigital.org.br/Downloads/DownloadAnexosPedidos.aspx?c=<chave>`, sem `target` e sem
+  `onclick`. O handler jQuery ligado a `.download-td` não faz nada (não chama `preventDefault`). Não
+  foi medido se a resposta vem como anexo (`Content-Disposition`) ou como PDF na aba: esta fase não
+  clicou. O nome `<S…>_<número>.pdf` do download manual indica anexo com nome de arquivo.
+- **Visualizar** (`alertaMatricula(chave, "")`): faz POST em `lstConsultaPedidos.aspx` com
+  `action=ObterDadosAssinatura` e a chave (o JS espera `OK|<quem assinou>`) e abre o modal
+  "VISUALIZAÇÃO CERTIDÃO DIGITAL" (`#popupDivAlerta`, chave em `#hdChave`). O botão "Visualizar" do
+  modal (`download()`) abre uma janela nova:
+  `window.open("../Downloads/DownloadAnexosPedidos.aspx?c=<chave>&Convert=1", "anexos")`.
+- **Outros controles:** "Baixar Todos Anexos" (`btnBaixarTodosAnexos`, submit, ou seja, postback do
+  `Form1`) baixa todos de uma vez, em formato não medido; "Imprimir Pedido"
+  (`impProtocoloConfirmacao.aspx`); Detalhes (`fncDetalhes("S…")`) abre o popup
+  `DetalhesSolicitacao.aspx?void=<data hora>&IDPedido=<id>&Protocolo=<S…>`, não lido; Mensagem vai
+  para `ComunicacaoCertidoes.aspx?IDSolicitacao=<n>` (`62659716` no #85, `62699197` no #87), com `id`
+  `Grid__ctl<N>_hyAbrir`.
+- **Formulário de devolução escondido abaixo da grade** (`divDevolucaoChk`, `divDevolucaoForm`): CPF
+  e nome do favorecido, banco, agência e conta, todos vazios e desabilitados, e `btnCadDevolucao`
+  desabilitado. É dele a 2ª tabela das fixtures (`rdTipoContaDev`: Conta Corrente · Poupança), que
+  não tem nada a ver com anexo.
+- **Sem matrícula e sem data por anexo:** "Tipo de Pesquisa" é o tipo (`Nº de Matrícula/CNM`), não o
+  número, e `19097` não aparece. Entre uma carga e outra só muda o `void=<data hora>` dos
+  `window.open` (anti-cache).
 
 ### 3.2 Laravel
 
@@ -203,10 +261,9 @@ evidência do pedido (`retidos/{pedido}/`), nunca no lugar da certidão.
   (mesmo desenho do `PesquisaPreviaOrfaAdmin`). A conta é uma só para toda a carteira.
 - **O que a listagem da certidão dá para casar (medido em 2026-10-09, insumo do plano F2b):** por
   pedido, a **data** (só o dia: coluna Data e 1º bloco do Número Registral) e a **serventia** (CNS no
-  3º bloco do Número Registral), mas **nem matrícula nem município** (§3.1). A página de detalhe não
-  foi lida; a grade dela colada em 2026-10-08 não tem coluna de matrícula, e se a matrícula aparece
-  em outra coluna (Tipo de Pesquisa, por exemplo) não foi medido. Casar por matrícula depende de achar
-  onde ela aparece (detalhe ou documento).
+  3º bloco do Número Registral), mas **nem matrícula nem município** (§3.1). A página de detalhe,
+  lida em 2026-10-09, também não: "Tipo de Pesquisa" diz só `Nº de Matrícula/CNM` e não há data por
+  anexo. Casar por matrícula depende do popup `DetalhesSolicitacao.aspx` (não lido) ou do documento.
 
 ### 4.4 Prova de entrega, por serviço
 
@@ -233,8 +290,10 @@ que encerre o pedido.
 vocabulário do pedido no portal: `Pedido Realizado` (1) · `Processando` (2) · `Respondido` (3) ·
 `Informar valor dos emolumentos` (10) · `Aguardando Pagamento` (11) · `Cancelado` (12). Um filtro
 oculto (`ddlStatus`) ainda lista `Encaminhado`. O significado de cada um está na ajuda do portal
-(`help_status.htm`, não lida). Esse é o status do PEDIDO; o de cada solicitação e anexo fica na
-página de detalhe, não lida nesta F0.
+(`help_status.htm`, não lida). Esse é o status do PEDIDO. **Na página de detalhe (2026-10-09)** a
+coluna "Status" trouxe `Respondido` nas 3 linhas de anexo (2 do #85, 1 do #87): é o status da
+solicitação, repetido em cada anexo, igual para o recibo e para a certidão. "Respondido só com
+provisório" não se lê no status; só a prova no PDF separa (§4.4).
 
 | Status da origem (a medir) | Estado do motor |
 |---|---|
@@ -271,7 +330,8 @@ O tempo que importa ao cliente tem **três partes**, e só a do meio não é nos
   inteiro teor por matrícula em Taquaritinga; "5 DIA(S) ÚTIL(EIS)" para documento arquivado e para
   inteiro teor por endereço. É teto, não estimativa: Dourados entregou em 1,5 min.
 - **Robô próprio, 2026-10-09 (F0):** a leitura da listagem da certidão levou 5,1 s no robô, sem
-  espera de fila (§5.6). É leitura; o pedido próprio continua sem medida até a F1.
+  espera de fila, e a do detalhe de um pedido, de 4,5 s a 5,8 s (3 leituras; §5.6). É leitura; o
+  pedido próprio continua sem medida até a F1.
 
 ### 5.2 Onde o tempo vai (camadas medidas separadamente)
 
@@ -326,8 +386,15 @@ não de número.
 conta PJ, imagem `rpa-20261008-onr-j-amd64`): `duracao_ms` **5146** no robô (abrir a página, extrair
 as tabelas, gravar HTML e JSON); **5766 ms** de execução na fila da conta (inclui abrir o contexto
 isolado e restaurar a sessão); **espera na fila 0 ms** (antes da chamada: 1 vaga livre, 0 aguardando);
-cerca de 6,6 s de ponta a ponta pelo `tinker`. Uma amostra só, com 2 pedidos na grade. Página de
-detalhe e download da certidão: ainda sem medida.
+cerca de 6,6 s de ponta a ponta pelo `tinker`. Uma amostra só, com 2 pedidos na grade. Download da
+certidão: ainda sem medida (detalhe medido abaixo).
+
+**Medido em 2026-10-09 — detalhe do pedido de certidão** (`POST /onr/ridigital/espiar` `certidao` +
+`id_pedido`, conta PJ, imagem `rpa-20261009-onr-k-amd64`): `duracao_ms` **4766** no #85 (2 anexos),
+**5784** no #87 (1 anexo) e **4456** no #85 de novo; execução na fila da conta de 5341, 6404 e
+5092 ms; **espera na fila 0 ms** nas três; 6,0 s e 8,0 s de ponta a ponta pelo `tinker` nas duas
+primeiras. A primeira leitura depois de recriar o nó (a listagem, com o navegador recém-aberto) levou
+7572 ms no robô e 11747 ms na fila.
 
 ## 6. Erros e alarmes
 
@@ -406,3 +473,8 @@ registrada); `fatal` não pendura.
   de detalhe (`lstConsultaPedidos.aspx?IDPedido=`), então listar anexos e baixar por id passam por
   ela. Registrados status, filtros, paginação, os 120 dias na origem e o CNS no Número Registral
   (§3.1, §4.3, §4.5, §5.1, §5.6).
+- 2026-10-09 — F0, fase 2: nó `rpa-onr` publicado com `rpa-20261009-onr-k-amd64` (o `espiar` abre o
+  detalhe do pedido). Os detalhes dos pedidos #85 e #87 foram lidos (R$ 0, 4,5 s a 5,8 s) e viraram
+  fixtures: uma linha por anexo; o anexo é a chave `c=` do link de download (os números `5244457x` só
+  existem no nome do arquivo); nada na página separa o recibo da certidão; o download é GET direto na
+  mesma aba (§3.1, §4.3, §4.5, §5.1, §5.6).
