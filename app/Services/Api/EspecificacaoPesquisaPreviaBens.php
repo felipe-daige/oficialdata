@@ -116,8 +116,13 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nome' => 'nome',
                 'tipo' => 'string',
                 'obrigatorio' => false,
-                'descricao' => 'Nome do alvo, quando conhecido. Ajuda a origem a desambiguar e volta na '
-                    .'resposta como `pesquisado_nome`, para conferência.',
+                // A origem (ONR) exige o nome do pesquisado. Para CNPJ, a razão social da Receita
+                // supre (`PesquisaPreviaBensFonte::nomeDoAlvo`); para CPF não há fonte grátis, então
+                // a API recusa na entrada sem ele (`ExecutarConsultaController`).
+                'obrigatorio_pf' => true,
+                'descricao' => 'Nome do alvo. **Obrigatório quando `cpf_cnpj` é um CPF** (a origem não aceita o '
+                    .'pedido sem ele) — a chamada sem nome é recusada com 422, sem cobrança. Para CNPJ é opcional: '
+                    .'usamos a razão social da Receita Federal. Volta na resposta como `pesquisado_nome`, para conferência.',
                 'exemplo' => 'EMPRESA EXEMPLO LTDA',
             ],
             [

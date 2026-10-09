@@ -81,7 +81,7 @@ class RpaCobrancaCommand extends Command
             return self::SUCCESS;
         }
 
-        $pago = $rpa->pagarPendente($slug, $id);
+        $pago = $rpa->pagarPendente($slug, $id, esperar: true); // comando de operador: mostra o resultado na hora
         if (EstadoLeitura::de($pago['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
             $this->error('Pagamento falhou ('.($pago['codigo'] ?? '?').'): '.($pago['mensagem'] ?? ''));
 

@@ -406,9 +406,20 @@ class PesquisaPreviaService
         }
 
         $status = (string) ($r['status'] ?? '');
+        $estado = $status !== '' ? $this->estadoPorStatus($status) : $pedido->estado;
+
+        // 🔴 Pago com prova nunca volta a CRIADO. Logo depois do débito o PNB ainda mostra "Aguardando
+        // pagamento" por alguns segundos (pedido 27, 2026-10-08, com `pagar` sem esperar): a tradução
+        // devolvia o pedido ao estado que o sistema PAGA, e o acompanhamento parava. Só o pagamento
+        // SEM confirmação pode voltar — ali a origem é quem prova que o dinheiro não saiu.
+        $pagoComProva = $pedido->pago_em !== null || $pedido->status_pagamento === 'Efetivado';
+        if ($estado === PesquisaPreviaPedido::CRIADO && $pagoComProva) {
+            $estado = $pedido->estado;
+        }
+
         $pedido->update([
             'status_pesquisa' => $status !== '' ? $status : $pedido->status_pesquisa,
-            'estado' => $status !== '' ? $this->estadoPorStatus($status) : $pedido->estado,
+            'estado' => $estado,
             'resultado' => $r['resultado'] ?? $pedido->resultado,
             'respondido_em' => str_contains(mb_strtolower($status), 'respondido') ? now() : $pedido->respondido_em,
             'conferido_em' => now(),

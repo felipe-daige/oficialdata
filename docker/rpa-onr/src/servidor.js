@@ -481,6 +481,8 @@ const rotas = {
         ...(await pagarPendente(page, {
           slug: String(corpo.slug ?? ''),
           cobrancaId: String(corpo.cobrancaId ?? corpo.cobranca_uuid ?? ''),
+          // Só `false` explícito solta a fila antes da resposta: chamador antigo segue esperando.
+          esperar: corpo.esperar !== false,
         })),
       })),
     );

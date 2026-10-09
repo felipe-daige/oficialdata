@@ -263,6 +263,9 @@ Schedule::command('rpa:reconciliar --listagem --aplicar')->dailyAt('06:40')->wit
 // (lote 889) e `rpa.onr.resultado_timeout` deixa esperar até 15; no laço do `schedule:work` isso
 // atrasaria todo o resto do minuto. Duplicata não acontece — cada pedido tem trava própria.
 Schedule::command('rpa:pesquisa-previa-entregar')->everyMinute()->withoutOverlapping(30)->runInBackground();
+// Rede de segurança da fila por conta: pedido ENFILEIRADO cujo job foi descartado na trava e não foi
+// chamado pelo anterior. Ver `RpaPesquisaPreviaDespacharCommand`.
+Schedule::command('rpa:pesquisa-previa-despachar')->everyMinute()->withoutOverlapping(5);
 
 // Concessões administrativas: o entitlement já respeita o instante exato de término.
 Schedule::command('assinatura:expirar-personalizados')->everyMinute()->withoutOverlapping();

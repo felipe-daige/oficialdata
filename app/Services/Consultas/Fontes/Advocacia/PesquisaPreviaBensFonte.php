@@ -109,7 +109,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
     {
         return [
             'documento' => $this->documento($alvo),
-            'nome' => trim((string) ($alvo['nome'] ?? $alvo['razao_social'] ?? '')) ?: null,
+            'nome' => $this->nomeDoAlvo($alvo),
             'uf' => strtoupper((string) ($alvo['uf'] ?? '')),
             // Declaração ao cartório. Sem esta linha o campo era descartado aqui e TODO pedido saía
             // no padrão — mesma classe de defeito do `imovel_finalidade` das duas do RI Digital,
@@ -550,6 +550,38 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
         }
 
         return null;
+    }
+
+    /**
+     * O nome que vai ao ONR como `nome_pesquisado` — obrigatório na origem.
+     *
+     * 🔴 Lotes 904/905 (API, 2026-10-08): CNPJ que a conta ainda não tinha cadastrado saía sem nome,
+     * o ONR devolvia `422` ("nome_pesquisado é obrigatório"), o cliente era cobrado e estornado e o
+     * pedido ficava parado. Para CNPJ a razão social da Receita é grátis (`MinhaReceitaProvider`) e
+     * é o que a origem pede. CPF não tem fonte grátis do nome: a API o exige na entrada.
+     */
+    private function nomeDoAlvo(array $alvo): ?string
+    {
+        $nome = trim((string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''));
+        if ($nome !== '') {
+            return $nome;
+        }
+
+        $documento = $this->documento($alvo);
+        if (strlen($documento) !== 14) {
+            return null;
+        }
+
+        try {
+            $r = app(\App\Services\Consultas\Providers\MinhaReceitaProvider::class)
+                ->consultar('minhareceita', ['cnpj' => $documento]);
+        } catch (\Throwable) {
+            return null; // Receita fora: segue sem nome, e a origem diz se aceita
+        }
+
+        $razao = $r->status === 'sucesso' ? trim((string) ($r->raw['razao_social'] ?? '')) : '';
+
+        return $razao !== '' ? $razao : null;
     }
 
     private function documento(array $alvo): string

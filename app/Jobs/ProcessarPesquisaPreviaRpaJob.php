@@ -63,7 +63,13 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
     {
         $pedido = PesquisaPreviaPedido::find($this->pedidoId);
 
-        if ($pedido === null || ! in_array($pedido->estado, [PesquisaPreviaPedido::ENFILEIRADO, PesquisaPreviaPedido::CRIADO], true)) {
+        if ($pedido === null) {
+            return;
+        }
+
+        if (! in_array($pedido->estado, [PesquisaPreviaPedido::ENFILEIRADO, PesquisaPreviaPedido::CRIADO], true)) {
+            $this->chamarProximo($pedido);
+
             return; // já resolvido, divergente ou apagado: nada a fazer, e repetir custaria dinheiro
         }
 
@@ -74,6 +80,16 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
 
             return;
         }
+
+        try {
+            $this->processar($servico, $pedido);
+        } finally {
+            $this->chamarProximo($pedido);
+        }
+    }
+
+    private function processar(PesquisaPreviaService $servico, PesquisaPreviaPedido $pedido): void
+    {
 
         $pedido->increment('tentativas');
 
@@ -91,6 +107,11 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
         // Etapa 2 — pagar (debita). Só sai daqui pago, divergente ou pendente para a varredura.
         if ($pedido->estado === PesquisaPreviaPedido::CRIADO) {
             $servico->pagar($pedido);
+
+            // Pago sem esperar a origem: a espera vira sondas curtas, fora da trava da conta.
+            if ($pedido->refresh()->estado === PesquisaPreviaPedido::PAGO && config('rpa.onr.pagar_sem_esperar', true)) {
+                AcompanharPesquisaPreviaJob::agendar($pedido->id);
+            }
         }
 
         Log::info('Pesquisa Prévia processada pela fila do RPA', [
@@ -99,6 +120,31 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
             'estado' => $pedido->refresh()->estado,
             'protocolo' => $pedido->protocolo,
         ]);
+    }
+
+    /**
+     * A vez da conta ficou livre: chama o próximo pedido que esperava por ela.
+     *
+     * 🔴 O job que esbarra na trava da conta é DESCARTADO (`dontRelease()`, ver `middleware()`) — e
+     * nada o reenfileirava: em rajada (a API mandando dez de uma vez) só o primeiro andava, e os
+     * outros ficavam ENFILEIRADOS para sempre, reservando caixa. O mais antigo que nunca rodou
+     * (`tentativas = 0`; adiado tem o próprio retorno agendado) vai para a fila com folga de 2 s, o
+     * tempo de a trava deste job ser solta. `rpa:pesquisa-previa-despachar` é a rede de segurança.
+     */
+    private function chamarProximo(PesquisaPreviaPedido $atual): void
+    {
+        $proximo = PesquisaPreviaPedido::query()
+            ->where('conta', $atual->conta)
+            ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)
+            ->where('tentativas', 0)
+            ->whereKeyNot($atual->id)
+            ->orderBy('enfileirado_em')
+            ->orderBy('id')
+            ->first();
+
+        if ($proximo !== null) {
+            self::dispatch($proximo->id)->onQueue('rpa')->delay(now()->addSeconds(2));
+        }
     }
 
     /**

@@ -997,7 +997,7 @@ export const cobrancaSipe = async (page, sessao, cobrancaId) => {
  * Reaproveita o pedido em vez de criar outro: pedido pendente vence em 5 dias e não custa nada,
  * mas criar um segundo para o mesmo alvo é dinheiro em dobro quando os dois forem pagos.
  */
-export const pagarPendente = async (page, { slug, cobrancaId }) => {
+export const pagarPendente = async (page, { slug, cobrancaId, esperar = true }) => {
   if (!config.onr.permitirProtocolo) {
     throw new FalhaRpa(CODIGO.CREDENCIAL_AUSENTE, 'pagamento BLOQUEADO: RPA_ONR_PERMITIR_PROTOCOLO=false');
   }
@@ -1008,6 +1008,15 @@ export const pagarPendente = async (page, { slug, cobrancaId }) => {
   // slug (vem da listagem) e quase nunca terá o uuid — guardar só o slug é o que o F3 consegue.
   const alvo = cobrancaId || (await abrirPagamentoSipe(page, sessao, slug)).pagamentoId;
   const pago = await pagarComSaldo(page, sessao, alvo);
+
+  // 🔴 Vazão (2026-10-08): a espera pela origem (até 180 s) rodava DENTRO da trava da conta e era
+  // ~97% do tempo dela — ~20 pedidos/hora. Com `esperar: false` o pagamento volta logo depois do
+  // débito e quem pergunta pelo resultado é o Laravel (`AcompanharPesquisaPreviaJob`), em sondas
+  // curtas que não seguram a fila. Status nulo: não se inventa "Processando" que ninguém leu.
+  if (esperar === false) {
+    return { slug, cobrancaId: alvo, pagamento: pago, respondido: false, status: null, resultado: null };
+  }
+
   const espera = await aguardarResposta(page, sessao, slug);
 
   return {

@@ -379,6 +379,16 @@ return [
         // nele com folga para o `criar`.
         'pagar_timeout' => (int) env('RPA_ONR_PAGAR_TIMEOUT', 240),
 
+        // 🔴 Vazão (2026-10-08): o pagamento leva segundos, e o robô seguia até 3 min DENTRO da trava
+        // da conta esperando a origem responder — ~20 pedidos/hora. Com `true`, o `pagar` volta logo
+        // depois do débito e `AcompanharPesquisaPreviaJob` pergunta o status em chamadas curtas.
+        // `false` volta ao modo antigo sem deploy (env + config:cache + queue:restart).
+        'pagar_sem_esperar' => filter_var(env('RPA_ONR_PAGAR_SEM_ESPERAR', true), FILTER_VALIDATE_BOOL),
+
+        // Até quando o acompanhamento curto pergunta pelo pedido pago. Depois disso a entrega tardia
+        // (`rpa:pesquisa-previa-entregar`, a cada minuto, sobre o card em acompanhamento) assume.
+        'acompanhar_janela_segundos' => (int) env('RPA_ONR_ACOMPANHAR_JANELA_S', 600),
+
         // Depois do estorno (`prazo_devolucao_minutos`) o pedido segue pago no ONR: se o resultado
         // chegar, é entregue sem custo — por esta janela, e com uma busca a cada N minutos (não a
         // cada minuto, que é o ritmo da entrega comum).

@@ -755,10 +755,19 @@ class RpaClient
      *
      * @return array<string, mixed>
      */
-    public function pagarPendente(string $slug, string $cobrancaId): array
+    public function pagarPendente(string $slug, string $cobrancaId, ?bool $esperar = null): array
     {
-        return $this->chamar('post', '/onr/pnb/pagar', ['slug' => $slug, 'cobrancaId' => $cobrancaId], (int) config('rpa.onr.pagar_timeout', 240));
+        // `esperar: false` = o robô devolve logo depois do débito e solta a fila da conta; quem busca
+        // o resultado é `AcompanharPesquisaPreviaJob`. Ver `rpa.onr.pagar_sem_esperar`.
+        $esperar ??= ! config('rpa.onr.pagar_sem_esperar', true);
+
+        return $this->chamar('post', '/onr/pnb/pagar', [
+            'slug' => $slug,
+            'cobrancaId' => $cobrancaId,
+            'esperar' => $esperar,
+        ], (int) config('rpa.onr.pagar_timeout', 240));
     }
+
 
     /**
      * Cobertura por UF na origem: cartórios alcançados, indisponíveis e VALOR da pesquisa. Grátis.

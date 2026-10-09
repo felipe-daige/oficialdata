@@ -112,7 +112,20 @@ class ExecutarConsultaController extends Controller
         }
 
         $finalidade = trim((string) ($validado['finalidade'] ?? ''));
-        $jaCadastrado = $this->alvoExistente($dono, $documento) !== null;
+        $existente = $this->alvoExistente($dono, $documento);
+        $jaCadastrado = $existente !== null;
+
+        // Nome de PESSOA exigido pela origem (`obrigatorio_pf` no parâmetro `nome` da spec). Recusa
+        // AQUI, antes de cobrar: depois, o pedido morria no `422` da origem com estorno e ficava
+        // parado (lotes 904/905). Nome já conhecido no cadastro da conta vale.
+        $nomeParam = collect($spec?->parametros() ?? [])->firstWhere('nome', 'nome');
+        $nomeConhecido = trim((string) ($validado['nome'] ?? '')) ?: trim((string) ($existente['nome'] ?? ''));
+        if ($tipoPessoa === 'PF' && ($nomeParam['obrigatorio_pf'] ?? false) === true && $nomeConhecido === '') {
+            return RespostaApi::erroTransporte(422, 'Nome obrigatório para CPF.', [
+                "A consulta `{$slug}` exige o `nome` da pessoa pesquisada quando o documento é um CPF: a origem não aceita o pedido sem ele.",
+                'Para CNPJ o nome é opcional — usamos a razão social da Receita Federal.',
+            ], $request);
+        }
 
         if ($tipoPessoa === 'PF' && ! $jaCadastrado && mb_strlen($finalidade) < 10) {
             return RespostaApi::erroTransporte(422, 'Finalidade obrigatória.', [
