@@ -215,6 +215,9 @@ class ProviderResolver
             // 🔴 O único provider que gasta dinheiro NOSSO no ato (emolumento do saldo no ONR).
             // Não fala com o portal na hora: enfileira e devolve — ver RpaOnrProvider.
             'rpa_ridigital_vm' => app(\App\Services\Consultas\Providers\RpaRiDigitalVmProvider::class),
+            // Certidão de inteiro teor: confere o pedido na conta PJ e escolhe o anexo pela PROVA, não
+            // pela ordem da tela. Só LÊ — não protocola nem gasta (docs/provedores/onr/robos-matricula-certidao.md).
+            'rpa_ridigital_certidao' => app(\App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider::class),
             'rpa_onr' => app(RpaOnrProvider::class),
             // TJMG/RUPE: fala com o contêiner de RPA na hora — a emissão costuma ser IMEDIATA
             // (medido 2026-08-27), então a consulta fecha em tela em vez de virar pedido assíncrono.

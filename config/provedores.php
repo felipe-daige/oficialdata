@@ -41,6 +41,7 @@ return [
         'minhareceita' => 'Minha Receita (grátis)',
         'rpa_onr' => 'RI Digital — RPA',
         'rpa_ridigital_vm' => 'RI Digital — visualização própria',
+        'rpa_ridigital_certidao' => 'RI Digital — certidão própria',
         'skynet' => 'Bot do Telegram (Skynet)',
         'sollos' => 'Sollos Consultas',
     ],
