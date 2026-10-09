@@ -10,13 +10,18 @@
 set -uo pipefail
 
 ENV_PROD=/var/www/html/.env
-ESTADO_DIR=/var/lib/telemetria
+# Os TELEMETRIA_* só existem para ensaiar com dados simulados (ver observabilidade.md); o timer
+# do systemd não define nenhum deles. TELEMETRIA_ENVIO_SIMULADO troca o SMTP por um arquivo.
+DIR_TSV=${TELEMETRIA_DIR:-/var/log/telemetria}
+ESTADO_DIR=${TELEMETRIA_ESTADO_DIR:-/var/lib/telemetria}
+PROC_STAT=${TELEMETRIA_PROC_STAT:-/proc/stat}
+ENVIO_SIMULADO=${TELEMETRIA_ENVIO_SIMULADO:-}
 ESTADO=$ESTADO_DIR/alerta.state
 DESTINO=felipedaige@gmail.com
 # Condição persistente avisa imediatamente e, se continuar aberta, relembra a cada 6 h.
 # Trinta minutos transformava indisponibilidade longa em spam e enterrava eventos mais úteis.
 COOLDOWN=21600
-LOG=/var/log/telemetria/alerta.log
+LOG=$DIR_TSV/alerta.log
 
 # --- Limiares ---------------------------------------------------------------
 # Derivados do incidente medido em 2026-08-14, não de default de manual.
@@ -25,6 +30,20 @@ LIM_DISPONIVEL_MB=700    # MemAvailable
 LIM_SWAP_PCT=75          # swap em uso
 LIM_LOAD1=16             # 4 vCPU; 16 = 4x oversubscrito
 LIM_DISCO_PCT=90         # / cheio
+# Incidente de 2026-10-09: o rpa-1 ficou 9 h a ~200% (GPU process do Chrome) sem alerta nenhum, e a
+# Hostinger limitou a VPS a 40% de CPU. Load 16 nunca chegou; estes três cobrem o padrão.
+LIM_CPU_CONTAINER=150    # % do `docker stats` (100% = 1 núcleo), em TODAS as amostras da janela
+LIM_CPU_TETO_FRAC=90     # container com teto próprio (`--cpus`) nunca passa do teto: usa 90% dele
+JANELA_CPU_MIN=30
+# Steal = tempo em que a vCPU queria rodar e o hipervisor não deixou: é o limite da Hostinger visto
+# de dentro. Base medida em 2026-10-09: ~3,8% (10 s) e 7,2% de média desde o boot de 04/09. Sem
+# `sar` não há medição DURANTE um limite; 20% em 10 min é estimativa a recalibrar no próximo.
+LIM_STEAL_PCT=20
+JANELA_STEAL_MIN=10
+# A coleta roda todo minuto. `docker stats` sem resposta não grava linha nenhuma: em 2026-10-09 o
+# containers.tsv ficou sem dado das 06:57 às 09:45, justamente durante o limite.
+LIM_COLETA_CONTAINERS_MIN=10
+LIM_COLETA_MIN=5
 COMPOSE_PROJECT=oficialdata
 SERVICOS_COMPOSE_CRITICOS="app worker scheduler rpa"
 CONTAINERS_EXTERNOS_CRITICOS="postgres traefik"
@@ -32,8 +51,8 @@ CONTAINERS_EXTERNOS_CRITICOS="postgres traefik"
 mkdir -p "$ESTADO_DIR"
 touch "$ESTADO"
 
-agora=$(date +%s)
-carimbo=$(date -Is)
+agora=${TELEMETRIA_AGORA:-$(date +%s)}
+carimbo=$(date -Is -d "@$agora")
 
 # --- Coleta -----------------------------------------------------------------
 mem_full60=$(awk '/^full/{print $3}' /proc/pressure/memory | cut -d= -f2)
@@ -83,7 +102,54 @@ else
         fi
     done
     caidos=${caidos# }
+
+    # Teto de CPU por container, guardado para a leitura em que o Docker não responder.
+    timeout 10 docker ps -q 2>/dev/null | xargs -r timeout 10 docker inspect -f '{{.Name}} {{.HostConfig.NanoCpus}}' 2>/dev/null \
+        | sed 's#^/##' > "$ESTADO_DIR/cpu_tetos.tmp" && [ -s "$ESTADO_DIR/cpu_tetos.tmp" ] \
+        && mv "$ESTADO_DIR/cpu_tetos.tmp" "$ESTADO_DIR/cpu_tetos"
+    rm -f "$ESTADO_DIR/cpu_tetos.tmp"
 fi
+
+# Containers com CPU acima do limiar em TODAS as amostras da janela, e janela coberta (>= 80% dos
+# minutos): buraco na coleta não vira "sustentado". Sai: nome, mínimo, média, limiar aplicado.
+corte_cpu=$(date -Is -d "@$(( agora - JANELA_CPU_MIN * 60 ))")
+cpu_sustentada=$(tail -n 4000 "$DIR_TSV/containers.tsv" 2>/dev/null | awk -F'\t' \
+    -v corte="$corte_cpu" -v lim="$LIM_CPU_CONTAINER" -v frac="$LIM_CPU_TETO_FRAC" \
+    -v minimo=$(( JANELA_CPU_MIN * 8 / 10 )) -v tetos="$ESTADO_DIR/cpu_tetos" '
+    BEGIN { while ((getline l < tetos) > 0) { split(l, a, " "); if (a[2] + 0 > 0) teto[a[1]] = a[2] / 1e7 * frac / 100 } }
+    $1 >= corte {
+        c = $4; sub(/%$/, "", c); c += 0
+        n[$2]++; soma[$2] += c
+        if (!($2 in mn) || c < mn[$2]) mn[$2] = c
+    }
+    END {
+        for (k in n) {
+            l = lim; if ((k in teto) && teto[k] < l) l = teto[k]
+            if (n[k] >= minimo && mn[k] > l) printf "%s %.0f %.0f %.0f\n", k, mn[k], soma[k] / n[k], l
+        }
+    }')
+
+# Steal: delta entre esta leitura e a amostra mais recente com pelo menos JANELA_STEAL_MIN de idade.
+AMOSTRAS_STEAL=$ESTADO_DIR/steal.amostras
+touch "$AMOSTRAS_STEAL"
+read -r _ c_usr c_nice c_sys c_idle c_iow c_irq c_sirq c_steal _ < "$PROC_STAT"
+cpu_total=$(( c_usr + c_nice + c_sys + c_idle + c_iow + c_irq + c_sirq + c_steal ))
+steal_pct=""
+steal_janela_min=""
+base_steal=$(awk -v lim=$(( agora - JANELA_STEAL_MIN * 60 )) '$1 <= lim {l = $0} END {print l}' "$AMOSTRAS_STEAL")
+if [ -n "$base_steal" ]; then
+    read -r b_quando b_total b_steal <<< "$base_steal"
+    # Base velha demais (alerta ficou parado) não mede "agora"; total menor = reboot.
+    if [ $(( agora - b_quando )) -le $(( JANELA_STEAL_MIN * 60 * 3 )) ] && [ "$cpu_total" -gt "$b_total" ]; then
+        steal_pct=$(awk -v s=$(( c_steal - b_steal )) -v t=$(( cpu_total - b_total )) 'BEGIN{printf "%.1f", 100 * s / t}')
+        steal_janela_min=$(( (agora - b_quando) / 60 ))
+    fi
+fi
+
+# Frescor da coleta (mtime): o coletor só anexa, então arquivo parado = minutos sem linha.
+idade_min() { echo $(( (agora - $(stat -c %Y "$1" 2>/dev/null || echo 0)) / 60 )); }
+coleta_min=$(idade_min "$DIR_TSV/pressure.tsv")
+coleta_containers_min=$(idade_min "$DIR_TSV/containers.tsv")
 
 # --- Avaliação --------------------------------------------------------------
 # Cada disparo vira uma chave estável, para o cooldown e o aviso de normalização
@@ -114,6 +180,19 @@ if [ "$docker_disponivel" != "true" ]; then
     disparos[docker_indisponivel]="CRITICO: Docker não respondeu em 10s; saúde dos containers não pôde ser aferida"
 elif [ -n "$caidos" ]; then
     disparos[container_fora]="CRITICO: serviço/container crítico fora do ar ou sem instância rodando: $caidos"
+fi
+
+while read -r nome cpu_min cpu_media cpu_lim; do
+    [ -z "$nome" ] && continue
+    disparos[cpu_sustentada_$nome]="AVISO: $nome acima de ${cpu_lim}% de CPU em todas as amostras dos últimos ${JANELA_CPU_MIN} min (mínimo ${cpu_min}%, média ${cpu_media}%) — padrão que levou a Hostinger a limitar a VPS em 2026-10-09"
+done <<< "$cpu_sustentada"
+if [ -n "$steal_pct" ] && maior "$steal_pct" "$LIM_STEAL_PCT"; then
+    disparos[steal_alto]="CRITICO: steal de CPU em ${steal_pct}% nos últimos ${steal_janela_min} min (limiar ${LIM_STEAL_PCT}%) — o hipervisor está segurando a VPS; sinal do limite de CPU da Hostinger"
+fi
+if [ "$coleta_min" -ge "$LIM_COLETA_MIN" ]; then
+    disparos[coleta_parada]="CRITICO: coleta forense parada — pressure.tsv sem linha há ${coleta_min} min (telemetria-coleta.timer)"
+elif [ "$coleta_containers_min" -ge "$LIM_COLETA_CONTAINERS_MIN" ]; then
+    disparos[coleta_containers_falhando]="AVISO: docker stats sem resposta há ${coleta_containers_min} min — CPU/memória por container não está sendo medida (buraco no containers.tsv)"
 fi
 
 # Contadores representam EVENTOS, não condições abertas. Não geram um falso "normalizou" no
@@ -147,6 +226,11 @@ le_env() { grep -m1 "^$1=" "$ENV_PROD" | cut -d= -f2- | sed 's/^"//; s/"$//'; }
 envia() {
     local assunto=$1 corpo=$2
     local usuario senha remetente msg rc
+    if [ -n "$ENVIO_SIMULADO" ]; then
+        printf '=== %s\n%s\n' "$assunto" "$corpo" >> "$ENVIO_SIMULADO"
+        echo "$carimbo	SIMULADO	$assunto" >> "$LOG"
+        return 0
+    fi
     usuario=$(le_env MAIL_USERNAME)
     senha=$(le_env MAIL_PASSWORD)
     remetente=$(le_env MAIL_FROM_ADDRESS)
@@ -192,15 +276,17 @@ retrato() {
     echo "PRESSÃO (% do tempo parado, média 60s)"
     echo "  memória full: ${mem_full60}%    io full: ${io_full60}%    cpu some: ${cpu_some60}%"
     echo "  load 1 min: ${load1}    disco /: ${disco_pct}%"
+    if [ -n "$steal_pct" ]; then steal_txt="${steal_pct}% em ${steal_janela_min} min"; else steal_txt="sem base ainda (amostra de ${JANELA_STEAL_MIN} min)"; fi
+    echo "  steal: ${steal_txt}    última coleta por container: há ${coleta_containers_min} min"
     echo
     echo "TOP 10 MEMÓRIA (nome, pid, RSS MB, swap MB)"
-    tail -10 /var/log/telemetria/topmem.tsv 2>/dev/null | cut -f2- | sed 's/^/  /'
+    tail -10 "$DIR_TSV/topmem.tsv" 2>/dev/null | cut -f2- | sed 's/^/  /'
     echo
     echo "CONTAINERS"
     timeout 15 docker stats --no-stream --format '  {{.Name}}  {{.MemUsage}}  {{.CPUPerc}}' 2>/dev/null \
         || echo "  (docker não respondeu em 15s — sinal ruim por si só)"
     echo
-    echo "Histórico completo: /var/log/telemetria/*.tsv e sar -f /var/log/sysstat/sa$(date +%Y%m%d)"
+    echo "Histórico completo: $DIR_TSV/*.tsv e sar -f /var/log/sysstat/sa$(date +%Y%m%d)"
     echo "Manual: /var/www/html/docs/operacao/observabilidade.md"
 }
 
@@ -226,6 +312,10 @@ if [ "${1:-}" = "--teste" ]; then
     [ $rc -eq 0 ] && echo "enviado para $DESTINO" || echo "FALHOU (rc=$rc) — ver $LOG"
     exit $rc
 fi
+
+# Amostra de steal desta leitura; guarda 1 h.
+{ awk -v lim=$(( agora - 3600 )) '$1 > lim' "$AMOSTRAS_STEAL"; echo "$agora $cpu_total $c_steal"; } > "$AMOSTRAS_STEAL.tmp" \
+    && mv "$AMOSTRAS_STEAL.tmp" "$AMOSTRAS_STEAL"
 
 # Eventos novos são enviados uma vez e nunca entram no estado de condições persistentes.
 for chave in "${!eventos[@]}"; do
@@ -260,6 +350,11 @@ while IFS=$'\t' read -r chave quando; do
     case " $ativos_agora " in *" $chave "*) continue ;; esac
     assunto="[OK] VPS OficialData: $chave normalizou"
     mensagem="A condição \"$chave\" saiu do limiar."
+    case "$chave" in
+        # Sem coleta fresca não há como dizer que a CPU baixou: sem dado não é "normalizou".
+        cpu_sustentada_*) [ "$coleta_containers_min" -lt "$LIM_COLETA_CONTAINERS_MIN" ] || continue ;;
+        steal_alto) [ -n "$steal_pct" ] || continue ;;
+    esac
     if [ "$chave" = "container_fora" ]; then
         # Sem resposta do Docker, não é possível confirmar que os serviços voltaram.
         [ "$docker_disponivel" = "true" ] || continue
