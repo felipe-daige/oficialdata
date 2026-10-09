@@ -6,6 +6,7 @@ use App\Services\Rpa\RpaClient;
 use App\Services\Rpa\RpaDisponibilidade;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Robôs próprios do RI Digital — conferência (docs/provedores/onr/robos-matricula-certidao.md).
@@ -130,17 +131,23 @@ it('a config declara o teto do documento da certidão e o máximo de anexos baix
  * 🔴 O portal identifica cada anexo por uma CHAVE OPACA alfanumérica (`DownloadAnexosPedidos.aspx?c=`),
  * não por número: a chave não ordena nem diz a idade do anexo. Os números do pedido #85
  * (52444573/52444574) só aparecem no NOME do arquivo baixado. Por isso as chaves daqui são
- * alfanuméricas e a ordem das listagens é a da tela — que nunca decide qual anexo é a certidão.
+ * alfanuméricas e a ordem das listagens é a da tela — que nunca decide qual anexo é a certidão: só
+ * quantos se examinam (teto), qual de DUAS provas vence (a primeira, e a conferência para nela) e o
+ * desempate do fallback sem nome de arquivo (o último baixado).
  */
 
 /**
- * O nó fake: a listagem devolve as chaves dadas, NA ORDEM dada; o documento devolve a prova de cada
- * uma. `$provas[chave] = null` é o anexo que sumiu entre a listagem e o download (`VAZIO`).
- * `$nomes[chave]` é o nome original do arquivo, campo OPCIONAL da resposta do documento.
+ * O nó fake: a listagem devolve os anexos dados, NA ORDEM dada (a chave solta, ou o item inteiro para
+ * simular `anexo_id` nulo com candidatos); o documento devolve a prova de cada um.
+ *  - `$provas[chave] = null`: o anexo sumiu entre a listagem e o download (`VAZIO`);
+ *  - `$falha['/onr/certidao/…']`: falha TODA chamada daquela rota; `$falha[chave]`: falha só o
+ *    download daquele anexo, com o código dado;
+ *  - `$nomes[chave]`: nome original do arquivo, campo OPCIONAL da resposta do documento;
+ *  - `$numeroPedido`: como a listagem escreve o `numero_pedido`.
  */
-function riNoFake(array $anexos, array $provas, array $falha = [], array $nomes = []): void
+function riNoFake(array $anexos, array $provas, array $falha = [], array $nomes = [], string $numeroPedido = 'P26100250427D'): void
 {
-    Http::fake(function ($req) use ($anexos, $provas, $falha, $nomes) {
+    Http::fake(function ($req) use ($anexos, $provas, $falha, $nomes, $numeroPedido) {
         // Só o nó é simulado; o resto (ex.: a conferência do código no `assinador-web`) fica fora do ar.
         if (! str_contains($req->url(), 'rpa-onr:3000')) {
             return Http::response('', 503);
@@ -151,11 +158,17 @@ function riNoFake(array $anexos, array $provas, array $falha = [], array $nomes 
         }
         if (str_ends_with($rota, '/listagem')) {
             return Http::response(['estado' => $anexos ? 'SUCESSO' : 'VAZIO', 'pedidos' => $anexos ? [[
-                'numero_pedido' => 'P26100250427D',
-                'itens' => array_map(fn ($chave) => ['protocolo' => 'S26100270024D', 'status_origem' => 'Respondido', 'anexo_id' => $chave], $anexos),
+                'numero_pedido' => $numeroPedido,
+                'itens' => array_map(
+                    fn ($anexo) => ['protocolo' => 'S26100270024D', 'status_origem' => 'Respondido'] + (is_array($anexo) ? $anexo : ['anexo_id' => $anexo]),
+                    $anexos,
+                ),
             ]] : []], 200);
         }
         $chave = (string) $req['anexo_id'];
+        if (isset($falha[$chave])) {
+            return Http::response(['estado' => 'FALHA', 'codigo' => $falha[$chave]], 200);
+        }
         if ($provas[$chave] === null) {
             return Http::response(['estado' => 'VAZIO', 'anexo_id' => $chave], 200);
         }
@@ -207,7 +220,7 @@ it('escolhe o anexo que PROVA ser a certidão, não o primeiro da tela (pedido #
         ->and($r->origemRespondeu)->toBeTrue();
 });
 
-it('a certidão listada PRIMEIRO também é a escolhida: o recibo depois dela é examinado, não entregue', function () use ($prova) {
+it('a certidão listada PRIMEIRO é a escolhida e a conferência PARA nela: o anexo seguinte nem é baixado', function () use ($prova) {
     riNoFake(['KeyCertid2', 'KeyRecibo1'], [
         'KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
         'KeyRecibo1' => $prova(false, 'recibo_cartorio'),
@@ -222,14 +235,15 @@ it('a certidão listada PRIMEIRO também é a escolhida: o recibo depois dela é
         ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
         ->and($r->raw['data'][0]['prova']['codigo'])->toBe('GP4MD-3MDPV-HEDY6-L6XHN')
         ->and($r->raw['data'][0]['nome_arquivo'])->toBe('S26100270024D_52444574.pdf')
+        // `anexos` é o que foi examinado até a parada: o recibo, depois da certidão, não entra.
         ->and($r->raw['data'][0]['anexos'])->toEqual([
             ['anexo_id' => 'KeyCertid2', 'nome_arquivo' => 'S26100270024D_52444574.pdf', 'prova' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN')],
-            ['anexo_id' => 'KeyRecibo1', 'nome_arquivo' => 'S26100270024D_52444573.pdf', 'prova' => $prova(false, 'recibo_cartorio')],
-        ]);
-    Http::assertSentCount(1 + 2);
+        ])
+        ->and(riChavesBaixadas())->toBe(['KeyCertid2']);
+    Http::assertSentCount(1 + 1);
 });
 
-it('a certidão listada em SEGUNDO de três, entre dois anexos sem prova, é a escolhida', function () use ($prova) {
+it('a certidão listada em SEGUNDO de três, depois de um sem prova, é a escolhida e o terceiro não é baixado', function () use ($prova) {
     riNoFake(['KeyRecibo1', 'KeyCertid2', 'KeyOutroDoc3'], [
         'KeyRecibo1' => $prova(false, 'recibo_cartorio'),
         'KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
@@ -240,7 +254,21 @@ it('a certidão listada em SEGUNDO de três, entre dois anexos sem prova, é a e
 
     expect($r->status)->toBe('sucesso')
         ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
-        ->and(array_column($r->raw['data'][0]['anexos'], 'anexo_id'))->toBe(['KeyRecibo1', 'KeyCertid2', 'KeyOutroDoc3']);
+        ->and(array_column($r->raw['data'][0]['anexos'], 'anexo_id'))->toBe(['KeyRecibo1', 'KeyCertid2'])
+        ->and(riChavesBaixadas())->toBe(['KeyRecibo1', 'KeyCertid2']);
+});
+
+it('com DUAS provas, a primeira da listagem vence e a segunda nem é baixada', function () use ($prova) {
+    riNoFake(['KeyCertid2', 'KeyCertid3'], [
+        'KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
+        'KeyCertid3' => $prova(true, 'validador_onr', '86X33-P6XAX-ADGT5-VLF95'),
+    ]);
+
+    $r = riConferirCertidao();
+
+    expect($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
+        ->and($r->raw['data'][0]['prova']['codigo'])->toBe('GP4MD-3MDPV-HEDY6-L6XHN')
+        ->and(riChavesBaixadas())->toBe(['KeyCertid2']);
 });
 
 it('só o recibo: sem prova em nenhum anexo, entrega o baixado para o motor RETER e avisar', function () use ($prova) {
@@ -386,17 +414,167 @@ it('examina no máximo ri_certidao_max_anexos anexos, na ordem da listagem', fun
 })->with([3, 2]);
 
 it('só chave de anexo bem formada e sem repetição vai ao nó', function () use ($prova) {
-    riNoFake([null, '../../etc', 'ab', str_repeat('x', 21), 'Key Com Espaco', "KeyNovaLinha\n", 'KeyCertid2', 'KeyCertid2', 'KeyRecibo1'], [
-        'KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
+    // A repetição é de um anexo SEM prova: a da certidão encerraria a conferência antes de ser pedida de novo.
+    riNoFake([null, '../../etc', 'ab', str_repeat('x', 21), 'Key Com Espaco', "KeyNovaLinha\n", 'KeyRecibo1', 'KeyRecibo1', 'KeyCertid2'], [
         'KeyRecibo1' => $prova(false, 'recibo_cartorio'),
+        'KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
     ]);
 
     $r = riConferirCertidao();
 
-    expect(riChavesBaixadas())->toBe(['KeyCertid2', 'KeyRecibo1'])
+    expect(riChavesBaixadas())->toBe(['KeyRecibo1', 'KeyCertid2'])
         ->and($r->status)->toBe('sucesso')
         ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2');
 });
+
+/**
+ * Um anexo que não se consegue baixar não decide o pedido: o que decide é a prova. Depois da certidão,
+ * nada mais é baixado (não muda o resultado, só abriria um caminho de falha — um anexo extra, não-PDF ou
+ * velho, que falha sempre, fazia o motor repetir até desistir com a certidão já na listagem). Antes dela,
+ * a falha é lembrada e a conferência segue. Sessão caída ou nó fora do ar valem para TODO anexo: para na hora.
+ */
+it('falha em anexo DEPOIS da prova nem é alcançada: a conferência para na certidão', function () use ($prova) {
+    riNoFake(['KeyCertid2', 'KeyFalha99'], ['KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN')], ['KeyFalha99' => 'TIMEOUT']);
+
+    $r = riConferirCertidao();
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
+        ->and(riChavesBaixadas())->toBe(['KeyCertid2']);
+});
+
+it('anexo que falha ANTES da certidão não derruba a conferência: segue e entrega a certidão', function (string $codigo) use ($prova) {
+    riNoFake(['KeyFalha99', 'KeyCertid2'], ['KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN')], ['KeyFalha99' => $codigo]);
+
+    $r = riConferirCertidao();
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
+        ->and(array_column($r->raw['data'][0]['anexos'], 'anexo_id'))->toBe(['KeyCertid2'])
+        ->and(riChavesBaixadas())->toBe(['KeyFalha99', 'KeyCertid2'])
+        ->and($r->origemRespondeu)->toBeTrue();
+})->with(['TIMEOUT', 'SELETOR_AUSENTE']);
+
+it('sem prova e com um anexo que não deu para ler é retry: ele podia ser a certidão', function (array $chaves) use ($prova) {
+    riNoFake($chaves, ['KeyRecibo1' => $prova(false, 'recibo_cartorio')], ['KeyFalha99' => 'TIMEOUT']);
+
+    $r = riConferirCertidao();
+
+    expect($r->status)->toBe('retry')
+        ->and($r->raw['codigo'])->toBe('TIMEOUT')
+        ->and($r->raw['etapa'])->toBe('documento')
+        ->and($r->raw['anexo_id'])->toBe('KeyFalha99')
+        ->and($r->mensagem)->toContain('TIMEOUT')->toContain('KeyFalha99')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->origemRespondeu)->not->toBeTrue()
+        // A falha de um anexo não interrompe o exame dos outros: os DOIS foram pedidos, na ordem da listagem.
+        ->and(riChavesBaixadas())->toBe($chaves);
+})->with([
+    'o recibo e depois o que falha' => [['KeyRecibo1', 'KeyFalha99']],
+    'o que falha e depois o recibo' => [['KeyFalha99', 'KeyRecibo1']],
+]);
+
+it('com várias falhas e sem prova, o retry nomeia a PRIMEIRA', function () {
+    riNoFake(['KeyFalhaA1', 'KeyFalhaB2'], [], ['KeyFalhaA1' => 'TIMEOUT', 'KeyFalhaB2' => 'SELETOR_AUSENTE']);
+
+    $r = riConferirCertidao();
+
+    expect($r->status)->toBe('retry')
+        ->and($r->raw['codigo'])->toBe('TIMEOUT')
+        ->and($r->raw['anexo_id'])->toBe('KeyFalhaA1')
+        ->and(riChavesBaixadas())->toBe(['KeyFalhaA1', 'KeyFalhaB2']);
+});
+
+it('falha de sessão ou de transporte para a conferência na hora: o próximo anexo nem é pedido', function (string $codigo) use ($prova) {
+    riNoFake(['KeyFalha99', 'KeyCertid2'], ['KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN')], ['KeyFalha99' => $codigo]);
+
+    $r = riConferirCertidao();
+
+    expect($r->status)->toBe('retry')
+        ->and($r->raw['codigo'])->toBe($codigo)
+        ->and($r->raw['anexo_id'])->toBe('KeyFalha99')
+        ->and($r->origemRespondeu)->not->toBeTrue()
+        ->and(riChavesBaixadas())->toBe(['KeyFalha99']);
+})->with(['SESSAO_EXPIRADA', 'RPA_INALCANCAVEL', 'RPA_NAO_CONFIGURADO']);
+
+it('o protocolo casa sem importar a caixa nem os espaços, dos dois lados, e o nó recebe o normalizado', function (string $nosParams, string $naListagem) use ($prova) {
+    riNoFake(['KeyCertid2'], ['KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN')], [], [], $naListagem);
+
+    $r = riConferirCertidao($nosParams);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
+        ->and($r->raw['data'][0]['numero_pedido'])->toBe('P26100250427D');
+    // Listagem e documento: nenhuma chamada vai com o protocolo cru.
+    Http::assertSentCount(1 + 1);
+    Http::assertNotSent(fn ($req) => ($req['protocolo'] ?? null) !== 'P26100250427D');
+})->with([
+    'minúsculo e com espaços nos params' => ['  p26100250427d ', 'P26100250427D'],
+    'minúsculo e com espaços na listagem' => ['P26100250427D', ' p26100250427d '],
+    'os dois diferentes do canônico' => ['p26100250427d', "P26100250427D\n"],
+]);
+
+it('protocolo fora do formato do portal é fatal e não chama o nó: o robô só devolveria FORMA_INESPERADA, em retry sem fim', function (string $protocolo) {
+    Http::fake();
+
+    $r = riConferirCertidao($protocolo);
+
+    expect($r->status)->toBe('fatal')
+        ->and($r->httpCode)->toBe(422)
+        ->and($r->billable)->toBeFalse()
+        ->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+})->with([
+    'poucos dígitos' => 'P1',
+    'só dígitos' => '26100250427',
+    'três letras no início' => 'PPP26100250427D',
+    'duas letras no fim' => 'P26100250427DD',
+    'espaço no meio' => 'P2610025 0427D',
+    'letra no meio dos dígitos' => 'P261002A0427D',
+    'caminho' => 'P26100250427D/../x',
+]);
+
+it('avisa no log quando a listagem traz mais anexos que o teto, e só então', function (int $quantos, bool $avisa) use ($prova) {
+    config(['rpa.onr.ri_certidao_max_anexos' => 3]);
+    $chaves = array_map(fn (int $n) => sprintf('KeyAnexo%02d', $n), range(1, $quantos));
+    riNoFake($chaves, array_fill_keys($chaves, $prova(false, 'desconhecido')));
+    Log::spy();
+
+    riConferirCertidao();
+
+    if ($avisa) {
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn ($mensagem, $contexto = []) => str_contains($mensagem, 'teto')
+            && ($contexto['protocolo'] ?? null) === 'P26100250427D' && ($contexto['anexos'] ?? null) === $quantos && ($contexto['teto'] ?? null) === 3);
+    } else {
+        Log::shouldNotHaveReceived('warning');
+    }
+})->with([
+    'no teto, sem aviso' => [3, false],
+    'um acima do teto' => [4, true],
+    'cinco, teto três' => [5, true],
+]);
+
+it('avisa no log quando o robô não decidiu o anexo de um item (2 ou mais candidatos) e segue com os outros', function (array $candidatos, bool $avisa) use ($prova) {
+    riNoFake([['anexo_id' => null, 'anexo_ids_candidatos' => $candidatos], 'KeyCertid2'], ['KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN')]);
+    Log::spy();
+
+    $r = riConferirCertidao();
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['anexo_id'])->toBe('KeyCertid2')
+        ->and(riChavesBaixadas())->toBe(['KeyCertid2']);
+    if ($avisa) {
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn ($mensagem, $contexto = []) => str_contains($mensagem, 'candidatos')
+            && ($contexto['protocolo'] ?? null) === 'P26100250427D' && ($contexto['candidatos'] ?? null) === count($candidatos));
+    } else {
+        Log::shouldNotHaveReceived('warning');
+    }
+})->with([
+    'dois candidatos' => [['KeyAmbigA1', 'KeyAmbigB2'], true],
+    'três candidatos' => [['KeyAmbigA1', 'KeyAmbigB2', 'KeyAmbigC3'], true],
+    'um candidato só' => [['KeyAmbigA1'], false],
+    'nenhum candidato' => [[], false],
+]);
 
 it('slug desconhecido ou protocolo vazio é fatal, sem chamar o nó e sem cobrar', function (string $slug, string $protocolo) {
     Http::fake();
