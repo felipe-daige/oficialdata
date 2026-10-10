@@ -544,6 +544,11 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
      */
     public function prazoInicialMinutos(): int
     {
+        $direta = \App\Services\Consultas\CaminhoDiretoResolver::certidaoDiretaDe($this->chave());
+        if ($direta !== null && $direta->pronta()) {
+            return $direta->prazoInicialMinutos();
+        }
+
         return (int) config('consultas.registradores.certidao_prazo_inicial_minutos', 30);
     }
 

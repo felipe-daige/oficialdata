@@ -26,7 +26,8 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `rpa_onr`, `rpa_ridigital_vm` (visualização própria).
+Providers declarados no registry: `infosimples`, `rpa_onr`, `rpa_ridigital_vm` (visualização própria)
+e `rpa_ridigital_certidao` (conferência própria do inteiro teor).
 
 ### Visualização própria — conta PJ
 
@@ -90,7 +91,8 @@ de arquivos. O robô baixa por chave exata no endpoint conhecido e a prova do va
 distingue certidão de recibo. A emissão própria fica fora deste corte.
 
 - [x] Correções de listagem/download com 140 testes Node, incluindo regressão da VM.
-- [ ] Publicação, prova gratuita no #85 e ativação do conferente após revisão.
+- [x] Fonte direta e diagnóstico `ri:certidao-conferir`: 83 testes/302 asserts com VM.
+- [ ] Prova completa gratuita no #85 e ativação do conferente após corrigir o redirect do PDF.
 
 ## Próximos passos e manutenção
 
@@ -120,3 +122,9 @@ distingue certidão de recibo. A emissão própria fica fora deste corte.
 
 - 2026-10-10 — Retomada do inteiro teor: correções de leitura parcial/chave e download autenticado
   do anexo confirmado validadas em 140 testes Node; publicação/ativação seguem pendentes.
+
+- 2026-10-10 — Fonte direta da certidão e diagnóstico concluídos: gate explícito, sem retorno à
+  conferência paga por falta de configuração, protocolo próprio fechado, path/PDF/hash conferidos
+  e prova recalculada no motor. 83 testes/302 asserts; regressão ampla sem novas falhas
+  (62 preexistentes). Nó `onr-m` saudável; recibo #85 recusado; download da certidão redireciona
+  ao assinador e exige ajuste por CORS antes da ativação.

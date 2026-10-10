@@ -243,6 +243,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes

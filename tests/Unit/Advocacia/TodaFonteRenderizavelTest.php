@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 
@@ -21,6 +22,9 @@ test('toda fonte registrada é renderizável no detalhe do resultado', function 
     $ordem = (new ReflectionClass(ResultadoDetalhePresenter::class))->getConstant('ORDEM');
 
     // `cadastro` e `analise_fiscal` têm card próprio (`blocoCadastro`), fora da ORDEM.
+    // Caminhos diretos entregam no card da chave vendida, sem duplicar produto.
+    $vendidas = array_flip(CaminhoDiretoResolver::CAMINHOS_DIRETOS);
+    $registradas = array_map(fn ($chave) => $vendidas[$chave] ?? $chave, $registradas);
     $faltando = array_values(array_diff($registradas, $ordem, ['cadastro', 'analise_fiscal']));
 
     expect($faltando)->toBe([], 'Fontes registradas que NÃO renderizam no detalhe (acrescente em '
@@ -73,6 +77,8 @@ test('toda fonte registrada tem sigla na fita da tabela', function () {
     // `cadastro` e `analise_fiscal` alimentam o card próprio do cadastro, não a fita.
     $registradas = array_diff(array_keys($propriedade->getValue($registry)), ['cadastro', 'analise_fiscal']);
 
+    $vendidas = array_flip(CaminhoDiretoResolver::CAMINHOS_DIRETOS);
+    $registradas = array_map(fn ($chave) => $vendidas[$chave] ?? $chave, $registradas);
     $faltando = array_values(array_diff($registradas, $comSigla));
 
     expect($faltando)->toBe([], 'Fontes sem sigla na fita da tabela — rodam e cobram, mas a linha '

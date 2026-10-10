@@ -1,5 +1,15 @@
 <?php
 
+use App\Models\CertidaoPedido;
+use App\Models\ConsultaResultado;
+use App\Models\User;
+use App\Notifications\CertidaoProntaNotification;
+use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\CertidaoPedidoService;
+use App\Services\Consultas\Contracts\FonteCertidaoDireta;
+use App\Services\Consultas\Contracts\FonteExigeCodigoNoPdf;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte;
 use App\Services\Consultas\ProviderResolver;
 use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
 use App\Services\Rpa\RpaClient;
@@ -7,6 +17,8 @@ use App\Services\Rpa\RpaDisponibilidade;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Robôs próprios do RI Digital — conferência (docs/provedores/onr/robos-matricula-certidao.md).
@@ -174,7 +186,9 @@ function riNoFake(array $anexos, array $provas, array $falha = [], array $nomes 
         }
         $corpo = [
             'estado' => 'SUCESSO', 'anexo_id' => $chave, 'arquivo' => "rpa/ridigital/certidao/P26100250427D/{$chave}.pdf",
-            'sha256' => str_repeat('a', 64), 'prova' => $provas[$chave],
+            'sha256' => Storage::disk('local')->exists("rpa/ridigital/certidao/P26100250427D/{$chave}.pdf")
+                ? hash('sha256', Storage::disk('local')->get("rpa/ridigital/certidao/P26100250427D/{$chave}.pdf"))
+                : str_repeat('a', 64), 'prova' => $provas[$chave],
         ];
         if (isset($nomes[$chave])) {
             $corpo['nome_arquivo'] = $nomes[$chave];
@@ -601,4 +615,200 @@ it('o resolvedor entrega o provider da certidão pela chave própria, e o painel
         ->and(config('provedores.rotulos.rpa_ridigital_certidao'))->toBe('RI Digital — certidão própria')
         // Passa pelo decorator de saúde e custo de todo provider resolvido sem estourar.
         ->and($provider->consultar('ri/certidao/conferir', ['protocolo' => 'P26100250427D'])->status)->toBe('nao_encontrado');
+});
+
+function desligarDiretaRi(): void
+{
+    config(['advocacia.fontes_publicas_liberadas' => array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas', []), ['registradores_certidao_direta']))]);
+}
+
+function liberarDiretaRi(string $chave): void
+{
+    config(['advocacia.fontes_publicas_liberadas' => array_merge((array) config('advocacia.fontes_publicas_liberadas', []), [$chave])]);
+}
+
+/** Pedido de certidão PROTOCOLADO PELA REVENDA (slug da InfoSimples) — a conferência própria tem de ler mesmo assim. */
+function pedidoRiDaRevenda(): CertidaoPedido
+{
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    ConsultaResultado::create([
+        'consulta_lote_id' => $loteId, 'participante_id' => $participanteId,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['registradores_certidao' => ['status_consulta' => 'EM_EMISSAO', 'identificadores' => ['numero_pedido' => 'P26100250427D']]],
+    ]);
+
+    return CertidaoPedido::create([
+        'user_id' => $userId, 'participante_id' => $participanteId, 'alvo_tipo' => 'participante',
+        'alvo_documento' => '19131243000197', 'tipo' => 'registradores_certidao',
+        'slug_obter' => 'registradores/certid/download', 'estado' => CertidaoPedido::SOLICITADA,
+        'correlacao' => ['numero_pedido' => 'P26100250427D'],
+        'alvo_contexto' => ['matricula' => '19097', 'cartorio' => '1', 'municipio' => 'DOURADOS', 'uf' => 'MS'],
+        'tentativas' => 0, 'consulta_lote_id' => $loteId,
+        'solicitado_em' => now()->subMinutes(31), 'proxima_verificacao_em' => now()->subMinute(),
+    ]);
+}
+
+it('a direta é conferente da certidão e não protocola', function () {
+    desligarDiretaRi();
+    $direta = app(FonteRegistry::class)->get('registradores_certidao_direta');
+
+    expect($direta)->toBeInstanceOf(RegistradoresCertidaoDiretaFonte::class)
+        ->toBeInstanceOf(FonteCertidaoDireta::class)
+        ->toBeInstanceOf(FonteExigeCodigoNoPdf::class)
+        ->and($direta->provider())->toBe('rpa_ridigital_certidao')
+        ->and($direta->protocoloPronto())->toBeFalse()
+        ->and($direta->pronta())->toBeFalse();
+
+    liberarDiretaRi('registradores_certidao_direta');
+    expect($direta->pronta())->toBeTrue();
+
+    $vendida = app(FonteRegistry::class)->get('registradores_certidao');
+    $resolver = app(CaminhoDiretoResolver::class);
+    expect($resolver->conferenteDaEtapa2($vendida))->toBe($direta)
+        ->and($resolver->efetiva($vendida, ['documento' => '19131243000197']))->toBe($vendida);
+});
+
+it('a direta não vira card próprio na vitrine e tem o rótulo da vendida', function () {
+    $vitrine = collect(config('advocacia.grupos', []))->flatMap(fn ($g) => $g['fontes'] ?? []);
+
+    expect($vitrine)->toContain('registradores_certidao')->not->toContain('registradores_certidao_direta')
+        ->and(config('consultas.fonte_nome.registradores_certidao_direta'))->not->toBeNull()
+        ->toBe(config('consultas.fonte_nome.registradores_certidao'));
+});
+
+it('com a conferência própria, a 1ª conferência da certidão sai em minutos', function () {
+    desligarDiretaRi();
+    $vendida = app(FonteRegistry::class)->get('registradores_certidao');
+    expect($vendida->prazoInicialMinutos())->toBe((int) config('consultas.registradores.certidao_prazo_inicial_minutos', 30));
+
+    liberarDiretaRi('registradores_certidao_direta');
+    expect($vendida->prazoInicialMinutos())->toBe(2);
+});
+
+it('pedido da REVENDA é conferido pelo robô e entrega a certidão, não o recibo', function () use ($prova) {
+    Notification::fake();
+    Storage::fake('local');
+    liberarDiretaRi('registradores_certidao_direta');
+    Storage::disk('local')->put('rpa/ridigital/certidao/P26100250427D/KeyRecibo1.pdf', "%PDF-1.4\nPedido de Certidao\n%%EOF");
+    Storage::disk('local')->put('rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf', pdfComValidador('GP4MD-3MDPV-HEDY6-L6XHN'));
+    riNoFake(['KeyRecibo1', 'KeyCertid2'], [
+        'KeyRecibo1' => $prova(false, 'recibo_cartorio'),
+        'KeyCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
+    ]);
+    $pedido = pedidoRiDaRevenda();
+
+    app(CertidaoPedidoService::class)->verificar($pedido);
+
+    $pedido->refresh();
+    expect($pedido->estado)->toBe(CertidaoPedido::BAIXADA)
+        ->and($pedido->certidao_codigo)->toBe('GP4MD-3MDPV-HEDY6-L6XHN');
+    Notification::assertSentTo(User::find($pedido->user_id), CertidaoProntaNotification::class);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
+});
+
+it('pedido ainda em aberto segue conferindo; sessão caída não gasta conferência', function () {
+    Storage::fake('local');
+    liberarDiretaRi('registradores_certidao_direta');
+
+    riNoFake([], []);
+    $pedido = pedidoRiDaRevenda();
+    app(CertidaoPedidoService::class)->verificar($pedido);
+    expect($pedido->refresh()->estado)->toBe(CertidaoPedido::PROCESSANDO)
+        ->and($pedido->tentativas)->toBe(1);
+
+    Http::swap(new \Illuminate\Http\Client\Factory(app('events')));
+    riNoFake([], [], ['/onr/certidao/listagem' => 'SESSAO_EXPIRADA']);
+    $pedido->update(['proxima_verificacao_em' => now()->subMinute()]);
+    app(CertidaoPedidoService::class)->verificar($pedido->refresh());
+    expect($pedido->refresh()->tentativas)->toBe(1)
+        ->and($pedido->tentativas_tecnicas)->toBe(1);
+});
+
+it('ri:certidao-conferir mostra os anexos e o escolhido, sem entregar nada', function () use ($prova) {
+    riNoFake(['KeyRecibo1', 'KeyCertid2'], [
+        'KeyRecibo1' => $prova(false, 'recibo_cartorio'),
+        'KeyCertid2' => $prova(true, 'validador_onr', '86X33-P6XAX-ADGT5-VLF95'),
+    ]);
+
+    $this->artisan('ri:certidao-conferir', ['protocolo' => 'P26100250427D'])
+        ->expectsOutputToContain('escolhido: KeyCertid2')
+        ->assertSuccessful();
+});
+
+it('certidão própria rejeita documento fora do pedido ou com integridade inválida', function (string $arquivo, string $bytes, ?string $sha) {
+    Storage::fake('local');
+    Storage::disk('local')->put($arquivo, $bytes);
+    $fonte = app(RegistradoresCertidaoDiretaFonte::class);
+
+    expect($fonte->mapearObter([
+        'numero_pedido' => 'P26100250427D', 'arquivo' => $arquivo, 'sha256' => $sha,
+    ]))->toBe(['pronta' => false, 'bloco' => []]);
+})->with([
+    'outro pedido' => ['rpa/ridigital/certidao/P26100278497D/KeyCertid2.pdf', '%PDF-1.4', null],
+    'travessia' => ['rpa/ridigital/certidao/P26100250427D/../KeyCertid2.pdf', '%PDF-1.4', null],
+    'html' => ['rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf', '<html>login</html>', null],
+    'hash divergente' => ['rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf', '%PDF-1.4', str_repeat('0', 64)],
+]);
+
+it('certidão própria aceita PDF íntegro e deixa a prova final para o motor', function () {
+    Storage::fake('local');
+    $arquivo = 'rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf';
+    $bytes = pdfComValidador('GP4MD-3MDPV-HEDY6-L6XHN');
+    Storage::disk('local')->put($arquivo, $bytes);
+    $resultado = app(RegistradoresCertidaoDiretaFonte::class)->mapearObter([
+        'numero_pedido' => 'P26100250427D', 'arquivo' => $arquivo, 'sha256' => hash('sha256', $bytes),
+    ]);
+
+    expect($resultado['pronta'])->toBeTrue()
+        ->and(base64_decode($resultado['bloco']['comprovante_bytes_base64']))->toBe($bytes);
+});
+
+it('falta de configuração mantém a conferência própria sem chamar outro nó nem revenda', function (string $configuracao) {
+    liberarDiretaRi('registradores_certidao_direta');
+    config([$configuracao => '']);
+    Http::fake();
+    $vendida = app(FonteRegistry::class)->get('registradores_certidao');
+    $direta = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($vendida);
+
+    expect($direta)->toBeInstanceOf(RegistradoresCertidaoDiretaFonte::class)
+        ->and($direta->pronta())->toBeTrue()
+        ->and(riConferirCertidao()->status)->toBe('retry');
+    Http::assertNothingSent();
+})->with(['rpa.token', 'rpa.onr.base_url']);
+
+it('metadados da direta conservam categoria e preço da fonte vendida', function () {
+    foreach (['fonte_etapa', 'fontes'] as $campo) {
+        expect(config("consultas.{$campo}.registradores_certidao_direta"))->not->toBeNull()
+            ->toBe(config("consultas.{$campo}.registradores_certidao"));
+    }
+});
+
+it('conferência própria retém recibo sem validador e não o entrega como certidão', function () use ($prova) {
+    Notification::fake();
+    Storage::fake('local');
+    liberarDiretaRi('registradores_certidao_direta');
+    Storage::disk('local')->put('rpa/ridigital/certidao/P26100250427D/KeyRecibo1.pdf', "%PDF-1.4\nPedido de Certidao\n%%EOF");
+    riNoFake(['KeyRecibo1'], ['KeyRecibo1' => $prova(false, 'recibo_cartorio')]);
+    $pedido = pedidoRiDaRevenda();
+
+    app(CertidaoPedidoService::class)->verificar($pedido);
+
+    expect($pedido->refresh()->estado)->toBe(CertidaoPedido::PROCESSANDO)
+        ->and($pedido->certidao_codigo)->toBeNull();
+    Notification::assertNotSentTo(User::find($pedido->user_id), CertidaoProntaNotification::class);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
+});
+
+it('cadência própria preserva os intervalos longos após a janela inicial', function () {
+    config([
+        'consultas.registradores.certidao_prazo_inicial_minutos' => 30,
+        'consultas.registradores.certidao_intervalo_longo_minutos' => 60,
+        'consultas.registradores.certidao_max_verificacoes' => 24,
+    ]);
+    $fonte = app(RegistradoresCertidaoDiretaFonte::class);
+    expect($fonte->prazoInicialMinutos())->toBe(2)
+        ->and($fonte->intervaloVerificacaoMinutos(1))->toBe(5)
+        ->and($fonte->intervaloVerificacaoMinutos(5))->toBe(30)
+        ->and($fonte->intervaloVerificacaoMinutos(28))->toBe(60)
+        ->and($fonte->maxVerificacoes())->toBe(29);
 });

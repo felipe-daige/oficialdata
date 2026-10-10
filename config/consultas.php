@@ -2524,6 +2524,7 @@ return [
         'registradores_matricula' => 'cadastrais',
         'registradores_matricula_direta' => 'cadastrais',
         'registradores_certidao' => 'cadastrais',
+        'registradores_certidao_direta' => 'cadastrais',
         'spu_dados_imoveis' => 'cadastrais',
         'spu_certidao_imoveis' => 'cadastrais',
         'pref_sp_divida_ativa' => 'passivo',
@@ -2981,6 +2982,7 @@ return [
     // bloqueiam o roteamento pro Laravel nem geram chamada externa.
     'atributos_inline' => ['parecer_fiscal'],
 
+        'registradores_certidao_direta' => 'Certidão de inteiro teor da matrícula',
     // Grupos de código InfoSimples → status canônico (fonte: docs/provedores/infosimples/README.md)
     /*
      * A PAUSA entre consultas ao mesmo provedor (`ThrottleProvider`).
@@ -3714,6 +3716,7 @@ return [
         // (2026-08-12, cobrado ao centavo igual à tabela pública). 130 cobre praças mais caras que
         // a única que conhecemos, sem virar preço de venda — quem cobra é `precoPara()`.
         'registradores_certidao' => (float) env('CONSULTA_CREDITOS_REGISTRADORES_CERTIDAO', 130.00),
+        'registradores_certidao_direta' => (float) env('CONSULTA_CREDITOS_REGISTRADORES_CERTIDAO', 130.00),
         'spu_dados_imoveis' => (float) env('CONSULTA_CREDITOS_SPU_DADOS_IMOVEIS', 1.00),
         'spu_certidao_imoveis' => (float) env('CONSULTA_CREDITOS_SPU_CERTIDAO_IMOVEIS', 1.00),
         'pref_sp_valor_referencia' => (float) env('CONSULTA_CREDITOS_PREF_SP_VALOR_REFERENCIA', 0.20),

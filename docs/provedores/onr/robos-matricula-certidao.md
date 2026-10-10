@@ -498,3 +498,10 @@ registrada); `fatal` não pendura.
   orçamento esgotado retorna timeout recuperável. Download por chave exata no detalhe confirmado,
   fetch autenticado limitado, gravação atômica e hash. 140 testes Node aprovados, incluindo VM;
   publicação e prova real ainda pendentes nesta etapa.
+
+- 2026-10-10 — Fonte `RegistradoresCertidaoDiretaFonte`, provider específico e comando
+  `ri:certidao-conferir` concluídos (83 testes/302 asserts com VM). `pronta()` depende somente
+  da liberação operacional; token/base ausentes viram retry próprio, sem fallback pago.
+  `protocoloPronto()` permanece false; emissão de inteiro teor própria fora deste corte.
+  Primeira prova gratuita encontrou redirect do PDF para `assinador-web.onr.org.br` e CORS
+  no fetch do navegador; ativação aguarda correção e prova completa.

@@ -170,3 +170,20 @@ chave exata, leitura parcial recusada, fetch limitado e arquivo atômico com sha
 Node aprovados na imagem `onr-l`, incluindo VM, com rede desabilitada. Evidência local:
 `/tmp/certidao-node-tests.log`. Custo de origem/solver R$ 0. Este registro não é prova real
 do download; publicação e homologação gratuita ainda pendentes nesta etapa.
+
+## 2026-10-10 — fonte direta e primeira prova gratuita no #85
+
+83 testes Laravel/302 asserts aprovados, incluindo VM, no banco `oficialdata_test_ridigital`.
+Suíte ampla: 3840 passaram, 1 ignorado e as mesmas 62 falhas da base (3839 passaram), sem
+novos títulos de falha. Logs de comparação em `/tmp/onr-certidao-retomada/t6-*.txt`.
+
+Imagem `rpa-20261010-onr-m-amd64`, build 172 testes aprovados, nó saudável e sessão preservada.
+Fila livre, nenhuma Pesquisa Prévia nem VM protocolando antes da troca. Leitura #85:
+lista 11703 ms; recibo `52444573.pdf` 9916 ms, sha256
+`86baa151555bdf4911b17167dee17a3549075d85f4df47a76593b39c60bb4bbc`, prova não, recibo_cartorio.
+A certidão redirecionou do Download para HTTPS `assinador-web.onr.org.br/api/documents/{uuid}/signed-file`;
+fetch no navegador falhou por CORS. Probe Node sem encaminhar cookies ao assinador recebeu
+HTTP 200 `application/pdf` e nome `certidao-86X33-P6XAX-ADGT5-VLF95.pdf`.
+Evidências privadas no disco local `rpa/ridigital/evidencias/certidao-20261010/`; resumo sem
+chaves em `/tmp/onr-certidao-retomada/{smoke-before,probe-node}.txt`. Custo origem/solver R$ 0.
+Conferente continua desligado até corrigir redirect e confirmar bytes/hash da certidão.

@@ -31,8 +31,8 @@ use Illuminate\Support\Str;
  * Sem prova e com falha lembrada é `retry` (o anexo que não abriu podia ser a certidão): nunca se
  * entrega o recibo nem se declara "em aberto" por cima de um anexo que não se conseguiu ler.
  *
- * Só LÊ: não protocola, não gasta. Falha do robô, da sessão ou da tela é `retry` — o motor nunca
- * mata um pedido pago por isso.
+ * Só LÊ: não protocola, não gasta. Falha do robô, da sessão ou da tela é `retry` técnico,
+ * sujeito ao limite de tentativas técnicas do motor.
  *
  * Desfechos de `consultar(SLUG_CONFERIR, ['protocolo' => …])` (o protocolo é normalizado: caixa alta, sem espaços):
  *  - `sucesso`: `raw['data'][0] = [arquivo, sha256, anexo_id, prova, nome_arquivo?, anexos[], numero_pedido]`,
@@ -80,6 +80,10 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
             return $this->fatal($protocolo === ''
                 ? 'Conferência da certidão do RI Digital sem protocolo.'
                 : 'Conferência da certidão do RI Digital com protocolo fora do formato do portal ('.Str::limit($protocolo, 40).').');
+        }
+
+        if (! $this->rpa->configurado() || trim((string) config('rpa.onr.base_url', '')) === '') {
+            return $this->transitoria(['codigo' => 'RPA_NAO_CONFIGURADO'], 'listagem');
         }
 
         $lista = $this->rpa->riCertidaoListagem($protocolo);
