@@ -18,7 +18,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 |---|---|---|---|---|---|
 | [pesquisa_previa_bens](../../../app/Services/Consultas/Fontes/Advocacia/PesquisaPreviaBensFonte.php) | `rpa_onr` | Próprio | sim | sim / sim | — |
 | [onr_mapa_registro](../../../app/Services/Consultas/Fontes/Advocacia/OnrMapaRegistroImoveisFonte.php) | `infosimples` | Terceiro | não | não / não | — |
-| [registradores_matricula](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresMatriculaFonte.php) | `infosimples` no pedido normal; `rpa_ridigital_vm` na conferência e na prova própria | Próprio condicional | sim | sim / sim | `registradores_matricula_direta`: leitura e pedido homologados (#88/lote 915); criação geral fechada ([contrato](README.md)) |
+| [registradores_matricula](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresMatriculaFonte.php) | `rpa_ridigital_vm` efetivo na emissão e conferência; declaração legada `infosimples` substituída pelo resolver | Próprio ativo | sim | sim / sim | `registradores_matricula_direta`: leitura e pedido homologados (#88/lote 915); protocolo ativo, sem fallback automático ([contrato](README.md)) |
 | [registradores_certidao](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas

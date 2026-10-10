@@ -144,3 +144,21 @@ Um teste legado de preço ainda esperava margem percentual de 25%; alinhado à r
 de 09/10 que já estava no código, sem alteração comercial neste trabalho.
 Nenhuma chamada à origem, solver ou nova emissão: **R$ 0 adicional**; acumulado segue
 **R$ 9,45 ONR + um captcha (tarifa nominal US$ 0,0008)**. Portões gerais ainda fechados.
+
+## 2026-10-09 — ativação do protocolo próprio de matrícula, R$ 0 adicional
+
+Felipe autorizou o rollout após a revisão. Ativados `RPA_ONR_VM_PERMITIR_PEDIDO=true`
+no nó e `CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=true` no Laravel.
+Resolver verificado em produção: chave vendida `registradores_matricula`, emissão e
+conferência efetivas `registradores_matricula_direta`, provider `rpa_ridigital_vm`.
+Preços e contrato de venda preservados; sem fallback automático para InfoSimples.
+
+Antes da recriação, nenhuma Pesquisa Prévia em `enfileirado`/`criado`/`pago` e nenhuma
+matrícula em `vm_protocolando`. Nó saudável na imagem `rpa-20261009-onr-l-amd64`.
+`config:cache` concluído em app, workers 1–3 e scheduler como www-data; `queue:restart`
+concluído, PIDs renovados 2385442, 2385200 e 2385137, respectivamente.
+Verificações de configuração e resolver sem chamada paga ou solver. Varredura geral
+de órfãos permanece pendente; não houve nova prova paga.
+
+Gasto desta ativação: **R$ 0**. Acumulado da frente: **R$ 9,45 ONR + um captcha
+(tarifa nominal US$ 0,0008)**. Último saldo PJ observado após a prova: **R$ 38,01**.

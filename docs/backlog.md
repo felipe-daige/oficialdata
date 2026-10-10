@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): prova própria paga concluída (VM031262861, #88/lote 915, R$ 9,45 + um captcha); falta rollout do protocolo e varredura geral de órfãos, sem nova prova paga autorizada.
+- [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): pedido e conferência próprios ativos após prova VM031262861 (#88/lote 915, R$ 9,45 + um captcha); pendente varredura geral de órfãos, sem nova prova paga autorizada.
 
 # OficialData — Backlog
 

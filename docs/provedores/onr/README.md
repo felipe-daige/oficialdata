@@ -57,11 +57,13 @@ visualização listada continue disponível por 120 dias. O fluxo atual retorna 
 ao receber esse aviso, sem pagamento nem substituição do PDF privado existente.
 
 `POST /onr/vm/preparar` só percorre formulário e cotação, sem concluir. `POST /onr/vm/pedido`
-permanece fechado por `RPA_ONR_VM_PERMITIR_PEDIDO=false`; Laravel também exige
-`CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=false` virar `true`. A única prova paga
+está ativo em produção por `RPA_ONR_VM_PERMITIR_PEDIDO=true` e
+`CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=true` no `.env`, após autorização de
+rollout do Felipe nesta conversa. Os defaults de código continuam fechados. A única prova paga
 autorizada foi executada com configuração restrita a um processo isolado: matrícula 4593,
-1º RI Aiuruoca/MG, VM031262861, pedido #88/lote 915, concluído e arquivado. O tráfego normal
-continua com criação própria fechada; esta autorização não libera outros pedidos pagos.
+1º RI Aiuruoca/MG, VM031262861, pedido #88/lote 915, concluído e arquivado. Novos pedidos normais
+da fonte vendida passam pelo RPA próprio, sem InfoSimples. A ativação não autoriza outras
+provas pagas de debug; nenhuma segunda emissão foi feita para validar o rollout.
 Solver também só roda após portões e caixa confirmados.
 Intenção durável, trava do imóvel entre chaves e protocolo antecedem os efeitos; timeout ou
 ambiguidade só agenda `AcompanharMatriculaOnrJob`, nunca um novo ato. A reserva do imóvel no
@@ -76,7 +78,7 @@ exclusivamente com fakes; não houve segunda prova paga.
 A conferência começa em 1 minuto (interface do motor e varredura em minutos), depois usa
 2/5/10/30 minutos, até 48 verificações. A reconciliação da intenção própria tem 24 tentativas;
 ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredura geral de
-órfãos e abertura geral do protocolo próprio seguem pendentes. Sessão caída exige restauração
+órfãos segue pendente. O protocolo próprio já está ativo. Sessão caída exige restauração
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
 ## Próximos passos e manutenção
@@ -85,11 +87,13 @@ assistida; estas rotas nunca fazem login automático nem fallback para InfoSimpl
 - [x] Visualização: parser, download com prova/sha256 e reconciliação homologados com pedido já pago (lote 901), R$ 0.
 - [x] Pedido próprio implementado com portões fechados e testes de dinheiro com fakes.
 - [x] Única prova paga autorizada: matrícula 4593, 1º RI Aiuruoca/MG, pedido #88/lote 915, PDF entregue com prova/sha256.
-- [ ] Abrir o protocolo próprio no tráfego normal após decisão de rollout; autorização da prova não libera chamadas adicionais.
+- [x] Protocolo próprio ativo no tráfego normal após autorização de rollout; resolver confirmado em produção, sem nova prova paga.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-09 — Felipe autorizou a substituição: portões Node/Laravel ativos, `registradores_matricula` resolve emissão e conferência para `rpa_ridigital_vm`; imagem `l`, cache em app/workers/scheduler e workers renovados. Nenhum novo gasto; varredura geral de órfãos permanece pendente.
 
 - 2026-10-09 — Revisão pré-rollout: removido fallback implícito do resolver na emissão/conferência quando o portão próprio está ativo; 46 testes Laravel/132 asserts passaram. Teste de preço alinhado à regra comercial já vigente, sem alterar preço. R$ 0 adicional; ativação geral permanece pendente.
 
