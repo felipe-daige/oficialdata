@@ -84,10 +84,12 @@ Regras do robô:
 - **Leitura nunca loga** (`src/onr/ridigital/sessao.js`, `restaurarSessao`): as rotas de leitura do
   RI restauram o jar guardado da conta e não abrem a tela de login. Sem jar, ou com o portal mandando
   para `Acesso.aspx`, a resposta é `SESSAO_EXPIRADA` (§3.3).
-- **Download em contexto isolado exige `browserContextId`** no `Browser.setDownloadBehavior`. O
-  `comPagina` roda cada execução num contexto isolado; sem o id o comando passa sem erro e o arquivo
-  não cai em pasta nenhuma (medido em 2026-10-09 no desenvolvimento do download, Chrome 153, portal
-  simulado).
+- **Download da certidão:** `fetch` dentro da página autenticada, no endpoint conhecido de
+  Download com a chave exata encontrada no detalhe do pedido confirmado. Leitura limitada a
+  30 MB/60 s, origem final `https://ridigital.org.br`, MIME PDF (ou octet-stream com
+  attachment), cabeçalho `%PDF-`, nome original saneado, gravação atômica e sha256. Lista/detalhe
+  têm orçamento de 60 s e `pdftotext` de 20 s, abaixo do HTTP de 150 s. A versão inicial de
+  desenvolvimento usava CDP com `browserContextId`; esse caminho foi substituído após a F0.
 
 **Listagem da certidão — medida em 2026-10-09** (F0: 1 leitura de `CertidaoDigital/lstPedidos.aspx`
 na conta PJ, R$ 0; tabelas redigidas em
@@ -197,7 +199,7 @@ volume):
 ### 3.2 Laravel
 
 - **Fontes diretas** `registradores_matricula_direta` e `registradores_certidao_direta`, provider
-  novo `rpa_ridigital` (o `rpa_onr` é da pesquisa prévia e só enfileira), implementando
+  específicos `rpa_ridigital_certidao` e `rpa_ridigital_vm` (`rpa_onr` é da pesquisa prévia), implementando
   `FonteCertidaoDireta` e os mesmos contratos das revendidas (`FonteDuasEtapas`,
   `FonteContextoPedido`, `FonteNaoIdempotente`, `FonteBloqueioReembolsavel`, `FontePrecoDinamico`;
   a certidão também `FonteEntregaEmHorasUteis` e `FonteExigeCodigoNoPdf` — a visualização segue em
@@ -491,3 +493,8 @@ registrada); `fatal` não pendura.
   é a chave do link de Download. `VAZIO` só com a grade carregada e sem o protocolo depois do filtro
   (filtro não aplicado, grade ausente ou tela de outro pedido são falha, nunca "não existe"). Testes
   sobre as três fixtures; o filtro por número só num portal simulado (§3.1).
+
+- 2026-10-10 — Correções F1 da certidão: leitura parcial e chave inválida falham explicitamente;
+  orçamento esgotado retorna timeout recuperável. Download por chave exata no detalhe confirmado,
+  fetch autenticado limitado, gravação atômica e hash. 140 testes Node aprovados, incluindo VM;
+  publicação e prova real ainda pendentes nesta etapa.

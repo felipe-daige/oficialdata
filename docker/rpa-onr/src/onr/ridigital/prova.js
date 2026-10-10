@@ -34,7 +34,7 @@ export const provaDoTexto = (servico, texto) => {
   return semProva(RECIBO_CARTORIO.test(t) ? 'recibo_cartorio' : 'desconhecido');
 };
 
-export const ehPdf = (bytes) => Buffer.isBuffer(bytes) && bytes.subarray(0, 4).toString('latin1') === '%PDF';
+export const ehPdf = (bytes) => Buffer.isBuffer(bytes) && bytes.subarray(0, 5).toString('latin1') === '%PDF-';
 
 /** Texto LEGÍVEL do PDF (é só assim que o validador sai). Falha vira '' — e '' não prova nada. */
 export const textoDoPdf = async (caminho) => {

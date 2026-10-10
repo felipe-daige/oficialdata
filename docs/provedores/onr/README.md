@@ -81,6 +81,17 @@ ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredur
 órfãos segue pendente. O protocolo próprio já está ativo. Sessão caída exige restauração
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
+### Inteiro teor — conferência própria em implantação
+
+Provider `rpa_ridigital_certidao`, separado da visualização. A lista tem uma linha por pedido;
+os anexos ficam no detalhe, identificado pelo `IDPedido` e confirmado por `lblNumeroPedido`.
+`anexo_id` é a chave alfanumérica opaca do link de Download; os números finais são nomes
+de arquivos. O robô baixa por chave exata no endpoint conhecido e a prova do validador
+distingue certidão de recibo. A emissão própria fica fora deste corte.
+
+- [x] Correções de listagem/download com 140 testes Node, incluindo regressão da VM.
+- [ ] Publicação, prova gratuita no #85 e ativação do conferente após revisão.
+
 ## Próximos passos e manutenção
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
@@ -106,3 +117,6 @@ assistida; estas rotas nunca fazem login automático nem fallback para InfoSimpl
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
 - 2026-10-07 — Saldos separados conferidos: pessoal R$ 20,46, PJ R$ 76,92; pedido MG #15 abandonado pelo usuário sem protocolo/débito, reserva zerada ([ledger](smokes.md)).
+
+- 2026-10-10 — Retomada do inteiro teor: correções de leitura parcial/chave e download autenticado
+  do anexo confirmado validadas em 140 testes Node; publicação/ativação seguem pendentes.

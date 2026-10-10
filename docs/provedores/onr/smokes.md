@@ -162,3 +162,11 @@ de órfãos permanece pendente; não houve nova prova paga.
 
 Gasto desta ativação: **R$ 0**. Acumulado da frente: **R$ 9,45 ONR + um captcha
 (tarifa nominal US$ 0,0008)**. Último saldo PJ observado após a prova: **R$ 38,01**.
+
+## 2026-10-10 — retomada F1 do inteiro teor, testes locais
+
+Listagem/download corrigidos com fixtures dos pedidos #85 e #87: pedido confirmado antes da
+chave exata, leitura parcial recusada, fetch limitado e arquivo atômico com sha256. 140 testes
+Node aprovados na imagem `onr-l`, incluindo VM, com rede desabilitada. Evidência local:
+`/tmp/certidao-node-tests.log`. Custo de origem/solver R$ 0. Este registro não é prova real
+do download; publicação e homologação gratuita ainda pendentes nesta etapa.

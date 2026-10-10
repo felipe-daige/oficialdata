@@ -1,112 +1,107 @@
-import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import { CODIGO, ESTADO, FalhaRpa } from '../../erros.js';
-import { caiuNoLogin, urlDaPagina } from './paginas.js';
+import { abrirDetalhe, CHAVE_ANEXO, normalizarListagem } from './listagem.js';
+import { caiuNoLogin } from './paginas.js';
 import { ehPdf, provaDoTexto, textoDoPdf } from './prova.js';
 
-/**
- * Baixa UM anexo de "Meus pedidos" do RI Digital, escolhido pelo ID dele — nunca pela posição na tela.
- * docs/provedores/onr/robos-matricula-certidao.md
- *
- * É LEITURA pura: abre a listagem com a sessão que já existe, acha o botão cujo atributo carrega o id
- * do anexo e clica nele. Não pede e não paga: o único clique é o do download daquele anexo.
- *
- * O PDF vai para o volume `/dados` (= `storage/` do Laravel), sob `app/private/` — o disco `local`.
- * Por isso `arquivo` volta RELATIVO a esse disco: o Laravel o lê por `Storage::disk('local')` sem
- * saber de onde veio. Junto vão `bytes`, `sha256` e a `prova`: o veredito sobre "este PDF é o
- * documento?" sai daqui, onde o texto acabou de ser extraído, e não de uma segunda leitura lá.
- */
+const LIMITE_BYTES = 30 * 1024 * 1024;
 
-const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Copiada de `docker/rpa/src/ceat/comum.js` — o `rpa-onr` é imagem DELTA sobre outra base, e o
- * `ceat/comum.js` dela não é garantido igual ao da árvore.
- */
-export const pastaDeDownload = async (page) => {
-  const pasta = mkdtempSync('/tmp/ri-dl-');
-  const cdp = await page.createCDPSession();
-  // 🔴 `Browser.setDownloadBehavior` é do NAVEGADOR, não da aba: sem `browserContextId` ele vale só
-  // para o contexto PADRÃO. `comPagina` roda SEMPRE num contexto isolado, e ali o comando "passa" sem
-  // erro e o arquivo não cai na pasta nem em lugar nenhum (medido em 2026-10-09, Chrome 153, portal
-  // simulado: sem o id nenhum dos 2 downloads chegou à pasta; com o id, todos). A cópia do
-  // `ceat/comum.js` nunca viu isso porque o CEAT sobe um Chrome próprio e baixa no contexto padrão.
-  // `id` é `undefined` no contexto padrão — aí o campo some.
-  const browserContextId = page.browserContext().id;
-  await cdp
-    .send('Browser.setDownloadBehavior', {
-      behavior: 'allow',
-      downloadPath: pasta,
-      ...(browserContextId ? { browserContextId } : {}),
-    })
-    .catch(() => {});
-  const vistos = new Set();
-
-  const esperarNovo = async (ms) => {
-    const limite = Date.now() + ms;
-    while (Date.now() < limite) {
-      const pdf = readdirSync(pasta).find((n) => /\.pdf$/i.test(n) && !vistos.has(n));
-      if (pdf) {
-        await dormir(500);
-        const b = readFileSync(join(pasta, pdf));
-        if (ehPdf(b)) { vistos.add(pdf); return b; }
-      }
-      await dormir(500);
-    }
-    return null;
-  };
-
-  return { esperarNovo, limpar: () => { try { rmSync(pasta, { recursive: true, force: true }); } catch { /* /tmp */ } } };
+export const nomeDoArquivo = (disposicao) => {
+  const texto = String(disposicao ?? '');
+  const estendido = texto.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  const simples = texto.match(/filename\s*=\s*(?:"([^"]*)"|([^;]*))/i);
+  let nome = estendido?.[1] ?? simples?.[1] ?? simples?.[2];
+  if (!nome) return null;
+  try { if (estendido) nome = decodeURIComponent(nome); } catch { return null; }
+  nome = nome.trim().split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200);
+  return nome && nome !== '.' && nome !== '..' ? nome : null;
 };
 
-/** O link/botão de download cujo atributo carrega o id do anexo. Null = anexo não está na tela. */
-const acaoDoAnexo = async (page, anexoId) => {
-  for (const h of await page.$$('a, input[type="image"], input[type="submit"], input[type="button"], button')) {
-    const atributos = await h.evaluate((el) =>
-      ['href', 'onclick', 'id', 'name', 'value', 'title'].map((a) => el.getAttribute(a) ?? '').join(' '),
-    );
-    if (atributos.includes(anexoId)) return h;
-  }
-  return null;
-};
-
-export const baixarAnexo = async (page, { servico, protocolo, anexoId }) => {
-  if (!/^\d{7,}$/.test(String(anexoId ?? ''))) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'anexo_id inválido');
-  if (!/^[A-Z0-9]{6,20}$/i.test(String(protocolo ?? ''))) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'protocolo inválido');
-
-  const inicio = Date.now();
-  await page.goto(urlDaPagina(servico), { waitUntil: 'networkidle2', timeout: 60000 });
-  if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'a listagem do RI Digital mandou para o login');
-
-  const pasta = await pastaDeDownload(page);
+/** Executada dentro da página autenticada; leitura em fluxo limita memória mesmo sem Content-Length. */
+export async function buscarPdf({ url, limite, timeout }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const acao = await acaoDoAnexo(page, String(anexoId));
-    if (!acao) return { estado: ESTADO.VAZIO, servico, protocolo, anexo_id: anexoId, motivo: 'anexo fora da listagem' };
+    const r = await fetch(url, { credentials: 'include', signal: controller.signal });
+    const meta = { status: r.status, ok: r.ok, url: r.url, tipo: r.headers.get('content-type'), disposicao: r.headers.get('content-disposition') };
+    if (Number(r.headers.get('content-length')) > limite) { await r.body?.cancel(); return { ...meta, excesso: true }; }
+    const reader = r.body?.getReader();
+    const partes = [];
+    let total = 0;
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > limite) { await reader.cancel(); return { ...meta, excesso: true }; }
+        partes.push(value);
+      }
+    }
+    const bytes = new Uint8Array(total);
+    let pos = 0;
+    for (const parte of partes) { bytes.set(parte, pos); pos += parte.length; }
+    let binario = '';
+    for (let i = 0; i < bytes.length; i += 8192) binario += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return { ...meta, base64: btoa(binario) };
+  } catch (e) {
+    if (controller.signal.aborted) return { timeout: true };
+    throw e;
+  } finally { clearTimeout(timer); }
+}
 
-    await acao.click();
-    const bytes = await pasta.esperarNovo(60000);
-    if (!bytes) throw new FalhaRpa(CODIGO.TIMEOUT, 'o download do anexo não terminou em 60 s');
-
-    const arquivo = `rpa/ridigital/${servico}/${protocolo}/${anexoId}.pdf`;
-    const absoluto = `/dados/app/private/${arquivo}`;
-    await mkdir(absoluto.slice(0, absoluto.lastIndexOf('/')), { recursive: true });
-    await writeFile(absoluto, bytes);
-
-    return {
-      estado: ESTADO.SUCESSO,
-      servico,
-      protocolo,
-      anexo_id: String(anexoId),
-      arquivo,
-      bytes: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
-      prova: provaDoTexto(servico, await textoDoPdf(absoluto)),
-      duracao_ms: Date.now() - inicio,
-    };
-  } finally {
-    pasta.limpar();
+/** Só baixa anexo pertencente ao detalhe conferido. Não pede, paga ou faz login. */
+export const baixarAnexo = async (page, { servico, protocolo, anexoId }, { diretorioBase = '/dados/app/private' } = {}) => {
+  if (servico !== 'certidao' || !CHAVE_ANEXO.test(String(anexoId ?? '')) || !/^[A-Z]{1,2}\d{6,}[A-Z]?$/i.test(String(protocolo ?? ''))) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'serviço, protocolo ou anexo_id inválido');
   }
+  protocolo = protocolo.toUpperCase();
+  anexoId = String(anexoId);
+  const inicio = Date.now();
+  // Lista/detalhe 60 s + fetch 60 s + pdftotext 20 s < cliente Laravel (150 s).
+  const detalhe = await abrirDetalhe(page, { servico, protocolo, orcamentoMs: 60000 });
+  const vazio = (motivo) => ({ estado: ESTADO.VAZIO, servico, protocolo, anexo_id: anexoId, motivo });
+  if (detalhe.estado === ESTADO.VAZIO) return vazio('pedido fora da listagem');
+  const itens = normalizarListagem(servico, detalhe.tabelas, protocolo)[0]?.itens ?? [];
+  if (!itens.some((i) => i.anexo_ids_candidatos.includes(anexoId))) return vazio('anexo fora do detalhe');
+
+  // Nunca seguir o host/href fornecido pela página: só a chave exata, no endpoint conhecido.
+  const resposta = await page.evaluate(buscarPdf, {
+    url: `https://ridigital.org.br/Downloads/DownloadAnexosPedidos.aspx?c=${encodeURIComponent(anexoId)}`,
+    limite: LIMITE_BYTES,
+    timeout: 60000,
+  });
+  if (resposta.timeout) throw new FalhaRpa(CODIGO.TIMEOUT, 'o download do anexo não terminou em 60 s', { recuperavel: true });
+  if (caiuNoLogin(resposta.url ?? '')) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'o download mandou para o login');
+  let origem;
+  try { origem = new URL(resposta.url).origin; } catch { origem = null; }
+  if (origem !== 'https://ridigital.org.br') throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download fora da origem esperada');
+  if (!resposta.ok) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `download respondeu HTTP ${resposta.status}`);
+  if (resposta.excesso) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download excedeu 30 MB');
+  const bytes = Buffer.from(resposta.base64 ?? '', 'base64');
+  if (!ehPdf(bytes)) {
+    if (/Acesso\.aspx|type\s*=\s*["']password["']/i.test(bytes.toString('utf8'))) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'download devolveu a página de login');
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download não é PDF');
+  }
+  const tipo = String(resposta.tipo ?? '').split(';')[0].trim().toLowerCase();
+  if (tipo !== 'application/pdf' && !(tipo === 'application/octet-stream' && /^attachment(?:;|$)/i.test(String(resposta.disposicao ?? '').trim()))) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download com Content-Type inesperado');
+  }
+  if (bytes.length > LIMITE_BYTES) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download excedeu 30 MB');
+  const arquivo = `rpa/ridigital/certidao/${protocolo}/${anexoId}.pdf`;
+  const absoluto = join(diretorioBase, arquivo);
+  const temporario = `${absoluto}.${randomUUID()}.tmp`;
+  await mkdir(dirname(absoluto), { recursive: true });
+  try {
+    await writeFile(temporario, bytes, { flag: 'wx' });
+    await rename(temporario, absoluto);
+  } finally { await rm(temporario, { force: true }); }
+  return {
+    estado: ESTADO.SUCESSO, servico, protocolo, id_pedido: detalhe.id_pedido, anexo_id: anexoId,
+    nome_arquivo: nomeDoArquivo(resposta.disposicao), arquivo, bytes: bytes.length,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    prova: provaDoTexto(servico, await textoDoPdf(absoluto)), duracao_ms: Date.now() - inicio,
+  };
 };

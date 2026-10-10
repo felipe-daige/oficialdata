@@ -5,11 +5,16 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 import { CODIGO, ESTADO, FalhaRpa } from '../src/erros.js';
+import { log } from '../src/log.js';
 import {
   abrirDetalhe,
   anexosDoPedido,
   chaveDoLink,
+  contarLinhasDaLista,
+  contarLinhasDoDetalhe,
   lerNumeroDoPedido,
+  limparCampo,
+  linksDeDownloadRecusados,
   listar,
   normalizarListagem,
   normalizarPedidos,
@@ -40,6 +45,12 @@ const ID87 = '45496115';
 const formaInesperada = (e) => e instanceof FalhaRpa && e.codigo === CODIGO.FORMA_INESPERADA;
 const seletorAusente = (e) => e instanceof FalhaRpa && e.codigo === CODIGO.SELETOR_AUSENTE;
 const sessaoExpirada = (e) => e instanceof FalhaRpa && e.codigo === CODIGO.SESSAO_EXPIRADA;
+
+// `listar` deixa uma linha de log por listagem; aqui ela é capturada (e não suja a saída do TAP).
+const registros = [];
+log.info = (mensagem, contexto) => {
+  registros.push({ mensagem, contexto });
+};
 
 // ---------------------------------------------------------------------------------------------
 // Construtores de tabela (mesma forma que `extrairTabelas()` devolve)
@@ -420,17 +431,30 @@ const portalFalso = ({
   campo = true, // existe #txtNumero?
   botao = true, // existe #btnFiltrar?
   invalidacao = true, // a tela dispara a invalidação do cache da lista ao digitar?
+  textoNoCampo = '', // o que o <input id="txtNumero"> já trazia (busca anterior)
+  latenciaMs = 0, // quanto cada goto demora (para estourar um orçamento pequeno de verdade)
   status = {}, // url -> status HTTP devolvido pelo goto
   statusDoFiltro = 200,
   login = {}, // { lista, filtro, detalhe }: mandar para o login naquele passo
 } = {}) => {
-  const rastro = { visitas: [], opcoes: [], digitado: '', cliques: [], esperasDaInvalidacao: 0, navegacoesDoFiltro: [] };
+  const rastro = {
+    visitas: [],
+    opcoes: [],
+    digitado: '',
+    cliques: [],
+    esperasDaInvalidacao: 0,
+    opcoesDaInvalidacao: [],
+    navegacoesDoFiltro: [],
+    operacoes: [],
+  };
+  const elemento = { value: textoNoCampo }; // o <input> falso: `evaluate` roda a função DE VERDADE sobre ele
   let tela = null; // { tipo: 'lista' | 'filtrada' | 'detalhe', id? }
   let urlAtual = 'about:blank';
 
   const goto = async (url, opcoes) => {
     rastro.visitas.push(url);
     rastro.opcoes.push(opcoes);
+    if (latenciaMs > 0) await new Promise((resolver) => setTimeout(resolver, latenciaMs));
     if (url === URL_LISTA) {
       tela = { tipo: 'lista' };
       urlAtual = login.lista ? URL_LOGIN : URL_LISTA;
@@ -453,9 +477,20 @@ const portalFalso = ({
     throw new Error('evaluate inesperado');
   };
 
-  const campoDeTexto = { type: async (texto) => { rastro.digitado += texto; } };
+  const campoDeTexto = {
+    evaluate: async (funcao) => {
+      rastro.operacoes.push('limpar');
+      return funcao(elemento);
+    },
+    type: async (texto) => {
+      rastro.operacoes.push(`digitar:${texto}`);
+      rastro.digitado += texto;
+      elemento.value += texto;
+    },
+  };
   const botaoFiltrar = {
     click: async () => {
+      rastro.operacoes.push('clicar');
       rastro.cliques.push('#btnFiltrar');
       tela = { tipo: 'filtrada' };
       urlAtual = login.filtro ? URL_LOGIN : URL_LISTA;
@@ -471,8 +506,10 @@ const portalFalso = ({
       if (seletor === '#btnFiltrar') return botao ? botaoFiltrar : null;
       throw new Error(`seletor inesperado: ${seletor}`);
     },
-    waitForResponse: async () => {
+    waitForResponse: async (_predicado, opcoes) => {
+      rastro.operacoes.push('esperar-invalidacao');
       rastro.esperasDaInvalidacao += 1;
+      rastro.opcoesDaInvalidacao.push(opcoes);
       if (!invalidacao) throw new Error('TimeoutError: a invalidação não veio');
       return resposta();
     },
@@ -490,7 +527,7 @@ const portalFalso = ({
     },
   });
 
-  return { page, rastro };
+  return { page, rastro, elemento };
 };
 
 test('pedido na página padrão: abre o detalhe direto, sem filtrar', async () => {
@@ -797,6 +834,458 @@ test('listar achando o pedido pelo filtro devolve o mesmo que pela página padr�
   });
 
   assert.deepEqual(pelaBusca.pedidos, pelaPadrao.pedidos);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Rodada de correção 1: "vazio" e "sem anexo" só com prova
+//
+// Linha que o robô não leu (grade da lista ou do detalhe) e link de download com chave recusada
+// saíam iguais a "pedido inexistente" / "ainda sem anexo". Aqui cada um vira FORMA_INESPERADA.
+// ---------------------------------------------------------------------------------------------
+
+const fncDetalhes = (id) => `javascript:fncDetalhes("${id}")`;
+// 7 células sob o cabeçalho de 8: o robô não a lê, e não pode concluir nada sobre ela.
+const linhaEstreita = (protocolo = P85) => ({
+  celulas: linhaDePedido({ protocolo, abrir: [fncDetalhes(ID85)] }).celulas.slice(0, -1),
+});
+// 8 células, mas o Protocolo vazio.
+const linhaSemProtocolo = () => linhaDePedido({ protocolo: '', abrir: [fncDetalhes(ID85)] });
+// 1 célula (colspan): aviso ou espaçador, a única que se ignora sem leitura.
+const linhaDeAviso = (texto = 'Nenhum registro encontrado') => ({ celulas: [celula(texto)] });
+
+test('contarLinhasDaLista conta as linhas de dados (2+ células) da grade da lista, e só dela', () => {
+  assert.equal(contarLinhasDaLista(lista), 2);
+  assert.equal(contarLinhasDaLista(gradeDePedidos(linhaEstreita())), 1);
+  assert.equal(contarLinhasDaLista(gradeDePedidos(linhaSemProtocolo())), 1);
+  assert.equal(contarLinhasDaLista(gradeDePedidos(linhaEstreita(), linhaDeAviso())), 1, 'linha de 1 célula não conta');
+  assert.equal(contarLinhasDaLista(soCabecalho(lista)), 0);
+  assert.equal(contarLinhasDaLista(MENU), 0);
+  assert.equal(contarLinhasDaLista(null), 0);
+  assert.equal(contarLinhasDaLista(detalhe85), 0, 'a grade do detalhe não é a da lista');
+
+  // O que `normalizarPedidos` reconhece nunca passa do contado; quando fica abaixo, há linha engolida.
+  assert.equal(normalizarPedidos(lista).length, contarLinhasDaLista(lista));
+  for (const tabelas of [gradeDePedidos(linhaEstreita()), gradeDePedidos(linhaSemProtocolo(), linhaDePedido())]) {
+    assert.ok(normalizarPedidos(tabelas).length < contarLinhasDaLista(tabelas));
+  }
+});
+
+test('lista com linha ilegível (7 células sob o cabeçalho de 8, ou Protocolo vazio): FORMA_INESPERADA na página padrão, nunca VAZIO', async () => {
+  for (const linha of [linhaEstreita(), linhaSemProtocolo()]) {
+    for (const executar of [abrirDetalhe, listar]) {
+      const { page, rastro } = portalFalso({ padrao: gradeDePedidos(linha), filtrada: soCabecalho(lista) });
+
+      await assert.rejects(
+        executar(page, { servico: 'certidao', protocolo: P85 }),
+        (e) => formaInesperada(e) && /página padrão/.test(e.message) && /1 linha\(s\) de dados e só 0 /.test(e.message),
+        executar.name,
+      );
+      assert.deepEqual(rastro.visitas, [URL_LISTA], 'não filtra nem abre detalhe sobre uma lista que não leu');
+      assert.deepEqual(rastro.cliques, []);
+    }
+  }
+});
+
+test('lista filtrada com linha ilegível: FORMA_INESPERADA, nunca VAZIO (e o filtro chegou a rodar)', async () => {
+  for (const linha of [linhaEstreita(), linhaSemProtocolo()]) {
+    for (const executar of [abrirDetalhe, listar]) {
+      const { page, rastro } = portalFalso({ padrao: semPedido(lista, P85), filtrada: gradeDePedidos(linha) });
+
+      await assert.rejects(
+        executar(page, { servico: 'certidao', protocolo: P85 }),
+        (e) => formaInesperada(e) && /depois do filtro/.test(e.message),
+        executar.name,
+      );
+      assert.deepEqual(rastro.cliques, ['#btnFiltrar']);
+      assert.deepEqual(rastro.visitas, [URL_LISTA], 'sem prova de ausência nem pedido: não abre detalhe');
+    }
+  }
+});
+
+test('linha ilegível bloqueia mesmo com o protocolo entre as linhas legíveis: o layout mudou, falha alto', async () => {
+  const padrao = gradeDePedidos(linhaDePedido({ protocolo: P85, abrir: [fncDetalhes(ID85)] }), linhaEstreita(P87));
+  const { page, rastro } = portalFalso({ padrao });
+
+  await assert.rejects(abrirDetalhe(page, { servico: 'certidao', protocolo: P85 }), formaInesperada);
+  assert.deepEqual(rastro.visitas, [URL_LISTA], 'não abre detalhe nenhum');
+});
+
+test('linha de 1 célula (aviso, espaçador) é tolerada: a lista filtrada só com ela segue sendo VAZIO', async () => {
+  const vazia = portalFalso({ padrao: semPedido(lista, P85), filtrada: gradeDePedidos(linhaDeAviso()) });
+  const aberto = await abrirDetalhe(vazia.page, { servico: 'certidao', protocolo: P85 });
+  assert.equal(aberto.estado, ESTADO.VAZIO);
+  assert.equal(aberto.linhas_filtro, 0);
+
+  const comAviso = portalFalso({
+    padrao: gradeDePedidos(linhaDeAviso(), linhaDePedido({ protocolo: P85, abrir: [fncDetalhes(ID85)] })),
+  });
+  assert.equal((await abrirDetalhe(comAviso.page, { servico: 'certidao', protocolo: P85 })).id_pedido, ID85);
+});
+
+test('grade só com o cabeçalho continua sendo a prova do VAZIO (na página padrão e depois do filtro)', async () => {
+  const { page, rastro } = portalFalso({ padrao: soCabecalho(lista), filtrada: soCabecalho(lista) });
+
+  const r = await listar(page, { servico: 'certidao', protocolo: P85 });
+
+  assert.equal(r.estado, ESTADO.VAZIO);
+  assert.deepEqual(r.pedidos, []);
+  assert.deepEqual(rastro.cliques, ['#btnFiltrar']);
+});
+
+// ---- link de download com chave recusada ----
+
+const BASE_DOWNLOAD = '../Downloads/DownloadAnexosPedidos.aspx';
+const gradeComDownload = (...hrefs) => gradeDeAnexos(...hrefs.map((href) => linhaDeAnexo({ download: [href] })));
+const detalheCom = (tabelas) => ({ [ID85]: { numero: P85, tabelas } });
+// [href, ...valores que NÃO podem aparecer em mensagem nem em motivo]
+const RECUSADAS = [
+  [`${BASE_DOWNLOAD}?c=Abc$123Def`, 'Abc$123Def'],
+  [`${BASE_DOWNLOAD}?c=Abc%20123Def`, 'Abc%20123Def'],
+  [`${BASE_DOWNLOAD}?c=abcde`, 'abcde'],
+  [`${BASE_DOWNLOAD}?c=ABCDEFGHIJKLMNOPQRSTU`, 'ABCDEFGHIJKLMNOPQRSTU'],
+  [`${BASE_DOWNLOAD}?c=Abc123Def4/../x`, 'Abc123Def4/../x'],
+  [`${BASE_DOWNLOAD}?c=Abc123Def4&c=Xyz789Uvw0`, 'Abc123Def4', 'Xyz789Uvw0'],
+  [`${BASE_DOWNLOAD}?c=&c=Abc123Def4`, 'Abc123Def4'],
+];
+
+test('linksDeDownloadRecusados acusa o link de download com c= não vazio que a chave recusa, sem o valor', () => {
+  assert.deepEqual(linksDeDownloadRecusados('certidao', detalhe85), []);
+  assert.deepEqual(linksDeDownloadRecusados('certidao', detalhe87), []);
+
+  for (const [href, ...valores] of RECUSADAS) {
+    const recusados = linksDeDownloadRecusados('certidao', gradeComDownload(href));
+    assert.equal(recusados.length, 1, href);
+    assert.equal(recusados[0].protocolo, 'S26100270024D');
+    assert.equal(typeof recusados[0].motivo, 'string');
+    for (const valor of valores) assert.ok(!JSON.stringify(recusados).includes(valor), `${href}: o motivo vazou o valor`);
+  }
+
+  const motivo = (href) => linksDeDownloadRecusados('certidao', gradeComDownload(href))[0].motivo;
+  assert.match(motivo(`${BASE_DOWNLOAD}?c=Abc$123Def`), /caractere fora de \[A-Za-z0-9\]/);
+  assert.match(motivo(`${BASE_DOWNLOAD}?c=abcde`), /5 caractere\(s\), fora de 6 a 20/);
+  assert.match(motivo(`${BASE_DOWNLOAD}?c=Abc123Def4&c=Xyz789Uvw0`), /repetido/);
+});
+
+test('linksDeDownloadRecusados deixa passar o que é "ainda sem chave" ou não é link de download', () => {
+  const toleradas = [
+    `${BASE_DOWNLOAD}?c=`, // c= vazio
+    `${BASE_DOWNLOAD}?c`,
+    BASE_DOWNLOAD,
+    `${BASE_DOWNLOAD}?id=1`, // sem c
+    '../Downloads/OutraCoisa.aspx?c=Abc$123Def', // outro arquivo
+    'javascript:alertaMatricula("Abc$123Def", "");',
+    '#',
+    `${BASE_DOWNLOAD}?c=Abc123Def4`, // chave boa
+  ];
+  for (const href of toleradas) assert.deepEqual(linksDeDownloadRecusados('certidao', gradeComDownload(href)), [], href);
+
+  // Só a coluna Download conta.
+  const naVisualizar = linhaDeAnexo({ visualizar: [`${BASE_DOWNLOAD}?c=Abc$123Def`], download: [`${BASE_DOWNLOAD}?c=Abc123Def4`] });
+  assert.deepEqual(linksDeDownloadRecusados('certidao', gradeDeAnexos(naVisualizar)), []);
+
+  assert.deepEqual(linksDeDownloadRecusados('certidao', null), []);
+  assert.deepEqual(linksDeDownloadRecusados('certidao', MENU), []);
+  assert.throws(() => linksDeDownloadRecusados('vm', detalhe85), formaInesperada);
+});
+
+test('link de download com chave recusada: FORMA_INESPERADA (não é "pedido sem anexo"), sem vazar o valor', async () => {
+  for (const [href, ...valores] of RECUSADAS) {
+    for (const executar of [abrirDetalhe, listar]) {
+      const { page } = portalFalso({ detalhes: detalheCom(gradeComDownload(href)) });
+
+      await assert.rejects(
+        executar(page, { servico: 'certidao', protocolo: P85 }),
+        (e) => {
+          assert.ok(formaInesperada(e), `${executar.name} ${href}: ${e.codigo} ${e.message}`);
+          assert.match(e.message, /S26100270024D/);
+          for (const valor of valores) assert.ok(!e.message.includes(valor), `${href}: a mensagem vazou o valor`);
+          return true;
+        },
+        `${executar.name} ${href}`,
+      );
+    }
+  }
+});
+
+test('uma chave boa ao lado de um link recusado (mesma célula, ou outra linha) também falha', async () => {
+  const mesmaCelula = gradeDeAnexos(
+    linhaDeAnexo({ download: [`${BASE_DOWNLOAD}?c=Abc123Def4`, `${BASE_DOWNLOAD}?c=Abc$123Def`] }),
+  );
+  const outraLinha = gradeDeAnexos(
+    linhaDeAnexo({ download: [`${BASE_DOWNLOAD}?c=Abc123Def4`] }),
+    linhaDeAnexo({ download: [`${BASE_DOWNLOAD}?c=abcde`] }),
+  );
+  for (const tabelas of [mesmaCelula, outraLinha]) {
+    const { page } = portalFalso({ detalhes: detalheCom(tabelas) });
+
+    await assert.rejects(listar(page, { servico: 'certidao', protocolo: P85 }), formaInesperada);
+  }
+});
+
+test('c= vazio (ou sem c) é "ainda sem chave": o item sai sem anexo e nada falha', async () => {
+  for (const href of [`${BASE_DOWNLOAD}?c=`, `${BASE_DOWNLOAD}?c`, `${BASE_DOWNLOAD}?id=1`]) {
+    const { page } = portalFalso({ detalhes: detalheCom(gradeComDownload(href)) });
+
+    const r = await listar(page, { servico: 'certidao', protocolo: P85 });
+
+    assert.equal(r.estado, ESTADO.SUCESSO, href);
+    assert.equal(r.pedidos[0].itens.length, 1, href);
+    assert.deepEqual([r.pedidos[0].itens[0].anexo_id, r.pedidos[0].itens[0].anexo_ids_candidatos], [null, []], href);
+    assert.deepEqual(anexosDoPedido(r.pedidos, P85), [], href);
+  }
+});
+
+// ---- o mesmo vale para a grade de anexos do detalhe ----
+
+const linhaEstreitaDoDetalhe = () => ({
+  celulas: linhaDeAnexo({ download: [`${BASE_DOWNLOAD}?c=Abc123Def4`] }).celulas.slice(0, -1),
+});
+const linhaBoaDoDetalhe = () => linhaDeAnexo({ download: [`${BASE_DOWNLOAD}?c=Abc123Def4`] });
+
+test('contarLinhasDoDetalhe conta as linhas de dados (2+ células) da grade de anexos, e só dela', () => {
+  assert.equal(contarLinhasDoDetalhe('certidao', detalhe85), 2);
+  assert.equal(contarLinhasDoDetalhe('certidao', detalhe87), 1);
+  assert.equal(contarLinhasDoDetalhe('certidao', soCabecalho(detalhe85)), 0);
+  assert.equal(contarLinhasDoDetalhe('certidao', gradeDeAnexos(linhaBoaDoDetalhe(), linhaEstreitaDoDetalhe())), 2);
+  assert.equal(contarLinhasDoDetalhe('certidao', gradeDeAnexos(linhaBoaDoDetalhe(), { celulas: [celula('Sem anexos')] })), 1);
+  assert.equal(contarLinhasDoDetalhe('certidao', MENU), 0);
+  assert.equal(contarLinhasDoDetalhe('certidao', null), 0);
+  assert.equal(contarLinhasDoDetalhe('certidao', lista), 0, 'a grade da lista não é a do detalhe');
+  assert.throws(() => contarLinhasDoDetalhe('vm', detalhe85), formaInesperada);
+
+  // O que `normalizarListagem` reconhece nas fixtures reais é exatamente o que foi contado.
+  assert.equal(normalizarListagem('certidao', detalhe85, P85)[0].itens.length, contarLinhasDoDetalhe('certidao', detalhe85));
+  assert.equal(normalizarListagem('certidao', detalhe87, P87)[0].itens.length, contarLinhasDoDetalhe('certidao', detalhe87));
+});
+
+test('detalhe com linha que o robô não leu (7 células, ou 8 sem protocolo nem chave): FORMA_INESPERADA, não "sem anexo"', async () => {
+  const casos = [
+    gradeDeAnexos(linhaBoaDoDetalhe(), linhaEstreitaDoDetalhe()),
+    gradeDeAnexos(linhaEstreitaDoDetalhe()),
+    gradeDeAnexos(linhaBoaDoDetalhe(), linhaDeAnexo({ protocolo: '' })),
+    gradeDeAnexos(linhaDeAnexo({ protocolo: '' })),
+  ];
+  for (const tabelas of casos) {
+    for (const executar of [abrirDetalhe, listar]) {
+      const { page } = portalFalso({ detalhes: detalheCom(tabelas) });
+
+      await assert.rejects(
+        executar(page, { servico: 'certidao', protocolo: P85 }),
+        (e) => formaInesperada(e) && /grade de anexos tem \d+ linha\(s\) de dados e só \d+ /.test(e.message),
+        executar.name,
+      );
+    }
+  }
+});
+
+test('detalhe: linha de 1 célula (aviso) é tolerada, e a grade só com o cabeçalho segue sendo "sem anexo"', async () => {
+  const aviso = { celulas: [celula('Nenhum anexo disponível')] };
+
+  const comBoa = portalFalso({ detalhes: detalheCom(gradeDeAnexos(linhaBoaDoDetalhe(), aviso)) });
+  assert.deepEqual(anexosDoPedido((await listar(comBoa.page, { servico: 'certidao', protocolo: P85 })).pedidos, P85), ['Abc123Def4']);
+
+  const soAviso = portalFalso({ detalhes: detalheCom(gradeDeAnexos(aviso)) });
+  const r = await listar(soAviso.page, { servico: 'certidao', protocolo: P85 });
+  assert.equal(r.estado, ESTADO.SUCESSO);
+  assert.deepEqual(r.pedidos, [{ numero_pedido: P85, id_pedido: ID85, itens: [] }]);
+});
+
+// ---- orçamento de tempo ----
+
+const prazosDe = (rastro) => ({
+  gotos: rastro.opcoes.map((o) => o.timeout),
+  navegacoes: rastro.navegacoesDoFiltro.map((o) => o.timeout),
+  invalidacoes: rastro.opcoesDaInvalidacao.map((o) => o.timeout),
+});
+const todos = (prazos) => [...prazos.gotos, ...prazos.navegacoes, ...prazos.invalidacoes];
+const pelaBusca = () => portalFalso({ padrao: semPedido(lista, P85), filtrada: soPedido(lista, P85) });
+
+test('sem orcamentoMs valem os tetos de sempre (60 s por página, 30 s no filtro, 4 s na invalidação)', async () => {
+  for (const orcamentoMs of [undefined, null]) {
+    const { page, rastro } = pelaBusca();
+
+    await abrirDetalhe(page, { servico: 'certidao', protocolo: P85, orcamentoMs });
+
+    assert.deepEqual(prazosDe(rastro), { gotos: [60000, 60000], navegacoes: [30000], invalidacoes: [4000] }, String(orcamentoMs));
+  }
+});
+
+test('orcamentoMs limita o timeout de toda navegação e espera', async () => {
+  const { page, rastro } = pelaBusca();
+
+  await abrirDetalhe(page, { servico: 'certidao', protocolo: P85, orcamentoMs: 20000 });
+
+  const prazos = prazosDe(rastro);
+  assert.equal(todos(prazos).length, 4, 'duas páginas, a navegação do filtro e a espera da invalidação');
+  for (const p of todos(prazos)) assert.ok(p > 0 && p <= 20000, `prazo ${p} fora de (0, 20000]`);
+  // Encurtou de verdade (era 60 s) e não caiu para o piso: sobra quase tudo do orçamento no 1º passo.
+  assert.ok(prazos.gotos[0] > 15000 && prazos.gotos[0] <= 20000, `1º goto: ${prazos.gotos[0]}`);
+  assert.equal(prazos.invalidacoes[0], 4000, 'o teto da invalidação continua valendo quando cabe no orçamento');
+});
+
+test('orçamento menor que o piso de 5 s: o piso nunca passa do orçamento, e nenhum prazo é zero', async () => {
+  const { page, rastro } = pelaBusca();
+
+  await abrirDetalhe(page, { servico: 'certidao', protocolo: P85, orcamentoMs: 3000 });
+
+  for (const p of todos(prazosDe(rastro))) assert.ok(p > 0 && p <= 3000, `prazo ${p} fora de (0, 3000]`);
+});
+
+test('orçamento esgotado impede a próxima navegação com TIMEOUT recuperável', async () => {
+  const { page, rastro } = portalFalso({ latenciaMs: 15 });
+  await assert.rejects(
+    abrirDetalhe(page, { servico: 'certidao', protocolo: P85, orcamentoMs: 1 }),
+    (e) => e.codigo === CODIGO.TIMEOUT && e.recuperavel,
+  );
+  assert.equal(todos(prazosDe(rastro)).length, 1, 'não abre o detalhe depois de esgotar o orçamento');
+});
+
+test('orçamento maior que o padrão não passa dos tetos de cada passo', async () => {
+  const { page, rastro } = pelaBusca();
+
+  await abrirDetalhe(page, { servico: 'certidao', protocolo: P85, orcamentoMs: 600000 });
+
+  assert.deepEqual(prazosDe(rastro), { gotos: [60000, 60000], navegacoes: [30000], invalidacoes: [4000] });
+});
+
+test('listar repassa o orcamentoMs ao abrirDetalhe', async () => {
+  const { page, rastro } = pelaBusca();
+
+  await listar(page, { servico: 'certidao', protocolo: P85, orcamentoMs: 20000 });
+
+  for (const p of todos(prazosDe(rastro))) assert.ok(p > 0 && p <= 20000, `prazo ${p} fora de (0, 20000]`);
+});
+
+test('orcamentoMs que não é um número maior que zero nem abre a página', async () => {
+  for (const orcamentoMs of [0, -1, Number.NaN, Infinity, -Infinity, '30000', {}, [], true]) {
+    for (const executar of [abrirDetalhe, listar]) {
+      const { page, rastro } = portalFalso();
+
+      await assert.rejects(
+        executar(page, { servico: 'certidao', protocolo: P85, orcamentoMs }),
+        formaInesperada,
+        `${executar.name} ${String(orcamentoMs)}`,
+      );
+      assert.deepEqual(rastro.visitas, [], `${executar.name} ${String(orcamentoMs)}`);
+    }
+  }
+});
+
+// ---- higiene do filtro ----
+
+test('o filtro limpa o campo antes de digitar e digita o protocolo em maiúsculas', async () => {
+  const { page, rastro, elemento } = portalFalso({
+    padrao: semPedido(lista, P85),
+    filtrada: soPedido(lista, P85),
+    textoNoCampo: 'P99999999999X', // busca anterior que a tela trouxe de volta
+  });
+
+  const aberto = await abrirDetalhe(page, { servico: 'certidao', protocolo: P85.toLowerCase() });
+
+  assert.equal(aberto.id_pedido, ID85);
+  assert.deepEqual(rastro.operacoes, ['limpar', 'esperar-invalidacao', `digitar:${P85}`, 'clicar']);
+  assert.equal(elemento.value, P85, 'o campo leva SÓ o protocolo pedido, em maiúsculas');
+});
+
+test('limparCampo não depende de nada fora dela (roda serializada, dentro da página)', () => {
+  const el = { value: 'sobra de uma busca anterior' };
+
+  runInNewContext(`(${limparCampo.toString()})(el)`, { el });
+
+  assert.equal(el.value, '');
+});
+
+// ---- rastro e log ----
+
+test('abrirDetalhe devolve a via e o tempo de cada passo (null no passo que não rodou)', async () => {
+  const padrao = await abrirDetalhe(portalFalso().page, { servico: 'certidao', protocolo: P85 });
+  assert.equal(padrao.via, 'padrao');
+  assert.equal(padrao.linhas_padrao, 2);
+  assert.equal(padrao.linhas_filtro, null);
+  assert.deepEqual(Object.keys(padrao.passos_ms), ['lista', 'filtro', 'detalhe']);
+  assert.ok(Number.isInteger(padrao.passos_ms.lista) && padrao.passos_ms.lista >= 0);
+  assert.equal(padrao.passos_ms.filtro, null);
+  assert.ok(Number.isInteger(padrao.passos_ms.detalhe) && padrao.passos_ms.detalhe >= 0);
+
+  const filtro = await abrirDetalhe(pelaBusca().page, { servico: 'certidao', protocolo: P85 });
+  assert.equal(filtro.via, 'filtro');
+  assert.equal(filtro.linhas_padrao, 1);
+  assert.equal(filtro.linhas_filtro, 1);
+  assert.ok(Number.isInteger(filtro.passos_ms.filtro) && filtro.passos_ms.filtro >= 0);
+
+  const vazio = await abrirDetalhe(portalFalso({ padrao: semPedido(lista, P85), filtrada: soCabecalho(lista) }).page, {
+    servico: 'certidao',
+    protocolo: P85,
+  });
+  assert.equal(vazio.estado, ESTADO.VAZIO);
+  assert.equal(vazio.via, 'filtro');
+  assert.equal(vazio.linhas_filtro, 0);
+  assert.equal(vazio.passos_ms.detalhe, null);
+});
+
+test('listar deixa UMA linha de log com a via e os milissegundos de cada passo', async () => {
+  registros.length = 0;
+  const { page } = portalFalso();
+
+  const r = await listar(page, { servico: 'certidao', protocolo: P85 });
+
+  assert.equal(registros.length, 1);
+  const { mensagem, contexto } = registros[0];
+  assert.equal(mensagem, 'listagem da certidão');
+  assert.equal(contexto.protocolo, P85);
+  assert.equal(contexto.estado, ESTADO.SUCESSO);
+  assert.equal(contexto.via, 'padrao');
+  assert.equal(contexto.id_pedido, ID85);
+  assert.equal(contexto.itens, 2);
+  assert.equal(contexto.anexos, 2);
+  assert.equal(contexto.linhas_padrao, 2);
+  assert.equal(contexto.linhas_filtro, null);
+  assert.deepEqual(Object.keys(contexto.passos_ms), ['lista', 'filtro', 'detalhe']);
+  assert.equal(contexto.passos_ms.filtro, null);
+  assert.ok(Number.isInteger(contexto.passos_ms.lista) && Number.isInteger(contexto.passos_ms.detalhe));
+  assert.equal(contexto.total_ms, r.duracao_ms);
+  // A chave do anexo pode valer como link de acesso: nunca vai para o log.
+  assert.doesNotMatch(JSON.stringify(registros), /Redigido/);
+});
+
+test('pelo filtro o log diz via filtro, quantas linhas cada tela mostrou e quanto durou o filtro', async () => {
+  registros.length = 0;
+  const { page } = pelaBusca();
+
+  await listar(page, { servico: 'certidao', protocolo: P85 });
+
+  assert.equal(registros.length, 1);
+  const { contexto } = registros[0];
+  assert.equal(contexto.via, 'filtro');
+  assert.equal(contexto.linhas_padrao, 1);
+  assert.equal(contexto.linhas_filtro, 1);
+  assert.ok(Number.isInteger(contexto.passos_ms.filtro) && contexto.passos_ms.filtro >= 0);
+});
+
+test('VAZIO também deixa a linha de log: via filtro, grade filtrada sem linha, sem passo de detalhe', async () => {
+  registros.length = 0;
+  const { page } = portalFalso({ padrao: semPedido(lista, P85), filtrada: soCabecalho(lista) });
+
+  const r = await listar(page, { servico: 'certidao', protocolo: P85 });
+
+  assert.equal(r.estado, ESTADO.VAZIO);
+  assert.equal(registros.length, 1);
+  const { contexto } = registros[0];
+  assert.equal(contexto.estado, ESTADO.VAZIO);
+  assert.equal(contexto.via, 'filtro');
+  assert.equal(contexto.linhas_filtro, 0);
+  assert.equal(contexto.passos_ms.detalhe, null);
+  assert.equal(contexto.total_ms, r.duracao_ms);
+});
+
+test('listagem que falha não deixa a linha de "concluída", e abrirDetalhe sozinho não registra nada', async () => {
+  registros.length = 0;
+  const { page } = portalFalso({ login: { lista: true } });
+  await assert.rejects(listar(page, { servico: 'certidao', protocolo: P85 }), sessaoExpirada);
+  assert.equal(registros.length, 0);
+
+  await abrirDetalhe(portalFalso().page, { servico: 'certidao', protocolo: P85 });
+  assert.equal(registros.length, 0);
 });
 
 // ---------------------------------------------------------------------------------------------

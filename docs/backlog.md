@@ -7,6 +7,8 @@ tags: [backlog]
 
 - [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): pedido e conferência próprios ativos após prova VM031262861 (#88/lote 915, R$ 9,45 + um captcha); pendente varredura geral de órfãos, sem nova prova paga autorizada.
 
+- [ ] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): correcoes F1 de listagem/download validadas em 140 testes Node; fonte direta, prova gratuita e ativacao em andamento.
+
 # OficialData — Backlog
 
 - [x] 2026-10-08 — [R4 Inquilino](produtos/relatorios/r4-inquilino.md): construído só para admin (parecer de locação, crédito Sollos sem CCF/sócios, despejo); smoke real MS = Aprovar com garantia.

@@ -72,7 +72,7 @@ test('anexo_id e protocolo fora do formato do portal são recusados antes de abr
   const recusada = (e) => e instanceof FalhaRpa && e.codigo === CODIGO.FORMA_INESPERADA;
   const entradas = [
     { protocolo: 'P26100250427D', anexoId: '123' },
-    { protocolo: 'P26100250427D', anexoId: '5244457a' },
+    { protocolo: 'P26100250427D', anexoId: '5244457!' },
     { protocolo: 'P26100250427D', anexoId: '../../52444574' },
     { protocolo: 'P26100250427D', anexoId: '' },
     { protocolo: '../../etc/passwd', anexoId: '52444574' },
