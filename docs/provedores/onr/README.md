@@ -54,18 +54,25 @@ ao receber esse aviso, sem pagamento nem substituição do PDF privado existente
 
 `POST /onr/vm/preparar` só percorre formulário e cotação, sem concluir. `POST /onr/vm/pedido`
 permanece fechado por `RPA_ONR_VM_PERMITIR_PEDIDO=false`; Laravel também exige
-`CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=false` virar `true`. Nenhuma autorização
-paga foi concedida nesta frente. Solver também só roda após portões e caixa confirmados.
+`CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO=false` virar `true`. A única prova paga
+autorizada foi executada com configuração restrita a um processo isolado: matrícula 4593,
+1º RI Aiuruoca/MG, VM031262861, pedido #88/lote 915, concluído e arquivado. O tráfego normal
+continua com criação própria fechada; esta autorização não libera outros pedidos pagos.
+Solver também só roda após portões e caixa confirmados.
 Intenção durável, trava do imóvel entre chaves e protocolo antecedem os efeitos; timeout ou
 ambiguidade só agenda `AcompanharMatriculaOnrJob`, nunca um novo ato. A reserva do imóvel no
 volume `/estado` não expira automaticamente; liberar exige reconciliação humana.
 Emolumento efetivo confirmado vai a `provedor_custos`, provider `ridigital`, uma vez por intenção.
 O nó retorna após o ato; a espera e a reconciliação ficam em jobs curtos no Laravel.
+Resposta do ato sem protocolo: uma leitura gratuita tenta recuperar candidato único do mesmo
+imóvel, até 20 s; ausência, ambiguidade ou erro conserva a intenção para o job Laravel.
+Nunca se repete o POST pago. Esta recuperação foi acrescentada após a prova e validada
+exclusivamente com fakes; não houve segunda prova paga.
 
 A conferência começa em 1 minuto (interface do motor e varredura em minutos), depois usa
 2/5/10/30 minutos, até 48 verificações. A reconciliação da intenção própria tem 24 tentativas;
 ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredura geral de
-órfãos e homologação de pedido próprio seguem pendentes. Sessão caída exige restauração
+órfãos e abertura geral do protocolo próprio seguem pendentes. Sessão caída exige restauração
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
 ## Próximos passos e manutenção
@@ -73,11 +80,14 @@ assistida; estas rotas nunca fazem login automático nem fallback para InfoSimpl
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [x] Visualização: parser, download com prova/sha256 e reconciliação homologados com pedido já pago (lote 901), R$ 0.
 - [x] Pedido próprio implementado com portões fechados e testes de dinheiro com fakes.
-- [ ] Autorizar uma prova paga específica e homologar o pedido próprio antes de liberá-lo.
+- [x] Única prova paga autorizada: matrícula 4593, 1º RI Aiuruoca/MG, pedido #88/lote 915, PDF entregue com prova/sha256.
+- [ ] Abrir o protocolo próprio no tráfego normal após decisão de rollout; autorização da prova não libera chamadas adicionais.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-09, 22h25–22h29 BRT — Prova única autorizada: VM031262861, pedido #88/lote 915, matrícula 4593 Aiuruoca/MG; R$ 9,45 debitados, um captcha CapSolver v2. PDF entregue e arquivado. Recuperação da resposta sem protocolo ajustada com fakes, sem repetir emolumento; portões normais permanecem fechados.
 
 - 2026-10-09 — Caminho próprio de visualização, fixtures reais e proteção financeira implementados; VM031239928 bate o PDF do lote 901. Gasto R$ 0; pedido próprio fechado, aguardando prova autorizada. Inteiro teor permanece em outra frente.
 

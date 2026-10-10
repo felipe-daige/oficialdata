@@ -52,3 +52,19 @@ test('captcha faltando e delta de saldo divergente não inventam débito',async(
  const f=fake();f.saldo=async()=>40;const r=await executarAtoVm(alvo,f);
  assert.equal(r.protocolo,'VM031239929');assert.equal(r.emolumento_debitado,null);assert.equal(r.debito_divergente,true);
 });
+test('resposta paga sem protocolo reconcilia pela lista e salva antes de ler saldo',async()=>{
+ const d=fake();let atos=0;
+ d.protocolar=async()=>{atos++;return null;};
+ d.reconciliar=async()=>['VM031262861'];
+ d.saldo=async()=>{assert.equal(d.registros.get(alvo.chave_idempotencia).protocolo,'VM031262861');return 24.38;};
+ assert.equal((await executarAtoVm(alvo,d)).protocolo,'VM031262861');
+ assert.equal((await executarAtoVm(alvo,d)).estado,'JA_EXISTE');assert.equal(atos,1);
+});
+test('reconciliação após ato ausente, ambígua ou transitória nunca repete',async()=>{
+ for(const lista of [[],['VM031262861','VM031262862'],['invalido'],null]){
+  const d=fake();let atos=0;d.protocolar=async()=>{atos++;throw new Error('HTTP perdido');};
+  d.reconciliar=async()=>{if(lista===null)throw new Error('sessão');return lista;};
+  assert.equal((await executarAtoVm(alvo,d)).estado,'AMBIGUO');
+  assert.equal((await executarAtoVm(alvo,d)).estado,'AMBIGUO');assert.equal(atos,1);
+ }
+});

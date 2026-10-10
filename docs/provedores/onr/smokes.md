@@ -97,3 +97,38 @@ sha256 `ce51c00f3fa91bcf2734cb221ae48579d3766e50156422b6fe61854181515029`.
 Felipe informou retenção de 120 dias no histórico ONR; esta medição mostra que aparecer
 na listagem não garante disponibilidade para visualizar. Preservar o primeiro download.
 Nenhum solver, pedido ou débito; gasto desta verificação e acumulado da frente **R$ 0,00**.
+
+## 2026-10-09, 22h25–22h29 BRT — única prova própria paga autorizada
+
+Autorização escrita do Felipe nesta conversa: uma visualização da matrícula **4593**, **1º RI
+Aiuruoca/MG**, **R$ 9,45 mais captcha**. Matrícula localizada no Diário do Legislativo da ALMG
+de 09/11/2023, página 40, projeto 1.636/2023. Cotação confirmada gratuitamente no formulário.
+Somente esta chamada: nenhuma segunda emissão, nem repetição após os ajustes.
+
+Executada pela implementação da imagem `rpa-20261009-onr-k-amd64` em processo temporário
+isolado, com sessão/estado PJ compartilhados; gate Laravel restrito ao processo de homologação.
+O nó e os workers normais continuaram com portões de criação fechados.
+
+- Lote **915**, pedido local **88**, protocolo **VM031262861**, matrícula 4593 na grade ONR.
+- Saldo PJ anterior **R$ 47,46**, posterior **R$ 38,01**: débito exato **R$ 9,45**.
+- Um emolumento no ledger `provedor_custos`, id **2082**, provider `ridigital`,
+  slug `emolumento/registradores_matricula/415bd6e2-125e-4bc9-b9df-95c9a955dc66`.
+- Uma tarefa CapSolver `ReCaptchaV2TaskProxyLess`, resolvida; sem outro solver e sem repetir
+  tarefa. A API observada não informou `cost`. [Tarifa publicada](https://docs.capsolver.com/en/pricing/):
+  US$ 0,80/1.000 tokens, nominal **US$ 0,0008** para esta resolução. Não há conversão real de
+  aquisição do saldo do solver disponível nesta prova; não inventar débito em reais.
+- Resposta do único POST pago sem protocolo reconhecido; intenção conservada e reconciliação
+  gratuita encontrou candidato único por matrícula/cartório/data. Job Laravel confirmou
+  protocolo e custo, sem reenviar pedido. Preparação 4,0 s, ato 15,3 s; listagem 3,9–4,5 s.
+- PDF novo baixado gratuitamente pelo nó: **940.811 bytes**, carimbo de visualização e hash
+  revalidados pelo Laravel. Sha256 **0e5816de9717f85c4fcd9dd47d230644653eb687d77ab0d08fe5143571b8c4ed**.
+- Motor normal concluiu o pedido como **baixada**, arquivo privado
+  `comprovantes/1/2026/10/Registradores Matricula 63112970000107__01M4HPSJ7XWVFGWCWXG2JA2KZA.pdf`.
+  Cópia Node imutável em `rpa/ridigital/vm/VM031262861/31262861-<sha256>.pdf`.
+
+Evidência sem tokens no disco privado: `rpa/ridigital/vm/smoke-aiuruoca-4593.json`.
+Acumulado desta frente: **R$ 9,45 no ONR + uma resolução de captcha (tarifa nominal US$ 0,0008)**.
+Homologa criação, débito, reconciliação e entrega da visualização pelo caminho próprio; não
+homologa outros cartórios ou inteiro teor. Recuperação imediata após resposta sem protocolo
+acrescentada depois, com testes RED/GREEN e fakes (93 testes RI Digital passaram); nenhuma
+prova paga adicional. Imagem seguinte `rpa-20261009-onr-l-amd64`, portões normais fechados.

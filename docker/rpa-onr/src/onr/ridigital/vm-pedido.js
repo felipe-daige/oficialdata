@@ -11,16 +11,18 @@ export const pedidoVmPermitido=()=>(process.env.RPA_ONR_VM_PERMITIR_PEDIDO??'fal
 /** A fila da conta é mantida somente até o protocolo, jamais esperando o cartório. */
 export async function pedirVm(page,alvo) {
  let preparo;
- return executarAtoVm(alvo,{
-  ...estadoPedidosVm(),permitir:pedidoVmPermitido(),teto:config.onr.tetoEmolumento,
-  listar:async()=>{
+ const listar=async()=>{
    const r=await listarVm(page);
    return r.pedidos.filter(p=>{
     const cartorio=p.cartorio.match(/^\s*(\d+)\s*[º°]?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/);
     return cartorio && Number(cartorio[1])===Number(alvo.cartorio) && n(cartorio[2])===n(alvo.municipio)
       && cartorio[3]===n(alvo.uf) && matricula(p.matricula)===matricula(alvo.matricula);
    }).map(p=>p.protocolo);
-  },
+  };
+ return executarAtoVm(alvo,{
+  ...estadoPedidosVm(),permitir:pedidoVmPermitido(),teto:config.onr.tetoEmolumento,
+  listar,
+  reconciliar:()=>prazoVm(listar,20000),
   preparar:async()=>{preparo=await prazoVm(()=>prepararFormularioVm(page,alvo),85000);return preparo;},
   protocolar:()=>prazoVm(()=>protocolarFormularioVm(page,alvo,preparo.tela),70000),
   saldo:async()=>{const r=await prazoVm(()=>prepararFormularioVm(page,alvo),35000);return r.saldo;},

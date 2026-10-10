@@ -33,7 +33,13 @@ export async function executarAtoVm(alvo, d) {
   // Reserva EXCLUSIVA e durável ANTES do único clique. Intenção sem protocolo jamais é repetida.
   if (!await d.reservar(chave, intento)) return { estado: 'AMBIGUO', chave_idempotencia: chave };
   let protocolo;
-  try { protocolo = await d.protocolar(alvo); } catch { return { estado: 'AMBIGUO', chave_idempotencia: chave }; }
+  try { protocolo = await d.protocolar(alvo); } catch { /* Só a leitura pode recuperar o ato. */ }
+  if (!/^VM\d{6,}$/.test(protocolo ?? '') && d.reconciliar) {
+    try {
+      const candidatos = await d.reconciliar(alvo, intento);
+      if (candidatos.length === 1 && /^VM\d{6,}$/.test(candidatos[0])) protocolo = candidatos[0];
+    } catch { /* Sem prova única, permanece ambíguo para o job Laravel. */ }
+  }
   if (!/^VM\d{6,}$/.test(protocolo ?? '')) return { estado: 'AMBIGUO', chave_idempotencia: chave };
   const aceito = { ...intento, estado: 'PROTOCOLADO', protocolo };
   await d.gravar(chave, aceito); // protocolo durável antes de saldo/download/qualquer outro efeito
