@@ -195,3 +195,37 @@ ONR; nenhum cookie/Authorization/Referer é encaminhado. Redirect adicional e ou
 são recusados. Timeout global 60 s, stream de até 30 MB e MIME/PDF/hash mantidos.
 147 testes Node aprovados, incluindo VM, sem rede. Origem/solver R$ 0. Prova completa ainda
 pendente antes da ativação. Evidência `/tmp/certidao-node-tests.log`.
+
+## 2026-10-10 — F1 inteiro teor homologada no #85 e conferente ativado
+
+Imagem `rpa-20261010-onr-n-amd64`, commit de código `9e413468`, healthy, sessão PJ preservada.
+Build sem rede: 179 testes aprovados (147 RI/VM e regressões PNB). Nenhuma PP/VM protocolando
+ou fila ocupada antes da troca. Não houve emissão, solver, emolumento ou entrega artificial.
+
+| Operação #85 | Tempo robô | Resultado |
+|---|---:|---|
+| Listagem | 7445 ms | 2 anexos no pedido confirmado |
+| Recibo `52444573.pdf` | 6320 ms | PDF íntegro; `recibo_cartorio`, prova não |
+| Certidão `certidao-86X33-P6XAX-ADGT5-VLF95.pdf` | 7051 ms | PDF íntegro; validador esperado, prova sim |
+
+SHA da certidão `f4adb203edee6d9968a9c00d2320e4fcada9ddf0882b9c75086802f8c1374fb7`
+é idêntico ao PDF original arquivado do #85. Resumo privado em
+`/tmp/onr-certidao-retomada/smoke-corrected.txt`; JSONs completos/caminhos privados no disco
+local `rpa/ridigital/evidencias/certidao-20261010/`, sem publicar chaves opacas.
+
+Gate `registradores_certidao_direta` ativo no cache de app, scheduler e três workers.
+Aplicação seletiva: gate e três mapas (nome/etapa/preço), com backup `/tmp/onr-certidao-cache-before.php`
+em cada container e comparação de todas as demais chaves por hash, sem expor segredos.
+Mesmo hash residual nos cinco containers; não executado `config:cache` sobre WIP alheio.
+`pronta=true`, conferente `rpa_ridigital_certidao`, `protocoloPronto=false`, emissor `infosimples`,
+preço igual à vendida, timeout 150/max_anexos3/retry_after1000 confirmados nos cinco.
+Workers trocaram PIDs após `queue:restart`: 3978854→314076, 3978657→313964, 3978664→314030.
+Diagnóstico `ri:certidao-conferir P26100250427D` após ativação voltou sucesso, recusou o recibo e
+selecionou a certidão pelo validador. Nenhuma certidão aberta para acompanhar entrega automática.
+83 testes/302 assertions passaram com gate versionado ligado. Custo origem/solver: **R$ 0**.
+
+Limites: duas leituras de anexos de um pedido existente no 1º RI Dourados/MS; não comprova
+emissão própria, todos os estados de pedidos pendentes nem contador externo de paginação.
+Rollback explícito: retirar liberação da direta e atualizar somente essa chave efetiva, renovar
+workers; isso devolve conferência à revenda paga e exige decisão operacional consciente.
+Imagem anterior saudável `rpa-20261010-onr-m-amd64`; histórico pré-frente `onr-l` preservado.

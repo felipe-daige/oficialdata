@@ -156,6 +156,10 @@ $fontesPublicasValidadas = [
     // ONR PJ: conferência gratuita homologada com VM031239928 (lote 901).
     // O protocolo próprio tem portões separados, fechados por padrão em Laravel e Node.
     'registradores_matricula_direta',
+    // Inteiro teor: conferência própria homologada no #85 em 10/10/2026, sem gasto.
+    // Sessão/configuração indisponível vira retry próprio; o protocolo continua na revenda.
+    // Desligar exige tirar esta liberação e atualizar cache/reciclar workers conscientemente.
+    'registradores_certidao_direta',
     // TJMS — a certidão cível do estado, liberada em 2026-09-11 junto com o caminho direto. A vendida
     // estava construída e NUNCA liberada (nenhuma chamada, nenhum pedido, R$ 0,00 de histórico), então
     // isto ABRE venda nova em vez de trocar o custo de algo que já vendia. Provada ponta a ponta pelo

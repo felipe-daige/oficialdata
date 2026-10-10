@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-10
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, plano]
@@ -14,9 +14,9 @@ custos no [ledger](smokes.md). O corpo abaixo conserva o plano original de leitu
 atual da matrícula. Os snippets antigos abaixo são históricos; na certidão o contrato vigente
 usa `riCertidaoListagem`/`riCertidaoDocumento`, `rpa_ridigital_certidao`,
 `ri:certidao-conferir` e `ri_certidao_max_anexos`. O anexo é uma chave opaca `c=`,
-obtida em lista → detalhe; download autenticado por fetch, sem login automático.
-Tasks 1/4/5 entregues; correções 2/3 validadas em 140 testes Node. Task 6, prova real e Task 7
-ainda em andamento. Consulte o README e ledger antes de executar os exemplos históricos.
+obtida em lista → detalhe; download por fetch Node com redirect oficial, sem login automático.
+Tasks 1–7 concluídas para a certidão: conferente ativo em `onr-n`, #85 comprovado sem gasto,
+179 testes no build e 83 Laravel/302 asserts. Emissão própria fora deste corte. Consulte o README e ledger antes de executar os exemplos históricos.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -145,7 +145,7 @@ Laravel:
 - Produces (robô, puras): `urlDaPagina(servico): string`, `caiuNoLogin(url): boolean`, `redigir(texto): string`, `extrairTabelas(): Array<{indice, id, contexto, linhas: [{celulas: [{texto, acoes: [{tag, texto, atributos}]}]}]}>`.
 - Produces (Laravel): `RpaClient::riEspiar(string $servico): array`.
 
-- [ ] **Step 1: teste puro que falha**
+- [x] **Step 1: teste puro que falha**
 
 `docker/rpa-onr/testes/ridigital-base.test.js`:
 ```js
@@ -175,12 +175,12 @@ test('redige CPF, CNPJ e e-mail sem tocar protocolo, anexo e matrícula', () => 
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar**
+- [x] **Step 2: rodar e ver falhar**
 
 Rodar com o comando de "Testes do robô" (acima) para `testes/ridigital-base.test.js`.
 Esperado: FAIL `ERR_MODULE_NOT_FOUND` em `paginas.js`.
 
-- [ ] **Step 3: implementar**
+- [x] **Step 3: implementar**
 
 `docker/rpa-onr/src/onr/ridigital/paginas.js`:
 ```js
@@ -297,9 +297,9 @@ export const espiar = async (page, { servico }) => {
 };
 ```
 
-- [ ] **Step 4: rodar e ver passar** — mesmo comando. Esperado: 3 testes `ok`.
+- [x] **Step 4: rodar e ver passar** — mesmo comando. Esperado: 3 testes `ok`.
 
-- [ ] **Step 5: rota, Dockerfile e cliente Laravel (com teste)**
+- [x] **Step 5: rota, Dockerfile e cliente Laravel (com teste)**
 
 Em `docker/rpa-onr/src/servidor.js`, junto dos outros imports de `./onr/`:
 ```js
@@ -399,9 +399,9 @@ E, junto dos métodos do ONR:
 ```
 Rodar o teste → PASS. Pint no `RpaClient.php` e no teste.
 
-- [ ] **Step 6: publicar o nó** — seguir "Build e publicação do nó" (letra seguinte, hoje `h`). Conferir a sessão.
+- [x] **Step 6: publicar o nó** — seguir "Build e publicação do nó" (letra seguinte, hoje `h`). Conferir a sessão.
 
-- [ ] **Step 7: colher e registrar (R$ 0)**
+- [x] **Step 7: colher e registrar (R$ 0)**
 
 ```bash
 docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute='$c=app(\App\Services\Rpa\RpaClient::class); print_r($c->riEspiar("certidao")); print_r($c->riEspiar("vm"));'
@@ -417,7 +417,7 @@ Abrir as duas fixtures e **conferir à mão** que não sobrou nome de pessoa fí
 - §3.1: onde o id do anexo aparece nos atributos do link de Download (ex.: `href`, `onclick`), e se a página padrão mostra só pedidos recentes ou tem filtro/paginação.
 - Para o plano F2b: se a grade (ou o "Detalhes") traz matrícula e data por pedido.
 
-- [ ] **Step 8: commit**
+- [x] **Step 8: commit**
 ```bash
 git commit -o docker/rpa-onr/src/onr/ridigital docker/rpa-onr/src/servidor.js docker/rpa-onr/Dockerfile \
   docker/rpa-onr/testes docker-compose.yml app/Services/Rpa/RpaClient.php \
@@ -442,7 +442,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Produces (puras): `normalizarListagem(servico, tabelas): Array<{numero_pedido: string|null, itens: Array<{protocolo, cartorio, tipo, status_origem, mensagem, anexo_id: string|null, anexo_ids_candidatos: string[]}>}>`; `anexosDoPedido(pedidos, numeroPedido): string[]` (ordenado, sem repetição).
 - Produces (robô): `POST /onr/certidao/listagem {protocolo?}` → `{estado: 'SUCESSO'|'VAZIO', servico, pedidos, duracao_ms}`.
 
-- [ ] **Step 1: teste que falha**
+- [x] **Step 1: teste que falha**
 
 `docker/rpa-onr/testes/ridigital-listagem.test.js`:
 ```js
@@ -483,9 +483,9 @@ test('pedido que não está na listagem não tem anexos (vira "em aberto", nunca
 ```
 Se o #85 não estiver na fixture (a página padrão pode mostrar só pedidos recentes), trocar os valores esperados pelos do pedido de certidão mais recente da fixture, conferidos no portal.
 
-- [ ] **Step 2: rodar e ver falhar** — esperado `ERR_MODULE_NOT_FOUND` em `listagem.js`.
+- [x] **Step 2: rodar e ver falhar** — esperado `ERR_MODULE_NOT_FOUND` em `listagem.js`.
 
-- [ ] **Step 3: implementar**
+- [x] **Step 3: implementar**
 
 `docker/rpa-onr/src/onr/ridigital/listagem.js`:
 ```js
@@ -574,9 +574,9 @@ export const listar = async (page, { servico, protocolo }) => {
 ```
 Se a fixture mostrar mais de um número de 7+ dígitos nos atributos do Download (ex.: id do pedido E do anexo), `anexo_id` sai `null` e o teste do #85 falha: ajustar a extração para o atributo/forma registrada na Task 1 — o teste é que não muda.
 
-- [ ] **Step 4: rodar e ver passar** — 4 testes `ok`.
+- [x] **Step 4: rodar e ver passar** — 4 testes `ok`.
 
-- [ ] **Step 5: rota** em `docker/rpa-onr/src/servidor.js`:
+- [x] **Step 5: rota** em `docker/rpa-onr/src/servidor.js`:
 ```js
 import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
 ```
@@ -592,7 +592,7 @@ import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
   },
 ```
 
-- [ ] **Step 6: commit** (`git add` + `git commit -o` de `docker/rpa-onr/src/onr/ridigital/listagem.js docker/rpa-onr/testes/ridigital-listagem.test.js docker/rpa-onr/src/servidor.js`, mensagem `feat(onr): listagem da certidão com todos os anexos`).
+- [x] **Step 6: commit** (`git add` + `git commit -o` de `docker/rpa-onr/src/onr/ridigital/listagem.js docker/rpa-onr/testes/ridigital-listagem.test.js docker/rpa-onr/src/servidor.js`, mensagem `feat(onr): listagem da certidão com todos os anexos`).
 
 ---
 
@@ -607,7 +607,7 @@ import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
 - Produces (puras): `provaDoTexto(servico, texto): {achado: boolean, tipo: 'validador_onr'|'carimbo_visualizacao'|'recibo_cartorio'|'print_portal'|'desconhecido', codigo: string|null}`; `ehPdf(bytes): boolean`.
 - Produces (robô): `POST /onr/certidao/documento {protocolo, anexo_id}` → `{estado, servico, protocolo, anexo_id, arquivo, bytes, sha256, prova, duracao_ms}` com `arquivo` relativo ao disco `local` do Laravel (`storage/app/private`): `rpa/ridigital/{servico}/{protocolo}/{anexo_id}.pdf`. Anexo fora da listagem → `{estado: 'VAZIO'}`.
 
-- [ ] **Step 1: teste que falha**
+- [x] **Step 1: teste que falha**
 
 `docker/rpa-onr/testes/ridigital-prova.test.js` (textos reais, redigidos, dos PDFs do #85 e das visualizações já entregues):
 ```js
@@ -651,9 +651,9 @@ test('só PDF de verdade passa — HTML de sessão caída no lugar do arquivo n�
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar** — `ERR_MODULE_NOT_FOUND` em `prova.js`.
+- [x] **Step 2: rodar e ver falhar** — `ERR_MODULE_NOT_FOUND` em `prova.js`.
 
-- [ ] **Step 3: implementar**
+- [x] **Step 3: implementar**
 
 `docker/rpa-onr/src/onr/ridigital/prova.js`:
 ```js
@@ -790,9 +790,9 @@ export const baixarAnexo = async (page, { servico, protocolo, anexoId }) => {
 ```
 Se a Task 1 tiver mostrado que o Download abre o PDF numa ABA (sem evento de download), trocar o par `acao.click()`/`esperarNovo` por: esperar o alvo novo (`page.browser().waitForTarget((t) => t.opener() === page.target())`), ler a URL dele e baixar os bytes DENTRO da página (`page.evaluate(async (u) => [...new Uint8Array(await (await fetch(u)).arrayBuffer())], url)` → `Buffer.from(...)`), mantendo o `ehPdf`.
 
-- [ ] **Step 4: rodar e ver passar** — 6 testes `ok`.
+- [x] **Step 4: rodar e ver passar** — 6 testes `ok`.
 
-- [ ] **Step 5: rota**:
+- [x] **Step 5: rota**:
 ```js
 import { baixarAnexo } from './onr/ridigital/download.js';
 ```
@@ -808,7 +808,7 @@ import { baixarAnexo } from './onr/ridigital/download.js';
   },
 ```
 
-- [ ] **Step 6: commit** (`prova.js`, `download.js`, `ridigital-prova.test.js`, `servidor.js`; mensagem `feat(onr): download de anexo por id com prova no nó`).
+- [x] **Step 6: commit** (`prova.js`, `download.js`, `ridigital-prova.test.js`, `servidor.js`; mensagem `feat(onr): download de anexo por id com prova no nó`).
 
 ---
 
@@ -822,7 +822,7 @@ import { baixarAnexo } from './onr/ridigital/download.js';
 **Interfaces:**
 - Produces: `RpaClient::riListagem(string $servico, ?string $protocolo = null): array`, `RpaClient::riDocumento(string $servico, string $protocolo, string $anexoId): array` — mesmos campos das rotas, normalizados pelo `chamar()` (`estado` SUCESSO/VAZIO/FALHA, `codigo` na falha).
 
-- [ ] **Step 1: testes que falham** (acrescentar ao arquivo da Task 1):
+- [x] **Step 1: testes que falham** (acrescentar ao arquivo da Task 1):
 ```php
 it('a listagem e o documento vão ao nó do ONR com protocolo e anexo', function () {
     Http::fake(['rpa-onr:3000/*' => Http::response(['estado' => 'SUCESSO', 'pedidos' => []], 200)]);
@@ -848,7 +848,7 @@ it('falha na listagem ou no documento não abre o disjuntor da pesquisa prévia'
 ```
 Rodar → FAIL (métodos não existem).
 
-- [ ] **Step 2: implementar.** Em `config/rpa.php`, dentro de `'onr' => [`:
+- [x] **Step 2: implementar.** Em `config/rpa.php`, dentro de `'onr' => [`:
 ```php
         // Robôs de matrícula/certidão (docs/provedores/onr/robos-matricula-certidao.md). Leitura:
         // listagem abre "Meus pedidos"; documento lista + baixa UM anexo. Job (600 s do worker) >
@@ -885,9 +885,9 @@ Em `app/Services/Rpa/RpaClient.php`:
 ```
 Rodar → PASS. Pint.
 
-- [ ] **Step 3: publicar o nó** (Tasks 2–3 dentro da imagem; o build roda os testes do robô). Seguir "Build e publicação do nó"; conferir a sessão.
+- [x] **Step 3: publicar o nó** (Tasks 2–3 dentro da imagem; o build roda os testes do robô). Seguir "Build e publicação do nó"; conferir a sessão.
 
-- [ ] **Step 4: provar no #85, ao vivo**
+- [x] **Step 4: provar no #85, ao vivo**
 ```bash
 docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute='
 $c=app(\App\Services\Rpa\RpaClient::class);
@@ -898,9 +898,9 @@ docker exec oficialdata-app-1 sha256sum storage/app/private/rpa/ridigital/certid
 Esperado: listagem com os dois anexos; `52444573` com `prova.achado = false`, `tipo = recibo_cartorio`; `52444574` com `prova.achado = true`, `codigo = 86X33-P6XAX-ADGT5-VLF95`; sha256 `f4adb203edee6d9968a9c00d2320e4fcada9ddf0882b9c75086802f8c1374fb7` (o mesmo do PDF baixado à mão).
 Divergiu → parar e entender antes de seguir (é a prova de que o robô entrega O documento).
 
-- [ ] **Step 5: registrar** — em `docs/provedores/onr/smokes.md` (append): data, protocolo, as 3 chamadas, `duracao_ms` de cada, sha256 conferido, R$ 0. Na spec §5.1/§5.6: duração medida de listagem e documento. Se `listagem + 3 × documento` passar de ~450 s, baixar `RPA_ONR_RI_MAX_ANEXOS` ou os timeouts e anotar.
+- [x] **Step 5: registrar** — em `docs/provedores/onr/smokes.md` (append): data, protocolo, as 3 chamadas, `duracao_ms` de cada, sha256 conferido, R$ 0. Na spec §5.1/§5.6: duração medida de listagem e documento. Se `listagem + 3 × documento` passar de ~450 s, baixar `RPA_ONR_RI_MAX_ANEXOS` ou os timeouts e anotar.
 
-- [ ] **Step 6: commit** (`RpaClient.php`, `config/rpa.php`, o teste, `docker-compose.yml`, `smokes.md`, a spec; mensagem `feat(onr): cliente da listagem/documento do RI Digital + prova no #85`).
+- [x] **Step 6: commit** (`RpaClient.php`, `config/rpa.php`, o teste, `docker-compose.yml`, `smokes.md`, a spec; mensagem `feat(onr): cliente da listagem/documento do RI Digital + prova no #85`).
 
 ---
 
@@ -919,7 +919,7 @@ Divergiu → parar e entender antes de seguir (é a prova de que o robô entrega
   - `retry` (falha do robô/sessão/tela); `fatal` (slug ou protocolo inválido).
   - Certidão sem anexo que prove → `sucesso` com o anexo de MAIOR id (o motor retém e avisa — `FonteExigeCodigoNoPdf`). Visualização sem anexo que prove → `nao_encontrado` (a matrícula não tem a trava do motor).
 
-- [ ] **Step 1: testes que falham** (acrescentar ao arquivo; os `use` vão para o TOPO dele, junto dos da Task 1; helper com nome único):
+- [x] **Step 1: testes que falham** (acrescentar ao arquivo; os `use` vão para o TOPO dele, junto dos da Task 1; helper com nome único):
 ```php
 use App\Services\Consultas\Providers\RpaRiDigitalProvider;
 
@@ -1037,7 +1037,7 @@ it('slug desconhecido ou protocolo vazio é fatal sem cobrar', function () {
 ```
 Rodar → FAIL (classe não existe).
 
-- [ ] **Step 2: implementar** — `app/Services/Consultas/Providers/RpaRiDigitalProvider.php`:
+- [x] **Step 2: implementar** — `app/Services/Consultas/Providers/RpaRiDigitalProvider.php`:
 ```php
 <?php
 
@@ -1176,9 +1176,9 @@ Registrar em `app/Services/Consultas/ProviderResolver.php`, ao lado de `'rpa_onr
 ```
 E em `config/provedores.php`, ao lado de `'rpa_onr'`: `'rpa_ridigital' => 'RI Digital — robô próprio (conferência)',`.
 
-- [ ] **Step 3: rodar e ver passar.** Pint nos três PHP.
+- [x] **Step 3: rodar e ver passar.** Pint nos três PHP.
 
-- [ ] **Step 4: commit** (provider, resolver, config, teste; mensagem `feat(consultas): provider rpa_ridigital escolhe o anexo pela prova`).
+- [x] **Step 4: commit** (provider, resolver, config, teste; mensagem `feat(consultas): provider rpa_ridigital escolhe o anexo pela prova`).
 
 ---
 
@@ -1196,7 +1196,7 @@ E em `config/provedores.php`, ao lado de `'rpa_onr'`: `'rpa_ridigital' => 'RI Di
 - Consumes: `RpaRiDigitalProvider` e constantes (Task 5).
 - Produces: `RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implements FonteCertidaoDireta` — `chave() = 'registradores_certidao_direta'`, `provider() = 'rpa_ridigital'`, `pronta()` = robô configurado + chave liberada, `protocoloPronto() = false`, `mapearObter(array $data)` lê `storage` local e devolve `comprovante_bytes_base64`. Par `'registradores_certidao' => 'registradores_certidao_direta'` em `CAMINHOS_DIRETOS`. Comando `ri:conferir {protocolo} {--servico=certidao}`.
 
-- [ ] **Step 1: testes que falham** (acrescentar; `use` no topo do arquivo; helpers com nome único; `pdfComValidador()` e `montarLoteParticipante()` vêm de `tests/Pest.php`):
+- [x] **Step 1: testes que falham** (acrescentar; `use` no topo do arquivo; helpers com nome único; `pdfComValidador()` e `montarLoteParticipante()` vêm de `tests/Pest.php`):
 ```php
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaResultado;
@@ -1323,7 +1323,7 @@ it('ri:conferir mostra os anexos e o escolhido, sem entregar nada', function () 
 ```
 Rodar → FAIL.
 
-- [ ] **Step 2: implementar a fonte** — `app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoDiretaFonte.php`:
+- [x] **Step 2: implementar a fonte** — `app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoDiretaFonte.php`:
 ```php
 <?php
 
@@ -1452,7 +1452,7 @@ Em `CaminhoDiretoResolver::CAMINHOS_DIRETOS`:
 ```
 Config: para cada array de `config/consultas.php` que tenha linha da vendida `'registradores_certidao' => …` (rótulos, categorias, créditos — `grep -n "'registradores_certidao' =>" config/consultas.php`), acrescentar `'registradores_certidao_direta' => <o MESMO valor da vendida>`. Não acrescentar em `config/advocacia.php` nada além da liberação (Task 7).
 
-- [ ] **Step 3: implementar o comando** — `app/Console/Commands/RiConferirCommand.php`:
+- [x] **Step 3: implementar o comando** — `app/Console/Commands/RiConferirCommand.php`:
 ```php
 <?php
 
@@ -1497,13 +1497,13 @@ class RiConferirCommand extends Command
 }
 ```
 
-- [ ] **Step 4: rodar e ver passar** o arquivo de teste. Depois, as suítes que leem o mapa de caminhos diretos e o motor:
+- [x] **Step 4: rodar e ver passar** o arquivo de teste. Depois, as suítes que leem o mapa de caminhos diretos e o motor:
 ```bash
 docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Advocacia/CertidaoDocumentoProvisorioTest.php tests/Feature/Advocacia/CodigoValidadorCertidaoTest.php tests/Feature/Advocacia/CertidaoInteiroTeorMotorTest.php tests/Feature/Advocacia/EntregaAposEstornoTest.php tests/Feature/Advocacia/AcompanhamentoPedidoTest.php tests/Feature/Consultas tests/Unit/Consultas tests/Unit/Advocacia'
 ```
 Falha nova que envolva `registradores_certidao`/caminho direto = corrigir. Falhas que já existiam antes (preço/catálogo de outra sessão, `reagenda…` no horário do expediente — ver o Log da spec) = anotar, não corrigir aqui. Pint em tudo.
 
-- [ ] **Step 5: commit** (fonte nova, vendida, AppServiceProvider, resolver, config/consultas.php, comando, teste; mensagem `feat(consultas): conferência própria da certidão do RI Digital (direta)`).
+- [x] **Step 5: commit** (fonte nova, vendida, AppServiceProvider, resolver, config/consultas.php, comando, teste; mensagem `feat(consultas): conferência própria da certidão do RI Digital (direta)`).
 
 ---
 
@@ -1513,13 +1513,13 @@ Falha nova que envolva `registradores_certidao`/caminho direto = corrigir. Falha
 - Modify: `config/advocacia.php` (`$fontesPublicasValidadas`)
 - Modify: `docs/provedores/onr/catalogo-operacional.md`, `docs/provedores/onr/README.md`, `docs/provedores/onr/robos-matricula-certidao.md`, `docs/provedores/onr/smokes.md`, `docs/backlog.md`
 
-- [ ] **Step 1: diagnóstico antes de ligar (R$ 0)**
+- [x] **Step 1: diagnóstico antes de ligar (R$ 0)**
 ```bash
 docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan ri:conferir P26100250427D
 ```
 Esperado: `52444573` prova não (recibo_cartorio), `52444574` prova sim (`86X33-P6XAX-ADGT5-VLF95`), `escolhido: 52444574`.
 
-- [ ] **Step 2: liberar** — em `config/advocacia.php`, dentro de `$fontesPublicasValidadas`, junto das diretas do SAJ:
+- [x] **Step 2: liberar** — em `config/advocacia.php`, dentro de `$fontesPublicasValidadas`, junto das diretas do SAJ:
 ```php
     // RI Digital — certidão de inteiro teor: conferência PRÓPRIA (robô no `rpa-onr`, conta PJ), ligada
     // em <data>. Escolhe o anexo pela prova (pedido #85: o 1º anexo era o recibo). Confere também os
@@ -1529,11 +1529,11 @@ Esperado: `52444573` prova não (recibo_cartorio), `52444574` prova sim (`86X33-
 ```
 Aplicar o "Config em produção" (config:cache ×5, queue:restart, PIDs).
 
-- [ ] **Step 3: conferir ao vivo** — `ri:conferir` de novo; se houver pedido de certidão aberto (`estado` solicitada/processando), acompanhar a próxima conferência no log (`grep "RI Digital conferência" storage/logs/laravel.log`) até `baixada`, e conferir o PDF entregue (`certidao_codigo` preenchido).
+- [x] **Step 3: conferir ao vivo** — `ri:conferir` de novo; se houver pedido de certidão aberto (`estado` solicitada/processando), acompanhar a próxima conferência no log (`grep "RI Digital conferência" storage/logs/laravel.log`) até `baixada`, e conferir o PDF entregue (`certidao_codigo` preenchido).
 
-- [ ] **Step 4: registrar** — catálogo operacional (linha `registradores_certidao`: caminho direto = conferência própria no ar desde <data>); README do ONR (Documentos + Log); spec (Log + §5.1 com os tempos medidos); `smokes.md` (o `ri:conferir` de antes e depois); backlog (atualizar a linha dos robôs).
+- [x] **Step 4: registrar** — catálogo operacional (linha `registradores_certidao`: caminho direto = conferência própria no ar desde <data>); README do ONR (Documentos + Log); spec (Log + §5.1 com os tempos medidos); `smokes.md` (o `ri:conferir` de antes e depois); backlog (atualizar a linha dos robôs).
 
-- [ ] **Step 5: commit** (`config/advocacia.php` + docs; mensagem `feat(onr): liga a conferência própria da certidão do RI Digital`).
+- [x] **Step 5: commit** (`config/advocacia.php` + docs; mensagem `feat(onr): liga a conferência própria da certidão do RI Digital`).
 
 ---
 
@@ -1702,3 +1702,17 @@ Conferir as assinaturas herdadas de `RegistradoresMatriculaFonte` (`slugObter` l
 - Não reiniciar a implementação nem repetir prova paga para retomar. Conferir runtime e
   commits `9fe2b731`, `e159cf86`, `527a00f7` e `39603a5a`; a regra de custo continua R$ 0
   para debug, salvo nova autorização específica de cartório, matrícula e valor.
+
+### Fechamento de inteiro teor — 10/10/2026
+
+- [x] Tasks 1–7 entregues com os ajustes de contrato medidos na F0: chave opaca no detalhe,
+  sessão restaurada sem login, provider específico, caminho/pdftotext/hash e redirect do assinador.
+- [x] #85: recibo recusado e certidão com validador/sha original; leitura R$ 0, sem novo pedido.
+- [x] Gate/versionamento/caches seletivos e workers renovados; emissão na revenda, conferência própria.
+- [x] Build 179 testes; 83 Laravel/302 asserts com gate ligado; regressão ampla sem falhas novas.
+- Task 8 pertence à implementação independente da VM, já ativa; não foi refeita nesta frente.
+- F2b/F3/F4/F5, órfãos e novo protocolo próprio de inteiro teor não pertencem a este fechamento.
+
+Snippets de 08/10 permanecem como histórico: execução real usa `ri:certidao-conferir`,
+`RpaRiDigitalCertidaoProvider`, lista→detalhe→chave, fetch Node com redirect oficial permitido
+sem compartilhar cookies e cache seletivo para não publicar WIP alheio. Autoridade no README/ledger.

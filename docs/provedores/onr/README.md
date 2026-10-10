@@ -82,7 +82,7 @@ ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredur
 órfãos segue pendente. O protocolo próprio já está ativo. Sessão caída exige restauração
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
-### Inteiro teor — conferência própria em implantação
+### Inteiro teor — conferência própria ativa em 10/10/2026
 
 Provider `rpa_ridigital_certidao`, separado da visualização. A lista tem uma linha por pedido;
 os anexos ficam no detalhe, identificado pelo `IDPedido` e confirmado por `lblNumeroPedido`.
@@ -92,7 +92,19 @@ distingue certidão de recibo. A emissão própria fica fora deste corte.
 
 - [x] Correções de listagem/download com 140 testes Node, incluindo regressão da VM.
 - [x] Fonte direta e diagnóstico `ri:certidao-conferir`: 83 testes/302 asserts com VM.
-- [ ] Prova completa gratuita no #85 e ativação do conferente após corrigir o redirect do PDF.
+- [x] Prova gratuita no #85: recibo recusado, certidão com validador e sha256 original.
+- [x] Conferência própria ativa: gate/cache/resolver confirmados em app, scheduler e três workers.
+
+O `CaminhoDiretoResolver` mantém a emissão do inteiro teor na InfoSimples e usa
+`registradores_certidao_direta` somente como conferente. A liberação explícita decide o caminho;
+falta de sessão/token/base vira retry próprio, sem retorno automático à conferência paga.
+`protocoloPronto()` permanece false. Falhas técnicas respeitam os limites do motor existente.
+Download Node aceita apenas o endpoint do RI Digital e um redirect HTTPS ao signed-file do
+assinador ONR, sem compartilhar cookies entre hosts. Prova definitiva é recalculada no motor.
+Cadência inicial 2/5/10/15/30 min úteis, seguida da janela 30/60; HTTP lista 90 s/documento
+150 s, até três anexos, worker 600 s e retry_after 1000 s. Pedido próprio de inteiro teor,
+varredura de órfãos e ampliação de tipos permanecem fora desta entrega.
+
 
 ## Próximos passos e manutenção
 
@@ -131,3 +143,10 @@ distingue certidão de recibo. A emissão própria fica fora deste corte.
 
 - 2026-10-10 — Download do inteiro teor ajustado ao redirect oficial do assinador ONR,
   sem cookies entre hosts, mantendo timeout/tamanho/MIME/PDF/hash; 147 testes Node aprovados.
+
+
+- 2026-10-10 — [x] F1 inteiro teor concluída e ativa, imagem `rpa-20261010-onr-n-amd64`:
+  #85 recusou recibo e baixou certidão com validador/sha256 original, R$ 0. Build 179 testes,
+  Laravel 83/302 com gate ligado; regressão ampla sem novas falhas (62 preexistentes).
+  Caches receberam somente quatro chaves específicas, demais configs preservadas; três
+  workers reciclados. Sem pedidos abertos para observar entrega automática nesta ativação.

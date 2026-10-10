@@ -7,7 +7,7 @@ tags: [backlog]
 
 - [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): pedido e conferência próprios ativos após prova VM031262861 (#88/lote 915, R$ 9,45 + um captcha); pendente varredura geral de órfãos, sem nova prova paga autorizada.
 
-- [ ] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): correcoes F1 de listagem/download validadas em 140 testes Node; fonte direta, prova gratuita e ativacao em andamento.
+- [x] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): conferência própria F1 ativa, #85 com recibo recusado e certidão/hash confirmados; 179 testes build e 83 Laravel, R$ 0; emissão própria fora deste corte.
 
 # OficialData — Backlog
 

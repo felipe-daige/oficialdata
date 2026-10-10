@@ -1,11 +1,13 @@
 ---
-status: pendente
-atualizado: 2026-10-09
+status: em-andamento
+atualizado: 2026-10-10
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 ---
 
 # Robôs próprios do RI Digital — visualização de matrícula e certidão de inteiro teor
+
+**Estado em 10/10/2026:** conferencia propria F1 do inteiro teor ativa e homologada no #85, R$ 0. Emissao propria permanece fora deste corte; demais fases desta spec continuam pendentes.
 
 Spec do caminho próprio para os dois produtos de registro de imóveis que hoje saem pela
 InfoSimples: **visualização de matrícula** (`registradores_matricula`) e **certidão de inteiro
@@ -512,3 +514,16 @@ registrada); `fatal` não pendura.
 - 2026-10-10 — CORS medido e corrigido: download Node segue apenas o redirect oficial do
   assinador, sem propagar credenciais; 147 testes Node aprovados, incluindo VM. Smoke completo
   e ativação seguem necessários.
+
+- 2026-10-10 — [x] F1 da certidão ativa em `onr-n`: listagem #85 7445 ms, recibo 6320 ms,
+  certidão 7051 ms (20,8 s somadas no robô). Certidão com código
+  `86X33-P6XAX-ADGT5-VLF95` e sha256 original confirmados; recibo recusado. Diagnóstico antes/depois,
+  R$ 0, sem emissão/entrega artificial. Cache seletivo em cinco containers e três workers renovados;
+  conferente próprio/emissor InfoSimples confirmados. 179 testes build, 83 Laravel/302 asserts;
+  nenhuma falha nova na regressão ampla. Não havia pedidos abertos no rollout.
+
+Limites desta homologação: #85 com dois anexos, uma origem/cartório e sessão PJ existente.
+O filtro por pedido ausente foi testado com fakes/portal simulado; não é prova de todos os estados
+pendentes. Paginação identificada na grade do detalhe falha explicitamente; contador externo
+não consta nas fixtures e precisa de medição antes de ampliar a cobertura. Não afirmar
+homologação integral de inteiro teor nem emissão própria a partir de `pronta()`.
