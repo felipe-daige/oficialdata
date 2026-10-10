@@ -93,6 +93,8 @@ assistida; estas rotas nunca fazem login automático nem fallback para InfoSimpl
 
 ## Log
 
+- 2026-10-10 — Memória de retomada e frontmatter da spec/plano sincronizados com a matrícula ativa; plano original identificado como histórico, sem declarar conclusão de inteiro teor ou varredura de órfãos.
+
 - 2026-10-09 — Felipe autorizou a substituição: portões Node/Laravel ativos, `registradores_matricula` resolve emissão e conferência para `rpa_ridigital_vm`; imagem `l`, cache em app/workers/scheduler e workers renovados. Nenhum novo gasto; varredura geral de órfãos permanece pendente.
 
 - 2026-10-09 — Revisão pré-rollout: removido fallback implícito do resolver na emissão/conferência quando o portão próprio está ativo; 46 testes Laravel/132 asserts passaram. Teste de preço alinhado à regra comercial já vigente, sem alterar preço. R$ 0 adicional; ativação geral permanece pendente.
