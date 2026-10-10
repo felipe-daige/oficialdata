@@ -33,6 +33,10 @@ Providers declarados no registry: `infosimples`, `rpa_onr`, `rpa_ridigital_vm` (
 A chave vendida continua `registradores_matricula`; o `CaminhoDiretoResolver` usa
 `registradores_matricula_direta` na conferência. O provider específico `rpa_ridigital_vm` evita
 misturar a implementação da certidão de inteiro teor, mantida em outra frente.
+Quando o portão de protocolo próprio estiver ligado, o resolver mantém emissão e conferência
+no caminho próprio mesmo se faltar configuração, liberação ou alvo aplicável: a fonte trata a
+indisponibilidade, sem voltar automaticamente à InfoSimples. A decisão de desligar o portão
+é operacional e explícita; pedidos com intenção própria preservam seu conferente.
 
 No `rpa-onr`, `POST /onr/vm/listagem` aceita `protocolo`, `desde` e `ate` (datas ISO), lê todas
 as páginas e falha se a paginação estiver incompleta. A grade medida não publica estado:
@@ -86,6 +90,8 @@ assistida; estas rotas nunca fazem login automático nem fallback para InfoSimpl
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-09 — Revisão pré-rollout: removido fallback implícito do resolver na emissão/conferência quando o portão próprio está ativo; 46 testes Laravel/132 asserts passaram. Teste de preço alinhado à regra comercial já vigente, sem alterar preço. R$ 0 adicional; ativação geral permanece pendente.
 
 - 2026-10-09, 22h25–22h29 BRT — Prova única autorizada: VM031262861, pedido #88/lote 915, matrícula 4593 Aiuruoca/MG; R$ 9,45 debitados, um captcha CapSolver v2. PDF entregue e arquivado. Recuperação da resposta sem protocolo ajustada com fakes, sem repetir emolumento; portões normais permanecem fechados.
 

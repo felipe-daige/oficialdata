@@ -50,17 +50,18 @@ it('não se aplica quando o cartório não pôde ser cotado, mesmo com todos os 
         ->and($this->fonte->motivoIndisponivel(alvoImovelFonte()))->toContain('tabela de emolumentos');
 });
 
-it('cobra emolumento cotado + margem, ao centavo', function () {
+it('cobra emolumento cotado, execução e taxa vigente ao centavo', function () {
     $this->mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class)
         ->shouldReceive('emolumento')->andReturn(23.08);
 
-    // Sem user_id no alvo, margem "demais" (25%): (23,08 + 0,48) × 1,25 = 29,45.
-    //
-    // 🔴 SEM arredondamento pra cima. Ele foi removido em 2026-08-21, quando a margem fixa em
-    // reais virou percentual por tier: arredondar por cima em cima de um percentual devolve uma
-    // margem efetiva diferente da anunciada em cada município, e o cliente que confere a conta
-    // acha centavos que ninguém sabe explicar.
-    expect($this->fonte->precoPara(alvoImovelFonte()))->toBe(29.45);
+    config(['planos.onr.taxas.registradores_matricula' => 15,
+        'planos.onr.descontos.free' => 0]);
+    $this->mock(\App\Services\Admin\ComercialParametroService::class)
+        ->shouldReceive('valor')->with('custo_api_repasse_cartorio', 0.48)->andReturn(0.48);
+
+    // Contrato vigente de 09/10: sem usuário, taxa do Gratuito; 23,08 + 0,48 + 15 = 38,56.
+    // Fixar os parâmetros evita herdar configuração/cache de outras sessões de teste.
+    expect($this->fonte->precoPara(alvoImovelFonte()))->toBe(38.56);
 });
 
 it('não se aplica só por ter CNPJ — o alvo é o imóvel', function () {

@@ -57,3 +57,17 @@ it('sessão caída é retry técnico, sem pedido nem fallback', function () {
     expect(app(RpaRiDigitalVmProvider::class)->consultar('ri/vm/conferir', ['protocolo' => 'VM031239928'])->status)->toBe('retry');
     Http::assertSentCount(1);
 });
+
+it('cutover seleciona própria mesmo sem configuração ou alvo aplicável, sem fallback pago', function () {
+    Http::preventStrayRequests();
+    config(['consultas.registradores.direta.protocolo.matricula' => true,
+        'rpa.token' => '', 'rpa.onr.base_url' => '', 'advocacia.fontes_publicas_liberadas' => []]);
+    $registry = app(FonteRegistry::class);
+    $vendida = $registry->get('registradores_matricula');
+    $direta = $registry->get('registradores_matricula_direta');
+    $resolver = app(CaminhoDiretoResolver::class);
+    expect($direta->pronta())->toBeFalse()
+        ->and($resolver->efetiva($vendida, []))->toBe($direta)
+        ->and($resolver->conferenteDaEtapa2($vendida))->toBe($direta);
+    Http::assertNothingSent();
+});

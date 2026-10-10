@@ -132,3 +132,15 @@ Homologa criação, débito, reconciliação e entrega da visualização pelo ca
 homologa outros cartórios ou inteiro teor. Recuperação imediata após resposta sem protocolo
 acrescentada depois, com testes RED/GREEN e fakes (93 testes RI Digital passaram); nenhuma
 prova paga adicional. Imagem seguinte `rpa-20261009-onr-l-amd64`, portões normais fechados.
+
+## 2026-10-09 — revisão antes da ativação geral, R$ 0 adicional
+
+Revisão solicitada pelo Felipe após a prova: o resolver genérico devolvia a fonte vendida se
+a própria não estivesse pronta/aplicável, inclusive com protocolo próprio configurado.
+Correção específica da matrícula: com portão próprio ligado, emissão e conferência continuam
+na própria; configuração ausente não autoriza fallback pago. Caso reproduzido RED e corrigido
+GREEN com HTTP bloqueado nos testes. 46 testes Laravel, 132 asserts, passaram.
+Um teste legado de preço ainda esperava margem percentual de 25%; alinhado à regra de taxas
+de 09/10 que já estava no código, sem alteração comercial neste trabalho.
+Nenhuma chamada à origem, solver ou nova emissão: **R$ 0 adicional**; acumulado segue
+**R$ 9,45 ONR + um captcha (tarifa nominal US$ 0,0008)**. Portões gerais ainda fechados.
