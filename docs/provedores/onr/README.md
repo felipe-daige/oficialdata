@@ -128,3 +128,6 @@ distingue certidão de recibo. A emissão própria fica fora deste corte.
   e prova recalculada no motor. 83 testes/302 asserts; regressão ampla sem novas falhas
   (62 preexistentes). Nó `onr-m` saudável; recibo #85 recusado; download da certidão redireciona
   ao assinador e exige ajuste por CORS antes da ativação.
+
+- 2026-10-10 — Download do inteiro teor ajustado ao redirect oficial do assinador ONR,
+  sem cookies entre hosts, mantendo timeout/tamanho/MIME/PDF/hash; 147 testes Node aprovados.

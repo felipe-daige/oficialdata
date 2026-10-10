@@ -4,7 +4,8 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { baixarAnexo, buscarPdf, nomeDoArquivo } from '../src/onr/ridigital/download.js';
+import { baixarAnexo as baixarReal, buscarPdf, nomeDoArquivo } from '../src/onr/ridigital/download.js';
+const baixarAnexo = (page, entrada, opcoes = {}) => baixarReal(page, entrada, { ...opcoes, obterPdf: page.obterPdf });
 const fixture = async (nome) => JSON.parse(await readFile(new URL(`fixtures/${nome}.json`, import.meta.url)));
 const lista = await fixture('ridigital-certidao-listagem');
 const detalhe = await fixture('ridigital-certidao-detalhe-85');
@@ -15,6 +16,7 @@ function pagina(resposta = respostaPdf, numero = 'P26100250427D') {
   let url;
   const chamadas = [];
   const page = new Proxy({
+    cookies: async () => [{ name: 'sessao', value: 'segredo' }],
     goto: async (u) => { url = u; return { ok: () => true }; },
     url: () => url,
     evaluate: async (fn, arg) => {
@@ -24,6 +26,7 @@ function pagina(resposta = respostaPdf, numero = 'P26100250427D') {
       throw new Error(`evaluate inesperado: ${fn.name}`);
     },
   }, { get(target, prop) { if (!(prop in target)) throw new Error(`page.${String(prop)} inesperado`); return target[prop]; } });
+  page.obterPdf = async (arg) => { chamadas.push(arg); return resposta; };
   return { page, chamadas };
 }
 test('nome do Content-Disposition é metadado saneado, não caminho', () => {
@@ -79,41 +82,6 @@ for (const [nome, resposta, codigo] of [
   } finally { await rm(diretorioBase, { recursive: true, force: true }); }
 });
 
-test('fetch na página usa credenciais e interrompe corpo maior que o teto sem Content-Length', async () => {
-  const { runInNewContext } = await import('node:vm');
-  let opcoes;
-  let cancelou = false;
-  const resultado = await runInNewContext(`(${buscarPdf.toString()})({url: 'https://ridigital.org.br/teste', limite: 2, timeout: 100})`, {
-    AbortController, setTimeout, clearTimeout, Uint8Array, btoa,
-    fetch: async (_url, opts) => {
-      opcoes = opts;
-      return { status: 200, ok: true, url: 'https://ridigital.org.br/teste', headers: { get: () => null }, body: {
-        getReader: () => ({ read: async () => ({ done: false, value: new Uint8Array([1, 2, 3]) }), cancel: async () => { cancelou = true; } }),
-      } };
-    },
-  });
-  assert.equal(opcoes.credentials, 'include');
-  assert.equal(resultado.excesso, true);
-  assert.equal(cancelou, true);
-});
-
-test('fetch na página serializa PDF e metadados e distingue aborto por timeout', async () => {
-  const { runInNewContext } = await import('node:vm');
-  const contexto = { AbortController, setTimeout, clearTimeout, Uint8Array, btoa };
-  const resultado = await runInNewContext(`(${buscarPdf.toString()})({url: 'https://ridigital.org.br/teste', limite: 100, timeout: 100})`, {
-    ...contexto,
-    fetch: async () => new Response(pdf, { headers: { 'Content-Disposition': 'filename=teste.pdf', 'Content-Type': 'application/pdf' } }),
-  });
-  assert.equal(resultado.base64, pdf.toString('base64'));
-  assert.equal(resultado.disposicao, 'filename=teste.pdf');
-  const abortado = await runInNewContext(`(${buscarPdf.toString()})({url: 'https://ridigital.org.br/teste', limite: 100, timeout: 1})`, {
-    ...contexto,
-    fetch: (_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('AbortError')))),
-  });
-  assert.equal(abortado.timeout, true);
-});
-
-
 test('octet-stream attachment com cabeçalho PDF é aceito', async () => {
   const diretorioBase = await mkdtemp(join(tmpdir(), 'certidao-test-'));
   try {
@@ -131,4 +99,47 @@ test('grade de anexos paginada não vira lista parcial nem baixa documento', asy
     await assert.rejects(baixarAnexo(page, entrada), (e) => e.codigo === 'FORMA_INESPERADA' && /paginação/.test(e.message));
     assert.equal(chamadas.length, 0);
   } finally { grade.linhas.pop(); }
+});
+
+const urlInicial = 'https://ridigital.org.br/Downloads/DownloadAnexosPedidos.aspx?c=RedigidoB2';
+const urlAssinada = 'https://assinador-web.onr.org.br/api/documents/12345678-abcd-abcd-abcd-123456789abc/signed-file?token=segredo';
+const argsFetch = { url: urlInicial, limite: 100, timeout: 100, cookie: 'sessao=segredo' };
+test('redirect medido para assinador leva somente URL assinada, nunca cookies', async () => {
+  const chamadas = [];
+  const r = await buscarPdf(argsFetch, async (url, opcoes) => {
+    chamadas.push({ url, opcoes });
+    return chamadas.length === 1 ? new Response(null, { status: 302, headers: { location: urlAssinada } }) : new Response(pdf, { headers: { 'Content-Type': 'application/pdf' } });
+  });
+  assert.equal(chamadas[0].opcoes.headers.Cookie, 'sessao=segredo');
+  assert.deepEqual(chamadas[1].opcoes.headers, {});
+  assert.equal(chamadas[1].opcoes.redirect, 'manual');
+  assert.equal(chamadas[0].opcoes.signal, chamadas[1].opcoes.signal);
+  assert.equal(r.url, urlAssinada);
+  assert.equal(r.base64, pdf.toString('base64'));
+});
+for (const destino of ['https://malicioso.example/pdf', 'http://assinador-web.onr.org.br/api/documents/12345678-abcd-abcd-abcd-123456789abc/signed-file', 'https://assinador-web.onr.org.br/outro', urlAssinada.replace('https://', 'https://usuario:senha@')]) {
+  test('redirecionamento fora da allowlist não é solicitado: ' + destino.split('?')[0], async () => {
+    let chamadas = 0;
+    await assert.rejects(buscarPdf(argsFetch, async () => { chamadas++; return new Response(null, { status: 302, headers: { location: destino } }); }), (e) => e.codigo === 'FORMA_INESPERADA');
+    assert.equal(chamadas, 1);
+  });
+}
+test('assinador não pode redirecionar novamente', async () => {
+  let chamadas = 0;
+  await assert.rejects(buscarPdf(argsFetch, async () => { chamadas++; return new Response(null, { status: 302, headers: { location: urlAssinada } }); }), (e) => e.codigo === 'FORMA_INESPERADA');
+  assert.equal(chamadas, 2);
+});
+test('redirect para login continua sessão expirada sem segunda chamada', async () => {
+  await assert.rejects(buscarPdf(argsFetch, async () => new Response(null, { status: 302, headers: { location: '/Acesso.aspx' } })), (e) => e.codigo === 'SESSAO_EXPIRADA');
+});
+test('timeout compartilhado interrompe fetch e não divulga segredo', async () => {
+  const r = await buscarPdf({ ...argsFetch, timeout: 1 }, (_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('segredo')))));
+  assert.equal(r.timeout, true);
+  await assert.rejects(buscarPdf(argsFetch, async () => { throw new Error(urlAssinada); }), (e) => e.codigo === 'NAVEGADOR' && !e.message.includes('segredo'));
+});
+test('stream sem Content-Length para no teto', async () => {
+  let cancelou = false;
+  const r = await buscarPdf({ ...argsFetch, limite: 2 }, async () => ({ status: 200, ok: true, headers: new Headers(), body: { getReader: () => ({ read: async () => ({ value: new Uint8Array([1, 2, 3]), done: false }), cancel: async () => { cancelou = true; } }) } }));
+  assert.equal(r.excesso, true);
+  assert.equal(cancelou, true);
 });

@@ -187,3 +187,11 @@ HTTP 200 `application/pdf` e nome `certidao-86X33-P6XAX-ADGT5-VLF95.pdf`.
 Evidências privadas no disco local `rpa/ridigital/evidencias/certidao-20261010/`; resumo sem
 chaves em `/tmp/onr-certidao-retomada/{smoke-before,probe-node}.txt`. Custo origem/solver R$ 0.
 Conferente continua desligado até corrigir redirect e confirmar bytes/hash da certidão.
+
+## 2026-10-10 — correção do redirect oficial, validação local
+
+O fetch Node usa apenas o redirect medido para `/api/documents/{uuid}/signed-file` no assinador
+ONR; nenhum cookie/Authorization/Referer é encaminhado. Redirect adicional e outro host/caminho
+são recusados. Timeout global 60 s, stream de até 30 MB e MIME/PDF/hash mantidos.
+147 testes Node aprovados, incluindo VM, sem rede. Origem/solver R$ 0. Prova completa ainda
+pendente antes da ativação. Evidência `/tmp/certidao-node-tests.log`.

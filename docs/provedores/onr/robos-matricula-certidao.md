@@ -84,10 +84,13 @@ Regras do robô:
 - **Leitura nunca loga** (`src/onr/ridigital/sessao.js`, `restaurarSessao`): as rotas de leitura do
   RI restauram o jar guardado da conta e não abrem a tela de login. Sem jar, ou com o portal mandando
   para `Acesso.aspx`, a resposta é `SESSAO_EXPIRADA` (§3.3).
-- **Download da certidão:** `fetch` dentro da página autenticada, no endpoint conhecido de
-  Download com a chave exata encontrada no detalhe do pedido confirmado. Leitura limitada a
-  30 MB/60 s, origem final `https://ridigital.org.br`, MIME PDF (ou octet-stream com
-  attachment), cabeçalho `%PDF-`, nome original saneado, gravação atômica e sha256. Lista/detalhe
+- **Download da certidão:** `fetch` no Node, no endpoint conhecido de Download, com a chave
+  exata encontrada no detalhe do pedido confirmado. Cookies da página somente no GET inicial
+  ao RI Digital. Um único redirect HTTPS para
+  `assinador-web.onr.org.br/api/documents/{uuid}/signed-file` é aceito, sem encaminhar cookies,
+  Authorization ou Referer; outro redirect falha. O browser bloqueia esse PDF por CORS
+  (medido no #85 em 10/10). Leitura limitada a 30 MB/60 s totais, MIME PDF (ou octet-stream
+  com attachment), cabeçalho `%PDF-`, nome original saneado, gravação atômica e sha256. Lista/detalhe
   têm orçamento de 60 s e `pdftotext` de 20 s, abaixo do HTTP de 150 s. A versão inicial de
   desenvolvimento usava CDP com `browserContextId`; esse caminho foi substituído após a F0.
 
@@ -505,3 +508,7 @@ registrada); `fatal` não pendura.
   `protocoloPronto()` permanece false; emissão de inteiro teor própria fora deste corte.
   Primeira prova gratuita encontrou redirect do PDF para `assinador-web.onr.org.br` e CORS
   no fetch do navegador; ativação aguarda correção e prova completa.
+
+- 2026-10-10 — CORS medido e corrigido: download Node segue apenas o redirect oficial do
+  assinador, sem propagar credenciais; 147 testes Node aprovados, incluindo VM. Smoke completo
+  e ativação seguem necessários.

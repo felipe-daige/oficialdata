@@ -20,13 +20,40 @@ export const nomeDoArquivo = (disposicao) => {
   return nome && nome !== '.' && nome !== '..' ? nome : null;
 };
 
-/** Executada dentro da página autenticada; leitura em fluxo limita memória mesmo sem Content-Length. */
-export async function buscarPdf({ url, limite, timeout }) {
+/** Endpoint assinado medido: nunca aceitar hosts, portas, credenciais ou caminhos arbitrários. */
+export const ehUrlAssinada = (valor) => {
+  try {
+    const u = new URL(valor);
+    return u.origin === 'https://assinador-web.onr.org.br' && !u.username && !u.password &&
+      /^\/api\/documents\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/signed-file$/i.test(u.pathname);
+  } catch { return false; }
+};
+
+/** Node lê o redirect assinado sem CORS; cookies pertencem exclusivamente ao primeiro GET. */
+export async function buscarPdf({ url, limite, timeout, cookie = '' }, fetchImpl = fetch) {
+  const inicial = new URL(url);
+  if (inicial.origin !== 'https://ridigital.org.br' || inicial.pathname !== '/Downloads/DownloadAnexosPedidos.aspx' || inicial.username || inicial.password) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'endpoint inicial de download inválido');
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const r = await fetch(url, { credentials: 'include', signal: controller.signal });
-    const meta = { status: r.status, ok: r.ok, url: r.url, tipo: r.headers.get('content-type'), disposicao: r.headers.get('content-disposition') };
+    let atual = url;
+    let r = await fetchImpl(atual, { redirect: 'manual', signal: controller.signal, headers: cookie ? { Cookie: cookie } : {} });
+    if ([301, 302, 303, 307, 308].includes(r.status)) {
+      const destino = new URL(r.headers.get('location') ?? '', atual).href;
+      await r.body?.cancel();
+      if (caiuNoLogin(destino)) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'o download mandou para o login');
+      if (!ehUrlAssinada(destino)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'redirecionamento de download não autorizado');
+      atual = destino;
+      // Nenhum cookie, Authorization ou Referer cruza para o assinador. Só URL assinada de leitura.
+      r = await fetchImpl(atual, { redirect: 'manual', signal: controller.signal, headers: {} });
+      if ([301, 302, 303, 307, 308].includes(r.status)) {
+        await r.body?.cancel();
+        throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'redirecionamento adicional de download não autorizado');
+      }
+    }
+    const meta = { status: r.status, ok: r.ok, url: atual, tipo: r.headers.get('content-type'), disposicao: r.headers.get('content-disposition') };
     if (Number(r.headers.get('content-length')) > limite) { await r.body?.cancel(); return { ...meta, excesso: true }; }
     const reader = r.body?.getReader();
     const partes = [];
@@ -40,20 +67,17 @@ export async function buscarPdf({ url, limite, timeout }) {
         partes.push(value);
       }
     }
-    const bytes = new Uint8Array(total);
-    let pos = 0;
-    for (const parte of partes) { bytes.set(parte, pos); pos += parte.length; }
-    let binario = '';
-    for (let i = 0; i < bytes.length; i += 8192) binario += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    return { ...meta, base64: btoa(binario) };
+    return { ...meta, base64: Buffer.concat(partes, total).toString('base64') };
   } catch (e) {
     if (controller.signal.aborted) return { timeout: true };
-    throw e;
+    if (e instanceof FalhaRpa) throw e;
+    // URLs assinadas e cookies nunca entram em mensagens do fetch que chegam ao log.
+    throw new FalhaRpa(CODIGO.NAVEGADOR, 'falha de transporte no download da certidão', { recuperavel: true });
   } finally { clearTimeout(timer); }
 }
 
 /** Só baixa anexo pertencente ao detalhe conferido. Não pede, paga ou faz login. */
-export const baixarAnexo = async (page, { servico, protocolo, anexoId }, { diretorioBase = '/dados/app/private' } = {}) => {
+export const baixarAnexo = async (page, { servico, protocolo, anexoId }, { diretorioBase = '/dados/app/private', obterPdf = buscarPdf } = {}) => {
   if (servico !== 'certidao' || !CHAVE_ANEXO.test(String(anexoId ?? '')) || !/^[A-Z]{1,2}\d{6,}[A-Z]?$/i.test(String(protocolo ?? ''))) {
     throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'serviço, protocolo ou anexo_id inválido');
   }
@@ -68,8 +92,11 @@ export const baixarAnexo = async (page, { servico, protocolo, anexoId }, { diret
   if (!itens.some((i) => i.anexo_ids_candidatos.includes(anexoId))) return vazio('anexo fora do detalhe');
 
   // Nunca seguir o host/href fornecido pela página: só a chave exata, no endpoint conhecido.
-  const resposta = await page.evaluate(buscarPdf, {
-    url: `https://ridigital.org.br/Downloads/DownloadAnexosPedidos.aspx?c=${encodeURIComponent(anexoId)}`,
+  const url = `https://ridigital.org.br/Downloads/DownloadAnexosPedidos.aspx?c=${encodeURIComponent(anexoId)}`;
+  const cookies = await page.cookies(url);
+  const resposta = await obterPdf({
+    url,
+    cookie: cookies.map(({ name, value }) => `${name}=${value}`).join('; '),
     limite: LIMITE_BYTES,
     timeout: 60000,
   });
@@ -77,7 +104,7 @@ export const baixarAnexo = async (page, { servico, protocolo, anexoId }, { diret
   if (caiuNoLogin(resposta.url ?? '')) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'o download mandou para o login');
   let origem;
   try { origem = new URL(resposta.url).origin; } catch { origem = null; }
-  if (origem !== 'https://ridigital.org.br') throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download fora da origem esperada');
+  if (origem !== 'https://ridigital.org.br' && !ehUrlAssinada(resposta.url)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download fora da origem esperada');
   if (!resposta.ok) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `download respondeu HTTP ${resposta.status}`);
   if (resposta.excesso) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'download excedeu 30 MB');
   const bytes = Buffer.from(resposta.base64 ?? '', 'base64');
