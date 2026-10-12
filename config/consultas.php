@@ -2972,6 +2972,7 @@ return [
         'registradores_matricula' => 'Matrícula do imóvel — visualização (RI Digital/ONR)',
         'registradores_matricula_direta' => 'Matrícula do imóvel — visualização (RI Digital/ONR)',
         'registradores_certidao' => 'Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR)',
+        'registradores_certidao_direta' => 'Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR)',
         'spu_dados_imoveis' => 'SPU — Imóveis da União do titular',
         'spu_certidao_imoveis' => 'SPU — Certidão de imóveis da União',
         'pref_sp_valor_referencia' => 'Prefeitura de São Paulo — Valor de Referência',
@@ -2982,7 +2983,6 @@ return [
     // bloqueiam o roteamento pro Laravel nem geram chamada externa.
     'atributos_inline' => ['parecer_fiscal'],
 
-        'registradores_certidao_direta' => 'Certidão de inteiro teor da matrícula',
     // Grupos de código InfoSimples → status canônico (fonte: docs/provedores/infosimples/README.md)
     /*
      * A PAUSA entre consultas ao mesmo provedor (`ThrottleProvider`).
