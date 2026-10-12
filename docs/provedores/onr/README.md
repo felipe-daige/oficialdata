@@ -105,6 +105,15 @@ Cadência inicial 2/5/10/15/30 min úteis, seguida da janela 30/60; HTTP lista 9
 150 s, até três anexos, worker 600 s e retry_after 1000 s. Pedido próprio de inteiro teor,
 varredura de órfãos e ampliação de tipos permanecem fora desta entrega.
 
+O que a prova do #85 cobre (revisão de 12/10/2026): "homologada" é o robô + provider (recibo
+recusado, certidão escolhida pela prova, sha256 original). O caminho de entrega do motor não foi
+exercitado, porque não havia pedido de inteiro teor aberto na ativação. Falha técnica persistente
+não volta à revenda: esgotadas as 29 conferências (~21 h úteis desde o protocolo, no prazo padrão
+de 4 h úteis), o motor devolve o valor ao cliente, com o emolumento já gasto; o painel do cliente
+mostra essa cadência e essa data. A trava anti-recibo do motor (`FonteExigeCodigoNoPdf` e a
+retenção no `CertidaoPedidoService`) ainda é trabalho não commitado de outra sessão: produção a tem
+pela árvore; o HEAD só a terá quando esse trabalho for commitado.
+
 
 ## Próximos passos e manutenção
 
@@ -150,3 +159,8 @@ varredura de órfãos e ampliação de tipos permanecem fora desta entrega.
   Laravel 83/302 com gate ligado; regressão ampla sem novas falhas (62 preexistentes).
   Caches receberam somente quatro chaves específicas, demais configs preservadas; três
   workers reciclados. Sem pedidos abertos para observar entrega automática nesta ativação.
+
+- 2026-10-12 — Revisão final da F1 do inteiro teor: painel do cliente com cadência, teto e devolução
+  do conferente real; testes sem chamada ao robô de produção; chave do anexo mascarada em log, `erro`
+  e `ri:certidao-conferir`; `52444573.pdf` entra no desempate sem prova; guard de render restrito às
+  diretas que só conferem; rótulo da direta corrigido no commit. R$ 0, sem chamada à origem.

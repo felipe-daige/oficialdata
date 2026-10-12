@@ -229,3 +229,17 @@ emissão própria, todos os estados de pedidos pendentes nem contador externo de
 Rollback explícito: retirar liberação da direta e atualizar somente essa chave efetiva, renovar
 workers; isso devolve conferência à revenda paga e exige decisão operacional consciente.
 Imagem anterior saudável `rpa-20261010-onr-m-amd64`; histórico pré-frente `onr-l` preservado.
+
+## 2026-10-12 — nota de correção à entrada "F1 inteiro teor homologada no #85", sem chamada
+
+Correção de leitura, sem medição nova, chamada à origem ou solver (R$ 0). A entrada de 10/10 prova o
+robô e o provider no pedido #85 (listagem, recibo recusado, certidão escolhida pelo validador, sha256
+igual ao original), não o caminho de entrega do motor: não havia pedido de inteiro teor aberto na
+ativação, então `CertidaoPedidoService::verificar()` → `finalizar()` pela direta não rodou em
+produção. Falha técnica persistente não volta à revenda: esgotadas as 29 conferências (~21 h úteis
+desde o protocolo, no prazo padrão de 4 h úteis), o pedido é devolvido ao cliente, com o emolumento
+já gasto. A trava anti-recibo do motor (`FonteExigeCodigoNoPdf` e a retenção no
+`CertidaoPedidoService`) estava, em 12/10, só na árvore de trabalho, como trabalho não commitado de
+outra sessão: produção protegida, HEAD sozinho não. Os resumos citados nas entradas de 10/10 dentro
+do diretório temporário dos containers não sobrevivem a recriação; a evidência durável é a do disco
+local `rpa/ridigital/evidencias/certidao-20261010/`.

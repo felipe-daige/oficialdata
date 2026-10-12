@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-10
+atualizado: 2026-10-12
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 ---
@@ -522,8 +522,25 @@ registrada); `fatal` não pendura.
   conferente próprio/emissor InfoSimples confirmados. 179 testes build, 83 Laravel/302 asserts;
   nenhuma falha nova na regressão ampla. Não havia pedidos abertos no rollout.
 
+- 2026-10-12 — Revisão final da F1 da certidão: o painel do cliente passa a mostrar cadência, teto
+  e devolução do conferente real (2/5/10/15/30 min úteis, 29 conferências, ~21 h úteis) em vez da
+  janela da revenda; a suíte de testes deixa de conferir pelo robô de produção; a chave do anexo só
+  aparece mascarada no lado Laravel (log, `erro`, `ri:certidao-conferir`); o nome só de dígitos
+  (`52444573.pdf`) entra no desempate sem prova; o rótulo da direta foi corrigido no commit. R$ 0.
+
 Limites desta homologação: #85 com dois anexos, uma origem/cartório e sessão PJ existente.
 O filtro por pedido ausente foi testado com fakes/portal simulado; não é prova de todos os estados
 pendentes. Paginação identificada na grade do detalhe falha explicitamente; contador externo
 não consta nas fixtures e precisa de medição antes de ampliar a cobertura. Não afirmar
 homologação integral de inteiro teor nem emissão própria a partir de `pronta()`.
+
+"Homologada" aqui é o **robô + provider no #85** (listagem, recibo recusado, certidão escolhida pela
+prova, sha256 igual ao original). O caminho de entrega do motor não foi exercitado: não havia pedido
+de inteiro teor aberto na ativação, então `CertidaoPedidoService::verificar()` → `finalizar()` pela
+direta ainda não rodou em produção. Falha técnica persistente (sessão caída, nó fora do ar) não volta
+à revenda: cada conferência consome até 3 tentativas técnicas e, esgotadas as 29 conferências (~21 h
+úteis desde o protocolo, no prazo padrão de 4 h úteis), o motor devolve o valor ao cliente, com o
+emolumento já pago ao cartório.
+A trava anti-recibo do motor (`FonteExigeCodigoNoPdf`, a retenção no `CertidaoPedidoService` e o
+`implements` na vendida) ainda é trabalho **não commitado** de outra sessão: produção roda a árvore e
+está protegida; o HEAD sozinho não está, até esse trabalho ser commitado.
