@@ -27,6 +27,16 @@ pest()->beforeEach(fn () => config()->set('consultas.fontes_pausadas', []))
 pest()->beforeEach(fn () => config()->set('advocacia.fontes_exigem_deposito', []))
     ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
+// `registradores_certidao_direta` está liberada na config VERSIONADA (conferência própria do inteiro
+// teor, ativa desde 2026-10-10). Herdada, todo `verificar()` de pedido `registradores_certidao` iria ao
+// robô — e o app-test monta o `.env` de produção (`RPA_TOKEN`, `RPA_ONR_BASE_URL`) na rede do
+// `rpa-onr`: o teste chamaria o nó de PRODUÇÃO. Baseline = conferência pela vendida; quem testa a
+// direta chama `liberarDiretaRi()` no próprio corpo (roda após o beforeEach).
+pest()->beforeEach(fn () => config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+    (array) config('advocacia.fontes_publicas_liberadas', []),
+    ['registradores_certidao_direta'],
+))))->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
+
 pest()->extend(Tests\TestCase::class)
     ->in('Unit/Admin');
 
