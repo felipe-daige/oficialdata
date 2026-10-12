@@ -1,8 +1,24 @@
 <?php
 
 use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
+
+/**
+ * Chave do CARD em que cada fonte registrada aparece. Só o caminho direto que apenas CONFERE
+ * (`FonteCertidaoDireta` com `protocoloPronto()` falso) entrega no card da vendida: o pedido é do produto
+ * e o motor grava o bloco sob a chave vendida. Direta que protocola ou roda na etapa 1 grava sob a
+ * própria chave, e tem de estar na ORDEM e nas siglas como qualquer fonte.
+ */
+$cardDaFonte = function (string $chave): string {
+    $vendida = array_search($chave, CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+    $fonte = app(FonteRegistry::class)->get($chave);
+
+    return $vendida !== false && $fonte instanceof FonteCertidaoDireta && ! $fonte->protocoloPronto()
+        ? $vendida
+        : $chave;
+};
 
 /**
  * Guard contra o bug do lote 275 (2026-07-30): 10 fontes foram escritas, registradas, precificadas e
@@ -13,7 +29,7 @@ use App\Services\Consultas\ResultadoDetalhePresenter;
  * É a pior falha possível numa fonte paga: cobra, guarda, e não entrega. Este teste faz o registry
  * ser a autoridade — plugar fonte nova sem torná-la renderizável passa a quebrar a suíte.
  */
-test('toda fonte registrada é renderizável no detalhe do resultado', function () {
+test('toda fonte registrada é renderizável no detalhe do resultado', function () use ($cardDaFonte) {
     $registry = app(FonteRegistry::class);
     $propriedade = new ReflectionProperty($registry, 'fontes');
     $propriedade->setAccessible(true);
@@ -22,9 +38,8 @@ test('toda fonte registrada é renderizável no detalhe do resultado', function 
     $ordem = (new ReflectionClass(ResultadoDetalhePresenter::class))->getConstant('ORDEM');
 
     // `cadastro` e `analise_fiscal` têm card próprio (`blocoCadastro`), fora da ORDEM.
-    // Caminhos diretos entregam no card da chave vendida, sem duplicar produto.
-    $vendidas = array_flip(CaminhoDiretoResolver::CAMINHOS_DIRETOS);
-    $registradas = array_map(fn ($chave) => $vendidas[$chave] ?? $chave, $registradas);
+    // Direta que só confere entrega no card da chave vendida, sem duplicar produto.
+    $registradas = array_map($cardDaFonte, $registradas);
     $faltando = array_values(array_diff($registradas, $ordem, ['cadastro', 'analise_fiscal']));
 
     expect($faltando)->toBe([], 'Fontes registradas que NÃO renderizam no detalhe (acrescente em '
@@ -63,7 +78,7 @@ test('a ORDEM não tem chave órfã', function () {
  * semântica (verde afirma regularidade; neutro não), tomada junto com o arm do match. O guard aqui
  * cobre a falha objetiva: estar fora das DUAS = invisível na linha.
  */
-test('toda fonte registrada tem sigla na fita da tabela', function () {
+test('toda fonte registrada tem sigla na fita da tabela', function () use ($cardDaFonte) {
     $registry = app(FonteRegistry::class);
     $propriedade = new ReflectionProperty($registry, 'fontes');
     $propriedade->setAccessible(true);
@@ -77,8 +92,7 @@ test('toda fonte registrada tem sigla na fita da tabela', function () {
     // `cadastro` e `analise_fiscal` alimentam o card próprio do cadastro, não a fita.
     $registradas = array_diff(array_keys($propriedade->getValue($registry)), ['cadastro', 'analise_fiscal']);
 
-    $vendidas = array_flip(CaminhoDiretoResolver::CAMINHOS_DIRETOS);
-    $registradas = array_map(fn ($chave) => $vendidas[$chave] ?? $chave, $registradas);
+    $registradas = array_map($cardDaFonte, $registradas);
     $faltando = array_values(array_diff($registradas, $comSigla));
 
     expect($faltando)->toBe([], 'Fontes sem sigla na fita da tabela — rodam e cobram, mas a linha '
