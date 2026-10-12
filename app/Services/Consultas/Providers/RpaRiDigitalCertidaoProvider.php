@@ -18,7 +18,9 @@ use Illuminate\Support\Str;
  * entregou o recibo como certidão.
  *
  * 🔴 `anexo_id` é a chave OPACA que o portal dá a cada anexo (`DownloadAnexosPedidos.aspx?c=<chave>`):
- * não é número, não ordena e não diz a idade do anexo. Os números do pedido (52444573/52444574) só
+ * não é número, não ordena e não diz a idade do anexo. Pode valer como link de acesso ao PDF e o robô
+ * nunca a publica: inteira, só no `raw` (memória do processo); log, `erro` e `ri:certidao-conferir`
+ * recebem {@see self::mascararChave()}. Os números do pedido (52444573/52444574) só
  * existem no NOME do arquivo baixado. A ordem da listagem decide exatamente três coisas, e nenhuma é
  * "qual anexo é a certidão" (isso é a prova): QUANTOS anexos se examinam quando o pedido tem mais que o
  * teto (`rpa.onr.ri_certidao_max_anexos`); qual de DUAS provas vence (a primeira); e o desempate do
@@ -138,11 +140,11 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
 
         Log::info('RI Digital conferência da certidão', [
             'protocolo' => $protocolo,
-            'anexos' => $anexos,
+            'anexos' => array_map(self::mascararChave(...), $anexos),
             'baixados' => count($baixados),
-            'escolhido' => $escolhido['anexo_id'] ?? null,
+            'escolhido' => isset($escolhido['anexo_id']) ? self::mascararChave((string) $escolhido['anexo_id']) : null,
             'com_prova' => $comProva !== null,
-            'falha' => $primeiraFalha === null ? null : ($primeiraFalha['resposta']['codigo'] ?? 'DESCONHECIDO').' no anexo '.$primeiraFalha['anexo'],
+            'falha' => $primeiraFalha === null ? null : ($primeiraFalha['resposta']['codigo'] ?? 'DESCONHECIDO').' no anexo '.self::mascararChave($primeiraFalha['anexo']),
             'listagem_ms' => $lista['duracao_ms'] ?? null,
         ]);
 
@@ -224,6 +226,17 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
     }
 
     /**
+     * A chave do anexo como pode aparecer fora do provider (log, `erro`, saída de comando): os 3
+     * primeiros caracteres, `…` e o tamanho — `Red…(10)`. Chave de até 3 caracteres não mostra prefixo.
+     */
+    public static function mascararChave(string $chave): string
+    {
+        $tamanho = mb_strlen($chave);
+
+        return ($tamanho > 3 ? mb_substr($chave, 0, 3) : '').'…('.$tamanho.')';
+    }
+
+    /**
      * O anexo MAIS NOVO dentre os baixados, para quando nenhum prova ser a certidão. A chave do anexo
      * é opaca e não diz a idade; ela está no fim do nome do arquivo (`52444574.pdf` ou `..._52444574.pdf`)
      * — vale o maior número, comparado como número. Sem esse padrão em nenhum nome, o último baixado.
@@ -281,7 +294,8 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
 
     /**
      * Falha do robô, da sessão ou da tela: reconferir resolve. Não declara que a origem respondeu.
-     * No download, `$anexoId` nomeia o anexo que falhou (no `raw` e na mensagem).
+     * No download, `$anexoId` nomeia o anexo que falhou: inteiro no `raw`, mascarado na mensagem, que o
+     * motor grava em `certidao_pedidos.erro`.
      */
     private function transitoria(array $r, string $etapa, ?string $anexoId = null): RespostaProvider
     {
@@ -292,7 +306,7 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
         }
 
         return new RespostaProvider('retry', 503, $raw,
-            "RI Digital ({$etapa}): {$codigo}".($anexoId !== null ? " no anexo {$anexoId}" : '').(filled($r['mensagem'] ?? null) ? ' — '.$r['mensagem'] : ''),
+            "RI Digital ({$etapa}): {$codigo}".($anexoId !== null ? ' no anexo '.self::mascararChave($anexoId) : '').(filled($r['mensagem'] ?? null) ? ' — '.$r['mensagem'] : ''),
             billable: false, price: 0.0);
     }
 }

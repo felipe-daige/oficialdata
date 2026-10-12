@@ -492,7 +492,8 @@ it('sem prova e com um anexo que não deu para ler é retry: ele podia ser a cer
         ->and($r->raw['codigo'])->toBe('TIMEOUT')
         ->and($r->raw['etapa'])->toBe('documento')
         ->and($r->raw['anexo_id'])->toBe('KeyFalha99')
-        ->and($r->mensagem)->toContain('TIMEOUT')->toContain('KeyFalha99')
+        // A chave pode valer como link do PDF no portal: a mensagem, que vai para `erro`, só a mostra mascarada.
+        ->and($r->mensagem)->toContain('TIMEOUT')->toContain('no anexo Key…(10)')->not->toContain('KeyFalha99')
         ->and($r->billable)->toBeFalse()
         ->and($r->origemRespondeu)->not->toBeTrue()
         // A falha de um anexo não interrompe o exame dos outros: os DOIS foram pedidos, na ordem da listagem.
@@ -738,16 +739,48 @@ it('pedido ainda em aberto segue conferindo; sessão caída não gasta conferên
         ->and($pedido->tentativas_tecnicas)->toBe(1);
 });
 
-it('ri:certidao-conferir mostra os anexos e o escolhido, sem entregar nada', function () use ($prova) {
-    riNoFake(['KeyRecibo1', 'KeyCertid2'], [
-        'KeyRecibo1' => $prova(false, 'recibo_cartorio'),
-        'KeyCertid2' => $prova(true, 'validador_onr', '86X33-P6XAX-ADGT5-VLF95'),
+it('ri:certidao-conferir mostra os anexos e o escolhido, sem entregar nada e sem a chave do anexo', function () use ($prova) {
+    riNoFake(['RecKey0001', 'CerKey0002'], [
+        'RecKey0001' => $prova(false, 'recibo_cartorio'),
+        'CerKey0002' => $prova(true, 'validador_onr', '86X33-P6XAX-ADGT5-VLF95'),
     ]);
 
+    // A chave pode valer como link do PDF no portal (o robô nunca a publica): a saída só a mostra mascarada.
     $this->artisan('ri:certidao-conferir', ['protocolo' => 'P26100250427D'])
-        ->expectsOutputToContain('escolhido: KeyCertid2')
+        ->expectsOutputToContain('Rec…(10)')
+        ->expectsOutputToContain('escolhido: Cer…(10) → rpa/ridigital/certidao/P26100250427D/Cer…(10).pdf')
+        ->doesntExpectOutputToContain('RecKey0001')
+        ->doesntExpectOutputToContain('CerKey0002')
         ->assertSuccessful();
 });
+
+it('o log da conferência não carrega a chave do anexo, só a forma mascarada', function () use ($prova) {
+    riNoFake(['AbcRecibo1', 'DefFalha99', 'GhiCertid2'], [
+        'AbcRecibo1' => $prova(false, 'recibo_cartorio'),
+        'GhiCertid2' => $prova(true, 'validador_onr', 'GP4MD-3MDPV-HEDY6-L6XHN'),
+    ], ['DefFalha99' => 'TIMEOUT']);
+    Log::spy();
+
+    expect(riConferirCertidao()->raw['data'][0]['anexo_id'])->toBe('GhiCertid2');
+
+    Log::shouldHaveReceived('info')->once()->withArgs(function ($mensagem, $contexto = []) {
+        $texto = json_encode($contexto, JSON_UNESCAPED_UNICODE);
+
+        return str_contains($mensagem, 'conferência da certidão')
+            && ($contexto['anexos'] ?? null) === ['Abc…(10)', 'Def…(10)', 'Ghi…(10)']
+            && ($contexto['escolhido'] ?? null) === 'Ghi…(10)'
+            && ($contexto['falha'] ?? null) === 'TIMEOUT no anexo Def…(10)'
+            && ! str_contains($texto, 'AbcRecibo1') && ! str_contains($texto, 'DefFalha99') && ! str_contains($texto, 'GhiCertid2');
+    });
+});
+
+it('a chave mascarada mostra só os 3 primeiros caracteres e o tamanho', function (string $chave, string $mascarada) {
+    expect(RpaRiDigitalCertidaoProvider::mascararChave($chave))->toBe($mascarada);
+})->with([
+    'chave de 10 do portal' => ['RedigidoA1', 'Red…(10)'],
+    'chave longa' => [str_repeat('Ab', 10), 'AbA…(20)'],
+    'curta demais para mostrar prefixo' => ['abc', '…(3)'],
+]);
 
 it('certidão própria rejeita documento fora do pedido ou com integridade inválida', function (string $arquivo, string $bytes, ?string $sha) {
     Storage::fake('local');
