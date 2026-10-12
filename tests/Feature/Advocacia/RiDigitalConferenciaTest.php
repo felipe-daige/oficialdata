@@ -354,6 +354,18 @@ it('sem prova e com nomes sem número final em todos, entrega o ÚLTIMO baixado'
         ->and($r->raw['data'][0]['nome_arquivo'])->toBe('anexo.pdf');
 });
 
+it('sem prova, o número do nome medido no portal concorre: só dígitos ou depois de "_"; certidao-<código>.pdf não', function (array $nomes, string $esperado) use ($prova) {
+    $chaves = ['KeyAnexoA1', 'KeyAnexoB2', 'KeyAnexoC3'];
+    riNoFake($chaves, array_fill_keys($chaves, $prova(false, 'desconhecido')), [], $nomes);
+
+    expect(riConferirCertidao()->raw['data'][0]['anexo_id'])->toBe($esperado);
+})->with([
+    // Nomes medidos no #85 (2026-10-10): o recibo `52444573.pdf` e a certidão `certidao-<código>.pdf`.
+    'só dígitos: o maior vence' => [['KeyAnexoA1' => '52444573.pdf', 'KeyAnexoB2' => '52444574.pdf'], 'KeyAnexoB2'],
+    'só dígitos contra o formato com "_", comparado como número' => [['KeyAnexoA1' => 'S26100270024D_9876543.pdf', 'KeyAnexoB2' => '10234567.PDF'], 'KeyAnexoB2'],
+    'o código da certidão não é número de idade: vale o último baixado' => [['KeyAnexoA1' => 'certidao-86X33-P6XAX-ADGT5-VLF95.pdf'], 'KeyAnexoC3'],
+]);
+
 it('o último BAIXADO não é o último da lista: anexo que sumiu no download (VAZIO) não conta', function () use ($prova) {
     riNoFake(['KeyAnexoA1', 'KeyAnexoB2', 'KeyAnexoC3'], [
         'KeyAnexoA1' => $prova(false, 'desconhecido'),

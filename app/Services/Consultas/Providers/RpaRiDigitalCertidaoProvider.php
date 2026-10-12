@@ -54,8 +54,12 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
     /** Forma da chave opaca do anexo (10 caracteres hoje). Fora dela, a chave nunca vai ao nó. */
     private const CHAVE_ANEXO = '/^[A-Za-z0-9]{6,20}$/D';
 
-    /** O número no fim do nome do arquivo baixado (`S26100270024D_52444574.pdf`): é onde está a idade. */
-    private const NUMERO_FINAL_DO_NOME = '/_(\d+)\.pdf$/i';
+    /**
+     * O número no fim do nome do arquivo baixado: é onde está a idade. O nome inteiro só de dígitos é o
+     * medido no #85 (`52444573.pdf`); depois de `_` é o do download manual (`S26100270024D_52444574.pdf`).
+     * `certidao-<código>.pdf` não casa: o código do validador não é número de idade.
+     */
+    private const NUMERO_FINAL_DO_NOME = '/(?:^|_)(\d+)\.pdf$/i';
 
     /** Falha de sessão ou de transporte: vale para TODO anexo, então a conferência para na hora. */
     private const FALHAS_QUE_PARAM = ['SESSAO_EXPIRADA', 'RPA_INALCANCAVEL', 'RPA_NAO_CONFIGURADO'];
@@ -221,8 +225,8 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
 
     /**
      * O anexo MAIS NOVO dentre os baixados, para quando nenhum prova ser a certidão. A chave do anexo
-     * é opaca e não diz a idade; ela está no fim do nome do arquivo (`..._52444574.pdf`) — vale o maior
-     * número, comparado como número. Sem esse padrão em nenhum nome, o último baixado.
+     * é opaca e não diz a idade; ela está no fim do nome do arquivo (`52444574.pdf` ou `..._52444574.pdf`)
+     * — vale o maior número, comparado como número. Sem esse padrão em nenhum nome, o último baixado.
      *
      * @param  non-empty-list<array<string, mixed>>  $baixados
      * @return array<string, mixed>
