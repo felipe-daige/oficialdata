@@ -559,10 +559,13 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
      * prometidas — é a janela em que o documento normalmente aparece, e é onde o cliente está
      * olhando a tela. Passado o prazo, a origem já está atrasada: espaçar preserva o teto para o
      * caso raro de demorar dias.
+     *
+     * 🔴 O degrau vem da config, não de `prazoInicialMinutos()`: aquele segue a direta quando ela
+     * confere (2 min), e esta janela viraria 240 / 2 = 120 conferências "densas" de 2 min.
      */
     public function intervaloVerificacaoMinutos(int $tentativa): int
     {
-        $denso = $this->prazoInicialMinutos();
+        $denso = (int) config('consultas.registradores.certidao_prazo_inicial_minutos', 30);
         $dentroDaPromessa = $this->prazoEntregaMinutos() / max(1, $denso);
 
         return $tentativa < $dentroDaPromessa

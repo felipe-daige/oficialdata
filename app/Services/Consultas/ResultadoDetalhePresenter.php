@@ -5336,15 +5336,24 @@ class ResultadoDetalhePresenter
         // barra contra as 4 h publicadas em config e ela nasceria em 100%.
         $fonte->usarPrazoEntregaMinutos($this->prazoCongelado($pedido));
 
+        // 🔴 Cadência, teto e devolução são de QUEM CONFERE — a mesma escolha do motor
+        // (`CertidaoPedidoService::verificar()`). Com a conferência própria do inteiro teor ligada, a
+        // vendida dizia "a cada 2 minutos… até 24 conferências" e devolução ~48 min úteis depois do
+        // protocolo; o robô confere em 2·5·10·15·30… min úteis, até 29 vezes (~21 h úteis).
+        $conferente = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($fonte);
+        if ($conferente instanceof \App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis) {
+            $conferente->usarPrazoEntregaMinutos($this->prazoCongelado($pedido));
+        }
+
         $aberto = $expediente->aberto($agora);
         $abertura = $aberto ? null : $expediente->proximaAbertura($agora);
         $fechamento = $expediente->fechamentoDe($agora);
 
         // Fim da janela de conferências: passado ele o motor desiste e DEVOLVE o valor ao cliente.
         // É a informação que transforma "e se não chegar?" em uma data.
-        $totalConferencias = $fonte->prazoInicialMinutos();
-        for ($t = 1; $t < $fonte->maxVerificacoes(); $t++) {
-            $totalConferencias += $fonte->intervaloVerificacaoMinutos($t);
+        $totalConferencias = $conferente->prazoInicialMinutos();
+        for ($t = 1; $t < $conferente->maxVerificacoes(); $t++) {
+            $totalConferencias += $conferente->intervaloVerificacaoMinutos($t);
         }
         $limite = $expediente->somarMinutosUteis($protocolado, $totalConferencias);
 
@@ -5442,7 +5451,7 @@ class ResultadoDetalhePresenter
                 // Conferências JÁ FEITAS que voltaram sem documento. É a prova de que alguém está
                 // olhando: sem elas a trilha só promete futuro, e uma espera longa sem sinal de
                 // trabalho é o que faz o cliente pedir de novo — outro emolumento não estornável.
-                $this->etapaConferenciasFeitas($pedido, $fonte->maxVerificacoes(), $fuso, $agora),
+                $this->etapaConferenciasFeitas($pedido, $conferente->maxVerificacoes(), $fuso, $agora),
                 $abertura ? $this->etapaPedido(
                     'Cartório abre', $abertura, $fuso, $agora,
                     'O prazo só corre com ele aberto — '.$expediente->rotulo().'.',
@@ -5457,8 +5466,8 @@ class ResultadoDetalhePresenter
                     // esperando de hora em hora — justamente o que está em atraso e olhando o painel
                     // para decidir se repede a certidão.
                     'Perguntamos ao cartório sozinhos, a cada '
-                        .$fonte->intervaloVerificacaoMinutos($feitas).' minutos de expediente. São até '
-                        .$fonte->maxVerificacoes().' conferências no total.',
+                        .$conferente->intervaloVerificacaoMinutos($feitas).' minutos de expediente. São até '
+                        .$conferente->maxVerificacoes().' conferências no total.',
                 ) : null,
                 $this->etapaPedido(
                     'Prazo do cartório', $previsao, $fuso, $agora,

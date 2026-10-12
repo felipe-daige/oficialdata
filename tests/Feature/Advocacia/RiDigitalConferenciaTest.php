@@ -12,8 +12,10 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte;
 use App\Services\Consultas\ProviderResolver;
 use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
+use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Rpa\RpaClient;
 use App\Services\Rpa\RpaDisponibilidade;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -811,4 +813,111 @@ it('cadência própria preserva os intervalos longos após a janela inicial', fu
         ->and($fonte->intervaloVerificacaoMinutos(5))->toBe(30)
         ->and($fonte->intervaloVerificacaoMinutos(28))->toBe(60)
         ->and($fonte->maxVerificacoes())->toBe(29);
+});
+
+/**
+ * Painel do cliente (`ResultadoDetalhePresenter::acompanhamentoPedido`) de uma certidão protocolada na
+ * quarta 12/08/2026 às 10h30, com o cartório aberto (9h–16h, seg–sex, sem feriado), depois de `$feitas`
+ * conferências que voltaram sem documento.
+ */
+function riPainelCertidao(int $feitas): array
+{
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $resultado = ConsultaResultado::create([
+        'consulta_lote_id' => $loteId, 'participante_id' => $participanteId,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['registradores_certidao' => [
+            'status_consulta' => 'EM_EMISSAO',
+            'identificadores' => ['numero_pedido' => 'P26100250427D'],
+            'consultado_em' => '2026-08-12T10:30:00-03:00',
+            'previsao_entrega_em' => '2026-08-12T14:30:00-03:00',
+        ]],
+    ]);
+    CertidaoPedido::create([
+        'user_id' => $userId, 'participante_id' => $participanteId, 'alvo_tipo' => 'participante',
+        'alvo_documento' => '19131243000197', 'tipo' => 'registradores_certidao',
+        'slug_obter' => 'registradores/certid/download',
+        'estado' => $feitas > 0 ? CertidaoPedido::PROCESSANDO : CertidaoPedido::SOLICITADA,
+        'correlacao' => ['numero_pedido' => 'P26100250427D'], 'tentativas' => $feitas,
+        'consulta_lote_id' => $loteId, 'solicitado_em' => now(), 'proxima_verificacao_em' => now()->addMinutes(5),
+    ]);
+
+    $bloco = collect(app(ResultadoDetalhePresenter::class)->blocos($resultado, ['registradores_certidao']))
+        ->firstWhere('chave', 'registradores_certidao');
+
+    return (array) ($bloco['acompanhamento'] ?? []);
+}
+
+function riConfigPainelCertidao(): void
+{
+    config([
+        'consultas.registradores.expediente' => [
+            'timezone' => 'America/Sao_Paulo', 'inicio' => '09:00', 'fim' => '16:00', 'dias' => [1, 2, 3, 4, 5], 'feriados' => [],
+        ],
+        'consultas.registradores.certidao_prazo_inicial_minutos' => 30,
+        'consultas.registradores.certidao_intervalo_longo_minutos' => 60,
+        'consultas.registradores.certidao_max_verificacoes' => 24,
+        'consultas.registradores.certidao_prazo_entrega_minutos' => 240,
+    ]);
+}
+
+/** "Conferência automática nº N": a nota diz o intervalo e o teto que o cliente lê. */
+function riNotaProximaConferencia(array $painel, int $feitas): string
+{
+    return (string) (collect($painel['linha'] ?? [])->firstWhere('label', 'Conferência automática nº '.($feitas + 1))['nota'] ?? '');
+}
+
+/** O instante a partir do qual o valor volta sozinho, no relógio do cartório. */
+function riDevolucaoDoPainel(array $painel): ?string
+{
+    $iso = collect($painel['linha'] ?? [])->firstWhere('label', 'Devolvemos o valor')['iso'] ?? null;
+
+    return $iso === null ? null : CarbonImmutable::parse($iso)->setTimezone('America/Sao_Paulo')->format('Y-m-d H:i');
+}
+
+it('com a conferência própria ligada, o painel do cliente mostra a cadência, o teto e a devolução de quem CONFERE', function () {
+    riConfigPainelCertidao();
+    liberarDiretaRi('registradores_certidao_direta');
+
+    // A vendida diria "a cada 2 minutos… até 24" em toda conferência: o motor confere pela direta.
+    foreach ([0 => 2, 1 => 5, 2 => 10, 3 => 15, 4 => 30, 5 => 30, 12 => 30, 13 => 60] as $feitas => $minutos) {
+        expect(riNotaProximaConferencia(riPainelCertidao($feitas), $feitas))
+            ->toContain("a cada {$minutos} minutos de expediente")
+            ->toContain('São até 29 conferências');
+    }
+
+    $painel = riPainelCertidao(2);
+    expect(collect($painel['linha'])->pluck('label'))->toContain('Já conferimos 2× de até 29')
+        // 2 + 5 + 10 + 15 + 30 + 8×30 + 16×60 = 1262 min úteis (~21 h): da quarta 10h30 à segunda 10h32 —
+        // não os 48 min úteis (quarta 11h18) que a janela da vendida dava.
+        ->and(riDevolucaoDoPainel($painel))->toBe('2026-08-17 10:32');
+});
+
+it('com a conferência própria desligada, o painel segue a cadência, o teto e a devolução da revenda', function () {
+    riConfigPainelCertidao();
+    desligarDiretaRi();
+
+    foreach ([0 => 30, 1 => 30, 7 => 30, 8 => 60] as $feitas => $minutos) {
+        expect(riNotaProximaConferencia(riPainelCertidao($feitas), $feitas))
+            ->toContain("a cada {$minutos} minutos de expediente")
+            ->toContain('São até 24 conferências');
+    }
+
+    $painel = riPainelCertidao(2);
+    expect(collect($painel['linha'])->pluck('label'))->toContain('Já conferimos 2× de até 24')
+        // 30 + 7×30 + 16×60 = 1200 min úteis: da quarta 10h30 à segunda 9h30.
+        ->and(riDevolucaoDoPainel($painel))->toBe('2026-08-17 09:30');
+});
+
+it('a direta ligada antecipa só a 1ª conferência da vendida: o degrau denso da revenda continua o da config', function () {
+    riConfigPainelCertidao();
+    liberarDiretaRi('registradores_certidao_direta');
+    $vendida = app(FonteRegistry::class)->get('registradores_certidao');
+    $vendida->usarPrazoEntregaMinutos(null);
+
+    expect($vendida->prazoInicialMinutos())->toBe(2)
+        ->and($vendida->intervaloVerificacaoMinutos(1))->toBe(30)
+        ->and($vendida->intervaloVerificacaoMinutos(7))->toBe(30)
+        ->and($vendida->intervaloVerificacaoMinutos(8))->toBe(60)
+        ->and($vendida->maxVerificacoes())->toBe(24);
 });
