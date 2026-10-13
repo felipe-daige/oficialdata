@@ -336,6 +336,7 @@
                 <span class="rel-badge" id="rel-andamento-status" style="background-color:#1e4679">Na fila</span>
             </div>
             <div class="rel-etapas" id="rel-etapas"></div>
+            <div class="rel-trilha" id="rel-trilha" hidden></div>
             <div id="rel-andamento-msg" class="rel-ajuda">Leva alguns minutos. Você pode sair desta tela; o relatório fica no histórico abaixo e em Meus Arquivos.</div>
             <form id="rel-form-dados" class="rel-col" hidden>
                 <div class="rel-aviso" id="rel-dados-msg"></div>
@@ -359,6 +360,8 @@
 </div>
 
 @if($liberado)
+<x-progresso-card-molde />
+<script src="{{ asset('js/relatorio-trilha.js') }}?v={{ filemtime(public_path('js/relatorio-trilha.js')) }}"></script>
 <script>
 (function () {
     var raiz = document.getElementById('relatorios-container');
@@ -1112,6 +1115,7 @@
 
     var painel = porId('rel-andamento');
     var formDados = porId('rel-form-dados');
+    var trilhaUi = null;
 
     function pintarPedido(p) {
         pedidoAtual = p;
@@ -1124,6 +1128,7 @@
         porId('rel-etapas').innerHTML = (p.etapas || []).map(function (e) {
             return '<div class="rel-etapa rel-etapa--' + e.estado + '">' + esc(e.rotulo) + '</div>';
         }).join('');
+        pintarTrilha(p);
         var msg = porId('rel-andamento-msg');
         msg.textContent = p.mensagem_andamento || (p.status === 'falhou' ? (p.erro || 'O relatório não pôde ser concluído.') :
             (p.pronto ? 'Pronto. ' + (p.paginas ? p.paginas + ' páginas.' : '') : 'Leva alguns minutos. Você pode sair desta tela e acompanhar pelo Histórico ou por Meus Arquivos.'));
@@ -1146,6 +1151,31 @@
         if (p.matricula_url) porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(p.matricula_url) + '" target="_blank" rel="noopener">Baixar matrícula do cartório</a>';
         if (p.socios_url) porId('rel-andamento-acoes').innerHTML += '<button type="button" class="rel-btn rel-btn--secundario" data-rel-socios="' + esc(p.socios_url) + '">Aprofundar sócios</button>';
         if (p.socio_anexo_origem_id) porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="/app/relatorios?pedido=' + Number(p.socio_anexo_origem_id) + '" data-link>Ver relatório da empresa</a>';
+    }
+
+    // Trilha do passo 4 (docs/produtos/relatorios/trilha-processamento.md). Sem `trilha` no payload
+    // — histórico, resposta da compra, cache antigo — as quatro barras continuam valendo; a trilha
+    // já pintada do MESMO pedido fica, porque a leitura seguinte a traz de novo.
+    function pintarTrilha(p) {
+        var raizTrilha = porId('rel-trilha');
+        if (trilhaUi && trilhaUi.pedidoId !== p.id) { trilhaUi.destruir(); trilhaUi = null; }
+        if (p.trilha && window.RelatorioTrilha) {
+            mostrar(raizTrilha, true);
+            if (!trilhaUi) { trilhaUi = window.RelatorioTrilha.criar(raizTrilha); trilhaUi.pedidoId = p.id; }
+            trilhaUi.pintar(p.trilha, p);
+        }
+        mostrar(raizTrilha, !!trilhaUi);
+        mostrar(porId('rel-etapas'), !trilhaUi);
+    }
+
+    // Uma leitura já com a trilha, sem esperar os 4 s do polling — e a única que um pedido pronto
+    // recebe, porque pedido fechado não entra na rodada.
+    function carregarTrilha(id) {
+        http('GET', '/app/relatorios/' + id + '?trilha=1').then(function (r) {
+            if (encerrado || !pedidoAtual || pedidoAtual.id !== r.pedido.id) return;
+            atualizarHistorico(r.pedido);
+            pintarPedido(r.pedido);
+        }).catch(function () { /* Fica nas barras; o polling tenta de novo se o pedido estiver aberto. */ });
     }
 
     function atualizarHistorico(p) {
@@ -1183,6 +1213,7 @@
         atualizarHistorico(p);
         pintarPedido(p);
         irParaPasso(p.pronto ? 5 : 4);
+        if (!p.trilha) carregarTrilha(p.id);
         agendar();
     }
 
@@ -1194,7 +1225,8 @@
             if (encerrado || !document.body.contains(raiz)) return;
             var abertos = Object.values(pedidos).filter(function (p) { return p.aberto; });
             Promise.all(abertos.map(function (p) {
-                return http('GET', '/app/relatorios/' + p.id).then(function (r) {
+                var comTrilha = pedidoAtual && pedidoAtual.id === p.id && passoAtual >= 4;
+                return http('GET', '/app/relatorios/' + p.id + (comTrilha ? '?trilha=1' : '')).then(function (r) {
                     if (encerrado) return;
                     atualizarHistorico(r.pedido);
                     if (pedidoAtual && pedidoAtual.id === r.pedido.id && passoAtual >= 4) pintarPedido(r.pedido);
@@ -1388,6 +1420,7 @@
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.relatorios = function () {
         encerrado = true; transporte.abort();
+        if (trilhaUi) { trilhaUi.destruir(); trilhaUi = null; }
         clearTimeout(timerStatus); clearTimeout(timerOrcamento); clearTimeout(buscaTimer); clearInterval(timerCobertura);
         document.removeEventListener('visibilitychange', aoRetomarCobertura); window.removeEventListener('focus', aoRetomarCobertura);
         window.removeEventListener('pagehide', salvarEstado);

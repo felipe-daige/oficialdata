@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-13
 owner: Felipe
 tags: [produtos, relatorios, processamento, trilha, mapa, design]
@@ -252,6 +252,7 @@ oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docke
 
 ## Log
 
+- 13/10/2026 — Trilha no ar para admin (commits `8ea070c`..`eca619f` + integração). Pest: 293 testes de `tests/Feature/Relatorios` verdes, incluindo `TrilhaRelatorioTest` (23). Tela: `relatorios-trilha.test.mjs` (módulo, 1440/390/320 px claro/escuro: filtro por chip/mapa/teclado, repintura por diferença, abas, barra presa, escape de HTML, pronto) e `relatorios-trilha-tela.test.mjs` (página real, 1440/390 claro/escuro: carga com `?pedido=`, polling com `?trilha=1` só no pedido da tela, troca de pedido, limpeza ao sair pelo SPA). Evidências em `assets-privados/relatorios-trilha-20261013/`. Validação visual nas capturas; sem pedido real em andamento (é pago) e sem chamada paga. Pendências fora do escopo: trilho do `.motion-barra` sem cor no tema escuro (componente compartilhado) e `relatorios-conteudo.test.mjs` já quebrado pelo seletor `.rel-conteudo-fechar`, que casa também com o modal de sócios.
 - 13/10/2026 — Spec escrita a partir do protótipo comparativo; opção com mapa aprovada. Dados
   conferidos no código: estados do `RedeOficialPresenter`, UF em `_alvo_contexto.uf` e
   `composicao.lotes_ufs`, motivo de processos calculado e não gravado, `paraTela()` usado no
