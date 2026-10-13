@@ -412,3 +412,21 @@ it('a tela monta a trilha só do pedido selecionado, nunca do histórico', funct
 
     $this->actingAs($user)->get("/app/relatorios?pedido={$pedido->id}")->assertOk();
 });
+
+it('trilha que quebra não derruba o acompanhamento: o pedido volta sem ela', function () {
+    $user = relTelaUser(true);
+    $pedido = RelatorioPedido::create([
+        'user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco.', 'status' => RelatorioPedido::STATUS_PROCESSANDO,
+        'etapa' => RelatorioPedido::ETAPA_PRINCIPAL, 'preco_cobrado' => 39,
+    ]);
+    $trilha = Mockery::mock(App\Services\Relatorios\TrilhaRelatorio::class);
+    $trilha->shouldReceive('montar')->andThrow(new RuntimeException('cache fora do ar'));
+    app()->instance(App\Services\Relatorios\TrilhaRelatorio::class, $trilha);
+
+    $this->actingAs($user)->getJson("/app/relatorios/{$pedido->id}?trilha=1")
+        ->assertOk()
+        ->assertJsonPath('pedido.id', $pedido->id)
+        ->assertJsonMissingPath('pedido.trilha');
+    $this->get("/app/relatorios?pedido={$pedido->id}")->assertOk();
+});

@@ -17,10 +17,10 @@ mkdirSync(evidencia, { recursive: true });
 const ROTULO = { recebida: 'Resposta recebida', processando: 'Em consulta', espera: 'Aguardando execução', falha: 'Não concluída' };
 function origem(lote, chave, nome, uf, estado, extra = {}) {
     return { lote, chave, nome, sigla: chave.toUpperCase(), uf, nacional: uf === null, estado, rotulo: ROTULO[estado],
-        desfecho: null, situacao: null, em: null, passou_do_prazo: false, etapa: 'principal', ...extra };
+        desfecho: null, situacao: null, apontamento: false, em: null, passou_do_prazo: false, etapa: 'principal', ...extra };
 }
-function trilha({ tjms = 'processando', pronto = false, motivo = null, processosEstado = 'pendente', nome = 'TJSP · certidão cível', semUf = false } = {}) {
-    const civel = origem(2, 'certidao_tjsp_civel', nome, 'SP', 'recebida', { situacao: 'positiva', em: '2026-10-13T17:02:00+00:00' });
+function trilha({ tjms = 'processando', pronto = false, motivo = null, processosEstado = 'pendente', nome = 'TJSP · certidão cível', semUf = false, privada = false } = {}) {
+    const civel = origem(2, 'certidao_tjsp_civel', nome, 'SP', 'recebida', { situacao: 'positiva', apontamento: true, em: '2026-10-13T17:02:00+00:00' });
     const cndt = origem(2, 'cndt', 'CNDT', null, 'recebida', { situacao: 'negativa', em: '2026-10-13T17:01:00+00:00' });
     const ms = origem(3, 'certidao_tjms', 'TJMS · certidão cível', 'MS', tjms, tjms === 'recebida'
         ? { situacao: 'negativa', em: '2026-10-13T17:03:00+00:00' } : { passou_do_prazo: pronto });
@@ -31,7 +31,8 @@ function trilha({ tjms = 'processando', pronto = false, motivo = null, processos
         ufs: semUf ? [] : { SP: { estado: 'atencao', respondidas: 1, total: 1 }, MS: { estado: tjms === 'recebida' ? 'ok' : 'consultando', respondidas: tjms === 'recebida' ? 1 : 0, total: 1 } },
         nacional: { estado: 'ok', respondidas: 2, total: 2 },
         etapas: [
-            { chave: 'identificacao', rotulo: 'Identificação', estado: 'feita', motivo: null, erro: false, origens: [origem(1, 'cadastro', 'Receita Federal · cadastro', null, 'recebida', { etapa: 'identificacao', em: '2026-10-13T16:59:00+00:00' })] },
+            { chave: 'identificacao', rotulo: 'Identificação', estado: 'feita', motivo: null, erro: false, origens: [origem(1, 'cadastro', 'Receita Federal · cadastro', null, 'recebida', { etapa: 'identificacao', em: '2026-10-13T16:59:00+00:00' })]
+                .concat(privada ? [origem(1, 'investigativa_cpf', 'Base privada · indício', null, 'recebida', { etapa: 'identificacao', situacao: 'positiva', apontamento: false })] : []) },
             { chave: 'principal', rotulo: 'Certidões', estado: pronto || processosEstado !== 'pendente' ? 'feita' : 'atual', motivo: null, erro: false, origens: principal },
             { chave: 'processos', rotulo: 'Processos', estado: pronto ? 'feita' : processosEstado, motivo, erro: false, origens: [] },
             { chave: 'montagem', rotulo: 'Montagem', estado: pronto ? 'feita' : 'pendente', motivo: null, erro: false, origens: [] },
@@ -41,7 +42,8 @@ function trilha({ tjms = 'processando', pronto = false, motivo = null, processos
     };
 }
 const aberto = { id: 7, aberto: true, pronto: false, status: 'processando' };
-const pronto = { id: 7, aberto: false, pronto: true, status: 'pronto' };
+// PDF expirado: `pronto` (que exige arquivo) é falso, mas o pedido terminou.
+const pronto = { id: 7, aberto: false, pronto: false, status: 'pronto' };
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {
@@ -89,6 +91,11 @@ try {
         assert.equal(await page.locator('.rel-trilha__chip[data-filtro="MS"]').getAttribute('aria-pressed'), 'true');
         await page.keyboard.press('Enter');
         assert.equal(await visiveis(), 4);
+        // A sigla desenhada por cima da UF também filtra (ela cobre o centro do polígono).
+        await page.locator('.rel-trilha__mapa [data-mapa-rotulo="SP"]').click();
+        assert.equal(await page.locator('.rel-trilha__chip[data-filtro="SP"]').getAttribute('aria-pressed'), 'true');
+        await page.locator('.rel-trilha__mapa [data-mapa-rotulo="SP"]').click();
+        assert.equal(await visiveis(), 4);
 
         // Repintura por diferença: só o TJMS muda; o nó do CNDT, a etapa aberta à mão e o filtro sobrevivem.
         await page.locator('.rel-trilha__etapa[data-etapa="identificacao"] > summary').click();
@@ -105,7 +112,7 @@ try {
         await page.evaluate(([t, p]) => window.__ui.pintar(t, p), [trilha({ processosEstado: 'atual', motivo: [{ uf: 'SP', tipo: 'certidao', fontes: ['certidao_tjsp_civel'], situacoes: ['positiva'] }] }), aberto]);
         assert.match(await page.locator('.rel-trilha__etapa[data-etapa="processos"] .rel-trilha__motivo').innerText(), /SP: processos consultados porque TJSP · certidão cível voltou positiva\./);
         await page.evaluate(([t, p]) => window.__ui.pintar(t, p), [trilha({ processosEstado: 'feita', motivo: [] }), aberto]);
-        assert.equal(await page.locator('.rel-trilha__etapa[data-etapa="processos"] .rel-trilha__motivo').innerText(), 'Certidões negativas; etapa dispensada.');
+        assert.equal(await page.locator('.rel-trilha__etapa[data-etapa="processos"] .rel-trilha__motivo').innerText(), 'Nenhuma pesquisa de processos foi aberta.');
 
         // Abas: no celular a trilha some quando Achados é escolhido; no desktop a aba Trilha não existe.
         if (width <= 560) {
@@ -132,12 +139,17 @@ try {
         await page.evaluate(([t, p]) => window.__ui.pintar(t, p), [trilha({ nome: '<img src=x onerror="window.__xss=1">' }), aberto]);
         assert.equal(await page.locator('.rel-trilha img').count(), 0);
         assert.equal(await page.evaluate(() => window.__xss), undefined);
+        await page.evaluate(([t, p]) => window.__ui.pintar(t, p), [trilha({ privada: true }), aberto]);
+        assert.doesNotMatch(await page.locator('[data-origem="1:investigativa_cpf"]').textContent(), /apontamento/);
+        assert.equal(await page.locator('[data-origem="1:investigativa_cpf"]').getAttribute('data-apontamento'), '');
+        assert.equal(await page.locator('[data-origem="2:certidao_tjsp_civel"]').getAttribute('data-apontamento'), '1');
         await page.evaluate(([t, p]) => window.__ui.pintar(t, p), [trilha({ semUf: true }), aberto]);
         assert.deepEqual(await page.locator('.rel-trilha__chip').allInnerTexts(), ['Nacional · 2/2']);
 
         // Pronto: etapas fechadas, o que não terminou "não entrou no relatório".
         await page.evaluate(([t, p]) => window.__ui.pintar(t, p), [trilha({ pronto: true }), pronto]);
         assert.equal(await page.locator('.rel-trilha__etapa[open]').count(), 0);
+        assert.match(await page.locator('[data-trilha-card]').textContent(), /Concluído/);
         assert.match(await page.locator('[data-origem="3:certidao_tjms"]').textContent(), /Não entrou no relatório/);
 
         // Sem rolagem lateral e tema aplicado nos tokens.

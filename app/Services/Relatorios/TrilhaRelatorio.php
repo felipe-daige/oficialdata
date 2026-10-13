@@ -6,6 +6,7 @@ use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\ConsultaLote;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\RedeOficialPresenter;
+use App\Support\NomeFonte;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -25,8 +26,8 @@ class TrilhaRelatorio
     /** Origem que ainda não terminou. */
     private const EM_CURSO = ['processando', 'espera', 'aguardando_retorno'];
 
-    /** Situações que viram achado e pintam a UF de atenção. */
-    private const COM_APONTAMENTO = [LeitorResultados::POSITIVA, LeitorResultados::INDETERMINADA];
+    /** Na Busca de bens, patrimônio encontrado é achado — os grupos do `LeitorResultados`. */
+    private const PATRIMONIO = ['imoveis', 'imoveis_uniao', 'rural', 'marcas', 'valores', 'participacoes'];
 
     /** @var array<string, true>|null */
     private ?array $estaduais = null;
@@ -66,7 +67,7 @@ class TrilhaRelatorio
             $erro = false;
             foreach ($ids as $loteId) {
                 try {
-                    $origens = array_merge($origens, $this->origensDoLote($loteId, $chave, $vencida, $lotesUfs));
+                    $origens = array_merge($origens, $this->origensDoLote($loteId, $chave, $vencida, $lotesUfs, (string) $pedido->tipo));
                 } catch (\Throwable $e) {
                     // Um lote ilegível não derruba a trilha nem o polling da tela.
                     $erro = true;
@@ -90,7 +91,7 @@ class TrilhaRelatorio
         foreach (array_merge(array_map('strtoupper', (array) $pedido->ufs), array_filter(array_column($ativas, 'uf'))) as $uf) {
             $ufs[$uf] ??= $this->agregado(array_filter($ativas, fn (array $o) => $o['uf'] === $uf));
         }
-        $comApontamento = array_values(array_filter($ativas, fn (array $o) => in_array($o['situacao'], self::COM_APONTAMENTO, true)));
+        $comApontamento = array_values(array_filter($ativas, fn (array $o) => $o['apontamento']));
         $respondidas = array_values(array_filter($ativas, fn (array $o) => $o['em'] !== null));
         usort($respondidas, fn (array $a, array $b) => strcmp((string) $b['em'], (string) $a['em']));
 
@@ -120,11 +121,14 @@ class TrilhaRelatorio
      * @param  array<int, string>  $lotesUfs  lote → UF (Busca de bens)
      * @return list<array<string, mixed>>
      */
-    private function origensDoLote(int $loteId, string $etapa, bool $vencida, array $lotesUfs): array
+    private function origensDoLote(int $loteId, string $etapa, bool $vencida, array $lotesUfs, string $tipo): array
     {
         $lote = ConsultaLote::find($loteId);
         if ($lote === null) {
             return [];
+        }
+        if (data_get($lote->resultado_resumo, 'modo') === 'expansao_paginas') {
+            return [$this->origemDaExpansao($lote, $etapa, $vencida)];
         }
         $dados = GerarRelatorioJob::dadosDosLotes([$loteId]);
         $porUf = isset($lotesUfs[$loteId]);
@@ -136,6 +140,7 @@ class TrilhaRelatorio
                 $chave = (string) $f['chave'];
                 $estado = (string) $f['estado'];
                 $estadual = $porUf || isset($this->estaduais()[$chave]) || isset($this->estaduais()[(string) ($f['executada'] ?? '')]);
+                $situacao = $estado === 'recebida' ? $this->leitor->situacao($dados, $chave) : null;
                 $saida[] = [
                     'lote' => $loteId,
                     'chave' => $chave,
@@ -146,7 +151,8 @@ class TrilhaRelatorio
                     'estado' => $estado,
                     'rotulo' => (string) ($f['label'] ?? ''),
                     'desfecho' => $f['desfecho'] ?? null,
-                    'situacao' => $estado === 'recebida' ? $this->leitor->situacao($dados, $chave) : null,
+                    'situacao' => $situacao,
+                    'apontamento' => $situacao !== null && $this->apontamento($chave, $situacao, $tipo),
                     'em' => $f['em'] ?? null,
                     'passou_do_prazo' => $vencida && in_array($estado, self::EM_CURSO, true),
                     'etapa' => $etapa,
@@ -155,6 +161,55 @@ class TrilhaRelatorio
         }
 
         return $saida;
+    }
+
+    /** A régua do PDF (`Semaforo::apontamento`); na Busca de bens, também o patrimônio encontrado. */
+    private function apontamento(string $chave, string $situacao, string $tipo): bool
+    {
+        $grupo = $this->leitor->grupoDe($chave);
+
+        return Semaforo::apontamento($grupo, $situacao)
+            || ($tipo === 'bens' && $situacao === LeitorResultados::POSITIVA && in_array($grupo, self::PATRIMONIO, true));
+    }
+
+    /**
+     * Lote de páginas extras (`LoteRelatorio::expandir`): não tem linha de resultado própria — o
+     * `ExpandirPaginasJob` mescla no resultado de origem —, então o presenter não o enxerga. A
+     * origem sai do roteiro gravado no resumo do lote. A situação fica com a origem principal.
+     *
+     * @return array<string, mixed>
+     */
+    private function origemDaExpansao(ConsultaLote $lote, string $etapa, bool $vencida): array
+    {
+        $resumo = (array) $lote->resultado_resumo;
+        $chave = (string) ($resumo['fonte'] ?? '');
+        $total = count((array) ($resumo['paginas'] ?? []));
+        $feitas = (int) ($resumo['paginas_concluidas'] ?? 0);
+        $falhas = (int) ($resumo['paginas_falhas'] ?? 0);
+        $fechado = in_array(ConsultaLote::normalizeStatus($lote->status), ['concluido', 'erro', 'finalizado'], true);
+        $estado = ! $fechado ? 'processando' : ($feitas === 0 && $falhas > 0 ? 'falha' : 'recebida');
+        $origem = isset($resumo['resultado_origem_id']) ? \App\Models\ConsultaResultado::find($resumo['resultado_origem_id']) : null;
+        $uf = strtoupper((string) data_get($origem?->resultado_dados, '_alvo_contexto.uf', '')) ?: null;
+        $estadual = isset($this->estaduais()[$chave]);
+
+        return [
+            'lote' => (int) $lote->id,
+            'chave' => $chave,
+            'nome' => NomeFonte::de($chave).' · páginas extras',
+            'sigla' => '',
+            'uf' => $estadual ? $uf : null,
+            'nacional' => ! $estadual,
+            'estado' => $estado,
+            'rotulo' => $fechado
+                ? "Páginas extras recebidas · {$feitas} de {$total}".($falhas > 0 ? " · {$falhas} sem resposta" : '')
+                : "Buscando páginas extras · {$feitas} de {$total}",
+            'desfecho' => null,
+            'situacao' => null,
+            'apontamento' => false,
+            'em' => $fechado ? $lote->processado_em?->toIso8601String() : null,
+            'passou_do_prazo' => $vencida && ! $fechado,
+            'etapa' => $etapa,
+        ];
     }
 
     /**
@@ -173,7 +228,7 @@ class TrilhaRelatorio
             'estado' => match (true) {
                 array_intersect($estados, ['processando', 'aguardando_retorno', 'em_emissao']) !== [] => 'consultando',
                 in_array('falha', $estados, true) => 'problema',
-                array_intersect(array_column($origens, 'situacao'), self::COM_APONTAMENTO) !== [] => 'atencao',
+                in_array(true, array_column($origens, 'apontamento'), true) => 'atencao',
                 $total > 0 && $respondidas === $total => 'ok',
                 default => 'aguardando',
             },

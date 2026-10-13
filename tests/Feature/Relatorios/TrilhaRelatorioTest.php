@@ -102,7 +102,7 @@ it('agrupa as origens por etapa e só dá UF às estaduais', function () {
 
     expect(array_column($t['etapas'], 'estado'))->toBe(['feita', 'atual', 'pendente', 'pendente'])
         ->and($t['etapas'][0]['origens'][0])->toMatchArray(['chave' => 'cadastro', 'uf' => null, 'nacional' => true])
-        ->and($principal['certidao_tjsp_civel'])->toMatchArray(['uf' => 'SP', 'nacional' => false, 'situacao' => 'positiva', 'lote' => $sp->id, 'etapa' => 'principal'])
+        ->and($principal['certidao_tjsp_civel'])->toMatchArray(['uf' => 'SP', 'nacional' => false, 'situacao' => 'positiva', 'apontamento' => true, 'lote' => $sp->id, 'etapa' => 'principal'])
         ->and($principal['cndt'])->toMatchArray(['uf' => null, 'nacional' => true])
         ->and($principal['certidao_tjms'])->toMatchArray(['uf' => 'MS', 'estado' => 'processando', 'situacao' => null])
         ->and($t['ufs']['SP'])->toBe(['estado' => 'atencao', 'respondidas' => 1, 'total' => 1])
@@ -139,19 +139,64 @@ it('na Busca de bens a UF vem do lote por UF antes de a linha existir', function
         ->and($t['etapas'][1]['origens'][0])->toMatchArray(['uf' => 'RJ', 'nacional' => false]);
 });
 
-it('páginas extras entram na etapa de processos', function () {
+it('páginas extras aparecem como origem própria, lidas do lote de expansão', function (string $status, int $concluidas, string $estado, string $rotulo) {
     $pedido = trilhaPedido(['etapa' => RelatorioPedido::ETAPA_PROCESSOS]);
     $proc = trilhaLote($pedido, 'processos', 'SP');
-    $exp = trilhaLote($pedido, 'expansao', 'SP');
-    trilhaPresenter([
-        $proc->id => [trilhaFonte('tjsp_esaj_primeiro_grau', 'recebida')],
-        $exp->id => [trilhaFonte('tjsp_esaj_primeiro_grau', 'processando')],
+    $origem = ConsultaResultado::where('consulta_lote_id', $proc->id)->firstOrFail();
+    // Como o LoteRelatorio::expandir grava: sem linha de resultado, com o roteiro no resumo.
+    $exp = ConsultaLote::create([
+        'user_id' => $pedido->user_id, 'status' => $status, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'origem' => ConsultaLote::ORIGEM_RELATORIO, 'fontes_selecionadas' => ['tjsp_esaj_primeiro_grau'],
+        'resultado_resumo' => ['modo' => 'expansao_paginas', 'fonte' => 'tjsp_esaj_primeiro_grau', 'paginas' => range(2, 20),
+            'paginas_concluidas' => $concluidas, 'resultado_origem_id' => $origem->id, 'relatorio_pedido_id' => $pedido->id],
     ]);
+    $pedido->update(['lotes' => array_merge((array) $pedido->lotes, ['expansao' => [$exp->id]])]);
+    // Só o lote de processos tem roteiro: se a trilha pedir o lote de expansão ao presenter, a etapa quebra.
+    trilhaPresenter([$proc->id => [trilhaFonte('tjsp_esaj_primeiro_grau', 'recebida')]]);
 
-    $origens = trilhaCalcular($pedido)['etapas'][2]['origens'];
+    $etapa = trilhaCalcular($pedido)['etapas'][2];
 
-    expect(array_column($origens, 'lote'))->toBe([$proc->id, $exp->id])
-        ->and(array_column($origens, 'uf'))->toBe(['SP', 'SP']);
+    expect($etapa['erro'])->toBeFalse()
+        ->and($etapa['origens'])->toHaveCount(2)
+        ->and($etapa['origens'][1])->toMatchArray([
+            'lote' => $exp->id, 'chave' => 'tjsp_esaj_primeiro_grau', 'uf' => 'SP', 'nacional' => false,
+            'estado' => $estado, 'rotulo' => $rotulo, 'situacao' => null, 'apontamento' => false,
+        ]);
+})->with([
+    'buscando' => ['processando', 3, 'processando', 'Buscando páginas extras · 3 de 19'],
+    'entregue' => ['concluido', 19, 'recebida', 'Páginas extras recebidas · 19 de 19'],
+]);
+
+it('base privada, identificação e crédito não viram achado nem atenção', function () {
+    $pedido = trilhaPedido(['tipo_pessoa' => 'PF', 'documento' => '52998224725', 'ufs' => ['SP']]);
+    $lote = trilhaLote($pedido, 'identificacao', 'SP', [
+        'investigativa_cpf' => ['status' => 'Positiva', 'nome' => 'FULANO DE TAL'],
+        'participacao_societaria' => ['status' => 'Positiva', 'total_registros' => 2],
+        'credito_score_pf' => ['score' => 712, 'faixa' => 'B'],
+    ]);
+    trilhaPresenter([$lote->id => [
+        trilhaFonte('investigativa_cpf', 'recebida', '2026-10-13T17:00:00+00:00'),
+        trilhaFonte('participacao_societaria', 'recebida', '2026-10-13T17:01:00+00:00'),
+        trilhaFonte('credito_score_pf', 'recebida', '2026-10-13T17:02:00+00:00'),
+    ]]);
+
+    $t = trilhaCalcular($pedido);
+
+    expect($t['achados'])->toBe([])
+        ->and($t['totais']['atencao'])->toBe(0)
+        ->and($t['nacional']['estado'])->toBe('ok')
+        ->and(array_column($t['etapas'][0]['origens'], 'apontamento'))->toBe([false, false, false]);
+});
+
+it('na Busca de bens o patrimônio encontrado é achado', function () {
+    $pedido = trilhaPedido(['tipo' => 'bens', 'ufs' => ['RJ']]);
+    $lote = trilhaLote($pedido, 'principal', 'RJ', ['pesquisa_previa_bens' => ['status' => 'Positiva', 'total_registros' => 2]]);
+    trilhaPresenter([$lote->id => [trilhaFonte('pesquisa_previa_bens', 'recebida', '2026-10-13T17:00:00+00:00')]]);
+
+    $t = trilhaCalcular($pedido);
+
+    expect(array_column($t['achados'], 'chave'))->toBe(['pesquisa_previa_bens'])
+        ->and($t['etapas'][1]['origens'][0]['apontamento'])->toBeTrue();
 });
 
 it('rótulos das etapas seguem o tipo do relatório', function (string $tipo) {

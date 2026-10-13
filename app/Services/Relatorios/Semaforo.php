@@ -40,20 +40,12 @@ class Semaforo
                 continue;
             }
 
-            if ($situacao === LeitorResultados::POSITIVA && in_array($grupo, self::VERMELHO_SE_POSITIVA, true)) {
-                $gatilhos[] = $this->gatilho(RelatorioPedido::SEMAFORO_VERMELHO, $this->textoVermelho($grupo, $rotulo), $item);
-
-                continue;
-            }
-
-            if ($situacao === LeitorResultados::POSITIVA && in_array($grupo, self::AMARELO_SE_POSITIVA, true)) {
-                $gatilhos[] = $this->gatilho(RelatorioPedido::SEMAFORO_AMARELO, $this->textoAmarelo($grupo, $rotulo), $item);
-
-                continue;
-            }
-
-            if ($situacao === LeitorResultados::INDETERMINADA && $grupo === 'fiscal') {
-                $gatilhos[] = $this->gatilho(RelatorioPedido::SEMAFORO_AMARELO, "{$rotulo}: sem emissão online (indeterminada)", $item);
+            if (self::apontamento($grupo, $situacao)) {
+                $gatilhos[] = match (true) {
+                    $situacao === LeitorResultados::INDETERMINADA => $this->gatilho(RelatorioPedido::SEMAFORO_AMARELO, "{$rotulo}: sem emissão online (indeterminada)", $item),
+                    in_array($grupo, self::VERMELHO_SE_POSITIVA, true) => $this->gatilho(RelatorioPedido::SEMAFORO_VERMELHO, $this->textoVermelho($grupo, $rotulo), $item),
+                    default => $this->gatilho(RelatorioPedido::SEMAFORO_AMARELO, $this->textoAmarelo($grupo, $rotulo), $item),
+                };
 
                 continue;
             }
@@ -72,6 +64,23 @@ class Semaforo
             : ($cores !== [] ? RelatorioPedido::SEMAFORO_AMARELO : RelatorioPedido::SEMAFORO_VERDE);
 
         return ['cor' => $cor, 'gatilhos' => $gatilhos];
+    }
+
+    /**
+     * A régua do apontamento: o que, lido pelo `LeitorResultados`, acende cor na capa do PDF —
+     * positiva nos grupos de risco e indeterminada no fiscal. Base privada e identificação nunca.
+     * A trilha do passo 4 usa a mesma régua, para a prévia na tela não divergir do relatório.
+     */
+    public static function apontamento(string $grupo, string $situacao): bool
+    {
+        if ($grupo === 'privada' || $grupo === 'identificacao') {
+            return false;
+        }
+        if ($situacao === LeitorResultados::POSITIVA) {
+            return in_array($grupo, self::VERMELHO_SE_POSITIVA, true) || in_array($grupo, self::AMARELO_SE_POSITIVA, true);
+        }
+
+        return $situacao === LeitorResultados::INDETERMINADA && $grupo === 'fiscal';
     }
 
     public static function rotulo(?string $cor): string

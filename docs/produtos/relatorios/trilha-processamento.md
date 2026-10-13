@@ -50,7 +50,8 @@ que o sistema não mediu.
   aberta; as outras, fechadas.
 - **Motivo de processos:** a etapa de processos (ou equivalente do tipo) traz a frase do §6, por
   exemplo "SP: processos consultados porque TJSP · certidão cível voltou positiva". Etapa avaliada
-  sem nada aberto: "Certidões negativas; etapa dispensada".
+  sem nada aberto: "Nenhuma pesquisa de processos foi aberta" — nunca "certidões negativas", porque uma
+  positiva pode não abrir nada (UF sem pesquisa de processos, fonte fora do ar).
 - **Total que cresce:** quando a etapa de processos abre lotes, o total sobe e a trilha diz
   "+N origens" seguido da frase do motivo (§6).
 - **Filtro:** tocar numa UF (no mapa ou no chip) filtra a trilha; tocar de novo limpa.
@@ -78,6 +79,8 @@ expansível; o botão de baixar e o semáforo continuam como hoje. O polling já
 | Pedido `falhou` | Trilha congelada; erro e estorno como hoje |
 | Erro ao montar um lote | Só aquela etapa mostra "Não foi possível carregar o andamento desta etapa"; o resto renderiza; erro no log |
 | Resposta sem `trilha` (cache antigo, pedido do histórico) | A tela cai nas quatro barras atuais |
+| A montagem inteira da trilha falha | O controller loga e devolve o pedido sem `trilha` (nunca 500); a tela fica nas barras |
+| Páginas extras (lote `expansao`) | Origem própria lida do `resultado_resumo` do lote ("Buscando páginas extras · 3 de 19"): o lote não tem linha de resultado e o presenter não o enxerga |
 | Lote aberto, mas sem linha de resultado ainda | Origens "Aguardando execução", sem UF até a linha existir |
 
 ## 4. Contrato de dados
@@ -112,7 +115,7 @@ histórico, e só o pedido que está na tela precisa da trilha. A carga inicial 
       "motivo": [{"uf": "SP", "tipo": "certidao", "fontes": ["certidao_tjsp_civel"], "situacoes": ["positiva"]}],
       "erro": false,
       "origens": [
-        {"lote": 812, "chave": "processos_tjsp", "nome": "TJSP · processos", "sigla": "TJSP", "uf": "SP", "nacional": false, "estado": "processando", "rotulo": "Em consulta", "desfecho": null, "situacao": null, "em": null, "passou_do_prazo": false, "etapa": "processos"}
+        {"lote": 812, "chave": "processos_tjsp", "nome": "TJSP · processos", "sigla": "TJSP", "uf": "SP", "nacional": false, "estado": "processando", "rotulo": "Em consulta", "desfecho": null, "situacao": null, "apontamento": false, "em": null, "passou_do_prazo": false, "etapa": "processos"}
       ]
     }
   ],
@@ -129,7 +132,7 @@ Avaliado nesta ordem, primeiro que casar:
 
 1. alguma origem `processando`, `aguardando_retorno` ou `em_emissao` → `consultando`;
 2. alguma origem `falha` → `problema`;
-3. alguma origem com `situacao` positiva ou indeterminada → `atencao`;
+3. alguma origem com `apontamento` (§4.4) → `atencao`;
 4. todas as origens `recebida` → `ok`;
 5. senão → `aguardando`.
 
@@ -137,10 +140,14 @@ Avaliado nesta ordem, primeiro que casar:
 
 ### 4.4 Achados
 
-Origens com estado `recebida` e `LeitorResultados::situacao($dadosDoLote, $chave)` igual a
-`POSITIVA` ou `INDETERMINADA`, na ordem das etapas. Vale para todos os tipos, inclusive Busca de
-bens (pesquisa prévia positiva = imóvel encontrado naquela UF). Contagem de imóveis por UF fica fora
-da v1: exigiria repetir a montagem do `MontarRelatorioBens`.
+Origens `recebida` com `apontamento: true`, na ordem das etapas. `apontamento` é a régua da capa
+do PDF, num lugar só: `Semaforo::apontamento($grupo, $situacao)` — positiva nos grupos de risco
+(sanção, TJ, processos, protesto, dívida, fiscal, trabalhista, judicial federal, cadastral) e
+indeterminada no fiscal. 🔴 Base privada, identificação e crédito respondem "positiva" ou
+"indeterminada" sem ser apontamento (a `investigativa_cpf` grava `Positiva` em todo sucesso), e nunca
+viram achado, cor de atenção nem "com apontamento". Na Busca de bens, o patrimônio positivo
+(imóveis, União, rural, marcas, valores, participações) também é achado. Contagem de imóveis por UF
+fica fora da v1: exigiria repetir a montagem do `MontarRelatorioBens`.
 
 ### 4.5 Agora
 
@@ -252,6 +259,7 @@ oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docke
 
 ## Log
 
+- 13/10/2026 — Revisão final (revisor independente) e correções com teste vermelho→verde: (1) achados e cor de atenção pela régua do PDF (`Semaforo::apontamento`), sem base privada/identificação/crédito; (2) motivo vazio diz "Nenhuma pesquisa de processos foi aberta"; (3) páginas extras como origem própria lida do lote de expansão; (4) barra do celular presa abaixo da topbar móvel; (5) pedido terminado decidido pelo status (PDF expirado); (6) sigla do mapa também filtra e o clone perde o estado do passo 3; (9) falha da trilha não derruba o polling. Pest 297 verdes; testes de tela verdes.
 - 13/10/2026 — Trilha no ar para admin (commits `8ea070c`..`eca619f` + integração). Pest: 293 testes de `tests/Feature/Relatorios` verdes, incluindo `TrilhaRelatorioTest` (23). Tela: `relatorios-trilha.test.mjs` (módulo, 1440/390/320 px claro/escuro: filtro por chip/mapa/teclado, repintura por diferença, abas, barra presa, escape de HTML, pronto) e `relatorios-trilha-tela.test.mjs` (página real, 1440/390 claro/escuro: carga com `?pedido=`, polling com `?trilha=1` só no pedido da tela, troca de pedido, limpeza ao sair pelo SPA). Evidências em `assets-privados/relatorios-trilha-20261013/`. Validação visual nas capturas; sem pedido real em andamento (é pago) e sem chamada paga. Pendências fora do escopo: trilho do `.motion-barra` sem cor no tema escuro (componente compartilhado) e `relatorios-conteudo.test.mjs` já quebrado pelo seletor `.rel-conteudo-fechar`, que casa também com o modal de sócios.
 - 13/10/2026 — Spec escrita a partir do protótipo comparativo; opção com mapa aprovada. Dados
   conferidos no código: estados do `RedeOficialPresenter`, UF em `_alvo_contexto.uf` e

@@ -58,7 +58,10 @@ class RelatoriosController extends Controller
         $pedidoSelecionado = null;
         if ($request->filled('pedido')) {
             $selecionado = $this->pedidoDaConta((int) $request->query('pedido'));
-            $pedidoSelecionado = $this->pedidos->paraTela($selecionado) + ['trilha' => $this->trilha->montar($selecionado)];
+            $pedidoSelecionado = $this->pedidos->paraTela($selecionado);
+            if (($trilha = $this->trilhaOuNada($selecionado)) !== null) {
+                $pedidoSelecionado['trilha'] = $trilha;
+            }
         }
         $owner = $this->owner();
         $liberado = RelatorioPedidoService::liberadoPara($this->ator());
@@ -432,11 +435,23 @@ class RelatoriosController extends Controller
         $dados = $this->pedidos->paraTela($pedido);
         // O mesmo GET acompanha os outros pedidos abertos do histórico; a trilha só vai para o
         // pedido que está na tela (spec trilha-processamento §4.1).
-        if ($request->boolean('trilha')) {
-            $dados['trilha'] = $this->trilha->montar($pedido);
+        if ($request->boolean('trilha') && ($trilha = $this->trilhaOuNada($pedido)) !== null) {
+            $dados['trilha'] = $trilha;
         }
 
         return response()->json(['success' => true, 'pedido' => $dados]);
+    }
+
+    /** Trilha que falha some da resposta; a tela volta às quatro barras (spec trilha-processamento §3.4). */
+    private function trilhaOuNada(RelatorioPedido $pedido): ?array
+    {
+        try {
+            return $this->trilha->montar($pedido);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('relatorio: trilha indisponível', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /** §5.3: a Receita recusou a data da base privada — o cliente informa a correta, sem nova cobrança. */

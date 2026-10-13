@@ -56,6 +56,18 @@ try {
         assert.ok(gets.includes(`/app/relatorios/${outro}`), gets.join(', '));
         assert.ok(!gets.includes(`/app/relatorios/${outro}?trilha=1`), gets.join(', '));
 
+        if (width <= 560) {
+            // A barra presa da trilha fica ABAIXO da topbar móvel do layout, nunca escondida sob ela.
+            await page.locator('.rel-trilha__etapas').evaluate(e => e.scrollIntoView({ block: 'start' }));
+            await page.waitForTimeout(200);
+            const coberta = await page.locator('.rel-trilha__barra').evaluate(barra => {
+                const r = barra.getBoundingClientRect();
+                const alvo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return alvo && barra.contains(alvo) ? null : (alvo ? alvo.className : 'nada');
+            });
+            assert.equal(coberta, null, `barra coberta por ${coberta}`);
+            await page.locator('#rel-andamento').evaluate(e => e.scrollIntoView({ block: 'start' }));
+        }
         await page.screenshot({ path: new URL(`tela-${width}-${theme}.png`, evidencia).pathname });
 
         // Trocar de pedido: busca a trilha na hora; sem trilha na resposta, volta às barras.

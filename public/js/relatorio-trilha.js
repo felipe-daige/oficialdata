@@ -38,8 +38,9 @@
         if (o.passou_do_prazo) {
             return aberto ? 'Passou do prazo da etapa; entra no relatório se terminar antes da montagem' : 'Não entrou no relatório';
         }
-        if (o.estado === 'recebida' && o.situacao === 'positiva') return o.rotulo + ' · com apontamento';
-        if (o.estado === 'recebida' && o.situacao === 'indeterminada') return o.rotulo + ' · indeterminada';
+        // "Com apontamento" é a régua do PDF, decidida no servidor (`apontamento`): base privada,
+        // identificação e crédito respondem "positiva" sem ser apontamento.
+        if (o.apontamento) return o.rotulo + (o.situacao === 'indeterminada' ? ' · indeterminada' : ' · com apontamento');
         if (o.estado === 'recebida' && o.situacao === 'negativa') return o.rotulo + ' · nada consta';
         return o.rotulo;
     }
@@ -110,6 +111,11 @@
                     g.setAttribute('tabindex', '-1');
                     Array.prototype.forEach.call(g.querySelectorAll('path'), function (p) { p.setAttribute('class', 'rel-trilha__contorno'); });
                 });
+                // A sigla é desenhada por cima do polígono e captura o toque: vira alvo do filtro nas
+                // UFs do pedido. O clone também traz o estado de seleção do passo 3, que sai aqui.
+                Array.prototype.forEach.call(svg.querySelectorAll('[data-mapa-rotulo]'), function (r) {
+                    r.setAttribute('class', 'rel-mapa__rotulo rel-trilha__rotulo');
+                });
                 nos.mapa.appendChild(svg);
                 nos.svg = svg;
             }
@@ -169,8 +175,14 @@
         function pintarMapaEChips(trilha) {
             var ufs = trilha.ufs && !Array.isArray(trilha.ufs) ? trilha.ufs : {};
             if (nos.svg) {
+                Array.prototype.forEach.call(nos.svg.querySelectorAll('[data-mapa-rotulo]'), function (r) {
+                    var uf = r.getAttribute('data-mapa-rotulo');
+                    if (ufs[uf]) r.setAttribute('data-filtro', uf); else r.removeAttribute('data-filtro');
+                });
                 Array.prototype.forEach.call(nos.svg.querySelectorAll('[data-mapa-uf]'), function (g) {
                     var uf = g.getAttribute('data-mapa-uf'), a = ufs[uf];
+                    var titulo = g.querySelector('title');
+                    if (titulo) titulo.textContent = a ? uf + ': ' + a.respondidas + ' de ' + a.total + ', ' + ESTADO_UF[a.estado] : uf;
                     if (a) {
                         g.setAttribute('data-estado', a.estado);
                         g.setAttribute('data-filtro', uf);
@@ -193,7 +205,9 @@
 
         function motivoDe(e, ativas, nomes) {
             if (!Array.isArray(e.motivo)) return '';
-            if (e.motivo.length === 0) return e.estado === 'feita' ? 'Certidões negativas; etapa dispensada.' : '';
+            // Motivo vazio diz só que nada abriu. Não afirma "certidões negativas": uma positiva pode
+            // não ter abrido nada porque a UF não tem pesquisa de processos ou a fonte está fora do ar.
+            if (e.motivo.length === 0) return e.estado === 'feita' ? 'Nenhuma pesquisa de processos foi aberta.' : '';
             var frases = e.motivo.map(function (m) { return fraseMotivo(m, nomes); }).filter(Boolean).join(' ');
             return (ativas ? '+' + ativas + ' origens. ' : '') + frases;
         }
@@ -204,7 +218,7 @@
             lista.forEach(function (o, i) {
                 var id = o.lote + ':' + o.chave;
                 vistos[id] = true;
-                var assinatura = [o.estado, o.situacao, o.em, o.passou_do_prazo, o.uf, o.nome, pedido.aberto].join('|');
+                var assinatura = [o.estado, o.situacao, o.apontamento, o.em, o.passou_do_prazo, o.uf, o.nome, pedido.aberto].join('|');
                 var li = nosOrigem[id];
                 if (!li) {
                     li = document.createElement('li');
@@ -216,6 +230,7 @@
                     li.setAttribute('data-assinatura', assinatura);
                     li.setAttribute('data-estado', o.estado);
                     li.setAttribute('data-situacao', o.situacao || '');
+                    li.setAttribute('data-apontamento', o.apontamento ? '1' : '');
                     li.setAttribute('data-uf', o.uf || '');
                     li.setAttribute('data-nacional', o.nacional ? '1' : '');
                     li.innerHTML = '<span class="rel-trilha__marca" aria-hidden="true"></span>' +
@@ -263,7 +278,9 @@
                 det.querySelector('.rel-trilha__erro').hidden = !e.erro;
                 pintarOrigens(det.querySelector('.rel-trilha__origens'), e.chave, e.origens, pedido);
             });
-            if (pedido.pronto && !estado.fechouNoFim) {
+            // Pelo STATUS, não por `pronto`: `pronto` exige o arquivo, e o PDF expirado (retenção) o
+            // apaga — o pedido continua terminado.
+            if (pedido.status === 'pronto' && !estado.fechouNoFim) {
                 Array.prototype.forEach.call(nos.etapas.querySelectorAll('details'), function (d) { d.open = false; });
                 estado.fechouNoFim = true;
             }
@@ -290,7 +307,7 @@
                 card.falhar({ estado: 'Não concluído', linhas: [tempo] });
                 return;
             }
-            if (pedido.pronto) {
+            if (pedido.status === 'pronto') {
                 var partes = [(t.origens || 0) + ' origens consultadas'];
                 if (t.atencao) partes.push(t.atencao + ' com apontamento');
                 if (t.problemas) partes.push(t.problemas + (t.problemas > 1 ? ' não concluídas' : ' não concluída'));
@@ -306,8 +323,17 @@
             });
         }
 
+        // No celular a barra da trilha prende logo abaixo da topbar móvel do layout (também presa no
+        // topo); no desktop essa topbar não aparece e a altura medida é 0.
+        function ajustarTopo() {
+            var topbar = document.querySelector('.mobile-auth-topbar');
+            var altura = topbar ? topbar.getBoundingClientRect().height : 0;
+            raiz.style.setProperty('--rel-trilha-topo', Math.round(altura) + 'px');
+        }
+
         function pintar(trilha, pedido) {
             if (!montado) montar();
+            ajustarTopo();
             // Desktop começa com Achados na lateral; celular, na Trilha. Decidido na primeira pintura
             // com largura real: o passo 4 ainda pode estar escondido quando a trilha nasce.
             if (estado.aba === null && raiz.clientWidth > 0) {

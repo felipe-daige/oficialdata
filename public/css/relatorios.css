@@ -510,6 +510,8 @@
 .rel-trilha__mapa { display: block; width: 100%; max-width: 420px; height: auto; }
 .rel-trilha__contorno { fill: var(--ui-surface-muted); stroke: var(--ui-border); stroke-width: 1; }
 .rel-trilha__uf-g[data-estado] { cursor: pointer; outline: none; }
+.rel-trilha__mapa .rel-trilha__rotulo { pointer-events: none; cursor: default; }
+.rel-trilha__mapa .rel-trilha__rotulo[data-filtro] { pointer-events: auto; cursor: pointer; }
 .rel-trilha__uf-g[data-estado="aguardando"] .rel-trilha__contorno { fill: var(--ui-surface-strong); stroke: var(--ui-border-strong); }
 .rel-trilha__uf-g[data-estado="consultando"] .rel-trilha__contorno { fill: var(--ui-tint-action-border); stroke: var(--ui-tint-action-text); }
 .rel-trilha__uf-g[data-estado="ok"] .rel-trilha__contorno { fill: var(--ui-tint-green-border); stroke: var(--ui-tint-green-text); }
@@ -542,8 +544,7 @@
 .rel-trilha__origem[data-estado="aguardando_retorno"] .rel-trilha__marca,
 .rel-trilha__origem[data-estado="em_emissao"] .rel-trilha__marca { border-color: var(--ui-action); border-right-color: transparent; animation: rel-trilha-gira 0.9s linear infinite; }
 .rel-trilha__origem[data-estado="recebida"] .rel-trilha__marca { border-color: var(--ui-tint-green-text); background: var(--ui-tint-green-text); }
-.rel-trilha__origem[data-situacao="positiva"] .rel-trilha__marca,
-.rel-trilha__origem[data-situacao="indeterminada"] .rel-trilha__marca { border-color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-text); }
+.rel-trilha__origem[data-apontamento="1"] .rel-trilha__marca { border-color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-text); }
 .rel-trilha__origem[data-estado="falha"] .rel-trilha__marca { border-color: var(--ui-tint-red-text); background: var(--ui-tint-red-text); }
 .rel-trilha__origem[data-estado="nao_aplicada"] { color: var(--ui-text-muted); }
 .rel-trilha__origem-nome { color: var(--ui-text); overflow-wrap: anywhere; }
@@ -563,7 +564,7 @@
 @keyframes rel-trilha-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rel-trilha__marca { animation: none !important; } }
 @container rel-trilha (max-width: 560px) {
-    .rel-trilha__barra { position: sticky; top: 0; z-index: 5; justify-content: space-between; padding: 8px 0; background: var(--ui-surface); border-bottom: 1px solid var(--ui-border-soft); }
+    .rel-trilha__barra { position: sticky; top: var(--rel-trilha-topo, 0px); z-index: 5; justify-content: space-between; padding: 8px 0; background: var(--ui-surface); border-bottom: 1px solid var(--ui-border-soft); }
     .rel-trilha__barra-info { display: block; }
     .rel-trilha__abas { width: 100%; }
     .rel-trilha__aba { flex: 1; }
