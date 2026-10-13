@@ -25,6 +25,11 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
 
+            $table->jsonb('rascunho')->nullable();
+            $table->uuid('chave_rascunho')->nullable();
+            $table->unsignedInteger('revisao')->default(0);
+            $table->unique(['user_id', 'chave_rascunho']);
+
             $table->string('titulo');
             $table->string('numero_processo')->nullable();
             $table->text('descricao')->nullable();

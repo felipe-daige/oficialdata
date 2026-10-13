@@ -875,6 +875,8 @@ return [
         // Base nacional do IEPTB, servida pelo mesmo CENPROT da consulta de SP.
         'protestos' => 'cenprot',
         'protestos_resumo' => 'cenprot',
+        // Base agregada pela Sollos; a maior parte do que ela traz é dívida ativa da União (SIDA).
+        'cadin_nacional' => 'pgfn',
         // Banco Nacional de Falências e Recuperações: a origem é o TST (`tribunal/tst/
         // banco-falencias`), a mesma da CNDT e do CEAT.
         'falencias' => 'tst',
@@ -933,6 +935,12 @@ return [
         'tjac_eproc_primeiro_grau' => 'tjac',
         'tjac_eproc_segundo_grau' => 'tjac',
         'tjto_sproc_historico' => 'tjto',
+        'certidao_tjgo_civel_1g_pf' => 'tjgo',
+        'certidao_tjgo_criminal_1g_pf' => 'tjgo',
+        'certidao_tjgo_civel_2g_pf' => 'tjgo',
+        'certidao_tjgo_criminal_2g_pf' => 'tjgo',
+        'certidao_tjgo_civel_2g_pj' => 'tjgo',
+        'certidao_tjgo_criminal_2g_pj' => 'tjgo',
         'certidao_tjto_civel_1g' => 'tjto',
         'certidao_tjto_criminal_1g' => 'tjto',
         'certidao_tjto_falencia_1g' => 'tjto',
@@ -947,6 +955,12 @@ return [
         'tjms_eproc_primeiro_grau' => 'tjms',
         'tjms_eproc_segundo_grau' => 'tjms',
         'tjse_eproc_primeiro_grau' => 'tjse',
+        'tjba_eproc_primeiro_grau' => 'tjba',
+        'tjba_saj_primeiro_grau' => 'tjba',
+        'tjba_saj_segundo_grau' => 'tjba',
+        'tjba_pje_primeiro_grau' => 'tjba',
+        'tjba_projudi_primeiro_grau' => 'tjba',
+        'tjba_pje_segundo_grau' => 'tjba',
         'tjrj_eproc_primeiro_grau' => 'tjrj',
         'tjrj_eproc_segundo_grau' => 'tjrj',
 
@@ -1055,6 +1069,13 @@ return [
         // Patrimônio — o par descoberta + confirmação do veículo.
         'historico_veicular' => 'VEÍC',
         'confirmacao_veicular' => 'PLACA',
+
+        // Bureau de crédito (Sollos, 2026-10-07): base privada, sem órgão e sem brasão — mesma razão
+        // do `historico_veicular`. A sigla separa PF de PJ: as duas convivem no catálogo inteiro.
+        'credito_score_pf' => 'SCPF',
+        'credito_score_pj' => 'SCPJ',
+        'cadastro_quod' => 'QUOD',
+        'renda_presumida' => 'RENDA',
 
         'vinculos_societarios' => 'SOC',
         'sigef_detalhes_parcela' => 'SIGEF',

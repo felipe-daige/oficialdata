@@ -370,6 +370,7 @@ return [
         // espera. Subir isto sem mexer nos dois troca a tela de espera por uma tela que congela.
         'espera_tela_segundos' => (int) env('RPA_ONR_ESPERA_TELA', 180),
         'espera_intervalo_segundos' => (int) env('RPA_ONR_ESPERA_INTERVALO', 3),
+
         // Quanto o Laravel espera o robô BAIXAR o resultado de um pedido já pago. Próprio, e maior
         // que `rpa.timeout`: o download pagina 100 linhas por vez e um CNPJ com muitos imóveis levou
         // 470–679 s (lote 889, 2026-10-08). Desistir antes não cancela nada no robô — o pedido
@@ -630,6 +631,13 @@ return [
         // ~R$ 0,015, melhor nesse tipo de captcha clássico).
         'tentativas_captcha' => (int) env('RPA_CNDT_TENTATIVAS_CAPTCHA', 4),
         'ocr_provider' => env('RPA_CNDT_OCR_PROVIDER', 'capsolver'),
+        // Custo de UM solve de OCR, por provider — o que a emissão custa do nosso caixa é isto vezes
+        // os desafios gastos. Vai para `provedor_custos`; até 2026-09-30 ia o preço de venda
+        // `consultas.fontes.cndt` (R$ 0,40) no lugar, e a trilha do admin mostrava margem falsa.
+        'custo_ocr' => [
+            '2captcha' => (float) env('RPA_CNDT_CUSTO_OCR_2CAPTCHA', 0.015),
+            'capsolver' => (float) env('RPA_CNDT_CUSTO_OCR_CAPSOLVER', 0.005),
+        ],
 
         // A CNDT vale 180 dias (Lei 12.440/2011). Usado só como fallback quando o PDF não traz a
         // data de validade explícita.

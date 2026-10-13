@@ -4,6 +4,14 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    'certidao_tjgo_civel_1g_pf',
+    'certidao_tjgo_criminal_1g_pf',
+
+    'certidao_tjgo_civel_2g_pf',
+    'certidao_tjgo_criminal_2g_pf',
+    'certidao_tjgo_civel_2g_pj',
+    'certidao_tjgo_criminal_2g_pj',
+
     // TJTO: só emissão automática com PDF/verificador; manual estorna (contrato do tribunal).
     'certidao_tjto_civel_1g',
     'certidao_tjto_criminal_1g',
@@ -17,6 +25,17 @@ $fontesPublicasValidadas = [
     // Protestos nacionais pela Sollos (2026-10-07): resumo sem datas. A irmã com datas (`protestos`)
     // já está liberada pelo CSV do .env.
     'protestos_resumo',
+    // CADIN Nacional pela Sollos (2026-10-07): dívida ativa da União, FGTS, Previdência, BB, Bacen e
+    // ANM, com inscrição e situação. Fase A aprovou (docs/provedores/sollos/novas-fontes.md).
+    'cadin_nacional',
+    // Bureau de crédito pela Sollos (2026-10-07): score + negativações (PF #49, PJ #88) e cadastro
+    // Quod (#118/#119). Fase A aprovou estas três; CCF, renda presumida e restrições dos sócios ficaram
+    // de fora (docs/provedores/sollos/credito-avulsas.md).
+    'credito_score_pf',
+    'credito_score_pj',
+    'cadastro_quod',
+    // Renda presumida (#83): entrou depois de 3 smokes — a base cobre parte dos CPFs (1 de 3 com dado).
+    'renda_presumida',
     // TCU — contas julgadas irregulares (PF/PJ) e o recorte eleitoral (só CPF), fontes NOVAS sem
     // par na revenda. Portal público do TCU, R$ 0 de provedor, medido ao vivo em 2026-09-29
     // (negativas no nosso CNPJ/CPF, positiva na SISTAL, que consta da lista pública).
@@ -404,7 +423,15 @@ $fontesPublicasValidadas = [
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
+    'tjba_eproc_primeiro_grau',
+    'tjba_saj_primeiro_grau',
+    'tjba_saj_segundo_grau',
     // TRF4 (PR/RS/SC) pela Consulta Processual Unificada — ligado em 2026-10-01 depois dos smokes
+    'tjba_pje_primeiro_grau',
+    'tjba_projudi_primeiro_grau',
+    'tjba_carteira_cnpj',
+    'tjba_carteira_falencias_cnpj',
+    'tjba_pje_segundo_grau',
     // por número (3 seções) e por CNPJ (1º e 2º grau). Ver docs/provedores/trf4/.
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
@@ -883,7 +910,15 @@ $fontesPesquisaProcessual = [
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
+    'tjba_eproc_primeiro_grau',
+    'tjba_saj_primeiro_grau',
+    'tjba_saj_segundo_grau',
     // ✅ TRF4 (2026-10-01): Justiça Federal de PR, RS e SC — cobertura nova, 1º e 2º grau.
+    'tjba_pje_primeiro_grau',
+    'tjba_projudi_primeiro_grau',
+    'tjba_carteira_cnpj',
+    'tjba_carteira_falencias_cnpj',
+    'tjba_pje_segundo_grau',
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // ✅ TJSP eproc pelo nome da parte (2026-10-02): processos NOVOS do eproc do TJSP, pela lista pública de distribuição.
@@ -939,6 +974,9 @@ $fontesPesquisaProcessual = [
 // tribunal, então é esta linha que faz aquele produto existir pela primeira vez.
 // Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`.
 $fontesPfValidadas = [
+    // PF TJMS homologada 12/10/2026: cível 664114 e criminal 664117; criminal sem SEEU.
+    'certidao_tjms_direta',
+    'certidao_tjms_criminal',
     // TJAL — PF medido em 2026-09-12 no CPF do dono, o mesmo critério dos smokes de PF do TJSP
     // (cada envio é ato jurídico em nome do consultado). O tribunal exige RG, gênero,
     // NACIONALIDADE e ESTADO CIVIL nos três modelos, e mais mãe e nascimento na criminal — tudo
@@ -1028,6 +1066,9 @@ return [
     // sozinha via instanceof — esta lista é só para fonte de CHAVE que não é InfoSimples e por
     // isso não tem o custo baixo que sustenta o piso de R$0,40.
     'preco_plano_excecoes' => [
+        // PJe TJBA por partes custa até 40 captchas: preço próprio no Gratuito (Felipe, 2026-10-05).
+        'tjba_pje_primeiro_grau',
+        'tjba_pje_segundo_grau',
         // Provedor Direct Data, custo real R$1,84 — R$0,40 nela seria vender abaixo do custo.
         'vinculos_societarios',
         // Idem: `protestos` migrou para a Direct Data em 2026-08-27 e custa R$3,50 de tabela. No
@@ -1047,6 +1088,8 @@ return [
         // teste `ConsultaAvulsaFontesTest > seleção só de fontes gratuitas respeita o cap` na
         // implementação desta spec (2026-08-22): sem esta linha, `cadastro` custava R$1,00.
         'cadastro',
+        // Base local RFB gratuita; usa a mesma cota pré-depósito do cadastro.
+        'participacao_societaria',
         // Provedor Skynet: consulta contada num plano próprio, fora da economia InfoSimples.
         'investigativa_cpf',
         // Idem, mesma ponte e mesmo plano do bot.
@@ -1066,6 +1109,8 @@ return [
     // planos ela preserva o mesmo R$ 1,00 na vitrine e dentro da investigação.
     'precos_sem_desconto' => [
         'investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email',
+        // O `precoDe()` já devolve o preço do plano (desconto percentual); não descontar de novo.
+        'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau',
     ],
 
     // Expansão de páginas sob demanda (fontes `FontePaginada` — hoje só o TJSP, 25 por página).
@@ -1091,6 +1136,12 @@ return [
         // Páginas por execução do job. `queue.connections.database.retry_after` é 90s e job que
         // estoura isso é RE-EXECUTADO — pagaríamos de novo pela mesma página. 8 × ~1,5s dá folga.
         'paginas_por_execucao' => (int) env('ADVOCACIA_PAGINAS_POR_EXECUCAO', 8),
+        /*
+         * 🔴 Orçamento de TEMPO por execução do ExpandirPaginasJob, independente do teto acima.
+         * O worker mata em 600 s; com a página mais lenta medida (~90 s no portão do e-SAJ,
+         * 2026-10-07) 360 s deixam folga para a página em curso terminar.
+         */
+        'segundos_por_execucao' => (int) env('ADVOCACIA_SEGUNDOS_POR_EXECUCAO', 360),
         /*
          * 🔴 Exceção POR FONTE ao teto acima. O worker mata por TEMPO (`--timeout=600`), e página
          * do TJGO abre ficha + "Responsáveis" dos 15 processos: ~45 s cada com as fichas em
@@ -1226,6 +1277,12 @@ return [
         // como a OficialData assina o pedido perante o tribunal, a criminal sobre terceiro exige
         // finalidade declarada e trilha. A CÍVEL do mesmo tribunal **não** é sensível.
         'certidao_tjmg_criminal' => true,
+        // Bureau de crédito (Sollos, 2026-10-07): finalidade declarada a cada consulta. `true` direto —
+        // não é gate de liberação; a Sollos tem contrato, então ficam FORA de `fontes_liberacao_por_conta`.
+        'credito_score_pf' => true,
+        'credito_score_pj' => true,
+        'cadastro_quod' => true,
+        'renda_presumida' => true,
         'investigativa_cpf' => (bool) env('SKYNET_CPF_HABILITADO', false),
         // A busca por nome devolve CPF, nascimento e sexo de gente que não é o alvo — inclusive de
         // homônimos que não têm relação nenhuma com o caso. Gate próprio: ligar a ficha de CPF não
@@ -1275,6 +1332,12 @@ return [
     // Campos adicionais do alvo exigidos antes de cobrar uma fonte PF. O controller valida de
     // novo; o JS usa o mesmo mapa renderizado nos data-attributes para habilitar o submit.
     'requisitos_pf' => [
+        'certidao_tjgo_civel_1g_pf' => ['nome', 'nome_mae', 'birthdate'],
+        'certidao_tjgo_criminal_1g_pf' => ['nome', 'nome_mae', 'birthdate'],
+
+        'certidao_tjgo_civel_2g_pf' => ['nome', 'nome_mae', 'birthdate'],
+        'certidao_tjgo_criminal_2g_pf' => ['nome', 'nome_mae', 'birthdate'],
+
         // TJRS — MEDIDO em 2026-09-21, em três rodadas: nome+CPF+endereço recusou nos 12;
         // somando sexo, nascimento, nacionalidade, estado civil e UF do RG recusou nos 12 de
         // novo; com RG + órgão + mãe + nascimento, ONZE emitiram. 🔴 `rg` é o que destrava — e
@@ -1323,6 +1386,8 @@ return [
         // RG × CIN, o OU exclusivo de `requisitos_pf_alternativos`.
         // Diferente do TJAL: o TJMS exige NOME DO PAI também (`nmPai` obrigatório no JSON dos
         // modelos 92/94), não só mãe e nascimento.
+        // Cível PF pelo caminho próprio, após homologação e liberação específica.
+        'certidao_tjms' => ['nome', 'genero'],
         'certidao_tjms_criminal' => ['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate'],
         'certidao_tjms_falencia' => ['nome', 'genero'],
         'certidao_tjms_crime_militar' => ['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate'],
@@ -1393,6 +1458,7 @@ return [
         'certidao_tjal_falencia' => [['rg'], ['cin_expedicao']],
         'certidao_tjal_criminal' => [['rg'], ['cin_expedicao']],
         // TJMS herda o mesmo `identidade()` (RG × CIN) da base — mesmo motivo do TJAL.
+        'certidao_tjms' => [['rg'], ['cin_expedicao']],
         'certidao_tjms_criminal' => [['rg'], ['cin_expedicao']],
         'certidao_tjms_falencia' => [['rg'], ['cin_expedicao']],
         'certidao_tjms_crime_militar' => [['rg'], ['cin_expedicao']],
@@ -1488,7 +1554,6 @@ return [
             // inventários), construídos sobre a mesma base do cível já vendido. Nenhum protocolo
             // real ainda — entram aqui até o primeiro pedido de cada modelo sair e o PDF ser
             // conferido (mesmo rito do TJAL/TJRS/TJDFT/TJRJ/TJBA acima).
-            'certidao_tjms_criminal',
             'certidao_tjms_falencia',
             'certidao_tjms_crime_militar',
             'certidao_tjms_inventarios',
@@ -1662,6 +1727,12 @@ return [
     // buckets que não são governo brasileiro e não cabem em nenhuma delas sem mentir —
     // `cartorio` (registro público delegado: protesto, matrícula) e `internacional`.
     'esferas' => [
+        'certidao_tjgo_civel_1g_pf' => 'estadual',
+        'certidao_tjgo_criminal_1g_pf' => 'estadual',
+        'certidao_tjgo_civel_2g_pf' => 'estadual',
+        'certidao_tjgo_criminal_2g_pf' => 'estadual',
+        'certidao_tjgo_civel_2g_pj' => 'estadual',
+        'certidao_tjgo_criminal_2g_pj' => 'estadual',
         'certidao_tjto_civel_1g' => 'estadual',
         'certidao_tjto_criminal_1g' => 'estadual',
         'certidao_tjto_falencia_1g' => 'estadual',
@@ -1823,6 +1894,12 @@ return [
         'tjms_eproc_primeiro_grau' => 'estadual',
         'tjms_eproc_segundo_grau' => 'estadual',
         'tjse_eproc_primeiro_grau' => 'estadual',
+        'tjba_eproc_primeiro_grau' => 'estadual',
+        'tjba_saj_primeiro_grau' => 'estadual',
+        'tjba_saj_segundo_grau' => 'estadual',
+        'tjba_pje_primeiro_grau' => 'estadual',
+        'tjba_projudi_primeiro_grau' => 'estadual',
+        'tjba_pje_segundo_grau' => 'estadual',
         'tjpr_projudi_primeiro_grau' => 'estadual',
         'tjpr_projudi_segundo_grau' => 'estadual',
         'tjgo_projudi_processos' => 'estadual',
@@ -1980,6 +2057,11 @@ return [
         'pgfn_devedores' => 'federal',
         'protestos' => 'cartorio',
         'protestos_resumo' => 'cartorio',
+        'cadin_nacional' => 'federal',
+        'credito_score_pf' => 'privada',
+        'credito_score_pj' => 'privada',
+        'cadastro_quod' => 'privada',
+        'renda_presumida' => 'privada',
         'cenprot_sp_protestos' => 'cartorio',
         // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
         // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
@@ -2110,7 +2192,9 @@ return [
      * Nacional e a cadeia do RI Digital. Saldo de trial, bônus e crédito manual não liberam.
      * Regra em `App\Support\Consultas\ExigeDeposito`.
      */
-    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
+    // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
+    // conta e o dado é sensível.
+    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
 
     /*
      * Fontes FORA DE VENDA por decisão NOSSA — manutenção comercial.
@@ -2228,6 +2312,38 @@ return [
     // campos nunca liberam execução: a autoridade operacional continua sendo FonteRegistry +
     // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
     'catalogo_fontes' => [
+        'certidao_tjgo_civel_1g_pf' => [
+            'descricao' => 'Certidão Cível PF do TJGO, 1º grau: negativa automática para todas as comarcas. PDF oficial conferido no localizador; exige CPF, nome, mãe e nascimento reais.',
+            'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PF'],
+            'especificidades' => [['rotulo' => 'Só negativas', 'peso' => 4, 'texto' => 'Todas as comarcas, bancos informatizados de 1º grau desde maio de 1996. Segredo de justiça e jurisdição voluntária não positivam. Exclui SEEU. Encaminhamento manual: devolvemos o valor, sem afirmar positiva. Emissão gratuita no TJGO; serviço segue o plano. Sem prazo oficial de validade informado no PDF.']],
+        ],
+        'certidao_tjgo_criminal_1g_pf' => [
+            'descricao' => 'Certidão Criminal PF do TJGO, 1º grau: negativa automática para todas as comarcas. PDF oficial conferido no localizador; exige CPF, nome, mãe e nascimento reais.',
+            'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PF'],
+            'especificidades' => [['rotulo' => 'Só negativas', 'peso' => 4, 'texto' => 'Todas as comarcas, bancos informatizados de 1º grau desde maio de 1996. Somente ações penais e execuções penais; inclui Auditoria Militar, JECrim e SEEU. Encaminhamento manual: devolvemos o valor, sem afirmar positiva. Emissão gratuita no TJGO; serviço segue o plano. Sem prazo oficial de validade informado no PDF.']],
+        ],
+
+        'certidao_tjgo_civel_2g_pf' => [
+            'descricao' => 'Certidão Cível do TJGO, 2º grau: negativa automática com PDF oficial conferido no localizador. CPF, nome, mãe e nascimento reais.',
+            'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PF'],
+            'especificidades' => [['rotulo' => 'Só negativas', 'peso' => 4, 'texto' => 'Abrange SSG, Processo Digital e competência militar de 2º grau. Exclui SEEU. Não cobre todos os graus. Distribuidor/homonímia: devolvemos o valor, sem afirmar positiva. Emissão gratuita no TJGO; serviço sujeito ao plano. Sem prazo oficial de validade informado no PDF.']],
+        ],
+        'certidao_tjgo_criminal_2g_pf' => [
+            'descricao' => 'Certidão Criminal do TJGO, 2º grau: negativa automática com PDF oficial conferido no localizador. CPF, nome, mãe e nascimento reais.',
+            'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PF'],
+            'especificidades' => [['rotulo' => 'Só negativas', 'peso' => 4, 'texto' => 'Abrange SSG, Processo Digital e competência militar de 2º grau. Inclui consulta SEEU conforme PDF. Não cobre todos os graus. Distribuidor/homonímia: devolvemos o valor, sem afirmar positiva. Emissão gratuita no TJGO; serviço sujeito ao plano. Sem prazo oficial de validade informado no PDF.']],
+        ],
+        'certidao_tjgo_civel_2g_pj' => [
+            'descricao' => 'Certidão Cível do TJGO, 2º grau: negativa automática com PDF oficial conferido no localizador. CNPJ numérico e razão social reais; não pede comarca.',
+            'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PJ'],
+            'especificidades' => [['rotulo' => 'Só negativas', 'peso' => 4, 'texto' => 'Abrange SSG, Processo Digital e competência militar de 2º grau. Exclui SEEU. Não cobre todos os graus. Distribuidor/homonímia: devolvemos o valor, sem afirmar positiva. Emissão gratuita no TJGO; serviço sujeito ao plano. Sem prazo oficial de validade informado no PDF.']],
+        ],
+        'certidao_tjgo_criminal_2g_pj' => [
+            'descricao' => 'Certidão Criminal do TJGO, 2º grau: negativa automática com PDF oficial conferido no localizador. CNPJ numérico e razão social reais; não pede comarca.',
+            'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PJ'],
+            'especificidades' => [['rotulo' => 'Só negativas', 'peso' => 4, 'texto' => 'Abrange SSG, Processo Digital e competência militar de 2º grau. Exclui SEEU. Não cobre todos os graus. Distribuidor/homonímia: devolvemos o valor, sem afirmar positiva. Emissão gratuita no TJGO; serviço sujeito ao plano. Sem prazo oficial de validade informado no PDF.']],
+        ],
+
         'certidao_tjto_civel_1g' => [
             'descricao' => 'Certidão Cível do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
@@ -2273,10 +2389,60 @@ return [
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
+        'tjba_carteira_cnpj' => [
+            'descricao' => 'Descoberta adicional por CNPJ na certidão cível de primeiro grau: polos ativo/passivo, sem movimentos. Não representa carteira integral do TJBA.',
+            'uf_escopo' => ['BA'], 'tipos_pessoa' => ['PJ'],
+        ],
+        'tjba_carteira_falencias_cnpj' => [
+            'descricao' => 'Descoberta complementar por CNPJ no modelo de recuperação judicial, falência e concordata de primeiro grau, polos ativo/passivo. Sem movimentos; pode repetir CNJs da lista cível e não representa carteira integral.',
+            'uf_escopo' => ['BA'], 'tipos_pessoa' => ['PJ'],
+            'especificidades' => [['rotulo' => 'Recorte e atraso', 'peso' => 4,
+                'texto' => 'Exclui baixa definitiva, segredo e juizados. Distribuições novas podem levar até 48 horas para aparecer. Certidão vazia não comprova ausência no TJBA.',
+                'leitura' => 'Lista complementar por classe, sem histórico de movimentações.']],
+        ],
+        'tjba_projudi_primeiro_grau' => [
+            'descricao' => 'Busca por número, CPF/CNPJ, OAB com UF e nome no Projudi da Bahia. Nomes retornam candidatos sujeitos à confirmação de identidade. A consulta pública limita a relação aos processos ativos.',
+            'uf_escopo' => ['BA'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Acervo público ativo', 'peso' => 4,
+                'texto' => 'Percorre todas as páginas disponíveis. Não inclui sigilosos, arquivados ou outros sistemas. CPF positivo ainda não homologado.',
+                'leitura' => 'Busca e acompanhamento do acervo público ativo do Projudi de primeiro grau.']],
+        ],
+        'tjba_pje_primeiro_grau' => [
+            'descricao' => 'Processos do PJe de 1º grau da Bahia por número, CPF/CNPJ, OAB ou nome, inclusive baixados, com acompanhamento das movimentações.',
+            'uf_escopo' => ['BA'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Cobre por período', 'peso' => 4,
+                'texto' => 'A consulta pública mostra poucos processos por vez; a busca divide o período de autuação até cobrir tudo. Acervos muito grandes podem ficar com períodos pendentes, sempre informados. Busca por OAB confirma cada processo pela OAB do advogado na ficha. Sigilosos não aparecem.',
+                'leitura' => 'Relação de processos públicos do PJe da Bahia, conferida período a período.']],
+        ],
+        'tjba_pje_segundo_grau' => [
+            'descricao' => 'Processos do PJe de 2º grau da Bahia por número, CPF/CNPJ, OAB ou nome, inclusive baixados, com acompanhamento das movimentações.',
+            'uf_escopo' => ['BA'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Cobre por período', 'peso' => 4,
+                'texto' => 'A consulta pública mostra poucos processos por vez; a busca divide o período de autuação até cobrir tudo. Acervos muito grandes podem ficar com períodos pendentes, sempre informados. Busca por OAB confirma cada processo pela OAB do advogado na ficha. Sigilosos não aparecem.',
+                'leitura' => 'Relação de processos públicos do PJe da Bahia, conferida período a período.']],
+        ],
+        'tjba_eproc_primeiro_grau' => [
+            'descricao' => 'Processos e movimentações do eproc de 1º grau da Bahia. Implantação gradativa: somente o acervo disponível neste sistema.',
+            'uf_escopo' => ['BA'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Piloto só do INSS', 'peso' => 4, 'texto' => 'Piloto restrito às ações previdenciárias contra o INSS (competência delegada) em duas varas de Santo Antônio de Jesus; os recursos seguem para o TRF1. O resto do acervo do TJBA está em outros sistemas. Busca por nome pode incluir homônimos.']],
+        ],
         'tjto_sproc_historico' => [
             'descricao' => 'Histórico cível do SPROC do Tocantins. Busca por razão social com confirmação do CNPJ publicado; exige ambos. Protocolos antigos, sem acompanhamento de processos migrados.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [['rotulo' => 'Acervo histórico', 'peso' => 4, 'texto' => 'CNPJ isolado não localiza a parte. Cadastros sem documento ou com outra grafia podem ficar de fora. Não representa toda a carteira TJTO nem substitui o eproc ou o SEEU.']],
+        ],
+        'tjba_saj_primeiro_grau' => [
+            'descricao' => 'Histórico do acervo SAJ de 1º grau da Bahia, pela API oficial do TJBA. Os andamentos posteriores à migração podem estar em outro sistema.',
+            'uf_escopo' => ['BA'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Acervo histórico', 'peso' => 4, 'texto' => 'Consulta histórica: não oferece monitoramento de movimentações atuais. Documentos e OAB dependem da indexação do legado.']],
+        ],
+        'tjba_saj_segundo_grau' => [
+            'descricao' => 'Histórico do acervo SAJ de 2º grau da Bahia, pela API oficial do TJBA. Os andamentos posteriores à migração podem estar em outro sistema.',
+            'uf_escopo' => ['BA'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Acervo histórico', 'peso' => 4, 'texto' => 'Consulta histórica: não oferece monitoramento de movimentações atuais. Documentos e OAB dependem da indexação do legado.']],
         ],
         // TRT23 — fora de venda desde 2026-09-14 (ver `fontes_em_manutencao`). O texto diz a
         // REGIÃO, e não "o PJe": o cliente escolhe tribunal, e os outros 21 seguem vendendo.
@@ -2905,9 +3071,9 @@ return [
                     // Quem não sabe a matrícula usa a Pesquisa Prévia, que parte do CPF/CNPJ.
                     'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF — e '
                         .'o município é o do CARTÓRIO, não o do imóvel. Se você não tem a matrícula, '
-                        .'a Pesquisa Prévia ("Imóveis do titular — busca por CPF/CNPJ") localiza as '
-                        .'matrículas do alvo na UF escolhida; sendo imóvel rural com CAR, o mapa do '
-                        .'ONR aponta a serventia.',
+                        .'a Pesquisa Prévia ("Pesquisa de matrículas por CPF/CNPJ") localiza as '
+                        .'matrículas associadas ao documento na UF escolhida; sendo imóvel rural com CAR, o mapa do '
+                        .'serviço de registro de imóveis aponta a serventia.',
                 ],
                 [
                     // Era "Não é certidão": negação solta, e ao lado do chip "2 etapas" (que
@@ -2943,7 +3109,7 @@ return [
                     'rotulo' => 'Cobertura parcial',
                     'peso' => 3,
                     'modal' => 'onr_matricula',
-                    'texto' => 'Só sai onde o cartório está integrado ao ONR — a maior parte do país, '
+                    'texto' => 'Só sai onde o cartório está integrado ao a maior parte do país, '
                         .'não o país inteiro. E a visualização alcança MENOS municípios que a '
                         .'certidão de inteiro teor: há comarca que emite certidão e não oferece '
                         .'visualização. O município que vale é o do CARTÓRIO onde a matrícula está '
@@ -2965,7 +3131,7 @@ return [
                     // Verificado no PDF real do pedido P26080439871D (2026-08-12): vem assinado e
                     // conferível em assinador-web.onr.org.br.
                     'texto' => 'Documento oficial assinado digitalmente pelo cartório, conferível no '
-                        .'validador do ONR. Ao contrário da visualização, vale como prova perante '
+                        .'validador do serviço de registro de imóveis. Ao contrário da visualização, vale como prova perante '
                         .'terceiros, cartórios e juízo.',
                 ],
                 [
@@ -2991,9 +3157,9 @@ return [
                     // Quem não sabe a matrícula usa a Pesquisa Prévia, que parte do CPF/CNPJ.
                     'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF — e '
                         .'o município é o do CARTÓRIO, não o do imóvel. Se você não tem a matrícula, '
-                        .'a Pesquisa Prévia ("Imóveis do titular — busca por CPF/CNPJ") localiza as '
-                        .'matrículas do alvo na UF escolhida; sendo imóvel rural com CAR, o mapa do '
-                        .'ONR aponta a serventia.',
+                        .'a Pesquisa Prévia ("Pesquisa de matrículas por CPF/CNPJ") localiza as '
+                        .'matrículas associadas ao documento na UF escolhida; sendo imóvel rural com CAR, o mapa do '
+                        .'serviço de registro de imóveis aponta a serventia.',
                 ],
                 [
                     'rotulo' => 'PDF digitalizado',
@@ -3015,7 +3181,7 @@ return [
                     'rotulo' => 'Cobertura parcial',
                     'peso' => 3,
                     'modal' => 'onr_certidao',
-                    'texto' => 'Só sai onde o cartório está integrado ao ONR — a maior parte do país, '
+                    'texto' => 'Só sai onde o cartório está integrado ao a maior parte do país, '
                         .'não o país inteiro. A certidão de inteiro teor alcança MAIS municípios que '
                         .'a visualização da matrícula, e em parte do Norte e Nordeste é a única das '
                         .'duas que funciona. O município que vale é o do CARTÓRIO onde a matrícula '
@@ -3778,6 +3944,38 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
         ],
+        'cadin_nacional' => [
+            'descricao' => 'Dívidas inscritas em dívida ativa da União, do FGTS e da Previdência, com o número '
+                .'de cada inscrição e se está parcelada ou em juízo. Base agregada, não é certidão.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => false,
+        ],
+        // Bureau de crédito pela Sollos (2026-10-07). O aviso de base privada vai no card e no comprovante.
+        'credito_score_pf' => [
+            'descricao' => 'Score de crédito do CPF (estimativa da origem) e as negativações em bureau: credor, '
+                .'data, valor e base. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+            'tipos_pessoa' => ['PF'],
+            'requer_autenticacao' => false,
+        ],
+        'credito_score_pj' => [
+            'descricao' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, '
+                .'data, valor e base. Não informa protestos — para isso, use Protestos Nacionais. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+            'tipos_pessoa' => ['PJ'],
+            'requer_autenticacao' => false,
+        ],
+        'cadastro_quod' => [
+            'descricao' => 'Cadastro do CPF ou CNPJ no bureau Quod: nome, nascimento ou abertura, situação do '
+                .'documento, endereços e telefones, com a data em que a base viu cada um. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => false,
+        ],
+        'renda_presumida' => [
+            'descricao' => 'Renda presumida, renda familiar, classe econômica, fonte de renda e profissão do CPF '
+                .'(estimativa da origem, não comprova renda). Nem todo CPF tem renda na base: quando não tem, '
+                .'a consulta volta sem informação e é cobrada. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+            'tipos_pessoa' => ['PF'],
+            'requer_autenticacao' => false,
+        ],
         // Certidões judiciais em VALIDAÇÃO: params corretos (smoke 2026-07-25), mas a fonte oficial
         // ainda não devolve contrato de sucesso estável no provedor. Visíveis como manutenção até
         // liberar no gate (ADVOCACIA_FONTES_PUBLICAS_LIBERADAS).
@@ -4012,7 +4210,11 @@ return [
         'certidao_tjal_civel' => [
             'descricao' => 'Certidão de distribuição CÍVEL do TJAL (modelo 38 do portal). O pedido é protocolado na hora; o tribunal não declara prazo, e nos 3 pedidos de 2026-09-12 emitiu no mesmo dia.',
             'uf_escopo' => ['AL'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30, lote #815): "a empresa
+            // de SP tem falência/recuperação em Alagoas?" é pergunta legítima, e o nada consta do
+            // TJAL é a resposta. Mesma regra do TJRS/TJRJ — a UF vira aviso, não trava.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só AL, cível',
@@ -4038,7 +4240,11 @@ return [
         'certidao_tjal_criminal' => [
             'descricao' => 'Certidão de distribuição CRIMINAL do TJAL (modelo 39 do portal). O pedido é protocolado na hora; o tribunal não declara prazo, e nos 3 pedidos de 2026-09-12 emitiu no mesmo dia.',
             'uf_escopo' => ['AL'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30, lote #815): "a empresa
+            // de SP tem falência/recuperação em Alagoas?" é pergunta legítima, e o nada consta do
+            // TJAL é a resposta. Mesma regra do TJRS/TJRJ — a UF vira aviso, não trava.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
@@ -4064,7 +4270,11 @@ return [
         'certidao_tjal_falencia' => [
             'descricao' => 'Certidão de falência, insolvência, recuperação judicial/extrajudicial e concordata do TJAL (modelo 40 do portal). O pedido é protocolado na hora; o tribunal não declara prazo, e nos 3 pedidos de 2026-09-12 emitiu no mesmo dia.',
             'uf_escopo' => ['AL'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30, lote #815): "a empresa
+            // de SP tem falência/recuperação em Alagoas?" é pergunta legítima, e o nada consta do
+            // TJAL é a resposta. Mesma regra do TJRS/TJRJ — a UF vira aviso, não trava.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Complementa a cível',
@@ -4900,7 +5110,10 @@ return [
             'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
                 .'em até ~3 dias úteis.',
             'uf_escopo' => ['MS'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
+            // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, cível',
@@ -4935,20 +5148,32 @@ return [
             'descricao' => 'Certidão criminal de 1º grau do TJMS (Ação Criminal). O pedido é protocolado na hora; '
                 .'o tribunal não declara prazo.',
             'uf_escopo' => ['MS'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
+            // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, criminal',
                 'peso' => 1,
                 'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, AÇÃO CRIMINAL: cobre as '
                     .'comarcas do estado, pela sede do consultado. Não é certidão cível.',
+            ], [
+                'rotulo' => 'Sem SEEU',
+                'peso' => 3,
+                'nivel' => 'atencao',
+                'leitura' => 'Não cobre execuções penais no SEEU. Exige certidão complementar de antecedentes criminais desse sistema.',
+                'texto' => 'O PDF criminal do TJMS exclui processos de execução penal registrados no SEEU e exige certidão complementar de antecedentes criminais desse sistema. A consulta pública de processos não substitui essa certidão.',
             ]],
         ],
         'certidao_tjms_falencia' => [
             'descricao' => 'Certidão de falência, concordata, recuperação judicial e extrajudicial do TJMS. O '
                 .'pedido é protocolado na hora; o tribunal não declara prazo.',
             'uf_escopo' => ['MS'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
+            // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, falência',
@@ -4962,7 +5187,10 @@ return [
             'descricao' => 'Certidão de crime militar do TJMS (Ação de Crime Militar). O pedido é protocolado na '
                 .'hora; o tribunal não declara prazo.',
             'uf_escopo' => ['MS'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
+            // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, crime militar',
@@ -4976,7 +5204,10 @@ return [
             'descricao' => 'Certidão de inventários e arrolamento do TJMS. O pedido é protocolado na hora; o '
                 .'tribunal não declara prazo.',
             'uf_escopo' => ['MS'],
-            'uf_escopo_bloqueia' => true,
+            'uf_escopo_bloqueia' => false,
+            // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
+            // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, inventários',
@@ -5739,6 +5970,38 @@ return [
         ],
     ],
 
+    // Preço do GRATUITO por categoria (Felipe, 2026-10-06, depois de comparar concorrentes que
+    // vendem pela tela: Jusfy R$ 2,99/consulta, Judit R$ 4/processo, despachante ~R$ 39/certidão,
+    // "localizar pessoa" R$ 22–70). Os planos pagos derivam por desconto percentual
+    // (`margem_avulsa` tipo desconto). Preço próprio MAIOR em `precos` vence; `precos` = 0 segue
+    // grátis; override do admin (`fonte_precos`) vence tudo. Categoria: fonte sensível =
+    // investigação; `fonte_etapa` certidoes_* = certidões; processual = processos; resto = simples.
+    // Piso de margem do desconto dos planos (2026-10-08): o preço nunca fica abaixo do custo +
+    // este percentual. Fonte de custo VARIÁVEL declara o custo máximo em `custo_maximo`.
+    'margem_minima_pct' => 20,
+    // Imposto + taxa (Mercado Pago) sobre a VENDA, em % (estimativa da escada 2026-10 — confirmar a
+    // alíquota real com o contador). Acordo "preço de custo" com `custo_com_impostos` cobra
+    // custo ÷ (1 − este %), que é o ponto de equilíbrio: o líquido da venda paga o fornecedor e mais
+    // nada. Sem a marca, o custo puro perde este percentual em cada consulta paga.
+    'custo_impostos_taxas_pct' => (float) env('ADVOCACIA_CUSTO_IMPOSTOS_TAXAS_PCT', 15),
+    // Cesta "Protesto e dívida ativa" dos planos (repasse da escada 2026-10, 2026-10-08): 3ª cota,
+    // fora das consultas e certidões, 1 unidade por fonte. Só fonte BARATA e não sensível da Sollos
+    // (pior caso R$ 0,28/unidade). O protesto COM datas (R$ 1,80) fica fora de propósito: é a venda
+    // adicional quando o resumo dá positivo. Fonte nova aqui muda o pior caso de todos os planos.
+    'cesta_protesto_divida' => ['protestos_resumo', 'cadin_nacional'],
+    'custo_maximo' => [
+        // PJe TJBA por partes: até 40 captchas Tencent (~R$ 1,60) num advogado grande.
+        'tjba_pje_primeiro_grau' => 1.60,
+        'tjba_pje_segundo_grau' => 1.60,
+    ],
+
+    'preco_gratuito_por_categoria' => [
+        'investigacao' => 9.90,
+        'certidoes' => 4.90,
+        'processos' => 3.90,
+        'simples' => 2.99,
+    ],
+
     'precos' => [
         'certidao_tjto_civel_1g' => 1.00,
         'certidao_tjto_criminal_1g' => 1.00,
@@ -5752,6 +6015,9 @@ return [
         // Consulta cadastral (situação + raio-X tributário) é GRÁTIS (minhareceita, custo zero) —
         // plano Gratuito.
         'cadastro' => 0.00,
+        // PJe TJBA: preço da categoria processos (`preco_gratuito_por_categoria`), desde 2026-10-06.
+        // Gratuita na plataforma; PricingCatalogService limita antes da primeira compra.
+        'participacao_societaria' => 0.00,
         // Chave LEGADA (2026-09-03): a Análise Fiscal virou parte do cadastro grátis e saiu da
         // vitrine. Preço 0 aqui porque 5 lotes, 3 kits e os presets ainda carregam a chave — sem
         // esta linha ela cairia no `preco_fonte_default` de R$ 1,00 e cobraria por nada.
@@ -5873,11 +6139,20 @@ return [
         'cgu_cnc' => 2.00,
         'cgu_cnc_agente_publico' => 2.00,
 
-        // Protestos nacionais pela Sollos (2026-10-07, Felipe): COM datas (#217, custo R$ 1,80) a
-        // R$ 4,90 e o resumo SEM datas (#39/#40, custo R$ 0,28) a R$ 2,99. Preço CHEIO (Gratuito);
-        // a escada por tier do `protestos` está em `precos_por_plano`.
-        'protestos' => 4.90,
+        // Protestos nacionais pela Sollos: COM datas (#217, custo R$ 1,80) a R$ 9,90 desde
+        // 2026-10-08 (mercado R$ 11,90–29,90) e o resumo SEM datas (#39/#40, custo R$ 0,28) a
+        // R$ 2,99. Preço CHEIO (Gratuito); os planos levam o desconto percentual.
+        'protestos' => 9.90,
         'protestos_resumo' => 2.99,
+        // CADIN Nacional pela Sollos (#52/#59, custo R$ 0,19), 2026-10-07.
+        'cadin_nacional' => 2.99,
+        // Bureau de crédito pela Sollos: score PF/PJ (custo 0,89 / 1,29) a R$ 9,90 desde 2026-10-08
+        // (mercado: SPC R$ 11,90+, Serasa R$ 35, risco CNPJ R$ 11,30+) e o cadastro Quod (custo até
+        // 0,79) a R$ 2,99 (mercado R$ 2,00–2,89). Preço CHEIO (Gratuito).
+        'credito_score_pf' => 9.90,
+        'credito_score_pj' => 9.90,
+        'cadastro_quod' => 2.99,
+        'renda_presumida' => 2.99,
 
         // Histórico Veicular Nacional (Direct Data, custo de tabela R$ 1,80). Fora do padrão
         // de R$ 1,00 pelo mesmo motivo do `protestos`: o custo é próprio e alto demais para o
@@ -5929,6 +6204,14 @@ return [
     | `precos_por_plano`, que é consultada antes desta tabela.
     */
     'custo_provedor' => [
+        // Certidões SAJ diretas (TJSP/TJMS): protocolo com reCAPTCHA v3 no CapSolver (~US$ 1 por mil)
+        // + conferência por HTTP grátis. Lido por `CustoFonte` quando o pedido direto está ligado.
+        'certidao_tjsp_civel_direta' => 0.01,
+        'certidao_tjsp_falencias_direta' => 0.01,
+        'certidao_tjsp_inventarios_direta' => 0.01,
+        'certidao_tjsp_criminal_direta' => 0.01,
+        'certidao_tjsp_execucao_penal_direta' => 0.01,
+        'certidao_tjms_direta' => 0.01,
         // ═══ Medido em 2026-09-02 por `php artisan advocacia:custos-medidos` ═══
         //
         // 73 fontes, sobre todos os logs retidos. O comando NÃO escreve aqui de propósito: preço de
@@ -6209,6 +6492,12 @@ return [
         // Sollos (2026-10-07): protestos com datas (#217) e resumo sem datas (#39/#40).
         'protestos' => 1.80,
         'protestos_resumo' => 0.28,
+        'cadin_nacional' => 0.19,
+        // Bureau de crédito (Sollos, 2026-10-07). Quod: o maior dos dois ids (#119 PJ; o #118 PF é 0,59).
+        'credito_score_pf' => 0.89,
+        'credito_score_pj' => 1.29,
+        'cadastro_quod' => 0.79,
+        'renda_presumida' => 0.12,
         // Direct Data — as três restantes. Custo de tabela citado nas escadas de `precos_por_plano`.
         'historico_veicular' => 1.80,
         'obito_parentescos' => 1.44,
@@ -6237,8 +6526,20 @@ return [
     // ao custo / custo + % venderia protesto abaixo do que a Sollos nos cobra.
     'provedores_pagos' => ['infosimples', 'directdata', 'sollos'],
 
-    // TJTO automático: custo de origem medido, sem pagamento de custas.
+    // Custo de serviço NOSSO por consulta, fora de provedor pago (captcha no 2Captcha). Lido por
+    // `CustoFonte::de()` antes de tudo. Tencent = US$ 0,0074 ≈ R$ 0,04 (getstats, 2026-10-05).
+    // PJe TJBA por partes: 1 captcha por número/busca pequena, até 40 numa carteira grande —
+    // R$ 0,40 é a média ESTIMADA; recalibrar pelo `provedor_custos` depois das primeiras semanas.
     'custo_proprio' => [
+        'certidao_tjgo_civel_1g_pf' => 0.03,
+        'certidao_tjgo_criminal_1g_pf' => 0.03,
+
+        // Estimativa operacional: até dois Turnstile (US$ 0,0012/tarefa) + saída residencial.
+        'certidao_tjgo_civel_2g_pf' => 0.03,
+        'certidao_tjgo_criminal_2g_pf' => 0.03,
+        'certidao_tjgo_civel_2g_pj' => 0.03,
+        'certidao_tjgo_criminal_2g_pj' => 0.03,
+
         'certidao_tjto_civel_1g' => 0.00,
         'certidao_tjto_criminal_1g' => 0.00,
         'certidao_tjto_falencia_1g' => 0.00,
@@ -6248,6 +6549,66 @@ return [
         'certidao_tjto_civel_2g' => 0.00,
         'certidao_tjto_criminal_2g' => 0.00,
         'certidao_tjto_geral_2g' => 0.00,
+        'tjba_pje_primeiro_grau' => 0.40,
+        'tjba_pje_segundo_grau' => 0.40,
+        'tjba_projudi_primeiro_grau' => 0.04,
+        'tjba_eproc_primeiro_grau' => 0.04,
+    ],
+
+    // Custo MEDIDO dos robôs com captcha (2026-10-06) — REFERÊNCIA, ainda não é preço: entrar em
+    // `custo_proprio` muda gratuidade, piso da API e o "ao custo" (decisão comercial pendente).
+    'custo_medido_captcha' => [
+        // fatura 2Captcha de 30 dias = 704 tarefas, US$ 5,53
+        // (≈ R$ 0,042 por captcha) contra R$ 6,24 no ledger — as estimativas por chamada
+        // (R$ 0,01–0,015) subestimavam ~4×. Média medida: 1,4 captcha por consulta ≈ R$ 0,06.
+        // Proxy (IPRoyal) e bot do Telegram são mensalidade fixa, não entram por consulta.
+        'certidao_tjms_criminal' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjms_falencia' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjms_crime_militar' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjms_inventarios' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjal_civel' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjal_criminal' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjal_falencia' => 0.01, // SAJ direto: reCAPTCHA v3 no CapSolver
+        'certidao_tjrj_civel' => 0.06,
+        'certidao_tjrj_falencia' => 0.06,
+        'certidao_tjrj_criminal' => 0.06,
+        'certidao_tjrj_fazendaria' => 0.06,
+        'improbidade' => 0.06,
+        'bcb_valores_receber' => 0.06,
+        'tjsp_esaj_primeiro_grau' => 0.06,
+        'tjsp_esaj_segundo_grau' => 0.06,
+        'tjal_esaj_primeiro_grau' => 0.06,
+        'tjce_esaj_primeiro_grau' => 0.06,
+        'tjac_esaj_primeiro_grau' => 0.06,
+        'tjam_esaj_primeiro_grau' => 0.06,
+        'tjms_esaj_primeiro_grau' => 0.06,
+        'tjal_esaj_segundo_grau' => 0.06,
+        'tjce_esaj_segundo_grau' => 0.06,
+        'tjac_esaj_segundo_grau' => 0.06,
+        'tjam_esaj_segundo_grau' => 0.06,
+        'tjms_esaj_segundo_grau' => 0.06,
+        'trf6_eproc_processos' => 0.06,
+        'trf6_eproc_segundo_grau' => 0.06,
+        'tjmg_eproc_primeiro_grau' => 0.06,
+        'tjsc_eproc_primeiro_grau' => 0.06,
+        'tjmg_eproc_segundo_grau' => 0.06,
+        'tjsc_eproc_segundo_grau' => 0.06,
+        'tjrj_eproc_primeiro_grau' => 0.06,
+        'tjrj_eproc_segundo_grau' => 0.06,
+        'tjac_eproc_primeiro_grau' => 0.06,
+        'tjac_eproc_segundo_grau' => 0.06,
+        'tjms_eproc_primeiro_grau' => 0.06,
+        'tjms_eproc_segundo_grau' => 0.06,
+        'tjse_eproc_primeiro_grau' => 0.06,
+        'trf4_processos_primeiro_grau' => 0.06,
+        'trf4_processos_segundo_grau' => 0.06,
+        'tjpr_projudi_primeiro_grau' => 0.06,
+        'tjpr_projudi_segundo_grau' => 0.06,
+        'tjgo_projudi_processos' => 0.06,
+        'pge_sp_divida_ativa' => 0.06,
+        'pref_sp_cadin' => 0.06,
+        'pm_sp_licenca_bombeiros' => 0.06,
+        'cndt' => 0.06,
     ],
 
     /*
@@ -6310,7 +6671,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         /*
@@ -6330,7 +6691,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJCE 2º grau — 431. ⚠️ o acervo é TURMA RECURSAL, não Câmara
@@ -6339,7 +6700,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJAC 2º grau — 10. Acervo pequeno, mas real
@@ -6348,7 +6709,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJAM 2º grau — 1.857, o maior dos cinco (caminho `cposgcr`)
@@ -6357,7 +6718,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJMS 2º grau — 783. Tribunal NOVO na plataforma
@@ -6366,7 +6727,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         /*
@@ -6385,7 +6746,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJSP 2º grau
@@ -6394,7 +6755,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJAL
@@ -6403,7 +6764,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJCE
@@ -6412,7 +6773,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJAC
@@ -6421,7 +6782,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJAM
@@ -6430,7 +6791,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJMG/PJe
@@ -6439,7 +6800,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJMA/PJe
@@ -6448,7 +6809,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJPE/PJe
@@ -6457,7 +6818,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TRF1/PJe
@@ -6466,7 +6827,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TRF6/PJe
@@ -6475,7 +6836,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         /*
@@ -6494,7 +6855,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
 
@@ -6514,7 +6875,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJSP eproc pelo índice da lista de distribuição (2026-10-02) — mesma escada da família.
@@ -6523,7 +6884,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trf4_processos_segundo_grau' => [
@@ -6531,7 +6892,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TJMG pelo eproc (2026-09-14) — a escada do TRF6, pelo mesmo motivo escrito acima: mesmo
@@ -6542,7 +6903,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
         ],
         'tjpr_scmpp_primeiro_grau' => [
             'enterprise' => 0.00,
@@ -6563,14 +6924,14 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
         ],
         'tjsc_eproc_primeiro_grau' => [
             'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
         ],
         'tjmg_eproc_segundo_grau' => [
             'enterprise' => 0.00,
@@ -6683,7 +7044,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
         ],
         'tjdft_pje_segundo_grau' => [
             'enterprise' => 0.00,
@@ -6709,7 +7070,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt1_pje_consulta_api_segundo_grau' => [
@@ -6717,7 +7078,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt2_pje_consulta_api_primeiro_grau' => [
@@ -6725,7 +7086,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt2_pje_consulta_api_segundo_grau' => [
@@ -6733,7 +7094,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt4_pje_consulta_api_primeiro_grau' => [
@@ -6741,7 +7102,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt4_pje_consulta_api_segundo_grau' => [
@@ -6749,7 +7110,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt5_pje_consulta_api_primeiro_grau' => [
@@ -6757,7 +7118,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt5_pje_consulta_api_segundo_grau' => [
@@ -6765,7 +7126,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt6_pje_consulta_api_primeiro_grau' => [
@@ -6773,7 +7134,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt6_pje_consulta_api_segundo_grau' => [
@@ -6781,7 +7142,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt7_pje_consulta_api_primeiro_grau' => [
@@ -6789,7 +7150,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt7_pje_consulta_api_segundo_grau' => [
@@ -6797,7 +7158,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt8_pje_consulta_api_primeiro_grau' => [
@@ -6805,7 +7166,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt8_pje_consulta_api_segundo_grau' => [
@@ -6813,7 +7174,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt9_pje_consulta_api_primeiro_grau' => [
@@ -6821,7 +7182,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt9_pje_consulta_api_segundo_grau' => [
@@ -6829,7 +7190,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt10_pje_consulta_api_primeiro_grau' => [
@@ -6837,7 +7198,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt10_pje_consulta_api_segundo_grau' => [
@@ -6845,7 +7206,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt11_pje_consulta_api_primeiro_grau' => [
@@ -6853,7 +7214,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt11_pje_consulta_api_segundo_grau' => [
@@ -6861,7 +7222,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt13_pje_consulta_api_primeiro_grau' => [
@@ -6869,7 +7230,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt13_pje_consulta_api_segundo_grau' => [
@@ -6877,7 +7238,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt14_pje_consulta_api_primeiro_grau' => [
@@ -6885,7 +7246,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt14_pje_consulta_api_segundo_grau' => [
@@ -6893,7 +7254,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt15_pje_consulta_api_primeiro_grau' => [
@@ -6901,7 +7262,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt15_pje_consulta_api_segundo_grau' => [
@@ -6909,7 +7270,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt16_pje_consulta_api_primeiro_grau' => [
@@ -6917,7 +7278,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt16_pje_consulta_api_segundo_grau' => [
@@ -6925,7 +7286,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt17_pje_consulta_api_primeiro_grau' => [
@@ -6933,7 +7294,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt17_pje_consulta_api_segundo_grau' => [
@@ -6941,7 +7302,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt18_pje_consulta_api_primeiro_grau' => [
@@ -6949,7 +7310,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt18_pje_consulta_api_segundo_grau' => [
@@ -6957,7 +7318,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt19_pje_consulta_api_primeiro_grau' => [
@@ -6965,7 +7326,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt19_pje_consulta_api_segundo_grau' => [
@@ -6973,7 +7334,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt20_pje_consulta_api_primeiro_grau' => [
@@ -6981,7 +7342,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt20_pje_consulta_api_segundo_grau' => [
@@ -6989,7 +7350,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt21_pje_consulta_api_primeiro_grau' => [
@@ -6997,7 +7358,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt21_pje_consulta_api_segundo_grau' => [
@@ -7005,7 +7366,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt22_pje_consulta_api_primeiro_grau' => [
@@ -7013,7 +7374,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt22_pje_consulta_api_segundo_grau' => [
@@ -7021,7 +7382,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt23_pje_consulta_api_primeiro_grau' => [
@@ -7029,7 +7390,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt23_pje_consulta_api_segundo_grau' => [
@@ -7037,7 +7398,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt24_pje_consulta_api_primeiro_grau' => [
@@ -7045,7 +7406,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         'trt24_pje_consulta_api_segundo_grau' => [
@@ -7053,7 +7414,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // CNJ/DataJud — mesmo custo nosso (R$ 0,00) e mesma escada das demais de robô próprio.
@@ -7062,7 +7423,7 @@ return [
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
             'profissional' => 0.50, // Pro (R$ 299)
-            'essencial' => 0.60,    // Essencial (R$ 99)
+            'essencial' => 0.60,    // Essencial (R$ 49)
         ],
 
         // Decisão comercial de 2026-08-27, sobre custo de tabela de R$ 3,50: margem de 14% no tier
@@ -7332,18 +7693,32 @@ return [
     // pode ser denso e a janela pode cobrir os "05 dias" que o TJSP imprime como prazo máximo:
     // 30+60+240+720+1440×6 min ≈ 6,7 dias. Na medição a certidão saiu antes da 1ª conferência.
     'tjsp_distribuicao_direta' => [
-        'prazo_inicial_min' => (int) env('ADVOCACIA_TJSP_DIST_DIRETA_PRAZO_INICIAL_MIN', 30),
-        'intervalos_min' => [30, 60, 240, 720, 1440],
-        'max_verificacoes' => (int) env('ADVOCACIA_TJSP_DIST_DIRETA_MAX_VERIFICACOES', 10),
+        // Conferir é GRÁTIS no SAJ (sem captcha na etapa 2): degraus curtos primeiro (2026-09-30).
+        // Os ~30 min "medidos" até então eram só o 1º degrau antigo — o tribunal podia ter
+        // emitido antes e ninguém olhava.
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJSP_DIST_DIRETA_PRAZO_INICIAL_MIN', 5),
+        'intervalos_min' => [5, 10, 20, 30, 60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJSP_DIST_DIRETA_MAX_VERIFICACOES', 15),
     ],
 
     // TJMS pelo SAJ nosso. A revenda usava 1h/4h/12h/24h porque cada conferência custava
     // ~R$ 0,24; aqui a conferência é gratuita, então o primeiro degrau é curto. O TJMS costuma
     // emitir no mesmo dia (medido pela revenda em 2026-07-22).
+    // TJAL pelo SAJ — mesmo motor e mesma conferência gratuita do TJSP/TJMS. Sem este bloco a
+    // base caía no default de 30 min.
+    'tjal_distribuicao_direta' => [
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJAL_DIRETA_PRAZO_INICIAL_MIN', 5),
+        'intervalos_min' => [5, 10, 20, 30, 60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJAL_DIRETA_MAX_VERIFICACOES', 15),
+    ],
+
     'tjms_distribuicao_direta' => [
-        'prazo_inicial_min' => (int) env('ADVOCACIA_TJMS_DIRETA_PRAZO_INICIAL_MIN', 30),
-        'intervalos_min' => [30, 60, 240, 720, 1440],
-        'max_verificacoes' => (int) env('ADVOCACIA_TJMS_DIRETA_MAX_VERIFICACOES', 10),
+        // Conferir é GRÁTIS no SAJ (sem captcha na etapa 2): degraus curtos primeiro (2026-09-30).
+        // Os ~30 min "medidos" até então eram só o 1º degrau antigo — o tribunal podia ter
+        // emitido antes e ninguém olhava.
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJMS_DIRETA_PRAZO_INICIAL_MIN', 5),
+        'intervalos_min' => [5, 10, 20, 30, 60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJMS_DIRETA_MAX_VERIFICACOES', 15),
     ],
 
     // TJRJ — certidão cível de 2 etapas (RJ-only). `comarca`/`finalidade` exigem GRAFIA EXATA do
@@ -7651,6 +8026,11 @@ return [
         // Protesto e dívida.
         'protestos' => 'titulo protestado cartorio de protesto divida protestada ieptb nacional data do protesto',
         'protestos_resumo' => 'titulo protestado cartorio de protesto divida protestada nacional resumo quantidade valor',
+        'cadin_nacional' => 'cadin divida ativa uniao pgfn fgts previdencia inscricao parcelamento sispar devedor inadimplente',
+        'credito_score_pf' => 'credito score serasa spc scpc boa vista negativacao nome sujo inadimplente devedor restricao cpf',
+        'credito_score_pj' => 'credito score serasa spc scpc boa vista negativacao inadimplente risco restricao empresa cnpj',
+        'cadastro_quod' => 'credito bureau quod cadastro endereco telefone localizar pessoa empresa',
+        'renda_presumida' => 'renda salario classe economica faixa de renda profissao capacidade de pagamento inquilino fiador',
         'cenprot_sp_protestos' => 'titulo protestado cartorio de protesto divida protestada sao paulo',
         'pgfn_devedores' => 'divida ativa devedor inadimplente lista de devedores uniao',
         'pge_sp_divida_ativa' => 'divida ativa devedor inadimplente estado sao paulo',
@@ -7868,7 +8248,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
+            'fontes' => ['certidao_tjgo_civel_1g_pf', 'certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_civel_2g_pf', 'certidao_tjgo_criminal_2g_pf', 'certidao_tjgo_civel_2g_pj', 'certidao_tjgo_criminal_2g_pj', 'certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',
@@ -7990,7 +8370,7 @@ return [
                 'sefaz_mg_protesto',
                 'sefaz_mg_cadin',
                 'sefaz_sp_cadin',
-                'pgfn_devedores', 'protestos', 'protestos_resumo', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
+                'pgfn_devedores', 'cadin_nacional', 'protestos', 'protestos_resumo', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
                 'pge_sp_divida_ativa', 'pge_sp_cndt',
                 // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
                 // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`
@@ -8002,6 +8382,12 @@ return [
                 // passivo — a vitrine tinha de concordar.
                 'pref_sp_multas_unai',
             ],
+        ],
+        // Bureau de crédito (Sollos, 2026-10-07). Grupo próprio, logo depois do passivo: é dado de base
+        // privada, não registro oficial, e o card diz isso.
+        'credito' => [
+            'label' => 'Crédito e restrições',
+            'fontes' => ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida'],
         ],
         'fiscal' => [
             'label' => 'Cadastro e certidões fiscais',

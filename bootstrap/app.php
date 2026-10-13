@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // fragmento conforme o cabeçalho, e sem isto o navegador guardava o fragmento sob o
         // endereço da página e o pintava cru ao restaurar as abas. Ver o docblock da classe.
         $middleware->append(\App\Http\Middleware\RespostaParcialNaoArmazenavel::class);
+        $middleware->append(\App\Http\Middleware\SinalizarDownload::class);
         // Logar todas as requisições HTTP recebidas
         $middleware->append(\App\Http\Middleware\LogHttpRequests::class);
         // Garantir que a empresa própria do owner existe (recria silenciosamente se ausente)

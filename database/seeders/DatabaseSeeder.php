@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Felipe',
                 'sobrenome' => 'OficialData',
                 'email' => 'felipedaige@gmail.com',
-                'telefone' => '67 999844366',
+                'telefone' => '11 51042175',
                 'password' => bcrypt('12312312'),
                 'empresa' => 'F. DEVECCHI DAIGE E CIA LTDA',
                 'cargo' => 'Socio-Administrador',

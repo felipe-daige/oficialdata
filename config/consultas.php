@@ -20,6 +20,12 @@ return [
         // Converte comprovante HTML (SEFAZ-SP, Caixa/FGTS etc.) em PDF ao arquivar, pra o download
         // vir sempre como PDF. Falha na conversão cai pro HTML original (não perde a evidência).
         'html_para_pdf' => (bool) env('CONSULTAS_COMPROVANTE_HTML_PDF', true),
+        // 🔴 Folhas de estilo que o dompdf NÃO aguenta: removidas ANTES de renderizar, porque o
+        // estouro de memória é erro FATAL — mata o worker, nenhum catch pega, e o fallback "saiu em
+        // branco, refaz sem CSS" nunca chega a rodar. Casa por trecho do `href`. `dsgov` é o design
+        // system do gov.br: o recibo do SIGEF `612` (33 KB) passava de 256 MB e 2 min com ela, e
+        // sai em 1,9 s e 18 MB sem ela (medido em 2026-09-30, lotes 756 e 807).
+        'css_bloqueado' => ['dsgov'],
         // Teto de LINHAS impressas na evidência sintética das origens que não emitem documento
         // (CETESB, SIAM/MG). O corte é declarado no rodapé da tabela — comprovante que trunca
         // calado vira prova de um universo menor do que o real.
@@ -117,13 +123,31 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjto_sproc', 'tjto_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'requerimento_email'],
 
     'providers' => [
+        // PDFs negativos de segundo grau medidos individualmente; sem primeiro grau.
+        'tjgo_certidoes' => [
+            'civel_1g_pf_habilitado' => (bool) env('TJGO_CERTIDOES_CIVEL_1G_PF_HABILITADO', true),
+            'criminal_1g_pf_habilitado' => (bool) env('TJGO_CERTIDOES_CRIMINAL_1G_PF_HABILITADO', true),
+
+            'civel_2g_pf_habilitado' => (bool) env('TJGO_CERTIDOES_CIVEL_2G_PF_HABILITADO', true),
+            'criminal_2g_pf_habilitado' => (bool) env('TJGO_CERTIDOES_CRIMINAL_2G_PF_HABILITADO', true),
+            'civel_2g_pj_habilitado' => (bool) env('TJGO_CERTIDOES_CIVEL_2G_PJ_HABILITADO', true),
+            'criminal_2g_pj_habilitado' => (bool) env('TJGO_CERTIDOES_CRIMINAL_2G_PJ_HABILITADO', true),
+        ],
         'minhareceita' => [
             'base_url' => env('MINHARECEITA_BASE_URL', 'https://minhareceita.org'),
             'timeout' => (int) env('MINHARECEITA_TIMEOUT', 20),
             'tries' => (int) env('MINHARECEITA_TRIES', 2),
+        ],
+        // Reserva do cadastro quando a minhareceita cai (5xx/sem conexão) — mesmo dump da RFB,
+        // outro formato, traduzido em `CnpjWsCadastro`. Plano público: 3 req/min por IP, por isso
+        // é só reserva. Contrato: docs/provedores/README.md.
+        'cnpjws' => [
+            'base_url' => env('CNPJWS_BASE_URL', 'https://publica.cnpj.ws'),
+            'timeout' => (int) env('CNPJWS_TIMEOUT', 15),
+            'reserva_do_cadastro' => (bool) env('CNPJWS_RESERVA_CADASTRO', true),
         ],
         // CETESB — licenciamento ambiental do estado de São Paulo, RASPADO por HTTP direto.
         //
@@ -623,6 +647,23 @@ return [
         //
         // ⚠️ `url` é o gate de emergência: vazia, `pronta()` vira false e as quatro certidões
         // saem da venda sem deploy.
+        'tjba_pje' => [
+            'habilitado' => (bool) env('TJBA_PJE_HABILITADO', false),
+            // A página 2 da pesquisa perde o filtro (2026-10-04); desde 2026-10-05 a descoberta
+            // particiona pela data de autuação e nunca pagina (TjbaPjeProvider::particionar).
+            'busca_partes_habilitada' => (bool) env('TJBA_PJE_BUSCA_PARTES', true),
+            // US$ 0,0074 por Tencent no 2Captcha (getstats, 2026-10-05) ≈ R$ 0,04.
+            'custo_captcha' => (float) env('TJBA_PJE_CUSTO_CAPTCHA', 0.04),
+            'max_fichas' => (int) env('TJBA_PJE_MAX_FICHAS', 3),
+            // Teto de captchas por descoberta (cada busca = 1; retentativa também conta).
+            'max_buscas_particao' => (int) env('TJBA_PJE_MAX_BUSCAS', 40),
+            // Captchas pedidos juntos por nível da partição (o tempo cresce com a profundidade).
+            'buscas_paralelas' => (int) env('TJBA_PJE_BUSCAS_PARALELAS', 8),
+            // Cabe no job: base 600 s + 300 s de `orcamento_job.extra_por_fonte`.
+            'tempo_max_s' => (int) env('TJBA_PJE_TEMPO_MAX_S', 700),
+            'max_conferencias_ficha' => (int) env('TJBA_PJE_MAX_CONFERENCIAS', 300),
+            'pausa_retentativa_ms' => 5000,
+        ],
         // Contrato medido: docs/provedores/tjto/certidoes.md; nunca herda gate processual.
         'tjto_certidoes' => [
             'capacidades' => [
@@ -672,7 +713,25 @@ return [
             'habilitado' => (bool) env('TJTO_SPROC_HABILITADO', false),
             'tempo_max_s' => 240,
         ],
+        'tjba_saj' => [
+            // Consulta histórica.
+            'habilitado' => (bool) env('TJBA_SAJ_HABILITADO', false),
+            'url' => env('TJBA_SAJ_API_URL', 'https://consultaprocessualapi.tjba.jus.br/api/processos'),
+            'timeout' => 45,
+            'max_bytes' => 5000000,
+            'max_processos' => 2000,
+            'max_fichas' => 10,
+        ],
+        'tjba_projudi' => [
+            'habilitado' => (bool) env('TJBA_PROJUDI_HABILITADO', false),
+            'localizar_ficha_api' => (bool) env('TJBA_PROJUDI_LOCALIZAR_FICHA_API', false),
+            'documentos_html' => (bool) env('TJBA_PROJUDI_DOCUMENTOS_HTML', false),
+            'max_documentos' => (int) env('TJBA_PROJUDI_MAX_DOCUMENTOS', 20),
+            'custo_captcha' => (float) env('TJBA_PROJUDI_CUSTO_CAPTCHA', 0.04),
+            'max_fichas' => (int) env('TJBA_PROJUDI_MAX_FICHAS', 3),
+        ],
         'tjba_certidoes' => [
+            'carteira_cnpj_habilitada' => (bool) env('TJBA_CARTEIRA_CNPJ_HABILITADA', false),
             'url' => env('TJBA_CERTIDOES_URL', 'https://portalcertidoesws.tjba.jus.br'),
             'timeout' => (int) env('TJBA_CERTIDOES_TIMEOUT', 120),
             // O PDF OFICIAL, pelo robô (`/tjba/documento`). Medido em 2026-09-18: 5–7 s numa
@@ -934,11 +993,13 @@ return [
         ],
 
         'projudi_tjgo' => [
+            // Ficha pública por CNJ completo, medida sem captcha/proxy em 08/10/2026.
+            'numero_direto' => filter_var(env('PROJUDI_TJGO_NUMERO_DIRETO', true), FILTER_VALIDATE_BOOL),
             'habilitado' => (bool) env('PROJUDI_TJGO_HABILITADO', false),
             'url' => env('PROJUDI_TJGO_URL', 'https://projudi.tjgo.jus.br'),
             'timeout' => (int) env('PROJUDI_TJGO_TIMEOUT', 60),
             'user_agent' => env('PROJUDI_TJGO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
-            // Um token de Turnstile por consulta (via residencial — medido, não presumido: o
+            // Um token de Turnstile por descoberta/fallback (via residencial — medido: o
             // Turnstile do TJSP recusa em silêncio token resolvido sem proxy; ver
             // `CapSolver::resolverTurnstile`). Único custo da família.
             'custo_captcha' => (float) env('PROJUDI_TJGO_CUSTO_CAPTCHA', 0.03),
@@ -1134,6 +1195,17 @@ return [
                         'app' => 'eproc',
                         'via_proxy_residencial' => true,
                         'completar_fichas' => false,
+                    ],
+                ],
+                'tjba' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJBA_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJBA_1G_URL', 'https://eproc1g.tjba.jus.br'),
+                        'app' => 'eproc',
+                        'captcha' => 'imagem',
+                        'busca_nome' => true,
+                        // Estimativa conservadora em R$: solver mediu US$ 0,0055 por imagem.
+                        'custo_captcha' => (float) env('EPROC_TJBA_CUSTO_CAPTCHA', 0.04),
                     ],
                 ],
                 'tjse' => [
@@ -1538,6 +1610,10 @@ return [
             'user_agent' => env('CNJ_IMPROBIDADE_UA', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36'),
             'timeout' => (int) env('CNJ_IMPROBIDADE_TIMEOUT', 40),
             'recaptcha_sitekey' => env('CNJ_IMPROBIDADE_SITEKEY', '6Lf3eX8UAAAAAALvetl_ejEffDUcPP1Ir8sw9lJi'),
+            // O que UMA consulta custa do nosso caixa: um reCAPTCHA v2 no 2Captcha (mesmo número de
+            // `ceat_rpa.custo_recaptcha`). É isto que vai para `provedor_custos` — nunca o preço de
+            // venda `consultas.fontes.improbidade`, que até 2026-09-30 entrava lá como custo (R$ 1,00).
+            'custo_captcha' => (float) env('CNJ_IMPROBIDADE_CUSTO_CAPTCHA', 0.015),
             // Sem bloco de seletores: o corpo sajax de `pesquisarRequeridoGetTabela` não tem os
             // ids do `?validar=form` (`#divTabelaProcesso`, `#divAvisoPesquisarRequerido`). O
             // CnjResultadoParser lê pela href das âncoras (`visualizar_condenacao.php` /
@@ -1774,9 +1850,19 @@ return [
                 'protestos' => '217',
                 'protestos_resumo_pf' => '39',
                 'protestos_resumo_pj' => '40',
+                // CADIN Nacional (dívida ativa União/FGTS/Previdência/BB/Bacen/ANM), Fase A 2026-10-07.
+                'cadin_nacional_pf' => '52',
+                'cadin_nacional_pj' => '59',
+                // Crédito (bureau), Fase A 2026-10-07 — docs/provedores/sollos/credito-avulsas.md.
+                'credito_score_pf' => '49',
+                'credito_score_pj' => '88',
+                'cadastro_quod_pf' => '118',
+                'cadastro_quod_pj' => '119',
+                'renda_presumida' => '83',
             ],
             // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
-            'precos' => ['217' => 1.80, '39' => 0.28, '40' => 0.28],
+            'precos' => ['217' => 1.80, '39' => 0.28, '40' => 0.28, '52' => 0.19, '59' => 0.19,
+                '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12],
         ],
         'directdata' => [
             'base_url' => env('DIRECTDATA_BASE_URL', 'https://apiv3.directd.com.br'),
@@ -2228,6 +2314,27 @@ return [
         explode(',', (string) env('CONSULTAS_FONTES_PAUSADAS', ''))
     ))),
 
+    // Tempos observados no caminho próprio. Amostras pequenas e condições distintas:
+    // não são p50/p95 nem prazo garantido; a fila não entra na duração do atendente.
+    // O provider faz parte da chave para não levar a medição própria para a revenda.
+    'tempos_fontes' => [
+        'sigef_parcelas' => [
+            'rpa_sigef_parcelas' => [
+                'medido_em' => '2026-10-07',
+                'sem_classificacao' => ['min_s' => 9.4, 'max_s' => 15.2, 'amostras' => 2],
+                'aviso' => env('SIGEF_PARCELAS_AVISO_TEMPO', 'nas consultas recentes em que o captcha liberou direto, a busca levou de 9 a 16 segundos; resolver imagens ou aguardar a fila pode aumentar esse tempo'),
+            ],
+        ],
+        'sigef_detalhes_parcela' => [
+            'rpa_sigef_detalhes' => [
+                'medido_em' => '2026-10-07',
+                'pesquisa_recente' => ['duracao_s' => 1.8, 'amostras' => 1],
+                'pesquisa_com_captcha' => ['min_s' => 30.3, 'max_s' => 88.5, 'amostras' => 3],
+                'aviso' => env('SIGEF_DETALHES_AVISO_TEMPO', 'a ficha levou cerca de 2 segundos após uma pesquisa recente; com pesquisa e captcha, levou de 30 a 89 segundos; o captcha e a espera na fila podem aumentar esse tempo'),
+            ],
+        ],
+    ],
+
     // Fontes cuja ORIGEM oficial responde devagar (média observada no painel InfoSimples). O job
     // marca `fonte_lenta` no progresso quando consulta uma delas e o frontend mostra um aviso
     // explícito — o usuário entende que a demora é do órgão, não travamento, e não fecha a página.
@@ -2290,6 +2397,12 @@ return [
     // (ex: cnd_federal/cndt/crf_fgts = certidoes_federais), p/ o strip avançar por grupo e não
     // repetir um "loop" por fonte. As chaves de etapa vêm de PlanoCatalog (resolvedEtapas).
     'fonte_etapa' => [
+        'certidao_tjgo_civel_1g_pf' => 'certidoes_judiciais',
+        'certidao_tjgo_criminal_1g_pf' => 'certidoes_judiciais',
+        'certidao_tjgo_civel_2g_pf' => 'certidoes_judiciais',
+        'certidao_tjgo_criminal_2g_pf' => 'certidoes_judiciais',
+        'certidao_tjgo_civel_2g_pj' => 'certidoes_judiciais',
+        'certidao_tjgo_criminal_2g_pj' => 'certidoes_judiciais',
         'certidao_tjto_civel_1g' => 'certidoes_judiciais',
         'certidao_tjto_criminal_1g' => 'certidoes_judiciais',
         'certidao_tjto_falencia_1g' => 'certidoes_judiciais',
@@ -2423,6 +2536,12 @@ return [
         'tce_sp_apenados' => 'integridade',
         'protestos' => 'passivo',
         'protestos_resumo' => 'passivo',
+        'cadin_nacional' => 'passivo',
+        // Bureau de crédito pela Sollos (2026-10-07): etapa e grupo próprios, "Crédito e restrições".
+        'credito_score_pf' => 'credito',
+        'credito_score_pj' => 'credito',
+        'cadastro_quod' => 'credito',
+        'renda_presumida' => 'credito',
         'cenprot_sp_protestos' => 'passivo',
         'falencias' => 'passivo',
         'cadastro_pf' => 'cadastrais',
@@ -2546,6 +2665,12 @@ return [
     // Dá feedback textual por fonte mesmo quando várias caem na mesma etapa/grupo (ex: as 3
     // federais). Fallback = a própria chave quando não mapeada.
     'fonte_nome' => [
+        'certidao_tjgo_civel_1g_pf' => 'Certidão Cível — 1º grau, PF (TJGO)',
+        'certidao_tjgo_criminal_1g_pf' => 'Certidão Criminal — 1º grau, PF (TJGO)',
+        'certidao_tjgo_civel_2g_pf' => 'Certidão Cível — 2º grau, PF (TJGO)',
+        'certidao_tjgo_criminal_2g_pf' => 'Certidão Criminal — 2º grau, PF (TJGO)',
+        'certidao_tjgo_civel_2g_pj' => 'Certidão Cível — 2º grau, PJ (TJGO)',
+        'certidao_tjgo_criminal_2g_pj' => 'Certidão Criminal — 2º grau, PJ (TJGO)',
         'certidao_tjto_civel_1g' => 'Certidão Cível — 1º grau, eproc (TJTO)',
         'certidao_tjto_criminal_1g' => 'Certidão Criminal — 1º grau, eproc (TJTO)',
         'certidao_tjto_falencia_1g' => 'Certidão Falência e Recuperações — 1º grau, eproc (TJTO)',
@@ -2723,6 +2848,11 @@ return [
         // (Felipe, 2026-10-07). Sollos #217 × #39/#40 — ver ProtestosFonte e ProtestosResumoFonte.
         'protestos' => 'Protestos Nacionais — com a data de cada protesto',
         'protestos_resumo' => 'Protestos Nacionais — resumo, sem datas',
+        'cadin_nacional' => 'Dívida ativa — CADIN Nacional (União, FGTS, Previdência)',
+        'credito_score_pf' => 'Score de crédito e negativações — CPF',
+        'credito_score_pj' => 'Score de crédito e risco — CNPJ',
+        'cadastro_quod' => 'Cadastro em bureau de crédito (Quod)',
+        'renda_presumida' => 'Renda presumida e classe econômica',
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
         'historico_veicular' => 'Veículos por CPF/CNPJ — Nacional',
@@ -2784,14 +2914,14 @@ return [
         'tse_processos' => 'TSE/PJe — Processos por parte',
         'trf2_processos' => 'TRF2 — Processos por parte',
         'trf5_processos' => 'TRF5 — Processos por parte',
-        'tjsp_primeiro_grau' => 'TJSP/SAJ — Processos do 1º grau',
-        'tjsp_segundo_grau' => 'TJSP/SAJ — Processos do 2º grau',
+        'tjsp_primeiro_grau' => 'TJSP / e-SAJ — Processos do 1º grau',
+        'tjsp_segundo_grau' => 'TJSP / e-SAJ — Processos do 2º grau',
         'tjrj_processos' => 'TJRJ — Processos por parte',
         // O eproc é OUTRO acervo do mesmo tribunal (o legado `tjrj_processos` está bloqueado na
         // origem): o rótulo precisa dizer qual sistema, senão as duas linhas ficam idênticas na
         // tela de escolha. Sem esta entrada o `fonte_nome` caía no fallback e a modal de busca
         // por documento mostrava o slug cru `tjrj_eproc_processos`.
-        'tjrj_eproc_processos' => 'TJRJ/eproc — Processos por parte',
+        'tjrj_eproc_processos' => 'TJRJ / eproc — Processos por parte',
         /*
          * As quatro e-SAJ que ENTRAM na vitrine (as gêmeas do TJSP ficam fora — ver
          * `$fontesPesquisaProcessual` em `config/advocacia.php`). Sem rótulo aqui, `fonte_nome`
@@ -2809,29 +2939,22 @@ return [
          * apareceu cru para um cliente em 2026-08-30. O rótulo diz o ACERVO porque em São Paulo
          * convivem a fonte paga e esta, lendo o mesmo tribunal por origens diferentes.
          */
-        // ⚠️ O "(portal e-SAJ)" existia para separar da gêmea paga na prateleira. As duas saíram —
-        // o 1º grau em 2026-09-03, o 2º em 2026-09-06 — e estes são os únicos cards de TJSP na
-        // vitrine. O parêntese virou ruído, e assimétrico: o 1º grau já não o tinha, então a mesma
-        // tela mostrava dois irmãos com regras de nome diferentes.
-        //
-        // As gêmeas pagas (1385-1386) ficam com o MESMO rótulo de propósito: elas não aparecem na
-        // prateleira, mas aparecem em trilha, e-mail e badge de progresso — e ali o que importa é
-        // o acervo que foi lido, não por qual origem. Quem distingue origem é a chave, não o nome.
-        'tjsp_esaj_primeiro_grau' => 'TJSP/SAJ — Processos do 1º grau',
-        'tjsp_esaj_segundo_grau' => 'TJSP/SAJ — Processos do 2º grau',
-        'tjal_esaj_primeiro_grau' => 'TJAL — Processos do 1º grau (Alagoas)',
-        'tjce_esaj_primeiro_grau' => 'TJCE — Processos do 1º grau (Ceará)',
-        'tjac_esaj_primeiro_grau' => 'TJAC — Processos do 1º grau (Acre)',
-        'tjam_esaj_primeiro_grau' => 'TJAM — Processos do 1º grau (Amazonas)',
+        // Sistema explícito em todos os cards: tribunal / e-SAJ ou eproc, seguido do grau.
+        'tjsp_esaj_primeiro_grau' => 'TJSP / e-SAJ — Processos do 1º grau',
+        'tjsp_esaj_segundo_grau' => 'TJSP / e-SAJ — Processos do 2º grau',
+        'tjal_esaj_primeiro_grau' => 'TJAL / e-SAJ — Processos do 1º grau (Alagoas)',
+        'tjce_esaj_primeiro_grau' => 'TJCE / e-SAJ — Processos do 1º grau (Ceará)',
+        'tjac_esaj_primeiro_grau' => 'TJAC / e-SAJ — Processos do 1º grau (Acre)',
+        'tjam_esaj_primeiro_grau' => 'TJAM / e-SAJ — Processos do 1º grau (Amazonas)',
         // O 2º grau da família e-SAJ nasceu sem rótulo (expansão de 2026-09-02) e caía no fallback
         // humanizado: a lista "Onde procurar" do modal de busca por CPF/CNPJ mostrava
         // "Tjal Esaj Segundo Grau" ao lado de "TJAL — Processos do 1º grau (Alagoas)".
-        'tjal_esaj_segundo_grau' => 'TJAL — Processos do 2º grau (Alagoas)',
-        'tjce_esaj_segundo_grau' => 'TJCE — Processos do 2º grau (Ceará)',
-        'tjac_esaj_segundo_grau' => 'TJAC — Processos do 2º grau (Acre)',
-        'tjam_esaj_segundo_grau' => 'TJAM — Processos do 2º grau (Amazonas)',
-        'tjms_esaj_primeiro_grau' => 'TJMS — Processos do 1º grau (Mato Grosso do Sul)',
-        'tjms_esaj_segundo_grau' => 'TJMS — Processos do 2º grau (Mato Grosso do Sul)',
+        'tjal_esaj_segundo_grau' => 'TJAL / e-SAJ — Processos do 2º grau (Alagoas)',
+        'tjce_esaj_segundo_grau' => 'TJCE / e-SAJ — Processos do 2º grau (Ceará)',
+        'tjac_esaj_segundo_grau' => 'TJAC / e-SAJ — Processos do 2º grau (Acre)',
+        'tjam_esaj_segundo_grau' => 'TJAM / e-SAJ — Processos do 2º grau (Amazonas)',
+        'tjms_esaj_primeiro_grau' => 'TJMS / e-SAJ — Processos do 1º grau (Mato Grosso do Sul)',
+        'tjms_esaj_segundo_grau' => 'TJMS / e-SAJ — Processos do 2º grau (Mato Grosso do Sul)',
         // PJe: o rótulo diz o ACERVO, não só o tribunal — em Minas convivem duas fontes do
         // mesmo TJ lendo sistemas diferentes, e "TJMG" sozinho não distinguiria as duas na trilha.
         // ⚠️ O rótulo dizia "(acervo eletrônico)" para separá-la da paga `tjmg_processos`. Medido
@@ -2847,17 +2970,14 @@ return [
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
         'trf6_eproc_segundo_grau' => 'TRF6 / eproc — Processos do 2º grau (Minas Gerais)',
-        'tjto_sproc_historico' => 'TJTO / SPROC — Histórico cível',
         'tjto_eproc_primeiro_grau' => 'TJTO / eproc — Processos do 1º grau',
         'tjto_eproc_segundo_grau' => 'TJTO / eproc — Processos do 2º grau',
-        'trf6_eproc_processos' => 'TRF6/eproc — Processos na Justiça Federal (Minas Gerais)',
+        'trf6_eproc_processos' => 'TRF6 / eproc — Processos na Justiça Federal (Minas Gerais)',
         'trf4_processos_primeiro_grau' => 'TRF4 — Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4 — Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
         'tjsp_eproc_distribuicao' => 'TJSP / eproc — Processos do 1º e 2º grau (desde jul/2025)',
-        // Mesmo molde das e-SAJ: o cliente escolhe tribunal e grau, não sistema. Minas e Rio têm
-        // uma porta só desde que as revendas saíram da prateleira, então "eproc" no rótulo não
-        // distinguiria nada.
-        'tjmg_eproc_primeiro_grau' => 'TJMG — Processos do 1º grau (Minas Gerais)',
+        // O sistema identifica o acervo mesmo quando há uma única fonte do tribunal.
+        'tjmg_eproc_primeiro_grau' => 'TJMG / eproc — Processos do 1º grau (Minas Gerais)',
         'tjpr_scmpp_primeiro_grau' => 'TJPR — Processo por número CNJ (1º grau)',
         'tjpr_scmpp_segundo_grau' => 'TJPR — Processo por número CNJ (2º grau)',
         'tjpr_projudi_primeiro_grau' => 'TJPR — Processos do 1º grau (Paraná)',
@@ -2865,18 +2985,27 @@ return [
         // Busca ÚNICA pros dois graus — a origem não marca instância por linha, então o rótulo
         // não diz "1º grau" como os irmãos acima.
         'tjgo_projudi_processos' => 'TJGO — Processos (Goiás)',
-        'tjrs_eproc_primeiro_grau' => 'TJRS — Processos do 1º grau (Rio Grande do Sul)',
-        'tjsc_eproc_primeiro_grau' => 'TJSC — Processos do 1º grau (Santa Catarina)',
-        'tjmg_eproc_segundo_grau' => 'TJMG — Processos do 2º grau (Minas Gerais)',
-        'tjrs_eproc_segundo_grau' => 'TJRS — Processos do 2º grau (Rio Grande do Sul)',
-        'tjsc_eproc_segundo_grau' => 'TJSC — Processos do 2º grau (Santa Catarina)',
-        'tjac_eproc_primeiro_grau' => 'TJAC — Processos do 1º grau no eproc (Acre)',
-        'tjac_eproc_segundo_grau' => 'TJAC — Processos do 2º grau no eproc (Acre)',
-        'tjms_eproc_primeiro_grau' => 'TJMS — Processos do 1º grau no eproc (Mato Grosso do Sul)',
-        'tjms_eproc_segundo_grau' => 'TJMS — Processos do 2º grau no eproc (Mato Grosso do Sul)',
-        'tjse_eproc_primeiro_grau' => 'TJSE — Processos do 1º grau no eproc (Sergipe)',
-        'tjrj_eproc_primeiro_grau' => 'TJRJ — Processos do 1º grau (Rio de Janeiro)',
-        'tjrj_eproc_segundo_grau' => 'TJRJ — Processos do 2º grau (Rio de Janeiro)',
+        'tjrs_eproc_primeiro_grau' => 'TJRS / eproc — Processos do 1º grau (Rio Grande do Sul)',
+        'tjsc_eproc_primeiro_grau' => 'TJSC / eproc — Processos do 1º grau (Santa Catarina)',
+        'tjmg_eproc_segundo_grau' => 'TJMG / eproc — Processos do 2º grau (Minas Gerais)',
+        'tjrs_eproc_segundo_grau' => 'TJRS / eproc — Processos do 2º grau (Rio Grande do Sul)',
+        'tjsc_eproc_segundo_grau' => 'TJSC / eproc — Processos do 2º grau (Santa Catarina)',
+        'tjac_eproc_primeiro_grau' => 'TJAC / eproc — Processos do 1º grau (Acre)',
+        'tjac_eproc_segundo_grau' => 'TJAC / eproc — Processos do 2º grau (Acre)',
+        'tjms_eproc_primeiro_grau' => 'TJMS / eproc — Processos do 1º grau (Mato Grosso do Sul)',
+        'tjms_eproc_segundo_grau' => 'TJMS / eproc — Processos do 2º grau (Mato Grosso do Sul)',
+        'tjse_eproc_primeiro_grau' => 'TJSE / eproc — Processos do 1º grau (Sergipe)',
+        'tjba_eproc_primeiro_grau' => 'TJBA / eproc — Processos do 1º grau (Bahia)',
+        'tjto_sproc_historico' => 'TJTO / SPROC — Histórico cível',
+        'tjba_saj_primeiro_grau' => 'TJBA / SAJ — Histórico do 1º grau (Bahia)',
+        'tjba_saj_segundo_grau' => 'TJBA / SAJ — Histórico do 2º grau (Bahia)',
+        'tjba_pje_primeiro_grau' => 'TJBA / PJe — Processos do 1º grau (Bahia)',
+        'tjba_projudi_primeiro_grau' => 'TJBA / Projudi — Processos públicos ativos do 1º grau (Bahia)',
+        'tjba_carteira_cnpj' => 'TJBA — Descoberta cível adicional por CNPJ (1º grau)',
+        'tjba_carteira_falencias_cnpj' => 'TJBA — Recuperação e falência por CNPJ (1º grau)',
+        'tjba_pje_segundo_grau' => 'TJBA / PJe — Processos do 2º grau (Bahia)',
+        'tjrj_eproc_primeiro_grau' => 'TJRJ / eproc — Processos do 1º grau (Rio de Janeiro)',
+        'tjrj_eproc_segundo_grau' => 'TJRJ / eproc — Processos do 2º grau (Rio de Janeiro)',
         // ⚠️ O rótulo diz 1º grau porque é o que foi medido. O TJDFT não publica host de 2º grau e
         // nenhuma origem `0000` apareceu nas 90 linhas lidas — ver `TjdftPjePrimeiroGrauFonte`.
         'tjdft_pje_primeiro_grau' => 'TJDFT — Processos do 1º grau (Distrito Federal)',
@@ -2967,12 +3096,12 @@ return [
         // Ambiental RURAL. O título anterior ('ONR — Cartório e matrícula do imóvel') deixava
         // o card indistinguível das fontes de matrícula, e mandava quem tem imóvel urbano
         // para uma consulta que nunca responderia.
-        'onr_mapa_registro' => 'ONR — Cartório do imóvel rural (por CAR)',
-        'pesquisa_previa_bens' => 'Imóveis do titular — busca por CPF/CNPJ (ONR)',
-        'registradores_matricula' => 'Matrícula do imóvel — visualização (RI Digital/ONR)',
-        'registradores_matricula_direta' => 'Matrícula do imóvel — visualização (RI Digital/ONR)',
-        'registradores_certidao' => 'Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR)',
-        'registradores_certidao_direta' => 'Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR)',
+        'onr_mapa_registro' => 'Cartório do imóvel rural (por CAR)',
+        'pesquisa_previa_bens' => 'Pesquisa de matrículas por CPF/CNPJ (serviço de registro de imóveis)',
+        'registradores_matricula' => 'Visualização da matrícula',
+        'registradores_matricula_direta' => 'Visualização da matrícula',
+        'registradores_certidao' => 'Certidão de inteiro teor da matrícula',
+        'registradores_certidao_direta' => 'Certidão de inteiro teor da matrícula',
         'spu_dados_imoveis' => 'SPU — Imóveis da União do titular',
         'spu_certidao_imoveis' => 'SPU — Certidão de imóveis da União',
         'pref_sp_valor_referencia' => 'Prefeitura de São Paulo — Valor de Referência',
@@ -3121,6 +3250,9 @@ return [
             'certidao_tjmg_criminal' => 300,
             // CEAT física pelo nó `rpa-ceat`: TRT5 com vouchers da AWS leva até ~9 min (prazo do nó).
             'ceat_trt' => 300,
+            // PJe TJBA por parte: até 25 captchas de ~25 s + conferência de fichas (2026-10-05).
+            'tjba_pje_primeiro_grau' => 300,
+            'tjba_pje_segundo_grau' => 300,
         ],
     ],
 
@@ -3241,8 +3373,23 @@ return [
         // CONSULTA_CND_MUNICIPAL_REQUER_IM (CSV de chaves).
         'requer_im' => array_values(array_filter(array_map('trim', explode(',', (string) env(
             'CONSULTA_CND_MUNICIPAL_REQUER_IM',
-            'sp:ribeirao-preto'
+            // São Bernardo do Campo/SP: 606 pago no lote #815 (2026-09-30) pedindo `inscricao`.
+            'sp:ribeirao-preto,sp:sao-bernardo,sp:sao-bernardo-do-campo'
         ))))),
+
+        // Nome do parâmetro da IM quando o endpoint NÃO usa `inscricao_municipal`. Slug => nome.
+        // São Bernardo pede `inscricao` (erro literal do 606 do lote #815).
+        'param_im' => [
+            'pref/sp/sao-bernardo/cnd' => 'inscricao',
+        ],
+
+        // Endpoints que exigem o REQUERENTE (quem pede a certidão) em cada chamada: CPF, nome,
+        // e-mail e telefone — `requerente_cpf/nome/email/telefone`. É o dono da conta
+        // (`App\Support\SolicitanteConta`), como no TRT18. Faltando qualquer um no perfil dele,
+        // a fonte fica INDISPONÍVEL sem chamar — o 606 é cobrado.
+        'requer_requerente' => [
+            'pref/sp/sao-bernardo/cnd',
+        ],
 
         // Mapa completo extraído da doc oficial InfoSimples (docs/provedores/infosimples/catalogo.md). Chave =
         // "{uf}:{cidade-normalizada}". Aliases adicionais cobrem nomes oficiais cujo slug difere
@@ -3366,6 +3513,14 @@ return [
     ],
 
     'fontes' => [
+        'certidao_tjgo_civel_1g_pf' => 0.03,
+        'certidao_tjgo_criminal_1g_pf' => 0.03,
+
+        'certidao_tjgo_civel_2g_pf' => 0.03,
+        'certidao_tjgo_criminal_2g_pf' => 0.03,
+        'certidao_tjgo_civel_2g_pj' => 0.03,
+        'certidao_tjgo_criminal_2g_pj' => 0.03,
+
         'certidao_tjto_civel_1g' => 0.00,
         'certidao_tjto_criminal_1g' => 0.00,
         'certidao_tjto_falencia_1g' => 0.00,
@@ -3556,6 +3711,14 @@ return [
         // preços da conta conferidos em `GET /consultas` e no `/faturamento`.
         'protestos' => (float) env('CONSULTA_CREDITOS_PROTESTOS', 1.80),
         'protestos_resumo' => (float) env('CONSULTA_CREDITOS_PROTESTOS_RESUMO', 0.28),
+        // CADIN Nacional pela Sollos (#52/#59), preço da conta medido na Fase A de 2026-10-07.
+        'cadin_nacional' => (float) env('CONSULTA_CREDITOS_CADIN_NACIONAL', 0.19),
+        // Bureau de crédito pela Sollos, preço da conta medido na Fase A de 2026-10-07. Quod: o maior
+        // dos dois ids (#119 PJ R$ 0,79; #118 PF R$ 0,59).
+        'credito_score_pf' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PF', 0.89),
+        'credito_score_pj' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PJ', 1.29),
+        'cadastro_quod' => (float) env('CONSULTA_CREDITOS_CADASTRO_QUOD', 0.79),
+        'renda_presumida' => (float) env('CONSULTA_CREDITOS_RENDA_PRESUMIDA', 0.12),
         // Histórico Veicular Nacional (Direct Data `HistoricoVeiculosNacional`). Custo de
         // TABELA do catálogo — conferir na primeira fatura e corrigir aqui se divergir.
         // A irmã `ConsultaVeicularFrotasNacional` traz renavam+motor a mais por R$ 4,55
@@ -3639,10 +3802,8 @@ return [
         // Custo de provedor R$ 1,84 (Direct Data). Preço de venda acima do custo, ao contrário
         // das InfoSimples (R$ 0,20-0,26 de custo para R$ 1,00 de venda).
         'vinculos_societarios' => (float) env('CONSULTA_CREDITOS_VINCULOS_SOCIETARIOS', 3.00),
-        // Dump da RFB: custo de provedor ZERO (dado aberto, carregado aqui). O R$ 1,00 é o piso
-        // do catálogo, não repasse — e é o que separa esta da `vinculos_societarios` a R$ 3,00,
-        // que compra frescor de hoje e data de saída na hora. Ver docs/produtos/busca-de-bens §11.4.
-        'participacao_societaria' => (float) env('CONSULTA_CREDITOS_PARTICIPACAO_SOCIETARIA', 1.00),
+        // Dump local RFB gratuito; compartilha a cota pré-depósito do cadastro.
+        'participacao_societaria' => 0.00,
         // Vertical rural — stub R$ 1,00 até o `header.price` real aparecer no smoke.
         'sncr_ccir' => (float) env('CONSULTA_CREDITOS_SNCR_CCIR', 1.00),
         'cafir_imovel' => (float) env('CONSULTA_CREDITOS_CAFIR_IMOVEL', 1.00),

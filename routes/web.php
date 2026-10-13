@@ -41,7 +41,13 @@ Route::get('/', [LandingPageController::class, 'inicio'])->name('home');
 
 Route::get('/inicio', [LandingPageController::class, 'inicio'])->name('inicio');
 Route::get('/sobre', [LandingPageController::class, 'sobre'])->name('sobre');
-Route::get('/solucoes', [LandingPageController::class, 'solucoes'])->name('solucoes');
+Route::redirect('/solucoes', '/inicio', 301)->name('solucoes');
+Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'])
+    ->whereIn('ferramenta', \App\Support\Landing\FerramentasPublicas::SLUGS)
+    ->name('solucoes.ferramenta');
+Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'])
+    ->whereIn('ferramenta', \App\Support\Landing\FerramentasPublicas::SLUGS)
+    ->name('solucoes.ferramenta');
 
 // Páginas por vertical. O slug é restrito ao catálogo em `VerticaisSolucoes` para que
 // `/solucoes/qualquer-coisa` seja 404 de rota, e não uma view faltando descoberta em runtime.
@@ -100,7 +106,7 @@ Route::get('/consulta-cnpj/{cnpj}', fn (string $cnpj) => redirect('/consulta/'.$
 // existirem. Página de referência técnica — não redireciona quem está logado, ver o controller.
 Route::get('/apis', [\App\Http\Controllers\Landing\CatalogoApiController::class, 'index'])->name('apis');
 Route::get('/apis/{chave}', [\App\Http\Controllers\Landing\CatalogoApiController::class, 'show'])
-    ->where('chave', '[a-z0-9_]+')
+    ->where('chave', '[a-z0-9_-]+')
     ->name('apis.fonte');
 Route::get('/conteudos', [BlogController::class, 'index'])->name('conteudos');
 Route::get('/conteudos/{tema}', [BlogController::class, 'topic'])
@@ -333,6 +339,29 @@ Route::middleware([
     Route::delete('/app/perfil/email', [EmailVerificationController::class, 'cancelarTroca'])->name('app.perfil.email.cancelar');
     Route::post('/app/perfil/email/reenviar', [EmailVerificationController::class, 'reenviar'])->middleware('throttle:5,10,email-reenviar')->name('verification.send');
 
+    // Colaboração opcional da conta — docs/produtos/colaboracao.md.
+    Route::prefix('/app/tarefas')->name('app.tarefas.')->group(function () {
+        $controller = \App\Http\Controllers\Dashboard\ColaboracaoController::class;
+        Route::get('/', [$controller, 'index'])->name('index');
+        Route::get('/nova', [$controller, 'create'])->name('create');
+        Route::get('/resumo', [$controller, 'resumo'])->name('resumo');
+        Route::post('/', [$controller, 'store'])->name('store');
+        Route::get('/{id}', [$controller, 'show'])->whereNumber('id')->name('show');
+        Route::patch('/{id}', [$controller, 'update'])->whereNumber('id')->name('update');
+        Route::post('/{id}/status', [$controller, 'status'])->whereNumber('id')->name('status');
+        Route::post('/{id}/produtividade', [$controller, 'produtividade'])->whereNumber('id')->middleware('throttle:60,1')->name('produtividade');
+        Route::post('/{id}/comentarios', [$controller, 'comentar'])->whereNumber('id')->middleware('throttle:60,1')->name('comentar');
+        Route::get('/{id}/anexos/{registro}/{indice}', [$controller, 'anexo'])
+            ->whereNumber(['id', 'registro', 'indice'])->name('anexo');
+    });
+
+    Route::prefix('/app/mensagens')->name('app.mensagens.')->group(function () {
+        $controller = \App\Http\Controllers\Dashboard\MensagensEquipeController::class;
+        Route::get('/', [$controller, 'index'])->name('index');
+        Route::get('/dados', [$controller, 'dados'])->name('dados');
+        Route::post('/', [$controller, 'enviar'])->middleware('throttle:60,1')->name('enviar');
+    });
+
     // Central privada de arquivos da conta (uploads + comprovantes arquivados).
     Route::prefix('/app/arquivos')->name('app.arquivos.')->group(function () {
         Route::get('/', [ArquivoController::class, 'index'])->name('index');
@@ -368,6 +397,9 @@ Route::middleware([
     Route::get('/app/novidades', [\App\Http\Controllers\Dashboard\NovidadeController::class, 'index'])->name('app.novidades.index');
     Route::post('/app/novidades/lidas', [\App\Http\Controllers\Dashboard\NovidadeController::class, 'marcarLidas'])->name('app.novidades.lidas');
 
+    // Leitura das cotas da conta também para colaboradores, sem acesso à cobrança.
+    Route::get('/app/conta/resumo-plano', \App\Http\Controllers\Dashboard\ResumoPlanoController::class)->name('app.conta.resumo-plano');
+
     // Usuário (Placeholder)
     Route::get('/app/perfil/configuracoes', [DashboardController::class, 'configuracoes'])->name('app.configuracoes');
     Route::get('/app/conta/configuracoes', fn () => redirect('/app/perfil/configuracoes', 301));
@@ -384,8 +416,12 @@ Route::middleware([
 
     // Listagem ÚNICA dos cálculos salvos, de todas as calculadoras. Cada uma
     // mantém motor, tabela e editor próprios — só a listagem é compartilhada, e
-    // o modal de "Novo cálculo" é a única porta de criação.
+    // as portas de criação (modal "Novo cálculo" e cartões da listagem) são as mesmas URLs /novo.
+    Route::post('/app/calculos/rascunho', \App\Http\Controllers\Dashboard\RascunhoCalculoController::class)->name('app.calculos.rascunho');
     Route::get('/app/calculos', [CalculosController::class, 'index'])->name('app.calculos.index');
+    Route::get('/app/calculos/regimes-tributarios', [CalculosController::class, 'regimesTributarios'])->name('app.calculos.regimes-tributarios');
+    Route::redirect('/app/calculos/calculadora-joao', '/app/calculos/regimes-tributarios');
+    Route::redirect('/calculos/calculadora-joao', '/app/calculos/regimes-tributarios');
 
     // Atualização de débito judicial / honorários — docs/produtos/calculos/atualizacao-judicial.md.
     // Sem gate de entitlement e sem débito de saldo: não há provedor pago
@@ -393,7 +429,12 @@ Route::middleware([
     Route::prefix('/app/atualizacao-judicial')->name('app.atualizacao-judicial.')->group(function () {
         // A listagem própria morreu em /app/calculos; o prefixo nu redireciona
         // para lá já filtrado, para bookmark e link antigo não darem 404.
-        Route::redirect('/', '/app/calculos?tipo=atualizacao');
+        // 🔴 Só GET — nunca `Route::redirect`: ele registra ANY, e com `route:cache` o
+        // matcher compilado entrega o POST de salvar (mesma URI) ao redirect. Foi assim
+        // de 2026-07-31 a 2026-09-25: o botão Salvar voltava para a listagem e nada
+        // gravava. Sem cache a rota POST posterior sobrescreve a do redirect, então a
+        // suíte passava. Guarda: tests/Feature/Calculos/RedirectNaoEngoleEscritaTest.php.
+        Route::get('/', fn () => redirect('/app/calculos?tipo=atualizacao'));
         // Rotas literais ANTES de /{calculo}: 'novo' e 'previa' seriam capturados
         // como ID e a whereNumber devolveria 404 em vez de abrir a tela.
         Route::get('/novo', [AtualizacaoJudicialController::class, 'create'])->name('create');
@@ -426,7 +467,8 @@ Route::middleware([
     // pura, sem nenhum provedor externo envolvido.
     Route::prefix('/app/custo-processo')->name('app.custo-processo.')->group(function () {
         // Mesma história da atualização: a listagem própria virou /app/calculos.
-        Route::redirect('/', '/app/calculos?tipo=custo');
+        // Só GET pelo mesmo motivo (Route::redirect engolia o POST de salvar).
+        Route::get('/', fn () => redirect('/app/calculos?tipo=custo'));
         // Rotas literais ANTES de /{calculo}: 'novo' e 'previa' seriam capturados
         // como ID e a whereNumber devolveria 404 em vez de abrir a tela.
         Route::get('/novo', [CustoProcessoController::class, 'create'])->name('create');
@@ -489,6 +531,10 @@ Route::middleware([
     // Mercado Pago — cria o pagamento do pacote (front Bricks envia o meio de pagamento).
     Route::post('/app/pagamento/mercado-pago', [\App\Http\Controllers\Dashboard\PagamentoMercadoPagoController::class, 'criar'])
         ->name('app.pagamento.mercadopago.criar');
+
+    Route::get('/app/pagamento/mercado-pago/{pagamento}/status', [\App\Http\Controllers\Dashboard\PagamentoMercadoPagoController::class, 'status'])
+        ->whereNumber('pagamento')->middleware('throttle:30,1')
+        ->name('app.pagamento.mercadopago.status');
 
     // Assinatura recorrente (preapproval Mercado Pago) — front envia o card_token do Brick.
     Route::post('/app/assinatura', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'criar'])
@@ -576,14 +622,9 @@ Route::middleware([
         // Endereço do painel até 2026-08-17. 301 porque link salvo não pode morrer.
         Route::get('/painel', fn () => redirect()->route('app.monitoramento.painel', [], 301))->name('painel.legado');
 
-        // 🔴 A vitrine MORREU na F2 (2026-08-17). Contratar recorrência é a etapa 3 de
-        // `/app/consultas`: mesma trilha, mesmo catálogo, mesmo POST — a diferença é o bloco
-        // "Com que frequência", onde `Apenas uma vez` é o default. Duas vitrines para um catálogo
-        // só era o defeito que a F1 já tinha nomeado, e recorrência pertence à tela onde o preço
-        // fecha. Os dois endereços viram redirect (302, não 301: link antigo não pode morrer, e
-        // 301 fica no cache do browser para sempre se este desenho mudar de novo).
-        Route::get('/contratar', fn () => redirect('/app/consultas', 302))->name('nova');
-        Route::get('/nova', fn () => redirect('/app/consultas', 302))->name('nova.legado');
+        // Contratação tem entrada própria; catálogo, preço e execução continuam compartilhados.
+        Route::get('/contratar', [ConsultaController::class, 'fontesIndex'])->name('nova');
+        Route::get('/nova', fn () => redirect('/app/monitoramento/contratar', 302))->name('nova.legado');
 
         Route::get('/historico', [MonitoramentoController::class, 'historico'])->name('historico');
         // View de "clientes" removida (2026-07-04): a trava de consumo migrou pro painel
@@ -806,6 +847,8 @@ Route::middleware([
     // são perguntas diferentes, e empilhá-las empurrava resumo e ações para fora da primeira tela.
     Route::get('app/processos/acervo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'acervo'])
         ->name('app.processos.acervo');
+    Route::get('app/processos/proad-tjgo', \App\Http\Controllers\Dashboard\ProadTjgoConsultaController::class)
+        ->middleware('throttle:20,1')->name('app.processos.proad-tjgo');
     // Processos de UMA parte, em HTML, para o grupo do acervo expandir sem recarregar. Leitura
     // pura de banco — abrir um cliente nunca dispara consulta paga.
     Route::get('app/processos/grupo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'grupo'])
@@ -842,6 +885,12 @@ Route::middleware([
         ->name('app.processos.status-lote');
     Route::get('app/processos/{id}/status', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'statusLinhaDeBase'])
         ->whereNumber('id')->name('app.processos.status');
+    Route::get('app/processos/{id}/publicacoes-tjgo', \App\Http\Controllers\Dashboard\TjgoPublicacoesController::class)
+        ->whereNumber('id')->middleware('throttle:20,1')->name('app.processos.publicacoes-tjgo');
+    Route::get('app/processos/{id}/documento-tjgo', \App\Http\Controllers\Dashboard\TjgoDocumentoController::class)
+        ->whereNumber('id')->middleware('throttle:10,1')->name('app.processos.documento-tjgo');
+    Route::get('app/processos/{id}/documentos-tjgo', \App\Http\Controllers\Dashboard\TjgoDocumentosController::class)
+        ->whereNumber('id')->middleware('throttle:20,1')->name('app.processos.documentos-tjgo');
     // O que se perde ao parar — leitura de banco, sem custo. Antes de `{id}/monitorar` no DELETE
     // não há colisão (métodos diferentes), mas a prévia é GET e precisa existir para o modal.
     Route::get('app/processos/{id}/desmonitorar/previa', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'previaDesmonitorar'])
@@ -922,11 +971,41 @@ Route::middleware([
         $ctrl = \App\Http\Controllers\Dashboard\RelatoriosController::class;
 
         Route::get('/', [$ctrl, 'index'])->name('index');
+        Route::get('/historico', [$ctrl, 'historico'])->name('historico');
+        Route::get('/cobertura', [$ctrl, 'cobertura'])->middleware('throttle:30,1')->name('cobertura');
+        Route::get('/alvos', [$ctrl, 'alvos'])->middleware('throttle:60,1,relatorios-alvos')->name('alvos');
+        Route::post('/descobrir-alvo', [$ctrl, 'descobrirAlvo'])->middleware('throttle:5,1,relatorios-descoberta')->name('descobrir-alvo');
         Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1')->name('orcamento');
         Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1')->name('store');
         Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
         Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');
+        Route::get('/{id}/matricula', [$ctrl, 'matricula'])->whereNumber('id')->name('matricula');
+        $socios = \App\Http\Controllers\Dashboard\RelatorioSociosController::class;
+        Route::get('/{id}/socios', [$socios, 'index'])->whereNumber('id')->name('socios.index');
+        Route::post('/{id}/socios/buscar', [$socios, 'buscar'])->whereNumber('id')->middleware('throttle:5,1,relatorios-descoberta')->name('socios.buscar');
+        Route::post('/{id}/socios/orcamento', [$socios, 'orcamento'])->whereNumber('id')->middleware('throttle:30,1')->name('socios.orcamento');
+        Route::post('/{id}/socios', [$socios, 'store'])->whereNumber('id')->middleware('throttle:10,1')->name('socios.store');
+    });
+
+    // R2 — compra de imóvel (docs/produtos/relatorios/r2-compra-imovel.md). Vitrine, histórico e
+    // download são os do R1; aqui só orçamento e pedido (formulário próprio). Gate no controller.
+    Route::prefix('app/relatorios/imovel')->name('app.relatorios.imovel.')->group(function () {
+        $ctrl = \App\Http\Controllers\Dashboard\RelatorioImovelController::class;
+
+        Route::post('/orcamento', [$ctrl, 'orcamento'])->middleware('throttle:30,1')->name('orcamento');
+        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1')->name('store');
+    });
+
+    // Leitura da matrícula por IA (docs/produtos/leitura-matricula.md). `store` COBRA uma vez por
+    // documento na conta e despacha o job; `show` é o card do polling (AJAX) ou a página. Gate de
+    // produto no controller (só admin enquanto `cartorio.leitura_matricula.liberado_para = admin`).
+    Route::prefix('app/matricula/leituras')->name('app.matricula.leituras.')->group(function () {
+        $ctrl = \App\Http\Controllers\Dashboard\MatriculaLeituraController::class;
+
+        Route::post('/', [$ctrl, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::get('/{leitura}', [$ctrl, 'show'])->whereNumber('leitura')->name('show');
+        Route::get('/{leitura}/pdf', [$ctrl, 'pdf'])->whereNumber('leitura')->name('pdf');
     });
 
     // Canvas de investigação — a MESMA matéria-prima da Busca de Bens, vista como rede
@@ -1056,6 +1135,7 @@ Route::middleware([
     // Monitoramento por OAB (DJEN + busca por OAB nos tribunais) — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3
     Route::get('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'index'])->name('app.oab.index');
     Route::post('app/oab', [\App\Http\Controllers\Dashboard\OabController::class, 'store'])->name('app.oab.store');
+    Route::post('app/oab/extra', [\App\Http\Controllers\Dashboard\OabController::class, 'comprarExtra'])->name('app.oab.extra');
     Route::patch('app/oab/{id}/estados', [\App\Http\Controllers\Dashboard\OabController::class, 'estados'])->whereNumber('id')->name('app.oab.estados');
     Route::get('app/oab/{id}/progresso', [\App\Http\Controllers\Dashboard\OabController::class, 'progresso'])->whereNumber('id')->name('app.oab.progresso');
     Route::delete('app/oab/{id}', [\App\Http\Controllers\Dashboard\OabController::class, 'destroy'])->whereNumber('id')->name('app.oab.destroy');
@@ -1168,6 +1248,8 @@ Route::middleware([
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('index');
             Route::get('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'index'])->name('usuarios.index');
+            // Prévia do comparativo de economia por plano (2026-10-08): só admin, antes de ir ao cliente.
+            Route::get('/comparativo-planos', \App\Http\Controllers\Dashboard\AdminComparativoPlanosController::class)->name('comparativo-planos');
             Route::get('/usuarios/novo', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'create'])->name('usuarios.create');
             Route::post('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'store'])->name('usuarios.store');
             Route::get('/usuarios/{id}', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'show'])->name('usuarios.show')->where('id', '[0-9]+');
@@ -1315,6 +1397,12 @@ Route::middleware([
         });
 
     // Painel admin — console ÚNICO da fonte: preço/publicação (fonte_precos) + saúde/breaker
+    Route::get('app/admin/tjgo', [\App\Http\Controllers\Dashboard\AdminTjgoTesteController::class, 'index'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.tjgo');
+    Route::post('app/admin/tjgo/consultar', [\App\Http\Controllers\Dashboard\AdminTjgoTesteController::class, 'consultar'])
+        ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:6,1'])->name('app.admin.tjgo.consultar');
+
+    // Painel admin — console ÚNICO da fonte: preço/publicação (fonte_precos) + saúde/breaker
     // (integracao_statuses) na mesma linha. Absorveu /app/admin/integracoes em 2026-08-10.
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
@@ -1350,6 +1438,19 @@ Route::middleware([
             // DESTRAVA as fontes dele — ver `MensalidadeProvedorService`.
             Route::post('/mensalidade', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'registrarMensalidade'])
                 ->name('.mensalidade');
+            // Provedor PÓS-PAGO (Sollos): registra o pagamento de uma competência mensal.
+            Route::post('/pos-pago', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'registrarAcertoPosPago'])
+                ->name('.pos-pago');
+        });
+
+    // Painel admin — bases locais do banco `rfb` (dívida ativa PGFN, sócios e contatos da Receita):
+    // estado de cada carga e botão "atualizar agora", que só grava um PEDIDO — quem roda é o
+    // scheduler (`bases:atender-pedidos`), porque a carga não cabe no request nem no worker.
+    Route::prefix('app/admin/bases-locais')->name('app.admin.bases-locais.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            Route::get('/', [\App\Http\Controllers\Dashboard\AdminBasesLocaisController::class, 'index'])->name('index');
+            Route::post('/{base}/atualizar', [\App\Http\Controllers\Dashboard\AdminBasesLocaisController::class, 'atualizar'])
+                ->where('base', 'pgfn|rfb_socios|rfb_contatos')->name('atualizar');
         });
 
     // Painel admin — pedidos represados por falta de crédito NOSSO em provedor pré-pago (RI Digital
@@ -1423,12 +1524,19 @@ Route::middleware([
     // Piloto "consulta pelo alvo" (etapa 1). Fechado para admin por ConsultaPorAlvo; o handoff
     // devolve para /app/consultas?alvo=… e a cobrança segue no fluxo atual.
     // docs/produtos/consulta-cnpj/fluxo-por-alvo.md
-    Route::get('app/consultas/alvos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'index'])->name('app.consulta.alvos');
+    Route::get('consultas', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'index'])->name('app.consulta.alvos');
+    Route::get('app/consultas/alvos', fn (Request $request) => redirect(
+        '/consultas'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301,
+    ))->name('app.consulta.alvos.legado');
     Route::get('app/consultas/alvos/atalhos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'atalhos'])->name('app.consulta.alvos.atalhos');
     Route::get('app/consultas/alvos/ja-consultados', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'jaConsultados'])
         ->middleware('throttle:60,1,consulta-alvos-ja-consultados')->name('app.consulta.alvos.ja-consultados');
     Route::post('app/consultas/alvos/previa', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'previa'])
         ->middleware('throttle:30,1,consulta-alvos-previa')->name('app.consulta.alvos.previa');
+    Route::post('app/consultas/alvos/descobrir-nome', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'descobrirNome'])
+        ->middleware('throttle:5,1,consulta-alvos-descobrir-nome')->name('app.consulta.alvos.descobrir-nome');
+    Route::post('app/consultas/alvos/guardar-cpf', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarCpfDescoberto'])
+        ->middleware('throttle:30,1,consulta-alvos-guardar-cpf')->name('app.consulta.alvos.guardar-cpf');
     // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
     Route::post('app/consultas/alvos/carteira', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarNaCarteira'])
         ->middleware('throttle:60,1,consulta-alvos-carteira')->name('app.consulta.alvos.carteira');
@@ -1618,6 +1726,8 @@ Route::middleware([
         // Reconsulta de fontes com falha transitória (50% off, 1x por fonte)
         Route::get('/lote/{id}/retry/pendentes', [ConsultaController::class, 'retryPendentes'])->name('lote.retry.pendentes');
         Route::post('/lote/{id}/retry', [ConsultaController::class, 'retryExecutar'])->name('lote.retry');
+        // Fonte que pediu um dado do alvo (ex.: inscrição municipal): grava no cadastro e roda só ela.
+        Route::post('/lote/{id}/completar-entrada', [ConsultaController::class, 'completarEntrada'])->name('lote.completar-entrada');
 
     });
 

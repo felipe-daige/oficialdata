@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Schema;
  * arquiva, não padrão para todo mundo. Nasceu `true` em 2026-09-04 e virou `false` no mesmo dia,
  * depois do primeiro lote real (um dossiê de CPF chegou anunciado como "Apontamentos encontrados").
  * Quem quiser o kit liga em /app/configuracoes.
+ *
+ * `whatsapp_avisos` (2026-10-08) mora aqui pelo mesmo eixo — canal de ENTREGA, toggle próprio. É
+ * o oposto no default: `true`, porque só leva o que chega horas depois (certidão de duas etapas),
+ * quando o cliente já saiu da tela. Desligar é escolha dele; o e-mail segue obrigatório.
  */
 return new class extends Migration
 {
@@ -26,13 +30,14 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->boolean('email_consulta_concluida')->default(false);
+            $table->boolean('whatsapp_avisos')->default(true);
         });
     }
 
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('email_consulta_concluida');
+            $table->dropColumn(['email_consulta_concluida', 'whatsapp_avisos']);
         });
     }
 };

@@ -138,6 +138,12 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosResumoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CadinNacionalFonte,
+            // Bureau de crédito pela Sollos (2026-10-07): score PF #49, score PJ #88, cadastro Quod #118/#119.
+            new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePjFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CadastroQuodFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ImprobidadeFonte,
@@ -559,6 +565,12 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjtoSprocHistoricoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('civel', 1, 'PF'),
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('criminal', 1, 'PF'),
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('civel', 2, 'PF'),
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('criminal', 2, 'PF'),
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('civel', 2, 'PJ'),
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('criminal', 2, 'PJ'),
             new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('civel', 1),
             new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('criminal', 1),
             new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('falencia', 1),
@@ -634,6 +646,15 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjmsEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmsEprocSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjseEprocPrimeiroGrauFonte,
+            // TJBA: eproc atual primeiro; SAJ é consulta histórica, fora do acompanhamento.
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaSajPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaSajSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaPjeSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaCarteiraCnpjFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaCarteiraFalenciasCnpjFonte,
 
             /*
              * TRF4 (PR/RS/SC) pela Consulta Processual Unificada — 2026-10-01. O eproc da 4ª Região

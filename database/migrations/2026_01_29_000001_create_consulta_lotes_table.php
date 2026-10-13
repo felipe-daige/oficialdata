@@ -148,6 +148,40 @@ return new class extends Migration
             $table->index(['user_id', 'created_at']);
             $table->index(['status', 'etapa']);
         });
+
+        // Leitura da matrícula por IA (docs/produtos/leitura-matricula.md). Uma linha por documento
+        // lido na conta: `UNIQUE (account_id, arquivo_sha256)` é a trava de "a mesma matrícula
+        // nunca é lida nem cobrada duas vezes na mesma conta". Entre contas não se reusa.
+        Schema::create('matricula_leituras', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('account_id')->constrained('accounts')->cascadeOnDelete();
+            // Quem clicou (membro ou dono). O dinheiro sai do dono da conta.
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // Sem FK: `consulta_resultados` nasce numa migration posterior a esta.
+            $table->unsignedBigInteger('consulta_resultado_id')->nullable();
+            $table->string('arquivo_path');
+            $table->char('arquivo_sha256', 64);
+            // pendente · processando · concluida · ilegivel · falhou
+            $table->string('status', 20)->default('pendente');
+            $table->jsonb('leitura')->nullable();
+            $table->jsonb('alertas')->nullable();
+            $table->unsignedInteger('recusados')->default(0);
+            $table->text('motivo')->nullable();
+            $table->string('modelo', 60)->nullable();
+            $table->unsignedInteger('tokens_entrada')->nullable();
+            $table->unsignedInteger('tokens_saida')->nullable();
+            $table->decimal('custo_reais', 10, 4)->nullable();
+            $table->decimal('segundos', 8, 1)->nullable();
+            $table->decimal('valor_cobrado', 10, 2)->default(0);
+            $table->unsignedBigInteger('saldo_transacao_id')->nullable();
+            $table->timestamp('estornado_em')->nullable();
+            // resultado · pedido · bens · relatorio
+            $table->string('origem', 20)->default('resultado');
+            $table->timestamps();
+
+            $table->unique(['account_id', 'arquivo_sha256']);
+            $table->index(['consulta_resultado_id']);
+        });
     }
 
     /**
@@ -155,6 +189,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('matricula_leituras');
         Schema::dropIfExists('relatorio_pedidos');
         Schema::dropIfExists('fonte_precos');
         Schema::dropIfExists('consulta_kit_usuarios');

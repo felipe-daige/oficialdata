@@ -4,9 +4,9 @@
 // docs/produtos/bonus-qualificacao.md. View, validação, fila do admin e serviço leem daqui;
 // nenhum valor nem pergunta é digitado em outro lugar.
 return [
-    'valor_formulario' => (float) env('BONUS_QUALIFICACAO_FORMULARIO', 10),
+    'valor_formulario' => 0.0,
     // 2º degrau, só depois da conversa (reunião ou WhatsApp). Era 40 até 2026-09-30.
-    'teto_atendimento' => (float) env('BONUS_QUALIFICACAO_TETO_ATENDIMENTO', 30),
+    'teto_atendimento' => 0.0,
     'validade_dias' => (int) env('BONUS_QUALIFICACAO_VALIDADE_DIAS', 30),
 
     // Blocos do formulário, na ordem em que aparecem.

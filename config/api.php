@@ -54,24 +54,14 @@ return [
         'prefixo_visivel' => 12,
     ],
 
-    /*
-    | Margem sobre REPASSE quando a venda entra pela API (decisão de 2026-09-01, Felipe).
-    |
-    | As três fontes do registro de imóveis não têm preço de tabela: o que se cobra é o
-    | emolumento do cartório — que varia 16× entre UFs — mais a nossa margem. Na TELA essa
-    | margem é a do tier de assinatura (Corporativo 0% · Escritório 10% · Equipe 15% · demais
-    | 25%, em `SubscriptionPlan.capabilities.margem_onr_pct`). Pela API é ESTE número, único,
-    | independente de plano.
-    |
-    | 🔴 Por que um eixo próprio, e não mais um tier: quem integra por API não é o consumidor
-    | final, é revendedor — ele precisa de margem própria em cima da nossa para ter negócio, e
-    | costuma chegar sem assinatura nenhuma (o parceiro de hoje cairia nos 25% do "demais",
-    | mais caro que o cliente Corporativo da tela, que é o inverso do que se quer).
-    |
-    | Vale para toda chamada de API, sem cadastro por parceiro. Sobe ou desce por env, sem
-    | deploy — mas mexer aqui muda preço de contrato assinado: avise antes.
-    */
-    'margem_onr_pct' => (float) env('API_MARGEM_ONR_PCT', 10.0),
+    // ONR: taxa fixa por pedido + emolumento e execução. Acordos vigentes prevalecem.
+    'onr_taxas' => [
+        'pesquisa_previa_bens' => 5.0,
+        'registradores_matricula' => 10.0,
+        'registradores_certidao' => 15.0,
+    ],
+    // Outras fontes de repasse ainda usam o resolver percentual compartilhado.
+    'margem_onr_pct' => (float) env('API_MARGEM_ONR_PCT', 20.0),
 
     /*
     | Preço ÚNICO da consulta pela API (decisão de 2026-09-02, Felipe).
@@ -89,7 +79,7 @@ return [
     | revenda de graça. Um Corporativo com token teria consulta ilimitada a custo zero, e o
     | integrador que compra sem assinar pagaria mais do que ele.
     */
-    'preco_consulta' => (float) env('API_PRECO_CONSULTA', 0.15),
+    'preco_consulta' => (float) env('API_PRECO_CONSULTA', 0.40),
 
     /*
     | Rate limit por TOKEN (§ Fase 5). Nomeado `api` e registrado no

@@ -32,6 +32,8 @@
         <server name="QUEUE_CONNECTION" value="sync" force="true"/>
         <server name="SESSION_DRIVER" value="array" force="true"/>
         <server name="MAIL_MAILER" value="array" force="true"/>
+        <!-- Cota gratuita isolada da configuração operacional de produção. -->
+        <server name="TRIAL_LIMITE_GRATUITO" value="5" force="true"/>
         <server name="BCRYPT_ROUNDS" value="4" force="true"/>
         <!-- Isola os toggles de consultas do .env de prod (allowlist/flag) p/ testes determinísticos -->
         <server name="CONSULTAS_INFOSIMPLES_ATIVO" value="false" force="true"/>

@@ -292,6 +292,7 @@ return new class extends Migration
             // vigilância é por tribunal e o alcance é declarado no ato da compra.
             $table->string('tribunal', 8);
             $table->unsignedTinyInteger('grau')->default(1);
+            $table->boolean('inclusa_plano')->default(false);
             $table->string('status', 16)->default('ativa');   // ativa | pausada | cancelada
             $table->unsignedSmallInteger('frequencia_dias')->default(1);
             // Teto de páginas por varredura. Página extra é chamada PAGA (R$ 0,50) e a relação
@@ -329,6 +330,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->string('numero', 10);
             $table->string('uf', 2);
+            $table->string('complemento', 1)->default('');
             $table->string('titular_nome')->nullable();
             $table->jsonb('estados')->nullable();
             $table->jsonb('estados_sugeridos')->nullable();
@@ -336,8 +338,9 @@ return new class extends Migration
             $table->timestamp('backfill_concluido_em')->nullable();
             $table->timestamp('ultima_varredura_em')->nullable();
             $table->timestamp('carteira_buscada_em')->nullable();
+            $table->jsonb('carteira_tjgo')->nullable();
             $table->timestamps();
-            $table->unique(['user_id', 'numero', 'uf']);
+            $table->unique(['user_id', 'numero', 'uf', 'complemento'], 'oabs_monitoradas_inscricao_unique');
         });
 
         Schema::create('oab_processos', function (Blueprint $table) {

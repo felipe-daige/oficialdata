@@ -25,8 +25,7 @@ return [
     ],
 
     // Rótulo curto no alerta de vencimento, quando o nome de catálogo é descritivo demais para
-    // caber num título ("Certidão Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR)
-    // vence em 5 dias" não é frase).
+    // caber num título ("Certidão de inteiro teor da matrícula vence em 5 dias" não é frase).
     'rotulo_alerta' => [
         'registradores_certidao' => 'de inteiro teor do imóvel',
     ],

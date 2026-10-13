@@ -39,6 +39,7 @@ return new class extends Migration
             // a IM). Alimenta o prefill dos campos que certas fontes exigem como INPUT (nascimento,
             // filiação, UF de nascimento, título eleitoral). docs/plataforma/camada-consultas/criar-alvo-avulso.md F5.
             $table->date('birthdate')->nullable();
+            $table->string('sexo', 30)->nullable();
             $table->string('nome_mae', 255)->nullable();
             $table->string('nome_pai', 255)->nullable();
             $table->string('uf_nascimento', 2)->nullable();

@@ -29,6 +29,9 @@ return [
     'limiar_alerta' => [
         'infosimples' => (float) env('PROVEDOR_LIMIAR_INFOSIMPLES', 30),
         'ridigital' => (float) env('PROVEDOR_LIMIAR_RIDIGITAL', 50),
+        // Leitura da matrícula custa ~R$ 0,02: R$ 10 ainda são centenas de leituras, tempo de
+        // sobra para recarregar antes de a leitura passar a falhar e estornar.
+        'openai' => (float) env('PROVEDOR_LIMIAR_OPENAI', 10),
     ],
 
     /*
@@ -38,6 +41,7 @@ return [
     'rotulos' => [
         'infosimples' => 'InfoSimples',
         'ridigital' => 'RI Digital (ONR)',
+        'openai' => 'OpenAI (leitura da matrícula)',
         'minhareceita' => 'Minha Receita (grátis)',
         'rpa_onr' => 'RI Digital — RPA',
         'rpa_ridigital_vm' => 'RI Digital — visualização própria',
@@ -61,6 +65,24 @@ return [
     |
     | ⚠️ O vencimento por DATA avisa; quem TRAVA é o aviso do próprio bot. O plano de lá pode durar
     | algumas horas a mais, e travar por calendário tiraria da venda uma origem que ainda responde.
+    */
+    'pos_pago' => [
+        // Sollos Consultas (2026-10-07): conta pós-paga, sem fatura nem data combinada. Decisão do
+        // Felipe: fecha no DIA 1 — todo dia 1 o painel mostra o mês anterior como "a pagar" e os
+        // admins recebem o valor para pagar ou acertar com a Sollos.
+        //
+        // O valor de verdade é o da PRÓPRIA Sollos (`GET /consultas/faturamento`): ela conta toda
+        // chamada da conta, inclusive smoke e teste feitos fora do sistema. O nosso ledger
+        // (`provedor_custos`) só vê o que passou pelo motor — a diferença entre os dois é mostrada,
+        // não escondida.
+        'sollos' => [
+            'rotulo' => 'Sollos Consultas',
+            'dia_fechamento' => (int) env('PROVEDOR_SOLLOS_DIA_FECHAMENTO', 1),
+        ],
+    ],
+
+    /*
+    | Provedor cobrado por ASSINATURA, não por chamada (ver acima o pós-pago, outro eixo).
     */
     'mensalidades' => [
         'skynet' => [

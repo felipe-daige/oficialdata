@@ -33,6 +33,9 @@ Schedule::command('provedores:verificar-saldo')->twiceDaily(9, 16);
 // hora em hora só produziria o mesmo lembrete engolido pela trava diária. Quem trava a venda é a
 // resposta da origem, não este comando.
 Schedule::command('provedores:verificar-mensalidades')->dailyAt('09:05');
+// Provedor PÓS-PAGO (Sollos): fecha no dia 1 (`provedores.pos_pago.*.dia_fechamento`). Roda todo dia
+// e avisa UMA vez por competência — se a Sollos estiver fora no dia 1, o aviso sai no dia seguinte.
+Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('America/Sao_Paulo');
 Schedule::command('importacao:expirar-travadas')->everyMinute();
 // 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
 // driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
@@ -55,6 +58,9 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 // pros pedidos realmente vencidos (claim atômico), então o tick de 1 min é barato. withoutOverlapping
 // evita dois sweeps concorrentes empilhando dispatches.
 Schedule::command('certidoes:verificar-pedidos')->everyMinute()->withoutOverlapping(10);
+Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 
 // Reteste das consultas penduradas por indisponibilidade da origem (docs/plataforma/camada-consultas/saude-fontes.md).
 // everyMinute porque o 1º degrau da escada é de 5 min e a sonda de fonte fora precisa reabrir a
@@ -206,11 +212,24 @@ Schedule::command('consulta:canario-projudi')->everySixHours()->withoutOverlappi
 // 12, e a carga inteira leva ~10 min. 03:00 porque o snapshot novo convive com o atual até a troca
 // e o pico de disco é de ~9 GB — hora em que ninguém mais está escrevendo neste servidor.
 // docs/produtos/busca-de-bens/estado-atual.md §11.4
-Schedule::command('rfb:socios-sync')->monthlyOn(15, '03:00')->withoutOverlapping();
+Schedule::command('rfb:socios-sync')->cron(\App\Support\AgendaCargas::cron('rfb_socios'))->withoutOverlapping();
 // E-mails e telefones vêm do mesmo dump, mas de `Estabelecimentos*.zip`. Começa depois da carga
 // societária para não disputar rede, disco e CPU com ela; a view anterior segue respondendo até a
 // publicação atômica do snapshot novo.
-Schedule::command('rfb:estabelecimentos-sync')->monthlyOn(15, '04:00')->withoutOverlapping();
+Schedule::command('rfb:estabelecimentos-sync')->cron(\App\Support\AgendaCargas::cron('rfb_contatos'))->withoutOverlapping();
+// Lista curada de CNPJs do sitemap de empresas (docs/produtos/consulta-publica/README.md §9).
+Schedule::command('rfb:cnpj-indexavel-sync')->cron(\App\Support\AgendaCargas::cron('rfb_cnpj_indexavel'))->withoutOverlapping();
+// Dívida ativa da União (dados abertos da PGFN). A origem é TRIMESTRAL e sem data fixa (a posição
+// 06/2026 saiu em 23/07), então roda todo mês e vira no-op quando o trimestre já está publicado.
+// Dia 28, longe da carga da RFB do dia 15: o pico de disco é de ~13 GB e os dois não podem somar.
+// docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md §8
+Schedule::command('pgfn:devedores-sync')->cron(\App\Support\AgendaCargas::cron('pgfn'))->withoutOverlapping();
+// Os horários das três cargas acima moram em `App\Support\AgendaCargas` — é de lá que o painel
+// `/app/admin/bases-locais` lê "próxima execução". O botão "atualizar agora" do painel só grava um
+// PEDIDO; quem executa é este comando, aqui no scheduler, porque a carga da PGFN leva ~17 min e o
+// worker mata job aos 10 (`--timeout=600`) e a fila o reentrega aos ~16 (`retry_after`).
+// `runInBackground` para não travar o laço do `schedule:work` durante a carga.
+Schedule::command('bases:atender-pedidos')->everyMinute()->withoutOverlapping(180)->runInBackground();
 // Mantém viva a sessão do RI Digital aberta por humano. HORÁRIO porque a janela do portal é de 4 h
 // e ROLANTE (medido 2026-08-19): tocar a sessão renova, e renovar é muito mais barato — e mais
 // seguro — que relogar, já que o login é onde o captcha aparece. De hora em hora dá 4 chances de

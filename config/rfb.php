@@ -24,13 +24,20 @@ return [
     /**
      * Download em N conexões por arquivo, cada uma pedindo uma faixa (`Range:`) do mesmo arquivo.
      *
-     * Medido em 2026-08-18 nesta VPS: **1 conexão = 0,55 MB/s**, e 6 conexões = **3,0 MB/s** (78 MB
-     * em 26 s). Não é banda nossa que limita, é a origem por conexão. Com 6, os 686 MB de
-     * `Socios*.zip` levam ~4 min; com 1 levariam 21.
+     * Medido em 2026-08-18 (VPS antiga): 1 conexão = 0,55 MB/s, 6 = 3,0 MB/s. Em 2026-09-25, na VPS
+     * de São Paulo, o quadro INVERTEU — ver o comentário de `conexoes` abaixo.
      */
     'download' => [
-        'conexoes' => (int) env('RFB_DUMP_CONEXOES', 6),
-        'tentativas' => (int) env('RFB_DUMP_TENTATIVAS', 3),
+        /**
+         * 🔴 2, não 6 (remedido em 2026-09-25). A origem passou a ESTRANGULAR quem abre muitas
+         * conexões: 6 simultâneas = ~0,9 MB/s no total (105–205 KB/s cada); 2 = ~8 MB/s (4 MB/s
+         * cada); 1 = 5 MB/s. Com 6, as cargas de 2026-09-15 e 2026-09-25 não terminaram.
+         */
+        'conexoes' => (int) env('RFB_DUMP_CONEXOES', 2),
+        'tentativas' => (int) env('RFB_DUMP_TENTATIVAS', 5),
+        /** Aborta a faixa só se ficar abaixo disto (bytes/s) por `janela_lenta` segundos — e ela é retomada. */
+        'velocidade_minima' => (int) env('RFB_DUMP_VELOCIDADE_MINIMA', 10240),
+        'janela_lenta' => (int) env('RFB_DUMP_JANELA_LENTA', 120),
     ],
 
     /** Arquivos do quadro societário, usados na busca inversa sócio → empresas. */

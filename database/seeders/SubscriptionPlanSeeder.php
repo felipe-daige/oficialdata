@@ -22,7 +22,7 @@ class SubscriptionPlanSeeder extends Seeder
      * Cota substitui saldo incluso: os quatro planos pagos zeram `creditos_inclusos` e
      * passam a declarar `consultas_inclusas_mes`, `certidoes_inclusas_mes`,
      * `processos_monitorados_inclusos` e `oabs_monitoradas` — o incluso do plano é
-     * contado em uso, não em R$ pré-carregado. `margem_avulsa` (fixo ou percentual)
+     * contado em uso, não em R$ pré-carregado. `margem_avulsa` (desconto % sobre o Gratuito: 10/20/40/80 desde 2026-10-08, piso de custo + 20%)
      * precifica o que passa da cota; `api_tokens` agora é gate de tier (fora do
      * Essencial) em vez de disponível a partir dele.
      *
@@ -98,7 +98,7 @@ class SubscriptionPlanSeeder extends Seeder
     /** @return array<int, array<string, mixed>> */
     public static function definitions(): array
     {
-        return [
+        $planos = [
             [
                 'codigo' => 'free', 'nome' => 'Gratuito', 'ordem' => 1,
                 'preco_mensal_centavos' => 0, 'preco_anual_centavos' => 0,
@@ -116,9 +116,15 @@ class SubscriptionPlanSeeder extends Seeder
                     'armazenamento_mb' => 250,
                     'agenda_ics' => false, 'desconto_pct' => 0, 'margem_onr_pct' => 25,
                     'preco_avulsa_infosimples' => 1.00, 'preco_varredura_processo' => 1.00,
-                    // Zero OABs no Gratuito (ruling F8, parte 1 da escada 2026-10): bloqueia, não
-                    // "sem teto" — ausência de capability é que significaria sem teto.
-                    'oabs_monitoradas' => 0,
+                    // 1 OAB só de ALERTAS no Gratuito (2026-10-08, era 0): intimações do DJEN (API
+                    // pública, R$ 0), sem a busca da carteira nos tribunais, que gasta captcha. A
+                    // carteira, os estados e a 2ª OAB são dos planos pagos.
+                    'oabs_monitoradas' => 1,
+                    'oab_somente_alertas' => true,
+                    // Monitoramento de processo por MÊS no Gratuito (2026-10-08): R$ 4,90 a cada 30
+                    // dias por processo, no lugar de R$ 1,00 por verificação. A consulta única
+                    // continua avulsa (`preco_varredura_processo`). `PrecoMonitoramento::precoMonitoramentoDe`.
+                    'preco_mensal_processo' => 4.90,
                 ],
             ],
             [
@@ -143,16 +149,18 @@ class SubscriptionPlanSeeder extends Seeder
                     'agenda_ics' => true, 'desconto_pct' => 5, 'margem_onr_pct' => 25,
                     'preco_avulsa_infosimples' => 0.80, 'preco_varredura_processo' => 1.00,
                     // Cotas mensais (escada 2026-10 §3) — substituem o saldo incluso.
-                    'consultas_inclusas_mes' => 25,
-                    'certidoes_inclusas_mes' => 20,
+                    'consultas_inclusas_mes' => 10,
+                    'certidoes_inclusas_mes' => 10,
+                    // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
+                    'protesto_divida_inclusas_mes' => 5,
                     'processos_monitorados_inclusos' => 10,
                     'oabs_monitoradas' => 1,
-                    'margem_avulsa' => ['tipo' => 'fixo', 'valor' => 0.30],
+                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 10],
                     'reunioes' => false,
                 ],
             ],
             [
-                'codigo' => 'profissional', 'nome' => 'Pro', 'ordem' => 3,
+                'codigo' => 'profissional', 'nome' => 'Profissional', 'ordem' => 3,
                 'preco_mensal_centavos' => 10900, 'preco_anual_centavos' => 130800,
                 'creditos_inclusos' => 0, 'faixa_slug' => 'x',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
@@ -168,11 +176,13 @@ class SubscriptionPlanSeeder extends Seeder
                     'armazenamento_mb' => 15360,
                     'agenda_ics' => true, 'desconto_pct' => 12, 'margem_onr_pct' => 15,
                     'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 0.80,
-                    'consultas_inclusas_mes' => 45,
-                    'certidoes_inclusas_mes' => 50,
+                    'consultas_inclusas_mes' => 20,
+                    'certidoes_inclusas_mes' => 20,
+                    // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
+                    'protesto_divida_inclusas_mes' => 10,
                     'processos_monitorados_inclusos' => 25,
                     'oabs_monitoradas' => 3,
-                    'margem_avulsa' => ['tipo' => 'fixo', 'valor' => 0.20],
+                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 20],
                     'reunioes' => false,
                 ],
             ],
@@ -193,11 +203,13 @@ class SubscriptionPlanSeeder extends Seeder
                     'armazenamento_mb' => 51200,
                     'agenda_ics' => true, 'desconto_pct' => 18, 'margem_onr_pct' => 10,
                     'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.60,
-                    'consultas_inclusas_mes' => 120,
-                    'certidoes_inclusas_mes' => 200,
+                    'consultas_inclusas_mes' => 60,
+                    'certidoes_inclusas_mes' => 60,
+                    // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
+                    'protesto_divida_inclusas_mes' => 25,
                     'processos_monitorados_inclusos' => 60,
-                    'oabs_monitoradas' => 10,
-                    'margem_avulsa' => ['tipo' => 'fixo', 'valor' => 0.10],
+                    'oabs_monitoradas' => 5, // 2026-10-08: OAB acompanha os usuários (era 10).
+                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 40],
                     'reunioes' => false,
                 ],
             ],
@@ -218,11 +230,13 @@ class SubscriptionPlanSeeder extends Seeder
                     'armazenamento_mb' => 204800,
                     'agenda_ics' => true, 'desconto_pct' => 25, 'margem_onr_pct' => 5,
                     'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.40,
-                    'consultas_inclusas_mes' => 400,
-                    'certidoes_inclusas_mes' => 700,
+                    'consultas_inclusas_mes' => 200,
+                    'certidoes_inclusas_mes' => 200,
+                    // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
+                    'protesto_divida_inclusas_mes' => 100,
                     'processos_monitorados_inclusos' => 150,
-                    'oabs_monitoradas' => 30,
-                    'margem_avulsa' => ['tipo' => 'pct', 'valor' => 5],
+                    'oabs_monitoradas' => 10, // 2026-10-08: teto final aprovado para o Comercial.
+                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 80],
                     'reunioes' => true,
                     // Gratuidades condicionadas a fonte própria sem custo e não sensível. Desceram do topo
                     // (`enterprise`) na cascata de 2026-09-14 (D2), itens e comentários intactos.
@@ -334,5 +348,14 @@ class SubscriptionPlanSeeder extends Seeder
                 ],
             ],
         ];
+        foreach ($planos as &$plano) {
+            $oferta = config('planos.escada.'.$plano['codigo']);
+            if (is_array($oferta)) {
+                $plano['capabilities'] = array_replace($plano['capabilities'], \App\Support\Planos\EscadaPlanos::capabilities($oferta));
+            }
+        }
+        unset($plano);
+
+        return $planos;
     }
 }

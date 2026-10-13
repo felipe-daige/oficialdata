@@ -230,6 +230,8 @@ return new class extends Migration
             $table->index(['status', 'created_at']);
         });
 
+        $this->instalarColaboracao();
+
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
             $table->string('token');
@@ -280,6 +282,64 @@ return new class extends Migration
         });
     }
 
+    /** Schema aditivo para instalações existentes; não reexecutar up() em produção. */
+    public function instalarColaboracao(): void
+    {
+        if (! Schema::hasTable('colaboracao_assuntos')) {
+            Schema::create('colaboracao_assuntos', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('account_id')->constrained('accounts')->cascadeOnDelete();
+                $table->foreignId('criado_por')->nullable()->constrained('users')->nullOnDelete();
+                $table->string('tipo', 20); // conversa ou tarefa
+                $table->string('titulo', 200);
+                $table->text('descricao')->nullable();
+                $table->string('origem_tipo', 30)->nullable();
+                $table->unsignedBigInteger('origem_id')->nullable();
+                $table->string('origem_modulo', 30)->nullable();
+                $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->date('prazo')->nullable();
+                $table->string('prioridade', 20)->default('normal');
+                $table->string('status', 20)->default('pendente');
+                $table->timestamp('concluido_em')->nullable();
+                $table->timestamps();
+                $table->index(['account_id', 'tipo', 'status']);
+                $table->index(['account_id', 'origem_tipo', 'origem_id']);
+                $table->index(['account_id', 'responsavel_id', 'prazo']);
+            });
+        }
+        if (! Schema::hasColumn('colaboracao_assuntos', 'chat_chave')) {
+            Schema::table('colaboracao_assuntos', function (Blueprint $table) {
+                $table->string('chat_chave', 100)->nullable();
+                $table->foreignId('chat_destinatario_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->unique(['account_id', 'chat_chave']);
+            });
+        }
+        if (! Schema::hasTable('colaboracao_registros')) {
+            Schema::create('colaboracao_registros', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('assunto_id')->constrained('colaboracao_assuntos')->cascadeOnDelete();
+                $table->foreignId('autor_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->string('tipo', 30);
+                $table->text('texto');
+                $table->jsonb('dados')->nullable();
+                $table->timestamps();
+                $table->index(['assunto_id', 'id']);
+            });
+        }
+        if (! Schema::hasTable('colaboracao_avisos')) {
+            Schema::create('colaboracao_avisos', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('assunto_id')->constrained('colaboracao_assuntos')->cascadeOnDelete();
+                $table->foreignId('registro_id')->constrained('colaboracao_registros')->cascadeOnDelete();
+                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+                $table->timestamp('lido_em')->nullable();
+                $table->timestamps();
+                $table->unique(['registro_id', 'user_id']);
+                $table->index(['user_id', 'lido_em']);
+            });
+        }
+    }
+
     /**
      * Reverse the migrations.
      */
@@ -293,6 +353,9 @@ return new class extends Migration
         Schema::dropIfExists('account_activity_logs');
         Schema::dropIfExists('account_invitations');
         Schema::dropIfExists('account_members');
+        Schema::dropIfExists('colaboracao_avisos');
+        Schema::dropIfExists('colaboracao_registros');
+        Schema::dropIfExists('colaboracao_assuntos');
         Schema::dropIfExists('accounts');
         Schema::dropIfExists('users');
     }

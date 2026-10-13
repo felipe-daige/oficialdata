@@ -48,6 +48,10 @@ return [
         // Token opaco no path do webhook (`/api/whatsapp/webhook/{secret}`) — a Evolution não
         // assina o corpo como o Mercado Pago assina.
         'webhook_secret' => env('EVOLUTION_WEBHOOK_SECRET'),
+        // Aviso de entrega assíncrona (certidão pronta) também pelo WhatsApp, além do e-mail.
+        // Default amarrado ao ambiente: o container de teste monta o `.env` de PROD, e sem isto
+        // uma notificação síncrona na suíte mandaria mensagem real. Desliga sem deploy pela env.
+        'avisos_ativo' => (bool) env('WHATSAPP_AVISOS_ATIVO', env('APP_ENV') === 'production'),
         // Onde a Evolution NOS encontra. Endereço interno da rede `traefik-public`, não o domínio
         // público: o host tem `127.0.0.1 oficialdata.com.br` no `/etc/hosts` e o DNS do Docker
         // repassa, então de dentro do contêiner dela o domínio vira o loopback DELA e toda
@@ -73,8 +77,8 @@ return [
         // escada. O link (init_point) vai direto ao cliente e o webhook assina a conta ao autorizar,
         // seja qual for o e-mail pagador. Ver AtivarAssinaturaMercadoPago::vincularOfertaExclusiva.
         'ofertas_exclusivas' => [
-            // Brasil Salomão (Fabiana, conta 37): Comercial por R$ 699/mês — venda de 2026-10-09.
-            'e448c1bea9104434bde15e34d464e3a1' => ['user_id' => 553, 'plano' => 'corporativo'],
+            // Brasil Salomão (Fabiana, conta 37): Parceiro por R$ 699/mês, cotas próprias e custo — venda de 2026-10-09.
+            'e448c1bea9104434bde15e34d464e3a1' => ['user_id' => 553, 'plano' => 'personalizado', 'oferta' => 'parceiro_brasil_salomao'],
         ],
         // Auto top-up por saldo baixo: cooldown entre cobranças (min) + teto diário de recompras.
         'auto_topup' => [
@@ -158,6 +162,15 @@ return [
     | sai sem o bloco de leitura, e sai inteiro: o dossiê nunca depende do modelo para existir.
     |
     */
+    // OpenAI — leitura da matrícula (docs/produtos/leitura-matricula.md). API paga: os dados
+    // enviados não treinam modelo, o que importa para PDF de cartório com CPF de terceiros.
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+        'timeout' => (int) env('OPENAI_TIMEOUT', 240),
+        'tentativas' => (int) env('OPENAI_TENTATIVAS', 2),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),

@@ -16,8 +16,8 @@
  */
 
 return [
-    'whatsapp_url' => env('SUPPORT_WHATSAPP_URL', 'https://wa.me/5567999844366'),
-    'telefone' => env('SUPPORT_TELEFONE', '(67) 99984-4366'),
+    'whatsapp_url' => env('SUPPORT_WHATSAPP_URL', 'https://wa.me/551151042175'),
+    'telefone' => env('SUPPORT_TELEFONE', '(11) 5104-2175'),
     'contact_label' => env('SUPPORT_CONTACT_LABEL', 'Falar com o suporte'),
 
     'comercial_whatsapp_url' => env('SUPPORT_COMERCIAL_WHATSAPP_URL', 'https://wa.me/551151042175'),
