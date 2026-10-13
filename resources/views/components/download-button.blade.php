@@ -6,26 +6,11 @@
     'query' => '',
     'clienteSelect' => 'filtro-cliente',
     'extras' => [],
-    // `senha` liga a proteção opcional do PDF nesta tela: renderiza o checkbox + a senha resolvida
-    // e manda `senha=1` na URL. Só faz sentido em export de PDF — CSV e XLSX não têm cifragem.
     'senha' => false,
 ])
 
 @php
-    // Botão de download do design system. Cache-robusto (onclick inline, sem JS-file).
-    // Download NATIVO via <iframe> (cookies de sessão vão automático — fetch+blob dava
-    // "Falha" no browser do usuário apesar do 200). Spinner mostrado até o servidor
-    // devolver o arquivo: o controller seta cookie `bi_download=<token>` na resposta e
-    // este JS faz poll do cookie pra esconder o overlay (fallback: timeout ~260s).
-    // Lê o select de cliente (id vem da prop clienteSelect, default 'filtro-cliente') e #filtro-periodo (cliente_id + meses, datas server-side).
-    // Sem aspas duplas no JS (o atributo onclick já usa aspas duplas).
-    // Detecção por PRESENÇA do cookie `bi_download` (não pelo valor): o Laravel
-    // criptografa o valor (EncryptCookies), então o JS não consegue ler o token —
-    // mas o NOME do cookie não é criptografado. Limpa antes de iniciar e faz poll
-    // até o cookie reaparecer (= a resposta do download chegou).
-    // `query` opcional injeta params estáticos (ex.: formato=csv) p/ páginas sem os
-    // filtros do BI. cliente_id/meses só entram na URL se os selects existirem na
-    // página — assim o mesmo componente serve BI (com filtros) e lote (com formato).
+    // Modal compartilhado e bloqueio de repetição gerenciados por window.Downloads.
     $extrasPairs = [];
     foreach ($extras as $elId => $paramName) {
         $extrasPairs[] = "['".addslashes((string) $elId)."','".addslashes((string) $paramName)."']";
@@ -36,32 +21,18 @@
         // ligado sempre. Por isso o tipo decide o que vai na query.
         : "var ex=[".implode(',', $extrasPairs)."];ex.forEach(function(a){var el=document.getElementById(a[0]);if(!el)return;var v=el.type==='checkbox'?(el.checked?'1':'0'):(el.value||'');qs.push(a[1]+'='+encodeURIComponent(v));});";
 
-    $tokExpr = "'d'+Date.now()+Math.floor(Math.random()*1e6)";
-    $js = "(function(){"
-        . "var ov=document.getElementById('{$overlay}');"
+    $js = "(function(btn){"
         . "var c=document.getElementById('{$clienteSelect}');"
         . "var p=document.getElementById('filtro-periodo');"
-        . "var tok={$tokExpr};"
         . "var qs=[];"
         . ($query !== '' ? "qs.push('{$query}');" : "")
         . ($senha ? "var sc=document.getElementById('dl-senha-{$overlay}');if(sc&&sc.checked)qs.push('senha=1');" : "")
         . "if(c)qs.push('cliente_id='+(c.value||''));"
         . "if(p)qs.push('meses='+(p.value||0));"
         . $extrasJs
-        . "qs.push('download_token='+tok);"
         . "var u='{$path}?'+qs.join('&');"
-        . "document.cookie='bi_download=; path=/; max-age=0';"
-        . "if(ov)ov.classList.remove('hidden');"
-        . "var f=document.createElement('iframe');f.style.display='none';f.src=u;document.body.appendChild(f);"
-        . "var n=0;var t=setInterval(function(){n++;"
-        .   "if(document.cookie.indexOf('bi_download=')>-1){"
-        .     "clearInterval(t);document.cookie='bi_download=; path=/; max-age=0';"
-        .     "if(ov)ov.classList.add('hidden');{$extraOnDone}setTimeout(function(){f.remove();},60000);"
-        .   "}else if(n>1040){"
-        .     "clearInterval(t);if(ov)ov.classList.add('hidden');setTimeout(function(){f.remove();},60000);"
-        .   "}"
-        . "},250);"
-        . "})()";
+        . "window.Downloads.download(u,{button:btn,onDone:function(){{$extraOnDone}}});"
+        . "})(this)";
 
     // ── Proteção por senha ────────────────────────────────────────────────────────────────────
     // O id é derivado do overlay porque uma tela pode ter mais de um botão de download (BI tem

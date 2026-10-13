@@ -1,0 +1,101 @@
+// Downloads nativos preservam sessão, streaming e o gerenciador de arquivos do navegador.
+if (!window.Downloads) {
+    let ativo = null;
+    function begin(button) {
+        if (ativo) return null;
+        const anterior = document.activeElement;
+        const modal = document.createElement('dialog');
+        modal.className = 'download-progress';
+        modal.setAttribute('aria-labelledby', 'download-progress-title');
+        modal.innerHTML = '<div class="download-progress-content"><span class="download-progress-spinner" aria-hidden="true"></span><div role="status"><strong id="download-progress-title">Preparando download…</strong><p>Aguarde enquanto o arquivo é gerado.</p></div></div>';
+        document.body.appendChild(modal);
+        modal.addEventListener('cancel', event => event.preventDefault());
+        const disabled = button?.disabled;
+        const busy = button?.getAttribute('aria-busy');
+        if (button) { button.setAttribute('aria-busy', 'true'); if ('disabled' in button) button.disabled = true; }
+        ativo = modal;
+        modal.showModal();
+        let encerrado = false;
+        return () => {
+            if (encerrado) return;
+            encerrado = true;
+            ativo = null;
+            modal.close(); modal.remove();
+            if (button) {
+                if ('disabled' in button) button.disabled = disabled;
+                if (busy === null) button.removeAttribute('aria-busy'); else button.setAttribute('aria-busy', busy);
+            }
+            if (anterior?.isConnected) anterior.focus({ preventScroll: true });
+        };
+    }
+    function native(url, { button, form, onDone } = {}) {
+        const parsed = new URL(url, location.href);
+        if (parsed.origin !== location.origin) return false;
+        const done = begin(button);
+        if (!done) return false;
+        const token = 'd' + crypto.randomUUID().replaceAll('-', '');
+        const cookie = 'od_download_' + token;
+        const frame = document.createElement('iframe');
+        frame.name = token; frame.hidden = true;
+        let poll, timeout, finished = false;
+        const finish = (error) => {
+            if (finished) return;
+            finished = true;
+            clearInterval(poll); clearTimeout(timeout);
+            document.cookie = cookie + '=; path=/; max-age=0';
+            done();
+            // A resposta pode ainda estar sendo transferida para o disco.
+            setTimeout(() => frame.remove(), 60000);
+            if (error) {
+                if (window.showToast) window.showToast(error, 'error');
+                else window.alert(error);
+            } else onDone?.();
+        };
+        frame.addEventListener('load', () => {
+            try {
+                const doc = frame.contentDocument;
+                if (doc?.location.href !== 'about:blank' && doc?.body?.textContent.trim()) {
+                    finish('Não foi possível baixar o arquivo. Confira sua sessão e tente novamente.');
+                }
+            } catch { finish('Não foi possível baixar o arquivo. Tente novamente.'); }
+        });
+        document.body.appendChild(frame);
+        poll = setInterval(() => {
+            if (document.cookie.split('; ').some(item => item.startsWith(cookie + '='))) finish();
+        }, 200);
+        timeout = setTimeout(() => finish('O download demorou mais que o esperado. Tente novamente.'), 260000);
+        try {
+            if (form) {
+                form.target = token;
+                const input = document.createElement('input');
+                input.type = 'hidden'; input.name = 'download_token'; input.value = token;
+                form.appendChild(input);
+                HTMLFormElement.prototype.submit.call(form);
+                input.remove();
+            } else {
+                parsed.searchParams.set('download_token', token);
+                frame.src = parsed.href;
+            }
+        } catch { finish('Não foi possível iniciar o download. Tente novamente.'); }
+        return true;
+    }
+    window.Downloads = { begin, download: native, form: (form, options) => native(form.action, { ...options, form }) };
+    document.addEventListener('click', event => {
+        const link = event.target.closest?.('a[href]');
+        if (!link || event.defaultPrevented || event.button !== 0) return;
+        const url = new URL(link.href, location.href);
+        if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+        if (url.searchParams.has('preview') || link.id === 'preview-arquivo-abrir') return;
+        const download = link.hasAttribute('data-download') || /(?:\.pdf|\/pdf|exportar-pdf|\/baixar|\/download|\/comprovante)(?:$|\/)/i.test(url.pathname)
+            || url.searchParams.get('formato') === 'pdf';
+        if (!download) return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        native(url.href, { button: link });
+    }, true);
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (!/(?:pdf|dossie-lote)(?:$|\?)/i.test(form.action)) return;
+        event.preventDefault();
+        window.Downloads.form(form, { button: event.submitter });
+    }, true);
+}
