@@ -44,20 +44,22 @@ export const urlDoDetalhe = (servico, idPedido) => {
 /**
  * Telas do PEDIDO de certidão, lidas por GET para medir campos e cascatas antes do pedido próprio
  * (F4, 2026-10-13). GET de página WebForms não pede nada: o ato exige POST com o botão da tela. Só
- * `Default.aspx` e formulários `frm*.aspx`, com no máximo `?UF=` numérico — tela de ação (cancelar,
- * pagar, imprimir) não cabe no padrão.
+ * `Default.aspx` e formulários `frm*.aspx` sem verbo de ação no nome, com no máximo uma consulta da
+ * lista medida: `UF=<n>` ou a do link do menu (`from=menu&digital=1` — sem ela o portal volta para
+ * `Default.aspx`, medido em 2026-10-13).
  */
 export const BASE_PEDIDO_CERTIDAO = 'https://ridigital.org.br/CertidaoDigital/';
 
-export const urlDoFormulario = (pagina, uf = null) => {
-  const nome = String(pagina ?? '');
-  if (!/^(?:Default|frm[A-Za-z]{3,40})\.aspx$/.test(nome)) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tela de pedido fora do mapa: ${JSON.stringify(nome.slice(0, 48))}`);
+export const urlDoFormulario = (formulario) => {
+  const [nome, consulta = null, ...resto] = String(formulario ?? '').split('?');
+  if (resto.length || !/^(?:Default|frm[A-Za-z]{3,40})\.aspx$/.test(nome)
+    || /cancel|exclu|pag|confirm|conclu|estorn|devol|remov|apag/i.test(nome)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tela de pedido fora do mapa: ${JSON.stringify(String(formulario ?? '').slice(0, 64))}`);
   }
-  if (uf !== null && !/^\d{1,2}$/.test(String(uf))) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `UF da tela de pedido inválida: ${JSON.stringify(String(uf).slice(0, 8))}`);
+  if (consulta !== null && !/^(?:UF=\d{1,2}|from=menu&digital=1)$/.test(consulta)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `consulta da tela de pedido fora da lista: ${JSON.stringify(consulta.slice(0, 32))}`);
   }
-  return `${BASE_PEDIDO_CERTIDAO}${nome}${uf === null ? '' : `?UF=${uf}`}`;
+  return `${BASE_PEDIDO_CERTIDAO}${nome}${consulta === null ? '' : `?${consulta}`}`;
 };
 
 /** O portal manda para o login quando a sessão caiu — e devolve 200, então só a URL denuncia. */

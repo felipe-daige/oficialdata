@@ -15,14 +15,14 @@ const PASTA = 'app/private/rpa/ridigital/espiar';
  * GET (F4, 2026-10-13). O sufixo vira nome de arquivo, então só leva o que passou pela validação de
  * `urlDaPagina`/`urlDoDetalhe`/`urlDoFormulario`.
  */
-export const alvoDoEspiar = ({ servico, idPedido = null, formulario = null, uf = null }) => {
+export const alvoDoEspiar = ({ servico, idPedido = null, formulario = null }) => {
   if (formulario !== null) {
     if (servico !== 'certidao' || idPedido !== null) {
       throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'tela de pedido existe só na certidão, e sem IDPedido');
     }
-    const url = urlDoFormulario(formulario, uf);
-    return { url, sufixo: `certidao-pedido-${formulario.replace(/\.aspx$/, '')}${uf === null ? '' : `-uf${uf}`}`,
-      id_pedido: null, formulario };
+    const url = urlDoFormulario(formulario);
+    const sufixo = `certidao-pedido-${formulario.replace(/\.aspx/, '').replace(/[^A-Za-z0-9]+/g, '-')}`;
+    return { url, sufixo, id_pedido: null, formulario };
   }
   if (idPedido === null) return { url: urlDaPagina(servico), sufixo: servico, id_pedido: null };
 
@@ -36,9 +36,9 @@ export const alvoDoEspiar = ({ servico, idPedido = null, formulario = null, uf =
  * pedido de certidão — e guarda HTML + tabelas (+ controles, na tela de pedido) REDIGIDOS no volume
  * `/dados` (= `storage/`). Não clica em nada e não envia formulário.
  */
-export const espiar = async (page, { servico, idPedido = null, formulario = null, uf = null }) => {
+export const espiar = async (page, { servico, idPedido = null, formulario = null }) => {
   const inicio = Date.now();
-  const alvo = alvoDoEspiar({ servico, idPedido, formulario, uf });
+  const alvo = alvoDoEspiar({ servico, idPedido, formulario });
   await page.goto(alvo.url, { waitUntil: 'networkidle2', timeout: 60000 });
   if (caiuNoLogin(page.url())) {
     const tela = formulario !== null ? 'a tela de pedido' : alvo.id_pedido === null ? 'a listagem' : 'o detalhe do pedido';
@@ -59,7 +59,7 @@ export const espiar = async (page, { servico, idPedido = null, formulario = null
     estado: ESTADO.SUCESSO,
     servico,
     id_pedido: alvo.id_pedido,
-    ...(formulario !== null ? { formulario, uf, campos: controles.campos.length, listas: controles.listas.length } : {}),
+    ...(formulario !== null ? { formulario, campos: controles.campos.length, listas: controles.listas.length } : {}),
     url_final: page.url(),
     tabelas: tabelas.length,
     linhas: tabelas.reduce((n, t) => n + t.linhas.length, 0),

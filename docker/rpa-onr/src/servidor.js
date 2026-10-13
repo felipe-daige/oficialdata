@@ -270,7 +270,6 @@ const rotas = {
           idPedido: String(corpo.id_pedido ?? '').trim() || null,
           // Tela do PEDIDO de certidão (F4), só GET: mede campos antes do pedido próprio.
           formulario: String(corpo.formulario ?? '').trim() || null,
-          uf: String(corpo.uf ?? '').trim() || null,
         });
       }),
     );
