@@ -97,7 +97,63 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
             return false;
         }
 
+        // Prefeitura que exige o REQUERENTE (São Bernardo): sem os quatro dados do dono da conta,
+        // a chamada seria 606 cobrado. `SolicitanteConta` os injeta no job.
+        if (static::requerRequerente($slug) && $this->requerenteFaltando($alvo) !== []) {
+            return false;
+        }
+
         return true;
+    }
+
+    /**
+     * Dado que o USUÁRIO pode informar na tela para a fonte rodar — hoje só a inscrição
+     * municipal, nas prefeituras que a exigem. Null = nada a pedir (ou falta algo que não é do
+     * alvo, como o CPF do requerente, que se corrige no perfil da conta).
+     *
+     * @return array{campo:string, rotulo:string, ajuda:string}|null
+     */
+    public function entradaPendente(array $alvo): ?array
+    {
+        if ($this->resolverSlug($alvo) === null || ! $this->requerIm($alvo) || $this->imDoAlvo($alvo) !== '') {
+            return null;
+        }
+
+        $cidade = trim((string) ($alvo['municipio'] ?? ''));
+
+        return [
+            'campo' => 'inscricao_municipal',
+            'rotulo' => 'Inscrição municipal',
+            'ajuda' => "A prefeitura de {$cidade} só emite a CND com a inscrição municipal da empresa. "
+                .'Informe o número para continuar a consulta; ele fica salvo no cadastro.',
+        ];
+    }
+
+    /** Endpoint que exige `requerente_*` (config `cnd_municipal.requer_requerente`). */
+    public static function requerRequerente(string $slug): bool
+    {
+        return in_array($slug, (array) config('consultas.cnd_municipal.requer_requerente', []), true);
+    }
+
+    /**
+     * Dados do requerente (dono da conta) que faltam, por rótulo legível.
+     *
+     * @return list<string>
+     */
+    private function requerenteFaltando(array $alvo): array
+    {
+        $campos = [
+            'cpf_solicitante' => 'CPF',
+            'nome_solicitante' => 'nome',
+            'email_solicitante' => 'e-mail',
+            'telefone_solicitante' => 'telefone',
+        ];
+
+        return array_values(array_filter(
+            $campos,
+            fn ($_, $chave) => trim((string) ($alvo[$chave] ?? '')) === '',
+            ARRAY_FILTER_USE_BOTH,
+        ));
     }
 
     /**
@@ -123,7 +179,14 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
 
         if ($this->requerIm($alvo) && $this->imDoAlvo($alvo) === '') {
             return "CND Municipal de {$cidade}/{$uf} exige inscrição municipal. "
-                .'Cadastre a IM no perfil do consultado para consultar.';
+                .'Informe a inscrição municipal para continuar a consulta.';
+        }
+
+        $slugRequerente = $this->resolverSlug($alvo);
+        if ($slugRequerente !== null && static::requerRequerente($slugRequerente)
+            && ($faltam = $this->requerenteFaltando($alvo)) !== []) {
+            return "CND Municipal de {$cidade}/{$uf} exige os dados de quem pede a certidão. "
+                .'Complete no seu perfil: '.implode(', ', $faltam).'.';
         }
 
         $slug = $this->resolverSlug($alvo);
@@ -221,8 +284,18 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
         // quebraria município que hoje funciona. O NÚMERO é resolvido 1x e injetado no alvo pelo
         // ProcessarConsultaJob (InscricaoMunicipalResolver) — aqui só repassamos.
         $im = $this->imDoAlvo($alvo);
+        $slug = (string) $this->resolverSlug($alvo);
         if ($im !== '' && $this->requerIm($alvo)) {
-            $params['inscricao_municipal'] = $im;
+            // O nome do param varia por prefeitura (`inscricao` em São Bernardo) — config `param_im`.
+            $nomeIm = (string) (config('consultas.cnd_municipal.param_im', [])[$slug] ?? 'inscricao_municipal');
+            $params[$nomeIm] = $im;
+        }
+
+        if ($slug !== '' && static::requerRequerente($slug)) {
+            $params['requerente_cpf'] = (string) ($alvo['cpf_solicitante'] ?? '');
+            $params['requerente_nome'] = (string) ($alvo['nome_solicitante'] ?? '');
+            $params['requerente_email'] = (string) ($alvo['email_solicitante'] ?? '');
+            $params['requerente_telefone'] = (string) ($alvo['telefone_solicitante'] ?? '');
         }
 
         return $params;
@@ -238,8 +311,8 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
         // Ao ver 606 recorrente de um município, adicioná-lo a config `cnd_municipal.requer_im`.
         if ((int) ($raw['code'] ?? 0) === 606) {
             return $this->blocoIndisponivel([
-                '_motivo' => 'CND Municipal indisponível: esta prefeitura exige inscrição municipal. '
-                    .'Cadastre a IM no perfil do CNPJ para consultar.',
+                '_motivo' => 'CND Municipal indisponível: esta prefeitura exige dados que a consulta '
+                    .'não enviou (inscrição municipal ou dados de quem pede a certidão).',
             ]);
         }
 

@@ -62,6 +62,8 @@ class DiagnosticoFonteResolver
             return null;
         }
 
+        $diagnostico['texto'] = \App\Support\MensagemPublica::neutralizar($diagnostico['texto']);
+
         return $diagnostico;
     }
 

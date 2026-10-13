@@ -74,6 +74,12 @@ class PersistenciaProcessos
         /** @var list<int> $aguardandoFicha */
         $aguardandoFicha = [];
 
+        // Histórico permanece no resultado/comprovante da consulta. Não sobrescrever a capa
+        // atual nem gerar alertas: o acervo operacional tem uma linha por usuário+CNJ.
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteAcervoHistorico) {
+            return $resumo;
+        }
+
         foreach ($registros as $registro) {
             if (! is_array($registro)) {
                 continue;
@@ -89,7 +95,7 @@ class PersistenciaProcessos
                 continue;
             }
 
-            $r = DB::transaction(fn () => $this->gravarUm($fonte, $registro, $numero, $userId, $participanteId, $clienteId));
+            $r = DB::transaction(fn () => $this->gravarUm($fonte, $registro, $numero, $userId, $participanteId, $clienteId, $numeroConsultado !== null));
 
             // Linha sem ficha e sem nenhuma movimentação conhecida: o processo está no acervo, mas
             // ainda não foi LIDO. Fica na fila de completação (ver `CompletarFichasProcessuaisJob`).
@@ -249,6 +255,7 @@ class PersistenciaProcessos
         int $userId,
         ?int $participanteId,
         ?int $clienteId,
+        bool $porNumero,
     ): array {
         // 🔴 `comArquivados()` é OBRIGATÓRIO aqui. O scope global esconde o processo dormente, e
         // sem ele o `firstOrNew` não acharia a linha existente: tentaria INSERT e bateria na
@@ -256,6 +263,7 @@ class PersistenciaProcessos
         // o usuário nem vê.
         $processo = Processo::comArquivados()->firstOrNew(['user_id' => $userId, 'numero_cnj' => $numero]);
         $novo = ! $processo->exists;
+        $eventosProjudiSequenciados = (bool) (((array) $processo->extras)['projudi_eventos_sequenciados'] ?? false);
 
         // Reencontrado por uma busca viva = deixou de ser dormente. Arquivar é dormência, não
         // lápide: se a origem devolve o processo para um alvo que o usuário consultou agora, ele
@@ -288,6 +296,18 @@ class PersistenciaProcessos
         $maisAntigaConhecida = $novo ? null : $doTribunal()->min('data');
 
         $dados = $this->naMedidaDaColuna($fonte->dadosProcessoDe($registro));
+        // Proveniência da descoberta OAB não é campo da ficha do tribunal e sobrevive à leitura.
+        if (isset($processo->extras['tjba_militancia'])) {
+            $dados['extras'] = (array) ($dados['extras'] ?? []);
+            $dados['extras']['tjba_militancia'] = $processo->extras['tjba_militancia'];
+        }
+        // Abrir pelo CNJ confirma o processo, não a identidade do alvo de uma busca nominal.
+        if ($porNumero && ! $novo && (((array) $processo->extras)['busca_nominal'] ?? false)
+            && (((array) $processo->extras)['identidade_confirmada'] ?? null) === false) {
+            $dados['extras'] = array_replace((array) ($dados['extras'] ?? []), [
+                'busca_nominal' => true, 'identidade_confirmada' => false,
+            ]);
+        }
 
         // 🔴 LEITURA RASA só preenche o que falta. É a linha de uma relação que não abriu a ficha
         // (a fonte a marca com `leitura_rasa`): número e dois nomes, sem advogado e com o polo
@@ -406,14 +426,42 @@ class PersistenciaProcessos
         $this->vinculos->sincronizar($processo);
 
         $movimentacoes = $fonte->movimentacoesDe($registro);
+        // Projudi publica sequência integral e estável. Dois eventos podem ter data/texto iguais.
+        // O menor evento conserva o hash legado; os demais ganham identidade pela sequência.
+        $primeiroEvento = [];
+        if ($fonte->provider() === 'tjba_projudi') {
+            foreach ($movimentacoes as $mov) {
+                if (! is_int($mov['evento'] ?? null) || $mov['evento'] < 1) {
+                    continue;
+                }
+                $base = ProcessoMovimentacao::hashDe($mov['data'], $mov['texto']);
+                $primeiroEvento[$base] = min($primeiroEvento[$base] ?? PHP_INT_MAX, $mov['evento']);
+            }
+        }
         $novas = 0;
         // Atos antigos absorvidos em silêncio nesta captura (ver `$maisAntigaConhecida`).
         $historicas = 0;
 
         foreach ($movimentacoes as $mov) {
             $hash = ProcessoMovimentacao::hashDe($mov['data'], $mov['texto']);
+            $hashLegado = $hash;
+            if (isset($primeiroEvento[$hash]) && is_int($mov['evento'] ?? null)
+                && $mov['evento'] !== $primeiroEvento[$hash]) {
+                $hash = sha1($hash.'|projudi|'.$mov['evento']);
+            }
 
             if (in_array($hash, $conhecidos, true)) {
+                // O teor pode chegar depois da primeira captura, sem mudar a identidade do ato.
+                if (($mov['teor'] ?? null) !== null) {
+                    $existente = ProcessoMovimentacao::where('processo_id', $processo->id)
+                        ->where('data', $mov['data'])->where('hash', $hash)->first();
+                    if ($existente && ($existente->teor === null || ($fonte->provider() === 'tjba_projudi'
+                        && strlen($mov['teor']) > strlen($existente->teor)
+                        && str_starts_with($mov['teor'], $existente->teor)))) {
+                        $existente->forceFill(['teor' => $mov['teor']])->save();
+                    }
+                }
+
                 continue;
             }
 
@@ -428,7 +476,9 @@ class PersistenciaProcessos
             // o ganho da origem nova) sem virar alerta.
             // A primeira captura de movimentações pode chegar muito depois do cadastro.
             $backfill = $conhecidos === []
-                || ($maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida);
+                || ($maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida)
+                // Recuperar duplicatas colapsadas no legado não deve alertar como ato novo.
+                || (! $eventosProjudiSequenciados && $hash !== $hashLegado && in_array($hashLegado, $conhecidos, true));
 
             $criada = ProcessoMovimentacao::firstOrCreate(
                 ['processo_id' => $processo->id, 'data' => $mov['data'], 'hash' => $hash],
@@ -461,6 +511,10 @@ class PersistenciaProcessos
             }
         }
 
+        if ($primeiroEvento !== []) {
+            $processo->extras = array_replace((array) $processo->extras, ['projudi_eventos_sequenciados' => true]);
+            $processo->save();
+        }
         $this->marcarMigracao($fonte, $processo, $movimentacoes);
 
         // Lacuna: TODAS as movimentações da janela são inéditas e havia histórico antes. Sem

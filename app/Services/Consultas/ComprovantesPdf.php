@@ -17,7 +17,7 @@ final class ComprovantesPdf
             $contexto = $alvo === null ? $resultado->alvoContexto() : [];
             $identificacao = ($alvo?->razao_social ?: $alvo?->nome ?: ($contexto['nome'] ?? '')).' — '.($alvo?->documento ?: ($contexto['documento'] ?? ''));
             $percorrer = function (array $dados, string $fonte = '') use (&$percorrer, &$anexos, &$vistos, $lote, $resultado, $identificacao): void {
-                if (! empty($dados['comprovante_excluido_em'])) {
+                if (! \App\Support\Reports\AnexosPdf::daOrigem($dados)) {
                     return;
                 }
                 $path = $dados['comprovante_arquivo'] ?? null;

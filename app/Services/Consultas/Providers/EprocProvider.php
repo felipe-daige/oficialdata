@@ -194,6 +194,8 @@ class EprocProvider implements ConsultaProvider
         );
     }
 
+    private ?int $fichasRestantesNominais = null;
+
     private function executar(string $slug, array $params): RespostaProvider
     {
         $portal = $this->portalDe($slug);
@@ -214,6 +216,14 @@ class EprocProvider implements ConsultaProvider
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
         $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
         $this->somenteRelacao = (bool) ($params['somente_relacao'] ?? false);
+        $this->fichasRestantesNominais = null;
+        $nome = trim((string) ($params['nome_parte'] ?? ''));
+        if ($nome !== '' && ! $portal['busca_nome']) {
+            return $this->falha('A busca por nome não foi homologada neste portal eproc.');
+        }
+        if ($nome !== '' && (mb_strlen($nome) > 200 || count(preg_split('/\s+/', $nome)) < 2)) {
+            return $this->falha('Informe o nome completo da parte.');
+        }
 
         // ═══ Ficha endereçada: o caminho SEM captcha ═══
         //
@@ -271,20 +281,20 @@ class EprocProvider implements ConsultaProvider
             $oab = $lida->paraEproc();
         }
 
-        if ($numero === null && $documento === null && $oab === null) {
+        if ($numero === null && $documento === null && $oab === null && $nome === '') {
             return $this->falha('A consulta ao eproc precisa do número do processo, do CPF/CNPJ da parte ou da OAB do advogado.');
         }
 
         $chave = $numero !== null && $portal['chave_habilitada']
             ? trim((string) ($params['eproc_chave'] ?? '')) : '';
 
-        $resposta = $this->buscarNaOrigem($portal, $numero, $documento, $chave, $oab);
+        $resposta = $this->buscarNaOrigem($portal, $numero, $documento, $chave, $oab, $nome);
 
         // Outra porta OFICIAL, com sessão própria. Não tenta outra origem para um resultado
         // válido (inclusive ausência), nem repassa a chave a um host diferente.
         if ($resposta->status === 'retry' && $portal['fallback_publico'] !== null) {
             $fallback = array_replace($portal, $portal['fallback_publico'], ['fallback_publico' => null]);
-            $alternativa = $this->buscarNaOrigem($fallback, $numero, $documento, oab: $oab);
+            $alternativa = $this->buscarNaOrigem($fallback, $numero, $documento, oab: $oab, nome: $nome);
             $raw = $alternativa->raw;
             if (isset($raw['data'][0]['processos'])) {
                 foreach ($raw['data'][0]['processos'] as &$processo) {
@@ -306,7 +316,7 @@ class EprocProvider implements ConsultaProvider
     }
 
     /** Formulário, captcha e POST — a consulta que gasta um token. */
-    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null): RespostaProvider
+    private function buscarNaOrigem(array $portal, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null, string $nome = ''): RespostaProvider
     {
         // Um pote por consulta: o captcha é preso à sessão, e a ficha e o documento que vêm depois
         // só abrem dentro dela. Ver o cabeçalho da classe.
@@ -329,7 +339,7 @@ class EprocProvider implements ConsultaProvider
         }
 
         $custo = $this->custoCaptcha($portal);
-        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave, $oab);
+        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave, $oab, $nome);
 
         if ($resposta === null || ! $resposta->successful()) {
             return $this->retry('O eproc não respondeu à consulta.', $custo);
@@ -356,6 +366,10 @@ class EprocProvider implements ConsultaProvider
 
         if ($portal['ficha_exige_sessao']) {
             $this->sessoes[$portal['chave']] = ['jar' => $jar, 'portal' => $portal];
+        }
+
+        if ($numero === null && $documento === null && $oab === null && $nome !== '') {
+            return $this->porNome($portal, $jar, $html, $custo);
         }
 
         $resultado = $numero !== null
@@ -544,6 +558,69 @@ class EprocProvider implements ConsultaProvider
      * vazias da origem (conferido no HTML de 2026-09-14). Classe, órgão e trilha moram na ficha, e
      * as primeiras `max_fichas` são abertas aqui mesmo (ver `comFichas()`).
      */
+    /** Nome pesquisa pessoas; todas as candidatas seguem como hipóteses, nunca identidade certa. */
+    private function porNome(array $portal, CookieJar $jar, string $html, float $custo): RespostaProvider
+    {
+        preg_match_all('/href="(externo_controlador\.php\?acao=processo_consulta_nome_parte_publica[^"<>]+)"[^>]*>(.*?)<\/a>/is', $html, $links, PREG_SET_ORDER);
+        $pessoas = [];
+        foreach ($links as $link) {
+            $url = html_entity_decode($link[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $id = (string) ($query['id_pessoa'] ?? '');
+            if (ctype_digit($id)) {
+                $pessoas[$id] = ['id' => $id, 'nome' => $this->texto($link[2]), 'url' => $url];
+            }
+        }
+        if ($pessoas === []) {
+            // Só o marcador de ausência conhecido pode produzir vazio.
+            return $this->relacao($portal, $jar, $html, $custo);
+        }
+        if (count($pessoas) > max(1, (int) config('consultas.providers.eproc.max_pessoas_nome', 5))) {
+            return $this->retry('A busca encontrou muitos homônimos. Pesquise por CPF/CNPJ ou número do processo.', $custo);
+        }
+        $this->fichasRestantesNominais = $this->somenteRelacao ? 0 : max(1, (int) config('consultas.providers.eproc.max_fichas', 25));
+        $processos = [];
+        $truncadas = 0;
+        foreach ($pessoas as $pessoa) {
+            $pagina = $this->pegar($portal, $pessoa['url'], $jar);
+            if ($pagina === null || ! $pagina->successful()) {
+                return $this->retry('O eproc não respondeu à seleção da pessoa.', $custo);
+            }
+            $corpo = $this->corpo($pagina);
+            if ($this->parser->reconhecida($corpo)) {
+                if ($this->fichasRestantesNominais > 0) {
+                    $this->fichasRestantesNominais--;
+                    $resultado = $this->umProcesso($portal, $jar, $corpo, $custo);
+                } else {
+                    $ficha = $this->parser->ficha($corpo);
+                    unset($ficha['ultimas_movimentacoes']);
+                    $ficha['movimentacoes_nao_servidas'] = true;
+                    $resultado = $this->sucesso(['processos' => [$ficha], 'fichas_truncadas' => 1], $custo);
+                }
+            } else {
+                $resultado = $this->relacao($portal, $jar, $corpo, $custo);
+            }
+            if (! in_array($resultado->status, ['sucesso', 'nao_encontrado'], true)) {
+                return $resultado;
+            }
+            $data = $resultado->raw['data'][0] ?? [];
+            $truncadas += (int) ($data['fichas_truncadas'] ?? 0);
+            foreach ($data['processos'] ?? [] as $processo) {
+                $numero = (string) ($processo['processo'] ?? '');
+                $processo['busca_nominal'] = true;
+                $processo['identidade_confirmada'] = false;
+                $processo['candidatos_nominais'] = array_values(array_map(fn ($p) => array_intersect_key($p, ['id' => true, 'nome' => true]), $pessoas));
+                $processos[$numero] = $processo;
+            }
+        }
+        if ($processos === []) {
+            return $this->vazio('Nenhum processo das pessoas encontradas consta neste acervo.', $custo);
+        }
+
+        return $this->sucesso(['pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => count($processos),
+            'fichas_truncadas' => $truncadas, 'busca_nominal' => true, 'processos' => array_values($processos)], $custo);
+    }
+
     private function relacao(array $portal, CookieJar $jar, string $html, float $custo): RespostaProvider
     {
         $itens = $this->itensDaRelacao($html);
@@ -564,6 +641,10 @@ class EprocProvider implements ConsultaProvider
         }
 
         $teto = $this->somenteRelacao ? 0 : max(1, (int) config('consultas.providers.eproc.max_fichas', 25));
+        if ($this->fichasRestantesNominais !== null) {
+            $teto = min($teto, $this->fichasRestantesNominais);
+            $this->fichasRestantesNominais -= min($teto, count($itens));
+        }
 
         return $this->sucesso([
             'pagina_atual' => 1,
@@ -775,14 +856,14 @@ class EprocProvider implements ConsultaProvider
 
     /** @param  array<string, int|string>  $captcha  os campos que {@see self::resolverCaptcha()} devolveu */
     /** @param  ?string  $oab  já na grafia do eproc (`App\Support\Oab::paraEproc()`) */
-    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null): ?Response
+    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null, string $nome = ''): ?Response
     {
         $campos = [
             'hdnInfraTipoPagina' => 1,
             'txtNumProcesso' => $numero ?? '',
             'txtNumChave' => $chave,
             'txtNumChaveDocumento' => '',
-            'txtStrParte' => '',
+            'txtStrParte' => $numero === null && $documento === null && $oab === null ? $nome : '',
             'chkFonetica' => 'N',
             'txtCpfCnpj' => $documento ?? '',
             'txtStrOAB' => $oab ?? '',
@@ -1111,6 +1192,7 @@ class EprocProvider implements ConsultaProvider
             'custo_captcha' => isset($portal['custo_captcha']) ? (float) $portal['custo_captcha'] : null,
             'fixar_no' => (bool) ($portal['fixar_no'] ?? false),
             'ficha_exige_sessao' => (bool) ($portal['ficha_exige_sessao'] ?? false),
+            'busca_nome' => (bool) ($portal['busca_nome'] ?? false),
             'no' => null,
         ];
     }

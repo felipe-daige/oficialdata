@@ -135,7 +135,7 @@ class RpaCndtProvider implements ConsultaProvider
             $emissao = $this->origem->emitir($documento, (string) $desafio['token'], $resposta);
 
             if (($emissao['estado'] ?? '') === EstadoLeitura::SUCESSO->value) {
-                return $this->sucesso((string) ($emissao['pdf'] ?? ''), $documento);
+                return $this->sucesso((string) ($emissao['pdf'] ?? ''), $documento, $i);
             }
 
             // A origem recusou a resposta do OCR: caminho NORMAL, resolve-se com um desafio novo.
@@ -167,7 +167,7 @@ class RpaCndtProvider implements ConsultaProvider
      * que devolvia `{classe, textoPdf, pdfCaminhoLaravel}` já mastigado. Com a origem falando
      * JSON, o PDF chega aqui em BYTES e quem o lê é o {@see CndtPdf}.
      */
-    private function sucesso(string $pdf, string $documento): RespostaProvider
+    private function sucesso(string $pdf, string $documento, int $solves = 1): RespostaProvider
     {
         $texto = $this->pdf->texto($pdf);
         $classe = $this->pdf->classe($texto);
@@ -209,7 +209,8 @@ class RpaCndtProvider implements ConsultaProvider
         return new RespostaProvider(
             'sucesso', 200, ['data' => [$dto->paraProvider()]], null,
             billable: true,
-            price: (float) config('consultas.fontes.cndt', 0.40),
+            // Custo NOSSO: os solves de OCR gastos até emitir. Nunca o preço de venda.
+            price: round($solves * (float) config('rpa.cndt.custo_ocr.'.config('rpa.cndt.ocr_provider'), 0.015), 4),
         );
     }
 

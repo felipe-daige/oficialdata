@@ -12,6 +12,21 @@ use App\Support\Documento;
 class PersistenciaCnpj
 {
     /**
+     * Preço de VENDA de cada fonte deste alvo (`ProcessarConsultaJob::$precosVenda`), para gravar
+     * em `_fontes_meta.<chave>.preco` o que o cliente pagou por aquela fonte. `null` = lote de
+     * plano, que não tem preço por fonte.
+     *
+     * @var array<string, float>|null
+     */
+    private ?array $precosVenda = null;
+
+    /** @param  array<string, float>|null  $precos */
+    public function comPrecosVenda(?array $precos): void
+    {
+        $this->precosVenda = $precos;
+    }
+
+    /**
      * A linha de resultado do alvo no lote — e a IDENTIDADE dele gravada por valor.
      *
      * 🔴 `alvo_tipo`/`alvo_documento` não são redundância da FK. Desde 2026-09-07 excluir um
@@ -164,6 +179,21 @@ class PersistenciaCnpj
         $linha->save();
     }
 
+    /** Registra execução real no JSON existente; não participa da cobrança/idempotência. */
+    public function gravarRedeExecucao(int $loteId, string $alvoTipo, int $alvoId, array $execucao): void
+    {
+        $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
+        if (! $linha->exists) {
+            $linha->status ??= ConsultaResultado::STATUS_PENDENTE;
+            $linha->save();
+        }
+        // Atualiza somente esta chave: uma entrega diferida pode gravar a resposta em paralelo.
+        \Illuminate\Support\Facades\DB::update(
+            "UPDATE consulta_resultados SET resultado_dados = jsonb_set(COALESCE(resultado_dados, '{}'::jsonb), '{_rede_execucao}', ?::jsonb), updated_at = ? WHERE id = ?",
+            [json_encode($execucao, JSON_THROW_ON_ERROR), now(), $linha->id],
+        );
+    }
+
     /**
      * Chaves de fonte já persistidas para este alvo no lote (top-level de resultado_dados).
      * Usado pelo job p/ idempotência: em retry, não re-consultar (nem re-cobrar) o que já rodou.
@@ -251,6 +281,10 @@ class PersistenciaCnpj
             'billable' => $resultado->billable,
             'status' => $resultado->status,
             'custo' => $resultado->custoCreditos,
+            // O que o CLIENTE pagou por esta fonte no pedido (bruto, antes de estorno). A 1ª
+            // gravação vence: retry e re-execução regravam o meta, mas não mudam o que o pedido
+            // original cobrou. Lido pela trilha do admin, ao lado do custo do provedor.
+            'preco' => $meta[$resultado->chave]['preco'] ?? $this->precoVendaDe($resultado->chave),
             'em' => now()->toIso8601String(),
         ];
         $dados['_fontes_meta'] = $meta;
@@ -432,5 +466,23 @@ class PersistenciaCnpj
         $dados['_fontes_erro'] = $erros;
         $linha->resultado_dados = $dados;
         $linha->save();
+    }
+
+    /**
+     * Preço vendido da chave. Depois do `CaminhoDiretoResolver::efetiva()` a chave gravada é a da
+     * direta, e o preço mora na chave VENDIDA — mesma volta de `ProcessarConsultaJob::valorEstornavel()`.
+     */
+    private function precoVendaDe(string $chave): ?float
+    {
+        if ($this->precosVenda === null) {
+            return null;
+        }
+
+        if (! array_key_exists($chave, $this->precosVenda)) {
+            $vendida = array_search($chave, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+            $chave = $vendida !== false ? $vendida : $chave;
+        }
+
+        return array_key_exists($chave, $this->precosVenda) ? round((float) $this->precosVenda[$chave], 2) : null;
     }
 }

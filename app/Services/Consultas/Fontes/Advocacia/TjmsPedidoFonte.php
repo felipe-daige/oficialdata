@@ -2,8 +2,10 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Concerns\FalhaTransitoriaEtapa2;
 use App\Services\Consultas\Fontes\Concerns\VereditoNadaConsta;
 use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
@@ -55,14 +57,36 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
         return parent::pronta() && $this->validadaParaPublico();
     }
 
-    /** Pedido de certidão do TJMS hoje monta o alvo por CNPJ; PF entra quando a fase 4 tratar CPF. */
+    /** PF só pelo caminho próprio homologado; não herda o contrato CNPJ da revenda. */
     public function aceitaPessoa(): array
     {
-        return ['PJ'];
+        return $this->diretaPf() !== null ? ['PF', 'PJ'] : ['PJ'];
+    }
+
+    private function diretaPf(): ?TjmsCivelDiretaFonte
+    {
+        $direta = CaminhoDiretoResolver::certidaoDiretaDe($this->chave());
+
+        return $direta instanceof TjmsCivelDiretaFonte
+            && in_array('PF', $direta->aceitaPessoa(), true)
+            && $direta->protocoloPronto()
+            && ! app(FonteRegistry::class)->indisponivel($direta->chave())
+            && ! \App\Services\Advocacia\CatalogoFontesAvulsas::emManutencao($direta->chave())
+                ? $direta : null;
+    }
+
+    private function alvoPf(array $alvo): bool
+    {
+        return strtoupper((string) ($alvo['tipo_pessoa'] ?? '')) === 'PF'
+            || strlen(preg_replace('/\D/', '', (string) ($alvo['cpf'] ?? $alvo['documento'] ?? ''))) === 11;
     }
 
     public function aplicavelPara(array $alvo): bool
     {
+        if ($this->alvoPf($alvo)) {
+            return $this->diretaPf()?->aplicavelPara($alvo) ?? false;
+        }
+
         // MS-only (comarcas do TJMS) + razão social + comarca resolvível + e-mail de sistema.
         return strtoupper(trim((string) ($alvo['uf'] ?? ''))) === 'MS'
             && trim((string) ($alvo['razao_social'] ?? '')) !== ''
@@ -72,6 +96,10 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
 
     public function motivoIndisponivel(array $alvo): string
     {
+        if ($this->alvoPf($alvo)) {
+            return $this->diretaPf()?->motivoIndisponivel($alvo)
+                ?? 'O TJMS oferece certidão cível para CPF; a emissão para pessoa física ainda não está liberada nesta plataforma.';
+        }
         if (strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'MS') {
             return 'Certidão do TJMS só se aplica a empresas de Mato Grosso do Sul.';
         }
@@ -84,6 +112,10 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
 
     public function params(array $alvo): array
     {
+        if ($this->alvoPf($alvo)) {
+            throw new \LogicException('A certidão cível TJMS de CPF deve executar pelo caminho direto validado, sem fallback para a revenda.');
+        }
+
         // Etapa 1 (PJ): cnpj + nome_razao_social + comarca + modelo + email. `email` é a caixa de
         // SISTEMA (o TJMS envia a certidão por e-mail; repassamos ao usuário — MVP).
         return parent::params($alvo) + [
@@ -122,6 +154,10 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
 
     public function paramsObter(array $alvo, array $correlacao): array
     {
+        if ($this->alvoPf($alvo)) {
+            throw new \LogicException('A conferência de certidão TJMS de CPF deve usar o caminho direto, sem fallback para a revenda.');
+        }
+
         return [
             'cnpj' => preg_replace('/[^0-9]/', '', (string) ($alvo['cnpj'] ?? '')),
             'numero_pedido' => (string) ($correlacao['numero_pedido'] ?? ''),

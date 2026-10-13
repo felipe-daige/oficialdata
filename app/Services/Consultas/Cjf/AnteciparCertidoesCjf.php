@@ -31,10 +31,11 @@ class AnteciparCertidoesCjf
      * @param  list<string>  $jaPersistidas  chaves que o laço vai pular (dedup de retry)
      * @return int quantas certidões ficaram antecipadas
      */
-    public function executar(iterable $fontes, array $alvo, array $jaPersistidas = []): int
+    public function executar(iterable $fontes, array $alvo, array $jaPersistidas = [], ?callable $notificar = null): int
     {
         try {
             $pedidos = [];
+            $chaves = [];
             $documento = null;
 
             foreach ($fontes as $fonte) {
@@ -47,6 +48,7 @@ class AnteciparCertidoesCjf
                     continue;
                 }
 
+                $chaves[] = $efetiva->chave();
                 $params = $efetiva->params($alvo);
                 $documento ??= $params['documento'];
                 $pedidos[$params['tipo']] ??= ['tipo' => $params['tipo'], 'email' => $params['email']];
@@ -57,7 +59,16 @@ class AnteciparCertidoesCjf
             }
 
             $t = microtime(true);
-            $guardados = $this->provider->antecipar($documento, array_values($pedidos));
+            if ($notificar) {
+                $notificar($chaves);
+            }
+            try {
+                $guardados = $this->provider->antecipar($documento, array_values($pedidos));
+            } finally {
+                if ($notificar) {
+                    $notificar([]);
+                }
+            }
 
             Log::info('cjf: certidões antecipadas em paralelo', [
                 'tipos' => array_keys($pedidos), 'guardadas' => $guardados, 'ms' => (int) ((microtime(true) - $t) * 1000),

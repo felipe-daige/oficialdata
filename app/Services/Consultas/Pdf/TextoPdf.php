@@ -40,10 +40,10 @@ final class TextoPdf
      * mapa decodificar. Fonte sem `ToUnicode` (a marca d'água, por exemplo) cai no byte a byte,
      * com o que não for ASCII imprimível virando `?`.
      */
-    public static function identityH(string $pdf): string
+    public static function identityH(string $pdf, bool $winAnsi = false): string
     {
         $objetos = self::objetos($pdf);
-        $mapas = self::mapasPorNome($objetos);
+        $mapas = self::mapasPorNome($objetos, $winAnsi);
         $partes = [];
 
         foreach ($objetos as $corpo) {
@@ -171,13 +171,23 @@ final class TextoPdf
      * @param  array<int, string>  $objetos
      * @return array<string, array<int, string>>
      */
-    private static function mapasPorNome(array $objetos): array
+    private static function mapasPorNome(array $objetos, bool $winAnsi = false): array
     {
         $porObjeto = [];
 
         foreach ($objetos as $numero => $corpo) {
             if (preg_match('/\/ToUnicode\s+(\d+)\s+0\s+R/', $corpo, $ref) && isset($objetos[(int) $ref[1]])) {
                 $porObjeto[$numero] = self::cmap((string) self::stream($objetos[(int) $ref[1]]));
+                // Fontes simples usam códigos de um byte; Type0/Identity-H usa dois.
+                $porObjeto[$numero][-1] = preg_match('~/Subtype\s*/Type0\b~', $corpo) ? '2' : '1';
+            } elseif ($winAnsi && preg_match('~/Encoding\s*/WinAnsiEncoding\b~', $corpo)
+                && preg_match('~/Subtype\s*/Type1\b~', $corpo) && ! str_contains($corpo, '/Differences')) {
+                // Opt-in para a família TJGO medida: fonte simples com encoding explícito.
+                // Não inferir WinAnsi para fonte desconhecida nem alterar os leitores existentes.
+                $porObjeto[$numero] = [-1 => '1'];
+                for ($c = 32; $c <= 255; $c++) {
+                    $porObjeto[$numero][$c] = mb_convert_encoding(chr($c), 'UTF-8', 'Windows-1252');
+                }
             }
         }
 
@@ -307,8 +317,9 @@ final class TextoPdf
     }
 
     /**
-     * Bytes de uma string do PDF → texto. Com mapa, lê de 2 em 2 (`Identity-H`); sem mapa, byte a
-     * byte, com o não-imprimível virando `?`.
+     * Bytes de uma string do PDF → texto. Com mapa, respeita a largura da fonte (um byte nas
+     * fontes simples, dois em Type0/Identity-H); sem mapa, byte a byte, com o não-imprimível
+     * virando `?`.
      *
      * @param  array<int, string>|null  $mapa
      */
@@ -320,8 +331,10 @@ final class TextoPdf
 
         $texto = '';
 
-        for ($i = 0, $n = strlen($bytes) - 1; $i < $n; $i += 2) {
-            $texto .= $mapa[(ord($bytes[$i]) << 8) | ord($bytes[$i + 1])] ?? '?';
+        $largura = (int) ($mapa[-1] ?? 2);
+        for ($i = 0, $n = strlen($bytes) - $largura + 1; $i < $n; $i += $largura) {
+            $codigo = $largura === 1 ? ord($bytes[$i]) : (ord($bytes[$i]) << 8) | ord($bytes[$i + 1]);
+            $texto .= $mapa[$codigo] ?? '?';
         }
 
         return $texto;

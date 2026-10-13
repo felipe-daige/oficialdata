@@ -26,7 +26,9 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
     // `data[0].processos_encontrados`, que é exatamente o caso comum que ele cobre. Medido no smoke
     // de 2026-09-10: `classe_processual`, `data_distribuicao` e `partes` já são chaves que o trait
     // reconhece, então não sobra tradução manual para divergir.
-    use ProcessosDeRelacaoSimples;
+    use ProcessosDeRelacaoSimples {
+        registrosDe as private registrosDaRelacao;
+    }
     use RelacaoProcessualCompleta;
 
     public function chave(): string
@@ -128,6 +130,39 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
         return [];
     }
 
+    public function registrosDe(array $raw): array
+    {
+        $data = $raw['data'][0] ?? null;
+
+        return is_array($data) && $this->respostaValida($data)
+            ? $this->registrosDaRelacao($raw) : [];
+    }
+
+    private function respostaValida(array $data): bool
+    {
+        $lista = $data['processos_encontrados'] ?? [];
+        $detalhe = $data['primeiro_processo'] ?? [];
+        if (! is_array($lista) || ! array_is_list($lista) || ! is_array($detalhe)) {
+            return false;
+        }
+        foreach ($lista as $processo) {
+            if (! is_array($processo) || ! is_string($processo['numero_processo'] ?? null)
+                || trim($processo['numero_processo']) === '') {
+                return false;
+            }
+        }
+        if ($detalhe !== []) {
+            $campos = array_intersect_key($detalhe, array_flip(['movimentacoes', 'informacoes_gerais', 'partes']));
+            if ($campos === [] || array_filter($campos, fn ($campo) => ! is_array($campo)) !== []
+                || array_filter($campos, fn ($campo) => $campo !== []) === []) {
+                return false;
+            }
+        }
+
+        // null ou detalhe vazio sem lista não confirmam uma relação negativa.
+        return is_array($data['processos_encontrados'] ?? null) || $detalhe !== [];
+    }
+
     /**
      * Contrato do painel InfoSimples, recebido em 2026-07-26 (sem chamada externa):
      * - origem: consulta pública do SEEU/PJe-CNJ;
@@ -154,6 +189,13 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
             return $ausente;
         }
 
+        if (! $this->respostaValida($data)) {
+            return [
+                'status' => 'INDETERMINADO',
+                'mensagem' => 'O SEEU respondeu com uma relação ou ficha incompleta. Não é possível afirmar que nada consta.',
+            ];
+        }
+
         $processos = array_values(array_filter(
             (array) ($data['processos_encontrados'] ?? []),
             fn ($processo) => is_array($processo),
@@ -161,11 +203,13 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
         $detalhe = is_array($data['primeiro_processo'] ?? null) ? $data['primeiro_processo'] : [];
         $temProcesso = $processos !== [] || $detalhe !== [];
         $total = $processos !== [] ? count($processos) : ($detalhe !== [] ? 1 : 0);
+        $truncados = count($processos) > $this->maxRegistros();
 
         return [
             'status' => $temProcesso ? 'Positiva' : 'Negativa',
             'nada_consta' => ! $temProcesso,
             'total_registros' => $total,
+            'registros_truncados' => $truncados,
             'registros' => array_map(
                 fn (array $processo) => array_intersect_key($processo, array_flip($this->camposResumo())),
                 array_slice($processos, 0, $this->maxRegistros()),
@@ -176,6 +220,7 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
             ),
             'mensagem' => $temProcesso
                 ? "Constam {$total} ".($total === 1 ? 'processo' : 'processos').' de execução penal no SEEU.'
+                    .($truncados ? ' Exibidos os primeiros '.$this->maxRegistros().' registros recebidos.' : '')
                 : 'Nada consta na consulta pública de processos do SEEU.',
         ];
     }

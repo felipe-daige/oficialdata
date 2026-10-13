@@ -29,9 +29,58 @@ class MinhaReceitaProvider implements ConsultaProvider
     {
         $cnpj = preg_replace('/[^0-9]/', '', (string) ($params['cnpj'] ?? ''));
 
-        $resp = Http::timeout($this->timeout())->acceptJson()->get($this->url($cnpj));
+        try {
+            $resp = Http::timeout($this->timeout())->acceptJson()->get($this->url($cnpj));
+            $resposta = $this->resposta($resp->status(), $resp->json());
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            // Timeout/DNS/recusa: sem reserva, relança como sempre (o chamador já trata).
+            if (! $this->usaReserva($params)) {
+                throw $e;
+            }
+            $resposta = $this->resposta(503, null);
+        }
 
-        return $this->resposta($resp->status(), $resp->json());
+        if ($resposta->status !== 'retry' || ! $this->usaReserva($params)) {
+            return $resposta;
+        }
+
+        return $this->reserva($cnpj) ?? $resposta;
+    }
+
+    /**
+     * Reserva pela CNPJ.ws quando a minhareceita falha de ORIGEM (5xx/sem conexão). 404 e 4xx não
+     * passam por aqui: "CNPJ não existe" é resposta, não queda. Ver `CnpjWsCadastro`.
+     *
+     * `params['reserva'] = false` desliga por chamada — a página pública de CNPJ usa, porque o
+     * tráfego de robô de busca esgotaria a cota de 3/min da reserva que o lote do cliente precisa.
+     */
+    private function usaReserva(array $params): bool
+    {
+        return ($params['reserva'] ?? true) !== false
+            && (bool) config('consultas.providers.cnpjws.reserva_do_cadastro', true);
+    }
+
+    private function reserva(string $cnpj): ?RespostaProvider
+    {
+        try {
+            [$code, $raw] = app(CnpjWsCadastro::class)->consultar($cnpj);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Cadastro: minhareceita e reserva CNPJ.ws falharam', [
+                'cnpj' => $cnpj, 'erro' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        \Illuminate\Support\Facades\Log::warning('Cadastro: minhareceita fora, usada a reserva CNPJ.ws', [
+            'cnpj' => $cnpj, 'code' => $code,
+        ]);
+
+        return match (true) {
+            $raw !== null => $this->resposta(200, $raw),
+            $code === 404 => $this->resposta(404, []),
+            default => null, // 429 (cota) ou queda também da reserva: fica o `retry` original
+        };
     }
 
     /**

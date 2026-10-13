@@ -154,7 +154,11 @@ class ProviderResolver
             // provider antes de reintroduzir navegador aqui.
             'tjba_certidoes' => app(TjbaCertidoesProvider::class),
             'tjto_sproc' => app(\App\Services\Consultas\Providers\TjtoSprocProvider::class),
+            'tjgo_certidoes' => app(\App\Services\Consultas\Providers\TjgoCertidoesProvider::class),
             'tjto_certidoes' => app(\App\Services\Consultas\Providers\TjtoCertidoesProvider::class),
+            'tjba_saj' => app(\App\Services\Consultas\Providers\TjbaSajProvider::class),
+            'tjba_pje' => app(\App\Services\Consultas\Providers\TjbaPjeProvider::class),
+            'tjba_projudi' => app(\App\Services\Consultas\Providers\TjbaProjudiProvider::class),
             'tjrj_certidoes' => app(TjrjCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
@@ -233,6 +237,7 @@ class ProviderResolver
             // Devolve o envelope no formato da InfoSimples, então a fonte não ganha ramo novo.
             'rpa_crf_fgts' => app(\App\Services\Consultas\Providers\RpaCrfFgtsProvider::class),
             'rpa_sigef_parcelas' => app(\App\Services\Consultas\Providers\RpaSigefParcelasProvider::class),
+            'rpa_sigef_detalhes' => app(\App\Services\Consultas\Providers\RpaSigefDetalhesProvider::class),
             // Situação cadastral de CPF direto na Receita, caminho próprio da `cadastro_pf`. Troca
             // STAGED por `consultas.cadastro_pf_provider` (default `infosimples`). Envelope no formato
             // InfoSimples; sem fallback pago (robô falhou = INDETERMINADO/retry sem cobrar).

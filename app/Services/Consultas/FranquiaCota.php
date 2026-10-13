@@ -25,6 +25,7 @@ class FranquiaCota
         return match ($eixo) {
             EixoFranquia::CONSULTAS => $this->ent->consultasInclusasMes($user),
             EixoFranquia::CERTIDOES => $this->ent->certidoesInclusasMes($user),
+            EixoFranquia::PROTESTO_DIVIDA => $this->ent->protestoDividaInclusoMes($user),
             default => null,
         };
     }
@@ -50,17 +51,18 @@ class FranquiaCota
         $inicio = self::inicioDoCiclo($dono);
 
         $restante = [];
-        foreach ([EixoFranquia::CONSULTAS, EixoFranquia::CERTIDOES] as $eixo) {
+        foreach (EixoFranquia::TODOS as $eixo) {
             $limite = $this->limite($user, $eixo);
             $restante[$eixo] = $limite === null || $conta === null
                 ? 0
                 : max(0, $limite - $this->usado($conta->id, $eixo, $inicio));
         }
 
+        $ordinarias = \App\Support\Planos\EscadaPlanos::ativa($user);
         $resultado = [];
         foreach ($celulas as $celula) {
-            $eixo = EixoFranquia::de($celula['fonte']);
-            $unidades = EixoFranquia::unidades($celula['fonte']);
+            $eixo = EixoFranquia::de($celula['fonte'], $ordinarias);
+            $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias);
             $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
 
             if ($cabe) {
@@ -89,15 +91,16 @@ class FranquiaCota
             // perdeu a corrida já saiu a R$ 0 no preço (vazamento limitado, aceito — ver plano).
             $inicio = self::inicioDoCiclo($user->accountOwner());
             $restante = [];
-            foreach ([EixoFranquia::CONSULTAS, EixoFranquia::CERTIDOES] as $eixo) {
+            foreach (EixoFranquia::TODOS as $eixo) {
                 $limite = $this->limite($user, $eixo);
                 $restante[$eixo] = $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, $inicio));
             }
 
+            $ordinarias = \App\Support\Planos\EscadaPlanos::ativa($user);
             $gravadas = 0;
             foreach ($cobertas as $celula) {
-                $eixo = EixoFranquia::de($celula['fonte']);
-                $unidades = EixoFranquia::unidades($celula['fonte']);
+                $eixo = EixoFranquia::de($celula['fonte'], $ordinarias);
+                $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias);
                 if ($eixo === null || $restante[$eixo] < $unidades) {
                     continue;
                 }
@@ -106,8 +109,8 @@ class FranquiaCota
 
                 FranquiaConsumoRegistro::create([
                     'account_id' => $conta->id,
-                    'eixo' => EixoFranquia::de($celula['fonte']),
-                    'unidades' => EixoFranquia::unidades($celula['fonte']),
+                    'eixo' => EixoFranquia::de($celula['fonte'], $ordinarias),
+                    'unidades' => EixoFranquia::unidades($celula['fonte'], $ordinarias),
                     'fonte_chave' => $celula['fonte'],
                     'alvo_chave' => $celula['alvo'],
                     'consulta_lote_id' => $loteId ?: null,
@@ -125,6 +128,9 @@ class FranquiaCota
      */
     public static function inicioDoCiclo(User $dono): CarbonInterface
     {
+        if ($dono->hasActiveTrial() && $dono->trial_source === 'trial_empresarial_admin') {
+            return $dono->trial_started_at->copy();
+        }
         $assinatura = $dono->subscription;
 
         // 🔴 `renova_em` é ÂNCORA (o dia do mês), não "fim do ciclo de um mês" (fix #3,

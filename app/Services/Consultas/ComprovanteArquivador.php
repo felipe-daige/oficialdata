@@ -156,6 +156,12 @@ class ComprovanteArquivador
 
     /** Rótulos amigáveis por chave de fonte (mesmas chaves de resultado_dados). */
     private const ROTULOS_FONTE = [
+        'certidao_tjgo_civel_1g_pf' => 'TJGO — Cível, 1º grau, PF',
+        'certidao_tjgo_criminal_1g_pf' => 'TJGO — Criminal, 1º grau, PF',
+        'certidao_tjgo_civel_2g_pf' => 'TJGO — Cível, 2º grau, PF',
+        'certidao_tjgo_criminal_2g_pf' => 'TJGO — Criminal, 2º grau, PF',
+        'certidao_tjgo_civel_2g_pj' => 'TJGO — Cível, 2º grau, PJ',
+        'certidao_tjgo_criminal_2g_pj' => 'TJGO — Criminal, 2º grau, PJ',
         'certidao_tjto_civel_1g' => 'TJTO — Cível, 1º grau',
         'certidao_tjto_criminal_1g' => 'TJTO — Criminal, 1º grau',
         'certidao_tjto_falencia_1g' => 'TJTO — Falência e Recuperações, 1º grau',
@@ -1022,6 +1028,7 @@ class ComprovanteArquivador
 
     private function htmlParaPdf(string $html, int $userId): ?string
     {
+        $html = self::semFolhasBloqueadas($html);
         $pdf = $this->renderizarPdf($this->comCouraca($html), $userId);
 
         // 🔴 CSS do órgão pode APAGAR o comprovante inteiro. Medido em produção em 2026-08-22
@@ -1120,6 +1127,28 @@ class ComprovanteArquivador
 
             return null;
         }
+    }
+
+    /**
+     * Tira as folhas de `consultas.comprovantes.css_bloqueado` — as que o dompdf não consegue
+     * renderizar dentro do limite de memória. Preventivo de propósito: o estouro é fatal e não deixa
+     * o fallback de `htmlParaPdf` agir depois.
+     */
+    public static function semFolhasBloqueadas(string $html): string
+    {
+        $trechos = array_filter(array_map('strval', (array) config('consultas.comprovantes.css_bloqueado', [])));
+
+        if ($trechos === []) {
+            return $html;
+        }
+
+        $alternativas = implode('|', array_map(fn ($t) => preg_quote($t, '#'), $trechos));
+
+        return (string) preg_replace(
+            '#<link\b(?=[^>]*\bhref\s*=\s*["\']?[^"\'>\s]*(?:'.$alternativas.'))[^>]*>#i',
+            '',
+            $html,
+        );
     }
 
     /**

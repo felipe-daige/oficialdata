@@ -33,6 +33,14 @@ class HistoricoConsultaPresenter
             default => ['label' => 'Pendente', 'hex' => '#9ca3af'],
         };
 
+        // 🔴 Documento pago e ainda em fila na origem (inteiro teor, certidão por e-mail): o lote
+        // fecha na etapa 1 e o desfecho conta a fonte como entregue, então a linha dizia
+        // "Finalizado · Concluída às 11h35" com o cartório ainda emitindo (lote 888, 2026-10-08).
+        $previsaoEmissao = $this->previsaoEmEmissao($lote);
+        if ($previsaoEmissao !== false) {
+            $status = ['label' => 'Em emissão', 'hex' => '#b45309'];
+        }
+
         $alvosDosResultados = $lote->relationLoaded('resultados')
             ? $lote->resultados->map(function ($resultado) {
                 $entidade = $resultado->participante ?: $resultado->cliente;
@@ -119,7 +127,14 @@ class HistoricoConsultaPresenter
             default => ['Aguardando resultados', '#b45309'],
         };
 
+        if ($previsaoEmissao !== false) {
+            [$resultadoTitulo, $resultadoHex] = ['Aguardando a origem', '#b45309'];
+        }
+
         $resultadoDetalhe = match (true) {
+            $previsaoEmissao !== false => $previsaoEmissao !== null
+                ? 'Previsão: '.$previsaoEmissao
+                : 'Documento em emissão',
             $fontesFalha > 0 => number_format($fontesFalha, 0, ',', '.').' '
                 .($fontesFalha === 1 ? 'fonte com falha' : 'fontes com falha'),
             $resultadosFalha > 0 => number_format($resultadosFalha, 0, ',', '.').' com falha',
@@ -141,6 +156,13 @@ class HistoricoConsultaPresenter
             $fontes,
         );
 
+        $resumo = is_array($lote->resultado_resumo) ? $lote->resultado_resumo : [];
+        $tela = \App\Support\TelaOrigemConsulta::rotulo($lote->origem, [
+            'monitoramento' => (bool) ($lote->eh_monitoramento ?? false),
+            'modo' => $resumo['modo'] ?? null,
+            'tier' => $resumo['tier'] ?? null,
+        ]);
+
         return [
             'status' => $status,
             'desfecho' => $desfecho['codigo'],
@@ -159,8 +181,12 @@ class HistoricoConsultaPresenter
                     : null,
                 // Tooltip com a seleção completa — a célula mostra só a contagem.
                 'detalhe_titulo' => implode(' · ', $nomesFontes),
-                'origem' => ($lote->eh_monitoramento ?? false) ? 'Automática' : 'Manual',
-                'origem_titulo' => ($lote->eh_monitoramento ?? false) ? 'Consulta automática' : 'Consulta manual',
+                // A TELA que pediu (Consultas, Investigação, Processos...). Lote anterior ao
+                // registro da tela cai no "Manual/Automática" de antes.
+                'origem' => $tela ?? (($lote->eh_monitoramento ?? false) ? 'Automática' : 'Manual'),
+                'origem_titulo' => $tela !== null
+                    ? 'Pedida em: '.$tela
+                    : (($lote->eh_monitoramento ?? false) ? 'Consulta automática' : 'Consulta manual'),
             ],
             'alvo' => [
                 'nome' => $nomePrincipal,
@@ -195,6 +221,38 @@ class HistoricoConsultaPresenter
      *
      * @param  array<int, mixed>  $candidatos
      */
+    /**
+     * Previsão de entrega do primeiro documento em emissão do lote, já formatada em Brasília;
+     * `null` quando está em emissão sem previsão; `false` quando nada está em emissão. Lê só os
+     * resultados já carregados — o histórico é paginado e não pode virar N+1.
+     */
+    private function previsaoEmEmissao(ConsultaLote $lote): string|false|null
+    {
+        if (! $lote->relationLoaded('resultados')) {
+            return false;
+        }
+
+        foreach ($lote->resultados as $resultado) {
+            foreach ((array) $resultado->resultado_dados as $bloco) {
+                if (! is_array($bloco) || ($bloco['status_consulta'] ?? null) !== 'EM_EMISSAO') {
+                    continue;
+                }
+
+                try {
+                    $iso = trim((string) ($bloco['previsao_entrega_em'] ?? ''));
+
+                    return $iso === ''
+                        ? null
+                        : \Carbon\CarbonImmutable::parse($iso)->setTimezone('America/Sao_Paulo')->format('d/m \\à\\s H\\hi');
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function primeiroNome(array $candidatos): string
     {
         foreach ($candidatos as $candidato) {

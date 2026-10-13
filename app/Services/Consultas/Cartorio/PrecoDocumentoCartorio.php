@@ -6,18 +6,9 @@ use App\Services\Admin\ComercialParametroService;
 use App\Support\Consultas\MargemOnrResolver;
 
 /**
- * Preço de venda de documento de cartório: **(emolumento cotado + custo de API) × (1 + margem%)**.
- *
- * Até 2026-08-21 a margem era fixa em reais (R$ 20, igual pra visualização e certidão — decisão do
- * sócio em 2026-08-11). Virou **percentual por tier de assinatura** (`margem_onr_pct`,
- * `MargemOnrResolver`) porque o R$ 20 fixo era caro demais no piso (BH: R$ 31 sobre R$ 9,79 de
- * emolumento, 3,2×) e o cliente do plano de R$ 3.000/mês não tinha razão pra pagar a mesma margem
- * em reais que o plano gratuito. O custo de API continua embutido ANTES da margem — ela incide
- * sobre `emolumento + custo_api`, nunca só sobre o emolumento sozinho.
- *
- * 🔴 **Sem cotação não há preço.** `precoDe()` devolve null e quem chama deixa a fonte indisponível.
- * Chutar um valor faria protocolar um pedido cujo emolumento sai do NOSSO saldo sem ninguém ter
- * conferido quanto é — e não existe estorno depois do ato registral.
+ * Cotação ONR e decomposição do preço. Com alvo, usa as taxas de PrecoOnr (09/10/2026).
+ * Métodos percentuais sem alvo preservam a compatibilidade de cálculos legados.
+ * Sem cotação não há preço: nunca estimar um emolumento para autorizar um ato pago.
  */
 class PrecoDocumentoCartorio
 {
@@ -39,10 +30,21 @@ class PrecoDocumentoCartorio
         string $servico = CotacaoRiDigital::SERVICO_VISUALIZACAO,
         ?string $tipo = null,
         float $margemPct = MargemOnrResolver::PADRAO_PCT,
+        bool $somenteEmolumento = false,
+        ?array $alvo = null,
     ): ?float {
         $emolumento = $this->cotacao->emolumento($uf, $municipio, $cartorio, $servico, $tipo);
 
-        return $emolumento === null ? null : $this->aplicarMargem($emolumento, $margemPct);
+        if ($emolumento === null) {
+            return null;
+        }
+        if ($alvo !== null) {
+            $fonte = $servico === CotacaoRiDigital::SERVICO_CERTIDAO ? 'registradores_certidao' : 'registradores_matricula';
+
+            return \App\Support\Consultas\PrecoOnr::detalhar($fonte, $emolumento, (float) $this->comercial->valor('custo_api_repasse_cartorio', 0.48), $alvo)['total'];
+        }
+
+        return $this->aplicarMargem($emolumento, $margemPct, $somenteEmolumento);
     }
 
     /**
@@ -50,15 +52,16 @@ class PrecoDocumentoCartorio
      *
      * `(emolumento + custo de API) × (1 + margem%)`. O custo de API entra ANTES da margem de
      * propósito: assim a margem percentual incide sobre o que realmente saiu do nosso caixa, e não
-     * fica menor na prática do que o número configurado.
+     * fica menor na prática do que o número configurado. Com `$somenteEmolumento`, o canal API
+     * usa `emolumento × (1 + margem%) + custo_api`.
      */
-    public function aplicarMargem(float $emolumento, float $margemPct = MargemOnrResolver::PADRAO_PCT): float
+    public function aplicarMargem(float $emolumento, float $margemPct = MargemOnrResolver::PADRAO_PCT, bool $somenteEmolumento = false): float
     {
         $custoApi = (float) $this->comercial->valor('custo_api_repasse_cartorio', 0.48);
 
         $base = $emolumento + $custoApi;
 
-        return round($base * (1 + max(0.0, $margemPct) / 100), 2);
+        return round($base + ($somenteEmolumento ? $emolumento : $base) * max(0.0, $margemPct) / 100, 2);
     }
 
     /**
@@ -74,6 +77,8 @@ class PrecoDocumentoCartorio
         string $servico = CotacaoRiDigital::SERVICO_VISUALIZACAO,
         ?string $tipo = null,
         float $margemPct = MargemOnrResolver::PADRAO_PCT,
+        bool $somenteEmolumento = false,
+        ?array $alvo = null,
     ): ?array {
         $emolumento = $this->cotacao->emolumento($uf, $municipio, $cartorio, $servico, $tipo);
 
@@ -82,8 +87,13 @@ class PrecoDocumentoCartorio
         }
 
         $custoApi = (float) $this->comercial->valor('custo_api_repasse_cartorio', 0.48);
+        if ($alvo !== null) {
+            $fonte = $servico === CotacaoRiDigital::SERVICO_CERTIDAO ? 'registradores_certidao' : 'registradores_matricula';
+
+            return \App\Support\Consultas\PrecoOnr::detalhar($fonte, $emolumento, $custoApi, $alvo);
+        }
         $base = $emolumento + $custoApi;
-        $margem = round($base * max(0.0, $margemPct) / 100, 2);
+        $margem = round(($somenteEmolumento ? $emolumento : $base) * max(0.0, $margemPct) / 100, 2);
 
         return [
             // ÚNICA linha que é repasse ao cartório. O custo de API é serviço NOSSO contratado de
@@ -93,7 +103,7 @@ class PrecoDocumentoCartorio
             'custo_api' => $custoApi,
             'margem' => $margem,
             'margem_pct' => $margemPct,
-            'total' => $this->aplicarMargem($emolumento, $margemPct),
+            'total' => $this->aplicarMargem($emolumento, $margemPct, $somenteEmolumento),
         ];
     }
 }

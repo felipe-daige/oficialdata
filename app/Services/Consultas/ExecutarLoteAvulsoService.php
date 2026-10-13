@@ -55,6 +55,22 @@ class ExecutarLoteAvulsoService
      */
     public function executar(User $user, Matriz $matriz, array $opcoes): array
     {
+        if (\App\Support\Planos\EscadaPlanos::ativa($user) && ($opcoes['modo'] ?? null) !== 'api') {
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $matriz, $opcoes) {
+                $conta = $user->accountOwner()->ownedAccount;
+                if ($conta) {
+                    \App\Models\Account::whereKey($conta->id)->lockForUpdate()->firstOrFail();
+                }
+
+                return $this->executarInterno($user, $matriz, $opcoes);
+            });
+        }
+
+        return $this->executarInterno($user, $matriz, $opcoes);
+    }
+
+    private function executarInterno(User $user, Matriz $matriz, array $opcoes): array
+    {
         $alvos = collect($matriz->alvosComFonte());
         $tiposAlvos = $alvos->pluck('tipo_pessoa')->unique()->values()->all();
         $fontesAplicaveis = $matriz->fontesAplicaveis();
@@ -101,7 +117,7 @@ class ExecutarLoteAvulsoService
 
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
-        // Seleção sem custo (só fontes grátis — hoje `cadastro`) NÃO passa pelo gate de saldo:
+        // Seleção sem custo (só fontes grátis, como cadastro e participação societária) NÃO passa pelo gate de saldo:
         // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
         // para quem nunca comprou.
         if ($custoTotal <= 0 && $preconsultas === []) {
@@ -154,7 +170,8 @@ class ExecutarLoteAvulsoService
                 // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
                 // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique
                 // que uma pessoa deu no navegador.
-                'origem' => $modo === 'api' ? ConsultaLote::ORIGEM_API : null,
+                // Na tela, o código da TELA que pediu (`TelaOrigemConsulta`) — só a trilha lê.
+                'origem' => $modo === 'api' ? ConsultaLote::ORIGEM_API : ($opcoes['origem'] ?? null),
                 // Trilha de auditoria LGPD: só preenche quando a seleção tem fonte sensível.
                 'sensivel_finalidade' => $finalidadeSensivel,
                 'sensivel_base_legal' => $finalidadeSensivel !== null ? config('advocacia.sensivel.base_legal') : null,

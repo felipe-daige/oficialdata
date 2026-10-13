@@ -152,7 +152,7 @@ class CnjImprobidadeProvider implements ConsultaProvider
         return new RespostaProvider(
             'sucesso', 200, ['data' => [$dto->paraProvider()]], null,
             billable: true,
-            price: (float) config('consultas.fontes.improbidade', 1.00),
+            price: (float) config('consultas.providers.cnj_improbidade.custo_captcha', 0.015),
         );
     }
 

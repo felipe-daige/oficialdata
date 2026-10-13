@@ -68,7 +68,7 @@ class ParticipacaoSocietariaFonte implements Fonte
 
     public function custoCreditos(): float
     {
-        return (float) config('consultas.fontes.participacao_societaria', 1.00);
+        return (float) config('consultas.fontes.participacao_societaria', 0.00);
     }
 
     public function aceitaPessoa(): array

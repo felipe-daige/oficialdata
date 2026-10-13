@@ -179,6 +179,17 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
             && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
     }
 
+    /**
+     * O PEDIDO está configurado para sair por aqui? Só config, sem rede nem solver: quem pergunta é
+     * `CustoFonte`, de dentro do laço do catálogo. Ligado, a fonte de ciclo não tem mais chamada
+     * paga na revenda (o protocolo saiu dela em 2026-09-11).
+     */
+    public function protocoloDiretoConfigurado(): bool
+    {
+        return (bool) config('consultas.providers.saj_certidoes.protocolo_direto', false)
+            && filled(config('advocacia.email_solicitante'));
+    }
+
     /** Protocolo por aqui: tudo o que a conferência exige, mais a chave própria e o captcha. */
     public function protocoloPronto(): bool
     {

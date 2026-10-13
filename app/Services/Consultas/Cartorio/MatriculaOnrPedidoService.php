@@ -165,7 +165,8 @@ class MatriculaOnrPedidoService
 
     private function recusarAntesDoAto(CertidaoPedido $p, string $motivo): RespostaProvider
     {
-        $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => $motivo, 'concluido_em' => now()]);
+        $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => $motivo, 'concluido_em' => now(),
+            'correlacao' => array_replace((array) $p->correlacao, ['vm_fase' => 'recusado_sem_ato'])]);
 
         return $this->resposta('fatal', $motivo);
     }

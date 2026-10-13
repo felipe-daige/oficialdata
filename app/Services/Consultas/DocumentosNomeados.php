@@ -52,6 +52,11 @@ final class DocumentosNomeados
             $docs[] = $parente['cpf'] ?? null;
         }
 
+        // A placa nomeia o dono de hoje e, quando diverge (leasing, alienação fiduciária), quem
+        // está com o carro. Em fraude à execução o adquirente é PARTE — é gente que se guarda.
+        $docs[] = $dados['confirmacao_veicular']['proprietario_documento'] ?? null;
+        $docs[] = $dados['confirmacao_veicular']['possuidor_documento'] ?? null;
+
         return array_values(array_unique(array_filter(array_map(
             fn ($d) => Documento::normalizar((string) ($d ?? '')) ?: null,
             $docs,
@@ -64,5 +69,78 @@ final class DocumentosNomeados
         $doc = Documento::normalizar($documento);
 
         return $doc !== '' && in_array($doc, self::de($dados), true);
+    }
+
+    /**
+     * O que a consulta sabe do documento nomeado além do nome: as colunas da ficha e a proveniência.
+     *
+     * 🔴 **Lido do `resultado_dados`, nunca do corpo do POST** — pela mesma razão da finalidade:
+     * o endereço de um terceiro só entra no cadastro se foi a consulta que o devolveu.
+     *
+     * O endereço da linha telefônica vai para as colunas de endereço mesmo podendo ser antigo:
+     * endereço onde a pessoa já morou continua sendo onde citar, oficiar e procurar bem. A
+     * `descoberta` registra de onde ele veio, e é ela que separa o indício do cadastral.
+     *
+     * @return array{colunas: array<string, string>, descoberta: array<string, mixed>}|null
+     */
+    public static function ficha(array $dados, string $documento): ?array
+    {
+        $doc = Documento::normalizar($documento);
+
+        if ($doc === '' || $doc === null) {
+            return null;
+        }
+
+        $telefone = (array) ($dados['titular_telefone'] ?? []);
+
+        if (Documento::normalizar((string) ($telefone['titular_documento'] ?? '')) === $doc) {
+            return [
+                'colunas' => array_filter([
+                    'endereco' => self::texto($telefone['logradouro'] ?? null),
+                    'numero' => self::texto($telefone['numero'] ?? null),
+                    'complemento' => self::texto($telefone['complemento'] ?? null),
+                    'bairro' => self::texto($telefone['bairro'] ?? null),
+                    'municipio' => self::texto($telefone['municipio'] ?? null, 100),
+                    'uf' => self::uf($telefone['uf'] ?? null),
+                    'cep' => self::cep($telefone['cep'] ?? null),
+                    'telefone' => self::texto(preg_replace('/\D/', '', (string) ($telefone['telefone'] ?? '')), 20),
+                ]),
+                'descoberta' => ['fonte' => 'titular_telefone', 'indicio' => self::texto($telefone['telefone'] ?? null)],
+            ];
+        }
+
+        $veiculo = (array) ($dados['confirmacao_veicular'] ?? []);
+
+        foreach (['proprietario_documento', 'possuidor_documento'] as $campo) {
+            if (Documento::normalizar((string) ($veiculo[$campo] ?? '')) === $doc) {
+                return [
+                    'colunas' => [],
+                    'descoberta' => ['fonte' => 'confirmacao_veicular', 'indicio' => self::texto($veiculo['placa'] ?? null)],
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    private static function texto(mixed $valor, int $max = 255): ?string
+    {
+        $limpo = trim((string) ($valor ?? ''));
+
+        return $limpo === '' ? null : mb_substr($limpo, 0, $max);
+    }
+
+    private static function uf(mixed $valor): ?string
+    {
+        $uf = strtoupper(trim((string) ($valor ?? '')));
+
+        return preg_match('/^[A-Z]{2}$/', $uf) ? $uf : null;
+    }
+
+    private static function cep(mixed $valor): ?string
+    {
+        $cep = preg_replace('/\D/', '', (string) ($valor ?? ''));
+
+        return strlen($cep) === 8 ? $cep : null;
     }
 }

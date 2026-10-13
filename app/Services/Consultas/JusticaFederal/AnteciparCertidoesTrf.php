@@ -35,10 +35,11 @@ class AnteciparCertidoesTrf
      * @param  list<string>  $jaPersistidas  chaves que o laço vai pular (dedup de retry)
      * @return int quantas certidões ficaram antecipadas
      */
-    public function executar(iterable $fontes, array $alvo, array $jaPersistidas = []): int
+    public function executar(iterable $fontes, array $alvo, array $jaPersistidas = [], ?callable $notificar = null): int
     {
         $tipos = ['trf3' => [], 'trf6' => []];
         $documento = null;
+        $chaves = ['trf3' => [], 'trf6' => []];
 
         try {
             foreach ($fontes as $fonte) {
@@ -56,6 +57,7 @@ class AnteciparCertidoesTrf
                     continue;
                 }
 
+                $chaves[$tribunal][] = $efetiva->chave();
                 $params = $efetiva->params($alvo);
                 $documento ??= $params['documento'];
                 $tipos[$tribunal][$params['tipo']] = $params['tipo'];
@@ -77,7 +79,16 @@ class AnteciparCertidoesTrf
             // TRF6 o pedido conjunto.
             try {
                 $t = microtime(true);
-                $n = $provider->antecipar($documento, array_values($tipos[$tribunal]));
+                if ($notificar) {
+                    $notificar($chaves[$tribunal]);
+                }
+                try {
+                    $n = $provider->antecipar($documento, array_values($tipos[$tribunal]));
+                } finally {
+                    if ($notificar) {
+                        $notificar([]);
+                    }
+                }
                 $guardadas += $n;
 
                 Log::info("{$tribunal}: certidões antecipadas em paralelo", [
