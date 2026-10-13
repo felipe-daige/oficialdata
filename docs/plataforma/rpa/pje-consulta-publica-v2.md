@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-19
+atualizado: 2026-10-04
 owner: OficialData
 tags: [pje, tribunais, consulta-processual, http, advocacia, tjdft, trf3]
 ---
@@ -139,8 +139,11 @@ instância"), e saiu da página `/pje` do próprio tribunal, que lista as portas
 
 ## 4. O que ela NÃO resolve
 
-- **TJBA continua fora.** Não tem host 2.x; segue no 1.x, e o que trava a busca lá é **Tencent
-  TCaptcha** (`turing.captcha.qcloud.com`, widget visível de 150 px) — ver §6.
+- **TJBA usa contrato próprio RichFaces/JSF, não esta API REST.** Em 2026-10-04,
+  Tencent foi resolvido via 2Captcha e PJe 1º/2º ativados por número no Laravel.
+  O portal exibe versão 2.10, mas o formulário continua RichFaces; versão não identifica
+  o contrato. Descoberta por partes bloqueada pela paginação da origem.
+  Ver [contrato TJBA](../../provedores/tjba/sistemas.md).
 - ~~**Ficha do processo não medida.**~~ 🟢 **RESOLVIDO em 2026-09-19 — ver §5.2.** A primeira
   medição errou o caminho: testou `/v1/processos/{id}` (que é `404`) e `/processo/{id}` (rota do
   SPA, não da API). Os endpoints reais são `/v1/processos/{id}/dados`, `/movimentacoes`,
@@ -354,7 +357,7 @@ fica **ausente** — nunca um chute.
 | 1 | 2º grau do TJDFT | achar acervo de origem `0000` na própria API, ou o host separado |
 | 2 | Ficha do processo | descobrir o endpoint de detalhe (abre em aba nova, fora do XHR) |
 | 3 | TRF3 | passar pelo Akamai (Chrome honesto já passa) + varredura por janela de data contra o teto de 30 |
-| 4 | TJBA | medir se CapSolver/2Captcha resolvem **TCaptcha**. Enquanto não, a BA responde "tem processo?" pelas 9 certidões de distribuição no ar desde 18/09 |
+| 4 | TJBA | Tencent resolvido em 2026-10-04; PJe 1º/2º por número ativos. Falta paginação confiável por partes: página 2 perde o filtro, inclusive no navegador nativo. [Evidências](../../provedores/tjba/smokes.md) |
 
 ## 7. Testes
 

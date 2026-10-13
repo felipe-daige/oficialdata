@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-24
+atualizado: 2026-10-12
 owner: OficialData
 tags: [plataforma, seguranca]
 ---
@@ -165,3 +165,11 @@ a exigência: a troca inicial continua pendente. Contas sem a flag preservam o f
 
 Aplicação em banco existente: adicionar somente a coluna booleana com default false;
 não reexecutar a migration de criação de usuários. Testes: `InitialPasswordTest`.
+
+
+## Log — máscaras e validação de formulários (2026-10-12)
+
+- [x] Máscaras compartilhadas em `public/js/mascaras-formulario.js`, carregadas pelos layouts público, auth e autenticado: telefone, CPF, CNPJ alfanumérico, CEP e OAB; campos dinâmicos/SPA, digitação, colagem e autofill. Campos livres preservam texto livre.
+- [x] `TelefoneBr` aplicado ao cadastro (etapas e envio), perfil, admin, clientes, participantes e edição da investigação: DDD existente, fixo de 10 dígitos ou celular de 11 começando com 9; aceita +55 completo, sem adivinhar dígitos. CEP manual validado nesses cadastros. Dados importados mantêm contrato próprio.
+- [x] Cadastro no Chromium em 390/1440 px, claro/escuro: máscaras, foco e ausência de overflow; colagem +55, DDD 55, edição no meio, excesso de dígitos e inputs dinâmicos. Testes: `TelefoneCadastroTest`, `TelefoneFormularioTest`, `TelefoneBrTest` e `mascaras-formulario.test.mjs`. Revisão visual concentrada no cadastro; demais telas não tiveram revisão visual individual.
+- 2026-10-12 — Fechada a falha que aceitava telefone apenas como texto; cadastro preexistente inválido não foi corrigido por inferência.

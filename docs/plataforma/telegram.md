@@ -216,8 +216,8 @@ motivo do catálogo da InfoSimples: decorar em quatro lugares é ter três lugar
 descobrir na marra custa consulta.
 
 🔴 **O argumento é normalizado ANTES de sair.** Argumento malformado não devolve erro — devolve
-"não encontrado" **depois** de gastar uma consulta do plano. Telefone formatado (`(67) 99984-4366`)
-vira `67999844366` aqui, de graça; recusar depois custa dinheiro.
+"não encontrado" **depois** de gastar uma consulta do plano. Telefone formatado (`(67) 99123-4567`)
+vira `67991234567` aqui, de graça; recusar depois custa dinheiro.
 
 As respostas de `/nome` e `/cpf3` são interpretadas contra fixtures sanitizadas de respostas reais.
 `/nome` num alvo comum repete `RESULTADO: N`; o maior índice é o total. A ponte também junta várias

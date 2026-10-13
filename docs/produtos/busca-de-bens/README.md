@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-02
+atualizado: 2026-10-07
 owner: OficialData
 tags: [produtos, busca-de-bens]
 ---
@@ -50,7 +50,7 @@ Fontes registradas, liberadas em prod, já respondendo "bens do titular":
 | `pesquisa_previa_bens` | matrículas urbanas em que o CPF/CNPJ aparece, por UF (ONR); nasce como indício e encadeia para a prova registral | emolumento da UF + margem do plano |
 | `spu_dados_imoveis` | imóveis da União ocupados (terreno de marinha, aforamento) — `lista_imoveis`, RIP | ~R$ 0,24 |
 | `spu_certidao_imoveis` | mesma relação, com documento oponível | ~R$ 0,26 |
-| `sigef_parcelas` | parcelas rurais georreferenciadas em nome do alvo (INCRA) | ~R$ 0,26 |
+| `sigef_parcelas` | parcelas rurais georreferenciadas em nome do alvo (INCRA) | origem própria gratuita; captcha separado, ver contrato INCRA |
 | `inpi_marcas_titular` | marcas registradas | ~R$ 0,26 |
 | `bcb_valores_receber` | dinheiro esquecido em instituição financeira | ~R$ 0,26 |
 
@@ -102,7 +102,7 @@ Notas que mudam o desenho:
 | **CENSEC / CEP** (`buscacep.org.br`) | escrituras e procurações por CPF/CNPJ — compra e venda, doação, inventário. **Aparece antes de a matrícula ser atualizada** | certificado ICP-Brasil (CNJ abriu a qualquer interessado); per-consulta | alta — casa com o roadmap de cert A1 |
 | **CNIB** (`indisponibilidade.org.br`) | indisponibilidade de bens por CPF — sinal de constrição | consulta pública | média |
 | **Dados abertos RFB (QSA)** | participação societária **nacional**; substitui `jucesp_nire_socio` fora de SP | **R$ 0**, dump mensal | alta (custo zero) |
-| `incra/sigef/detalhes-parcela` (InfoSimples) | `codigo_parcela` → **cartório + número de registro** da parcela rural | ~R$ 0,26 | alta — liga SIGEF → matrícula |
+| `sigef_detalhes_parcela` (própria, `rpa_sigef_detalhes`) | `codigo_parcela` UUID → **cartório + matrícula limpa + CNS + situação registral** | Origem R$0; captcha variável; venda padrão R$2,99 | alta — liga SIGEF → matrícula; não comprova propriedade |
 | `cnj/serventias-extrajud-lista` (InfoSimples) | `municipio`+`uf` → cartórios com CNS; vira dropdown de `imovel_cartorio` | ~R$ 0,26 | alta — hoje o usuário adivinha o cartório |
 | `anp/postos` (InfoSimples) | `cnpj` → **todos os postos** do CNPJ: endereço, tanques, bicos, sócios | ~R$ 0,26 | média |
 | `cadastur/prestadores` | `cnpj`+`uf` → hotel/pousada/agência | ~R$ 0,26 | baixa |
@@ -247,3 +247,19 @@ fora, e nenhum preço nem botão de compra — a execução continua sendo só o
   (não-admin vê a vitrine no índice e no dossiê; a env abre para todos). O helper
   `alvoComResultado()` cria o usuário com `is_admin => true`, porque todo assert de dossiê do
   arquivo é sobre a tela real.
+
+## Participação societária gratuita (2026-10-05)
+
+- [x] Gratuidade na plataforma com a cota pré-depósito existente.
+
+A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
+
+## Log de progresso
+
+- 2026-10-07 — Duas fontes SIGEF próprias ativas; corrigida referência de custo InfoSimples, card com ficha completa e admin com captcha USD separado da venda padrão R$2,99. Lote842 novo confirmado sem reconsulta.
+
+- 2026-10-07 — Detalhes SIGEF próprios implementados mantendo UUID, máscaras, registro tri-state e vínculo detentor; DTO/parser e job/PDF testados. Homologação operacional e seleção efetiva em [INCRA/SIGEF](../../provedores/incra/sigef.md).
+
+- 2026-10-05 — Participação societária RFB gratuita na plataforma, com a cota compartilhada de `PricingCatalogService::gratuitoCapStatus` (5 alvos antes da primeira compra); bônus e saldo manual não liberam, depósito confirmado remove o bloqueio. API conserva o preço do canal.
+
+- 2026-10-05 — Cota pré-depósito ampliada para 5; cards gratuitos mostram usados/limite e restantes da cota compartilhada, somente para contas sujeitas ao limite.

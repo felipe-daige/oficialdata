@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-12
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -16,6 +16,56 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 ## Onde retomar
 
 E-SAJ e eproc coexistem. Há modelos de certidão adicionais registrados e prontos nesta leitura; a spec antiga que dizia somente cível é histórica e não deve determinar o catálogo atual. Gate pronto não substitui smoke positivo por modelo.
+
+## Certidões para CPF — preparação em 11/10/2026
+
+**Existem no tribunal.** O [formulário oficial do SAJ](https://esaj.tjms.jus.br/sco/abrirCadastro.do)
+oferece pessoa física e CPF. Sua existência é distinta da liberação operacional para CPF na
+plataforma. O modelo cível `91` agora herda a capacidade PF da base TJMS, mas a chave
+`certidao_tjms_direta` permanece fora de `advocacia.fontes_pf_liberadas` em produção.
+
+| Modelo SAJ | Fonte comercial | Dados PF medidos por modelo | Liberação PF |
+|---|---|---|---|
+| `91`, cível | `certidao_tjms`, executada por `certidao_tjms_direta` | Nome, CPF, RG ou expedição da CIN, gênero; e-mail gerado pelo sistema | Homologada PF em 12/10/2026 |
+| `92`, criminal | `certidao_tjms_criminal` | Os mesmos, mais mãe, pai e nascimento | Homologada PF em 12/10/2026 |
+
+Campos obrigatórios vêm de `camposPfDoModelo()`/contrato medido, não dos asteriscos genéricos do
+HTML inicial. A cível comercial só aceita PF quando a direta estiver liberada para o tipo,
+com protocolo pronto e sem pausa/manutenção. Para CPF não há fallback para o contrato de
+CNPJ da revenda, tanto no protocolo quanto no download. Dados ausentes barram a aplicabilidade.
+Criminal usa a sua própria chave de liberação PF. Nenhuma dessas liberações foi adicionada nesta
+preparação; sem CPF autorizado e seus dados completos não houve emissão real.
+
+As fontes cível/criminal passam a integrar a configuração do relatório, filtradas pelo catálogo
+operacional. Isso não libera CPF antecipadamente. O relatório coleta os dados complementares exigidos pelos modelos disponíveis e os valida antes
+da cobrança. Emissão assíncrona não garante documento no PDF consolidado em minutos. Certidão SAJ não cobre eproc: continua necessário documento complementar
+próprio. [Registro da preparação](smokes.md#2026-10-11--preparacao-pf-sem-emissao).
+
+## Contrato de entrada e entrega nos relatórios — 12/10/2026
+
+- `DadosCertidoesTjms` consulta a composição operacional; sem MS, sem PF, ou sem fonte disponível,
+  não pede dados. Inquilino usa sua composição cível; Essencial/Completo incluem criminal quando disponível.
+- Orçamento retorna `campos_tjms`; contratação recebe `dados_tjms`, valida antes de debitar e guarda
+  somente os campos aceitos em `relatorio_pedidos.dados_identificacao` (JSON existente).
+- Cível: `nome`, `rg` e opcional `rg_digito`, ou `cin_expedicao` válida; `genero` M/F.
+  Criminal acrescenta `nome_mae`, `nome_pai`, `nascimento_iso` (`Y-m-d`). Não presumir nome de genitor,
+  identidade ou gênero. `AlvoRelatorio` transmite nascimento como `birthdate` ao motor compartilhado.
+- O SAJ recebe apenas os campos declarados pelo modelo. O adapter existente recompõe RG com dígito
+  separado por hífen; CIN usa o marcador já previsto no motor, nunca CPF como RG. E-mail vem do sistema.
+- `CertidaoPedido` acompanha emissão e entrega no lote original. A tela do relatório expõe esse lote
+  para acompanhamento/download posterior, inclusive após o relatório pronto, sem nova contratação.
+  O PDF consolidado permanece um retrato da montagem; não é refeito automaticamente por esta entrega.
+- Ressalva SAJ sem eproc preservada. Os gates PF seguem fechados no runtime para as três chaves.
+
+- [x] Coleta, validação pré-cobrança, persistência e transmissão dos dados por modelo.
+- [x] Acesso ao lote de certidão posterior pelo relatório, sem novo débito na leitura.
+- [x] Homologar emissão, acompanhamento e PDF PF cível e criminal; natureza criminal medida.
+- [x] Após homologação, liberar PF cível/criminal no código e reconferir catálogo/mapa.
+
+Emissão real em 12/10/2026: cível 664114 e criminal 664117 baixadas, negativas, após autorização
+explícita. Primeira grafia materna aceita, sem validação independente do nome; segunda não enviada.
+Criminal exclui SEEU e exige certidão complementar. Antes de liberar PF, atualizar natureza/ressalva
+e executar regressões; gates permanecem fechados. Provas e custos no ledger.
 
 ## Documentos neste diretório
 
@@ -37,4 +87,53 @@ E-SAJ e eproc coexistem. Há modelos de certidão adicionais registrados e pront
 
 ## Log
 
+- 2026-10-12 — Homologação PF real: modelos 91/92 emitidos e baixados (pedidos 89/90), custo total informado R$0,02. Criminal exclui SEEU; catálogo e padrão de natureza ainda precisam incorporar essa evidência antes da liberação.
+
+- 2026-10-12 — Revalidação do estorno: teste isolado do piso comercial por categoria, 9 testes/21 asserções aprovados; nenhuma mudança de preço em produção.
+
+- 2026-10-12 — Dados TJMS integrados ao relatório e entrega posterior acessível pelo lote. Gates PF conferidos fechados; homologação aguarda cadastro completo. Validação e limitações no ledger.
+
+- 2026-10-11 — Corrigida distinção entre certidões PF existentes no tribunal e PF não liberada na plataforma; cível preparada com gate por tipo, campos por modelo e sem fallback CPF na revenda. Configuração de relatório inclui cível/criminal sob disponibilidade; emissão/PDF PF e dados complementares do relatório permanecem pendentes. Nenhum protocolo novo.
+- 2026-10-11 — Auditoria local do uso em relatórios: quatro fontes processuais existentes conferidas no runtime; composição por CPF/CNPJ e mapa passam a acompanhar disponibilidade do catálogo e saúde detectada. Certidões por solicitação preservam seus prazos e exigências; nenhuma nova consulta ou homologação. [Registro local](smokes.md#2026-10-11--auditoria-local-do-consumo-em-relatorios).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## SEEU complementar — verificação em 12/10/2026
+
+A ressalva criminal TJMS `Sem SEEU` foi incorporada ao catálogo, em nível atenção, com texto
+compartilhado de leitura. Natureza criminal baseada no PDF real 664117: `feitos criminais`.
+
+A fonte existente `cnj_seeu_processos` consulta processos via InfoSimples; não emite a certidão
+complementar. Continua com gates próprios, sem homologação PF/MS nesta sessão. Consulta processual
+não substitui certidão. A medição de WAF de 08/10 é histórica, não prova indisponibilidade atual.
+
+O [manual oficial SEEU](https://docs.seeu.pje.jus.br/docs/documentacao-tecnica/manual_certidao_antecedentes/)
+documenta o SOAP `certidaoAntecedentesCriminaisWebService`: exige usuário jurídico externo e senha,
+nome, filiação materna, nascimento, finalidade e CPF do solicitante. Finalidade Civil classifica a
+certidão; Criminal destina-se a servidores internos. Pode filtrar tribunal. O serviço fornece dados
+para confecção da certidão: ainda é necessário comprovar emissão de documento oficial para MS.
+As [instruções de autenticação](https://docs.seeu.pje.jus.br/docs/documentacao-tecnica/requisitos_autenticacao_webservices)
+orientam solicitar usuário e código do serviço ao administrador nacional. Não há acesso autorizado
+comprovado para esta plataforma. Próximo passo: confirmar elegibilidade/credencial e homologar o
+contrato e documento; não anunciar cobertura integral nem usar acesso interno indevido.
+Nenhuma solicitação de acesso enviada e nenhuma chamada paga SEEU realizada nesta pesquisa.
+
+## Liberação PF — 12/10/2026
+
+Cível e criminal PF liberadas após PDFs reais 664114/664117. Criminal saiu da janela administrativa; demais modelos mantêm gates anteriores. Relatórios coletam dados por modelo antes da cobrança e imprimem ressalvas de leitura, inclusive SEEU. Certidão complementar SEEU permanece pendente de acesso e homologação.
+
+## Certidões eproc — preparação de sessão em 12/10/2026
+
+GET público atual: início/download 200; `/identificarSolicitante` 404, entrada atual `/login` 200.
+Sessões conhecidas: TJSP/TJSC vivas, TJMS ausente. Evidências HTML privadas no app em
+`storage/app/private/smokes/tjms-eproc-20261012/`. Nenhum login automático ou protocolo novo.
+
+Suporte TJMS acrescentado ao login/extrator RPA e comandos existentes de importação/manutenção;
+jar isolado por tribunal, sem reaproveitar cookie TJSP/TJSC. Manutenção automática padrão continua
+TJSP/TJSC até homologar TJMS. Código RPA precisa ser implantado na imagem antes de usar a opção.
+Teste Node específico TJMS aprovado; PHP comandos: 21 testes/70 asserções antes do ajuste de padrão.
+Suíte Node local completa teve falha por ausência de `puppeteer-core`; suíte da imagem antiga teve
+falha preexistente de contrato `http/status` e não valida o código novo. Não chamar isto homologação.
+
+Falta login humano gov.br prata/ouro no portal TJMS, inspeção do formulário autenticado (modelos,
+graus, campos e retorno), fonte específica sem fallback, protocolo autorizado e PDF real por modelo,
+registro/catalogação e integração nos relatórios, testes e liberação somente após provas.

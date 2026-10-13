@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-10-08
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -31,8 +31,9 @@ nesta página — a `/precos` passou a incluir o mesmo modal, e inline aqui rend
 estilo que não abria) +
 `resources/views/reports/consulta-cnpj-publica.blade.php` (PDF).
 
-Entradas: item **Consulta CNPJ** no header (desktop e mobile), cartão da ferramenta na home logo
-abaixo do hero, e `/consulta` no `sitemap.xml`.
+Entradas: item **Consulta CNPJ** no header (desktop e mobile), formulários no bloco de consultas
+avulsas da home e no hero de `/solucoes/consultas`, e `/consulta` no `sitemap.xml`. Os formulários
+enviam `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do resultado.
 
 ## 2. A origem é a mesma do produto pago
 
@@ -76,6 +77,8 @@ busca de bens já pagou uma vez para aprender.
   depender de JS para existir.
 
 ## 4. Modal do catálogo
+
+Bases classificadas como `privada` em `advocacia.esferas` não são divulgadas: `ResumoFontesPublicas` filtra cartões, grupos, contagens e kits antes de montar qualquer vitrine pública. Permanecem disponíveis no catálogo autenticado.
 
 Botão no hero e na seção de sócios abrem **um modal único** com o catálogo pago: logo do órgão,
 descrição, preço, grupo e quais documentos a fonte aceita. Cada cartão é um link para
@@ -248,6 +251,9 @@ duas frentes, nenhuma delas nesta view:
 
 ## Log de progresso
 
+- 2026-10-08 — PDF de consulta pública usa ficha canônica de empresa e QSA compartilhado, preservando a minimização de documentos e os campos já disponíveis; testes de consulta pública aprovados.
+
+- **2026-10-05** — Formulário público de CNPJ adicionado à home e à página de Consultas, reutilizando a rota canônica sem chamada adicional.
 - **2026-08-24** — O e-mail cadastral passou a alimentar somente superfícies autenticadas; a
   remoção ficou em `paraVisitante()` (HTML e exports), com teste simultâneo de preservação interna
   e não exposição pública.
@@ -303,4 +309,3 @@ Prazo legal de resposta: 15 dias (a tela do admin marca o vencido); a resposta s
 
 Testes: `tests/Unit/Rfb/ImportadorCnpjIndexavelTest.php`, `tests/Feature/Landing/SitemapEmpresasTest.php`,
 `ConsultaPublicaRastreamentoTest.php`, `RemocaoSocioPublicoTest.php`, `tests/Feature/Cache/LimparCacheVencidoTest.php`.
-

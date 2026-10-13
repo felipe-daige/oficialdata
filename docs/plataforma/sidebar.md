@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-02
+atualizado: 2026-10-12
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -10,6 +10,34 @@ tags: [plataforma, sidebar]
 > **Status:** concluído (revisão por feedback, 2026-10-01)
 > **Owner:** Felipe / Claude
 > **Backlog:** entrada em `docs/backlog.md`
+
+## Entrada do sistema (2026-10-05)
+
+- [x] 2026-10-12 — Espaçamento da rede ampliado: linhas com 48 px no desktop, 40 px no tablet e 32 px no celular; títulos separados dos atalhos por 22 px no desktop, botões com maior recuo e atalhos de pelo menos 44 px. Rolagem vertical natural preservada.
+
+- [x] 2026-10-11 — Títulos dos grupos abrem a tela principal por SPA, com fallback para um atalho permitido. Relatórios oferece Essencial, Completo, Busca de bens, Inquilino, Compra de imóvel e Seus relatórios conforme os gates do ator e o módulo da conta; `?tipo=` abre o formulário escolhido.
+
+- [x] 2026-10-08 — Mapa inicial com Mensagens da equipe e grupo Relatórios filtrado pelos destinos permitidos e `RelatorioPedidoService::liberadoPara` do ator; novos formatos continuam só admin. Resumo da rotina atualizado. 74 testes/1.162 asserções do conjunto público/navegação, prévia desktop/mobile claro/escuro em `assets-privados/posicionamento-20261008/`.
+
+- [x] Mensagens em Organização e Ctrl+K, com gate do módulo `tarefas`, para `/app/mensagens`.
+
+- [x] `/app/dashboard` abre um mapa limpo de ferramentas inspirado na landing, com links diretos filtrados pelo `PaletteRegistry::build` (gates e módulos da conta).
+- [x] A entrada não monta KPIs, atividade, trial ou gráficos. O painel anterior continua em `/app/dashboard?painel=1`, no link “Ver painel”. Fiscal aparece na visão contador; a visão pessoal continua na sidebar.
+
+- [x] 2026-10-11 — Início em rede, conforme o fluxograma do hero da landing: marca central, conexões curvas e ferramentas com atalhos satélites diretamente visíveis no desktop. O seletor de categorias foi substituído após feedback do usuário. Títulos abrem a ferramenta; no celular, cada nó oferece “Atalhos” em popover nativo com fechamento por botão/Escape. Permissões e visão fiscal preservadas.
+
+`autenticado/dashboard/index.blade.php` mantém os destinos filtrados; `public/js/dashboard.js` mede as conexões com `ResizeObserver`, destaca a ramificação por hover/foco e anima um pulso curto, respeitando movimento reduzido. Cleanup remove listeners, observer e popovers ao sair via SPA. Sem JavaScript/suporte a popover, os atalhos ficam visíveis e a rolagem é natural.
+
+### Rede por visão (2026-10-11)
+
+- [x] Contador: Consultas (inclui Monitorar CNPJs), Inteligência fiscal na primeira linha à direita, Investigação sem atalho de bens, Calculadoras somente com simulação tributária, Relatórios Essencial/Completo/histórico e Rotina do escritório. Processos, OAB, prazos e cálculos judiciais não entram na rede.
+- [x] Advogado: Consultas, Investigação, Calculadoras judiciais, Processos/OAB/prazos/vigilância, Relatórios e Rotina do escritório. Fiscal, simulador tributário e monitoramento de CNPJs não entram na rede.
+- [x] Imobiliária: Consultas, Investigação/bens, Relatórios e Rotina do escritório; prioriza Inquilino e Compra de imóvel entre os formatos permitidos. Sem fiscal, acompanhamento processual ou cálculos judiciais.
+- [x] Os grupos e atalhos continuam sujeitos aos gates do ator/módulos da conta. A visão filtra a navegação do Início, sem mudar autorização das rotas. O centro da rede acompanha a quantidade de grupos; não há nó fiscal isolado no rodapé.
+- [x] A troca pela sidebar recarrega o dashboard inteiro após salvar a preferência, evitando HTML de prefetch/snapshot de outra visão, inclusive depois de entrada SPA; em outras páginas, conserva a tela atual. `public/js/layout.js` verifica o caminho no momento do submit.
+- [x] Painel mobile de atalhos compacto: até 360 px de largura, links de 14 px com área de toque de 44 px, distribuição pela largura do texto e padding reduzido. Fecha por botão, Escape ou toque fora; não altera o desenho desktop.
+
+Validação: Blade real com ator sintético e Chromium, três visões × 1366/390 px × claro/escuro, sem overflow horizontal; rede termina até 657 px no desktop e 630 px no celular. Painéis mobile de Relatórios/Rotina abaixo de 280 px, teclados e alternância de tema conferidos. Troca imobiliária → advogado → imobiliária exercitada com `layout.js` real, recarga real de documento e resposta de salvamento simulada em desktop/celular claro/escuro. A casca autenticada em produção não foi validada com sessão real. Evidências: `assets-privados/dashboard-visoes-20261011/`. Em telas menores ou com zoom, rolagem natural preserva o conteúdo.
 
 ## Regra vigente — acessos visíveis, grupos discretos (2026-10-01)
 
@@ -85,6 +113,30 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/assets-privados/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 2026-10-12 — Dashboard com mais respiro entre grupos e atalhos. Blade real com ator sintético validado no Chromium nas três visões, 1366/900/390/320 px e ambos os temas: sem overflow horizontal ou erros JS, popovers, foco e alternância de tema aprovados. Revisão visual desktop/celular claro/escuro; sem sessão autenticada real de produção. A medição de altura de 11/10 acima é histórica, anterior a este espaçamento.
+
+- 2026-10-12 — Toque fora dos atalhos mobile agora só fecha o painel: captura de pointerdown/click impede navegação nos links ao fundo, mesmo quando o light-dismiss nativo fecha antes do click. Segundo toque, links internos, Escape e cleanup cobertos por `tests/Frontend/dashboard-atalhos-toque.test.mjs`.
+
+- 2026-10-11 — Corrigido clique perdido no seletor: `focusout` com `relatedTarget=null` não fecha as opções antes de `click/submit`; clique fora, Escape e foco externo continuam fechando. Regressão `tests/Frontend/sidebar-visao-foco.test.mjs` cobre perda de foco, reinicialização e envio único; sidebar real validada em desktop/celular claro/escuro.
+
+- 2026-10-11 — Troca de visão no dashboard passou a recarregar o documento após confirmação do save; validação verifica que Processos/Calculadoras entram e saem na troca imobiliária ↔ advogado.
+
+- 2026-10-11 — Rede filtrada por visão, fiscal integrado ao contador, atualização imediata ao trocar visão e painel mobile de atalhos compactado; 12 prévias e fluxo de troca validados.
+
+- 2026-10-11 — Rede de atalhos com marca central, ramificações e links satélites; revisão após feedback do usuário sobre o seletor de categorias. Blade e SPA reais conferidos em desktop/celular, claro/escuro, com popovers e navegação por teclado.
+
+- 2026-10-11 — Nomes das ferramentas clicáveis e atalhos dos cinco relatórios/histórico; navegação e retorno SPA verificados com Blade/bundle reais e transporte simulado em desktop/celular, claro/escuro, sem chamadas externas.
+
+- 2026-10-05 — Por orientação do usuário, Tarefas e equipe e Equipe e acessos ficam no grupo Organização da sidebar; acessos do Início e da tela de membros preservados.
+
+- 2026-10-05 — Acesso facilitado: Início → Escritório → Tarefas e equipe / Conversas; Equipe e acessos direto no menu e na colaboração para gestores.
+
+- 2026-10-05 — Tarefas e equipe incluídas na sidebar e no Ctrl+K, com permissão `tarefas`; [contrato](../produtos/colaboracao.md).
+
+- 2026-10-05 — Menu inicial adaptado ao celular: botões em linhas completas, resposta ao toque e menos espaço no cabeçalho.
+
+- 2026-10-05 — Entrada com mapa de atalhos; painel secundário mantém indicadores, sem calculá-los na entrada.
 
 - 2026-10-02 — Bens entra na sidebar para advogado e imobiliária, sob o gate do acervo; acervo aberto ao público no mesmo dia.
 
@@ -198,16 +250,14 @@ menu numa aba de três. Para isso o `layout.js` passou a medir o link do rodapé
   **saiu**: é volume ADMINISTRADO, não dado pessoal do titular, e ocupava a dobra inteira antes das
   ações que a tela existe para oferecer. Os números seguem no export — `titularidade()` continua
   alimentando o PDF da trilha, então **não remover do controller**.
-- **`/app/perfil` (Perfil)**: o hero era um cartão só para avatar + nome + e-mail, e a coluna da
-  direita repetia `Membro desde` numa `<dl>` que ainda trazia `Marketing` — consentimento que mora
-  na aba Privacidade e aqui era texto morto ("Não") sem ação. Hoje o hero é uma faixa com a
-  identidade à esquerda e **3 fatos** à direita (Membro desde · ID do usuário · Acesso
-  verificado/pendente), e o corpo é grid de 12: Dados pessoais + E-mail na principal, Segurança +
-  Conta na lateral. Senha empilhada na coluna estreita — em 8/12 lado a lado, "Confirmar nova
-  senha" cabia em 200px e o rótulo quebrava. O painel financeiro de 3xl com dois botões virou
-  **uma linha** de saldo: quem gerencia dinheiro tem a aba "Assinatura e saldo" e o chip da topbar.
-  Campos e botões passaram a usar `.auth-control` (altura canônica) e a cor de ação virou
-  **`#1e4679`** — o `#1f2937` que estava ali deixou de ser sinal de ação em 2026-08-16.
+- **`/app/perfil` (Perfil), revisão 12/10/2026:** Dados pessoais vêm logo após as abas,
+  com pendências por campo calculadas por `PendenciasCadastro`, sem repetir o banner global.
+  Nome/ID/data ficam em apoio lateral (abaixo no celular); consumo e saldo têm link para a
+  área financeira, visível apenas ao titular. E-mail mantém bloco próprio; troca de senha
+  fica em seção recolhível. Abas do perfil têm rolagem horizontal e alvos de 44 px.
+  “Salvar alterações” informa “Salvando…”, impede envio duplicado, mostra sucesso/erro e
+  preserva valores após falha. Erros de validação focam o campo; sucesso atualiza pendências,
+  nome exibido e aviso global. Máscaras e contrato de ator/conta permanecem compartilhados.
 - **`/app/perfil/configuracoes`**: era uma coluna de 768px presa à esquerda. Virou grid de 12 com as
   DECISÕES na principal (alertas + resumo) e, na lateral, "por onde chega" (canal, com ponteiro
   para trocar o e-mail no Perfil), "onde os alertas ficam" (a central — sem esse ponteiro, desligar
@@ -884,6 +934,8 @@ acima).
 
 ## Log de progresso
 
+- 2026-10-05 — Mensagens adicionadas a Organização e à paleta, com gate de `tarefas`.
+
 - 2026-09-30 — chip com engrenagem, visibilidade por vertical, participantes pela ficha do cliente e submenus laterais; altura medida nas três visões, rail 64/256 e invariantes de navegação verificados.
 
 - 2026-09-30 — `Monitoramento` (CONSULTAS) saiu do menu; `Consulta` leva ao fluxo por alvo quando a flag está ligada e acende em `/app/consultas` e `/app/monitoramento*`. No topo da consulta pelo alvo, no celular, Saldo · Histórico · Monitoramento cabem na linha da trilha (selo + ícones de 40 px).
@@ -1142,3 +1194,19 @@ acima).
 | ~~**Sidebar sempre expandida no desktop**~~ — **superada em 2026-08-15** pelo rail retrátil (seção no topo deste doc): o desktop nasce em 64px e expande no hover, com o estado escrito no `<html>` antes da pintura. O drawer mobile continua preservado | `sidebar.blade.php` · `public/js/layout.js` | ✅ |
 
 ⚠️ **Atualização 2026-09-30:** DIREITO/FISCAL não recolhem mais. A visão controla `hidden`; o rail inteiro continua retrátil.
+
+- [x] 2026-10-06 — Atalho “Simular regime tributário” no grupo Calculadoras da home, filtrado pelos destinos autorizados da palette.
+- Log: 2026-10-06 — Acesso direto ao simulador no dashboard; revisão visual claro/escuro desktop/mobile.
+
+## Revisão do perfil — 12/10/2026
+
+- [x] Dados pessoais priorizados, pendências junto dos campos, senha recolhível e metadados secundários.
+- [x] Aviso global, botão Completar dados, foco na primeira pendência e atualização parcial/completa preservados.
+- [x] Chromium em 1440/390/320 px, claro/escuro, com HTML atual do Laravel e usuários fictícios titular/leitor; SPA, máscaras, salvando, 422, falha de rede e sucesso parcial/completo.
+- [x] 64 testes Pest de perfil, pendências, topbar, equipe e tema; 2 arquivos de testes frontend, Pint e build aprovados.
+
+A revisão no navegador usa respostas de salvamento simuladas; persistência e isolamento do
+colaborador de leitura são verificados no banco de testes pelo Pest. Capturas e roteiro em
+`assets-privados/perfil-revisao/`. Nenhuma conta real foi alterada para validar a interface.
+
+- 2026-10-12 — Perfil reorganizado para edição pessoal, com estados de salvamento e revisão visual dos dois temas em desktop/celular; contrato de pendências e isolamento do ator preservados.

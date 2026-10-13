@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-10-08
 owner: OficialData
 tags: [produtos, consulta-cnpj, virada, legado]
 ---
@@ -19,12 +19,12 @@ e sem `fluxo=alvos` (que já é a etapa 2 do fluxo novo). Os ~15 atalhos espalha
 
 | Entrada antiga | Destino |
 |---|---|
-| sem parâmetro | `/app/consultas/alvos` |
+| sem parâmetro | `/consultas` |
 | `?clientes=1,2` / `?participantes=3` | `?fluxo=alvos&alvo=cliente:1,cliente:2` / `participante:3` |
 | `?alvo=…` | o mesmo, com `fluxo=alvos` |
 | `?documento=X` na carteira (participante antes de cliente) | `?fluxo=alvos&alvo=<ref>` |
-| `?documento=X` fora da carteira | `/app/consultas/alvos?documento=X` — campo de busca preenchido, prévia da Receita |
-| só `?fonte=`/`?kit=` | `/app/consultas/alvos?fonte=…` — seguem no "Escolher fontes" |
+| `?documento=X` fora da carteira | `/consultas?documento=X` — campo de busca preenchido, prévia da Receita |
+| só `?fonte=`/`?kit=` | `/consultas?fonte=…` — seguem no "Escolher fontes" |
 
 - **O resto da query segue junto** (fonte, kit, campos do imóvel, `uf`…): é o `data-prefill` da etapa
   de fontes que os lê, igual à tela antiga. Na etapa de alvos, vão em `data-repasse` e são anexados
@@ -36,16 +36,26 @@ e sem `fluxo=alvos` (que já é a etapa 2 do fluxo novo). Os ~15 atalhos espalha
 
 Testes: `tests/Feature/Consulta/ConsultaAlvosTourEChipsTest.php` (seção "fase A").
 
-## Fase B — tirar o código do modo antigo (pendente)
+## Fase B1 — Contratar monitoramento pelo alvo ✅ (2026-09-30, no ar, **não commitado**)
 
-Não é código morto ainda: o **Contratar monitoramento** (`/app/monitoramento/contratar`) usa o
-mesmo `fontes.blade.php` e `consulta-fontes.js` no layout antigo (3 etapas, alvos no meio).
-Ordem: migrar o Contratar para o estilo do fluxo por alvo → remover os ramos do modo tradicional
-do blade e do JS → trocar os atalhos para apontarem direto ao fluxo novo (opcional; a tradução
-já cobre). Só depois de alguns dias da Fase A estável.
+`/app/monitoramento/contratar` (inclusive o "Monitorar esta seleção" do lote, com `?alvo=…&frequencia=`)
+entra pela mesma tradução, marcado `modo=monitoramento` (`destinoNoFluxoPorAlvo(…, ['modo' => …])`).
+Na etapa de fontes, `fluxo=alvos&modo=monitoramento` liga `$modoMonitoramento`: volta o bloco
+"Com que frequência" (pré-marcado pelo `?frequencia=`), o botão vira **Contratar monitoramento** e o
+envio sai como `fluxo=monitoramento` com a frequência escolhida — o `/executar` já aceitava.
+🔴 Não commitado: as edições moram na etapa 2 do fluxo por alvo (`fontes.blade.php`,
+`consulta-fontes.js`), que ainda é trabalho não commitado de outra sessão e não existe no HEAD.
+Pendência de UX: a trilha do topo diz "Catálogo de consultas" nesse modo.
+
+## Fase B2 — tirar o código do modo antigo (pendente)
+
+Com a B1, o layout antigo (3 etapas) só aparece com a flag DESLIGADA — ele é o caminho de volta.
+Removê-lo acaba com o rollback por flag, então só depois de alguns dias estável, e só depois de a
+etapa 2 do fluxo por alvo estar commitada (são os mesmos arquivos, hoje editados por outra sessão).
 
 ## Log
 
 - 2026-09-30 — Fase A no ar: tradução única em `fontesIndex`, etapa de alvos recebe `?documento=`
   e repassa fontes/kit/imóvel. `nova.blade.php` e `ConsultaController::index` removidos antes, no
   commit da virada.
+- 2026-09-30 — B1 no ar: Contratar monitoramento pelo alvo (frequência na etapa de fontes). Testes: seção "fase B1" do `ConsultaAlvosTourEChipsTest`. Conferido no Chromium com a tela real: fonte marcada, mensal pré-marcado, botão Contratar monitoramento.

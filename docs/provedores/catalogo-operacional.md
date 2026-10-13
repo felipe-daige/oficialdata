@@ -328,3 +328,7 @@ vitrine para localizar caminhos próprios e reservas sem confundi-los com produt
 | `tse_processos` | [tse](tse/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cndt` | [tst](tst/catalogo-operacional.md) | `rpa_cndt` | PF, PJ |
 | `falencias` | [tst](tst/catalogo-operacional.md) | `infosimples` | PJ |
+| `credito_score_pf` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PF |
+| `credito_score_pj` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PJ |
+| `cadastro_quod` | [sollos](sollos/README.md) (bureau Quod, base privada) | `sollos` | PF, PJ |
+| `renda_presumida` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PF |

@@ -1,19 +1,25 @@
 ---
 status: concluido
-atualizado: 2026-09-07
+atualizado: 2026-10-07
 owner: Felipe
 tags: [plataforma, design-system, progresso, espera, componente-compartilhado]
 ---
 
 # Cartão de espera único
 
-> **Status:** ENTREGUE nas 5 fases (2026-09-07). Os 10 destinos assíncronos usam o mesmo cartão.
+> **Status:** ENTREGUE nas 5 fases (2026-09-07). A adoção original cobriu 10 destinos. Desde 2026-10-07 o lote de consultas usa a exceção aprovada Rede Oficial; os demais preservam este cartão.
 > **Pedido:** "quero O MESMO design nas outras telas […] que todas fiquem igual […] gostaria de tudo
 > (se não der tudo, tudo que for possível) derivar-se do mesmo código" — Felipe, 2026-09-07.
 > **Referência visual:** `resources/views/autenticado/processos/_banner-progresso.blade.php`
 > **Spec-mãe da referência:** [`../../produtos/monitoramento-processos/espera-fora-do-modal.md`](../../produtos/monitoramento-processos/espera-fora-do-modal.md)
 > **Irmãos normativos:** [`movimento.md`](movimento.md) (tokens, `Motion`, `<x-progresso>`) ·
 > [README §Carregamento](README.md) (`<x-status-carregando>`)
+
+## Exceção aprovada — Rede Oficial
+
+`/app/consulta/lote/{id}` usa a opção 3 aprovada, com fontes/dossiê conectados e acompanhamento
+recolhido ao finalizar. Contrato e validação em [Consulta CNPJ](../../produtos/consulta-cnpj/README.md).
+As tabelas abaixo registram a adoção original de setembro.
 
 ## Contexto
 
@@ -344,6 +350,8 @@ JS é outra decisão, fora desta spec.
 | 13 | `progresso-tempo.blade.php` **e** `progresso-automacao.js` absorvidos e apagados | 7 `@include` de 6 linhas é a tentativa anterior deste mesmo padrão |
 
 ## Log de progresso
+
+- 2026-10-07 — Exceção aprovada Rede Oficial para lote de consultas; demais consumidores mantêm o componente compartilhado.
 
 - 2026-09-07 — **ENTREGUE, 5 fases, 14 tasks.** `<x-progresso-card>` + `progresso-card.js` +
   `<x-progresso-card-molde>` servem os 10 destinos. 35 testes verdes em

@@ -83,7 +83,7 @@ o resto = **zero**.
 | Slug | Achado | Pendência |
 |---|---|---|
 | `tcu_cnp` | ✅ **Implementada 2026-09-29** — `POST certidoes.apps.tcu.gov.br/api/publico/certidoes/processos/{pessoa-juridica\|pessoa-fisica}` + Altcha, R$ 0 | Ver Log de 2026-09-29 |
-| `pgfn_devedores` | Portal público `listadevedores.pgfn.gov.br`, sem login (API Serpro existe mas é paga) | Achar o endpoint JSON por trás da SPA — recon tipo `CndFederalDiretaFonte` |
+| `pgfn_devedores` | **Recon feito em 2026-09-25 — ver §8.** Portal ao vivo tem hCaptcha validado no servidor; **dados abertos trimestrais da PGFN** entregam a base inteira de graça (CNPJ completo, CPF mascarado) | Decidir entre ingestão trimestral (§8, recomendada) e robô com hCaptcha |
 | `cenprot_sp_protestos` | `protestosp.com.br/consulta-gratuita-de-protesto`, público, sem captcha aparente | Confirmar se o payload grátis tem a mesma profundidade (endereço/telefone/cartório) que a InfoSimples paga |
 | `sefaz_mg_protesto` | ✅ **NO AR 2026-10-01** pelo SIARE (`siare_mg`), sem captcha: [`rpa/siare-mg-protesto.md`](../../provedores/sefaz-mg/siare-mg-protesto.md) | O alerta de `CAPTCHA=1` era da tela irmã (NCM). A do protesto vem com o bloco de captcha vazio |
 | `ibama_debitos` (SICAFI) | Sem reCAPTCHA nas páginas estáticas checadas | Confirmar no POST real — checagem estática não roda JS |
@@ -391,6 +391,192 @@ da busca vazia não tem valor, e o sintético (URL + SHA-256 da chamada de API) 
 mínimo do "nada consta". O desenho do print por documento chegou a ser especificado e foi
 **congelado** — ver [`comprovante-oficial-cgu-negativo.md`](comprovante-oficial-cgu-negativo.md).
 
+## 8. `pgfn_devedores` — recon do caminho próprio (2026-09-25, R$ 0)
+
+Hoje a fonte é revenda InfoSimples (`receita-federal/pgfn/devedores`, custo R$ 0,30, venda R$ 1,00).
+Há **três** caminhos próprios. Os três foram medidos, nada foi implementado.
+
+### 8.1 Portal ao vivo — ❌ hCaptcha no servidor
+
+`listadevedores.pgfn.gov.br` redireciona para **`www.dividaaberta.pgfn.gov.br`** (SPA Angular). A
+API por trás é REST limpa, lida do bundle `main-*.js` + chunks:
+
+| Chamada | Headers | Observação |
+|---|---|---|
+| `POST https://www.listadevedores.pgfn.gov.br/api/devedores/` corpo `{"id":"<cpf/cnpj>"}` (+ `nome`, `estado`, `codMunicipio`, `faixaValorMinimo/Maximo`, `naturezas`, `cnae`) | `recaptcha: <token hCaptcha>` | Devolve `Authorization` no header = token da sessão de consulta |
+| `GET …/api/devedores/consulta?pagina=&tamanhoPagina=` | `Authorization` + `recaptcha` | Paginação |
+| `POST …/api/devedores/total` | `recaptcha` | Totais |
+
+Medido sem navegador:
+- sem header `recaptcha` → `400 Required header 'recaptcha' is not present`
+- corpo com campo errado → `400 Nenhum campo da consulta foi informado` (valida corpo ANTES do captcha)
+- `recaptcha: x` + `{"id": cnpj}` → **`401 hCaptcha não foi validado com sucesso`** — o token é
+  verificado no servidor, não é enfeite de front.
+
+hCaptcha **invisível** (`hcaptcha.execute` no clique), sitekey `f8c1756d-a455-498f-94d4-05b16d8ad6b1`.
+
+**Viável só como robô de navegador**, o mesmo motor da `cnd_federal_direta` (`docker/rpa`, Google
+Chrome amd64 honesto): a página roda o hCaptcha, o robô lê o XHR `/api/devedores`. Herda o
+risco inteiro daquela fonte — o hCaptcha da Receita já oscilou entre 8/10 e 0/60 (`../rpa/cnd-federal.md`).
+Resolver hCaptcha por serviço terceiro não foi testado.
+
+### 8.2 Dados abertos da PGFN — 🟢 recomendado
+
+A PGFN publica a **base inteira de inscrições ativas**, trimestral, sem login, sem captcha:
+
+```
+https://dadosabertos.pgfn.gov.br/2026_trimestre_02/Dados_abertos_Nao_Previdenciario.zip   1,34 GB
+https://dadosabertos.pgfn.gov.br/2026_trimestre_02/Dados_abertos_Previdenciario.zip          83 MB
+https://dadosabertos.pgfn.gov.br/2026_trimestre_02/Dados_abertos_FGTS.zip                    18 MB
+```
+
+Posição de 06/2026 publicada em **23/07/2026** (~1 mês de defasagem, até ~4 no fim do ciclo).
+Página: `gov.br/pgfn/pt-br/assuntos/divida-ativa-da-uniao/transparencia-fiscal-1/dados-abertos`.
+
+Conferido no FGTS (7 CSVs, 541.698 linhas, `latin-1`, separador `;`):
+
+```
+CPF_CNPJ;TIPO_PESSOA;TIPO_DEVEDOR;NOME_DEVEDOR;UF_DEVEDOR;UNIDADE_RESPONSAVEL;ENTIDADE_RESPONSAVEL;
+UNIDADE_INSCRICAO;NUMERO_INSCRICAO;TIPO_SITUACAO_INSCRICAO;SITUACAO_INSCRICAO;RECEITA_PRINCIPAL;
+DATA_INSCRICAO;INDICADOR_AJUIZADO;VALOR_CONSOLIDADO
+```
+
+- **CNPJ completo** e formatado → match exato. ⚠️ decidir se casa por CNPJ inteiro ou por raiz
+  (a inscrição cai no estabelecimento; a dívida é da empresa).
+- **CPF mascarado** `XXX878.325XX` (6 dígitos do meio) → PF só casa por **meio do CPF + nome**,
+  com match único obrigatório — o mesmo desenho do `CnpjMascaradoResolver` (colisão = "não
+  identificado", nunca chuta).
+- `TIPO_SITUACAO_INSCRICAO`: `Em cobrança`, `Benefício Fiscal`, `Garantia` (e suspensas) — traz
+  **mais** que a lista de devedores pública, então a tela tem de mostrar a situação e não
+  chamar tudo de "devedor".
+- Uma linha por inscrição, com valor, data, receita e se está ajuizada.
+
+Motor: ingestão periódica + índice local — o precedente é o dump da Receita
+(`../dump-rfb.md`). Custo R$ 0 por consulta, resposta instantânea. Contra: é **retrato
+trimestral** → serve de triagem/descoberta, **nunca de prova de regularidade** (prova é a CND).
+Tamanho do não previdenciário descompactado não medido (1,34 GB zip).
+
+### 8.3 SERPRO Consulta Dívida Ativa — ⏳ sem preço
+
+Pago, ao vivo, CPF/CNPJ/inscrição, `404` provavelmente grátis. Tabela não localizada. Contrato e
+decisão em [`../../provedores/serpro/`](../../provedores/serpro/README.md). Pela régua da CND
+(R$ 0,88 na faixa 1), deve sair acima dos R$ 0,30 da InfoSimples.
+
+### 8.4 Implementado e NO AR (2026-09-25) — `CONSULTAS_PGFN_DEVEDORES_PROVIDER=pgfn_dados_abertos`
+
+| Peça | Onde |
+|---|---|
+| Origem (descobre trimestre por `HEAD`, baixa) | `app/Services/Pgfn/OrigemDadosAbertosPgfn.php` |
+| Zip → `COPY` (lê pelo NOME da coluna; CPF vira `***DDDDDD**`) | `app/Services/Pgfn/ImportadorInscricoesPgfn.php` |
+| Carga, diff, publicação da view `pgfn_inscricoes` | `app/Services/Pgfn/SincronizacaoDevedoresPgfn.php` |
+| Busca (CNPJ exato; PF máscara + nome; UF desempata) | `app/Services/Pgfn/DevedoresPgfn.php` |
+| Provider `pgfn_dados_abertos` (envelope IGUAL ao da InfoSimples) | `app/Services/Consultas/Providers/PgfnDadosAbertosProvider.php` |
+| Troca na fonte + comprovante próprio | `PgfnDevedoresFonte` (`provider()`, `params()`, `aplicavelPara()`, `colunasComprovante()`) |
+| Comando / agenda | `pgfn:devedores-sync` — dia 28, 05:00, no-op se o trimestre já está publicado |
+| Config | `config/pgfn.php` · `consultas.pgfn_devedores_provider` (`CONSULTAS_PGFN_DEVEDORES_PROVIDER`) |
+| Tabelas | `pgfn_carga`, `pgfn_inscricao_evento` no banco `rfb` (migration `criar_base_rfb` editada; delta aplicado à mão em prod) |
+| Testes | `tests/Unit/Pgfn/` (layout), `tests/Unit/Consultas/PgfnDadosAbertosProviderTest.php`, `tests/Feature/Pgfn/` (Postgres real em schema descartável — a conexão `rfb` do app-test aponta para PROD) |
+
+- **Natureza** ("Tributário - Demais débitos", "Previdenciário", "Simples Nacional", "Não
+  tributário", "FGTS") é DERIVADA por nós do sistema + texto da receita — pode divergir da revenda
+  no agrupamento sem divergir nas inscrições. Comparar por número de inscrição.
+- **Ambíguo** (homônimo em UFs diferentes, sem UF do alvo) sai como `erro_participante`: não cobra
+  e pede a UF.
+**1ª carga real (2026-09-25):** `2026_trimestre_02`, **49.702.198 inscrições, 0 descartadas**,
+1.371 MB baixados, **17,5 min**, snapshot `pgfn_inscricoes_c1` = **11 GB** com índice.
+
+**Comparação com a InfoSimples (2026-09-25, R$ 0 — releitura de 31 consultas reais já pagas, caminho
+completo fonte → provider → normalização):** veredito igual em **29 de 31**; as 2 restantes são PF
+sem nome no cadastro (a fonte fica indisponível e não cobra).
+
+| Alvo | InfoSimples | Base local | Por quê |
+|---|---|---|---|
+| FAGUNDES ALUMIBON (PJ) | 32 | **32/32 iguais** | — |
+| J.A. FAGUNDES (PJ) | 72 | 72/72 iguais + 1 nossa | a nossa provavelmente saiu depois de 06/2026 |
+| WESLEY DOS SANTOS MAIA (PF, cadastro "Werley Santos Maia") | 1 | **1/1** | casou por nome aproximado |
+| M&TAM / LWIZ (PJ) | 30 / 129 | 27 / 126 | 3 inscrições **previdenciárias** em que são CORRESPONSÁVEIS: o arquivo PREV só traz o devedor principal |
+| MEGA ADESIVOS (PJ) | 15 | 2 | as 13 que faltam são de **2026**, inscritas depois da posição 06/2026 |
+| JOSE ANTONIO FAGUNDES (PF corresponsável) | 32 | 1 | o arquivo só o vincula a 1 das 32 inscrições da empresa; o portal vincula todas |
+| 22 negativas | Negativa | Negativa | inclusive BRANDÃO E TORRES, cuja única inscrição está parcelada (vai em `outras_inscricoes`) |
+
+Três correções saíram desta comparação (todas com teste): inscrição do SIDA em 11 dígitos como no
+portal (o arquivo traz 13, com DV); só "Em cobrança" faz constar; nome aproximado com candidato
+único na máscara. **Limites que ficam:** retrato de até ~4 meses, e corresponsabilidade INCOMPLETA
+nos dados abertos (PREV nenhuma, SIDA parcial) — PF corresponsável tende a sair com menos
+inscrições que no portal.
+
+**1º teste do Felipe pela tela (lotes 770/771 InfoSimples × 772 base própria, 2026-09-25):**
+IMOBILIARIA FORTALEZA 45 de 48 inscrições iguais; JOSE GERALDO FERREIRA (PF) 2 de 2. Faltaram 2
+**"Estados/Distrito Federal"** — dívida ESTADUAL que o portal exibe por convênio e que não está nos
+dados abertos da União (limite novo) — e a `22224000855`, que no retrato de 06/2026 estava parcelada
+no SISPAR e na revenda aparece em cobrança (parcelamento rescindido depois?). Sobrou 1 FGTS nosso que
+a revenda não listou. A natureza divergiu em 10 → regra corrigida (`R D Ativa - …` = previdenciário;
+custas judiciais = demais débitos).
+
+**Card da Dívida Ativa (`ResultadoDetalhePresenter::blocoPgfnDevedores`):** antes, o renderizador
+genérico descartava `debitos` e `total` (sem rótulo) e o card mostrava só o NOME de cada natureza —
+nos DOIS provedores, desde sempre. Agora: totais, posição da base, nome da PGFN quando o casamento
+foi aproximado, uma lista por natureza com TODAS as inscrições e a lista das parceladas/garantidas/
+suspensas. Vale na hora para resultados já gravados.
+
+⚠️ Consulta na base é SEMPRE pelo índice `(doc, nome)`. Um `LIKE` por inscrição varre 11 GB no
+Postgres da produção (aconteceu na análise acima e foi cancelado em segundos).
+
+- **Ligar:** `CONSULTAS_PGFN_DEVEDORES_PROVIDER=pgfn_dados_abertos` no `.env` → `config:cache` em
+  app/worker×3/scheduler → `queue:restart` → conferir PID novo nos workers. Desligar = mesma coisa
+  com `infosimples`.
+
+### 8.5 Desenho da carga — molde `rfb:socios-sync`
+
+Mesmo modelo do [dump da RFB](../../provedores/receita-federal/dump-rfb.md), que já resolve CPF mascarado
+(`ParticipacaoSocietaria` + `NomeCanonico`, máscara `***DDDDDD**` + nome obrigatório).
+
+1. **Descobrir** o trimestre novo: tarefa mensal testa `dadosabertos.pgfn.gov.br/AAAA_trimestre_NN/`
+   (a PGFN publica ~1 mês depois do fim do trimestre).
+2. **Guardar disco** antes de começar, como o dump da RFB.
+3. Os 3 zips, **um por vez, lidos em stream** → `COPY` para snapshot `unlogged` novo, só as colunas
+   úteis (documento, raiz CNPJ, máscara, nome canônico, UF, inscrição, situação, receita, data,
+   ajuizado, valor). **Zip apagado ao terminar de ler.**
+4. **Indexar no fim**: CNPJ, raiz, (máscara, nome canônico).
+5. **Diff por `NUMERO_INSCRICAO`** contra o snapshot publicado → tabela de eventos (entrou/saiu).
+   Dá de graça o alerta "este CNPJ entrou na dívida ativa" no monitoramento.
+6. **Publicar** trocando a view em transação — a consulta responde o trimestre velho durante a carga.
+7. **Descartar** o snapshot antigo e órfãos.
+
+Banco **`rfb`** (fora do `pg_dump` diário: dado público que se reconstrói da origem).
+
+**Volume medido (não previdenciário, posição 06/2026, 2026-09-25):** 6 CSVs, **9,04 GB
+descompactados** (1,34 GB zip), **45,5 mi de inscrições**: 28,3 mi PJ (6,43 mi CNPJs distintos) e
+17,2 mi PF (~6,77 mi pessoas distintas por máscara+nome). Ler o zip inteiro em stream levou ~5 min em
+Python. Snapshot com só as colunas úteis deve ficar na casa de 5–8 GB com índices — o dobro na troca
+de trimestre (há 131 GB livres no volume de `storage`, 2026-09-25).
+
+**Colisão do CPF mascarado — medida no arquivo inteiro:**
+
+| Chave | Resultado |
+|---|---|
+| só máscara | 993.837 máscaras usadas (quase todo o espaço de 1 mi); **97,2% têm mais de um nome**, até 40 |
+| máscara + nome canônico | 6,77 mi pares; só **12** aparecem em mais de uma UF (limite inferior de homônimos na mesma máscara — os da mesma UF não dá para separar, porque viram a mesma linha) |
+
+Conclusão: **nome é obrigatório** (sem ele a PF não casa com nada), e com nome o empate é exceção de
+ordem de dezenas em 6,8 mi. A escolha manual existe, mas quase ninguém vai vê-la.
+
+**Busca:**
+- **PJ**: CNPJ exato; raiz opcional para pegar dívida de filial.
+- **PF com CPF completo**: 6 do meio + nome canônico → match único = "consta"; empate → UF desempata;
+  sobrou mais de um → "possível correspondência", nunca "consta".
+- **PF só por nome** (investigação): a fonte sensível devolve os CPFs dos homônimos e a MÁQUINA
+  confere cada um contra a máscara — confirmação determinística. Escolha manual só para o resto,
+  gravada com quem/quando e selo "confirmado pelo usuário"; não alimenta Score, alerta nem
+  monitoramento. Sem fonte sensível liberada, o usuário vê só o CPF mascarado.
+- Tela sempre mostra a **posição do retrato** ("posição de 06/2026") — triagem, não prova.
+
+### Recomendação
+
+**8.2 como caminho padrão** (R$ 0, sem captcha, sem risco de bloqueio, PJ exato), mantendo a
+InfoSimples como caminho ao vivo para quem precisar do dado do dia. Robô 8.1 não vale o risco
+enquanto o hCaptcha da CND não estiver estável.
+
 ## Referências
 
 - [`../../provedores/portal-transparencia/README.md`](../../provedores/cgu/portal-transparencia.md) — contrato do caminho nativo já em produção (CEIS/CNEP/CEPIM/Leniência)
@@ -410,6 +596,15 @@ mínimo do "nada consta". O desenho do print por documento chegou a ser especifi
 - **2026-09-09** — Parte 2 (comprovante no NEGATIVO) **congelada** por decisão de produto: só
   interessa PDF oficial ou print de POSITIVO; negativo fica no sintético. Spec congelada em
   [`comprovante-oficial-cgu-negativo.md`](comprovante-oficial-cgu-negativo.md).
+- **2026-09-25** — Recon de `pgfn_devedores` (§8, R$ 0): portal ao vivo tem hCaptcha validado no
+  servidor (401 com token falso); dados abertos trimestrais da PGFN entregam a base inteira
+  (CNPJ completo, CPF mascarado) — recomendados. SERPRO registrado em `provedores/serpro/`.
+  Desenho da carga (§8.5, molde `rfb:socios-sync`) e volume medido: 45,5 mi inscrições, 9 GB;
+  máscara sozinha colide em 97%, máscara+nome em ~dezenas de 6,8 mi.
+- **2026-09-25** — Implementado (§8.4), 1ª carga real (49,7 mi inscrições, 17,5 min), comparado com
+  31 consultas pagas da InfoSimples e com os lotes 770/771 × 772 do Felipe. **LIGADO em produção**
+  por decisão do Felipe (`CONSULTAS_PGFN_DEVEDORES_PROVIDER=pgfn_dados_abertos`). Card da Dívida
+  Ativa passa a listar as inscrições (valia também para a revenda).
 - **2026-09-28** — Consolidada: JSON e PDF saem em PARALELO (`Http::pool`). Medido: a origem gasta
   ~5,7 s em cada um e só às vezes serve o 2º do cache, então em série a consulta oscilava entre
   5,8 e 11,4 s; em paralelo, 5,7–5,8 s em 3 CNPJs frios, com o PDF. Testes da consolidada passam

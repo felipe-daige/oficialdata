@@ -1,9 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-09
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Atualização vigente — 09/10/2026
+
+- [x] Escada ordinária09/10: lista fixa em`config/planos.php`, uma unidade por fonte×alvo incluindo certidões; cartórios fora. `ExecutarLoteAvulsoService` trava conta na mesma transação de alocação/débito/reserva para impedir corrida de última unidade; modelos antigos preservam eixos separados. API fora da franquia. Topo/trial manual extraordinárias custo + R$ 0,10 com gross-up15%. Regras completas em`docs/comercial/precos-planos/README.md`.
+
 
 > **Fontes próprias e revenda:** contratos específicos agora ficam nos [diretórios das origens](../../provedores/origens.md); cada órgão reúne seus serviços, catálogo e smokes. Este documento mantém regras compartilhadas do projeto.
 
@@ -17,6 +22,8 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 > Estado do código conferido em **2026-08-26**.
 
 ## Fluxo executável
+
+- [x] 2026-10-07 — Progresso usa `consultas.tempos_fontes.{chave}.{provider}.aviso` quando medido; fallback em `consultas.fontes_lentas` para os demais. SIGEF próprio tem condições/amostras datadas, sem confundir timeout com duração ou herdar revenda.
 
 ### Fontes que exigem o primeiro depósito — Cenprot Nacional e RI Digital (2026-09-28)
 
@@ -143,7 +150,10 @@ DirectData/cadastral/derivada.
     vazio, o job não roda fonte nenhuma, o batch fecha em 0 segundo e o lote fica cobrado com o
     resultado `pendente`. `app/` ser bind-mount não ajuda: o código novo está no disco e o processo
     é que é velho. Foi o lote **#423** (2026-08-27).
-11. **Consulta cobrada deixa PAPEL.** Origem que não emite documento (chat do bot, tela de portal)
+11. **Evidência interna de consulta cobrada.** Desde 2026-10-08, os relatórios e dossiês
+    apresentam exclusivamente documentos da origem; comprovantes sintéticos não são anexados
+    nem oferecidos por link nos PDFs. A coleta/arquivo internos continuam disponíveis ao motor.
+    **Regra de geração interna:** Origem que não emite documento (chat do bot, tela de portal)
     ganha comprovante NOSSO via `FonteSemComprovanteDaOrigem` — evidência de que a consulta
     aconteceu, com data, alvo, resultado e o aviso de que **não é certidão do órgão**. O corpo tem
     duas formas: `colunasComprovante()` para origem que devolve N linhas iguais (CETESB, SIAM), e
@@ -170,6 +180,10 @@ DirectData/cadastral/derivada.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 
 ## Log
+
+- 2026-10-08 — Relatórios e dossiês excluem comprovantes sintéticos e seus links (`AnexosPdf::daOrigem`); documentos oficiais por integração própria permanecem. Template de evidência sem seção de requisições técnicas; coleta interna preservada.
+
+- 2026-10-07 — Aviso de duração por provider efetivo antes da chamada; SIGEF calibrado pelo ledger, fallback legado testado, sem nova consulta paga.
 
 - 2026-09-28 — Cenprot Nacional e as 3 fontes do RI Digital passam a exigir o primeiro depósito (ou assinatura paga / acordo) — `ExigeDeposito`. Na virada, 30 das 62 contas donas ficaram bloqueadas.
 
@@ -206,4 +220,29 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 
 - 2026-09-10 — Corrigida distinção: assinatura Corporativo vigente cobra custo do provedor atual, sem piso, inclusive API; trial mantém cobrança das fontes de investigação. `corporativoAssinado` não confunde benefício de trial com assinatura.
 
+- 2026-10-03 — `FonteAcervoHistorico`: legado TJBA SAJ fica no resultado/comprovante, fora de monitoramento/vigilância e sem sobrescrever a capa atual ou gerar alertas em `PersistenciaProcessos`; contrato em `docs/provedores/tjba/sistemas.md`.
+
+## Participação societária gratuita (2026-10-05)
+
+- [x] Gratuidade na plataforma com a cota pré-depósito existente.
+
+A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
+
+## Log de progresso
+
+- 2026-10-07 — Lote841: lock compartilhado da sessão SIGEF no `ProcessarConsultaJob` adia alvos concorrentes antes do handle; prazo fixo e contador de execuções distinguem espera de reexecução, mantendo guardas de cartório. Captcha continua intermitente; diagnóstico sem novas chamadas pagas.
+
+- 2026-10-07 — `rpa_sigef_detalhes` registrado com DTO validado e gate independente, mesma fila/Chrome de parcelas, PDF adotável e falhas fatais sem cobrança/fallback; homologação/ativação em [INCRA/SIGEF](../../provedores/incra/sigef.md).
+
+- 2026-10-05 — Participação societária RFB gratuita na plataforma, com a cota compartilhada de `PricingCatalogService::gratuitoCapStatus` (5 alvos antes da primeira compra); bônus e saldo manual não liberam, depósito confirmado remove o bloqueio. API conserva o preço do canal.
+
+- 2026-10-05 — Cota pré-depósito ampliada para 5; cards gratuitos mostram usados/limite e restantes da cota compartilhada, somente para contas sujeitas ao limite.
+
+- 2026-10-05 — Contador da cota nos cards convertido em badge compacto “2 de 5 usadas”; azul com cota disponível, âmbar com “limite atingido”, restantes e regra compartilhada no tooltip.
+
+- 2026-10-05 — Badge da cota movido para a mesma linha do preço “Incluso”, em Consultas e no drawer da investigação.
+
 - 2026-10-05 — Eproc TRF6 2º grau usa transporte por Chrome honesto via ponte privada; parser/solver e classificação continuam no Laravel, ausência de batimento bloqueia venda; [contrato](../../provedores/trf6/eproc.md).
+
+### Log de 09/10/2026
+- 2026-10-09 — Escada ordinária09/10: lista fixa em`config/planos.

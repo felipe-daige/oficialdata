@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-10-07
 owner: Claude
 tags: [provedor, infosimples, contrato, pago]
 ---
+
+> **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # InfoSimples — contrato da integração
 
@@ -1168,6 +1170,12 @@ do que se afirmou antes nesta rodada. As duas do par SIGEF pedem credencial.
 
 #### `incra/sigef/detalhes-parcela` — ✅ **NO AR 2026-08-30** (`SigefDetalhesParcelaFonte`, smoke pago 2026-08-15)
 
+> 2026-10-07: substituída globalmente por `rpa_sigef_detalhes` após homologação
+> de job novo, ficha oficial, PDF e patrimônio. Revenda exige rollback explícito. Gate independente
+> `sigef.detalhes`, sem fallback implícito. O contrato abaixo é da revenda,
+> não do HTML da origem. SSO existente funciona no próprio e a ficha exige
+> pesquisa recente/captcha conforme [contrato INCRA](../incra/sigef.md).
+
 > ⚠️ Este cabeçalho dizia "gated, **sem smoke**" até 2026-08-30 — errado nas duas metades. O smoke
 > ESTÁ no ledger (2026-08-15, R$ 0,60, `200`, cartório+município+UF+matrícula+situação de volta) e
 > a fonte foi liberada ao público em 2026-08-30. O gate que sobrava não era técnico: faltava a
@@ -1620,6 +1628,20 @@ cross-cadastro por CNPJ → acervo `xml_notas.emit_im`/`dest_im`. `ProcessarCons
 declarante) e `XmlNotaImporter` (`emit_im`/`dest_im`). **Sem consulta paga dedicada de IM** — o CCM
 só existe para SP capital e foi descartado como via de IM. Sem IM → CND fica `INDISPONIVEL` com
 "cadastre a IM", sem cobrar.
+
+**Informar e continuar (2026-09-30):** sem IM, o card da CND Municipal no resultado do lote à la
+carte mostra um campo "Inscrição municipal". `POST /app/consulta/lote/{id}/completar-entrada`
+(`CompletarEntradaFonteService`) grava a IM no cadastro do alvo, cobra o preço de venda da fonte e
+roda só ela para aquele alvo — liquidação no `FecharRetryService`, igual à reconsulta. O gate
+completo (IM + requerente) roda **antes** de cobrar; faltando algo, `422` com o motivo.
+
+**São Bernardo do Campo/SP (`pref/sp/sao-bernardo/cnd`) — 606 pago no lote #815:** o param da IM
+chama-se **`inscricao`** (não `inscricao_municipal`; config `cnd_municipal.param_im`) e o endpoint
+exige o **requerente** em toda chamada: `requerente_cpf`, `requerente_nome`, `requerente_email`,
+`requerente_telefone` (erro literal do 606). O requerente é o **dono da conta**
+(`App\Support\SolicitanteConta`, o mesmo do TRT18); faltando qualquer um no perfil dele, a fonte
+fica INDISPONÍVEL sem chamar. Config `cnd_municipal.requer_requerente`. ⚠️ Formato aceito do
+telefone ainda não provado (enviamos só dígitos, DDD + número) — o 1º `200` fecha isso.
 
 ### 5.7 Paginação é chamada paga
 
@@ -2173,6 +2195,8 @@ certificado-regularidade}`, `incra/sigef/parcelas` · ⬜ `car/imovel`(impl.), `
 ---
 
 ## 10. Log
+
+- 2026-10-07 — Detalhes SIGEF migrados ao próprio após job/PDF/patrimônio reais; contrato da revenda preservado para seleção explícita, sem fallback. Ver INCRA/SIGEF.
 
 - **2026-09-13 — `bcb/valores-receber` positivo não tem recibo** (smoke R$ 0,20, CPF do lote 628, o
   primeiro positivo da base): `200` com `site_receipt: null` e `site_receipts: []`. O job só guardava

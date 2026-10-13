@@ -598,8 +598,38 @@ caminho por certificado de `CredencialRegistradores` (base64 cru) recebe `604` e
 §2.6 de `docs/provedores/onr/onr-ridigital.md` não pode ser executada como está até alguém colar o
 esquema de cifra do painel. Custo R$ 0,00.
 
+## 2026-09-30 · `incra/sigef/parcelas` nada consta — `612` BILLABLE R$ 0,25
+
+CPF fictício válido `52998224725`, credencial gov.br da conta. Resposta `nao_encontrado` com
+`site_receipts[0]` em **HTML de 33 KB** (página "Consulta de Parcelas · Resultados: 0" do SIGEF,
+`<base href="https://sigef.incra.gov.br/consultar/parcelas/">`). Chamada feita só para capturar esse
+recibo: ele puxa `/static/dsgov/dist/dsgov.min.css` (design system gov.br), que leva o dompdf acima
+de 256 MB — erro fatal que matou o worker nos lotes 756 e 807 e fez o SIGEF ser pago 9× e 3×. Sem a
+folha `dsgov`: 1,9 s e 18 MB. Correção em `consultas.comprovantes.css_bloqueado`.
+
 ## 2026-10-07 — saldos das duas contas e abandono MG #15
 
 A pedido do usuário, leitura de saldo apenas, sem pesquisa, matrícula, certidão ou emolumento. Conta pessoal (`principal`, RPA pesquisa prévia): R$ 20,46. Conta PJ OficialData (`registradores/info-conta`, matrícula/certidão): R$ 76,92, code 200. InfoSimples: duas chamadas billable de R$ 0,20 cada (R$ 0,40 total); primeira code 606 por omissão de `email` na seleção manual de parâmetros, corrigida usando o trait canônico `CredencialRegistradores`. Não representa homologação R3. Evidência sem segredo: `assets-privados/r3-homologacao/saldos-contas.json`.
 
 Pedido local MG #15 estava `enfileirado` com erro `SEM_SALDO`, sem protocolo, slug, cobrança, pagamento ou queda de saldo; não havia job de pesquisa na fila. Usuário autorizou abandonar. Transição sob lock para `falha`, erro `ABANDONADO_USUARIO` com erro anterior preservado; linha mantida para auditoria. Reserva caiu de R$ 44,90 para R$ 0,00. Disponível pessoal R$ 20,46; `comporta(7.62)` = true para SP. Nenhuma credencial ou conta foi trocada.
+
+## 2026-10-08 — `registradores/certid/download` devolve o RECIBO do cartório com `200` — 2× R$ 0,20
+
+Pedido `P26100250427D` (1º RI de Dourados/MS, inteiro teor da matrícula 19097, pedido #85), via
+`consulta:probe-registradores-certid-download`. As duas chamadas: `code 200`, `billable: true`,
+`price 0.2`, `data[0]` só com `informacoes_conta` (saldo da conta PJ no portal: R$ 19,35) e
+`site_receipt`. O PDF do `site_receipt`: 1 página, iText 5.5.12, criado 08/10 11:37 pelo sistema
+do cartório — "Pedido de Certidão" nº 97.246 com código/senha de acompanhamento, **sem** o link do
+validador do ONR. Não é a certidão: o motor tinha tomado esse `200` por entrega. Regra e correção em
+[registradores-certid.md](registradores-certid.md). Total: R$ 0,40, nenhum emolumento.
+
+Mesmo dia, 14:39–14:40: o cartório já marcava o pedido `FINALIZADO` (certidão emitida, NF enviada
+13:15). Uma conferência adiantada pelo motor (`P26100250427D`) e um probe com o protocolo externo do
+cartório (`S26100270024D`): ambos `200`, R$ 0,20 cada, `site_receipt` com o mesmo recibo de 1 página
+(611.465 bytes, criado 11:37:21). +R$ 0,40.
+
+17h32: download MANUAL no portal (conta PJ, sem custo) mostrou 2 anexos no pedido — recibo
+(`_52444573`, 1 pág.) e certidão (`_52444574`, 2 pág., validador `86X33-P6XAX-ADGT5-VLF95`, criada
+11h37:19). O `certid/download` só devolve o primeiro. Entregue ao cliente por
+`certidoes:entregar-manual 85` às 17h33 (cartão, e-mail, WhatsApp com `delivery_ack`).
+

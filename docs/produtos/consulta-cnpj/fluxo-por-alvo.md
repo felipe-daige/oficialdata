@@ -1,15 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-11
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
 
-# Consulta pelo alvo — etapa 1 "Quem você vai consultar?"
+# Consulta pelo alvo — duas etapas: Alvos e Fontes
 
-Nova entrada da consulta avulsa: **alvo primeiro, consultas depois**. Hoje `/app/consultas` abre
-pelo catálogo (fontes → alvos → revisão). O piloto inverte a ordem numa **rota nova**, fechada para
-admin, sem tocar no fluxo atual.
+Entrada da consulta avulsa: **alvo primeiro, consultas depois**, aberta a todos desde
+2026-09-30. `/app/consultas` sem parâmetros encaminha para `/consultas`;
+o catálogo é a segunda etapa. O escopo de piloto abaixo registra a implementação inicial.
+
+- [x] Topo vigente (11/10/2026): trilha Alvos/Fontes à esquerda e um único botão “Suas consultas” à direita, abrindo `/app/consulta/historico` via SPA. O grupo Saldo/Histórico/Monitoramento foi substituído nas duas etapas. Texto permanece visível no celular, fonte de 14 px e área de toque de 44 px; saldo e monitoramento seguem nos destinos próprios do app.
 
 ## Por que (medido em 2026-09-25, lotes de tela, sem o user 1 e sem o admin 562)
 
@@ -21,15 +23,16 @@ admin, sem tocar no fluxo atual.
 | …delas por dado ou cobertura do ALVO | 36 (município/UF ausente, data de abertura, cidade fora do provedor, RG) |
 
 Com o alvo conhecido antes, a etapa 2 filtra o catálogo e pede o dado que falta no cartão, em vez
-de o cliente descobrir no resultado. O carrinho não é persistido: abandono na etapa 2 **não é
-mensurável** hoje.
+de o cliente descobrir no resultado. A seleção fica em rascunho na aba por até 24 horas de inatividade; isso não mede abandono
+na etapa 2, que segue sem instrumentação.
 
 ## Escopo desta entrega (piloto F1)
 
-- Rota `GET /app/consultas/alvos`, gate `App\Support\ConsultaPorAlvo::liberada()`:
+- Rota `GET /consultas`, gate `App\Support\ConsultaPorAlvo::liberada()`:
   `config('consulta_alvo.publico')` (`CONSULTA_ALVO_PUBLICO`, default `false`) **ou** ator admin.
   Mesmo desenho de `App\Support\BuscaBens` — lê o **ator**, nunca o dono da conta.
   Quem não passa é redirecionado para `/app/consultas`.
+- [x] Descoberta nominal na etapa 1: `POST /app/consultas/alvos/descobrir-nome` usa o motor já existente de descoberta com namespace `consultas`; resposta guardada por 24 h. `POST /app/consultas/alvos/guardar-cpf` aceita somente token preso à conta/ator e CPF retornado, usa nome/finalidade do servidor e o cadastro compartilhado como Cliente; nascimento validado pelo helper civil e persistido no perfil PF. Na entrada da etapa Fontes, identidade durável segue no `data-prefill` por referência ou documento; o JavaScript preserva `dadosPf` recebido, evitando pedir novamente nascimento/filiação já conhecidos. Fechar/reabrir o modal conserva os candidatos na página; reenvio da mesma solicitação não cobra de novo.
 - Tela da etapa 1: campo único (CNPJ/CPF/nome), colar lista, carteira (**pedem atenção** ·
   clientes · participantes · grupos) e a **Relação de alvos**.
 - **"Pedem atenção" é segmento da carteira, não painel de cards.** Cada alvo aparece com o motivo
@@ -40,26 +43,27 @@ mensurável** hoje.
   (`AtalhosCarteira::significadoPositiva`) e "Ver o resultado" (lote, em aba nova para não perder
   a relação). Nos segmentos Clientes/Participantes o selo de risco vem com `alerta_motivo_curto`
   escrito embaixo do nome — no celular não existe hover.
-- **Handoff**: "Escolher consultas" leva para `/app/consultas?alvo=cliente:1,participante:2`, que o
-  fluxo atual já aceita (máx. 50 refs, ownership conferido). Cobrança, motor e lote seguem o
+- **Handoff**: "Escolher fontes" leva para `/app/consultas?fluxo=alvos&alvo=cliente:1,participante:2`
+  (máx. 50 refs, ownership conferido). O parâmetro mantém o modo por alvo
+  apenas para atores liberados no piloto. Desde 2026-09-27 são duas etapas: Alvos → Fontes. Dados complementares, finalidade e preço ficam na própria página de fontes; a carteira não precisa ser selecionada novamente. Cobrança, motor e lote seguem o
   caminho de hoje — o piloto não cria endpoint que cobra.
 - Endpoints novos, **somente leitura e sem custo**: `GET /app/consultas/alvos/atalhos` e
   `POST /app/consultas/alvos/previa` (ficha pública grátis, `FichaCadastralPublica`).
 - Reaproveitados sem alteração: `nova.alvo.resolver`, `nova.alvo.resolver-lote`,
   `nova.participantes`, `nova.clientes`, `nova.participantes.grupo`.
 
-Fora do escopo (F2+): etapa 2 com catálogo filtrado por `aplicavelPara()`, etapa 3 nova, relatório
-na etapa 2, planilha `.xlsx` (o modo aparece como "em breve").
+Fora do escopo: filtro territorial do catálogo por `aplicavelPara()`, relatório
+na etapa 2 e planilha `.xlsx` (sem aba enquanto não estiver disponível).
 
 ## Virada
 
 1. ~~Piloto: só admin (flag desligada).~~
 2. ✅ **Aberto em 2026-09-30:** `CONSULTA_ALVO_PUBLICO=true` no `.env` + `config:cache` + `queue:restart`.
    **As entradas seguem a MESMA flag** (`ConsultaPorAlvo::entrada()`): item "Consulta" da sidebar e
-   "Nova consulta" do Ctrl+K levam a `/app/consultas/alvos`; o Ctrl+K ganha "Catálogo de consultas"
+   "Nova consulta" do Ctrl+K levam a `/consultas`; o Ctrl+K ganha "Catálogo de consultas"
    (`/app/consultas`, que também nomeia a etapa de fontes na trilha do topo). **Voltar = `false` +
    `config:cache`** — sidebar e Ctrl+K voltam sozinhos para `/app/consultas`, sem deploy.
-3. ✅ **2026-09-30:** `/app/consultas` SEM parâmetro redireciona para `/app/consultas/alvos` (mesma
+3. ✅ **2026-09-30:** `/app/consultas` SEM parâmetro redireciona para `/consultas` (mesma
    flag; `fontesIndex`). Saíram `nova.blade.php` e `ConsultaController::index` (legado sem rota).
 4. ✅ **2026-09-30 — Fase A:** toda entrada na tela antiga (inclusive os ~15 atalhos com
    `?clientes=`/`?documento=`/`?fonte=`) é traduzida para o fluxo novo num ponto só. Fase B (tirar
@@ -70,7 +74,7 @@ na etapa 2, planilha `.xlsx` (o modo aparece como "em breve").
 
 Protótipo aprovado em 2026-09-25 (artifact "Consulta · etapa Alvos"). Relação de alvos no
 idioma do DANFE (canhoto com picote, numeração 01, 02…), prévia da
-ficha ao digitar um CNPJ completo. Celular: a relação vira barra grudada no rodapé (`position:
+ficha ao digitar um CNPJ completo. Celular: a relação abre ao tocar na contagem da barra grudada no rodapé (`position:
 sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquerdo e uma barra
 `fixed` passaria por cima dele).
 
@@ -94,7 +98,7 @@ sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquer
 Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam consulta de verdade
 (o 8 cobra saldo): só rodar com o dono da conta de acordo.
 
-1. Abrir `/app/consultas/alvos`. O segmento "Pedem atenção" mostra a contagem real; aberto, cada
+1. Abrir `/consultas`. O segmento "Pedem atenção" mostra a contagem real; aberto, cada
    linha diz qual certidão vence ou saiu positiva, e quando.
 2. Digitar um CNPJ que já está na carteira. A prévia mostra "Já está na sua carteira". Adicionar:
    ele entra na relação como 01.
@@ -108,18 +112,21 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
    sem avisar) e "1 inválido", com o motivo na lista abaixo. "Adicionar N" põe só os válidos na
    relação e, se sobrou alguém fora dela, os números são recontados na hora.
 5. Marcar 1 grupo da carteira. A relação mostra "Grupo · N".
-6. Clicar em "Escolher consultas". A página vai para `/app/consultas?alvo=…` e abre na etapa 1
-   (catálogo), porque o link não leva consulta nenhuma. Os alvos já estão carregados: a trilha
-   mostra "N alvos" no passo 2. Escolher uma consulta e avançar: no passo 2 os alvos da relação
-   aparecem marcados.
+6. Clicar em "Escolher fontes". A página vai para `/app/consultas?fluxo=alvos&alvo=…` e abre
+   na etapa 2 (Fontes). O resumo tem orientação inicial e passa a listar a seleção ao escolher uma fonte; dados complementares são preenchidos pelo botão principal em um modal; o rodapé confirma o preço antes de liberar Consultar agora. Não há escolha de frequência. Voltar para Alvos conserva a seleção e as
+   fontes escolhidas; atualizar a etapa Alvos restaura a relação. Remover/limpar oferece Desfazer.
 7. Escolher só `cadastro` (R$ 0) e executar. O lote sai igual a um lote do fluxo atual: em
    `consulta_lotes`, `origem` nulo e `creditos_cobrados = 0`.
 8. Repetir os passos 6 e 7 com uma fonte paga barata em 1 alvo. Conferir `creditos_cobrados` do
    lote e o saldo da conta.
-9. Entrar com uma conta que não é admin e abrir `/app/consultas/alvos`: deve voltar para
+9. Entrar com uma conta que não é admin e abrir `/consultas`: deve voltar para
    `/app/consultas`.
 
 ## Log
+
+- 2026-10-11 — Substituído o grupo Saldo/Histórico/Monitoramento por “Suas consultas” no topo compartilhado e retirada a leitura de saldo sem uso em Alvos. Blade/layout real com dados sintéticos revisados em Chromium nos dois temas, 1440/390/320 px, incluindo contraste/hover/foco/alternância; topo sem overflow. Preview do layout compartilhado mantém overflow em 320 px mesmo ocultando o topo. Teste de renderização HTTP e Pint aprovados, sem consultas externas.
+
+- 2026-10-08 — Consulta por nome inteiramente no modal da etapa Alvos: finalidade e preço antes da busca, escolha explícita do homônimo, criação como Cliente e nascimento persistido para as fontes seguintes. A tela só avança por Escolher fontes após salvar; nenhum lote/fonte é pré-selecionado pela descoberta.
 
 - 2026-09-25 — Piloto F1 no ar só para admin: gate, rota, atalhos, prévia e tela da etapa 1. Validação manual pendente (roteiro acima).
 - 2026-09-25 — Ajustes da revisão final: roteiro corrigido (passos 4 e 6), nomes nos atalhos, contagem de grupo, clientes inativos fora dos atalhos.
@@ -128,11 +135,132 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 - 2026-09-25 — Alerta explicado: apontamento diz o que a certidão positiva significa e linka o resultado; selo de risco da carteira ganha o motivo por escrito (feedback: no celular não orientava).
 - 2026-09-25 — "Risco Não Conclusivo" virou "Consulta incompleta" em todo o sistema, com a frase do que falta consultar sob o nome (cinza, não vermelho). Regra real é CND Federal + mais 1 certidão; textos que diziam "+2" corrigidos.
 
+
+## Refinamento da interface (2026-09-25)
+
+- [x] Busca principal e Colar lista, sem aba de planilha futura; selecionados com contagem e resumo em uma linha.
+- [x] Filtros por motivo em Pedem atenção: apontamentos, vencimentos e nunca consultados.
+- [x] Rascunho em `sessionStorage`, separado por dono da conta e ator (e pela aba), com expiração de 24 h de inatividade. Não inclui finalidade nem campos complementares sensíveis; execução confirmada limpa o rascunho.
+- [x] Trilha contínua do piloto; fluxo tradicional preservado. Remover a última fonte no piloto preserva os alvos.
+- [x] Revisão reúne os painéis internos 2/3 sem alterar payload ou cobrança. Executar mantém os gates de dados, finalidade e fonte sem alvo compatível.
+
+- 2026-09-25 — Busca e selecionados simplificados, filtros de atenção, rascunho/desfazer e continuidade Alvos → Consultas → Revisão implementados. Suíte do piloto: 26 testes / 83 assertions.
+
+Validação final: Chromium com dados sintéticos em 1440, 390 e 320 px (temas claro/escuro
+na seleção), sem overflow horizontal na seleção nem erros de JavaScript; restauração da
+relação e das fontes, Desfazer, filtros, passagem à revisão e remoção da última fonte sem
+perder os alvos conferidos. Screenshots em `assets-privados/consulta-alvos-ux/`.
+Suítes `ConsultaPorAlvoTest` + `ConsultaAvulsaFontesTest`: 66 aprovados / 1 falha no teste
+`catalogo nao tem mais promessa` (totalRoadmap esperado 0, atual 3), reproduzida também com
+o controller do HEAD anterior às mudanças. Nenhuma execução paga na validação visual.
+
+- 2026-09-25 — No celular, apoio abaixo da identificação limitado a duas linhas, com Ver detalhes/Ocultar detalhes para o conteúdo completo; nome preservado e expansão por toque/teclado sem selecionar a linha.
+
+## Etapa 2 — seleção de fontes (2026-09-26)
+
+- [x] Cabeçalho próprio no piloto, resumo dos alvos e ação Alterar alvos preservando o rascunho.
+- [x] Catálogo com busca, categorias e kits existentes, acompanhado da relação de fontes selecionadas: remoção individual, preço por alvo (com “A partir de” no repasse) e compatibilidade por tipo de documento.
+- [x] Resumo com orientação desde o estado vazio, em coluna estável no desktop e depois do catálogo até 1100 px. A primeira seleção abre a lista no desktop; no celular ela permanece recolhível. Execução pelo botão Consultar agora após confirmação do preço.
+
+- [x] Confirmação **condicional** antes de cobrar (2026-09-29). O total confirmado no rodapé já é a confirmação do caso comum; o modal `#cfa-confirmar-modal` só abre quando errar custa caro: fonte de repasse (`FontePrecoDinamico` — taxa de cartório sem estorno, lista matrícula/cartório/município de cada alvo), total ≥ `consulta_alvo.confirmacao.valor_minimo` (R$ 50), total ≥ `fracao_saldo` do saldo (50%) ou ≥ `execucoes_minimas` consultas somadas pela matriz (20). Limites por env `CONSULTA_ALVO_CONFIRMAR_*`; a regra mora em `motivosConfirmacao()` de `public/js/consulta-fontes.js`. É UX, não trava de cobrança — preço e saldo seguem decididos no `/executar`.
+
+A etapa usa `/app/consultas?fluxo=alvos&alvo=…`, o mesmo gate administrativo e o mesmo motor do catálogo. A compatibilidade apresentada é por CPF/CNPJ; não promete cobertura territorial. Dados complementares, cobertura definitiva e preço final aparecem na própria etapa de fontes. Estilos em `public/css/consulta-fontes-alvos.css`, restritos ao piloto.
+
+- 2026-09-26 — Etapa de fontes do piloto ganhou contexto dos alvos e relação responsiva de fontes, com remoção individual e preços; suíte ConsultaPorAlvoTest aprovada (26 testes, 85 assertions).
+
+Validação da etapa 2: preview com dados sintéticos no Chromium em 1440, 390 e 320 px, sem erros de JavaScript ou overflow horizontal. Seleção, remoção preservando alvos e passagem à revisão verificadas; corrigida margem negativa de 1 px da barra do piloto. Nenhuma consulta paga executada.
+
+- 2026-09-26 — Botão de avanço padronizado como “Escolher fontes” no desktop e celular; no celular estava “Continuar”, embora já abrisse a mesma etapa.
+
+- 2026-09-26 — Topo da etapa de fontes simplificado: título apenas acessível e trilha compacta com números 1/2/3, mantendo navegação e indicação da etapa atual.
+
+- 2026-09-26 — Relação de fontes só aparece após a primeira seleção, recolhida em uma linha; removido o cabeçalho SUA CONSULTA. Ver lista abre os itens e a remoção da última fonte oculta o bloco.
+
+- 2026-09-26 — Rodapé do catálogo segue a barra compacta da etapa de alvos: contagem, apoio e Revisar consulta. Sem preço zerado/aviso antes de selecionar; retorno pela trilha/Alterar alvos e Salvar como plano dentro da relação expandida.
+
+- 2026-09-26 — Trilha harmonizada com Alvos: pílulas, números de 24 px, cores claro/escuro e rótulo apenas na etapa atual no celular; todos os rótulos no desktop.
+
+- 2026-09-26 — Rodapé da seleção de fontes oculto até a primeira escolha e ao remover a última; retorno aos alvos agora é botão com seta e texto “Voltar e escolher alvos”.
+
+- 2026-09-27 — Cabeçalho móvel reduzido a “Fontes · N”, Selecionar todas e “N em desenvolvimento”. Seleção mantém largura da grade e resumo móvel depois do catálogo para não deslocar os cards; removida elevação no hover do piloto.
+
+Validação de 2026-09-27: renderização do piloto e gate (2 testes, 6 assertions); Chromium com dados sintéticos em 1440, 390 e 320 px confirmou posição X/Y, largura e altura do card idênticas antes/depois do clique, sem erros de JavaScript.
+
+## Fluxo atual — duas etapas (2026-09-27)
+
+- [x] **Alvos → Fontes**, sem etapa de revisão ou frequência no piloto. O botão principal alterna entre **Preencher dados** e **Consultar agora**. Pendências abrem um modal por alvo, com campos exigidos e finalidade quando necessária; a ficha extensa não aparece no final do catálogo. O modal nunca abre automaticamente ao marcar uma fonte.
+- [x] **Consultar agora** no rodapé: bloqueado enquanto o preço atual está pendente, estimado, com falha, sem saldo ou com requisito obrigatório faltando. A resposta da cotação confere o total; falha oferece tentativa explícita, sem usar o preço local como autorização. Respostas antigas são descartadas e o envio em andamento bloqueia novo clique.
+- [x] O piloto envia `fluxo=alvos` e `frequencia=uma_vez`; o servidor recusa periodicidade nesse modo antes de criar lote/debitar. Querystring com frequência não pré-marca repetição no piloto.
+- [x] Monitoramento começa em `/app/monitoramento/contratar`, acessível pelo painel e por **Monitorar esta seleção** no resultado. Reutiliza o motor e o catálogo existentes, com frequência mensal inicial e seus gates; o fluxo tradicional de `/app/consultas` permanece compatível durante o piloto.
+
+Arquitetura: o painel interno `data-etapa-painel=2` fica oculto no piloto; seus campos são apresentados no modal. O painel 3 mantém a conferência do valor depois do catálogo, sem etapa navegável. Há um único botão `fontes-executar`, movido para o rodapé apenas no piloto. A cotação autoritativa continua em `calcularCustoFontes`; a execução continua em `executarFontes`.
+
+- 2026-09-27 — Piloto reduzido a duas etapas, execução avulsa com preço confirmado e requisitos na própria página; contratação de recorrência ganhou entrada própria em Monitoramento. As descrições de três etapas no Log anterior são históricas.
+
+Validação das duas etapas: 46 testes / 203 assertions nas suítes do piloto, contratação e link do resultado. Smoke Chromium com dados sintéticos em 390, 320 e 1440 px: dados obrigatórios no modal, valor confirmado, falha com tentativa explícita, saldo insuficiente e duplo clique verificados sem execução paga.
+
+Também verificados: cotação atrasada descartada, remoção da última fonte preservando alvos e ocultando rodapé, cache de rotas atualizado e `/app/monitoramento/contratar` confirmado no controller compartilhado.
+
+- 2026-09-27 — Pendências no lugar do botão Consultar agora: modal explícito, sem ficha cadastral nem campos pessoais opcionais; fechar preserva os valores na página. Finalidade incluída e preço confirmado continua obrigatório para executar.
+
+- 2026-09-27 — Modal compacto: Motivo da consulta como campo obrigatório, contagem do que falta e confirmação persistente; explicação LGPD recolhida. Removido subtítulo de progresso redundante.
+
+- 2026-09-27 — Modal de requisitos: largura de 720 px, campos com altura mínima de 48 px e fonte de 16 px; instrução objetiva e máscaras também nos campos PF (antes declaradas, mas não aplicadas pelo formulário). Datas usam controle nativo e validação civil; opções fechadas mantêm selects.
+
+- 2026-09-27 — Modal compacto com ações sempre visíveis: exceção local ao estilo de rolagem externa dos modais, corpo rolável limitado a 92dvh, menos espaços e sem título intermediário/aviso redundante.
+
+- 2026-09-28 — Desktop (>1000 px): área útil de até 1440 px, lateral de 280–320 px e gap de 24 px nas duas etapas; grade de fontes adaptável à largura disponível e sem reserva de lateral vazia. Relação de alvos limita a lista à altura da janela, preservando ação; barra de fontes alinhada ao conteúdo, botão de 48 px. CSS restrito ao piloto. Smoke Chromium com HTML sintético em 1024/1280/1440/1920 px sem overflow; comparação geométrica em 390/1000 px confirmou mobile intacto.
+
+### Estabilidade e leitura da etapa de fontes (2026-09-28)
+
+- [x] Corrigida a regressão da harmonização desktop: `.cfa-sem-fontes` eliminava a coluna lateral e a primeira seleção estreitava/reorganizava o catálogo. O resumo agora ocupa a mesma coluna desde o estado vazio.
+- [x] Introdução curta, orientação inicial no resumo, lista aberta na primeira seleção desktop e nomes/preços com espaço próprio, acima de Remover. Até 1100 px o resumo fica abaixo do catálogo; a grade usa `auto-fill` no desktop para não alargar os cards quando a busca retorna poucas fontes.
+
+- 2026-09-28 — Etapa 2 refinada com coluna de seleção estável e hierarquia de leitura; suíte do piloto aprovada (28 testes, 102 assertions). Chromium com dados sintéticos em 320, 390, 1024, 1280, 1440 e 1920 px: posição e largura do card preservadas ao selecionar, largura preservada ao remover, sem overflow horizontal ou erros de JavaScript. Nenhuma chamada paga.
+
+- [x] 2026-09-28 — Barra de Consultar agora mais fina: fundo navy contrastante, cantos de 18 px e botão claro arredondado; valor, detalhes e botão na mesma linha no desktop. No celular, botão com área de toque de 44 px e detalhes abaixo do valor; avisos e tentativa de cotação continuam visíveis.
+
+- 2026-09-28 — Revisão visual da barra a pedido do usuário: navy e cantos mais arredondados, preservando a altura compacta e contraste nos dois temas.
+
+- [x] 2026-09-28 — Orientação de rolagem do modal agora diz “↓ Role para ver mais”.
+
+- [x] 2026-09-28 — Avisos de impedimento na barra compacta em 14 px/peso normal, com espaçamento proporcional e quebra de texto, preservando a mensagem completa da fonte.
+
+## Entradas por matrícula, telefone e placa (2026-09-28)
+
+- [x] 2026-10-08 — Após digitar a matrícula, Escolher fontes, Enter ou a trilha Fontes abre a escolha “Cotar visualização” / “Cotar inteiro teor”, sem seleção automática. Fechar/Escape preserva o número e não avança. Só o serviço escolhido segue como `registradores_matricula` ou `registradores_certidao` no handoff; disponibilidade, dados do cartório, cotação e confirmação continuam na etapa seguinte. Preview Chromium sintético nos dois temas em 1440/390/320 px, sem consultas externas.
+
+- [x] Atalhos visíveis na etapa Alvos para Pessoa ou empresa, Imóvel · matrícula, Telefone ou celular e Veículo · placa, com campo e orientação próprios.
+- A busca se associa a uma única pessoa/empresa, sem presumir titularidade. **Sem ninguém selecionado (2026-09-30), vai direto associada à empresa própria da conta** (`data-empresa-propria`, resolvido no servidor): digitar a matrícula/telefone/placa já libera Escolher fontes, e Enter no campo avança. O motor ainda não representa imóvel/telefone/veículo como alvo independente de CPF/CNPJ.
+- Dado validado segue via `sessionStorage` por até cinco minutos, restrito à aba/conta/ator e à referência resolvida pelo servidor, consumido na etapa Fontes; não entra na URL nem no rascunho de 24 horas. A fonte correspondente é selecionada respeitando disponibilidade. Cartório/localização, finalidade e preço continuam no fluxo existente.
+- 2026-09-28 — Entradas guiadas implementadas; fontes indisponíveis exibem aviso e não são selecionadas. Nenhuma chamada paga na validação.
+
+Validação: suíte `ConsultaPorAlvoTest` aprovada (28 testes, 102 assertions), sintaxe dos dois scripts aprovada e 12 cenários de passagem do dado em Node (três fontes × válido, expirado, referência diferente e campo incorreto). Validação visual no navegador não realizada nesta sessão.
+
+- [x] 2026-09-28 — Máscaras JS durante digitação/colagem: CPF/CNPJ progressivos no campo misto, telefone com DDD e DDI opcional, placa antiga/Mercosul e matrícula/CNM alfanumérica. Texto livre permanece livre. Reutiliza `CamposConsulta`, preserva cursor e normaliza telefone para dígitos ao avançar. Testes frontend de formatação/idempotência e cursor aprovados; sintaxe JS verificada.
+
+- [x] 2026-09-28 — Matrícula, telefone e placa ocupam o mesmo espaço da busca CPF/CNPJ ao trocar o tipo. Associação fica em uma seção recolhida; carteira permanece disponível. Abas Buscar/Colar lista aparecem apenas no modo Pessoa ou empresa. Trocar tipos preserva os valores digitados na página e aplica o foco ao campo correspondente.
+
+- 2026-09-29 — Confirmação condicional no Consultar agora do piloto (cartório, total alto, fatia do saldo, lote grande); sem modal no caso comum. ConsultaPorAlvoTest: 30 testes, 109 assertions (banco `phpunit-api.xml`, o padrão estava disputado).
+- 2026-09-29 — F5 na etapa de fontes não apaga mais os dados complementares de imóvel/lugar/registro público (matrícula, cartório, município, UF, NIRE, CNO, CAR…): lista fechada `CAMPOS_RASCUNHO` em `sessionStorage` (`:dados`, 24 h), gravada em `pagehide`/`visibilitychange`/saída SPA e limpa ao consultar. Dado da pessoa (mãe, nascimento, RG, título, telefone, e-mail, placa) e finalidade continuam fora do rascunho.
+- 2026-09-30 — Catálogo no eixo da tela: a coluna lateral de 320 px saiu e a área útil caiu de 1440 para 1216 px (bloco centrado, 4 colunas de fonte). A relação das fontes escolhidas virou painel sobre a barra, aberto por "Ver lista (N)" (`#cfa-ver-selecao`), com posição medida na barra, Esc/clique fora/"Ocultar" fechando. Estado vazio do resumo removido. Playwright com HTML real em 1920/1440/390 px: catálogo centrado na área útil, sem rolagem horizontal, sem erro de JS. ConsultaPorAlvoTest: 30 testes, 109 assertions.
+- 2026-09-30 — Topo comum às duas etapas (`partials/_topo-consulta-alvo`): trilha 1 Alvos · 2 Fontes à esquerda, Saldo · Histórico · Monitoramento à direita, na mesma linha e na mesma largura (1216 px, a etapa de alvos saiu de 1440). A de alvos ganhou saldo e trilha (o "2" aciona o mesmo Escolher fontes); a de fontes ganhou Monitoramento. Card marcado troca o estado por "Selecionada ✕" (hover/teclado: "Remover" em vermelho; no toque fica "Selecionada ✕"): desmarcar só era descoberto pela lista. Linha Receita + documentos quebra em vez de vazar sobre o logo (medido: antes 1 de 31 cards sobrepostos com card de 243 px; depois 0 de 31 de 1024 a 1920 px). Vale também para o fluxo tradicional e o monitoramento (partial compartilhado). ConsultaPorAlvoTest: 30 testes, 109 assertions.
+
 ## Tour guiado e chips trancados (2026-09-30)
 
 - [x] Tour guiado das duas etapas, para a virada: abre sozinho na 1ª visita do ator e pelo `?` da topbar ([tour guiado](../../plataforma/tour-guiado.md)).
 - [x] Chips **Telefone** e **Placa** visíveis para todos, trancados (cadeado, `aria-disabled`, aviso com link do suporte) para a conta sem `titular_telefone` / `confirmacao_veicular` liberadas (`FonteSensivel`). Imóvel segue aberto (o depósito do RI Digital continua cobrado na etapa de fontes). É UX: catálogo e `/executar` seguem recusando.
 
 - 2026-09-30 — Tour guiado (10 passos) e chips de telefone/placa trancados por conta; 36 testes do piloto verdes.
+- 2026-09-30 — Entrada direta: matrícula, telefone e placa sem alvo selecionado seguem para Fontes associados à empresa própria; Enter no campo avança. ConsultaPorAlvoTest + tour: 54 testes, 213 assertions.
 - 2026-09-30 — Virada: fluxo por alvo aberto a todos; sidebar e Ctrl+K apontam para ele pela própria flag. `app-test` fixa `CONSULTA_ALVO_PUBLICO=false` no compose (vale na próxima recriação). Roteiro de validação com consulta paga (passos 7 e 8) ainda não executado.
+
+- 2026-09-30 — CPF fora da carteira ganhou **Buscar nome pelo CPF** no formulário "ainda não está na sua carteira" da etapa Alvos (faltava; só o modal da tela antiga tinha). Reaproveita `nova.alvo.prefill` (grátis: nome já conhecido na conta preenche sozinho) e `nova.alvo.descobrir-cpf` (pago, `/cpf3`, só por clique). O botão só aparece quando o servidor oferece (`investigativa_cpf` disponível para a conta) e traz o preço do plano; exige a finalidade do próprio formulário. Limite conhecido: o `preconsulta_token` não atravessa para a etapa 2 (outra aba lógica), então marcar `investigativa_cpf` lá cobra de novo — nascimento e filiação chegam de graça pelo perfil PF gravado.
+
+- 2026-10-01 — Carteira, sugestões e relação preservam CPF/CNPJ em uma linha; largura máxima desktop ampliada para 1360px, mantendo a coluna de seleção e o layout mobile.
+
+- 2026-10-02 — **Tirar alvo sem voltar à etapa Alvos.** O topo "Alvos desta consulta" deixou de ser uma linha de nomes cortada em três e virou um chip por alvo: nome, CPF/CNPJ, selo **Sua empresa** (`prefill.alvos[].propria`, de `clientes.is_empresa_propria`) e **×**. Caso real: a empresa própria, cadastrada com o nome do escritório e o CPF da dona, entrou como alvo e ela não se reconhecia nem conseguia tirá-la. O × do chip e o do card chamam `removerAlvo()`: guarda o estado para o "Desfazer", chama `sincronizar()` (preço, pendências; consulta que fica sem alvo compatível abre o `#modal-sem-alvo`, nunca é desmarcada sozinha) e alinha o rascunho da etapa 1 e o `?alvo=` da URL, senão o alvo voltava no F5. Teste: `ConsultaPorAlvoTest` ("o handoff marca a empresa propria…").
+- 2026-10-02 — **UF da prévia com preço + spinner no botão.** Com a Pesquisa Prévia marcada, o campo UF do alvo pergunta "Em qual estado procurar imóveis?" e cada estado da lista mostra o preço (`data-precos-previa-uf`, de `PesquisaPreviaBensFonte::precosPorUf` no tier do comprador; UF sem emolumento medido aparece como "prévia indisponível"). Enquanto o `calcular-custo` responde, o botão mostra spinner + "Calculando o valor…" em vez de ficar cinza parado. Teste em `ConsultaPorAlvoTest`.
+- 2026-10-02 — **Atalho direto (matrícula, telefone, placa) sem a tela de fontes.** Chegada com `entradaInicial` liga `atalhoPendente`; `seguirAtalho()` roda a cada `atualizarAcaoPiloto`: falta dado → abre a janela de dados (uma vez); completo e cotado → abre `#cfa-confirmar-modal` com a linha "o que vai ser consultado" + total + saldo depois + avisos de sempre. Só o **Confirmar** envia. Saldo insuficiente, erro de cotação, bloqueio ou Voltar → tela normal com o motivo. Decisão do Felipe: confirmação sempre, mesmo abaixo de R$ 50. Teste em `ConsultaPorAlvoTest`.
 - 2026-10-06 — **CNPJ fora da carteira vira cliente sozinho** (pedido do Felipe: a tela pedia "adicionar à carteira" documento a documento, na busca e na lista colada). `App\Actions\Consultas\GuardarCnpjsNaCarteira` + `POST /app/consultas/alvos/carteira` (`throttle:60,1`): ficha pública da Receita (`FichaCadastralPublica::respostasDeMuitas`, minhareceita com cache de 12 h), teto do plano pelo `firstOrCreateClienteComCap`, ficha aplicada pelo `AtualizarFichaCadastralService`. Lotes de 20 por chamada, o front manda em série com progresso. Sem ficha não cria (`indisponivel`/`inexistente`, nunca cliente anônimo); no teto volta `limite`; quem já está na carteira volta como está. CPF continua no formulário (finalidade, LGPD). Validado com a Receita real em transação desfeita (5 documentos, 0,4 s). Testes: `tests/Feature/Consulta/GuardarCnpjsNaCarteiraTest.php` (10).
+- 2026-10-06 — **"Você já consultou" na etapa Alvos**: matrícula, telefone, e-mail ou placa já pesquisados aparecem na busca, com "Ver resultado" e "Consultar de novo" (atalho com confirmação). Desenho e estado: [`historico-por-identificador.md`](historico-por-identificador.md).

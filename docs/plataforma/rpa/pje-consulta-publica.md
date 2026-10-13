@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-19
+atualizado: 2026-10-04
 owner: OficialData
 tags: [rpa, pje, tribunais, consulta-processual, monitoramento, tjba]
 ---
@@ -15,6 +15,12 @@ tags: [rpa, pje, tribunais, consulta-processual, monitoramento, tjba]
 > lote 570.
 
 ## O captcha: o guard errou, não a origem
+
+**Atualização TJBA em 2026-10-04:** o Laravel consulta PJe 1º/2º por HTTP com Tencent
+resolvido pelo 2Captcha, sem proxy nos smokes positivos. Fontes ativas por número, com
+44/44 e 16/16 movimentos. Descoberta por CPF/CNPJ, nome e OAB bloqueada: a segunda página
+nativa perde o filtro. [Contrato e evidências](../../provedores/tjba/sistemas.md).
+As observações de setembro abaixo descrevem a família RPA daquela medição.
 
 🔴 **Nenhum dos portais medidos tem o reCAPTCHA ligado** — o `if` que decide é literalmente
 `if (false)` em todos. A primeira versão do guard comparava o literal `if (false) { grecaptcha` e
@@ -31,7 +37,8 @@ do `oficialdata-rpa-1`: o documento é digitado e mascarado corretamente
 (`02.558.157/0001-62`), o `searchProcessos` é clicado e a busca falha **porque a página serve
 Tencent TCaptcha** — `tcaptcha_iframe_dy` visível, 150 px de altura, de
 `https://ca.turing.captcha.qcloud.com/TCaptcha-global.js`. Não é reCAPTCHA nem hCaptcha: é um
-desafio de outra família, que o nosso solucionador não resolve hoje.
+desafio de outra família, que o solucionador do RPA não resolvia naquela medição.
+Desde 2026-10-04, `TencentCaptcha` resolve essa família na integração Laravel do TJBA.
 
 ⚠️ **E o veredito de 02/09 nasceu na MESMA corrida cujo outro veredito caiu** (o `CAPTCHA_VISIVEL`
 por defeito do guard, corrigido logo depois). Medição contaminada por bug nosso merece remedição
@@ -54,7 +61,11 @@ acervo vazio.
 
 ## Por que navegador, e não HTTP direto
 
-🔴 **A consulta pública do PJe NÃO se resolve por HTTP.** O botão de busca faz
+**Limitação do submit testado em setembro, não uma regra geral do PJe.** No TJBA,
+HTTP foi comprovado em 2026-10-04 preservando cookies/ViewState, ação dinâmica,
+`AJAXREQUEST=_viewRoot`, `AJAX:EVENTS_COUNT=1` e ticket/randstr Tencent. Sem contador
+AJAX pode voltar tabela vazia sem contagem; isso é falha de leitura, nunca ausência.
+No teste anterior, o botão de busca fazia
 `A4J.AJAX.Submit('fPP', event, {...})` **sem `reRender`**, então o RichFaces devolve apenas o painel
 de mensagens (`<dl id="fPP:j_id265" class="rich-messages">`, vazio) e a tabela de resultados nunca
 volta na resposta.

@@ -1,13 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-08
 owner: OficialData
 tags: [judicial, memoria, tribunais]
 ---
 
 # Memória judicial — estados e tribunais
 
-**Comece por [Estados](estados.md).** A frente atual é **Tocantins → TJTO → certidões**.
+**Comece por [Estados](estados.md).** A frente atual está no [índice Estados](estados.md); em 08/10/2026, **Goiás → TJGO → cobertura dos acervos públicos com limites documentados**.
 SEEU e SICAP ficam pendentes no [TJTO](../tjto/README.md). Esta organização não altera gates nem fontes.
 
 ## Documentos neste diretório

@@ -48,3 +48,11 @@ existe para travar.
 O fornecedor não expõe custo monetário por chamada; o custo observável é uma unidade do plano
 contratado. Preço ao cliente não é custo do fornecedor: a venda dos dois fluxos ativos é R$ 1,00.
 
+
+- 2026-10-08 — Validação local do atalho nominal em Consultas com dados sintéticos; nenhuma chamada ao bot, nenhum consumo do plano. Não constitui novo smoke da origem.
+
+- 2026-10-08 — Modal nominal na primeira etapa validado com provider simulado: cobrança/reenvio/estorno, homônimos e cliente com nascimento; Chromium claro/escuro desktop/celular. Nenhuma chamada ao bot e nenhum novo smoke pago.
+
+- 2026-10-08 — Persistência de sexo da pessoa escolhida validada com provider simulado, reutilização individual/em lote e proteção contra adulteração/registro dos homônimos descartados. Nenhuma chamada ao bot, consumo do plano ou novo smoke pago.
+
+- 2026-10-11 — Descoberta opcional de sócios no R3 validada com serviço simulado: filtro de nome/máscara, homônimos, escolha explícita, idempotência, conta/ator/pedido, nascimento sugerido e anexo sem dados de contatos/familiares. Chromium desktop/celular claro/escuro e PDF sintético revisados. Nenhuma chamada ao bot, consumo do plano ou novo smoke pago; isto não prova a saúde atual da origem.

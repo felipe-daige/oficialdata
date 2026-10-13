@@ -120,7 +120,7 @@ Modelo replicado em todos os pontos com botão de PDF:
 | Clearance DF-e | `app/Services/Clearance/Export/ClearanceXlsxBuilder.php` (Resumo KV + Concentração + Divergências com badge de severidade + Sem Divergência; valores crus do payload, sem parse BRL) | `GET /app/clearance/notas/resultado/{lote}/xlsx` (entitlement `export`) | "Exportar Planilha" ao lado do PDF em `clearance/notas-resultado` |
 | Dossiê cliente/participante | `app/Services/Dossie/DossieXlsxBuilder.php` (1 builder para os dois — payloads idênticos; Resumo KV com score colorido, Certidões, Por Competência com totais, CFOP, CST, Top Produtos, Top CFOPs) | mesma rota do PDF + `?formato=xlsx` (herda gates/ownership) | "Planilha (XLSX)" no modal do cliente e na tela do participante |
 | Catálogo de itens | `app/Services/Bi/Export/CatalogoItensXlsxBuilder.php` (aba única + subtítulo com filtros + totais; alíquota nula → "—") | `GET /app/bi/catalogo-itens/exportar-xlsx` (entitlement `export`) | "Excel (XLSX)" no menu Exportar |
-| Consulta-lote | `ConsultaXlsxBuilder` alinhado: Resumo via `linhaKV` (ints/float reais) + larguras | rota existente | existente |
+| ~~Consulta-lote~~ | **removido em 2026-09-29** — export do lote de consulta é só PDF (planilha tinha uso residual) | — | — |
 
 Testes: `tests/Unit/Reports/{Clearance,Dossie,CatalogoItens}XlsxBuilderTest.php`
 (workbook lido de volta) + rotas em `ClearanceRelatorioPdfTest`, `DossiePdfTest`,

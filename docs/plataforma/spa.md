@@ -1,15 +1,15 @@
 ---
 status: concluido
-atualizado: 2026-09-22
+atualizado: 2026-10-11
 owner: Codex
 tags: [plataforma, spa]
 ---
 
 # Navegação SPA e histórico do navegador
 
-> **Status:** concluído em 2026-07-16
+> **Status:** núcleo auditado e correções verificadas em 2026-10-08
 > **Owner:** Codex
-> **Backlog:** correção transversal solicitada em 2026-07-16; ainda sem entrada dedicada em `docs/backlog.md`
+> **Backlog:** auditoria transversal registrada em `docs/backlog.md`.
 
 ## Contexto
 
@@ -23,6 +23,36 @@ A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#ap
 - Scripts inline já executados no carregamento inicial não são repetidos. Nos swaps, scripts externos são deduplicados e módulos conhecidos expõem funções `init*` para ligar os eventos ao novo DOM.
 - `limparRecursos()` só desmonta a view quando a resposta vencedora estiver pronta para substituir o DOM. SSE, timers, animações e listeners registrados são encerrados nesse momento.
 - Toda navegação e inicialização assíncrona carrega um token; respostas e retries de uma navegação abandonada não podem modificar a tela atual.
+
+## Navegação local de colaboração (2026-10-05)
+
+- [x] `spa:navegacao-local` é cancelável e oferece `detail.url`, `detail.isCurrent` e
+  `detail.render`. A view registra `render` e consome o evento para atualizar só seu painel.
+- O núcleo aguarda `render`, descarta resultados de tokens antigos e mantém URL, histórico,
+  destaque e `spa:navegou` (`detail.local = true`) sem swap de `#app` nem esqueleto. Voltar/Avançar
+  usa o mesmo caminho. Falha local não faz reload; no popstate restaura URL da entrada renderizada.
+- Chat usa apenas `/app/mensagens/dados`; lista de tarefas busca fragmento e troca região de
+  filtros/lista e cabeçalho se necessário. As demais views mantêm a navegação normal.
+- `spa:conteudo-atualizado`, com `detail.prefixo` autenticado, atualiza snapshot atual e invalida
+  outras entradas da feature depois de uma escrita. Retorno à lista não restaura dados/versões
+  anteriores a comentário, edição, status ou criação no modal.
+- Regressão reproduzível: `node tests/Frontend/colaboracao-spa.test.mjs`, usando o bundle real;
+  seis combinações de viewport/tema, uma única navegação de documento durante todos os fluxos.
+
+## Auditoria do núcleo (2026-10-08)
+
+- [x] Cliques preservam Ctrl/Cmd/Shift/Alt, botão auxiliar, `target`, `download`, eventos consumidos e links de outra origem. Paginação parcial exige container com id e o mesmo caminho da view.
+- [x] Âncoras do documento usam o navegador, sem fetch/prefetch/swap; fragmentos codificados são resolvidos. Back durante fetch invalida a resposta atrasada e encerra loading. Âncora após commit não cancela scripts em carga. Retorno entre documentos prioriza scroll salvo sobre o fragmento.
+- [x] Esqueletos antigos terminam sua remoção quando outra navegação começa. Paginação libera loading global; falhas atrasadas não redirecionam nem removem o indicador de outra requisição.
+- [x] Redirect HTTP confere origem e contexto da sidebar; Back/Forward reconcilia URL e `history.state`. Redirect JSON preserva opções de histórico.
+- [x] Scripts externos/inline seguem ordem do HTML, preservam módulos e ilhas JSON. Cargas concorrentes são deduplicadas, falhas permitem retry, origem externa integra a identidade do script e boot inicial conserva seu token.
+- [x] Escritas invalidam prefetch da feature e impedem que requisições anteriores repovoem o cache. Prefetch limitado a 24 páginas. Snapshot parcial preserva o restante da view; paginação emite `spa:navegou`.
+
+Regressão: `node tests/Frontend/spa-navegacao.test.mjs` executa bundle/CSS reais com transporte sintético em 1440/390 px, claro/escuro. Reproduz gestos, âncoras, histórico durante fetch, esqueletos consecutivos, paginação vencedora/abandonada, dependência lenta, módulos, JSON, retry de script, prefetch após escrita e redirect no histórico. Não chama provedores nem escreve dados.
+
+`tests/Frontend/colaboracao-spa.test.mjs` usa Blade real com dados sintéticos e a origem canônica dos links Laravel; cobre tarefas/chat em 1440/390/320 px, claro/escuro. A sidebar tem 11 testes e o contrato HTTP tem 4 testes/10 asserções em `tests/Feature/Spa/RespostaParcialNaoEArmazenavelTest.php`.
+
+A auditoria valida o núcleo e esses fluxos; não representa homologação de todas as telas, permissões e dados reais do produto. A ausência histórica de Pest abaixo se refere à rodada de julho; o container atual executa a suíte HTTP.
 
 ## Gaps / Plano de fases
 
@@ -94,6 +124,16 @@ A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#ap
 - Nenhuma para esta correção.
 
 ## Log de progresso
+
+- 2026-10-11 — Relatórios guarda estado por entrada SPA/conta/ator em `history.state`, preservando F5/Back sem repetir pesquisas ou compras. Init idempotente, DOM restrito à view e abort/cleanup de requisições; Compra de imóvel deixa de agendar reload após sair. Contrato e validação em [Relatórios](../produtos/relatorios/README.md); regressão do núcleo SPA existente também aprovada, sem alteração adicional do núcleo nesta correção.
+
+- 2026-10-09 — Marcas de init de Alvos e Compra de imóvel passaram de `data-*` para propriedades dos nós: snapshots iniciais guardavam as marcas sem listeners e bloqueavam a reinicialização no retorno. Regressão `node tests/Frontend/consultas-relatorios-spa.test.mjs` aprovada em 1440/390 px claro/escuro, com Blade/bundle reais e transporte sintético.
+
+- 2026-10-08 — Auditoria transversal: gestos/origem, âncoras, corridas de histórico/paginação, esqueletos órfãos, redirects/layout, ordem/tipo/retry de scripts e cache após escrita corrigidos; regressões de navegador, sidebar e contrato HTTP registradas.
+
+- 2026-10-08 — Links de recarga registram a origem local em `return_to`; `/app/saldo` propaga ao checkout e o comprovante oferece retorno por SPA, preservando o contexto da consulta.
+
+- 2026-10-05 — Navegação local cancelável e invalidação de snapshots por feature; chat e tarefas atualizam seus painéis com URL/Back/Forward coerentes, validados no SPA real.
 
 - 2026-07-16 — Auditoria inicial de `resources/js/spa.js`, layouts autenticados e respostas AJAX iniciada.
 - 2026-07-16 — Reproduzido o intervalo quebrado: `popstate` alterava a URL, desmontava a view atual e aguardava novo fetch antes de reconstruir o DOM.

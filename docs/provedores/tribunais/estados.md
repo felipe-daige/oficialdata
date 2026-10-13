@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-12
 owner: OficialData
 tags: [judicial, estados, planejamento]
 ---
@@ -9,7 +9,18 @@ tags: [judicial, estados, planejamento]
 
 [Como manter e consultar](README.md)
 
-**Frente atual: TO → TJTO → certidões.** SEEU e SICAP judicial ficam pendentes, com provas no TJTO.
+**Histórico da decisão da etapa, 09/10/2026:** [continuar descoberta arquivada TJGO](../tjgo/README.md#decisao-da-etapa--09102026), mantendo oferta comercial limitada existente. Dois controles arquivados/vínculos revalidados gratuitamente; nenhum cache de sessão preservado, nova busca depende de autorização específica. 168 testes/1.006 asserções; custo novo R$ 0. CPF arquivado, descoberta por documento/OAB, carteira integral, downloads/jurisprudência e SEEU continuam abertos. Seleção atual: 30 autos realmente GO/15 vínculos PJ/zero PF; quatro controles inconclusivos anteriores eram de outro tribunal. Teste OAB até nove páginas preparado sem execução.
+
+**Frente atual: GO → TJGO → cobertura dos acervos públicos com limites documentados. Ficha arquivada e ativo de 2º comprovados pelo provider gratuito por CNJ; cadastro/carteira OAB implementados com checkpoint e limites. Carteira limitada validada pela fila (40/130 páginas, 562 vínculos); carteira integral, descoberta de arquivados e acesso SEEU pendentes. Publicações Projudi: 24 atos e paginação comprovados, entrega na ficha sob demanda sem cobrança adicional; originais integrados em 10/10 no recorte público medido. Webservices XML oficiais 74/75/76/77 medidos, pendências sem entrega comercial; juiz/relator integrado ao provider gratuito por número. PROAD administrativo: metadados por número entregues em ferramenta autenticada gratuita; inteiro teor/descoberta/integralidade pendentes. Seis negativas liberadas; certidões com custas adiadas pelo usuário.**
+**Frente processual GO, 08/10/2026:** investigação gratuita registrada na [ficha TJGO](../tjgo/README.md#ampliacao-processual-gratuita--08102026): NATWEB com proibição de automação em quatro módulos; descarte e SEEU GO bloqueados; ficha arquivada posteriormente comprovada e cadastro/carteira OAB implementados, com validação real limitada posterior; EXECPENWEB com migração determinada para SEEU. Projudi homologado e frente de certidões preservados; nenhuma fonte nova liberada.
+**Retomada GO, 08/10/2026:** [matriz consolidada](../tjgo/README.md#matriz-consolidada--retomada-gratuita-de-08102026) com runtime/304 evidências anteriores revalidados sem gastos; APIs/PDFs editoriais e documentos de duas publicações pela ficha (HTML assinado/recibo/PDF com selo) comprovados, sem entrega documental nova no produto. Sessões OAB expiradas/teto 40 preservado; descoberta arquivada por CPF/CNPJ/OAB, pesquisa de jurisprudência e abrangência/entrega documental pendentes; SEEU atual/alternativo em WAF. Nenhuma nova chamada paga autorizada; custas continuam adiadas.
+TO/TJTO mantém SEEU e SICAP judicial pendentes, com provas na ficha; trocar de frente não os encerra.
+**Rodada GO consentida posterior, 08/10/2026:** CPF próprio/documentos do usuário 1 autorizados,
+quatro tarefas/R$ 0,12 estimados; buscas CPF/CNPJ/OAB sem arquivado nos recortes, um
+arquivado PJ confirmado apenas por CNJ. Provider final nas páginas 41–44/129: 58 CNJs
+adicionais, união histórica 620; fila/teto 40 preservados, sem carteira integral homologada.
+Erro de status do envio STJ/STF corrigido no parser, 125 testes/782 asserções aprovados.
+[Provas e limites](../tjgo/projudi-smokes.md#2026-10-08--buscas-consentidas-e-paginas-41-a-44).
 Os demais estados entram quando escolhidos; não há ordem comercial inventada nesta organização.
 Uma região compartilhada tem uma única ficha, ligada a todos os estados correspondentes.
 
@@ -26,7 +37,7 @@ militar sem TJM próprio deve ser investigada no TJ competente; não inferir aus
 | CE — Ceará | [TJCE](../tjce/README.md) | [TRF5](../trf5/README.md) | [TRT7](../trt7/README.md) | [TRE-CE](../tre-ce/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | DF — Distrito Federal | [TJDFT](../tjdft/README.md) | [TRF1](../trf1/README.md) | [TRT10](../trt10/README.md) | [TRE-DF](../tre-df/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | ES — Espírito Santo | [TJES](../tjes/README.md) | [TRF2](../trf2/README.md) | [TRT17](../trt17/README.md) | [TRE-ES](../tre-es/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| GO — Goiás | [TJGO](../tjgo/README.md) | [TRF1](../trf1/README.md) | [TRT18](../trt18/README.md) | [TRE-GO](../tre-go/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| GO — Goiás | [TJGO](../tjgo/README.md) | [TRF1](../trf1/README.md) | [TRT18](../trt18/README.md) | [TRE-GO](../tre-go/README.md) | Ver TJ | Processos Projudi e seis negativas liberados; carteira limitada validada; publicações por CNJ disponíveis na ficha sem cobrança adicional; originais pendentes; custas adiadas; legado/SEEU, carteira integral e descoberta de arquivados pendentes |
 | MA — Maranhão | [TJMA](../tjma/README.md) | [TRF1](../trf1/README.md) | [TRT16](../trt16/README.md) | [TRE-MA](../tre-ma/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | MT — Mato Grosso | [TJMT](../tjmt/README.md) | [TRF1](../trf1/README.md) | [TRT23](../trt23/README.md) | [TRE-MT](../tre-mt/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | MS — Mato Grosso do Sul | [TJMS](../tjms/README.md) | [TRF3](../trf3/README.md) | [TRT24](../trt24/README.md) | [TRE-MS](../tre-ms/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
@@ -67,3 +78,17 @@ TRT2 e TRT15: é preciso conferir a localidade. Referências oficiais consultada
 [CNJ — relação de tribunais](https://www.cnj.jus.br/tribunais/) e
 [CNJ — tribunais militares estaduais](https://www.cnj.jus.br/tribunais-de-justica-militar/)
 complementam a identificação dos órgãos.
+
+**Retomada GO autorizada, 10/10/2026:** custos aprovados para prosseguir; OAB páginas 1–9
+em duas sessões/101 públicos sem controle arquivado. Jurisprudência ICMS positiva, página 2
+comprovada e um inteiro teor PDF/16 páginas; prova técnica, entrega no produto pendente.
+Quatro tarefas novas/R$ 0,12 estimados de solver. Descoberta arquivada e demais pendências
+mantidas abertas, conforme [ficha TJGO](../tjgo/README.md#retomada-autorizada--10102026).
+
+**Entrega GO em 10/10/2026:** documentos públicos Projudi integrados sob demanda na ficha, PDF/HTML/CMS reais e controller sem débito; 31 testes/94 asserções e parciais revisadas visualmente nos dois temas/desktop/celular. Descoberta arquivada/carteira integral/jurisprudência integrada/SEEU/custas continuam abertos; custos aprovados. [Estado e limites](../tjgo/README.md#documentos-publicos-entregues-na-ficha--10102026).
+
+**Descoberta GO em 10/10/2026:** filtro explícito de arquivados no provider/fonte confirmado por OAB (14 páginas, 151 públicos/133 Arquivado, controle conhecido recuperado) e CNPJ (15 Arquivado, primeira de5.418 páginas, controle recuperado). Parser da anotação corrigido; 122 testes/628 asserções. CPF arquivado e integração automática de ambos os recortes à fila/UI/API ainda abertos; não declarar carteira integral. [Contrato](../tjgo/projudi.md#descoberta-explicita-de-arquivados--10102026).
+
+**GO em11/10/2026:** teste padrão/arquivados por OAB/documento disponível apenas ao admin em `/app/admin/tjgo`, paginação manual/JSON interno sem alterar carteira.49 testes/225 asserções e visual formulário claro/escuro desktop/celular. SEEU revalidado405/captcha; PJ1 formulário atual em hostpjd200 sem emissão homologada. Jurisprudência fora da etapa por decisão do usuário; pendências permanecem explícitas.
+
+**GO em12/10:** operador enviou resultados positivos do teste admin padrão/arquivados, inclusive processo grau2 e situação de arquivamento qualificada. Duas páginas não completam o recorte de11 páginas anunciado; carteira/API comercial e controle CPF continuam pendentes. Jurisprudência fora desta etapa.

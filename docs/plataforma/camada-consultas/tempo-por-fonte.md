@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-25
+atualizado: 2026-10-08
 owner: Felipe
 tags: [plataforma, camada-consultas, admin, observabilidade]
 ---
@@ -53,7 +53,20 @@ valer em **2026-09-25**; não há como reconstruir o passado.
 - Fonte de espera curta que só **enfileira** (pesquisa prévia) grava a chamada em milissegundos; a
   espera real dela está na tabela de entrega.
 
+## Histórico de visualização de matrícula — 08/10/2026
+
+Leitura dos cinco pedidos `registradores_matricula` em estado `baixada` na produção:
+lotes 355 (378 s), 774 (79 s), 789 (110 s), 810 (123 s) e 901 (127 s).
+Mediana 123 s; média 163,4 s; mínimo 79 s; máximo 378 s. O intervalo é
+`solicitado_em → concluido_em`: protocolo aceito até entrega pelo sistema, incluindo conferência
+e arquivamento; não mede o instante exato de disponibilização pelo cartório nem a chamada inicial.
+A referência anterior de 48 minutos para o lote 355 não corresponde aos timestamps atuais:
+`2026-08-22 01:19:39 → 01:25:57` UTC, ou 6 min 18 s.
+
 ## Log
+
+- **2026-10-08** — Histórico real de visualizações conferido no banco: cinco entregas, mediana
+  2 min 3 s; corrigida a referência de 48 minutos do lote 355 pelos timestamps atuais.
 
 - **2026-09-25** — Entregue: `fonte_chamadas` (criada em produção no mesmo dia, dentro da migration
   do ledger), `RegistroTempoChamada`, `TemposFontesService`, tela e tempos na trilha.

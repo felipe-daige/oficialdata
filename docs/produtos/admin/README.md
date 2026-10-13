@@ -1,9 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-10-01
+atualizado: 2026-10-12
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Atualização vigente — 09/10/2026
+
+- [x] Pedidos de trial em `/app/admin/qualificacoes`: formulário só solicita, aprovação manual libera7 dias de Empresarial e registra`trial_aprovar`; nenhum bônus. Aviso administrativo ao WhatsApp67 99984-4366. Editor de trial recusa aumento de saldo e concessão sem pedido aprovado. Planos/acordos expõem cotas de partes e relatórios e desconto próprio; ofertasR$ 699/R$ 1.299 têm mesmos benefícios. Memória: `docs/produtos/bonus-qualificacao.md` e `docs/comercial/precos-planos/README.md`.
+
 
 # Admin Console
 
@@ -16,8 +21,32 @@ A area `/app/admin` concentra as telas operacionais internas da OficialData. As 
 
 ## Estado atual / Arquitetura
 
+- [x] 2026-10-07 — Fontes SIGEF próprias: edição mostra provider, custo da origem,
+  base ao custo e referência do captcha separadamente do preço de venda.
+
+### Custo das fontes INCRA/SIGEF
+
+Em `/app/admin/fontes`, abrir `sigef_parcelas` ou `sigef_detalhes_parcela`.
+Quando o provider selecionado é próprio, a edição informa origem gratuita,
+2Captcha USD0.006/tarefa concluída, até4 por tentativa (USD0.024 de referência),
+base comercial R$0 e data da medição. Falhas também podem custar; custo completo
+em reais não homologado. O preço editável mantém R$2,99 padrão e as regras de
+plano/acordo/API. Não apresentar antiga revenda R$0,30 como custo próprio nem
+confundir base comercial zero com ausência de custo. Seleção explícita InfoSimples
+remove o aviso de fonte própria. Referências: [contrato](../../provedores/incra/sigef.md)
+e [ledger](../../provedores/incra/sigef-smokes.md).
+
 - [x] 2026-10-01 — Sidebar do console e abas internas com fonte de 16px e alvos de 44px; ícones do menu de 20px.
 Rotas sob `/app/admin` usam `EnsureAdmin`. As principais views ficam em `resources/views/autenticado/admin/`.
+
+### Planos da oferta atual
+
+`/app/admin/planos` edita somente Gratuito, Essencial, Profissional, Escritório e Comercial. Os demais
+registros do banco aparecem em seção informativa, sem botão de edição: `enterprise` sustenta o
+trial e assinaturas antigas; `personalizado` sustenta os acordos. Outros códigos históricos são
+listados nessa seção para investigação. A vitrine também aceita apenas os cinco códigos atuais.
+O formulário expõe as quatro cotas e preserva valores quando uma integração antiga não envia os
+campos; alterar outro dado do plano não apaga consultas, certidões, processos ou OABs.
 
 ### Acordos comerciais por conta
 
@@ -231,6 +260,24 @@ O MRR é **fotografia de agora** e ignora o filtro de período da página, de pr
 aprovada respeita o filtro e mostra o acumulado ao lado, com o `mp_payment_id` de cada pagamento —
 é ele, não o id local, que fecha a conferência com o extrato do Mercado Pago.
 
+### Bases locais (2026-09-25)
+
+`/app/admin/bases-locais` (Sistema → Bases locais) mostra as três bases públicas carregadas no banco
+`rfb` — **Dívida Ativa (PGFN)**, **Sócios (Receita)**, **Contatos do CNPJ (Receita)** — com versão
+publicada, versão mais nova na origem (cache de 1 h), linhas, tamanho, próxima execução, a última
+carga (erro em vermelho) e as 5 anteriores. Nasceu porque as cargas da Receita de 2026-09-15
+falharam no download e a produção seguiu servindo sócios de 07/2026 sem ninguém saber.
+
+- **O botão só grava um PEDIDO** (`PedidosCarga`, no cache `database`). Quem executa é
+  `bases:atender-pedidos`, a cada minuto no **scheduler** (`runInBackground`, `withoutOverlapping`):
+  a carga da PGFN leva ~17 min, e o worker mata job aos 10 e a fila reentrega aos ~16. O pedido sai
+  do cache ANTES de rodar — carga que cai não se repete sozinha.
+- **Agenda única:** `App\Support\AgendaCargas` guarda os cron das três cargas; `routes/console.php`
+  e o painel leem dali (em request web o scheduler não é carregado, então não dá para perguntar a
+  ele). Horário no fuso do scheduler (UTC), exibido em São Paulo.
+- Leitura do estado sem tabela nova: ledger (`pgfn_carga`/`rfb_carga`) + dependência da view no
+  catálogo do Postgres. Código: `App\Services\BasesLocais\{PainelBasesLocais,PedidosCarga}`.
+
 ## Kanban de desenvolvimento
 `/app/admin/pendencias` organiza tarefas compartilhadas em Backlog (`aberta`),
 Em desenvolvimento (`em_desenvolvimento`), Em revisão (`em_revisao`) e Concluído
@@ -294,8 +341,14 @@ Nenhuma.
 
 ## Log de progresso
 
+- 2026-10-08 — Acordo personalizado ganhou a marca "Preço de custo inclui imposto e taxa" (`custo_com_impostos`): a fonte paga sai a `custo ÷ (1 − advocacia.custo_impostos_taxas_pct)` (15% hoje, +17,6%), o ponto de equilíbrio; custo zero segue grátis e o emolumento de cartório segue puro. Uma regra só em `AcordoComercial::regra()` (campo `fator`). Aplicada no acordo do Brasil Salomão (#553), que saiu de cortesia. Testes em `tests/Feature/Entitlements/AcordoComercialTest.php`.
+- 2026-10-07 — Admin → Fontes informa custo próprio SIGEF, captcha USD e base ao custo separados da venda. Campos e máscaras ampliados no card; revisão claro/escuro desktop/celular.
+
+- 2026-10-04 — Felipe recebeu Comercial por troca administrativa auditada; saldo mensal legado R$ 750 passou a zero sem alterar o saldo disponível. Cinco acordos personalizados vigentes herdaram cotas e assentos do Comercial, mantendo nomes e regras próprias.
+- 2026-10-04 — Admin de planos separa os cinco tiers vendáveis dos registros internos/históricos, bloqueia edição direta destes e preserva as quatro cotas ao salvar; 11 testes focados passaram.
 - 2026-10-01 — Melhorada a legibilidade do console e das abas administrativas com a mesma escala do menu do produto.
 
+- 2026-09-30 — Trilha (`/app/admin/consultas`, lotes e "em andamento") e histórico do usuário (`/app/consulta/historico`, coluna Produto) dizem **de qual tela saiu o pedido**: Consultas, Investigação, Processos, Patrimônio, Cadastros, Monitoramento de CNPJ, Clearance, API ou Monitoramento automático. Grava em `consulta_lotes.origem` (código de `App\Support\TelaOrigemConsulta`, tela lida do `Referer`); lote antigo cai em "tela não registrada" (admin) / "Manual" (usuário). Teste: `TelaOrigemConsultaTest`.
 - 2026-09-30 — Comercial → **Bônus de qualificação** (`/app/admin/qualificacoes`): fila das respostas do formulário `/app/ganhe-saldo`, prioridade para quem decide e quer decidir este mês, aviso de cadastro com mesmo telefone/CPF/documento, link do WhatsApp, triagem (reunião · WhatsApp · negado) e conclusão com valor até o teto. Ficha do usuário mostra o status do bônus. Spec: [`../bonus-qualificacao.md`](../bonus-qualificacao.md).
 
 - 2026-09-28 — Trilha: fonte com partes (TRF1–TRF5 da Certidão Unificada do CJF) mostra "n de 5 emitidas" + chip por TRF; `200` com região não emitida vira desfecho `parcial` (âmbar), também no cabeçalho do lote. O código é da CHAMADA, não da certidão (lote 782).
@@ -330,4 +383,21 @@ Nenhuma.
 - 2026-07-08 - Pendencias redesenhada com foco em vencidas, form lateral e lista de resolvidas. Cards de KPI removidos para reduzir ruido visual.
 - 2026-07-08 - Iniciada inclusao de Mensageria / E-mail no catalogo de integracoes admin.
 - 2026-07-08 - Mensageria / E-mail adicionada ao catalogo de integracoes e criada no banco como status Operacional.
+- **2026-09-25** — Bases locais: painel `/app/admin/bases-locais` + pedido atendido pelo scheduler + `AgendaCargas` como agenda única. 7 testes (`tests/Feature/Admin/AdminBasesLocaisTest.php`).
 - **2026-09-29** — `/app/admin/provedores`: tabela "CEAT por TRT — por onde sai agora" (caminho próprio × revenda, física e digital).
+
+- 2026-10-08 — Acordos passam a editar cinco cotas próprias e carregar prévias Empresarial/Parceiro sem gravar no GET. Campos vazios herdam, zero remove incluso, campo ausente em integração antiga preserva. Mesmo endpoint e trilha administrativa; validação de formulário/testes e revisão visual em claro/escuro, desktop/celular.
+
+### Log de 09/10/2026
+- 2026-10-09 — Pedidos de trial em `/app/admin/qualificacoes`: formulário só solicita, aprovação manual libera7 dias de Empresarial e registra`trial_aprovar`; nenhum bônus.
+
+- 2026-10-10 — [x] Frontend alinhado às taxas fixas API 5/10/15 e tela 15/20/25: admin sem desconto/isenção automática, regras compartilhadas de planos com valores de config, consumo sem promessa de faixa por volume, guia com trial de 7 dias aprovado sem saldo. 25 testes da tabela/admin e planos vigentes aprovados; suítes de admin geral e consumo aprovadas. Cinco expectativas antigas em PlanosViewTest divergem da oferta vigente (cotas, cards, armazenamento e API).
+
+## Teste TJGO — 11/10/2026
+
+- [x] Admin → Fontes → Teste TJGO, `/app/admin/tjgo`: consulta de página por OAB/documento com recorte padrão/arquivados. Restrição EnsureAdmin, POST/CSRF/throttle, sem importação automática/cobrança de cliente. Estimativa de despesas operacionais exibida; respostas sem hash/evidência.
+- [x]49 testes/225 asserções admin/provider e Pint; formulário real revisado nos dois temas em desktop/celular com respostas sintéticas, layout completo não revisado nesse ensaio.
+
+Log11/10/2026: teste interno TJGO liberado ao admin com paginação manual, resultados/JSON e isolamento do acervo; cobertura/contratos/provas somente na [memória do tribunal](../../provedores/tjgo/README.md).
+
+- [x] 2026-10-12 — Usuário confirmou o formulário TJGO com resultados padrão e duas páginas de arquivados, grau/status preservados; relato registrado no ledger do tribunal. Sem nova consulta pelo agente ou alteração de UI/carteira.

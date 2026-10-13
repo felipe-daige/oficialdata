@@ -203,6 +203,8 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 
 | Pasta | Conteúdo |
 |---|---|
+| [`produtos/colaboracao.md`](produtos/colaboracao.md) | Tarefas opcionais, conversas, delegação, revisão e avisos da equipe |
+| [`produtos/leitura-matricula.md`](produtos/leitura-matricula.md) | Leitura da matrícula por IA (R$ 14,90): dono, cadeia de donos, ônus — spec pendente |
 | [`produtos/consulta-cnpj/`](produtos/consulta-cnpj/README.md) | Consulta CNPJ/CPF por fonte + monitoramento contínuo |
 | [`produtos/consulta-publica/`](produtos/consulta-publica/README.md) | `/consulta` — dossiê de CNPJ grátis, sem login, com export e modal do catálogo |
 | [`produtos/clearance/`](produtos/clearance/README.md) | Clearance DF-e — NF-e, CT-e, busca avulsa, CNPJ mascarado |

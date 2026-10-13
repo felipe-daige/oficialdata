@@ -1,9 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-09-06
+atualizado: 2026-10-09
 owner: Felipe
 tags: [verticais, advocacia, feats, vigilancia-da-parte]
 ---
+
+- [x] 09/10/2026 — Inclusão explicitamente semanal, a cada 7 dias. Painel, modal e opção semanal exibem vagas disponíveis/limite da conta via `FranquiaPartes`, somando responsável e membros; canceladas e monitoramentos pagos não consomem o contador.
+
+## Atualização vigente — 09/10/2026
+
+- [x] Contador de vagas semanais da conta no painel de contratação, no modal e na opção “Semanal · a cada 7 dias”; consulta `FranquiaPartes`, compartilhada com membros. Limites mantidos1/2/3/5/10. Nenhuma alteração em cobertura ou cobrança das outras frequências.
+
+- [x] Na escada de 09/10, combinação semanal inclusa por conta com `FranquiaPartes`:1/2/3/5/10slots, cliente×tribunal×grau, custo agregado≤R$ 0,08/verificação, intervalo≥7 dias e cap6/ciclo por combinação e limite global. Coluna`inclusa_plano`, inclusão reservada sob lock da conta. Pausa quando inclusão deixa de valer. Não oferecer diária ilimitada grátis pelo código enterprise do trial; cadências/excedentes usam tabela paga com piso agregado. Fontes/contratos continuam nas fichas dos tribunais; nenhuma alteração de cobertura nesta tarefa.
+
 
 # Vigilância da parte (processo NOVO contra o cliente)
 
@@ -485,3 +494,8 @@ Em `tests/Feature/Monitoramento/PartesEVigilanciaTest.php` — 55 testes com os 
   `vigilancias_parte`, `VigilanciaParte`, `VigilanciaPartes`, comando
   `monitoramento:varrer-vigilancias` (hourly, sai cedo com a feature desligada), `/app/vigilancia`
   com a cobertura declarada antes do preço. 24 testes.
+
+### Log de 09/10/2026
+- 2026-10-09 — Na escada de 09/10, combinação semanal inclusa por conta com `FranquiaPartes`:1/2/3/5/10slots, cliente×tribunal×grau, custo agregado≤R$ 0,08/verificação, intervalo≥7 dias e cap6/ciclo por combinação e limite global.
+
+- 2026-10-09 — Contador semanal validado por teste de conta/equipe e revisão Chromium em desktop/celular, claro/escuro, sem overflow ou erros JS; frequência de 7 dias e preço fora da inclusão explícitos.

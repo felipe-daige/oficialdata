@@ -1,21 +1,359 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-12
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-12 — [Relatórios](produtos/relatorios/README.md): campos pendentes destacados ao gerar, mensagem junto ao campo e foco no primeiro; correção limpa destaque e contratação sem cartório preservada.
+- [x] 2026-10-12 — [Busca de bens](produtos/relatorios/README.md): mapa ampliado para até 620 px na configuração, mantendo resumo de preço ao lado.
+- [x] 2026-10-12 — [Perfil](plataforma/sidebar.md): dados pessoais no topo, pendências por campo, senha recolhível e estados de salvamento; desktop/celular claro/escuro, SPA e isolamento do leitor validados.
+
+- [x] 2026-10-12 — [Relatórios](produtos/relatorios/README.md): mapa e confirmação organizados em duas áreas, empresas em diagrama e textos de fontes/condições recolhidos; custos e ação de gerar sempre visíveis.
+- [x] 2026-10-12 — [Início](plataforma/sidebar.md): ampliado espaçamento entre grupos, títulos e atalhos; três visões verificadas no Chromium em desktop/tablet/celular, claro/escuro.
+
+- [x] 2026-10-12 — [Busca de bens](produtos/relatorios/r3-busca-de-bens.md): inclusão de até 5 empresas explicada, ampliação recolhida e seletor pelo total de empresas, com recálculo do orçamento.
+- [x] 2026-10-12 — [Início](plataforma/sidebar.md): toque externo nos atalhos mobile apenas fecha, sem acionar o link ao fundo; regressão de toque, navegação interna e cleanup.
+
+- [x] 2026-10-11 — [Sidebar](plataforma/sidebar.md): corrigido fechamento antecipado do seletor durante clique/toque sem novo alvo de foco; regressão automatizada e troca real de documento validadas.
+
+- [x] 2026-10-12 — [TJMS PF](provedores/tjms/README.md): cível/criminal emitidas e PDFs conferidos, PF liberada com dados por modelo e ressalvas eproc/SEEU; complemento SEEU em task própria.
+- [x] 2026-10-11 — [Início](plataforma/sidebar.md): troca de visão recarrega o documento após salvar, evitando reaproveitamento SPA da rede anterior; imobiliária ↔ advogado validado.
+
+- [x] 2026-10-11 — [Início](plataforma/sidebar.md): rede por visão contador/advogado/imobiliária, fiscal integrado, atualização ao trocar visão e painel mobile compacto; três visões revisadas em claro/escuro.
+
+- [x] 2026-10-11 — [Início](plataforma/sidebar.md): rede inspirada no hero da landing, marca central, conexões curvas e atalhos diretos; versão por categorias substituída, prévias desktop/celular claro/escuro e SPA validadas.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): F5/Back preservam etapa e formulário; entrada de outras views via SPA, cleanup de requisições e retomada sem nova compra validados em desktop/celular claro/escuro.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): outras UFs auditadas; 27 mapas CPF/CNPJ alinhados ao catálogo e à composição, sem divergência de categoria; requisitos do alvo conferidos, sem chamadas externas ou ativação de fontes.
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): mapa dos 27 estados acompanha queda/retorno/publicação no catálogo, renova a tela e o orçamento; recorte próprio do Inquilino e disponibilidade de cartórios conferidos em desktop/celular claro/escuro, sem consultas pagas.
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): sede com acentos pelo catálogo local IBGE e botão “Desmarcar todos os estados” na Busca de bens, com orçamento recalculado sem cartórios.
+- [x] 2026-10-11 — [Atalhos do Início](plataforma/sidebar.md): títulos abrem suas telas; cinco [relatórios](produtos/relatorios/README.md) e histórico com gates preservados, seleção direta e revisão desktop/celular claro/escuro.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): cinco cards com alturas iguais e botões uniformes/alinhados; sete larguras, desktop/celular claro/escuro e estados dos controles validados sem consultas externas.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): CPF cancelado/suspenso e renda retornada substituem o indicador genérico positivo/negativo; 26 testes/147 asserções e revisão desktop/celular claro/escuro, sem consulta externa.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): campo UF de nascimento no resumo permite seleção manual ou das UFs de endereço e salva origem/data na conta; 26 testes/143 asserções, desktop/celular claro/escuro, sem consulta externa.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): UF explicitamente deduzida dos endereços da fonte, como pista para buscar bens sem confirmar nascimento; revisão desktop/celular claro/escuro, sem chamada externa.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): UFs dos endereços arquivados em destaque para orientar busca de bens, separadas da UF de nascimento/cadastro; 23 testes/110 asserções e revisão claro/escuro desktop/celular, sem chamada externa.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): ficha PF exibe somente “Fonte privada” em lugar do fornecedor; revisão desktop/celular claro/escuro, sem chamada externa.
+
+- [x] 2026-10-11 — [Busca de bens](produtos/relatorios/r3-busca-de-bens.md): cartório marcado por padrão, opção discreta recolhida para desmarcar e zerar emolumentos/taxas; orçamento discriminado e testes CPF/CNPJ desktop/celular claro/escuro sem chamadas pagas.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): identidade com ambas as fontes e comparação lado a lado dos CPFs/situações/datas; status sem sobrepor o nome e positivos/negativos explícitos. 14 testes/65 asserções, revisão desktop/celular claro/escuro, sem consulta externa.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#24-ficha-da-pessoa-investigada-2026-10-11): ficha PF em seis grupos com origem/data, divergência Receita/Skynet, estimativas, relações e evidências; 9 testes e visual desktop/celular claro/escuro aprovados, sem consultas novas; 17 falhas preexistentes conferidas.
+
+- [x] 2026-10-11 — [Investigação](produtos/investigacao/README.md#23-situação-do-cpf-e-renda-presumida-no-card-2026-10-11): situação do CPF e renda presumida visíveis no card; origem/ressalvas nos detalhes, cinco testes e visual claro/escuro desktop/celular aprovados.
+
+- [x] 2026-10-11 — [Busca de bens](produtos/relatorios/r3-busca-de-bens.md#16-aprofundamento-opcional-dos-sócios--11102026): aprofundamento opcional dos sócios com escolha/confirmação do CPF, preço aprovado e anexo separado sem cartórios, contatos ou familiares; testes e visual claro/escuro aprovados, sem chamadas pagas.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): cards, tooltips e cinco modais mais enxutos, com listas e quatro blocos; cobertura e condições preservadas, desktop/celular claro/escuro validados.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): clique no “i” controlado por script persistente, tooltip no hover/foco; ícones e revisitas testados no layout completo em desktop/celular claro/escuro.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): textos dos cinco cards revisados e modal “Ver o que inclui” com conteúdo, cobertura e condições; teclado, contraste, SPA e visual desktop/celular claro/escuro validados.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): preço original riscado e valor com desconto somente do plano da conta nos cinco cards; comparação removida, 19 testes e visual desktop/celular claro/escuro aprovados.
+
+- [x] 2026-10-11 — [Header](plataforma/topbar.md): plano/cotas explícitos, cards repetidos e trilha global removidos; todos os botões mobile incluindo `?` cabem em 320 px, com revisão claro/escuro e 25 testes aprovados.
+
+- [x] 2026-10-11 — [Histórico de Relatórios](produtos/relatorios/README.md): Ver pedido/Baixar PDF alinhados à direita, incluindo celular; claro/escuro validados.
+
+- [x] 2026-10-11 — Históricos: [Relatórios](produtos/relatorios/README.md) ocupa toda a largura; [Consultas](produtos/consulta-cnpj/README.md) recebeu prévia compacta de filtros/linhas, validada em claro/escuro e desktop/celular.
+
+- [x] 2026-10-11 — [Consultas](produtos/consulta-cnpj/README.md): “Suas consultas” substitui Saldo/Histórico/Monitoramento no topo de Alvos/Fontes, com histórico via SPA; botão claro/escuro desktop/celular, contraste e foco conferidos.
+
+- [x] 2026-10-11 — [Cobrança dos relatórios por plano](produtos/relatorios/README.md): matriz de cinco produtos/oito condições, 72 contratações isoladas; orçamento, pedido e débito iguais, inclusões, desconto, piso e cartório conferidos; 27 testes/482 asserções aprovados, antigos preservados.
+
+- [x] 2026-10-11 — [Telas de erro](plataforma/design-system/README.md): 4xx/5xx redesenhadas, ações simplificadas, ícone de recarga e marca ajustados; desktop/celular claro/escuro e 12 testes aprovados.
+
+- [x] 2026-10-11 — [Relatórios](produtos/relatorios/README.md): “Seus relatórios” só na etapa 1; botão abre histórico próprio com filtros, paginação e retomada de pedidos, validado em desktop/celular e claro/escuro.
+
+- [x] 2026-10-11 — [Preços dos relatórios](produtos/relatorios/README.md): cinco débitos antigos conferidos (custo + 5%); conta admin hoje no Comercial com 80% de desconto e inclusão mensal. Orçamentos atuais e 43 testes/212 asserções aprovados; mock da franquia corrigido, sem recobrança ou alteração comercial.
+
+- [x] 2026-10-11 — [Monitoramento processual](produtos/monitoramento-processos/README.md): usuário 1 configurado para resumo diário às 18h, incluindo DJEN; preferência/dry-run/fila conferidos e 7 testes/19 asserções aprovados, sem envio manual.
+
+- [ ] 2026-10-11 — [Custos dos cinco relatórios](produtos/relatorios/README.md): cinco pedidos medidos com anexos, guarda deduplicada e KVM4 R$196,99/mês; 15 testes GPT custaram R$0,0284–0,0589. Faltam rateio fixo, IA da análise, amostras Completo/Imóvel e custo/cópia Hetzner (duas chaves recusadas).
+
+- [x] 2026-10-10 — [Busca de Bens](produtos/relatorios/r3-busca-de-bens.md): base R$49, cartórios opcionais por UF (emolumento + R$15), orçamento separado e desconto na base com piso de custo/impostos.
+
+- [x] 2026-10-10 — [Vídeo de Relatórios](comercial/criativos/video-demo/README.md#vídeo-comercial-de-relatórios--2026-10-10): corrigido para os relatórios próprios de `/app/relatorios`;42s desktop/mobile com trilha/posters, landing e playback claro/escuro validados.
+
+- [x] 2026-10-10 — [Relatórios](produtos/relatorios/README.md): vitrine compacta, descrições claras e estrutura separada de inclusões, preço e adicionais; revisão dos dois temas em desktop/celular.
+
+
+- [x] 2026-10-09 — [Relatórios PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md): dois Rating Premium PF recriados e conferidos contra as 27 páginas originais (374 verificações); avisos integrais restaurados, PDFs finais 12/11 páginas em `assets-privados/rating-redesign-20261009/`.
+
+
+- [x] 2026-10-09 — [Pagamentos](produtos/payments.md): depósito mínimo global de R$ 50 aplicado em produção; R$ 49,99 recusado e R$ 50 aceito, sem cobrança.
+
+- [x] 2026-10-09 — [Cálculos](produtos/calculos/README.md#downloads-e-juntada--2026-10-09): identificação maior e separada das tabelas; exemplos curtos mantidos em uma página.
+
+- [x] 2026-10-09 — [Cálculos](produtos/calculos/README.md#downloads-e-juntada--2026-10-09): PDFs tabulares para juntada, fontes na escala da referência aprovada e menos explicações; redução de páginas conferida em exemplos fictícios.
+
+- [x] 2026-10-09 — [Cálculos](produtos/calculos/README.md): índices de setembro conferidos; INPC, IGP-DI e INCC-DI atualizados pelo comando existente, com banco/cache verificados.
+
 - [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): pedido e conferência próprios ativos após prova VM031262861 (#88/lote 915, R$ 9,45 + um captcha); pendente varredura geral de órfãos, sem nova prova paga autorizada.
+
+- [x] 2026-10-09 — [Landing](comercial/landing/README.md): CTA do hero somente com “Criar conta grátis”; removidos links extras e apoio, com revisão desktop/celular claro/escuro.
+
+- [x] 2026-10-09 — [Vídeo da rotina do escritório](comercial/criativos/video-demo/README.md#vídeo-comercial-da-rotina-do-escritório--2026-10-09): 42s, desktop/mobile com trilha, tarefas/etapas/tempo/conversa/revisão; integrado na landing e validado nos dois temas.
+
+- [x] 2026-10-09 — [Tarefas](produtos/colaboracao.md): mobile com atalhos, cronômetro compacto, ajuda expansível, etapas tocáveis na linha inteira e botões de 48 px; revisão claro/escuro desktop/celular aprovada.
+
+- [x] 2026-10-09 — [Tarefas](produtos/colaboracao.md): detalhe com etapas, progresso, próxima ação e cronômetro persistente com pausa/retomada; testes e revisão desktop/celular claro/escuro aprovados.
+
+- [x] 2026-10-08 — [SPA](plataforma/spa.md): corrigidos gestos/âncoras, corridas de histórico/paginação, loading órfão, redirects de layout, scripts e cache após escrita; regressões desktop/celular claro/escuro, sidebar e contrato HTTP.
+
+- [x] 2026-10-08 — [Ajuste de valor](produtos/calculos/assistente.md#pagamento-em-parcelas-2026-10-08): datas livres por parcela, validação de ordem e quantidade, juros recalculados, salvamento/reabertura e exports preservados.
+
+- [x] 2026-10-08 — [Ajuste de valor](produtos/calculos/assistente.md#pagamento-em-parcelas-2026-10-08): parcelas mensais por primeiro vencimento, juros simples por parcela, centavos preservados, salvamento e PDF/Excel.
+
+- [x] 2026-10-08 — [Calculadora de atualização](produtos/calculos/assistente.md): corrigido valor original apagado ao perder foco; ponto decimal aceito e texto inválido preservado, com testes e revisão desktop/mobile claro/escuro.
+
+- [x] 2026-10-08 — [Consulta por matrícula](produtos/consulta-cnpj/fluxo-por-alvo.md): escolha explícita entre cotar visualização e inteiro teor antes de selecionar a fonte; preview desktop/celular claro/escuro validado, sem chamada paga.
+
+
+- [x] 2026-10-08 — [Relatórios R1](produtos/relatorios/r1-pessoa-empresa.md): aprofundamento opcional em até 5 empresas vinculadas na fase 3, com preço aprovado e resultados separados do alvo.
+
+- [ ] 2026-10-08 — [TJGO](provedores/tjgo/README.md#retomada--cobertura-publica-com-limites-08102026): provider gratuito por CNJ/abreviado, arquivado/1º e ativo/2º (160/301 eventos); teste controlado não concluiu carteira, recuperação gratuita de 12 fichas públicas comprovada; homologar carteira ao vivo/descoberta de arquivados e acesso SEEU, com legado/atos/PROAD documentados e custas adiadas.
+
+- [x] 2026-10-08 — [TJGO processual](provedores/tjgo/README.md#ampliacao-processual-gratuita--08102026): investigação gratuita dos cinco módulos físicos/SEEU/arquivados/OAB/EXECPENWEB, correção defensiva SEEU; nenhuma fonte nova liberada, pendências explícitas, custo R$ 0. Atos/publicações/SDM2/legado e PROAD inventariados; PROAD público arquivado comprovado, sem conector/inteiro teor.
+
+- [x] 2026-10-08 — [Relatórios e descoberta](produtos/relatorios/README.md): landing/CTA/prévia estática/página própria, escritório com tarefas e chat, dashboard autorizado, schema/llms/sitemap; 74 testes/1.162 asserções e visual desktop/mobile claro/escuro, gates admin preservados.
+
+- [x] 2026-10-08 — [R1 Completo](produtos/relatorios/r1-pessoa-empresa.md): só admin, R$ 69/1 UF + R$ 9,90 extra; crédito PF/PJ, Quod e renda PF, PDF minimizado e semáforo preservado; 173 testes e visual desktop/mobile claro/escuro, sem chamadas pagas/migrations.
+- [x] 2026-10-08 — [Completo](produtos/relatorios/r1-pessoa-empresa.md): spec §4.4 e implementação entregues só admin; preço base R$ 69 aprovado, CCF/SCR/PEP/veículos fora (validação na entrega R1 acima).
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): cards padronizados, preços e cobertura legíveis, botões alinhados e Completo compacto; desktop/tablet/mobile claro/escuro e 19 testes aprovados.
+
+- [x] 2026-10-08 — [Busca de Bens](produtos/relatorios/r3-busca-de-bens.md): imóveis, empresas, vínculos e fontes em fichas legíveis, sem repetições; PDF #5 do usuário 1 atualizado com backup e sem cobrança.
+
+- [x] 2026-10-08 — [R4 Inquilino](produtos/relatorios/r4-inquilino.md): construído só para admin (parecer de locação, crédito Sollos sem CCF/sócios, despejo); smoke real MS = Aprovar com garantia.
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): PDFs arquivados Inquilino #4 e Busca de Bens #5 do usuário 1 substituídos pelo padrão Essencial, com backup e preservação dos dados/cobrança.
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): PDFs Busca de Bens e Inquilino no padrão visual do Essencial; capa, Inter, seções numeradas, documentos e paginação; 70 testes aprovados.
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): fases Processamento/PDF pronto por pedido, gerar outro durante a execução e histórico atualizado sem interromper rascunhos; desktop/celular claro/escuro validados.
+
+- [x] 2026-10-08 — [Consultas](produtos/consulta-cnpj/README.md): carregar e preservar nascimento/filiação PF já salvos na passagem para Fontes, eliminando pedido repetido no cadastro da Receita.
+
+- [x] 2026-10-08 — [Consultas](produtos/consulta-cnpj/README.md): preservar CPF, nome, nascimento e sexo da pessoa escolhida na descoberta nominal no perfil PF durável, sem nova cobrança.
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): três etapas na mesma página (relatório, alvo, cobertura), avanço explícito e retorno preservando escolhas; desktop/celular nos dois temas validados.
+
+- [x] 2026-10-08 — [Consultas](produtos/consulta-cnpj/README.md): busca nominal no modal da etapa 1, escolha do CPF, cadastro como cliente/nascimento preservado; [Busca de bens](produtos/relatorios/r3-busca-de-bens.md): legenda verde/cinza no mapa.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): cobertura antecipada no mapa desktop por cores/legenda e cards com cobertura escrita no celular; seleção e orçamento sincronizados.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): identificação em card único e seleção experimental de UFs no mapa do Brasil com siglas, teclado e preço atualizado; claro/escuro desktop/celular validados.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): campo Buscar ou adicionar igual a Consultas, com existentes e inclusão de novos CPF/CNPJ no mesmo dropdown e cadastro pelas rotas compartilhadas.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): início por nome fora do acervo, descoberta CPF precificada e CNPJ via RFB parcial, escolha de homônimos e proteção de cobrança; mobile/claro/escuro validados.
+
+- [ ] 2026-10-07 — [Relatórios vendáveis](produtos/relatorios/README.md): inventário e mercado feitos; detalhar R1 (pessoa/empresa), R2 (compra de imóvel) e R3 (busca de bens) um de cada vez.
+- [ ] 2026-10-07 — [R3 Busca de bens](produtos/relatorios/r3-busca-de-bens.md): spec pronta para execução (mesmo pedido/job do R1, termômetro patrimonial, pesquisa de imóveis por UF).
+- [x] 2026-10-07 — [R1 Essencial](produtos/relatorios/r1-pessoa-empresa.md): `/app/relatorios`, job por etapas, semáforo, PDF e cobrança única, só admin; smoke BB/SP provou o teto de 20 páginas; visual claro/escuro desktop/celular.
+
+- [x] 2026-10-05 — [Mensagens](produtos/colaboracao.md): responder com citação autorizada, rascunho preservado e localização do original; Pest/Pint e SPA desktop/celular claro/escuro.
+- [x] 2026-10-05 — [Mensagens](produtos/colaboracao.md): busca paginada no histórico completo, contexto e destaque seguro, preservando composer/rolagem; testes backend e SPA nos dois temas.
+
+- [x] 2026-10-05 — Barra de recolher catálogo rente ao header na home e em Consultas, com altura medida; oito cenários desktop/mobile e claro/escuro validados (`comercial/landing/README.md`).
+
+- [x] 2026-10-05 — Refatorar view e CTA de `/solucoes/consultas`, com jornada ilustrada alinhada, prévia de relatório revisada, textos curtos e cobrança compacta no catálogo; validado em desktop/mobile e claro/escuro (ver `comercial/landing/README.md`).
 
 - [x] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): conferência própria F1 ativa, #85 com recibo recusado e certidão/hash confirmados; 179 testes build e 83 Laravel, R$ 0; emissão própria fora deste corte.
 
 # OficialData — Backlog
 
-- [x] 2026-10-08 — [R4 Inquilino](produtos/relatorios/r4-inquilino.md): construído só para admin (parecer de locação, crédito Sollos sem CCF/sócios, despejo); smoke real MS = Aprovar com garantia.
+- [x] 2026-10-09 — Downloads de PDF com modal/spinner e bloqueio de repetição; PDF simples de cálculo com valores nominais ([contrato](produtos/relatorios-pdf/pdf-executivo-redesign.md#downloads-de-documentos--2026-10-09)).
+
+- [x] 2026-10-08 — Relatórios: somente documentos da origem, sem comprovantes OficialData ou requisições técnicas ([contrato](produtos/relatorios/r1-pessoa-empresa.md)).
+
+
+- [x] 2026-10-08 — [Consultas](produtos/consulta-cnpj/README.md): entrada em `/consultas`, redirect legado e retorno obrigatório à etapa 1 ao ficar sem alvos.
 
 - [x] 2026-10-07 — [Sollos](provedores/sollos/README.md): protestos nacionais no ar — `protestos` com datas (R$ 4,90) e `protestos_resumo` sem datas (R$ 2,99); R1 busca as datas só se o resumo der positivo.
-- [ ] 2026-10-07 — [R3 Busca de bens](produtos/relatorios/r3-busca-de-bens.md): spec pronta para execução (mesmo pedido/job do R1, termômetro patrimonial, pesquisa de imóveis por UF).
-- [x] 2026-10-07 — [R1 Essencial](produtos/relatorios/r1-pessoa-empresa.md): `/app/relatorios`, job por etapas, semáforo, PDF e cobrança única, só admin; smoke BB/SP provou o teto de 20 páginas; visual claro/escuro desktop/celular.
+- [ ] 2026-10-07 — [Sollos crédito](provedores/sollos/credito-avulsas.md): score PF/PJ (R$ 4,90), cadastro Quod e renda presumida (R$ 2,99) no ar no grupo "Crédito e restrições"; CCF e restrições dos sócios barradas na Fase A (erro 500); falta validação visual.
+- [x] 2026-10-07 — [Sollos](provedores/sollos/novas-fontes.md): `cadin_nacional` no ar (#52/#59, R$ 2,99, custo R$ 0,19) e no R1 ao lado da PGFN, com aviso de divergência.
+- [x] 2026-10-07 — [Consultas](produtos/consulta-cnpj/README.md): remover prévias de processamento e melhorar mobile da Rede Oficial com fontes em uma coluna e eventos verticais; desktop preservado e revisão Chromium claro/escuro em 1440/520/390/320 px.
+
+- [x] 2026-10-07 — [Consultas](produtos/consulta-cnpj/README.md): simplificar mensagem da Rede Oficial para consulta concluída/resultados, sem anunciar conclusão durante processamento; estados e situação fiscal preservados, revisão claro/escuro desktop/mobile.
+
+- [x] 2026-10-07 — [Consultas](produtos/consulta-cnpj/README.md): destacar atividade/desfechos nos cards de fontes e compactar Rede Oficial no celular com alvo no topo e duas colunas; PHP/Pint e revisão claro/escuro 1440/520/390/320 px, sem consulta paga.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): sugestões do acervo por nome/razão social/CPF/CNPJ, seleção com cotação e máscara de Consultas; 12 testes/59 asserções e Chromium mobile/desktop claro/escuro aprovados.
+
+- [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): redesign da vitrine, pedido em três passos e histórico em fichas; mobile 320/390 px, tablet/desktop e claro/escuro validados, 8 testes HTTP aprovados.
+
+- [x] 2026-10-07 — [Consultas](produtos/consulta-cnpj/README.md): integrar Rede Oficial aprovada, estados/alvos/respostas reais, entrada suave/conexões contínuas e borda por entrega; acompanhamento recolhido após resultado, testes/screenshots claro/escuro desktop/celular, sem consulta paga.
+
+- [x] 2026-10-07 — [SIGEF](provedores/incra/sigef.md): parametrizar aviso de tempo pelo provider/condições medidos, preservar limites/fila e registrar memória; 18 testes e claro/escuro desktop/celular, sem chamada paga.
+
+- [x] 2026-10-07 — [SIGEF](provedores/incra/sigef.md): ampliar ficha do card positivo do lote842; custo variável e venda separados no admin, docs e memória, sem nova chamada paga; claro/escuro desktop/celular.
+
+- [x] 2026-10-07 — [SIGEF lote841](provedores/incra/sigef.md): corrigir espera serial dos alvos no Laravel, sem tratar fila como reexecução; captcha ainda intermitente, lote sem cobrança e diagnóstico sem reconsulta paga.
+
+- [x] 2026-10-07 — [Consultas](produtos/consulta-cnpj/README.md): manter só 1 e 3; Rede Oficial ampla com braços curvos e profundidade sutil, removidos disco/grade/anéis após feedback; desenho em refinamento, PNGs para VS Code e 36 cenários claro/escuro desktop/mobile.
+
+- [x] 2026-10-07 — [SIGEF detalhes da parcela](provedores/incra/sigef.md): próprio homologado e ativado com job novo/PDF/patrimônio reais; gates independentes, parcelas/Chrome preservados; 51 PHP/28 Node, três workers recarregados.
+
+- [ ] 2026-10-06 — [SIGEF próprio](provedores/incra/sigef.md): lote 835: corrigidos reconhecimento, deslocamento de captura/cliques, referência invisível e aba em segundo plano (20 testes); concluir estabilidade ponta a ponta do solucionador, com retestes registrados no ledger.
+- [x] 2026-10-06 — [Cálculos](produtos/calculos/README.md): corrigir 500 por cache Blade criado como root; regeneração e renderização completa conferidas como www-data.
+
+- [x] 2026-10-06 — [Cálculos](produtos/calculos/README.md): renomear para Simulador de regimes tributários, remover nome pessoal da interface e atualizar URL com redirects.
+
+- [x] 2026-10-06 — [Cálculos](produtos/calculos/README.md): estudar e integrar Calculadora João em `/app/calculos/calculadora-joao`, com premissas, validação, testes e revisão claro/escuro desktop/mobile.
+
+- [x] 2026-10-06 — [Processos](produtos/monitoramento-processos/README.md): vídeo desktop/mobile com audiência fictícia corrigida, textos reduzidos e reprodução validada em claro/escuro.
+
+- [x] 2026-10-06 — [Investigação](produtos/investigacao/README.md): demonstração pública ampliada para telefone, possível familiar e apontamento de imóvel, com painéis por origem; build, 8 testes e revisão claro/escuro.
+
+- [x] 2026-10-06 — Página pública de [Processos](produtos/monitoramento-processos/README.md): caso fictício, linha do tempo interativa e condições reais; build, testes e revisão visual claro/escuro em desktop/mobile concluídos.
+
+- [x] 2026-10-05 — [Investigação](produtos/investigacao/README.md): página pública própria com mapa fictício interativo, origem/limites e vídeo responsivo; build, 11 testes e revisão visual em cinco larguras claro/escuro.
+
+- [x] 2026-10-05 — Vídeo de Consultas reto, sem inclinação da moldura (`comercial/landing/README.md`).
+
+- [x] 2026-10-05 — Seção de relatório em Consultas compactada e prévia documental refeita; build, 8 testes/88 asserções e desktop/celular claro/escuro validados (`comercial/landing/README.md`).
+
+- [x] 2026-10-05 — [Mensagens](produtos/colaboracao.md): corrigido polling 422 de conversas vazias (Geral/individual), com cursor zero e teste de recebimento da primeira mensagem.
+
+- [x] 2026-10-05 — [Mensagens](produtos/colaboracao.md): seleção de contato e avatares com destaque azul e contraste entre superfícies; revisão claro/escuro em desktop/celular.
+
+- [x] 2026-10-05 — [Mensagens](produtos/colaboracao.md): confirmação imediata, polling adaptativo, cursor sem lacunas, deduplicação/recibos e caixa de pendentes com atalhos; medições, Pest/Pint e SPA desktop/celular claro/escuro.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): CTA de Consultas, hierarquia e vídeo responsivo revisados para cadastro; desktop/celular claro/escuro e alternância validados.
+
+- [x] 2026-10-05 — [Colaboração SPA](produtos/colaboracao.md): chat troca só dados; modal, filtros, comentários e ações de tarefa sem refresh, preservando rascunhos e histórico.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): `/solucoes/consultas` exclusiva, vídeo, catálogo expansível/PDF, funcionamento, resultados, cobrança e planos da home na última seção; desktop/celular light/dark validados.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): rodapé compacto único em todas as páginas públicas, igual ao da home.
+
+- [x] 2026-10-05 — [Mensagens da equipe](produtos/colaboracao.md): Geral e individuais privados, histórico, anexos, avisos e interface responsiva instalados e validados.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): compatibilidade light/dark de CTAs, páginas públicas e cookies; revisão de ambos os temas obrigatória para toda alteração de UI ([design system](plataforma/design-system/README.md)).
+
+- [x] 2026-10-05 — [Equipe e acessos](plataforma/multiusuario.md): botões Tarefas e conversas e Atividade com ícones e áreas de clique responsivas.
+
+- [x] 2026-10-05 — [Privacidade](plataforma/lgpd/README.md): situação destacada e botão de exportação com modal JSON/PDF/CSV.
+
+- [x] 2026-10-05 — [Atividade da equipe](plataforma/multiusuario.md): filtros alinhados, tipos em lista e contagens com seleção destacada.
+
+- [x] 2026-10-05 — [Equipe e acessos](plataforma/multiusuario.md): convites aguardando aceite aparecem junto aos cards de assentos com status Pendente.
+
+- [x] 2026-10-05 — [Colaboração](produtos/colaboracao.md): tarefas opcionais, conversas, menções, anexos, delegação e revisão instaladas; 90 testes aprovados e interface validada em desktop/mobile.
+
+- [x] 2026-10-05 — [Investigação na landing](comercial/landing/README.md): aba entre Consultas e Cálculos, vídeo comercial de 57s desktop/mobile com fontes privadas, canvas, prévia ONR, matrícula/certidão e patrimônio listado.
+
+- [x] 2026-10-05 — [Vídeo de Cálculos](comercial/criativos/video-demo/README.md): exemplo real de atualização até PDF compartilhável, 39s desktop/mobile com Inter e trilha energética, integrado e validado na landing.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): consultas avulsas mostram seis fontes prioritárias no mobile, mantendo nove no desktop e acesso ao catálogo completo.
+
+- [x] 2026-10-05 — [API](plataforma/api/README.md): tarifa padrão R$ 0,40 e PDF comercial em cinco páginas completas, com referências por UF de Pesquisa Prévia, Visualização e Inteiro Teor.
+
+- [x] 2026-10-05 — [API](plataforma/api/README.md): ONR com faixas mensais 20%/15%/10% sobre emolumento, PDF/guia atualizados e header mobile reorganizado.
+
+- [x] 2026-10-05 — [Vídeo de Processos](comercial/criativos/video-demo/README.md): buscas por CPF/CNPJ com tribunais e OAB com UF incluídas nas versões desktop/mobile de 44s, integradas e conferidas na landing.
+
+- [x] 2026-10-05 — [API](plataforma/api/README.md): PDF público de preços para clientes e margem padrão ONR de 20% no canal API.
+
+- [x] 2026-10-05 — [Vídeo de Processos](comercial/criativos/video-demo/README.md): peça comercial de 36s em desktop/mobile, busca, acompanhamento, movimentação, agenda e PDF no padrão de Consultas; integrada e verificada na landing.
+
+- [x] 2026-10-05 — [Vídeo de Consultas](comercial/criativos/video-demo/README.md): catálogo após o alvo, comprovante e PDF final; cenas mais rápidas e trilha energética nas duas versões de 48s, integradas e verificadas na landing.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): novo vídeo comercial de Consultas integrado em versões desktop/mobile e posters responsivos.
+
+- [x] 2026-10-05 — [Vídeo de Consultas](comercial/criativos/video-demo/README.md): piloto comercial de 50s em desktop/mobile, com trilha e transições, separado de Investigação; entregue para revisão.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): quatro vídeos de 20 segundos com exemplos do sistema, convite à exploração e duas prévias futuras preservadas.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): quatro vídeos de 20 segundos com exemplos do sistema, convite à exploração e duas prévias futuras preservadas.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): erro 500 por permissão das views compiladas corrigido; `/inicio` retorna HTTP 200.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): menu de Soluções com ícones e nomes, sem descrições no desktop e no celular.
+
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): rede de investigação ganhou destaque no desktop e conexões visíveis no celular, após inspeção no Chromium.
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): seis visões ilustrativas com altura igual em cada largura de tela, inclusive após carregar fontes e redimensionar.
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): capa de Consultas e investigação compactada sem perder imóvel, CND Federal positiva e leitura dos vínculos.
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): outras cinco capas ilustrativas refeitas; investigação inclui imóvel com titularidade a verificar e CND Federal positiva em cenário fictício.
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): capa de Consultas e investigação refeita com fontes, rede de vínculos, origem da evidência e leitura responsiva.
+- [x] 2026-10-05 — [Consulta pública de CNPJ](produtos/consulta-publica/README.md): campo de busca na home e em `/solucoes/consultas`, usando `/consulta` como destino único.
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md): telefone comercial e CNPJ da empresa exibidos nos dois rodapés públicos.
+- [x] 2026-10-05 — [Landing](comercial/landing/README.md) e [topbar autenticada](plataforma/topbar.md): ações principais padronizadas no azul `#1e4679`.
+- [x] 2026-10-04 — [Saldo](produtos/payments.md): histórico de transações paginado e botão de auto top-up alinhado à cor de ação.
+- [x] 2026-10-04 — [Consultas](produtos/consulta-cnpj/README.md) e [Processos](produtos/monitoramento-processos/README.md): card “Seu plano” compacto com cotas pertinentes a cada tela.
+
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): setas ↗ mantidas apenas nos quatro cards principais do hero, removidas das pills.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): seções longas renderizadas sob demanda e retorno suave à posição anterior.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): cards brancos com detalhes sutis; apenas o plano em destaque tem fundo azul escuro e CTA branco.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): fonte dos cards de catálogo e planos ampliada para melhorar a leitura.
+- [x] 2026-10-04 — Abas da demonstração na landing sem “Em breve” abaixo do nome; estado futuro mantido na capa ([Landing](comercial/landing/README.md)).
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): hero mobile redesenhado com marca central, dois pares de ferramentas, curvas contínuas e CTA próximo; desktop aprovado preservado.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): hero mobile compacto com quatro ferramentas conectadas à marca e CTA na primeira tela, inspirado na Jusfy com identidade própria.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): recolher catálogo acompanha a rolagem; bases privadas ocultas em todas as vitrines e documentos públicos de APIs.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): hero preservado, seis abas com capas, catálogo compacto, planos dinâmicos, três dúvidas e rodapé; vídeos reservados à etapa posterior.
+- [x] 2026-10-04 — Cards de planos da home redesenhados para leitura comercial de preço, CTA e cotas, mantendo dados do banco ([Landing](comercial/landing/README.md)).
+
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): CTA único azul no hero e consulta CNPJ compacta, sem excesso de texto ou benefícios repetidos.
+
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): hero refeito com quatro grupos, dez pills, marca central e curvas, 731 px no desktop; build e revisão visual responsiva concluídos.
+
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): pills ao redor dos cards, agrupadas por ferramenta, com altura compacta e rótulos Busca processual/Custas processuais.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): rótulos públicos padronizados como Busca processual e Custas processuais.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): hero 23% menor no desktop, linha reta removida e efeitos breves sem botão de pausa.
+- [x] 2026-10-05 — [Cálculos](produtos/calculos/README.md): assistentes mais compactos no desktop e botão Continuar junto à borda inferior durante a rolagem.
+
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): apresentação por ferramenta com seis páginas, investigação e calculadoras em destaque, 18 opções clicáveis e fluxograma animado com pausa.
+- [x] 2026-10-04 — [Landing](comercial/landing/README.md): hero com fluxograma inspirado na Jusfy, marca central, cards navegáveis e CTA de cadastro; desktop e celular validados.
+- [ ] 2026-10-04 — [Monitoramento TJBA](produtos/monitoramento-processos/README.md): leitor Militância homologado, 3.841 CNJs/15.598 atuações, cobre 575/575 Projudi e 3.266 adicionais; vínculo automático à carteira implementado; grau indefinido também tenta PJe 2º após ausência confirmada; fluxo até persistência validado com respostas simuladas e falhas sem falsa ausência; localização automática da ficha Projudi por CNJ homologada em seis históricos/616 eventos sem captcha; cobertura parcial. Certidão CNPJ INSS trouxe 24.412 CNJs de primeiro grau; fonte documental adicional ativa na consulta/vigilância, CPF excluído, sem movimentos. Auditoria corrigiu cobertura/calendário dos testes; conectores TJBA 69/256 e captura de volume 6/36 aprovados, seis expectativas comerciais antigas ainda pendentes. Certidão cível de segundo grau corrigida para enviar polo (400 sem polo/200 com polo, lista INSS ainda vazia); modelo cível exclui falência/recuperação/insolvência. Modelo 4 recuperação/falência positivo Friggoms integrado como fonte complementar PJ (CNJ também presente no cível, sem ganho adicional provado); 71 testes/318 asserções; modelo 5 sem positivo; defasagem documental até 48 horas explicitada. Observações Projudi embutidas integradas (112 eventos/16 teores), enriquecimento de atos existentes sem duplicação/alerta; 77 testes/269 asserções. Documentos HTML Projudi ativos: 4 links reais lidos com CNJ exato, ata PDF agora integrada após correção de fontes simples, 63 testes/227 asserções; outros PDFs insuficientes ficam pendentes. Descoberta integral CPF/CNPJ, sistemas/graus, anexos e acompanhamento completo continuam sem prova.
+
+- [x] 2026-10-03 — [PDF de consulta](produtos/relatorios-pdf/pdf-executivo-redesign.md): certidões e comprovantes somente na seção final, sem ação repetida por resultado.
+
+- [x] 2026-10-03 — [Relatórios PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md): título “Relatório de pesquisa documental” centralizado e sem quebra na capa.
+- [x] 2026-10-03 — [Relatórios PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md): corpo 11 pt, tabelas/apoio maiores, CPF/CNPJ com máscara sem quebra e listas de clientes/participantes reorganizadas em A4.
+
+- [x] 2026-10-03 — [Design system](plataforma/design-system/README.md): modo escuro liberado para todos os usuários e visitantes, sem restrição de plano ou perfil.
+
+- [x] 2026-10-03 — [Design system](plataforma/design-system/README.md): modo escuro com neutros da API, sidebar integrada, contraste de ações e superfícies consistentes.
+
+- [x] 2026-10-03 — [Design system](plataforma/design-system/README.md): Inter local como fonte padrão web, com pesos, números tabulares e exceções editoriais/documentais definidos; preferência registrada em AGENTS.md e CLAUDE.md.
+
+- [x] 2026-10-03 — [Cálculos](produtos/calculos/README.md): removido o bloco de ajuda com valores e datas da etapa Valores.
+
+- [x] 2026-10-03 — [Cálculos](produtos/calculos/README.md): etapa 2 simplificada para “Valores”, com custas/pagamentos opcionais separados e sem seletores de natureza/situação.
+
+- [x] 2026-10-03 — [Cálculos](produtos/calculos/README.md): corrigida digitação monetária no assistente; 10000 representa R$ 10.000,00, incluindo verbas, honorários fixos e atualização simples.
+
+- [x] 2026-10-03 — [Cálculos](produtos/calculos/README.md): substituídos “Natureza” e “Situação” por perguntas com efeito explícito de somar/abater e orientação sobre custas a ressarcir.
+
+- [x] 2026-10-02 — [Cálculos](produtos/calculos/README.md): botão Excluir direto na lista para cálculos e rascunhos, com modal de confirmação acessível e adaptado ao mobile.
+
+- [x] 2026-10-02 — [Cálculos](produtos/calculos/README.md): quatro etapas do cumprimento de sentença visíveis simultaneamente no mobile, sem cortar Honorários; campos de data ajustados à largura mobile.
+
+- [x] 2026-10-02 — [Cálculos](produtos/calculos/README.md): rascunhos e conclusão automáticos na conta, retomada por etapa e mobile compacto com etapas horizontais e ajuda na revisão.
+
+- [x] 2026-10-02 — [Cálculos](produtos/calculos/README.md): logo oficial incluída no cabeçalho dos PDFs simples e completo.
+
+- [x] 2026-10-02 — [Cálculos](produtos/calculos/README.md): PDFs simples/completo nos dois editores, identidade visual navy/azul e texto ampliado de alto contraste.
+
+- [x] 2026-10-01 — [Cálculos](produtos/calculos/README.md): PDF da atualização judicial com fonte ampliada, texto preto e lançamentos reorganizados para leitura no processo.
+
+- [x] 2026-10-01 — [Custo de processo](produtos/calculos/custo-processo.md) em etapas didáticas, com orientações por tipo de custo e revisão do resultado.
+
+- [x] 2026-10-01 — [Assistente de sentença](produtos/calculos/assistente.md): detalhes de “outro” nos exports, mudança legal destacada, rascunho sinalizado e salvar acompanhando a rolagem.
+
+- [x] 2026-10-01 — Avatar do perfil estabilizado na [sidebar](plataforma/sidebar.md); CPF/CNPJ sem quebra e área desktop ampliada na [lista de alvos](produtos/consulta-cnpj/fluxo-por-alvo.md).
 
 - [x] 2026-10-01 — Fonte ampliada também no menu Admin/Marketing e abas internas do Admin; [sidebar](plataforma/sidebar.md).
 
@@ -25,7 +363,7 @@ tags: [backlog]
 
 - [x] 2026-09-30 — Sidebar com chip/engrenagem, seções por visão, submenus laterais sem aumentar altura e Participantes pela ficha do cliente; medições 1440×800/1366×768 em [sidebar](plataforma/sidebar.md).
 
-- [ ] 2026-09-30 — Caminho próprio (sem InfoSimples) para `sigef_parcelas`: falta ele, que depende de login gov.br humano + F5 TSPD ([recon](plataforma/rpa/sigef-parcelas.md)). SPU, INPI e BCB no ar desde 2026-09-30, lote #814 ([spu](plataforma/rpa/spu-dados-imoveis.md) · [inpi](plataforma/rpa/inpi-marcas-titular.md) · [bcb](plataforma/rpa/bcb-valores-receber.md)).
+- [ ] 2026-09-30 — Caminho próprio (sem InfoSimples) para `sigef_parcelas`: falta ele, que depende de login gov.br humano + F5 TSPD ([recon](provedores/incra/sigef-parcelas.md)). SPU, INPI e BCB no ar desde 2026-09-30, lote #814 ([spu](provedores/spu/spu-dados-imoveis.md) · [inpi](provedores/inpi/inpi-marcas-titular.md) · [bcb](provedores/banco-central/bcb-valores-receber.md)).
 - [ ] 2026-09-30 — Tela antiga de consulta, **Fase B**: migrar o Contratar monitoramento para o estilo do fluxo por alvo e remover o modo antigo de `fontes.blade`/`consulta-fontes.js` (Fase A, tradução única, no ar) ([virada](produtos/consulta-cnpj/virada-tela-antiga.md)).
 - [ ] 2026-09-30 — 🔴 **`scheduler-1` e `app-test-1` enxergam um `.env` de 2026-09-27** (inode antigo, link count 0): nenhuma edição do `.env` desde então chegou a eles. Corrigir = `force-recreate` — no scheduler derruba a sessão gov.br do eproc, então agendar com o dono.
 - [x] 2026-09-28 — Busca pela marca e indexação: JSON-LD do site inteiro restaurado (`'@@context'` no Blade), `alternateName` "Oficial Data", sitemap de empresas (100 mil CNPJs, `rfb:cnpj-indexavel-sync`), Googlebot verificado fora do limite por IP, orçamento de robôs para a minhareceita, canal LGPD de sócio e sitemaps processados no Search Console ([detalhes](produtos/consulta-publica/README.md#9-indexação-das-páginas-de-cnpj-e-canal-lgpd-2026-09-28)).
@@ -54,18 +392,18 @@ tags: [backlog]
 
 - [x] 2026-09-28 — Consulta por alvo: etapas e barra de ações harmonizadas no desktop, preservando mobile; [detalhes](produtos/consulta-cnpj/fluxo-por-alvo.md).
 
-- [x] 2026-09-28 — Certidão MTE (débitos trabalhistas) direto no eProcesso NO AR para CPF e CNPJ, emitida na aba logada do login humano (gov.br pelo e-CNPJ + Turnstile invisível), R$ 0 contra R$ 0,275, sem fallback ([doc](plataforma/rpa/mte-certidao.md)).
+- [x] 2026-09-28 — Certidão MTE (débitos trabalhistas) direto no eProcesso NO AR para CPF e CNPJ, emitida na aba logada do login humano (gov.br pelo e-CNPJ + Turnstile invisível), R$ 0 contra R$ 0,275, sem fallback ([doc](provedores/mte/mte-certidao.md)).
 - [x] 2026-09-29 — CEAT física TRT5, 7 e 18 pela rota de navegador `rpa-ceat` (26 de 27 UFs); TRT11 falta a positiva real ([doc](plataforma/camada-consultas/ceat-trt-direta.md)).
 - [x] 2026-09-28 — CEAT Digital direto no app de certidões do PJe NO AR em 11 TRTs (HTTP + captcha de imagem, R$ 0,015 contra R$ 0,24; a física segue na revenda) ([doc](plataforma/camada-consultas/ceat-trt-direta.md)).
 - [x] 2026-09-28 — Certidão MPT direto nos sites das PRTs NO AR para CPF e CNPJ (HTTP + reCAPTCHA comprado, ~R$ 0,02 contra R$ 0,22) ([doc](plataforma/camada-consultas/mpt-certidao-direta.md)).
-- [x] 2026-09-28 — Certidão MPF por robô próprio NO AR para CPF e CNPJ (Turnstile pelo Chrome honesto, R$ 0 contra R$ 0,25) ([doc](plataforma/rpa/mpf-certidao.md)).
+- [x] 2026-09-28 — Certidão MPF por robô próprio NO AR para CPF e CNPJ (Turnstile pelo Chrome honesto, R$ 0 contra R$ 0,25) ([doc](provedores/mpf/mpf-certidao.md)).
 - [x] 2026-09-29 — Certidões TRF3 e TRF6 (cível/criminal) por caminho próprio NO AR, R$ 0; TRF6 passa a cobrir PJe **e** eproc ([doc](plataforma/rpa/trf3-trf6-certidao.md)).
-- [ ] 2026-09-30 — `cadastro_pf` por robô próprio na Receita: 🔴 **BLOQUEADO no gate.** Código pronto e nó `rpa-cadastro-pf` no ar; o hCaptcha passa na aba (2Captcha `GridTask`, token em ~55s) mas a Receita recusa no envio ("Anti-Robô não foi preenchido corretamente") em IP datacenter, proxy ISP e com `idCheckedReCaptcha` forçado — provável rejeição do token automatizado no siteverify e/ou 2º captcha SERPRO. Nada flipado (provider `infosimples`). Retomar = R&D de captcha ([doc](plataforma/rpa/cadastro-pf.md) §Smoke). Custo do teste ~R$0,10, zero saldo de cliente.
+- [ ] 2026-09-30 — `cadastro_pf` por robô próprio na Receita: 🔴 **BLOQUEADO no gate.** Código pronto e nó `rpa-cadastro-pf` no ar; o hCaptcha passa na aba (2Captcha `GridTask`, token em ~55s) mas a Receita recusa no envio ("Anti-Robô não foi preenchido corretamente") em IP datacenter, proxy ISP e com `idCheckedReCaptcha` forçado — provável rejeição do token automatizado no siteverify e/ou 2º captcha SERPRO. Nada flipado (provider `infosimples`). Retomar = R&D de captcha ([doc](provedores/receita-federal/cadastro-pf.md) §Smoke). Custo do teste ~R$0,10, zero saldo de cliente.
 
 - [x] 2026-09-29 — Certidões TRF3/TRF6 do mesmo alvo em pedido conjunto (CPF com 6 certidões: 246 → 109 s); TRF3 só emite pelo IP do servidor (proxy medido e descartado), com pausa automática de 15 min ao bloqueio ([doc](plataforma/rpa/trf3-trf6-certidao.md#pedido-conjunto-paralelo)).
 - [x] 2026-09-28 — Certidão STJ pelo formulário público do tribunal NO AR para CPF e CNPJ (HTTP puro, sem captcha, R$ 0 contra R$ 0,19) ([doc](plataforma/camada-consultas/stj-certidao-direta.md)).
 
-- [x] 2026-09-28 — Certidão TRF (CJF) por robô próprio NO AR para CPF e CNPJ (nó `rpa-cjf`, R$ 0 contra R$ 0,23), com resultado por TRF, reconsulta automática e a nova eleitoral ([doc](plataforma/rpa/cjf-certidao-unificada.md)).
+- [x] 2026-09-28 — Certidão TRF (CJF) por robô próprio NO AR para CPF e CNPJ (nó `rpa-cjf`, R$ 0 contra R$ 0,23), com resultado por TRF, reconsulta automática e a nova eleitoral ([doc](provedores/cjf/cjf-certidao-unificada.md)).
 
 - [x] 2026-09-27 — Consulta por alvo: modal de dados compacto, ações visíveis, indicação de rolagem, botão pendente explicativo e máscaras PF aplicadas; ver [fluxo](produtos/consulta-cnpj/fluxo-por-alvo.md).
 
@@ -87,7 +425,7 @@ tags: [backlog]
 
 - [x] 2026-09-26 — Botão da etapa de alvos padronizado como Escolher fontes no desktop e celular ([piloto](produtos/consulta-cnpj/fluxo-por-alvo.md)).
 
-- [x] 2026-09-25 — Sem caixa no ONR para o emolumento cotado, a tela trava o Executar e manda o cliente ao suporte ("problema com o ONR"), sem expor o motivo ([ONR §8](plataforma/rpa/onr-ridigital.md)).
+- [x] 2026-09-25 — Sem caixa no ONR para o emolumento cotado, a tela trava o Executar e manda o cliente ao suporte ("problema com o ONR"), sem expor o motivo ([ONR §8](provedores/onr/onr-ridigital.md)).
 
 - [x] 2026-09-26 — Etapa de seleção de fontes do piloto por alvo com relação responsiva e continuidade até a revisão ([consulta por alvo](produtos/consulta-cnpj/fluxo-por-alvo.md)).
 
@@ -96,13 +434,13 @@ tags: [backlog]
 - [x] 2026-09-25 — Textos secundários da identificação compactados no celular com Ver detalhes ([consulta por alvo](produtos/consulta-cnpj/fluxo-por-alvo.md)).
 
 - [x] 2026-09-25 — Piloto de consultas por alvo: busca simplificada, filtros de atenção, rascunho/desfazer e trilha contínua até a revisão ([consulta por alvo](produtos/consulta-cnpj/fluxo-por-alvo.md)).
-- [x] 2026-09-25 — Trilha de consultas mostra o custo do ONR: emolumento da pesquisa prévia e conferência da matrícula com lote, e reconciliação/fila de crédito passando pelo ledger ([ONR §8](plataforma/rpa/onr-ridigital.md)).
+- [x] 2026-09-25 — Trilha de consultas mostra o custo do ONR: emolumento da pesquisa prévia e conferência da matrícula com lote, e reconciliação/fila de crédito passando pelo ledger ([ONR §8](provedores/onr/onr-ridigital.md)).
 
 - [x] 2026-09-25 — Matrícula ONR: resposta sem JSON (`code 0`) passa pela conferência no portal antes do estorno, e o pedido aceito fica "Em emissão" até a matrícula chegar, sem o print do portal como documento (lotes #773/#774, [contrato](provedores/infosimples/registradores-matric.md)).
 
 - [x] 2026-09-25 — Tempo por fonte: duração de toda chamada gravada no `ProviderObservado` (`fonte_chamadas`), tela `/app/admin/fontes/tempos` com mediana/média/p95 e entrega de duas etapas, e tempo por lote e por fonte na trilha ([spec](plataforma/camada-consultas/tempo-por-fonte.md)).
 
-- [x] 2026-09-25 — Pesquisa prévia de bens passa a gravar o emolumento em `provedor_custos` no débito: R$ 24,52 dos lotes #630/#654 tinham saído do ONR sem linha no ledger, e o saldo derivado ficava maior que o real ([ONR §8](plataforma/rpa/onr-ridigital.md)).
+- [x] 2026-09-25 — Pesquisa prévia de bens passa a gravar o emolumento em `provedor_custos` no débito: R$ 24,52 dos lotes #630/#654 tinham saído do ONR sem linha no ledger, e o saldo derivado ficava maior que o real ([ONR §8](provedores/onr/onr-ridigital.md)).
 
 - [x] 2026-09-25 — Card de processo: cliente/participante exibido como texto, mantendo links apenas para o processo ([acervo](produtos/monitoramento-processos/acervo-por-cliente.md)).
 
@@ -128,7 +466,7 @@ tags: [backlog]
 - [ ] 2026-09-24 — Cálculos: regime "Tema 810" cobra 1% a.m., o Tema manda juros da poupança (ponto (c)); trilha por fluxo corrigida em 2026-09-25 ([atualização](produtos/calculos/atualizacao-judicial.md)).
 - [ ] 2026-09-24 — Cálculos parte 2/3: marcos processuais na linha do tempo + ponte processo→assistente ([spec](produtos/calculos/assistente.md)).
 - [x] 2026-09-24 — Cálculos: assistente em etapas (cumprimento de sentença com/sem art. 523 + atualização simples), editor atual vira modo avançado; depois marcos processuais na linha do tempo e ponte processo→assistente ([spec](produtos/calculos/assistente.md)).
-- [x] 2026-09-23 — TJPR Projudi: relação cortada na página 1 sem oferta (chaves `total`/`tem_mais_paginas` que a base e-SAJ não lê). Corrigido, 20/página ([TJPR](provedores/tjpr-scmpp/README.md)).
+- [x] 2026-09-23 — TJPR Projudi: relação cortada na página 1 sem oferta (chaves `total`/`tem_mais_paginas` que a base e-SAJ não lê). Corrigido, 20/página ([TJPR](provedores/tjpr/scmpp.md)).
 - [x] 2026-09-23 — Comprovante de consulta PDF com layout refatorado, campos legíveis e paginação de textos/imagens ([consulta CNPJ](produtos/consulta-cnpj/README.md#log-de-progresso--interface)).
 
 - [x] 2026-09-22 — Resultado por fonte sempre visível e ações compactas de comprovante/autenticidade ([consulta CNPJ](produtos/consulta-cnpj/README.md)).
@@ -207,7 +545,7 @@ tags: [backlog]
 - [ ] 2026-09-11 — Vigilância e monitoramento seguem vendendo 2º grau de TJSP/TJAL/TJMS para documento começado em zero, que nunca acha nada. Mesma pergunta do PJe ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
 
 - [ ] 2026-09-11 — TJMS pelo SAJ nosso: provado ponta a ponta (certidão 596652 entregue pelo caminho próprio, R$ 0,00); falta decidir a liberação (a `certidao_tjms` nunca foi vendida) ([certidões de distribuição do TJSP](verticais/advocacia/certidoes-distribuicao-tjsp.md)).
-- [ ] 2026-09-25 — 🔴 **Download do dump da RFB quebrado**: cargas de sócios e contatos de 2026-09 falham com "`Socios0.zip` falhou em 6 faixa(s) após 3 tentativas" (15/09 no agendamento e 25/09 pelo painel, 30 min). Produção serve sócios 07/2026 e contatos 08/2026. Investigar `RepositorioDumpRfb::baixar` (faixas `Range:` no WebDAV). Estado visível em `/app/admin/bases-locais` ([dump-rfb](plataforma/dump-rfb.md)).
+- [ ] 2026-09-25 — 🔴 **Download do dump da RFB quebrado**: cargas de sócios e contatos de 2026-09 falham com "`Socios0.zip` falhou em 6 faixa(s) após 3 tentativas" (15/09 no agendamento e 25/09 pelo painel, 30 min). Produção serve sócios 07/2026 e contatos 08/2026. Investigar `RepositorioDumpRfb::baixar` (faixas `Range:` no WebDAV). Estado visível em `/app/admin/bases-locais` ([dump-rfb](provedores/receita-federal/dump-rfb.md)).
 - [x] 2026-09-25 — `pgfn_devedores` por caminho próprio **NO AR** (`pgfn:devedores-sync` + provider `pgfn_dados_abertos`, ligado pelo Felipe após comparar com a InfoSimples: 45/48 e 2/2 inscrições iguais; card passa a listar as inscrições); dados abertos trimestrais da PGFN (R$ 0, CNPJ exato, CPF mascarado); portal ao vivo tem hCaptcha no servidor; SERPRO não compensa na CND (R$ 0,88 × venda R$ 0,40) ([§8](plataforma/camada-consultas/fontes-sancao-caminho-proprio.md) · [provedores/serpro](provedores/serpro/README.md)).
 
 - [x] 2026-09-11 — **PJe fora de venda nos três canais** (consulta, monitoramento e vigilância): a consulta pública mostra no máximo 30 processos por busca, sempre os mais antigos. `TribunalRouter::vendavel()` passou a respeitar a manutenção comercial; TRF6 passou ao eproc ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
@@ -286,6 +624,12 @@ tags: [backlog]
 
 - [x] 2026-09-06 — [Topbar](plataforma/topbar.md) mobile com ações espaçadas e áreas de toque de 44 px após inclusão do tema escuro.
 
+- 2026-10-04 — TJBA: erro ou relação Projudi inconsistente na carteira OAB não marca conclusão e permite retry; captura 575/575 e 18 testes/61 asserções. Detalhes no README de monitoramento-processos. Pautas públicas eproc investigadas, sem positivo; SAIPRO403/404.
+
+- 2026-10-04 — TJBA: handoff para revisão independente, com runtime, evidências, limites e investigação de vias públicas; [handoff](provedores/tjba/handoff-analise.md).
+
+- [x] 2026-10-08 — [Busca de Bens](produtos/relatorios/r3-busca-de-bens.md): comprovantes oficiais anexados com índice/paginação, URL visível no aprofundamento e logo centralizada; PDF existente atualizado com backup.
+
 ## Em andamento
 
 - [x] 2026-09-10 — Conferência #1 (TJAL) feita no portal: cobertura, ordem e "nada consta" corretos; achou 1 defeito real — o polo (apelante/apelado) não chegava ao cliente nas 10 fontes e-SAJ. Corrigido com teste ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
@@ -300,8 +644,8 @@ tags: [backlog]
 
 - [ ] 2026-09-10 — Faxina que a migração deixou pendurada (é mudança de comportamento, por isso não entrou na revisão dos docs): remover o bloco `cnd_federal` de `config/rpa.php`, trocar a base `-arm64` do `Dockerfile.dev` e decidir sobre desligar `via_proxy` do e-SAJ, que virou economia disponível ([egresso](plataforma/egresso-e-proxies.md)).
 
-- [ ] 2026-09-24 — Juntas ES/MG: login gov.br + encadeamento + keep-alive + alerta NO AR (sessões vivas); falta gateway que pague a guia (DUA/DAE por QR Pix — decisão: Asaas, conta PJ a abrir pelo dono), robô de pedido e 1º pedido pago ([junta comercial](plataforma/rpa/junta-comercial-ro.md) · [payments](produtos/payments.md)).
-- [ ] 2026-09-10 — ES/JUCEES reabriu: `simplifica.es.gov.br` respondia `drop` ao IP alemão e devolve `200` do host de São Paulo. Medição de borda — exercer o fluxo real antes de prometer a UTAM ([junta comercial](plataforma/rpa/junta-comercial-ro.md)).
+- [ ] 2026-09-24 — Juntas ES/MG: login gov.br + encadeamento + keep-alive + alerta NO AR (sessões vivas); falta gateway que pague a guia (DUA/DAE por QR Pix — decisão: Asaas, conta PJ a abrir pelo dono), robô de pedido e 1º pedido pago ([junta comercial](provedores/jucer/junta-comercial-ro.md) · [payments](produtos/payments.md)).
+- [ ] 2026-09-10 — ES/JUCEES reabriu: `simplifica.es.gov.br` respondia `drop` ao IP alemão e devolve `200` do host de São Paulo. Medição de borda — exercer o fluxo real antes de prometer a UTAM ([junta comercial](provedores/jucer/junta-comercial-ro.md)).
 
 - [ ] 2026-09-09 — Pós-migração: auditoria confirmou coleta/backup; restabelecer sysstat e logrotate, revisar slices, reconciliar timezone host/PostgreSQL e comprovar SMTP ([observabilidade](operacao/observabilidade.md)).
 
@@ -324,11 +668,11 @@ tags: [backlog]
 | TJSP 2º grau sai da InfoSimples | ✅ 2026-09-06: `tjsp_esaj_segundo_grau` assume o card. A regra `aceitaBuscaPorDocumento() === false` vinha de uma medição certa com conclusão errada — o alvo testado não tinha acervo em 2ª instância. O `cposg` indexa: **493 processos** contra os 125 da paga, R$ 0,00 contra R$ 0,20/página. O que não lia era o `ProcessoParser` (exigia `processo.foro`, que 2ª instância não tem). De quebra, `totalDaRelacao()` passou a ler o total do 2º grau — TJAL/TJCE/TJAC/TJAM/TJMS anunciavam **1 página** sobre acervos de centenas | [produtos/monitoramento-processos/esaj-direto](produtos/monitoramento-processos/esaj-direto.md) |
 | Paginação nas fontes e-SAJ + preço da página pelo plano | ✅ 2026-09-06: a família e-SAJ virou `FontePaginada` — a troca da fonte paga tinha deixado o cliente preso à página 1 de 20. Medido: páginas 1/2/3 do `cposg` trazem 25 processos cada, sobreposição zero. `total_registros` segue sendo o total da ORIGEM e quem cresce é `total_detalhados`. Junto, o preço da página adicional saiu do número fixo `paginacao.preco_pagina_adicional` e passou a ser `precoDe` no plano do usuário — o mesmo preço da página 1, porque é a mesma chamada | [produtos/monitoramento-processos/esaj-direto](produtos/monitoramento-processos/esaj-direto.md) |
 | Fonte processual GRATUITA — e-SAJ direto | ✅ 2026-09-01: TJSP 1º grau e TJAL 1º grau lidos direto do portal público por HTTP, **R$ 0,00** no lugar de R$ 0,20/varredura. Não é troca de fonte boa por barata: contra a resposta PAGA do MESMO processo, a gratuita entrega **105 movimentações contra 5**, com o teor dos atos. Não é RPA (sem chromium, sem fila, sem captcha); proxy BR só nos tribunais que barram IP estrangeiro. TJAL abre cobertura NOVA — Alagoas não existe no catálogo pago. De quebra, `TribunalCnj` fechou os 27 estados com o mapa sigla↔`J.TR` DERIVADO do DJEN, não lembrado | [produtos/monitoramento-processos/esaj-direto](produtos/monitoramento-processos/esaj-direto.md) |
-| CND Federal por robô próprio (RFB/PGFN) | 🔴 **DESLIGADO desde 2026-09-04** (remedido 2026-09-29: gate comentado, `023` no egresso, a paga atende tudo). Registro original: ✅ NO AR 2026-09-04 (`cnd_federal_direta`, R$ 0 de provedor, PJ e PF, 8/10 medido). A parede era o **binário**: o hCaptcha recusa o chromium arm64 em 120/120 e aceita o Chrome amd64 em 8/10 — perfil, egresso, marca, GPU, histórico e o disfarce inteiro caíram por medição antes disso. Sai por um nó amd64 separado (túnel SSH), com fallback para a paga nas 2 de 10. Custou R$ 0 de provedor do começo ao fim | [plataforma/rpa/cnd-federal](plataforma/rpa/cnd-federal.md) |
-| CNDT — origem trocou de stack, fonte saiu do RPA | 🔴 **2026-09-05: quebrada em produção desde 2026-09-04 17:06, consertada.** O TST trocou JSF 1.2 + RichFaces por API JSON stateless: o seletor da landing sumiu e 10 consultas falharam (`FORMA_INESPERADA`) até o disjuntor degradar a fonte. Descoberta pelo **lote #568 de cliente pagando**, não pelo canário (agendado, mas `dailyAt 07:20` — janela de 24 h). Emissão virou 2 chamadas HTTP (`CndtOrigem`), veredito sai do PDF (`CndtPdf`), `docker/rpa/src/cndt/` + 4 rotas removidos. Junto: **bug de veredito** — a grafia "COM EFEITOS DE NEGATIVA" (plural) não existe no PDF, e alvo REGULAR era acusado de "consta". Canário migrado, 9 checagens, R$ 0. Smoke real: NEGATIVA nº 74662617/2026 em 10,1 s. ✅ **Cadência subida** (`everyTenMinutes`). ✅ **2026-09-07: o canário passou a separar ACESSO de FORMA** — de 10 em 10 min, um nó ruim de proxy virava `FORMA_INESPERADA`, abria o disjuntor na 1ª (fonte fora do catálogo por 10 min) e mandava e-mail dizendo que o portal tinha mudado, com o TST intacto. Ver §4.6 | [plataforma/rpa/cndt-tst](plataforma/rpa/cndt-tst.md) |
-| CNDT própria (TST) por robô próprio | **F1–F4 ENTREGUES. ATIVA EM PRODUÇÃO desde 2026-09-01.** F1: container/seletores/canário; F2: provider/OCR/smoke real; F3: flip `CONSULTAS_CNDT_PROVIDER=rpa_cndt` + gate desacoplado da InfoSimples; **F4 (2026-09-01): `CndtResultadoV1` tipado + `FonteComercial`/`ManifestoFonte` — 1ª fonte do contrato comercial** + card de API própria (`EspecificacaoCndt`, `integravel()`=false) + smoke real pelo caminho novo (`NEGATIVA` nº 73893848/2026). Sem regressão. Residual: fixtures `positiva-efeito`/`positiva`, `latenciaP95` e ligar o endpoint `/v1/consultas/cndt` (passo irreversível). Fallback InfoSimples por toggle. **Tudo sem commit** (ver `handoff-cndt-commit-pendente.md` §2) | [plataforma/rpa/cndt-tst](plataforma/rpa/cndt-tst.md) |
-| CNJ improbidade — provider nativo | **F1–F11 ENTREGUES (2026-09-03).** HTTP + reCAPTCHA v2 (2Captcha), emite Certidão oficial do CNJ. Flip `CONSULTAS_IMPROBIDADE_PROVIDER=cnj_improbidade` (default `infosimples`), fallback para InfoSimples se `CONSULTAS_IMPROBIDADE_FALLBACK=true`. Smokes pagos: alvo CPF/CNPJ limpo (NEGATIVA) + busca por nome (shape positivo). Pendente: smoke real de positivo por documento + `queue:restart` ao ligar flip. Spec: `docs/superpowers/`. Contrato operacional: [`provedores/cnj-improbidade/README.md`](provedores/cnj-improbidade/README.md). | [plataforma/rpa/cnj-improbidade](plataforma/rpa/cnj-improbidade.md) |
-| Portal da Transparência nativo (CEIS/CNEP/CEPIM/leniência) — provider próprio na API oficial da CGU, flip per-fonte, sem fallback | Tasks 1–8 entregues (2026-09-03): `PortalTransparenciaProvider` + tradutor + `EndpointCgu` + `SancaoCguConsultaV1`/`SancaoCguV1`, 4 fontes roteando por `CONSULTAS_{CEIS,CNEP,CEPIM,LENIENCIA}_PROVIDER` (default `infosimples`), custo de provedor **R$ 0**, sem truncamento de 15 registros. ✅ **NO AR desde 2026-09-04 nas 4 fontes** — smokes reais verdes (CEIS trouxe **65 sanções contra as 15** que a revenda truncava). Dois defeitos achados e corrigidos no go-live: `PORTAL_TRANSPARENCIA_BASE_URL` sem `/api-de-dados` (404 nas 4) e `sucesso` declarando `billable:true`/`price` de VENDA, o que gravaria R$ 1,00 de custo falso em `provedor_custos` por consulta numa origem gratuita. Contrato, passos do flip e os 4 achados da revisão de 2026-09-04 (nenhum bloqueia): [`provedores/portal-transparencia/README.md`](provedores/portal-transparencia/README.md) §7 | [provedores/portal-transparencia](provedores/portal-transparencia/README.md) |
+| CND Federal por robô próprio (RFB/PGFN) | 🔴 **DESLIGADO desde 2026-09-04** (remedido 2026-09-29: gate comentado, `023` no egresso, a paga atende tudo). Registro original: ✅ NO AR 2026-09-04 (`cnd_federal_direta`, R$ 0 de provedor, PJ e PF, 8/10 medido). A parede era o **binário**: o hCaptcha recusa o chromium arm64 em 120/120 e aceita o Chrome amd64 em 8/10 — perfil, egresso, marca, GPU, histórico e o disfarce inteiro caíram por medição antes disso. Sai por um nó amd64 separado (túnel SSH), com fallback para a paga nas 2 de 10. Custou R$ 0 de provedor do começo ao fim | [plataforma/rpa/cnd-federal](provedores/receita-federal/cnd-federal.md) |
+| CNDT — origem trocou de stack, fonte saiu do RPA | 🔴 **2026-09-05: quebrada em produção desde 2026-09-04 17:06, consertada.** O TST trocou JSF 1.2 + RichFaces por API JSON stateless: o seletor da landing sumiu e 10 consultas falharam (`FORMA_INESPERADA`) até o disjuntor degradar a fonte. Descoberta pelo **lote #568 de cliente pagando**, não pelo canário (agendado, mas `dailyAt 07:20` — janela de 24 h). Emissão virou 2 chamadas HTTP (`CndtOrigem`), veredito sai do PDF (`CndtPdf`), `docker/rpa/src/cndt/` + 4 rotas removidos. Junto: **bug de veredito** — a grafia "COM EFEITOS DE NEGATIVA" (plural) não existe no PDF, e alvo REGULAR era acusado de "consta". Canário migrado, 9 checagens, R$ 0. Smoke real: NEGATIVA nº 74662617/2026 em 10,1 s. ✅ **Cadência subida** (`everyTenMinutes`). ✅ **2026-09-07: o canário passou a separar ACESSO de FORMA** — de 10 em 10 min, um nó ruim de proxy virava `FORMA_INESPERADA`, abria o disjuntor na 1ª (fonte fora do catálogo por 10 min) e mandava e-mail dizendo que o portal tinha mudado, com o TST intacto. Ver §4.6 | [plataforma/rpa/cndt-tst](provedores/tst/cndt-tst.md) |
+| CNDT própria (TST) por robô próprio | **F1–F4 ENTREGUES. ATIVA EM PRODUÇÃO desde 2026-09-01.** F1: container/seletores/canário; F2: provider/OCR/smoke real; F3: flip `CONSULTAS_CNDT_PROVIDER=rpa_cndt` + gate desacoplado da InfoSimples; **F4 (2026-09-01): `CndtResultadoV1` tipado + `FonteComercial`/`ManifestoFonte` — 1ª fonte do contrato comercial** + card de API própria (`EspecificacaoCndt`, `integravel()`=false) + smoke real pelo caminho novo (`NEGATIVA` nº 73893848/2026). Sem regressão. Residual: fixtures `positiva-efeito`/`positiva`, `latenciaP95` e ligar o endpoint `/v1/consultas/cndt` (passo irreversível). Fallback InfoSimples por toggle. **Tudo sem commit** (ver `handoff-cndt-commit-pendente.md` §2) | [plataforma/rpa/cndt-tst](provedores/tst/cndt-tst.md) |
+| CNJ improbidade — provider nativo | **F1–F11 ENTREGUES (2026-09-03).** HTTP + reCAPTCHA v2 (2Captcha), emite Certidão oficial do CNJ. Flip `CONSULTAS_IMPROBIDADE_PROVIDER=cnj_improbidade` (default `infosimples`), fallback para InfoSimples se `CONSULTAS_IMPROBIDADE_FALLBACK=true`. Smokes pagos: alvo CPF/CNPJ limpo (NEGATIVA) + busca por nome (shape positivo). Pendente: smoke real de positivo por documento + `queue:restart` ao ligar flip. Spec: `docs/superpowers/`. Contrato operacional: [`provedores/cnj-improbidade/README.md`](provedores/cnj/improbidade.md). | [plataforma/rpa/cnj-improbidade](provedores/cnj/cnj-improbidade.md) |
+| Portal da Transparência nativo (CEIS/CNEP/CEPIM/leniência) — provider próprio na API oficial da CGU, flip per-fonte, sem fallback | Tasks 1–8 entregues (2026-09-03): `PortalTransparenciaProvider` + tradutor + `EndpointCgu` + `SancaoCguConsultaV1`/`SancaoCguV1`, 4 fontes roteando por `CONSULTAS_{CEIS,CNEP,CEPIM,LENIENCIA}_PROVIDER` (default `infosimples`), custo de provedor **R$ 0**, sem truncamento de 15 registros. ✅ **NO AR desde 2026-09-04 nas 4 fontes** — smokes reais verdes (CEIS trouxe **65 sanções contra as 15** que a revenda truncava). Dois defeitos achados e corrigidos no go-live: `PORTAL_TRANSPARENCIA_BASE_URL` sem `/api-de-dados` (404 nas 4) e `sucesso` declarando `billable:true`/`price` de VENDA, o que gravaria R$ 1,00 de custo falso em `provedor_custos` por consulta numa origem gratuita. Contrato, passos do flip e os 4 achados da revisão de 2026-09-04 (nenhum bloqueia): [`provedores/portal-transparencia/README.md`](provedores/cgu/portal-transparencia.md) §7 | [provedores/portal-transparencia](provedores/cgu/portal-transparencia.md) |
 | Fontes de sanção — mais caminhos próprios (TCU/CEAF) | ✅ **NO AR em produção desde 2026-09-04** — `certidao_tcu`/`tcu_cni_inidoneo`/`tcu_cni_inabilitado` → `tcu_certidoes`, `ceaf` → `portal_transparencia`. TDD, 33 testes novos, suíte inteira 1435 passando, testados AO VIVO antes e depois do flip (Felipe editou o `.env`; `config:cache`+`queue:restart` feitos nos 3 workers+app+scheduler). **Código ainda não commitado** (esta linha do backlog entrou por engano no commit `bd0c7974`, da CNDT — o texto está íntegro, só saiu sob outra mensagem). Demais 16 fontes classificadas em MÉDIA/ALTA/NÃO VIÁVEL. **2026-09-05: as 3 do TCU voltaram a entregar o PDF OFICIAL do órgão** (consolidada pelo `Accept: application/pdf`; CNI por captcha Altcha de prova de trabalho resolvido em PHP), com código de controle e validade reais — **CEAF entrega a página de detalhe do Portal da Transparência impressa pelo RPA** (AWS WAF vencido pelo CapSolver; a busca também sai pelo navegador porque o WAF olha a impressão digital do cliente). Flag `PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL` LIGADA em produção 2026-09-05; RPA na imagem 1.7.0 | [plataforma/camada-consultas/fontes-sancao-caminho-proprio](plataforma/camada-consultas/fontes-sancao-caminho-proprio.md) |
 | Monitoramento processual reprecificado por VERIFICAÇÃO | ✅ 2026-08-18: R$ 0,60/verificação no lugar da mensalidade regressiva de R$ 15/14/13/12. ⚠️ **Benchmark corrigido em 2026-08-19**: o R$ 0,80 do concorrente é por processo/MÊS (Judit API), não por verificação — na mesma unidade estamos ~4x acima do varejo e ~15x acima do atacado no ritmo diário; unidade por verificação mantida, e a alavanca é trocar a fonte (DataJud/DJEN) e não o preço. Faixa de volume, ciclo mensal e `processos.cobrado_ate` saíram; entrou estorno automático quando a verificação cobrada não entrega | [produtos/monitoramento-processos](produtos/monitoramento-processos/README.md) |
 | Motor EFD n8n → Laravel | ✅ **É o único caminho** — `EfdImportacaoController::upload` despacha o job incondicionalmente (`:527`), a flag `EFD_MOTOR` **não existe** em `config/` nem `.env`, e o n8n saiu em 2026-07-23. Restou só o uso do harness `efd:motor-shadow` como auditoria de massa nova | [produtos/importacao-efd](produtos/importacao-efd/README.md) |
@@ -341,10 +685,10 @@ tags: [backlog]
 | Resultado de consulta distingue vazio de falha | ✅ 2026-08-28: “Nenhum resultado” virou resposta válida, com motivo e status humano; falha real diz “Não concluída”. Lote #425 corrigido para `NAO_ENCONTRADO`, preservando e exibindo o estorno já lançado de R$ 1,00 | [produtos/consulta-cnpj](produtos/consulta-cnpj/README.md) |
 | CND Municipal entrega sem comprovante | 🔴 **Achado 2026-08-27, não corrigido.** Auditoria de 4.000 resultados: `cnd_municipal` teve **22 consultas** e nenhuma deixou documento — é produto de CERTIDÃO, e o cliente paga e não leva papel. Diferente das fontes do bot, aqui a origem (InfoSimples) **deveria** emitir: investigar se o `site_receipt` não vem, não é lido ou não é arquivado, antes de cogitar evidência sintética | [plataforma/camada-consultas](plataforma/camada-consultas/README.md) |
 | Tamanhos de texto que não existem no CSS servido | 🟡 **Achado 2026-09-02, não corrigido.** `text-[11px]`, `text-[12px]` e `text-[13px]` **não estão** em `public/build/assets/app-*.css` (só `text-[10px]` está) — os painéis que os usam (`cobertura-previa-onr`, `cobertura-onr`, `cobertura-cnd-municipal`) renderizam no tamanho herdado, sem erro. Ou roda `npm run build`, ou troca por `text-xs`/`text-sm` como fez o painel novo de óbito | [plataforma/design-system](plataforma/design-system/README.md) |
-| Óbito: busca do assento + certidão (CRC) | 🟡 **Entregue 2026-09-02, venda FECHADA.** **dois cards**: `obito_registro` (busca do assento, R$ 8,00 plano no país) e `certidao_obito` (atendimento assistido: etapa 1 humana no portal do Registro Civil, entrega por e-mail), preço dinâmico = (emolumento da UF + busca R$ 5,00) + margem do tier — R$ 29,50 em AL a R$ 234,56 no PA — com **painel de cobertura por estado** no molde do ONR. 🔴 `obito` e `obito_parentescos` (Direct Data) **DESCONTINUADAS**: fora do catálogo, do canvas e do `.env`; classes preservadas para lote antigo abrir. **Falta para vender: conta PJ no portal + operador na fila**, então `CRC_CERTIDAO_OBITO_HABILITADO=false` e a chave fora de `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS`. **Convênio pedido em 2026-09-03** a `convenios@onrcpn.org.br` (o Suporte não decide, só encaminha; há análise jurídica) — 7 perguntas, e a que trava é se a cláusula de não-repasse alcança a entrega ao cliente que custeou; sem convênio a conta do portal é de PESSOA FÍSICA. RPA não foi feito de propósito: o termo de uso veda acesso fora da interface e toda chamada carrega o nosso CNPJ | [plataforma/rpa/crc-registro-civil](plataforma/rpa/crc-registro-civil/README.md) |
+| Óbito: busca do assento + certidão (CRC) | 🟡 **Entregue 2026-09-02, venda FECHADA.** **dois cards**: `obito_registro` (busca do assento, R$ 8,00 plano no país) e `certidao_obito` (atendimento assistido: etapa 1 humana no portal do Registro Civil, entrega por e-mail), preço dinâmico = (emolumento da UF + busca R$ 5,00) + margem do tier — R$ 29,50 em AL a R$ 234,56 no PA — com **painel de cobertura por estado** no molde do ONR. 🔴 `obito` e `obito_parentescos` (Direct Data) **DESCONTINUADAS**: fora do catálogo, do canvas e do `.env`; classes preservadas para lote antigo abrir. **Falta para vender: conta PJ no portal + operador na fila**, então `CRC_CERTIDAO_OBITO_HABILITADO=false` e a chave fora de `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS`. **Convênio pedido em 2026-09-03** a `convenios@onrcpn.org.br` (o Suporte não decide, só encaminha; há análise jurídica) — 7 perguntas, e a que trava é se a cláusula de não-repasse alcança a entrega ao cliente que custeou; sem convênio a conta do portal é de PESSOA FÍSICA. RPA não foi feito de propósito: o termo de uso veda acesso fora da interface e toda chamada carrega o nosso CNPJ | [plataforma/rpa/crc-registro-civil](provedores/registro-civil/crc.md) |
 | Cobertura da vitrine de consultas (à la carte) | 61 fontes vendendo / 17 manutenção / 3 indisponíveis (medido 2026-07-30) | [verticais/advocacia](verticais/advocacia/backlog-cobertura-vitrine.md) |
 | CND estadual de MG sem provedor (CDT por mTLS) | ✅ **NO AR desde 2026-08-28.** MG vendia e não entregava (GOV.BR `620` faturado, A1 `604`). Agora sai direto do CDT da SEFAZ-MG com certificado A1 por mTLS: `SefazMgSessao` (Keycloak + PKCE), `SefazMgCdtProvider` (um `GET` que já devolve o PDF em base64) e `CndEstadualDiretaMgFonte`; o `ProcessarConsultaJob` roteia `uf=MG`. **Sai para TERCEIROS**, R$ 0 de provedor, certidão de 90 dias que entra nos alertas de vencimento. Provado pela fila no lote 452 | [camada-consultas/sefaz-mg-cdt](plataforma/camada-consultas/sefaz-mg-cdt.md) |
-| UTAM — 8 certidões pedidas | **7 de 8 fecham (2026-08-24).** PF liberada em estadual/municipal/CEAT; São Paulo capital no ar pela CTM; Ribeirão exige IM (provado em smoke, vale p/ CPF) e o alvo CPF agora cadastra IM; Cartão CNPJ descartado (recibo sem QR); **Piumhi NO AR 2026-08-27** pelo caminho direto (`cnd_municipal_direta`, WebCidadão da prefeitura, R$ 0 de provedor + captcha pelo CapSolver) — fecha os 4 municípios pedidos; CETESB no ar por CNPJ (PF não existe na origem); **IEF/SEMAD fechou pelo SIAM/MG (`siam_processos`, CNPJ e CPF, R$ 0 de provedor) — NO AR desde 2026-08-24 e validado pela tela** (lote 372: 54 processos + comprovante). Comprovante das origens raspadas leva **procedência (URL + SHA-256) e imagem da tela carimbada** desde 2026-08-25; `consulta:recapturar-tela` reemite o que ficou sem imagem. **Passivo ambiental da CETESB NO AR em 2026-08-26** (`cetesb_areas_contaminadas`, PF e PJ, R$ 0 de provedor) — não na CETESB, e sim no WFS aberto do **DataGEO da SIMA/SP** (7.271 áreas, sem CNPJ na base: casa por nome + município, resultado é indício). **Certidão florestal do IEF NO AR 2026-08-31** como serviço ASSISTIDO, com o caminho endurecido no mesmo dia (7 defeitos de prazo/estorno/entrega corrigidos, §F6c) (a origem só emite por requerimento no SEI; a etapa 1 é nossa equipe), R$ 79,80 — a DAE saiu do art. 11 da Portaria IEF 114/2017 (6,873962 UFEMG = R$ 39,80), não de tabela da SEF. **Em aberto:** juntas MG/ES/RO e cível/criminal estadual de MG (nenhum fornecedor tem), cível SP suspenso pelo tribunal e Cartão CNPJ descartado | [verticais/utam](verticais/utam.md) · [camada-consultas/webcidadao](plataforma/camada-consultas/webcidadao.md) · [rpa/siam-mg](plataforma/rpa/siam-mg.md) · [rpa/cetesb-areas-contaminadas](plataforma/rpa/cetesb-areas-contaminadas.md) |
+| UTAM — 8 certidões pedidas | **7 de 8 fecham (2026-08-24).** PF liberada em estadual/municipal/CEAT; São Paulo capital no ar pela CTM; Ribeirão exige IM (provado em smoke, vale p/ CPF) e o alvo CPF agora cadastra IM; Cartão CNPJ descartado (recibo sem QR); **Piumhi NO AR 2026-08-27** pelo caminho direto (`cnd_municipal_direta`, WebCidadão da prefeitura, R$ 0 de provedor + captcha pelo CapSolver) — fecha os 4 municípios pedidos; CETESB no ar por CNPJ (PF não existe na origem); **IEF/SEMAD fechou pelo SIAM/MG (`siam_processos`, CNPJ e CPF, R$ 0 de provedor) — NO AR desde 2026-08-24 e validado pela tela** (lote 372: 54 processos + comprovante). Comprovante das origens raspadas leva **procedência (URL + SHA-256) e imagem da tela carimbada** desde 2026-08-25; `consulta:recapturar-tela` reemite o que ficou sem imagem. **Passivo ambiental da CETESB NO AR em 2026-08-26** (`cetesb_areas_contaminadas`, PF e PJ, R$ 0 de provedor) — não na CETESB, e sim no WFS aberto do **DataGEO da SIMA/SP** (7.271 áreas, sem CNPJ na base: casa por nome + município, resultado é indício). **Certidão florestal do IEF NO AR 2026-08-31** como serviço ASSISTIDO, com o caminho endurecido no mesmo dia (7 defeitos de prazo/estorno/entrega corrigidos, §F6c) (a origem só emite por requerimento no SEI; a etapa 1 é nossa equipe), R$ 79,80 — a DAE saiu do art. 11 da Portaria IEF 114/2017 (6,873962 UFEMG = R$ 39,80), não de tabela da SEF. **Em aberto:** juntas MG/ES/RO e cível/criminal estadual de MG (nenhum fornecedor tem), cível SP suspenso pelo tribunal e Cartão CNPJ descartado | [verticais/utam](verticais/utam.md) · [camada-consultas/webcidadao](plataforma/camada-consultas/webcidadao.md) · [rpa/siam-mg](provedores/semad-mg/siam-mg.md) · [rpa/cetesb-areas-contaminadas](provedores/cetesb/cetesb-areas-contaminadas.md) |
 | Certidão cível/criminal do TJMG (RUPE) | ✅ **PROVADA EM PRODUÇÃO (2026-08-27): certidão protocolada e LIBERADA NA HORA, R$ 0,00** (solicitação `202608270035507109`, cível/BH, válida 90 dias). A emissão é imediata sem inconsistência — os '2 dias úteis' são o teto do caminho lento. F4 entregue: `CertidaoTjmgCivelFonte`/`…CriminalFonte` + `RpaTjmgProvider` no catálogo a R$ 1,00 (PF e PJ), a criminal como fonte sensível. Falta o seletor de COMARCA na tela (hoje só o município-sede resolve) e ver o veredito de uma criminal real. No ar: rol das 298 comarcas (`config/comarcas_tjmg.php` + `ComarcaTjmg`) e reCAPTCHA **v3** no `CapSolver`. Também no ar: 3 rotas de RPA (`/tjmg/certidao/*`) com trava dupla. A F0 foi decidida — **a OficialData assina**, com teto, trilha e a criminal como fonte sensível; não existe termo de uso do RUPE e a única restrição da cartilha mira a Histórica (CAC), que não é pública. 🔴 **Gate aberto: nenhum pedido foi protocolado, e as telas de RESPOSTA seguem sem medição.** Falta F4 (fonte/provider/presenter) e F5 (venda) | [advocacia/certidao-tjmg-rupe](verticais/advocacia/certidao-tjmg-rupe.md) |
 | `/app/consultas` — trilha de 3 etapas | ✅ 2026-08-16: grade plana (12 desktop / 6 mobile) ordenada por vendável-primeiro, chips roláveis no celular, paginação de toque, barra responsiva, faixa de kits, largura total, marcas institucionais locais (68/85 fontes), `descricao` em 85/85 e cor de ação navy | [verticais/advocacia](verticais/advocacia/README.md) |
 | Monitoramento à la carte — porta e catálogo único | ✅ 2026-08-17: sidebar/Ctrl+K abrem `/app/monitoramento` (vitrine) e filtro/paginação/chips viram `public/js/catalogo-fontes.js`, compartilhado com `/app/consultas` | [produtos/consulta-cnpj/monitoramento-continuo](produtos/consulta-cnpj/monitoramento-continuo/README.md) |
@@ -361,21 +705,27 @@ tags: [backlog]
 ## A fazer
 
 - [x] 2026-09-30 — **Escada de planos 2026-10** (R$ 47 · 99 · 247 · 899, cotas de consultas/certidões/processos com peso base R$ 0,10). Spec local, fora do git: `docs/comercial/precos-planos/escada-2026-10.md`. Motor de franquia ✅ (9 tasks, 2026-09-30) + **planos no ar (2026-10-01)**: `/precos`, `/app/planos` e o seeder refletem a spec. Fila de prioritários e varredura por tribunal ficaram para a parte 2 (linha abaixo, adiada).
+- [ ] 2026-09-30 — Prioritário automático: processo com prazo aberto vindo do DJEN vira varredura diária até o prazo, sem gastar cota (fase 2 da escada 2026-10).
+- [ ] 2026-09-30 — Assistente de WhatsApp + domínio próprio do escritório, anunciados juntos (no lugar do "e-mail personalizado" da Jusfy).
+- [ ] 2026-09-30 — IA jurídica e modelos de petição (anunciados como "em breve" na escada 2026-10).
 - [ ] 2026-10-01 — Preview da Pesquisa Prévia soma 2 imóveis quando a mesma pessoa aparece em 2 linhas de origem (R$ 58,90), mas a execução roda e cobra só 1 (R$ 29,45) — bug pré-existente, achado na Task 0 da escada 2026-10.
 - [x] 2026-10-01 — `loteDe()` duplicado entre `tests/Feature/Api/WebhookApiTest.php` e `tests/Feature/Saldo/VincularDebitosOrfaosCommandTest.php` derrubava `pest tests/Feature` inteiro (fatal de carga, não regressão de teste) — renomeado o de `VincularDebitosOrfaosCommandTest.php` para `loteDeDebitoOrfao()`; `pest tests/Feature --list-tests` carrega limpo.
 - [ ] 2026-10-01 — Assentos não são congelados na troca de escada: quem já tinha mais assentos que o novo tier permite (ex. `escritorio` 12→5) não é protegido como o saldo (`saldo_mensal_contratado`) é.
-- [ ] 2026-10-01 — CND Federal segue paga (R$ 0,29): o robô próprio está desligado pelo erro `023`, hoje o maior custo de provedor da escada 2026-10 ([`plataforma/rpa/cnd-federal.md`](plataforma/rpa/cnd-federal.md)).
+- [ ] 2026-10-01 — CND Federal segue paga (R$ 0,29): o robô próprio está desligado pelo erro `023`, hoje o maior custo de provedor da escada 2026-10 ([`plataforma/rpa/cnd-federal.md`](provedores/receita-federal/cnd-federal.md)).
 - [ ] 2026-10-01 — Parte 2 da escada 2026-10 adiada: fila por tribunal, estrela de prioritário e a cota de processos cheia (24/36/120/400) — o lançamento saiu com 12/18/60/225, tudo-ou-nada diário.
-- [ ] 2026-10-01 — Checkout de assinatura da escada 2026-10 fechado: falta `assinatura:sincronizar-planos --force` para reabrir o checkout, criando os `preapproval_plan` novos no Mercado Pago — **mensal E anual** (Task 5, só com confirmação do usuário).
+- [x] 2026-10-08 — Checkout da escada sincronizado: 4 mensais + 3 anuais criados e conferidos no Mercado Pago; Comercial anual assistido por teto de R$ 4.000. Ver `docs/produtos/payments.md`.
+- [x] 2026-10-08 — Repasse da escada 2026-10 (no ar em 2026-10-08): cotas 12/30/75/200 de consultas e certidões (depois 10/20/60/200 na revisão final do mesmo dia), cesta nova "Protesto e dívida ativa" (Sollos resumo + CADIN) 5/10/25/100 e desconto acima da cota 10/20/40/80% (Fabiana a preço de custo por acordo personalizado). Spec local: `docs/comercial/precos-planos/escada-2026-10.md`.
+- [x] 2026-10-08 — OAB extra a R$ 19/mês por OAB acima do teto do plano pago (1/3/5/10), via `AddonService` (`oabs_extras`); Gratuito com 1 OAB só de alertas e processo a R$ 4,90/mês. Spec: `docs/comercial/precos-planos/escada-2026-10.md`.
+- [x] 2026-10-08 — Cotas próprias em acordos entregues; Empresarial/Parceiro no admin e Brasil Salomão com 300/300/100, 15 OABs (era 10)/250 processos, preservados no webhook. Ver `docs/comercial/precos-planos/README.md`.
 - [ ] 2026-10-01 — Monitoramento por OAB segue fechado ao público (`monitoramento_oab.publico` mede `false` em produção) enquanto é a headline da vitrine ("Monitoramento ilimitado pela sua OAB") — abrir é a Task 6, e deve acontecer ANTES ou JUNTO da Task 5 (checkout), nunca depois: vender a promessa sem ela estar no ar seria pior que vender sem checkout.
 
 | Task | Bloqueio / nota | Doc |
 |---|---|---|
 | Teste de gatilho do `ConsultaPendenteResolvida` | Único dos 21 e-mails ao usuário sem teste de gatilho, achado na auditoria de 2026-08-31. Dispara em `ReprocessarPendenciasCommand::notificar` (1 e-mail por usuário+lote quando uma fonte pendurada volta); exige montar `ConsultaLote` + `ConsultaResultado` + `ConsultaPendencia` | [plataforma/emails/disparos](plataforma/emails/disparos.md) |
 | ~~CNPJ alfanumérico ponta a ponta~~ ✅ **CONCLUÍDO 2026-08-31** | `App\Support\Documento::normalizar()` virou a chave única do documento (desempata CPF × CNPJ pelo DV) e ganhou gêmeo em SQL (`sqlChave` / `sqlEhCnpj` / `sqlEhCpf` / `sqlEhDocumento`). Migrados no mesmo movimento: o componente da identidade (`participantes.documento`, `clientes.documento`, `users.cnpj`, `xml_notas.*_documento`, `nfe/cte_consultas.*_cnpj`), a coluna `efd_retencoes_fonte.cnpj` e as portas de entrada — **196 sites PHP + 27 SQL**. Os ~106 `preg_replace('/\\D/')` restantes não são documento (CEP, telefone, chave de 44, processo, NIRE, matrícula, RG, IE, NCM) ou são ramo CPF. 🔴 `Cnpj::digitos()` segue numérico de propósito, e `CnpjMascaradoResolver` usa `Cnpj::normalizar()` (o desempate por DV cegaria a detecção de máscara) | [plataforma/identidade](plataforma/identidade/README.md) · [plataforma/cnpj-alfanumerico](plataforma/cnpj-alfanumerico.md) |
-| Pesquisa Prévia multi-UF com orçamento somado | Hoje é **uma UF por pedido** e cada UF é uma cobrança: SP R$ 7,62 · RJ R$ 122,39 · **Brasil (27 UFs) = R$ 880,13 de custo / R$ 1.408,21 de venda**. 🔴 "Selecionar todas" não pode ser checkbox discreto — precisa de total ao vivo e confirmação acima de um teto. O teto do container é **por PEDIDO** (R$ 150); varredura nacional bate na trava de propósito, então falta um teto por LOTE. Lote nacional = 27 pedidos na fila serial (~30 min); não foi medido se o PNB aceita várias UFs num pedido só. **Descartado com motivo:** filtrar por comarca destrói o produto — o cliente não sabe onde procurar, e é isso que ele compra | [plataforma/rpa](plataforma/rpa/pesquisa-previa-arquitetura.md) |
+| Pesquisa Prévia multi-UF com orçamento somado | Hoje é **uma UF por pedido** e cada UF é uma cobrança: SP R$ 7,62 · RJ R$ 122,39 · **Brasil (27 UFs) = R$ 880,13 de custo / R$ 1.408,21 de venda**. 🔴 "Selecionar todas" não pode ser checkbox discreto — precisa de total ao vivo e confirmação acima de um teto. O teto do container é **por PEDIDO** (R$ 150); varredura nacional bate na trava de propósito, então falta um teto por LOTE. Lote nacional = 27 pedidos na fila serial (~30 min); não foi medido se o PNB aceita várias UFs num pedido só. **Descartado com motivo:** filtrar por comarca destrói o produto — o cliente não sabe onde procurar, e é isso que ele compra | [plataforma/rpa](provedores/onr/pesquisa-previa-arquitetura.md) |
 | Projeção da Pesquisa Prévia para `bens_encontrados` | ✅ 2026-08-23: matrícula achada vira imóvel urbano `INDICIO`, com vínculo indeterminado e identidade CNS+matrícula; alimenta Busca de Bens e o canvas sem afirmar propriedade | [produtos/busca-de-bens](produtos/busca-de-bens/estado-atual.md) |
-| Certificado A1 para a sessão do ONR | 🟡 **Conta PJ criada e autenticada em 2026-09-12 com o e-CNPJ que já estava no servidor; código pronto e DESLIGADO** (`RPA_ONR_MODO=senha`). Não virou porque a PJ nasceu com R$ 0 e a conta pessoal ainda tem R$ 97,74 — gasta-se aquele primeiro. Falta: depositar, virar os 4 envs juntos, rebuild da imagem do RPA (a política do Chrome mora nela) e marco de saldo novo. Runbook e o que não foi medido (o `#SignInButton` nunca foi clicado): §2.6 | [plataforma/rpa](plataforma/rpa/onr-ridigital.md) |
+| Certificado A1 para a sessão do ONR | 🟡 **Conta PJ criada e autenticada em 2026-09-12 com o e-CNPJ que já estava no servidor; código pronto e DESLIGADO** (`RPA_ONR_MODO=senha`). Não virou porque a PJ nasceu com R$ 0 e a conta pessoal ainda tem R$ 97,74 — gasta-se aquele primeiro. Falta: depositar, virar os 4 envs juntos, rebuild da imagem do RPA (a política do Chrome mora nela) e marco de saldo novo. Runbook e o que não foi medido (o `#SignInButton` nunca foi clicado): §2.6 | [plataforma/rpa](provedores/onr/onr-ridigital.md) |
 | Rebaixar Cliente → Participante pela tela (F3 com preview) | 🔴 **Reordenar/rebaixar a opção foi DESCARTADO em 2026-09-17 por decisão do Felipe:** "Salvar como Cliente" passou a vir primeiro e já marcado em toda tela (`VinculoParticipante::padrao()`). O risco que motivava a task (9 alvos de diligência na carteira do user 1, rebaixados por CLI em 2026-08-18) fica aceito; a mitigação que sobra é desfazer pela UI — hoje só existe o comando | [plataforma/identidade](plataforma/identidade/README.md) |
 | Certidão fiscal sem prazo legal levantado fica sem `valida_ate` | Os únicos 2 registros de prod (`ceat_trt`, `tjsp_primeiro_grau`) tinham `valida_ate` nulo — o segundo saiu do registro pelo gate novo, o primeiro traz `emissao_data` mas a origem não manda validade e o CEAT/TRT não tem entrada em `validade_default_dias`. Levantar o prazo por órgão (TRT, TJSP/TJSC/TJMS de pedido) antes de preencher: prazo chutado vira alerta falso | [verticais/advocacia](verticais/advocacia/certidoes.md) |
 | Enum de `situacao` do SIVISA SP nunca foi enumerado | O contrato só prova `"DEFERIDO"`, e `SivisaSpFonte::SITUACOES_VIGENTES` é whitelist por isso — situação vigente que a origem use com outra grafia hoje NÃO vira registro em `certidoes` (falso negativo silencioso, preferido a alerta de renovação em licença cancelada). Colher os valores reais no próximo smoke pago e ampliar a whitelist com a evidência no `smokes.md` | [provedores/infosimples](provedores/infosimples/README.md) |
@@ -384,7 +734,7 @@ tags: [backlog]
 | Tour guiado da plataforma | Motor no ar em 2026-09-30 com o 1º tour (consulta pelo alvo); `?` segue **em breve** nas telas sem tour — falta roteiro das demais | [plataforma/topbar](plataforma/topbar.md) · [tour guiado](plataforma/tour-guiado.md) |
 | Escada de planos 2026-08-17 (6 tiers + `desconto_pct`) | ✅ aplicado em produção 2026-08-17 (seed + config/route cache + preapproval de `corporativo`, `enterprise` e `escritorio` mensal). Falta e2e com cartão real nos tiers novos | [comercial/precos-planos](comercial/precos-planos/README.md) |
 | Nomes da escada rebatizados (2026-08-18) | ✅ aplicado em produção: `nome` só, `codigo` intacto (Gratuito · Essencial · Pro · Equipe · Escritório · Corporativo) + `assinatura:sincronizar-planos --force` (7 preapproval novos no MP) | [comercial/precos-planos](comercial/precos-planos/README.md) |
-| Monetização Mercado Pago — checkout, webhook, reconciliação | Falta e2e com cartão real | [produtos/payments](produtos/payments.md) |
+| Monetização Mercado Pago — checkout, webhook, reconciliação | 2026-10-08: comprovante e retorno à origem entregues; falta e2e com cartão real | [produtos/payments](produtos/payments.md) |
 | Recarga automática por saldo baixo (auto top-up) | Depende do checkout real | [produtos/payments](produtos/payments.md) |
 | Assinatura — upgrade/downgrade de plano | Código completo · falta e2e com cartão real | [comercial/precos-planos](comercial/precos-planos/troca-plano.md) |
 | Importação XML — lote multi-cliente consistente | — | [produtos/importacao-xml](produtos/importacao-xml/README.md) |
@@ -416,7 +766,7 @@ tags: [backlog]
 | Data | Entrega | Doc |
 |---|---|---|
 | 2026-09-12 | **Fonte sem origem nomeável passou a exigir liberação por CONTA.** As cinco do agregador do Telegram só rodam na conta que a operação habilitou na ficha do admin (`accounts.fontes_sensiveis_liberadas`, motivo na trilha, membros herdam); as demais contas veem o card e não conseguem marcar. 🔴 O critério é a **origem**, não a natureza do dado: `certidao_tjmg_criminal`, `antecedentes_pf` e `mandado_prisao` são igualmente sensíveis, seguem exigindo finalidade e continuam abertos a todos — vêm da InfoSimples, com contrato. A primeira versão usou UMA lista para os dois controles, e tirar uma fonte do gate apagava junto a exigência de finalidade dela. Duas portas travadas: o catálogo e a API (`403` antes de resolver o alvo — o escopo sensível É emissível, então um `Bearer` chegava ao motor sem passar pelo catálogo; medido `202` com lote aberto). Sem ator resolvível o gate NÃO barra, senão o worker recusaria fonte de lote já cobrado | [produtos/admin](produtos/admin/README.md) |
-| 2026-09-12 | **A conta PJ do RI Digital existe — e o código da virada nasceu desligado.** Autenticada com o e-CNPJ `F D D SERVICOS LTDA:63112970000107`, o MESMO `.pfx` que já servia gov.br e JUCESP (nada comprado). Não virou: a PJ está com R$ 0 e a conta pessoal, de terceiro, ainda tem R$ 97,74. Entraram inertes o login por certificado no container, os hosts do ONR na política do Chrome, a identidade da conta em UM lugar (eram 5 cópias de `contaId(config.onr.login)`) e saldo/cache **por conta** — a chave seca `rpa:onr:saldo` deixava 60 s do saldo da conta velha respondendo por sessão da nova, tempo de sobra para o gate liberar pedido pago contra dinheiro inexistente. 🔴 Corrigido junto: certificado configurado e ilegível **caía calado na conta de e-mail+senha** (contas diferentes, caixas diferentes) — agora PARA, fonte INDISPONÍVEL, sem cobrar. Saldos conferidos no dia: RI Digital R$ 97,74 (estimava 81,30) e InfoSimples R$ 88,64 (estimava **0,92** — recarga nunca registrada, alerta de caixa baixo tocando sobre número errado desde 22/08) | [plataforma/rpa](plataforma/rpa/onr-ridigital.md) |
+| 2026-09-12 | **A conta PJ do RI Digital existe — e o código da virada nasceu desligado.** Autenticada com o e-CNPJ `F D D SERVICOS LTDA:63112970000107`, o MESMO `.pfx` que já servia gov.br e JUCESP (nada comprado). Não virou: a PJ está com R$ 0 e a conta pessoal, de terceiro, ainda tem R$ 97,74. Entraram inertes o login por certificado no container, os hosts do ONR na política do Chrome, a identidade da conta em UM lugar (eram 5 cópias de `contaId(config.onr.login)`) e saldo/cache **por conta** — a chave seca `rpa:onr:saldo` deixava 60 s do saldo da conta velha respondendo por sessão da nova, tempo de sobra para o gate liberar pedido pago contra dinheiro inexistente. 🔴 Corrigido junto: certificado configurado e ilegível **caía calado na conta de e-mail+senha** (contas diferentes, caixas diferentes) — agora PARA, fonte INDISPONÍVEL, sem cobrar. Saldos conferidos no dia: RI Digital R$ 97,74 (estimava 81,30) e InfoSimples R$ 88,64 (estimava **0,92** — recarga nunca registrada, alerta de caixa baixo tocando sobre número errado desde 22/08) | [plataforma/rpa](provedores/onr/onr-ridigital.md) |
 | 2026-09-06 | **Trava por tipo de documento na etapa 1 de `/app/consultas`**: seleção que só alcança CPF apaga e desabilita os cards (consulta e kit) que só rodam em CNPJ, e vice-versa — com rótulo `Só CNPJ` no card e escape de um clique (`também vou consultar CNPJ`) para o lote misto, que é o caso para o qual a matriz por par nasceu. A trava é da TELA; quem não cobra o par impossível continua sendo `Matriz::INCOMPATIVEL_TIPO` | [plataforma/camada-consultas](plataforma/camada-consultas/aplicabilidade-por-alvo.md) |
 | 2026-09-06 | **O CPF descoberto pela busca por nome ganhou saída**: botão por candidato guarda a pessoa no cadastro — sem consultar, sem cobrar e nunca automático (homônimo é o caso normal da fonte). A finalidade LGPD vem do LOTE, não do payload, e o documento tem de ter sido nomeado por aquele resultado (`DocumentosNomeados`, peça única com o selo `No seu cadastro`). 🔴 Achado: o selo NUNCA acendia nessa fonte — o cruzamento lia `busca_cpf_por_nome.documento`, chave que ela jamais gravou | [verticais/advocacia](verticais/advocacia/feats/buscas-de-pessoa-skynet.md) |
 | 2026-09-03 | `/app/suporte` redesenhada: hierarquia navy, formulário e campos responsivos, contexto de erro e canais de atendimento reorganizados | [plataforma/design-system](plataforma/design-system/README.md) |
@@ -442,7 +792,7 @@ tags: [backlog]
 | 2026-08-26 | O alvo da investigação passou a virar **Cliente na abertura** (ação única `GuardarRaizComoCliente`): CPF pede nome + finalidade LGPD (nascimento opcional), CNPJ se enche sozinho pela minhareceita. Cadastro impossível devolve motivo e o quadro abre assim mesmo — só o CPF barra, e só na investigação nova. Entrou `POST /app/investigacao/identidade`, que descobre nome e nascimento pelo `/cpf3` ANTES de o alvo existir. E a lupa do alvo mascarado, que oferecia só o cruzamento local do dump, passou a oferecer também a descoberta paga do CPF — ela existia desde a F7, mas só dentro do canvas | [produtos/investigacao](produtos/investigacao/README.md) |
 | 2026-08-26 | Vitrine de consultas: o grupo `Imóveis e propriedade rural` virou **dois** — `Registro de imóveis` (ONR/RI Digital, SPU, valor de referência) e `Imóvel rural` (SIGEF, CAR, CAFIR, NIRF, CCIR e o mapa do ONR, que só aceita CAR). A tarja do card é o rótulo do grupo, então a certidão de inteiro teor saía carimbada PROPRIEDADE RURAL e um cliente perguntou se a plataforma servia para imóvel urbano. Junto: título do `onr_mapa_registro` passou a declarar a entrada (CAR), os dois cards do RI Digital pararam de mandar quem tem imóvel urbano para uma fonte que exige CAR, e a dívida municipal de SP saiu de imóveis para passivo | [verticais/advocacia](verticais/advocacia/backlog-cobertura-vitrine.md) |
 | 2026-08-24 | Drawer de Informações da Investigação redesenhado como dossiê lateral: cabeçalho por PF/PJ, ficha básica vertical e módulos avançados em cartões, preservando o canvas sobreposto e a folha inferior no mobile | [produtos/investigacao](produtos/investigacao/README.md) |
-| 2026-08-24 | Pipeline do dump RFB ampliada com projeção mensal compacta de e-mails/telefones de `Estabelecimentos`; canvas usa a base oficial para preencher lacunas da Minha Receita, incluindo o e-mail do Mercado Livre na Investigação 5 | [plataforma/dump-rfb](plataforma/dump-rfb.md) |
+| 2026-08-24 | Pipeline do dump RFB ampliada com projeção mensal compacta de e-mails/telefones de `Estabelecimentos`; canvas usa a base oficial para preencher lacunas da Minha Receita, incluindo o e-mail do Mercado Livre na Investigação 5 | [plataforma/dump-rfb](provedores/receita-federal/dump-rfb.md) |
 | 2026-08-24 | “Reorganizar a rede” da Investigação passou a distribuir os nós em corredores horizontais e verticais mais amplos | [produtos/investigacao](produtos/investigacao/README.md) |
 | 2026-08-24 | Canvas da Investigação projeta telefone, e-mail e localização como nós correlacionáveis; legado é completado pela ficha pública cacheada, fallback local é declarado e relações exibem badge central também no PNG | [produtos/investigacao](produtos/investigacao/README.md) |
 | 2026-08-24 | Drawer da Investigação passou a abrir nos badges das três fontes ONR os mesmos painéis pesquisáveis de cobertura do catálogo; ofertas do nó de imóvel ganharam marca ONR, texto legível e CTAs próprios | [produtos/investigacao](produtos/investigacao/README.md) |
@@ -463,7 +813,7 @@ tags: [backlog]
 | 2026-08-18 | Escopo da consulta: faixa de botões por esfera (Federais/Estaduais/Municipais + Cartórios e Internacionais) acima das categorias, em painel próprio, e UF/município ESCOLHIDOS pelo usuário vencendo o cadastro do alvo — empresa de SP passa a alcançar a CND Estadual do RJ e as certidões de TJ estadual | [produtos/consulta-cnpj](produtos/consulta-cnpj/README.md) |
 | 2026-08-18 | Menu sem barra de rolagem em qualquer largura, faixa da página ativa até a borda direita, avatar = iniciais do ator (perfil + sidebar + topbar) e `/app/conta` renomeada para `/app/perfil` (301 nas antigas) | [plataforma/sidebar](plataforma/sidebar.md) |
 | 2026-08-17 | Rodapé da sidebar de 13 linhas para 3 destinos — as 8 telas de Conta e Financeiro viram abas de `/app/perfil` e `/app/saldo` (`AbasConta` + `x-abas-pagina`), URIs antigas em 301 no GET | [plataforma/sidebar](plataforma/sidebar.md) |
-| 2026-08-17 | Topbar da área logada — trilha `Home › Grupo › Tela`, saldo + recarga, novidades (com console admin) e alertas migrados da sidebar | [plataforma/topbar](plataforma/topbar.md) |
+| 2026-08-17 | Topbar da área logada — trilha `Home › Grupo › Tela`, saldo + recarga, novidades (com console admin) e alertas migrados da sidebar | [plataforma/topbar](plataforma/topbar.md) · [tour guiado](plataforma/tour-guiado.md) |
 | 2026-08-16 | Landing multivertical OficialData — hero-radar, pilha alternável e card de consulta em 390px com radar + balões de atenção/risco crítico | [comercial/landing](comercial/landing/README.md) |
 | 2026-08-16 | Lockup OficialData — logo mobile limitada antes do CSS e wordmark na fonte monoespaçada dos preços dos kits | [plataforma/sidebar](plataforma/sidebar.md) |
 | 2026-08-16 | Views autenticadas em largura total (`w-full`) — a sidebar retrátil devolve espaço ao conteúdo; formulário de coluna única segue centrado | [plataforma/design-system](plataforma/design-system/README.md) |
@@ -552,7 +902,7 @@ tags: [backlog]
 - [x] 2026-09-08 — **Lista Padrão Antecessor(es) SP**: 5 fontes novas para o checklist de due diligence que um cliente mandou — `certidao_trf_criminal` (JF criminal, `tipo=2` no mesmo endpoint da cível), `sefaz_sp_cadin` (CADIN estadual), `jucesp_simplificada` (certidão da Junta) e o par `jucesp_documentos`/`jucesp_documento` (relação de atos → inteiro teor do contrato social). Todas com smoke pago no dia; contratos em [`provedores/infosimples/README.md`](provedores/infosimples/README.md) e ledger em [`provedores/infosimples/smokes.md`](provedores/infosimples/smokes.md). Os 4 itens e-PROC do TJSP e as certidões do MPSP seguem **sem caminho** no provedor.
 
 - [ ] 2026-09-12 — **TJAL: as 3 primeiras certidões de tribunal que nascem SEM revenda.** `certidao_tjal_civel` (38), `_criminal` (39) e `_falencia` (40) construídas, registradas e em **janela de admin** — não existe slug `tribunal/tjal/*` no catálogo da InfoSimples, então são produto novo e não par vendida×direta. Medido a R$ 0: `www2.tjal.jus.br/sco` declara os MESMOS 32 campos do TJSP e reCAPTCHA só no pedido, e **não tem `_csrf`** — o provider passou a tratar o token como opcional. Falta o pedido real com PDF aberto para sair da janela ([TJAL](verticais/advocacia/certidoes-distribuicao-tjal.md)). ⚠️ Junto: `fontes_janela_admin` virou ADITIVA (código + env) — lida só da env, fonte nova nascia aberta a todos quando alguém esquecia de editar o `.env`.
-- [x] 2026-09-12 — **ONR fora do ar por 3 h, custo R$ 0 — e o defeito real era o tiro único do canário.** O `ridigital.org.br` ficou inalcançável das 05:00 às 08:00 BRT (4 rotas morrendo em `Navigation timeout of 45000 ms exceeded`, nenhuma chegando a LER a página). **Não era forma nem o nosso IP:** às 13:00 UTC `sessao/manter` gravou em 3,8 s, `curl` do host e `fetch` de dentro do contêiner deram `200` em ~200 ms (egresso `direto`) e o canário à mão fechou **11/11 verdes** (seletores `2026-09-01.1`). Não é manutenção diária — a mesma faixa em 09-10/09-11 respondeu em 2,0–2,2 s; precedente em 2026-09-06. `consulta_resultados` na janela: **0 linhas**, nada a estornar. 🔴 O problema era a corrida das 07:20 cair dentro da queda e a forma ficar **24 h sem vigilância**: agora `RpaCanarioCommand::formaAferidaHoje()` só afere o dia com **veredito sobre a forma** (sucesso, `CODIGOS_LAYOUT`, `CAPTCHA_VISIVEL`) e 3 repescagens (09:20/11:20/13:20) carregam `->skip()` nesse marcador — **zero corridas extras no dia normal**, sem virar cadência de 10 min como a CNDT. 11 testes em `tests/Feature/Rpa/CanarioRetryDiarioTest.php`; suíte RPA inteira 206 verdes | [`plataforma/rpa/onr-ridigital.md`](plataforma/rpa/onr-ridigital.md) §8
+- [x] 2026-09-12 — **ONR fora do ar por 3 h, custo R$ 0 — e o defeito real era o tiro único do canário.** O `ridigital.org.br` ficou inalcançável das 05:00 às 08:00 BRT (4 rotas morrendo em `Navigation timeout of 45000 ms exceeded`, nenhuma chegando a LER a página). **Não era forma nem o nosso IP:** às 13:00 UTC `sessao/manter` gravou em 3,8 s, `curl` do host e `fetch` de dentro do contêiner deram `200` em ~200 ms (egresso `direto`) e o canário à mão fechou **11/11 verdes** (seletores `2026-09-01.1`). Não é manutenção diária — a mesma faixa em 09-10/09-11 respondeu em 2,0–2,2 s; precedente em 2026-09-06. `consulta_resultados` na janela: **0 linhas**, nada a estornar. 🔴 O problema era a corrida das 07:20 cair dentro da queda e a forma ficar **24 h sem vigilância**: agora `RpaCanarioCommand::formaAferidaHoje()` só afere o dia com **veredito sobre a forma** (sucesso, `CODIGOS_LAYOUT`, `CAPTCHA_VISIVEL`) e 3 repescagens (09:20/11:20/13:20) carregam `->skip()` nesse marcador — **zero corridas extras no dia normal**, sem virar cadência de 10 min como a CNDT. 11 testes em `tests/Feature/Rpa/CanarioRetryDiarioTest.php`; suíte RPA inteira 206 verdes | [`plataforma/rpa/onr-ridigital.md`](provedores/onr/onr-ridigital.md) §8
 - [x] 2026-09-19/22 — **Sessão persistida gov.br/eproc: TJSP e TJSC ativos em produção, dois bugs achados e corrigidos no caminho.** Sessão morreu 22/09 por `runInBackground()` engolindo falha silenciosa (corrigido: agora roda inline, log garantido). Import do TJSC falhava com marcador de login específico do TJSP (corrigido: trocado pra `/logout`, portável entre tenants; imagem `rpa-20260922-20084dc-amd64`). Script `login-humano-vnc.sh` reusável pro próximo tenant (TJMS é candidato natural). SSO confirmado real (login encadeia entre tribunais numa janela curta, minutos). **Protocolo direto CONSTRUÍDO no mesmo dia** (TDD, 44 testes novos) — `EprocCertidoesProvider`/`EprocCertidaoDiretaFonteBase`/`RpaClient`/RPA `protocolar()` completos, trava `protocolo_direto` desligada por padrão. **4 envios reais feitos (autorizados), mesmo CNPJ da casa** — 3 bloqueados por validação, cada um achando um campo real que a suposição errava (`cnpj` = raiz 8 díg, `tipo_pessoa_hidden` não `tipo_pessoa`, `pais_endereco`/`estado_endereco`/`municipio_endereco` não isentos por `endereco_nao_tem=1`), 3 rounds de TDD. O 4º (todos os campos corrigidos) não deu erro mas também não confirmou — sem toast/alert visível, sem e-mail na caixa monitorada. 🔴 **5º envio (recheck) achou 2 coisas:** um bug NOSSO — `RpaClient::chamar()` sobrescrevia `json['http']` com o status genérico Laravel→RPA, apagando o status/location REAIS do tribunal em TODOS os 5 envios (corrigido, campo renomeado `respostaOrigem`, TDD node+Pest, imagem `rpa-20260922-d-fix-http-amd64`) — e um 500 de verdade no PRÓPRIO `certidoes.tjsp.jus.br` processando nosso POST (corpo é página de erro genérica, causa ainda não vista por truncamento de 4000 chars). Captura subiu pra 40k chars (imagem `rpa-20260923-a-amostra-amd64`) e o **6º envio confirmou `respostaOrigem.status=500` de verdade** — mas o corpo é o 500 DEFAULT do Laravel/Symfony em produção, sem detalhe nenhum, captura maior não ajuda. 🟢 **Achado por GET (não ato jurídico), inspecionando o `<form>` real: o campo é `modelo[]`, a gente mandava `modelo`** — chave errada, backend nunca recebia o que precisava (candidato forte pro 500). Corrigido + 3 hidden vazios que faltavam (`certidao_terceiros`/`oldIdMunicipio`/`firstLoad`), TDD 41/41, só Laravel (sem rebuild RPA). **Ainda não testado com envio real** — falta o 7º envio (autorizado) pra provar se resolve. `protocolo_direto` segue desligado. ([govbr-eproc](verticais/advocacia/certidoes-govbr-eproc.md) §3.4/§4.1/§4.2/§4.2.1/§4.2.2/§6).
 - [ ] 2026-09-11 — **Integração própria com os tribunais: tirar as 11 certidões da revenda InfoSimples.** ⏳ **6 das 11 JÁ SAÍRAM (2026-09-12):** as 5 do TJSP pelo SAJ (PJ e PF, protocolo + conferência) e o TJMS, que passou a vender pela primeira vez. Restam 4 atrás do GOV.BR prata/ouro (3 do eproc do TJSP + TJSC) — handoff em [`docs/verticais/advocacia/certidoes-govbr-eproc.md`](verticais/advocacia/certidoes-govbr-eproc.md) — e o TJRJ, pausada até na revenda. 🟢 **Do lado da venda NOVA:** a certidão de **TJAL, TJCE, TJAC e TJAM** não existe nem como revenda (nenhum slug no catálogo da InfoSimples, conferido 2026-09-12) e sai do mesmo molde `/sco` do TJSP, que o `SajCertidoesProvider` já fala — construção nossa sem paga a substituir; falta também `tjms_esaj_primeiro_grau`. As duas frentes estão escritas na pendência #21 do kanban. ⚠️ O `certidoes.tjsp.jus.br` e o `certidoes.tjsc.jus.br` são o MESMO sistema: são 4 fontes atrás de UMA porta. ⚠️ O trecho abaixo diz que o captcha "não foi medido" — foi: o SAJ tem reCAPTCHA v3 no protocolo (CapSolver resolve, ~US$ 0,001) e **nada** na conferência. Toda certidão de tribunal que vendemos é revenda a **R$ 0,44–0,66 o ciclo** (pedido + conferências), em 5 tribunais que seguem o MESMO molde `pedido-*` → `obter-*`: 8 do TJSP, 1 do TJMS, 1 do TJRJ e 1 do TJSC (a mais cara, R$ 0,66, 2 conferências por pedido). O cliente paga R$ 2,00 e ~25% sai para terceiro numa origem **pública e gratuita**. 🟢 **Não é hipótese — já fizemos, no mesmo portal:** `tjsp_esaj_primeiro_grau`/`segundo_grau` leem `esaj.tjsp.jus.br` direto por HTTP a R$ 0,00 desde 2026-09-01/06, e entregam MAIS que a paga (105 movimentações contra 5). E **5 das 11** saem de `esaj.tjsp.jus.br/sco/{abrirCadastro,realizarDownload}.do` — o mesmo portal que já lemos, **sem GOV.BR nem A1**: é o alvo mais óbvio. Depois o eproc (`certidoes.tjsp.jus.br`, exige gov.br **prata**, que a credencial de sistema tem — sai impresso na certidão), e por fim TJMS/TJRJ/TJSC. ⚠️ O contrato de 2 etapas é do MOTOR (`CertidaoPedido` + sweep), não do provedor: trocar a origem é trocar o transporte. ⚠️ Preço é do PRODUTO, não do caminho — `custoCreditos() = 0` na fonte própria daria a certidão de graça ao plano de entrada; o par vendida×direta se resolve no `CaminhoDiretoResolver` + `CAMINHOS_DIRETOS`, senão a tela desenha os DOIS cards. ⚠️ **Captcha não medido** em nenhum dos dois portais de certidão — medir antes de estimar prazo. Pendência #21. Ledger 2026-09-12: R$ 46,32 da InfoSimples em `tribunal/*`, sendo R$ 22,76 de TJSP — **parado desde 09-10**
 - [x] 2026-09-10 — **TJSP criminal de 1º grau no e-PROC (A52/A118) — CONSTRUÍDA E FECHADA no mesmo dia, R$ 0,52.** `certidao_tjsp_criminal_eproc` (`TjspCriminalEprocFonte`): `pedido-criminal` **sem `instancia`** (R$ 0,28) → `obter-cert-1grau` (R$ 0,24), pedido/certidão **2515707** colhida na 1ª conferência, `CertidaoPedido #29`. **Vendendo.** 🔴 Por semanas a linha esperou o TJSP responder *"por onde sai a certidão criminal do eproc?"* — e o slug estava no nosso [`catalogo.md`](provedores/infosimples/catalogo.md) ao lado do `pedido-civel`, medido em **100% / 43 s** desde 2026-08-29. O bloqueio era de leitura, não de origem. 🔴 **Só o PDF respondeu** (o payload não diz o sistema, e `tipo_certidao` nomeia a INSTÂNCIA): *"AÇÕES CRIMINAIS **no sistema eproc**"* + *"Necessário complementar com a Certidão de Distribuição de Ações Criminais SAJ SGC"*. Logo **não é duplicata** da A115 (SAJ, `modelo=6`) — é a outra metade, e os dois cards passaram a apontar um para o outro (sem isso o comprador leva metade do acervo achando que levou tudo, como aconteceu no par cível). ⏳ **Nasceu em janela de admin e saiu no mesmo dia** — com o ramo alternativo escrito ANTES de medir: *se o PDF repetisse o SAJ, o certo era APAGAR a fonte*. 🔴 **Custo se mede, não se herda:** o `pedido-criminal` custa R$ 0,28 e não os R$ 0,26 do cível — a simetria subestimaria o ciclo em R$ 0,06, abaixo do piso de R$ 0,40 do Corporativo. 🔧 Colaterais: hook `instancia()` (`null` = param ausente) que tirou a irmã de 2º grau da dependência da ordem dos operandos do `+`; marca do TJSP em `orgaos.por_fonte` para as duas criminais novas (a de 2º grau estava sem); e o alarme falso do *"CPF ***.036.521-**"* derrubado (bate com `084.036.521-78`). 16 testes. Ver [`verticais/imobiliaria/anexo-antecessores-sp.md`](verticais/imobiliaria/anexo-antecessores-sp.md#eproc)
@@ -560,7 +910,7 @@ tags: [backlog]
 - [x] 2026-09-29 — **`tcu_cnp` no caminho próprio** (`tcu_certidoes`, família `processos` do portal do TCU, R$ 0) — as 4 fontes do TCU agora são próprias. Ver [`plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`](plataforma/camada-consultas/fontes-sancao-caminho-proprio.md)
 - [x] 2026-09-29 — **TCU com catálogo completo:** +`tcu_contas_irregulares` (PF/PJ) e +`tcu_contas_irregulares_eleitoral` (CPF), fontes novas pelo portal do TCU, R$ 0. Ver [`plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`](plataforma/camada-consultas/fontes-sancao-caminho-proprio.md)
 - [x] 2026-09-29 — **Botão "Monitorar" nos processos listados nos cards** (processo e/ou vigilância do CPF/CNPJ, oferta derivada do `TribunalRouter`). Spec: [`produtos/monitoramento-processos/monitorar-a-partir-do-card.md`](produtos/monitoramento-processos/monitorar-a-partir-do-card.md)
-- [ ] 2026-09-29 — **`cnd_federal` ainda paga InfoSimples** (16 chamadas/R$ 4,00 em 7 dias, última 2026-09-28 04:00, origem `consulta`) apesar do robô próprio SEM FALLBACK desde 2026-09-04 — achar quem desvia. **Achado 2026-09-29:** ninguém desvia — o robô está DESLIGADO (`cnd_federal_direta` comentada em `advocacia.fontes_publicas_liberadas` desde 2026-09-05, `pronta()` = false, bloqueio `023` do egresso), então a paga atende tudo (81 chamadas/30 dias). Destravar = resolver o `023` (item de 2026-09-09) e descomentar. Ver [`plataforma/rpa/cnd-federal.md`](plataforma/rpa/cnd-federal.md)
+- [ ] 2026-09-29 — **`cnd_federal` ainda paga InfoSimples** (16 chamadas/R$ 4,00 em 7 dias, última 2026-09-28 04:00, origem `consulta`) apesar do robô próprio SEM FALLBACK desde 2026-09-04 — achar quem desvia. **Achado 2026-09-29:** ninguém desvia — o robô está DESLIGADO (`cnd_federal_direta` comentada em `advocacia.fontes_publicas_liberadas` desde 2026-09-05, `pronta()` = false, bloqueio `023` do egresso), então a paga atende tudo (81 chamadas/30 dias). Destravar = resolver o `023` (item de 2026-09-09) e descomentar. Ver [`plataforma/rpa/cnd-federal.md`](provedores/receita-federal/cnd-federal.md)
 - [ ] 2026-09-09 — **Anexo III: 66 das 86, e o buraco do dia era defeito nosso.** 🔴 A `jucesp_nire_socio` (A11/A76) voltou à venda com POSITIVO provado (7 empresas): ela lia vazio porque mandávamos o documento **sem máscara** num campo de busca textual — `23004658844` acha nada, `230.046.588-44` acha 4. Custou 6 semanas fora da vitrine e 5 `612` billable. ✅ **Login por certificado A1 na JUCESP provado** (dispensa o gov.br, que serve hCaptcha invisível), política no `docker/rpa/Dockerfile`. 🔴 **`junta-comercial/sp/cli` descartado** — é licenciamento, não societário: o A9/A74 só sai por robô próprio. Próximo: senha na conta ONRTDPJ (A10/A75) e crédito na JUCESP (certidão custa R$ 91,06).
 - [x] 2026-09-10 — **TJSP: `certidao_tjsp` RELIGADA (A45/A111).** A certidão do **eproc** de 1º grau voltou à vitrine (`pedido-civel` + `instancia=1` → `obter-cert-1grau`), `pronta()=true` em prod, config:cache nos 5 containers + queue:restart. Não foi código novo: a classe estava pronta desde julho e o que a segurava era o gate + um diagnóstico errado. Mudou o rótulo (as duas cíveis de 1º grau eram indistinguíveis: agora **— eproc** e **— SAJ**), o `instancia=1` virou explícito **também no ramo PF** (omitia, e dependia do default da origem), e o card ganhou *"Complementa a do SAJ"*. 🔴 `TjspPedidoCertidaoFonteTest` estava **VAZIO** (0 bytes desde o commit inicial) — 6 testes escritos. ✅ **PROVADA ponta a ponta** no mesmo dia (smoke pago R$ 0,52, nosso CNPJ): pedido **2502822** → certidão NEGATIVA emitida no mesmo minuto, PDF conferido, `CertidaoPedido #27` (não ficou órfão). 🔥 A origem devolveu `tipo_certidao = "Comarcas e Turmas Recursais (Primeiro Grau) - Cível"` e o PDF diz *"no sistema eproc"* — e IMPRIME *"Necessário complementar com a certidão … SAJ SGC"*, ou seja o tribunal escreve a complementaridade dentro do documento. 🔴 Achado novo: a eproc de 1º grau **não aponta o alvo como AUTOR** (a de 2º grau aponta os dois polos) — virou especificidade do card
 - [ ] 2026-09-10 — **TJSP: o "sem caminho" foi a zero, e apareceu um risco de vitrine.** Recon R$ 0,00 (nenhum pedido protocolado): `certidoes.tjsp.jus.br` **é o portal do eproc**, e o `instancia=1` do `pedido-civel` é a certidão eproc de 1º grau (nome, portal e param convergem) — **não** é duplicata do modelo 4, que é SAJ. 🔴 Por isso `certidao_tjsp_civel` e `certidao_tjsp_falencias` vendem HOJE um documento que o TJSP manda complementar desde 31/03/2025 e 05/11/2025. ✅ **A46/A112 FECHADOS** no mesmo dia, R$ 0: o PDF da certidão 2488753 declara *"sistemas informatizados SAJ **e eproc**"* — o produto já entregava e ninguém tinha lido o documento. 🔴 O mesmo PDF mostrou que **nome e CPF do Felipe saem impressos como solicitante** na certidão do cliente (credencial de sistema), e que a certidão é por NOME, sem conferir o par nome↔CNPJ (imprime só a raiz); A50/A116 saem por e-mail a `certidao2instancia@tjsp.jus.br`, com modelo PJ e **sem custas**; o eproc criminal EXISTE (`eproc1g-crim.tjsp.jus.br`), derrubando a inferência de "vazio por construção". Ver [`verticais/imobiliaria/anexo-antecessores-sp.md`](verticais/imobiliaria/anexo-antecessores-sp.md#eproc)
@@ -569,11 +919,11 @@ tags: [backlog]
 - [x] 2026-09-09 — **Atendimento assistido ficou OPERÁVEL por quem não construiu a fonte.** A fila mostrava o pedido, o CPF/CNPJ do consulente e um campo de protocolo — e mais nada: nem link, nem passos, nem **o dado que endereça a consulta** (a UNAI e a SVMA são emitidas sobre o IMÓVEL, pelo SQL, que ficava só no lote). Entra o contrato `FonteAtendimentoAssistido` (portal + balcão + passos + campos com o rótulo da ORIGEM), implementado nas **7** fontes assistidas; os campos passam a ser gravados no pedido; a tela ganha o painel "onde protocolar / o que preencher / passo a passo"; e a equipe é **avisada por e-mail + Telegram** quando um pedido pago entra na fila (o prazo do órgão conta do PROTOCOLO, não da compra). Botão para escolher quem avisar. 7 testes. ⚠️ Também caiu o rótulo "Nº do processo no SEI", que era do IEF/MG e aparecia igual no pedido da UNAI e do cartório.
 - [x] 2026-09-09 — **A31 (Certidão de Auto de Multa / UNAI) NO AR — R$ 18,25.** Taxa achada na Tabela de Preços Públicos da Prefeitura: item `10.1.5.` ("Certidões em geral - por lauda", SAF 8295, R$ 14,60) + margem. Vitrine em "Passivo e insolvência" (é dívida do contribuinte, não dado do imóvel). ⚠️ É o preço de UMA lauda — imóvel com muitos autos sai mais caro, e quem sobe é a taxa, não a margem. `pref_sp_multas_unai`, atendimento assistido no molde da `svma_certidao_ambiental`: mesmo Portal SP156, mesma chave (Código de Contribuinte = SQL), emite a subprefeitura, 30 dias corridos. 7 testes. 🔴 **Nasce sem preço e por isso não vende**: a taxa é por PÁGINA IMPRESSA (a da SVMA é fixa em R$ 420), e `advocacia.unai.taxa_reais` fica em 0 até alguém ler a tabela pública e registrar a fonte do número. É leitura, não engenharia. ⚠️ A planilha pede certidão E extrato na mesma linha — entregamos a certidão (a que instrui escritura); o extrato seria outra chave, mais barata.
 - [x] 2026-09-09 — **3 camadas do GeoSampa que a planilha NÃO pede — 2 no ar, R$ 0.** `geosampa_imovel_notificado` (função social/PEUC — notificado vira IPTU progressivo e pode acabar em desapropriação por títulos; a obrigação acompanha o imóvel) e `geosampa_vegetacao_significativa`, ambas com smoke real e controle positivo (`005.082.0042` Av. da Liberdade 338, progressivo aplicado; `248.230.0012` Tv Tropicana 160). ✅ `geosampa_tca` destravada no mesmo dia: o "não incide" era DEFEITO DE FILTRO — o índice espacial daquela camada não responde a polígono contra polígono (`DWITHIN` com o polígono do lote dá 0 até a 50 m, `BBOX` da envoltória dá 5, no mesmo lote). Trocado para `bbox`, controle positivo com 6 TCAs; o texto diz "pode incidir" porque a envoltória sobre-seleciona. 2 modos de filtro novos no provider (a grafia da coluna do lote muda entre camadas da mesma casa). 11 testes. Ver [`verticais/imobiliaria/anexo-imovel-sp.md`](verticais/imobiliaria/anexo-imovel-sp.md).
-- [ ] 2026-09-11 (noite) — **`023`: H1 (cota/IP) MORTA e mais 5 hipóteses caídas.** IP VIRGEM (Oracle SP `144.22.142.24`, instância nova) deu `023` na **1ª tentativa**; Chrome 152 no mesmo nó, idem. Também caíram: bloqueio de IP pela origem (`022` normal sem token nos dois IPs), o `Enter` de segurança do `emissao.js` (desligado + espera 30 s → `023` 3/3), a fila/HTTP (`emitirCndFederal` direto → `023` 2/2) e diferença de perfil entre caminhos (retratos IDÊNTICOS). ⚠️ O achado do `105` que parecia promissor CAIU no mesmo dia: a sonda tinha `validar-contribuinte = null` — nunca chamou o endpoint. **Toda sonda deste alvo tem de imprimir o status do `validar-contribuinte`.** A InfoSimples segue passando 36/42. Detalhe em [`plataforma/rpa/cnd-federal.md`](plataforma/rpa/cnd-federal.md) § "2026-09-11 (noite)".
-- [ ] 2026-09-09 — **O `023` da CND Federal/obra é o EGRESSO deste IP — falta UM teste, e ele depende de um túnel do Felipe.** Mortas por medição: a rota nova (`PJ` falha igual), o rebuild (perfil idêntico), o Chrome 153 (o 152 falha igual) e o `navigator.webdriver` (estava `true` — o docblock mentia —, corrigido, e `023` mesmo assim). A origem ATENDE o navegador do Felipe em conexão residencial: não a nós. ⚠️ Oposto do IPTU, onde ninguém é atendido. Pronto para medir: `RPA_CND_PROXY` (opt-in, só `/cnd-federal/*`) + `ssh -R 1080`. Se passar, nó na rede dele; se não, instância SP com 2 GB não-burstável (os 8/10 foram numa Oracle SP, não nesta VPS). Detalhe em [`plataforma/rpa/cnd-federal.md`](plataforma/rpa/cnd-federal.md) § "O `023` É O EGRESSO".
-- [ ] 2026-09-09 — **A52 do Anexo I (CND de obra/CNO) CONSTRUÍDA, falta um CNO real para o smoke.** A fonte `cnd_obra` está no ar e gateada (`pronta()` = false, card cinza, zero cobrança): o robô da `cnd_federal` passou a atender três alvos (`PJ`·`PF`·`OBRA`) pelo mapa `TIPOS`, e entraram `CndObraFonte` + `App\Support\Cno` (DV portado da origem, 0 divergências em 200 números, gêmeo na tela). R$ 0 de provedor, 14 testes. ⚠️ **O CNO não sai do SQL, da matrícula nem do CNPJ do incorporador — pedir um ao escritório é o que destrava a linha.** Achado: `000000000000` passa no DV da própria Receita; nós recusamos. Detalhe em [`plataforma/rpa/cnd-federal.md`](plataforma/rpa/cnd-federal.md) § "A MESMA SPA emite CERTIDÃO DE OBRA" e [`verticais/imobiliaria/anexo-imovel-sp.md`](verticais/imobiliaria/anexo-imovel-sp.md).
-- [ ] 2026-09-09 — **Débitos de IPTU de SP (A29/A30): contrato pronto, ORIGEM não responde.** Contrato fechado (`Code` = `CaptchaToken`) e OCR 5/5 — mas a consulta falha até para IP residencial limpo com navegador real ("Tente novamente"; `POST` reseta 5/5). **Não é o nosso egresso: nada a comprar** — proxy/VPS medidos e descartados. Oito hipóteses derrubadas em [`plataforma/rpa/geosampa.md`](plataforma/rpa/geosampa.md) §6b. Canário: alguém em conexão comum abrir o portal e consultar; voltando débitos, a fonte sai no mesmo dia.
-- [x] 2026-09-08 — **Lista Padrão Imóvel Urbano SP** (Anexo I – DO IMÓVEL): das 18 linhas, cobríamos 2. O recon da Prodam-SP (R$ 0) achou o **WFS aberto do GeoSampa** — 478 camadas fora do muro TSPD — e **6 fontes entraram no ar**, todas com smoke real e R$ 0 de provedor: `geosampa_melhoramento_viario` (A38), `geosampa_tombamento` (A35+A36, nas 3 esferas), `geosampa_areas_contaminadas` (A45, por IMÓVEL — a da CETESB casa por nome) `geosampa_geotecnico` (A44), `geosampa_desapropriacao` (A37) e `geosampa_metro_cptm` (A39+A40, triagem). O Anexo saiu de 2 para **9 das 18 linhas de certidão** (mais matrícula, inteiro teor e ITBI, da seção de registro). Checklist linha a linha e pendências em [`verticais/imobiliaria/anexo-imovel-sp.md`](verticais/imobiliaria/anexo-imovel-sp.md); contrato das origens em [`plataforma/rpa/geosampa.md`](plataforma/rpa/geosampa.md).
+- [ ] 2026-09-11 (noite) — **`023`: H1 (cota/IP) MORTA e mais 5 hipóteses caídas.** IP VIRGEM (Oracle SP `144.22.142.24`, instância nova) deu `023` na **1ª tentativa**; Chrome 152 no mesmo nó, idem. Também caíram: bloqueio de IP pela origem (`022` normal sem token nos dois IPs), o `Enter` de segurança do `emissao.js` (desligado + espera 30 s → `023` 3/3), a fila/HTTP (`emitirCndFederal` direto → `023` 2/2) e diferença de perfil entre caminhos (retratos IDÊNTICOS). ⚠️ O achado do `105` que parecia promissor CAIU no mesmo dia: a sonda tinha `validar-contribuinte = null` — nunca chamou o endpoint. **Toda sonda deste alvo tem de imprimir o status do `validar-contribuinte`.** A InfoSimples segue passando 36/42. Detalhe em [`plataforma/rpa/cnd-federal.md`](provedores/receita-federal/cnd-federal.md) § "2026-09-11 (noite)".
+- [ ] 2026-09-09 — **O `023` da CND Federal/obra é o EGRESSO deste IP — falta UM teste, e ele depende de um túnel do Felipe.** Mortas por medição: a rota nova (`PJ` falha igual), o rebuild (perfil idêntico), o Chrome 153 (o 152 falha igual) e o `navigator.webdriver` (estava `true` — o docblock mentia —, corrigido, e `023` mesmo assim). A origem ATENDE o navegador do Felipe em conexão residencial: não a nós. ⚠️ Oposto do IPTU, onde ninguém é atendido. Pronto para medir: `RPA_CND_PROXY` (opt-in, só `/cnd-federal/*`) + `ssh -R 1080`. Se passar, nó na rede dele; se não, instância SP com 2 GB não-burstável (os 8/10 foram numa Oracle SP, não nesta VPS). Detalhe em [`plataforma/rpa/cnd-federal.md`](provedores/receita-federal/cnd-federal.md) § "O `023` É O EGRESSO".
+- [ ] 2026-09-09 — **A52 do Anexo I (CND de obra/CNO) CONSTRUÍDA, falta um CNO real para o smoke.** A fonte `cnd_obra` está no ar e gateada (`pronta()` = false, card cinza, zero cobrança): o robô da `cnd_federal` passou a atender três alvos (`PJ`·`PF`·`OBRA`) pelo mapa `TIPOS`, e entraram `CndObraFonte` + `App\Support\Cno` (DV portado da origem, 0 divergências em 200 números, gêmeo na tela). R$ 0 de provedor, 14 testes. ⚠️ **O CNO não sai do SQL, da matrícula nem do CNPJ do incorporador — pedir um ao escritório é o que destrava a linha.** Achado: `000000000000` passa no DV da própria Receita; nós recusamos. Detalhe em [`plataforma/rpa/cnd-federal.md`](provedores/receita-federal/cnd-federal.md) § "A MESMA SPA emite CERTIDÃO DE OBRA" e [`verticais/imobiliaria/anexo-imovel-sp.md`](verticais/imobiliaria/anexo-imovel-sp.md).
+- [ ] 2026-09-09 — **Débitos de IPTU de SP (A29/A30): contrato pronto, ORIGEM não responde.** Contrato fechado (`Code` = `CaptchaToken`) e OCR 5/5 — mas a consulta falha até para IP residencial limpo com navegador real ("Tente novamente"; `POST` reseta 5/5). **Não é o nosso egresso: nada a comprar** — proxy/VPS medidos e descartados. Oito hipóteses derrubadas em [`plataforma/rpa/geosampa.md`](provedores/prefeitura-sp/geosampa.md) §6b. Canário: alguém em conexão comum abrir o portal e consultar; voltando débitos, a fonte sai no mesmo dia.
+- [x] 2026-09-08 — **Lista Padrão Imóvel Urbano SP** (Anexo I – DO IMÓVEL): das 18 linhas, cobríamos 2. O recon da Prodam-SP (R$ 0) achou o **WFS aberto do GeoSampa** — 478 camadas fora do muro TSPD — e **6 fontes entraram no ar**, todas com smoke real e R$ 0 de provedor: `geosampa_melhoramento_viario` (A38), `geosampa_tombamento` (A35+A36, nas 3 esferas), `geosampa_areas_contaminadas` (A45, por IMÓVEL — a da CETESB casa por nome) `geosampa_geotecnico` (A44), `geosampa_desapropriacao` (A37) e `geosampa_metro_cptm` (A39+A40, triagem). O Anexo saiu de 2 para **9 das 18 linhas de certidão** (mais matrícula, inteiro teor e ITBI, da seção de registro). Checklist linha a linha e pendências em [`verticais/imobiliaria/anexo-imovel-sp.md`](verticais/imobiliaria/anexo-imovel-sp.md); contrato das origens em [`plataforma/rpa/geosampa.md`](provedores/prefeitura-sp/geosampa.md).
 
 - [x] 2026-09-08 — **TJSP 2º grau cível VENDENDO**: `certidao_tjsp_civel_2grau` provada ponta a ponta (pedido 2488753, certidão emitida na hora). Destravada pela descoberta de que `tribunal/tjsp/obter-cert-1grau` **voltou** (medido: `608` no lugar de `615`, R$ 0,24) depois de fora do ar desde 2026-08-01. ⚠️ A etapa 1 protocola pedido REAL no tribunal — validar só com alvo autorizado, e há pedidos órfãos de 07-31 e 08-02 que podem devolver `620` de duplicidade. O 2º grau CRIMINAL não sai por este caminho: `pedido-criminal` não aceita `instancia`.
 
@@ -605,16 +955,16 @@ tags: [backlog]
 - [x] 2026-09-16 — 🟢 **TJDFT completo: as 4 certidões que a origem emite** — somam-se `certidao_tjdft_criminal` e `certidao_tjdft_especial` (cível + criminal num documento) às duas do dia anterior. A origem está esgotada: o 5º tipo do enum é interno ao NUCER (`422` no POST externo). 🔴 **A criminal só acusa sentença condenatória TRANSITADA EM JULGADO** — alvo com inquérito ou ação penal em curso recebe NEGATIVA, e isso está no card com peso 4. 🔴 A ressalva de POLO virou declaração por fonte: a carta restringe cível e falências ao polo passivo e **não** restringe criminal nem especial. ⚠️ A especial CONTÉM a cível (comprar as duas paga duas vezes) ([cobertura nacional](verticais/advocacia/certidoes-distribuicao-nacional.md) §7).
 - [x] 2026-09-15 — 🟢 **TJDFT: a praça DF construída** (`certidao_tjdft_civel`, `certidao_tjdft_falencia`) pela **API pública do NUCER** — sem captcha, sem login, síncrona em 0,3 s, R$ 0,00 de custo, R$ 1,00 na vitrine, em janela de admin. 🟢 **Emite a POSITIVA com os processos listados** (BRB: 313 páginas, 5.797 processos) e a cível cobre **1ª e 2ª instâncias num documento só**, resolvendo as duas primeiras prioridades do cliente num pedido. 🔴 **Três vereditos, não dois** — há "POSITIVA COM EFEITOS NEGATIVOS", e o título contém as duas palavras. ⚠️ Cobre só o **POLO PASSIVO** (chip peso 4) e pedido que cai em análise do NUCER volta INDISPONÍVEL sem cobrar. 🟢 **À VENDA desde 2026-09-16** — saiu da janela de admin por decisão do dono do produto, e o DF vira a 4ª praça vendendo ([cobertura nacional](verticais/advocacia/certidoes-distribuicao-nacional.md) §7).
 - [x] 2026-09-14 — 🟢 **TJRS: as duas primeiras certidões da cobertura nacional** (`certidao_tjrs_civel`, `certidao_tjrs_falencia`), pelo portal público, **sem captcha e a R$ 0,00 de custo** — 3 requisições HTTP, PJ, R$ 1,00 na vitrine, em janela de admin. 🔴 **A medição mudou o produto:** o TJRS pesquisa pelo **NOME**, não pelo CNPJ (um CNPJ inexistente recebeu certidão negativa; o CNPJ real da casa foi recusado), e o próprio PDF declara que os dados são "de livre preenchimento (…) não sendo submetidas a processo de validação pelo sistema" — por isso a fonte envia a razão social EXATA da Receita, e sanear o nome trocaria a chave da pesquisa. 🔴 **Nível B eliminado por prova:** o alvo sem processo foi recusado e o inexistente recebeu certidão, logo a recusa mede homonímia, não processo — ela volta INDISPONÍVEL sem cobrar, com a frase que impede a leitura errada. Falta a decisão comercial de abrir a venda ([cobertura nacional](verticais/advocacia/certidoes-distribuicao-nacional.md) §2.2 e §5).
-- [x] 2026-09-21 — 🟢 **TJPR: consulta pública do Projudi por CPF/CNPJ — NO AR sob auto-gate do canário.** Descobre por CPF/CNPJ nos 2 graus (`ProjudiPublicoProvider`); reCAPTCHA Enterprise por score só passa por saída residencial BR, e a 2/3 os 3 retries do job dão ~96%. `consulta:canario-projudi` (hourly) religa/desliga sozinho conforme a saúde do pool (breaker/`FonteSaudeService`; requer linha `integracao_status`). Mobile≈residencial (medido) — mobile não usado. Pendente: conferência formal (fidelidade campo a campo/CPF). Ver [provedor](provedores/tjpr-scmpp/README.md) e [[project-tjpr-projudi-canario-autogate]].
+- [x] 2026-09-21 — 🟢 **TJPR: consulta pública do Projudi por CPF/CNPJ — NO AR sob auto-gate do canário.** Descobre por CPF/CNPJ nos 2 graus (`ProjudiPublicoProvider`); reCAPTCHA Enterprise por score só passa por saída residencial BR, e a 2/3 os 3 retries do job dão ~96%. `consulta:canario-projudi` (hourly) religa/desliga sozinho conforme a saúde do pool (breaker/`FonteSaudeService`; requer linha `integracao_status`). Mobile≈residencial (medido) — mobile não usado. Pendente: conferência formal (fidelidade campo a campo/CPF). Ver [provedor](provedores/tjpr/scmpp.md) e [[project-tjpr-projudi-canario-autogate]].
 - [x] 2026-09-21 — 🟢 **TJRS: 7 → 11 certidões, ramo PF provado e aberto.** Os 4 campos que a origem cobra de pessoa física foram isolados em três rodadas (RG, órgão expedidor, nome da mãe, nascimento) e **11 dos 12 documentos emitiram**. As 7 de 1º grau passaram a aceitar CPF; nasceram +4 só de PF — alvará de folha corrida, criminal de 1º grau e as duas da LC 135/2010. 🔴 As criminais certificam CONDENAÇÃO transitada, não distribuição; as de 2º grau são de INELEGIBILIDADE e o próprio PDF diz que não atesta a existência de condenações — vendidas com nome honesto. 🔴 O cível de 2º grau identifica pelo RG e imprime o nome do cadastro DO TRIBUNAL (enviado "DAIGE", voltou "MOSER"), e não imprime CPF: a conferência ali é por RG ([ficha](verticais/advocacia/certidoes-distribuicao-tjrs.md)).
-- [x] 2026-09-21 — 🔴 **TJRS eproc processual: frente CONGELADA, sem chave viável.** O 403 não é sessão (sem sessão o app dá 302) — é regra de WAF determinística na string `acao=processo_consulta_publica`, a ÚNICA ação de consulta pública, e o transporte HTTP da família bate exatamente nela. A cadeia de SSO (`eproc → PDPJ realm pje → broker tjrs → keycloak-eks.tjrs.jus.br realm eproc → base nativa`) **não federa gov.br** em nenhum realm; a porta é conta nativa do eproc (OAB), **vetada (nunca OAB)**. Não confundir com as certidões de distribuição do TJRS, que vendem por outra via. Nada a construir até a origem mudar ([provedor](provedores/tjrs-eproc/README.md)).
+- [x] 2026-09-21 — 🔴 **TJRS eproc processual: frente CONGELADA, sem chave viável.** O 403 não é sessão (sem sessão o app dá 302) — é regra de WAF determinística na string `acao=processo_consulta_publica`, a ÚNICA ação de consulta pública, e o transporte HTTP da família bate exatamente nela. A cadeia de SSO (`eproc → PDPJ realm pje → broker tjrs → keycloak-eks.tjrs.jus.br realm eproc → base nativa`) **não federa gov.br** em nenhum realm; a porta é conta nativa do eproc (OAB), **vetada (nunca OAB)**. Não confundir com as certidões de distribuição do TJRS, que vendem por outra via. Nada a construir até a origem mudar ([provedor](provedores/tjrs/eproc.md)).
 - [ ] 2026-09-13 — **BCB: ler o PDF da tela do SVR e pré-preencher os valores** (parte 2b). Anexo e digitação já estão no card ([estado atual](produtos/busca-de-bens/estado-atual.md)); falta amostra real do SVR logado.
 - **Pagamento assistido — linha digitável não chega à fila do operador.** `PagamentoAssistido::pagar()` grava só `pix_copia_cola`; guia de boleto puro (TJPR, CE) vira item impagável na tela. Não morde hoje (sem consumidor), pede a fila do operador junto. Ver `docs/plataforma/pagamento-de-custas.md` §4.1.
 - [x] 2026-09-18 — **`admin_pendencias` divergia da migration — CORRIGIDO.** Faltavam `chave` (trava anti-duplicata) e `dados`, e `criado_por` era NOT NULL. ALTER aplicado em transação única após backup, e o `PagamentoAssistido` provado contra produção com rollback. Ver `docs/plataforma/pagamento-de-custas.md` §4.2.
 - [x] 2026-09-20 — ✅ **`parte_consultada` fechada na família eproc inteira.** O campo existia só no `Esaj\ProcessoParser` — o eproc publica os polos (`exequente`, `executado`…) e cala sobre qual foi procurado —, então TRF6, TJMG 1º/2º e TJRJ 1º/2º entregavam sem a coluna que responde "meu cliente processa ou é processado?". Agora `Eproc\ParteConsultada` casa o `alvo_nome` contra os polos e o `EprocProvider` carimba o resultado no raw, de onde o `linha()` do e-SAJ já sabia lê-lo — **uma correção, cinco fontes**. 🔴 **Casa por LISTA DE TOKENS, não prefixo de string:** `TRANSPORTES SILVA` é prefixo de `TRANSPORTES SILVEIRA`, e dar a uma empresa os processos da outra é pior que a coluna vazia; tokens de uma letra são fundidos para `S.A.` casar com `SA`. 🔴 **Empate em dois polos devolve vazio** — mesma regra do `CnpjMascaradoResolver`: atribuição errada não é recuperável. Medido nos 2.000 registros do INSS no TJSC: 1000/1000 no 1º grau e 863/1000 no 2º, e os 137 vazios são exatamente as linhas em que o portal não nomeia o alvo. Ver `docs/produtos/monitoramento-processos/eproc-direto.md`.
 - [x] 2026-09-20 — ✅ **Chip do rodapé voltava o errado em 4 cards.** `certidao_tjal_civel`/`_falencia` empatavam em `peso => 3` e o vencedor saía por ordem de declaração; `certidao_tjsp` e `obito_registro` declaravam o chip mais importante **sem `peso`**, caindo no default `PESO_NOTA` e perdendo o slot para `2 etapas` e `Chega em até 5D`. No TJSP a intenção estava escrita em comentário ("a especificidade mais importante do card") mas não no dado. Pesos corrigidos; o desempate por ordem foi mantido porque é documentado e o `TJDFT especial` depende dele.
 
-- [x] 2026-09-21 — Corrigido contrato do provider TJPR que causava erro interno nos dois graus (lote 700); regressão no resolver observado. Ver [TJPR](provedores/tjpr-scmpp/README.md).
+- [x] 2026-09-21 — Corrigido contrato do provider TJPR que causava erro interno nos dois graus (lote 700); regressão no resolver observado. Ver [TJPR](provedores/tjpr/scmpp.md).
 
 - [x] 2026-09-21 — Melhorada apresentação do modal da chave eproc; ver [monitoramento processual](produtos/monitoramento-processos/README.md).
 
@@ -652,8 +1002,8 @@ tags: [backlog]
 
 - [x] 2026-09-22 — TJMT: 3 cards de vitrine (certidão cível, criminal, pesquisa processual) nascem em manutenção — PJe institucional fora do ar por incidente de segurança, sem e-SAJ/eproc, sem pesquisa processual paga na InfoSimples ([vertical advocacia](verticais/advocacia/README.md)).
 
-- [x] 2026-09-22 — 🟢 TJGO: pesquisa processual NO AR (Projudi "Pública processual", achado ao lado dos forms de login que a leitura antiga via como bloqueio). Preço = mesma escada da família Projudi/eproc. Sem canário próprio ainda ([provedor](provedores/tjgo-projudi/README.md), [vertical advocacia](verticais/advocacia/README.md)).
-- [x] 2026-09-22 — TJGO: ficha aberta por linha (mesmo token) marca a INSTÂNCIA por processo — o grau no TJGO é fase dos mesmos autos, não outro processo. Falta medir um processo parado na Câmara ([provedor §Ficha](provedores/tjgo-projudi/README.md)).
+- [x] 2026-09-22 — 🟢 TJGO: pesquisa processual NO AR (Projudi "Pública processual", achado ao lado dos forms de login que a leitura antiga via como bloqueio). Preço = mesma escada da família Projudi/eproc. Sem canário próprio ainda ([provedor](provedores/tjgo/projudi.md), [vertical advocacia](verticais/advocacia/README.md)).
+- [x] 2026-09-22 — TJGO: ficha aberta por linha (mesmo token) marca a INSTÂNCIA por processo — o grau no TJGO é fase dos mesmos autos, não outro processo. Falta medir um processo parado na Câmara ([provedor §Ficha](provedores/tjgo/projudi.md)).
 
 - [x] 2026-09-22 — Refatorar PDF da consulta: capa limpa, cabeçalho e detalhes por documento ([estrutura](produtos/relatorios-pdf/pdf-executivo-redesign.md)).
 - [x] 2026-09-22 — PDF: substituir Certidões & Comprovantes por Resultados e destacar situação por fonte ([layout](produtos/relatorios-pdf/pdf-executivo-redesign.md)).
@@ -665,23 +1015,43 @@ tags: [backlog]
 - [x] 2026-09-23 — Capa de pesquisa documental com cliente, datas e escopo por fonte ([layout](produtos/relatorios-pdf/pdf-executivo-redesign.md)).
 
 - 2026-09-23 — Consulta: comprovantes arquivados incorporados ao final do PDF, mantendo links para os originais.
-- 2026-09-24 — IE pelo CCC (todas as UFs, R$ 0): botão na ficha + fonte `ccc_ie` no catálogo, janela só admin; falta medir a duração da sessão gov.br do CCC e decidir preço antes de abrir ([sintegra.md](plataforma/rpa/sintegra.md)).
+- 2026-09-24 — IE pelo CCC (todas as UFs, R$ 0): botão na ficha + fonte `ccc_ie` no catálogo, janela só admin; falta medir a duração da sessão gov.br do CCC e decidir preço antes de abrir ([sintegra.md](provedores/sefaz-rs/sintegra.md)).
 
 - [x] 2026-09-24 — Troca obrigatória de senha inicial por usuário, com bloqueio do app até concluir ([segurança](plataforma/seguranca/README.md)).
 
 - 2026-09-27 — Jurisprudência com IA: spec escrita (aguarda revisão) e medição feita (STJ, TJSP, TJRS, TJPR); próximo passo é o plano da F0 — nó dedicado ([spec](produtos/jurisprudencia/README.md)).
 - 2026-09-27 — Jurisprudência F0 no ar (provisória na VPS). Próximo: plano da F1 (coleta + indexação do STJ); pendentes: chaves B2 e máquina dedicada ([spec](produtos/jurisprudencia/README.md)).
-- 2026-09-28 — CRF FGTS por robô próprio NO AR (nó `rpa-crf`, provider `rpa_crf_fgts`); pendente: amostra de IRREGULAR, canário do egresso, `scheduler-1` em `.env` antigo ([spec](plataforma/rpa/crf-fgts.md)).
+- 2026-09-28 — CRF FGTS por robô próprio NO AR (nó `rpa-crf`, provider `rpa_crf_fgts`); pendente: amostra de IRREGULAR, canário do egresso, `scheduler-1` em `.env` antigo ([spec](provedores/caixa/crf-fgts.md)).
 - 2026-09-28 — Trial sem preço de custo/grátis do Corporativo (`planoContratado`) + Cenprot Nacional e RI Digital exigem 1º depósito (`ExigeDeposito`) ([registro](plataforma/camada-consultas/README.md#fontes-que-exigem-o-primeiro-depósito--cenprot-nacional-e-ri-digital-2026-09-28))
 - 2026-09-29 — DJEN por OAB medido: vendável como alerta (89–100% dos processos distribuídos em 2025–26; parados não aparecem, contínuo em todos os TJs só desde jun/2025); busca por OAB direto no e-SAJ/eproc para inventário. Próximo: F3 ([spec](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
 - 2026-09-29 — Busca por OAB nos providers e-SAJ/eproc (8 fontes medidas); próximo: medir 2º graus e construir o F3 — alvo OAB na tela ([spec](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
 - 2026-09-29 — Monitoramento por OAB (F3) no ar em `/app/oab`, sem cobrança; próximo: teste do Felipe e teto por plano ([spec](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
 - 2026-09-30 — ✅ Bônus de qualificação (até R$ 50) no lugar do trial de signup; próximo: funil do bônus no `/app/admin/analytics` ([spec](produtos/bonus-qualificacao.md)).
 
-- [x] 2026-10-01 — `sefaz_mg_protesto` sai da InfoSimples: SIARE direto, R$ 0, sem captcha ([doc](plataforma/rpa/siare-mg-protesto.md)). Fila restante: `pge_sp_cndt` (exige gov.br), matrícula RI pelo convênio ONR.
-- [x] 2026-10-01 — `pref_sp_cadin` sai da InfoSimples: consulta pública da Prefeitura + OCR 2Captcha, ~R$ 0,01 ([doc](plataforma/rpa/cadin-sp.md)). Falta integrar o "Gerar Comprovante" oficial.
-- [x] 2026-10-01 — `pm_sp_licenca_bombeiros` sai da InfoSimples: Via Fácil Bombeiros + OCR 2Captcha, R$ 0,01–0,03 ([doc](plataforma/rpa/bombeiros-sp.md)). OCR erra ~50% aqui; testar CapSolver.
-- [x] 2026-10-01 — `pge_sp_divida_ativa` sai da InfoSimples: Site do Contribuinte PGE-SP + reCAPTCHA v2, ~R$ 0,02 ([doc](plataforma/rpa/pge-sp-divida-ativa.md)). Falta o detalhe por CDA (`cda_detalhe`).
+- [x] 2026-09-30 — OAB: organização visual e leitura das publicações; correção de CSS vazado no DJEN ([detalhes](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
+
+- [x] 2026-09-30 — OAB: prévia curta, ficha de identificação na leitura expandida e logo oficial do tribunal abaixo da data ([detalhes](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
+
+- [x] 2026-09-30 — OAB: data e badge das publicações ampliados para 16 px.
+
+- [x] 2026-09-30 — OAB: resumo estruturado de decisão/providência e leitura expandida por campos no formato paulista ([detalhes](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
+
+- [x] 2026-09-30 — Remoção de OAB com opção explícita de também parar os processos associados ([detalhes](produtos/monitoramento-processos/djen-monitoramento-por-oab.md)).
+
+- [x] 2026-09-30 — OAB: atalho de checagem de consulta e acesso às informações do processo nas publicações sem resumo.
+
+- [x] 2026-09-30 — Cadastro CNPJ com reserva CNPJ.ws quando a minhareceita cai ([provedores](provedores/README.md)).
+
+- [ ] Cadastro CNPJ pela base RFB própria (`Empresas`, `Estabelecimentos` completo, `Simples`, tabelas de código e regime tributário no banco `rfb`) como caminho principal, minhareceita/CNPJ.ws de reserva — hoje o `rfb` só tem sócios/contatos/PGFN e as cargas de 15/09 e 25/09 falharam no download.
+
+- [x] 2026-09-30 — CND Municipal: "informe a inscrição municipal e continue" no card do resultado + São Bernardo/SP com `inscricao` e requerente (dono da conta) ([detalhes](provedores/infosimples/README.md#56-inscrição-municipal-606-billable)).
+
+- [x] 2026-09-30 — Certidões do TJAL (3) e TJMS (5) deixam de recusar empresa de fora do estado: a UF da sede vira aviso, como no TJRS/TJRJ (lote #815, "tem falência em Alagoas?"). JUCESP segue travada — é registro da empresa, não distribuição.
+
+- [x] 2026-10-01 — `sefaz_mg_protesto` sai da InfoSimples: SIARE direto, R$ 0, sem captcha ([doc](provedores/sefaz-mg/siare-mg-protesto.md)). Fila restante: `pge_sp_cndt` (exige gov.br), matrícula RI pelo convênio ONR.
+- [x] 2026-10-01 — `pref_sp_cadin` sai da InfoSimples: consulta pública da Prefeitura + OCR 2Captcha, ~R$ 0,01 ([doc](provedores/prefeitura-sp/cadin-sp.md)). Falta integrar o "Gerar Comprovante" oficial.
+- [x] 2026-10-01 — `pm_sp_licenca_bombeiros` sai da InfoSimples: Via Fácil Bombeiros + OCR 2Captcha, R$ 0,01–0,03 ([doc](provedores/bombeiros-sp/bombeiros-sp.md)). OCR erra ~50% aqui; testar CapSolver.
+- [x] 2026-10-01 — `pge_sp_divida_ativa` sai da InfoSimples: Site do Contribuinte PGE-SP + reCAPTCHA v2, ~R$ 0,02 ([doc](provedores/pge-sp/pge-sp-divida-ativa.md)). Falta o detalhe por CDA (`cda_detalhe`).
 - [x] 2026-10-01 — TJSP e-SAJ: trilha lida em `carregarMovimentacoesAjax.do` (origem parou de servir inline em 01/10).
 - [x] 2026-10-01 — Monitoramento: migração de sistema detectada, TJPR fora, agendas em SP, cota cobra só o excedente, fila por origem ([fila](produtos/monitoramento-processos/fila-varredura.md)).
 - [ ] Fila do monitoramento: orçamento de GB do proxy residencial (TRT para antes do `402`) ([fila](produtos/monitoramento-processos/fila-varredura.md)).
@@ -689,22 +1059,70 @@ tags: [backlog]
 - [x] 2026-10-01 — eproc TJAC/TJMS (1º/2º) e TJSE (1º) homologados e ativos em produção; TJTO exige gov.br, TJSE 2º fora; avulsa mantém cards separados — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md).
 - [ ] 2026-10-01 — Card ÚNICO por tribunal na consulta avulsa (todos os sistemas e graus, R$ 1,00), decidido — [spec](produtos/monitoramento-processos/eproc-expansao-2026-10.md#decidido-depois-de-ligar--card-único-por-tribunal-2026-10-01-pendente).
 - [ ] 2026-10-01 — Próximos (cobertura nacional): TRF6 2º → TJTO (gov.br) → TJRS; TJSP eproc sem busca por parte — [ranking](produtos/monitoramento-processos/mapa-sistemas-tribunais.md#próximos-do-eproc-ranking-de-2026-10-01).
-- [x] 2026-10-01 — TRF4 no ar (PR/RS/SC + TRF, por número e CPF/CNPJ; PR/SC por documento só legado) — [provedor](provedores/trf4-consulta/README.md).
+- [x] 2026-10-01 — TRF4 no ar (PR/RS/SC + TRF, por número e CPF/CNPJ; PR/SC por documento só legado) — [provedor](provedores/trf4/consulta.md).
 - [x] 2026-10-02 — TJSP eproc pelo nome: índice diário da Lista de Distribuição no ar; falta retroativo longo e medir homônimo PF — [doc](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md).
+
+- [x] 2026-10-01 — Catálogo processual: sistema e-SAJ/eproc explícito nos títulos de todos os tribunais ([consulta CNPJ](produtos/consulta-cnpj/README.md)).
+
+- 2026-10-04 — Concluído: header público simplificado com painel de soluções e retirada do hub (`/solucoes` → 301 `/inicio`); detalhes em `comercial/landing/README.md`.
+
+- 2026-10-04 — Corrigida colisão entre seta e sublinhado ativo de Soluções no header público; referência: `comercial/landing/README.md`.
+
+- [x] 2026-10-04 — Landing: ferramentas “Em breve” no final e indicação explícita de rolagem lateral no celular (docs/comercial/landing/README.md).
+- [x] 2026-10-05 — Landing: home compatível com tema escuro em ferramentas, catálogo, planos e FAQ ([doc](comercial/landing/README.md)).
+- [x] 2026-10-04 — Cards públicos de planos com cotas incluídas em texto curto e aviso único de recursos em desenvolvimento ([Landing](comercial/landing/README.md), [Preços](comercial/precos-planos/README.md)).
+- [x] 2026-10-04 — Cards públicos de planos exibem cálculos judiciais ilimitados e armazenamento por plano ([Landing](comercial/landing/README.md), [Preços](comercial/precos-planos/README.md)).
 - [x] 2026-10-04 — Escada paga reprificada para R$ 49 · 109 · 297 · 899, processos 10/25/60/150 e cotas de certidões ajustadas, anual a 12 mensalidades e margem variável projetada acima de 70% nos dois ciclos ([Preços](comercial/precos-planos/README.md)).
+- [x] 2026-10-04 — Consumo das cotas do plano visível em consultas, dashboard, perfil, monitoramento processual e saldo, com acesso ao detalhe e cobrança do excedente explicada ([Preços](comercial/precos-planos/README.md)).
+- [x] 2026-10-04 — Admin de planos restringido aos cinco tiers da oferta e cotas preservadas na edição; registros internos/históricos separados ([Admin](produtos/admin/README.md)).
+- [x] 2026-10-04 — Felipe no Comercial; acordos personalizados herdando benefícios do Comercial sem mudar seus nomes; Pro renomeado Profissional ([Preços](comercial/precos-planos/README.md)).
+
+- 2026-10-05 — Concluído: início com mapa de atalhos e painel secundário; detalhes em `plataforma/sidebar.md`.
+
+- 2026-10-05 — Concluído: refinamento mobile do menu inicial; detalhes em `plataforma/sidebar.md`.
+
+- [x] 2026-10-05 — Participação societária gratuita com cota pré-depósito existente; ver `produtos/busca-de-bens/README.md`.
+
+- [x] 2026-10-06 — TJBA PJe à venda por CPF/CNPJ/OAB/nome (partição por data, captchas em lote, OAB confirmada na ficha); R$ 3,00 no Gratuito. Escada por plano virou desconto % sobre o Gratuito (20/35/50, piso no custo, Comercial custo+5%). Pendente: recalibrar `custo_proprio` do PJe (R$ 0,40 estimado). [handoff](provedores/tjba/handoff-analise.md). [handoff](provedores/tjba/handoff-analise.md).
 - 2026-09-27 — Jurisprudência: F0 na Hetzner por túnel. Retomar pelo plano da F1 — decisões abertas (disco/volume, partição de `trechos`) em [Retomar daqui](produtos/jurisprudencia/README.md#retomar-daqui-estado-em-2026-09-27).
 
-- 2026-10-05 — `sigef_parcelas`: recon próprio sem gasto; consulta agora exige sessão gov.br e redireciona à home. Homologação bloqueada antes do hCaptcha; contrato e próximos passos em [SIGEF](plataforma/rpa/sigef-parcelas.md).
+- [x] 2026-10-05 — Cota gratuita de 5 com contador de uso nos cards; ver `plataforma/camada-consultas/README.md`.
 
-- 2026-10-05 — SIGEF próprio: seleção/DTO/broker delta e testes preparados sem ativação; SSO existente e hCaptcha HTTP200 provados, GET F5 persiste; custo conhecido USD 0.084, relação/atendente/deploy pendentes ([doc](plataforma/rpa/sigef-parcelas.md)).
+- [x] 2026-10-05 — Contador da cota gratuita no drawer da investigação; ver `produtos/investigacao/README.md`.
+
+- [x] 2026-10-05 — Badge da cota gratuita nos cards de Consultas e no drawer de investigação.
+
+- [x] 2026-10-05 — Badge da cota ao lado do preço nos cards de Consultas e investigação.
+
+- [x] 2026-10-05 — Facilitar acesso a tarefas, conversas e gestão de membros no Início e menu; ver `produtos/colaboracao.md`.
+
+- [x] 2026-10-05 — Simplificar a tela de equipe com configurações sob demanda; ver `plataforma/multiusuario.md`.
+
+- 2026-10-05 — Concluído: criação de tarefas e conversas em modal, com preservação da origem e validação inline — `produtos/colaboracao.md`.
+
+- 2026-10-05 — `sigef_parcelas`: recon próprio sem gasto; consulta agora exige sessão gov.br e redireciona à home. Homologação bloqueada antes do hCaptcha; contrato e próximos passos em [SIGEF](provedores/incra/sigef-parcelas.md).
 
 - [x] 2026-10-05 — [Expansão eproc](produtos/monitoramento-processos/eproc-expansao-2026-10.md): TRF6 2º ligado com número/CNPJ, fixture real e Chrome honesto; TJTO medido e integrado nos dois graus com gov.br/reentrada; TJRS 403 também em Chrome honesto, prova registrada e tentativas encerradas.
 
-- [ ] 2026-10-06 — TJTO integral: homologar SEEU (AWS WAF), vínculo SPROC/CNJ e paginação, localizar SICAP judicial; [provas e limites](provedores/tjto-eproc/README.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
+- 2026-10-05 — SIGEF próprio: seleção/DTO/broker delta e testes preparados sem ativação; SSO existente e hCaptcha HTTP200 provados, GET F5 persiste; custo conhecido USD 0.084, relação/atendente/deploy pendentes ([doc](provedores/incra/sigef-parcelas.md)).
 
-- [x] 2026-10-06 — [SIGEF parcelas](plataforma/rpa/sigef-parcelas.md): atendente próprio, relação/PDF e fixtures reais; lote834 reparado com evidência própria, sem cobrança; captcha intermitente documentado.
+- [x] 2026-10-06 — [Simulador de regimes tributários](produtos/calculos/README.md): quatro etapas, acesso rápido no dashboard e CTA na landing; validação funcional e visual concluída.
 
-- 2026-10-06 — TJTO: SPROC histórico cível PJ entregue e ativo; SEEU, SICAP judicial e vínculo legado/CNJ pendentes ([contrato](provedores/tjto-sproc/README.md)).
+- [ ] 2026-10-06 — TJTO integral: homologar SEEU (AWS WAF), vínculo SPROC/CNJ e paginação, localizar SICAP judicial; [provas e limites](provedores/tjto/eproc.md#tjto-além-do-eproc--fase-1-em-2026-10-06).
+
+- [x] 2026-10-06 — Pacote D: titular de telefone/e-mail vira cliente/participante sozinho (sem botão "adicionar relação", sem duplicar) e a ligação telefone → CPF/CNPJ do titular aparece no canvas de investigação; [contexto](produtos/consulta-cnpj/historico-por-identificador.md).
+
+- [x] 2026-10-06 — [SIGEF parcelas](provedores/incra/sigef-parcelas.md): atendente próprio, relação/PDF e fixtures reais; lote834 reparado com evidência própria, sem cobrança; captcha intermitente documentado.
+
+- 2026-10-06 — TJTO: SPROC histórico cível PJ entregue e ativo; SEEU, SICAP judicial e vínculo legado/CNJ pendentes ([contrato](provedores/tjto/sproc.md)).
+- [ ] 2026-10-06 — Preço: decidir Comercial (custo+5% ou 75% de desconto) e se `advocacia.custo_medido_captcha` (47 robôs, captcha subestimado ~4× no ledger) vira custo oficial; certidões SAJ TJSP/TJMS já custeadas como diretas (R$ 0,01).
+- [x] 2026-10-06 — Preço do Gratuito por categoria (investigação 9,90 · certidão 4,90 · processo 3,90 · simples 2,99), planos −20/35/50%. Pendente: Direct Data ainda em escada fixa; preço da página extra = preço da fonte.
+
+- [x] 2026-10-06 — Simulador de regimes: projeção comparativa 2026–2033 por ano e regime, com premissas constantes explícitas (ver produtos/calculos/README.md).
+
+- [x] 2026-10-07 — Simulador: removida seleção de ano do preenchimento; composição por ano no resultado preserva projeção completa (produtos/calculos/README.md).
+
+- [x] 2026-10-07 — Simulador: nomes dos campos da etapa Valores simplificados, com precisão nas ajudas curtas (produtos/calculos/README.md).
 
 - [ ] eproc do TRF2 (JFRJ/JFES/2º grau) — [spec](produtos/monitoramento-processos/eproc-trf2.md).
 
@@ -719,3 +1137,84 @@ tags: [backlog]
 - [ ] 2026-10-07 — [Certidões TJTO](provedores/tjto/certidoes.md): automática homologada/ativa (9 chaves, 16 capacidades PF/PJ, lotes 868/869); requerimento manual e custas PJ pendentes.
 
 - [x] 2026-10-07 — [Relatórios](produtos/relatorios/README.md): TO em “Completo” com processos e certidões automáticas comprovadas; custas PJ/manual seguem fora, runtime PF/PJ e desktop/mobile claro/escuro validados.
+
+- [ ] 2026-10-08 — [TJGO](provedores/tjgo/README.md): número/CPF/CNPJ/nome e OAB completa implementados e com positivos reais; cadastro OAB complementar implementado; homologação da carteira, PJ 1º/positivas/demais espécies de certidões e legado/SEEU pendentes; seis negativas automáticas liberadas.
+
+- 2026-10-08 — [TJGO certidões](provedores/tjgo/certidoes.md): seis negativas PF 1º/2º e PJ 2º emitidas/conferidas e liberadas; CPF próprio validado; PF 1º todas as comarcas desde 05/1996; manual estorna sem inferir positiva/custas, PJ 1º e demais espécies pendentes.
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): GO com processos e certidões negativas no mapa PF/PJ, recortes e pendências explícitos na seleção; ficha/contrato/ledger TJGO atualizados.
+- [x] 2026-10-08 — Sobras dos pacotes C/D: placa no canvas do dono, bloco "Encontrado em consultas" (matrícula/placa/empresa/contato, Ver + Consultar) e índice "como titular" dispensado por medição (18 ms/586 linhas); [contexto](produtos/consulta-cnpj/titular-automatico.md).
+- [ ] 2026-10-08 — [Leitura da matrícula por IA](produtos/leitura-matricula.md): no ar só admin (card no resultado + PDF + smoke); faltam checkbox no pedido, `/app/bens`/canvas e conferência manual das 3 leituras antes de abrir.
+
+- [x] 2026-10-08 — [Relatórios](produtos/relatorios/README.md): ficha canônica de empresa/QSA nos exports, cinco PDFs do usuário 1 atualizados com backup e erro 500 da listagem corrigido; 218 testes aprovados.
+
+- [x] 2026-10-08 — [TJGO certidões](provedores/tjgo/certidoes.md#mapa-de-fechamento--guias-e-atendimento-08102026): 12 modelos de guia/seleção mapeados sem custos; referência 2026 e critérios registrados, homologação PJ 1º/manual depende de guia autorizada e PDF real.
+
+- [x] 2026-10-08 — [Custos TJGO](provedores/tjgo/certidoes.md#custas-referência-oficial-e-prévias-de-cálculo): seis modelos com prévia R$ 77,53 sem pagamento; demais totais/isenções condicionais e bloqueio de uso de identidade PF registrados.
+
+- [x] 2026-10-08 — [Custos TJGO](provedores/tjgo/certidoes.md#custas-referência-oficial-e-prévias-de-cálculo): quatro prévias PF autorizadas confirmaram R$ 77,53 sem gasto; dez modelos com total, execução/prática forense dependem de dados próprios.
+- [ ] 2026-10-08 — [R2 compra de imóvel](produtos/relatorios/r2-compra-imovel.md): no ar só admin; falta smoke real com pedido pago (acervo e matrícula nova).
+- [x] 2026-10-08 — Escada de planos −20/40/60/80% (Comercial incluso), piso custo + 20% (custo máximo em fonte variável), Sollos/Direct Data na escada; score e protestos com datas a R$ 9,90. Pendente: comparativo de economia para o cliente (upsell).
+- [ ] 2026-10-08 — Aviso de certidão pronta também no WhatsApp (opt-out em `/app/configuracoes`, fila + dedup); 1º envio real chegou (o `error` do webhook não era falha). Ver [`plataforma/whatsapp.md`](plataforma/whatsapp.md).
+
+- [ ] 2026-10-11 — [Cobertura TJGO](provedores/tjgo/README.md): teste admin padrão/arquivados por OAB/documento disponível em `/app/admin/tjgo`, confirmado pelo usuário em12/10 com resultados distintos e grau2, JSON interno sem importação;49 testes/225 asserções e visual formulário nos dois temas/tamanhos; carteira/API comercial e CPF positivo pendentes; SEEU405/captcha, PJ1pjd200/formulário sem PDF; seis negativas entregues; jurisprudência fora desta etapa.
+- [x] 2026-10-08 — Certidão de inteiro teor não entrega mais documento provisório: sem link do validador o PDF é retido e o pedido segue em emissão (pedido #85, recibo de Dourados). Ver [registradores-certid](provedores/infosimples/registradores-certid.md).
+- [ ] 2026-10-08 — `registradores/certid/download` devolve só o 1º anexo do pedido — o recibo do cartório, não a certidão (pedido #85, causa provada): chamado na InfoSimples; enquanto isso, `certidoes:entregar-manual`. Ver [registradores-certid](provedores/infosimples/registradores-certid.md).
+- [ ] 2026-10-08 — Robôs próprios de visualização de matrícula e certidão de inteiro teor (sem InfoSimples, sem fallback): matrícula própria ativa; inteiro teor com F0/cliente/provider e correções de listagem/download validadas (140 testes Node), fonte direta e conferência F1 ativas após prova gratuita no #85; emissão própria/órfãos seguem fora deste corte. Ver [plano](provedores/onr/robos-matricula-certidao-plano.md).
+
+- [x] 2026-10-08 — Revisão final de cotas 10/20/60/200 aplicada; card Empresarial R$ 1.299 na landing e PDF Brasil Salomão com 15 OABs (era 10); cotas próprias por acordo entregues em 08/10/2026. Ver `docs/comercial/precos-planos/README.md`.
+
+- [x] 2026-10-08 — PDF Brasil Salomão com comparação do Parceiro R$ 699 contra todos os planos, em quatro páginas A4; ver `docs/comercial/precos-planos/README.md`.
+
+- [x] 2026-10-08 — Proposta Brasil Salomão com relatórios, recursos de escritório e mapa judicial por UF, em seis páginas; ver `docs/comercial/precos-planos/README.md`.
+
+- [x] 2026-10-09 — [SPA](plataforma/spa.md): corrigidos botões inertes no retorno a `/consultas` e Compra de imóvel em `/app/relatorios`; regressão Chromium desktop/celular claro/escuro com transporte sintético, sem reload ou chamada paga.
+
+- [ ] 2026-10-09 — Nova escada proposta no PDF para João: Empresarial/Parceiro iguais com dez combinações de partes semanais (80,3%/82,5%), Comercial redimensionado; implementar cotas/limites de custo/cortesias e validar antes de publicar, sem alterar contratos vigentes ([registro](comercial/precos-planos/README.md)).
+
+- [x] 2026-10-09 — Planos ordinários/partes/relatórios, cards compartilhados, proposta Brasil Salomão A4 e trial Empresarial7dias manual sem saldo com aviso WhatsApp: `docs/comercial/precos-planos/README.md`, `docs/produtos/bonus-qualificacao.md`.
+
+- [x] 2026-10-09 — Empresarial horizontal e Gratuito visível nas vitrines; proposta oficial existente atualizada preservando layout/sete páginas. Memória: `comercial/precos-planos/README.md`.
+
+- [x] 2026-10-09 — Anúncio “170+ fontes no catálogo” nas vitrines/PDF oficial; catálogo inclui fontes à parte, com 163 ordinárias elegíveis na cota. Memória: `comercial/precos-planos/README.md`.
+
+- [x] 2026-10-09 — Contagem “170+ fontes” visível só no Empresarial/Parceiro; ocultada dos demais planos e notas gerais, sem alterar benefícios. Memória: `comercial/precos-planos/README.md`.
+
+- [x] 2026-10-09 — Cotas normais12/25/65/200/300 fechadas; partes semanais fechadas em1/2/3/5/10. Memória: `comercial/precos-planos/README.md`.
+
+- [x] 2026-10-09 — Contador de vagas na opção semanal, painel e modal de vigilância; cadência de7 dias explícita. Memória: `verticais/advocacia/feats/vigilancia-da-parte.md`.
+
+- [x] 2026-10-09 — Vigilância de partes: frequência semanal de 7 dias explícita e contador de vagas da conta no painel, modal e opção semanal; ver `verticais/advocacia/feats/vigilancia-da-parte.md`.
+
+- [x] 2026-10-09 — Reajuste ONR: API R$5/5/10, tela R$15/15/25 com descontos10/20/40%; Comercial taxa isenta, cobertura15% e R$0,10 operacional; orçamento/cobrança/docs sincronizados ([ONR](provedores/onr/README.md)).
+
+- [x] 2026-10-09 — Proposta Escritório Especial Brasil Salomão R$ 297: 80% em relatórios e assentos ilimitados, com HTML/PDF atualizado ([Preços](comercial/precos-planos/README.md)).
+
+- [x] 2026-10-10 — Proposta Brasil Salomão R$ 297: restaurada cobrança das consultas extras com 60% de desconto, mantendo 80% nos relatórios e assentos ilimitados ([Preços](comercial/precos-planos/README.md)).
+- [x] 2026-10-10 — PDF e mensagem para Marvin/NSIGHTS: Pesquisa Prévia API, tarifa vigente e integração em quatro páginas A4 inspiradas na proposta Brasil Salomão; links e exemplos conferidos, sem envio ou consulta paga (memória: `plataforma/api/README.md`).
+- [x] 2026-10-10 — Material Marvin revisado: capa de parecer com agradecimento/beta, mapa de 26 UFs vendáveis, tabela completa e URLs visíveis; PDF A4 de três páginas (`plataforma/api/README.md`), sem mudanças de preços ou consultas pagas.
+- [x] 2026-10-10 — PDF Marvin ampliado com Visualização em desenvolvimento, cobertura combinada, tabela indicativa por UF, limite de uma UF/pedido, rate limits e exemplo200; cinco páginas A4, sem alterar cobrança/conectores (`plataforma/api/README.md`).
+- [x] 2026-10-10 — PDF Marvin com Inteiro Teor no mesmo padrão: mapa das três APIs, tabela de totais desde (23 UFs com referência, quatro sob orçamento) e aviso de desenvolvimento; seis páginas A4 sem alterar produção (`plataforma/api/README.md`).
+- [x] 2026-10-10 — PDF APIs e orientação de token/uso/rate limit enviados ao Marvin pelo WhatsApp do sistema; entrega confirmada para documento e texto (memória: `plataforma/api/README.md` e `plataforma/whatsapp.md`).
+
+- [x] 2026-10-10 — Neutralizar marca ONR/RI Digital na apresentação comercial, mensagens de erro e slugs públicos do catálogo; preservar provas e contratos internos ([memória](provedores/onr/README.md)).
+
+- [x] 2026-10-10 — Tela de planos e cards responsivos; regra única de ordinárias/extraordinárias reaproveitada em preços, home, consultas e saldo ([Preços](comercial/precos-planos/README.md)).
+
+- [x] 2026-10-10 — Landing e preços com cards públicos redesenhados, cotas em destaque, CTAs alinhados e regras compactas ([Landing](comercial/landing/README.md)).
+
+- [x] 2026-10-10 — Gratuito antes do R$49 no celular nas três vitrines; acesso destacado ao portal da API em `/apis` ([API](plataforma/api/README.md)).
+
+- [x] 2026-10-10 — ONR: taxas fixas API 5/10/15 e tela 15/20/25, sem desconto automático por plano/volume; acordos e pedidos aceitos preservados ([ONR](provedores/onr/README.md)).
+
+- [x] 2026-10-10 — Frontend de planos, consumo, admin e guia API alinhado às taxas fixas registrais e trial sem saldo; removidas promessas de desconto por volume ([ONR](provedores/onr/README.md)).
+
+- 2026-10-11 — Relatórios: compensação por bloco e retenção aprovadas, compensação/reconciliação local e medição em validação; reserva conhecida/configurável ligada aos pisos; prazos de retenção registrados na entrega/diariamente; retenção/avisos/expiração diária validados e ativados; reserva única por PDF corrigida; pendentes tarifas de infraestrutura/decisão sobre reserva provisória (ver produtos/relatorios/README.md).
+
+- [x] 2026-10-12 — Máscaras compartilhadas e validação de telefone/DDD nos cadastros; detalhes em `plataforma/design-system/README.md`.
+
+- [x] 2026-10-12 — Aviso no header para completar cadastro pessoal pendente, com atualização após salvar e escopo do ator; `plataforma/topbar.md`.
+
+- [ ] 2026-10-12 — [SEEU complementar](provedores/cnj/README.md): ressalva TJMS incorporada; confirmar acesso autorizado ao serviço oficial e homologar documento MS, sem confundir consulta processual com certidão.
+
+- [ ] 2026-10-12 — [Certidões eproc TJMS](provedores/tjms/README.md): suporte de sessão preparado; falta login humano, contrato autenticado, emissão/PDF por modelo e liberação integrada.

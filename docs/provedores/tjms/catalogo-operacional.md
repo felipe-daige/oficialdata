@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-11
 owner: OficialData
 tags: [provedor, catalogo, tjms]
 ---
@@ -29,6 +29,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 ## Evidência e regras compartilhadas
 
+- **PF em 11/10/2026:** modelos do SAJ existem para CPF, mas o catálogo operacional permanece sem liberação PF. Cível preparada no par comercial/direto; aceitação PF exige gate específico, protocolo próprio pronto e dados completos. Cível/criminal incluídas na composição dos relatórios, sem habilitar o tipo antecipadamente. Contrato e pendências na [ficha](README.md#certidoes-para-cpf--preparacao-em-11102026); registro [sem emissão](smokes.md#2026-10-11--preparacao-pf-sem-emissao).
 - [Resolver do caminho direto](../../../app/Services/Consultas/CaminhoDiretoResolver.php): a seleção pode depender de UF, município, alvo e sessão; ter par não significa fallback automático.
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.

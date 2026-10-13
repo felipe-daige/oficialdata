@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-17
+atualizado: 2026-10-12
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -36,6 +36,17 @@ Assentos extras permanecem disponíveis para contratação administrada, com pre
 R$ 39/mês configurável no catálogo. Eles só viram self-service depois da implementação de cobrança
 recorrente/pró-rata específica.
 
+## Tela de equipe (2026-10-05)
+
+- [x] Lista única de pessoas e convites, com nome, e-mail e papel em destaque.
+- [x] “Ver acesso e opções” revela módulos, consumo, limites e formulários individuais.
+- [x] Mensagens da equipe no cabeçalho e Conversar em cada colega ativo com acesso; Geral e individuais em `/app/mensagens` ([contrato](../produtos/colaboracao.md)).
+- [x] Cabeçalho com tarefas/conversas, atividade e convite; formulário recolhido, com foco no e-mail ao abrir e reabertura em erro de validação.
+- [x] Capacidade e assentos extras sob demanda; atividade completa mantém rota própria.
+- [x] Temas claro/escuro, Inter, piso de 14 px e comportamento em celular conferidos.
+
+Validação: 20 testes de equipe / 83 asserções em banco temporário isolado; seis prévias Chromium em 1440/390/320 px, claro/escuro, sem overflow. Convite e edição de permissões acessíveis após expansão. Nenhum convite real enviado.
+
 ## Arquitetura
 
 - Desde 2026-09-09, a criação de `ConsultaLote` com `AccountContext` registra `consulta_criada` com ator, conta e referência ao lote, inclusive sem débito. A trilha administrativa cruza essa evidência com o ledger para encontrar consultas feitas pelo mesmo usuário em contas compartilhadas, mesmo após sair da equipe. ⚠️ Esse log é a perna NOVA da autoria; a perna antiga é o ledger, e ela só passou a funcionar em 2026-09-12 — ver "Estorno devolve cota sozinho" abaixo. Consulta anterior a 09-09 depende exclusivamente do vínculo reconstruído pelo backfill.
@@ -56,7 +67,7 @@ recorrente/pró-rata específica.
   de opt-in lida é a do destinatário. Cobrança, resumo periódico e alertas de monitoramento
   continuam com o dono. Testes: `tests/Feature/Emails/AvisoVaiParaQuemConsultouTest.php`.
 - A assinatura, o saldo e a cobrança pertencem exclusivamente ao dono da conta.
-- Convites pendentes ocupam assento para impedir overbooking.
+- Convites pendentes ocupam assento para impedir overbooking e aparecem junto aos cards dos membros em “Assentos da equipe”, identificados como “Pendente”, com papel, expiração e opção de revogar.
 
 ### Papéis
 
@@ -328,6 +339,7 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
       Testes: `tests/Feature/Accounts/TrilhaEquipeTest.php`.
 - [x] Fase 9 (2026-08-20) — teto de gasto por membro sobre o caixa do dono, com consumo derivado do
       ledger e estorno devolvendo cota. Testes: `tests/Feature/Accounts/CotaMembroTest.php`.
+- [x] 2026-10-05 — Acabamento dos filtros da trilha com controles de 44 px e cores do tema.
 - [ ] Fase futura — escopo opcional por cliente e troca entre múltiplas contas pelo mesmo login.
 
 ## Testes
@@ -366,7 +378,25 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
   aprovado, extras são ajustados pelo admin e não podem ser adicionados pelo cliente em self-service.
 - Definir se o segundo release precisa de acesso por cliente além das permissões por módulo.
 
+## Completar cadastro pessoal
+
+- [x] 2026-10-12 — Leitores podem salvar exclusivamente os próprios dados em `PATCH /app/perfil` (`app.perfil.update`). `EnforceAccountAccess` confere que o usuário autenticado é o ator de `AccountContext`; não libera gravações nos dados compartilhados. Aviso e regras em [topbar](topbar.md#aviso-de-cadastro-pendente--12102026).
+
 ## Log de progresso
+
+- 2026-10-12 — Aviso de pendências usa o ator, sem herdar as pendências do dono; edição pessoal liberada para leitura, validada com isolamento da conta.
+
+- 2026-10-05 — Equipe e acessos ganhou chat da equipe e Conversar por colega, com Geral e individuais autorizados por participantes.
+
+- 2026-10-05 — Gestão de equipe simplificada: pessoas em destaque e configurações sob demanda; 20 testes e seis prévias aprovados.
+
+- 2026-10-05 — Atalhos Tarefas e conversas e Atividade no cabeçalho de Equipe e acessos com ícones, borda, foco visível e área de toque de 44 px, responsivos e compatíveis com os temas.
+
+- 2026-10-05 — Filtros da trilha redesenhados com campos de largura integral, tipos em lista, contagens alinhadas, seleção destacada e foco por teclado; aplicação automática preservada na atividade e na ficha do membro.
+
+- 2026-10-05 — Convites pendentes integrados à lista de assentos na tela Equipe e acessos, com status Pendente e revogação.
+
+- 2026-10-05 — Colaboração opcional por `account_id`, autoria pelo ator e módulo `tarefas`; conversas, delegação e revisão em [Colaboração](../produtos/colaboracao.md).
 
 - 2026-07-14 — Arquitetura e matriz de papéis definidas; implementação iniciada.
 - 2026-07-14 — Workspace, convites, aceite, papéis, permissões, tela da equipe, assentos e auditoria

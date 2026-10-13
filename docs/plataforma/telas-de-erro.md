@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-10-03
 owner: felipe
 tags: [ui, erros, design-system, favicon]
 ---
@@ -165,6 +165,8 @@ host do `asset()` por caminho local, senão o símbolo da marca não carrega e a
 sem estar.
 
 ## Log de progresso
+
+- 2026-10-03 — As sete telas usam Inter via `css/tipografia.css`, com fallback de sistema; continuam independentes do bundle/manifest do Vite.
 
 - 2026-08-31 — as 7 views no ar (401, 402, 403, 404, 429, 500, 503), refeitas no DANFE Modernizado
   com CSS autocontido; favicon explícito em todas; 500 e 503 blindados contra sessão/banco/manifest.

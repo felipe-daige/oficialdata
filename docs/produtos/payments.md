@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-10
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -21,10 +21,20 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 - Assinatura: preapproval mensal/anual → webhook → concessão mensal do saldo incluso.
 - Recarga por tempo: recompra periódica do valor configurado pelo usuário.
 - Recarga por saldo baixo: cobrança MIT quando o saldo cruza o limite configurado.
-- Oferta exclusiva (preço negociado): `preapproval_plan` próprio no MP, link `init_point` enviado ao cliente; `services.mercadopago.ofertas_exclusivas` mapeia o plano MP → conta + plano da escada, e o webhook `authorized` assina a conta (qualquer e-mail pagador). Plano é da escada, nunca código novo — ~95 regras de preço são chaveadas pelo código. Não troca conta com outra cobrança recorrente viva.
+- Oferta exclusiva (preço negociado): `preapproval_plan` próprio no MP, link `init_point` enviado ao cliente; `services.mercadopago.ofertas_exclusivas` mapeia o plano MP → conta + plano da escada, e o webhook `authorized` assina a conta (qualquer e-mail pagador). A oferta usa tier existente ou Personalizado com perfil de `config/ofertas.php`; este preserva cotas negociadas e preço de custo. O perfil exige valor em centavos, moeda BRL e ciclo mensal iguais aos configurados. Não troca conta com outra cobrança recorrente viva.
+
+## Confirmação e retorno à consulta (2026-10-08)
+
+- O checkout acompanha `GET /app/pagamento/mercado-pago/{pagamento}/status` da própria conta, sem chamar o provedor. Pix e cartão pendente aguardam o webhook: somente `approved` com `credited_at` mostra o comprovante.
+- O comprovante exibe valor, forma, data em São Paulo, referência Mercado Pago, saldo adicionado e saldo atual. O recibo por e-mail continua vigente; a tela não redireciona automaticamente.
+- O botão volta à tela local que iniciou a recarga (`return_to`, propagado de `/app/saldo` ao checkout), com dashboard como fallback. Não aceita site externo nem checkout como destino.
+- Na mesma aba e navegação SPA, a consulta conserva alvos, fontes, dados complementares, finalidade e frequência em memória por 30 minutos, isolados por dono/ator; fontes que ficaram indisponíveis não são remarcadas. Dados pessoais não são adicionados ao storage.
+- Recarregar o checkout retoma o pagamento pelo id na URL e pode mostrar novamente o comprovante, sem criar cobrança nova. F5 ou fechar a aba perde os campos pessoais mantidos em memória; o rascunho persistente existente continua limitado aos campos públicos. O retorno exige nova confirmação do usuário para executar a consulta.
+- Validação: `PagamentoMercadoPagoTest` (10 testes, 71 asserções) e Chromium com respostas simuladas (retorno com campos pessoais, cartão pendente, Pix/comprovante após reload, fallback local, tema, hover e foco), nos temas claro/escuro e desktop/celular. Evidências em `assets-privados/pagamento-retorno-20261008/`. Sem cobrança real.
 
 ## Regras
 
+- Depósito mínimo vigente: **R$ 50,00**, configurado em `comercial_parametros.minimum_deposit` em 2026-10-09. O fallback de código permanece R$ 100,00; resetar o parâmetro restaura esse fallback.
 - Valores de catálogo, cobrança, liberação e estorno são expressos em R$.
 - **Depósito é livre, com piso** (2026-08-19): não existe pacote fixo. O único slug de checkout é
   `custom`; o valor vem do usuário e só vira cobrança depois de passar por
@@ -149,13 +159,22 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Gaps
 
+- [x] Comprovante após saldo liberado, confirmação de Pix e retorno à tela de origem preservando a consulta na mesma aba.
+
+- [x] Paginar o histórico de transações de `/app/saldo` e alinhar a cor do botão de auto top-up.
 - [ ] Validar assinatura e recarga com cartão real ponta a ponta.
 - [ ] Concluir a varredura de nomes técnicos remanescentes sem afetar idempotência histórica.
 
 ## Log de progresso
 
+- 2026-10-10 — Saldo reaproveita explicação da cota e da cobrança de extraordinárias/excedentes em bloco recolhido; revisão visual claro/escuro, desktop/celular, sem mudança de cobrança.
+
+- 2026-10-09 — Depósito mínimo alterado de R$ 100 para R$ 50 pelo serviço comercial em produção; validado que R$ 49,99 é recusado e R$ 50 é aceito, sem cobrança. Exigência de primeiro depósito das fontes preservada.
+- 2026-10-08 — Checkout acompanha confirmação de Pix/cartão, mostra comprovante privado após crédito e oferece retorno explícito à origem com dados da consulta preservados em memória.
+
 - 2026-10-08 — Estorno e chargeback do Mercado Pago passam a tirar o saldo (`estornarDevolvido`, `SaldoService::estornarCompra`, webhook `chargebacks`, aviso `CompraEstornadaAdmin`). Motivo: compra de R$ 1.000 da conta 620 paga com cartão de terceiro; até aqui o saldo de uma compra contestada continuava gastável. `EstornoCompraTest`.
 - 2026-10-08 — Oferta exclusiva via link do MP: 1ª = Brasil Salomão (Fabiana, conta 37), Comercial por R$ 699/mês (`e448c1bea9104434bde15e34d464e3a1`). `AtivarAssinaturaMercadoPago::vincularOfertaExclusiva` + `OfertaExclusivaTest`.
+- 2026-10-04 — Histórico de `/app/saldo` paginado em 20 lançamentos por página, com navegação parcial; botão de auto top-up usa a cor de ação da tela.
 - 2026-08-18 — `/app/faixa-comercial` reescrita: KPIs, rateio por produto, régua mensal e extrato
   passam a ler o **ledger** (`ExtratoConsumoService`) em vez de `creditos_cobrados`; filtro de
   período por URL (`mes|6m|tudo|YYYY-MM`, mês clicável na régua); vitrine de recarga duplicada
@@ -168,3 +187,5 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
   de resumo lateral com o total e o botão de avanço. Cor de ação `#1e4679`, seleção por borda +
   `#f5f9fd` + selo, conforme o design system.
 - 2026-07-12 — Rota financeira canônica alterada para `/app/saldo`; documentação consolidada em R$.
+
+- 2026-10-08 — Parceiro Brasil Salomão vincula `personalizado` com perfil `parceiro_brasil_salomao`, R$ 699, cotas 300/300/100 e 10 OABs/250 processos; preserva exceções por fonte, encerra prazo do piloto apenas ao autorizar o pagamento. Reenvio idempotente, concorrência com cobrança viva recusada e divergência de valor/moeda/ciclo rejeitada. Sete `preapproval_plan` públicos criados sem `--force`; oito templates (incluindo Parceiro) conferidos por GET, sem cobrar cliente. Comercial anual assistido (> R$ 4.000). Cartão real ponta a ponta continua pendente.

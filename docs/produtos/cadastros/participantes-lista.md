@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-13
+atualizado: 2026-10-07
 owner: OficialData
 tags: [produtos, cadastros, participantes-lista]
 ---
@@ -9,6 +9,22 @@ tags: [produtos, cadastros, participantes-lista]
 
 > **Status:** concluído (2026-07-03)
 > **Rota:** `GET /app/participantes` — `ParticipanteController::index` + view `autenticado/monitoramento/participantes-importados.blade.php`
+
+## Estado atual — 2026-09-25
+
+- [x] Clientes e participantes usam os mesmos componentes `components/cadastros/`: cabeçalho, tabela responsiva, identidade, contato e consultas. As seções abaixo registram decisões históricas; o antigo cockpit e a tabela de largura fixa foram substituídos.
+- [x] Advogado/imobiliária: identidade, contato, localização, consultas e ações. Contador conserva movimentação, regime e contexto fiscal (origem em participantes; quantidade de participantes em clientes).
+- [x] Consultas recolhidas por padrão, consolidadas por fonte com `App\Services\Cadastros\ConsultaResumo`, classificação canônica, datas e vencimentos do registro de certidões. A fonte recente não apaga outras fontes do histórico.
+- [x] Últimos cadastrados primeiro por padrão (criação + ID decrescentes); nome e movimentação continuam como opções.
+- [x] Navegação pelo nome ou menu de ações nas duas telas, sem clique genérico na linha que intercepte detalhes. CPF continua bloqueado para seleção em lote; filtros, dossiê e `return_to` preservados.
+
+## Log de progresso
+
+- 2026-10-07 — Busca por nome das duas listas (e do "selecionar todos") passa por `BuscaAlvos::filtrarLista`, a mesma do seletor da consulta: termos em qualquer ordem, sem acento, nome fantasia, CNPJ com ou sem máscara, fallback com erro de digitação e relevância antes da ordem da tela. Em `/app/clientes` a busca de texto fazia `documento LIKE '%%'` e não filtrava ninguém. Teste: `tests/Feature/Clientes/BuscaPorNomeListasTest.php`.
+
+- 2026-10-03 — Exportações PDF de clientes/participantes agrupadas em quatro colunas para a nova escala de impressão; CPF/CNPJ formatados sem quebra e sem perder zeros. Campos de cadastro e movimentação preservados.
+
+- 2026-09-25 — Padronização canônica com componentes reais compartilhados e serviço único de consolidação. Removida classificação manual paralela da CND Federal na lista de participantes. Validação: 33 testes aprovados/160 assertions, 1 skip preexistente; Pint e Vite aprovados; renderização das duas listas nas três visões em produção como `www-data`, sem persistir preferências.
 
 ## Contexto
 

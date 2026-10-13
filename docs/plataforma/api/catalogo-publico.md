@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-26
+atualizado: 2026-10-10
 owner: OficialData
 tags: [api, catalogo, vitrine, publico, integracao, prospeccao]
 ---
@@ -27,13 +27,10 @@ lembrar de escrever nada.
 
 ### 🔴 A tela não pode prometer o que não dá para comprar
 
-`routes/api.php` tem 3 rotas hoje — health check e dois webhooks do Mercado Pago. **Nenhuma de
-consulta.** Anunciar "disponível por API" seria repetir o defeito da Fase 7 do playbook de RPA (o
-chip anunciava 3.567 cartórios e 212 deles eram impesquisáveis).
-
-Por isso a página carrega um aviso de estágio **acima** da lista, e nenhuma fonte é marcada como
-integrável. O texto diz o que é verdade: as consultas rodam hoje pela tela, a porta de integração
-está em construção, e quem quiser integrar fala com a gente.
+A disponibilidade é derivada de `EspecificacaoApi::integravel()`: o aviso informa quantas
+consultas têm endpoint. As demais continuam identificadas como consultas pela interface.
+O CTA “Acessar portal da API” no hero leva ao portal público em `api.oficialdata.com.br/docs`,
+usando `Marca::urlApi('/docs')`, sem exigir login para ler a documentação.
 
 ## Estado atual
 

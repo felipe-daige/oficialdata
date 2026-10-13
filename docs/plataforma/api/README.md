@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-10-10
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -33,9 +33,10 @@ tags: [api, integracao, catalogo, produto, indice]
 > o caminho inteiro em produção ainda — e `latencia_p95_s` continua publicado como *não medido*.
 > Vender autoatendimento nessas condições é prometer vazão e prazo que ninguém verificou.
 >
-> 💰 **Preço: o mesmo da tela.** R$ 1,00 por consulta, descendo com o tier do assinante até R$ 0,40
-> (Corporativo) — `PrecoAvulsaInfosimplesResolver`, dentro do `precificar()` que debita. Fonte de
-> repasse (ONR) fica fora dessa escada: lá é emolumento do cartório + margem do tier.
+> 💰 **Preço vigente do canal (10/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
+> acordos da conta. ONR usa taxas fixas R$5/10/15 para Pesquisa Prévia/Visualização/Inteiro Teor,
+> mais emolumento e execução aplicável. Sem desconto mensal por consumo definido; o orçamento
+> do alvo é a referência. As faixas percentuais citadas no histórico foram substituídas.
 >
 > ✅ **2026-08-29: 13 fontes de tabela publicadas.** O catálogo saiu de uma spec para **quatorze** —
 > as duas certidões do TJMG, as duas CNDs diretas (SEFAZ-MG por mTLS e prefeitura por WebCidadão), as
@@ -73,6 +74,14 @@ tags: [api, integracao, catalogo, produto, indice]
 >
 > O catálogo continua **apresentado** como contrato: público em `/apis`, com documentação de
 > integração na área logada em `/app/apis`.
+
+## ONR — preço vigente em 10/10/2026
+
+- [x] API padrão: Pesquisa Prévia R$5, Visualização R$10, Inteiro Teor R$15 de taxa por pedido,
+  além do emolumento e execução aplicável. Sem desconto por plano ou volume.
+- [x] Removidos configuração de faixas e contador mensal de precificação. Acordos explícitos e
+  condições congeladas de pedidos anteriores permanecem preservados.
+- [x] Tela: taxas R$15/20/25 em todos os planos padrão; contrato no README ONR.
 
 ## Documentos neste diretório
 
@@ -115,6 +124,28 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- **2026-10-10** — [x] `/apis` ganhou CTA destacado “Acessar portal da API” no hero, apontando para a documentação pública via `Marca::urlApi`; memória do catálogo corrigida quanto aos endpoints existentes. Navegação real conferida nos temas claro/escuro em desktop e celular: HTTP 200, destino correto, foco visível e sem overflow.
+
+- 2026-10-10 — [x] Apresentação comercial neutra dos serviços registrais: textos, erros antigos/novos, logos, monogramas e IDs de cobertura sem marca ONR/RI Digital. Slugs públicos do catálogo neutros, com redirecionamento dos antigos; chaves internas e documentos oficiais/provas preservados. Testes direcionados e revisão pública desktop/celular claro/escuro, sem chamada paga.
+
+- 2026-10-10 — [x] A pedido explícito do usuário, PDF final e orientação de token/uso/rate limit enviados a Marvin pelo `AvisoWhatsappService`/Evolution, conversa33; mensagens333 (documento) e334 (texto), ambas `delivery_ack`. Texto explica apenas Pesquisa Prévia liberada em beta, demais serviços em desenvolvimento nesta oferta, uma UF/pedido, 60req/min/token e polling sem nova cobrança. Recibo privado em `assets-privados/comercial/propostas/Marvin-WhatsApp-envio-2026-10-10.json`; sem criar token ou consulta.
+
+- 2026-10-10 — [x] PDF Marvin inclui Inteiro Teor no mesmo padrão da Visualização: seis páginas, aviso de desenvolvimento na capa, mapa combinado das três APIs e página própria com totais desde por UF. Taxa R$10 + execução nos preços de referência; AC/CE/MA/RR “Sob orçamento”, sem inventar preço. Capa, mapa e tabela revisados, URLs mantidas; nenhum gate/tarifa/conector alterado.
+
+- 2026-10-10 — [x] PDF Marvin ampliado para cinco páginas em `assets-privados/comercial/propostas/APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf` (HTML ao lado): mapa combinado com hachura para Visualização, página de totais “desde” por UF, aviso na capa e tabela de que a Visualização não está pronta para integração nesta oferta. Pesquisa Prévia continua uma UF/pedido, sem multiestado. Página final com 60 req/min/token, capacidade publicada ~50/h na origem (sem SLA), idempotência 24h, histórico/espera interna e exemplo resumido HTTP200/code200 fictício. Cinco páginas A4 revisadas sem cortes, links preservados; nenhuma tarifa, gate ou conector alterado.
+
+- 2026-10-10 — Revisão final do PDF Marvin: capa “Serviço de APIs” com selo discreto “Em beta”; tabela mostra somente UF, estado e preço total (coluna de emolumento removida). Três páginas A4 revisadas, sem alterar tarifas.
+
+- 2026-10-10 — [x] Material Marvin simplificado conforme revisão: `assets-privados/comercial/propostas/Pesquisa-Previa-Marvin-Cobertura-e-Precos-2026-10-10.pdf` (HTML ao lado), três páginas A4 com capa padrão de parecer (“Para Marvin”, agradecimento curto, beta), mapa das 26 UFs vendáveis/MA indisponível, tabela completa emolumento + R$5 e URLs visíveis/clicáveis. Sem código na apresentação, tarifas ou acesso alterados; preços extraídos do catálogo efetivo da conta e revisão visual sem cortes.
+
+- 2026-10-10 — [x] Guia PDF para Marvin/NSIGHTS criado em `assets-privados/comercial/propostas/Guia-API-Pesquisa-Previa-Marvin-NSIGHTS-2026-10-10.pdf` (HTML ao lado), inspirado na proposta Brasil Salomão: quatro páginas A4 verticais, apenas Pesquisa Prévia, taxa R$5, exemplos SP/MS/RJ conferidos no catálogo da conta e fluxo token/orçamento/POST/GET. Revisão visual e links HTTP200; sem novas faixas, mudanças de cobrança ou chamadas pagas. Mensagem WhatsApp preparada em TXT ao lado, sem envio.
+
+- 2026-10-09 — Taxas fixas ONR R$5/10/15 aplicadas, documentação/PDF atualizados e condições comerciais congeladas; tabela web por plano e cobertura Comercial registradas no README ONR.
+
+
+
+- **2026-10-05** — [x] PDF comercial público em `https://api.oficialdata.com.br/docs/precos.pdf`, com link na documentação, preços derivados das specs públicas, abrangência e disponibilidade de integração. Margem padrão ONR do canal API alterada para 20% sobre o repasse; assinatura Corporativo e acordos vigentes preservam sua precedência. Download regenerado a cada pedido, sem chamadas à origem; orçamento com alvo real continua sendo a referência da conta.
 
 - **2026-09-09** — **Copy da doc reescrita para leitor dev: direto e imperativo.** As páginas da API (`autenticado/apis/doc.blade.php`, `api_docs/guia.blade.php`, `api_docs/index.blade.php`), o painel de cobertura da prévia e os textos da `EspecificacaoPesquisaPreviaBens` traziam a JUSTIFICATIVA da decisão onde cabia a instrução ("falhar fechado é melhor do que virar surpresa na fatura", "um número chutado aqui viraria SLA que ninguém verificou", "a pegadinha do estorno"). Racional de engenharia vira comentário de código; a copy diz o que fazer. A UF sem preço agora fecha com o comando — o orçamento responde `disponivel: false`, não dispare o POST. Nenhum contrato mudou.
 
@@ -234,6 +265,12 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Condições comerciais por conta (2026-09-10)
 
+- [x] 2026-10-05: regressão ONR por volume mensal e percentual somente no emolumento validados nos limites de 250/500, exclusão de estornos integrais e virada mensal. Suíte dirigida: 46 testes passaram; persiste a falha anterior `ConsultaApiTest` na expectativa de custo de `cade_processos` (0,00 versus 0,24), alheia ao ONR. PDF público HTTP 200; header inspecionado em 320 e 390px.
+
 - [x] API respeita acordo personalizado vigente (cortesia, custo ou preço fixo por fonte) e piso de
   R$ 1 para fontes pagas/sensíveis sem acordo ou assinatura Corporativo. Sem acordo ou assinatura Corporativo, fontes próprias não sensíveis conservam o preço do canal. A assinatura Corporativo cobra custo real também na API, inclusive zero nas fontes próprias sem custo.
 - 2026-09-10 — Testes de preço de canal e acordo misto cobrem a precedência das condições individuais.
+
+- 2026-10-10 — Fixadas taxas API 5/10/15 e tela 15/20/25; removido desconto por volume do código e memória operacional. Proposta já enviada permanece registro histórico, não tabela vigente.
+
+- 2026-10-10 — [x] Frontend alinhado às taxas fixas API 5/10/15 e tela 15/20/25: admin sem desconto/isenção automática, regras compartilhadas de planos com valores de config, consumo sem promessa de faixa por volume, guia com trial de 7 dias aprovado sem saldo. 25 testes da tabela/admin e planos vigentes aprovados; suítes de admin geral e consumo aprovadas. Cinco expectativas antigas em PlanosViewTest divergem da oferta vigente (cotas, cards, armazenamento e API).

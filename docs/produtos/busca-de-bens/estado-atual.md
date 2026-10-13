@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-07
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -701,10 +701,10 @@ assertions** (eram 425 — 4 testes novos, incluindo o caso 20-de-1022 e a separ
 |---|---|---|---|---|
 | **Imóvel com matrícula** (urbano ou rural) | `pesquisa_previa_bens` (Pesquisa Nacional de Bens) | **ONR (RPA)** | emolumento da UF + margem do plano | ✅ fonte integrada e projetada em `bens_encontrados` como `imovel_matriculado`/`INDICIO`; protocolar depende do gate/sessão forte — ver [`../../plataforma/rpa/`](../../plataforma/rpa/README.md) |
 | Imóvel da União | `spu_dados_imoveis` | InfoSimples | R$ 1,00 | ✅ no ar |
-| Rural certificado | `sigef_parcelas` | InfoSimples | R$ 1,00 | ✅ no ar |
+| Rural certificado | `sigef_parcelas` | INCRA próprio | catálogo vigente | ✅ próprio ativo; captcha intermitente |
 | Marca | `inpi_marcas_titular` | InfoSimples | R$ 1,00 | ✅ no ar |
 | Crédito esquecido | `bcb_valores_receber` | InfoSimples | R$ 1,00 | ✅ no ar |
-| **Participação societária** | QSA nacional | **RFB, dump local** | **R$ 1,00** | ❌ decidido, não começou |
+| **Participação societária** | QSA nacional | **RFB, dump local** | **Grátis na plataforma** | ✅ no ar; cota pré-depósito compartilhada |
 | Participação societária | `vinculos_societarios` | Direct Data | **R$ 3,00** | ⏸ código pronto, provedor sem saldo |
 | Participação societária (SP) | `jucesp_nire_socio` | InfoSimples | R$ 1,00 | 🪦 **aposentada** — ver §11.4 |
 | Veículo | `HistoricoVeiculosNacional` | Direct Data | ~R$ 1,80 custo | ❌ Fonte não escrita, e §9 item 8 continua valendo |
@@ -718,7 +718,7 @@ assertions** (eram 425 — 4 testes novos, incluindo o caso 20-de-1022 e a separ
 | matrícula | `registradores_certidao` | InfoSimples | R$ 130,00 | ✅ no ar |
 | CPF + cartório | Pesquisa Qualificada | ONR (RPA) | custas por UF | ❌ RPA F5 |
 | RIP | `spu_certidao_imoveis` | InfoSimples | R$ 1,00 | ✅ no ar |
-| parcela SIGEF | `sigef_detalhes_parcela` | InfoSimples | R$ 1,00 | ✅ no ar |
+| parcela SIGEF | `sigef_detalhes_parcela` | INCRA próprio | catálogo vigente | próprio ativo; job/PDF/patrimônio reais no [contrato INCRA](../../provedores/incra/sigef.md) |
 | CAR/CIB/NIRF | `car_imovel` · `car_demonstrativo` · `cafir_imovel` · `nirf_imovel` | InfoSimples | R$ 1,00 | ✅ no ar |
 | código do imóvel no SNCR | `sncr_ccir` | InfoSimples | R$ 1,00 | ✅ **no ar desde 2026-08-31** — `200` provado (Fazenda Sonora Estancia, 15.979 ha, 28 matrículas) e liberada em `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS`. A oferta nasce do `codigo_imovel` que o `sigef_detalhes_parcela` publica |
 | CNPJ da participação | `jucesp_ficha` · `jucesp_completa` | InfoSimples | R$ 1,00 | ✅ no ar — **é a camada de PROVA da sociedade** |
@@ -735,7 +735,7 @@ traz `valorAcao` e `partes[].polo`: alvo como **autor** é crédito penhorável)
 
 **Dump da RFB e Direct Data coexistem, com preços diferentes** (decisão de 2026-08-18):
 
-| | Dump RFB (R$ 1,00) | Direct Data (R$ 3,00) |
+| | Dump RFB (grátis na plataforma) | Direct Data (R$ 3,00) |
 |---|---|---|
 | Cobertura | nacional | nacional |
 | Custo marginal | **zero** — banco local | R$ 1,84 por alvo |
@@ -1162,6 +1162,11 @@ lida por `GrafoService` hoje), e não há alerta quando um cruzamento acende.
 Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
+
+- 2026-10-07 — Detalhes próprios preservam identidade da parcela, matrícula limpa, CNS, SNCR e máscaras; PDF adotado pelo job e patrimônio mantém detentor/registro oficial, sem titularidade confirmada. Estado da homologação e gate no contrato INCRA.
+
+- 2026-10-04 — Nomes da visualização e da certidão de matrícula encurtados no catálogo; a distinção entre consulta e documento oficial permanece na descrição.
+- 2026-10-04 — Pesquisa Prévia renomeada no catálogo e nas telas para “Pesquisa de matrículas por CPF/CNPJ (ONR)”; vínculo com matrícula não comprova propriedade.
 
 - [x] **2026-09-25 — Preço de visualização e inteiro teor honesto em TODAS as telas.** Duas regras:
   (1) **imóvel conhecido** → o preço do cartório dele, em `OfertasPatrimonio::comPrecoDoCartorio()`

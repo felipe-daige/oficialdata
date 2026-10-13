@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-10-05
 owner: OficialData
 tags: [produtos, cadastros, perfil-cliente-participante]
 ---
@@ -307,3 +307,29 @@ o plano `docs/superpowers/plans/2026-06-26-perfil-negociantes.md` foi para `_arq
 - Conferir que o "imposto apurado por competência" bate, mês a mês, com o Resumo Fiscal.
 - Perfil participante: [PRÓPRIA], layout full-width, valor gasto ≠ R$ 0.
 - Commit/push seletivo (cuidar do WIP alheio).
+
+## Listagem de clientes — 2026-09-24
+
+- [x] Visões advogado/imobiliária: identificação, contato, localização e consultas; campos fiscais ficam na visão contador.
+- [x] Consultas consolidadas: último retorno por fonte, reunindo escopo cliente e participante do mesmo documento, restritos à conta. Detalhes mostram data própria e link ao lote.
+- [x] Resumo de atenção distingue achados para revisão, falhas, fontes sem conclusão e certidões vencidas. Validade vem do registro canônico `certidoes`; sem prazo conhecido, não se presume vencimento.
+- [x] Lista responsiva, nome sem truncamento e acesso à ficha pelo nome do cliente ou menu de ações.
+- [x] Ordenação padrão por criação decrescente, com desempate por ID; nome e movimentação continuam disponíveis.
+
+### Log de progresso
+
+- 2026-10-05 — Ficha do cliente oferece conversas e tarefas opcionais vinculadas; [contrato](../../colaboracao.md).
+
+- 2026-09-24 — Lista compactada por visão e últimos cadastrados primeiro. A listagem usa caixa única (não o cockpit descrito no documento histórico), conferido na view atual.
+
+Validação: build Vite e render Blade com 12 fontes nas três visões aprovados; suíte focada bloqueada na preparação do banco `oficialdata_test` (tabelas ausentes/colisões de DDL), antes das assertions.
+
+- 2026-09-24 — Removido o link redundante “Abrir ficha”; coluna de ações conserva apenas o menu compacto.
+
+- 2026-09-24 — `ClienteConsultasResumo` consolida o histórico por fonte, conserva falhas recentes e separa vencimento de irregularidade. Ausência de consulta não vira regularidade; nenhum provedor é acionado pela lista.
+
+Validação final em 2026-09-24: 15 testes / 48 assertions aprovados (`ClienteConsultasResumoTest` + `ClientesListaMovimentacaoTest`), Pint e Vite aprovados. Suíte executada no banco isolado `oficialdata_test_clientes_resumo`, resolvendo o bloqueio de concorrência mencionado acima.
+
+- 2026-09-24 — Corrigido 500 por cache Blade criado como root durante validação: propriedade de `storage/framework/views` restaurada para `www-data`. Comandos Artisan de views e renders de produção devem sempre rodar com `docker exec -u www-data`; teste como root não valida permissões do servidor.
+
+- 2026-09-25 — Clientes e participantes agora compartilham `components/cadastros/{cabecalho,tabela,identidade,contato,consultas}` e `App\Services\Cadastros\ConsultaResumo` (extraído de `ClienteConsultasResumo`). Cabeçalhos, ordem das colunas por visão, tipografia e detalhes deixam de ter implementações paralelas.

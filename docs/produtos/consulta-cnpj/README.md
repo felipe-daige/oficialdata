@@ -1,11 +1,48 @@
 ---
 status: concluido
-atualizado: 2026-10-01
+atualizado: 2026-10-11
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+- [x] 2026-10-11 — Prévia compacta do histórico: menos espaço entre cabeçalho, filtros e tabela; células desktop com 8 px de espaçamento vertical e cards mobile mais próximos. Fonte de 14 px preservada; campos e ações de filtro mobile com mínimo de 44 px.
+
+Log: 11/10/2026 — Ajuste visual pedido para avaliação: linhas desktop de 73 para 65 px e mobile de 210 para 196 px na amostra sintética. Chromium em 1440/390 px, claro/escuro, sem overflow; filtros e ações existentes preservados. Evidências em `assets-privados/historicos-layout-20261011/`.
+
+- [x] 2026-10-11 — Topo de Alvos/Fontes simplificado a pedido do usuário: trilha mantida e botão “Suas consultas” para `app.consulta.historico` com `data-link`, substituindo o grupo Saldo/Histórico/Monitoramento. Rótulo visível no celular, toque de 44 px e foco explícito. Renderização HTTP e Pint aprovados; Chromium com Blade real/dados sintéticos em 1440/390/320 px, claro/escuro, contraste/hover/foco/alternância de tema conferidos. Botão e topo cabem em todas as larguras; o preview do layout compartilhado ainda tem overflow em 320 px mesmo ocultando o topo. Detalhes em [fluxo-por-alvo.md](fluxo-por-alvo.md).
+
+- [x] 2026-10-09 — Alvos reinicializa os botões ao voltar/avançar pelo SPA; marca de init pertence ao nó vivo, sem viajar no snapshot HTML.
+
+- [x] 2026-10-08 — Retorno após recarga conserva a seleção e os dados da consulta na mesma aba, com comprovante antes de avançar.
+
+- [x] 2026-10-08 — Entrada por matrícula pergunta se deseja cotar visualização ou certidão de inteiro teor antes de selecionar a fonte; nenhum serviço pré-selecionado. Validado em Chromium com preview e dados sintéticos, desktop/celular (1440/390/320 px), claro/escuro, escolha das duas fontes, cancelamento e matrícula vazia; sem chamada externa.
+
+- [x] 2026-10-08 — Todos os relatórios e dossiês apresentam apenas documentos da origem: `comprovante_sintetico` exclui anexos e links de PDFs OficialData, inclusive nada consta e fontes próprias sem documento oficial. Certidões oficiais obtidas por integração própria permanecem. Requisições/HTTP/bytes/SHA-256 removidos do template de evidência; coleta interna preservada.
+
+
+- [x] 2026-10-08 — Etapa Alvos em `/consultas`; endereço antigo redireciona com parâmetros. Etapa Fontes sem alvo válido e remoção do último alvo retornam à etapa 1; SPA e permissões da conta preservadas. Build Vite, sintaxe JS e Pint aprovados; 64 testes aprovados entre a rodada principal e os casos específicos de redirect/seleção vazia. Revisão visual no navegador em desktop/celular e claro/escuro não realizada nesta sessão.
+
+- [x] 2026-10-08 — Passagem Alvos → Fontes e entrada por documento carregam identidade PF durável no `data-prefill`; JavaScript preserva nascimento/filiação recebidos em vez de reinicializar somente nome. Corrige pedido de nascimento já salvo para `cadastro_pf`. 62 testes/251 asserções, Pint e sintaxe JS aprovados; sem consulta externa. Limitação: preview isolado de Blade antigo não inicializou a seleção atual; revisão visual desktop/celular claro/escuro inconclusiva.
+
+- [x] 2026-10-08 — Perfil PF guarda os quatro dados da pessoa escolhida na busca nominal: CPF, nome, nascimento e sexo. Sexo agora persiste em `priv_cpf_cadastro` e retorna na identidade individual/em lote; valores vazios preservam o anterior. Cadastro usa apenas o candidato guardado no servidor, sem nova consulta/cobrança e sem salvar os homônimos descartados.
+
+Validação da persistência nominal: 60 testes/231 asserções aprovados (descoberta, perfil PF e fluxo por alvo), Pint e diff dos arquivos alterados limpos. Coluna adicionada ao banco vigente de forma idempotente; nenhuma nova migration ou chamada ao provedor. Esta correção não altera a interface nem recupera automaticamente sexo de consultas antigas.
+
+- [x] 2026-10-08 — Consulta por nome inteiramente no modal da etapa Alvos: finalidade e preço antes da busca, escolha explícita do homônimo, criação como Cliente e nascimento persistido para as fontes seguintes. A tela só avança por Escolher fontes após salvar; nenhum lote/fonte é pré-selecionado pela descoberta.
+
+Validação: 34 testes do fluxo por alvo, 4 novos testes de descoberta/cadastro e 18 testes do serviço compartilhado em Relatórios, todos aprovados. Cobrança única, estorno, token por conta/ator, candidato autorizado, nascimento durável e recuperação sem nova consulta conferidos. Chromium com Blade/dados sintéticos em 1440/390/320 px, claro/escuro: modal sem navegação, homônimos sem seleção automática, reabertura sem cobrança, cadastro e avanço manual aprovados; screenshots revisadas. Sem chamadas externas pagas. O preview isolado ainda reproduz overflow do cabeçalho compartilhado em 320 px; o modal cabe e rola internamente.
+
+- [x] 2026-10-07 — Card SIGEF Detalhes mostra ficha completa: área, UUID, matrícula/registro, cartório/CNS, município/UF, natureza/SNCR, entrada, técnico e detentores mascarados. Verde significa entrega, não propriedade; positiva no SIGEF é parcela encontrada, não pendência jurídica. Resultado positivo1786/lote842 e PDFs conferidos; dados já salvos, sem reconsulta.
+
+- [x] 2026-10-07 — Rede Oficial (opção 3 aprovada) integrada à tela real: estados, alvos autorizados, respostas/comprovantes persistidos, relógio real, conexões contínuas, entrada suave e borda proporcional às respostas recebidas. Acompanhamento totalmente recolhido após encerrar; resultados em primeiro plano. Contrato e validação abaixo.
+
+- [x] 2026-10-04 — O card compacto “Seu plano” nas duas etapas da consulta mostra consultas e certidões disponíveis sem deslocar o conteúdo principal.
+
+- [x] 2026-10-01 — Cards de pesquisa processual identificam o sistema no título: `TJ / e-SAJ` ou `TJ / eproc`, mantendo grau e estado. Nomes centralizados em `consultas.fonte_nome`, usados pelo catálogo e pela seleção de fontes. Validação: 5 testes/16 asserções.
+
+- [x] 2026-10-01 — CPF/CNPJ sem quebra na carteira, sugestões e relação de alvos; área útil desktop ampliada de 1216 para 1360px. Verificação em Chromium com dados sintéticos em cinco larguras (320–1440px), sem overflow da página.
 
 - [x] 2026-10-01 — Consultas reúne Nova consulta / Histórico / Monitoramento em abas; histórico sai da linha da sidebar.
 
@@ -18,7 +55,7 @@ tags: [produtos, consulta-cnpj]
 
 Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
-- Piloto "consulta pelo alvo" (etapa 1, só admin): [fluxo-por-alvo.md](fluxo-por-alvo.md).
+- Consulta pelo alvo (duas etapas: Alvos → Fontes), **aberta a todos desde 2026-09-30**: [fluxo-por-alvo.md](fluxo-por-alvo.md). A tela antiga não abre mais — toda entrada é traduzida: [virada-tela-antiga.md](virada-tela-antiga.md).
 
 - [x] 2026-09-06 — Remover a última consulta selecionada na etapa 2 limpa os documentos selecionados e retorna automaticamente à etapa 1 (catálogo).
 
@@ -26,7 +63,42 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 - [x] 2026-09-06 — Rodapé de ações aparece somente com fonte selecionada; resumo, orientação e botão de continuar maiores. Desmarcar a última fonte oculta a barra.
 
+- [x] 2026-09-25 — Piloto por alvo: busca e selecionados compactos, filtros de atenção, rascunho/desfazer e trilha contínua até a revisão ([detalhes](fluxo-por-alvo.md)).
+
+- [x] 2026-09-26 — Etapa de fontes do piloto com resumo dos alvos, relação de fontes selecionadas e remoção individual; continuidade até a revisão.
+
+- [x] 2026-09-30 — Virada: fluxo por alvo para todos, tela antiga traduzida num ponto só (Fase A) ([virada](virada-tela-antiga.md)).
+- [x] 2026-09-27 — Piloto com duas etapas, Consultar agora e valor confirmado na seleção de fontes. Periodicidade em Monitoramento; [contrato](fluxo-por-alvo.md#fluxo-atual--duas-etapas-2026-09-27).
+
+- [x] 2026-09-27 — Botão principal Preencher dados abre modal de requisitos; volta a Consultar agora após preenchimento, sem ficha extensa no catálogo.
+
+- [x] 2026-09-27 — Modal com Motivo da consulta compacto, indicação explícita do que falta e detalhes LGPD sob demanda; sem subtítulo redundante.
+
+- [x] 2026-09-27 — Modal de dados ampliado para 720 px, controles de 48 px/texto de 16 px, abertura apenas com “Para: [fontes]”, rodapé sempre visível, orientação para rolar e ver mais e máscaras PF aplicadas na digitação/colagem.
+
+- [x] 2026-09-28 — Etapas Alvos/Fontes harmonizadas no desktop: margens, colunas, seleção lateral e ações; regras exclusivas acima de 1000 px preservam o mobile.
+
+- [x] 2026-09-28 — Etapa 2 com grade estável ao selecionar/remover fontes, orientação inicial e resumo de seleção mais legível ([detalhes](fluxo-por-alvo.md#estabilidade-e-leitura-da-etapa-de-fontes-2026-09-28)).
+
+- [x] 2026-09-28 — Barra da etapa Fontes compacta, navy e arredondada, com valor, detalhes e Consultar agora alinhados no desktop.
+
+- [x] 2026-09-28 — Entradas guiadas por imóvel, telefone e veículo no piloto ([detalhes](fluxo-por-alvo.md)).
+
+- [x] 2026-09-28 — Máscaras JS na entrada de CPF/CNPJ, telefone, placa e matrícula, inclusive colagem e edição no meio do valor.
+
+- [x] 2026-09-28 — Tipo de entrada substitui o campo principal; associação CPF/CNPJ fica recolhida nos modos imóvel, telefone e placa.
+
+A exportação PDF, desde 2026-10-08, inclui somente documentos da origem; comprovantes
+sintéticos OficialData e seus links não aparecem nos anexos. Certidões oficiais obtidas
+por integração própria permanecem.
+
 ## Resultado da consulta — interface (2026-09-07)
+
+- [x] 2026-09-29 — Exportação do lote é **só PDF**. CSV e XLSX saíram do modal, do menu do histórico e do backend (`baixarLote` ignora `formato`; `gerarCsv`/`gerarXlsx`, colunas de planilha e `ConsultaXlsxBuilder` apagados): uso residual, só contador. O botão Exportar some quando o lote não tem resultado.
+
+- [x] 2026-09-28 — Cards e indicadores de fontes não consultadas são omitidos por alvo: a seleção geral do lote não gera placeholders “Não consultada”. Respostas, falhas registradas e emissão em andamento permanecem visíveis; navegação por fonte acompanha os cards. O presenter compartilhado mantém os placeholders nas telas que usam o catálogo completo.
+
+Validação desta regra: 31 testes aprovados nas suítes `ConsultaLoteResultadoEmFocoTest` e `ConsultaLoteDetalheViewTest`, incluindo cinco cenários novos (ausência, exclusão, resposta, falha e emissão). Três falhas de textos antigos na segunda suíte reproduzidas com o controller anterior à mudança: “Participantes consultados”, “Leitura rápida” e “Clientes consultados”. Pint aplicado ao teste; controller aprovado no lint.
 
 - [x] Leitura imediata por fonte: resultado em destaque mesmo recolhido, resumo e datas de apoio; comprovante e autenticidade agrupados em ações compactas.
 
@@ -46,7 +118,9 @@ Validação: build Vite concluído; 75 testes / 383 assertions nas suítes de de
 
 | Papel | URI | Observação |
 |---|---|---|
-| **Entrada canônica** | `/app/consultas` | `ConsultaController@fontesIndex`, nome `app.consulta.nova`. É o que a sidebar linka |
+| **Entrada canônica** | `/consultas` | `ConsultaAlvosController@index`, nome `app.consulta.alvos`; sidebar e Ctrl+K |
+| Fontes | `/app/consultas?fluxo=alvos&alvo=…` | `ConsultaController@fontesIndex`, nome `app.consulta.nova`; sem alvo válido retorna à entrada |
+| Alvos legado | `/app/consultas/alvos` | 301 para `/consultas`, preserva query string |
 | Histórico | `/app/consulta/historico` | |
 | Lote | `/app/consulta/lote/{id}` | + `/resultados`, `/status`, `/baixar`, `/retry`, `/retry/pendentes` |
 | Legado | `/app/consulta/painel`, `/app/consulta/nova` | Closure, nome sufixado `.legado`. Não linkar em doc novo |
@@ -72,13 +146,13 @@ ids da trilha derivam de um `prefixo` (`etapa`). Eram compartilhados com a vitri
 até a **F2 (2026-08-17)**, que fundiu as duas telas — histórico:
 [`monitoramento-continuo/README.md`](monitoramento-continuo/README.md).
 
-**A etapa 3 é "Revisão e frequência"** (F2, 2026-08-17): além do preço, ela pergunta com que
+**No fluxo tradicional de compatibilidade, a etapa 3 é "Revisão e frequência"** (F2, 2026-08-17): além do preço, ela pergunta com que
 frequência a seleção repete. `Apenas uma vez` é o default; qualquer outra resposta faz o MESMO POST
 cobrar a consulta de hoje e criar a assinatura de monitoramento, com o segundo número
 (`depois R$ Y a cada N dias`) ao lado do total. O que não pode ser monitorado roda hoje e fica de
 fora da assinatura, **nomeado** — nunca descartado em silêncio. Do resultado do lote sai
 **"Monitorar esta seleção"**, que traz fontes, alvos e frequência de volta para cá
-(`/app/consultas?fonte=…&alvo=…&frequencia=mensal`).
+(`/app/monitoramento/contratar?fonte=…&alvo=…&frequencia=mensal`).
 
 ### Novo CPF/CNPJ sem redigitar o nome (2026-09-05)
 
@@ -444,6 +518,8 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 
 ## Histórico
 
+- 2026-10-04 — Resumo de franquia em faixa compacta nas etapas Alvos e Fontes, com cotas legíveis e acesso ao consumo.
+
 - **2026-09-17 — "Onde consultar" deixou de ser reescrito pela Receita dentro do job.** O cliente
   escolhia UF/município, o controller os levava ao alvo, e o cadastral grátis — primeira fonte de
   todo lote de CNPJ — trocava os dois pelo endereço da sede. Afetava toda fonte de
@@ -601,11 +677,168 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
   optante do Simples até <data>"; 4 seguem sem regime publicado nem na matriz).
 - Era n8n (workflow de consulta CNPJ) **removida em 2026-06-07** — consultas rodam 100% no Laravel (`app/Services/Consultas/`, skill `consultas-advisor`). Specs/plans `2026-04-07-cnd-federal-infosimples*` arquivados fora do repo.
 
-### Log de progresso — interface
+## Rede Oficial — acompanhamento do lote (2026-10-07)
+
+- [x] 2026-10-07 — Mobile reorganizado em uma coluna, com nomes de fontes em 16 px, conexões à esquerda e eventos na vertical; faixa duplicada de fontes oculta no celular. Desktop preservado e diretório de prévias descartado.
+
+- [x] 2026-10-07 — Mensagem de conclusão simplificada, com texto de andamento separado e aviso de espera quando resultados ainda estão em persistência.
+
+- [x] 2026-10-07 — Cards com borda animada na atividade e desfechos visuais distintos; composição mobile própria em duas colunas, alvo no topo, conexões laterais e abreviações sem quebra.
+
+
+A opção 3 aprovada substitui o cartão de processamento em `/app/consulta/lote/{id}`.
+A view compartilhada preserva planos CNPJ, consultas avulsas, lotes de participantes/clientes
+e reconsultas; cobrança, estornos, filas e comprovantes continuam nos contratos existentes.
+
+`RedeOficialPresenter` fornece o snapshot `rede` no carregamento e no endpoint existente
+`GET /app/consulta/lote/{id}/status`. Alvos vêm dos resultados/pivôs do próprio lote e conta.
+O job grava `_rede_execucao` no JSON existente por alvo via `jsonb_set`, sem substituir blocos
+concorrentes: fontes efetivas, ordem do processamento, canal, início e fontes ativas.
+Antecipações CJF/TRF notificam o conjunto realmente consultado em paralelo; a numeração não
+promete uma sequência de requisições. Histórico sem esse registro usa catálogo/blocos existentes,
+sem inventar ordem de execução. Não houve alteração de schema.
+
+Relógio baseado nos timestamps persistidos, encerrado com a execução; retorno e recarregamento
+preservam o início, retry usa seu canal e descarta snapshots anteriores. SSE aciona snapshots,
+com polling/reconexão como fallback. A limpeza SPA encerra stream, observador, listeners,
+requests e timers; resultados finais ainda em persistência são aguardados antes do retorno.
+
+Fontes selecionáveis no mapa e na faixa horizontal; mais de seis têm navegação no canvas.
+Detalhes abaixo da rede. `status?resposta_id={id}&fonte={chave}` verifica conta/lote/resultado/fonte
+e reaproveita o presenter e a partial existentes para respostas/comprovantes, sem consulta externa.
+Espera, processamento, resposta recebida, falha, emissão pendente, não aplicação e retentativa
+automática derivam dos metadados/blocos/pendências reais. A conclusão descreve a entrega; a situação fiscal continua sendo exibida na resposta.
+O rodapé usa “Consulta concluída. Confira os resultados.” somente quando o lote finaliza,
+e indica respostas já disponíveis enquanto processa, sem o aviso genérico de regularidade fiscal.
+
+Conexões mantêm elementos SVG entre snapshots e ciclos com deslocamento igual ao período do
+tracejado, sem reiniciar por atualização. Entrada suave da rede/cards só ao abrir o acompanhamento.
+A borda verde do símbolo representa **respostas recebidas / fontes do alvo selecionado**, explicada
+pela contagem textual: não estima avanço interno da origem; falhas e emissão pendente não
+completam a borda. Movimento reduzido desativa animações/transições; encerramento interrompe movimento.
+
+Os cards de fontes mantêm um SVG de borda: segmento azul contínuo enquanto `processando`,
+borda completa e ícone para sucesso (verde/✓), erro (vermelho/×) e indeterminação (âmbar/?).
+O campo de apresentação `desfecho` deriva do estado de entrega, `_fontes_meta.status` e do
+bloco normalizado `INDETERMINADO`; `erro_participante` preserva a resposta recebida e exibe
+seu erro, sem mudar a cobrança. Pendências de emissão/reteste não recebem desfecho final: mantêm labels específicos,
+borda âmbar tracejada estática e reticências.
+Falha fiscal/positiva não vira erro técnico: resposta entregue pode conter irregularidade.
+Texto, ícone e foco acompanham as cores; bordas ativas respeitam movimento reduzido e não
+reiniciam nos snapshots. A faixa horizontal repete as cores dos desfechos.
+
+Até 520 px, o dossiê/alvo vem primeiro no DOM e no canvas, seguido das fontes em uma coluna
+com altura natural e nomes em 16 px. Conexões curvas passam pela lateral esquerda, mantendo nomes e estados legíveis,
+Inter a partir de 14 px, abreviações inteiras, foco e controles de toque. Cabeçalho/identificação
+redundante e espaçamentos são compactados; desktop preserva a composição ampla aprovada.
+Em 320 px, a topbar desta tela tem gaps/padding compactados, preservando todos os controles
+e suas áreas de toque, sem sobrepor a marca às ações. A faixa horizontal duplicada de fontes
+fica oculta no celular, e os eventos são exibidos na vertical, sem rolagem horizontal.
+Validação do refinamento anterior em duas colunas: 30 testes PHP/204 asserções e Pint; Chromium nos dois temas em
+1440/520/390/320 px, sem sobreposição/overflow, estados das bordas, animações contínuas,
+respostas, alvos, teclado, SPA/reconexão/conclusão e movimento reduzido. Screenshots em
+`/var/www/html/assets-privados/rede-oficial-cards-mobile-20261007/` (transporte sintético).
+
+O refinamento em uma coluna foi conferido no Chromium em 1440/520/390/320 px nos dois temas,
+com troca de tema, seleção por teclado, respostas, alvos, reconexão, retorno SPA e conclusão
+recolhida. Em até 360 px o cronômetro ocupa uma linha própria para preservar a largura do título.
+Screenshots no mesmo diretório; a pasta experimental `previews-processamento-20261007` foi removida.
+
+Ao encerrar, toda a rede fica num `<details>` fechado por padrão, “Ver acompanhamento da consulta”,
+e o resultado consolidado fica diretamente disponível. Reabrir preserva a trilha sem reativar
+relógio/SSE; reconsulta abre novamente o acompanhamento. Histórico permite continuar trabalhando.
+
+Validação da integração inicial: 138 testes Pest (546 asserções) de autorização, presenter, view, persistência, job,
+fechamento, retry e antecipações aprovados; Pint em 12 arquivos e build Vite aprovados. `tests/Frontend/rede-oficial.test.mjs` renderiza view/layout/SPA reais em transação
+revertida no banco `oficialdata_test` com transporte interceptado: 1440/390/320 px, claro/escuro,
+alternância de tema, teclado/foco, respostas, alvos, continuidade da animação, reconexão, retorno SPA,
+nenhum stream/timer duplicado, conclusão recolhida/parcial e movimento reduzido. Screenshots e resumo:
+`/var/www/html/assets-privados/rede-oficial-implementacao-20261007/`.
+
+Limitações: transporte do navegador sintético, sem chamadas pagas nem deploy/restart de workers.
+Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativas de preços em
+`RetryAlaCarteTest` e uma data fixa já vencida em `StatusPaginaTest`. Reprodução com o job anterior
+confirmou essas falhas; mantidas fora do escopo.
+
+### Log de progresso
+
+- 2026-10-10 — Explicação recolhida de ordinárias na cota, excedentes e extraordinárias reutilizada nas etapas Alvos e Fontes; componente compartilhado com planos/preços/saldo. Validado claro/escuro em desktop/celular, sem chamada paga.
+
+- 2026-10-09 — Reproduzido e corrigido retorno inerte em `/consultas`; regressão com Blade/bundle reais e transporte sintético em Chromium 1440/390 px, claro/escuro, sem erros JS ou reload.
+
+- 2026-10-08 — Recarga retorna à consulta após o comprovante, preservando alvos/fontes, campos pessoais, finalidade e frequência em memória da mesma aba por 30 minutos. F5/fechamento perde somente a parte em memória; fontes indisponíveis permanecem bloqueadas. [Fluxo de pagamento](../payments.md#confirmação-e-retorno-à-consulta-2026-10-08).
+
+- 2026-10-08 — Matrícula digitada abre escolha explícita entre cotar visualização e inteiro teor; mantém número/associação e encaminha somente a fonte escolhida.
+
+- 2026-10-08 — Consulta por nome inteiramente no modal da etapa Alvos: finalidade e preço antes da busca, escolha explícita do homônimo, criação como Cliente e nascimento persistido para as fontes seguintes. A tela só avança por Escolher fontes após salvar; nenhum lote/fonte é pré-selecionado pela descoberta.
+
+- 2026-10-07 — Refinamento mobile da Rede Oficial: fontes em uma coluna, nomes maiores, conexões pela esquerda e eventos verticais; desktop preservado. Removido `assets-privados/previews-processamento-20261007` a pedido do usuário. Revisão Chromium em 1440/520/390/320 px nos dois temas, com transporte sintético.
+
+- 2026-10-07 — Texto da rede simplificado por preferência do usuário: “Consulta concluída. Confira os resultados.” ao finalizar; durante execução indica apenas respostas disponíveis. Distinção entre entrega e situação fiscal preservada nos resultados/estados.
+
+- 2026-10-07 — Cards de fonte com borda ativa contínua e desfechos reais (sucesso/erro/indeterminado); rede mobile em duas colunas, alvo no topo e conexões laterais, com testes e screenshots nos dois temas.
+
+- 2026-10-07 — Rede Oficial aprovada integrada: contrato real, paralelismo, respostas autorizadas, animação contínua/entrada suave, borda por entrega e conclusão recolhida; PHP/Chromium nos dois temas desktop/celular, sem chamadas pagas.
+
+- 2026-10-07 — Opção 1 preservada; opção 3 simplificada em Rede Oficial, preservando braços curvos e amplitude, com sombras suaves e sem disco inclinado/grade/anéis após feedback do usuário. Opção 2 removida; HTML/PNGs e 36 cenários no Chromium, incluindo claro/escuro em 1440/900/390/320 px, interações, estados, lotes e movimento reduzido.
+
+- 2026-10-05 — Resultados individuais e lote oferecem Conversar com a equipe e Criar tarefa, ambos opcionais; [contrato](../colaboracao.md).
 
 - 2026-10-01 — Abas da família Consultas inseridas nas duas etapas, histórico e painel de monitoramento.
 
+- 2026-09-29 — Histórico (`/app/consulta/historico`) com card mobile compacto em grade de 3 faixas (alvo+ações · produto+custo · resultado+status, sem rótulos, ~330→~210px por lote), data/hora sem quebra no desktop e botão "Nova Consulta" sem quebra de linha. CSS em `.historico-consultas` (`app.css`); conferido no Chromium em 1440, 820, 390 e 320 px sem overflow.
+
+- 2026-09-28 — Campo principal alterna conforme o tipo de busca, com associação separada e valores preservados entre tipos.
+
+- 2026-09-28 — Entradas do piloto integradas às máscaras compartilhadas; testes de formatação, colagem, idempotência e cursor aprovados.
+
+- 2026-09-28 — Atalhos por matrícula, telefone e placa no piloto, com transporte do dado e seleção da fonte; associação a uma pessoa/empresa ainda necessária.
+
+- 2026-09-28 — Resultado do lote omite fontes sem resposta nem tentativa registrada por alvo; conferido no lote 786 (eleitoral ausente para CNPJ, preservada para CPF).
+
 - 2026-09-28 — Resultado do lote: todo alvo abre com o resultado completo e a 1ª fonte expandida (antes só lote de um alvo).
+
+- 2026-09-28 — Avisos de impedimento proporcionais à barra compacta (14 px, peso normal e espaçamento reduzido).
+
+- 2026-09-28 — Aviso de rolagem do modal alterado para “Role para ver mais”, sem restringir a orientação a campos.
+
+- 2026-09-28 — Barra compacta com contraste navy e cantos mais arredondados, conforme revisão visual.
+
+- 2026-09-28 — Reduzidos altura e peso visual da barra de consulta do piloto; mantidos preço, pendências e área de toque móvel.
+
+- 2026-09-28 — Corrigido deslocamento da grade ao abrir a seleção; refinados orientação, resumo e responsividade da etapa Fontes.
+
+- 2026-09-28 — Layout desktop das duas etapas ajustado, catálogo sem coluna vazia antes de selecionar, ações alinhadas e controles maiores. Smoke visual com HTML sintético em 1024/1280/1440/1920 px; geometria mobile inalterada em 390/1000 px.
+
+- 2026-09-27 — Modal indica “↓ Role para ver mais” quando há conteúdo oculto (clicável para rolar); botão bloqueado diz “Preencha os dados” e volta a Concluir/Próximo alvo ao completar.
+
+- 2026-09-27 — Modal de dados mais compacto: removidos título intermediário e aviso de salvamento; cabeçalho/espaços reduzidos, rolagem só nos campos e Concluir fixo no rodapé.
+
+- 2026-09-27 — Enxugada a abertura do modal para “Dados da consulta” e “Para: [fontes]”, sem parágrafo explicativo.
+
+- 2026-09-27 — Melhorada a legibilidade do modal da etapa 2; máscaras compartilhadas ligadas aos campos PF, e-mail sem espaços e datas civis verificadas.
+
+- 2026-09-27 — Piloto avulso reduzido a Alvos → Fontes; dados e preço na mesma página, confirmação de cotação antes de executar e entrada própria de contratação em Monitoramento.
+
+- 2026-09-27 — Catálogo móvel com cabeçalho compacto; seleção preserva largura da grade e resumo aparece depois dos cards no celular.
+
+- 2026-09-26 — Rodapé do piloto oculto sem fontes selecionadas; retorno com botão “Voltar e escolher alvos”.
+
+- 2026-09-26 — Rodapé de fontes alinhado à barra compacta de Alvos e trilha harmonizada com suas pílulas e rótulos responsivos.
+
+- 2026-09-26 — Resumo das fontes oculto sem seleção e recolhido em uma linha após selecionar; Ver lista mantém acesso à remoção individual.
+
+- 2026-09-26 — Etapa de fontes do piloto sem título/descrição visíveis no topo e com trilha numérica compacta, preservando navegação e acessibilidade.
+
+- 2026-09-26 — Botão do piloto padronizado como “Escolher fontes” no desktop e celular, substituindo o “Continuar” móvel.
+
+- 2026-09-26 — Interface da etapa de fontes do piloto por alvo implementada; detalhes em [fluxo-por-alvo.md](fluxo-por-alvo.md). — interface
+
+- [x] 2026-09-25 — Linha de tipo e cidade na carteira do piloto permanece em uma linha no celular, com reticências quando necessário.
+
+- [x] 2026-09-25 — Carteira do piloto: textos de apoio compactos no celular, com expansão acessível por Ver detalhes sem alterar a seleção.
+
+- 2026-09-25 — Piloto `/app/consultas/alvos` refinado; revisão reúne dados e preço, mantendo seleção ao voltar e gates de execução.
 
 - 2026-09-24 — "Município da consulta" virou escolha da lista do IBGE e passou a ser obrigatório para CND Municipal (qualquer UF) e CEAT em SP; o servidor recusa município que não existe na UF.
 
@@ -637,3 +870,9 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 - 2026-09-23 — PDF: capa de pesquisa documental com responsável, cliente opcional, datas e alcance por tema; apresentação voltada à entrega profissional ao cliente.
 
 - [x] 2026-09-23 — PDF inclui seção final de comprovantes, com todas as páginas dos PDFs/imagens arquivados e links originais; pendências e falhas de incorporação são explícitas. Conversão exige `poppler-utils` (Dockerfile e container app atualizados); preservar dependência ao substituir a imagem fixada no compose.
+
+- 2026-09-27 — Piloto: dados pendentes e finalidade em modal acionado pelo botão principal; valores preservados ao fechar e execução condicionada ao preço confirmado.
+
+- 2026-09-27 — Finalidade estruturada como campo obrigatório no modal, com estado persistente durante o preenchimento e explicação legal recolhida.
+
+- 2026-10-07 — Apresentação SIGEF ampliada com os dados existentes do lote842; comprovante mantido, registro não confirmado explícito e ressalva de vínculo com o alvo. Claro/escuro e desktop/celular revisados com os dados reais em prévia privada.

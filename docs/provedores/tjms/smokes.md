@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-12
 owner: OficialData
 tags: [provedor, evidencias, tjms]
 ---
@@ -22,3 +22,115 @@ Ledgers existentes, preservados com as entradas originais:
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-10-11 — auditoria local do consumo em relatórios
+
+Conferidas configuração carregada e classes e-SAJ/eproc dos dois graus, sem rede externa. A
+composição dos relatórios consulta `CatalogoFontesAvulsas` e capacidades por documento; mapa
+renovado por leitura local autenticada, orçamento e retorno à aba. Não é smoke de tribunal nem
+prova de cobertura integral. Custo novo R$ 0; sem emissão, protocolo ou consulta paga. As
+certidões por pedido continuam com contrato e prazo próprios. Evidências de interface simulada:
+`assets-privados/relatorios-cobertura-20261011/`.
+
+## 2026-10-11 — preparação PF sem emissão
+
+Leitura do formulário oficial de pedido SAJ confirmou opção pessoa física/CPF, sem envio de
+formulário, captcha ou protocolo. Reaproveitado contrato dos modelos `91`/`92` medido em 22/09:
+cível RG/CIN + gênero; criminal acrescenta mãe, pai e nascimento. Endpoints de campos por modelo
+não foram recuperados pelo leitor web nesta rodada; nenhum novo contrato inferido do HTML genérico.
+
+Preparação de código: cível passa a herdar PF da base com liberação específica ainda fechada;
+fonte comercial exige caminho próprio pronto, liberado PF e sem indisponibilidade. CPF não
+executa fallback de protocolo/download na revenda. Cível/criminal incluídas na composição do
+relatório sob seleção operacional. Testes de gate, requisitos e roteamento aprovados; revisão
+Chromium 1440/390 px claro/escuro, com disponibilidade simulada. Custo novo R$ 0. Não constitui
+homologação PF nem abertura comercial. Falta alvo autorizado com dados reais, pedido e PDF
+conferidos por modelo; completar os dados do alvo no fluxo de relatório continua necessário.
+
+## 2026-10-12 — integração de dados do relatório, sem emissão
+
+Runtime somente leitura: `certidao_tjms`, `certidao_tjms_direta` e `certidao_tjms_criminal`
+aceitam somente PJ, `pronta=true`, nenhuma na liberação PF. Rotas de relatórios conferidas no Artisan.
+Coleta por modelo, validação antes do débito, JSON de identificação e parâmetros SAJ testados com
+cadastros sintéticos. Leitura de certidão posterior pelo relatório preserva pedido/débito e escopo
+por conta. Nenhuma nova chamada externa, protocolo ou PDF de origem; custo novo R$ 0.
+
+Container `oficialdata-app-test-1`, configuração `tests/phpunit-relatorios.xml` (banco próprio):
+suíte ampliada com 95 testes aprovados e 5 falhas (580 asserções). Falhas em arquivos não alterados
+nesta tarefa: classificação TRF3 espera Positiva e recebe INDETERMINADO; quatro testes legados de
+estorno TJMS configuram `advocacia.precos` em R$2/3,50, mas o runtime de testes devolve R$4,90.
+Essas falhas não constituem homologação nem foram ocultadas; nenhuma regra comercial foi mudada
+para satisfazê-las. Testes novos de contratação/transmissão e entrega posterior: 2/48 aprovados.
+Pint dos seis arquivos PHP aprovados.
+
+Chromium: PF/PJ × 1440/390 px × claro/escuro, queda/retorno de catálogo, preenchimento dos campos
+TJMS e preservação no retorno SPA aprovados, com transporte simulado. Revisão visual dos quatro
+pares de tema/tamanho; evidências `assets-privados/relatorios-cobertura-20261011/dados-tjms-*.png`.
+Calendário nativo ajustado para contraste no escuro. Cadastro real ainda incompleto: CPF e grafia
+materna exata pendentes; dados pessoais ficam fora do ledger. Gates PF não alterados.
+
+### Revalidação dos estornos
+
+As quatro falhas TJMS foram isoladas: o catálogo aplica piso por categoria além da tabela por
+fonte. Os testes legados controlavam somente a tabela e esperavam valor abaixo desse piso.
+O teste agora zera o piso de certidões somente no seu ambiente, mantendo preço de produção intacto.
+Suíte `CertidaoPedidoEstornoTest`: 9 testes / 21 asserções aprovados no banco isolado, incluindo
+idempotência, preço congelado e cota zero. A falha TRF3 da suíte ampliada permanece fora desta frente.
+Nenhuma emissão real realizada; CPF e nome materno exato continuam necessários para homologação.
+
+## 2026-10-12 — emissão PF real autorizada, modelos 91 e 92
+
+Após confirmação explícita do usuário, emissão pelo SAJ próprio, sem fallback de revenda e sem
+alteração dos gates comerciais. Alvo PF informado pelo titular, cadastro cliente 512 da conta 1;
+dados pessoais completos preservados somente nas evidências privadas.
+
+| Modelo | Pedido SAJ | CertidaoPedido | Certidão | Resultado | Custo informado |
+|---|---|---|---|---|---|
+| 91 cível | 10743161 | 89 | 664114 | PDF baixado, negativa | R$ 0,01 captcha |
+| 92 criminal | 10743165 | 90 | 664117 | PDF baixado, negativa | R$ 0,01 captcha |
+
+Ambos acompanhados por `CertidaoPedidoService`, uma conferência inicial pelo caminho existente,
+sem novo débito do cliente. PDFs arquivados no disco privado em `comprovantes/1/2026/10/`;
+respostas/intenção em `storage/app/private/smokes/tjms-pf-20261012/` no container da aplicação.
+Validade declarada: 30 dias; pesquisa até 11/10/2026. Texto dos dois PDFs lido e conferido.
+
+Cível não apresenta filiação e exclui eproc. Criminal apresenta a primeira grafia materna autorizada,
+exclui execução penal no SEEU e exige documento complementar desse sistema. Ambos avisam que os
+parâmetros foram inseridos pelo solicitante: emissão não valida independentemente a grafia materna.
+Segunda grafia não foi enviada porque o primeiro pedido foi aceito, evitando duplicidade.
+
+Natureza criminal medida: “feitos criminais”. Pendências para liberar: codificar esse padrão e a
+ressalva SEEU no catálogo, regressões e reconferência do mapa após gates. Gates PF ainda fechados.
+
+## 2026-10-12 — ressalva e pesquisa SEEU
+
+Ressalva criminal baseada no PDF 664117 incorporada ao catálogo. Documentação oficial de
+certidões e autenticação SEEU consultada gratuitamente; serviço exige acesso autorizado ainda
+não comprovado. Nenhuma consulta de pessoa/ato SEEU, custo R$0; nenhum gate SEEU aberto.
+
+Validação: 24 testes/177 asserções TJMS+SEEU aprovados no container e banco isolados; Pint aprovado. Ressalva usa componente compartilhado existente; revisão visual específica deste novo texto não executada. Configuração de produção em cache não foi recarregada nesta etapa.
+
+## 2026-10-12 — liberação operacional PF
+
+Configuração recarregada em app, três workers e scheduler; views limpas e reinício gracioso
+solicitado. Runtime confirmou cível/criminal PF+PJ prontas e composição MS PF com ambas.
+Ressalvas eproc/SEEU carregadas. 30 testes/237 asserções de dados/cobertura/tela e 39/254 de
+gates/montagem aprovados; Pint aprovado. Chromium PF/PJ 1440/390 claro/escuro e SPA aprovado
+com transporte simulado. Sem nova emissão ou cobrança. Complemento SEEU permanece pendente.
+
+## Certidões eproc — preparação de sessão em 12/10/2026
+
+GET público atual: início/download 200; `/identificarSolicitante` 404, entrada atual `/login` 200.
+Sessões conhecidas: TJSP/TJSC vivas, TJMS ausente. Evidências HTML privadas no app em
+`storage/app/private/smokes/tjms-eproc-20261012/`. Nenhum login automático ou protocolo novo.
+
+Suporte TJMS acrescentado ao login/extrator RPA e comandos existentes de importação/manutenção;
+jar isolado por tribunal, sem reaproveitar cookie TJSP/TJSC. Manutenção automática padrão continua
+TJSP/TJSC até homologar TJMS. Código RPA precisa ser implantado na imagem antes de usar a opção.
+Teste Node específico TJMS aprovado; PHP comandos: 21 testes/70 asserções antes do ajuste de padrão.
+Suíte Node local completa teve falha por ausência de `puppeteer-core`; suíte da imagem antiga teve
+falha preexistente de contrato `http/status` e não valida o código novo. Não chamar isto homologação.
+
+Falta login humano gov.br prata/ouro no portal TJMS, inspeção do formulário autenticado (modelos,
+graus, campos e retorno), fonte específica sem fallback, protocolo autorizado e PDF real por modelo,
+registro/catalogação e integração nos relatórios, testes e liberação somente após provas.

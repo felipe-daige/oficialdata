@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-07
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -52,6 +52,7 @@ Ampliação processual: estado medido e pendências por origem:
 | TJAC eproc | [tjac-eproc](tjac/eproc.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 | TJMS eproc | [tjms-eproc](tjms/eproc.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
 | TJSE eproc | [tjse-eproc](tjse/eproc.md) | **Ativo em 2026-10-01**, homologado por número/CNPJ; gates, catálogo e workers atualizados (ver contrato e ledger) |
+| TJBA eproc/PJe/Projudi/legado SAJ | [tjba-eproc](tjba/sistemas.md) | eproc 1º, SAJ histórico 1º/2º, PJe 1º/2º por número e Projudi público ativo 1º integrados (2026-10-04); descoberta PJe bloqueada, legado fora do acompanhamento |
 | TJTO SPROC | [tjto-sproc](tjto/sproc.md) | Histórico cível PJ ativo: razão social + CNPJ exato; sem acompanhamento, 372 processos homologados (2026-10-06) |
 | TJTO eproc | [tjto-eproc](tjto/eproc.md) | Dois graus: número/CNPJ positivos via sessão gov.br existente; keep-alive e reentrada medidos (2026-10-06) |
 | TRF6 eproc | [trf6-eproc](trf6/eproc.md) | 2º grau ligado em 2026-10-05, Chrome honesto; número/CNPJ e teto medidos |
@@ -61,12 +62,16 @@ Estado **medido no código em 2026-08-26**, não declarado.
 
 | Provedor | Dir | Papel | Estado |
 |---|---|---|---|
-| **INCRA/SIGEF próprio** | [`incra-sigef/`](incra/sigef.md) | Parcelas por CPF/CNPJ do detentor na mesma chave `sigef_parcelas` | **Homologação, desligado.** SSO e hCaptcha HTTP200 provados; GET ainda rejeitado pelo F5 |
+| **INCRA/SIGEF próprio** | [`incra-sigef/`](incra/sigef.md) | `sigef_parcelas` por CPF/CNPJ e `sigef_detalhes_parcela` por UUID | **Ambas próprias e ativas (2026-10-07).** Lote842 novo/PDFs confirmados; captcha variável separado de preço público e base ao custo no admin. Sem fallback; estabilidade parcial |
 | **InfoSimples** | [`infosimples/`](infosimples/README.md) | Origem principal — certidões, processos, cadastros, protestos, DF-e | **Em produção.** `CONSULTAS_INFOSIMPLES_ATIVO=true` + `INFOSIMPLES_TOKEN` no `.env`. 77 classes `Fonte` registradas |
 | **DirectData** | [`directdata/`](directdata/README.md) | 2º provedor. Base agregada de **descoberta** (revendida, sem comprovante oficial) — acha, não prova | **Implementado e commitado, gate DESLIGADO.** Token no `.env`; `CONSULTAS_DIRECTDATA_ATIVO=false` até o 1º smoke pago. Ver bloco abaixo |
 | **Asaas** | [`asaas/`](asaas/README.md) | Gateway de pagamento (receber + **pagar** guia de junta por QR Pix) | **Sandbox provado ponta a ponta 2026-09-25** (guia autorizada → `DONE`; pagamento fora do serviço → `REFUSED`). Produção CONFIGURADA 2026-09-25 (chave, whitelist, webhook com token próprio); `ASAAS_AMBIENTE` segue `sandbox` até o 1º pedido real. Conta bancária da PJ `PENDING` no Asaas |
 | **Skynet** | [`skynet/`](skynet/README.md) | Agregador privado de descoberta via bot Telegram; nome e ficha investigativa PF | **Em produção na investigação.** `/nome` e `/cpf3` ligados; R$ 1,00 cada |
+| **Sollos Consultas** | [`sollos/`](sollos/README.md) | Bureau de crédito, protesto nacional, cadastral licenciado (Quod), veículos e processos agregados; substitui a Consultei (2026-10-07) | **No ar desde 2026-10-07:** `protestos` (com datas, #217) e `protestos_resumo` (sem datas, #39/#40). Conta pós-paga, token fixo no `.env` |
 | **MinhaReceita** | *(sem dir)* | Cadastral gratuito (`minhareceita.org`) | **Em produção** via `MinhaReceitaProvider`. Sem contrato pago a documentar — se um dia cobrar, ganha dir |
+| **CNPJ.ws (API pública)** | *(sem dir — origem pública e gratuita)* | **Reserva** do cadastral quando a minhareceita cai (5xx/sem conexão) — mesmo dump da RFB, outro formato | **Em produção desde 2026-09-30** (queda da minhareceita, lote #815). Tradução para o shape da minhareceita em `CnpjWsCadastro`, chamada de dentro do `MinhaReceitaProvider::consultar()`. 🔴 Plano público = **3 req/min por IP** (`x-ratelimit-limit`), por isso só reserva e desligada na página pública de CNPJ (`reserva => false`). Não traz o histórico de forma de tributação: regime sai estimado. 429/queda da reserva mantém o `retry` original. Desligar: `CNPJWS_RESERVA_CADASTRO=false` |
+| **SERPRO** | [`serpro/`](serpro/README.md) | APIs oficiais pagas (CND, Dívida Ativa, CPF, CNPJ, NF-e) — pós-pago por faixa mensal, e-CNPJ | **Não contratado (2026-09-25).** CND a R$ 0,8788 na faixa 1 contra venda de R$ 0,40 e robô próprio a R$ 0. Tabelas em `catalogo.md` |
+| **PGFN dados abertos** | *(sem dir — origem pública e gratuita)* | Dívida ativa da União (`pgfn_devedores`) pela base trimestral carregada no banco `rfb` | **Em produção desde 2026-09-25** (`pgfn_dados_abertos`). Contrato e medições em [`../plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`](../plataforma/camada-consultas/fontes-sancao-caminho-proprio.md) §8 |
 | **CNDT/TST** | [`cndt-tst/`](tst/cndt.md) | CNDT própria, por RPA sobre `cndt-certidao.tst.jus.br` — no lugar da revenda InfoSimples | **F2 provada 2026-09-01** (`RpaCndtProvider`, emissão real). Origem gratuita; custo = OCR (`RPA_CNDT_OCR_PROVIDER=2captcha`, o CapSolver só acerta ~25%). Gate `CONSULTAS_CNDT_PROVIDER` ainda em `infosimples` até a F3 |
 | **OpenAI** | [`openai/`](openai/README.md) | LLM (GPT) + embeddings da [Jurisprudência com IA](../produtos/jurisprudencia/README.md) — não é fonte de dado | **Só spike (2026-09-26).** Chave no `.env`, não ligada a config; 1 smoke de US$ 0,019 |
 

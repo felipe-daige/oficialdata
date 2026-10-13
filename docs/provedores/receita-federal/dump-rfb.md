@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-23
+atualizado: 2026-10-05
 owner: Claude
 tags: [plataforma, rfb, dados-abertos, societario, carga-mensal]
 ---
@@ -59,7 +59,23 @@ sai com uma lista de CNPJs.
 
 ## Fluxos
 
-### Carga mensal (`rfb:socios-sync`, dia 15 às 03:00)
+> **Painel e agenda (2026-09-25):** estado, erro e "atualizar agora" das duas cargas em
+> `/app/admin/bases-locais` (ver `docs/produtos/admin/README.md`). Os horários moram em
+> `App\Support\AgendaCargas` — mudar a agenda é mudar ali, não no `routes/console.php`. ⚠️ As
+> cargas de 2026-09-15 falharam no download (`Socios0.zip`/`Estabelecimentos0.zip` "falhou em 6
+> faixa(s)") e só apareceram porque o painel mostrou.
+>
+> 🔴 **Causa raiz (2026-09-25), medida:** a origem passou a ESTRANGULAR conexões simultâneas.
+> 6 faixas em paralelo = ~0,9 MB/s no TOTAL (105–205 KB/s cada, e ~20 KB/s na hora ruim); 2 = ~8 MB/s
+> (4 MB/s cada); 1 = 5 MB/s. Três defeitos do `RepositorioDumpRfb` transformavam lentidão em falha:
+> `CURLOPT_TIMEOUT` de 900 s matava faixa ainda andando; a tentativa seguinte APAGAVA a parte e
+> recomeçava do zero; e o erro do curl era descartado ("falhou em 6 faixa(s)" sem motivo).
+> Corrigido: **2 conexões** (`RFB_DUMP_CONEXOES`), **retomada** da faixa de onde parou, aborto só
+> por velocidade mínima (10 KB/s por 120 s) em vez de tempo total, 5 tentativas e o motivo
+> (`HTTP 206, curl 18 …`) na mensagem. Teste contra servidor local que corta a resposta:
+> `tests/Feature/Rfb/RepositorioDumpRfbDownloadTest.php`.
+
+### Carga mensal (`rfb:socios-sync`, dia 15 às 03:00 UTC)
 
 1. **Listar** a competência mais nova por `PROPFIND` no WebDAV do share público.
 2. **Guardar disco**: abaixo de 12 GB livres a carga não começa — encher `/` derruba o Postgres da
@@ -74,7 +90,7 @@ sai com uma lista de CNPJs.
 A busca continua respondendo a competência velha durante os ~10 minutos da carga: a view só troca no
 passo 6, e a tabela velha só cai no 7.
 
-### Contatos mensais (`rfb:estabelecimentos-sync`, dia 15 às 04:00)
+### Contatos mensais (`rfb:estabelecimentos-sync`, dia 15 às 04:00 UTC)
 
 Reutiliza origem, download paralelo, diretório, banco `rfb` e ledger. Lê os 10
 `Estabelecimentos*.zip` em stream e persiste somente CNPJ completo, e-mail válido e até dois
@@ -189,6 +205,8 @@ normalização de nome.
 
 ## Log de progresso
 
+- 2026-10-05 — Participação societária RFB gratuita na plataforma, com a cota compartilhada de `PricingCatalogService::gratuitoCapStatus` (5 alvos antes da primeira compra); bônus e saldo manual não liberam, depósito confirmado remove o bloqueio. API conserva o preço do canal.
+
 - **2026-08-24** — A pipeline existente ganhou a projeção compacta de contatos de
   `Estabelecimentos*.zip`: comando mensal separado, mesmo WebDAV/banco/ledger, snapshot `unlogged`
   e troca atômica de view. O canvas usa o dump oficial como último fallback para e-mail e telefone;
@@ -203,3 +221,13 @@ normalização de nome.
 - **2026-08-18** — Pipeline no ar: download paralelo, `COPY`, índice, diff, troca de view, ledger,
   limpeza de órfãos. Fonte `participacao_societaria` registrada no catálogo (R$ 1,00) e no kit do
   seeder. Competência 2026-07 carregada: 27.992.378 linhas.
+- **2026-09-25** — Painel `/app/admin/bases-locais` e `AgendaCargas`; descobertas as cargas de 2026-09 falhadas no download.
+- **2026-09-25** — Download corrigido: origem estrangula 6 conexões; agora 2 conexões + retomada de faixa + aborto por velocidade mínima + motivo no erro.
+
+## Participação societária gratuita (2026-10-05)
+
+- [x] Gratuidade na plataforma com a cota pré-depósito existente.
+
+A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
+
+- 2026-10-05 — Cota pré-depósito ampliada para 5; cards gratuitos mostram usados/limite e restantes da cota compartilhada, somente para contas sujeitas ao limite.

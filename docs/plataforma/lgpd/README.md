@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-08
+atualizado: 2026-10-05
 owner: OficialData
 tags: [plataforma, lgpd]
 ---
@@ -13,8 +13,8 @@ Centraliza o que existe e o que falta para conformidade LGPD da OficialData.
 
 - Termos de Uso reescritos com identificação do controlador, definições, planos, suspensão, foro de Dourados/MS.
 - Política de Privacidade reescrita com encarregado, papel de controlador/operador, bases legais por finalidade, lista nominal de sub-operadores, retenção por categoria, direitos do titular e canal ANPD.
-- Tabela de cookies em uso dentro do próprio banner de consentimento (`landing_page/partials/cookie-consent.blade.php`, seção 3). ⚠️ **Não existe rota `/cookies`** — conferido no `route:list` em 2026-08-15; as páginas legais públicas são `/termos` e `/privacidade`, e o texto para o leitor em modal sai de `/legal/{documento}/conteudo`.
-- Banner de cookies (Aceitar todos / Recusar opcionais / Configurar) com persistência 12 meses em localStorage; estrutura pronta para bloqueio de scripts via `data-consent`. Modal fecha com Escape.
+- Banner de cookies em `landing_page/partials/cookie-consent.blade.php`, com Aceitar opcionais / Recusar opcionais e decisão sem prazo de expiração em `localStorage` (`od_cookie_consent`). ⚠️ **Não existe rota `/cookies`**; as páginas legais públicas são `/termos` e `/privacidade`, e o texto para o leitor em modal sai de `/legal/{documento}/conteudo`.
+- O banner é um painel discreto e não modal. Os scripts de Meta Pixel e Google (GA4/Ads) só carregam depois de `accepted`, quando configurados em `config/tracking.php`.
 - Signup com consentimento granular: dois checkboxes obrigatórios separados (Termos / Privacidade), mini-resumo LGPD acima.
 - Link "Cookies" no rodapé do layout público.
 - Spec: `docs/superpowers/specs/2026-05-16-lgpd-fase-1-design.md`. Plano: `docs/superpowers/plans/2026-05-16-lgpd-fase-1.md`.
@@ -56,11 +56,9 @@ Prova de consentimento auditável (LGPD art. 7/8):
 - Gap conhecido do re-aceite: sessão SPA já aberta no momento do bump só é pega no próximo full-load (aceitável p/ evento raro). Se quiser bloqueio imediato, fazer o SPA tratar um header/409 do middleware.
 - Avisos contextuais LGPD em formulários públicos (`/agendar`, lead capture do banner).
 - Bloqueio efetivo de scripts de terceiros via `data-consent` quando entrar GA/Pixel.
-- Focus trap completo no modal de cookies.
 - DPIA/RIPD por operação de tratamento; substituir placeholders de sub-operadores na Política.
 - Avisos contextuais LGPD em formulários públicos (`/agendar`, lead capture do banner) — explicação curta + link à política.
 - Bloqueio efetivo de scripts de terceiros via `data-consent` quando entrar Google Analytics, Meta Pixel etc.
-- Focus trap completo no modal de cookies (hoje só fecha com Escape e clique fora; Tab pode escapar para o footer).
 - DPIA/RIPD documentado por operação de tratamento (XML, SPED, consultas InfoSimples, lead capture).
 - Substituir os placeholders `[a confirmar antes da publicação definitiva]` na Política de Privacidade (seção 7, sub-operadores) com os provedores reais de hospedagem e e-mail transacional.
 
@@ -75,8 +73,7 @@ empilhava tudo numa coluna só) mais duas lacunas funcionais que o layout escond
   as três perguntas da tela sem rolagem.
 - **Pedido de exclusão pendente virou banner no topo** — antes só aparecia dentro do último bloco
   da página, e é estado da conta inteira.
-- Faixa **Dados desta conta** (6 KPIs, inclui contagem de eventos na trilha) saiu de dentro do card
-  de exportação e virou strip própria.
+- **Dados desta conta** saiu da tela em 2026-08-17; contagens de volume administrado continuam nas exportações.
 - Direita: Exportar · Outros direitos do titular (canal de contato + ANPD) · Exclusão de conta.
 
 **Correções de conteúdo:**
@@ -153,7 +150,7 @@ Testes: `LeituraDocumentosLegaisTest` (11 novos) + `ReaceiteTermosTest` (+5). Su
 ## Operacional contínuo
 
 - Manter `docs/lgpd/sub-operadores.md` atualizado quando trocar provedor (hospedagem, e-mail, gateway).
-- Atualizar a tabela de cookies em `resources/views/landing_page/partials/cookie-consent.blade.php` (seção 3) quando adicionar/remover qualquer cookie ou script de terceiro.
+- Atualizar o texto do banner e a Política de Privacidade quando adicionar/remover qualquer cookie ou script de terceiro.
 - Atualizar a data de "Última atualização" e (na Fase 2) incrementar a versão sempre que houver mudança material em Termos ou Privacidade.
 - E-mail `contato@oficialdata.com.br` precisa ter monitoramento ativo para responder direitos do titular em até 15 dias (Art. 19).
 
@@ -175,5 +172,15 @@ Total Fase 1: 9 testes verdes (52 assertions).
   "havia um link" de "o texto foi apresentado".
 - **`terms_accepted_at` permanece como única coluna** no `users` durante a Fase 1. Log granular por tipo/versão/IP entra na Fase 2 com `consent_logs`.
 - **Banner não bloqueia o conteúdo** (sem cookie wall). Alinhado à orientação da ANPD.
-- **Toggles do banner não controlam nada hoje** porque não há tracking ativo no site. Estrutura JS (`window.fdConsent.has(cat)` + evento `fd:consent-changed`) pronta para o dia que entrar GA/Pixel — basta envolver scripts em `<script type="text/plain" data-consent="analise">`.
+- **Consentimento de opcionais:** `accepted` libera o carregamento de Meta Pixel e Google (GA4/Ads) quando configurados; `rejected` mantém esses scripts bloqueados. O evento de aceite é `od:cookie-consent-accepted`.
+
+## Ajustes da interface
+
+- [x] Situação com três painéis responsivos e exportação em botão único com modal na rota `/app/perfil/privacidade`.
+
+## Log de progresso
+
+- 2026-10-05 — Situação com badges por estado e orientação de reaceite na tela; card compacto com botão Exportar meus dados e modal JSON/PDF/CSV com cores por formato e descrições sem truncamento.
+
+- 2026-10-04 — Banner redesenhado como painel claro e compacto, com botões de escolha explícitos e texto alinhado ao tracking de análise e publicidade; documentação corrigida conforme o código vigente.
 - **Foro de Dourados/MS** (sede da F. DEVECCHI DAIGE E CIA LTDA) — não usar foro do consumidor para B2B.

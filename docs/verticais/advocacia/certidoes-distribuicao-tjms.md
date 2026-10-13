@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-22
+atualizado: 2026-10-11
 owner: OficialData
 tags: [advocacia, certidoes, tjms, ms, saj, eproc, distribuicao]
 ---
@@ -8,6 +8,12 @@ tags: [advocacia, certidoes, tjms, ms, saj, eproc, distribuicao]
 > **Organização judicial (07/10/2026):** retomar pela [memória por tribunal](../../provedores/tjms/README.md). Este documento mantém o contexto do produto; disponibilidade e entrega exigem código/config e ledger atuais.
 
 # Certidões de distribuição do TJMS — 1 das 5 vendendo
+
+> **Correção vigente (11/10/2026):** o texto abaixo preserva o levantamento de 22/09 e contém
+> afirmações superadas sobre classes inexistentes e sobre o modelo cível não aceitar PF. Os cinco
+> modelos possuem implementação; cível PF está preparada com liberação específica ainda fechada,
+> assim como o ramo PF dos demais modelos. A existência de certidão PF no tribunal não significa
+> emissão PF homologada na plataforma. Contrato e estado atuais na [ficha TJMS](../../provedores/tjms/README.md#certidoes-para-cpf--preparacao-em-11102026).
 
 > 📋 **Levantamento (Fase 0/1 do protocolo, sem código).** O TJMS publica **5 modelos** no mesmo
 > `/sco` da família e-SAJ (TJSP, TJAL). Só o **cível (modelo 91)** foi medido e está à venda —

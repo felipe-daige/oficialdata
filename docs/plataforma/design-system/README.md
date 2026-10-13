@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-10-12
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -8,6 +8,37 @@ tags: [plataforma, design-system]
 # Design System — DANFE Modernizado
 
 Todas as views da área autenticada (`resources/views/autenticado/`) seguem o padrão visual "DANFE Modernizado" — inspirado no layout formal de documentos fiscais brasileiros (DANFE/NF-e). Público-alvo: contadores e analistas fiscais que esperam uma interface sóbria e profissional.
+
+## Telas de erro — 4xx e 5xx (2026-10-11)
+
+- [x] Redesign de 401, 402, 403, 404, 429, 500 e 503: cartão com borda azul, ícone contextual, Inter, texto principal de 16 px e ações de pelo menos 48 px.
+- [x] Até duas ações principais por estado; 500/503 usam “Tentar novamente” e “Voltar ao início”, com suporte em link de apoio. Ícone de recarga circular com 20 px e traço de 2 px. Sem nome da marca repetido junto da logo ou no rodapé.
+- [x] Validação no Chromium em 390/1440 px, claro/escuro: contraste mínimo 4,5:1, foco/hover, recarga e alternância/persistência de tema; 12 testes existentes de contato/permissão aprovados (31 asserções).
+
+As views em `resources/views/errors/` continuam independentes do Vite, de layouts e de componentes Blade. CSS e controle de tema são autocontidos; a preferência usa `oficialdata-theme` e respeita o sistema quando não há escolha salva. 500/503 renderizam sem banco, autenticação ou sessão, confirmado com serviços indisponíveis no render. 403 preserva mensagem do gate, destinos autorizados e saída por logout quando não há contexto; 404 preserva o retorno por conta/visitante. 429/503 mantêm `Retry-After` quando informado.
+
+## Família tipográfica — Inter (2026-10-03)
+
+- [x] Inter aprovada e aplicada como família padrão da interface web.
+- [x] A página pública `/precos` e o rodapé compartilhado usam Inter também em preços, nomes de planos e rótulos; a home herda `--font-sans`.
+
+A fonte canônica é **Inter**, declarada em `--font-sans` em `resources/css/app.css`.
+Telas novas herdam a família; CSS específico usa `var(--font-sans)`, sem cravar outra sans.
+Arquivos variáveis normal e itálico ficam em `public/css/fonts/`, com licença SIL OFL;
+`public/css/tipografia.css` declara os dois, com `font-display: swap`, e entra no bundle Vite.
+As telas de erro carregam essa folha diretamente, sem depender do manifest nem de banco.
+
+Pesos: 400 para leitura, 500 para ações, 600 para destaques e 700 para títulos.
+Permanecem os tamanhos abaixo: piso de 14 px e conteúdo principal de 16 px.
+Tabelas usam números tabulares; valores fora delas podem usar `tabular-nums`.
+Não reduzir o texto para fazê-lo caber: ajustar a caixa e permitir quebra onde necessário.
+
+Exceções intencionais: Fraunces nos títulos editoriais públicos, Plex Serif na documentação
+pública de API, monoespaçadas em código e identificadores técnicos, e tipografia do logotipo.
+PDFs e e-mails mantêm famílias compatíveis com seus renderizadores (DejaVu / fontes de sistema).
+Nos PDFs compartilhados, a escala de impressão usa corpo de 11 pt, tabelas de 10 pt e apoio de
+9 pt; CPF/CNPJ usam máscara canônica e não quebram. Contrato: `docs/produtos/relatorios-pdf/pdf-executivo-redesign.md`.
+Gráficos herdam a família da tela; textos do mapa de investigação usam Inter.
 
 ## Piso de legibilidade — 14 px em todo texto de leitura (2026-09-05)
 
@@ -237,18 +268,32 @@ de ação. Implementação de referência: `resources/views/autenticado/consulta
 
 ### Tema claro e escuro (2026-09-03)
 
+**Validação obrigatória de UI (preferência permanente, 2026-10-05):** toda alteração visual feita por qualquer agente deve ser revisada em light mode e dark mode, em desktop e celular, incluindo contraste, superfícies, CTAs, campos, hover, foco, desabilitado e alternância persistente. Build/testes de HTML não substituem a revisão no navegador; se ela não puder ser feita, declarar a limitação. Regra também registrada em `AGENTS.md` e `CLAUDE.md`.
+
 O tema é transversal aos shells público, autenticado, autenticação, documentação da API, reaceite
 e erros. O modo claro mantém a pintura histórica; o escuro usa os tokens `--ui-*` definidos em
-`resources/css/dark-theme.css`, com superfícies azul-escuras em camadas — nunca inversão automática
+`resources/css/dark-theme.css`, com superfícies neutras em camadas, alinhadas à documentação da API — nunca inversão automática
 nem preto puro.
+
+- [x] 2026-10-03 — Paleta escura unificada: canvas `#10161b`, superfície `#171f26`, superfície
+  secundária `#1e282f`; sidebar e site público consomem os mesmos tokens. A marca segue azul.
+- Texto de ação usa `--ui-action`; **fundo de ação com texto branco** usa `--ui-action-solido`
+  (inclusive em CSS local de modais, catálogo, investigação e tour). Hover sólido usa
+  `--ui-action-hover`. Não usar a cor clara de link como fundo de botão com texto branco.
+- [x] 2026-10-03 — Modo escuro liberado para todos os usuários e visitantes, em qualquer host,
+  independente de plano ou perfil. `theme-head` resolve preferência salva/sistema antes da pintura;
+  `theme-toggle` sempre oferece a alternância.
+- Validação em 2026-10-03: dashboard, clientes, processos, cálculos e perfil renderizados a
+  1440 e 390 px, sem overflow horizontal; contraste AA medido em ações, hover e textos de apoio,
+  alternância persistida no navegador e 10 testes de `ThemeTest`/`LogoTribunalTemaEscuroTest` aprovados.
 
 - `resources/views/partials/theme-head.blade.php` resolve a preferência **antes do CSS**, evitando
   clarão claro na primeira pintura. Sem escolha manual, respeita `prefers-color-scheme`.
 - `public/js/theme.js` é o controlador único. Persiste `light|dark` em
   `localStorage['oficialdata-theme']`, sincroniza abas do navegador e controles injetados pela SPA,
   e publica `oficialdata:themechange` para componentes gráficos que precisem reagir.
-- `<x-theme-toggle>` é o único botão canônico. Ele aparece ao lado da marca no header da sidebar,
-  no dashboard e no cabeçalho do perfil; todos refletem e alteram a mesma preferência.
+- `<x-theme-toggle>` é o único botão canônico. Ele aparece na topbar (desktop/mobile) e no perfil;
+  todos refletem e alteram a mesma preferência. Não há alternador na sidebar nem no dashboard.
 - Componentes continuam usando o vocabulário existente (`bg-white`, `text-gray-*`, `border-*`,
   `.auth-control` e tokens `--od-*`). O tema escuro remapeia esse vocabulário; não se cria uma
   árvore paralela de views ou classes por página.
@@ -279,7 +324,7 @@ inflaria este arquivo. **Todos são normativos** — não são histórico.
 | **Controles autenticados** | [`controles-autenticados.md`](controles-autenticados.md) | Botões, inputs e ações padronizados na área logada |
 | **Filtros em mobile** | [`filtros-mobile.md`](filtros-mobile.md) | Comportamento responsivo do bloco de filtros |
 | **Movimento** | [`movimento.md`](movimento.md) | Esqueleto, carregamento adiado, entrada/saída e progresso. Portão de frequência, tokens de duração e curva, e o que deliberadamente NÃO anima |
-| **Cartão de espera** de job assíncrono | [`progresso-card.md`](progresso-card.md) | Componente único da pergunta "já chegou?": tarja de estado, contador de unidades, barra, chips do que está rodando, achados e ações do desfecho. Serve consulta, clearance, importação EFD/XML, canvas, drawer e vigilância — e a fronteira com `<x-status-carregando>`, `<x-progresso>` e a trilha de etapas |
+| **Cartão de espera** de job assíncrono | [`progresso-card.md`](progresso-card.md) | Componente único da pergunta "já chegou?": tarja de estado, contador de unidades, barra, chips do que está rodando, achados e ações do desfecho. Exceção aprovada: lote de consultas usa Rede Oficial (ver doc da feature). Serve clearance, importação EFD/XML, canvas, drawer e vigilância — e a fronteira com `<x-status-carregando>`, `<x-progresso>` e a trilha de etapas |
 | **Previews de histórico** | [`previews-de-historico.md`](previews-de-historico.md) | A linha fechada de um histórico é um preview reconhecível, não um identificador técnico. Vale para Consulta CNPJ, Importações, Clearance em lote e Busca avulsa |
 
 > Decisões visuais **da sidebar** não ficam aqui — vivem em
@@ -901,6 +946,21 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-10-11 — Telas 4xx/5xx redesenhadas, ações redundantes removidas, recarga com seta circular e marca sem texto repetido; revisão desktop/celular claro/escuro e testes de contato/permissão aprovados.
+
+- 2026-10-07 — Rede Oficial aprovada para lote de consultas, com Inter, ambos os temas, teclado e movimento reduzido; exceção documentada em progresso-card.md.
+
+- [x] 2026-10-05 — Landing e páginas públicas usam tokens de tema nos estilos locais de Preços, Dúvidas, Soluções, Conteúdos e Sobre; CTAs azuis com texto branco, cookies, links legais e formulário de remoção acompanham o modo escuro. Revisão light/dark em 1440/390 px, foco de teclado, FAQ e persistência do tema; build, Pint e 64 testes/874 asserções aprovados.
+
+- 2026-10-04 — `/precos` e rodapé público padronizados em Inter, incluindo preços e nomes dos planos; travessão dos cards mantido.
+
+- 2026-10-03 — Modo escuro liberado para todos: removido gate de admin/host da API no prepaint e no alternador; preferência e sincronização continuam centralizadas.
+
+- 2026-10-03 — Preferência por Inter e leitura fácil registrada em `AGENTS.md` e `CLAUDE.md` para próximas tarefas; PDFs permanecem fora da migração web.
+
+- 2026-10-03 — Modo escuro alinhado aos neutros da API: superfícies, sidebar, bordas, texto de ação, foco e tabelas; corrigidos seletor de visão claro e fundos sólidos em modais, catálogo, investigação e tour. Corrigida a descrição do gate e dos locais do alternador conforme o código atual.
+- 2026-10-03 — Inter padronizada na interface web, login, site público, documentação de API e erros, com arquivos locais normal/itálico, números tabulares em tabelas e exceções editoriais/documentais explícitas.
+
 - 2026-09-30 — Indicador "↓ Role para ver mais" extraído para `x-modal-rolagem` (contrato `data-mp-corpo`), colado no rodapé (âncora fora da área rolável) e estendido a cobertura, investigação, admin, leitor legal e monitorar-do-card; a consulta perdeu o aviso próprio.
 - 2026-09-30 — Aviso flutuante (`showToast`, `public/js/toast.js`) redesenhado: cartão na cor da superfície (claro/escuro), ícone SVG em círculo suave na cor do tipo, X discreto e barra de tempo restante que pausa com o mouse em cima. Pilha abaixo da topbar (72px) e largura cheia no celular. Saiu a cor Tailwind de fundo (`bg-blue-500` etc.). O estilo é injetado pelo próprio `toast.js`, então os 4 layouts que o carregam (área logada, login, landing, legado) mudam juntos. API inalterada: `showToast(msg, tipo, duração)`.
 - 2026-09-29 — Cabeçalho de modal virou peça única: `x-modal-cabecalho` (+ `x-modal-cabecalho-estilos` para markup montado à mão, classes `.mc-*`). Usam: `x-modal-painel`, `x-modal`, admin (confirmar ação, anonimizar), `consulta/fontes` (corrigir CPF, excluir plano, sem alvo, aviso), `consulta/nova` (carrossel), expansão de páginas, exclusão de arquivo, checkout aprovado; investigação e `modal-cobertura` alinhados por CSS. Fora de propósito: overlay de download, preview/leitor legal, Ctrl+K, cookies, tooltip do lote e paywall do BI.
@@ -937,3 +997,11 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
   `/app/consultas` alinhados ao campo de busca. Ver "quem declarou, manda".
 - 2026-08-16 — Documentado o lockup OficialData compartilhado e corrigido o estado da conversão
   visual autenticada.
+
+
+## Log — máscaras e validação de formulários (2026-10-12)
+
+- [x] Máscaras compartilhadas em `public/js/mascaras-formulario.js`, carregadas pelos layouts público, auth e autenticado: telefone, CPF, CNPJ alfanumérico, CEP e OAB; campos dinâmicos/SPA, digitação, colagem e autofill. Campos livres preservam texto livre.
+- [x] `TelefoneBr` aplicado ao cadastro (etapas e envio), perfil, admin, clientes, participantes e edição da investigação: DDD existente, fixo de 10 dígitos ou celular de 11 começando com 9; aceita +55 completo, sem adivinhar dígitos. CEP manual validado nesses cadastros. Dados importados mantêm contrato próprio.
+- [x] Cadastro no Chromium em 390/1440 px, claro/escuro: máscaras, foco e ausência de overflow; colagem +55, DDD 55, edição no meio, excesso de dígitos e inputs dinâmicos. Testes: `TelefoneCadastroTest`, `TelefoneFormularioTest`, `TelefoneBrTest` e `mascaras-formulario.test.mjs`. Revisão visual concentrada no cadastro; demais telas não tiveram revisão visual individual.
+- 2026-10-12 — Fechada a falha que aceitava telefone apenas como texto; cadastro preexistente inválido não foi corrigido por inferência.

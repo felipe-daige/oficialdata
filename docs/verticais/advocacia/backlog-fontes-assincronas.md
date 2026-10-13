@@ -210,8 +210,7 @@ As outras superfícies recalculam o status por conta própria, cada uma com seu 
 | Linha do lote (detalhe) | `ConsultaController` (~4134) | ✅ já trata "Em emissão" |
 | Histórico do perfil (cliente/participante) | `PerfilConsultaHistoricoService::statusCnpj()` (~296) → `partials/_historico-consultas-perfil.blade.php` | `sucesso` → "Concluída" verde, sem olhar documento em fila |
 | Clearance | `ClearanceController::statusMetaLote()` (~3580) | Mesmo padrão (outro domínio; conferir se aplica) |
-| PDF do relatório | `ConsultaReportService::formatarStatusConsulta()` (~503) | `sucesso` → "Sucesso", cru |
-| Export XLSX | `ConsultaXlsxBuilder` (~37) | Conta "Sucesso" pelo `status` cru |
+| ~~Planilha do lote (CSV/XLSX)~~ | removida em 2026-09-29 — export do lote é só PDF | — |
 
 **O defeito de fundo é a duplicação:** cinco `match` para a mesma pergunta. Corrigir um
 por um garante que o próximo estado novo (hoje "em emissão"; amanhã outro) volte a

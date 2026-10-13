@@ -1,11 +1,28 @@
 ---
 status: concluido
-atualizado: 2026-08-21
+atualizado: 2026-10-07
 owner: OficialData
 tags: [plataforma, camada-consultas, reconsulta-manual-por-fonte]
 ---
 
 # Reconsulta no lote à la carte: preço por FONTE, e "Consultar novamente" refazendo a seleção
+
+## Verificação da franquia mensal (2026-10-07)
+
+- [x] Fluxo por fontes conferido no código e rotas: o POST de “Consultar novamente” usa
+  `ConsultaController::executarFontes` → `ExecutarLoteAvulsoService::executar`, que aplica a
+  franquia restante por fonte × alvo antes do débito e registra o consumo no novo lote.
+  Repetir o mesmo alvo consome novamente a cota; o excedente segue o preço vigente do plano.
+- O modal ainda usa só `CatalogoFontesAvulsas::precificar`, sem `aplicarFranquia`: pode mostrar
+  preço avulso para uma execução que será coberta pela cota. O modo legado `plano` é outro
+  caminho (`ConsultaController::executar`), sem esta alocação por célula.
+- Limitação concorrente existente: alocação/preço e reserva não estão na mesma transação.
+  `FranquiaCota::reservar` reconfere sob trava e não ultrapassa o ledger, mas a célula que perde
+  a última unidade para outro lote já foi precificada a zero e não é recobrada.
+- Validação: `LoteReservaFranquiaTest`, `FranquiaCotaTest` e `ConsultarNovamenteAlaCarteTest`:
+  38 aprovados / 7 falhas. Passaram os cenários de cota disponível, excedente, pesos e reserva
+  esgotada. Duas falhas pressupõem Essencial sem capabilities (o plano hoje tem cotas); cinco
+  esperam preços antigos de R$ 1,00 em vez da tabela atual por categoria. Sem chamadas externas.
 
 **Status:** ✅ implementado (2026-08-11) · **Origem:** os DOIS botões da tela do lote precificavam
 por plano num produto que virou fonte/kit — o formato que hoje responde por ~87% dos lotes de
@@ -227,3 +244,8 @@ tem plano e fontes nulos, e `precificar([])` devolve `[]` — um array, não `nu
   desativar o kit entre a consulta e a reconsulta, o preço muda junto. É o comportamento certo
   (preço vigente); por isso o modal diz "desconto sobre o preço **atual** da fonte" e não "sobre o
   que você pagou".
+
+## Log de progresso
+
+- 2026-10-07 — Auditoria de “Consultar novamente”: franquia aplicada na execução por fontes;
+  registrados preview sem cota, caminho legado separado e limite concorrente da reserva.

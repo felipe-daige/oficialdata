@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-29
+atualizado: 2026-10-08
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -52,7 +52,7 @@ Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
 |---|---|
 | **isp** | `crf_fgts` (compose) |
 | **oracle** | `portal_transparencia_waf` |
-| **residencial** | `cndt` · `tjgo_projudi_processos` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_ceat_fisico` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_ceat_legado` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_ceat` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
+| **residencial** | `cndt` · `tjba_projudi_primeiro_grau` · `tjgo_certidoes` · `tjgo_projudi_processos` · `tjms_eproc_primeiro_grau` · `tjms_eproc_segundo_grau` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjse_eproc_primeiro_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_ceat_fisico` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_ceat_legado` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_ceat` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
 | **direto** | todo o resto |
 <!-- /egresso:tabela -->
 
@@ -376,3 +376,17 @@ conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
   estava quebrando o ONR desde 05/09). Proxy residencial MANTIDO e agora também usado pela CNDT.
   Onze TRTs liberados do proxy por medição; nove confirmados como dependentes dele. Método acima
   registrado para a próxima troca de servidor.
+
+
+### TJGO — caminhos por modalidade em 08/10/2026
+
+`tjgo_projudi_processos` continua residencial para descoberta/formulário; a tentativa de
+ficha por CNJ usa ponto auxiliar `tjgo_ficha_publica_numero`, grupo `projudi`, declarado direto.
+Só tenta esse caminho quando a saída efetiva é direta; sobreposição paga não participa da
+consulta gratuita. Bloqueios de fonte/egresso continuam aplicáveis. Fonte/provider/chave comercial
+permanecem os mesmos; [contrato](../provedores/tjgo/projudi.md#ficha-publica-direta-por-cnj--08102026).
+
+`tjgo_certidoes` passa pelo resolver central, grupo `certidoes`, residencial obrigatório com
+recusa sem saída. URL/campos com mesma sessão foram comparados ao montador anterior em teste;
+agora respeita `EGRESSO_SOBREPOR`. Nenhuma emissão/custo ou modalidade nova nesta correção.
+A tabela acima foi regenerada no app em 08/10/2026, não inferida de fixtures.

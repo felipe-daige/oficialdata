@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-10-11
 owner: Codex
 tags: [produtos, arquivos]
 ---
@@ -31,6 +31,7 @@ futuramente, adicionais de armazenamento.
 ## Estado atual / Arquitetura
 
 - Disco privado canônico: `local` (`storage/app/private`).
+- Anexos individuais de [Mensagens](../colaboracao.md) usam `arquivos/{user_id}/mensagens-privadas/`: contam na quota, mas ficam fora de toda listagem/download/exclusão da central compartilhada. Download só pelo chat autorizado.
 - Arquivos enviados pelo usuário: `arquivos/{user_id}/{ano}/{mes}/{ULID}/{nome}`.
 - Comprovantes gerados pelo sistema: `comprovantes/{user_id}/{ano}/{mes}/{ULID}.{ext}`.
 - O serviço `worker` roda como `www-data`, igual ao `app`, para que a primeira gravação do mês
@@ -173,6 +174,8 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 ## Log de progresso
 
 - 2026-10-07 — Relatório R1 agrupado num item (PDF + comprovantes em retrátil), sem mudar cota nem disco.
+- 2026-10-05 — Anexos individuais separados da central; quota inclui arquivos privados e testes comprovam bloqueio inclusive pelo identificador direto.
+
 - 2026-07-13 — spec criada; arquitetura filesystem-first e defaults comerciais iniciais definidos.
 - 2026-07-13 — `/app/arquivos` entregue com upload múltiplo, busca/filtro/paginação, download,
   exclusão de uploads, comprovantes protegidos, quota por plano e integração à sidebar/paleta.
@@ -266,3 +269,9 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
   `storage/app/private/_lixeira/comprovantes-sem-dono-20260909.tar.gz` (pode ser apagado). Os 25
   anexos de quarentena legítimos (19 em aberto) ficaram intactos — `comprovantes/0` é o sistema, por
   desenho, e não é Meus Arquivos de ninguém.
+
+## Retenção dos PDFs de relatórios — 11/10/2026
+
+A política de [Relatórios](../relatorios/README.md) remove somente o PDF consolidado gerado em `arquivos/{user_id}/`. Originais em `comprovantes/`, recibos, registros financeiros e uploads manuais não entram na rotina. Gratuito: 6 meses desde adoção/entrega; assinatura paga ativa: sem prazo fixo, com uso contado na quota; downgrade/cancelamento: pelo menos 90 dias desde a primeira observação no Gratuito. Não apaga arquivos para ajustar excesso de quota. A composição do pedido preserva intenção e lápide; o histórico explica PDF expirado e não oferece download morto. Varredura diária às 03:30; simulação sem flags é somente leitura. `--registrar` atualiza prazos; `--excluir-vencidos` efetiva exclusão validada. Nenhum arquivo real excluído na ativação.
+
+Log: 11/10/2026 — vinculada retenção restrita aos PDFs consolidados de relatórios; originais e demais arquivos preservados, avisos claro/escuro desktop/mobile validados.
