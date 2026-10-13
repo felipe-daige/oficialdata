@@ -1,7 +1,7 @@
 @php
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
     $trialBalance = \App\Support\TrialOferta::maximo();
-    $trialDays = (int) config('bonus_qualificacao.validade_dias');
+    $trialDays = (int) config('trial.validade_dias');
     $precoFonte = (float) config('advocacia.preco_fonte_default', 1.0);
 
     // Contagem viva por grupo da vitrine — ver App\Support\Landing\ResumoFontesPublicas.
@@ -32,7 +32,6 @@
 @include('landing_page.partials.breadcrumb-schema', [
     'trail' => [
         ['name' => 'Início', 'url' => url('/')],
-        ['name' => 'Soluções', 'url' => url('/solucoes')],
         ['name' => 'Para imobiliárias', 'url' => url('/solucoes/imobiliarias')],
     ],
 ])
@@ -66,7 +65,7 @@
                     vendendo. Conecte os dois lados do dossiê e acompanhe a operação até a assinatura.
                 </p>
                 <div class="sol-hero-actions">
-                    <a href="{{ route('signup', ['persona' => 'imobiliaria']) }}" class="btn-cta">Começar com até @brl($trialBalance) grátis</a>
+                    <a href="{{ route('signup', ['persona' => 'imobiliaria']) }}" class="btn-cta">Criar conta e solicitar trial</a>
                     <a href="#dossie" class="sol-btn-secondary">Ver o dossiê <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">
@@ -202,7 +201,7 @@
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
                 <div><span class="sol-kicker">03 — Consultas de imóvel</span><h2 class="sol-heading">Do mapa do registro à matrícula e à certidão de inteiro teor.</h2></div>
-                <p>{{ $fontesImoveis }} fontes do grupo de imóveis estão disponíveis agora. A plataforma cobre imóvel rural, patrimônio da União e o fluxo registral pelo RI Digital/ONR, sempre conforme o serviço e o cartório atendido.</p>
+                <p>{{ $fontesImoveis }} fontes do grupo de imóveis estão disponíveis agora. A plataforma cobre imóvel rural, patrimônio da União e o fluxo registral pelo Registro de Imóveis, sempre conforme o serviço e o cartório atendido.</p>
             </header>
             <div class="sol-feature-grid" data-sol-reveal>
                 <article class="sol-feature-card">
@@ -221,7 +220,7 @@
                     <div class="sol-feature-top"><span class="sol-feature-state">Disponível</span></div>
                     <h3>Cartório e visualização da matrícula</h3>
                     <p>Descubra o registro competente e consulte o conteúdo da matrícula: titularidade, atos, ônus e penhoras. A visualização serve para análise, mas não tem fé pública nem validade de certidão.</p>
-                    <span class="sol-feature-meta">RI Digital/ONR · preço confirmado por cartório</span>
+                    <span class="sol-feature-meta">Registro de Imóveis · preço confirmado por cartório</span>
                 </article>
                 <article class="sol-feature-card">
                     <div class="sol-feature-top"><span class="sol-feature-state">Disponível</span></div>

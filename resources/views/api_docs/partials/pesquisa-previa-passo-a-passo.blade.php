@@ -12,7 +12,7 @@
         </div>
         <div>
             <h3 class="font-semibold text-gray-900">2. Confira o preço</h3>
-            <p>Envie <code class="font-mono">POST {{ $baseApi }}/v1/orcamento/pesquisa-previa-bens</code>.</p>
+            <p>Envie <code class="font-mono" style="overflow-wrap: anywhere">POST {{ $baseApi }}/v1/orcamento/pesquisa-previa-bens</code>.</p>
             <p>Em <strong>Body → raw → JSON</strong>, informe os dados abaixo. Troque o documento de exemplo pelo CPF ou CNPJ que deseja pesquisar.</p>
             <pre class="font-mono text-xs overflow-x-auto border border-gray-200 rounded p-3">{{ $json(['cpf_cnpj' => '12345678000190', 'uf' => 'SP', 'imovel_finalidade' => 2]) }}</pre>
             <p>O orçamento não cobra. Confira <code>data[0].disponivel</code> e <code>data[0].preco.total</code>. Se estiver indisponível, leia <code>motivo</code> e <code>campos_faltando</code> antes de continuar.</p>
@@ -20,7 +20,7 @@
         </div>
         <div>
             <h3 class="font-semibold text-gray-900">3. Inicie a pesquisa — este passo cobra</h3>
-            <p>Envie <code class="font-mono">POST {{ $baseApi }}{{ $spec->caminho() }}</code>, com o mesmo JSON. Em <strong>Headers</strong>, adicione <code>Idempotency-Key</code> com um UUID criado para esse pedido.</p>
+            <p>Envie <code class="font-mono" style="overflow-wrap: anywhere">POST {{ $baseApi }}{{ $spec->caminho() }}</code>, com o mesmo JSON. Em <strong>Headers</strong>, adicione <code>Idempotency-Key</code> com um UUID criado para esse pedido.</p>
             <p>Guarde essa chave. Se a conexão falhar e você precisar repetir o POST, use a mesma chave e os mesmos dados dentro de {{ config('api.idempotencia.janela_horas', 24) }} horas. Para uma nova pesquisa, crie outra chave.</p>
             <p>A resposta <code>202</code> significa que o pedido foi aceito. Dentro de <code>data[0]</code>, você recebe:</p>
             <pre class="font-mono text-xs overflow-x-auto border border-gray-200 rounded p-3">{{ $json($spec->exemploResposta()['data'][0]) }}</pre>
@@ -41,7 +41,7 @@ Authorization: Bearer SEU_TOKEN</pre>
                 <li><strong><code>code</code> entre 600 e 699:</strong> a pesquisa terminou com uma falha ou restrição. Leia <code>code_message</code> e <code>errors</code>. Esses códigos vêm no corpo, mesmo quando o HTTP é 200.</li>
             </ul>
             <p><strong>Não repita o POST para acompanhar.</strong> Cada GET apenas lê o pedido existente. Se <code>header.billable</code> vier <code>true</code>, ele informa a cobrança do pedido original; não representa outro desconto.</p>
-            <p>Guarde o endereço recebido em <code>consultar_em</code>. O <code>protocolo</code> dentro do resultado final é o protocolo do ONR e pode ser diferente do número usado para acompanhar a API.</p>
+            <p>Guarde o endereço recebido em <code>consultar_em</code>. O <code>protocolo</code> dentro do resultado final é o protocolo do serviço de registro de imóveis e pode ser diferente do número usado para acompanhar a API.</p>
             <p>Se <code>provisorio</code> ou <code>cobertura.leitura_parcial</code> vier <code>true</code>, a pesquisa tem limitações. A ausência de registros nessa resposta não confirma ausência de imóveis.</p>
         </div>
         <div>

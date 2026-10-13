@@ -1,7 +1,7 @@
 @php
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
     $trialBalance = \App\Support\TrialOferta::maximo();
-    $trialDays = (int) config('bonus_qualificacao.validade_dias');
+    $trialDays = (int) config('trial.validade_dias');
     $reformRates = (array) config('reforma.aliquotas_por_fase', []);
     $fullReformRate = (float) config('reforma.aliquota_referencia', 0.285);
 
@@ -40,7 +40,6 @@
 @include('landing_page.partials.breadcrumb-schema', [
     'trail' => [
         ['name' => 'Início', 'url' => url('/')],
-        ['name' => 'Soluções', 'url' => url('/solucoes')],
         ['name' => 'Para contadores', 'url' => url('/solucoes/contadores')],
     ],
 ])
@@ -73,7 +72,7 @@
                     IBS/CBS estimado fornecedor por fornecedor.
                 </p>
                 <div class="sol-hero-actions">
-                    <a href="{{ route('signup', ['persona' => 'contador']) }}" class="btn-cta">Começar com até @brl($trialBalance) grátis</a>
+                    <a href="{{ route('signup', ['persona' => 'contador']) }}" class="btn-cta">Criar conta e solicitar trial</a>
                     <a href="#mapa" class="sol-btn-secondary">Explorar a plataforma <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">

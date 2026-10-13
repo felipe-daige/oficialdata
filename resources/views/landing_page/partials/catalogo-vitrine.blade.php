@@ -43,10 +43,16 @@
         </div>
     </div>
 
+    @if($temCorte)
+        <div class="od-cat-return" data-cat-recolher-bar hidden>
+            <button type="button" class="od-cat-recolher" data-cat-recolher>Recolher catálogo ↑</button>
+        </div>
+    @endif
+
     <div class="od-cat-vitrine__lista">
         <p class="od-cat-contador" data-cat-contador aria-live="polite"></p>
 
-        <div class="od-cat-grid" data-cat-grid>
+        <div class="od-cat-grid" id="{{ $id }}-grade" data-cat-grid>
             @foreach($fontes as $fonte)
                 @include('landing_page.partials.catalogo-card', ['fonte' => $fonte])
             @endforeach
@@ -58,12 +64,10 @@
         </p>
 
         @if($temCorte)
-            {{-- Botão de verdade, não link discreto: ele é a diferença entre a página parecer ter
-                 12 fontes e ter {{ count($fontes) }}. Some sozinho quando não há mais o que
-                 revelar (busca ativa, filtro, ou já expandido). --}}
+            {{-- Alterna entre a amostra e o catálogo inteiro; recolher também fica no topo. --}}
             <div class="od-cat-mais" data-cat-mais>
-                <button type="button" class="od-button od-button--primary od-cat-mais__botao" data-cat-expandir>
-                    <span>Ver as {{ count($fontes) }} consultas do catálogo</span>
+                <button type="button" class="od-button od-button--primary od-cat-mais__botao" data-cat-expandir aria-expanded="false" aria-controls="{{ $id }}-grade">
+                    <span>{{ ($compacto ?? false) ? 'Ver catálogo completo' : 'Ver as '.count($fontes).' consultas do catálogo' }}</span>
                     <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m6 9 6 6 6-6"/>
                     </svg>
@@ -149,7 +153,12 @@
 
     /* O corte é do JS (`hidden` nos cartões além do limite), não do CSS: assim busca e filtro
        enxergam o catálogo inteiro e o botão some quando não há mais nada a revelar. */
-    .od-cat-vitrine[data-cat-expandido] .od-cat-mais { display: none; }
+    .od-cat-vitrine { scroll-margin-top: 100px; }
+    .od-cat-mais[hidden], .od-cat-return[hidden] { display: none; }
+    .od-cat-return { position: sticky; top: var(--od-cat-header-height, 0px); z-index: 20; display: flex; justify-content: flex-end; padding: 8px 0; background: rgba(255, 255, 255, .96); border-bottom: 1px solid #e5e7eb; }
+    .od-cat-recolher { min-height: 44px; padding: .5rem .85rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #1d4f91; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .od-cat-recolher:focus-visible { outline: 2px solid #4787d4; outline-offset: 3px; }
+    .od-cat-mais__botao[aria-expanded="true"] svg { transform: rotate(180deg); }
 </style>
 
 <script>
@@ -166,10 +175,29 @@
             if (raiz.__odCatLigada) { return; }
             raiz.__odCatLigada = true;
 
+            // Mede o header real, incluindo fontes, breakpoint e safe area.
+            // No dialog, a barra pertence à rolagem do modal.
+            var header = raiz.closest('dialog') ? null : document.querySelector('.lp-header');
+            if (header) {
+                function alinharBarra() {
+                    raiz.style.setProperty('--od-cat-header-height', header.getBoundingClientRect().height + 'px');
+                }
+                alinharBarra();
+                if ('ResizeObserver' in window) {
+                    var headerObserver = new ResizeObserver(alinharBarra);
+                    headerObserver.observe(header);
+                } else {
+                    window.addEventListener('resize', alinharBarra);
+                }
+            }
+
             var busca = raiz.querySelector('[data-cat-busca]');
             var contador = raiz.querySelector('[data-cat-contador]');
             var vazio = raiz.querySelector('[data-cat-vazio]');
             var expandir = raiz.querySelector('[data-cat-expandir]');
+            var recolher = raiz.querySelector('[data-cat-recolher]');
+            var textoExpandir = expandir ? expandir.querySelector('span').textContent : '';
+            var aberto = false;
             var itens = Array.prototype.slice.call(raiz.querySelectorAll('[data-cat-item]'));
             var botoes = Array.prototype.slice.call(raiz.querySelectorAll('[data-cat-filtro]'));
             var limiteLargo = parseInt(raiz.dataset.catLimite || '0', 10);
@@ -214,9 +242,11 @@
                 vazio.hidden = casaram > 0;
 
                 if (expandir) {
-                    // O botão existe para revelar o que o corte escondeu. Sem corte ativo ele não
-                    // tem função — e um botão que não faz nada é pior que botão nenhum.
-                    expandir.closest('[data-cat-mais]').hidden = !cortando;
+                    aberto = raiz.hasAttribute('data-cat-expandido') || (!cortando && casaram > limite);
+                    expandir.closest('[data-cat-mais]').hidden = !cortando && !aberto;
+                    expandir.querySelector('span').textContent = aberto ? 'Recolher catálogo' : textoExpandir;
+                    expandir.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+                    if (recolher) { recolher.closest('[data-cat-recolher-bar]').hidden = !aberto; }
                 }
             }
 
@@ -239,11 +269,23 @@
             }
 
             if (expandir) {
+                function recolherCatalogo() {
+                    raiz.removeAttribute('data-cat-expandido');
+                    busca.value = '';
+                    pessoa = '';
+                    botoes.forEach(function (botao) {
+                        botao.setAttribute('aria-pressed', botao.dataset.catFiltro === '' ? 'true' : 'false');
+                    });
+                    aplicar();
+                    raiz.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                    expandir.focus({ preventScroll: true });
+                }
+                if (recolher) { recolher.addEventListener('click', recolherCatalogo); }
                 expandir.addEventListener('click', function () {
+                    if (aberto) { recolherCatalogo(); return; }
                     raiz.setAttribute('data-cat-expandido', '');
                     aplicar();
-                    // O foco vai para o primeiro cartão revelado: quem expandiu por teclado
-                    // continuaria no botão que acabou de sumir.
+                    // O foco segue para a primeira fonte revelada, inclusive ao usar teclado.
                     var revelado = itens[limiteAtual()];
                     if (revelado) { revelado.setAttribute('tabindex', '-1'); revelado.focus({ preventScroll: true }); }
                 });

@@ -5,48 +5,8 @@ use App\Support\Marca;
 
 use function Pest\Laravel\get;
 
-it('apresenta o hub como mapa das três trilhas, não como página de produto fiscal', function () {
-    get('/solucoes')
-        ->assertOk()
-        ->assertSee('Um documento entra. Uma', false)
-        ->assertSee('Trilha fiscal')
-        ->assertSee('Trilha pública')
-        ->assertSee('Trilha processual')
-        // Os capítulos longos passaram a viver nas páginas por vertical. Se voltarem para o hub,
-        // as quatro páginas competem pela mesma busca — que é o motivo de o hub ter encolhido.
-        ->assertDontSee('Clearance de documentos')
-        ->assertDontSee('Quatro camadas para decidir')
-        ->assertDontSee('Seis produtos. Um só radar fiscal.', false);
-});
-
-it('abre uma porta para cada vertical a partir do hub', function () {
-    $response = get('/solucoes')->assertOk();
-
-    foreach (VerticaisSolucoes::all() as $vertical) {
-        $response->assertSee('href="/solucoes/'.$vertical['slug'].'"', false)
-            ->assertSee($vertical['card_titulo']);
-    }
-});
-
-it('usa o bônus de qualificação configurado no CTA da página', function () {
-    config()->set('bonus_qualificacao.teto_atendimento', 27.50);
-    config()->set('bonus_qualificacao.validade_dias', 45);
-
-    get('/solucoes')
-        ->assertOk()
-        ->assertSee("até R$\u{A0}37,50 grátis")
-        ->assertSee('por 45 dias');
-});
-
-it('anima as barras do radar operacional com preenchimento e varredura escalonados', function () {
-    get('/solucoes')
-        ->assertOk()
-        ->assertSee('@keyframes sol-radar-fill', false)
-        ->assertSee('.sol-radar-track i::after', false)
-        ->assertSee('--delay: 0ms', false)
-        ->assertSee('--delay: 260ms', false)
-        ->assertSee('--delay: 520ms', false)
-        ->assertSee('prefers-reduced-motion: reduce', false);
+it('redireciona o antigo hub para a página inicial', function () {
+    get('/solucoes')->assertStatus(301)->assertRedirect('/inicio');
 });
 
 it('responde 404 em vertical fora do catálogo', function () {
@@ -110,12 +70,12 @@ it('esconde a vigilância da parte quando a venda está desligada', function () 
 it('descreve o contencioso na página de advogados sem prometer o que não existe', function () {
     get('/solucoes/advogados')
         ->assertOk()
-        ->assertSee('A ação nova aparece', false)
+        ->assertSee('Processos acompanhados.', false)
         ->assertSee('Busca por CPF ou CNPJ')
         ->assertSee('A descoberta é caução, não uma segunda receita.', false)
         ->assertSee('Agenda de prazos')
         ->assertSee('Atualização de débito judicial')
-        ->assertSee('Custo de processo')
+        ->assertSee('Custas processuais')
         // Honorários tem slot desabilitado no produto e nenhum motor: docs/produtos/calculos/README.md.
         ->assertDontSee('Cálculo de honorários', false);
 });
@@ -153,21 +113,21 @@ it('liga o CTA de cada vertical à persona correspondente do cadastro', function
  */
 function snapshotFontes(): array
 {
-    cache()->forget('landing_resumo_fontes_v2');
+    cache()->forget('landing_resumo_fontes_v3');
 
     return App\Support\Landing\ResumoFontesPublicas::porGrupo();
 }
 
-it('publica o catálogo de fontes inteiro nas quatro páginas', function () {
+it('publica o catálogo de fontes inteiro nas três páginas por profissão', function () {
     $grupos = snapshotFontes();
     $vendaveis = collect($grupos)->flatMap(fn (array $g) => $g['nomes']);
 
     expect($vendaveis)->not->toBeEmpty();
 
-    foreach (['/solucoes', '/solucoes/contadores', '/solucoes/advogados', '/solucoes/imobiliarias'] as $url) {
+    foreach (['/solucoes/contadores', '/solucoes/advogados', '/solucoes/imobiliarias'] as $url) {
         $response = get($url)->assertOk();
 
-        // A seção é a MESMA nas quatro: filtrar por vertical esconderia o tamanho do catálogo,
+        // A seção é a MESMA nas três: filtrar por vertical esconderia o tamanho do catálogo,
         // que é justamente o argumento. O que muda entre páginas é só a ordem dos grupos.
         foreach ($vendaveis as $nome) {
             $response->assertSee($nome, false);
@@ -205,7 +165,7 @@ it('declara na página quantas fontes ainda estão em integração', function ()
 
     expect(App\Support\Landing\ResumoFontesPublicas::totalCatalogo())->toBe($totalCatalogo);
 
-    $response = get('/solucoes')
+    $response = get('/solucoes/advogados')
         ->assertOk()
         ->assertSee($totalCatalogo.' fontes mapeadas no catálogo', false)
         ->assertSee((string) $totalDisponivel, false);
@@ -221,7 +181,7 @@ it('marca as fontes que exigem finalidade declarada', function () {
         ->flatMap(fn (array $g) => $g['fontes'])
         ->where('sensivel', true);
 
-    $response = get('/solucoes')
+    $response = get('/solucoes/advogados')
         ->assertOk()
         // A nota de rodapé explica o selo e não depende de haver fonte sensível vendável agora.
         ->assertSee('trata dado pessoal e exige declaração de propósito antes da consulta', false);
@@ -237,7 +197,7 @@ it('abre o catálogo pelos grupos em destaque, sem quebrar a ordem', function ()
     // ambiente (env de fontes liberadas, breaker, `fonte_precos`), e um grupo sem nenhuma
     // disponível não é renderizado. O invariante que interessa é a ORDEM: nenhum grupo comum
     // pode aparecer antes de um grupo em destaque.
-    foreach (['/solucoes', '/solucoes/contadores', '/solucoes/advogados', '/solucoes/imobiliarias'] as $url) {
+    foreach (['/solucoes/contadores', '/solucoes/advogados', '/solucoes/imobiliarias'] as $url) {
         preg_match_all('/<div class="sol-fontes-row ([^"]*)"/', get($url)->assertOk()->getContent(), $m);
 
         expect($m[1])->not->toBeEmpty("nenhum grupo de fontes renderizado em $url");
@@ -249,14 +209,6 @@ it('abre o catálogo pelos grupos em destaque, sem quebrar a ordem', function ()
             expect(array_slice($emDestaque, $primeiroComum))->each->toBeFalse();
         }
     }
-});
-
-it('nunca abre o hub pelo grupo de fontes sensíveis', function () {
-    preg_match('/sol-fontes-row-label">\s*<h3>([^<]+)<\/h3>/', get('/solucoes')->getContent(), $m);
-
-    // "Pessoa física" concentra antecedentes e mandado de prisão. É a primeira ordem do
-    // config/advocacia.grupos, e sem destaque explícito o hub abriria por ela.
-    expect($m[1] ?? '')->not->toBe('Pessoa física');
 });
 
 it('anuncia as páginas por vertical no sitemap', function () {
@@ -274,8 +226,9 @@ it('leva a persona escolhida na landing para o formulário de cadastro', functio
         ->assertOk()
         ->assertSee('value="imobiliaria" checked', false);
 
-    // Valor fora de User::PERSONAS não pode marcar nada além do default.
-    get('/cadastro?persona=hacker')
-        ->assertOk()
-        ->assertSee('value="empresa" checked', false);
+    // O cadastro atual pede uma escolha explícita; uma query inválida não pré-seleciona perfil.
+    $response = get('/cadastro?persona=hacker')->assertOk();
+    foreach (app(\App\Services\Cadastro\CadastroOpcoesService::class)->slugsDePersona() as $persona) {
+        $response->assertDontSee('value="'.$persona.'" checked', false);
+    }
 });

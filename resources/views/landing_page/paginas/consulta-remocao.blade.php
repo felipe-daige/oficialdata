@@ -1,8 +1,8 @@
 @php
     $cnpjFormatado = \App\Support\Cnpj::formatar($cnpj);
-    $campo = 'width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:.65rem .8rem;font-size:1rem;color:#111827;background:#fff;';
-    $rotulo = 'display:block;font-size:.875rem;font-weight:700;color:#374151;margin-bottom:.35rem;';
-    $erroCss = 'margin-top:.3rem;font-size:.875rem;color:#b91c1c;';
+    $campo = 'width:100%;border:1px solid var(--ui-border);border-radius:8px;padding:.65rem .8rem;font-size:1rem;color:var(--ui-text);background:var(--ui-surface);';
+    $rotulo = 'display:block;font-size:.875rem;font-weight:700;color:var(--ui-text-soft);margin-bottom:.35rem;';
+    $erroCss = 'margin-top:.3rem;font-size:.875rem;color:var(--ui-tint-red-text);';
 @endphp
 
 @if(request()->ajax() && ($seo ?? null))
@@ -23,12 +23,12 @@
     </div>
 </section>
 
-<section style="background:#f8fbff;">
+<section style="background:var(--ui-surface-muted);">
     <div style="max-width:44rem;margin:0 auto;padding:2rem 1rem;">
         @if(session('remocao_enviada'))
-            <div role="status" style="border:1px solid #a7f3d0;border-left:4px solid #047857;border-radius:10px;background:#fff;padding:1rem 1.25rem;margin-bottom:1.5rem;">
-                <p style="font-weight:700;color:#065f46;">Recebemos o seu pedido.</p>
-                <p style="margin-top:.35rem;font-size:.9375rem;color:#374151;">
+            <div role="status" style="border:1px solid #a7f3d0;border-left:4px solid #047857;border-radius:10px;background:var(--ui-surface);padding:1rem 1.25rem;margin-bottom:1.5rem;">
+                <p style="font-weight:700;color:var(--ui-tint-green-text);">Recebemos o seu pedido.</p>
+                <p style="margin-top:.35rem;font-size:.9375rem;color:var(--ui-text-soft);">
                     Vamos analisar e responder no e-mail informado em até 15 dias, como prevê a LGPD. Enquanto isso,
                     o nome continua na página: ele só sai depois que confirmarmos o pedido.
                 </p>
@@ -36,12 +36,12 @@
         @endif
 
         @if(empty($socios))
-            <div style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
-                <p style="color:#374151;">Este CNPJ não tem sócio pessoa física exibido na página, então não há nome a remover.</p>
+            <div style="border:1px solid #e5e7eb;border-radius:12px;background:var(--ui-surface);padding:1.5rem;">
+                <p style="color:var(--ui-text-soft);">Este CNPJ não tem sócio pessoa física exibido na página, então não há nome a remover.</p>
             </div>
         @else
             <form method="POST" action="{{ route('consulta.remocao.enviar', ['cnpj' => $cnpj]) }}"
-                  style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;display:grid;gap:1.1rem;">
+                  style="border:1px solid #e5e7eb;border-radius:12px;background:var(--ui-surface);padding:1.5rem;display:grid;gap:1.1rem;">
                 @csrf
 
                 <div>
@@ -57,10 +57,10 @@
 
                 <div>
                     <span style="{{ $rotulo }}">Quem está pedindo?</span>
-                    <label style="display:flex;gap:.5rem;align-items:center;font-size:.9375rem;color:#374151;">
+                    <label style="display:flex;gap:.5rem;align-items:center;font-size:.9375rem;color:var(--ui-text-soft);">
                         <input type="radio" name="relacao" value="titular" @checked(old('relacao', 'titular') === 'titular')> Sou a pessoa listada
                     </label>
-                    <label style="display:flex;gap:.5rem;align-items:center;font-size:.9375rem;color:#374151;margin-top:.35rem;">
+                    <label style="display:flex;gap:.5rem;align-items:center;font-size:.9375rem;color:var(--ui-text-soft);margin-top:.35rem;">
                         <input type="radio" name="relacao" value="representante" @checked(old('relacao') === 'representante')> Represento a pessoa listada
                     </label>
                     @error('relacao')<p style="{{ $erroCss }}">{{ $message }}</p>@enderror
@@ -81,12 +81,12 @@
                 </div>
 
                 <div>
-                    <label for="mensagem" style="{{ $rotulo }}">Algo que devamos saber? <span style="font-weight:400;color:#6b7280;">(opcional)</span></label>
+                    <label for="mensagem" style="{{ $rotulo }}">Algo que devamos saber? <span style="font-weight:400;color:var(--ui-text-muted);">(opcional)</span></label>
                     <textarea id="mensagem" name="mensagem" rows="3" maxlength="2000" style="{{ $campo }}">{{ old('mensagem') }}</textarea>
                     @error('mensagem')<p style="{{ $erroCss }}">{{ $message }}</p>@enderror
                 </div>
 
-                <label style="display:flex;gap:.6rem;align-items:flex-start;font-size:.9375rem;color:#374151;">
+                <label style="display:flex;gap:.6rem;align-items:flex-start;font-size:.9375rem;color:var(--ui-text-soft);">
                     <input type="checkbox" name="declaracao" value="1" required style="margin-top:.25rem;" @checked(old('declaracao'))>
                     <span>Declaro que sou a pessoa listada ou que tenho autorização dela para fazer este pedido.</span>
                 </label>
@@ -97,9 +97,9 @@
                     Enviar pedido
                 </button>
 
-                <p style="font-size:.875rem;color:#6b7280;">
+                <p style="font-size:.875rem;color:var(--ui-text-muted);">
                     Usamos o seu nome e e-mail só para analisar e responder a este pedido. Detalhes na
-                    <a href="{{ route('privacidade') }}" style="color:#133a73;text-decoration:underline;">política de privacidade</a>.
+                    <a href="{{ route('privacidade') }}" style="color:var(--ui-action);text-decoration:underline;">política de privacidade</a>.
                 </p>
             </form>
         @endif

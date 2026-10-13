@@ -14,9 +14,9 @@ class SitemapController extends Controller
 
     public function __invoke()
     {
-        // v6: referência institucional /sobre e catálogo /apis. O bump é obrigatório a cada mudança de saída —
+        // v9: relatórios e datas das views próprias por ferramenta. O bump é obrigatório a cada mudança de saída —
         // sem ele o sitemap cacheado continuaria servindo a versão antiga por até uma hora.
-        $xml = Cache::remember('sitemap_xml_conteudos_v6', self::CACHE_TTL, fn () => $this->buildXml());
+        $xml = Cache::remember('sitemap_xml_conteudos_v9', self::CACHE_TTL, fn () => $this->buildXml());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
@@ -63,7 +63,6 @@ class SitemapController extends Controller
             ['loc' => '/', 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/inicio.blade.php')],
             ['loc' => '/sobre', 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/sobre.blade.php')],
             ['loc' => '/apis', 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/apis.blade.php')],
-            ['loc' => '/solucoes', 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/solucoes/index.blade.php')],
             // Páginas por vertical. Prioridade acima do hub porque cada uma responde a uma
             // intenção de busca própria ("sistema para escritório de advocacia"), enquanto o hub
             // é navegação. A lista vem de VerticaisSolucoes para não divergir da rota.
@@ -73,6 +72,22 @@ class SitemapController extends Controller
                 'changefreq' => 'monthly',
                 'lastmod' => $this->lastmodFor('views/landing_page/solucoes/'.$slug.'.blade.php'),
             ], VerticaisSolucoes::SLUGS),
+            ...array_map(fn (string $slug) => [
+                'loc' => '/solucoes/'.$slug,
+                'priority' => '0.9',
+                'changefreq' => 'monthly',
+                'lastmod' => max(
+                    $this->lastmodFor('views/landing_page/solucoes/'.match ($slug) {
+                        'consultas' => 'consultas',
+                        'investigacao' => 'investigacao',
+                        'monitoramento' => 'processos',
+                        'relatorios' => 'relatorios',
+                        default => 'ferramenta',
+                    }.'.blade.php'),
+                    $this->lastmodFor('../app/Support/Landing/FerramentasPublicas.php'),
+                    $this->lastmodFor('../app/Http/Controllers/Landing/LandingPageController.php'),
+                ),
+            ], \App\Support\Landing\FerramentasPublicas::SLUGS),
             ['loc' => '/precos', 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/precos.blade.php')],
             // Só a página da ferramenta entra. As URLs de resultado (/consulta/{cnpj}) são
             // 60 milhões de endereços possíveis e ficam fora por construção: o buscador chega nelas

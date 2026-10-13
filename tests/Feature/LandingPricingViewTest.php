@@ -27,7 +27,7 @@ it('apresenta planos, kits de consulta e clearance com os catálogos atuais', fu
     get('/precos')
         ->assertOk()
         ->assertSee('Plano Essencial')
-        ->assertSee('Plano Pro')
+        ->assertSee('Plano Profissional')
         // Escada 2026-10: `escritorio` passou a exibir o próprio nome (antes era "Equipe").
         ->assertSee('Plano Escritório')
         // Armazenamento do Essencial baixou de 20 GB para 5 GB na escada 2026-10. copy sedutora
@@ -67,7 +67,7 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // Escada 2026-10 (Task 3): o card fala em "usuários", não mais em "acessos individuais".
     foreach ([
         'Essencial' => ['588', 'Usuários — 1'],
-        'Pro' => ['1.308', 'Usuários — 3'],
+        'Profissional' => ['1.308', 'Usuários — 3'],
         'Escritório' => ['3.564', 'Usuários — 5'],
     ] as $nome => [$anual, $usuarios]) {
         // Ancorado no span do card: "Pro" solto casaria com qualquer "Processo" da página.
@@ -87,7 +87,7 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // velha (saldo mensal, desconto %, assento extra no card) pode voltar.
     expect($html)->not->toContain('Use o bônus ou saldo avulso')
         ->not->toContain('de saldo por mês')
-        ->not->toContain('% de desconto')
+        ->toContain('Passou da cota? 80% de desconto nas consultas')
         ->not->toContain('Assento extra por R$')
         ->toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
         ->not->toContain('Certificado digital A1 disponível')

@@ -1,37 +1,60 @@
 {{-- Banner de consentimento de cookies (LGPD). Decisão guardada em localStorage;
      não renderiza novamente após aceitar/rejeitar. Sem cookies de análise até o aceite. --}}
 <div id="cookie-consent-banner"
-     class="cookie-consent-mobile hidden fixed bottom-0 inset-x-0 z-50 px-4 pb-4 sm:px-6 sm:pb-6"
-     role="dialog" aria-live="polite" aria-label="Aviso de cookies">
-    <div class="max-w-5xl mx-auto rounded-lg shadow-2xl border border-gray-200 p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5"
-         style="background-color: #0b1f3a;">
-        <p class="text-sm text-gray-200 leading-relaxed flex-1">
-            Usamos cookies essenciais para o site funcionar e, com seu consentimento, cookies de análise para
-            melhorar sua experiência. Saiba mais na nossa
-            <a href="{{ route('privacidade') }}" class="font-semibold underline" style="color: #facc15;">Política de Privacidade</a>.
-        </p>
-        <div class="cookie-consent-actions flex items-center gap-2 shrink-0">
+     class="cookie-consent-mobile hidden"
+     role="dialog" aria-live="polite" aria-label="Preferências de cookies" aria-describedby="cookie-consent-description">
+    <div class="cookie-consent-panel">
+        <div class="cookie-consent-copy">
+            <p id="cookie-consent-description">
+                <strong>Sua privacidade importa.</strong> Usamos cookies essenciais e, com sua permissão, cookies de análise e publicidade.
+                <a href="{{ route('privacidade') }}">Política de Privacidade <span aria-hidden="true">↗</span></a>
+            </p>
+        </div>
+        <div class="cookie-consent-actions">
             <button type="button" id="cookie-consent-reject"
-                    class="px-3 py-1.5 sm:px-4 rounded text-sm font-semibold text-gray-200 border border-gray-500 hover:bg-white/10 transition">
-                Rejeitar
+                    class="cookie-consent-button cookie-consent-button--secondary">
+                Recusar opcionais
             </button>
             <button type="button" id="cookie-consent-accept"
-                    class="px-3 py-1.5 sm:px-4 rounded text-sm font-bold transition"
-                    style="background-color: #facc15; color: #0b1f3a;">
-                Aceitar
+                    class="cookie-consent-button cookie-consent-button--primary">
+                Aceitar opcionais
             </button>
         </div>
     </div>
 </div>
 
 <style>
-    .cookie-consent-mobile { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
-    .cookie-consent-mobile button { min-height: 44px; }
-    @media (max-width: 380px) {
-        .cookie-consent-mobile { padding-inline: .5rem; }
-        .cookie-consent-mobile > div { padding: .75rem; }
-        .cookie-consent-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-        .cookie-consent-mobile button { width: 100%; }
+    .cookie-consent-mobile { position: fixed; inset: auto 0 0; z-index: 50; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); font-family: var(--font-sans, Inter, sans-serif); }
+    .cookie-consent-mobile.hidden { display: none; }
+    .cookie-consent-panel { display: flex; align-items: center; gap: 1.25rem; max-width: 1050px; margin: auto; padding: .875rem 1.25rem; background: #fff; color: #0b1f3a; border: 1px solid #dce4ed; border-top: 3px solid #facc15; border-radius: 12px; box-shadow: 0 18px 60px rgba(7, 17, 31, .22), 0 3px 12px rgba(7, 17, 31, .08); }
+    .cookie-consent-copy { flex: 1; min-width: 0; }
+    .cookie-consent-copy p { margin: 0; color: #475569; font-size: .875rem; line-height: 1.45; }
+    .cookie-consent-copy strong { color: #0b1f3a; font-weight: 700; }
+    .cookie-consent-copy a { color: #154772; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+    .cookie-consent-copy a:hover { color: #0b1f3a; }
+    .cookie-consent-actions { display: flex; gap: .625rem; flex: 0 0 auto; }
+    .cookie-consent-button { min-height: 44px; padding: .7rem 1rem; border: 1px solid transparent; border-radius: 8px; font-size: .875rem; line-height: 1.2; font-weight: 600; cursor: pointer; transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .cookie-consent-button--secondary { background: #fff; color: #173a61; border-color: #b7c9d9; }
+    .cookie-consent-button--secondary:hover { background: #eef4f8; border-color: #7899b3; }
+    .cookie-consent-button--primary { background: #0b1f3a; color: #fff; }
+    .cookie-consent-button--primary:hover { background: #173a61; }
+    .cookie-consent-button:focus-visible, .cookie-consent-copy a:focus-visible { outline: 3px solid #d4a900; outline-offset: 3px; }
+    @media (max-width: 850px) {
+        .cookie-consent-panel { flex-wrap: wrap; gap: .625rem; }
+        .cookie-consent-actions { width: 100%; }
+    }
+    @media (max-width: 560px) {
+        .cookie-consent-mobile { padding-inline: .75rem; }
+        .cookie-consent-panel { padding: .75rem; }
+        .cookie-consent-copy { flex-basis: 100%; }
+        .cookie-consent-actions { display: grid; grid-template-columns: 1fr 1fr; }
+        .cookie-consent-button { padding-inline: .5rem; }
+    }
+    @media (max-width: 370px) {
+        .cookie-consent-actions { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .cookie-consent-button { transition: none; }
     }
 </style>
 

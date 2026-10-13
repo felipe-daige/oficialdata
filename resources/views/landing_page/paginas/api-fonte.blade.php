@@ -98,7 +98,7 @@
             <dl class="od-api__ficha">
                 <div>
                     <dt>Identificador</dt>
-                    <dd><span class="od-api__mono">{{ $fonte['chave'] }}</span></dd>
+                    <dd><span class="od-api__mono">{{ $fonte['slug_publico'] ?? $fonte['chave'] }}</span></dd>
                 </div>
                 <div>
                     <dt>Preço</dt>

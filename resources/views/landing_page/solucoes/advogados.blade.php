@@ -1,7 +1,7 @@
 @php
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
     $trialBalance = \App\Support\TrialOferta::maximo();
-    $trialDays = (int) config('bonus_qualificacao.validade_dias');
+    $trialDays = (int) config('trial.validade_dias');
 
     // Preços vêm do config que a cobrança usa (config/monitoramento_processos.php e
     // config/advocacia.php). A landing não repete número em copy: preço ajustado por env
@@ -28,11 +28,11 @@
     $fontesJudiciais = $fontesPorGrupo['judicial']['disponiveis'] ?? 0;
 
     $solutionCatalog = [
-        ['name' => 'Busca de processos por CPF ou CNPJ', 'description' => 'Descubra a relação de processos de uma parte nos tribunais cobertos, sem número de processo em mãos.', 'anchor' => 'descoberta'],
+        ['name' => 'Busca processual por CPF ou CNPJ', 'description' => 'Descubra a relação de processos de uma parte nos tribunais cobertos, sem número de processo em mãos.', 'anchor' => 'descoberta'],
         ['name' => 'Monitoramento de movimentações', 'description' => 'Andamento novo no processo vira alerta por e-mail, com linha do tempo e teor do ato.', 'anchor' => 'monitoramento'],
-        ['name' => 'Vigilância da parte', 'description' => 'Ação nova contra o cliente é detectada antes da citação, por tribunal e grau.', 'anchor' => 'monitoramento'],
+        ['name' => 'Vigilância da parte', 'description' => 'Novidades na relação de processos de um CPF/CNPJ, por tribunal e grau, em comparação com a linha de base.', 'anchor' => 'monitoramento'],
         ['name' => 'Agenda de prazos e feed .ics', 'description' => 'Prazo extraído do teor do ato entra no calendário do escritório sem login.', 'anchor' => 'prazos'],
-        ['name' => 'Cálculos judiciais', 'description' => 'Atualização de débito judicial e custo de processo com exportação em PDF e Excel.', 'anchor' => 'calculos'],
+        ['name' => 'Cálculos judiciais', 'description' => 'Atualização de débito judicial e custas processuais com exportação em PDF e Excel.', 'anchor' => 'calculos'],
         ['name' => 'Certidões e consultas à la carte', 'description' => 'Certidões judiciais, sanções, protestos e dívida ativa numa seleção só, com preço por fonte.', 'anchor' => 'fontes'],
     ];
 @endphp
@@ -41,7 +41,6 @@
 @include('landing_page.partials.breadcrumb-schema', [
     'trail' => [
         ['name' => 'Início', 'url' => url('/')],
-        ['name' => 'Soluções', 'url' => url('/solucoes')],
         ['name' => 'Para advogados', 'url' => url('/solucoes/advogados')],
     ],
 ])
@@ -68,14 +67,14 @@
         <div class="sol-shell sol-hero-grid">
             <div>
                 <span class="sol-kicker sol-kicker--light">OficialData para escritórios de advocacia</span>
-                <h1 id="solutions-title" class="sol-serif">A ação nova aparece <em>antes da citação.</em></h1>
+                <h1 id="solutions-title" class="sol-serif">Processos acompanhados.<br><em>Escritório organizado.</em></h1>
                 <p class="sol-hero-copy">
                     Quem só acompanha o processo que já conhece não descobre o desconhecido — e é o
                     desconhecido que gera revelia. Aqui a parte é vigiada, a movimentação chega no
                     e-mail, o prazo entra no calendário e o cálculo sai pronto para a petição.
                 </p>
                 <div class="sol-hero-actions">
-                    <a href="{{ route('signup', ['persona' => 'advogado']) }}" class="btn-cta">Começar com até @brl($trialBalance) grátis</a>
+                    <a href="{{ route('signup', ['persona' => 'advogado']) }}" class="btn-cta">Criar conta e solicitar trial</a>
                     <a href="#descoberta" class="sol-btn-secondary">Ver como funciona <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">
@@ -266,7 +265,7 @@
                 </article>
                 <article class="sol-feature-card">
                     <div class="sol-feature-top"><span class="sol-feature-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h10M18 15v6m3-3h-6"/></svg></span><span class="sol-feature-state">Em produção</span></div>
-                    <h3>Custo de processo</h3>
+                    <h3>Custas processuais</h3>
                     <p>Quanto o escritório gasta para tocar o caso no período, com custo total e custo líquido — a conta que decide se o processo se paga.</p>
                     <span class="sol-feature-meta">Cálculo salvo no processo · PDF em lote</span>
                 </article>
@@ -296,15 +295,19 @@
         'texto' => 'Carteira de clientes, equipe, saldo e trilha existem uma vez só e servem às três operações — não é um módulo à parte para o contencioso.',
         'cards' => [
             ['Carteira', 'Clientes e partes', 'Cada parte consultada nasce vinculada ao cliente dono, e o acervo pode ser lido por cliente ou pelo escritório inteiro.'],
+            ['Tarefas', 'Responsáveis e revisão', 'Delegue tarefas vinculadas a clientes e processos, acompanhe a execução e revise a entrega com histórico.'],
+            ['Conversas', 'Chat interno da equipe', 'Converse com colegas, mencione pessoas e compartilhe anexos privados sem precisar criar tarefa.'],
             ['Equipe', 'Assentos e convites', 'Convide advogados e estagiários, com a mesma carteira e o mesmo saldo sob uma conta.'],
             ['Arquivos', 'Comprovantes guardados', 'Todo PDF de certidão e todo relatório fica em Meus Arquivos, ligado ao cliente e à consulta que o gerou.'],
             ['Alertas', 'Central priorizada', 'Movimentação, prazo, certidão vencendo e processo novo chegam na mesma fila de trabalho.'],
             ['Saldo', 'Pré-pago em reais', 'Sem mensalidade obrigatória: recarrega, consulta e vê o consumo por lote, com estorno quando a origem falha.'],
             ['Cobertura', 'Declarada, não presumida', 'A plataforma diz em quais tribunais e graus a parte está coberta — e onde ainda não está.'],
             ['Governança', 'LGPD e rastreabilidade', 'Finalidade declarada nas fontes sensíveis, centro de privacidade, exportação e trilha de acesso.'],
-            ['Exportação', 'PDF e Excel', 'Relatório do processo, do lote e dos cálculos, no formato que o cliente e o juízo aceitam.'],
+            ['PDF', 'Relatórios para revisão', 'Exporte processos, consultas e cálculos com origem e contexto. Conheça os formatos e a disponibilidade em /solucoes/relatorios.'],
         ],
     ])
+
+    <section class="sol-section"><div class="sol-shell"><h2>Relatórios e organização do escritório</h2><p>Conheça os <a href="/solucoes/relatorios" class="sol-text-link">relatórios e dossiês</a> e os recursos de <a href="/solucoes/escritorio" class="sol-text-link">clientes, tarefas e conversas da equipe</a>.</p></div></section>
 
     @include('landing_page.solucoes._outras-verticais', ['atual' => 'advogados'])
 

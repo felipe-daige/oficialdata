@@ -8,6 +8,7 @@ use App\Models\LandingLead;
 use App\Models\SubscriptionPlan;
 use App\Services\PricingCatalogService;
 use App\Services\ValidacaoContabilService;
+use App\Support\Landing\DemonstracoesPublicas;
 use App\Support\Landing\ResumoFontesPublicas;
 use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
@@ -23,31 +24,22 @@ class LandingPageController extends Controller
      */
     protected string $themeClass = 'theme-default';
 
-    public function inicio(Request $request, PricingCatalogService $pricingCatalogService)
+    public function inicio(Request $request)
     {
-        // Preço do plano de entrada e da consulta mais barata: a seção "Preço sem armadilha"
-        // prometia transparência e entregava "Planos mensais transparentes", que é adjetivo, não
-        // preço. Os dois números saem do banco e do catálogo — nada digitado na view.
-        $planoDeEntrada = SubscriptionPlan::allActive()
-            ->filter(fn ($plano) => $plano->preco_mensal_centavos > 0)
-            ->sortBy('preco_mensal_centavos')
-            ->first();
-
-        $consultaMaisBarata = collect($pricingCatalogService->getLandingPricingData()['products'] ?? [])
-            ->reject(fn ($produto) => ($produto['is_gratuito'] ?? false) || ! ($produto['price'] ?? 0))
-            ->min('price');
+        // A home compara preços e cotas reais dos planos ativos; /precos aprofunda as condições.
+        $planos = SubscriptionPlan::allActive();
 
         return $this->renderLanding($request, 'paginas.inicio', [
-            'title' => 'OficialData | Consultas e monitoramento contínuo',
-            'description' => 'Consulte fontes cadastrais, fiscais, processuais e patrimoniais e mantenha clientes, documentos, processos, prazos e alertas organizados na mesma plataforma.',
+            'title' => 'OficialData | Consultas, processos e gestão do escritório',
+            'description' => 'Consultas de CPF/CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Organize clientes, tarefas, equipe e arquivos no mesmo sistema.',
             'canonical' => Marca::url().'/',
             'og_type' => 'website',
             'og_title' => 'Consulte uma vez. Acompanhe o que muda. — OficialData',
         ], [
             'verticais' => VerticaisSolucoes::all(),
+            'demonstracoes' => DemonstracoesPublicas::all(),
+            'planosLanding' => $planos,
             'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
-            'planoDeEntradaMensal' => $planoDeEntrada ? $planoDeEntrada->preco_mensal_centavos / 100 : null,
-            'consultaMaisBarata' => $consultaMaisBarata,
             // A seção "Catálogo aberto" mostra o catálogo DE VERDADE (a mesma vitrine do modal da
             // `/consulta` e da `/precos`), não uma captura de tela dele: print envelhece calado —
             // preço muda no banco e a imagem segue anunciando o antigo.
@@ -56,7 +48,6 @@ class LandingPageController extends Controller
             // que muda é a ORDEM. A home corta a exibição nos primeiros cartões, então quem vem na
             // frente é quem explica o produto a quem chega — critério em `DESTAQUES_LANDING`.
             'catalogoFontes' => ResumoFontesPublicas::catalogoComDestaques(),
-            'catalogoDestaques' => ResumoFontesPublicas::totalDestaques(),
             'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
             'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
         ]);
@@ -69,26 +60,59 @@ class LandingPageController extends Controller
             'initialView' => 'paginas.sobre',
             'themeClass' => $this->themeClass,
             'seo' => [
-                'title' => 'Sobre a OficialData — consultas e monitoramento no Brasil',
-                'description' => 'O que é a OficialData, para quem serve, como funcionam as consultas em fontes oficiais e onde conferir preços, cobertura e contato.',
+                'title' => 'Sobre a OficialData — consultas, relatórios e escritório',
+                'description' => 'Conheça a OficialData: consultas, investigação, processos, cálculos, relatórios e organização de escritórios. Recursos, disponibilidade, preços e contato.',
                 'canonical' => Marca::url('/sobre'),
             ],
             'verticais' => VerticaisSolucoes::all(),
         ]);
     }
 
-    public function solucoes(Request $request)
+    public function ferramenta(Request $request, string $ferramenta)
     {
-        return $this->renderLanding($request, 'solucoes.index', [
-            'title' => 'Soluções — OficialData | Fiscal, Processual e Due Diligence',
-            'description' => 'Consultas, evidências e monitoramento para contadores, advogados e imobiliárias. '.ResumoFontesPublicas::totalCatalogo().' fontes mapeadas no catálogo da OficialData.',
-            'canonical' => Marca::url().'/solucoes',
-            'og_type' => 'website',
-            'og_title' => 'Toda a operação, do arquivo à decisão — OficialData',
-        ], [
-            'verticais' => VerticaisSolucoes::all(),
-            'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
-        ]);
+        $produto = \App\Support\Landing\FerramentasPublicas::all()[$ferramenta] ?? abort(404);
+
+        if ($ferramenta === 'consultas') {
+            return $this->renderLanding($request, 'solucoes.consultas', [
+                'title' => 'Consultas de CPF, CNPJ e bens — OficialData',
+                'description' => 'Consulte dados cadastrais, certidões, processos e bens. Escolha as fontes, confira o preço e receba resultados, comprovantes e relatório em PDF.',
+                'canonical' => Marca::url('/solucoes/consultas'),
+            ], [
+                'produto' => $produto,
+                'demo' => DemonstracoesPublicas::all()['consultas'],
+                'catalogoFontes' => ResumoFontesPublicas::catalogoComDestaques(),
+                'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
+                'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
+                'planosLanding' => SubscriptionPlan::allActive(),
+            ]);
+        }
+
+        if ($ferramenta === 'investigacao') {
+            return $this->renderLanding($request, 'solucoes.investigacao', [
+                'title' => 'Investigação de CPF e CNPJ: vínculos e bens — OficialData',
+                'description' => $produto['resumo'],
+                'canonical' => Marca::url('/solucoes/investigacao'),
+            ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['investigacao']]);
+        }
+
+        if ($ferramenta === 'monitoramento') {
+            return $this->renderLanding($request, 'solucoes.processos', [
+                'title' => 'Monitoramento processual por CPF, CNPJ e OAB — OficialData',
+                'description' => 'Busque processos por CPF, CNPJ, OAB ou número. Acompanhe movimentações, vigie novas ações e organize histórico, publicações e agenda nos tribunais cobertos.',
+                'canonical' => Marca::url('/solucoes/monitoramento'),
+            ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['processos']]);
+        }
+
+        return $this->renderLanding($request, $ferramenta === 'relatorios' ? 'solucoes.relatorios' : 'solucoes.ferramenta', [
+            'title' => match ($ferramenta) {
+                'calculadoras' => 'Cálculos judiciais e processuais com PDF — OficialData',
+                'escritorio' => 'Organização do escritório de advocacia e equipe — OficialData',
+                'relatorios' => 'Relatórios de CPF, CNPJ e processos — OficialData',
+                default => $produto['nome'].' — OficialData',
+            },
+            'description' => $produto['resumo'],
+            'canonical' => Marca::url('/solucoes/'.$ferramenta),
+        ], ['produto' => $produto, 'slug' => $ferramenta]);
     }
 
     /**

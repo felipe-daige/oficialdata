@@ -16,9 +16,8 @@ use Illuminate\Http\Request;
  * logado para o dashboard**: é material de referência técnica. Quem já é cliente é justamente quem
  * mais vai reler esta página enquanto escreve a integração.
  *
- * 🔴 A página é honesta sobre o estágio: `routes/api.php` tem 3 rotas hoje (health e dois webhooks
- * do Mercado Pago) e nenhuma de consulta. Cada fonte aparece como **integração prevista**, nunca
- * como disponível. Anunciar porta que não existe é o defeito da Fase 7 do playbook de RPA.
+ * A disponibilidade de integração deriva de EspecificacaoApi::integravel(). O catálogo
+ * também apresenta fontes ainda disponíveis somente pela interface; o portal documenta as APIs.
  */
 class CatalogoApiController extends Controller
 {
@@ -38,7 +37,7 @@ class CatalogoApiController extends Controller
     {
         $abertos = [];
 
-        foreach ($this->apisProprias->todas() as $slug => $spec) {
+        foreach ($this->apisProprias->publicas() as $slug => $spec) {
             if ($spec->integravel() && $spec->chaveFonte() !== null) {
                 $abertos[$spec->chaveFonte()] = $slug;
             }
@@ -74,6 +73,11 @@ class CatalogoApiController extends Controller
         $fonte = $this->servico->fonte($chave);
         if ($fonte === null) {
             abort(404);
+        }
+
+        $slugPublico = $fonte['slug_publico'] ?? $fonte['chave'];
+        if ($chave !== $slugPublico) {
+            return redirect()->to(Marca::url('/apis/'.$slugPublico), 301);
         }
 
         return $this->pagina('paginas.api-fonte', [

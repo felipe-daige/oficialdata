@@ -10,7 +10,7 @@
 
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
     $trialBalance = \App\Support\TrialOferta::maximo();
-    $trialDays = (int) config('bonus_qualificacao.validade_dias');
+    $trialDays = (int) config('trial.validade_dias');
     $fiscalSourceCount = max($sources->count(), 7);
     $totalSourceCount = $totalFontes ?? \App\Support\Landing\ResumoFontesPublicas::totalCatalogo();
 
@@ -36,16 +36,15 @@
 
             return $p->nome.' (R$ '.$fmtN($p->preco_mensal_centavos / 100).'/mês): '
                 .$fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs').', '
-                .$fmtN($c['certidoes_inclusas_mes'] ?? 0).' certidões de tribunais e '
-                .$fmtN($c['consultas_inclusas_mes'] ?? 0).' consultas por mês, '
-                .$fmtN($c['processos_monitorados_inclusos'] ?? 0).' processos de terceiros e '
+                .$fmtN($c['consultas_inclusas_mes'] ?? 0).' consultas ordinárias por mês (incluindo certidões), '
+                .$fmtN($c['partes_inclusas'] ?? 0).' combinações de partes com verificação semanal e '
                 .($usuarios >= 9999 ? 'usuários ilimitados' : $fmtN($usuarios).' '.($usuarios === 1 ? 'usuário' : 'usuários'));
         })
         ->values();
     $respostaPlanos = 'O Gratuito não tem mensalidade: você paga só o que usar, com consulta a partir de R$ '
         .number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.').'.'
         .($planosPagos->isNotEmpty()
-            ? ' Os planos pagos trazem monitoramento de processos ilimitado pela sua OAB e cálculos judiciais ilimitados. '.$planosPagos->implode('; ').'. A integração por API vem a partir do Pro. Comece grátis, sem cartão e sem fidelidade no mensal.'
+            ? ' Os planos pagos trazem monitoramento de processos ilimitado pela sua OAB e cálculos judiciais ilimitados. '.$planosPagos->implode('; ').'. A integração por API vem a partir do Profissional. Comece grátis, sem cartão e sem fidelidade no mensal.'
             : '');
 
     $categorias = [
@@ -65,7 +64,7 @@
             'cat' => 'comecar',
             'q' => 'O que é a OficialData e onde ela entra na minha operação?',
             'a' => 'A OficialData é uma plataforma de consultas e monitoramento contínuo. Ela reúne fontes cadastrais, fiscais, processuais e patrimoniais, preserva evidências e avisa quando algo relevante muda. Para contadores, também transforma SPED e XML em análise; para advogados, conecta processos, movimentações e prazos; para imobiliárias, organiza a due diligence de pessoas e imóveis.',
-            'link' => ['label' => 'Ver a plataforma de ponta a ponta', 'url' => route('solucoes')],
+            'link' => ['label' => 'Ver a plataforma de ponta a ponta', 'url' => url('/inicio')],
         ],
         [
             'cat' => 'comecar',
@@ -75,14 +74,14 @@
         [
             'cat' => 'comecar',
             'q' => 'Como começo? Preciso de treinamento técnico?',
-            'a' => 'Crie a conta e escolha a visão da sua operação. Contadores podem importar SPED e XML; advogados podem começar por uma consulta, processo ou cálculo; imobiliárias podem montar o dossiê de uma pessoa e avançar para as fontes do imóvel. A conta é grátis e sem cartão, e você ganha até '.\App\Support\Dinheiro::brl($trialBalance).' de saldo por '.$trialDays.' dias respondendo algumas perguntas e conversando com a gente, para avaliar o fluxo com dados reais.',
-            'link' => ['label' => 'Criar conta e ganhar até '.\App\Support\Dinheiro::brl($trialBalance), 'url' => route('signup')],
+            'a' => 'Crie a conta grátis e responda o formulário para solicitar o trial Empresarial de '.config('trial.validade_dias').' dias. A liberação é manual pelo administrador, sem bônus de saldo.',
+            'link' => ['label' => 'Criar conta e solicitar trial', 'url' => route('signup')],
         ],
         [
             'cat' => 'documentos',
             'q' => 'Quais arquivos posso importar e o que exatamente é extraído?',
             'a' => 'EFD ICMS/IPI, EFD Contribuições (PIS/COFINS) e XML de NF-e e CT-e. Do SPED saem participantes (registro 0150), notas e itens por bloco (C, D, A), catálogo de produtos (0200 com NCM, CFOP, CST e alíquotas), apuração de ICMS e IPI (bloco E), apuração de PIS/COFINS (bloco M) e retenções na fonte (F600). Tudo fica navegável até o documento de origem — nenhum número da plataforma é um número solto.',
-            'link' => ['label' => 'Documentos e acervo fiscal', 'url' => route('solucoes').'#documentos'],
+            'link' => ['label' => 'Documentos e acervo fiscal', 'url' => route('solucoes.ferramenta', ['ferramenta' => 'fiscal']).'#documentos'],
         ],
         [
             'cat' => 'documentos',
@@ -93,13 +92,13 @@
             'cat' => 'documentos',
             'q' => 'O que a plataforma faz com o catálogo de itens (registro 0200)?',
             'a' => 'O catálogo é cruzado com os itens efetivamente movimentados nas notas, por período. Isso revela item cadastrado sem NCM, alíquota do cadastro divergente da praticada nas notas e mudanças de cadastro ao longo do tempo (drift), com histórico período-fiel: uma nota de janeiro é lida com o cadastro que valia em janeiro, não com o de hoje.',
-            'link' => ['label' => 'Catálogo × movimentação', 'url' => route('solucoes').'#documentos'],
+            'link' => ['label' => 'Catálogo × movimentação', 'url' => route('solucoes.ferramenta', ['ferramenta' => 'fiscal']).'#documentos'],
         ],
         [
             'cat' => 'consultas',
             'q' => 'O que a consulta de CNPJ verifica?',
             'a' => 'Na escada fiscal são '.$fiscalSourceCount.' fontes em uma única consulta: cadastro da Receita Federal (situação, CNAEs, QSA, capital, regime), CND Federal (PGFN/RFB), CND Estadual (SEFAZ), CND Municipal (prefeitura do participante), CNDT (TST), CRF do FGTS (Caixa) e SINTEGRA (inscrição estadual). O resultado vem normalizado, com data, origem e status por fonte — e vira Score Fiscal e alerta quando algo vence ou fica irregular.',
-            'link' => ['label' => 'Consulta e monitoramento de CNPJ', 'url' => route('solucoes').'#risco'],
+            'link' => ['label' => 'Consulta e monitoramento de CNPJ', 'url' => route('solucoes.ferramenta', ['ferramenta' => 'monitoramento']).'#regularidade'],
         ],
         [
             'cat' => 'consultas',
@@ -149,7 +148,7 @@
             'a' => $buscaAvulsaAtiva
                 ? 'Sim. Você valida NF-e e CT-e do seu acervo em lote ou consulta uma chave avulsa diretamente. A plataforma mantém separados o que o contador declarou (XML e SPED) e o snapshot oficial do documento, para mostrar divergências sem misturar as fontes.'
                 : 'Sim, para NF-e e CT-e que já estão no acervo importado. A plataforma mantém separados o que o contador declarou (XML e SPED) e o snapshot oficial do documento, para mostrar divergências sem misturar as fontes. A busca avulsa por chave permanece identificada como em desenvolvimento e não aceita execução enquanto estiver desabilitada.',
-            'link' => ['label' => 'Clearance de documentos', 'url' => route('solucoes').'#clearance'],
+            'link' => ['label' => 'Clearance de documentos', 'url' => route('solucoes.vertical', ['vertical' => 'contadores']).'#clearance'],
         ],
         [
             'cat' => 'clearance',
@@ -167,7 +166,7 @@
             'cat' => 'reforma',
             'q' => 'O que a OficialData faz sobre a Reforma Tributária?',
             'a' => 'Ela transforma o que você já escriturou em uma estimativa financeira de crédito IBS/CBS: volume de entradas × alíquota do ano da transição × fator do regime do fornecedor. O resultado é dividido em crédito potencial, crédito aproveitável e valor em risco — este último é o que vem de fornecedor no Simples, MEI ou com regime indefinido. É uma estimativa parametrizável para planejamento, não apuração oficial nem garantia de aproveitamento.',
-            'link' => ['label' => 'Reforma e crédito IBS/CBS', 'url' => route('solucoes').'#reforma'],
+            'link' => ['label' => 'Reforma e crédito IBS/CBS', 'url' => route('solucoes.vertical', ['vertical' => 'contadores']).'#reforma'],
         ],
         [
             'cat' => 'precos',
@@ -180,13 +179,13 @@
             // provoca — texto exato do brief, sem reescrita.
             'cat' => 'precos',
             'q' => 'O monitoramento de processos é ilimitado mesmo?',
-            'a' => 'Sim, para todos os processos das OABs que você cadastrar: acompanhamos as intimações de todos os tribunais todos os dias, sem limite de processos. Além disso, cada plano inclui uma quantidade de processos de terceiros, que você acompanha mesmo sem ser o advogado da causa.',
+            'a' => 'Sim, para todos os processos das OABs que você cadastrar: acompanhamos as intimações de todos os tribunais todos os dias, sem limite de processos. Os planos também incluem combinações de monitoramento semanal de partes nas fontes elegíveis; cada combinação é cliente × tribunal × grau. Processos individuais fora da OAB têm cobrança própria.',
             'link' => ['label' => 'Comparar os planos', 'url' => route('precos').'#planos'],
         ],
         [
             'cat' => 'precos',
             'q' => 'Como funciona a cobrança: assinatura ou pré-pago?',
-            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e cota mensal de certidões, consultas e processos de terceiros). O saldo pré-pago em reais paga o que é consumo real: acima da cota do plano, cada consulta e cada documento validado é cobrado pelo preço mostrado antes de você clicar, debitado do saldo. Saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
+            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e cota única de consultas ordinárias e certidões, combinações de partes e os relatórios incluídos no plano). O saldo pré-pago em reais paga o que é consumo real: acima da cota do plano, cada consulta e cada documento validado é cobrado pelo preço mostrado antes de você clicar, debitado do saldo. Saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
             'link' => ['label' => 'Comparar planos e preços', 'url' => route('precos')],
         ],
         [
@@ -198,7 +197,7 @@
         [
             'cat' => 'precos',
             'q' => 'Posso testar antes de colocar dinheiro?',
-            'a' => 'Sim. A conta é grátis e sem cartão, e você ganha até '.\App\Support\Dinheiro::brl($trialBalance).' de saldo válidos por '.$trialDays.' dias respondendo algumas perguntas e conversando com a gente. Dá para importar SPED real, ver dashboards, alertas e rodar consultas pagas com esse saldo. A única ressalva honesta: consultas em bases oficiais consomem saldo mesmo durante o teste, porque cada chamada tem custo real do outro lado.',
+            'a' => 'Sim. Você pode solicitar o trial Empresarial de '.config('trial.validade_dias').' dias. Ele começa somente após a aprovação do administrador, sem bônus de saldo. Extraordinárias, excedentes e cartórios são cobrados à parte.',
         ],
         [
             'cat' => 'seguranca',
@@ -234,13 +233,13 @@
 
 <style>
     .faq-page {
-        --faq-ink: #0b1424;
-        --faq-blue: #1e4fa0;
-        --faq-line: #e3e8ee;
-        --faq-soft: #f4f7fa;
-        --faq-muted: #667085;
-        color: #111827;
-        background: #fff;
+        --faq-ink: var(--public-text, #0b1424);
+        --faq-blue: var(--public-link, #1e4fa0);
+        --faq-line: var(--public-border, #e3e8ee);
+        --faq-soft: var(--public-soft, #f4f7fa);
+        --faq-muted: var(--public-muted, #667085);
+        color: var(--public-text, #111827);
+        background: var(--public-surface, #fff);
         overflow: clip;
     }
     .faq-page *, .faq-page *::before, .faq-page *::after { box-sizing: border-box; }
@@ -249,7 +248,7 @@
         display: inline-flex; align-items: center; gap: .65rem;
         font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
         font-size: 0.875rem; font-weight: 700; letter-spacing: .2em; line-height: 1.25;
-        text-transform: uppercase; color: #728095;
+        text-transform: uppercase; color: var(--public-muted, #526175);
     }
     .faq-kicker::before { content: ''; width: 1.65rem; height: 1px; background: currentColor; opacity: .5; }
     .faq-kicker--light { color: rgba(255,255,255,.62); }
@@ -295,7 +294,7 @@
     }
     .faq-top-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .2rem .25rem .9rem; }
     .faq-top-head span { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.47); }
-    .faq-top-head em { font-family: ui-monospace, monospace; font-size: 0.875rem; font-style: normal; font-weight: 700; color: #a7f3d0; }
+    .faq-top-head em { font-family: ui-monospace, monospace; font-size: 0.875rem; font-style: normal; font-weight: 700; color: var(--public-success, #a7f3d0); }
     .faq-top-link { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .6rem; align-items: center; border: 1px solid rgba(255,255,255,.09); border-radius: .8rem; padding: .8rem .85rem; background: rgba(255,255,255,.045); text-decoration: none; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
     .faq-top-link + .faq-top-link { margin-top: .45rem; }
     .faq-top-link:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.075); }
@@ -312,33 +311,33 @@
     .faq-index h2 { font-family: 'Fraunces', Georgia, serif; font-size: 1.6rem; font-weight: 650; line-height: 1.1; color: var(--faq-ink); }
     .faq-index > p { margin-top: .6rem; font-size: 0.875rem; line-height: 1.6; color: var(--faq-muted); }
     .faq-index-list { display: grid; gap: .2rem; margin-top: 1.2rem; }
-    .faq-index-link { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .6rem; align-items: center; border-radius: .6rem; padding: .55rem .65rem; font-size: 0.875rem; font-weight: 650; color: #4d5968; text-decoration: none; transition: background .18s ease, color .18s ease; }
-    .faq-index-link:hover { background: #fff; color: var(--faq-ink); }
-    .faq-index-link b { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; color: #9aa3b0; }
-    .faq-index-cta { margin-top: 1.2rem; border-top: 1px dashed #d5dde6; padding-top: 1.1rem; }
+    .faq-index-link { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .6rem; align-items: center; border-radius: .6rem; padding: .55rem .65rem; font-size: 0.875rem; font-weight: 650; color: var(--public-muted, #4d5968); text-decoration: none; transition: background .18s ease, color .18s ease; }
+    .faq-index-link:hover { background: var(--public-surface, #fff); color: var(--faq-ink); }
+    .faq-index-link b { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; color: var(--public-muted, #526175); }
+    .faq-index-cta { margin-top: 1.2rem; border-top: 1px dashed var(--public-border, #d5dde6); padding-top: 1.1rem; }
     .faq-index-cta p { font-size: 0.875rem; line-height: 1.55; color: var(--faq-muted); }
     .faq-index-cta a { display: inline-flex; align-items: center; gap: .4rem; margin-top: .6rem; font-size: 0.875rem; font-weight: 700; color: var(--faq-blue); text-decoration: none; }
     .faq-index-cta a:hover { text-decoration: underline; }
 
     .faq-group + .faq-group { margin-top: 2.2rem; }
-    .faq-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: .7rem; border-bottom: 1px solid #dde4ec; scroll-margin-top: 6rem; }
-    .faq-group-head h3 { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #6b7684; }
-    .faq-group-head span { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .06em; text-transform: uppercase; color: #a4adb9; }
+    .faq-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: .7rem; border-bottom: 1px solid var(--public-border, #dde4ec); scroll-margin-top: 6rem; }
+    .faq-group-head h3 { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--public-muted, #526175); }
+    .faq-group-head span { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--public-muted, #526175); }
 
-    .faq-item { margin-top: .5rem; border: 1px solid var(--faq-line); border-radius: .8rem; background: #fff; transition: border-color .18s ease, box-shadow .18s ease; }
-    .faq-item:hover { border-color: #c6d2de; box-shadow: 0 16px 34px -30px rgba(15,35,65,.5); }
-    .faq-item[open] { border-color: #b9c9da; box-shadow: 0 20px 42px -32px rgba(15,35,65,.55); }
+    .faq-item { margin-top: .5rem; border: 1px solid var(--faq-line); border-radius: .8rem; background: var(--public-surface, #fff); transition: border-color .18s ease, box-shadow .18s ease; }
+    .faq-item:hover { border-color: var(--public-border, #c6d2de); box-shadow: 0 16px 34px -30px rgba(15,35,65,.5); }
+    .faq-item[open] { border-color: var(--public-border, #b9c9da); box-shadow: 0 20px 42px -32px rgba(15,35,65,.55); }
     .faq-item summary {
         display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 1rem; align-items: center;
         padding: 1rem 1.1rem; cursor: pointer; list-style: none;
-        font-size: .88rem; font-weight: 700; line-height: 1.45; color: #202938;
+        font-size: .88rem; font-weight: 700; line-height: 1.45; color: var(--public-text, #202938);
     }
     .faq-item summary::-webkit-details-marker { display: none; }
     .faq-item summary:hover { color: var(--faq-blue); }
-    .faq-item summary svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: #9aa3b0; transition: transform .22s ease, color .18s ease; }
+    .faq-item summary svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--public-muted, #526175); transition: transform .22s ease, color .18s ease; }
     .faq-item[open] summary svg { transform: rotate(180deg); color: var(--faq-blue); }
     .faq-answer { padding: 0 1.1rem 1.1rem; }
-    .faq-answer p { border-top: 1px solid #eef1f5; padding-top: .85rem; font-size: 0.875rem; line-height: 1.75; color: #536071; }
+    .faq-answer p { border-top: 1px solid var(--public-border, #eef1f5); padding-top: .85rem; font-size: 0.875rem; line-height: 1.75; color: var(--public-muted, #536071); }
     .faq-answer a.faq-answer-link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .75rem; font-size: 0.875rem; font-weight: 700; color: var(--faq-blue); text-decoration: none; }
     .faq-answer a.faq-answer-link:hover { text-decoration: underline; }
     .faq-item[open] .faq-answer { animation: faq-open .26s ease both; }
@@ -393,7 +392,7 @@
                     ressalvas que a maioria dos fornecedores prefere não escrever.
                 </p>
                 <div class="faq-hero-facts">
-                    <span class="faq-hero-fact">até {{ \App\Support\Dinheiro::brl($trialBalance) }} para testar, sem cartão</span>
+                    <span class="faq-hero-fact">{{ $trialDays }} dias de trial após aprovação</span>
                     <span class="faq-hero-fact">{{ $totalSourceCount }} fontes mapeadas · disponibilidade por origem</span>
                     <span class="faq-hero-fact">Preço visível antes de executar</span>
                 </div>
@@ -481,11 +480,10 @@
             <span class="faq-kicker faq-kicker--light" style="justify-content:center">Ainda com dúvida?</span>
             <h2 id="faq-final-title">Traga um SPED real e veja o que a plataforma encontra.</h2>
             <p>
-                A conta é grátis e você ganha até {{ \App\Support\Dinheiro::brl($trialBalance) }} de saldo por {{ $trialDays }} dias,
-                sem cartão. Importe um arquivo de verdade — é assim que dá para julgar.
+                A conta é grátis. Responda o formulário e solicite {{ $trialDays }} dias do Empresarial, com aprovação manual e sem bônus de saldo.
             </p>
             <div class="faq-final-actions">
-                <a href="{{ route('signup') }}" class="btn-cta">Criar conta e ganhar até {{ \App\Support\Dinheiro::brl($trialBalance) }}</a>
+                <a href="{{ route('signup') }}" class="btn-cta">Criar conta e solicitar trial</a>
                 <a href="{{ route('agendar') }}" class="faq-btn-secondary">Falar com especialista</a>
             </div>
         </div>

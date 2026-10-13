@@ -1,16 +1,20 @@
 @php
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial; saldo é "até" o teto.
     $trialBalance = \App\Support\TrialOferta::maximo();
-    $trialDays = (int) config('bonus_qualificacao.validade_dias');
+    $trialDays = (int) config('trial.validade_dias');
 
     // O hub não repete os capítulos das verticais: ele responde "o que é isso e por onde eu
     // entro". Cada porta é uma página própria (App\Support\Landing\VerticaisSolucoes), que é o
     // que evita quatro páginas quase idênticas competindo pela mesma busca.
-    $solutionCatalog = collect($verticais)->map(fn (array $v) => [
+    $solutionCatalog = collect(\App\Support\Landing\FerramentasPublicas::all())->map(fn (array $f, string $slug) => [
+        'name' => $f['nome'],
+        'description' => $f['resumo'],
+        'url' => url('/solucoes/'.$slug),
+    ])->values()->merge(collect($verticais)->map(fn (array $v) => [
         'name' => $v['card_titulo'],
         'description' => $v['card_resumo'],
         'url' => url('/solucoes/'.$v['slug']),
-    ])->values()->all();
+    ])->values())->all();
 @endphp
 
 @push('structured-data')
@@ -45,12 +49,12 @@
                 <span class="sol-kicker sol-kicker--light">Plataforma de dados fiscais, públicos e processuais</span>
                 <h1 id="solutions-title" class="sol-serif">Um documento entra. Uma <em>decisão sai.</em></h1>
                 <p class="sol-hero-copy">
-                    A OficialData lê escrituração, reúne {{ $totalFontes }} fontes oficiais em seu catálogo
-                    e acompanha processos judiciais. O motor é o mesmo nas três operações — muda a
-                    pergunta que você faz e o que a plataforma entrega de volta.
+                    Consulte fontes oficiais, explore relações na investigação, faça cálculos e
+                    acompanhe mudanças. Escolha a ferramenta para o seu próximo passo — os dados,
+                    documentos e o histórico permanecem conectados à rotina do escritório.
                 </p>
                 <div class="sol-hero-actions">
-                    <a href="{{ route('signup') }}" class="btn-cta">Começar com até @brl($trialBalance) grátis</a>
+                    <a href="{{ route('signup') }}" class="btn-cta">Criar conta e solicitar trial</a>
                     <a href="#mapa" class="sol-btn-secondary">Ver o mapa da plataforma <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">
@@ -96,11 +100,20 @@
     </section>
 
     @include('landing_page.solucoes._nav-ancoras', ['links' => [
+        ['ferramentas', 'Ferramentas'],
         ['mapa', 'O mapa'],
         ['verticais', 'Por onde entrar'],
         ['fontes', 'Catálogo de fontes'],
         ['base', 'A base comum'],
     ]])
+
+    <section id="ferramentas" class="od-home od-section">
+        <div class="od-shell">
+            <p class="od-flow-hero__eyebrow">O que você precisa fazer agora?</p>
+            <h2 class="od-product-heading">Escolha a ferramenta. Continue com o contexto.</h2>
+            @include('landing_page.partials.ferramentas-cards')
+        </div>
+    </section>
 
     <section id="mapa" class="sol-section sol-section--soft">
         <div class="sol-shell">
@@ -145,7 +158,7 @@
                 <div class="sol-track">
                     <div class="sol-track-head"><strong>Trilha processual</strong><em>tribunais</em></div>
                     <div class="sol-track-steps">
-                        <div class="sol-track-step"><i>01</i><span>Busca de processos pelo documento da parte, sem número em mãos</span></div>
+                        <div class="sol-track-step"><i>01</i><span>Busca processual pelo documento da parte, sem número em mãos</span></div>
                         <div class="sol-track-step"><i>02</i><span>Monitoramento de movimentações com o teor do ato no e-mail</span></div>
                         <div class="sol-track-step"><i>03</i><span>Vigilância da parte: ação nova detectada antes da citação</span></div>
                         <div class="sol-track-step"><i>04</i><span>Agenda de prazos com feed de calendário e cálculos judiciais</span></div>

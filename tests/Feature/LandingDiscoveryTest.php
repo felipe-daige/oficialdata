@@ -59,7 +59,7 @@ it('publica todo bloco JSON-LD com @context de schema.org', function (string $ur
         expect($schema)->toHaveKey('@context', 'https://schema.org')
             ->and(array_filter(array_keys($schema), fn ($k) => str_contains((string) $k, '<?php')))->toBeEmpty();
     }
-})->with(['/', '/sobre', '/precos', '/duvidas', '/solucoes', '/solucoes/advogados', '/conteudos', '/consulta']);
+})->with(['/', '/sobre', '/precos', '/duvidas', '/solucoes/consultas', '/solucoes/advogados', '/conteudos', '/consulta']);
 
 it('declara a grafia separada da marca como nome alternativo do site', function () {
     preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', get('/')->getContent(), $matches);
@@ -68,4 +68,50 @@ it('declara a grafia separada da marca como nome alternativo do site', function 
     expect($schemas->firstWhere('@type', 'WebSite')['alternateName'])->toContain('Oficial Data')
         ->and($schemas->firstWhere('@type', 'Organization')['alternateName'])->toContain('Oficial Data');
     get('/sobre')->assertSee('também aparece escrito como Oficial Data');
+});
+
+it('mantém catálogo público, sitemap, resumo para IAs e schema em acordo', function (string $slug) {
+    $produto = \App\Support\Landing\FerramentasPublicas::all()[$slug];
+    $url = Marca::url('/solucoes/'.$slug);
+    $html = get('/solucoes/'.$slug)->assertOk()->assertSee($url, false)->getContent();
+    get('/llms.txt')->assertOk()->assertSee($url, false)->assertSee($produto['nota'], false);
+    get('/sitemap.xml')->assertOk()->assertSee($url.'</loc>', false);
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $matches);
+    $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    expect($schemas->firstWhere('@type', 'Service')['description'])->toContain($produto['nota'])
+        ->and($schemas->firstWhere('@type', 'SoftwareApplication')['featureList'])->toContain($produto['nome'].': '.$produto['resumo'].' '.$produto['nota']);
+})->with(\App\Support\Landing\FerramentasPublicas::SLUGS);
+
+it('explica o acesso restrito dos novos relatórios e as tarefas já entregues', function () {
+    get('/solucoes/relatorios')->assertOk()->assertSee('restritos ao administrador')->assertSee('sem contratação geral');
+    get('/solucoes/escritorio')->assertOk()->assertSee('Tarefas e revisão')->assertSee('Chat e conversas da equipe');
+    get('/')->assertOk()->assertDontSee('Expansão planejada: tarefas')->assertSee('href="'.route('solucoes.ferramenta', ['ferramenta' => 'relatorios']).'"', false);
+});
+
+it('oferece atalhos de equipe e filtra relatórios pela autorização do ator', function (bool $admin) {
+    $user = new \App\Models\User;
+    $user->is_admin = $admin;
+    \Illuminate\Support\Facades\Auth::setUser($user);
+    config(['relatorios.liberado_para' => 'admin']);
+    $html = view('autenticado.dashboard.index', ['visao' => 'advogado', 'destinosInicio' => [
+        ['href' => '/app/relatorios'], ['href' => '/app/mensagens'], ['href' => '/app/tarefas'],
+    ]])->render();
+    expect($html)->toContain('Mensagens da equipe', 'Tarefas e equipe');
+    if ($admin) {
+        expect($html)->toContain('href="/app/relatorios"');
+    } else {
+        expect($html)->not->toContain('href="/app/relatorios"');
+    }
+})->with([true, false]);
+
+it('liga CTA e aba de relatórios à página própria com prévia estática', function () {
+    $url = route('solucoes.ferramenta', ['ferramenta' => 'relatorios']);
+    $home = get('/')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$home);
+    $xpath = new DOMXPath($dom);
+    expect($xpath->query('//*[@id="demo-relatorios"]//video')->length)->toBe(0)
+        ->and($xpath->query('//*[@id="demo-relatorios"]//*[@class="od-report-preview"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@id="demo-relatorios"]//a[@href="'.$url.'"]')->length)->toBe(1);
+    get('/solucoes/relatorios')->assertOk()->assertSee('PRÉVIA ILUSTRATIVA')->assertSee('ainda não estão liberados para contratação geral');
 });

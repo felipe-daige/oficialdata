@@ -34,6 +34,11 @@
                 o que cada código de retorno significa.
             </p>
 
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:24px;">
+                <a class="btn-cta" href="{{ $urlDocs }}">Acessar portal da API <span aria-hidden="true">→</span></a>
+                <span style="font-size:14px;color:#cddcf1;">Documentação, endpoints e exemplos de integração</span>
+            </div>
+
             <div class="od-api__numeros">
                 <div class="od-api__numero">
                     <strong>{{ $resumo['total'] }}</strong>
@@ -140,7 +145,7 @@
 
                         <a
                             class="od-api-card"
-                            href="/apis/{{ $fonte['chave'] }}"
+                            href="/apis/{{ $fonte['slug_publico'] ?? $fonte['chave'] }}"
                             data-api-fonte
                             data-esfera="{{ $fonte['esfera'] }}"
                             data-indice="{{ $indice }}"

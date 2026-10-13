@@ -39,6 +39,7 @@ Route::domain(Marca::dominioApi())->group(function () {
     | ordem, mas deixaria uma palavra reservada escondida dentro do espaço de nomes das fontes —
     | e o dia em que existir uma fonte chamada `guia` ninguém lembraria disto. Endereço próprio.
     */
+    Route::get('/docs/precos.pdf', [DocsController::class, 'precosPdf'])->name('api.docs.precos-pdf');
     Route::get('/guia', [DocsController::class, 'guia'])->name('api.docs.guia');
 
     Route::get('/docs/{slug}', [DocsController::class, 'show'])

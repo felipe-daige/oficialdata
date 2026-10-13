@@ -1,12 +1,5 @@
 @php
     $pricingData = $pricingData ?? [];
-    // copy sedutora 2026-10 (task-8): a vitrine de cards vende só os 4 tiers pagos — o Gratuito
-    // continua existindo no sistema (seeder, cobrança, cadastro), só sai do cartão e da matriz
-    // comparativa pública. "Comece grátis" permanece no CTA e no bônus, não num card. Filtrado
-    // aqui (não no controller) porque as duas coleções já chegam prontas do controller e esta view
-    // é quem decide o que vira cartão.
-    $subscriptionPlans = collect($subscriptionPlans ?? [])->reject(fn ($plano) => $plano->codigo === 'free')->values();
-    $matrizColunas = collect($matrizColunas ?? [])->reject(fn ($col, $codigo) => $codigo === 'free')->all();
     $clearancePricing = $clearancePricing ?? ['batch_basic' => 1.00, 'search' => 1.00, 'search_enabled' => false, 'full_enabled' => false];
     $minimumDeposit = (float) ($pricingData['minimum_deposit'] ?? 100);
 
@@ -14,7 +7,7 @@
     // atendimento; prazo = validade do saldo promocional. Ver docs/produtos/bonus-qualificacao.md.
     $trialBalance = \App\Support\TrialOferta::maximo();
     $bonusFormulario = (float) config('bonus_qualificacao.valor_formulario');
-    $trialDays = (int) config('bonus_qualificacao.validade_dias');
+    $trialDays = (int) config('trial.validade_dias');
     $firstPaidPlan = $subscriptionPlans->first(fn ($plan) => $plan->codigo !== 'free' && $plan->codigo !== 'enterprise');
     // "menos de R$ X por dia" (copy sedutora 2026-10, task-8): arredonda PARA CIMA no centavo de
     // exibição — a linha nunca promete um valor menor do que o real. 47/30 = 1,566... exibe
@@ -92,16 +85,16 @@
 
 <style>
     .pricing-page {
-        --pricing-ink: #0b1424;
+        --pricing-ink: var(--public-text, #0b1424);
         --pricing-navy: #10233f;
-        --pricing-blue: #1e4fa0;
-        --pricing-sky: #dcecff;
-        --pricing-paper: #f7f4ed;
-        --pricing-line: #dfe5ec;
-        --pricing-muted: #5f6b7a;
+        --pricing-blue: var(--public-link, #1e4fa0);
+        --pricing-sky: var(--public-soft, #dcecff);
+        --pricing-paper: var(--public-soft, #f7f4ed);
+        --pricing-line: var(--public-border, #dfe5ec);
+        --pricing-muted: var(--public-muted, #5f6b7a);
         --pricing-yellow: #facc15;
-        background: #ffffff;
-        color: #111827;
+        background: var(--public-surface, #ffffff);
+        color: var(--public-text, #111827);
         font-family: var(--font-sans);
         overflow: hidden;
     }
@@ -122,7 +115,7 @@
         letter-spacing: .2em;
         line-height: 1.2;
         text-transform: uppercase;
-        color: #728095;
+        color: var(--public-muted, #526175);
     }
     .pricing-kicker::before { content: ''; width: 1.7rem; height: 1px; background: currentColor; opacity: .5; }
     .pricing-kicker--light { color: rgba(255,255,255,.64); }
@@ -170,7 +163,7 @@
     /* Linha de confiança (copy sedutora 2026-10, task-8): logo abaixo do sub, antes do corpo —
        verde (mesmo tom do "Sem cartão" do ledger) para ler como garantia, não como o resto do
        parágrafo descritivo. */
-    .pricing-hero-trust { margin-top: .85rem; max-width: 42rem; font-size: 1rem; font-weight: 650; line-height: 1.5; color: #bbf7d0; }
+    .pricing-hero-trust { margin-top: .85rem; max-width: 42rem; font-size: 1rem; font-weight: 650; line-height: 1.5; color: var(--public-success, #bbf7d0); }
     .pricing-hero-copy { margin-top: .85rem; max-width: 42rem; font-size: clamp(1rem, 1.45vw, 1.16rem); line-height: 1.75; color: rgba(255,255,255,.72); }
     .pricing-hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.8rem; }
     .pricing-secondary-btn {
@@ -195,15 +188,15 @@
     .pricing-ledger::after { content: ''; position: absolute; right: -1.5rem; bottom: -1.5rem; width: 6rem; height: 6rem; border: 1px solid rgba(253,230,138,.18); border-radius: 50%; pointer-events: none; }
     .pricing-ledger-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .25rem 1rem; }
     .pricing-ledger-label { font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.48); }
-    .pricing-live { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #bbf7d0; }
+    .pricing-live { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--public-success, #bbf7d0); }
     .pricing-live::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,.12); animation: pricing-live-pulse 2.6s ease-in-out infinite; }
     @keyframes pricing-live-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(52,211,153,.12); } 50% { box-shadow: 0 0 0 7px rgba(52,211,153,.04); } }
-    .pricing-balance-card { border-radius: 1rem; padding: 1.15rem 1.25rem; color: var(--pricing-ink); background: linear-gradient(145deg, #fffef8, #f7edcf); }
+    .pricing-balance-card { border-radius: 1rem; padding: 1.15rem 1.25rem; color: var(--pricing-ink); background: linear-gradient(145deg, var(--public-soft, #fffef8), var(--public-soft, #f7edcf)); }
     .pricing-balance-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-    .pricing-balance-card small { display: block; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #7b7361; }
-    .pricing-balance-chip { flex: 0 0 auto; border: 1px solid rgba(11,20,36,.16); border-radius: 999px; padding: .22rem .5rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b6252; background: rgba(255,255,255,.55); }
+    .pricing-balance-card small { display: block; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--public-muted, #526175); }
+    .pricing-balance-chip { flex: 0 0 auto; border: 1px solid rgba(11,20,36,.16); border-radius: 999px; padding: .22rem .5rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--public-muted, #6b6252); background: rgba(255,255,255,.55); }
     .pricing-balance-value { margin-top: .5rem; font-family: var(--font-sans); font-size: clamp(2.35rem, 4.4vw, 3.25rem); font-weight: 650; line-height: 1; letter-spacing: -.04em; }
-    .pricing-balance-note { margin-top: .55rem; font-size: 0.875rem; line-height: 1.45; color: #6b6252; }
+    .pricing-balance-note { margin-top: .55rem; font-size: 0.875rem; line-height: 1.45; color: var(--public-muted, #6b6252); }
 
     /* "O bônus cobre": a barra proporcional SAIU em 2026-08-19. O `--fill` era relativo ao kit que
        rende mais alvos, então a barra mais longa e mais verde era sempre a do kit MAIS BARATO — o
@@ -223,7 +216,7 @@
     .pricing-run-meta i { font-style: normal; padding: 0 .25rem; opacity: .4; }
     /* O número dos alvos ocupa as duas linhas do item: é a resposta da coluna e precisa ficar
        alinhado ao bloco inteiro, não à primeira linha dele. */
-    .pricing-run-count { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: .25rem; font-family: var(--font-sans); font-weight: 700; white-space: nowrap; color: #a7f3d0; }
+    .pricing-run-count { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: .25rem; font-family: var(--font-sans); font-weight: 700; white-space: nowrap; color: var(--public-success, #a7f3d0); }
     .pricing-run-count b { font-size: 1.05rem; line-height: 1; letter-spacing: -.02em; }
     .pricing-run-count small { font-size: 0.875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(167,243,208,.62); }
 
@@ -245,76 +238,45 @@
     @media (prefers-reduced-motion: reduce) { .pricing-live::before { animation: none; } }
 
     .pricing-paths { position: relative; z-index: 2; margin-top: -1.9rem; }
-    .pricing-paths-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--pricing-line); border-radius: 1.1rem; background: #fff; box-shadow: 0 22px 60px -38px rgba(15,35,65,.45); overflow: hidden; }
+    .pricing-paths-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--pricing-line); border-radius: 1.1rem; background: var(--public-surface, #fff); box-shadow: 0 22px 60px -38px rgba(15,35,65,.45); overflow: hidden; }
     .pricing-path { display: grid; grid-template-columns: auto 1fr; gap: 1rem; padding: 1.35rem 1.5rem; }
     .pricing-path + .pricing-path { border-left: 1px solid var(--pricing-line); }
-    .pricing-path-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: .75rem; background: #edf4fd; color: var(--pricing-blue); }
+    .pricing-path-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: .75rem; background: var(--public-soft, #edf4fd); color: var(--pricing-blue); }
     .pricing-path-icon svg { width: 1.25rem; height: 1.25rem; }
     .pricing-path h2 { font-size: .93rem; font-weight: 750; color: var(--pricing-ink); }
-    .pricing-path p { margin-top: .25rem; font-size: 0.875rem; line-height: 1.55; color: #667085; }
+    .pricing-path p { margin-top: .25rem; font-size: 0.875rem; line-height: 1.55; color: var(--public-muted, #526175); }
 
     .pricing-section { padding: clamp(4.5rem, 8vw, 7.5rem) 0; }
-    .pricing-section--soft { background: #f6f8fb; }
+    .pricing-section--soft { background: var(--public-soft, #f6f8fb); }
     .pricing-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; margin-bottom: 2.1rem; }
     .pricing-section-head .pricing-lead { margin-bottom: .2rem; }
     .pricing-cycle {
-        display: inline-flex; flex: 0 0 auto; gap: .25rem; padding: .3rem; border: 1px solid #d9e0e9;
-        border-radius: .75rem; background: #fff; box-shadow: 0 10px 30px -22px rgba(15,35,65,.4);
+        display: inline-flex; flex: 0 0 auto; gap: .25rem; padding: .3rem; border: 1px solid var(--public-border, #d9e0e9);
+        border-radius: .75rem; background: var(--public-surface, #fff); box-shadow: 0 10px 30px -22px rgba(15,35,65,.4);
     }
-    .pricing-cycle button { min-height: 42px; border: 0; border-radius: .55rem; padding: .6rem .9rem; background: transparent; color: #667085; font-size: 0.875rem; font-weight: 750; cursor: pointer; }
-    .pricing-cycle button[aria-pressed="true"] { background: var(--pricing-ink); color: #fff; box-shadow: 0 8px 18px -12px rgba(11,20,36,.8); }
-    .pricing-cycle em { margin-left: .25rem; color: #047857; font-size: 0.875rem; font-style: normal; }
-    .pricing-cycle button[aria-pressed="true"] em { color: #a7f3d0; }
+    .pricing-cycle button { min-height: 42px; border: 0; border-radius: .55rem; padding: .6rem .9rem; background: transparent; color: var(--public-muted, #526175); font-size: 0.875rem; font-weight: 750; cursor: pointer; }
+    .pricing-cycle button[aria-pressed="true"] { background: #0b1424; color: #fff; box-shadow: 0 8px 18px -12px rgba(11,20,36,.8); }
+    .pricing-cycle em { margin-left: .25rem; color: var(--public-success, #047857); font-size: 0.875rem; font-style: normal; }
+    .pricing-cycle button[aria-pressed="true"] em { color: var(--public-success, #a7f3d0); }
 
     /* copy sedutora 2026-10 (task-8): 4 cards numa linha só no desktop (Essencial → Comercial) —
        o Gratuito saiu do cartão (segue existindo no sistema; "Comece grátis" mora no CTA e no
        bônus, não num tier anunciado ao lado dos pagos). Abaixo de 1180px vira 2×2, e 1 coluna nos
        breakpoints de baixo. */
-    .pricing-plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; align-items: stretch; }
-    .pricing-plan { position: relative; display: flex; min-width: 0; flex-direction: column; border: 1px solid #dce2ea; border-radius: 1rem; background: #fff; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-    .pricing-plan:hover { transform: translateY(-3px); border-color: #b8c6d8; box-shadow: 0 22px 45px -33px rgba(15,35,65,.55); }
-    .pricing-plan--featured { border-color: var(--pricing-ink); box-shadow: 0 24px 55px -34px rgba(15,35,65,.52); }
-    .pricing-plan-band { min-height: 1.6rem; padding: .42rem .8rem; background: #eef3f8; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .13em; text-align: center; text-transform: uppercase; color: #728095; }
-    .pricing-plan--featured .pricing-plan-band { background: var(--pricing-ink); color: #fde68a; }
-    .pricing-plan-body { display: flex; flex: 1; flex-direction: column; padding: 1.2rem 1.05rem 1.05rem; }
-    .pricing-plan-name { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; color: #6b7280; }
-    .pricing-plan-price { min-height: 4.7rem; margin-top: .7rem; }
-    .pricing-plan-price strong { display: block; font-family: var(--font-sans); font-size: clamp(1.75rem, 2.5vw, 2.25rem); font-weight: 650; line-height: 1; letter-spacing: -.035em; color: var(--pricing-ink); }
-    .pricing-plan-price strong span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
-    .pricing-plan-price small { display: block; margin-top: .45rem; font-size: 0.875rem; line-height: 1.35; color: #7b8491; }
-    .pricing-plan-price small.pricing-plan-perday { margin-top: .35rem; font-weight: 700; color: #1e4fa0; }
-    .pricing-plan-features strong { font-weight: 750; color: var(--pricing-ink); }
-    .pricing-soon { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-top: 1.4rem; border: 1px dashed #cbd5e1; border-radius: 1rem; padding: 1rem 1.25rem; background: #fff; }
-    .pricing-soon-badge { display: inline-block; border-radius: .35rem; padding: .2rem .5rem; font-size: 0.875rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-    .pricing-soon h3 { font-size: .95rem; font-weight: 750; color: var(--pricing-ink); }
-    .pricing-soon ul { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; padding: 0; list-style: none; }
-    .pricing-soon li { font-size: 0.875rem; color: #3f4a59; }
-    .pricing-soon li::before { content: '·'; margin-right: .45rem; color: #94a3b8; }
-    .pricing-plan-divider { height: 1px; margin: 1rem 0; background: #e7ebf0; }
-    .pricing-plan-features { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
-    .pricing-plan-features li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: start; font-size: 0.875rem; line-height: 1.4; color: #3f4a59; }
-    .pricing-plan-features svg { width: .9rem; height: .9rem; margin-top: .05rem; color: #047857; }
-    .pricing-plan-action { margin-top: auto; padding-top: 1.2rem; }
-    .pricing-plan-note { margin-top: .6rem; font-size: 0.875rem; line-height: 1.5; color: #6b7280; }
-    .pricing-plan-note a { color: var(--pricing-blue); text-decoration: underline; }
-    .pricing-plan-btn { display: inline-flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; border: 1px solid #cfd7e2; border-radius: .55rem; padding: .65rem .75rem; color: #1f2937; font-size: 0.875rem; font-weight: 750; text-decoration: none; transition: .16s ease; }
-    .pricing-plan-btn:hover { border-color: var(--pricing-blue); color: var(--pricing-blue); background: #f4f8fd; }
-    .pricing-plan--featured .pricing-plan-btn { border-color: var(--pricing-yellow); background: var(--pricing-yellow); color: var(--pricing-ink); }
-    .pricing-plan--featured .pricing-plan-btn:hover { border-color: #eab308; background: #eab308; }
-    .pricing-plans-note { display: flex; align-items: flex-start; gap: .55rem; margin-top: 1rem; font-size: 0.875rem; line-height: 1.55; color: #6b7280; }
+    .pricing-plans-note { display: flex; align-items: flex-start; gap: .55rem; margin-top: 1rem; font-size: 0.875rem; line-height: 1.55; color: var(--public-muted, #526175); }
     .pricing-plans-note svg { width: 1rem; height: 1rem; margin-top: .1rem; color: var(--pricing-blue); flex: 0 0 auto; }
 
     /* "Por que trocar" (copy sedutora 2026-10, task-8): bloco curto entre os cards e a tabela —
        padding modesto de propósito, não é mais uma `.pricing-section` cheia. */
-    .pricing-switch { padding: 2.75rem 0; background: #fff; }
+    .pricing-switch { padding: 2.75rem 0; background: var(--public-surface, #fff); }
     .pricing-switch-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; }
-    .pricing-switch-item { border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1.15rem 1.3rem; background: #fff; }
+    .pricing-switch-item { border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1.15rem 1.3rem; background: var(--public-surface, #fff); }
     .pricing-switch-item h3 { font-family: var(--font-sans); font-size: 1.1rem; font-weight: 650; letter-spacing: -.015em; color: var(--pricing-ink); }
-    .pricing-switch-item p { margin-top: .4rem; font-size: 0.875rem; line-height: 1.55; color: #5f6b7a; }
+    .pricing-switch-item p { margin-top: .4rem; font-size: 0.875rem; line-height: 1.55; color: var(--public-muted, #526175); }
 
     /* ── Matriz comparativa (mesmos dados da tela de planos autenticada, via App\Support\Planos\MatrizPlanos) */
     .pricing-matrix-scroll {
-        overflow-x: auto; border: 1px solid var(--pricing-line); border-radius: 1rem; background: #fff;
+        overflow-x: auto; border: 1px solid var(--pricing-line); border-radius: 1rem; background: var(--public-surface, #fff);
         -webkit-overflow-scrolling: touch;
     }
     .pricing-matrix-scroll:focus-visible { outline: 2px solid var(--pricing-blue); outline-offset: 2px; }
@@ -324,19 +286,19 @@
     /* A coluna do recurso é a âncora da leitura: ela fica, as colunas de plano correm por baixo. */
     .pricing-matrix-corner,
     .pricing-matrix-rowhead {
-        position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; font-weight: 400;
-        min-width: 13.5rem; padding: .6rem 1rem; color: #3f4b5c;
+        position: sticky; left: 0; z-index: 2; background: var(--public-surface, #fff); text-align: left; font-weight: 400;
+        min-width: 13.5rem; padding: .6rem 1rem; color: var(--public-muted, #3f4b5c);
     }
-    .pricing-matrix-corner { z-index: 3; border-bottom: 1px solid var(--pricing-line); font-size: 0.875rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: #93a0b1; }
+    .pricing-matrix-corner { z-index: 3; border-bottom: 1px solid var(--pricing-line); font-size: 0.875rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: var(--public-muted, #526175); }
     .pricing-matrix-rowhead span { border-bottom: 1px dotted transparent; }
     .pricing-matrix-rowhead span[title] { border-bottom-color: #c9d3e0; cursor: help; }
 
     .pricing-matrix-plan {
         min-width: 8.5rem; padding: .85rem .75rem .9rem; border-bottom: 1px solid var(--pricing-line);
-        border-left: 1px solid #eef2f7; text-align: center; vertical-align: bottom;
+        border-left: 1px solid var(--public-border, #eef2f7); text-align: center; vertical-align: bottom;
     }
     .pricing-matrix-plan.is-destaque,
-    .pricing-matrix-cell.is-destaque { background: #f5f9fd; }
+    .pricing-matrix-cell.is-destaque { background: var(--public-soft, #f5f9fd); }
 
     /* Altura fixa: o nome do plano cai na mesma linha nas seis colunas, com ou sem selo. E MAIOR
        que o selo — do tamanho dele, o selo encosta no nome logo abaixo. */
@@ -350,60 +312,60 @@
     .pricing-matrix-flag.is-ao-custo { background: #1e293b; }
     .pricing-matrix-plan-name { display: block; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--pricing-ink); }
     .pricing-matrix-plan-price { display: block; margin-top: .18rem; font-size: .92rem; font-weight: 800; color: var(--pricing-ink); white-space: nowrap; }
-    .pricing-matrix-plan-price small { font-size: 0.875rem; font-weight: 600; color: #8a94a4; }
+    .pricing-matrix-plan-price small { font-size: 0.875rem; font-weight: 600; color: var(--public-muted, #526175); }
 
-    .pricing-matrix-grouprow th { padding: 0; background: #f6f8fb; border-top: 1px solid var(--pricing-line); border-bottom: 1px solid var(--pricing-line); text-align: left; }
-    .pricing-matrix-group { position: sticky; left: 0; display: block; width: fit-content; padding: .45rem 1rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #7b8798; }
+    .pricing-matrix-grouprow th { padding: 0; background: var(--public-soft, #f6f8fb); border-top: 1px solid var(--pricing-line); border-bottom: 1px solid var(--pricing-line); text-align: left; }
+    .pricing-matrix-group { position: sticky; left: 0; display: block; width: fit-content; padding: .45rem 1rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--public-muted, #526175); }
 
-    .pricing-matrix tbody tr:not(.pricing-matrix-grouprow) { border-bottom: 1px solid #f1f4f8; }
-    .pricing-matrix-cell { padding: .55rem .75rem; border-left: 1px solid #f1f4f8; text-align: center; color: #26313f; }
-    .pricing-matrix-check { display: inline-block; width: .95rem; height: .95rem; color: #047857; }
-    .pricing-matrix-no { color: #c6cedb; }
+    .pricing-matrix tbody tr:not(.pricing-matrix-grouprow) { border-bottom: 1px solid var(--public-border, #f1f4f8); }
+    .pricing-matrix-cell { padding: .55rem .75rem; border-left: 1px solid var(--public-border, #f1f4f8); text-align: center; color: var(--public-text, #26313f); }
+    .pricing-matrix-check { display: inline-block; width: .95rem; height: .95rem; color: var(--public-success, #047857); }
+    .pricing-matrix-no { color: var(--public-muted, #526175); }
 
-    .pricing-matrix-all { margin-top: 1.25rem; border: 1px solid var(--pricing-line); border-radius: 1rem; background: #fff; padding: 1.1rem 1.35rem 1.25rem; }
-    .pricing-matrix-all-title { display: block; margin-bottom: .7rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #7b8798; }
+    .pricing-matrix-all { margin-top: 1.25rem; border: 1px solid var(--pricing-line); border-radius: 1rem; background: var(--public-surface, #fff); padding: 1.1rem 1.35rem 1.25rem; }
+    .pricing-matrix-all-title { display: block; margin-bottom: .7rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--public-muted, #526175); }
     .pricing-matrix-all ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1.5rem; }
-    .pricing-matrix-all li { display: flex; align-items: flex-start; gap: .5rem; font-size: 0.875rem; line-height: 1.5; color: #3f4b5c; }
-    .pricing-matrix-all svg { width: .95rem; height: .95rem; margin-top: .16rem; color: #047857; flex: 0 0 auto; }
-    .pricing-matrix-hint { display: none; align-items: center; gap: .4rem; margin-bottom: .6rem; font-size: 0.875rem; color: #7b8798; }
+    .pricing-matrix-all li { display: flex; align-items: flex-start; gap: .5rem; font-size: 0.875rem; line-height: 1.5; color: var(--public-muted, #3f4b5c); }
+    .pricing-matrix-all svg { width: .95rem; height: .95rem; margin-top: .16rem; color: var(--public-success, #047857); flex: 0 0 auto; }
+    .pricing-matrix-hint { display: none; align-items: center; gap: .4rem; margin-bottom: .6rem; font-size: 0.875rem; color: var(--public-muted, #526175); }
     .pricing-matrix-hint svg { width: .9rem; height: .9rem; flex: 0 0 auto; }
 
     .pricing-products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-    .pricing-product { position: relative; display: flex; flex-direction: column; min-height: 25rem; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.35rem; background: #fff; overflow: hidden; }
-    .pricing-product::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: #ccd6e3; }
+    .pricing-product { position: relative; display: flex; flex-direction: column; min-height: 25rem; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.35rem; background: var(--public-surface, #fff); overflow: hidden; }
+    .pricing-product::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: var(--public-soft, #ccd6e3); }
     .pricing-product--sources::before { background: #2563eb; }
     .pricing-product--process::before { background: #7c3aed; }
     .pricing-product--watch::before { background: #d97706; }
     .pricing-product--registry::before { background: #0f766e; }
-    .pricing-product-index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8993a1; }
-    .pricing-product-status { display: inline-flex; align-items: center; gap: .35rem; letter-spacing: .08em; color: #047857; }
+    .pricing-product-index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--public-muted, #526175); }
+    .pricing-product-status { display: inline-flex; align-items: center; gap: .35rem; letter-spacing: .08em; color: var(--public-success, #047857); }
     .pricing-product-status::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: #10b981; }
     .pricing-product h3 { margin-top: 1.1rem; font-family: var(--font-sans); font-size: 1.55rem; font-weight: 650; letter-spacing: -.02em; color: var(--pricing-ink); }
     .pricing-product-price { margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; line-height: 1; letter-spacing: -.03em; color: var(--pricing-ink); }
-    .pricing-product-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
-    .pricing-product-description { margin-top: .8rem; font-size: 0.875rem; line-height: 1.55; color: #667085; }
-    .pricing-product ul { display: grid; gap: .65rem; margin: 1.1rem 0 0; padding: 1.05rem 0 0; border-top: 1px dashed #dce2ea; list-style: none; }
-    .pricing-product li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: #344054; }
-    .pricing-product li svg { width: .9rem; height: .9rem; margin-top: .05rem; color: #047857; }
-    .pricing-product-lock { margin-top: auto; padding-top: 1.1rem; font-size: 0.875rem; line-height: 1.45; color: #7b8491; }
+    .pricing-product-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: var(--public-muted, #526175); }
+    .pricing-product-description { margin-top: .8rem; font-size: 0.875rem; line-height: 1.55; color: var(--public-muted, #526175); }
+    .pricing-product ul { display: grid; gap: .65rem; margin: 1.1rem 0 0; padding: 1.05rem 0 0; border-top: 1px dashed var(--public-border, #dce2ea); list-style: none; }
+    .pricing-product li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: var(--public-muted, #344054); }
+    .pricing-product li svg { width: .9rem; height: .9rem; margin-top: .05rem; color: var(--public-success, #047857); }
+    .pricing-product-lock { margin-top: auto; padding-top: 1.1rem; font-size: 0.875rem; line-height: 1.45; color: var(--public-muted, #526175); }
 
     /* Kits: cartão MENOR que o de produto de propósito — são 12 e o olho compara preço, não copy. */
     .pricing-kits { margin-top: 1.6rem; border-top: 1px solid var(--pricing-line); padding-top: 1.6rem; }
     .pricing-kits-head h3 { font-family: var(--font-sans); font-size: clamp(1.25rem,2vw,1.6rem); font-weight: 650; line-height: 1.15; color: var(--pricing-ink); }
-    .pricing-kits-head p { margin-top: .5rem; max-width: 56ch; font-size: 0.875rem; line-height: 1.6; color: #667085; }
+    .pricing-kits-head p { margin-top: .5rem; max-width: 56ch; font-size: 0.875rem; line-height: 1.6; color: var(--public-muted, #526175); }
     .pricing-kits-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; margin-top: 1.1rem; }
-    .pricing-kit { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1rem; background: #fff; }
-    .pricing-kit--sistema { border-color: #c9d8ea; background: #f7faff; }
+    .pricing-kit { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1rem; background: var(--public-surface, #fff); }
+    .pricing-kit--sistema { border-color: var(--public-border, #c9d8ea); background: var(--public-soft, #f7faff); }
     .pricing-kit-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-    .pricing-kit-tag { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a94a3; }
-    .pricing-kit-count { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: #5d6875; }
+    .pricing-kit-tag { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--public-muted, #526175); }
+    .pricing-kit-count { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: var(--public-muted, #5d6875); }
     .pricing-kit h4 { margin-top: .55rem; font-size: 0.875rem; font-weight: 750; line-height: 1.25; color: var(--pricing-ink); }
     .pricing-kit-price { margin-top: .45rem; font-family: var(--font-sans); font-size: 1.35rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-kit-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a94a3; }
-    .pricing-kit-anchor { margin-top: .3rem; font-size: 0.875rem; color: #047857; }
-    .pricing-kit-desc { margin-top: .5rem; font-size: 0.875rem; line-height: 1.5; color: #667085; }
-    .pricing-kit-fontes { margin-top: auto; padding-top: .7rem; font-size: 0.875rem; line-height: 1.45; color: #94a0ae; }
-    .pricing-kits-foot { margin-top: 1rem; font-size: 0.875rem; color: #667085; }
+    .pricing-kit-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--public-muted, #526175); }
+    .pricing-kit-anchor { margin-top: .3rem; font-size: 0.875rem; color: var(--public-success, #047857); }
+    .pricing-kit-desc { margin-top: .5rem; font-size: 0.875rem; line-height: 1.5; color: var(--public-muted, #526175); }
+    .pricing-kit-fontes { margin-top: auto; padding-top: .7rem; font-size: 0.875rem; line-height: 1.45; color: var(--public-muted, #526175); }
+    .pricing-kits-foot { margin-top: 1rem; font-size: 0.875rem; color: var(--public-muted, #526175); }
     /* Abre o modal do catálogo — é botão porque não navega. Herda o tamanho do rodapé do
        cartão para não virar um segundo peso visual dentro dele. */
     .pricing-catalogo-link { font: inherit; color: var(--pricing-blue); font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
@@ -411,55 +373,55 @@
 
 
     .pricing-documents { display: grid; grid-template-columns: minmax(0,.8fr) repeat(2,minmax(0,1fr)); gap: 1rem; align-items: stretch; }
-    .pricing-documents-intro { display: flex; flex-direction: column; justify-content: space-between; border-radius: 1rem; padding: 1.5rem; color: #fff; background: var(--pricing-ink); }
+    .pricing-documents-intro { display: flex; flex-direction: column; justify-content: space-between; border-radius: 1rem; padding: 1.5rem; color: #fff; background: #0b1424; }
     .pricing-documents-intro p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.65; color: rgba(255,255,255,.64); }
     .pricing-document-code { margin-top: 2rem; font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
-    .pricing-document-card { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.45rem; background: #fff; }
+    .pricing-document-card { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.45rem; background: var(--public-surface, #fff); }
     .pricing-document-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-    .pricing-document-top span:first-child { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7b8491; }
-    .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: 0.875rem; font-weight: 750; text-transform: uppercase; color: #047857; background: #ecfdf5; }
+    .pricing-document-top span:first-child { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--public-muted, #526175); }
+    .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: 0.875rem; font-weight: 750; text-transform: uppercase; color: var(--public-success, #047857); background: var(--public-soft, #ecfdf5); }
     .pricing-availability::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
-    .pricing-availability--limited { color: #92400e; background: #fffbeb; }
+    .pricing-availability--limited { color: #92400e; background: var(--public-soft, #fffbeb); }
     .pricing-document-card h3 { margin-top: 1.15rem; font-family: var(--font-sans); font-size: 1.5rem; font-weight: 650; color: var(--pricing-ink); }
     .pricing-document-price { margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-document-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; color: #7b8491; }
-    .pricing-document-card p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.6; color: #667085; }
-    .pricing-document-card ul { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed #dce2ea; list-style: none; }
-    .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: #344054; }
-    .pricing-document-card li::before { content: '✓'; color: #047857; font-weight: 800; }
+    .pricing-document-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; color: var(--public-muted, #526175); }
+    .pricing-document-card p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.6; color: var(--public-muted, #526175); }
+    .pricing-document-card ul { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed var(--public-border, #dce2ea); list-style: none; }
+    .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: var(--public-muted, #344054); }
+    .pricing-document-card li::before { content: '✓'; color: var(--public-success, #047857); font-weight: 800; }
 
     .pricing-wallet { position: relative; background: var(--pricing-paper); }
     .pricing-wallet-grid { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; }
     .pricing-wallet-proof { margin-top: 1.3rem; display: grid; gap: .7rem; }
-    .pricing-wallet-proof li { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: start; font-size: 0.875rem; line-height: 1.5; color: #485465; }
-    .pricing-wallet-proof svg { width: 1.05rem; height: 1.05rem; margin-top: .1rem; color: #047857; }
-    .pricing-wallet-card { border: 1px solid #d6d1c5; border-radius: 1.2rem; padding: 1rem; background: rgba(255,255,255,.68); box-shadow: 0 28px 60px -40px rgba(45,38,25,.45); }
-    .pricing-wallet-custom { border-radius: .9rem; padding: 1.4rem; color: #fff; background: var(--pricing-ink); }
+    .pricing-wallet-proof li { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: start; font-size: 0.875rem; line-height: 1.5; color: var(--public-muted, #485465); }
+    .pricing-wallet-proof svg { width: 1.05rem; height: 1.05rem; margin-top: .1rem; color: var(--public-success, #047857); }
+    .pricing-wallet-card { border: 1px solid var(--public-border, #d6d1c5); border-radius: 1.2rem; padding: 1rem; background: rgba(255,255,255,.68); box-shadow: 0 28px 60px -40px rgba(45,38,25,.45); }
+    .pricing-wallet-custom { border-radius: .9rem; padding: 1.4rem; color: #fff; background: #0b1424; }
     .pricing-wallet-custom small { font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.52); }
     .pricing-wallet-custom strong { display: block; margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; color: #fde68a; }
     .pricing-wallet-custom p { margin-top: .45rem; font-size: 0.875rem; line-height: 1.5; color: rgba(255,255,255,.65); }
     .pricing-wallet-meta { margin-top: .9rem; display: grid; gap: .1rem; }
-    .pricing-wallet-meta li { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 1rem; padding: .6rem .4rem; border-top: 1px solid #e6e1d6; }
+    .pricing-wallet-meta li { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 1rem; padding: .6rem .4rem; border-top: 1px solid var(--public-border, #e6e1d6); }
     .pricing-wallet-meta li:first-child { border-top: 0; }
-    .pricing-wallet-meta span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: #8993a1; }
+    .pricing-wallet-meta span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--public-muted, #526175); }
     .pricing-wallet-meta strong { font-size: 0.875rem; font-weight: 600; color: var(--pricing-ink); }
 
     .pricing-faq-grid { display: grid; grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); gap: clamp(2.5rem, 7vw, 6rem); align-items: start; }
-    .pricing-faq-help { margin-top: 1.5rem; border-left: 2px solid #dce5ef; padding-left: 1rem; font-size: 0.875rem; line-height: 1.6; color: #667085; }
+    .pricing-faq-help { margin-top: 1.5rem; border-left: 2px solid var(--public-border, #dce5ef); padding-left: 1rem; font-size: 0.875rem; line-height: 1.6; color: var(--public-muted, #526175); }
     .pricing-faq-help a { color: var(--pricing-blue); font-weight: 700; text-decoration: none; }
-    .pricing-faq-item { border: 1px solid var(--pricing-line); border-radius: .85rem; background: #fff; transition: .18s ease; }
+    .pricing-faq-item { border: 1px solid var(--pricing-line); border-radius: .85rem; background: var(--public-surface, #fff); transition: .18s ease; }
     .pricing-faq-item + .pricing-faq-item { margin-top: .7rem; }
-    .pricing-faq-item[open] { border-color: #b8cce4; box-shadow: 0 16px 35px -28px rgba(15,35,65,.5); }
+    .pricing-faq-item[open] { border-color: var(--public-border, #b8cce4); box-shadow: 0 16px 35px -28px rgba(15,35,65,.5); }
     .pricing-faq-item summary { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; padding: 1rem 1.1rem; cursor: pointer; list-style: none; }
     .pricing-faq-item summary::-webkit-details-marker { display: none; }
-    .pricing-faq-num { font-family: var(--font-sans); font-size: 0.875rem; color: #94a3b8; }
-    .pricing-faq-question { font-size: 0.875rem; font-weight: 750; color: #202938; }
-    .pricing-faq-plus { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid #dfe5ec; border-radius: 50%; color: #64748b; transition: .2s ease; }
+    .pricing-faq-num { font-family: var(--font-sans); font-size: 0.875rem; color: var(--public-muted, #526175); }
+    .pricing-faq-question { font-size: 0.875rem; font-weight: 750; color: var(--public-text, #202938); }
+    .pricing-faq-plus { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--public-border, #dfe5ec); border-radius: 50%; color: var(--public-muted, #526175); transition: .2s ease; }
     .pricing-faq-plus::before { content: '+'; font-size: 1rem; line-height: 1; }
     .pricing-faq-item[open] .pricing-faq-plus { rotate: 45deg; background: var(--pricing-blue); border-color: var(--pricing-blue); color: #fff; }
-    .pricing-faq-answer { padding: 0 1.1rem 1.1rem 3rem; font-size: 0.875rem; line-height: 1.7; color: #5f6b7a; }
+    .pricing-faq-answer { padding: 0 1.1rem 1.1rem 3rem; font-size: 0.875rem; line-height: 1.7; color: var(--public-muted, #526175); }
 
-    .pricing-final { position: relative; padding: clamp(4rem, 8vw, 6.5rem) 0; background: var(--pricing-ink); overflow: hidden; }
+    .pricing-final { position: relative; padding: clamp(4rem, 8vw, 6.5rem) 0; background: #0b1424; overflow: hidden; }
     .pricing-final::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(to right,rgba(148,197,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,197,255,.05) 1px,transparent 1px); background-size: 46px 46px; -webkit-mask-image: radial-gradient(circle at center,#000,transparent 72%); mask-image: radial-gradient(circle at center,#000,transparent 72%); }
     .pricing-final-inner { position: relative; text-align: center; }
     .pricing-final h2 { max-width: 50rem; margin: 1rem auto 0; font-family: var(--font-sans); font-size: clamp(2.2rem,5vw,4rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; color: #fff; }
@@ -467,12 +429,10 @@
     .pricing-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: 1.6rem; }
 
     @media (max-width: 1180px) {
-        .pricing-plans { grid-template-columns: repeat(2,minmax(0,1fr)); }
         .pricing-products { grid-template-columns: repeat(2,minmax(0,1fr)); }
         .pricing-kits-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
     }
     @media (max-width: 900px) {
-        .pricing-plans { grid-template-columns: repeat(2,minmax(0,1fr)); }
         .pricing-switch-grid { grid-template-columns: 1fr; }
         .pricing-hero-grid, .pricing-wallet-grid, .pricing-faq-grid { grid-template-columns: 1fr; }
         .pricing-hero-grid { gap: 2.5rem; }
@@ -499,7 +459,6 @@
         .pricing-shell { width: min(100% - 1.25rem, 80rem); }
         .pricing-hero { padding-top: 3.5rem; }
         .pricing-hero h1 { font-size: clamp(2.1rem,9vw,2.8rem); }
-        .pricing-plans { grid-template-columns: 1fr; }
         .pricing-hero-copy { font-size: .96rem; line-height: 1.65; }
         .pricing-hero-actions { display: grid; grid-template-columns: 1fr; }
         .pricing-hero-actions > * { width: 100%; }
@@ -535,6 +494,7 @@
     }
 </style>
 
+@include('components.planos.public-styles')
 <div class="pricing-page">
     {{-- Hero da escada 2026-10 (spec §5.1). Antes (2026-08-19) a manchete vendia o preço por
          consulta; agora vende o plano — processos, certidões e consultas num lugar só — e o
@@ -544,16 +504,16 @@
         <div class="pricing-shell pricing-hero-grid">
             <div>
                 <span class="pricing-kicker pricing-kicker--light">Planos para advogados, imobiliárias e contadores</span>
-                <h1 id="pricing-title" class="pricing-serif">Todos os processos da sua OAB, vigiados todo dia. Sem limite.</h1>
+                <h1 id="pricing-title" class="pricing-serif">Escolha sua cota.<br>Cuide do que importa.</h1>
                 @if($firstPaidPlan)
-                    <p class="pricing-hero-claim">Intimações no dia em que saem, certidões de tribunais e consultas num lugar só. A partir de R$ {{ number_format($firstPaidPlan->preco_mensal_centavos / 100, 0, ',', '.') }} por mês, menos de R$ {{ number_format($precoDiaHeroArredondado, 2, ',', '.') }} por dia.</p>
+                    <p class="pricing-hero-claim">Consultas, certidões e monitoramento pela OAB em uma só plataforma. Planos a partir de R$ {{ number_format($firstPaidPlan->preco_mensal_centavos / 100, 0, ',', '.') }} por mês.</p>
                 @endif
                 <p class="pricing-hero-trust">Comece grátis. Sem cartão. Cancele quando quiser, sem fidelidade no mensal.</p>
                 <p class="pricing-hero-copy">
-                    Os planos trazem cota mensal de certidões de tribunais, consultas e processos de terceiros. A mesma escada atende imobiliárias e escritórios contábeis, e quem prefere não assinar paga só o que usar.
+                    Consultas ordinárias usam a cota do plano. Após o limite, você continua pelo saldo. Extraordinárias têm cobrança à parte, com preço antes de confirmar.
                 </p>
                 <div class="pricing-hero-actions">
-                    <a href="{{ route('signup') }}" class="btn-cta">Criar conta e ganhar até @brl($trialBalance)</a>
+                    <a href="#planos" class="btn-cta">Comparar planos <span aria-hidden="true">↓</span></a>
                     @if($catalogoFontes)
                         <button type="button" data-abrir="modal-catalogo" data-filtro="" class="pricing-secondary-btn">
                             Ver o catálogo com preço
@@ -563,84 +523,18 @@
                 </div>
                 <div class="pricing-hero-facts" aria-label="Condições para começar">
                     <span class="pricing-hero-fact"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Sem cartão no cadastro</span>
-                    <span class="pricing-hero-fact"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Bônus válido por {{ $trialDays }} dias</span>
+                    <span class="pricing-hero-fact"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Trial de {{ $trialDays }} dias após aprovação</span>
                     <span class="pricing-hero-fact"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Saldo comprado não expira</span>
                 </div>
             </div>
 
-            @php
-                // O que o bônus compra, medido nos KITS que a plataforma cobra hoje (`consulta_kits`
-                // via `resumoKit`). Antes esta conta usava a escada morta; kit pago mais barato
-                // primeiro, no máximo 3 linhas — a régua é para dar noção, não para listar catálogo.
-                // Escada de sistema primeiro (Validação → Licitação → Compliance): três degraus do
-                // mesmo público leem como régua; misturar kit de imobiliária aqui vira lista solta.
-                // O filtro por `alvos >= 1` é a trava: kit mais caro que o bônus renderia a linha
-                // "0 alvos", que anuncia o contrário do que o cartão vende.
-                $bonusKits = collect($kitsPublicos)
-                    ->where('preco_total', '>', 0)
-                    ->sortBy(fn (array $kit) => [$kit['sistema'] ? 0 : 1, $kit['preco_total']])
-                    ->map(fn (array $kit) => $kit + ['alvos' => (int) floor($trialBalance / $kit['preco_total'])])
-                    ->filter(fn (array $kit) => $kit['alvos'] >= 1)
-                    ->take(3)
-                    ->values();
-            @endphp
-
-            <aside class="pricing-ledger" aria-label="O que o bônus de boas-vindas faz">
-                <div class="pricing-ledger-top">
-                    <span class="pricing-ledger-label">Bônus de boas-vindas</span>
-                    <span class="pricing-live">Sem cartão</span>
-                </div>
-
+            <aside class="pricing-ledger" aria-label="Trial Empresarial sujeito à aprovação">
+                <div class="pricing-ledger-top"><span class="pricing-ledger-label">Trial Empresarial</span><span class="pricing-live">Aprovação manual</span></div>
                 <div class="pricing-balance-card">
-                    <div class="pricing-balance-head">
-                        <small>@brl($bonusFormulario) ao responder algumas perguntas, o restante depois de uma conversa com a gente</small>
-                        <span class="pricing-balance-chip">{{ $trialDays }} dias</span>
-                    </div>
-                    <div class="pricing-balance-value">até @brl($trialBalance)</div>
-                    <p class="pricing-balance-note">É saldo de verdade: debita por consulta executada, no mesmo preço de quem paga.</p>
+                    <div class="pricing-balance-value">{{ $trialDays }} dias</div>
+                    <p class="pricing-balance-note">Os benefícios do plano de R$ 1.299, sem bônus de saldo.</p>
                 </div>
-
-                @if($bonusKits->isNotEmpty())
-                    <div class="pricing-runs">
-                        <div class="pricing-runs-head">
-                            <span>Dá para consultar</span>
-                            <em>alvos com o bônus</em>
-                        </div>
-                        @foreach($bonusKits as $kit)
-                            <div class="pricing-run">
-                                <span class="pricing-run-name">{{ $kit['nome'] }}</span>
-                                <span class="pricing-run-meta"><b>{{ $kit['total_fontes'] }}</b> {{ $kit['total_fontes'] === 1 ? 'fonte' : 'fontes' }}<i>·</i>@brl($kit['preco_total']) por alvo</span>
-                                <span class="pricing-run-count"><b>{{ $kit['alvos'] }}</b><small>alvos</small></span>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-
-                <div class="pricing-ledger-band">
-                    <span>Depois do bônus</span>
-                    <em>se você continuar</em>
-                </div>
-
-                <div class="pricing-ledger-rows">
-                    <div class="pricing-ledger-row">
-                        <span>Verificação de processo</span>
-                        <strong>@brl($precoVerificacao)</strong>
-                    </div>
-                    <div class="pricing-ledger-row">
-                        <span>Documento fiscal</span>
-                        <strong>{{ \App\Support\Dinheiro::brl($clearancePricing['batch_basic']) }}</strong>
-                    </div>
-                    <div class="pricing-ledger-row">
-                        <span>Assinatura</span>
-                        <strong>{{ $firstPaidPlan ? 'desde R$ '.number_format($firstPaidPlan->preco_mensal_centavos / 100, 0, ',', '.').'/mês' : 'consulte' }}</strong>
-                    </div>
-                    <div class="pricing-ledger-row">
-                        <span>Recarga mínima paga</span>
-                        <strong>R$ {{ number_format($minimumDeposit, 0, ',', '.') }}</strong>
-                    </div>
-                </div>
-
-                <p class="pricing-ledger-foot">Nenhum preço aqui é escrito à mão: sai do catálogo que o motor cobra.</p>
+                <p class="pricing-balance-note">Crie sua conta, responda o formulário e aguarde a análise do administrador. O trial começa somente após a aprovação.</p>
             </aside>
         </div>
     </section>
@@ -649,7 +543,7 @@
         <div class="pricing-shell pricing-paths-grid">
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h7"/></svg></span>
-                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, cota mensal de certidões, consultas e processos de terceiros, usuários e armazenamento.</p></div>
+                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, consultas ordinárias com certidões, monitoramento semanal de partes, usuários e armazenamento.</p></div>
             </article>
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-2.2 0-4 .9-4 2s1.8 2 4 2 4 .9 4 2-1.8 2-4 2m0-8V6m0 10v2M5 5h14v14H5z"/></svg></span>
@@ -662,13 +556,13 @@
         </div>
     </div>
 
-    <section id="planos" class="pricing-section pricing-section--soft" aria-labelledby="planos-title">
+    <section id="planos" class="pricing-section pricing-section--soft od-public-plans" aria-labelledby="planos-title">
         <div class="pricing-shell">
             <header class="pricing-section-head">
                 <div>
                     <span class="pricing-kicker">01 — Planos de assinatura</span>
                     <h2 id="planos-title" class="pricing-heading">Um plano para cada tamanho de escritório.</h2>
-                    <p class="pricing-lead">Todo plano pago monitora os processos da sua OAB sem limite de processos e traz cota mensal de certidões de tribunais, consultas e processos de terceiros. Integração por API a partir do Pro.</p>
+                    <p class="pricing-lead">A mesma regra de consultas em todos os planos. O que muda é sua cota, os recursos incluídos e o preço após o limite.</p>
                 </div>
                 <div class="pricing-cycle" role="group" aria-label="Ciclo de cobrança">
                     <button type="button" data-billing-cycle="monthly" aria-pressed="true">Mensal</button>
@@ -676,90 +570,17 @@
                 </div>
             </header>
 
-            {{-- copy sedutora 2026-10 (task-8): só os 4 tiers pagos (Essencial → Comercial) viram
-                 card — o Gratuito segue existindo no sistema, só não é mais um tier anunciado ao
-                 lado dos pagos ($subscriptionPlans já chega sem 'free', filtrado no topo da view).
-                 Ordem fixa de linhas por card: OAB · intimações · certidões · consultas ·
-                 processos de terceiros · cálculos · usuários, e o Comercial acrescenta reuniões e
-                 "sob demanda". Cada número sai das capabilities do plano
-                 (`SubscriptionPlan::allActive()`), nunca de literal: o seeder é a fonte, e um card
-                 que diverge da cota real é propaganda enganosa. "Ilimitado" só aparece junto da
-                 OAB, dos cálculos, e dos usuários e reuniões do Comercial (CDC art. 37) —
-                 processos de terceiros têm número. O preço da consulta extra e o peso das fontes
-                 caras ficam FORA do card (§5.4): aparecem na tela da fonte, antes do clique.
-                 Checkout fechado enquanto o preapproval do Mercado Pago não sincroniza: todo botão
-                 leva ao cadastro. --}}
-            <div class="pricing-plans">
-                @foreach($subscriptionPlans as $plan)
-                    @php
-                        $caps = $plan->capabilities ?? [];
-                        $isFeatured = $plan->codigo === \App\Support\Planos\MatrizPlanos::CODIGO_RECOMENDADO;
-                        $monthlyPrice = $plan->preco_mensal_centavos / 100;
-                        $annualPrice = $plan->preco_anual_centavos / 100;
-                        $annualMonthlyEquivalent = $annualPrice > 0 ? $annualPrice / 12 : 0;
-                        $fmtN = fn ($n) => number_format((int) $n, 0, ',', '.');
-
-                        $oabs = (int) ($caps['oabs_monitoradas'] ?? 0);
-                        $certidoes = (int) ($caps['certidoes_inclusas_mes'] ?? 0);
-                        $consultas = (int) ($caps['consultas_inclusas_mes'] ?? 0);
-                        $processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0);
-                        $usuarios = (int) $plan->assentos_inclusos;
-                        $usuariosLabel = $usuarios >= 9999
-                            ? 'Usuários — ilimitados'
-                            : 'Usuários — '.$fmtN($usuarios);
-
-                        // Preço por dia (gancho 5): só no plano em destaque, mês de 30 dias.
-                        $porDia = fn (float $mensal) => 'R$ '.number_format($mensal / 30, 2, ',', '.').' por dia';
-
-                        $bandas = [
-                            'essencial' => 'Para começar',
-                            'profissional' => 'Mais escolhido',
-                            'escritorio' => 'Para escritórios',
-                            'corporativo' => 'Para operação grande',
-                        ];
-
-                        $itens = [
-                            'Processos pela sua OAB — ilimitados ('.$fmtN($oabs).' '.($oabs === 1 ? 'OAB' : 'OABs').')',
-                            'Outros processos — '.$fmtN($processos).' incluídos',
-                            'Consultas — '.$fmtN($consultas).'/mês incluídas',
-                            'Certidões de tribunais — '.$fmtN($certidoes).'/mês incluídas',
-                            'Intimações no dia em que saem',
-                            'Cálculos judiciais — ilimitados',
-                            'Arquivos — '.$matrizColunas[$plan->codigo]['valores']['armazenamento'],
-                            $usuariosLabel,
-                        ];
-                        if ($caps['reunioes'] ?? false) {
-                            $itens[] = 'Reuniões com o time — ilimitadas';
-                        }
-                    @endphp
-                    <article class="pricing-plan {{ $isFeatured ? 'pricing-plan--featured' : '' }}">
-                        {{-- Selo com cor inline (Design System): o do Pro é o "Mais escolhido". --}}
-                        <div class="pricing-plan-band" @if($isFeatured) style="background-color: #0b1424; color: #fde68a;" @endif>{{ $bandas[$plan->codigo] ?? 'Plano '.$plan->ordem }}</div>
-                        <div class="pricing-plan-body">
-                            <span class="pricing-plan-name">{{ $plan->nome }}</span>
-                            <div class="pricing-plan-price">
-                                <strong data-plan-price data-monthly="{{ number_format($monthlyPrice, 2, '.', '') }}" data-annual-monthly="{{ number_format($annualMonthlyEquivalent, 2, '.', '') }}">R$&nbsp;{{ number_format($monthlyPrice, 0, ',', '.') }} <span>/mês</span></strong>
-                                @if($isFeatured)
-                                    <small class="pricing-plan-perday" data-plan-billing-note data-monthly-note="{{ $porDia($monthlyPrice) }}" data-annual-note="{{ $porDia($annualMonthlyEquivalent) }}">{{ $porDia($monthlyPrice) }}</small>
-                                @endif
-                                <small data-plan-billing-note data-monthly-note="cobrança mensal" data-annual-note="R$ {{ number_format($annualPrice, 0, ',', '.') }} cobrados ao ano">cobrança mensal</small>
-                            </div>
-                            <div class="pricing-plan-divider"></div>
-                            <ul class="pricing-plan-features">
-                                @foreach($itens as $item)
-                                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg>
-                                        <span>{{ $item }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                            <div class="pricing-plan-action">
-                                <a href="{{ route('signup') }}" class="pricing-plan-btn">Começar grátis</a>
-                            </div>
-                        </div>
-                    </article>
+            <div class="od-public-plans__intro"><span>Consultas e certidões na mesma cota</span><span>Desconto nas consultas extras</span><span>Preço antes de confirmar</span></div>
+                <div class="od-plan-grid">
+                @foreach(collect($matrizColunas)->sortBy(fn ($col) => $col['codigo'] === 'free' ? 1 : 0) as $codigo => $coluna)
+                    <x-planos.card :coluna="$coluna" ciclo="publico" :vitrine="true">
+                        <a href="{{ ($codigo === 'free' ? route('signup') : route('signup', ['plano' => $codigo])) }}" class="od-plan-card__cta" aria-label="{{ $codigo === 'free' ? 'Criar conta grátis' : 'Assine agora o plano '.$coluna['nome'] }}">{{ $codigo === 'free' ? 'Criar conta grátis' : 'Assine agora' }}</a>
+                    </x-planos.card>
                 @endforeach
             </div>
-            <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>A cota é mensal. O que passar dela é cobrado do saldo em reais, com o preço mostrado antes de você confirmar. Saldo comprado separadamente não expira.</span></p>
+            @include('landing_page.partials.plano-empresarial', ['vitrinePlanos' => true])
+            <x-planos.regras-consultas :compacto="true" class="od-public-plans__rules" />
+            <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>Partes: cliente × tribunal × grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</span></p>
 
             {{-- "Em breve" vende o futuro sem prometer data (spec §5.2, gancho 8): bloco próprio,
                  nunca dentro da lista de recursos entregues dos cards. --}}
@@ -769,7 +590,7 @@
                 <ul>
                     <li>IA jurídica</li>
                     <li>Sites e atendimento</li>
-                    <li>Novos relatórios</li>
+                    <li>Novos formatos de relatórios</li>
                 </ul>
             </aside>
         </div>
@@ -805,7 +626,7 @@
                 <div>
                     <span class="pricing-kicker">02 — Comparativo</span>
                     <h2 id="comparativo-title" class="pricing-heading">O que muda de um plano para o outro.</h2>
-                    <p class="pricing-lead">Só o que varia entre os tiers. O que vale para todos está na faixa abaixo da tabela.</p>
+                    <p class="pricing-lead">Compare cotas, equipe, armazenamento e ferramentas para escolher com segurança.</p>
                 </div>
             </header>
 
@@ -966,7 +787,7 @@
                     <div class="pricing-product-index"><span>04 / 04</span><span class="pricing-product-status">Cotação dinâmica</span></div>
                     <h3>Matrícula e inteiro teor</h3>
                     <p class="pricing-product-price">Por cartório <span>/ documento</span></p>
-                    <p class="pricing-product-description">Visualização de matrícula e certidão de inteiro teor pelo RI Digital/ONR, conforme o serviço atendido naquele registro.</p>
+                    <p class="pricing-product-description">Visualização de matrícula e certidão de inteiro teor pelo Registro de Imóveis, conforme o serviço atendido naquele registro.</p>
                     <ul>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Emolumento e margem no preço final</span></li>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Valor confirmado antes do protocolo</span></li>
@@ -1070,7 +891,7 @@
                 <h2 id="saldo-title" class="pricing-heading">Use sem assinatura. Complemente sem trocar de plano.</h2>
                 <p class="pricing-lead">A recarga é opcional e só acontece quando você decide pagar. O saldo comprado fica na conta para usar no seu ritmo.</p>
                 <ul class="pricing-wallet-proof">
-                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>Recarga mínima de R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }}</strong> — diferente do bônus gratuito de até @brl($trialBalance).</span></li>
+                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>Recarga mínima de R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }}</strong> — apenas se você decidir adicionar saldo.</span></li>
                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Não existe pacote fechado: você informa qualquer valor acima do mínimo e paga só isso.</span></li>
                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Não há conversão confusa: os preços e o saldo são sempre apresentados em reais.</span></li>
                 </ul>
@@ -1100,8 +921,8 @@
             </div>
             <div>
                 <details class="pricing-faq-item" open>
-                    <summary><span class="pricing-faq-num">01</span><span class="pricing-faq-question">Eu ganho até @brl($trialBalance) ou preciso pagar R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }} para começar?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">A conta é grátis e sem cartão. Você ganha @brl($bonusFormulario) ao responder algumas perguntas e até @brl($trialBalance) no total depois de uma conversa rápida com a gente. Os R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }} são apenas o mínimo de uma recarga paga, caso você decida adicionar saldo depois.</div>
+                    <summary><span class="pricing-faq-num">01</span><span class="pricing-faq-question">Como funciona o trial?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
+                    <div class="pricing-faq-answer">A conta é grátis. Responda o formulário para solicitar {{ $trialDays }} dias com os benefícios do Empresarial de R$ 1.299. O administrador libera manualmente; não há bônus de saldo.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">02</span><span class="pricing-faq-question">Preciso assinar um plano para fazer consultas?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
@@ -1109,7 +930,7 @@
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">03</span><span class="pricing-faq-question">O saldo expira?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O bônus gratuito é promocional e vale por {{ $trialDays }} dias. A cota do plano é mensal: certidões, consultas e processos de terceiros contam dentro do mês.</div>
+                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O trial dura {{ $trialDays }} dias desde a aprovação. Certidões usam a mesma cota de ordinárias; as demais cotas seguem o plano.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">04</span><span class="pricing-faq-question">Qual é a vantagem do ciclo anual?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
@@ -1126,8 +947,8 @@
     <section class="pricing-final" aria-labelledby="pricing-final-title">
         <div class="pricing-shell pricing-final-inner">
             <span class="pricing-kicker pricing-kicker--light">Seu primeiro dossiê começa aqui</span>
-            <h2 id="pricing-final-title">Teste a OficialData com até @brl($trialBalance). Sem pagar para descobrir se faz sentido.</h2>
-            <p>Crie a conta, responda algumas perguntas e use o bônus por {{ $trialDays }} dias. Plano ou recarga só entram quando você decidir avançar.</p>
+            <h2 id="pricing-final-title">Solicite {{ $trialDays }} dias do Empresarial.</h2>
+            <p>Crie a conta e responda o formulário. O administrador aprova o trial manualmente, sem bônus de saldo.</p>
             <div class="pricing-final-actions">
                 <a href="{{ route('signup') }}" class="btn-cta">Criar conta grátis</a>
                 <a href="{{ route('agendar') }}" class="pricing-secondary-btn">Falar com especialista</a>

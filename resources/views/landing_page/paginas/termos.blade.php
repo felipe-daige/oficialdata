@@ -15,7 +15,7 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\DocumentoLegal::titulo(\App\Support\DocumentoLegal::TERMOS) }}</h1>
                 <p class="text-sm text-gray-500 mt-1">{{ \App\Support\DocumentoLegal::resumo(\App\Support\DocumentoLegal::TERMOS) }}</p>
                 <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-500">
-                    <a href="{{ route('inicio') }}" class="hover:underline" style="color: #1e4fa0">Início</a>
+                    <a href="{{ route('inicio') }}" class="hover:underline" style="color: var(--ui-action)">Início</a>
                     <span>/</span>
                     <span>Termos de Uso</span>
                 </div>

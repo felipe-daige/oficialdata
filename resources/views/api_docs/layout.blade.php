@@ -57,7 +57,7 @@
     <header class="docs-top">
         <div class="docs-top__in">
             <a href="{{ $urlDocs }}" class="docs-brand">
-                <img src="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}" alt="" width="28" height="28" decoding="async" fetchpriority="high" data-motion-critico>
+                <img src="{{ \App\Support\PdfReport::logoDataUri() }}" alt="" width="28" height="28" decoding="async" fetchpriority="high" data-motion-critico>
                 <b>{{ $marca }}</b>
                 {{-- Some no celular: a 390px marca + versão + quatro links não cabem, e a versão é
                      a informação mais dispensável do cabeçalho (está no `Base:` da página e no
@@ -65,11 +65,14 @@
                 <span class="docs-ver hidden sm:inline">API {{ config('api.versao', 'v1') }}</span>
             </a>
 
-            <nav class="docs-nav">
+            <nav class="docs-nav" aria-label="Documentação da API">
                 <x-theme-toggle />
-                <a href="{{ $urlGuia }}" class="hidden sm:inline" @if ($atual === 'guia') aria-current="page" @endif>Guia</a>
-                <a href="{{ $urlDocs }}" class="hidden sm:inline" @if (str_starts_with($atual, 'docs')) aria-current="page" @endif>Referência</a>
-                <a href="{{ \App\Support\Marca::urlApi('/openapi.json') }}" class="hidden md:inline">OpenAPI</a>
+                <div class="docs-nav__links">
+                <a href="{{ \App\Support\Marca::urlApi('/docs/precos.pdf') }}" class="docs-nav__precos">Preços em PDF</a>
+                <a href="{{ $urlGuia }}" class="docs-nav__guia" @if ($atual === 'guia') aria-current="page" @endif>Guia</a>
+                <a href="{{ $urlDocs }}" class="docs-nav__referencia" @if (str_starts_with($atual, 'docs')) aria-current="page" @endif>Referência</a>
+                <a href="{{ \App\Support\Marca::urlApi('/openapi.json') }}" class="docs-nav__openapi">OpenAPI</a>
+                </div>
                 <a href="{{ $urlSite }}/login" class="docs-cta">Emitir token</a>
             </nav>
         </div>

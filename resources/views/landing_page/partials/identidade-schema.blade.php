@@ -11,12 +11,14 @@
     'url' => \App\Support\Marca::url(),
     'mainEntityOfPage' => \App\Support\Marca::url('/sobre'),
     'logo' => asset('binary_files/logo/oficialdata-icon-512.png'),
-    'description' => 'Plataforma brasileira de consultas e monitoramento contínuo para operações contábeis, jurídicas e imobiliárias.',
+    'description' => 'Plataforma brasileira de consultas de CPF/CNPJ, investigação, monitoramento processual, cálculos judiciais, relatórios e organização de escritórios.',
     'areaServed' => ['@type' => 'Country', 'name' => 'Brasil'],
     'knowsAbout' => [
         'Consultas em fontes oficiais', 'Monitoramento de CNPJ e CPF', 'Monitoramento processual',
         'Certidões', 'Due diligence', 'SPED', 'EFD ICMS/IPI', 'EFD PIS/COFINS',
         'BI fiscal', 'Reforma tributária', 'Matrícula de imóveis',
+        'Investigação de CPF e CNPJ', 'Cálculos judiciais e processuais', 'Relatórios e dossiês',
+        'Organização do escritório de advocacia', 'Tarefas e revisão de entregas', 'Chat da equipe',
     ],
     'contactPoint' => [
         '@type' => 'ContactPoint',
@@ -40,4 +42,34 @@
     'inLanguage' => 'pt-BR',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
 </script>
+<script type="application/ld+json">
+{!! json_encode([
+    '@@context' => 'https://schema.org',
+    '@type' => 'SoftwareApplication',
+    '@id' => \App\Support\Marca::url('/#software'),
+    'name' => \App\Support\Marca::nome(),
+    'url' => \App\Support\Marca::url('/'),
+    'applicationCategory' => 'BusinessApplication',
+    'operatingSystem' => 'Web',
+    'inLanguage' => 'pt-BR',
+    'publisher' => ['@id' => \App\Support\Marca::url('/#organization')],
+    'featureList' => collect(\App\Support\Landing\FerramentasPublicas::all())
+        ->map(fn ($ferramenta) => $ferramenta['nome'].': '.$ferramenta['resumo'].' '.$ferramenta['nota'])->values()->all(),
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+</script>
+@if(isset($produto))
+<script type="application/ld+json">
+{!! json_encode([
+    '@@context' => 'https://schema.org',
+    '@type' => 'Service',
+    '@id' => ($seo['canonical'] ?? url()->current()).'#service',
+    'url' => $seo['canonical'] ?? url()->current(),
+    'name' => $produto['nome'],
+    'description' => $produto['resumo'].' '.$produto['nota'],
+    'serviceType' => $produto['nome'],
+    'provider' => ['@id' => \App\Support\Marca::url('/#organization')],
+    'areaServed' => ['@type' => 'Country', 'name' => 'Brasil'],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+</script>
+@endif
 @endpush

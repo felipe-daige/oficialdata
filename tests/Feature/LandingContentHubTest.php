@@ -66,7 +66,7 @@ it('posiciona dúvidas depois de conteúdos no sitemap', function () {
 it('renomeia a navegação pública sem usar o interceptor autenticado', function () {
     get('/conteudos')
         ->assertOk()
-        ->assertSeeInOrder(['>Conteúdos</a>', '>Dúvidas</a>'], false)
+        ->assertSee('aria-label="Links do rodapé"', false)
         ->assertSee('href="/conteudos"', false)
         ->assertSee('>Conteúdos</a>', false)
         ->assertDontSee('href="/conteudos" data-link', false);

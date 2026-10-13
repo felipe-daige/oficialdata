@@ -29,7 +29,7 @@
 --}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:wght@400;600;700&display=swap">
 
 <style>
   /* ═══════════ 1 · tokens ═══════════ */
@@ -156,7 +156,7 @@
   body.docs {
     background: var(--ground);
     color: var(--ink);
-    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
     font-size: var(--step-0);
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
@@ -168,6 +168,7 @@
   /* Cabeçalho e rodapé do host, comuns às três páginas. */
 
   .docs-top {
+    font-family: var(--font-sans, Inter, system-ui, sans-serif);
     position: sticky;
     top: 0;
     z-index: 40;
@@ -195,7 +196,7 @@
     color: var(--ink);
     min-width: 0;
   }
-  .docs-brand img { height: 1.35rem; width: 1.35rem; }
+  .docs-brand img { height: 1.5rem; width: 1.5rem; border-radius: 5px; }
   .docs-brand b { font-weight: 600; font-size: 0.95rem; }
 
   .docs-ver {
@@ -229,6 +230,31 @@
     font-weight: 600;
   }
   .docs-cta:hover { filter: brightness(1.08); }
+
+  .docs-nav a { min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+  .docs-nav .theme-toggle { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); }
+  .docs-nav .theme-toggle svg { width: 20px; height: 20px; flex: none; }
+  .docs-nav .theme-toggle__sun { display: none; }
+  :root[data-theme="dark"] .docs-nav .theme-toggle__sun { display: block; }
+  :root[data-theme="dark"] .docs-nav .theme-toggle__moon { display: none; }
+  .docs-nav__links { display: contents; }
+  .docs-nav a:focus-visible, .docs-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  @media (max-width: 767px) {
+    .docs-top__in { height: auto; padding: 0.5rem 1rem 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 0.5rem; }
+    .docs-brand { grid-column: 1; grid-row: 1; min-height: 44px; }
+    .docs-brand img { flex: none; }
+    .docs-brand b { font-size: 1rem; }
+    .docs-ver { display: none; }
+    .docs-nav { display: contents; }
+    .docs-nav > button { grid-column: 2; grid-row: 1; }
+    .docs-nav .docs-cta { grid-column: 3; grid-row: 1; padding: 0 0.7rem; }
+    .docs-nav__links { grid-column: 1 / 4; grid-row: 2; display: flex; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--rule); margin-top: 0.4rem; }
+    .docs-nav__guia { order: 1; }
+    .docs-nav__referencia { order: 2; }
+    .docs-nav .docs-nav__precos { order: 3; color: var(--accent); font-weight: 600; }
+    .docs-nav .docs-nav__openapi { display: none; }
+  }
 
   .docs-foot {
     border-top: 1px solid var(--rule);

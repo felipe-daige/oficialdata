@@ -31,7 +31,7 @@
       <div class="fact"><dt>Base URL</dt><dd class="mono">{{ $host }}</dd></div>
       <div class="fact"><dt>Autenticação</dt><dd>Bearer, escopo por fonte</dd></div>
       <div class="fact"><dt>Cobertura</dt><dd>{{ number_format($cartorios, 0, ',', '.') }} cartórios · {{ $ufsVendaveis }} UFs</dd></div>
-      <div class="fact"><dt>Preço</dt><dd>Emolumento + {{ $margemPct }}%</dd></div>
+      <div class="fact"><dt>Preço</dt><dd>Emolumento + taxa desde R$ {{ number_format(min($taxasOnr), 2, ',', '.') }}</dd></div>
     </dl>
   </header>
 
@@ -100,7 +100,7 @@
           O conteúdo é <em>o mesmo</em>. A diferença é jurídica: a visualização serve para decidir
           (due diligence, triagem, análise interna); a certidão serve para <em>provar</em> — instruir
           processo, registrar ato, fechar financiamento. Se o seu caso não vai a juízo nem a cartório,
-          a visualização entrega o mesmo texto em minutos por um terço do preço.
+          compare o preço e o prazo cotados para cada serviço antes de confirmar.
         </p>
       </div>
 
@@ -118,14 +118,15 @@
         <div class="step-head"><span class="step-num">01</span><h3>Criar a conta</h3></div>
         <p>
           Cadastro público em <code>{{ $siteHost }}/cadastro</code>. Não precisa de convite. A conta
-          é grátis. Respondendo algumas perguntas no painel e conversando com a gente, você ganha até <strong>R$ {{ number_format($trial, 0, ',', '.') }} de saldo de teste, válidos por {{ $trialDias }} dias</strong>.
+          é grátis. O formulário no painel permite solicitar <strong>{{ $trialDias }} dias de trial Empresarial</strong>,
+          concedidos após aprovação administrativa, sem bônus de saldo.
         </p>
         <div class="note note--money">
-          <span class="note-label">O teste não cobre a cadeia inteira</span>
+          <span class="note-label">Acesso e saldo para integrar</span>
           <p>
-            R$ {{ number_format($trial, 0, ',', '.') }} não pagam uma visualização (R$&nbsp;{{ number_format($precoMatricula, 2, ',', '.') }}) nem uma certidão (R$&nbsp;{{ number_format($precoCertidao, 2, ',', '.') }}). Para
-            provar o fluxo completo antes de assinar, peça crédito de avaliação — é mais barato para
-            os dois lados do que descobrir um erro de integração com pedido real.
+            O acesso à API depende de liberação da conta. O trial não concede saldo para consultas:
+            adicione saldo antes de executar pedidos pagos. Pesquisa prévia, visualização e inteiro teor
+            têm taxas fixas, mais emolumentos e execução aplicável.
           </p>
         </div>
       </div>
@@ -399,7 +400,11 @@ curl {{ $base }}/v1/token \
     <section id="precos">
       <h2>Preços</h2>
       <p>
-        Não há preço de tabela: o que se cobra é o <strong>emolumento do cartório mais 10%</strong>.
+        A taxa é fixa por pedido: R$ {{ number_format($taxasOnr['pesquisa_previa_bens'], 2, ',', '.') }}
+        na Pesquisa Prévia, R$ {{ number_format($taxasOnr['registradores_matricula'], 2, ',', '.') }}
+        na Visualização e R$ {{ number_format($taxasOnr['registradores_certidao'], 2, ',', '.') }} no Inteiro Teor.
+        Some o emolumento e o custo de execução aplicável. Não há faixas mensais nem desconto adicional por plano.
+        Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente.
         O emolumento é fixado por lei estadual, e é por isso que a mesma consulta custa 16× mais no
         Rio de Janeiro que em São Paulo.
       </p>

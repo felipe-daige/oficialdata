@@ -21,36 +21,36 @@
         flex-shrink: 0;
     }
     .lp-header-brand {
-        font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: var(--font-sans);
         font-weight: 750;
         font-size: 1.22rem;
         letter-spacing: -0.035em;
         line-height: 1.1;
         color: #ffffff;
     }
-    /* Menu de Soluções: CSS puro, sem JS. `:focus-within` está junto do `:hover` de propósito —
-       o menu precisa abrir na navegação por teclado, e o item pai continua sendo um link real
-       para /solucoes em vez de um botão que só serve para abrir a lista. */
-    .lp-header-menu { position: relative; }
+    .lp-header nav { position: relative; }
+    .lp-header-menu { position: static; }
+    .lp-header-menu summary { cursor: pointer; list-style: none; gap: 0.4rem; }
+    .lp-header-menu summary::-webkit-details-marker { display: none; }
+    .lp-header-chevron { width: 14px; height: 14px; flex-shrink: 0; }
+    .lp-header-menu[open] .lp-header-chevron { transform: rotate(180deg); }
     .lp-header-dropdown {
-        position: absolute; top: 100%; left: -0.75rem; z-index: 60;
-        display: grid; gap: 0.15rem; min-width: 15rem; padding: 0.5rem;
-        border: 1px solid rgba(148, 197, 255, 0.16); border-radius: 0.7rem;
-        background-color: rgba(11, 20, 36, 0.98);
-        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-        box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.8);
-        opacity: 0; visibility: hidden; transform: translateY(-4px);
-        transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+        position: absolute; top: 100%; left: 0; right: 0; z-index: 60;
+        padding: 1.1rem; display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;
+        border: 1px solid rgba(148, 197, 255, 0.16); border-radius: 0.85rem;
+        background-color: #0b1424; box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.8);
+        max-height: calc(100dvh - 100px); overflow-y: auto;
     }
-    .lp-header-menu:hover .lp-header-dropdown,
-    .lp-header-menu:focus-within .lp-header-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
-    .lp-header-dropdown a {
-        display: block; padding: 0.5rem 0.65rem; border-radius: 0.45rem;
-        font-size: 0.875rem; font-weight: 500; line-height: 1.35;
-        color: rgba(255, 255, 255, 0.78); transition: background-color 0.15s ease, color 0.15s ease;
-    }
-    .lp-header-dropdown a:hover, .lp-header-dropdown a:focus-visible { background-color: rgba(148, 197, 255, 0.12); color: #ffffff; }
-    .lp-header-dropdown a small { display: block; margin-top: 0.1rem; font-size: 0.875rem; color: rgba(255, 255, 255, 0.45); }
+    .lp-header-menu:not([open]) .lp-header-dropdown { display: none; }
+    .lp-header-group-title { margin: 0 0 0.6rem; color: #94c5ff; font-size: 0.875rem; font-weight: 600; }
+    .lp-header-solution-icon { width: 22px; height: 22px; flex-shrink: 0; color: #94c5ff; }
+    .lp-header-dropdown strong { font-weight: 500; }
+    .lp-header-mobile-sub .lp-header-mobile-link { gap: 0.7rem; }
+    .lp-header-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+    .lp-header-dropdown a { display: flex; align-items: center; gap: 0.7rem; min-height: 48px; padding: 0.65rem; border-radius: 0.5rem; color: #fff; font-size: 1rem; line-height: 1.4; }
+    .lp-header-dropdown a:hover, .lp-header-dropdown a:focus-visible { background-color: #14294a; }
+    .lp-header-resources { display: flex; gap: 0.5rem; margin-top: 0.75rem; border-top: 1px solid #25354c; padding-top: 0.5rem; }
+    .lp-header summary:focus-visible, .lp-header a:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
     .lp-header-mobile-sub { padding-left: 0.9rem; border-left: 1px solid rgba(148, 197, 255, 0.18); display: flex; flex-direction: column; }
     .lp-header-mobile-solutions summary { cursor: pointer; list-style: none; justify-content: space-between; }
     .lp-header-mobile-solutions summary::-webkit-details-marker { display: none; }
@@ -100,19 +100,19 @@
         border-color: rgba(255, 255, 255, 0.45);
     }
     .lp-header .btn-cta {
-        background-color: #2563eb;
-        border-color: #2563eb;
+        background-color: var(--od-cta-primary, #1e4679);
+        border-color: var(--od-cta-primary, #1e4679);
         color: #ffffff;
         box-shadow: none;
     }
     .lp-header .btn-cta:hover {
-        background-color: #1d4ed8;
-        border-color: #1d4ed8;
+        background-color: var(--od-cta-hover, #285990);
+        border-color: var(--od-cta-hover, #285990);
         box-shadow: none;
     }
     .lp-header .btn-cta:active {
-        background-color: #1e40af;
-        border-color: #1e40af;
+        background-color: var(--od-cta-active, #17385f);
+        border-color: var(--od-cta-active, #17385f);
         box-shadow: none;
     }
     .lp-header .btn-cta:focus-visible {
@@ -179,33 +179,39 @@
             <x-brand-lockup href="/inicio" size="md" tone="inverse" />
 
             <ul class="hidden lg:flex items-center gap-6">
-                <li class="flex items-center lp-header-menu">
-                    <a href="/solucoes" class="lp-header-link {{ request()->is('solucoes*') ? 'lp-header-link--active' : '' }}" aria-haspopup="true">Soluções</a>
-                    <div class="lp-header-dropdown" role="group" aria-label="Soluções por perfil">
-                        <a href="/solucoes">Visão geral<small>O mapa da plataforma inteira</small></a>
-                        @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
-                            <a href="/solucoes/{{ $verticalHeader['slug'] }}">{{ $verticalHeader['nav'] }}<small>{{ $verticalHeader['card_titulo'] }}</small></a>
-                        @endforeach
-                    </div>
+                <li>
+                    <details class="lp-header-menu" id="solutions-menu">
+                        <summary class="lp-header-link {{ request()->is('solucoes*') ? 'lp-header-link--active' : '' }}">Soluções<svg class="lp-header-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg></summary>
+                        <div class="lp-header-dropdown" aria-label="Ferramentas e soluções por perfil">
+                            <div>
+                                <p class="lp-header-group-title">Ferramentas</p>
+                                <div class="lp-header-tools">
+                                    @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugHeader => $ferramentaHeader)
+                                        <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugHeader]) }}"><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ferramentaHeader['icone'] !!}</svg><strong>{{ $ferramentaHeader['nome'] }}</strong></a>
+                                    @endforeach
+                                </div>
+                                <div class="lp-header-resources"><a href="/consulta">Consulta CNPJ grátis ↗</a><a href="/apis">APIs ↗</a></div>
+                            </div>
+                            <div>
+                                <p class="lp-header-group-title">Para seu escritório</p>
+                                @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
+                                    <a href="/solucoes/{{ $verticalHeader['slug'] }}"><strong>{{ $verticalHeader['nav'] }}</strong></a>
+                                @endforeach
+                            </div>
+                        </div>
+                    </details>
                 </li>
                 <li class="flex items-center"><a href="/precos" class="lp-header-link {{ request()->is('precos') ? 'lp-header-link--active' : '' }}">Preços</a></li>
-                <li class="flex items-center"><a href="/consulta" class="lp-header-link {{ request()->is('consulta*') ? 'lp-header-link--active' : '' }}">Consulta CNPJ</a></li>
-                <li class="flex items-center"><a href="/apis" class="lp-header-link {{ request()->is('apis*') ? 'lp-header-link--active' : '' }}">APIs</a></li>
                 <li class="flex items-center"><a href="/conteudos" class="lp-header-link {{ request()->is('conteudos*') ? 'lp-header-link--active' : '' }}">Conteúdos</a></li>
-                <li class="flex items-center"><a href="/duvidas" class="lp-header-link {{ request()->is('duvidas') ? 'lp-header-link--active' : '' }}">Dúvidas</a></li>
                 <li class="flex items-center"><x-theme-toggle class="theme-toggle--inverse" /></li>
                 <li class="flex items-center" aria-hidden="true"><span class="select-none" style="color: rgba(255, 255, 255, 0.2);">|</span></li>
-                <li class="flex items-center"><a href="/login" class="lp-header-link {{ request()->is('login') ? 'lp-header-link--active' : '' }}">Login</a></li>
+                <li class="flex items-center"><a href="/login" class="lp-header-link {{ request()->is('login') ? 'lp-header-link--active' : '' }}">Entrar</a></li>
                 <li class="flex items-center">
                     <a href="/cadastro" class="btn-cta btn-cta--nav">
                         Criar conta grátis
                     </a>
                 </li>
-                <li class="flex items-center">
-                    <a href="/agendar" class="lp-header-btn">
-                        Falar com especialista
-                    </a>
-                </li>
+
             </ul>
 
             <button id="mobile-menu-btn" class="lg:hidden p-2 lp-header-burger" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
@@ -219,28 +225,47 @@
             <details class="lp-header-mobile-solutions">
                 <summary class="lp-header-mobile-link {{ request()->is('solucoes*') ? 'lp-header-mobile-link--active' : '' }}">Soluções</summary>
                 <div class="lp-header-mobile-sub">
-                    <a href="/solucoes" class="lp-header-mobile-link {{ request()->is('solucoes') ? 'lp-header-mobile-link--active' : '' }}">Visão geral</a>
+                    @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugHeader => $ferramentaHeader)
+                        <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugHeader]) }}" class="lp-header-mobile-link {{ request()->is('solucoes/'.$slugHeader) ? 'lp-header-mobile-link--active' : '' }}"><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ferramentaHeader['icone'] !!}</svg><span>{{ $ferramentaHeader['nome'] }}</span></a>
+                    @endforeach
                     @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
                         <a href="/solucoes/{{ $verticalHeader['slug'] }}" class="lp-header-mobile-link {{ request()->is('solucoes/'.$verticalHeader['slug']) ? 'lp-header-mobile-link--active' : '' }}">{{ $verticalHeader['nav'] }}</a>
                     @endforeach
+                    <a href="/consulta" class="lp-header-mobile-link">Consulta CNPJ grátis</a>
+                    <a href="/apis" class="lp-header-mobile-link">APIs</a>
                 </div>
             </details>
             <a href="/precos" class="lp-header-mobile-link {{ request()->is('precos') ? 'lp-header-mobile-link--active' : '' }}">Preços</a>
-            <a href="/consulta" class="lp-header-mobile-link {{ request()->is('consulta*') ? 'lp-header-mobile-link--active' : '' }}">Consulta CNPJ</a>
-            <a href="/apis" class="lp-header-mobile-link {{ request()->is('apis*') ? 'lp-header-mobile-link--active' : '' }}">APIs</a>
             <a href="/conteudos" class="lp-header-mobile-link {{ request()->is('conteudos*') ? 'lp-header-mobile-link--active' : '' }}">Conteúdos</a>
-            <a href="/duvidas" class="lp-header-mobile-link {{ request()->is('duvidas') ? 'lp-header-mobile-link--active' : '' }}">Dúvidas</a>
             <x-theme-toggle class="theme-toggle--inverse theme-toggle--text self-start" :label="true" />
             <div class="lp-header-mobile-actions">
                 <a href="/login" class="lp-header-btn w-full">Entrar</a>
                 <a href="/cadastro" class="btn-cta btn-cta--block">
                     Criar conta grátis
                 </a>
-                <a href="/agendar" class="lp-header-btn w-full">
-                    Falar com especialista
-                </a>
+
             </div>
         </div>
     </div>
 </header>
 <div class="lp-header-mobile-spacer" aria-hidden="true"></div>
+
+<script>
+(() => {
+    const menu = document.getElementById('solutions-menu');
+    if (!menu) return;
+    document.addEventListener('click', event => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+    menu.addEventListener('focusout', () => {
+        setTimeout(() => { if (!menu.contains(document.activeElement)) menu.open = false; }, 0);
+    });
+    window.matchMedia('(max-width: 1023px)').addEventListener('change', () => { menu.open = false; });
+})();
+</script>

@@ -3,6 +3,7 @@
 namespace App\Support\Landing;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Support\EsferaFonte;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
  */
 final class ResumoFontesPublicas
 {
-    private const CACHE_KEY = 'landing_resumo_fontes_v2';
+    private const CACHE_KEY = 'landing_resumo_fontes_v3';
 
     private const CACHE_TTL = 900;
 
@@ -41,6 +42,12 @@ final class ResumoFontesPublicas
             $out = [];
 
             foreach ($catalogo->grupos() as $chave => $grupo) {
+                $grupo['fontes'] = array_values(array_filter(
+                    $grupo['fontes'], fn (array $fonte) => EsferaFonte::publicavel($fonte['chave']),
+                ));
+                if ($grupo['fontes'] === []) {
+                    continue;
+                }
                 $disponiveis = array_values(array_filter(
                     $grupo['fontes'],
                     fn (array $fonte) => ($fonte['estado'] ?? null) === 'disponivel',
@@ -121,12 +128,12 @@ final class ResumoFontesPublicas
      * 2. **Órgão que o leigo reconhece.** "Receita Federal", "Caixa", "TJSP", "Banco Central"
      *    fazem o cartão ser lido; "CEAF", "COMPROT" e "ICIJ" só dizem algo a quem já é do ramo —
      *    esses continuam no catálogo, mas não na porta de entrada.
-     * 3. **Uma dor que o visitante já teve**, não uma capacidade abstrata: a trinca de
-     *    regularidade (CND Federal, FGTS, CNDT) é o que trava contrato e licitação; protesto e
-     *    dívida ativa são o que se olha antes de vender a prazo.
+     * 3. **Uma dor que o visitante já teve**, não uma capacidade abstrata: CND Federal e FGTS
+     *    ajudam na regularidade; a lista da PGFN mostra dívida ativa antes de fechar negócio.
+     *    CNDT continua no catálogo expandido para não concentrar a primeira grade no fiscal.
      * 4. **As três verticais representadas**, na proporção do produto: contador (regularidade e
-     *    situação fiscal), advogado (TJSP 1º grau, certidão cível, processos), imobiliária
-     *    (ONR e matrícula). Uma home que abre só com certidão fiscal diz "isto é para contador".
+     *    situação fiscal), advogado (TJSP 1º grau e processos), imobiliária (busca prévia e matrícula).
+     *    Uma home que abre só com certidão fiscal diz "isto é para contador".
      * 5. **Duas de alto apelo de descoberta** — participação societária e Valores a Receber do
      *    BCB — porque respondem "o que eu ainda não sei sobre esta pessoa/empresa", que é a
      *    pergunta que faz alguém criar conta.
@@ -136,6 +143,9 @@ final class ResumoFontesPublicas
      * catálogo, buscáveis e marcadas — o que não se faz é usá-las de isca, porque isca atrai o
      * público que ela promete, e triagem de pessoa por antecedente é justamente o uso vetado em
      * `docs/verticais/imobiliaria/README.md`.
+     * Os nove primeiros precisam ser selecionáveis na venda: `protestos` está indisponível,
+     * `onr_mapa_registro` segue gated após erro 600 na origem, e a pesquisa vendida do TJSP é
+     * `tjsp_esaj_primeiro_grau` (a chave paga antiga saiu da prateleira).
      *
      * Chave que sair do catálogo simplesmente não aparece — nada quebra, e o resto sobe uma casa.
      *
@@ -143,17 +153,16 @@ final class ResumoFontesPublicas
      */
     private const DESTAQUES_LANDING = [
         'cadastro',                  // R$ 0,00 — a porta
-        'cnd_federal',               // contador: a certidão mais pedida do país
-        'protestos',                 // crédito: dor universal, órgão reconhecido
-        'tjsp_primeiro_grau',        // advogado: maior tribunal do Brasil
+        'pgfn_devedores',            // dívida ativa antes de fechar negócio
+        'tjsp_esaj_primeiro_grau',   // advogado: pesquisa vendida do TJSP
         'participacao_societaria',   // due diligence: todas as empresas de um CPF
-        'onr_mapa_registro',         // imobiliária: em que cartório está o imóvel
-        'crf_fgts',                  // contador: trinca de regularidade
-        'cndt',                      // contador: trava contrato e licitação
-        'pgfn_devedores',            // "esta empresa deve para a União?"
-        'certidao_tjsp',             // advogado: certidão cível do TJSP
-        'bcb_valores_receber',       // apelo de descoberta, alto reconhecimento
+        'cnd_federal',               // contador: a certidão mais pedida do país
+        'pesquisa_previa_bens',      // imobiliária: matrículas ligadas ao CPF/CNPJ
         'registradores_certidao',    // imobiliária: matrícula em inteiro teor
+        'crf_fgts',                  // contador: regularidade trabalhista
+        'bcb_valores_receber',       // apelo de descoberta, alto reconhecimento
+        'cndt',                      // contador: trava contrato e licitação
+        'certidao_tjsp',             // advogado: certidão cível do TJSP
     ];
 
     /**
@@ -223,6 +232,9 @@ final class ResumoFontesPublicas
 
             foreach (app(CatalogoFontesAvulsas::class)->grupos() as $grupo) {
                 foreach ($grupo['fontes'] as $fonte) {
+                    if (! EsferaFonte::publicavel($fonte['chave'])) {
+                        continue;
+                    }
                     $out[] = [
                         'chave' => (string) $fonte['chave'],
                         'nome' => (string) $fonte['nome'],
@@ -292,6 +304,12 @@ final class ResumoFontesPublicas
                 $resumo = $catalogo->resumoKit($kit);
 
                 if ($resumo['fontes'] === []) {
+                    continue;
+                }
+
+                // O kit é uma oferta indivisível: não expor fonte interna nem anunciar preço de
+                // um conjunto mutilado. Kits com base privada ficam só na plataforma autenticada.
+                if (collect($resumo['fontes'])->contains(fn (string $chave) => ! EsferaFonte::publicavel($chave))) {
                     continue;
                 }
 
