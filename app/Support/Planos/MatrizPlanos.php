@@ -25,6 +25,56 @@ use Illuminate\Support\Collection;
  */
 class MatrizPlanos
 {
+    /** Linhas do componente compartilhado pela home, preços e área autenticada. */
+    public static function itensCard(array $coluna): array
+    {
+        $caps = $coluna['plano']->capabilities ?? [];
+        $itens = [];
+        $oabs = (int) ($caps['oabs_monitoradas'] ?? 0);
+        if ($oabs > 0) {
+            $itens[] = [($caps['oab_somente_alertas'] ?? false) ? 'Alertas por OAB' : 'Processos por OAB ilimitados', $oabs.' '.($oabs === 1 ? 'OAB' : 'OABs')];
+        }
+        if ($caps['escada_ordinarias'] ?? false) {
+            $itens[] = ['Consultas ordinárias', $caps['consultas_inclusas_mes'].'/mês'];
+            $itens[] = ['Extraordinárias e excedentes', self::cobrancaConsultas($caps)];
+            $itens[] = ['Partes · semanal', $caps['partes_inclusas'].' '.($caps['partes_inclusas'] === 1 ? 'combinação' : 'combinações')];
+            foreach (['essencial' => 'Relatório Essencial', 'completo' => 'Relatório Completo'] as $tipo => $rotulo) {
+                if (($qtd = (int) ($caps['relatorios_'.$tipo.'_inclusos_mes'] ?? 0)) > 0) {
+                    $itens[] = [$rotulo, $qtd.'/mês'];
+                }
+            }
+            $itens[] = ['Demais relatórios', $caps['desconto_relatorios_pct'].'% de desconto'];
+        } else {
+            foreach ([
+                'processos_monitorados_inclusos' => ['Outros processos', ' incluídos'],
+                'consultas_inclusas_mes' => ['Consultas', '/mês'],
+                'certidoes_inclusas_mes' => ['Certidões de tribunais', '/mês'],
+                'protesto_divida_inclusas_mes' => ['Protesto e dívida ativa', '/mês'],
+            ] as $chave => [$rotulo, $sufixo]) {
+                if ((int) ($caps[$chave] ?? 0) > 0) {
+                    $itens[] = [$rotulo, number_format((int) $caps[$chave], 0, ',', '.').$sufixo];
+                }
+            }
+        }
+        $itens[] = ['Cálculos judiciais', $coluna['valores']['calculos']];
+        $itens[] = ['Arquivos', $coluna['valores']['armazenamento']];
+        $itens[] = ['Equipe', $coluna['valores']['assentos'] === 'Ilimitados' ? 'Usuários ilimitados' : $coluna['valores']['assentos'].' '.($coluna['valores']['assentos'] === 1 ? 'usuário' : 'usuários')];
+
+        return $itens;
+    }
+
+    /** Condição de consultas fora da cota, derivada das mesmas capabilities da cobrança. */
+    public static function cobrancaConsultas(array $caps): string
+    {
+        if (isset($caps['extraordinarias_margem_centavos'])) {
+            return 'Custo + R$ '.number_format($caps['extraordinarias_margem_centavos'] / 100, 2, ',', '.').' + impostos/taxas';
+        }
+
+        $desconto = self::descontoAvulsa($caps);
+
+        return $desconto !== null ? $desconto.'% de desconto' : 'Tabela avulsa';
+    }
+
     /**
      * Os dois tiers que a escada quer vender — por `codigo`, que não é sempre o rótulo: na escada
      * 2026-10 só `profissional` (**Pro**) e `corporativo` (**Comercial**) ainda divergem do nome
@@ -64,9 +114,11 @@ class MatrizPlanos
             // da consulta extra e peso de fonte cara ficam fora do card de anúncio (spec §5.4).
             'O que o plano inclui' => [
                 ['oabs', 'Monitoramento por OAB', 'Todas as intimações das suas OABs, em todos os tribunais, no dia em que saem. Sem limite de processos.'],
-                ['certidoes', 'Certidões de tribunais por mês', 'Certidões de distribuição judicial, trabalhista, eleitoral e dos tribunais superiores.'],
-                ['franquia_consultas', 'Consultas por mês', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
-                ['franquia_processos', 'Processos de terceiros monitorados', 'Processos de terceiros que você acompanha, além dos que chegam pela sua OAB.'],
+                ['partes', 'Monitoramento semanal de partes', 'Cada combinação conta um cliente, tribunal e grau. Fontes elegíveis; excedentes e verificações adicionais cobrados à parte.'],
+                ['franquia_consultas', 'Consultas ordinárias por mês (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
+                ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
+                ['desconto_relatorios', 'Desconto nos demais relatórios', 'Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
+
                 ['calculos', 'Cálculos judiciais', null],
                 ['reunioes', 'Reuniões com o nosso time', null],
             ],
@@ -78,7 +130,7 @@ class MatrizPlanos
                 ['pdf_executivo', 'PDF executivo', null],
             ],
             'Operação' => [
-                ['api_tokens', 'Tokens, webhook e integração por API', 'Emissão de tokens Bearer, configuração de webhook e uso dos endpoints /v1. Exige assinatura a partir do Pro ou trial vigente, e a liberação manual da conta.'],
+                ['api_tokens', 'Tokens, webhook e integração por API', 'Emissão de tokens Bearer, configuração de webhook e uso dos endpoints /v1. Exige assinatura a partir do Profissional ou trial vigente, e a liberação manual da conta.'],
                 ['frequencia', 'Frequência mínima de monitoramento', null],
                 ['armazenamento', 'Armazenamento de arquivos', null],
                 ['retencao', 'Retenção do histórico', null],
@@ -162,6 +214,9 @@ class MatrizPlanos
                 // Anual acima do teto do Mercado Pago não passa no cartão: o fechamento é assistido.
                 'acima_teto' => $plano->preco_anual_centavos > $tetoMp,
                 'valores' => [
+                    'partes' => (int) ($caps['partes_inclusas'] ?? 0) > 0 ? $caps['partes_inclusas'].' combinações' : false,
+                    'relatorios_inclusos' => implode(' + ', array_filter([($caps['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $caps['relatorios_essencial_inclusos_mes'].' Essencial' : null, ($caps['relatorios_completo_inclusos_mes'] ?? 0) > 0 ? $caps['relatorios_completo_inclusos_mes'].' Completo' : null])) ?: false,
+                    'desconto_relatorios' => isset($caps['desconto_relatorios_pct']) ? $caps['desconto_relatorios_pct'].'%' : false,
                     // Escada 2026-10: OAB, certidão, consulta e processo de terceiro são cota por
                     // mês — substituem o saldo em reais (`creditos_inclusos` = 0 nos 4 pagos) e o
                     // preço unitário/desconto, que saem da matriz (spec §5.4: preço da consulta
@@ -170,7 +225,7 @@ class MatrizPlanos
                     // OAB ausente ou zerada (Gratuito, de propósito) vira travessão — nunca "0
                     // OABs", que leria como limite e não como ausência.
                     'oabs' => $oabsN > 0
-                        ? 'Ilimitado · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's')
+                        ? (($caps['oab_somente_alertas'] ?? false) ? 'Só alertas · ' : 'Ilimitado · ').$oabsN.' OAB'.($oabsN === 1 ? '' : 's')
                         : false,
                     // `false` = a linha some para este tier. Franquia ausente é "sem franquia", e
                     // escrever "0" ali sugeriria um limite de zero, que é outra coisa.
@@ -180,6 +235,9 @@ class MatrizPlanos
                     'franquia_consultas' => ($n = $caps['consultas_inclusas_mes'] ?? null) === null
                         ? false
                         : number_format((int) $n, 0, ',', '.').'/mês',
+                    'protesto_divida' => ($pd = $caps['protesto_divida_inclusas_mes'] ?? null) === null
+                        ? false
+                        : number_format((int) $pd, 0, ',', '.').'/mês',
                     'franquia_processos' => ($p = $caps['processos_monitorados_inclusos'] ?? null) === null
                         ? false
                         : number_format((int) $p, 0, ',', '.'),
@@ -230,29 +288,85 @@ class MatrizPlanos
     }
 
     /**
-     * As linhas curtas do card (planos simples 2026-10): no máximo 5, 6 só quando o tier tem
-     * reunião com o time. Tudo sai da capability — franquia ausente não vira linha, nunca "0".
+     * Desconto percentual do plano nas consultas além da cota (`margem_avulsa` tipo desconto), ou
+     * `null` quando o plano não usa a escada percentual. Fonte única dos cards — nunca literal.
+     *
+     * @param  array<string, mixed>  $caps
+     */
+    public static function descontoAvulsa(array $caps): ?int
+    {
+        $m = (array) ($caps['margem_avulsa'] ?? []);
+
+        return ($m['tipo'] ?? null) === 'desconto' && (float) ($m['valor'] ?? 0) > 0 ? (int) round((float) $m['valor']) : null;
+    }
+
+    /** O menor preço do Gratuito entre as categorias — o "a partir de" da vitrine. */
+    public static function precoMinimoConsulta(): float
+    {
+        $precos = array_filter(array_map('floatval', (array) config('advocacia.preco_gratuito_por_categoria', [])));
+
+        return $precos === [] ? 0.0 : min($precos);
+    }
+
+    /**
+     * As linhas curtas do card (planos simples 2026-10): até 6, 7 quando o tier tem reunião com o
+     * time (a linha da cesta de protesto e dívida ativa entrou em 2026-10-08). Tudo sai da capability — franquia ausente não vira linha, nunca "0".
      *
      * @param  array<string, mixed>  $caps
      * @return array<int, string>
      */
     private static function resumo(SubscriptionPlan $plano, array $caps, int $oabsN): array
     {
+        if ($caps['escada_ordinarias'] ?? false) {
+            return [
+                $oabsN.' OABs com processos ilimitados',
+                $caps['consultas_inclusas_mes'].' consultas ordinárias/mês, incluindo certidões',
+                $caps['partes_inclusas'].' combinações de partes com verificação semanal',
+                $caps['desconto_relatorios_pct'].'% de desconto nos demais relatórios',
+            ];
+        }
+
         $n = fn ($v) => number_format((int) $v, 0, ',', '.');
         $linhas = [];
 
         // "Ilimitado" só junto da OAB (CDC art. 37), sempre na frase canônica "copy sedutora
         // 2026-10" (task-8): "Monitoramento de processos ilimitado pela sua OAB". Sem OAB
         // (Gratuito) o argumento é o uso avulso.
-        $linhas[] = $oabsN > 0
-            ? 'Monitoramento de processos ilimitado pela sua OAB · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's')
-            : 'Pague só o que usar';
-
-        if (($cert = $caps['certidoes_inclusas_mes'] ?? null) !== null) {
-            $linhas[] = $n($cert).' '.((int) $cert === 1 ? 'certidão' : 'certidões').' de tribunais/mês';
+        // OAB só de alertas (Gratuito, 2026-10-08) NÃO é "monitoramento ilimitado": sem a carteira
+        // nos tribunais, prometer isso seria propaganda enganosa (CDC art. 37).
+        $somenteAlertas = (bool) ($caps['oab_somente_alertas'] ?? false);
+        if ($oabsN > 0 && ! $somenteAlertas) {
+            $linhas[] = 'Monitoramento de processos ilimitado pela sua OAB · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's');
+        } else {
+            $linhas[] = 'Consultas a partir de R$ '.number_format(self::precoMinimoConsulta(), 2, ',', '.').', sem mensalidade';
+            if ($oabsN > 0) {
+                $linhas[] = 'Alertas de intimação da sua OAB · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's');
+            }
         }
-        if (($cons = $caps['consultas_inclusas_mes'] ?? null) !== null) {
-            $linhas[] = $n($cons).' '.((int) $cons === 1 ? 'consulta' : 'consultas').'/mês';
+        if (is_numeric($mensal = $caps['preco_mensal_processo'] ?? null)) {
+            $linhas[] = 'Processo monitorado por R$ '.number_format((float) $mensal, 2, ',', '.').'/mês';
+        }
+
+        // Certidões e consultas numa linha só (2026-10-08): abre espaço para o desconto sem o card crescer.
+        $cert = $caps['certidoes_inclusas_mes'] ?? null;
+        $cons = $caps['consultas_inclusas_mes'] ?? null;
+        if ($cert !== null || $cons !== null) {
+            $partes = [];
+            if ($cert !== null) {
+                $partes[] = $n($cert).' '.((int) $cert === 1 ? 'certidão' : 'certidões');
+            }
+            if ($cons !== null) {
+                $partes[] = $n($cons).' '.((int) $cons === 1 ? 'consulta' : 'consultas');
+            }
+            $linhas[] = implode(' e ', $partes).' por mês incluídas';
+        }
+        // Cesta "Protesto e dívida ativa" (repasse de 2026-10-08). "Pesquisas", nunca "consultas":
+        // o cliente leria que saem da cota de consultas. O "+" marca que é a mais.
+        if (($pd = $caps['protesto_divida_inclusas_mes'] ?? null) !== null) {
+            $linhas[] = '+ '.$n($pd).' '.((int) $pd === 1 ? 'pesquisa' : 'pesquisas').' de protesto e dívida ativa por mês';
+        }
+        if (($desconto = self::descontoAvulsa($caps)) !== null) {
+            $linhas[] = 'Passou da cota? '.$desconto.'% de desconto nas consultas';
         }
         if (($proc = $caps['processos_monitorados_inclusos'] ?? null) !== null) {
             $linhas[] = $n($proc).' '.((int) $proc === 1 ? 'processo' : 'processos').' de terceiros';

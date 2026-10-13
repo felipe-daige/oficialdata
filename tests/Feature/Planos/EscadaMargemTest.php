@@ -17,7 +17,12 @@ function margemPiorCasoEscada(SubscriptionPlan $p, string $ciclo = 'mensal'): fl
     $custo = ($c['consultas_inclusas_mes'] ?? 0) * 0.10
         + ($c['certidoes_inclusas_mes'] ?? 0) * 0.05
         + ($c['processos_monitorados_inclusos'] ?? 0) * 0.32
-        + ($c['oabs_monitoradas'] ?? 0) * 0.32;
+        + ($c['oabs_monitoradas'] ?? 0) * 0.32
+        // Cesta "Protesto e dívida ativa" (2026-10-08): pior caso = a fonte mais cara da cesta.
+        + ($c['protesto_divida_inclusas_mes'] ?? 0) * max(array_map(
+            fn ($chave) => (float) \App\Support\Consultas\CustoFonte::de($chave),
+            (array) config('advocacia.cesta_protesto_divida'),
+        ));
     $preco = ($ciclo === 'anual' ? $p->preco_anual_centavos / 12 : $p->preco_mensal_centavos) / 100;
 
     return ($preco - $preco * 0.15 - $custo) / $preco;
@@ -32,7 +37,7 @@ test('os quatro pagos ficam acima de 70% de margem no pior caso em ambos os cicl
 });
 
 test('preços e nomes da escada 2026-10', function () {
-    $esperado = ['essencial' => ['Essencial', 4900, 58800], 'profissional' => ['Pro', 10900, 130800], 'escritorio' => ['Escritório', 29700, 356400], 'corporativo' => ['Comercial', 89900, 1078800]];
+    $esperado = ['essencial' => ['Essencial', 4900, 58800], 'profissional' => ['Profissional', 10900, 130800], 'escritorio' => ['Escritório', 29700, 356400], 'corporativo' => ['Comercial', 89900, 1078800]];
     foreach ($esperado as $codigo => [$nome, $mensal, $anual]) {
         $p = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
         expect($p->nome)->toBe($nome)->and($p->preco_mensal_centavos)->toBe($mensal)

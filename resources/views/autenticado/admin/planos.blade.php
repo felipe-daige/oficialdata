@@ -15,7 +15,7 @@
 
         <div class="mb-4 sm:mb-6">
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Planos</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Edite preços, saldo, assentos e capabilities direto no catálogo. As vitrines pública e autenticada leem estes mesmos dados.</p>
+            <p class="text-sm text-gray-500 mt-0.5">Os cinco planos da oferta atual estão abaixo. Registros internos e históricos aparecem separados, sem edição nesta tela.</p>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'planos'])
@@ -38,7 +38,9 @@
                             <th class="text-left px-3 py-2">Plano</th>
                             <th class="text-right px-3 py-2">Mensal</th>
                             <th class="text-right px-3 py-2">Anual</th>
-                            <th class="text-right px-3 py-2">Saldo incluso/mês</th>
+                            <th class="text-right px-3 py-2">Consultas/mês</th>
+                            <th class="text-right px-3 py-2">Certidões/mês</th>
+                            <th class="text-right px-3 py-2">Processos</th>
                             <th class="text-right px-3 py-2">Acessos</th>
                             <th class="text-right px-3 py-2">Assento extra</th>
                             <th class="text-right px-3 py-2">Arquivos</th>
@@ -55,7 +57,9 @@
                                 </td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Mensal">{{ $p->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO ? 'Por acordo' : ($p->preco_mensal_centavos > 0 ? 'R$ '.number_format($p->preco_mensal_centavos / 100, 2, ',', '.') : '—') }}</td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Anual">{{ $p->preco_anual_centavos > 0 ? 'R$ '.number_format($p->preco_anual_centavos / 100, 2, ',', '.') : '—' }}</td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Saldo incluso/mês">{{ \App\Support\Dinheiro::brl(($p->creditos_inclusos)) }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Consultas/mês">{{ $p->capability('consultas_inclusas_mes') ?? '—' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Certidões/mês">{{ $p->capability('certidoes_inclusas_mes') ?? '—' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Processos">{{ $p->capability('processos_monitorados_inclusos') ?? '—' }}</td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Acessos">{{ $p->assentos_inclusos >= 9999 ? 'Sob medida' : number_format((int) $p->assentos_inclusos, 0, ',', '.') }}</td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Assento extra">{{ $p->preco_assento_extra_centavos > 0 ? 'R$ '.number_format($p->preco_assento_extra_centavos / 100, 2, ',', '.') : '—' }}</td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Arquivos">{{ $fmtStorage($p) }}</td>
@@ -76,6 +80,18 @@
                 </table>
             </div>
         </div>
+
+        @if($planosInternos->isNotEmpty())
+            <div class="mt-5 rounded border border-gray-300 bg-white p-4">
+                <h2 class="text-base font-semibold text-gray-900">Registros fora da oferta atual</h2>
+                <p class="mt-1 text-sm text-gray-600">Mantidos para trial, acordos e histórico de assinaturas. Não são planos para vender ou editar nesta tela.</p>
+                <ul class="mt-3 space-y-2 text-sm text-gray-700">
+                    @foreach($planosInternos as $p)
+                        <li><strong>{{ $p->nome }}</strong> <code>{{ $p->codigo }}</code> · {{ $p->is_active ? 'ativo no banco; revisar' : 'inativo' }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
     </div>
 </div>

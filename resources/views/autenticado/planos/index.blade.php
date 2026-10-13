@@ -1,3 +1,38 @@
+<style>
+    .od-account-plans__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; }
+    .od-account-plans__heading h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.3; font-weight: 700; color: var(--ui-text, #132d50); }
+    .od-account-plans__heading p, .od-account-plans__selection p { font-size: 16px; line-height: 1.6; color: var(--ui-text-muted, #526175); }
+    .od-account-plans__heading a { font-size: 16px; font-weight: 600; color: var(--ui-action, #1e4679); }
+    .od-account-plans__current { padding: 20px; border: 1px solid #d6e1ef; border-radius: 16px; background: #fff; }
+    .od-account-plans__selection { padding-top: 12px; }
+    .od-account-plans__selection h2 { font-size: 22px; font-weight: 700; color: #132d50; }
+    .od-account-plans .od-plan-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .od-account-plans .od-plan-card { border-radius: 16px; box-shadow: none; }
+    .od-account-plans .od-plan-card:hover { transform: none; }
+    .od-account-plans .od-plan-card__features li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .od-account-plans .od-plan-card__features li:has(strong:first-child) { align-items: start; }
+    .od-account-plans .od-plan-card__features li strong, .od-account-plans .od-plan-card__features li span { overflow-wrap: anywhere; }
+    [data-theme="dark"] .od-account-plans__current { background: #17253a; border-color: #344760; }
+    [data-theme="dark"] .od-account-plans__heading h1, [data-theme="dark"] .od-account-plans__selection h2 { color: #eef3fb; }
+    [data-theme="dark"] .od-account-plans__heading p, [data-theme="dark"] .od-account-plans__selection p { color: #bdcce0; }
+    [data-theme="dark"] .od-account-plans__heading a { color: #93bff5; }
+    .od-account-plans > div { max-width: 1480px; margin-inline: auto; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) { padding: 22px 18px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__intro { display: contents; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__name { order: 0; min-height: 58px; align-content: start; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__name h3 { font-size: 22px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__price { order: 1; margin: 8px 0 14px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__note { order: 1; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__benefits { order: 2; margin-bottom: 18px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__included { margin: 0 0 4px; padding-top: 12px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; padding: 8px 0; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li span { text-align: right; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__action { order: 3; margin-top: auto; align-items: stretch; }
+    .od-account-plans .od-plan-card[data-plano-card="free"] { order: 4; }
+    .od-account-plans .od-plan-card[data-plano-card="free"]::before { display: none; }
+    @media(max-width: 1200px) { .od-account-plans .od-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li span { text-align: right; } }
+    @media(max-width: 640px) { .od-account-plans .od-plan-grid { grid-template-columns: 1fr; } .od-account-plans .od-plan-card[data-plano-card="free"] { order: -1; } .od-account-plans__heading h1 { font-size: 24px; } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__name { min-height: 32px; } }
+</style>
 @php
     $temAssinaturaAtiva = $assinaturaAtual && in_array($assinaturaAtual->status, ['ativa', 'inadimplente']);
 
@@ -15,24 +50,23 @@
     // A matriz existe porque o card antigo repetia 15 bullets por plano (90 linhas na tela) para
     // diferenciar os atributos; mostrar cada atributo uma vez e comparar na horizontal é o que o
     // comprador B2B faz de fato ao escolher tier.
-    // copy sedutora 2026-10 (task-8): a vitrine de cards vende só os 4 tiers pagos — o Gratuito
-    // continua existindo no sistema (seeder, cobrança, cadastro), só sai do cartão e da matriz
-    // comparativa recolhida. Quem está nele lê "Você está no Gratuito" na linha de status acima,
-    // não num card ao lado dos pagos.
-    $planos = collect($planos)->reject(fn ($plano) => $plano->codigo === 'free')->values();
     $colunas = \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtualCodigo);
     $grupos = \App\Support\Planos\MatrizPlanos::grupos();
     $inclusoEmTodos = \App\Support\Planos\MatrizPlanos::inclusoEmTodos();
 @endphp
 
-<div class="min-h-screen bg-gray-100">
+<div class="min-h-screen bg-gray-100 od-account-plans">
     {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4">
 
-        {{-- Planos simples 2026-10 (estilo Linear/Notion): uma linha de status, 4 cards pagos e a matriz
+        {{-- Planos simples 2026-10 (estilo Linear/Notion): uma linha de status, Gratuito, quatro planos pagos, Empresarial e a matriz
              completa recolhida embaixo. A regra de cobrança não mudou — só a tela. --}}
         <x-abas-pagina familia="financeiro" atual="planos" />
+        <header class="od-account-plans__heading">
+            <div><h1>Seu plano e suas consultas</h1><p>Acompanhe sua cota e escolha o plano que combina com a rotina da sua equipe.</p></div>
+            <a href="{{ route('app.saldo') }}" data-link>Ver saldo e consumo →</a>
+        </header>
 
         @php
             $donoTrial = auth()->user()->accountOwner();
@@ -42,11 +76,11 @@
         @endphp
 
         {{-- Topo: UMA linha — onde você está e quando renova; o ciclo e a gestão à direita. --}}
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <section class="od-account-plans__current flex flex-wrap items-center justify-between gap-3" aria-label="Assinatura atual">
             <div class="min-w-0">
                 <p class="text-base font-semibold text-gray-900" data-planos-status>
                     @if($temAssinaturaAtiva)
-                        Você está no {{ $assinaturaAtual->plan->nome ?? 'plano atual' }}@if($assinaturaAtual->renova_em) · renova em {{ $assinaturaAtual->renova_em->format('d/m/Y') }}@endif
+                        Você está no {{ $acordo['rotulo'] ?? $assinaturaAtual->plan->nome ?? 'plano atual' }}@if($assinaturaAtual->renova_em) · renova em {{ $assinaturaAtual->renova_em->format('d/m/Y') }}@endif
                         @if($assinaturaAtual->status === 'inadimplente')
                             <span class="ml-1 whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pagamento pendente</span>
                         @endif
@@ -60,9 +94,9 @@
                 </p>
                 {{-- Trial e acordo personalizado: uma linha discreta, não um card. --}}
                 @if($emTrial)
-                    <p class="text-sm text-gray-500">Recursos dos planos pagos, sem as cotas mensais, com {{ \App\Support\Dinheiro::brl($donoTrial->trial_credits_granted) }} de saldo para experimentar. Ao vencer, vale a assinatura contratada ou o Gratuito.</p>
+                    <p class="text-sm text-gray-500">Benefícios do {{ $donoTrial->trial_source === 'trial_empresarial_admin' ? 'Empresarial' : 'trial vigente' }} até a data indicada. Ao vencer, vale a assinatura contratada ou o Gratuito.</p>
                 @elseif($emAcordo)
-                    <p class="text-sm text-gray-500">Consultas: {{ ['normal' => 'tabela normal', 'custo' => 'preço de custo', 'cortesia' => 'cortesia'][$acordo['modo_consultas'] ?? 'cortesia'] }}{{ ! empty($acordo['fontes']) ? ', com condições por fonte' : '' }} · mensalidade {{ isset($acordo['mensalidade_centavos']) ? 'R$ '.number_format($acordo['mensalidade_centavos'] / 100, 2, ',', '.').'/mês' : 'a definir' }} · {{ ! empty($acordo['termina_em']) ? 'válido até '.\Carbon\Carbon::parse($acordo['termina_em'])->format('d/m/Y H:i') : 'sem prazo definido' }}.</p>
+                    <p class="text-sm text-gray-500">Consultas fora da cota: {{ isset($acordo['beneficios']['extraordinarias_margem_centavos']) ? \App\Support\Planos\MatrizPlanos::cobrancaConsultas($acordo['beneficios']) : (['normal' => 'tabela normal', 'custo' => 'preço de custo', 'cortesia' => 'cortesia'][$acordo['modo_consultas'] ?? 'normal'] ?? 'condição negociada') }}{{ ! empty($acordo['fontes']) ? ', com condições por fonte' : '' }} · mensalidade {{ isset($acordo['mensalidade_centavos']) ? 'R$ '.number_format($acordo['mensalidade_centavos'] / 100, 2, ',', '.').'/mês' : 'a definir' }} · {{ ! empty($acordo['termina_em']) ? 'válido até '.\Carbon\Carbon::parse($acordo['termina_em'])->format('d/m/Y H:i') : 'sem prazo definido' }}.</p>
                 @endif
             </div>
 
@@ -82,72 +116,32 @@
                     <button type="button" id="assinatura-cancelar" class="text-sm font-semibold text-gray-700 underline hover:text-gray-900">Gerenciar assinatura</button>
                 @endif
             </div>
-        </div>
+        </section>
 
-        {{-- 4 cards pagos. Linhas e preços saem de MatrizPlanos::colunas() — nunca número à mão. --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-planos-cards>
+        <x-planos.regras-consultas :compacto="true" />
+
+        <div class="od-account-plans__selection"><h2>Escolha sua cota mensal</h2><p>Compare o que está incluído e a condição das consultas extraordinárias e excedentes.</p></div>
+
+        <div class="od-plan-grid" data-planos-cards>
             @foreach($colunas as $codigo => $col)
-                <div data-plano-card="{{ $codigo }}" @if($col['is_recomendado']) data-destaque @endif
-                    class="relative flex flex-col rounded bg-white p-4"
-                    style="border: {{ $col['is_recomendado'] ? '2px solid '.$corAcao : '1px solid #d1d5db' }}">
-                    @if($col['is_recomendado'])
-                        <span class="absolute px-2 py-0.5 rounded text-sm font-semibold text-white" style="top: -0.75rem; left: 1rem; background-color: {{ $corAcao }}">Mais escolhido</span>
-                    @endif
-
-                    <p class="text-base font-bold text-gray-900">{{ $col['nome'] }}</p>
-                    @if($col['publico'])
-                        <p class="text-sm text-gray-500">{{ $col['publico'] }}</p>
-                    @endif
-
-                    <div class="mt-3">
-                        @if($col['is_free'])
-                            <p class="text-2xl font-bold text-gray-900">Grátis</p>
-                            <p class="text-sm text-gray-500 h-5">Sem cartão</p>
-                        @else
-                            <p class="text-2xl font-bold text-gray-900 whitespace-nowrap">R$&nbsp;<span
-                                    data-preco
-                                    data-preco-mensal="{{ number_format($col['preco_mes'], 0, ',', '.') }}"
-                                    data-preco-anual="{{ number_format($col['preco_ano'], 0, ',', '.') }}">{{ number_format($col['preco_mes'], 0, ',', '.') }}</span><span
-                                    data-preco-sufixo class="text-sm font-medium text-gray-500">/mês</span></p>
-                            @if($col['is_recomendado'])
-                                <p class="text-sm text-gray-500 h-5" data-preco-nota
-                                   data-nota-mensal="R$ {{ number_format($col['preco_dia'], 2, ',', '.') }} por dia"
-                                   data-nota-anual="R$ {{ number_format($col['preco_ano'] / 365, 2, ',', '.') }} por dia">R$ {{ number_format($col['preco_dia'], 2, ',', '.') }} por dia</p>
-                            @else
-                                <p class="text-sm text-gray-500 h-5" data-preco-nota
-                                   data-nota-mensal="R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no anual"
-                                   data-nota-anual="Equivale a R$ {{ number_format($col['preco_ano'] / 12, 0, ',', '.') }}/mês">R$ {{ number_format($col['preco_ano'], 0, ',', '.') }}/ano no anual</p>
-                            @endif
-                        @endif
-                    </div>
-
-                    <ul class="mt-3 space-y-1.5 flex-1">
-                        @foreach($col['resumo'] as $linha)
-                            <li class="flex items-start gap-2 text-sm text-gray-700">
-                                <svg class="w-3.5 h-3.5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                <span>{{ $linha }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-
-                    <div class="mt-4">
+                <x-planos.card :coluna="$col" ciclo="app">
                         @if($col['is_atual'])
-                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Seu plano</button>
+                            <button type="button" disabled class="od-plan-card__cta">Seu plano</button>
                         @elseif($col['is_free'])
                             {{-- O Gratuito (codigo `free`) só vira CTA quando existe plano pago vigente: descer até ele = cancelar. --}}
                             @if($temAssinaturaAtiva)
-                                <button type="button" data-cancelar class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Voltar ao Gratuito</button>
+                                <button type="button" data-cancelar class="od-plan-card__cta">Voltar ao Gratuito</button>
                             @else
-                                <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Sem assinatura</button>
+                                <button type="button" disabled class="od-plan-card__cta">Sem assinatura</button>
                             @endif
                         @elseif(! $col['plano']->mpPlanId('mensal') && ! $col['plano']->mpPlanId('anual'))
                             {{-- Task 2b (2026-09-30): os 4 preapproval_plan foram ZERADOS em produção de
                                  propósito (preço da escada antiga) — renderizar o CTA ativo aqui levaria o
                                  cliente a um erro no Brick do MP. Fica fechado até a Task 5 ressincronizar. --}}
-                            <button type="button" disabled class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-gray-500 rounded border border-gray-300 bg-gray-50 cursor-default">Assinatura em breve</button>
+                            <button type="button" disabled class="od-plan-card__cta">Assinatura em breve</button>
                             <a href="{{ $whatsappUrl }}?text={{ rawurlencode('Olá! Tenho interesse no plano '.$col['nome'].' e não encontrei o botão de assinar. Pode me ajudar?') }}"
                                target="_blank" rel="noopener"
-                               class="mt-1 block text-center text-sm text-gray-500 underline hover:text-gray-700">Fale conosco</a>
+                               class="od-plan-card__cta">Fale conosco</a>
                         @else
                             @php
                                 $modo = $temAssinaturaAtiva ? 'trocar' : 'assinar';
@@ -163,26 +157,27 @@
                                 data-nome="{{ $col['nome'] }}"
                                 data-ciclo-mensal-centavos="{{ $col['plano']->preco_mensal_centavos }}"
                                 data-ciclo-anual-centavos="{{ $col['plano']->preco_anual_centavos }}"
-                                class="w-full inline-flex items-center justify-center px-2 py-2 text-sm font-semibold text-white rounded hover:opacity-90"
-                                style="background-color: {{ $corAcao }}">{{ $labelBase }}</button>
+                                class="od-plan-card__cta"
+                                >{{ $labelBase }}</button>
                         @endif
 
                         {{-- O ciclo anual deste tier passa do teto de cobrança automática do Mercado
                              Pago: o cartão recusa, então o aviso vem antes de digitar o cartão. --}}
                         @if($col['acima_teto'])
-                            <p class="mt-1 text-center text-sm text-gray-500">
+                            <p class="od-plan-card__note">
                                 Anual pelo
                                 <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Quero assinar o plano '.$col['nome'].' no ciclo anual (R$ '.number_format($col['preco_ano'], 2, ',', '.').').') }}"
-                                   target="_blank" rel="noopener" class="underline hover:text-gray-700">atendimento</a>.
+                                   target="_blank" rel="noopener" class="underline">atendimento</a>.
                             </p>
                         @endif
-                    </div>
-                </div>
+                </x-planos.card>
             @endforeach
         </div>
+        @include('landing_page.partials.plano-empresarial')
+        <p class="text-sm text-gray-600">Partes: uma combinação de cliente, tribunal e grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-gray-600">Todos os planos incluem: cálculos judiciais ilimitados, clearance em lote, PDF executivo e dossiê de CNPJ.</p>
+            <p class="text-sm text-gray-600">Todos os planos pagos incluem cálculos judiciais ilimitados. Veja os demais recursos no comparativo.</p>
             <button type="button" data-planos-comparar-toggle aria-expanded="false" aria-controls="planos-comparativo"
                 class="text-sm font-semibold text-gray-900 underline hover:text-gray-600">Comparar todos os recursos</button>
         </div>

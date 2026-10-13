@@ -30,6 +30,12 @@ beforeEach(function () {
 });
 
 it('distingue trial com piso de um real da assinatura Corporativo ao custo', function () {
+    // Esta prova mede preço avulso, fora das gratuidades explícitas do plano.
+    $plano = SubscriptionPlan::where('codigo', 'enterprise')->first();
+    $caps = $plano->capabilities;
+    $caps['fontes_inclusas'] = [];
+    unset($caps['consultas_inclusas_mes'], $caps['certidoes_inclusas_mes']);
+    $plano->update(['capabilities' => $caps]);
     $this->donoAcordo->update(['trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(30)]);
     foreach ([true, false] as $trial) {
         if (! $trial) {
@@ -130,7 +136,7 @@ it('preserva cortesia legada já concedida e usa tabela quando custo é desconhe
     foreach (['custo_provedor', 'custo_provedor_ciclo', 'custo_provedor_tabela'] as $tabela) {
         config()->set('advocacia.'.$tabela.'.crf_fgts', null);
     }
-    expect(app(CatalogoFontesAvulsas::class)->precificar(['crf_fgts'], $this->donoAcordo->id)['total'])->toBeGreaterThanOrEqual(1.0);
+    expect(app(CatalogoFontesAvulsas::class)->precificar(['crf_fgts'], $this->donoAcordo->id)['total'])->toBe(0.4); // Sem custo conhecido, conserva a tabela da fonte.
 });
 
 it('repassa cotação real de cartório sem margem também na API do acordo ao custo', function () {
@@ -160,4 +166,29 @@ it('o admin libera a relação completa pelo acordo: teto de páginas próprio, 
     $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
 
     expect(App\Support\Consultas\AcordoComercial::para($this->donoAcordo->fresh())['beneficios']['teto_paginas'])->toBe(0);
+});
+
+it('preço de custo com imposto e taxa: custo ÷ (1 − %), grátis segue grátis e cartório segue puro', function () {
+    // Acordo da Fabiana (Brasil Salomão), 2026-10-08: "preço de custo" para o cliente, mas o
+    // custo inclui o imposto e a taxa que incidem sobre a venda — sem isso cada consulta perde ~15%.
+    $this->payloadAcordo['condicoes']['custo_com_impostos'] = '1';
+    $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
+    $this->mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class)->shouldReceive('emolumento')->andReturn(23.08);
+
+    $fator = 1 / (1 - config('advocacia.custo_impostos_taxas_pct') / 100);
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $alvoCartorio = ['documento' => '19131243000197', 'imovel_matricula' => '21916', 'imovel_cartorio' => '1', 'imovel_municipio' => 'Taquaritinga', 'imovel_uf' => 'SP'];
+
+    expect(AcordoComercial::para($this->donoAcordo->fresh())['custo_com_impostos'])->toBeTrue()
+        ->and($catalogo->precoDe('protestos', [], $this->donoAcordo->id))->toBe(round(CustoFonte::de('protestos') * $fator, 2))
+        ->and($catalogo->precoDe('protestos', [], $this->donoAcordo->id))->toBe(2.12)
+        ->and($catalogo->precoDe('cadastro', [], $this->donoAcordo->id))->toBe(0.0)
+        ->and($catalogo->precificar(['registradores_matricula'], $this->donoAcordo->id, $alvoCartorio)['total'])->toBe(23.56);
+});
+
+it('preço de custo sem a marca de imposto continua sendo o custo puro', function () {
+    $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
+
+    expect(AcordoComercial::para($this->donoAcordo->fresh())['custo_com_impostos'] ?? false)->toBeFalse()
+        ->and(app(CatalogoFontesAvulsas::class)->precoDe('protestos', [], $this->donoAcordo->id))->toBe(round(CustoFonte::de('protestos'), 2));
 });

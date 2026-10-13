@@ -33,7 +33,10 @@ class AdminPlanosController extends Controller
     public function index(Request $request)
     {
         $view = 'autenticado.admin.planos';
-        $data = ['planos' => SubscriptionPlan::orderBy('ordem')->get()];
+        $data = [
+            'planos' => SubscriptionPlan::whereIn('codigo', SubscriptionPlan::CODIGOS_VITRINE)->orderBy('ordem')->get(),
+            'planosInternos' => SubscriptionPlan::whereNotIn('codigo', SubscriptionPlan::CODIGOS_VITRINE)->orderBy('ordem')->get(),
+        ];
 
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');
@@ -45,6 +48,7 @@ class AdminPlanosController extends Controller
     public function edit(Request $request, int $id)
     {
         $plano = SubscriptionPlan::findOrFail($id);
+        abort_unless(in_array($plano->codigo, SubscriptionPlan::CODIGOS_VITRINE, true), 404);
         $view = 'autenticado.admin.planos-editar';
         $data = [
             'plano' => $plano,
@@ -62,6 +66,7 @@ class AdminPlanosController extends Controller
     public function update(Request $request, int $id)
     {
         $plano = SubscriptionPlan::findOrFail($id);
+        abort_unless(in_array($plano->codigo, SubscriptionPlan::CODIGOS_VITRINE, true), 404);
 
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
@@ -95,10 +100,16 @@ class AdminPlanosController extends Controller
             'cap_frequencia_minima_dias' => ['required', 'integer', 'min:1'],
             'cap_armazenamento_mb' => ['nullable', 'integer', 'min:1', 'max:1048576'],
             'cap_agenda_ics' => ['nullable', 'boolean'],
-            // Franquias do tier (2026-09-14). `nullable` porque só o topo declara — e ausência é
-            // "sem franquia", nunca "ilimitado": quem esquece o campo não cria consumo infinito.
-            'cap_consultas_inclusas_mes' => ['nullable', 'integer', 'min:1', 'max:1000000'],
-            'cap_processos_monitorados_inclusos' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            // Cotas da oferta atual. Campo vazio remove a cota; campo ausente preserva o valor.
+            'cap_consultas_inclusas_mes' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'cap_certidoes_inclusas_mes' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'cap_protesto_divida_inclusas_mes' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'cap_processos_monitorados_inclusos' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'cap_partes_inclusas' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'cap_relatorios_essencial_inclusos_mes' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'cap_relatorios_completo_inclusos_mes' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'cap_desconto_relatorios_pct' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'cap_oabs_monitoradas' => ['nullable', 'integer', 'min:0', 'max:100000'],
             // Desconto comercial do tier sobre consultas avulsas e mensalidades de monitoramento.
             // Teto de 50%: acima disso a fonte de R$ 1,00 (custo R$ 0,26) sai com margem menor que
             // a do repasse, e o desconto vira prejuízo por engano de digitação.
@@ -159,12 +170,23 @@ class AdminPlanosController extends Controller
                 (float) ($dados['cap_preco_varredura_processo'] ?? 1.00),
                 2,
             ),
-            // Franquias: campo vazio REMOVE a franquia do tier, e é assim que se desliga o
-            // benefício sem deploy. Zero não é valor válido (a validação exige `min:1`), porque
-            // "franquia de zero" e "sem franquia" seriam a mesma coisa escrita de dois jeitos.
-            'consultas_inclusas_mes' => $dados['cap_consultas_inclusas_mes'] ?? null,
-            'processos_monitorados_inclusos' => $dados['cap_processos_monitorados_inclusos'] ?? null,
+            'consultas_inclusas_mes' => array_key_exists('cap_consultas_inclusas_mes', $dados)
+                ? $dados['cap_consultas_inclusas_mes'] : ($plano->capabilities['consultas_inclusas_mes'] ?? null),
+            'certidoes_inclusas_mes' => array_key_exists('cap_certidoes_inclusas_mes', $dados)
+                ? $dados['cap_certidoes_inclusas_mes'] : ($plano->capabilities['certidoes_inclusas_mes'] ?? null),
+            'protesto_divida_inclusas_mes' => array_key_exists('cap_protesto_divida_inclusas_mes', $dados)
+                ? $dados['cap_protesto_divida_inclusas_mes'] : ($plano->capabilities['protesto_divida_inclusas_mes'] ?? null),
+            'processos_monitorados_inclusos' => array_key_exists('cap_processos_monitorados_inclusos', $dados)
+                ? $dados['cap_processos_monitorados_inclusos'] : ($plano->capabilities['processos_monitorados_inclusos'] ?? null),
+            'oabs_monitoradas' => array_key_exists('cap_oabs_monitoradas', $dados)
+                ? $dados['cap_oabs_monitoradas'] : ($plano->capabilities['oabs_monitoradas'] ?? null),
         ]);
+
+        foreach (['partes_inclusas', 'relatorios_essencial_inclusos_mes', 'relatorios_completo_inclusos_mes', 'desconto_relatorios_pct'] as $chave) {
+            if (array_key_exists('cap_'.$chave, $dados)) {
+                $capabilities[$chave] = (int) ($dados['cap_'.$chave] ?? 0);
+            }
+        }
 
         $plano->update([
             'nome' => $dados['nome'],

@@ -23,7 +23,7 @@ it('admin lista os planos', function () {
         // Escada 2026-10: `codigo` ≠ rótulo só sobra em dois tiers agora — `profissional` = Pro,
         // `corporativo` = Comercial. `escritorio` passou a exibir o próprio nome (Escritório), e
         // "Equipe" (o nome antigo dele) não aparece mais em lugar nenhum da tela.
-        ->assertSee('Pro')
+        ->assertSee('Profissional')
         ->assertSee('Escritório')
         ->assertSee('Comercial')
         ->assertSee('Anual')
@@ -33,6 +33,30 @@ it('admin lista os planos', function () {
         ->assertSee("R$\u{A0}109,00")
         ->assertSee("R$\u{A0}297,00")
         ->assertSee("R$\u{A0}39,00");
+});
+
+it('separa planos internos da oferta e impede sua edição', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $trial = SubscriptionPlan::where('codigo', 'enterprise')->firstOrFail();
+    $legado = $trial->replicate();
+    $legado->codigo = 'legado';
+    $legado->nome = 'Legado';
+    $legado->is_active = true;
+    $legado->ordem = 8;
+    $legado->save();
+
+    actingAs($admin)->get('/app/admin/planos')
+        ->assertOk()
+        ->assertSee('Registros fora da oferta atual')
+        ->assertSee('Legado')
+        ->assertDontSee(route('app.admin.planos.edit', $trial->id))
+        ->assertDontSee(route('app.admin.planos.edit', $legado->id));
+
+    expect(SubscriptionPlan::allActive()->pluck('codigo')->all())->not->toContain('legado');
+
+    actingAs($admin)->get(route('app.admin.planos.edit', $trial->id))->assertNotFound();
+    actingAs($admin)->post(route('app.admin.planos.update', $trial->id), [])->assertNotFound();
+    actingAs($admin)->get(route('app.admin.planos.edit', $legado->id))->assertNotFound();
 });
 
 it('admin edita limites e capabilities e persiste no catálogo', function () {
@@ -63,6 +87,7 @@ it('admin edita limites e capabilities e persiste no catálogo', function () {
         'cap_retencao_meses' => '',
         'cap_frequencia_minima_dias' => 15,
         'cap_armazenamento_mb' => 4096,
+        'cap_certidoes_inclusas_mes' => 30,
         'mp_preapproval_plan_id_mensal' => 'PLAN-X',
     ])->assertRedirect(route('app.admin.planos.index'));
 
@@ -82,6 +107,11 @@ it('admin edita limites e capabilities e persiste no catálogo', function () {
     expect($ess->capability('retencao_meses'))->toBeNull();
     expect($ess->capability('frequencia_minima_dias'))->toBe(15);
     expect($ess->capability('armazenamento_mb'))->toBe(4096);
+    // Campo ausente no formulário preserva a cota do seeder (Essencial: 10 desde 2026-10-08).
+    expect($ess->capability('consultas_inclusas_mes'))->toBe(10);
+    expect($ess->capability('certidoes_inclusas_mes'))->toBe(30);
+    expect($ess->capability('processos_monitorados_inclusos'))->toBe(10);
+    expect($ess->capability('oabs_monitoradas'))->toBe(1);
 
     $this->assertDatabaseHas('admin_action_logs', ['acao' => 'plano_editar']);
 });

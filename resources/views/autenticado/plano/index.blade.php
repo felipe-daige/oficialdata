@@ -1,5 +1,5 @@
 {{--
-    /app/faixa-comercial — "Consumo e faixa".
+    /app/faixa-comercial — "Consumo e benefícios".
 
     A pergunta desta tela é UMA: para onde foi o meu saldo, e que desconto ele encontra. Recarga
     não mora aqui (é /app/saldo, e o chip de saldo da topbar é a porta) — o que existia de vitrine
@@ -24,9 +24,9 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6">
 
         <x-abas-pagina familia="financeiro" atual="consumo"
-            descricao="Para onde o seu saldo foi, produto por produto, e a faixa de desconto que o seu plano e o seu volume alcançam." />
+            descricao="Acompanhe o consumo por produto e consulte os preços e benefícios do seu plano." />
 
-        @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
+        @if(($trialResumo['granted'] ?? 0) > 0 && (($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false)))
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: {{ ($trialResumo['is_active'] ?? false) ? 'var(--ui-tint-action-text)' : 'var(--ui-tint-amber-text)' }}">
                 <p class="text-sm font-semibold text-gray-600">Saldo promocional</p>
                 @if($trialResumo['is_active'] ?? false)
@@ -231,51 +231,16 @@
 
             <div class="space-y-6">
 
-                {{-- Faixa 1: desconto do tier sobre preço por uso. A economia é estimada sobre o
-                     consumo elegível — fonte de repasse não recebe desconto e viaja no mesmo lote. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold text-gray-900">Faixa de desconto do plano</span>
+                        <span class="text-base font-semibold text-gray-900">Preços e benefícios do plano</span>
                     </div>
                     <div class="p-4 space-y-3">
-                        <div class="flex items-end justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="text-sm font-semibold text-gray-900 truncate">{{ $faixaPlano['plano'] }}</p>
-                                <p class="text-sm text-gray-500">desconto sobre o preço por uso</p>
-                            </div>
-                            <p class="text-xl font-bold shrink-0" style="color: {{ $faixaPlano['desconto_pct'] > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-text-muted)' }}">
-                                {{ rtrim(rtrim(number_format($faixaPlano['desconto_pct'], 1, ',', '.'), '0'), ',') }}%
-                            </p>
-                        </div>
-
-                        @if($faixaPlano['desconto_pct'] > 0 && $faixaPlano['economia'] > 0)
-                            <p class="text-sm text-gray-700">
-                                No período isso poupou cerca de <strong>@brl(($faixaPlano['economia']))</strong>
-                                sobre @brl(($faixaPlano['elegivel'])) de consumo elegível.
-                            </p>
-                        @elseif($faixaPlano['desconto_pct'] <= 0)
-                            <p class="text-sm text-gray-700">
-                                Seu plano não dá desconto por uso em consultas avulsas. Monitoramento
-                                processual e vigilância têm preço fixo próprio por plano, à parte deste
-                                desconto.
-                            </p>
-                        @endif
-
-                        @if($faixaPlano['proximo'])
-                            <div class="rounded px-3 py-2.5 text-sm" style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">
-                                Com o plano <strong>{{ $faixaPlano['proximo']['plano'] }}</strong>
-                                ({{ rtrim(rtrim(number_format($faixaPlano['proximo']['desconto_pct'], 1, ',', '.'), '0'), ',') }}% de desconto)
-                                o mesmo consumo teria custado <strong>@brl(($faixaPlano['proximo']['economia_extra']))</strong> a menos.
-                            </div>
-                            <a href="/app/planos" data-link
-                               class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
-                               style="background-color: {{ $__acao }}">Comparar planos</a>
-                        @endif
-
-                        <p class="text-sm text-gray-500">
-                            Estimativa: o valor gravado já vem com o desconto, e emolumento de cartório
-                            repassado (matrícula, inteiro teor) nunca recebe desconto.
-                        </p>
+                        <p class="text-sm font-semibold text-gray-900">{{ $faixaPlano['plano'] }}</p>
+                        <p class="text-sm text-gray-700">Cotas e condições de consultas seguem o plano contratado. O orçamento informa o valor antes de confirmar.</p>
+                        <p class="text-sm text-gray-700">Registro de imóveis na tela: pesquisa prévia R$ {{ number_format(config('planos.onr.taxas.pesquisa_previa_bens'), 2, ',', '.') }}, visualização R$ {{ number_format(config('planos.onr.taxas.registradores_matricula'), 2, ',', '.') }} e inteiro teor R$ {{ number_format(config('planos.onr.taxas.registradores_certidao'), 2, ',', '.') }} de taxa por pedido.</p>
+                        <p class="text-sm text-gray-500">Somam-se emolumentos e execução aplicável. Essas taxas não diminuem por uso ou plano. A API tem tabela própria; acordos explícitos prevalecem.</p>
+                        <a href="/app/planos" data-link class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity" style="background-color: {{ $__acao }}">Ver planos e benefícios</a>
                     </div>
                 </div>
 
@@ -295,7 +260,7 @@
                             <div class="flex items-end justify-between gap-3">
                                 <div>
                                     <p class="text-sm font-semibold text-gray-900">{{ $faixaMonitoramento['quantidade'] }} {{ $faixaMonitoramento['quantidade'] === 1 ? 'processo' : 'processos' }}</p>
-                                    <p class="text-sm text-gray-500">@brl(($faixaMonitoramento['unitario'])) por verificação</p>
+                                    <p class="text-sm text-gray-500">@brl(($faixaMonitoramento['unitario'])) por {{ $faixaMonitoramento['unidade'] ?? 'verificação' }}</p>
                                 </div>
                                 {{-- "≈" e "no ritmo atual" não são modéstia: a cadência adaptativa
                                      muda quantas verificações acontecem, então este número desce

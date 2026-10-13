@@ -35,7 +35,9 @@
                 {{-- Chips de resumo (estado salvo) --}}
                 <div class="flex items-center gap-2 flex-wrap text-sm">
                     <span class="whitespace-nowrap px-2 py-1 rounded bg-gray-50 border border-gray-200 text-gray-700">{{ $plano->preco_mensal_centavos > 0 ? 'R$ '.$reais($plano->preco_mensal_centavos).'/mês' : 'sob consulta' }}</span>
-                    <span class="whitespace-nowrap px-2 py-1 rounded bg-gray-50 border border-gray-200 text-gray-700">{{ $saldoInclusoBrl }}/mês incluso</span>
+                    @if($plano->creditos_inclusos > 0)
+                        <span class="whitespace-nowrap px-2 py-1 rounded bg-gray-50 border border-gray-200 text-gray-700">{{ $saldoInclusoBrl }}/mês em saldo legado</span>
+                    @endif
                     @if($temExportPago)
                         <span class="whitespace-nowrap px-2 py-1 rounded text-white" style="background-color: var(--ui-action)">export: {{ strtoupper(implode(' · ', $exportAtual)) }}</span>
                     @else
@@ -61,7 +63,7 @@
             <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color: var(--ui-tint-action-text)">
                 <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
                     <h2 class="text-sm font-bold text-gray-900"><span class="text-gray-500">1.</span> Comercial</h2>
-                    <p class="text-sm text-gray-500">Preço, saldo incluso e visibilidade do plano.</p>
+                    <p class="text-sm text-gray-500">Preço, visibilidade e configuração legada de saldo.</p>
                 </div>
                 <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -87,12 +89,12 @@
                         </div>
                     </div>
                     <div>
-                        <label class="{{ $lblInput }}">Saldo incluso / mês</label>
+                        <label class="{{ $lblInput }}">Saldo mensal legado</label>
                         <div class="relative">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">R$</span>
                             <input type="number" step="0.01" min="0" name="saldo_incluso_reais" value="{{ old('saldo_incluso_reais', number_format(($plano->creditos_inclusos), 2, '.', '')) }}" class="{{ $inputCls }} pl-9">
                         </div>
-                        <p class="text-sm text-gray-500 mt-1">Concedido a cada renovação; acumula até o rollover cap.</p>
+                        <p class="text-sm text-gray-500 mt-1">A oferta atual usa cotas, não saldo mensal. Mantenha zero nos planos novos; valor positivo ainda é concedido nas assinaturas legadas.</p>
                     </div>
                     <div>
                         <label class="{{ $lblInput }}">Faixa comercial (slug)</label>
@@ -169,6 +171,35 @@
                     <p class="text-sm text-gray-500">O que este plano libera. Lido pelo EntitlementService em toda a aplicação.</p>
                 </div>
                 <div class="p-4 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded border border-gray-200 p-3">
+                        <div>
+                            <label class="{{ $lblInput }}">Consultas ordinárias por mês (inclui certidões)</label>
+                            <input type="number" min="0" name="cap_consultas_inclusas_mes" value="{{ old('cap_consultas_inclusas_mes', $caps['consultas_inclusas_mes'] ?? null) }}" placeholder="Sem cota" class="{{ $inputCls }}">
+                        </div>
+                        <div>
+                            <label class="{{ $lblInput }}">Certidões de tribunais por mês</label>
+                            <input type="number" min="0" name="cap_certidoes_inclusas_mes" value="{{ old('cap_certidoes_inclusas_mes', $caps['certidoes_inclusas_mes'] ?? null) }}" placeholder="Sem cota" class="{{ $inputCls }}">
+                        </div>
+                        <div>
+                            <label class="{{ $lblInput }}">Protesto e dívida ativa por mês</label>
+                            <input type="number" min="0" name="cap_protesto_divida_inclusas_mes" value="{{ old('cap_protesto_divida_inclusas_mes', $caps['protesto_divida_inclusas_mes'] ?? null) }}" placeholder="Sem cota" class="{{ $inputCls }}">
+                        </div>
+                        <div>
+                            <label class="{{ $lblInput }}">Processos de terceiros monitorados</label>
+                            <input type="number" min="0" name="cap_processos_monitorados_inclusos" value="{{ old('cap_processos_monitorados_inclusos', $caps['processos_monitorados_inclusos'] ?? null) }}" placeholder="Sem cota" class="{{ $inputCls }}">
+                        </div>
+                        <div>
+                            <label class="{{ $lblInput }}">OABs monitoradas</label>
+                            <input type="number" min="0" name="cap_oabs_monitoradas" value="{{ old('cap_oabs_monitoradas', $caps['oabs_monitoradas'] ?? null) }}" placeholder="Sem limite definido" class="{{ $inputCls }}">
+                        </div>
+                        @foreach(['partes_inclusas' => 'Combinações de partes semanais', 'relatorios_essencial_inclusos_mes' => 'Relatórios Essencial por mês', 'relatorios_completo_inclusos_mes' => 'Relatórios Completo por mês', 'desconto_relatorios_pct' => 'Desconto em relatórios (%)'] as $chave => $rotulo)
+                            <div>
+                                <label class="{{ $lblInput }}">{{ $rotulo }}</label>
+                                <input type="number" min="0" name="cap_{{ $chave }}" value="{{ old('cap_'.$chave, $caps[$chave] ?? 0) }}" class="{{ $inputCls }}" @if($chave === 'desconto_relatorios_pct') max="100" @endif>
+                            </div>
+                        @endforeach
+                        <p class="sm:col-span-2 text-sm text-gray-500">A escada ordinária usa uma única cota de consultas e certidões por ciclo. Partes e OABs são vagas simultâneas. Campos legados separados ficam em0. Em OAB, 0 bloqueia e vazio remove o limite explícito.</p>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="{{ $lblInput }}">BI</label>
@@ -195,12 +226,28 @@
                             </p>
                         </div>
                         <div>
-                            <label class="{{ $lblInput }}">Margem ONR (%)</label>
+                            <label class="{{ $lblInput }}">Margem de outros repasses (%)</label>
                             <input type="number" min="0" max="200" step="0.5" name="cap_margem_onr_pct" value="{{ old('cap_margem_onr_pct', $caps['margem_onr_pct'] ?? 25) }}" class="{{ $inputCls }}">
                             <p class="text-sm text-gray-500 mt-1">
-                                Margem sobre <code>emolumento + custo de API</code> em matrícula, certidão de inteiro teor e
-                                Pesquisa Prévia (repasse de cartório). Eixo PRÓPRIO — não é o desconto acima.
-                                Escada atual: Corporativo 5% · Escritório 10% · Equipe 15% · demais 25%.
+                                Percentual das demais fontes de repasse. Pesquisa Prévia, Visualização e Inteiro Teor
+                                usam taxas fixas por produto e canal; este campo não altera os três produtos ONR.
+                                @php
+                                    $taxaOnr = \App\Support\Consultas\PrecoOnr::paraPlano('pesquisa_previa_bens', $plano->codigo);
+                                    $taxaVisualizacao = \App\Support\Consultas\PrecoOnr::paraPlano('registradores_matricula', $plano->codigo);
+                                    $taxaCertidao = \App\Support\Consultas\PrecoOnr::paraPlano('registradores_certidao', $plano->codigo);
+                                @endphp
+                                @if ($plano->codigo === 'personalizado')
+                                    Acordos personalizados seguem as condições negociadas da conta.
+                                @else
+                                    Taxas da tela: Pesquisa R$ {{ number_format($taxaOnr['taxa'], 2, ',', '.') }};
+                                    Visualização R$ {{ number_format($taxaVisualizacao['taxa'], 2, ',', '.') }};
+                                    Inteiro Teor R$ {{ number_format($taxaCertidao['taxa'], 2, ',', '.') }}.
+                                    @if ($taxaOnr['cobertura_pct'] > 0)
+                                        Cobertura de {{ number_format($taxaOnr['cobertura_pct'], 0) }}% e operacional de
+                                        R$ {{ number_format($taxaOnr['operacional'], 2, ',', '.') }} por pedido.
+                                    @endif
+                                    Emolumento e execução à parte.
+                                @endif
                             </p>
                         </div>
                         <div>

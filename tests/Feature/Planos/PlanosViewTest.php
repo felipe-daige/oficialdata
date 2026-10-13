@@ -27,13 +27,12 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
 
     // Escada 2026-10: `codigo` ficou estável e `nome` virou Gratuito/Essencial/Pro/Escritório/
     // Comercial — `enterprise` (nome "Corporativo") saiu da vitrine (trial, `is_active => false`)
-    // e não renderiza mais aqui. copy sedutora 2026-10 (task-8): o Gratuito também saiu do
-    // cartão/matriz — continua existindo no sistema, só não concorre ao lado dos pagos.
-    foreach (['Essencial', 'Pro', 'Escritório', 'Comercial'] as $nome) {
+    // e não renderiza mais aqui. Gratuito permanece visível, com consumo avulso sem franquia.
+    foreach (['Essencial', 'Profissional', 'Escritório', 'Comercial'] as $nome) {
         expect($html)->toContain('>'.$nome.'</p>');
     }
     expect($html)->not->toContain('>Corporativo</p>')
-        ->and($html)->not->toContain('>Gratuito</p>');
+        ->and($html)->toContain('>Gratuito</p>');
 
     // Preço no cabeçalho da coluna: "R$&nbsp;" e o número dentro do span que o seletor de ciclo troca.
     expect($html)->toContain('R$&nbsp;');
@@ -46,10 +45,10 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
     // virou `O que o plano inclui`, com OAB/certidões à frente das consultas/processos (ordem do
     // vertical advogado, que lidera a copy).
     expect($html)->toContain('Monitoramento por OAB')
-        ->and($html)->toContain('Certidões de tribunais por mês')
-        ->and($html)->toContain('Consultas por mês')
-        ->and($html)->toContain('Processos de terceiros monitorados');
-    foreach (['25/mês', '45/mês', '120/mês', '400/mês'] as $cota) {
+        ->and($html)->toContain('Consultas ordinárias por mês (inclui certidões)')
+        ->and($html)->toContain('Consultas extraordinárias')
+        ->and($html)->toContain('Extraordinárias e excedentes');
+    foreach (['12/mês', '25/mês', '65/mês', '200/mês'] as $cota) {
         expect($html)->toContain($cota);
     }
 
@@ -115,11 +114,11 @@ it('renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)', f
     // `allActive()` filtra `is_active` também no fallback em memória (`SubscriptionPlan::allActive`),
     // então `enterprise` (fora da vitrine) não aparece aqui mais do que apareceria com a tabela
     // semeada normalmente.
-    foreach (['Essencial', 'Pro', 'Escritório', 'Comercial'] as $nome) {
+    foreach (['Essencial', 'Profissional', 'Escritório', 'Comercial'] as $nome) {
         expect($html)->toContain('>'.$nome.'</p>');
     }
     // Escada 2026-10: cota mensal do Essencial, não mais saldo (`creditos_inclusos` = 0).
-    expect($html)->toContain('25/mês');
+    expect($html)->toContain('12/mês');
 });
 
 it('expõe uso pago sem teto e a proteção do gratuito', function () {
@@ -167,11 +166,11 @@ it('mostra as cotas por tier e nenhum selo de ao custo na vitrine', function () 
         ->and($html)->not->toContain('Consultas ao custo');
 
     // OAB: só aparece junto da palavra OAB (CDC art. 37) — "Ilimitado · N OAB(s)" por tier pago.
-    foreach (['Ilimitado · 1 OAB', 'Ilimitado · 3 OABs', 'Ilimitado · 10 OABs', 'Ilimitado · 30 OABs'] as $oab) {
+    foreach (['Ilimitado · 1 OAB', 'Ilimitado · 3 OABs', 'Ilimitado · 5 OABs', 'Ilimitado · 10 OABs'] as $oab) {
         expect($html)->toContain($oab);
     }
     // Certidões: cota por tier, igual à de consultas/processos já cobertas no teste acima.
-    foreach (['20/mês', '50/mês', '200/mês', '700/mês'] as $certidoes) {
+    foreach (['12/mês', '25/mês', '65/mês', '200/mês'] as $certidoes) {
         expect($html)->toContain($certidoes);
     }
 
@@ -233,13 +232,13 @@ it('explicita integração por API a partir do Pro no cabeçalho da seção', fu
     $html = get('/precos')->assertOk()->getContent();
 
     // escada 2026-10 (commit c320449a redesenhou /precos por completo): a frase estática do
-    // cabeçalho da seção 01 diz "Integração por API a partir do Pro." `api_tokens` segue fora do
+    // cabeçalho da seção 01 diz "Integração por API a partir do Profissional." `api_tokens` segue fora do
     // Essencial (só Pro/Escritório/Comercial) — a matriz comparativa cobre isso linha a linha.
     // copy sedutora 2026-10 (task-8): o bullet "Integração por API, com tokens e webhook" SAIU dos
     // cards — a lista de benefícios do cartão ficou só com a ordem fixa do brief (OAB, intimações,
     // certidões, consultas, processos de terceiros, cálculos, usuários [+ reuniões/sob demanda no
     // Comercial]); armazenamento e API continuam só na matriz comparativa completa.
-    expect($html)->toContain('Integração por API a partir do Pro.')
+    expect($html)->toContain('Integração por API a partir do Profissional.')
         ->and($html)->not->toContain('Integração por API, com tokens e webhook');
 });
 
@@ -251,10 +250,10 @@ it('deriva os valores da matriz das capabilities do plano', function () {
     expect($colunas)->toHaveKeys(['free', 'essencial', 'profissional', 'escritorio', 'corporativo'])
         ->and($colunas)->not->toHaveKey('enterprise');
 
-    // Free: sem OAB (zerada de propósito) e sem reunião viram `false` — a célula desenha
-    // travessão, não "0". `saldo`/`desconto`/`preco_avulsa`/`preco_varredura` saíram da matriz
+    // Free: 1 OAB só de alertas desde 2026-10-08 (era zerada); sem reunião vira `false` — a célula
+    // desenha travessão, não "0". `saldo`/`desconto`/`preco_avulsa`/`preco_varredura` saíram da matriz
     // (escada 2026-10, task-2 "planos no ar" — spec §5.4) e não existem mais em `valores`.
-    expect($colunas['free']['valores']['oabs'])->toBeFalse()
+    expect($colunas['free']['valores']['oabs'])->toBe('Só alertas · 1 OAB')
         ->and($colunas['free']['valores']['reunioes'])->toBeFalse()
         ->and($colunas['free']['valores']['calculos'])->toBe('2 por mês')
         ->and($colunas['free']['valores']['api_tokens'])->toBeFalse()
@@ -270,7 +269,7 @@ it('deriva os valores da matriz das capabilities do plano', function () {
 
     // OAB e cálculo ilimitados nos pagos — valores batem com a tabela de capabilities do §2.
     expect($colunas['essencial']['valores']['oabs'])->toBe('Ilimitado · 1 OAB')
-        ->and($colunas['escritorio']['valores']['oabs'])->toBe('Ilimitado · 10 OABs')
+        ->and($colunas['escritorio']['valores']['oabs'])->toBe('Ilimitado · 5 OABs')
         ->and($colunas['escritorio']['valores']['calculos'])->toBe('Ilimitados');
 
     // Retenção nula é SEM PRAZO, não ausente — o `??` errado aqui viraria "0 meses" na tela.
@@ -287,8 +286,8 @@ it('deriva os valores da matriz das capabilities do plano', function () {
         ->and($colunas['corporativo']['valores']['api_tokens'])->toBeTrue();
 
     // Cotas mensais (escada 2026-10 §3) substituem o saldo incluso nos quatro pagos.
-    expect($colunas['essencial']['valores']['franquia_consultas'])->toBe('25/mês')
-        ->and($colunas['profissional']['valores']['franquia_consultas'])->toBe('45/mês')
+    expect($colunas['essencial']['valores']['franquia_consultas'])->toBe('10/mês')
+        ->and($colunas['profissional']['valores']['franquia_consultas'])->toBe('20/mês')
         ->and($colunas['escritorio']['valores']['franquia_processos'])->toBe('60')
         ->and($colunas['corporativo']['valores']['franquia_processos'])->toBe('150');
 
@@ -349,8 +348,9 @@ it('planos simples: 4 cards pagos com público, "Mais escolhido" no Pro e a matr
     // da OAB.
     expect($html)->toContain('Monitoramento de processos ilimitado pela sua OAB · 3 OABs')
         ->toContain('Monitoramento de processos ilimitado pela sua OAB · 1 OAB<')
-        ->toContain('50 certidões de tribunais/mês')
-        ->toContain('45 consultas/mês')
+        ->toContain('20 certidões e 20 consultas por mês incluídas')
+        ->toContain('+ 10 pesquisas de protesto e dívida ativa por mês')
+        ->toContain('Passou da cota? 20% de desconto nas consultas')
         ->toContain('25 processos de terceiros')
         ->toContain('3 usuários')
         ->toContain('Usuários ilimitados')

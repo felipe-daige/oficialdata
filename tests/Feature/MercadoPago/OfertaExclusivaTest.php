@@ -110,3 +110,48 @@ it('plano do Mercado Pago fora da lista de ofertas segue ignorado', function () 
     expect((new AtivarAssinaturaMercadoPago)->execute('PRE-X'))->toBeNull()
         ->and(AccountSubscription::where('user_id', $dona->id)->exists())->toBeFalse();
 });
+
+it('oferta Parceiro mantém custo, cotas próprias e exceções no pagamento e no reenvio', function () {
+    $dona = User::factory()->create();
+    (new Database\Seeders\PlanoPersonalizadoSeeder)->run();
+    AccountSubscription::create([
+        'user_id' => $dona->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
+        'status' => 'ativa', 'ciclo' => 'mensal', 'iniciada_em' => now()->subMonth(),
+        'acordo_personalizado' => ['modo_consultas' => 'custo', 'termina_em' => now()->addDay()->toIso8601String(),
+            'fontes' => ['cenprot_protestos' => ['modo' => 'fixo', 'valor' => 2.12]]],
+    ]);
+    config(['services.mercadopago.ofertas_exclusivas.PLAN-OFERTA' => [
+        'user_id' => $dona->id, 'plano' => 'personalizado', 'oferta' => 'parceiro_brasil_salomao',
+    ]]);
+    Http::fake(['api.mercadopago.com/preapproval/PRE-PAR' => Http::response([
+        'id' => 'PRE-PAR', 'status' => 'authorized', 'preapproval_plan_id' => 'PLAN-OFERTA',
+        'auto_recurring' => ['transaction_amount' => 699, 'currency_id' => 'BRL', 'frequency' => 1, 'frequency_type' => 'months'],
+    ])]);
+    $sub = (new AtivarAssinaturaMercadoPago)->execute('PRE-PAR');
+    $antes = $sub->acordo_personalizado;
+    (new AtivarAssinaturaMercadoPago)->execute('PRE-PAR');
+    expect($sub->plan->codigo)->toBe('personalizado')
+        ->and($sub->acordo_personalizado['cotas']['consultas_inclusas_mes'])->toBe(300)
+        ->and($sub->acordo_personalizado['cotas']['processos_monitorados_inclusos'])->toBe(250)
+        ->and($sub->acordo_personalizado['modo_consultas'])->toBe('custo')
+        ->and($sub->acordo_personalizado['custo_com_impostos'])->toBeTrue()
+        ->and($sub->acordo_personalizado['mensalidade_centavos'])->toBe(69900)
+        ->and($sub->acordo_personalizado['termina_em'])->toBeNull()
+        ->and($sub->acordo_personalizado['fontes']['cenprot_protestos']['valor'])->toBe(2.12)
+        ->and($sub->fresh()->acordo_personalizado)->toBe($antes)
+        ->and($dona->fresh()->credits)->toBe(0.0);
+});
+
+it('oferta negociada com valor ou ciclo diferente não altera a conta', function ($valor, $moeda, $frequencia) {
+    $dona = User::factory()->create();
+    (new Database\Seeders\PlanoPersonalizadoSeeder)->run();
+    config(['services.mercadopago.ofertas_exclusivas.PLAN-OFERTA' => [
+        'user_id' => $dona->id, 'plano' => 'personalizado', 'oferta' => 'parceiro_brasil_salomao',
+    ]]);
+    Http::fake(['api.mercadopago.com/preapproval/PRE-PAR' => Http::response([
+        'id' => 'PRE-PAR', 'status' => 'authorized', 'preapproval_plan_id' => 'PLAN-OFERTA',
+        'auto_recurring' => ['transaction_amount' => $valor, 'currency_id' => $moeda, 'frequency' => $frequencia, 'frequency_type' => 'months'],
+    ])]);
+    expect((new AtivarAssinaturaMercadoPago)->execute('PRE-PAR'))->toBeNull()
+        ->and(AccountSubscription::where('user_id', $dona->id)->exists())->toBeFalse();
+})->with([[899, 'BRL', 1], [699, 'USD', 1], [699, 'BRL', 12]]);

@@ -10,7 +10,7 @@ class PlanoPersonalizadoSeeder extends Seeder
     /** Plano privado: valores da assinatura são negociados em cada concessão. */
     public function run(): void
     {
-        $base = collect(SubscriptionPlanSeeder::definitions())->firstWhere('codigo', 'enterprise');
+        $base = collect(SubscriptionPlanSeeder::definitions())->firstWhere('codigo', 'corporativo');
         $base = array_replace($base, [
             'codigo' => SubscriptionPlan::CODIGO_PERSONALIZADO,
             'nome' => 'Personalizado',

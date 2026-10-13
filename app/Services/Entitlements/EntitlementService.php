@@ -29,10 +29,14 @@ class EntitlementService
                 ->with('plan')
                 ->first();
 
-        // Trial concede o Corporativo sem criar assinatura nem saldo mensal.
+        // Trial manual concede o Empresarial sem criar assinatura nem saldo mensal.
         // Acordos personalizados vigentes conservam seus benefícios próprios.
         if ($user->hasActiveTrial()
             && ! ($subscription?->vigente() && $subscription->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO)) {
+            if ($user->trial_source === 'trial_empresarial_admin') {
+                return $this->planoTrialEmpresarial();
+            }
+
             return SubscriptionPlan::where('codigo', config('trial.plano_codigo', 'enterprise'))->first()
                 ?? new SubscriptionPlan(collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())
                     ->firstWhere('codigo', config('trial.plano_codigo', 'enterprise')));
@@ -45,8 +49,8 @@ class EntitlementService
      * O plano que a conta PAGA, sem o Corporativo emprestado pelo trial.
      *
      * Para toda condição que só se sustenta com a mensalidade entrando: preço de custo, margem ONR
-     * zero, fonte inclusa e franquia (`capabilityDePreco`). Trial não é assinatura: recebe os
-     * recursos do Corporativo, nunca o preço de custo dele (lotes 630, 654, 789 — 2026-09-28).
+     * zero, fonte inclusa e franquia (`capabilityDePreco`). Trials legados não são assinatura: recebem os
+     * recursos do Corporativo, sem o preço de custo dele (lotes 630, 654, 789 — 2026-09-28).
      */
     public function planoContratado(User $user): SubscriptionPlan
     {
@@ -67,13 +71,33 @@ class EntitlementService
             ->first());
     }
 
+    private function planoTrialEmpresarial(): SubscriptionPlan
+    {
+        $oferta = config('ofertas.empresarial');
+        $base = SubscriptionPlan::where('codigo', 'corporativo')->first() ?? SubscriptionPlan::free();
+        $plano = clone $base;
+        $plano->codigo = 'enterprise';
+        $plano->nome = 'Empresarial (trial)';
+        $plano->capabilities = array_replace((array) $base->capabilities,
+            \App\Support\Planos\EscadaPlanos::capabilities($oferta),
+            ['oabs_monitoradas' => $oferta['oabs'], 'extraordinarias_margem_centavos' => $oferta['extraordinarias_margem_centavos']]);
+
+        return $plano;
+    }
+
     /**
-     * Capability que decide PREÇO de custo ou consumo grátis: lê o plano contratado, nunca o trial.
+     * Capability de preço e cota: plano contratado ou trial Empresarial aprovado manualmente.
      * Preço de tabela com margem (`desconto_pct`, `preco_avulsa_infosimples`) segue em
      * `capability()` e o trial usa o do Corporativo.
      */
     private function capabilityDePreco(User $user, string $key, mixed $default = null): mixed
     {
+        $owner = $user->accountOwner();
+        if ($owner->hasActiveTrial() && $owner->trial_source === 'trial_empresarial_admin'
+            && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
+            return $this->planoTrialEmpresarial()->capability($key, $default);
+        }
+
         return $this->planoContratado($user)->capability($key, $default);
     }
 
@@ -86,7 +110,34 @@ class EntitlementService
         $plano = $subscription->plan ?? SubscriptionPlan::free();
         if ($plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO) {
             $plano = clone $plano;
-            $plano->capabilities = array_replace($plano->capabilities ?? [], $subscription->acordo_personalizado['beneficios'] ?? []);
+            // O acordo parte do melhor plano vendável. As condições já negociadas continuam
+            // soberanas (ex.: armazenamento maior, cortesia, preço por fonte e nome próprio).
+            $comercial = SubscriptionPlan::where('codigo', 'corporativo')->first();
+            $capabilities = array_replace(
+                $comercial?->capabilities ?? [],
+                $plano->capabilities ?? [],
+                $subscription->acordo_personalizado['beneficios'] ?? [],
+            );
+            // Acordos legados só entram no novo pacote por concessão explícita.
+            $capabilities['escada_ordinarias'] = (bool) ($subscription->acordo_personalizado['beneficios']['escada_ordinarias'] ?? false);
+            // Cotas herdadas do enterprise antigo não são cláusulas negociadas: acompanham
+            // sempre a oferta Comercial vigente, inclusive quando o seed antigo dizia 3.000.
+            foreach (['consultas_inclusas_mes', 'certidoes_inclusas_mes', 'protesto_divida_inclusas_mes', 'processos_monitorados_inclusos', 'oabs_monitoradas'] as $cota) {
+                if ($comercial?->capability($cota) !== null) {
+                    $capabilities[$cota] = $comercial->capability($cota);
+                }
+            }
+            // Somente cotas explicitamente negociadas prevalecem sobre a herança Comercial.
+            if (! $capabilities['escada_ordinarias']) {
+                $capabilities = array_replace($capabilities, (array) config('planos.legado_acordos', []));
+            }
+            foreach (\App\Support\Consultas\AcordoComercial::COTAS as $cota) {
+                if (isset($subscription->acordo_personalizado['cotas'][$cota])) {
+                    $capabilities[$cota] = (int) $subscription->acordo_personalizado['cotas'][$cota];
+                }
+            }
+            $plano->capabilities = $capabilities;
+            $plano->assentos_inclusos = max((int) $plano->assentos_inclusos, (int) ($comercial?->assentos_inclusos ?? 0));
             if (isset($subscription->acordo_personalizado['beneficios']['assentos'])) {
                 $plano->assentos_inclusos = (int) $subscription->acordo_personalizado['beneficios']['assentos'];
             }
@@ -121,8 +172,8 @@ class EntitlementService
     /**
      * Gate efetivo de acesso a um recurso pago.
      *
-     * Trial ativo resolve o plano Corporativo em planFor(); ao vencer, volta à
-     * assinatura vigente ou ao Gratuito. Saldo promocional é concedido separadamente.
+     * Trial manual aprovado resolve Empresarial em planFor(); ao vencer, volta à
+     * assinatura vigente ou ao Gratuito. Não concede saldo promocional.
      * `export` não é booleana (é lista de formatos) → permitida se houver ≥1 formato.
      */
     public function permits(User $user, string $cap): bool
@@ -301,6 +352,17 @@ class EntitlementService
     }
 
     /**
+     * Mensalidade por processo monitorado, ou `null` quando o plano cobra por verificação
+     * (Gratuito: R$ 4,90 a cada 30 dias, 2026-10-08). Plano CONTRATADO: trial não é assinatura.
+     */
+    public function mensalidadeProcesso(User $user): ?float
+    {
+        $valor = $this->capabilityDePreco($user, 'preco_mensal_processo');
+
+        return is_numeric($valor) && (float) $valor > 0 ? (float) $valor : null;
+    }
+
+    /**
      * Quantas consultas o plano inclui por ciclo, ou `null` quando não há franquia (D13, 2026-09-14).
      *
      * 🔴 Ausência é "sem franquia", jamais "ilimitado" — mesma defesa de `fontesInclusas()` e
@@ -318,11 +380,15 @@ class EntitlementService
     }
 
     /**
-     * Margem sobre o custo que o plano cobra ACIMA da cota (escada 2026-10), ou `null` sem ela.
+     * Preço que o plano cobra ACIMA da cota (escada 2026-10), ou `null` sem regra.
      *
-     * 🔴 Lê o plano CONTRATADO (`capabilityDePreco`), nunca o do trial: é preço a custo + margem,
-     * e trial não é assinatura. Forma inválida (tipo fora de fixo|pct, valor não numérico ou
-     * negativo) vira `null` — sem margem, o preço segue a regra antiga, nunca um chute.
+     * Tipos: `pct` (custo + %), `fixo` (custo + R$) e `desconto` (% de desconto sobre o preço do
+     * Gratuito, com piso no custo). 🔴 Regra do Felipe (2026-10-05): a escada é PERCENTUAL sobre o
+     * Gratuito, nunca valor fixo em reais — custo varia por fonte e R$ fixo não acompanha.
+     *
+     * 🔴 Lê o plano CONTRATADO (`capabilityDePreco`), nunca o do trial: trial não é assinatura.
+     * Forma inválida (tipo desconhecido, valor não numérico, negativo ou desconto acima de 100)
+     * vira `null` — o preço segue a regra antiga, nunca um chute.
      *
      * @return array{tipo: string, valor: float}|null
      */
@@ -331,9 +397,10 @@ class EntitlementService
         $margem = $this->capabilityDePreco($user, 'margem_avulsa');
 
         if (! is_array($margem)
-            || ! in_array($margem['tipo'] ?? null, ['fixo', 'pct'], true)
+            || ! in_array($margem['tipo'] ?? null, ['fixo', 'pct', 'desconto'], true)
             || ! is_numeric($margem['valor'] ?? null)
-            || (float) $margem['valor'] < 0) {
+            || (float) $margem['valor'] < 0
+            || ($margem['tipo'] === 'desconto' && (float) $margem['valor'] > 100)) {
             return null;
         }
 
@@ -348,6 +415,18 @@ class EntitlementService
     public function certidoesInclusasMes(User $user): ?int
     {
         $valor = $this->capabilityDePreco($user, 'certidoes_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /**
+     * Quantas pesquisas da cesta "Protesto e dívida ativa" o plano inclui por ciclo, ou `null` sem
+     * cesta (repasse de 2026-10-08). Cota própria: protesto resumo e CADIN contam 1 cada e não
+     * gastam as consultas. Lê o plano CONTRATADO, como as outras cotas.
+     */
+    public function protestoDividaInclusoMes(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'protesto_divida_inclusas_mes');
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
     }
@@ -379,8 +458,25 @@ class EntitlementService
     public function oabsMonitoradasInclusas(User $user): ?int
     {
         $valor = $this->capability($user, 'oabs_monitoradas');
+        if (! is_numeric($valor)) {
+            return null;
+        }
 
-        return is_numeric($valor) ? max(0, (int) $valor) : null;
+        // OABs extras compradas (add-on mensal, 2026-10-08) somam ao teto — só com assinatura ativa.
+        $assinatura = $user->accountOwner()->subscription;
+        $extras = $assinatura?->status === AccountSubscription::STATUS_ATIVA ? (int) $assinatura->oabs_extras : 0;
+
+        return max(0, (int) $valor) + max(0, $extras);
+    }
+
+    /**
+     * A OAB desta conta recebe só os ALERTAS do DJEN, sem a busca da carteira nos tribunais
+     * (Gratuito, 2026-10-08). A carteira é o que gasta captcha; o DJEN é API pública. Lê o plano
+     * EFETIVO, como o teto de OAB: o trial experimenta a carteira completa.
+     */
+    public function oabSomenteAlertas(User $user): bool
+    {
+        return $this->capability($user, 'oab_somente_alertas') === true;
     }
 
     /** Aplica o desconto do tier a um preço em R$, já arredondado para 2 casas. */

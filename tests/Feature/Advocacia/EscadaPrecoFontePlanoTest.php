@@ -16,8 +16,9 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  * DORMENTE — `AcordoComercial::piso()` sobrepunha com R$ 1,00. Com a escada 2026-10, o preço fixo
  * por tier (`preco_avulsa_infosimples`) vira FALLBACK: só decide quando o custo é desconhecido, a
  * fonte é inclusa no plano, a fonte é grátis na tabela, ou o canal é a API — ver
- * `CatalogoFontesAvulsas::precoDe()`. Para o resto, `margem_avulsa` decide: custo + fixo
- * (Essencial R$0,30 · Pro R$0,20 · Escritório R$0,10) ou custo + 5% (Comercial, `pct`).
+ * `CatalogoFontesAvulsas::precoDe()`. Para o resto, `margem_avulsa` decide: desconto percentual
+ * sobre o Gratuito (Essencial −20% · Pro −35% · Escritório −50%, piso no custo, desde 2026-10-05)
+ * ou custo + 5% (Comercial, `pct`).
  *
  * 🔴 Efeito colateral medido: `corporativo` (Comercial) tinha "ao custo" puro (0% de margem) via
  * `advocacia.planos_ao_custo` + `AcordoComercial::corporativoAssinado()` — mas esse check olha o
@@ -42,43 +43,70 @@ beforeEach(function () {
 });
 
 dataset('escada de preco por fonte', [
-    // `crf_fgts` custa R$ 0,26: Gratuito paga o piso de tabela; os três pagos pagam
-    // custo + margem fixa da escada 2026-10 (0,30 / 0,20 / 0,10).
-    'Gratuito paga o piso' => ['free', 1.00],
-    'Essencial' => ['essencial', 0.56],
-    'Pro' => ['profissional', 0.46],
-    'Escritório' => ['escritorio', 0.36],
+    // `crf_fgts` é certidão: o Gratuito paga R$ 4,90 (categoria, 2026-10-06). Os três pagos levam
+    // DESCONTO PERCENTUAL sobre o Gratuito — 20% / 40% / 60% (80% no Comercial) —, nunca margem fixa.
+    'Gratuito' => ['free', 4.90],
+    'Essencial' => ['essencial', 3.92],
+    'Pro' => ['profissional', 2.94],
+    'Escritório' => ['escritorio', 1.96],
+    'Comercial' => ['corporativo', 0.98],
 ]);
 
-test('fonte simples sai pelo custo + margem do tier (escada 2026-10)', function (string $codigo, float $esperado) {
+test('fonte simples sai pelo desconto percentual do tier sobre o Gratuito', function (string $codigo, float $esperado) {
     $user = usuarioNoPlano($codigo);
 
     expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))->toBe($esperado);
 })->with('escada de preco por fonte');
 
-test('🔴 Comercial paga custo + 5% (pct), nao mais ao custo puro', function () {
-    // Escada 2026-10: o Comercial deixou de ser "ao custo" (0%) para fonte avulsa comum — ver
-    // docblock do topo. `round(0.26 * 1.05, 2)` = 0,27.
+test('🔴 Comercial leva 80% e nunca menos que custo + 20% (2026-10-08)', function () {
     $user = usuarioNoPlano('corporativo');
+    $c = app(CatalogoFontesAvulsas::class);
 
-    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))
-        ->toBe(round(CustoFonte::de('crf_fgts') * 1.05, 2))
-        ->not->toBe(CustoFonte::de('crf_fgts'));
+    expect($c->precoDe('crf_fgts', [], $user->id))->toBe(0.98)
+        // Protestos com datas (Sollos, custo R$ 1,80): 80% daria R$ 1,98; o piso é R$ 2,16.
+        ->and($c->precoDe('protestos', [], $user->id))->toBe(2.16);
 });
 
-test('🔴 custo + margem nunca fica abaixo do custo (D20, escada 2026-10)', function () {
-    // `certidao_tjsc` custa R$ 0,66. Na mecânica ANTIGA (preço fixo por tier) o Escritório
-    // (R$ 0,40) venderia abaixo do custo e o piso D20 precisava corrigir. Na escada 2026-10 o
-    // preço é SEMPRE custo + margem (margem nunca negativa), então o piso nunca mais "morde" pra
-    // quem tem `margem_avulsa` — o invariante continua verdadeiro, só que por CONSTRUÇÃO, não por
-    // correção.
+test('fontes da Sollos (tabela de custo da Direct Data) entram na escada percentual', function () {
+    $c = app(CatalogoFontesAvulsas::class);
+
+    expect($c->precoDe('protestos'))->toBe(9.90)
+        ->and($c->precoDe('protestos', [], usuarioNoPlano('essencial')->id))->toBe(7.92)
+        ->and($c->precoDe('protestos', [], usuarioNoPlano('profissional')->id))->toBe(5.94)
+        ->and($c->precoDe('protestos', [], usuarioNoPlano('escritorio')->id))->toBe(3.96)
+        ->and($c->precificar(['protestos'], usuarioNoPlano('escritorio')->id)['total'])->toBe(3.96);
+});
+
+test('🔴 desconto percentual nunca fica abaixo do custo (D20)', function () {
+    // Com custo hipotético de R$ 3,00, os 60% do Escritório (R$ 1,96) ficariam abaixo dele — o
+    // piso devolve custo + 20% (R$ 3,60). O Essencial (−20%, R$ 3,92) fica acima do piso.
+    config()->set('advocacia.custo_provedor.certidao_tjsc', 3.00);
     $escritorio = usuarioNoPlano('escritorio');
     $essencial = usuarioNoPlano('essencial');
 
-    expect(CustoFonte::de('certidao_tjsc'))->toBe(0.66)
-        ->and(app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsc', [], $escritorio->id))->toBe(0.76) // 0,66 + 0,10
-        ->and(app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsc', [], $essencial->id))->toBe(0.96); // 0,66 + 0,30
+    expect(CustoFonte::de('certidao_tjsc'))->toBe(3.0)
+        ->and(app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsc', [], $escritorio->id))->toBe(3.60)
+        ->and(app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsc', [], $essencial->id))->toBe(3.92);
 });
+
+dataset('pje tjba por plano', [
+    // Categoria processos: R$ 3,90 no Gratuito; planos pelo desconto percentual, com piso no custo
+    // MÁXIMO (R$ 1,60, até 40 captchas) + 20% = R$ 1,92 — o Escritório e o Comercial param nele.
+    'Gratuito' => ['free', 3.90],
+    'Essencial' => ['essencial', 3.12],
+    'Pro' => ['profissional', 2.34],
+    'Escritório' => ['escritorio', 1.92],
+    'Comercial' => ['corporativo', 1.92],
+]);
+
+test('PJe TJBA sai pela categoria processos e a cobrança não desconta de novo', function (string $codigo, float $esperado) {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjba_pje_primeiro_grau']);
+    $user = usuarioNoPlano($codigo);
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    expect($catalogo->precoDe('tjba_pje_primeiro_grau', [], $user->id))->toBe($esperado)
+        ->and($catalogo->precificar(['tjba_pje_primeiro_grau'], $user->id)['total'])->toBe($esperado);
+})->with('pje tjba por plano');
 
 test('🔴 trial (sem assinatura) mantem o piso de R$ 1,00', function () {
     // O trial resolve `enterprise` como benefício, mas não cria assinatura — e quem não assina não
@@ -100,5 +128,41 @@ test('fonte com custo desconhecido cai no preco do tier, nunca em zero', functio
     config()->set('advocacia.custo_provedor_ciclo.crf_fgts', null);
     config()->set('advocacia.custo_provedor_tabela.crf_fgts', null);
 
-    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))->toBe(0.40);
+    // Sem custo, sem piso de custo: 60% sobre os R$ 4,90 do Gratuito (certidão).
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))->toBe(1.96);
+});
+
+test('🔴 em toda fonte e plano pago a cobrança é o preço da vitrine (sem desconto duplo)', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $divergentes = [];
+    foreach (['essencial', 'profissional', 'escritorio', 'corporativo'] as $codigo) {
+        $user = usuarioNoPlano($codigo);
+        foreach (array_unique(array_merge(array_keys((array) config('advocacia.precos', [])), array_keys((array) config('advocacia.custo_provedor', [])))) as $chave) {
+            $fonte = $catalogo->fonteDe($chave);
+            if ($fonte === null || $fonte instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico) {
+                continue;
+            }
+            $conferidas = ($conferidas ?? 0) + 1;
+            $vitrine = $catalogo->precoDe($chave, [], $user->id);
+            $cobrado = $catalogo->precificar([$chave], $user->id)['total'];
+            if (abs($vitrine - $cobrado) > 0.001) {
+                $divergentes[] = "{$codigo}:{$chave} vitrine={$vitrine} cobrado={$cobrado}";
+            }
+        }
+    }
+
+    expect($conferidas)->toBeGreaterThan(100)->and($divergentes)->toBe([]);
+});
+
+test('Gratuito paga o preço da categoria; preço próprio maior e fonte grátis são preservados', function () {
+    $c = app(CatalogoFontesAvulsas::class);
+
+    expect($c->categoriaDePreco('crf_fgts'))->toBe('certidoes')
+        ->and($c->categoriaDePreco('tjsp_esaj_primeiro_grau'))->toBe('processos')
+        ->and($c->categoriaDePreco('investigativa_cpf'))->toBe('investigacao')
+        ->and($c->precoDe('crf_fgts'))->toBe(4.90)
+        ->and($c->precoDe('tjsp_esaj_primeiro_grau'))->toBe(3.90)
+        ->and($c->precoDe('protestos'))->toBe(9.90)
+        ->and($c->precoDe('cadastro'))->toBe(0.0)
+        ->and($c->precoDe('crf_fgts', [], usuarioNoPlano('free')->id))->toBe(4.90);
 });

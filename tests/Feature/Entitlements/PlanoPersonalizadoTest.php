@@ -52,6 +52,47 @@ test('preço indeterminado não se confunde com mensalidade gratuita', function 
     expect($sub->acordo_personalizado['mensalidade_centavos'])->toBe(0);
 });
 
+test('acordo personalizado herda as cotas do Comercial e mantém nome e benefícios negociados', function () {
+    ($this->conceder)(['condicoes' => [
+        'rotulo' => 'Escritório Parceiro',
+        'modo_consultas' => 'cortesia',
+        'cenprot_liberado' => true,
+        'beneficios' => ['armazenamento_mb' => 600000],
+    ]]);
+
+    $cliente = $this->clientePlano->fresh();
+    $plano = app(EntitlementService::class)->planFor($cliente);
+    expect($plano->codigo)->toBe('personalizado')
+        ->and($plano->nome)->toBe('Escritório Parceiro')
+        ->and($plano->assentos_inclusos)->toBe(9999)
+        ->and($plano->capability('armazenamento_mb'))->toBe(600000)
+        ->and($plano->capability('consultas_inclusas_mes'))->toBe(200)
+        ->and($plano->capability('certidoes_inclusas_mes'))->toBe(200)
+        ->and($plano->capability('processos_monitorados_inclusos'))->toBe(150)
+        ->and($plano->capability('oabs_monitoradas'))->toBe(10)
+        ->and(app(EntitlementService::class)->consumoGratuito($cliente))->toBeTrue();
+});
+
+test('troca de plano zera o saldo mensal legado sem mexer no saldo disponível', function () {
+    $legado = SubscriptionPlan::where('codigo', 'enterprise')->firstOrFail();
+    $comercial = SubscriptionPlan::where('codigo', 'corporativo')->firstOrFail();
+    $cliente = $this->clientePlano;
+    app(SaldoService::class)->add($cliente, 15, 'manual_add');
+
+    app(AdminAcaoService::class)->atualizarAssinatura($this->admin, $cliente, $legado, [
+        'status' => 'ativa', 'ciclo' => 'mensal', 'iniciada_em' => now(),
+    ], 'Contrato legado para teste');
+    $cliente->subscription->update(['saldo_mensal_contratado' => 750]);
+
+    app(AdminAcaoService::class)->atualizarAssinatura($this->admin, $cliente, $comercial, [
+        'status' => 'ativa', 'ciclo' => 'mensal', 'iniciada_em' => now(),
+    ], 'Migração para Comercial');
+
+    expect($cliente->fresh()->subscription->plan->codigo)->toBe('corporativo')
+        ->and($cliente->fresh()->subscription->saldoMensalDevido())->toBe(0.0)
+        ->and(app(SaldoService::class)->getBalance($cliente))->toBe(15.0);
+});
+
 /**
  * Cortesia zera a TABELA inteira, na tela e na API — e para no repasse de cartório, que é dinheiro
  * de terceiro (ver `AcordoComercial::regra`). Até 2026-09-10 este teste exigia zero também ali, e

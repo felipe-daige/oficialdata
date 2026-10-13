@@ -95,10 +95,11 @@ test('cotas mensais aparecem nos quatro pagos, não só no topo (escada 2026-10)
         ->and((int) $topo->capability('processos_monitorados_inclusos'))->toBe(100);
 
     $esperado = [
-        'essencial' => [25, 10],
-        'profissional' => [45, 25],
-        'escritorio' => [120, 60],
-        'corporativo' => [400, 150],
+        // Repasse de 2026-10-08: consultas 10 · 20 · 60 · 200.
+        'essencial' => [10, 10],
+        'profissional' => [20, 25],
+        'escritorio' => [60, 60],
+        'corporativo' => [200, 150],
     ];
     foreach ($esperado as $codigo => [$consultas, $processos]) {
         $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
@@ -148,7 +149,7 @@ test('acessores devolvem a franquia por tier, nulo só no Gratuito (escada 2026-
 
     expect($ent->consultasInclusasMes($topo))->toBe(3000)
         ->and($ent->processosMonitoradosInclusos($topo))->toBe(100)
-        ->and($ent->consultasInclusasMes($mil200))->toBe(400)
+        ->and($ent->consultasInclusasMes($mil200))->toBe(200)
         ->and($ent->processosMonitoradosInclusos($mil200))->toBe(150)
         ->and($ent->consultasInclusasMes($free))->toBeNull()
         ->and($ent->processosMonitoradosInclusos($free))->toBeNull();

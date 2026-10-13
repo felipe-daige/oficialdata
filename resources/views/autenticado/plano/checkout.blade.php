@@ -78,7 +78,11 @@
                                   style="background-color: #111827; transform: translateX(-50%);">Copiado!</span>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-500 mt-3">O saldo entra automaticamente após a confirmação do pagamento.</p>
+                    <p class="text-sm text-gray-500 mt-3">Após pagar, aguarde nesta tela: o comprovante aparecerá quando o saldo for liberado.</p>
+                </div>
+
+                <div id="ck-payment-waiting" class="hidden mt-4 p-3 rounded border border-gray-200 bg-gray-50" role="status">
+                    <p class="text-sm text-gray-700">Aguardando a confirmação e a liberação do saldo. Esta tela será atualizada automaticamente.</p>
                 </div>
 
                 {{-- Erro --}}
@@ -99,26 +103,32 @@
         </div>
 
         {{-- Sucesso Overlay (hidden) --}}
-        <div id="ck-success-overlay" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div id="ck-success-overlay" role="dialog" aria-modal="true" aria-labelledby="ck-comprovante-titulo" tabindex="-1"
+             class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
             <div class="bg-white mc-caixa mc-caixa--centro max-w-sm w-full ck-scale-in">
-                {{-- Cabeçalho canônico sem X: a única saída é "Voltar", que leva ao saldo. --}}
-                <x-modal-cabecalho titulo="Pagamento aprovado" :alca="false" />
+                <x-modal-cabecalho titulo="Pagamento confirmado" :alca="false" />
                 <div class="p-6 sm:p-8 text-center">
                 <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background-color: var(--ui-tint-green-bg)">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>
                 </div>
-                <p class="text-sm text-gray-600 mb-1">
-                    <span class="font-semibold" style="color: var(--ui-tint-green-text)">@brl($pacote['preco'])</span> adicionados ao seu saldo em instantes.
-                </p>
-                <p class="text-sm text-gray-500 mb-6">{{ $pacote['nome'] }} — @brl($pacote['preco'])</p>
-                <a href="/app/faixa-comercial" data-link
-                   class="inline-flex items-center justify-center w-full py-2.5 text-white rounded text-sm font-semibold transition-colors"
+                <h2 id="ck-comprovante-titulo" class="text-base font-semibold text-gray-900 mb-1">Comprovante de pagamento</h2>
+                <p class="text-sm text-gray-600 mb-4">Pagamento confirmado e saldo disponível para usar.</p>
+                <dl class="text-sm text-left space-y-3 mb-6" aria-live="polite">
+                    @foreach(['valor' => 'Valor pago', 'forma' => 'Forma de pagamento', 'data' => 'Confirmado em', 'referencia' => 'Transação Mercado Pago', 'adicionado' => 'Saldo adicionado', 'saldo' => 'Saldo atual'] as $campo => $rotulo)
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-gray-600">{{ $rotulo }}</dt>
+                            <dd id="ck-recibo-{{ $campo }}" class="text-gray-900 font-medium text-right break-words min-w-0">—</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <a id="ck-avancar" href="/app/dashboard" data-link
+                   class="inline-flex items-center justify-center w-full py-2.5 text-white rounded text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                    style="background-color: #047857"
                    onmouseover="this.style.backgroundColor = '#065f46'"
                    onmouseout="this.style.backgroundColor='#047857'">
-                    Voltar
+                    Ir para o dashboard
                 </a>
                 </div>
             </div>
@@ -141,6 +151,22 @@ window.initCheckout = function() {
 
     var PUBLIC_KEY = root.getAttribute('data-mp-public-key');
     var ENDPOINT = root.getAttribute('data-mp-endpoint');
+    var returnTo = new URL(window.location.href).searchParams.get('return_to');
+    try {
+        // Somente caminho local autenticado. Recarga/checkout não são destinos de conclusão.
+        if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//') || /[\\\x00-\x1f]/.test(returnTo)) throw new Error();
+        var destination = new URL(returnTo, window.location.origin);
+        if (destination.origin !== window.location.origin || (destination.pathname !== '/consultas' && !destination.pathname.startsWith('/app/'))
+            || /^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(destination.pathname)) throw new Error();
+        returnTo = destination.pathname + destination.search + destination.hash;
+    } catch (e) { returnTo = '/app/dashboard'; }
+    var active = true;
+    var pollTimer = null;
+    var statusUrl = null;
+    var successLink = root.querySelector('#ck-avancar');
+    successLink.href = returnTo;
+    successLink.textContent = returnTo.indexOf('/consultas') === 0 || returnTo.indexOf('/app/consultas') === 0 || returnTo.indexOf('/app/consulta/') === 0
+        ? 'Voltar à consulta' : (returnTo === '/app/dashboard' ? 'Ir para o dashboard' : 'Voltar e continuar');
     var PACOTE = root.getAttribute('data-mp-pacote');
     var AMOUNT = parseFloat(root.getAttribute('data-mp-amount'));
     if (!PUBLIC_KEY) return; // gateway não configurado — view já mostra o fallback
@@ -148,12 +174,14 @@ window.initCheckout = function() {
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
-    function show(id) { var el = document.getElementById(id); if (el) el.classList.remove('hidden'); }
-    function hide(id) { var el = document.getElementById(id); if (el) el.classList.add('hidden'); }
+    function show(id) { var el = root.querySelector('#' + id); if (el) el.classList.remove('hidden'); }
+    function hide(id) { var el = root.querySelector('#' + id); if (el) el.classList.add('hidden'); }
 
     function showError(msg) {
-        var el = document.getElementById('ck-error-msg');
+        if (!active) return;
+        var el = root.querySelector('#ck-error-msg');
         if (el && msg) el.textContent = msg;
+        hide('ck-payment-waiting');
         show('ck-error');
     }
 
@@ -177,33 +205,102 @@ window.initCheckout = function() {
         }
     };
 
+    var successOverlay = root.querySelector('#ck-success-overlay');
+    successOverlay.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') { e.preventDefault(); successLink.focus(); }
+    });
+
+    function brl(value) {
+        return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function clearPending(removeId) {
+        statusUrl = null;
+        clearTimeout(pollTimer);
+        if (removeId === false) return;
+        var url = new URL(window.location.href);
+        url.searchParams.delete('pagamento');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
+
+    function finish(d) {
+        if (!active || !d.comprovante) return;
+        var c = d.comprovante;
+        var campos = { valor: brl(c.valor_pago), forma: c.forma, data: c.confirmado_em,
+            referencia: c.referencia, adicionado: brl(c.saldo_adicionado), saldo: brl(c.saldo_atual) };
+        Object.keys(campos).forEach(function (campo) {
+            root.querySelector('#ck-recibo-' + campo).textContent = campos[campo] || '—';
+        });
+        clearPending(false);
+        document.querySelectorAll('[data-topbar-saldo], [data-sidebar-saldo]').forEach(function (el) { el.textContent = brl(c.saldo_atual); });
+        hide('ck-pix-result');
+        hide('ck-error');
+        hide('ck-payment-waiting');
+        hide('ck-brick-loading');
+        hide('paymentBrick_container');
+        show('ck-success-overlay');
+        root.querySelector('#ck-success-overlay').focus();
+    }
+
+    function checkPayment() {
+        if (!active || !statusUrl) return;
+        fetch(statusUrl, { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+            .then(function (r) {
+                if ([401, 403, 404, 419].indexOf(r.status) !== -1) {
+                    statusUrl = null;
+                    showError('Não foi possível acompanhar o pagamento. Recarregue a página para tentar novamente.');
+                }
+                if (!r.ok) throw new Error();
+                return r.json();
+            }).then(function (d) {
+                if (!active) return;
+                if (d.saldo_liberado) { finish(d); return; }
+                if (['rejected', 'cancelled', 'refunded', 'charged_back'].indexOf(d.status) !== -1) {
+                    clearPending();
+                    hide('ck-pix-result');
+                    show('paymentBrick_container');
+                    showError('Pagamento não confirmado. Tente outro meio de pagamento.');
+                    boot();
+                }
+            }).catch(function () {}).finally(function () {
+                if (active && statusUrl) pollTimer = setTimeout(checkPayment, document.hidden ? 10000 : 3000);
+            });
+    }
+
     function handleResult(d) {
+        if (!active) return;
+        if (d.saldo_liberado) { finish(d); return; }
+        if (['approved', 'pending', 'in_process', 'authorized'].indexOf(d.status) !== -1 && d.id) {
+            statusUrl = d.status_url;
+            var url = new URL(window.location.href);
+            url.searchParams.set('pagamento', d.id);
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+            clearTimeout(pollTimer);
+            pollTimer = setTimeout(checkPayment, 3000);
+        }
         var poi = d.point_of_interaction;
         var pix = poi && poi.transaction_data;
         if (pix && (pix.qr_code || pix.qr_code_base64)) {
-            // Pix: renderiza QR + copia-e-cola; saldo entra via webhook após pagar.
+            hide('ck-brick-loading');
             hide('paymentBrick_container');
-            if (pix.qr_code_base64) {
-                document.getElementById('ck-pix-qr').src = 'data:image/png;base64,' + pix.qr_code_base64;
-            }
-            if (pix.qr_code) {
-                document.getElementById('ck-pix-code').value = pix.qr_code;
-            }
+            if (pix.qr_code_base64) document.getElementById('ck-pix-qr').src = 'data:image/png;base64,' + pix.qr_code_base64;
+            if (pix.qr_code) document.getElementById('ck-pix-code').value = pix.qr_code;
             show('ck-pix-result');
             return;
         }
-        if (d.status === 'approved') {
-            show('ck-success-overlay');
+        if (['approved', 'in_process', 'pending', 'authorized'].indexOf(d.status) !== -1) {
+            hide('ck-brick-loading');
+            hide('paymentBrick_container');
+            hide('ck-error');
+            show('ck-payment-waiting');
             return;
         }
-        if (d.status === 'in_process' || d.status === 'pending' || d.status === 'authorized') {
-            showError('Pagamento em processamento. Avisaremos assim que for confirmado — o saldo entra automaticamente.');
-            return;
-        }
-        showError('Pagamento não aprovado' + (d.status_detail ? ' (' + d.status_detail + ').' : '.') + ' Tente outro meio de pagamento.');
+        showError('Pagamento não aprovado. Tente outro meio de pagamento.');
+        boot();
     }
 
     function boot() {
+        if (!active) return;
         if (!window.MercadoPago) { showError('Falha ao carregar o pagamento seguro.'); return; }
 
         // Idempotência (defense-in-depth): mesmo que boot seja chamado mais de uma vez
@@ -273,17 +370,30 @@ window.initCheckout = function() {
 
     // Carrega o SDK do Mercado Pago dinamicamente (scripts inline do SPA rodam antes
     // de externos — então não confiamos numa <script src> na view).
+    var pendingId = new URL(window.location.href).searchParams.get('pagamento');
+    function resumeOrBoot() {
+        if (!active) return;
+        if (!pendingId || !/^\d+$/.test(pendingId)) { boot(); return; }
+        fetch(ENDPOINT + '/' + pendingId + '/status', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(handleResult)
+            .catch(function () {
+                if (!active) return;
+                hide('ck-brick-loading');
+                showError('Não foi possível recuperar o pagamento. Recarregue a página para tentar novamente.');
+            });
+    }
     if (window.MercadoPago) {
-        boot();
+        resumeOrBoot();
     } else {
         var existing = document.querySelector('script[data-mp-sdk]');
         if (existing) {
-            existing.addEventListener('load', boot);
+            existing.addEventListener('load', resumeOrBoot);
         } else {
             var s = document.createElement('script');
             s.src = 'https://sdk.mercadopago.com/js/v2';
             s.setAttribute('data-mp-sdk', '1');
-            s.onload = boot;
+            s.onload = resumeOrBoot;
             s.onerror = function () { hide('ck-brick-loading'); showError('Falha ao carregar o pagamento seguro.'); };
             document.head.appendChild(s);
         }
@@ -293,6 +403,8 @@ window.initCheckout = function() {
     // Usar array aqui quebrava ({}.push lança) e o unmount nunca registrava → bricks empilhados.
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.checkout = function () {
+        active = false;
+        clearTimeout(pollTimer);
         if (window._ckBrickController && window._ckBrickController.unmount) {
             try { window._ckBrickController.unmount(); } catch (e) {}
         }

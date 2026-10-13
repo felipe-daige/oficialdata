@@ -12,8 +12,8 @@ test('a matriz mostra OAB ilimitada, certidões e consultas por plano', function
     $col = MatrizPlanos::colunas(SubscriptionPlan::allActive())['profissional']['valores'];
 
     expect($col['oabs'])->toBe('Ilimitado · 3 OABs')
-        ->and($col['certidoes'])->toBe('50/mês')
-        ->and($col['franquia_consultas'])->toBe('45/mês')
+        ->and($col['certidoes'])->toBe('20/mês')
+        ->and($col['franquia_consultas'])->toBe('20/mês')
         ->and($col['franquia_processos'])->toBe('25')
         ->and($col['calculos'])->toBe('Ilimitados');
 });
