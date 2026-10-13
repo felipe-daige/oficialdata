@@ -15,6 +15,7 @@
     $cobertura = $cobertura ?? [];
     $ufs = $ufs ?? [];
     $coberturaTodas = $coberturaTodas ?? [];
+    $coberturaPorOab = $coberturaPorOab ?? [];
     $regioes = $regioes ?? [];
     $processosPorUf = $processosPorUf ?? [];
     $progressos = $progressos ?? [];
@@ -58,7 +59,7 @@
     <div class="bg-white rounded border border-gray-300 p-4 mb-4">
         <label for="oab-nova" class="block text-sm font-semibold text-gray-900 mb-1">Adicionar OAB</label>
         <div class="flex flex-wrap gap-2 items-center">
-            <input id="oab-nova" type="text" placeholder="SP 117.177" autocomplete="off" maxlength="12"
+            <input id="oab-nova" type="text" placeholder="SP 117.177" autocomplete="off" maxlength="20"
                    autocapitalize="characters" spellcheck="false" aria-describedby="oab-nova-ajuda oab-erro"
                    class="border border-gray-300 rounded px-3 py-2 text-base font-mono tracking-wide w-48"
                    onkeydown="if(event.key==='Enter'){event.preventDefault();oabAdicionar();}">
@@ -67,7 +68,7 @@
             <span id="oab-erro" role="alert" class="text-sm" style="color: var(--ui-tint-red-text)"></span>
         </div>
         <p id="oab-nova-ajuda" class="text-sm text-gray-500 mt-2">
-            Informe a UF e o número da inscrição. Adicione as OABs da equipe e as inscrições suplementares.
+            Informe a UF e o número da inscrição; no TJGO, inclua o complemento N/A/B/S, como GO 47.081A. Adicione as OABs da equipe e as inscrições suplementares.
             O histórico do DJEN é carregado em segundo plano &mdash; numa OAB grande, leva alguns minutos.
         </p>
     </div>
@@ -127,6 +128,12 @@
                 @endif
                 {{-- Estados em RESUMO; a escolha mora no modal "Estados e tribunais" (um só para a tela,
                      repintado com os `data-*` deste botão por `public/js/oab.js`). --}}
+                @if($somenteAlertas ?? false)
+                <p class="mt-2 text-sm text-gray-600" data-oab-somente-alertas>
+                    No plano Gratuito, esta OAB recebe os alertas de intimação do DJEN. A busca da carteira nos tribunais vem com os planos pagos.
+                    <a href="/app/planos" data-link class="font-semibold underline" style="color: var(--ui-action)">Ver planos</a>
+                </p>
+                @else
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
                     <span class="text-sm text-gray-600 mr-1">Carteira nos tribunais de</span>
                     @forelse($o->estados ?? [] as $uf)
@@ -137,6 +144,7 @@
                     @endforelse
                     <button type="button"
                             data-estados-oab="{{ $o->id }}"
+                            data-cobertura-oab='@json($coberturaPorOab[$o->id] ?? $coberturaTodas)'
                             data-rotulo="{{ $formatarOab($o) }}"
                             data-estados="{{ json_encode(array_values($o->estados ?? [])) }}"
                             data-sugeridos="{{ json_encode(array_values($o->estados_sugeridos ?? [])) }}"
@@ -148,6 +156,7 @@
                         Estados e tribunais
                     </button>
                 </div>
+                @endif
             </div>
         @empty
             <div class="px-4 py-10 text-center text-sm text-gray-500"><p class="text-base font-semibold text-gray-900">Comece pela primeira inscrição</p><p class="mt-2">Adicione uma OAB acima para carregar o histórico e escolher os estados da carteira.</p></div>
@@ -161,14 +170,14 @@
             <div class="flex flex-wrap gap-2">
                 @foreach($cobertura as $uf => $nivel)
                     <span class="text-sm px-2 py-1 rounded" style="{{ $nivel === 'completa' ? 'background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)' : 'background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)' }}">
-                        {{ $uf }} · {{ $nivel === 'completa' ? 'carteira pelo tribunal' : 'só intimações' }}
+                        {{ $uf }} · {{ $nivel === 'completa' ? 'carteira pelo tribunal' : ($nivel === 'parcial' ? 'carteira parcial' : 'só intimações') }}
                     </span>
                 @endforeach
                 <span class="text-sm px-2 py-1 rounded" style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">STF · fora do DJEN</span>
             </div>
             <p class="text-sm text-gray-500 mt-2">
-                Intimações chegam de todos os tribunais do país. "Só intimações" quer dizer que, nesse estado, o
-                processo aparece quando tiver a primeira publicação.
+                As publicações disponíveis no DJEN são buscadas independentemente dos estados selecionados. "Só intimações" quer dizer que, nesse estado, o
+                processo aparece quando tiver a primeira publicação. No GO, a busca no Projudi exige inscrição com complemento; sem ele, chegam apenas publicações do DJEN. A carteira GO é parcial: não inclui acervos físicos, SEEU ou detalhes sigilosos, e a coleta avança em etapas de quatro páginas, com limite total de 40 páginas (até 600 linhas).
             </p>
         </div>
     @endif
@@ -324,7 +333,7 @@
 {{-- ═══ Modal "Estados e tribunais" ═══
      Os 27 TJs, por região. Cada card: logo oficial (`x-logo-tribunal`, arquivo local), estado,
      cobertura da carteira (lida da lista MEDIDA `aceitaBuscaPorOab`), processos que esta OAB já tem
-     ali e a marca de sugerido (vem das intimações). Intimações chegam do Brasil inteiro SEMPRE — o
+     ali e a marca de sugerido (vem das intimações). Publicações disponíveis no DJEN independem dos estados selecionados — o
      que se escolhe aqui é só onde TAMBÉM buscar a lista de processos no site do tribunal. --}}
 <style>
     .oab-tribunal { display: flex; align-items: center; gap: 12px; }
@@ -418,7 +427,7 @@
             <p id="titulo-estados-oab" class="text-base font-bold text-gray-900 font-mono"></p>
             <div class="flex flex-wrap gap-1.5">
                 <button type="button" id="btn-sugeridos-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Marcar sugeridos</button>
-                <button type="button" id="btn-completos-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">+ Todos com carteira completa</button>
+                <button type="button" id="btn-completos-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">+ Todos com busca no tribunal</button>
                 <button type="button" id="btn-limpar-estados-oab" class="px-2.5 py-1 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Limpar</button>
             </div>
         </div>
@@ -431,12 +440,13 @@
 
         <div class="mt-3 px-3 py-2 rounded text-sm leading-relaxed"
              style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">
-            <strong>Intimações chegam de todos os tribunais do país, sempre</strong> &mdash; independente do que você marcar aqui.
-            Os estados marcados ganham também a busca da sua lista de processos no site do tribunal, que traz os processos parados.
+            <strong>As publicações disponíveis no DJEN são buscadas independentemente dos estados selecionados.</strong>
+            Nos estados com busca habilitada para esta inscrição, a seleção também consulta a lista pública no tribunal. A cobertura indicada abaixo tem limites de acervo e páginas.
         </div>
 
         <div class="mt-3 flex flex-wrap gap-3 text-sm text-gray-600">
-            <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-green-text)"></span> carteira completa: o tribunal busca por OAB</span>
+            <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-green-text)"></span> carteira pelo tribunal: busca pública por OAB</span>
+            <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-amber-text)"></span> carteira parcial: acervos e páginas limitados</span>
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-tint-amber-text)"></span> só intimações: os processos aparecem quando forem publicados</span>
             <span class="inline-flex items-center gap-1"><span class="oab-ponto" style="background-color: var(--ui-action)"></span> sugerido: há intimações suas ali</span>
         </div>
@@ -462,13 +472,8 @@
                             <span class="block text-sm font-bold text-gray-900">{{ $sigla }}</span>
                             <span class="block text-sm text-gray-600 truncate">{{ $nome }}</span>
                             <span class="mt-1 flex flex-wrap items-center gap-1">
-                                @if($nivel === 'completa')
-                                    <span class="oab-mini font-semibold px-1.5 py-0.5 rounded"
-                                          style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">carteira completa</span>
-                                @else
-                                    <span class="oab-mini font-semibold px-1.5 py-0.5 rounded"
-                                          style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">só intimações</span>
-                                @endif
+                                <span data-cobertura-label class="oab-mini font-semibold px-1.5 py-0.5 rounded"
+                                      style="background-color: var(--ui-tint-{{ $nivel === 'completa' ? 'green' : 'amber' }}-bg); color: var(--ui-tint-{{ $nivel === 'completa' ? 'green' : 'amber' }}-text)">{{ $nivel === 'completa' ? 'carteira pelo tribunal' : ($nivel === 'parcial' ? 'carteira parcial' : 'só intimações') }}</span>
                                 <span class="oab-uf__sugerido oab-mini font-semibold px-1.5 py-0.5 rounded"
                                       style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)">sugerido</span>
                             </span>

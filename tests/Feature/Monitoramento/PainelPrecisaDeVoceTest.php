@@ -152,10 +152,10 @@ test('o teor de processo travado NAO vai para o painel — so a oferta', functio
     $resposta = $this->actingAs($this->user)->get('/app/processos')->assertOk();
 
     $resposta->assertDontSee('Sentença de mérito publicada');
-    $resposta->assertSee('e você não está acompanhando');
+    $resposta->assertSee('processo com novidades fora do monitoramento');
 });
 
-test('a oferta quebra por PARTE — um cliente com 3 nao e tres clientes com 1', function () {
+test('o aviso resume processos fora do monitoramento e leva ao acervo', function () {
     $cliente = Cliente::create([
         'user_id' => $this->user->id,
         'tipo_pessoa' => 'PJ',
@@ -178,8 +178,11 @@ test('a oferta quebra por PARTE — um cliente com 3 nao e tres clientes com 1',
 
     $this->actingAs($this->user)->get('/app/processos')
         ->assertOk()
-        ->assertSee('2 processos movimentaram e você não está acompanhando')
-        ->assertSee('Metalúrgica Andrade S.A.');
+        ->assertSee('2 processos com novidades fora do monitoramento')
+        ->assertSee(route('app.processos.acervo', ['filtro' => 'travados', 'modo' => 'lista']))
+        ->assertDontSee('As partes envolvidas')
+        ->assertDontSee('agenda sem atualização')
+        ->assertDontSee('Movimentação travada');
 });
 
 test('a carteira monitorada aparece na propria tela, com o badge de prazo da listagem', function () {

@@ -99,6 +99,20 @@ class VigilanciaPartes
             return $roboProprio ? $this->precos($user, null, null) : [1 => 7.00];
         }
 
+        if ($user instanceof User && \App\Support\Planos\EscadaPlanos::ativa($user)) {
+            // Inclusão semanal é reservada por combinação em assinarUma(). Fora da cota,
+            // a tabela permanece cobrada, com piso para todos os portais deste destino.
+            $custo = $tribunal !== null ? $this->custoCombinacao($tribunal, $grau ?? 1) : null;
+            foreach ($limpos as $dias => $valor) {
+                if ($custo !== null) {
+                    $limpos[$dias] = max($valor, \App\Support\Planos\EscadaPlanos::comImpostos($custo * $this->verificacoesNoMes($dias)));
+                }
+            }
+            ksort($limpos);
+
+            return $limpos;
+        }
+
         if ($user instanceof User) {
             // ═══ Plano AO CUSTO (2026-09-02) ═══
             //
@@ -255,6 +269,27 @@ class VigilanciaPartes
         return (float) $precos[$dias];
     }
 
+    /** Soma o acervo principal e todos os outros portais consultados nesta combinação. */
+    public function custoCombinacao(string $tribunal, int $grau, ?string $documento = null): ?float
+    {
+        $fonte = $this->fonteDe($tribunal, $grau, $documento);
+        if (! $fonte instanceof FonteProcessual) {
+            return null;
+        }
+        $fontes = [$fonte, ...$this->router->outrosAcervosPorDocumento($fonte, $tribunal, $grau)];
+        $total = 0.0;
+        foreach ($fontes as $atual) {
+            $chave = $atual->chave();
+            $custo = config("advocacia.custo_maximo.{$chave}") ?? \App\Support\Consultas\CustoFonte::de($chave);
+            if ($custo === null) {
+                return null;
+            }
+            $total += (float) $custo;
+        }
+
+        return round($total, 4);
+    }
+
     /** Como a cadência se chama na tela. Dias crus ("7 dias") não é linguagem de produto. */
     public function rotuloCadencia(int $dias): string
     {
@@ -404,7 +439,7 @@ class VigilanciaPartes
         // Cobertura conferida ANTES de cobrar — a cobertura não é nacional (7 de 27 estaduais) e
         // vender silêncio sobre isso é o defeito que esta feature mais poderia causar: o usuário
         // não perceberia a ausência de aviso, porque não sabe que o processo existe.
-        if (! $this->fonteDe($tribunal, $grau) instanceof FonteProcessual) {
+        if (! $this->fonteDe($tribunal, $grau, Documento::normalizar((string) $parte->documento)) instanceof FonteProcessual) {
             // Tribunal coberto pelo monitoramento mas só endereçável por NÚMERO (a unificada da
             // Justiça do Trabalho) merece a recusa específica: "não atendemos" seria falso, e o
             // usuário ficaria sem saber que o caminho existe — pelo processo, não pela parte.
@@ -431,24 +466,40 @@ class VigilanciaPartes
             return ['vigilancia' => $existente, 'criada' => false];
         }
 
-        $vigilancia = VigilanciaParte::updateOrCreate(
-            $chave,
-            [
-                'status' => VigilanciaParte::STATUS_ATIVA,
-                'frequencia_dias' => $frequenciaDias,
-                'paginas_por_varredura' => $this->paginasPorVarredura(),
-                // Preço da CADÊNCIA escolhida NO PLANO deste usuário, cravado na linha: é o que a
-                // cobrança debita, e mudar a tabela depois não remarca quem já assinou. Trocar de
-                // plano também não remarca — o degrau vale para assinatura nova, como o resto.
-                // Preço do DESTINO: tribunal de robô próprio tem tabela própria (custo R$ 0,00),
-                // e é aqui que ela entra — a assinatura já sabe tribunal e grau.
-                'preco_mensal' => $this->precoMensal($frequenciaDias, $user, $tribunal, $grau),
-                // Primeira varredura AGORA: a assinatura só faz sentido depois de ter a linha de
-                // base do que já existe — sem ela, tudo pareceria processo novo.
-                'proxima_varredura_em' => now(),
-                'pausada_motivo' => null,
-            ],
-        );
+        $vigilancia = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $parte, $chave, $frequenciaDias, $tribunal, $grau) {
+            $account = $user->accountOwner()->ownedAccount;
+            if ($account) {
+                \App\Models\Account::whereKey($account->id)->lockForUpdate()->firstOrFail();
+            }
+            $existente = VigilanciaParte::where($chave)->first();
+            if ($existente !== null && $existente->status !== VigilanciaParte::STATUS_CANCELADA) {
+                return $existente;
+            }
+            $franquia = app(FranquiaPartes::class);
+            $inclusa = $account && $franquia->destinoElegivel($user, $tribunal, $grau, $frequenciaDias, Documento::normalizar((string) $parte->documento))
+                && $franquia->restante($user) > 0;
+            $vigilancia = VigilanciaParte::updateOrCreate(
+                $chave,
+                [
+                    'status' => VigilanciaParte::STATUS_ATIVA,
+                    'frequencia_dias' => $frequenciaDias,
+                    'paginas_por_varredura' => $this->paginasPorVarredura(),
+                    // Preço da CADÊNCIA escolhida NO PLANO deste usuário, cravado na linha: é o que a
+                    // cobrança debita, e mudar a tabela depois não remarca quem já assinou. Trocar de
+                    // plano também não remarca — o degrau vale para assinatura nova, como o resto.
+                    // Preço do DESTINO: tribunal de robô próprio tem tabela própria (custo R$ 0,00),
+                    // e é aqui que ela entra — a assinatura já sabe tribunal e grau.
+                    'inclusa_plano' => $inclusa,
+                    'preco_mensal' => $inclusa ? 0 : $this->precoMensal($frequenciaDias, $user, $tribunal, $grau),
+                    // Primeira varredura AGORA: a assinatura só faz sentido depois de ter a linha de
+                    // base do que já existe — sem ela, tudo pareceria processo novo.
+                    'proxima_varredura_em' => now(),
+                    'pausada_motivo' => null,
+                ],
+            );
+
+            return $vigilancia;
+        });
 
         return ['vigilancia' => $vigilancia, 'criada' => true];
     }
@@ -490,12 +541,17 @@ class VigilanciaPartes
         $dias = $this->cadenciaValida($frequenciaDias);
 
         $vigilancia->frequencia_dias = $dias;
+        $vigilancia->inclusa_plano = $vigilancia->inclusa_plano && app(FranquiaPartes::class)->destinoElegivel($vigilancia->user, $vigilancia->tribunal, $vigilancia->grau, $dias, $vigilancia->documento());
         $vigilancia->preco_mensal = $this->precoMensal(
             $dias,
             $vigilancia->user,
             $vigilancia->tribunal,
             (int) $vigilancia->grau,
         );
+
+        if ($vigilancia->inclusa_plano) {
+            $vigilancia->preco_mensal = 0;
+        }
 
         // Reagenda a partir da última varredura REAL, não de agora: afrouxar a cadência não pode
         // devolver ao cliente uma verificação que ele já teve, e apertá-la não pode fazer a próxima
@@ -574,7 +630,7 @@ class VigilanciaPartes
     {
         $resultado = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
 
-        $fonte = $this->fonteDe($vigilancia->tribunal, $vigilancia->grau);
+        $fonte = $this->fonteDe($vigilancia->tribunal, $vigilancia->grau, $vigilancia->documento());
 
         if (! $fonte instanceof FonteProcessual) {
             // Tribunal saiu do ar depois da assinatura: adia sem cobrar e sem alarmar — a fonte
@@ -616,6 +672,12 @@ class VigilanciaPartes
             return $resultado;
         }
 
+        if ($vigilancia->inclusa_plano && ! app(FranquiaPartes::class)->reservarVerificacao($vigilancia)) {
+            $vigilancia->update(['proxima_varredura_em' => now()->addDays(7)]);
+
+            return $resultado;
+        }
+
         // Fronteira ANTES da chamada: é o que distingue "processo novo para a vigilância" de
         // "processo que já estava no acervo por outro caminho".
         //
@@ -628,10 +690,12 @@ class VigilanciaPartes
         $pagina = $vigilancia->paginaDaVez();
         $nome = $vigilancia->nomeDaParte();
         $nome = $nome !== $documento && $nome !== '—' ? $nome : null;
-        $raw = $this->consultar($fonte, $documento, $pagina, $nome);
+        // Fontes que buscam por data de autuação (PJe TJBA) só olham o recente; as demais ignoram.
+        $desde = $vigilancia->ultima_varredura_em?->copy()->subDays(7)->toDateString();
+        $raw = $this->consultar($fonte, $documento, $pagina, $nome, $desde);
         $resultado['chamadas']++;
 
-        if ($raw === null) {
+        if ($raw === null && $vigilancia->tribunal !== '8.05') {
             $vigilancia->update([
                 'ultima_varredura_em' => now(),
                 'proxima_varredura_em' => \App\Support\Monitoramento\CalendarioForense::proximoDiaUtil(
@@ -642,31 +706,39 @@ class VigilanciaPartes
             return $resultado;
         }
 
-        $r = $this->persistencia->gravar(
-            $fonte,
-            $raw,
-            $vigilancia->user_id,
-            $vigilancia->participante_id,
-            $vigilancia->cliente_id,
-        );
-
-        $resultado['processos'] += $r['processos'];
-        $resultado['novos'] += $r['novos'];
+        $respostas = $raw !== null ? 1 : 0;
+        if ($raw !== null) {
+            $r = $this->persistencia->gravar($fonte, $raw, $vigilancia->user_id, $vigilancia->participante_id, $vigilancia->cliente_id);
+            $resultado['processos'] += $r['processos'];
+            $resultado['novos'] += $r['novos'];
+        }
 
         // Os outros acervos do MESMO destino (TJAC/TJMS: e-SAJ e eproc, 2026-10-01). São sistemas
         // diferentes, e ler só o principal escondia metade do processo novo. Página 1 de cada: a
         // paginação da vigilância é a do acervo principal, e o eproc entrega a relação numa só.
         foreach ($this->router->outrosAcervosPorDocumento($fonte, $vigilancia->tribunal, (int) $vigilancia->grau) as $outra) {
-            $extra = $this->consultar($outra, $documento, 1, $nome);
+            if ($outra instanceof Fonte && ! in_array(strlen($documento) === 11 ? 'PF' : 'PJ', $outra->aceitaPessoa(), true)) {
+                continue;
+            }
+            $extra = $this->consultar($outra, $documento, 1, $nome, $desde);
             $resultado['chamadas']++;
 
             if ($extra === null) {
                 continue;
             }
 
+            $respostas++;
+
             $r = $this->persistencia->gravar($outra, $extra, $vigilancia->user_id, $vigilancia->participante_id, $vigilancia->cliente_id);
             $resultado['processos'] += $r['processos'];
             $resultado['novos'] += $r['novos'];
+        }
+
+        if ($respostas === 0) {
+            $vigilancia->update(['ultima_varredura_em' => now(),
+                'proxima_varredura_em' => \App\Support\Monitoramento\CalendarioForense::proximoDiaUtil(now()->addDays($vigilancia->frequencia_dias))]);
+
+            return $resultado;
         }
 
         // Alerta só do que a VIGILÂNCIA descobriu — processo que já estava no acervo não é
@@ -689,8 +761,8 @@ class VigilanciaPartes
             'proxima_varredura_em' => \App\Support\Monitoramento\CalendarioForense::proximoDiaUtil(
                 now()->addDays($vigilancia->frequencia_dias)
             ),
-            'paginas_conhecidas' => $this->paginasConhecidas($fonte, $raw, $vigilancia),
-            'proxima_pagina' => $vigilancia->avancarPagina(),
+            'paginas_conhecidas' => $raw !== null ? $this->paginasConhecidas($fonte, $raw, $vigilancia) : $vigilancia->paginas_conhecidas,
+            'proxima_pagina' => $raw !== null ? $vigilancia->avancarPagina() : $vigilancia->proxima_pagina,
             // Varreu: a pausa por indisponibilidade da origem acabou. Sem isto o selo "tribunal
             // indisponível" ficava na tela para sempre depois de um único tropeço da fonte — e,
             // com a cobrança agora suspensa nesse estado, a vigilância rodaria de graça.
@@ -814,7 +886,7 @@ class VigilanciaPartes
         return $novos;
     }
 
-    private function consultar(FonteProcessual $fonte, string $documento, int $pagina, ?string $nome = null): ?array
+    private function consultar(FonteProcessual $fonte, string $documento, int $pagina, ?string $nome = null, ?string $autuacaoDesde = null): ?array
     {
         $entrada = array_filter([
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ',
@@ -825,6 +897,7 @@ class VigilanciaPartes
             'cpf' => strlen($documento) === 11 ? $documento : null,
             'cnpj' => strlen($documento) === 14 ? $documento : null,
             'pagina' => $pagina > 1 ? $pagina : null,
+            'autuacao_desde' => $autuacaoDesde,
         ], fn ($v) => $v !== null && $v !== '');
 
         try {
@@ -852,11 +925,12 @@ class VigilanciaPartes
      * `607` cobrado). Assinar TRT aqui cobraria R$ 49/mês por uma varredura incapaz de encontrar
      * qualquer coisa — e o usuário não perceberia, porque o produto se manifesta pelo silêncio.
      */
-    private function fonteDe(string $tribunal, int $grau): ?FonteProcessual
+    private function fonteDe(string $tribunal, int $grau, ?string $documento = null): ?FonteProcessual
     {
         foreach ($this->router->fontesPorDocumento() as $fonte) {
             if (in_array($tribunal, $fonte->tribunaisAtendidos(), true)
                 && in_array($grau, $fonte->grausAtendidos(), true)
+                && ($documento === null || ! $fonte instanceof Fonte || in_array(strlen($documento) === 11 ? 'PF' : 'PJ', $fonte->aceitaPessoa(), true))
                 && (! $fonte instanceof Fonte || $fonte->pronta())) {
                 return $fonte;
             }

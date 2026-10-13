@@ -15,8 +15,9 @@ namespace App\Support;
  *
  * A grafia do eproc é a que o `infraValidarOAB` do próprio formulário produz antes do submit.
  *
- * ⚠️ Inscrição SUPLEMENTAR com letra (`240188N`, que aparece no DJEN) fica de fora: a grafia que os
- * portais aceitam para ela não foi medida, e chutar produziria "nenhum registro" calado.
+ * `completa()` preserva complemento explícito N/A/B/S no cadastro e DJEN. `de()` mantém
+ * somente inscrições sem letra para portais cuja grafia complementar não foi homologada.
+ * Não inferir N quando a inscrição não declara complemento.
  *
  * Detalhe: `docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md`.
  */
@@ -30,41 +31,59 @@ final class Oab
     private function __construct(
         public readonly string $numero,
         public readonly string $uf,
+        public readonly string $complemento = '',
     ) {}
 
     /** `SC14290`, `14290/SC`, `OAB/SC 14.290`, `sc014290`… → a OAB, ou `null` se não for uma. */
     public static function de(?string $valor): ?self
     {
+        $oab = self::completa($valor);
+
+        return $oab?->complemento === '' ? $oab : null;
+    }
+
+    /** Inscrição completa: complemento explícito N/A/B/S, sem presumir letra para registros antigos. */
+    public static function completa(?string $valor): ?self
+    {
         $limpo = strtoupper(preg_replace('/[\s.\/\-]+/', '', (string) $valor) ?? '');
         $limpo = preg_replace('/^OAB/', '', $limpo) ?? '';
 
-        if (! preg_match('/^(?:([A-Z]{2})(\d{1,7})|(\d{1,7})([A-Z]{2}))$/', $limpo, $m)) {
+        if (! preg_match('/^(?:([A-Z]{2})(\d{1,7})([NABS]?)|(\d{1,7})([NABS]?)([A-Z]{2}))$/', $limpo, $m)) {
             return null;
         }
 
-        $uf = ($m[1] ?? '') !== '' ? $m[1] : $m[4];
-        $numero = ltrim(($m[2] ?? '') !== '' ? $m[2] : $m[3], '0');
+        $uf = ($m[1] ?? '') !== '' ? $m[1] : $m[6];
+        $numero = ltrim(($m[2] ?? '') !== '' ? $m[2] : $m[4], '0');
+        $complemento = ($m[1] ?? '') !== '' ? ($m[3] ?? '') : ($m[5] ?? '');
 
         if ($numero === '' || ! in_array($uf, self::UFS, true)) {
             return null;
         }
 
-        return new self($numero, $uf);
+        return new self($numero, $uf, $complemento);
     }
 
     public function paraEsaj(): string
     {
+        if ($this->complemento !== '') {
+            throw new \LogicException('Grafia OAB com complemento não homologada no e-SAJ.');
+        }
+
         return $this->numero.$this->uf;
     }
 
     /** DJEN: UF + número, sem zeros — `SP117177` é superconjunto de `117177` (medido 2026-09-29). */
     public function paraDjen(): string
     {
-        return $this->uf.$this->numero;
+        return $this->uf.$this->numero.$this->complemento;
     }
 
     public function paraEproc(): string
     {
+        if ($this->complemento !== '') {
+            throw new \LogicException('Grafia OAB com complemento não homologada no eproc.');
+        }
+
         return $this->uf.str_pad($this->numero, 6, '0', STR_PAD_LEFT);
     }
 }

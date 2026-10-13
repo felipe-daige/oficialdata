@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-11
+atualizado: 2026-09-28
 owner: Felipe
 tags: [produtos, monitoramento-processos, painel-precisa-de-voce]
 ---
@@ -10,6 +10,18 @@ tags: [produtos, monitoramento-processos, painel-precisa-de-voce]
 > **Status:** ✅ entregue em 2026-08-10; acervo alinhado em 2026-08-11 (código + 11 testes). Falta validação manual em produção.
 > **Owner:** Felipe
 > **Telas:** `/app/processos` (painel) · `/app/processos/acervo` (listagem) · `/app/prazos` (agenda)
+
+## Apresentação atual (2026-09-28)
+
+- [x] 2026-09-28 — Segunda redução: aviso de processos fora do monitoramento em uma linha; partes e compromissos sem acompanhamento saíram do painel, assim como o subtítulo do cabeçalho. “Precisa de você” aparece apenas para prazos, pausas ou movimentações acompanhadas.
+
+- [x] Resumo em uma linha com monitorados, movimentações não vistas e acesso ao acervo.
+- [x] Prazos e pausas continuam abertos; movimentações não lidas ficam em seção expansível.
+- [x] Carteira usa a densidade compacta compartilhada, sem alterar a apresentação do acervo.
+- [x] Gastos, estimativa e saldo ficam em “Custos e saldo”, recolhido inicialmente. Saldo insuficiente mantém aviso visível.
+- [x] Removidos textos repetidos e preço genérico por verificação; a cobertura informa o preço por tribunal.
+
+As seções seguintes registram o desenho anterior e suas decisões de domínio; o layout vigente é o descrito acima.
 
 ## O problema
 

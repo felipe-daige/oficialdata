@@ -121,3 +121,18 @@ it('processo do próprio tribunal (origem 0000) nasce no 2º grau', function () 
 
     expect(Processo::where('numero_cnj', '14201709020268120000')->first()->grau)->toBe(2);
 });
+
+it('inscrição com complemento só recebe publicações do destinatário exato e preserva cancelamento conhecido', function () {
+    $this->oab->update(['numero' => '47081', 'uf' => 'GO', 'complemento' => 'A']);
+    $destino = fn ($numero) => [['advogado' => ['nome' => 'ADVOGADO GO', 'numero_oab' => $numero, 'uf_oab' => 'GO']]];
+    $itens = [
+        itemDjen(['id' => 801, 'destinatarioadvogados' => $destino('47081A')]),
+        itemDjen(['id' => 802, 'destinatarioadvogados' => $destino('47081S')]),
+        itemDjen(['id' => 803, 'destinatarioadvogados' => $destino('47081')]),
+    ];
+    $r = $this->svc->registrar($this->oab, $itens, historica: false);
+    expect($r['novas'])->toHaveCount(1)->and($r['titular'])->toBe('ADVOGADO GO')
+        ->and(DjenComunicacao::pluck('djen_id')->all())->toBe([801]);
+    $this->svc->registrar($this->oab, [itemDjen(['id' => 801, 'status' => 'C', 'destinatarioadvogados' => null])], historica: false);
+    expect(DjenComunicacao::first()->status)->toBe('C');
+});

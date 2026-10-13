@@ -19,9 +19,11 @@ uses(RefreshDatabase::class);
  * do DJEN, tribunais feitos contra os marcados. Barra fingida é o que o padrão proíbe.
  */
 beforeEach(function () {
+    config()->set('monitoramento_oab.publico', false);
     Cache::flush();
     config()->set('djen.pausa_ms', 0);
-    $this->admin = User::factory()->create(['is_admin' => true]);
+    // Plano pago: no Gratuito a OAB é só de alertas e não busca carteira (2026-10-08).
+    $this->admin = tap(usuarioNoPlano('essencial'), fn ($u) => $u->forceFill(['is_admin' => true])->save());
     $this->oab = OabMonitorada::create(['user_id' => $this->admin->id, 'numero' => '9223', 'uf' => 'MS', 'estados' => ['MS']]);
 });
 

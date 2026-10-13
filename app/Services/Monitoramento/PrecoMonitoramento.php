@@ -42,6 +42,61 @@ class PrecoMonitoramento
      */
     public const DIAS_DO_MES = 30;
 
+    /**
+     * Custo por varredura acima do qual, no plano de MENSALIDADE (Gratuito), a cadência para de
+     * acelerar para diário e fica no teto (`Processo::FREQUENCIA_MAX_DIAS`). Robô próprio custa
+     * só captcha (R$ 0,01–0,03); o PJe do TJBA custa R$ 0,40 — diário passaria da mensalidade.
+     */
+    public const CUSTO_MAX_VARREDURA_DIARIA_MENSALIDADE = 0.05;
+
+    /** Mensalidade por processo do plano (Gratuito), ou `null` quando ele cobra por verificação. */
+    public function mensalidadeProcessoDe(User $user): ?float
+    {
+        // `??` e não acesso direto: mock parcial (sem construtor) deixa a propriedade sem valor, e
+        // a tela que só queria o preço estouraria por isso.
+        return ($this->entitlements ?? app(EntitlementService::class))->mensalidadeProcesso($user);
+    }
+
+    /**
+     * Quanto o MONITORAMENTO cobra nesta varredura (2026-10-08).
+     *
+     * Plano por verificação: o mesmo `porVarreduraDe()`. Plano de mensalidade (Gratuito): o mês
+     * inteiro na varredura que abre o período e R$ 0 nas seguintes, até `cobrado_ate`. A consulta
+     * ÚNICA de processo não passa por aqui — ela continua avulsa, por `porVarreduraDe()`.
+     */
+    public function precoMonitoramentoDe(User $user, ?string $chaveFonte = null, ?Processo $processo = null): float
+    {
+        $mensal = $this->mensalidadeProcessoDe($user);
+        if ($mensal === null) {
+            return $this->porVarreduraDe($user, $chaveFonte, $processo);
+        }
+
+        return $processo?->cobrado_ate?->isFuture() ? 0.0 : $mensal;
+    }
+
+    /** Unidade do preço do monitoramento na tela: "mês" (Gratuito) ou "verificação". */
+    public function unidadeDe(User $user): string
+    {
+        return $this->mensalidadeProcessoDe($user) !== null ? 'mês' : 'verificação';
+    }
+
+    /**
+     * Menor intervalo, em dias, entre varreduras deste processo para este plano. Na mensalidade, a
+     * fonte com custo real (ou desconhecido) fica no teto de cadência: o mês é preço fechado.
+     */
+    public function frequenciaMinimaDias(User $user, ?string $chaveFonte): int
+    {
+        if ($this->mensalidadeProcessoDe($user) === null) {
+            return 1;
+        }
+
+        $custo = $this->custoDaFonte($chaveFonte);
+
+        return $custo === null || $custo > self::CUSTO_MAX_VARREDURA_DIARIA_MENSALIDADE
+            ? Processo::FREQUENCIA_MAX_DIAS
+            : 1;
+    }
+
     public function __construct(
         private EntitlementService $entitlements = new EntitlementService,
     ) {}
@@ -258,6 +313,26 @@ class PrecoMonitoramento
      * @param  list<array{segmento: string, sigla: string, descricao: string, graus: list<int>}>  $cobertura
      * @return list<array{segmento: string, sigla: string, descricao: string, graus: list<int>, precos: array<int, float>}>
      */
+    /**
+     * A cobertura com o preço do MONITORAMENTO: no Gratuito, a mensalidade em todo tribunal
+     * (2026-10-08); nos demais, o preço por verificação de cada grau, como `anotarCobertura`.
+     *
+     * @param  list<array{segmento: string, sigla: string, descricao: string, graus: list<int>}>  $cobertura
+     * @return list<array<string, mixed>>
+     */
+    public function anotarCoberturaMonitoramento(User $user, array $cobertura): array
+    {
+        if (($mensal = $this->mensalidadeProcessoDe($user)) === null) {
+            return $this->anotarCobertura($user, $cobertura);
+        }
+
+        return array_map(function (array $item) use ($mensal) {
+            $item['precos'] = array_fill_keys(array_map('intval', $item['graus'] ?? []), $mensal);
+
+            return $item;
+        }, $cobertura);
+    }
+
     public function anotarCobertura(User $user, array $cobertura): array
     {
         return array_map(function (array $item) use ($user) {
@@ -282,6 +357,10 @@ class PrecoMonitoramento
     /** Gasto mensal ESTIMADO de UM processo nesta frequência, com o desconto do plano. */
     public function mensalEstimadoPorProcesso(User $user, ?int $frequenciaDias): float
     {
+        if (($mensal = $this->mensalidadeProcessoDe($user)) !== null) {
+            return $mensal;
+        }
+
         return round($this->varredurasPorMes($frequenciaDias) * $this->porVarreduraDe($user), 2);
     }
 
@@ -300,6 +379,10 @@ class PrecoMonitoramento
         //
         // E a franquia por processo (2026-10-01): os N mais antigos são os inclusos, a mesma ordem de
         // `dentroDaFranquia()` — calculada aqui de uma vez em vez de uma contagem por processo.
+        if (($mensal = $this->mensalidadeProcessoDe($user)) !== null) {
+            return round(Processo::query()->where('user_id', $user->id)->where('monitorado', true)->count() * $mensal, 2);
+        }
+
         $memo = [];
         $limite = $this->entitlements->processosMonitoradosInclusos($user);
 

@@ -1,11 +1,20 @@
 ---
 status: concluido
-atualizado: 2026-09-02
+atualizado: 2026-09-27
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo]
 ---
 
 # Monitoramento Contínuo de Participantes
+
+## Entrada atual (2026-09-27)
+
+- [x] `/app/monitoramento/contratar` renderiza a contratação com `ConsultaController::fontesIndex` e `modoMonitoramento=true`; `/app/monitoramento/nova` redireciona para ela. Catálogo, preço, gates e execução continuam compartilhados.
+- [x] **Adicionar monitoramento** no painel e **Monitorar esta seleção** no resultado levam a essa entrada. O segundo conserva fontes e alvos da conta; a tela inicia com Mensal e respeita o teto do plano, mantendo a confirmação explícita em Executar e monitorar.
+- [x] O piloto `/app/consultas/alvos` passou a duas etapas, sempre avulsas; não mostra frequência e recusa periodicidade no POST com `fluxo=alvos`. O fluxo tradicional de `/app/consultas` continua compatível durante o piloto.
+
+As seções da F2 abaixo registram a unificação de 2026-08-17. A decisão de redirecionar `/contratar` para `/app/consultas` foi substituída pela entrada atual; o motor único, cobrança de hoje e gates de recorrência permanecem.
+
 
 > **Status:** ✅ RE-ENTREGUE no Laravel (2026-06-16) — 17 testes verdes, pushado; falta só e2e manual (1 ciclo real c/ worker).
 > **Owner:** Felipe
@@ -67,15 +76,14 @@ consulta.
 > medição continuam valendo e são o que a etapa 3 de `/app/consultas` usa hoje. Tudo o que vem
 > abaixo **sobre a tela** é provenance: o JS próprio, o prefixo `mon` da trilha, o `data-spa-init`,
 > o botão `Painel` do header e a adaptação de kits parciais foram apagados junto com a vitrine —
-> `/app/monitoramento/contratar` responde 302 para `/app/consultas`. Ver "F2 entregue" abaixo.
+> Entre 2026-08-17 e 2026-09-26, `/app/monitoramento/contratar` respondia 302 para `/app/consultas`. A entrada atual está descrita acima.
 >
 > Uma mudança de gate desde então: **requisito de PF só barra alvo PF**. A contratação conhece o
 > tipo do alvo, e julgar CNPJ por `birthdate` tirava a CND Federal do monitoramento de toda pessoa
 > jurídica — a assinatura mais vendida do produto.
 
 **Tela (até 2026-08-17):** `/app/monitoramento/contratar` (`MonitoramentoController::nova`, apagado
-na F2). `/app/monitoramento/nova` foi o primeiro endereço (2026-08-16); hoje os dois respondem 302
-para `/app/consultas`.
+na F2). `/app/monitoramento/nova` foi o primeiro endereço (2026-08-16); desde 2026-09-27 ele redireciona para `/app/monitoramento/contratar`, que renderiza a contratação.
 
 **Porta — revertida na F1 (2026-08-17, mesmo dia).** Por algumas horas a sidebar e o Ctrl+K
 apontaram para o CATÁLOGO; a F1 devolveu os dois ao PAINEL. Sobra da versão anterior: o botão
@@ -472,3 +480,5 @@ sweeps do command, agendamento, endpoint de retorno, CRUD de cliente e as duas m
   pode assinar), não faz parte desta entrega.
 - 2026-08-16 — Catálogo compartilhado de verdade. `fontes.blade.php` (1.382 linhas) cedeu o bloco do catálogo e os painéis de cobertura para dois partials, e caiu para 518; a extração foi verificada com um teste temporário que renderizava a tela antes e depois e comparava o HTML — idêntico. A tela de monitoramento passou a incluir os mesmos partials e mudou de `/app/monitoramento/nova` para `/app/monitoramento` (301 no endereço antigo). Um teste de paridade compara as fontes listadas nas duas telas e falha se divergirem.
 - 2026-05-14 — Fase 6 (view central): spec + plano dedicados, 11 tasks TDD. `/app/monitoramento/clientes` (Painel) com 4 KPIs + listagem + filtros + modal de "Nova assinatura" (2 etapas, autocomplete via `/buscar-alvo`), `/historico` refatorado com filtro de tipo e coluna Tipo, `/alertas` novo (filtra `categoria='monitoramento'` com KPIs de Não lidos/Críticos/7d), `/clientes` (stub) virou redirect 301 → painel, sidebar com grupo Monitoramento (Painel/Histórico/Alertas/Grupos). 64 testes Monitoramento verdes (era 34; 30 novos). Falta validação manual de browser + end-to-end com n8n.
+
+- 2026-09-27 — Contratação ganhou entrada própria pelo painel e resultado; piloto de consulta avulsa passou a duas etapas sem frequência. Validação: suítes ConsultaPorAlvoTest + ContratarNaConsultaTest (45 testes, 192 assertions).

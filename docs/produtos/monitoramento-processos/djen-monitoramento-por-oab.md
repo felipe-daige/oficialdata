@@ -1,13 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-10-08
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
 
 # DJEN — monitoramento por OAB e detecção de prazo
 
-> **F3 implementada, restrita a administradores.** Rotas, controller, views, jobs e testes conferidos em 2026-09-30. As demais fases abaixo ainda incluem especificações e pendências.
+Atualização 2026-10-04: `CarteiraTribunalOab` não repete consulta quando o provider retorna
+a relação integral com todas as páginas já coletadas (Projudi TJBA), nem persiste raw de
+resposta não-sucesso. Regressão: provider com duas páginas completas recebe uma única chamada;
+3 testes/9 asserções aprovados. API Militância TJBA integrada à carteira, com cobertura parcial e preservação das fichas; leitor e integração 10 testes/47 asserções.
+
+> **F3 implementada e aberta à base desde 2026-10-01, respeitando limites do plano.** Rotas, controller, views, jobs e testes conferidos em 2026-09-30. As demais fases abaixo ainda incluem especificações e pendências.
 
 ## Por que isto existe
 
@@ -134,11 +139,7 @@ inventar o prazo — prazo errado é pior que prazo ausente.
 
 ### F3 — monitoramento por OAB (produto novo) — SPEC aprovada (2026-09-29)
 
-> 🔒 **JANELA FECHADA desde 2026-09-30 (decisão do Felipe): só admin entra.** Gate único
-> `App\Support\MonitoramentoOab` (lê o ATOR, como `BuscaBens`): quem não é admin recebe a vitrine
-> `oab-em-breve`, as três escritas respondem 403, o item da sidebar leva o selo "Breve" para todos e o
-> "Buscar processos" reconhece a OAB mas avisa "em breve". Abrir = `monitoramento_oab.publico` na config
-> (+ `config:cache`), sem deploy de código.
+> **ABERTO desde 2026-10-01.** `monitoramento_oab.publico` tem default verdadeiro; limites por plano continuam aplicados. Fechar sem deploy: `MONITORAMENTO_OAB_PUBLICO=false` e `config:cache`.
 >
 > ✅ **CONSTRUÍDO e no ar em 2026-09-29** (commits `70932091`..`9a7ebe5c`), aguardando o teste do
 > Felipe. Tela `/app/oab` (DIREITO › Monitoramento por OAB, e Ctrl+K). Peças: `App\Services\Djen\`
@@ -397,3 +398,22 @@ confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só
 - [x] Várias OABs na conta (2026-09-30): `App\Support\TitularesOab` agrupa por `titular_nome` (sem acento/caixa; sem titular = grupo próprio). Com 2 titulares ou mais aparece o seletor `?t=<chave>` (link SPA, preservado na paginação), que recorta publicações, processos, cobertura e resumo; "Minhas OABs" agrupa por titular. A publicação que cita duas OABs da conta aparece uma vez (`min(id)` por `djen_id`), com o selo "Para OAB …"; o processo da carteira também leva o selo. O resumo passou a mostrar os totais reais (antes contava a página). OAB sem titular e com histórico concluído diz "Nenhuma publicação no DJEN" em vez de "buscando o titular…" (medido: SP 11555 → `count=0`). Pendente: o **alerta** por e-mail ainda sai uma vez por OAB (`NotificadorIntimacoesOab`). Testes: `tests/Feature/Oab/OabVariasInscricoesTest.php`, `tests/Unit/Support/TitularesOabTest.php`.
 
 - [x] Teto de OABs por plano + chave de abertura pública (2026-09-30): capability `oabs_monitoradas` (`EntitlementService::oabsMonitoradasInclusas`, escada 1 · 3 · 10 · 30) barra `POST /app/oab` com `422 {ok:false, upgrade:true}` quando a conta já tem o teto de OABs `ativa`; recadastrar a mesma OAB nunca é bloqueado, e capability ausente segue sem teto. `config/monitoramento_oab.php` nasce com `publico=false` (`MONITORAMENTO_OAB_PUBLICO`) — a chave que `MonitoramentoOab::janelaPublica()` já lia sem o arquivo existir. Conferido: `/app/oab` não é rota pessoal, então `ResolveAccountContext` já troca o ator pelo dono antes do controller — `Auth::id()` no `store()` é o DONO, e contar por ele é a mesma coluna que o `firstOrCreate` grava. Teste: `tests/Feature/Oab/OabTetoPlanoTest.php`.
+
+## Complemento da inscrição e carteira retomável — 08/10/2026
+
+- [x] Cadastro aceita complemento explícito N/A/B/S, preservado em `oabs_monitoradas.complemento` e na unicidade por conta/número/UF/letra. Não altera números existentes nem infere letra. `Oab::completa()`/rotulagem/máscara preservam identidade; leitores de portais sem contrato complementar continuam usando `Oab::de()` e recusando letras.
+- [x] DJEN consulta UF+número+letra e confirma destinatário exato antes de importar uma inscrição complementar. Cancelamento já conhecido continua válido mesmo sem destinatários. Cotas contam inscrições distintas; fixtures de cadastro agora usam plano com cota e testes de janela fechada declaram o gate fechado explicitamente.
+- [x] Carteira TJGO integrada por inscrição completa, com checkpoint `carteira_tjgo` transacional junto aos vínculos. Quatro páginas por job; continuidade agendada cinco segundos depois, proteção de sobreposição por OAB e reinício ao editar estados. Não sobrescreve fichas/monitoramento; grau só quando declarado pela ficha.
+- [x] Cobertura da tela/modal calculada por inscrição. Limite total 40 páginas, sigilosos e acervos externos mantêm GO parcial; limite/falha não carimbam `carteira_buscada_em`. Limite aparece como Parcial e encerra polling, sem declarar acervo completo.
+- [ ] Nova homologação ao vivo da carteira completa pela fila/origem ainda pendente; detalhes judiciais e limites ficam na [ficha TJGO](../../provedores/tjgo/README.md#cadastro-e-carteira-oab--08102026).
+
+Log: 2026-10-08 — Cadastro com complemento, DJEN exato e carteira GO retomável implementados/testados; revisão visual desktop/celular claro/escuro, sem cadastro de cliente nem consultas pagas nesta rodada.
+
+
+### Limite DJEN/TJGO das inscrições com letra — 08/10/2026
+
+A grafia completa foi comprovada no DJEN nacional em itens STJ. No recorte TJGO, duas
+inscrições A/S retornaram zero, enquanto critérios sem letra retornaram publicações com
+número/UF sem complemento. Importação exata mantém identidade; omissão da letra na origem
+pode impedir associação de publicações à inscrição complementar. Não inferir equivalência
+nem tratar count zero como prova de ausência de intimações. [Provas e pendência](../../provedores/tjgo/README.md#limite-observado-no-djen-tjgo--08102026).

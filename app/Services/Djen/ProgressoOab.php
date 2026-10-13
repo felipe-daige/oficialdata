@@ -62,6 +62,26 @@ class ProgressoOab
         $processos = DB::table('oab_processos')->where('oab_monitorada_id', $oab->id)->count();
         $achados = $processos === 0 ? null : $processos.($processos === 1 ? ' processo encontrado' : ' processos encontrados');
 
+        if ($historicoPronto && ($oab->carteira_tjgo['limitada'] ?? false)) {
+            return ['concluido' => false, 'parcial' => true, 'fase' => 'limite', 'cartao' => [
+                'estado' => 'Parcial', 'contador' => null, 'frase' => 'Coleta TJGO interrompida no limite de páginas',
+                'detalhe' => 'As primeiras 40 páginas públicas foram lidas e os vínculos preservados. O tribunal informa '.(int) ($oab->carteira_tjgo['paginas'] ?? 0).' páginas. A carteira não foi concluída.',
+                'fracao' => null, 'achados' => $achados,
+            ]];
+        }
+
+        // Gratuito: a OAB é só de alertas e não busca carteira — esperar por ela deixaria o cartão
+        // girando para sempre. Concluído assim que o histórico do DJEN chega.
+        $dono = \App\Models\User::find($oab->user_id);
+        if ($historicoPronto && $dono !== null
+            && app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas($dono)) {
+            return ['concluido' => true, 'fase' => 'concluido', 'cartao' => [
+                'estado' => 'Concluído', 'contador' => null, 'frase' => 'Alertas ativos',
+                'detalhe' => 'As intimações novas chegam pela varredura diária do DJEN. A busca da carteira nos tribunais vem com os planos pagos.',
+                'fracao' => 1.0, 'achados' => $achados,
+            ]];
+        }
+
         if ($historicoPronto && $carteiraPronta) {
             return ['concluido' => true, 'fase' => 'concluido', 'cartao' => [
                 'estado' => 'Concluído', 'contador' => null, 'frase' => 'Carteira pronta',

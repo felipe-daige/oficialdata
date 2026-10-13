@@ -932,14 +932,14 @@
         // CEP mask
         if (cepInput) {
             cepInput.addEventListener('input', function() {
-                this.value = maskCEP(this.value);
+                window.MascarasFormulario.aplicar(this);
             });
         }
 
         // Telefone mask
         if (telefoneInput) {
             telefoneInput.addEventListener('input', function() {
-                this.value = maskTelefone(this.value);
+                window.MascarasFormulario.aplicar(this);
             });
         }
 

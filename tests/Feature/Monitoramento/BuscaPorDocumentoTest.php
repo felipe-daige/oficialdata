@@ -19,6 +19,8 @@ uses(RefreshDatabase::class);
  * Spec: docs/produtos/monitoramento-processos/busca-por-documento.md
  */
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     // `tjsp_primeiro_grau` / `tjsp_segundo_grau` (revenda InfoSimples) saíram da prateleira e

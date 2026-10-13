@@ -30,7 +30,7 @@ it('exibe origem derivada, movimentacao e strip de certidoes na listagem de part
         ->assertSee('Participantes')
         ->assertSee('EFD PIS/COFINS')
         ->assertSee('Movimentação')
-        ->assertSeeInOrder(['Sem movimentação', 'Sem certidões consultadas']);
+        ->assertSeeInOrder(['Sem movimentação', 'Sem consulta realizada']);
 });
 
 it('propaga return_to nos acessos a ficha do participante na listagem filtrada', function () {

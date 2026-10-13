@@ -96,7 +96,7 @@ class MonitorarProcessoService
         // que é o que a ativação vai gastar — e não a projeção do mês: exigir 30 verificações
         // adiantadas recusaria quem tem saldo para começar, e o produto já sabe pausar sozinho
         // quando o saldo acaba no meio do caminho.
-        if (! $this->saldo->hasEnough($user, $this->precos->porVarreduraDe(
+        if (! $this->saldo->hasEnough($user, $this->precos->precoMonitoramentoDe(
             $user, $this->precos->chaveFonteDe($numeroCnj, $processo->grau),
         ))) {
             return [
@@ -225,7 +225,7 @@ class MonitorarProcessoService
 
         $aLigar = array_values(array_diff($numeros, $jaMonitorados));
 
-        $unitario = $this->precos->porVarreduraDe($user);
+        $unitario = $this->precos->precoMonitoramentoDe($user);
         $imediato = round(count($aLigar) * $unitario, 2);
 
         // Processo novo nasce diário (`frequencia_dias = 1`), então a projeção do lote usa esse
@@ -391,6 +391,15 @@ class MonitorarProcessoService
         // volta a valer quando a lacuna for suprida.
         if ($processo->possivel_lacuna) {
             $frequencia = 1;
+        }
+
+        // Plano de mensalidade (Gratuito, 2026-10-08): fonte com custo real fica no teto de
+        // cadência — o mês é preço fechado, e varredura diária no PJe do TJBA passaria dele.
+        if ($processo->user !== null) {
+            $frequencia = max($frequencia, $this->precos->frequenciaMinimaDias(
+                $processo->user,
+                $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau),
+            ));
         }
 
         $processo->update([

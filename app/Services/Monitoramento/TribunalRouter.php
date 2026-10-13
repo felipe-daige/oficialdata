@@ -4,6 +4,7 @@ namespace App\Services\Monitoramento;
 
 use App\Models\Processo;
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteAcervoHistorico;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteReconheceNumero;
 use App\Services\Consultas\Contracts\FonteSemMovimentacoes;
@@ -65,22 +66,31 @@ class TribunalRouter
      */
     public function outroSistema(FonteProcessual $usada, ?string $numeroCnj, ?int $grau = null): ?FonteProcessual
     {
+        return $this->outrosSistemas($usada, $numeroCnj, $grau)[0] ?? null;
+    }
+
+    /** Todos os acervos atuais alternativos, sem repetir fontes nem incluir histórico. */
+    public function outrosSistemas(FonteProcessual $usada, ?string $numeroCnj, ?int $grau = null): array
+    {
         $tribunal = Processo::tribunalDoNumero($numeroCnj);
 
         if ($tribunal === null) {
-            return null;
+            return [];
         }
-
+        $alternativas = [];
+        $grauIndefinidoBa = $tribunal === '8.05' && $grau === null;
         foreach ($this->fontesDe($tribunal) as $fonte) {
-            if ($this->sistemasDiferentes($fonte, $usada)
+            if (! $fonte instanceof FonteAcervoHistorico
+                && ($this->sistemasDiferentes($fonte, $usada)
+                    || ($grauIndefinidoBa && $fonte->grausAtendidos() !== $usada->grausAtendidos()))
                 && $fonte instanceof Fonte && $this->vendavel($fonte)
-                && in_array($grau ?? 1, $fonte->grausAtendidos(), true)
+                && ($grauIndefinidoBa || in_array($grau ?? 1, $fonte->grausAtendidos(), true))
                 && $fonte->aceitaNumeroProcesso()) {
-                return $fonte;
+                $alternativas[] = $fonte;
             }
         }
 
-        return null;
+        return $alternativas;
     }
 
     /**
@@ -214,7 +224,8 @@ class TribunalRouter
     public function cobreDestino(string $tribunal, int $grau): bool
     {
         foreach ($this->fontesVendaveis() as $fonte) {
-            if (in_array($tribunal, $fonte->tribunaisAtendidos(), true)
+            if (! $fonte instanceof FonteAcervoHistorico
+                && in_array($tribunal, $fonte->tribunaisAtendidos(), true)
                 && in_array($grau, $fonte->grausAtendidos(), true)) {
                 return true;
             }
@@ -264,6 +275,9 @@ class TribunalRouter
 
         // A fonte acha o processo mas não lê os atos dele (TJPR, 2026-10-01): monitorar seria cobrar
         // por uma trilha que nunca chega. A busca por documento segue valendo.
+        if ($fonte instanceof FonteAcervoHistorico) {
+            return 'Esta origem permite consultar o histórico legado, mas não comprova atualização para acompanhamento.';
+        }
         if ($fonte instanceof FonteSemMovimentacoes) {
             return 'Neste tribunal conseguimos encontrar o processo, mas ainda não lemos as movimentações. O acompanhamento estará disponível quando a leitura entrar.';
         }
@@ -295,7 +309,7 @@ class TribunalRouter
     {
         return $this->agruparPorTribunal(array_values(array_filter(
             $this->fontesVendaveis(),
-            fn (FonteProcessual $f) => ! $f instanceof FonteSemMovimentacoes,
+            fn (FonteProcessual $f) => ! $f instanceof FonteSemMovimentacoes && ! $f instanceof FonteAcervoHistorico,
         )));
     }
 
@@ -327,7 +341,7 @@ class TribunalRouter
     {
         return array_values(array_filter(
             $this->fontesVendaveis(),
-            fn (FonteProcessual $f) => $f->aceitaBuscaPorDocumento(),
+            fn (FonteProcessual $f) => $f->aceitaBuscaPorDocumento() && ! $f instanceof FonteAcervoHistorico,
         ));
     }
 

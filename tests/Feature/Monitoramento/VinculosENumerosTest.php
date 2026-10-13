@@ -18,6 +18,8 @@ uses(RefreshDatabase::class);
  *        docs/verticais/advocacia/feats/area-e-controle.md
  */
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     $this->user = User::factory()->create();
     // A pasta virou obrigatória: processo não nasce sem cliente/participante
     // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o

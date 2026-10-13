@@ -21,6 +21,8 @@ uses(RefreshDatabase::class);
  * nem `desconto_pct`. Sem assinatura (Free) o piso é R$ 1,00, não mais o preço de tabela R$ 0,60.
  */
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);

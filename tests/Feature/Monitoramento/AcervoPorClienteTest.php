@@ -20,6 +20,8 @@ uses(RefreshDatabase::class);
  * Spec: docs/produtos/monitoramento-processos/acervo-por-cliente.md
  */
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     Bus::fake([VarrerProcessosJob::class]);
 
     $this->user = User::factory()->create();

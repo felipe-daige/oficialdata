@@ -132,7 +132,7 @@ class VarreduraProcessos
             $primeiro->grau,
             // Migrado (`MigracaoDeSistema`): o roteador entrega a fonte do sistema de destino, quando
             // o tribunal tiver uma. O grupo do migrado é dele só (`chaveDeVarredura`).
-            ((array) $primeiro->extras)['migrado_para'] ?? null,
+            ((array) $primeiro->extras)['migrado_para'] ?? ((((array) $primeiro->extras)['sistema_origem'] ?? null) === 'projudi' ? 'projudi' : null),
         );
 
         if (! $fonte instanceof FonteProcessual || ($fonte instanceof Fonte && ! $fonte->pronta())) {
@@ -175,7 +175,7 @@ class VarreduraProcessos
                 // Autorização do cliente para ler o feito inteiro no eproc, quando ele a deu.
                 'eproc_chave' => $p->eproc_chave,
                 // Migrou de sistema: o provider lê o destino, não a trilha congelada do e-SAJ.
-                'sistema' => ((array) $p->extras)['migrado_para'] ?? null,
+                'sistema' => ((array) $p->extras)['migrado_para'] ?? ((((array) $p->extras)['sistema_origem'] ?? null) === 'projudi' ? 'projudi' : null),
             ])->all();
 
         $vistos = [];
@@ -209,7 +209,10 @@ class VarreduraProcessos
             $resultado['notificadas'] += $r['notificadas'];
 
             foreach ($lida->registrosDe($raw) as $registro) {
-                $vistos[] = Processo::normalizarNumero($registro[$lida->chaveNumeroNoRegistro()] ?? null);
+                // Relação descoberta sem abrir a ficha não cobre os eventos do monitorado.
+                if (! ($registro['movimentacoes_nao_servidas'] ?? false)) {
+                    $vistos[] = Processo::normalizarNumero($registro[$lida->chaveNumeroNoRegistro()] ?? null);
+                }
             }
         }
 
@@ -281,6 +284,33 @@ class VarreduraProcessos
             $user = $processo->user;
 
             if ($user === null) {
+                continue;
+            }
+
+            // Plano de MENSALIDADE (Gratuito, 2026-10-08): só devolve se foi ESTA passada que abriu o
+            // mês (`cobrado_ate` recém-gravado), e reabre o período — senão a próxima varredura
+            // sairia de graça com o dinheiro já devolvido. Varredura dentro de mês pago não cobrou
+            // nada, então não há o que devolver.
+            // Só no MONITORAMENTO: a consulta única do mesmo processo (não monitorado) cobra avulso
+            // e devolve avulso, pelo ramo de baixo.
+            if ($processo->monitorado && ($mensal = $this->precos->mensalidadeProcessoDe($user)) !== null) {
+                $atual = Processo::withoutGlobalScopes()->find($processo->id);
+                $abriuAgora = $atual?->cobrado_ate !== null
+                    && $atual->cobrado_ate->gt(now()->addDays(PrecoMonitoramento::DIAS_DO_MES)->subHour());
+                if (! $abriuAgora) {
+                    continue;
+                }
+                try {
+                    $this->saldo->add($user, $mensal, 'monitoramento_processo_refund',
+                        "Estorno do monitoramento de {$processo->numero_formatado} — {$motivo}", $processo);
+                    $atual->update(['cobrado_ate' => null]);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Falha ao estornar mensalidade de processo', [
+                        'processo_id' => $processo->id,
+                        'erro' => $e->getMessage(),
+                    ]);
+                }
+
                 continue;
             }
 
@@ -374,19 +404,30 @@ class VarreduraProcessos
     {
         $raw = $this->consultar($fonte, $alvo, $status);
 
-        if ($raw !== null || $status !== 'nao_encontrado' || empty($alvo['processo'])
-            || ($outra = $this->router->outroSistema($fonte, $alvo['processo'], $alvo['grau'] ?? null)) === null) {
+        if ($raw !== null || $status !== 'nao_encontrado' || empty($alvo['processo'])) {
             return [$fonte, $raw, 1];
         }
 
         // A chave de acesso e o sistema são do processo naquele sistema — não viajam para o outro.
-        $raw = $this->consultar($outra, ['eproc_chave' => null, 'sistema' => null] + $alvo);
+        $chamadas = 1;
+        foreach ($this->router->outrosSistemas($fonte, $alvo['processo'], $alvo['grau'] ?? null) as $outra) {
+            $raw = $this->consultar($outra, ['eproc_chave' => null, 'sistema' => null] + $alvo, $status);
+            $chamadas++;
+            if ($raw !== null) {
+                return [$outra, $raw, $chamadas];
+            }
+            if ($status !== 'nao_encontrado') {
+                break;
+            }
+        }
 
-        return [$raw !== null ? $outra : $fonte, $raw, 2];
+        return [$fonte, null, $chamadas];
     }
 
     private function consultar(FonteProcessual $fonte, array $alvo, ?string &$status = null): ?array
     {
+        // Uma exceção não pode herdar o "não encontrado" da tentativa anterior.
+        $status = null;
         $entrada = array_filter([
             'tipo_pessoa' => strlen((string) $alvo['documento']) === 11 ? 'PF' : 'PJ',
             'documento' => $alvo['documento'],

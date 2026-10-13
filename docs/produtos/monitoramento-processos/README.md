@@ -1,13 +1,101 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-11
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Atualização vigente — 09/10/2026
+
+- [x] Contador de vagas semanais da conta no painel de contratação, no modal e na opção “Semanal · a cada 7 dias”; consulta `FranquiaPartes`, compartilhada com membros. Limites mantidos1/2/3/5/10. Nenhuma alteração em cobertura ou cobrança das outras frequências.
+
+- [x] Planos novos não incluem processos individuais de terceiros. OABs1/3/5/10; Empresarial/Parceiro15. Vigilância por parte possui combinações semanais1/2/3/5/10 nas fontes elegíveis, conta cliente×tribunal×grau. `FranquiaPartes` soma custos dos portais, tetoR$ 0,08/tentativa, intervalo≥7 dias (inclusive virada do ciclo), máximo6/ciclo/combinação com capglobal. Coluna`vigilancias_parte.inclusa_plano` congela inclusão; perda de direito pausa sem débito automático. Fora da cota, tabela paga com piso de todos os custos do destino. Trial manual7 dias também participa; histórico antigo preservado.
+
+
 > **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](../../provedores/tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
 
 # Monitoramento de movimentações processuais
+
+- [x] 2026-10-11 — Usuário 1 alterado de `imediato` para `diario`, por solicitação: DJEN e demais alertas de monitoramento aguardam o resumo único das 18h (America/Sao_Paulo), inclusive prazos/decisões. Preferência relida em produção, sem e-mails imediatos pendentes na fila; dry-run encontrou 1 alerta para o resumo. Sete testes/19 asserções de cadência e gravação aprovados, sem envio manual.
+
+Log 11/10/2026: excesso de avisos explicado pela cadência `imediato` ainda persistida; aplicada a preferência diária existente à conta 1 e corrigida a pendência documental do digest já implementado.
+
+- [x] 2026-10-08 — Consulta administrativa TJGO por número ligada ao acervo, sem cobrança
+  adicional; escopo e prova exclusivamente no [contrato PROAD](../../provedores/tjgo/proad.md).
+
+- [x] 2026-10-08 — Publicações TJGO na ficha do processo, sob demanda/paginadas e sem cobrança
+  adicional; escopo e prova mantidos exclusivamente na [ficha TJGO](../../provedores/tjgo/README.md#publicacoes-por-cnj--prova-gratuita-em-08102026).
+  39 testes/493 asserções, controller/origem real sem débito, revisão visual desktop/celular
+  em claro/escuro com alternância. Originais e demais pendências continuam na memória do tribunal.
+
+Log 08/10/2026: seção independente de publicações TJGO entregue na ficha; propriedade da conta,
+paginação, leitura segura e limites conferidos, sem mistura com timeline ou alteração de fonte.
+
+- [x] 2026-10-04 — O card compacto “Seu plano” mostra vagas disponíveis de monitoramento sem deslocar o painel.
+
+## Bahia — carteira OAB por Militância em 2026-10-04
+
+- 2026-10-04 — Busca de outras vias públicas: pautas eproc por OAB/vara e sessões acessíveis, apenas vazios nos recortes testados; SAIPRO403/404. Sem fonte adicional homologada, investigação não comprova carteira integral.
+
+- 2026-10-04 — Solicitação de integração oficial enviada à SETIM por autorização do usuário; SMTP confirmou aceite. Aguarda resposta em contato@oficialdata.com.br, cobertura integral ainda pendente.
+
+- [x] Importação OAB Projudi valida relação integral, total exato, CNJs únicos e segmento TJBA antes de vincular. Captura real BA60205 atende 575/575 únicos; truncamento/contagem/duplicação/outro tribunal rejeitados nos testes. Carteira/jobs: 18 testes/61 asserções.
+
+- [x] Falha/`retry` do Projudi na carteira OAB não carimba conclusão: vínculos positivos permanecem, outros portais são consultados e a exceção sobe ao job para nova tentativa. Regressões de carteira/jobs: 14 testes/45 asserções, Pint aprovado.
+
+- [x] Reconsulta real da carteira somente por CNJ, sem URL fornecida: dois processos com registros de origem/recurso localizados na ficha de origem, 126/120 eventos. Novos processos da carteira continuam exigindo ativação do acompanhamento; importação não altera essa escolha.
+
+- [x] Modelo recuperação/falência 4 positivo por CNPJ Friggoms: 2 linhas/1 CNJ, também contido na lista cível (sem ganho adicional provado nesse exemplo). Fonte `tjba_carteira_falencias_cnpj` registrada/ativa para consulta e vigilância PJ de primeiro grau; deduplicação e escopo preservados, sem movimentos. Capturas reais e regressões: 71 testes/318 asserções.
+- [ ] Insolvência modelo 5 somente vazio; não ativada sem positivo. Carteira documental exclui baixa definitiva/segredo/juizados e pode atrasar até 48 horas (Provimento 11/2025); aviso incluído nos resultados, cobertura integral ainda não comprovada.
+
+
+- [x] Descoberta CNPJ adicional investigada: certidão INSS primeiro grau retorna 24.412 CNJs únicos (24.439 linhas), todos com documento exato. Modo interno `tjba-certidoes/carteira` valida/deduplica sem PDF ou movimentos. Certidões vazias de juizado/segundo não provam ausência. Provider 7 testes/28 asserções.
+- [x] Fonte `tjba_carteira_cnpj` ativa na consulta e vigilância: lista adicional PJ de primeiro grau, cadastro confirmado, sem movimentos, falha do principal não bloqueia os outros acervos TJBA; CPF não é enviado a essa origem. Preserva fichas existentes. Captura real 24.412 CNJs normalizada abaixo de 256 MB; integração/provider 13 testes/64 asserções.
+- [ ] Carteira integral CPF/CNPJ ainda sem prova; Suíte PartesEVigilancia auditada: cobertura isolada do catálogo e calendário estabilizado; 72 testes aprovados/250 asserções e seis expectativas comerciais antigas ainda pendentes, separadas dos fluxos TJBA aprovados.
+
+- [x] Localização automática por CNJ via API oficial → ficha pública Projudi: seis processos reais, 616 eventos; conector final por número sozinho confirmado com 126 eventos, sem captcha. Gate `TJBA_PROJUDI_LOCALIZAR_FICHA_API`, CNJ estrito, recursais não convertidos. Projudi/roteamento 17 testes/60 asserções.
+
+- [x] Integração automática à carteira, coleção validada antes da transação; preserva ficha existente e monitoramento, deixa sistema/grau desconhecidos nulos, vínculos idempotentes e origem DJEN+tribunal. Falha não marca conclusão; cobertura BA parcial. Leitor e integração: 10 testes/47 asserções, Pint aprovado.
+- [x] Gate publicado no app, três workers e scheduler; fila reiniciada graciosamente. Runtime confirmou Militância ativa e cobertura BA parcial. Busca desde 1900 reconfirmou 3.841 CNJs/15.598 atuações em 16 páginas.
+- [ ] Resolver sistema/grau dos novos CNJs e homologar carteira integral CPF/CNPJ e acompanhamento de todos os acervos.
+- [x] Grau desconhecido TJBA: alternativas após ausência confirmada incluem PJe 1º/2º, sem repetir fonte nem consultar SAJ histórico. Grau explícito conserva restrição. Projudi/roteamento: 15 testes/51 asserções.
+- [x] Teste ponta a ponta da varredura com respostas simuladas: ausência no primeiro grau, ficha no segundo, persistência de grau/fonte/ato histórico e proveniência Militância. Exceção na alternativa interrompe o fluxo; status da tentativa anterior não é reutilizado. Varredura: 25 testes/90 asserções.
+
+## Bahia — Projudi integrado em 2026-10-04
+
+- [x] Terceira amostra origem/recursal: CNJ 00367753520198050001, 126 eventos nas duas fichas, descrição/data idênticas e sequência contínua. Bootstrap público completo necessário. Homologação geral do acervo recursal continua pendente.
+
+- [x] Investigação sem advogado BA: pauta pública com 21 recursos; duas fichas recursais abertas sem login, com 81/140 eventos idênticos aos históricos de origem, lidos pelo parser atual. API unificada falha para OAB positiva; DataJud não descobre por documento/OAB.
+
+- [x] Provider/fonte/registry/resolver/catálogo/preço/marca/presenter/comando integrados para primeiro grau.
+- [x] Gate Projudi ativo; config publicada no app, três workers e scheduler; reinício gracioso da fila emitido e runtime confirmou fonte pronta/roteador/provider.
+- [x] 106 testes/347 asserções: TJBA, Projudi, varredura, persistência e OAB; Pint e diff-check concluídos. Fonte final independente do PJe reconferida em 12 testes/39 asserções.
+- [x] Conector final comprovado na origem: INSS 5 processos; BA60205 sem complemento 575 CNJs em 21 páginas; número 0011261-07.2024.8.05.0001 com 112 eventos, também confirmados manualmente pelo usuário.
+- [x] Busca nominal Projudi publicada no app/workers/scheduler: INSS 63/63 CNJs únicos em três páginas; candidatos sem identidade confirmada e aviso de homônimos. Testes Projudi: 14/49; conjunto TJBA/varredura/persistência/OAB: 116/369; Pint aprovado.
+- [x] Persistência preserva identidade não confirmada na completação/varredura por CNJ; leitura do processo não comprova vínculo documental. Teste cobre manutenção da hipótese e confirmação posterior por busca documental; persistência 30 testes/97 asserções, Pint aprovado.
+- [x] Filtros e contagem estáveis, CNJs únicos, sequência de eventos contínua; falha não vira ausência nem carteira parcial aceita.
+- [x] Monitoramento preserva origem Projudi; relação sem ficha não cobre eventos; ausência por número consulta todos os acervos atuais alternativos.
+- [ ] Carteira integral TJBA: descoberta PJe bloqueada, Projudi público força ATIVO, sigilosos sem credencial disponível; CPF positivo, descoberta integral recursal Projudi e porta pública eproc 2º pendentes.
+
+A descoberta percorre toda relação, detalha até três fichas e encaminha as demais ao job existente
+de completação pelo endereço público, sem novo captcha. Acompanha os monitorados por número.
+Observações públicas embutidas no HTML são preservadas no teor: captura real com 112 eventos
+ e 16 observações, inclusive enriquecimento de atos já salvos sem alertas/duplicação. Não
+ equivale à entrega de todos os anexos ou de conteúdo não publicado no HTML.
+
+## Bahia — PJe validado em 2026-10-04
+
+- [x] PJe 1º e 2º graus implementados para consulta/acompanhamento por número; fichas reais
+  integralmente paginadas (44/16 movimentos), fonte → resolver → normalizador comprovados.
+- [x] Gate ativo; app, três workers e scheduler atualizados. Runtime confirmou Bahia nos dois graus
+  e PJe fora da descoberta por documento/OAB. Catálogo e ressalvas declaram consulta por número.
+- [x] Descoberta ampla bloqueada: o paginador nativo do TJBA rejeita o captcha na página 2 e
+  mistura a listagem geral. CPF/CNPJ, nome e OAB não vendidos pelo PJe, sem cobrança nessa tentativa.
+- [ ] Descoberta PJe por parte/OAB, CPF positivo e OAB positiva: aguardar pesquisa filtrada confiável.
+
+Eproc 1º e histórico SAJ 1º/2º continuam ativos; SAJ fora do acompanhamento. Cobertura atual
+não equivale a carteira completa nem a todos os acervos do TJBA. Projudi primeiro grau integrado.
+Contrato e evidências: [provedor TJBA](../../provedores/tjba/sistemas.md).
 
 - [x] 2026-10-01 — Grupo Jurídico com Processos, Prazos e audiências e Vigilância diretos; as quatro abas processuais permanecem para navegação interna, com URLs e Ctrl+K preservados.
 
@@ -107,6 +195,14 @@ tags: [produtos, monitoramento-processos]
 
 - [x] 2026-09-06 — Modal compartilhado de cobertura no painel, acervo e vigilância: título com hierarquia própria, contagem junto da lista, largura de 768 px no desktop, descrição e instâncias sem truncamento no celular e ressalva com borda âmbar. Build e compilação Blade concluídos; `CoberturaTribunaisTest`: 7 testes, 24 asserções.
 
+## Página pública de Processos
+
+- [x] `/solucoes/monitoramento` mantém a URL existente e usa `resources/views/landing_page/solucoes/processos.blade.php`; o catálogo público nomeia a entrada do menu como **Processos**. Header e rodapé permanecem compartilhados.
+- [x] Demonstração fictícia com contexto do caso, três movimentações selecionáveis por rádio nativo e teor/contexto adjacente no celular; CSS isolado em `.od-processos`, em `public/css/solucoes-processos.css`.
+- [x] Busca, acompanhamento periódico, publicações DJEN, vigilância e agenda distinguidos. Datas de movimentação não representam vencimentos; agenda indica início do prazo, sem prometer cálculo jurídico. Preços/cotas remetem à página canônica e à prévia autenticada, sem valores duplicados.
+- [x] Vídeo de 44s integrado em 2026-10-06 antes do caso interativo, substituindo a seção descritiva. Cena de agenda corrigida em `video-demo/src/ProcessosCommercial.tsx`: audiência fictícia de conciliação, não vencimento. Desktop/mobile e posters versionados vêm de `DemonstracoesPublicas`; controles nativos, sem autoplay, preload none, moldura reta e troca responsiva em `public/js/solucoes-processos.js`. Condições recolhidas mantêm distinção de DJEN/tribunal/início de prazo. Build/Pint e 11 testes/132 asserções passaram; vídeos de 44,04s decodificados integralmente e reprodução validada na URL real em 1440/900/390/320 px, claro/escuro. Screenshots revisadas, sem overflow ou erros JS; teclado e alternância de tema conferidos. Mobile em emulação.
+- [x] Build aprovado; 24 testes públicos passaram. ProcessosTela/AgendaPrazos: 50 testes/252 asserções passaram isoladamente; a primeira execução combinada apresentou 38 falhas, incluindo tabela `whatsapp_agentes` ausente, não reproduzidas na repetição. Chromium na URL real em 1440/900/390/320 px claro/escuro: screenshots revisadas, seleção, teclado/foco, tema e ausência de overflow/erros JS. Mobile em emulação, sem aparelho físico.
+
 ## Documentos neste diretório
 
 > Índice gerado em 2026-08-15 — estes arquivos existiam sem estar linkados de lugar nenhum.
@@ -127,6 +223,26 @@ tags: [produtos, monitoramento-processos]
 | ⏸️ `pendente` | [`eproc-trf2.md`](eproc-trf2.md) | Spec para outro agente: eproc do TRF2 (JFRJ, JFES, 2º grau), campos sorteados, seção pelo número |
 
 ## Contexto
+
+### Expansão Bahia — descoberta em 2026-10-03
+
+- [x] Investigar eproc/e-SAJ com smokes reais, comparar com SP e registrar contrato/custo.
+- [x] Implementar/ativar eproc 1º e histórico SAJ 1º/2º, com eixo nominal e comando de quatro eixos.
+- [ ] Comprovar CPF positivo e CNPJ positivo no legado com alvo autorizado; medir longevidade de ficha eproc.
+
+[Contrato, matriz e plano de implementação TJBA](../../provedores/tjba/sistemas.md),
+[smokes](../../provedores/tjba/smokes.md).
+
+| Porta | Evidência medida | Consequência |
+|---|---|---|
+| eproc 1º grau | CNPJ 34 processos, OAB 2, número 1; nome exige selecionar pessoa; ficha com 29/29 eventos, até 17/09/2026 | Motor atual reutilizável, três fichas fora da sessão sem novo captcha (29/9/1 eventos); nome implementado; CPF fornecido vazio, positivo pendente |
+| e-SAJ direto | timeout direto e 502 via ISP com controles positivos | Não depender deste HTML para a entrega |
+| API oficial, SAJPG/SAJSG | número/nome/OAB positivos; fichas 82/296 movimentos, antigos (até 2020) | Adapter ativo nos dois graus, somente histórico; fora do acompanhamento e da persistência no acervo atual |
+| eproc 2º grau | porta não localizada | Não anunciar cobertura |
+
+Implantação eproc gradativa: não declarar cobertura estadual integral. Treze captchas medidos,
+US$ 0,0715 total (13 tarefas); custo estimado local R$ 0,04/tentativa. Gates publicados, nenhum
+processo persistido ou cliente debitado. Evidências em `assets-privados/smokes/tjba-20261003/`.
 
 Feature pedida por sócio: avisar o cliente quando um processo dele se mexe. O produto atual já
 monitora **regularidade** (certidões, situação cadastral) via `MonitoramentoAssinatura`; falta
@@ -892,7 +1008,7 @@ a próxima cobrança acontece na próxima verificação de verdade.
     em "não havia movimentação conhecida", não em "o processo é novo". No monitoramento por número
     o usuário cadastra o processo ANTES da varredura — amarrar em `$novo` faria cada cadastro
     manual despejar 5 alertas, e a primeira varredura da Vivo, 1.000.
-  - [ ] E-mail do digest (o alerta já existe na central; falta o disparo agrupado por cliente/dia).
+  - [x] E-mail do digest implementado: `EnviarDigestMonitoramentoCommand` agrupa os alertas em um e-mail por usuário, com grupos por cliente, diariamente às 18h de São Paulo. Cadência `diario` inclui todas as severidades; `imediato` mantém alta/média na hora e baixa no resumo. Existência, agendamento e testes reconferidos em 2026-10-11.
 - [x] **F3 — assinatura, varredura e cobrança** *(2026-07-31)*.
   - `TribunalRouter`: resolve `J.TR` → fonte varrendo o registry atrás de `FonteProcessual`.
     **Sem mapa hardcoded** — tribunal novo entra registrando a fonte. `cobre()` e
@@ -1041,6 +1157,64 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-10-08 — Consulta administrativa TJGO autenticada entregue; controller real sem débito/persistência judicial, 34 testes/474 asserções e revisão visual desktop/celular nos dois temas.
+
+- 2026-10-06 — Vídeo próprio desktop/mobile com cena de audiência corrigida substitui textos da página pública; condições recolhidas, linha do tempo preservada e reprodução/temas validados.
+
+- 2026-10-06 — Página pública de Processos com caso fictício e linha do tempo interativa, condições verificadas no código e revisão visual responsiva nos dois temas; preservada a URL `/solucoes/monitoramento`.
+
+- 2026-10-05 — Detalhe do processo oferece conversas e criação opcional de tarefa; data de entrega interna não é prazo judicial; [contrato](../colaboracao.md).
+
+- 2026-10-04 — Resumo de franquia em faixa compacta no painel de processos, focado nas vagas disponíveis e com acesso às condições do plano.
+
+- 2026-10-04 — Ata PDF Projudi integrada: extrator distingue TrueType simples de um byte de Type0/Identity-H de dois. Captura real confirma CNJ/corpo; testes PDF/Projudi/persistência 63/227 aprovados, Pint aprovado. PDFs com extração insuficiente continuam pendentes, sem promessa de anexos integrais.
+
+- 2026-10-04 — Documentos HTML públicos do Projudi integrados: ficha real 112 eventos/5 links, 4 documentos com CNJ exato lidos no teor, ata PDF pendente por extração ilegível. Extras/avisos preservam pendências, enriquecimento conserva identidade do ato. 78 testes/278 asserções, Pint aprovado; gate HTML ativo, até 20 documentos/consulta. Anexos integrais ainda não homologados.
+
+- 2026-10-04 — Lacuna das observações Projudi resolvida: 112 eventos/16 observações públicas da ficha real preservados no teor. Corrigido enriquecimento tardio que era ignorado pelo hash conhecido; mesmos hashes/contagem, sem falsos alertas. 77 testes/269 asserções com captura real, Pint aprovado; anexos/conteúdo não publicado ainda não homologados.
+
+- 2026-10-04 — Recuperação/falência por CNPJ integrada com modelo 4 positivo Friggoms, 2 linhas/1 CNJ também presente no cível; nenhum ganho adicional medido. Fonte complementar ativa em consulta/vigilância, deduplica entre listas e nunca serve movimentos/número. 71 testes/318 asserções incluindo capturas reais, Pint aprovado. Insolvência INSS vazia não homologada para descoberta; resultados explicitam baixa definitiva/defasagem até 48 horas.
+
+- 2026-10-04 — Corrigido contrato da certidão cível de segundo grau: portal oferece polo, conector omitia; INSS sem polo 400/44,90 s, passivo 200/27,16 s mas vazio, sem resolver carteira. Erro 400 não declara mais falha universal. 44 testes/205 asserções e Pint aprovados. Provimento 11/2025 confirma exclusão de falência/recuperação/insolvência do modelo cível; cobertura integral segue pendente.
+
+- 2026-10-04 — Auditoria de testes TJBA: quatro cenários de cobertura aprovados (23 asserções), conectores 69/256, captura privada INSS 24.412 CNJs reprocessada em 6/36 sem nova emissão; teste de cadência 1/8 com data fixa. Repetição isolada não reproduziu desaparecimento da tabela users. Falhas restantes de expectativas comerciais de outros serviços não alteram prova de cobertura integral, ainda pendente.
+
+- 2026-10-04 — Descoberta CNPJ adicional ligada à consulta/vigilância: fonte PJ sem movimentos, cadastro confirmado e acervos independentes; preserva ficha rica, captura real de 24.412 CNJs validada em memória. 13 testes/64 asserções e fluxos 5/17 aprovados; suite ampla tem 10 falhas de cobertura/preços.
+
+- 2026-10-04 — Certidões oficiais INSS reconferidas: 24.412 CNJs cíveis primeiro grau; juizados e segundo vazios não cobrem retornos positivos de outras fontes. Modo interno de descoberta positiva por CNPJ implementado com documento estrito e deduplicação, ainda fora da vigilância.
+
+- 2026-10-04 — Homologados seis históricos reais da carteira Militância (616 eventos), localização automática da ficha Projudi por CNJ integrada e validada na origem sem captcha; cobertura integral continua sem prova.
+
+- 2026-10-04 — Validado fluxo de carteira TJBA sem grau até persistência: preserva proveniência Militância, resolve grau 2 pela fonte da ficha e registra linha de base sem alerta falso. Exceção limpa status anterior; 25 testes/90 asserções de varredura aprovados. Validação com respostas simuladas não comprova cobertura integral na origem.
+
+- 2026-10-04 — Corrigida busca alternativa por número TJBA com grau indefinido: inclui segundo grau PJe após ausência confirmada; falha não equivale a ausência. Homologação integral permanece pendente.
+
+- 2026-10-04 — Militância TJBA integrada à carteira OAB e publicada: BA60205 3.841 CNJs desde 1900, 10 testes/47 asserções; preservação de fichas e cobertura parcial explícita. Sistema/grau e completude documental ainda pendentes.
+
+- 2026-10-04 — Militância homologada pelo leitor novo: 15.598 atuações/3.841 CNJs/16 páginas, 575/575 Projudi presentes e 3.266 adicionais; 2.702 com arquivamento informado. Referência R1 preservada. Serviço/CLI implementados, 5 testes/21 asserções e Pint aprovados; vínculo automático na carteira OAB ainda pendente.
+
+- 2026-10-04 — API pública da Certidão de Militância localizada: OAB BA60205 com 15.598 linhas de atuação, incluindo arquivados; coleta paginada em curso (não é número final de processos únicos). Corrigida repetição de consulta/captcha no fluxo OAB quando o conector já retorna relação integral; 3 testes/9 asserções e Pint aprovados.
+
+- 2026-10-04 — Localizados webservices MNI oficiais PJe 1º/2º; WSDL 1º timeout e 2º 403. Decreto 367/2025 art. 26 restringe novas integrações MNI de comunicações nos legados; sem concluir vedação de consultas. Solicitação de canal/cobertura/credenciamento preparada no contrato TJBA, ainda não enviada.
+
+- 2026-10-04 — Corrigida perda de eventos Projudi com mesma data/descrição pela sequência oficial; exemplos reais 81→76 e 140→134 no hash legado. Recuperação histórica não gera alerta falso; 69 testes/228 asserções, Pint aprovado. Porta PJe CCM também truncou CNPJ/OAB (aviso de 30), descartada para carteira integral.
+
+- 2026-10-04 — Corrigida perda da hipótese nominal ao completar/varrer por CNJ; 30 testes/97 asserções de persistência aprovados e workers receberam restart gracioso. Pesquisa localizou porta pública PJe CCM com reCAPTCHA (contrato diferente de Tencent); sem homologação de consulta/carteira ainda.
+
+- 2026-10-04 — Busca por nome no Projudi implementada e comprovada ponta a ponta com INSS (63 CNJs/3 páginas/um captcha), filtro estável e identidade não confirmada. Testes 14/49 e Pint aprovados; resultado nominal não é carteira comprovada do CNPJ.
+
+- 2026-10-04 — Rota recursal pública correta `DadosRecurso?codRecurso=` localizada em intimação oficial; dois exemplos com 81/140 eventos contínuos e idênticos à ficha de origem pelo parser de produção. Descoberta integral recursal ainda pendente; corrigida ressalva antiga de Projudi não integrado.
+
+- 2026-10-04 — Pesquisa sem credencial: API unificada 204 para OAB de 575 processos, 108 movimentos distintos versus 112 eventos; DataJud 109 movimentos. Pauta pública da Primeira Turma com 21 recursos comprovada; ficha/carteira recursal pendentes.
+
+- 2026-10-04 — Projudi publicado com 5/575 processos e 112 eventos reais, 106 testes/347 asserções; completação gratuita, origem preservada e fallback entre sistemas atuais. Relação sem ficha encaminhada à leitura por número; carteira integral mantém restrições externas.
+
+- 2026-10-04 — Revisão de completude: homônimo SP com prefixo/região coincidentes permanece provável; PJe lê acima de mil eventos e rejeita total instável (43 testes/151 asserções). Janela diária INSS ainda bate teto 50; Projudi provou 575/575 processos de OAB suplementar e ficha 112/112 eventos no recorte ATIVO, ainda sem integração. Sem conta autenticada disponível; carteira integral CPF/CNPJ/OAB não comprovada.
+
+- 2026-10-04 — PJe TJBA 1º/2º ativos por número, 44/16 movimentos comprovados e 70 testes/233 asserções; descoberta bloqueada por falha da paginação nativa, sem vender carteira parcial.
+
+- 2026-10-03 — Investigação TJBA concluída: eproc número/CNPJ/OAB/nome positivos e 29/29 eventos; API oficial consulta legado SAJ, frescor pendente; contrato, custo e implementação propostos (ver Contexto).
+
 - 2026-10-02 — TJSP eproc pelo nome da parte: índice diário da Lista de Distribuição pública (~11 mil processos/dia no 1º grau), fonte `tjsp_eproc_distribuicao` no ar e lida pela vigilância ([doc](eproc-distribuicao-tjsp.md)).
 
 - 2026-10-01 — TRF4 no ar pela Consulta Processual Unificada (`consulta.trf4.jus.br`): número nas três seções e no TRF, CPF/CNPJ no 1º e 2º grau; no PR e em SC a busca por documento só alcança processos antigos. TJSP: eproc sem busca pública por parte ([provedor](../../provedores/trf4/consulta.md)).
@@ -1068,6 +1242,18 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - 2026-09-30 — [x] `/app/oab` paginada: publicações de 15 em 15 e processos encontrados de 20 em 20 (`pi`/`pc` independentes, página além do fim cai na última), troca só da lista clicada sem recarregar, total real no cabeçalho. Antes as listas paravam calado em 100/500.
 
 - 2026-09-30 — [x] "Consultar agora" na tela de todo processo (ao lado do Monitorar; "Verificar agora" quando monitorado): consulta única com preço no botão, estorno se o tribunal não responder, só acompanha se já há varredura em curso e reserva `proxima_varredura_em` para o agendador não cobrar junto. Tribunal não atendido: botão desabilitado com motivo + portal.
+
+- 2026-09-30 — [x] OAB: aviso de publicação sem resumo substituído por checagem de cobertura e atalho ao detalhe do processo, com preço por verificação e portal oficial quando indisponível.
+
+- 2026-09-30 — [x] Remoção da OAB pergunta se deve também encerrar os acompanhamentos dos processos associados; padrão mantém, acervo/histórico preservados, operação transacional e limitada à própria conta.
+
+- 2026-09-30 — [x] OAB: resumo estruturado de atos explícitos substitui o trecho cortado; leitura expandida do formato paulista separa classe, assunto, partes, despacho e advogados. Sem extração segura, preserva a publicação completa.
+
+- 2026-09-30 — [x] Data e badge de tipo das publicações OAB aumentados de 14 para 16 px, com mais espaço horizontal no badge.
+
+- 2026-09-30 — [x] Publicações OAB: prévia curta do teor, ficha recolhida de relator/partes/advogados e tribunal com logo oficial abaixo da data; cabeçalhos não reconhecidos preservam o texto integral.
+
+- 2026-09-30 — [x] Tela OAB reorganizada com resumo, leitura expandida e tipografia responsiva; limpeza de CSS/HTML do DJEN corrigida, inclusive na exibição do legado. Ver `djen-monitoramento-por-oab.md`.
 
 - 2026-09-29 — Monitoramento por OAB (F3) no ar: `/app/oab` com cadastro de OAB, histórico e varredura do DJEN, alerta por processo, carteira pela busca por OAB nos tribunais e cobertura por estado. Sem cobrança nem teto. Aguardando teste do Felipe. Ver [`djen-monitoramento-por-oab.md`](djen-monitoramento-por-oab.md).
 
@@ -1110,7 +1296,10 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 - [x] 2026-09-21 — Filtro de tribunal visível no acervo geral e por cliente, com opções da conta e seleção preservada na paginação e navegação local.
 
+- 2026-10-03 — TJBA integrado/ativo: eproc 1º com nome em duas etapas e histórico SAJ 1º/2º via API oficial; legado bloqueado no acompanhamento, acervo atual protegido; CPF/CNPJ positivos pendentes.
+
 - [x] 2026-10-05 — TRF6 2º grau medido, integrado e ligado: INSS 1.000 (teto declarado), número com 16 eventos e prazo; Chrome honesto sem conta, fixtures reais, testes e PIDs renovados ([contrato](../../provedores/trf6/eproc.md)).
+
 - [x] 2026-10-06 — TJTO 1º/2º medidos e integrados com sessão gov.br encadeada, fixtures reais, gates e reentrada; TJRS 403 também em Chrome honesto nos dois graus, prova registrada e frente encerrada.
 
 ## TJTO — cobertura integral em avaliação (2026-10-06)
@@ -1126,3 +1315,26 @@ Log: 2026-10-06 — Não declarar TJTO integral; três acervos adicionais docume
 - 2026-10-06 — [SPROC TJTO](../../provedores/tjto/sproc.md) publicado: 372 processos confirmados, 43/22 movimentos nos smokes, 23 testes/173 asserções, workers renovados; SEEU/SICAP pendentes.
 
 - [x] 2026-10-07 — Organização judicial por estado e tribunal concluída: 27 UFs, fichas individuais, fontes locais conferidas e memórias redirecionadas ([entrada](../../provedores/tribunais/estados.md)); homologação das fontes continua independente.
+
+- [x] 2026-10-08 — [TJGO](../../provedores/tjgo/README.md): buscas de processos corrigidas e OAB completa integrada no provider; carteira genérica exclui TJGO por não guardar complemento N/A/B/S, preservando DJEN sem prometer cobertura integral.
+
+
+## Inscrição complementar OAB — 08/10/2026
+
+- [x] Cadastro/rotulagem/máscara preservam a letra; DJEN confere destinatário exato. Carteira GO por etapas com checkpoint, graus reais e limite parcial explícito. [Contrato do produto](djen-monitoramento-por-oab.md#complemento-da-inscricao-e-carteira-retomavel--08102026).
+- [ ] Homologar integração ao vivo da carteira GO; a pendência judicial e suas provas ficam na [ficha do tribunal](../../provedores/tjgo/README.md#cadastro-e-carteira-oab--08102026).
+
+Log: 2026-10-08 — Complemento OAB e carteira GO retomável entregues no código/schema/UI, com testes e revisão visual; nenhuma nova consulta paga nesta etapa.
+
+- 2026-10-08 — Leitura TJGO por CNJ ganhou tentativa pública direta homologada e evidência estruturada, preservando fallback contratado e preços; limites/provas na [ficha TJGO](../../provedores/tjgo/README.md#ficha-publica-por-cnj--08102026).
+
+### Log de 09/10/2026
+- 2026-10-09 — Planos novos não incluem processos individuais de terceiros.
+
+- [x] 2026-10-09 — Vigilância de partes: contador de vagas disponíveis da conta no painel, modal e opção semanal (a cada 7 dias), via `FranquiaPartes`; conta inclui membros, sem contar canceladas ou pagas. Revisão desktop/celular nos dois temas aprovada e teste de isolamento/contagem passou.
+
+- [x] 2026-10-10 — Documentos públicos TJGO sob demanda na ficha, com downloads PDF/HTML/CMS e isolamento por conta; 31 testes/94 asserções, Pint, PDF real sem débito e revisão visual das parciais em desktop/celular claro/escuro. Escopo/provas exclusivamente na [ficha do tribunal](../../provedores/tjgo/README.md#documentos-publicos-entregues-na-ficha--10102026).
+
+Log 10/10/2026: seleção de movimento e download público TJGO entregues sem consulta automática ou cobrança adicional, com acesso revalidado na origem.
+
+Verificação final TJGO em10/10: 122 testes/628 asserções, Pint e estados documentais revisados em desktop/celular nos dois temas; formatos não reconhecidos ficam explicitamente indisponíveis. Cobertura e pendências permanecem somente na memória do tribunal.

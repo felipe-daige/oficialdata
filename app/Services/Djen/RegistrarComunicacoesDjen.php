@@ -28,6 +28,12 @@ class RegistrarComunicacoesDjen
         $titular = null;
 
         foreach ($items as $it) {
+            // A letra identifica outra inscrição. Resposta ampla/critério ignorado não pode
+            // atribuir publicação ao número errado. Cancelamento conhecido continua aplicável.
+            if (($oab->complemento ?? '') !== '' && ! $this->destinatarioConfere($oab, $it)
+                && ! (($it['status'] ?? '') === 'C' && DjenComunicacao::where('oab_monitorada_id', $oab->id)->where('djen_id', $it['id'] ?? null)->exists())) {
+                continue;
+            }
             $titular ??= $this->titularDe($oab, $it);
             $numero = preg_replace('/\D/', '', (string) ($it['numero_processo'] ?? ''));
             if (strlen($numero) !== 20 || empty($it['id']) || empty($it['data_disponibilizacao'])) {
@@ -142,12 +148,32 @@ class RegistrarComunicacoesDjen
         return $processo;
     }
 
+    private function destinatarioConfere(OabMonitorada $oab, array $it): bool
+    {
+        foreach ($it['destinatarioadvogados'] ?? [] as $item) {
+            if ($this->inscricaoConfere($oab, $item['advogado'] ?? $item)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function inscricaoConfere(OabMonitorada $oab, array $advogado): bool
+    {
+        $uf = strtoupper((string) ($advogado['uf_oab'] ?? ''));
+        $numero = (string) ($advogado['numero_oab'] ?? '');
+        $lida = \App\Support\Oab::completa($numero) ?? \App\Support\Oab::completa($uf.$numero);
+
+        return $lida !== null && $lida->uf === $oab->uf && $lida->numero === $oab->numero
+            && (($oab->complemento ?? '') === '' || $lida->complemento === $oab->complemento);
+    }
+
     private function titularDe(OabMonitorada $oab, array $it): ?string
     {
         foreach ($it['destinatarioadvogados'] ?? [] as $a) {
             $a = $a['advogado'] ?? $a;
-            if (ltrim(preg_replace('/\D/', '', (string) ($a['numero_oab'] ?? '')), '0') === $oab->numero
-                && strtoupper((string) ($a['uf_oab'] ?? '')) === $oab->uf) {
+            if ($this->inscricaoConfere($oab, $a)) {
                 return trim((string) ($a['nome'] ?? '')) ?: null;
             }
         }

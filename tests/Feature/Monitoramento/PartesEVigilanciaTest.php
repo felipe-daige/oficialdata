@@ -327,6 +327,15 @@ test('parte SEM documento nao pode ser vigiada', function () {
 test('tribunal FORA da cobertura nao pode ser assinado', function () {
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
     ligarFontesProcessuais();
+    // O cenário tem só SP disponível, independentemente das novas integrações do catálogo.
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+    app()->instance(\App\Services\Monitoramento\TribunalRouter::class,
+        new \App\Services\Monitoramento\TribunalRouter(
+            new \App\Services\Consultas\FonteRegistry([
+                $registry->get('tjsp_primeiro_grau'),
+                $registry->get('tjsp_segundo_grau'),
+            ]),
+        ));
 
     $participante = Participante::create([
         'cliente_id' => donoTeste($this->user->id),
@@ -525,6 +534,15 @@ test('repetir o lote nao duplica cobranca nem remarca quem ja assinou', function
 test('combinacao recusada nao derruba o lote inteiro', function () {
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
     ligarFontesProcessuais();
+    // O cenário tem só SP disponível, independentemente das novas integrações do catálogo.
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+    app()->instance(\App\Services\Monitoramento\TribunalRouter::class,
+        new \App\Services\Monitoramento\TribunalRouter(
+            new \App\Services\Consultas\FonteRegistry([
+                $registry->get('tjsp_primeiro_grau'),
+                $registry->get('tjsp_segundo_grau'),
+            ]),
+        ));
 
     $boa = Participante::create([
         'cliente_id' => donoTeste($this->user->id),
@@ -546,7 +564,7 @@ test('combinacao recusada nao derruba o lote inteiro', function () {
                 'participante:'.$alheia->id,
                 'participante:'.$semDocumento->id,
             ],
-            // '8.24' não é coberto: vender vigilância onde não se enxerga é o pior defeito da feature.
+            // '8.24' não é coberto neste cenário: vender vigilância onde não se enxerga é o pior defeito da feature.
             'destinos' => ['8.26|1', '8.24|1'],
         ])
         ->assertOk()
@@ -683,7 +701,7 @@ test('a tela declara a cobertura ANTES do preco', function () {
         ->and($html)->toContain('não será detectada')
         ->and($html)->toContain('de 27 tribunais estaduais')
         // E a limitação de amostragem tem o mesmo peso do benefício.
-        ->and($html)->toContain('É amostragem, não garantia de completude');
+        ->and(preg_replace('/\s+/u', ' ', $html))->toContain('é amostragem, não garantia de completude');
 
     // A cobertura aparece antes do bloco de preço na ordem do documento.
     expect(strpos($html, 'Onde vigiamos hoje'))
@@ -1335,6 +1353,8 @@ test('o lote inteiro assina na cadencia escolhida', function () {
 });
 
 test('trocar de cadencia remarca a linha sem cobrar ciclo novo', function () {
+    // Quarta-feira seguinte é útil: este caso mede remarcação, sem depender do dia da execução.
+    $this->travelTo(\Carbon\Carbon::parse('2026-10-01 12:00:00'));
     config([
         'monitoramento_processos.vigilancia_parte.habilitada' => true,
         'monitoramento_processos.vigilancia_parte.precos' => [1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00],

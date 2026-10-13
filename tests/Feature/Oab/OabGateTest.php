@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Bus;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => config()->set('monitoramento_oab.publico', false));
+
 /**
  * Monitoramento por OAB em JANELA FECHADA (2026-09-30, decisão do Felipe): só admin entra; o resto
  * vê a vitrine "em breve", e o item da sidebar leva o selo. Gate único: `App\Support\MonitoramentoOab`.

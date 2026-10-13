@@ -119,6 +119,7 @@ class DispararConsultaMonitoramento
             'total_participantes' => $alvos->count(),
             'creditos_cobrados' => $custo,
             'tab_id' => $tabId,
+            'origem' => \App\Support\TelaOrigemConsulta::MONITORAMENTO_AUTO,
             // 🔴 A trilha LGPD de CADA execução. A declaração foi feita uma vez, na contratação,
             // mas o registro do art. 11 é por tratamento: sem carimbar aqui, o ciclo consultaria
             // dado sensível e o lote não teria finalidade nem base legal nenhuma para mostrar.

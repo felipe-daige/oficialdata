@@ -15,6 +15,8 @@ use function Pest\Laravel\assertDatabaseHas;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     // A fonte paga do fixture é InfoSimples: sem o gate ligado ela não é vendável no test env e o
     // store barra a assinatura por indisponibilidade. Era `analise_fiscal` até 2026-09-03, quando
     // o raio-X tributário voltou para o cadastro grátis e a chave saiu da vitrine.

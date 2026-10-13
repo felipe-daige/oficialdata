@@ -1,5 +1,6 @@
 {{-- Monitoramento - Lista de Participantes Importados --}}
 @php
+    $visaoFiscal = auth()->user()->visaoNavegacao() === 'contador';
     $currentListUrl = $currentListUrl ?? request()->getRequestUri();
 @endphp
 {{--
@@ -19,27 +20,8 @@
 <div id="monitoramento-participantes-importados-container" class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
-    <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
-        <div class="max-w-2xl">
-            <p class="text-base font-semibold text-gray-900 mb-1">Cadastros</p>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Participantes</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                Base operacional de participantes vinculados às importações e consultas.
-            </p>
-        </div>
+    <x-cadastros.cabecalho titulo="Participantes" singular="Participante" novo-url="/app/participante/novo" />
 
-        <a
-            href="/app/participante/novo"
-            class="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded bg-gray-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-700 sm:gap-2 sm:px-4"
-            data-link
-        >
-            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-            <span class="truncate sm:hidden">Novo</span>
-            <span class="hidden sm:inline">Novo Participante</span>
-        </a>
-    </div>
 
         <section class="overflow-hidden rounded border border-gray-300 bg-white" aria-labelledby="participantes-lista-titulo">
 
@@ -145,8 +127,8 @@
                 <div>
                     <label class="text-sm font-semibold text-gray-500 mb-1 block">Ordenar por</label>
                     <select name="ordem" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="movimentacao" {{ ($filtros['ordem'] ?? 'movimentacao') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
-                        <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Mais recentes</option>
+                        <option value="movimentacao" {{ ($filtros['ordem'] ?? 'recentes') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
+                        <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Últimos cadastrados</option>
                         <option value="nome" {{ ($filtros['ordem'] ?? '') === 'nome' ? 'selected' : '' }}>Nome (A–Z)</option>
                     </select>
                 </div>
@@ -345,32 +327,19 @@
         {{-- Lista de Participantes --}}
         <div id="participantes-list-view">
             <div class="overflow-x-auto">
-                {{-- min-w: sem ele o table-fixed espreme a coluna de nome a ~0 no mobile em vez
-                     de acionar o scroll horizontal do overflow-x-auto --}}
-                <table class="w-full min-w-[960px] table-fixed">
-                    <thead>
-                        <tr class="border-b border-gray-300">
-                            <th class="w-10 px-3 py-2.5 text-left bg-gray-50">
-                                <input type="checkbox" id="select-all" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                            </th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Participante</th>
-                            <th class="w-[160px] px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Movimentação</th>
-                            <th class="hidden lg:table-cell w-[140px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Regime</th>
-                            <th class="w-[280px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Situação / Certidões</th>
-                            <th class="w-[140px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Origem</th>
-                            <th class="w-20 px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100" id="participantes-tbody">
+                <x-cadastros.tabela identidade="Participante" :fiscal="$visaoFiscal" contexto="Origem" tbody-id="participantes-tbody">
+    <x-slot:selecao><input type="checkbox" id="select-all" aria-label="Selecionar todos os participantes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></x-slot:selecao>
+
                         @forelse($participantes ?? [] as $part)
                             @php
                                 $isCpf = $part->is_cpf;
                                 $participanteUrl = '/app/participante/'.$part->id.'?return_to='.urlencode($currentListUrl);
                             @endphp
-                            <tr class="hover:bg-gray-50/50 transition-colors cursor-pointer" data-participante-id="{{ $part->id }}" data-href="{{ $participanteUrl }}">
+                            <tr class="hover:bg-gray-50/50 transition-colors" data-participante-id="{{ $part->id }}">
                                 <td class="px-3 py-3">
                                     <input
                                         type="checkbox"
+                                        aria-label="Selecionar {{ $part->razao_social }}"
                                         class="checkbox-participante w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100"
                                         value="{{ $part->id }}"
                                         data-bloqueado="{{ $isCpf ? '1' : '0' }}"
@@ -378,51 +347,15 @@
                                     >
                                 </td>
                                 <td class="px-3 py-3">
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-2 min-w-0">
-                                            <div class="truncate text-sm text-gray-900" title="{{ $part->razao_social }}">{{ $part->razao_social ?? '-' }}</div>
-                                            @if($isCpf)
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #9ca3af">CPF</span>
-                                            @endif
-                                        </div>
-                                        <div class="text-sm font-mono text-gray-500 mt-1">{{ $part->cnpj_formatado }}</div>
-                                        <div class="mt-1 flex items-center gap-2 flex-wrap">
-                                            @if($part->papel)
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white"
-                                                      style="background-color: {{ $part->papel_participante_hex }}"
-                                                      title="Papel declarado na carteira">
-                                                    {{ $part->papel_participante_label }}
-                                                </span>
-                                            @endif
-                                            @if($part->relacao_badge_label)
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $part->relacao_badge_hex }}" title="Relação fiscal segundo suas notas EFD">
-                                                    {{ $part->relacao_badge_label }}
-                                                </span>
-                                            @endif
-                                            <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $part->consulta_status_hex }}">
-                                                {{ $part->consulta_status_label }}
-                                            </span>
-                                            @if($part->assinatura_label)
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $part->assinatura_hex }}">
-                                                    {{ $part->assinatura_label }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                        <div class="text-sm text-gray-500 mt-1">
-                                            {{ $part->consulta_status_meta }}
-                                        </div>
-                                        <div class="text-sm text-gray-500 mt-1 truncate">
-                                            @if($part->cliente)
-                                                Cliente: {{ $part->cliente->razao_social ?? '-' }}
-                                            @else
-                                                Sem vínculo com cliente
-                                            @endif
-                                        </div>
-                                    </div>
-                                    @if($isCpf)
-                                        <div class="text-sm text-gray-500 mt-1">Cadastro bloqueado para seleção em lote</div>
-                                    @endif
+                                    <x-cadastros.identidade :nome="$part->razao_social" :documento="$part->cnpj_formatado" :url="$participanteUrl" :tipo="$isCpf ? 'PF' : 'PJ'">
+                                        @if($part->papel)<span>{{ $part->papel_participante_label }}</span>@endif
+                                        @if($part->assinatura_label)<span>{{ $part->assinatura_label }}</span>@endif
+                                        @if($visaoFiscal && $part->relacao_badge_label)<span>{{ $part->relacao_badge_label }}</span>@endif
+                                        @if($part->cliente)<span>Cliente: {{ $part->cliente->razao_social ?? $part->cliente->nome }}</span>@endif
+                                    </x-cadastros.identidade>
+                                    @if($isCpf)<div class="text-sm text-gray-500 mt-1">Cadastro bloqueado para seleção em lote</div>@endif
                                 </td>
+                                @if($visaoFiscal)
                                 <td class="px-3 py-3 text-right align-middle">
                                     @if(($part->mov_qtd ?? 0) > 0)
                                         <div class="text-sm font-semibold text-gray-900 whitespace-nowrap" title="Valor total movimentado nas notas EFD (entradas + saídas, todas as empresas)">
@@ -438,35 +371,12 @@
                                 <td class="hidden lg:table-cell px-3 py-3 text-center text-sm text-gray-700">
                                     <x-regime-tributario :valor="$part->regime_tributario" :nota="$part->regime_tributario_nota" />
                                 </td>
-                                <td class="px-3 py-3 text-center">
-                                    <div class="flex flex-col items-center gap-1" title="{{ $part->situacao_cadastral ?? '' }}">
-                                        <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                                            @if($part->situacao_cadastral === 'ATIVA')
-                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857">
-                                                    Ativa
-                                                </span>
-                                            @elseif($part->situacao_cadastral)
-                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #b45309">
-                                                    {{ $part->situacao_cadastral }}
-                                                </span>
-                                            @endif
-                                            @forelse($part->certidoes_badges ?? [] as $b)
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $b['hex'] }}" title="{{ $b['titulo'] }}: {{ $b['label'] }}">
-                                                    {{ $b['curto'] }}
-                                                </span>
-                                            @empty
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">
-                                                    Sem certidões consultadas
-                                                </span>
-                                            @endforelse
-                                        </div>
-                                        @if($part->cnd_federal_status_label !== 'Não consultada')
-                                            <div class="text-sm text-gray-500 leading-tight text-center">
-                                                CND Federal: {{ $part->cnd_federal_status_label }} — {{ $part->cnd_federal_meta }}
-                                            </div>
-                                        @endif
-                                    </div>
-                                </td>
+                                @else
+                                <td data-label="Contato" class="px-3 py-3 align-top"><x-cadastros.contato :registro="$part" /></td>
+                                <td data-label="Localização" class="px-3 py-3 text-sm text-gray-600 align-top">{{ collect([$part->municipio, $part->uf])->filter()->implode(' / ') ?: 'Não informada' }}</td>
+                                @endif
+                                <td data-label="Consultas" class="px-3 py-3 align-top"><x-cadastros.consultas :registro="$part" /></td>
+                                @if($visaoFiscal)
                                 <td class="px-3 py-3 text-center">
                                     <div class="min-w-0 flex flex-col items-center px-1">
                                         @if($part->origem_url)
@@ -486,9 +396,10 @@
                                         </div>
                                     </div>
                                 </td>
+                                @endif
                                 <td class="px-3 py-3 text-right align-middle">
                                     <x-acoes-menu trigger="kebab">
-                                        <x-acoes-item href="/app/participante/{{ $part->id }}?return_to={{ urlencode(request()->fullUrl()) }}" data-link>Ver detalhes</x-acoes-item>
+                                        <x-acoes-item href="/app/participante/{{ $part->id }}?return_to={{ urlencode(request()->fullUrl()) }}" data-link>Ver cadastro</x-acoes-item>
                                         <x-acoes-item href="/app/participante/{{ $part->id }}/editar" data-link>Editar</x-acoes-item>
                                         <x-acoes-item variant="danger" data-excluir-participante="{{ $part->id }}" data-cnpj="{{ $part->cnpj_formatado }}" data-nome="{{ $part->razao_social }}">Excluir</x-acoes-item>
                                     </x-acoes-menu>
@@ -496,7 +407,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-12 text-center">
+                                <td colspan="{{ $visaoFiscal ? 7 : 6 }}" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center">
                                         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
@@ -523,8 +434,7 @@
                                 </td>
                             </tr>
                         @endforelse
-                    </tbody>
-                </table>
+                    </x-cadastros.tabela>
             </div>
 
             {{-- Pagination --}}
@@ -1043,7 +953,7 @@
             });
 
             document.body.appendChild(form);
-            form.submit();
+            window.Downloads.form(form);
             document.body.removeChild(form);
             fecharModalDossieLote();
             if (window.showToast) window.showToast('Gerando dossiê... o download começa em instantes.', 'info');
@@ -1108,26 +1018,6 @@
                         formFiltros.submit();
                     }
                 });
-            });
-        }
-
-        // === Clique na linha abre perfil do participante ===
-        var tbody = document.getElementById('participantes-tbody');
-        if (tbody) {
-            tbody.addEventListener('click', function(e) {
-                // Ignorar cliques em checkbox, botoes e links
-                if (e.target.closest('input[type="checkbox"], button, a')) return;
-
-                var row = e.target.closest('tr[data-href]');
-                if (!row) return;
-
-                // Navegar via SPA
-                var href = row.dataset.href;
-                if (href && window.navigateTo) {
-                    window.navigateTo(href);
-                } else if (href) {
-                    window.location.href = href;
-                }
             });
         }
 

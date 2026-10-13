@@ -30,6 +30,8 @@ uses(RefreshDatabase::class);
  *  · contratar de novo o mesmo alvo faz MERGE — duplicata cobraria dois ciclos para sempre.
  */
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
 });
@@ -43,17 +45,21 @@ function alvoPjParaRecorrencia(User $user, string $doc = '19131243000197'): int
     ]);
 }
 
-it('manda os dois endereços da vitrine morta para /app/consultas', function () {
+it('a contratação tem tela própria em Monitoramento e mantém o atalho antigo', function () {
     $user = User::factory()->create();
+    $pid = alvoPjParaRecorrencia($user);
 
-    // 302 e não 301: link salvo não pode morrer, e 301 fica no cache do browser para sempre se
-    // este desenho mudar de novo.
-    actingAs($user)->get('/app/monitoramento/contratar')
-        ->assertRedirect('/app/consultas')
-        ->assertStatus(302);
+    actingAs($user)->get('/app/monitoramento/contratar?fonte=cndt&alvo=participante:'.$pid.'&frequencia=mensal&fluxo=alvos')
+        ->assertOk()
+        ->assertSee('Novo monitoramento')
+        ->assertSee('data-modo-monitoramento="1"', false)
+        ->assertSee('data-fluxo-alvos="0"', false)
+        ->assertSee('Com que frequência')
+        ->assertDontSee('value="uma_vez"', false)
+        ->assertSee('value="mensal"', false);
 
     actingAs($user)->get('/app/monitoramento/nova')
-        ->assertRedirect('/app/consultas');
+        ->assertRedirect('/app/monitoramento/contratar');
 });
 
 it('a etapa 3 pergunta a frequência, com "apenas uma vez" marcado por padrão', function () {
@@ -82,6 +88,7 @@ it('sem frequência (ou com uma_vez) o lote roda e NADA vira assinatura', functi
         'fontes' => ['cndt'],
         'tab_id' => 'tab-uma-vez',
         'frequencia' => 'uma_vez',
+        'fluxo' => 'alvos',
     ])->assertOk()->assertJson(['success' => true, 'monitoramento' => null]);
 
     expect(MonitoramentoAssinatura::count())->toBe(0)

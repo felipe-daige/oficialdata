@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-21
+atualizado: 2026-09-25
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -9,6 +9,12 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 O acervo (`/app/processos/acervo`) reúne processos conhecidos, monitorados ou não.
 O painel (`/app/processos`) continua sendo a visão da carteira monitorada.
+
+## Card do processo — 2026-09-25
+
+- [x] Vínculo cadastral explícito no topo, inclusive dentro da pasta: cliente com nome de exibição em texto, sem link ao cadastro; na ausência de cliente, participante identificado como tal. Links do card levam apenas ao processo. As partes publicadas pelo tribunal continuam no título. Sem cadastro, mostra “Sem cliente vinculado” e Vincular.
+- [x] CNJ com Copiar; última movimentação antes dos dados cadastrais; foro e vara em linhas separadas; Abrir processo no rodapé. Teor original e datas preservados, sem inferir prazo da publicação.
+- Log: 2026-09-25 — Prévia compartilhada reorganizada, preservando travas e ações de monitoramento. Validação: ProcessosTelaTest + AcervoPorClienteTest, 64 testes/341 asserções; compilação Blade e sintaxe JavaScript aprovadas. Sem inspeção visual em navegador nesta sessão.
 
 ## Redesign de 2026-09-07
 

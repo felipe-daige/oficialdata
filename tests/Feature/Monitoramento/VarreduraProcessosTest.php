@@ -21,6 +21,8 @@ uses(RefreshDatabase::class);
  * Spec: docs/produtos/monitoramento-processos/README.md
  */
 beforeEach(function () {
+    // Motor de cobrança POR VERIFICAÇÃO: o Gratuito virou mensal em 2026-10-08 (ver o helper).
+    gratuitoPorVerificacao();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
@@ -85,19 +87,58 @@ test('TribunalRouter acha a fonte pelo segmento do numero CNJ, sem mapa hardcode
         ->and($router->cobre('0041913-62.2006.8.26.0224'))->toBeTrue();
 });
 
-test('tribunal fora da cobertura devolve motivo legivel, nunca um "nao" seco', function () {
-    $router = app(TribunalRouter::class);
+test('carteira TJBA sem grau encontra segundo grau e grava fonte grau e movimentos', function () {
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'services.twocaptcha.key' => 'teste',
+        'advocacia.fontes_publicas_liberadas' => ['tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau']]);
+    $fontes = [new App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte,
+        new App\Services\Consultas\Fontes\Advocacia\TjbaPjeSegundoGrauFonte];
+    app()->instance(TribunalRouter::class, new TribunalRouter(new App\Services\Consultas\FonteRegistry($fontes)));
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('nome')->andReturn('fake');
+    $provider->shouldReceive('consultar')->with('tjba-pje/primeiro-grau', Mockery::type('array'))->once()
+        ->andReturn(new RespostaProvider('nao_encontrado', 200, []));
+    $provider->shouldReceive('consultar')->with('tjba-pje/segundo-grau', Mockery::type('array'))->once()
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [['processos' => [[
+            'processo' => '0011261-07.2024.8.05.0001', 'classe' => 'Recurso', 'sistema_origem' => 'pje',
+            'ultimas_movimentacoes' => [['data' => '04/10/2026', 'movimento' => 'Conclusos para julgamento']],
+        ]]]]]));
+    app()->instance(ConsultaProvider::class, $provider);
+    $p = Processo::create(['user_id' => $this->user->id, 'numero_cnj' => '00112610720248050001',
+        'tribunal' => '8.05', 'monitorado' => true, 'extras' => ['tjba_militancia' => ['BA60205' => ['atuacoes' => []]]]]);
+    $r = app(VarreduraProcessos::class)->executar(collect([$p]));
+    $p->refresh();
+    expect($r['chamadas'])->toBe(2)->and($r['movimentacoes_novas'])->toBe(0)
+        ->and($p->grau)->toBe(2)->and($p->fonte_chave)->toBe('tjba_pje_segundo_grau')
+        ->and($p->extras)->toHaveKey('tjba_militancia')
+        ->and(ProcessoMovimentacao::where('processo_id', $p->id)->count())->toBe(1);
+});
 
-    /*
-     * 8.05 = TJBA, sem fonte implementada.
-     *
-     * ⚠️ Era `8.06` até 2026-09-02, com o comentário dizendo "TJBA" — e `8.06` é o TJCE, não o
-     * TJBA (Bahia é `8.05`). O rótulo errado passou despercebido enquanto NENHUM dos dois era
-     * coberto; no dia em que o TJCE entrou, o teste quebrou apontando para o lugar errado.
-     *
-     * O TJBA é escolha durável e não chute: medido em 2026-09-02, `esaj.tjba.jus.br` não tem rota
-     * nem do host alemão nem pelo proxy BR, nas duas instâncias.
-     */
+test('exceção após ausência TJBA interrompe as alternativas sem fingir nova ausência', function () {
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjba_projudi.habilitado' => true,
+        'services.twocaptcha.key' => 'teste', 'advocacia.fontes_publicas_liberadas' => [
+            'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'tjba_projudi_primeiro_grau']]);
+    $fontes = [new App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte,
+        new App\Services\Consultas\Fontes\Advocacia\TjbaPjeSegundoGrauFonte,
+        new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte];
+    app()->instance(TribunalRouter::class, new TribunalRouter(new App\Services\Consultas\FonteRegistry($fontes)));
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('nome')->andReturn('fake');
+    $provider->shouldReceive('consultar')->with('tjba-pje/primeiro-grau', Mockery::type('array'))->once()
+        ->andReturn(new RespostaProvider('nao_encontrado', 200, []));
+    $provider->shouldReceive('consultar')->with('tjba-pje/segundo-grau', Mockery::type('array'))->once()
+        ->andThrow(new RuntimeException('Origem indisponível'));
+    app()->instance(ConsultaProvider::class, $provider);
+    $p = Processo::create(['user_id' => $this->user->id, 'numero_cnj' => '00112610720248050001', 'tribunal' => '8.05', 'monitorado' => true]);
+    $r = app(VarreduraProcessos::class)->executar(collect([$p]));
+    expect($r['chamadas'])->toBe(2)->and($r['processos'])->toBe(0)
+        ->and($p->fresh()->grau)->toBeNull()->and($p->fresh()->fonte_chave)->toBeNull();
+});
+
+test('tribunal fora da cobertura devolve motivo legivel, nunca um "nao" seco', function () {
+    // A ausência é propriedade da configuração, não de um tribunal que pode ser integrado.
+    $router = new TribunalRouter(new \App\Services\Consultas\FonteRegistry([]));
+
+    // TJBA está integrado; aqui o registro vazio simula ausência de qualquer fonte.
     expect($router->cobre('0000001-11.2024.8.05.0001'))->toBeFalse()
         ->and($router->motivoNaoCobre('0000001-11.2024.8.05.0001'))
         ->toContain('Ainda não monitoramos este tribunal')
@@ -107,9 +148,10 @@ test('tribunal fora da cobertura devolve motivo legivel, nunca um "nao" seco', f
 });
 
 test('nao ativa monitoramento de tribunal descoberto — nao cobra pelo que nao consulta', function () {
+    app()->instance(TribunalRouter::class, new TribunalRouter(new \App\Services\Consultas\FonteRegistry([])));
     app(SaldoService::class)->add($this->user, 100, 'manual_add');
 
-    // 8.05 = TJBA — ver a nota sobre a troca de `8.06` no teste de cobertura acima.
+    // TJBA desabilitado neste cenário pelo registro vazio, sem chamada nem cobrança.
     $r = app(MonitorarProcessoService::class)->ativar($this->user, '0000001-11.2024.8.05.0001');
 
     expect($r['ok'])->toBeFalse()
@@ -163,6 +205,18 @@ test('agrupa por parte — 25 processos do mesmo cliente viram UMA chamada', fun
     expect($r['chamadas'])->toBe(1)
         ->and($fake->chamadas[0])->toHaveKey('cnpj')
         ->and($fake->chamadas[0]['cnpj'])->toBe('02558157000162');
+});
+
+test('processo listado sem ficha é reconsultado por número para cobrir os eventos', function () {
+    $raw = json_decode(file_get_contents(base_path('tests/Fixtures/Consultas/tjsp_primeiro_grau_p1.json')), true);
+    $raw['data'][0]['processos'][0]['movimentacoes_nao_servidas'] = true;
+    $fake = fakeProviderProcessual($raw);
+    $cliente = Cliente::create(['user_id' => $this->user->id, 'tipo_pessoa' => 'PJ', 'documento' => '02558157000162', 'nome' => 'Empresa teste']);
+    $numero = Processo::normalizarNumero($raw['data'][0]['processos'][0]['processo']);
+    $p = Processo::create(['user_id' => $this->user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => $numero,
+        'tribunal' => '8.26', 'monitorado' => true, 'frequencia_dias' => 1, 'proxima_varredura_em' => now()->subHour()]);
+    $r = app(VarreduraProcessos::class)->executar(collect([$p]));
+    expect($r['chamadas'])->toBe(2)->and($fake->chamadas[1]['processo'])->toBe($numero);
 });
 
 test('processo avulso (so numero, sem parte) consulta pelo NUMERO', function () {

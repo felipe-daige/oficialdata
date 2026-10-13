@@ -17,7 +17,7 @@ function el(id = '', dataset = {}) {
             toggle(c, on = !classes.has(c)) { if (on) classes.add(c); else classes.delete(c); },
         },
         setAttribute(k, v) { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null, removeAttribute(k) { delete attrs[k]; },
-        addEventListener(t, fn) { this.listeners[t] = fn; }, focus() {}, setSelectionRange() {},
+        querySelector() { return null; }, addEventListener(t, fn) { this.listeners[t] = fn; }, focus() {}, setSelectionRange() {},
     };
 }
 
@@ -33,7 +33,7 @@ function tela(opcoes = {}) {
     ids.set('oab-consulta-1', el('oab-consulta-1'));
     const cards = ['SP', 'MG', 'BA', 'RJ'].map((uf) => el('card-' + uf, { ufCard: uf, nivel: uf === 'BA' ? 'intimacoes' : 'completa' }));
     const contagens = cards.map((c) => el('n-' + c.dataset.ufCard, { processosUf: c.dataset.ufCard }));
-    const abrir = el('abrir-7', { estadosOab: '7', rotulo: 'SP 117.177', estados: '["SP"]', sugeridos: '["SP","MG"]', processosPorUf: '{"MG":1}', historico: opcoes.historico || 'carregado' });
+    const abrir = el('abrir-7', { estadosOab: '7', rotulo: 'SP 117.177', estados: '["SP"]', sugeridos: '["SP","MG"]', processosPorUf: '{"MG":1}', coberturaOab: opcoes.cobertura || '{"SP":"completa","MG":"completa","BA":"intimacoes","RJ":"completa"}', historico: opcoes.historico || 'carregado' });
     const remover = el('remover-7', { removerOab: '7', rotulo: 'MS 9.223', titular: 'LUCIA ELIZABETE DEVECCHI', processos: '59', publicacoes: '269', acompanhados: opcoes.acompanhados || '0' });
     ids.get('modal-estados-oab').querySelectorAll = (s) => s === '[data-uf-card]' ? cards : s === '[data-processos-uf]' ? contagens : [];
     const ctx = {
@@ -68,6 +68,7 @@ function tela(opcoes = {}) {
     ctx.window.ProgressoCard = { ligar: (id) => ({
         atualizar: (d) => chamadasCard.push(['atualizar', id, d]),
         concluir: (d) => chamadasCard.push(['concluir', id, d]),
+        falhar: (d) => chamadasCard.push(['falhar', id, d]),
         desligar: () => chamadasCard.push(['desligar', id]),
     }) };
     // O arquivo já chama `iniciarTelaOab()` ao carregar; chamar de novo aqui ligava DOIS pollers.
@@ -86,7 +87,11 @@ test('máscara: UF em maiúscula na frente e número com ponto de milhar', () =>
     assert.equal(m('sp1'), 'SP 1');
     assert.equal(m('sp1171'), 'SP 1.171');
     assert.equal(m('mg1234567'), 'MG 1.234.567');
-    assert.equal(m('sp12345678'), 'SP 1.234.567', 'no máximo 7 dígitos');
+    assert.equal(m('sp12345678'), 'SP12345678', 'não cortar número inválido para outra inscrição');
+    assert.equal(m('GO47081A'), 'GO 47.081A');
+    assert.equal(m('47081A/GO'), 'GO 47.081A');
+    assert.equal(m('OAB/GO 47.081-S'), 'GO 47.081S');
+    assert.equal(m('GO47081X'), 'GO 47.081X', 'letra não homologada deve chegar à validação sem desaparecer');
     assert.equal(m('oab/sp 117.177'), 'SP 117.177', 'o rótulo "OAB" não vira UF');
 });
 
@@ -361,4 +366,24 @@ test('paginação: ctrl+clique deixa o navegador abrir, e falha de rede cai na n
     t.w.paginarOab(t.link('/app/oab?pi=3', t.intim.barras[0]), { button: 0, preventDefault() {} });
     await tick();
     assert.deepEqual(t.navegacoes, ['/app/oab?pi=3']);
+});
+
+
+test('modal respeita cobertura da inscrição com complemento sem prometer outros portais', () => {
+    const t = tela({ cobertura: '{"SP":"intimacoes","MG":"intimacoes","BA":"intimacoes","RJ":"intimacoes","GO":"parcial"}' });
+    const go = t.cards[3];
+    go.dataset.ufCard = 'GO';
+    const selo = el('selo-GO');
+    go.querySelector = () => selo;
+    t.abrir.listeners.click();
+    assert.equal(go.dataset.nivel, 'parcial');
+    assert.equal(selo.textContent, 'carteira parcial');
+    assert.equal(selo.style.color, 'var(--ui-tint-amber-text)');
+    assert.equal(t.cards[0].dataset.nivel, 'intimacoes');
+    t.ids.get('btn-limpar-estados-oab').listeners.click();
+    t.ids.get('btn-completos-estados-oab').listeners.click();
+    assert.deepEqual(t.sel(), ['GO']);
+    t.cards[0].listeners.click();
+    t.ids.get('btn-completos-estados-oab').listeners.click();
+    assert.deepEqual(t.sel(), ['SP', 'GO'], 'o atalho adiciona cobertura sem apagar estados já escolhidos');
 });

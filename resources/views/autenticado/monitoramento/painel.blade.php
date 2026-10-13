@@ -77,7 +77,7 @@
                         Histórico
                     </x-botao-faixa>
                     <x-botao-faixa onclick="modalPainel('modal-monitorar', true)">Grupos</x-botao-faixa>
-                    <x-botao-faixa variante="principal" href="/app/consultas" class="col-span-2">
+                    <x-botao-faixa variante="principal" href="/app/monitoramento/contratar" class="col-span-2">
                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         Adicionar monitoramento
                     </x-botao-faixa>
@@ -222,7 +222,7 @@
                 frequência que você definir e avisa quando o resultado muda — você só volta aqui
                 quando algo mudou.
             </p>
-            <a href="/app/consultas" data-link
+            <a href="/app/monitoramento/contratar" data-link
                class="mt-5 inline-flex items-center gap-2 rounded px-4 py-2 text-sm font-medium text-white transition hover:opacity-90" style="background-color: #047857">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
                 Monitorar meu primeiro alvo

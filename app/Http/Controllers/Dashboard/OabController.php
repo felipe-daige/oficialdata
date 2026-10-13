@@ -55,6 +55,18 @@ class OabController extends Controller
         $selos = fn ($linhas, string $chave) => $rotulos->isEmpty() ? [] : $linhas
             ->groupBy($chave)->map(fn ($g) => $g->pluck('oab_monitorada_id')->unique()->sort()->map(fn ($id) => $rotulos[$id])->values()->all())->all();
 
+        $coberturaPorOab = $oabs->mapWithKeys(fn ($o) => [$o->id => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ), $o)])->all();
+        $coberturaSelecionada = [];
+        foreach ($filtradas as $o) {
+            foreach ($o->estados ?? [$o->uf] as $uf) {
+                $nivel = $coberturaPorOab[$o->id][$uf] ?? 'intimacoes';
+                $peso = ['intimacoes' => 0, 'parcial' => 1, 'completa' => 2];
+                if (! isset($coberturaSelecionada[$uf]) || $peso[$nivel] > $peso[$coberturaSelecionada[$uf]]) {
+                    $coberturaSelecionada[$uf] = $nivel;
+                }
+            }
+        }
+
         $data = [
             'oabs' => $oabs,
             'titulares' => $titulares,
@@ -68,10 +80,13 @@ class OabController extends Controller
                 ->whereIn('djen_id', $intimacoes->pluck('djen_id'))->get(['djen_id', 'oab_monitorada_id']), 'djen_id'),
             'oabsPorProcesso' => $selos(\Illuminate\Support\Facades\DB::table('oab_processos')->whereIn('oab_monitorada_id', $ids)
                 ->whereIn('processo_id', $carteira->pluck('id'))->get(['processo_id', 'oab_monitorada_id']), 'processo_id'),
-            'cobertura' => $this->carteira->cobertura($filtradas->pluck('estados')->flatten()->filter()->unique()->values()->all()),
+            'cobertura' => $coberturaSelecionada,
+            'coberturaPorOab' => $coberturaPorOab,
             // O modal de estados mostra os 27 TJs: a cobertura de TODOS, não só dos marcados.
             'coberturaTodas' => $this->carteira->cobertura(array_values(VarreduraOab::UFS_TJ)),
             'regioes' => self::REGIOES,
+            // Gratuito: OAB só de alertas, sem carteira nem escolha de tribunais (2026-10-08).
+            'somenteAlertas' => app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas(Auth::user()),
             'processosPorUf' => $this->processosPorUf($ids->all()),
             // Quantos processos de cada OAB estão em acompanhamento COMPLETO: o modal de remover diz
             // para oferecer a opção de também encerrar o acompanhamento dos processos.
@@ -179,9 +194,9 @@ class OabController extends Controller
     {
         abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
 
-        $oab = Oab::de((string) $request->input('oab'));
+        $oab = Oab::completa((string) $request->input('oab'));
         if ($oab === null) {
-            return response()->json(['ok' => false, 'erro' => 'OAB inválida: informe a UF e o número da inscrição.'], 422);
+            return response()->json(['ok' => false, 'erro' => 'OAB inválida: informe UF, número e, se houver, complemento N/A/B/S.'], 422);
         }
 
         // Teto por CONTA (capability `oabs_monitoradas`). `Auth::id()` já é o DONO nesta rota —
@@ -189,13 +204,22 @@ class OabController extends Controller
         // não é rota pessoal, e `/app/oab` não está na lista — então contar por `Auth::id()` é
         // contar pela mesma coluna que `firstOrCreate` grava logo abaixo.
         $teto = app(\App\Services\Entitlements\EntitlementService::class)->oabsMonitoradasInclusas(Auth::user());
-        $jaExiste = OabMonitorada::where('user_id', Auth::id())->where('numero', $oab->numero)->where('uf', $oab->uf)->exists();
+        $jaExiste = OabMonitorada::where('user_id', Auth::id())->where('numero', $oab->numero)->where('uf', $oab->uf)->where('complemento', $oab->complemento)->exists();
 
         if ($teto !== null && ! $jaExiste
             && OabMonitorada::where('user_id', Auth::id())->where('status', 'ativa')->count() >= $teto) {
+            // Plano pago no teto: oferece a OAB extra (add-on mensal, 2026-10-08). Gratuito não compra.
+            $addons = app(\App\Services\Subscription\AddonService::class);
+            $hoje = $addons->precoOabExtraHoje(Auth::user());
+
             return response()->json([
                 'ok' => false,
                 'upgrade' => true,
+                'extra' => [
+                    'disponivel' => $hoje !== null && $teto > 0,
+                    'preco' => $addons->precoOabExtraReais(),
+                    'hoje' => $hoje,
+                ],
                 // Teto 0 = o plano não inclui OAB (F8): "até 0 OAB" não é frase de gente.
                 'erro' => $teto === 0
                     ? 'Seu plano não inclui monitoramento por OAB. Para usar, assine um plano.'
@@ -204,17 +228,39 @@ class OabController extends Controller
         }
 
         $registro = OabMonitorada::firstOrCreate(
-            ['user_id' => Auth::id(), 'numero' => $oab->numero, 'uf' => $oab->uf],
+            ['user_id' => Auth::id(), 'numero' => $oab->numero, 'uf' => $oab->uf, 'complemento' => $oab->complemento],
             ['estados' => [$oab->uf], 'status' => 'ativa'],
         );
 
         if ($registro->wasRecentlyCreated) {
-            $this->progresso->carteiraPendente($registro);
             BackfillOabDjenJob::dispatch($registro->id);
-            BuscarCarteiraOabJob::dispatch($registro->id);
+            // Gratuito: só os alertas do DJEN. A carteira nos tribunais é dos planos pagos.
+            if (! app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas(Auth::user())) {
+                $this->progresso->carteiraPendente($registro);
+                BuscarCarteiraOabJob::dispatch($registro->id);
+            }
         }
 
         return response()->json(['ok' => true, 'id' => $registro->id]);
+    }
+
+    /** Compra mais uma OAB acima do teto do plano pago: proporcional hoje, mensal na renovação. */
+    public function comprarExtra()
+    {
+        abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
+
+        $user = Auth::user();
+        $sub = $user->accountOwner()->subscription;
+        try {
+            app(\App\Services\Subscription\AddonService::class)->definirOabsExtras($user, (int) ($sub?->oabs_extras ?? 0) + 1);
+        } catch (\RuntimeException $e) {
+            return response()->json(['ok' => false, 'erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'teto' => app(\App\Services\Entitlements\EntitlementService::class)->oabsMonitoradasInclusas($user->fresh()),
+        ]);
     }
 
     public function estados(Request $request, int $id)
@@ -222,8 +268,15 @@ class OabController extends Controller
         abort_unless(MonitoramentoOab::liberado(), 403, 'O monitoramento por OAB ainda não está disponível para a sua conta.');
 
         $registro = OabMonitorada::where('user_id', Auth::id())->findOrFail($id);
+        if (app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas(Auth::user())) {
+            return response()->json([
+                'ok' => false,
+                'upgrade' => true,
+                'erro' => 'No plano Gratuito a OAB recebe os alertas de intimação. A busca da carteira nos tribunais vem com os planos pagos.',
+            ], 422);
+        }
         $ufs = array_values(array_intersect(array_map('strtoupper', (array) $request->input('estados', [])), VarreduraOab::UFS_TJ));
-        $registro->update(['estados' => $ufs ?: [$registro->uf]]);
+        $registro->update(['estados' => $ufs ?: [$registro->uf], 'carteira_tjgo' => null]);
         $this->progresso->carteiraPendente($registro);
         BuscarCarteiraOabJob::dispatch($registro->id);
 

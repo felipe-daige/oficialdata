@@ -24,7 +24,7 @@ class NotificadorIntimacoesOab
                 'tipo' => 'oab_intimacao',
                 'severidade' => $intimacao ? 'alta' : 'baixa',
                 'titulo' => ($intimacao ? 'Intimação' : 'Publicação').' no DJEN · '.$processo->numero_formatado,
-                'descricao' => sprintf('OAB %s/%s · %s · %s', $oab->numero, $oab->uf, $comunicacoes->first()->sigla_tribunal,
+                'descricao' => sprintf('OAB %s/%s · %s · %s', $oab->numero.($oab->complemento ?? ''), $oab->uf, $comunicacoes->first()->sigla_tribunal,
                     mb_substr((string) $comunicacoes->first()->texto, 0, 200)),
                 'processo_id' => $processoId,
                 'dedup_extra' => 'djen:'.$comunicacoes->pluck('djen_id')->sort()->implode(','),

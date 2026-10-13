@@ -9,11 +9,17 @@
     /** `sp117177` → `SP 117.177`. UF sempre na frente (é a grafia que o cliente reconhece). */
     function mascararOab(bruto) {
         var texto = String(bruto || '').toUpperCase().replace(/^\s*OAB[\s\/.-]*/, '');
-        var uf = (texto.match(/[A-Z]/g) || []).slice(0, 2).join('');
-        var numero = (texto.match(/\d/g) || []).slice(0, 7).join('');
+        var compacto = texto.replace(/[\s.\/-]+/g, '');
+        var m = compacto.match(/^(?:([A-Z]{0,2})(\d{0,7})([A-Z]?)|(\d{1,7})([A-Z]?)([A-Z]{2}))$/);
+        // Não apagar letra desconhecida ou cortar número: o backend deve recusar a entrada
+        // inteira, sem transformá-la silenciosamente em outra inscrição válida.
+        if (!m) return texto.trim();
+        var prefixo = m[4] === undefined;
+        var uf = prefixo ? m[1] : m[6];
+        var numero = prefixo ? m[2] : m[4];
+        var complemento = prefixo ? (m[3] || '') : (m[5] || '');
         var agrupado = numero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-
-        return (uf + (uf.length === 2 && agrupado ? ' ' + agrupado : (uf.length < 2 ? agrupado : ''))).trim();
+        return (uf + (uf.length === 2 && agrupado ? ' ' : '') + agrupado + complemento).trim();
     }
 
     function $(id) { return document.getElementById(id); }
@@ -67,6 +73,10 @@
                     .then(function (r) { return r.json(); })
                     .then(function (p) {
                         if (!vivo || !p) return;
+                        if (p.parcial) {
+                            card.falhar(p.cartao);
+                            return;
+                        }
                         if (p.concluido) {
                             card.concluir(p.cartao);
                             timers.push(setTimeout(recarregarQuandoLivre, 1500));
@@ -230,6 +240,32 @@
             campo.addEventListener('input', function () { campo.value = mascararOab(campo.value); });
         }
 
+        function brlOab(v) {
+            return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+        }
+
+        // Oferta da OAB extra ao lado do erro de teto. DOM montado à mão: o texto do servidor
+        // nunca vira HTML.
+        function ofertaExtra(alvo, extra) {
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'ml-2 px-3 py-1.5 rounded text-sm font-semibold text-white';
+            botao.style.backgroundColor = 'var(--ui-action)';
+            botao.textContent = 'Adicionar OAB extra · ' + brlOab(extra.preco) + '/mês';
+            var nota = document.createElement('span');
+            nota.className = 'block text-sm text-gray-600 mt-1';
+            nota.textContent = 'Hoje sai ' + brlOab(extra.hoje) + ' (proporcional ao ciclo), debitado do saldo. Renova junto com o plano.';
+            botao.addEventListener('click', function () {
+                botao.disabled = true;
+                enviar('POST', '/app/oab/extra', {}).then(function (r) {
+                    if (r.ok && r.j.ok) window.oabAdicionar();
+                    else { alvo.textContent = r.j.erro || 'Não foi possível contratar a OAB extra.'; }
+                }).catch(function () { alvo.textContent = 'Falha de conexão. Tente de novo.'; });
+            });
+            alvo.appendChild(botao);
+            alvo.appendChild(nota);
+        }
+
         window.oabAdicionar = function () {
             var erro = $('oab-erro');
             if (erro) erro.textContent = '';
@@ -237,7 +273,11 @@
                 // Volta para a tela JÁ com o modal de estados desta OAB aberto: escolher onde buscar a
                 // carteira é o passo seguinte do cadastro, não uma ida opcional a outro botão.
                 if (r.ok && r.j.ok) recarregar('/app/oab?estados=' + r.j.id);
-                else if (erro) erro.textContent = r.j.erro || 'Não foi possível adicionar.';
+                else if (erro) {
+                    erro.textContent = r.j.erro || 'Não foi possível adicionar.';
+                    // No teto do plano pago: oferece a OAB extra ali mesmo (add-on mensal, 2026-10-08).
+                    if (r.j.extra && r.j.extra.disponivel) ofertaExtra(erro, r.j.extra);
+                }
             }).catch(function () { if (erro) erro.textContent = 'Falha de conexão. Tente de novo.'; });
         };
 
@@ -287,9 +327,19 @@
         function abrirModalDe(botao) {
             var estados = lerJson(botao.dataset.estados, []);
             var porUf = lerJson(botao.dataset.processosPorUf, {});
+            var cobertura = lerJson(botao.dataset.coberturaOab, {});
             atual = { id: botao.dataset.estadosOab, sugeridos: lerJson(botao.dataset.sugeridos, []) };
 
             cards.forEach(function (c) {
+                var nivel = cobertura[c.dataset.ufCard] || 'intimacoes';
+                c.dataset.nivel = nivel;
+                var selo = c.querySelector('[data-cobertura-label]');
+                if (selo) {
+                    selo.textContent = nivel === 'completa' ? 'carteira pelo tribunal' : (nivel === 'parcial' ? 'carteira parcial' : 'só intimações');
+                    var cor = nivel === 'completa' ? 'green' : 'amber';
+                    selo.style.backgroundColor = 'var(--ui-tint-' + cor + '-bg)';
+                    selo.style.color = 'var(--ui-tint-' + cor + '-text)';
+                }
                 marcar(c, estados.indexOf(c.dataset.ufCard) !== -1);
                 c.classList.toggle('oab-uf--sugerido', atual.sugeridos.indexOf(c.dataset.ufCard) !== -1);
             });
@@ -319,7 +369,7 @@
 
         var completos = $('btn-completos-estados-oab');
         if (completos) completos.addEventListener('click', function () {
-            cards.forEach(function (c) { if (c.dataset.nivel === 'completa') marcar(c, true); });
+            cards.forEach(function (c) { if (c.dataset.nivel === 'completa' || c.dataset.nivel === 'parcial') marcar(c, true); });
             atualizarContador();
         });
 

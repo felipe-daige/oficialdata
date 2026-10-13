@@ -26,10 +26,11 @@ use Illuminate\Support\Facades\DB;
  * `config/monitoramento_processos.php`. O monitoramento de PROCESSO (desde 2026-08-22) NÃO
  * desconta mais — migrou para preço FIXO por plano (`EntitlementService::precoVarreduraProcesso`).
  *
- * Por isso `cobrado_ate` só governa a vigilância. No processo, quem reserva é
+ * `cobrado_ate` governa a vigilância e, desde 2026-10-08, o mês pago do processo no plano de
+ * mensalidade (Gratuito). No processo, quem reserva a VARREDURA continua sendo
  * `proxima_varredura_em`: gravá-la no futuro ANTES de debitar é o que mantém job × scheduler
  * idempotentes — o concorrente encontra a reserva e devolve `AGENDADA` em vez de cobrar de novo.
- * A coluna `cobrado_ate` do `processos` ficou sem uso e não é mais lida nem escrita.
+ * No plano por verificação, `processos.cobrado_ate` não é lida nem escrita.
  *
  * Cobertura é conferida sem chamada externa, pelo gate da fonte. Enquanto o tribunal estiver fora
  * do ar nada é cobrado — a tentativa que não consulta não gera débito, o que substitui a devolução
@@ -154,7 +155,11 @@ class CobrancaMonitoramento
         // Cobrar o mesmo pelos dois é cobrar do cliente um custo que não existe.
         // O PROCESSO vai junto: a franquia é decidida por processo (os N mais antigos são os
         // inclusos), não pela conta inteira — ver `PrecoMonitoramento::dentroDaFranquia()`.
-        $valor = $this->precos->porVarreduraDe(
+        //
+        // Plano de MENSALIDADE (Gratuito, 2026-10-08): o mês inteiro na varredura que abre o
+        // período, R$ 0 nas seguintes até `cobrado_ate` — `precoMonitoramentoDe()`.
+        $mensal = $this->precos->mensalidadeProcessoDe($user);
+        $valor = $this->precos->precoMonitoramentoDe(
             $user,
             $this->precos->chaveFonteDe($atual->numero_cnj, $atual->grau),
             $atual,
@@ -164,7 +169,9 @@ class CobrancaMonitoramento
             $user,
             $valor,
             'monitoramento_processo',
-            "Verificação do processo {$atual->numero_formatado}",
+            $mensal !== null
+                ? "Monitoramento do processo {$atual->numero_formatado} por 30 dias"
+                : "Verificação do processo {$atual->numero_formatado}",
             $atual,
         )) {
             // Desfaz a reserva: varredura que ninguém pagou não pode seguir liberada. Volta em um
@@ -176,6 +183,11 @@ class CobrancaMonitoramento
             ]);
 
             return self::SEM_SALDO;
+        }
+
+        // O mês pago abre o período; as varreduras até `cobrado_ate` saem a R$ 0.
+        if ($mensal !== null && $valor > 0) {
+            $atual->update(['cobrado_ate' => now()->addDays(PrecoMonitoramento::DIAS_DO_MES)]);
         }
 
         return self::COBRADO;
@@ -215,6 +227,17 @@ class CobrancaMonitoramento
                 $atual->update(['pausada_motivo' => 'documento']);
 
                 return ['estado' => self::SEM_DOCUMENTO];
+            }
+
+            if ($atual->inclusa_plano) {
+                if (! app(FranquiaPartes::class)->vigente($atual)) {
+                    $atual->update(['pausada_motivo' => 'cota_plano', 'proxima_varredura_em' => null]);
+
+                    return ['estado' => self::INATIVO];
+                }
+                $this->liberarVigilancia($atual, $reservarVarredura);
+
+                return ['estado' => self::VIGENTE];
             }
 
             if ($atual->cobrado_ate?->isFuture()) {

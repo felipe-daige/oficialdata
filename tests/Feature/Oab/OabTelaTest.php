@@ -11,7 +11,7 @@ uses(RefreshDatabase::class);
 
 it('cadastra a OAB em qualquer grafia, marca a UF e dispara backfill e carteira', function () {
     Bus::fake();
-    $u = User::factory()->create(['is_admin' => true]);
+    $u = assinarPlanoTeste(User::factory()->create(['is_admin' => true]), 'profissional');
 
     $this->actingAs($u)->postJson('/app/oab', ['oab' => 'OAB/SP 117.177'])->assertOk()->assertJson(['ok' => true]);
 
@@ -28,7 +28,7 @@ it('OAB inválida é 422 e não grava', function () {
 
 it('a mesma OAB duas vezes não duplica', function () {
     Bus::fake();
-    $u = User::factory()->create(['is_admin' => true]);
+    $u = assinarPlanoTeste(User::factory()->create(['is_admin' => true]), 'profissional');
     $this->actingAs($u)->postJson('/app/oab', ['oab' => 'SP117177']);
     $this->actingAs($u)->postJson('/app/oab', ['oab' => '117177/SP'])->assertOk();
     expect(OabMonitorada::count())->toBe(1);
@@ -36,7 +36,8 @@ it('a mesma OAB duas vezes não duplica', function () {
 
 it('troca estados e rebusca a carteira', function () {
     Bus::fake();
-    $u = User::factory()->create(['is_admin' => true]);
+    // Plano pago: no Gratuito a OAB é só de alertas e não busca carteira (2026-10-08).
+    $u = tap(usuarioNoPlano('essencial'), fn ($u) => $u->forceFill(['is_admin' => true])->save());
     $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP', 'estados' => ['SP']]);
 
     $this->actingAs($u)->patchJson("/app/oab/{$o->id}/estados", ['estados' => ['SP', 'MG', 'XX']])->assertOk();
@@ -69,7 +70,7 @@ it('a página inteira (com layout e sidebar) abre e o menu aponta para ela', fun
 it('cada OAB abre o modal de estados com os 27 TJs, logos, cobertura e processos por estado', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau']);
     config()->set('consultas.providers.esaj.portais.tjsp', ['url' => 'https://esaj.test']);
-    $u = User::factory()->create(['is_admin' => true]);
+    $u = tap(usuarioNoPlano('essencial'), fn ($u) => $u->forceFill(['is_admin' => true])->save()); // plano pago: o Gratuito não escolhe tribunais
     $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP', 'estados' => ['SP'], 'estados_sugeridos' => ['SP', 'MG']]);
     $p = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => '10000000020258130024', 'numero_formatado' => '1000000-00.2025.8.13.0024', 'tribunal' => '8.13', 'monitorado' => false]);
     $o->vincular($p->id, 'djen');
@@ -83,7 +84,7 @@ it('cada OAB abre o modal de estados com os 27 TJs, logos, cobertura e processos
         ->toContain('data-logo-tribunal="TJSP"')
         // O DF é TJDFT, não "TJDF".
         ->toContain('TJDFT')
-        ->toContain('carteira completa')
+        ->toContain('carteira pelo tribunal')
         ->toContain('só intimações');
 
     expect(substr_count($html, 'data-uf-card='))->toBe(27);
@@ -101,7 +102,7 @@ it('o campo de adicionar carrega a máscara e o script da tela', function () {
 });
 
 it('o botão diz se o histórico ainda carrega, e o modal tem o aviso', function () {
-    $u = User::factory()->create(['is_admin' => true]);
+    $u = tap(usuarioNoPlano('essencial'), fn ($u) => $u->forceFill(['is_admin' => true])->save()); // plano pago: o Gratuito não escolhe tribunais
     OabMonitorada::create(['user_id' => $u->id, 'numero' => '9223', 'uf' => 'MS']);
 
     $html = $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->getContent();

@@ -28,6 +28,22 @@ beforeEach(function () {
     $this->persistencia = app(PersistenciaProcessos::class);
 });
 
+test('completar candidato nominal por CNJ não confirma identidade e busca documental pode confirmar', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
+    $numero = '0011261-07.2024.8.05.0001';
+    $raw = fn ($extras) => ['data' => [['processos' => [array_merge([
+        'processo' => $numero, 'grau' => 1, 'sistema_origem' => 'projudi',
+        'leitura_rasa' => false, 'ultimas_movimentacoes' => [],
+    ], $extras)]]]];
+    $this->persistencia->gravar($fonte, $raw(['busca_nominal' => true, 'identidade_confirmada' => false]), $this->user->id);
+    $this->persistencia->gravar($fonte, $raw(['busca_nominal' => false, 'identidade_confirmada' => true]), $this->user->id, numeroConsultado: '00112610720248050001');
+    $p = Processo::where('numero_cnj', '00112610720248050001')->firstOrFail();
+    expect($p->extras['busca_nominal'])->toBeTrue()->and($p->extras['identidade_confirmada'])->toBeFalse();
+    $this->persistencia->gravar($fonte, $raw(['busca_nominal' => false, 'identidade_confirmada' => true]), $this->user->id);
+    expect($p->fresh()->extras['identidade_confirmada'])->toBeTrue();
+});
+
 test('grava o acervo e a trilha a partir do corpo real da pagina 1', function () {
     $resumo = $this->persistencia->gravar($this->fonte, rawTjsp('tjsp_primeiro_grau_p1.json'), $this->user->id);
 
@@ -59,6 +75,41 @@ test('numero CNJ vira chave natural, tribunal e mascara', function () {
         ->and($p->classe)->toBe('Execução Fiscal')
         ->and($p->valor_acao)->toEqual('724808.06')
         ->and($p->distribuicao_em->format('Y-m-d H:i'))->toBe('2025-07-31 01:09');
+});
+
+test('Projudi preserva eventos distintos de mesmo texto e data sem duplicar na revarredura', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
+    $raw = fn ($eventos) => ['data' => [['processos' => [[
+        'processo' => '0011261-07.2024.8.05.0001', 'grau' => 1,
+        'ultimas_movimentacoes' => array_map(fn ($evento) => [
+            'evento' => $evento, 'data' => '25/08/2026', 'movimento' => 'Intimação expedida',
+        ], $eventos),
+    ]]]]];
+    $this->persistencia->gravar($fonte, $raw([2, 1]), $this->user->id);
+    expect(ProcessoMovimentacao::count())->toBe(2);
+    $this->persistencia->gravar($fonte, $raw([2, 1]), $this->user->id);
+    expect(ProcessoMovimentacao::count())->toBe(2);
+    $this->persistencia->gravar($fonte, $raw([3, 2, 1]), $this->user->id);
+    expect(ProcessoMovimentacao::count())->toBe(3);
+});
+
+test('Projudi recupera duplicata colapsada no legado como histórica', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
+    $raw = ['data' => [['processos' => [[
+        'processo' => '0011261-07.2024.8.05.0001', 'grau' => 1,
+        'ultimas_movimentacoes' => [['evento' => 1, 'data' => '25/08/2026', 'movimento' => 'Intimação expedida']],
+    ]]]]];
+    $this->persistencia->gravar($fonte, $raw, $this->user->id);
+    $p = Processo::firstOrFail();
+    $extras = (array) $p->extras;
+    unset($extras['projudi_eventos_sequenciados']);
+    $p->update(['extras' => $extras]);
+    $raw['data'][0]['processos'][0]['ultimas_movimentacoes'][] = ['evento' => 2, 'data' => '25/08/2026', 'movimento' => 'Intimação expedida'];
+    $r = $this->persistencia->gravar($fonte, $raw, $this->user->id);
+    expect($r['movimentacoes_novas'])->toBe(0)->and($r['movimentacoes_historicas'])->toBe(1)
+        ->and(ProcessoMovimentacao::count())->toBe(2);
 });
 
 test('coletas grandes ficam em extras, nao no jsonb da consulta', function () {
@@ -707,3 +758,40 @@ test('movimentação vinda do DJEN não tira a primeira captura do tribunal da l
 
     expect(ProcessoMovimentacao::where('processo_id', $p->id)->where('rotulo', '!=', 'djen')->where('historica', false)->count())->toBe(0);
 });
+
+test('teor público recebido depois enriquece evento conhecido sem duplicar ou alertar', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
+    $mov = ['numero' => 1, 'evento' => 1, 'data' => '27/07/2026', 'movimento' => 'Ato ordinatório praticado'];
+    $raw = fn ($m) => ['data' => [['processos' => [['processo' => '00112610720248050001',
+        'grau' => 1, 'sistema_origem' => 'projudi', 'ultimas_movimentacoes' => [$m]]]]]];
+    $this->persistencia->gravar($fonte, $raw($mov), $this->user->id);
+    $antes = ProcessoMovimentacao::firstOrFail();
+    $r = $this->persistencia->gravar($fonte, $raw($mov + ['teor' => 'Intime-se o INSS. Prazo de 10 dias.']), $this->user->id);
+    expect(ProcessoMovimentacao::count())->toBe(1)->and($antes->fresh()->teor)->toBe('Intime-se o INSS. Prazo de 10 dias.')
+        ->and($antes->fresh()->hash)->toBe($antes->hash)->and($r['movimentacoes_novas'])->toBe(0)
+        ->and($r['movimentacoes_historicas'])->toBe(0);
+    $this->persistencia->gravar($fonte, $raw($mov), $this->user->id);
+    expect($antes->fresh()->teor)->toBe('Intime-se o INSS. Prazo de 10 dias.');
+    $comDocumento = 'Intime-se o INSS. Prazo de 10 dias.'."\n\nDocumento público: online.html\nDespacho completo.";
+    $this->persistencia->gravar($fonte, $raw($mov + ['teor' => $comDocumento]), $this->user->id);
+    expect($antes->fresh()->teor)->toBe($comDocumento)->and(ProcessoMovimentacao::count())->toBe(1);
+});
+
+test('captura pública real enriquece 16 observações mantendo os 112 eventos existentes', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
+    $p = (new App\Services\Consultas\Providers\TjbaProjudiProvider)->ficha(
+        file_get_contents(getenv('TJBA_SMOKE_PROJUDI_OBSERVACOES_FILE')), '00112610720248050001');
+    $comTeor = $p;
+    foreach ($p['ultimas_movimentacoes'] as &$m) {
+        unset($m['teor']);
+    }
+    unset($m);
+    $this->persistencia->gravar($fonte, ['data' => [['processos' => [$p]]]], $this->user->id);
+    $hashes = ProcessoMovimentacao::orderBy('id')->pluck('hash')->all();
+    $r = $this->persistencia->gravar($fonte, ['data' => [['processos' => [$comTeor]]]], $this->user->id);
+    expect(ProcessoMovimentacao::count())->toBe(112)->and(ProcessoMovimentacao::whereNotNull('teor')->count())->toBe(16)
+        ->and(ProcessoMovimentacao::orderBy('id')->pluck('hash')->all())->toBe($hashes)
+        ->and($r['movimentacoes_novas'])->toBe(0)->and($r['movimentacoes_historicas'])->toBe(0);
+})->skip(! getenv('TJBA_SMOKE_PROJUDI_OBSERVACOES_FILE'), 'Captura pública real fornecida apenas na homologação privada.');

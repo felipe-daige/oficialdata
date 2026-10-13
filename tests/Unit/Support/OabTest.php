@@ -41,3 +41,16 @@ it('recusa o que não é OAB em vez de consultar lixo', function (?string $entra
     'zero' => 'SC0',
     'CPF' => '12345678901',
 ]);
+
+it('preserva complemento explícito sem habilitar grafias não homologadas nos outros portais', function (string $entrada) {
+    $oab = Oab::completa($entrada);
+    expect($oab->numero)->toBe('47081')->and($oab->uf)->toBe('GO')
+        ->and($oab->complemento)->toBe('A')->and($oab->paraDjen())->toBe('GO47081A')
+        ->and(Oab::de($entrada))->toBeNull();
+})->with(['GO47081A', '47081A/GO', 'OAB/GO 47.081-A', 'go047081a']);
+
+it('não inventa o complemento e recusa letras desconhecidas', function () {
+    expect(Oab::completa('GO47081')->complemento)->toBe('')
+        ->and(Oab::completa('GO47081X'))->toBeNull()
+        ->and(Oab::completa('GO47081AS'))->toBeNull();
+});
