@@ -1,0 +1,269 @@
+---
+status: pendente
+atualizado: 2026-10-13
+owner: Felipe
+tags: [produtos, relatorios, processamento, trilha, mapa, design]
+---
+
+# Trilha de processamento do relatório (passo 4 do assistente)
+
+> Índice: [`README.md`](README.md). Vale para os cinco tipos de `/app/relatorios` (Essencial,
+> Completo, Busca de bens, Inquilino, Compra de imóvel), que compartilham o pedido e o job por etapas.
+> Desenho aprovado em 13/10/2026 a partir de um protótipo comparativo (opção "com mapa do Brasil",
+> escolhida contra "só a trilha"). O protótipo não é versionado.
+
+## 1. Objetivo
+
+Hoje o passo 4 ("Processamento") mostra quatro barras de etapa e um texto fixo. O cliente fica minutos
+sem saber o que está acontecendo, onde, e se alguma coisa já apareceu.
+
+A trilha mostra, enquanto o relatório roda:
+
+- **onde** o pedido está, num mapa do Brasil com as UFs do pedido;
+- **o quê**: cada origem consultada, com o estado real dela;
+- **por quê**: quando a etapa de processos abre, qual resultado a abriu;
+- **o que já apareceu**: apontamentos que já chegaram, pela mesma régua do PDF.
+
+**Sucesso:** o cliente acompanha um pedido do início ao PDF sem sair da tela e sem ver nenhum número
+que o sistema não mediu.
+
+## 2. Decisões
+
+| Decisão | Motivo |
+|---|---|
+| Mapa do Brasil no topo, tocável, filtrando a trilha | Escolha do Felipe entre as duas variantes do protótipo |
+| Sem tabela, sem migration, sem rota nova | Tudo o que a trilha precisa já é gravado pelo motor de consultas |
+| Sem estimativa de "quanto falta" | Só existe a hora em que cada origem terminou, não a duração; regra de não inventar prazo |
+| Estados de origem vêm do `RedeOficialPresenter` | É a mesma leitura que a tela do lote de consulta usa; rótulos idênticos nas duas telas |
+| Achados usam `LeitorResultados::situacao()` | É a régua da montagem do PDF; prévia e PDF não podem divergir |
+| Trilha só no acompanhamento de UM pedido | `paraTela()` também alimenta o histórico (até 30 pedidos) e a lista de sócios |
+| "Avisar por e-mail/WhatsApp quando pronto" fica fora | Exige envio novo no servidor; candidato a fase 2 |
+
+## 3. Comportamento da tela
+
+### 3.1 Desktop
+
+- **Topo:** mapa (contornos IBGE de `_mapa-ufs.blade.php`) com as UFs do pedido destacadas. Cor de
+  cada UF pelo agregado das origens dela (§4.3). Rótulo na UF: sigla e `respondidas/total`. Botão
+  **Nacional** filtra as origens sem UF.
+- **Resumo ao lado do mapa:** etapa atual, tempo decorrido e `respondidas de total`. O cronômetro
+  segue o padrão das telas de automação: `ProgressoAutomacao.criar` (`public/js/progresso-automacao.js`)
+  com `iniciadoEm` = `created_at` do pedido. A página de relatórios ainda não carrega esse script.
+- **Trilha:** as quatro etapas com os rótulos de `RelatorioPedido::rotulosEtapas()` do tipo. Cada
+  etapa expande a lista das suas origens com o rótulo de estado do presenter. A etapa atual nasce
+  aberta; as outras, fechadas.
+- **Motivo de processos:** a etapa de processos (ou equivalente do tipo) traz a frase do §5, por
+  exemplo "Abriu TJSP porque a certidão cível de SP voltou positiva". Etapa sem lotes:
+  "Certidões negativas; etapa dispensada".
+- **Total que cresce:** quando a etapa de processos abre lotes, o total sobe e a trilha diz
+  "+N origens" seguido da frase do motivo (§6).
+- **Filtro:** tocar numa UF (no mapa ou no chip) filtra a trilha; tocar de novo limpa.
+- **Lateral em abas:** **Achados** (§4.4) e **Agora** (§4.5).
+
+### 3.2 Celular (≤ 560 px de largura do contêiner)
+
+- Barra presa no topo com etapa, tempo, `respondidas de total` e as abas **Trilha | Achados | Agora**.
+- O mapa fica compacto dentro da aba Trilha. UFs pequenas (DF, SE, AL, RN, PB, ES, RJ e afins) e o
+  Nacional também aparecem como chips de 44 px, porque o polígono não tem área de toque suficiente.
+- A trilha nunca fica abaixo do mapa e dos achados ao mesmo tempo: cada um é uma aba.
+
+### 3.3 Pronto
+
+A trilha se fecha num resumo ("23 origens, 2 com apontamento, 1 não concluída") com a lista
+expansível; o botão de baixar e o semáforo continuam como hoje. O polling já para no estado pronto.
+
+### 3.4 Situações de borda
+
+| Situação | Tela |
+|---|---|
+| Etapa estourou `etapa_timeout_min` e o job avançou com origem ainda rodando | Origem marcada "Passou do prazo da etapa; entra no relatório se terminar antes da montagem". Depois de pronto: "Não entrou no relatório" |
+| `aguardando_dados` (data de nascimento recusada) | Trilha parada em Identificação, com o formulário `#rel-form-dados` que já existe |
+| Compra de imóvel aguardando matrícula | Identificação ("Matrícula") com o texto de `mensagem_andamento` que já existe |
+| Certidão TJMS em emissão | Estado "Aguardando emissão", com o link de `certidoes_posteriores` que já existe |
+| Pedido `falhou` | Trilha congelada; erro e estorno como hoje |
+| Erro ao montar um lote | Só aquela etapa mostra "Não foi possível carregar o andamento desta etapa"; o resto renderiza; erro no log |
+| Resposta sem `trilha` (cache antigo, pedido do histórico) | A tela cai nas quatro barras atuais |
+| Lote aberto, mas sem linha de resultado ainda | Origens "Aguardando execução", sem UF até a linha existir |
+
+## 4. Contrato de dados
+
+### 4.1 Onde entra
+
+`RelatoriosController::show()` (o GET da tela a cada 4 s) e a carga inicial com `?pedido=` em
+`index()` acrescentam `trilha` ao payload de `paraTela()`:
+
+```php
+return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)
+    + ['trilha' => $this->trilha->montar($pedido)]]);
+```
+
+`paraTela()` não muda. Histórico, sócios e as respostas de criação continuam sem trilha.
+
+### 4.2 Formato
+
+```json
+{
+  "gerada_em": "2026-10-13T14:02:11-03:00",
+  "totais": {"origens": 23, "respondidas": 11, "atencao": 2, "problemas": 1},
+  "ufs": {
+    "SP": {"estado": "atencao", "respondidas": 5, "total": 8},
+    "MS": {"estado": "consultando", "respondidas": 1, "total": 4}
+  },
+  "nacional": {"estado": "ok", "respondidas": 5, "total": 11},
+  "etapas": [
+    {
+      "chave": "processos",
+      "rotulo": "Processos",
+      "estado": "atual",
+      "motivo": [{"uf": "SP", "tipo": "certidao", "fontes": ["certidao_tjsp_civel"], "situacoes": ["positiva"]}],
+      "erro": false,
+      "origens": [
+        {
+          "chave": "processos_tjsp", "nome": "TJSP · processos", "sigla": "TJSP", "uf": "SP",
+          "estado": "processando", "rotulo": "Em consulta", "desfecho": null,
+          "situacao": null, "em": null, "passou_do_prazo": false
+        }
+      ]
+    }
+  ],
+  "achados": [{"chave": "certidao_tjsp_civel", "nome": "TJSP · certidão cível", "uf": "SP", "situacao": "positiva", "etapa": "principal"}],
+  "agora": [{"chave": "cndt", "nome": "CNDT", "uf": null, "rotulo": "Resposta recebida", "em": "2026-10-13T14:01:58-03:00"}]
+}
+```
+
+`uf: null` = Nacional. `estado` da etapa reaproveita a regra atual (`feita | atual | pendente`).
+
+### 4.3 Estado agregado por UF e Nacional
+
+Avaliado nesta ordem, primeiro que casar:
+
+1. alguma origem `processando`, `aguardando_retorno` ou `em_emissao` → `consultando`;
+2. alguma origem `falha` → `problema`;
+3. alguma origem com `situacao` positiva ou indeterminada → `atencao`;
+4. todas as origens `recebida` → `ok`;
+5. senão → `aguardando`.
+
+"Respondidas" = origens `recebida`. `nao_aplicada` não conta no total nem no estado.
+
+### 4.4 Achados
+
+Origens com estado `recebida` e `LeitorResultados::situacao($dadosDoLote, $chave)` igual a
+`POSITIVA` ou `INDETERMINADA`, na ordem das etapas. Vale para todos os tipos, inclusive Busca de
+bens (pesquisa prévia positiva = imóvel encontrado naquela UF). Contagem de imóveis por UF fica fora
+da v1: exigiria repetir a montagem do `MontarRelatorioBens`.
+
+### 4.5 Agora
+
+As 8 origens com `em` mais recente, em ordem decrescente.
+
+## 5. Montagem no servidor — `App\Services\Relatorios\TrilhaRelatorio`
+
+Classe nova, só leitura, `montar(RelatorioPedido $pedido): array`.
+
+1. **Lotes por etapa:** `lotesDa($etapa)` para as quatro etapas; os lotes de `expansao` (páginas
+   extras) entram na etapa de processos.
+2. **Origens:** `RedeOficialPresenter::snapshot($lote)` → `alvos[0].fontes`. Um relatório tem um
+   alvo por lote; se vier mais de um, as origens são concatenadas.
+3. **Situação:** para origem `recebida`, `LeitorResultados::situacao()` sobre
+   `GerarRelatorioJob::dadosDosLotes([$lote->id])`.
+4. **UF da origem:** UF do lote quando a chave é estadual; `null` (Nacional) no resto.
+   - UF do lote: `_alvo_contexto.uf` da linha de resultado (gravado no início do job). Na Busca de
+     bens também existe `composicao.lotes_ufs[UF] = lote`, que cobre o intervalo antes da linha.
+   - Chave estadual: aparece em `relatorios.tj.*`, `relatorios.trf_processos.*`,
+     `relatorios.composicao.estaduais.*` ou é aberta por UF pelo `ComposicaoBens` /
+     `ComposicaoInquilino`. Federais, dívidas, sanções, identificação, crédito, CJF, SPU, SIGEF,
+     INPI e BCB ficam Nacional.
+5. **Passou do prazo:** etapa anterior à atual (ou pedido pronto/falhou) e origem em `processando`,
+   `espera` ou `aguardando_retorno`.
+6. **Motivo:** lido de `composicao.processos_motivo` (§6). Ausente → `motivo: null`, sem frase.
+7. **Erro isolado:** cada lote num `try/catch`; falha marca `erro: true` na etapa, loga com
+   `pedido` e `lote`, e não derruba a resposta.
+8. **Cache:** `Cache::remember("relatorio-trilha:{$pedido->id}", 3, fn () => $this->calcular($pedido))` enquanto o pedido está
+   aberto, para várias abas não multiplicarem as queries (2 a 8 lotes × ~4 queries). Pedido
+   fechado não usa cache: não há polling.
+
+## 6. Mudança no job — `composicao.processos_motivo`
+
+O motivo hoje é calculado e descartado. Passa a ser gravado no mesmo `update` que grava
+`composicao.processos`, sem migration.
+
+```php
+'processos_motivo' => [
+    ['uf' => 'SP', 'tipo' => 'certidao', 'fontes' => ['certidao_tjsp_civel'], 'situacoes' => ['positiva']],
+    ['uf' => 'MS', 'tipo' => 'sem_certidao_online'],
+    ['uf' => null, 'tipo' => 'federal', 'fontes' => ['certidao_trf'], 'situacoes' => ['positiva']],
+    ['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']],
+],
+```
+
+- **Essencial e Completo:** `GerarRelatorioJob::processosAPedir()` devolve o mapa e o motivo.
+  `situacoes` guarda o que o leitor disse (`positiva`, `indeterminada`, `nao_respondeu`), porque
+  "não saiu negativa" inclui "não respondeu" e a frase precisa dizer qual foi.
+- **Inquilino:** `ExecutarRelatorioInquilino::processos()` sempre consulta processos nas UFs do
+  pedido; grava `['tipo' => 'sempre']` por UF e o motivo de protestos quando houver.
+- **Busca de bens e Compra de imóvel:** etapas de aprofundamento e vendedores não têm decisão
+  condicional por certidão; ficam sem motivo na v1.
+
+Frases (no front, a partir do `tipo`):
+
+| tipo | Frase |
+|---|---|
+| `certidao` | "Abriu {tribunal} porque a certidão {natureza} de {UF} {voltou positiva / ficou indeterminada / não respondeu}" |
+| `sem_certidao_online` | "{UF} não emite certidão online; a pesquisa de processos é a evidência" |
+| `federal` | "Abriu os TRFs porque a certidão do CJF {voltou positiva / ficou indeterminada / não respondeu}" |
+| `protestos` | "Buscou as datas dos protestos porque o resumo voltou positivo" |
+| `sempre` | "Processos consultados em todas as UFs do pedido" |
+
+🔴 **Depois do deploy:** `queue:restart` e conferir o PID dos workers (`docker top
+oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docker restart` dos três.
+
+## 7. Front — `public/js/relatorio-trilha.js`
+
+- Chamado por `pintarPedido(p)` quando `p.trilha` existe; senão, as quatro barras atuais.
+- **Mapa:** clona o SVG de `_mapa-ufs.blade.php` (incluído no passo 3 da mesma página) com classe
+  própria; cores por classe CSS ligada a tokens do DS em claro e escuro.
+- **Repintura por diferença:** assinatura por origem (`chave|estado|situacao|em`). Só o nó que mudou
+  é trocado; spinner, etapa expandida, filtro de UF e aba ativa sobrevivem entre ticks.
+- **Estado de tela** (filtro, aba, etapas abertas) fica em memória por pedido; trocar de pedido limpa.
+- **Listeners e timers** registrados em `window._cleanupFunctions` (SPA).
+- **Acessibilidade:** UFs do mapa com `role="button"`, `tabindex="0"`, Enter/Espaço; abas com
+  `role="tablist"`; mudança de estado anunciada numa região `aria-live="polite"` só na troca de
+  etapa (não a cada origem).
+- Tipografia Inter, piso de 14 px; cores de badge por `style` inline, nunca classe Tailwind de cor.
+
+## 8. Testes (Pest, `oficialdata-app-test-1`, sem chamada paga)
+
+- `tests/Feature/Relatorios/TrilhaRelatorioTest.php`
+  - Essencial com SP+MS: origens agrupadas por etapa, UF certa por origem, Nacional certo;
+  - lote sem linha de resultado → "Aguardando execução", `uf: null`;
+  - lote de `expansao` dentro de processos;
+  - rótulos de etapa de Busca de bens, Inquilino e Compra de imóvel;
+  - agregado por UF nas cinco regras do §4.3;
+  - achados só com positiva/indeterminada;
+  - `passou_do_prazo` depois de a etapa avançar;
+  - lote que lança exceção não derruba as outras etapas.
+- Teste do job: `processos_motivo` em certidão positiva, UF sem certidão online, CJF e protestos;
+  Inquilino com `sempre`.
+- Controller: `show()` traz `trilha`; o histórico do `index()` não.
+- Cada asserção nova é quebrada de propósito uma vez para ver o vermelho antes de aceitar o verde.
+
+## 9. Validação visual e entrada no ar
+
+- Claro e escuro, desktop e celular (1440/390/320 px), contraste, foco, hover e alternância de tema.
+- Pedido em andamento real é pago: só com OK do Felipe por chamada. Sem ele, validar com pedido
+  pronto do histórico e com dados simulados nos estados do §3.4.
+- O R1 é liberado só para admin (`RELATORIOS_LIBERADO_PARA=admin`), então a trilha nasce restrita.
+
+## 10. Fora do escopo
+
+- Estimativa de tempo restante (volta quando houver duração medida por origem).
+- Aviso por e-mail/WhatsApp quando o relatório ficar pronto.
+- Contagem de imóveis por UF na Busca de bens.
+- Motivo da etapa de aprofundamento (Busca de bens) e de vendedores (Compra de imóvel).
+
+## Log
+
+- 13/10/2026 — Spec escrita a partir do protótipo comparativo; opção com mapa aprovada. Dados
+  conferidos no código: estados do `RedeOficialPresenter`, UF em `_alvo_contexto.uf` e
+  `composicao.lotes_ufs`, motivo de processos calculado e não gravado, `paraTela()` usado no
+  histórico. Nenhuma linha de código alterada.

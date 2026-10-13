@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-13 — [Trilha de processamento dos relatórios](produtos/relatorios/trilha-processamento.md): mapa + trilha por origem no passo 4, sem tabela nova; spec escrita, aguardando revisão.
 - [x] 2026-10-12 — [Relatórios](produtos/relatorios/README.md): campos pendentes destacados ao gerar, mensagem junto ao campo e foco no primeiro; correção limpa destaque e contratação sem cartório preservada.
 - [x] 2026-10-12 — [Busca de bens](produtos/relatorios/README.md): mapa ampliado para até 620 px na configuração, mantendo resumo de preço ao lado.
 - [x] 2026-10-12 — [Perfil](plataforma/sidebar.md): dados pessoais no topo, pendências por campo, senha recolhível e estados de salvamento; desktop/celular claro/escuro, SPA e isolamento do leitor validados.

@@ -148,6 +148,7 @@ Log: 11/10/2026 — Histórico próprio de Relatórios e ocultação nas etapas 
 | em-andamento | [`r2-compra-imovel.md`](r2-compra-imovel.md) | R2 compra de imóvel: construído e no ar só para admin (2026-10-08); falta smoke real com pedido pago |
 | em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
 | em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 construído, só admin: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo |
+| pendente | [`trilha-processamento.md`](trilha-processamento.md) | Passo 4 (Processamento): mapa do Brasil + trilha por origem, motivo de processos e achados; spec escrita, sem código |
 
 ## 1. Contexto
 
@@ -376,6 +377,8 @@ formato de entrega · prazo · preço por plano · custo · o que já existe e o
 Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §3 e §14.
 
 ## Log
+
+- 2026-10-13 — Spec da trilha de processamento (passo 4) escrita a partir do protótipo comparativo; opção com mapa escolhida ([`trilha-processamento.md`](trilha-processamento.md)). Nenhum código alterado.
 
 - 2026-10-11 — Corrigidos reset ao atualizar e estado inconsistente ao entrar/revisitar pelo SPA. `relatorios-estado-spa.test.mjs`: três origens (Consultas/Dashboard/Clientes), F5/Back, cinco formatos, UFs/campos, uma confirmação de compra, listeners únicos, resposta atrasada e separação de conta em 1440/390 px claro/escuro. Regressões de Consultas/Relatórios e cartórios (incluindo 320 px), núcleo SPA e 4 testes PHP/18 asserções aprovados. Blade/bundle reais com transporte simulado; prévias em `assets-privados/relatorios-estado-spa-20261011/`. Sessão local existente expirou, impedindo conferir o fluxo autenticado em produção; não criada autenticação nova nem feitas chamadas pagas.
 
