@@ -23,43 +23,24 @@
     <div>Estimativa de custo — não é cobrança</div>
 @endsection
 
+@push('estilos')
+@include('autenticado.calculos._pdf-estilos')
+@endpush
+
 @section('conteudo')
 
-    <div class="secao">
-        <div class="secao-header">
-            Identificação
-            <span class="meta">Emitido em {{ $geradoEm->format('d/m/Y H:i') }}</span>
-        </div>
-        <div class="secao-body">
-            <table class="ident">
-                <tr>
-                    <td>
-                        <div class="ident-k">Título</div>
-                        <div class="ident-v">{{ ($form['titulo'] ?? null) ?: '—' }}</div>
-                    </td>
-                    <td>
-                        <div class="ident-k">Processo</div>
-                        <div class="ident-v mono">{{ ($form['numero_processo'] ?? null) ?: '—' }}</div>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="ident-k">Período considerado</div>
-                        <div class="ident-v">{{ $periodo }}</div>
-                    </td>
-                    <td>
-                        <div class="ident-k">Multiplicadores de tempo</div>
-                        <div class="ident-v">
-                            {{ (int) ($memoria['dias_uteis_mes'] ?? 0) }} dias úteis/mês ·
-                            {{ $numero($memoria['semanas_mes'] ?? 0) }} semanas/mês
-                        </div>
-                    </td>
-                </tr>
-            </table>
-            @if(! empty($form['descricao']))
-                <p class="small" style="margin-top:6px">{{ $form['descricao'] }}</p>
-            @endif
-        </div>
+    <div class="calculo-identificacao">
+        <div class="calculo-titulo">Estimativa de custo de processo</div>
+        <table class="calculo-partes">
+            <tr>
+                <td><span class="calculo-rotulo">Processo</span><div class="calculo-ident-valor">{{ ($form['numero_processo'] ?? null) ?: '—' }}</div></td>
+                <td><span class="calculo-rotulo">Período considerado</span><div class="calculo-ident-valor">{{ $periodo }}</div></td>
+            </tr>
+        </table>
+        <div class="calculo-criterios">{{ (int) ($memoria['dias_uteis_mes'] ?? 0) }} dias úteis/mês · {{ $numero($memoria['semanas_mes'] ?? 0) }} semanas/mês</div>
+        @if(! empty($form['descricao']))
+            <p class="small">{{ $form['descricao'] }}</p>
+        @endif
     </div>
 
     <div class="secao">
@@ -74,12 +55,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th style="width:12%">Categoria</th>
-                            <th style="width:22%">Descrição</th>
-                            <th style="width:34%">Memória do cálculo</th>
-                            <th class="right" style="width:8%">Aloc.</th>
-                            <th class="right" style="width:8%">Reemb.</th>
-                            <th class="right" style="width:16%">Custo</th>
+                            <th style="width:14%">Categoria</th>
+                            <th style="width:20%">Descrição</th>
+                            <th style="width:27%">Memória do cálculo</th>
+                            <th class="right" style="width:11%">Aloc.</th>
+                            <th class="right" style="width:9%">Reemb.</th>
+                            <th class="right" style="width:19%">Custo</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -88,7 +69,7 @@
                                 <td>{{ $l['categoria_label'] ?? '—' }}</td>
                                 <td>{{ $l['descricao'] !== '' ? $l['descricao'] : '—' }}</td>
                                 <td class="small">{{ $l['detalhe'] ?? '—' }}</td>
-                                <td class="right mono">{{ $numero($l['alocacao_pct'] ?? 100) }}%</td>
+                                <td class="right mono valor">{{ $numero($l['alocacao_pct'] ?? 100) }}%</td>
                                 <td class="right">{{ ! empty($l['reembolsavel']) ? 'Sim' : '—' }}</td>
                                 <td class="right mono">{{ $brl($l['total_cents'] ?? 0) }}</td>
                             </tr>
@@ -116,24 +97,13 @@
                     </tr>
                     <tr><td>Horas de equipe no período</td><td class="right mono">{{ $numero($memoria['horas_totais'] ?? 0) }} h</td></tr>
                     <tr><td>Média por mês</td><td class="right mono">{{ $brl($memoria['media_mensal_cents'] ?? 0) }}</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- Reembolsável em seção própria: é RECORTE do total acima (sai do caixa e
-         volta), nunca uma parcela adicional. Somar as duas seções seria erro. --}}
-    <div class="secao">
-        <div class="secao-header">Reembolso</div>
-        <div class="secao-body">
-            <table class="table">
-                <tbody>
+                    <tr><td colspan="2"><b>Reembolso</b></td></tr>
                     <tr><td>Do total, reembolsável pelo cliente</td><td class="right mono">{{ $brl($memoria['total_reembolsavel_cents'] ?? 0) }}</td></tr>
                     <tr><td><b>Custo líquido (não volta)</b></td><td class="right mono"><b>{{ $brl($memoria['custo_liquido_cents'] ?? 0) }}</b></td></tr>
                 </tbody>
             </table>
             <p class="small muted" style="margin-top:4px">
-                O reembolsável já está somado no custo total — sai do caixa na hora e retorna depois.
+                Reembolso já incluído no custo total.
             </p>
         </div>
     </div>
@@ -144,17 +114,24 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th style="width:34%">Mês</th>
-                        <th class="right" style="width:33%">Custo no mês</th>
-                        <th class="right" style="width:33%">Acumulado</th>
+                        @for($coluna = 0; $coluna < 2; $coluna++)
+                            <th style="width:10%">Mês</th>
+                            <th class="right" style="width:20%">Custo (R$)</th>
+                            <th class="right" style="width:20%">Acumulado (R$)</th>
+                        @endfor
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach(($memoria['fluxo_mensal'] ?? []) as $f)
+                    @foreach(array_chunk($memoria['fluxo_mensal'] ?? [], 2) as $par)
                         <tr>
-                            <td>Mês {{ $f['mes'] }}</td>
-                            <td class="right mono">{{ $brl($f['total_cents']) }}</td>
-                            <td class="right mono">{{ $brl($f['acumulado_cents']) }}</td>
+                            @foreach($par as $f)
+                                <td>{{ $f['mes'] }}</td>
+                                <td class="right">{{ $numero($f['total_cents'] / 100) }}</td>
+                                <td class="right">{{ $numero($f['acumulado_cents'] / 100) }}</td>
+                            @endforeach
+                            @if(count($par) === 1)
+                                <td></td><td></td><td></td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -177,8 +154,6 @@
     @endif
 
     <p class="small muted" style="margin-top:10px; border-top:1px solid #e5e7eb; padding-top:6px">
-        <b>Escopo:</b> estimativa de custo a partir das premissas informadas pelo próprio usuário. Não é
-        proposta de honorários, não considera risco de sucumbência nem probabilidade de êxito, e não corrige
-        valores no tempo — R$ 1,00 no primeiro mês e no último somam igual.
+        <b>Escopo:</b> estimativa conforme premissas informadas; sem correção monetária, honorários, risco de sucumbência ou probabilidade de êxito.
     </p>
 @endsection

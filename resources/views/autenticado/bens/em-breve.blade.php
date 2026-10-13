@@ -33,7 +33,7 @@
             <div>
                 <h2 class="text-sm font-bold text-gray-500 mb-3">O que vai rastrear</h2>
                 <ul class="space-y-2 text-sm text-gray-700">
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis urbanos — pesquisa por CPF/CNPJ no ONR, com prova pela matrícula ou certidão de inteiro teor</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis urbanos — pesquisa por CPF/CNPJ no serviço de registro de imóveis, com prova pela matrícula ou certidão de inteiro teor</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis da União — terreno de marinha, aforamento e ocupação (SPU)</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis rurais certificados pelo INCRA (SIGEF)</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Marcas registradas ou em exame no INPI, por titular</li>

@@ -23,7 +23,7 @@
     .bq-extrato dd.bq-total { font-size: 1.5rem; line-height: 1.1; color: var(--ui-tint-green-text); }
     .bq-extrato .bq-pendente { color: var(--ui-text-faint); font-weight: 500; }
     .bq-secao-num { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; flex: 0 0 auto;
-        border-radius: 999px; background: var(--ui-action-solido, var(--ui-action)); color: #fff; font-size: .8125rem; font-weight: 700; }
+        border-radius: 999px; background: var(--ui-action-solido, var(--ui-action)); color: #fff; font-size: .875rem; font-weight: 700; }
     .bq-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .5rem; }
     .bq-opcao { display: flex; align-items: center; gap: .625rem; min-height: 44px; padding: .5rem .75rem; cursor: pointer;
         border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text); font-size: .875rem; line-height: 1.3; }
@@ -35,7 +35,7 @@
         background: var(--ui-surface); color: var(--ui-text); font-size: 1rem; }
     .bq-campo:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
     .bq-legenda { font-size: .9375rem; font-weight: 600; color: var(--ui-text); }
-    .bq-dica { font-size: .8125rem; color: var(--ui-text-muted); font-weight: 400; }
+    .bq-dica { font-size: .875rem; color: var(--ui-text-muted); font-weight: 400; }
     .bq-dica-multi { display: block; }
     @@media (min-width: 640px) { .bq-dica-multi { display: inline; margin-left: .25rem; } }
     .bq-erro { font-size: .875rem; margin-top: .375rem; color: var(--ui-tint-red-text); }
@@ -51,7 +51,7 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5">
 
         <x-abas-pagina familia="financeiro" atual="bonus"
-            descricao="Responda algumas perguntas e ganhe saldo para testar a plataforma nos seus casos reais." />
+            descricao="Solicite um trial Empresarial de 7 dias. A liberação depende da aprovação do administrador." />
 
         @if(session('success'))
             <div class="bq bg-white rounded border border-gray-300 border-l-4 p-3 text-sm text-gray-700" style="border-left-color:var(--ui-tint-green-text)">{{ session('success') }}</div>
@@ -59,7 +59,7 @@
 
         @php
             $avisoEmolumento = '<div class="bq-aviso p-3 text-sm">'
-                .'<p class="font-semibold" style="color:var(--ui-text)">O saldo de bônus não cobre emolumento de cartório</p>'
+                .'<p class="font-semibold" style="color:var(--ui-text)">Serviços cobrados à parte</p>'
                 .'<p class="mt-1" style="color:var(--ui-text-soft)">Pesquisa prévia de imóveis, visualização de matrícula, certidão de inteiro teor e consulta de protestos (Cenprot) só são liberadas depois do primeiro depósito de saldo na conta.</p>'
                 .'</div>';
         @endphp
@@ -67,11 +67,13 @@
         @if($qualificacao)
             @php
                 $estado = match ($qualificacao->status) {
-                    'respondido' => ['Em análise', '#1d4ed8', 'Recebemos suas respostas. Vamos confirmar o horário da conversa aqui nesta página.'],
+                    'respondido' => ['Em análise', '#1d4ed8', 'Recebemos suas respostas. Aguarde a aprovação manual do administrador.'],
                     'reuniao' => ['Conversa marcada', '#6d28d9', null],
                     'whatsapp' => ['Atendimento pelo WhatsApp', '#047857', 'Vamos te chamar pelo WhatsApp.'],
-                    'concluido' => ['Concluído', '#047857', 'Obrigado pela conversa.'],
-                    default => ['Analisado', '#374151', 'Seu pedido foi analisado. Você segue com o saldo do formulário.'],
+                    'concluido' => $qualificacao->user->trial_source === 'trial_empresarial_admin'
+                        ? ['Trial aprovado', '#047857', 'O administrador aprovou seu trial Empresarial.']
+                        : ['Atendimento concluído', '#047857', 'Seu atendimento foi concluído.'],
+                    default => ['Analisado', '#374151', 'Seu pedido foi analisado. Você pode continuar no Gratuito ou contratar um plano.'],
                 };
                 $sugerida = data_get($qualificacao->respostas, 'reuniao_sugerida');
                 $sugeridaEm = $sugerida ? \Carbon\CarbonImmutable::createFromFormat('Y-m-d H:i', $sugerida, \App\Support\HoraBr::FUSO) : null;
@@ -95,30 +97,17 @@
                     @endif
                 @endif
 
-                <dl class="bq-extrato max-w-sm">
-                    <dt>Formulário</dt>
-                    <dd>@brl($qualificacao->valor_formulario)</dd>
-                    <dt>Depois da conversa</dt>
-                    @if($qualificacao->valor_atendimento !== null)
-                        <dd>@brl($qualificacao->valor_atendimento)</dd>
-                    @elseif(in_array($qualificacao->status, ['respondido', 'reuniao', 'whatsapp'], true))
-                        <dd class="bq-pendente">até @brl($tetoAtendimento)</dd>
-                    @else
-                        <dd class="bq-pendente">—</dd>
-                    @endif
-                    @if($validoAte)
-                        <dt>Válido até</dt>
-                        <dd>{{ \App\Support\HoraBr::de($validoAte, 'd/m/Y') }}</dd>
-                    @endif
-                </dl>
+                @if($qualificacao->concluido_em && $qualificacao->user->trial_source === 'trial_empresarial_admin')
+                    <p class="text-base" style="color:var(--ui-text)">Trial Empresarial: {{ \App\Support\HoraBr::de($qualificacao->user->trial_started_at, 'd/m/Y H:i') }} até {{ \App\Support\HoraBr::de($qualificacao->user->trial_expires_at, 'd/m/Y H:i') }}. Sem bônus de saldo.</p>
+                @endif
 
                 {!! $avisoEmolumento !!}
 
-                <a href="/app/dashboard" data-link class="btn-cta inline-block w-full sm:w-auto text-center">Usar meu saldo</a>
+                <a href="/app/dashboard" data-link class="btn-cta inline-block w-full sm:w-auto text-center">Acessar a plataforma</a>
             </div>
         @elseif(! $elegivel)
             <div class="bq bq-cartao p-4 sm:p-6" style="color:var(--ui-text)">
-                Esta conta já recebeu o saldo de boas-vindas. Para continuar consultando,
+                Esta conta já utilizou o trial ou já possui um pedido registrado. Para continuar consultando,
                 <a href="/app/saldo" data-link class="underline">adicione saldo</a> ou
                 <a href="/app/planos" data-link class="underline">veja os planos</a>.
             </div>
@@ -129,16 +118,8 @@
             </div>
         @else
             <div class="bq bq-cartao p-4 sm:p-6">
-                <h2 class="text-lg sm:text-xl font-semibold" style="color:var(--ui-text)">Ganhe até @brl($maximo) de saldo para testar nos seus casos</h2>
-                <p class="text-sm mt-1" style="color:var(--ui-text-muted)">Leva poucos minutos. O saldo vale por {{ (int) config('bonus_qualificacao.validade_dias') }} dias.</p>
-                <dl class="bq-extrato mt-4 max-w-sm">
-                    <dt>Ao enviar este formulário</dt>
-                    <dd>@brl($valorFormulario)</dd>
-                    <dt>Depois de uma conversa com a gente</dt>
-                    <dd>até @brl($tetoAtendimento)</dd>
-                    <dt class="bq-total">Total para testar</dt>
-                    <dd class="bq-total">até @brl($maximo)</dd>
-                </dl>
+                <h2 class="text-lg sm:text-xl font-semibold" style="color:var(--ui-text)">Solicite {{ config('trial.validade_dias') }} dias do Empresarial</h2>
+                <p class="text-base mt-2" style="color:var(--ui-text-muted)">Responda o formulário. O administrador analisa seu pedido e decide a liberação. O prazo começa na aprovação; não há bônus de saldo.</p>
                 <div class="mt-4">{!! $avisoEmolumento !!}</div>
             </div>
 
@@ -213,7 +194,7 @@
                 @endforeach
 
                 @error('bonus')<p class="bq-erro">{{ $message }}</p>@enderror
-                <button type="submit" class="btn-cta w-full sm:w-auto">Enviar e liberar @brl($valorFormulario)</button>
+                <button type="submit" class="btn-cta w-full sm:w-auto">Enviar pedido de trial</button>
             </form>
         @endif
     </div>

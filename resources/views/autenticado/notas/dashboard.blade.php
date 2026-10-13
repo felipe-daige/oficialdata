@@ -1990,7 +1990,7 @@
             html += '</div>';
             html += '<div class="flex items-center gap-2 flex-shrink-0">';
             if (isPaid) {
-                html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">Pro</span>';
+                html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">Profissional</span>';
             }
             html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="' + cfg.badgeStyle + '">' + sevLabel + '</span>';
             html += '<svg class="w-4 h-4 text-gray-400 transition-transform dnf-alerta-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';

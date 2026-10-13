@@ -73,6 +73,18 @@
                             <span class="config-toggle" aria-hidden="true"></span>
                         </label>
 
+                        {{-- Toggle: aviso de entrega também no WhatsApp. OPT-OUT: nasce ligado,
+                             porque só leva o que chega HORAS depois (certidão de duas etapas),
+                             quando o cliente já saiu da tela. O e-mail segue obrigatório. --}}
+                        <label class="px-4 py-4 flex items-center justify-between gap-6 cursor-pointer">
+                            <span class="min-w-0">
+                                <span class="block text-sm text-gray-900 font-medium">Avisos no WhatsApp</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Quando uma certidão que demora fica pronta, avisamos também no WhatsApp{{ filled(auth()->user()->telefone) ? ' ('.\App\Support\TelefoneBr::formatar(auth()->user()->telefone).')' : '' }}, com o PDF. O aviso por e-mail continua sempre.</span>
+                            </span>
+                            <input type="checkbox" class="config-toggle-input sr-only" data-campo="whatsapp_avisos" @checked($n['whatsapp_avisos'] ?? true)>
+                            <span class="config-toggle" aria-hidden="true"></span>
+                        </label>
+
                         {{-- Select: severidade mínima --}}
                         <div class="px-4 py-4 flex items-center justify-between gap-6 flex-wrap">
                             <span class="min-w-0 flex-1">

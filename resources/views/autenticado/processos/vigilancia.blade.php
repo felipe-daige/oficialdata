@@ -26,6 +26,8 @@
     // inteira porque é assim que o produto se explica numa frase.
     $cadencias = $cadencias ?? [];
     $cadenciaPadrao = $cadenciaPadrao ?? 1;
+    $cotaPartes = $cotaPartes ?? ['limite' => 0, 'usadas' => 0, 'disponiveis' => 0];
+    $contadorSemanal = $cotaPartes['disponiveis'].' de '.$cotaPartes['limite'].' vagas disponíveis';
     $rotuloPorDias = array_column($cadencias, 'rotulo', 'dias');
     // Assinatura numa cadência que saiu da tabela continua legível — "a cada N dias" nunca mente.
     $rotuloCadencia = fn ($dias) => $rotuloPorDias[(int) $dias] ?? 'a cada '.(int) $dias.' dias';
@@ -518,7 +520,10 @@
                          cada linha é uma quantidade de verificações no mês. --}}
                     <div>
                         <p class="text-sm text-gray-500 mb-2 leading-relaxed">
-                            Preço por parte, em cada tribunal e grau
+                            <span class="block font-semibold text-gray-900">Inclusão do plano: verificação semanal</span>
+                            <span class="block" data-cota-partes-painel>{{ $contadorSemanal }}</span>
+                            <span class="block">Cada vaga = cliente × tribunal × grau, em fontes elegíveis.</span>
+                            Preço das demais frequências por parte, em cada tribunal e grau
                             {{-- Duas coisas mexem no preço e as duas precisam estar escritas aqui: o
                                  PLANO (degrau R$ 7 · 6 · 5, e zero no Corporativo) e o TRIBUNAL (robô
                                  próprio não custa chamada). Sem a segunda, este card imprimia a tabela
@@ -641,7 +646,7 @@
 
         #vigilancia-modal[data-aba="partes"] [data-vig-aba="partes"],
         #vigilancia-modal[data-aba="destinos"] [data-vig-aba="destinos"] {
-            background-color: var(--ui-action); border-color: var(--ui-action); color: #fff;
+            background-color: var(--ui-action-solido); border-color: var(--ui-action); color: #fff;
         }
     }
 
@@ -740,6 +745,7 @@
                     <span class="text-sm text-gray-500 hidden sm:inline">por parte, em cada tribunal e grau</span>
                     <span class="text-sm text-gray-500 sm:hidden">valores por mês</span>
                 </div>
+                <p class="text-sm text-gray-600 mb-3" data-cota-partes-modal><strong>{{ $contadorSemanal }}</strong> no plano, com verificação semanal, a cada 7 dias. Cada vaga cobre cliente × tribunal × grau em fontes elegíveis.</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     @foreach($cadencias as $cadencia)
                         @php
@@ -763,7 +769,12 @@
                                  `vigilanciaCadenciaRotulo()` e o eco do painel leem
                                  `[data-cadencia-opcao="N"] span`. Por isso o selo abaixo é <svg>, não
                                  <span> — um <span> antes daqui faria as duas funções lerem o texto errado. --}}
-                            <span class="block text-sm text-gray-600 leading-tight">{{ $cadencia['rotulo'] }}</span>
+                            <span class="block text-sm text-gray-600 leading-tight" @if($cadencia['dias'] === 7) style="padding-right: 18px" @endif>{{ $cadencia['dias'] === 7 ? 'Semanal · a cada 7 dias' : $cadencia['rotulo'] }}</span>
+                            @if($cadencia['dias'] === 7)
+                                <span class="block text-sm font-semibold leading-tight mt-2" style="color: var(--ui-action)" data-cota-partes-semanal>{{ $contadorSemanal }}</span>
+                                <span class="block text-sm text-gray-600 mt-1">Incluídas nas fontes elegíveis</span>
+                                <span class="block text-sm text-gray-600 mt-2">Fora da inclusão:</span>
+                            @endif
                             {{-- Faixa em UMA linha (`whitespace-nowrap` + corpo menor): em 20px o
                                  "R$ 2,00 a R$ 5,00" quebrava no meio do segundo valor e o cartão
                                  passava a mostrar dois preços empilhados sem hierarquia. --}}

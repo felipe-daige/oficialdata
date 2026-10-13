@@ -95,8 +95,13 @@
                     <span>Como o intervalo afeta o custo e as movimentações</span>
                 </summary>
                 <p class="text-sm text-gray-500 mt-1 pl-4 leading-relaxed">
+                    @if(($unidadeVarredura ?? 'verificação') === 'mês')
+                    Você paga R$ {{ number_format($precoVarredura, 2, ',', '.') }} por mês por processo,
+                    qualquer que seja o intervalo.
+                    @else
                     Você paga R$ {{ number_format($precoVarredura, 2, ',', '.') }} por verificação,
-                    então verificar a cada 3 dias custa um terço de verificar todo dia. O que
+                    então verificar a cada 3 dias custa um terço de verificar todo dia.
+                    @endif O que
                     você troca é a janela: o tribunal devolve só as últimas movimentações, e
                     quanto maior o intervalo maior a chance de uma cair fora dela — a
                     porcentagem ao lado de cada opção é medida, não estimada. No modo
@@ -168,7 +173,7 @@
              sai em segundos, não no próximo ciclo horário. Ver o saldo cair sem ter sido
              avisado é o tipo de silêncio que faz o usuário achar que foi cobrado duas vezes. --}}
         <div class="cnj-custo flex items-baseline justify-between gap-3">
-            <span class="text-sm font-semibold text-gray-500">Custo por verificação</span>
+            <span class="text-sm font-semibold text-gray-500">Custo por {{ $unidadeVarredura ?? 'verificação' }}</span>
             {{-- Valor colado nas tags: quebrar a linha entre o número e o `</strong>` derruba a
                  asserção da tela que confere o preço no HTML — e o espaço em branco não muda nada
                  na renderização. --}}
@@ -501,7 +506,7 @@
             Esta busca é
             <strong class="text-gray-700">abatida do primeiro processo que você monitorar</strong>
             desta parte. Monitorar é decisão sua depois, a
-            R$ {{ number_format($precoVarredura, 2, ',', '.') }} por verificação.
+            R$ {{ number_format($precoVarredura, 2, ',', '.') }} por {{ $unidadeVarredura ?? 'verificação' }}.
         </p>
         </div>
     </x-slot:rodape>
@@ -518,7 +523,7 @@
      por documento; em z-50 ela abriria atrás dele.
      A lista é a `coberturaDetalhada()`: aqui o endereço é o NÚMERO do processo, então entra também
      o tribunal que não aceita busca por documento. --}}
-<x-modal-cobertura id="modal-cobertura-processos" :tribunais="$tribunaisCobertura ?? []"
+<x-modal-cobertura id="modal-cobertura-processos" :tribunais="$tribunaisCobertura ?? []" :unidade-preco="$unidadeVarredura ?? 'verificação'"
                    titulo="Cobertura e limites"
                    {{-- Sem subtítulo no denso: ele dizia o mesmo que a linha de resumo logo abaixo,
                         e no celular as duas somadas empurravam o limite mais um scroll para baixo. --}}

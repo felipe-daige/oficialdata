@@ -1,13 +1,14 @@
 @php
     /** @var array $memoria */
     /** @var array $form */
-    use App\Support\Reports\ReportTheme;
 
     // Centavos → R$ só aqui, na borda de saída. O cálculo nunca sai do inteiro.
     $brl = fn ($cents) => 'R$ '.number_format(((int) $cents) / 100, 2, ',', '.');
     $dt = fn (?string $iso) => empty($iso) ? '—' : \Carbon\Carbon::parse($iso)->format('d/m/Y');
 
     $tipoLabel = ['debito' => 'Débito', 'credito' => 'Crédito', 'custas' => 'Custas', 'despesas' => 'Despesas'];
+    $modeloPdf = $modeloPdf ?? 'completo';
+    $completo = $modeloPdf === 'completo';
     $linhas = $memoria['linhas'] ?? [];
 
     // Rastreio da correção: '2025-01' → '01/2025'; número-índice com as casas que a série tem
@@ -41,103 +42,117 @@
     <div>Corrigido até: {{ $corrigidoAte }}</div>
 @endsection
 
+{{-- Tabelas de juntada: escala aprovada pelo usuário na referência Jusfy. --}}
+@push('estilos')
+@include('autenticado.calculos._pdf-estilos')
+@endpush
+
 @section('conteudo')
 
+    <div class="calculo-identificacao">
+        <div class="calculo-titulo">{{ $completo ? 'Memória de cálculo' : 'Resumo do cálculo' }}</div>
+        <table class="calculo-partes">
+            <tr><td colspan="2"><span class="calculo-rotulo">Processo</span><div class="calculo-ident-valor">{{ ($form['numero_processo'] ?? null) ?: '—' }}</div></td></tr>
+            <tr>
+                <td><span class="calculo-rotulo">Parte autora</span><div class="calculo-ident-valor">{{ ($form['parte_autora'] ?? null) ?: '—' }}</div></td>
+                <td><span class="calculo-rotulo">Parte ré</span><div class="calculo-ident-valor">{{ ($form['parte_re'] ?? null) ?: '—' }}</div></td>
+            </tr>
+        </table>
+        <div class="calculo-criterios">Atualizado até {{ $corrigidoAte }} · {{ $memoria['regime_label'] ?? '—' }}</div>
+    </div>
+
+    @if(! $completo && collect($linhas)->contains(fn ($l) => !empty($l['vencimento'])))
     <div class="secao">
-        <div class="secao-header">
-            Identificação
-            {{-- Fuso de São Paulo, como o "gerado em" do cabeçalho: `now()` do Laravel é UTC e o
-                 mesmo documento saía com duas horas diferentes (3h de distância). --}}
-            <span class="meta">Emitido em {{ \App\Support\HoraBr::de($geradoEm) }}</span>
-        </div>
+        <div class="secao-header">Parcelas e vencimentos</div>
         <div class="secao-body">
-            <table class="ident">
-                <tr>
-                    <td>
-                        <div class="ident-k">Título</div>
-                        <div class="ident-v">{{ ($form['titulo'] ?? null) ?: '—' }}</div>
-                    </td>
-                    <td>
-                        <div class="ident-k">Processo</div>
-                        <div class="ident-v mono">{{ ($form['numero_processo'] ?? null) ?: '—' }}</div>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="ident-k">Parte autora</div>
-                        <div class="ident-v">{{ ($form['parte_autora'] ?? null) ?: '—' }}</div>
-                    </td>
-                    <td>
-                        <div class="ident-k">Parte ré</div>
-                        <div class="ident-v">{{ ($form['parte_re'] ?? null) ?: '—' }}</div>
-                    </td>
-                </tr>
+            <p class="small">Juros simples proporcionais · mês de 30 dias.</p>
+            <table class="table"><thead><tr><th>Parcela</th><th>Vencimento</th><th class="right">Original</th><th class="right">Correção</th><th class="right">Juros</th><th class="right">A pagar</th></tr></thead><tbody>
+                @foreach($linhas as $l)
+                    <tr><td>{{ ($l['descricao'] ?? null) ?: $loop->iteration }}<br><span class="small">{{ $tipoLabel[$l['tipo'] ?? ''] ?? '—' }} · base {{ $dt($l['data'] ?? null) }}</span></td><td>{{ $dt($l['vencimento'] ?? null) }}</td><td class="right mono">{{ $brl($l['valor_original_cents']) }}</td><td class="right mono">{{ $brl($l['correcao_cents']) }}</td><td class="right mono">{{ $brl($l['juros_cents']) }}</td><td class="right mono">{{ $brl($l['subtotal_cents']) }}</td></tr>
+                @endforeach
+                <tr><td colspan="5"><b>Total das parcelas</b></td><td class="right mono"><b>{{ $brl($memoria['total_devido_cents']) }}</b></td></tr>
+            </tbody></table>
+        </div>
+    </div>
+    @endif
+
+    @if(! $completo && $linhas !== [] && ! collect($linhas)->contains(fn ($l) => ! empty($l['vencimento'])))
+    <div class="secao">
+        <div class="secao-header">Valores nominais</div>
+        <div class="secao-body">
+            <table class="table">
+                <thead><tr><th>Lançamento</th><th>Tipo</th><th>Data base</th><th class="right">Valor nominal</th></tr></thead>
+                <tbody>
+                    @foreach($linhas as $l)
+                        <tr>
+                            <td>{{ ($l['descricao'] ?? null) ?: 'Lançamento '.$loop->iteration }}</td>
+                            <td>{{ $tipoLabel[$l['tipo'] ?? ''] ?? '—' }}</td>
+                            <td>{{ $dt($l['data'] ?? null) }}</td>
+                            <td class="right mono">{{ ($l['tipo'] ?? '') === 'credito' ? '− ' : '' }}{{ $brl($l['valor_original_cents'] ?? 0) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
             </table>
         </div>
     </div>
+    @endif
 
+    @if($completo)
     <div class="secao">
         <div class="secao-header">
-            Memória de cálculo
+            Lançamentos
             <span class="meta">{{ count($linhas) }} lançamento(s)</span>
         </div>
         <div class="secao-body">
             @if($linhas === [])
                 <p class="muted">Nenhum lançamento informado.</p>
             @else
-                <table class="table">
-                    <thead>
+                <table class="table lancamentos">
+                    <thead><tr>
+                        <th style="width:46%">Lançamento / critérios</th>
+                        <th class="right" style="width:18%">Original (R$)</th>
+                        <th class="right" style="width:18%">Corrigido (R$)</th>
+                        <th class="right" style="width:18%">Juros (R$)</th>
+                    </tr></thead>
+                    @foreach($linhas as $l)
+                    <tbody class="lancamento-grupo">
                         <tr>
-                            <th style="width:9%">Tipo</th>
-                            <th style="width:25%">Descrição</th>
-                            <th style="width:10%">Data base</th>
-                            <th style="width:10%">Juros desde</th>
-                            <th style="width:10%">Índice</th>
-                            <th class="right" style="width:12%">Original</th>
-                            <th class="right" style="width:12%">Corrigido</th>
-                            <th class="right" style="width:12%">Juros</th>
+                            <td>
+                                <b>{{ $loop->iteration }}. {{ $tipoLabel[$l['tipo'] ?? ''] ?? ucfirst($l['tipo'] ?? '') }} — {{ ($l['descricao'] ?? null) ?: '—' }}</b>
+                            </td>
+                            @foreach(['valor_original_cents', 'valor_corrigido_cents', 'juros_cents'] as $campo)
+                                <td class="right valor">{{ ($l['tipo'] ?? '') === 'credito' ? '− ' : '' }}{{ number_format(((int) ($l[$campo] ?? 0)) / 100, 2, ',', '.') }}</td>
+                            @endforeach
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($linhas as $l)
-                            <tr>
-                                <td>{{ $tipoLabel[$l['tipo'] ?? ''] ?? ucfirst($l['tipo'] ?? '') }}</td>
-                                <td>{{ $l['descricao'] ?: '—' }}</td>
-                                <td>{{ $dt($l['data'] ?? null) }}</td>
-                                <td>{{ $dt($l['juros_desde'] ?? $l['data_inicio_juros'] ?? null) }}</td>
-                                <td>{{ $l['indice_label'] ?: '—' }}</td>
-                                <td class="right mono">{{ $brl($l['valor_original_cents'] ?? 0) }}</td>
-                                <td class="right mono">{{ $brl($l['valor_corrigido_cents'] ?? 0) }}</td>
-                                <td class="right mono">{{ $brl($l['juros_cents'] ?? 0) }}</td>
-                            </tr>
-                            @if(! empty($l['trechos']))
-                                <tr>
-                                    <td></td>
-                                    <td colspan="7" class="small muted" style="padding-top:0">
-                                        @foreach($l['trechos'] as $t)
-                                            <div class="mono">
-                                                {{ \App\Services\Correcao\CatalogoIndices::rotulo($t['indice']) }}:
-                                                {{ $mesAno($t['mes_de']) }} = {{ $numIndice($t['indice_de']) }}
-                                                → {{ $mesAno($t['mes_ate']) }} = {{ $numIndice($t['indice_ate']) }}
-                                                · fator {{ number_format($t['fator'], 8, ',', '.') }}
-                                            </div>
-                                        @endforeach
-                                    </td>
-                                </tr>
-                            @endif
-                        @endforeach
+                        <tr><td colspan="4">
+                                <div class="small">Base: {{ $dt($l['data'] ?? null) }} · Juros desde: {{ $dt($l['juros_desde'] ?? $l['data_inicio_juros'] ?? null) }} · Índice: {{ ($l['indice_label'] ?? null) ?: '—' }}@if(! empty($l['vencimento'])) · Vencimento: {{ $dt($l['vencimento']) }}@endif</div>
+                                @foreach(($l['trechos'] ?? []) as $t)
+                                    <div class="small">
+                                        {{ \App\Services\Correcao\CatalogoIndices::rotulo($t['indice']) }}:
+                                        {{ $mesAno($t['mes_de']) }} = {{ $numIndice($t['indice_de']) }}
+                                        → {{ $mesAno($t['mes_ate']) }} = {{ $numIndice($t['indice_ate']) }};
+                                        fator {{ number_format($t['fator'], 8, ',', '.') }}
+                                    </div>
+                                @endforeach
+                                @if(! empty($l['vencimento']))
+                                    <div class="small">A pagar: {{ $brl($l['subtotal_cents']) }}</div>
+                                @endif
+                        </td></tr>
                     </tbody>
+                    @endforeach
                 </table>
                 @if($temRastreio)
                     <p class="small muted" style="margin-top:4px">
-                        Fator = número-índice do mês final ÷ número-índice do mês anterior ao da data base (a inflação do mês da data base entra, como na Calculadora do Cidadão do BCB). Valor corrigido = original × fator.
+                        Fator = índice final ÷ índice anterior à data base. Corrigido = original × fator.
                     </p>
                 @endif
             @endif
         </div>
     </div>
 
-    <div class="secao">
+    @endif
+
+    <div class="secao secao-totais">
         <div class="secao-header">Apuração</div>
         <div class="secao-body">
             <table class="table">
@@ -146,30 +161,25 @@
                     <tr><td>Total de créditos (com juros)</td><td class="right mono">− {{ $brl($memoria['total_creditos_cents'] ?? 0) }}</td></tr>
                     <tr><td>Juros (débitos − créditos)</td><td class="right mono">{{ $brl($memoria['juros_total_cents'] ?? 0) }}</td></tr>
                     <tr><td><b>Principal atualizado</b></td><td class="right mono"><b>{{ $brl($memoria['principal_atualizado_cents'] ?? 0) }}</b></td></tr>
+                    @if(($memoria['multa_cents'] ?? 0) != 0)
                     <tr><td>Multa</td><td class="right mono">{{ $brl($memoria['multa_cents'] ?? 0) }}</td></tr>
+                    @endif
+                    @if(($memoria['total_custas_cents'] ?? 0) != 0)
                     <tr><td>Custas e despesas</td><td class="right mono">{{ $brl($memoria['total_custas_cents'] ?? 0) }}</td></tr>
+                    @endif
                     <tr>
                         <td style="border-top:1.5px solid #1f2937"><b>TOTAL GERAL</b></td>
                         <td class="right mono" style="border-top:1.5px solid #1f2937"><b>{{ $brl($memoria['total_geral_cents'] ?? 0) }}</b></td>
                     </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+                    @if(($memoria['sucumbenciais_cents'] ?? 0) != 0 || ($memoria['contratados_cents'] ?? 0) != 0 || ($memoria['cumprimento_cents'] ?? 0) != 0)
 
-    {{-- Honorários ficam em seção própria de propósito: são calculados SOBRE o
-         principal, não são parcelas dentro do total geral. Zerados os dois, a seção some — ocupava
-         meia página dizendo "R$ 0,00" duas vezes. --}}
-    @if(($memoria['sucumbenciais_cents'] ?? 0) != 0 || ($memoria['contratados_cents'] ?? 0) != 0 || ($memoria['cumprimento_cents'] ?? 0) != 0)
-    <div class="secao">
-        <div class="secao-header">Honorários</div>
-        <div class="secao-body">
-            <table class="table">
-                <tbody>
-                    <tr><td>Sucumbenciais</td><td class="right mono">{{ $brl($memoria['sucumbenciais_cents'] ?? 0) }}</td></tr>
-                    <tr><td>Contratados</td><td class="right mono">{{ $brl($memoria['contratados_cents'] ?? 0) }}</td></tr>
+                    <tr><td>Honorários · Sucumbenciais</td><td class="right mono">{{ $brl($memoria['sucumbenciais_cents'] ?? 0) }}</td></tr>
+                    @if(($memoria['contratados_cents'] ?? 0) != 0)
+                    <tr><td>Contratados (a cargo do cliente; fora do total devido)</td><td class="right mono">{{ $brl($memoria['contratados_cents'] ?? 0) }}</td></tr>
+                    @endif
                     @if(($memoria['cumprimento_cents'] ?? 0) != 0)
-                        <tr><td>Cumprimento de sentença (art. 523)</td><td class="right mono">{{ $brl($memoria['cumprimento_cents']) }}</td></tr>
+                        <tr><td>Honorários · Cumprimento de sentença (art. 523)</td><td class="right mono">{{ $brl($memoria['cumprimento_cents']) }}</td></tr>
+                    @endif
                     @endif
                     {{-- Total devido mora AQUI, depois dos honorários: é o total geral + o que o réu paga
                          de honorários (sucumbência e 523). Contratados não entram — são do cliente. --}}
@@ -181,12 +191,8 @@
                     @endif
                 </tbody>
             </table>
-            <p class="small muted" style="margin-top:4px">
-                Sucumbenciais, contratados e cumprimento são independentes — nenhum entra na base de cálculo do outro.
-            </p>
         </div>
     </div>
-    @endif
 
     {{-- Quem publica cada índice usado e de onde a série foi baixada — é o que a parte contrária
          e o perito conferem. A base legal entra na busca porque cita a SELIC dos juros da Taxa
@@ -197,7 +203,7 @@
             [$memoria['regime_label'] ?? null, $memoria['base_legal'] ?? null],
         ));
     @endphp
-    @if($fontesIndices !== [])
+    @if($completo && $fontesIndices !== [])
         <div class="secao">
             <div class="secao-header">Fontes dos índices</div>
             <div class="secao-body">
@@ -213,15 +219,15 @@
             <div class="secao-header">Ressalvas</div>
             <div class="secao-body">
                 @if(! empty($memoria['defasado']))
-                    <p class="small" style="color: {{ ReportTheme::ALERTA }}">
+                    <p class="small">
                         Índice ainda não publicado para o mês-alvo — valores corrigidos até {{ $memoria['corrigido_ate'] ?? '—' }}.
                     </p>
                 @endif
                 @foreach(($memoria['avisos'] ?? []) as $aviso)
-                    <p class="small" style="color: {{ ReportTheme::ALERTA }}">{{ $aviso }}</p>
+                    <p class="small">{{ $aviso }}</p>
                 @endforeach
                 @if(! empty($memoria['erro']))
-                    <p class="small" style="color: {{ ReportTheme::IRREGULAR }}">{{ $memoria['erro'] }}</p>
+                    <p class="small">{{ $memoria['erro'] }}</p>
                 @endif
             </div>
         </div>

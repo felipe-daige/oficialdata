@@ -32,13 +32,27 @@
     };
 @endphp
 
-<form method="GET" action="{{ $acao }}" class="bg-white border border-gray-300 rounded overflow-hidden" data-mobile-filters data-trilha-filtros>
-    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-        <h2 class="text-base font-semibold text-gray-900">Filtros</h2>
+<style>
+.trilha-filtros { border-radius:12px; border-color:var(--ui-border); background-color:var(--ui-surface); }
+.trilha-filtros__campos { display:grid; gap:16px; }
+.trilha-filtros select { display:block; width:100%; min-width:0; min-height:44px; padding:10px 36px 10px 12px; border:1px solid var(--ui-border); border-radius:8px; background-color:var(--ui-surface); color:var(--ui-text); font-family:inherit; font-size:16px; line-height:1.5; }
+.trilha-filtros label { margin-bottom:8px; }
+.trilha-filtros__grupos { display:grid; gap:6px; }
+.trilha-filtros__grupos a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:10px 12px; border-radius:8px; font-weight:500; line-height:1.5; text-decoration:none; }
+.trilha-filtros__grupos a[aria-current] { font-weight:600; }
+.trilha-filtros__grupos a:hover { box-shadow:inset 0 0 0 1px var(--ui-tint-action-border); }
+.trilha-filtros__grupos a span { flex-shrink:0; min-width:28px; padding:2px 8px; border-radius:6px; background-color:var(--ui-surface); text-align:center; opacity:1; }
+.trilha-filtros select:focus-visible,.trilha-filtros__grupos a:focus-visible { outline:2px solid var(--ui-action); outline-offset:3px; }
+</style>
+
+<form method="GET" action="{{ $acao }}" class="trilha-filtros bg-white border border-gray-300 rounded overflow-hidden" data-mobile-filters data-trilha-filtros>
+    <div class="px-4 py-4 border-b border-gray-200">
+        <h2 class="text-base font-semibold text-gray-900">Filtros de atividade</h2>
+        <p class="text-sm text-gray-500 mt-1">Atualizados ao selecionar.</p>
     </div>
 
-    <div class="p-4 space-y-3">
-        <div class="flex flex-wrap items-end gap-3">
+    <div class="p-4 space-y-5">
+        <div class="trilha-filtros__campos">
             @if($membros)
                 <div>
                     <label class="block text-sm font-semibold text-gray-600 mb-1" for="filtro-membro">Pessoa</label>
@@ -67,7 +81,8 @@
 
         {{-- Chip de filtro ativo em pastel, não em sólido: a faixa fica ACIMA do conteúdo e um
              bloco escuro aqui pesaria mais que a trilha que ele filtra (design system). --}}
-        <div class="flex flex-wrap items-center gap-1.5">
+        <p class="text-sm font-semibold text-gray-600">Tipo de atividade</p>
+        <div class="trilha-filtros__grupos" role="navigation" aria-label="Tipo de atividade">
             {{-- O hidden acompanha o grupo vigente por dois motivos: mantém o grupo ao trocar de
                  pessoa/período pelos selects, e é de onde o modal Exportar lê o filtro atual. --}}
             <input type="hidden" name="grupo" id="filtro-grupo" value="{{ $filtros['grupo'] }}">
@@ -75,7 +90,7 @@
                @if($filtros['grupo'] === null) aria-current="true" @endif
                class="px-2 py-0.5 rounded text-sm font-semibold border"
                style="{{ $filtros['grupo'] === null ? 'background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);border-color:var(--ui-tint-action-border)' : 'background-color:var(--ui-surface);color:var(--ui-text-muted);border-color:var(--ui-border)' }}">
-                Tudo <span class="tabular-nums opacity-70">{{ $totalEventos }}</span>
+                Todas as atividades <span class="tabular-nums opacity-70">{{ $totalEventos }}</span>
             </a>
             @foreach(\App\Support\TrilhaConta::GRUPOS as $chave => $meta)
                 @php $ativo = $filtros['grupo'] === $chave; @endphp

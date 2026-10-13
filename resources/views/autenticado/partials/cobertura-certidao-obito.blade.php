@@ -1,6 +1,6 @@
 {{-- Painel de COBERTURA da Certidão de Óbito (CRC / ON-RCPN).
 
-     Irmão do `cobertura-previa-onr.blade.php`, e pela mesma razão: a pergunta que traz o comprador
+     Irmão do `cobertura-previa-imoveis.blade.php`, e pela mesma razão: a pergunta que traz o comprador
      ao chip não é "quantos estados?", é **"quanto vai me custar o meu?"**. O emolumento é do
      cartório e varia ~10x entre as pontas (R$ 18,60 em Alagoas, R$ 182,65 no Pará) — número que,
      escondido atrás de um tooltip, só aparece no checkout.

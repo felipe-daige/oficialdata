@@ -38,7 +38,7 @@
 
     <div>
         <p class="text-sm font-semibold text-gray-500 mb-2">7. Contato</p>
-        <p>Para dúvidas comerciais, operacionais ou jurídicas, utilize os canais oficiais: <a href="mailto:{{ \App\Support\Marca::emailContato() }}" class="hover:underline" style="color: #1e4fa0">{{ \App\Support\Marca::emailContato() }}</a> e <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="hover:underline" style="color: #1e4fa0">{{ config('support.comercial_telefone') }}</a>.</p>
+        <p>Para dúvidas comerciais, operacionais ou jurídicas, utilize os canais oficiais: <a href="mailto:{{ \App\Support\Marca::emailContato() }}" class="hover:underline" style="color: var(--ui-action)">{{ \App\Support\Marca::emailContato() }}</a> e <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="hover:underline" style="color: var(--ui-action)">{{ config('support.comercial_telefone') }}</a>.</p>
     </div>
 
     <div>

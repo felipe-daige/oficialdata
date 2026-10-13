@@ -25,6 +25,8 @@
     </x-slot:badges>
 
 
+    <x-colaboracao-acoes tipo="cliente" :id="$cliente->id" class="mb-4" />
+
     <x-aviso-nome-oficial :ficha="$cliente" :pf="$cliente->tipo_pessoa === 'PF'" />
 
     @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])

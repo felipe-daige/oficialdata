@@ -1,6 +1,6 @@
 {{-- Painel de COBERTURA da Pesquisa Prévia do ONR (achar o imóvel pelo CPF/CNPJ).
 
-     Irmão do `cobertura-onr.blade.php`, e de propósito SEPARADO dele: são coberturas de granularidade
+     Irmão do `cobertura-registro-imoveis.blade.php`, e de propósito SEPARADO dele: são coberturas de granularidade
      diferente. O documento (matrícula/inteiro teor) se pede por MUNICÍPIO, e por isso aquele painel
      lista município. A prévia se pede por ESTADO — `IDEstado`, uma chamada e uma cobrança por UF —
      e varre todos os cartórios integrados dali.
@@ -82,7 +82,7 @@
                 </p>
                 <p class="mt-1.5 text-sm leading-relaxed text-gray-600">
                     Abra um estado para ver os <strong class="text-gray-800">cartórios de registro de imóveis por
-                    município</strong>, medidos no portal do ONR. É a lista de quem atende o <strong>documento</strong>
+                    município</strong>, medidos no portal do serviço de registro de imóveis. É a lista de quem atende o <strong>documento</strong>
                     (matrícula e inteiro teor) ali: referência do que existe no estado, não o rol da prévia.
                 </p>
             </div>
@@ -229,7 +229,7 @@
             caixa.innerHTML =
                 '<p class="mb-1 text-sm leading-relaxed" style="color:var(--ui-tint-amber-text)">'
                 + '<strong>' + dados.total_cartorios + ' cartórios em ' + dados.total_municipios + ' municípios</strong> — '
-                + 'medidos na cascata do ONR (serviço de certidão), que é quem atende o DOCUMENTO no município. '
+                + 'medidos na cascata do serviço de registro de imóveis (serviço de certidão), que é quem atende o DOCUMENTO no município. '
                 + 'A prévia varre os cartórios integrados ao PNB, e a origem não publica esse rol: os números são '
                 + 'próximos, mas são medições diferentes.</p>'
                 + '<div class="max-h-56 overflow-y-auto rounded border border-gray-200 px-2 py-1">' + linhas + '</div>'

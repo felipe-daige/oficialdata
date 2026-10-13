@@ -10,7 +10,39 @@
     $repassado = collect($usoPorMembro)->sum(fn ($u) => $u['cota']['teto'] ?? 0);
 @endphp
 
-<div class="min-h-screen bg-gray-100 pb-24">
+<style>
+.team-page{color:var(--ui-text);background:var(--ui-canvas);font-family:var(--font-sans)}
+.team-header{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:28px 0 24px}
+.team-header h2{font-size:24px;line-height:1.3;font-weight:600;margin:0 0 8px}
+.team-header p{font-size:14px;color:var(--ui-text-muted);margin:0;line-height:1.6}
+.team-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.team-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);font-size:14px;line-height:1.4;font-weight:600;text-decoration:none;transition:background-color .15s,border-color .15s}
+.team-link:hover{background:var(--ui-surface-muted);border-color:var(--ui-action)}
+.team-link svg{width:18px;height:18px;flex-shrink:0;color:var(--ui-action)}
+.team-primary{border:0;border-radius:8px;padding:12px 18px;min-height:44px;background:var(--ui-action-solido);color:white;font-size:16px;font-weight:600;cursor:pointer}
+.team-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.team-page section,.team-panel{background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:12px;overflow:hidden}
+.team-page section>div:first-child{background:var(--ui-surface);padding:18px 24px;border-color:var(--ui-border)}
+.team-page section .divide-y>div{padding:20px 24px}
+.team-page .text-gray-900,.team-page .text-gray-700{color:var(--ui-text)}
+.team-page .text-gray-600,.team-page .text-gray-500{color:var(--ui-text-muted)}
+.team-page .border-gray-200,.team-page .border-gray-100,.team-page .divide-y>div{border-color:var(--ui-border)}
+.team-page input:not([type=checkbox]):not([type=hidden]),.team-page select{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border);min-height:44px;font-size:16px}
+.team-member-details{margin-top:12px}
+.team-member-details>summary{color:var(--ui-action);font-size:14px;font-weight:500;cursor:pointer;padding:6px 0;min-height:32px}
+.team-member-body{padding-top:12px;display:flow-root}
+.team-member-body>form{float:right;margin-bottom:12px}
+.team-member-body details{background:var(--ui-surface)}
+.team-panel>summary{padding:18px 24px;cursor:pointer;font-size:16px;font-weight:500;color:var(--ui-text)}
+.team-panel>summary span{font-size:14px;font-weight:400;color:var(--ui-text-muted);margin-left:12px}
+.team-panel>form,.team-panel>div{border-top:1px solid var(--ui-border);padding:24px}
+.team-invite-permissions>summary{font-size:14px;color:var(--ui-action);cursor:pointer;padding:8px 0}
+.team-page summary:focus-visible,.team-page a:focus-visible,.team-page button:focus-visible{outline:2px solid var(--ui-action);outline-offset:4px}
+@media(min-width:1024px){.team-layout>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.team-layout>div:last-child>*{margin:0}}
+@media(max-width:640px){.team-header{align-items:flex-start;flex-direction:column;gap:16px;margin:20px 0}.team-actions{gap:10px;width:100%}.team-link{flex:1 1 auto}.team-primary{width:100%}.team-page section .divide-y>div{padding:18px 16px}.team-panel>summary{padding:18px 16px}.team-panel>summary span{display:block;margin:8px 0 0 18px}.team-page section>div:first-child{padding:18px 16px}.team-panel>form,.team-panel>div{padding:16px}}
+</style>
+
+<div class="team-page min-h-screen pb-24">
     {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
@@ -26,54 +58,30 @@
             </div>
         @endif
 
-        {{-- Faixa de KPIs: as quatro perguntas que se faz ao abrir esta tela — cabe mais gente?
-             quem está ativo? tem convite parado? e quanto dinheiro a equipe tem para gastar? --}}
-        <div class="bg-white border border-gray-300 rounded overflow-hidden mb-5">
-            <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
-                <div class="px-4 py-3">
-                    <p class="text-sm font-semibold text-gray-600">Assentos</p>
-                    <p class="text-lg font-bold text-gray-900 tabular-nums">{{ $seatsUsed }} <span class="text-gray-500 font-medium">/ {{ $seatsIncluded }}</span></p>
-                    <div class="mt-1.5 h-1.5 rounded-full overflow-hidden" style="background-color:var(--ui-surface-strong)">
-                        <div class="h-full" style="width:{{ min(100, $seatsIncluded > 0 ? ($seatsUsed / $seatsIncluded) * 100 : 100) }}%;background-color:{{ $available > 0 ? '#047857' : '#b45309' }}"></div>
-                    </div>
-                    <p class="text-sm text-gray-500 mt-1.5">{{ $available }} livre(s) · convite pendente ocupa assento</p>
-                </div>
-                <div class="px-4 py-3">
-                    <p class="text-sm font-semibold text-gray-600">Pessoas com acesso</p>
-                    <p class="text-lg font-bold text-gray-900 tabular-nums">{{ $members->count() }}</p>
-                    <p class="text-sm text-gray-500 mt-1.5">
-                        {{ $members->where('papel', 'admin')->count() }} admin ·
-                        {{ $members->where('papel', 'operador')->count() }} operador ·
-                        {{ $members->where('papel', 'leitura')->count() }} leitura
-                    </p>
-                </div>
-                <div class="px-4 py-3">
-                    <p class="text-sm font-semibold text-gray-600">Convites pendentes</p>
-                    <p class="text-lg font-bold text-gray-900 tabular-nums">{{ $invitations->count() }}</p>
-                    <p class="text-sm text-gray-500 mt-1.5">
-                        {{ $invitations->isEmpty() ? 'Ninguém esperando aceite' : 'Expiram em até 7 dias' }}
-                    </p>
-                </div>
-                <div class="px-4 py-3">
-                    <p class="text-sm font-semibold text-gray-600">Caixa da conta</p>
-                    <p class="text-lg font-bold text-gray-900 tabular-nums">R$ {{ number_format($caixaDaConta, 2, ',', '.') }}</p>
-                    <p class="text-sm text-gray-500 mt-1.5">
-                        @if($repassado > 0)
-                            R$ {{ number_format($repassado, 2, ',', '.') }} com teto por pessoa
-                        @else
-                            Sem teto por pessoa — todos gastam o caixa livre
-                        @endif
-                    </p>
-                </div>
+        <header class="team-header">
+            <div><h2>Equipe e acessos</h2><p>{{ $members->count() }} pessoa(s) · {{ $invitations->count() }} convite(s) pendente(s) · {{ $available }} assento(s) livre(s)</p></div>
+            <div class="team-actions">
+                @if($context->permits('tarefas'))
+                    <a href="/app/mensagens?abrir=1" data-link data-no-active class="team-link">Mensagens da equipe</a>
+                    <a href="/app/tarefas" data-link data-no-active class="team-link">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h8M8 14h5M7 20l-4 1V5a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H9l-2 1z"/></svg>
+                        <span>Tarefas e conversas</span>
+                    </a>
+                @endif
+                <a href="{{ route('app.equipe.atividade') }}" data-link data-no-active class="team-link">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8m0-5v5h5m4-1v5l3 2"/></svg>
+                    <span>Atividade</span>
+                </a>
+                <button type="button" class="team-primary" onclick="document.getElementById('team-invite').open = true; document.getElementById('team-invite').scrollIntoView({behavior:'smooth',block:'center'}); document.getElementById('team-invite-email').focus();">Convidar pessoa</button>
             </div>
-        </div>
+        </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-            <div class="lg:col-span-3 space-y-5">
+        <div class="team-layout">
+            <div class="space-y-5">
                 <section class="bg-white border border-gray-300 rounded overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <h2 class="text-base font-semibold text-gray-900">Pessoas com acesso</h2>
-                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $members->count() }}</span>
+                        <h2 class="text-base font-semibold text-gray-900">Pessoas e convites</h2>
+                        <span class="text-sm font-semibold text-gray-500 px-2 py-0.5 rounded" style="background-color:var(--ui-surface-strong)">{{ $members->count() + $invitations->count() }}</span>
                     </div>
                     <div class="divide-y divide-gray-200">
                         @foreach($members as $member)
@@ -94,16 +102,25 @@
                                             <div class="min-w-0">
                                                 <div class="flex items-center gap-2 flex-wrap">
                                                     <a href="{{ route('app.equipe.membro', $member->id) }}" data-link
-                                                       class="text-sm font-bold text-gray-900 hover:underline break-words">{{ $member->user->name }} {{ $member->user->sobrenome }}</a>
+                                                       class="text-base font-semibold text-gray-900 hover:underline break-words">{{ $member->user->name }} {{ $member->user->sobrenome }}</a>
                                                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                                           style="background-color:{{ $roleHex[$member->papel] ?? '#6b7280' }}">{{ $roleLabels[$member->papel] ?? $member->papel }}</span>
                                                     @if($member->user_id === $context->actor()->id)
-                                                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-gray-600 bg-gray-200">Você</span>
+                                                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-gray-600" style="background-color:var(--ui-surface-strong)">Você</span>
                                                     @endif
                                                 </div>
                                                 <p class="text-sm text-gray-500 mt-0.5 truncate">{{ $member->user->email }}</p>
                                             </div>
 
+                                        </div>
+
+                                        @if($context->permits('tarefas') && $member->permits('tarefas') && $member->user_id !== $context->actor()->id && !$member->user->bloqueado_em && !$member->user->anonimizado_em)
+                                            <a href="/app/mensagens?pessoa={{ $member->user_id }}&abrir=1" data-link data-no-active class="team-link">Conversar</a>
+                                        @endif
+
+                                        <details class="team-member-details">
+                                            <summary>Ver acesso e opções</summary>
+                                            <div class="team-member-body">
                                             @if($canManageMember)
                                                 <form method="POST" action="{{ route('app.equipe.membros.remover', $member->id) }}" class="shrink-0"
                                                       onsubmit="return confirm('Remover este acesso? Os dados da conta serão preservados.')">
@@ -111,8 +128,6 @@
                                                     <button class="text-sm font-medium hover:underline" style="color:var(--ui-tint-red-text)">Remover</button>
                                                 </form>
                                             @endif
-                                        </div>
-
                                         {{-- Módulos como chips: a lista de checkbox só aparece quando alguém vai
                                              MEXER. Fechada, a pergunta é "o que essa pessoa alcança?", e seis
                                              caixinhas marcadas respondem isso pior que três chips. --}}
@@ -194,33 +209,42 @@
                                                 @endif
                                             @endif
                                         </div>
+                                            </div>
+                                        </details>
                                     </div>
                                 </div>
                             </div>
                         @endforeach
+                            @foreach($invitations as $invite)
+                                <div data-team-pending-invitation class="p-4 flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap"><p class="text-sm font-bold text-gray-900 break-all">{{ $invite->email }}</p><span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#b45309">Pendente</span></div>
+                                        <p class="text-sm text-gray-500">
+                                            Aguardando aceite · {{ $roleLabels[$invite->papel] ?? $invite->papel }} · expira {{ $invite->expira_em->locale('pt_BR')->diffForHumans() }}
+                                        </p>
+                                        <div class="flex items-center gap-1 flex-wrap mt-2">
+                                            @foreach($modules as $key => $label)
+                                                @if((bool) data_get($invite->permissoes, $key))
+                                                    <span class="px-2 py-0.5 rounded text-sm font-medium" style="background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);border:1px solid var(--ui-tint-action-border)">{{ \Illuminate\Support\Str::before($label, ',') }}</span>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    <form method="POST" action="{{ route('app.equipe.convites.revogar', $invite->id) }}">
+                                        @csrf @method('DELETE')
+                                        <button class="text-sm font-medium hover:underline" style="color:var(--ui-tint-red-text)">Revogar</button>
+                                    </form>
+                                </div>
+                            @endforeach
                     </div>
                 </section>
 
-                <section class="bg-white border border-gray-300 rounded overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <h2 class="text-base font-semibold text-gray-900">Atividade recente</h2>
-                        <a href="{{ route('app.equipe.atividade') }}" data-link data-no-active
-                           class="text-sm font-semibold hover:underline" style="color:var(--ui-action)">Ver trilha completa →</a>
-                    </div>
-                    @include('autenticado.equipe._trilha', [
-                        'eventos' => $trilhaRecente,
-                        'mostrarPessoa' => true,
-                        'vazio' => 'A equipe ainda não registrou atividade.',
-                    ])
-                </section>
             </div>
 
-            <div class="lg:col-span-2 space-y-5">
+            <div class="space-y-5">
                 @if($assentoAddon['is_owner'])
-                    <section class="bg-white border border-gray-300 rounded overflow-hidden">
-                        <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                            <h2 class="text-base font-semibold text-gray-900">Assentos extras</h2>
-                        </div>
+                    <details class="team-panel">
+                        <summary>Capacidade e assentos extras <span>{{ $seatsUsed }} / {{ $seatsIncluded }} ocupados</span></summary>
                         @if(!$assentoAddon['tem_assinatura'])
                             <div class="p-4 text-sm text-gray-500 leading-relaxed">
                                 Assentos extras exigem um plano de assinatura ativo.
@@ -247,19 +271,16 @@
                                 <p class="text-sm text-gray-500 leading-relaxed">Reduzir remove capacidade no ato, sem reembolso da fração já paga. Renova mensalmente junto do plano.</p>
                             </div>
                         @endif
-                    </section>
+                    </details>
                 @endif
 
-                <section class="bg-white border border-gray-300 rounded overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <h2 class="text-base font-semibold text-gray-900">Convidar pessoa</h2>
-                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $available }} assento(s)</span>
-                    </div>
+                <details id="team-invite" class="team-panel" @if($errors->any() || old('email')) open @endif>
+                    <summary>Convidar pessoa <span>{{ $available }} assento(s) livre(s)</span></summary>
                     <form method="POST" action="{{ route('app.equipe.convites.criar') }}" class="p-4 space-y-3" data-team-permissions-form>
                         @csrf
                         <div>
                             <label class="block text-sm font-semibold text-gray-600 mb-1">E-mail</label>
-                            <input type="email" name="email" value="{{ old('email') }}" required class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400" placeholder="pessoa@empresa.com">
+                            <input type="email" id="team-invite-email" name="email" value="{{ old('email') }}" required class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400" placeholder="pessoa@empresa.com">
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-gray-600 mb-1">Papel</label>
@@ -268,7 +289,7 @@
                             </select>
                             <p class="text-sm text-gray-500 mt-1" data-team-role-help>O papel aplica um preset; você pode ajustar os módulos permitidos.</p>
                         </div>
-                        <div class="space-y-2" data-team-permissions>
+                        <details class="team-invite-permissions"><summary>Personalizar módulos liberados</summary><div class="space-y-2 mt-3" data-team-permissions>
                             <p class="text-sm font-semibold text-gray-600">Módulos liberados</p>
                             @foreach($modules as $key => $label)
                                 <label class="flex items-center gap-2 text-sm text-gray-700">
@@ -278,44 +299,12 @@
                                 </label>
                             @endforeach
                         </div>
+                        </details>
                         <button @disabled($available < 1) class="w-full px-3 py-2.5 rounded text-sm font-bold text-white disabled:opacity-50" style="background-color:var(--ui-action)">Enviar convite</button>
                     </form>
-                </section>
+                </details>
 
-                @if($invitations->isNotEmpty())
-                    <section class="bg-white border border-gray-300 rounded overflow-hidden">
-                        <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                            <h2 class="text-base font-semibold text-gray-900">Convites pendentes</h2>
-                        </div>
-                        <div class="divide-y divide-gray-200">
-                            @foreach($invitations as $invite)
-                                <div class="p-3 flex items-start justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <p class="text-sm font-medium text-gray-800 truncate">{{ $invite->email }}</p>
-                                        <p class="text-sm text-gray-500">
-                                            {{ $roleLabels[$invite->papel] ?? $invite->papel }} · expira {{ $invite->expira_em->locale('pt_BR')->diffForHumans() }}
-                                        </p>
-                                    </div>
-                                    <form method="POST" action="{{ route('app.equipe.convites.revogar', $invite->id) }}">
-                                        @csrf @method('DELETE')
-                                        <button class="text-sm font-medium hover:underline" style="color:var(--ui-tint-red-text)">Revogar</button>
-                                    </form>
-                                </div>
-                            @endforeach
-                        </div>
-                    </section>
-                @endif
 
-                <section class="bg-white border border-gray-300 rounded overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <h2 class="text-base font-semibold text-gray-900">Como funciona</h2>
-                    </div>
-                    <dl class="p-4 space-y-2.5 text-sm text-gray-500 leading-relaxed">
-                        <div><dt class="font-semibold text-gray-700">Caixa único</dt><dd>Assinatura e saldo pertencem ao dono. Todo mundo gasta o mesmo caixa — o teto por pessoa limita quanto, não de onde.</dd></div>
-                        <div><dt class="font-semibold text-gray-700">Trilha completa</dt><dd>Página aberta, arquivo baixado, alteração, consumo e tentativa barrada ficam registrados por pessoa.</dd></div>
-                        <div><dt class="font-semibold text-gray-700">Nada de senha compartilhada</dt><dd>Cada convite cria um login próprio, com papel e módulos separados.</dd></div>
-                    </dl>
-                </section>
             </div>
         </div>
     </div>

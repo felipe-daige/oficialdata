@@ -213,9 +213,25 @@
         </div>
         @endif
 
-        @if($__permite('clientes') || $__permite('documentos'))
+        @if($__permite('clientes') || $__permite('documentos') || $__permite('tarefas') || $__gereConta)
         <div class="sidebar__block" role="group" aria-label="Organização">
             <div class="sidebar__block-heading">Organização</div>
+        @if($__permite('tarefas'))
+        <x-sidebar.item href="/app/mensagens">
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5Z"/></svg></x-slot:icon>
+            Mensagens
+        </x-sidebar.item>
+        <x-sidebar.item href="/app/tarefas">
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m4 6 2 2 4-4m3 2h7M4 12l2 2 4-4m3 2h7M4 18l2 2 4-4m3 2h7"/></svg></x-slot:icon>
+            Tarefas e equipe
+        </x-sidebar.item>
+        @endif
+        @if($__gereConta)
+        <x-sidebar.item href="/app/perfil/equipe">
+            <x-slot:icon><svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m8-7.87a4 4 0 0 1 0 7.75"/></svg></x-slot:icon>
+            Equipe e acessos
+        </x-sidebar.item>
+        @endif
             @if($__permite('clientes'))
             <x-sidebar.item href="/app/clientes">
             <x-slot:icon>
@@ -269,7 +285,7 @@
             <a href="/app/planos" data-link data-no-active data-trial-widget class="sidebar__trial">
                 <div class="flex items-center justify-between gap-2">
                     <span class="sidebar__trial-rotulo">Trial</span>
-                    <span class="sidebar__trial-valor">@brl(($__creditos))</span>
+                    <span class="sidebar__trial-valor">{{ $__u->trial_source === 'trial_empresarial_admin' ? 'Empresarial' : \App\Support\Dinheiro::brl($__creditos) }}</span>
                 </div>
                 <div class="sidebar__trial-barra">
                     <div class="sidebar__trial-barra-preenchida" style="width:{{ $__pct }}%;"></div>

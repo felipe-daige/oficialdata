@@ -2,11 +2,9 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Bônus de qualificação ({{ $pendentes }} aguardando triagem)</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Pedidos de trial ({{ $pendentes }} aguardando triagem)</h1>
             <p class="text-sm text-gray-500 mt-0.5">
-                Quem respondeu o formulário já recebeu o saldo dele. Aqui você decide se a pessoa merece uma
-                reunião, um atendimento pelo WhatsApp ou fica só com o do formulário — e, depois da conversa,
-                conclui liberando até @brl($teto).
+                O formulário registra um pedido, sem liberar saldo ou trial. Analise as respostas e aprove {{ config('trial.validade_dias') }} dias do Empresarial, ou negue o pedido.
             </p>
         </div>
 
@@ -34,7 +32,7 @@
                 $rot = fn (string $campo) => collect((array) ($r[$campo] ?? []))
                     ->map(fn ($v) => $perguntas[$campo]['opcoes'][$v] ?? $v)->join(', ');
                 $fone = preg_replace('/\D/', '', (string) $u?->telefone);
-                $wa = $fone !== '' ? 'https://wa.me/55'.$fone.'?text='.rawurlencode('Olá, '.$u->name.'! Aqui é da OficialData, recebemos suas respostas sobre o bônus de saldo.') : null;
+                $wa = $fone !== '' ? 'https://wa.me/55'.$fone.'?text='.rawurlencode('Olá, '.$u->name.'! Aqui é da OficialData, recebemos suas respostas sobre o trial Empresarial.') : null;
                 $dups = $duplicados($q);
                 // Envios anteriores a 2026-09-30: grade dia × turno, sem horário exato.
                 $dispLegado = collect($r['disponibilidade'] ?? [])->map(function ($s) use ($legado) {
@@ -50,10 +48,10 @@
                     : $sugerida?->format('Y-m-d\\TH:i');
                 $aberto = $q->status === 'respondido' || in_array($q->status, ['reuniao', 'whatsapp'], true);
             @endphp
-            <div class="bg-white border border-gray-300 border-l-4 rounded mb-3 p-3" style="border-left-color: {{ $q->status === 'respondido' ? '#1d4ed8' : '#6b7280' }}">
+            <div id="pedido-{{ $q->id }}" class="bg-white border border-gray-300 border-l-4 rounded mb-3 p-3" style="border-left-color: {{ $q->status === 'respondido' ? '#1d4ed8' : '#6b7280' }}">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="text-sm font-semibold text-gray-900">#{{ $q->id }} · {{ $u?->name }} {{ $u?->sobrenome }} · {{ $u?->empresa }}</p>
-                    <span class="px-2 py-0.5 rounded text-xs font-semibold text-white" style="background-color:#374151">{{ $q->status }}</span>
+                    <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $q->status }}</span>
                 </div>
                 <p class="text-sm text-gray-600 break-words">{{ $u?->email }} · {{ $u?->telefone }} · {{ \App\Support\HoraBr::de($q->created_at) }}</p>
 
@@ -107,20 +105,17 @@
                         @endif
                     </form>
                 @endif
-                @if(in_array($q->status, ['reuniao', 'whatsapp'], true))
+                @if(in_array($q->status, ['respondido', 'reuniao', 'whatsapp'], true))
                     <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" class="flex flex-wrap gap-2 items-center mt-2">
                         @csrf
-                        <label class="text-sm">Liberar R$
-                            <input type="number" name="valor" step="0.01" min="0" max="{{ $teto }}" value="{{ $teto }}" class="border border-gray-300 rounded px-2 py-1 w-24 text-sm">
-                        </label>
-                        <button class="btn-cta">Concluir atendimento</button>
+                        <button class="btn-cta">Aprovar trial · {{ config('trial.validade_dias') }} dias</button>
                     </form>
                 @endif
                 @if($q->observacao_admin)
-                    <p class="text-xs text-gray-500 mt-2">Obs.: {{ $q->observacao_admin }}</p>
+                    <p class="text-sm text-gray-500 mt-2">Obs.: {{ $q->observacao_admin }}</p>
                 @endif
                 @if($q->valor_atendimento !== null)
-                    <p class="text-xs text-gray-500 mt-1">Atendimento: @brl($q->valor_atendimento) em {{ \App\Support\HoraBr::de($q->concluido_em, 'd/m/Y') }}</p>
+                    <p class="text-sm text-gray-500 mt-1">Trial aprovado em {{ \App\Support\HoraBr::de($q->concluido_em, 'd/m/Y') }}</p>
                 @endif
             </div>
         @empty

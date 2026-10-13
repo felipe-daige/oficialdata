@@ -43,6 +43,6 @@
 
     <div>
         <p class="text-sm font-semibold text-gray-500 mb-2">8. Contato para privacidade</p>
-        <p>Solicitações relacionadas à privacidade podem ser enviadas para <a href="mailto:{{ \App\Support\Marca::emailContato() }}" class="hover:underline" style="color: #1e4fa0">{{ \App\Support\Marca::emailContato() }}</a> ou pelo WhatsApp <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="hover:underline" style="color: #1e4fa0">{{ config('support.comercial_telefone') }}</a>.</p>
+        <p>Solicitações relacionadas à privacidade podem ser enviadas para <a href="mailto:{{ \App\Support\Marca::emailContato() }}" class="hover:underline" style="color: var(--ui-action)">{{ \App\Support\Marca::emailContato() }}</a> ou pelo WhatsApp <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="hover:underline" style="color: var(--ui-action)">{{ config('support.comercial_telefone') }}</a>.</p>
     </div>
 </div>

@@ -529,7 +529,7 @@
                 <p class="text-sm text-gray-600 mt-1 max-w-2xl leading-relaxed">
                     Isso significa que este documento não aparece no escopo consultado — <strong>não</strong>
                     que a pessoa não tenha bens. Veículos e contas bancárias continuam fora das bases
-                    acessíveis; imóveis urbanos são localizados pela Pesquisa Nacional de Bens do ONR,
+                    acessíveis; imóveis urbanos são localizados pela Pesquisa Nacional de Bens do serviço de registro de imóveis,
                     por UF, e comprovados pela visualização da matrícula ou pela certidão de inteiro teor.
                 </p>
             @endif

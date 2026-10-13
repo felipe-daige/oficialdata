@@ -20,6 +20,8 @@
     $paginacao = $paginacao ?? ['total' => 0, 'page' => 1, 'per_page' => 25, 'total_pages' => 1, 'total_processos' => 0];
     $clientes = $clientes ?? collect();
     $precoVarredura = $precoVarredura ?? \App\Models\Processo::PRECO_VARREDURA;
+    // "mês" no Gratuito (mensalidade por processo, 2026-10-08); "verificação" nos demais.
+    $unidadeVarredura = $unidadeVarredura ?? app(\App\Services\Monitoramento\PrecoMonitoramento::class)->unidadeDe(auth()->user());
     $saldo = $saldo ?? 0;
     $alvoSelecionado = $alvoSelecionado ?? null;
     $fontesBusca = $fontesBusca ?? [];
@@ -73,6 +75,9 @@
                     <a href="{{ route('app.processos.index') }}" data-link
                        class="hover:underline transition-opacity hover:opacity-80"
                        style="color: #e8f0f9">&larr; Painel do monitoramento</a>
+                    <span aria-hidden="true"> · </span>
+                    <a href="{{ route('app.processos.proad-tjgo') }}" data-link class="hover:underline"
+                       style="color:#e8f0f9">Consulta administrativa TJGO</a>
                 </p>
             </div>
 
@@ -104,7 +109,7 @@
                 </p>
                 <p class="text-sm text-gray-600 mt-0.5">
                     Encontramos movimentação nova depois da descoberta. Assine o monitoramento para
-                    ver o que aconteceu e ser avisado das próximas — {{ \App\Support\Dinheiro::brl($precoVarredura) }} por verificação.
+                    ver o que aconteceu e ser avisado das próximas — {{ \App\Support\Dinheiro::brl($precoVarredura) }} por {{ $unidadeVarredura }}.
                 </p>
             </div>
 

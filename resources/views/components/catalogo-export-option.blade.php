@@ -1,16 +1,13 @@
 @props([
-    'format' => 'pdf',      // pdf | xlsx | csv
-    'path',                 // rota de download GET
+    'format' => 'pdf',
+    'path',
     'descricao' => null,
     'modalId' => 'modal-exportar-catalogo',
     'overlay' => 'download-overlay-catalogo',
 ])
 
 @php
-    // Variante do export-option para o Catálogo: em vez de montar a querystring a partir de
-    // selects por id, reaproveita window.location.search — o form de filtros é GET, então a
-    // URL da página já carrega TODOS os filtros ativos (inclusive cfops[]/csts[] multi-select).
-    // Mesmo protocolo de overlay/cookie do design system (iframe + poll do cookie bi_download).
+    // Modal compartilhado e bloqueio de repetição gerenciados por window.Downloads.
     $labels = ['pdf' => 'PDF', 'xlsx' => 'Planilha Excel (.xlsx)', 'csv' => 'Planilha CSV (.csv)'];
     $label = $labels[$format] ?? strtoupper((string) $format);
 
@@ -35,26 +32,14 @@
     $iconePath = $icones[$format] ?? $icones['pdf'];
 
     // JS: fecha o modal, monta a URL a partir de location.search (limpa page/download_token
-    // antigos), dispara download em iframe oculto e faz poll do cookie bi_download.
-    $js = "(function(){"
+    // antigos); o gerenciador compartilha modal, iframe e sinal por requisição.
+    $js = "(function(btn){"
         . "document.getElementById('".addslashes($modalId)."').classList.add('hidden');"
-        . "var ov=document.getElementById('".addslashes($overlay)."');"
-        . "var tok='d'+Date.now()+Math.floor(Math.random()*1e6);"
         . "var sp=new URLSearchParams(window.location.search);"
         . "sp.delete('page');sp.delete('download_token');"
-        . "sp.set('download_token',tok);"
         . "var u='".addslashes($path)."?'+sp.toString();"
-        . "document.cookie='bi_download=; path=/; max-age=0';"
-        . "if(ov)ov.classList.remove('hidden');"
-        . "var f=document.createElement('iframe');f.style.display='none';f.src=u;document.body.appendChild(f);"
-        . "var n=0;var t=setInterval(function(){n++;"
-        .   "if(document.cookie.indexOf('bi_download=')>-1){"
-        .     "clearInterval(t);document.cookie='bi_download=; path=/; max-age=0';"
-        .     "if(ov)ov.classList.add('hidden');setTimeout(function(){f.remove();},60000);"
-        .   "}else if(n>1040){"
-        .     "clearInterval(t);if(ov)ov.classList.add('hidden');setTimeout(function(){f.remove();},60000);"
-        .   "}},250);"
-        . "})()";
+        . "window.Downloads.download(u,{button:btn});"
+        . "})(this)";
 
     $icon = '<svg class="w-5 h-5 shrink-0" fill="none" stroke="'.$tinta.'" viewBox="0 0 24 24" aria-hidden="true">'.$iconePath.'</svg>';
 @endphp

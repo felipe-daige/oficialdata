@@ -21,7 +21,8 @@
     $tRem = (float) ($trialResumo['remaining'] ?? 0);
     $tCredPct = $tGranted > 0 ? max(2, min(100, (int) round($tRem / $tGranted * 100))) : 0;
     // Saldo acabando é o aviso que muda o comportamento; o vermelho fica reservado pra ele.
-    $tAcabando = $trialOn && $tCredPct <= 20;
+    $trialManual = auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin';
+    $tAcabando = $trialOn && ($trialManual ? $tDiasRest <= 1 : $tCredPct <= 20);
     $tHex = ! $trialOn ? '#b45309' : ($tAcabando ? '#b91c1c' : '#1e4679');
 @endphp
 
@@ -43,6 +44,9 @@
                     <p class="text-sm text-gray-500 mt-1.5">Expira em {{ optional($tExp)->format('d/m/Y') }}</p>
                 </div>
 
+                @if($trialManual)
+                    <p class="text-base text-gray-700">Benefícios do Empresarial até a data indicada. Certidões usam a cota de ordinárias; extraordinárias e cartórios são cobrados à parte.</p>
+                @else
                 <div class="min-w-0 flex-1 max-w-sm">
                     <div class="flex items-baseline justify-between gap-3">
                         <span class="text-sm font-semibold text-gray-900">@brl(($tRem))</span>
@@ -55,6 +59,7 @@
                         <p class="mt-2 text-sm font-medium" style="color:var(--ui-tint-red-text);">Saldo de teste quase no fim.</p>
                     @endif
                 </div>
+                @endif
             </div>
         @else
             <div class="min-w-0 flex-1">

@@ -211,7 +211,7 @@
                         Monitorar este processo
                     @endif
                     @if(!empty($ev['preco_varredura']))
-                        — R$ {{ number_format($ev['preco_varredura'], 2, ',', '.') }} por verificação
+                        — R$ {{ number_format($ev['preco_varredura'], 2, ',', '.') }} por {{ $ev['unidade_varredura'] ?? 'verificação' }}
                     @endif
                 </button>
             @endif

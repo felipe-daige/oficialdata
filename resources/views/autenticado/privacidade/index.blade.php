@@ -59,14 +59,14 @@
              leiga, e "Sem registro" sozinho não informa nada. --}}
         <div class="bg-white rounded border border-gray-300 mb-5 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
-                <span class="text-base font-semibold text-gray-900">Situação</span>
+                <span class="text-base font-semibold text-gray-900">Situação da privacidade</span>
                 @if(!empty($contaLgpd) && $contaLgpd['conta'])
                     <span class="text-sm text-gray-500">
                         Você é <strong class="font-semibold text-gray-700">{{ $contaLgpd['eh_dono'] ? 'dono' : 'membro' }}</strong> da conta {{ $contaLgpd['conta'] }}
                     </span>
                 @endif
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-200">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 p-4">
                 @foreach([
                     [
                         'Documentos legais',
@@ -75,7 +75,7 @@
                         $documentosEmDia
                             ? 'Termos e Política aceitos na versão vigente.'
                             : ($versaoDefasada
-                                ? 'O texto mudou desde o seu aceite — o reaceite aparece no próximo acesso.'
+                                ? 'Use “Ler e aceitar” em Consentimentos para atualizar seu aceite aqui mesmo.'
                                 : 'Conta anterior à trilha de aceite; nada a reaceitar.'),
                     ],
                     [
@@ -95,12 +95,12 @@
                             : 'Nenhum pedido de exclusão em aberto.',
                     ],
                 ] as [$rotulo, $estado, $cor, $ajuda])
-                    <div class="px-4 py-4 flex items-start gap-3">
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background-color: {{ $cor }}"></span>
+                    <div class="p-4 rounded border border-gray-200 flex items-start gap-3" style="background-color: var(--ui-surface-muted)">
+                        <span class="w-1 self-stretch rounded-full shrink-0" style="background-color: {{ $cor }}"></span>
                         <div class="min-w-0">
                             <p class="text-base font-semibold text-gray-900">{{ $rotulo }}</p>
-                            <p class="text-[15px] font-bold text-gray-900 mt-0.5">{{ $estado }}</p>
-                            <p class="text-sm text-gray-500 mt-1 leading-relaxed">{{ $ajuda }}</p>
+                            <span class="inline-flex mt-2 px-2.5 py-1 rounded text-sm font-semibold text-white" style="background-color: {{ $cor }}">{{ $estado }}</span>
+                            <p class="text-sm text-gray-600 mt-2 leading-relaxed">{{ $ajuda }}</p>
                         </div>
                     </div>
                 @endforeach
@@ -343,25 +343,23 @@
                     <div class="p-4">
                         <p class="text-sm text-gray-500">Portabilidade e acesso (art. 18, LGPD). Download imediato, sem pedido por e-mail.</p>
 
-                        {{-- Mesmo peso visual pros dois: um é o documento, o outro é o dado bruto —
-                             nenhum é "o certo", então destacar um deles só induziria a escolha errada. --}}
-                        <div class="mt-3 space-y-1.5">
+                        <x-export-menu id="modal-exportar-privacidade" label="Exportar meus dados" titulo="Exportar meus dados" class="w-full mt-4 font-semibold" descricao="JSON reúne os dados do titular. PDF e CSV apresentam os consentimentos; escolha o formato abaixo.">
                             @foreach([
                                 ['PDF', 'Comprovante de consentimento', 'Situação, trilha e hash de integridade', route('app.privacidade.exportar-pdf')],
                                 ['JSON', 'Dados completos do titular', 'Cadastro, saldo e trilha, legível por máquina', route('app.privacidade.exportar')],
                                 ['CSV', 'Trilha em planilha', 'Um evento por linha, para abrir no Excel', route('app.privacidade.exportar-csv')],
                             ] as [$formato, $titulo, $descricao, $url])
                                 {{-- download de arquivo: sem data-link, senão o SPA injeta o binário no #app --}}
-                                <a href="{{ $url }}" class="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded border border-gray-300 hover:bg-gray-50">
-                                    <span class="shrink-0 w-11 text-center px-1 py-0.5 rounded text-sm font-bold tracking-wide text-white" style="background-color: {{ $CINZA }}">{{ $formato }}</span>
+                                <a href="{{ $url }}" onclick="document.getElementById('modal-exportar-privacidade').classList.add('hidden')" class="cursor-pointer flex items-start gap-3 p-3 rounded border border-gray-300 hover:bg-gray-50">
+                                    <span class="shrink-0 w-11 text-center px-1 py-0.5 rounded text-sm font-bold tracking-wide text-white" style="background-color: {{ ['PDF' => '#b91c1c', 'JSON' => '#374151', 'CSV' => '#1d4ed8'][$formato] }}">{{ $formato }}</span>
                                     <span class="min-w-0 flex-1">
-                                        <span class="block text-sm font-semibold text-gray-900 leading-tight">{{ $titulo }}</span>
-                                        <span class="block text-sm text-gray-500 truncate">{{ $descricao }}</span>
+                                        <span class="block text-base font-semibold text-gray-900 leading-tight">{{ $titulo }}</span>
+                                        <span class="block text-sm text-gray-600 mt-1 leading-relaxed">{{ $descricao }}</span>
                                     </span>
                                     <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                                 </a>
                             @endforeach
-                        </div>
+                        </x-export-menu>
                     </div>
                 </div>
 

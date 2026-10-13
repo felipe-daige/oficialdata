@@ -46,7 +46,7 @@
                 @empty
                     <div class="px-4 py-12 text-center">
                         <p class="text-sm font-semibold text-gray-700">Nenhuma matrícula pedida ainda</p>
-                        <p class="text-sm text-gray-500 mt-1">A visualização e a certidão de inteiro teor saem do RI Digital (ONR), com emolumento do cartório embutido no preço.</p>
+                        <p class="text-sm text-gray-500 mt-1">A visualização e a certidão de inteiro teor saem do serviço de registro de imóveis (serviço de registro de imóveis), com emolumento do cartório embutido no preço.</p>
                         <a href="/app/consultas" data-link class="mt-4 inline-flex items-center justify-center min-h-[40px] px-4 py-2 border border-gray-300 rounded text-sm font-semibold text-gray-700 hover:bg-gray-50">Pedir uma matrícula</a>
                     </div>
                 @endforelse

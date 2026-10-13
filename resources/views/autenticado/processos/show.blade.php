@@ -3,6 +3,8 @@
     $linhaDoTempo = $linhaDoTempo ?? collect();
     $contagensLinha = $contagensLinha ?? [];
     $precoVarredura = $precoVarredura ?? \App\Models\Processo::PRECO_VARREDURA;
+    // "mês" no Gratuito (mensalidade por processo, 2026-10-08); "verificação" nos demais.
+    $unidadeVarredura = $unidadeVarredura ?? app(\App\Services\Monitoramento\PrecoMonitoramento::class)->unidadeDe(auth()->user());
     $previaValor = $previaValor ?? null;
     $totalMovimentacoes = $totalMovimentacoes ?? $movimentacoes->count();
     $calculosDoProcesso = $calculosDoProcesso ?? collect();
@@ -25,6 +27,7 @@
      o espaço que o rail devolve é conteúdo, não margem. Spec: docs/plataforma/design-system/README.md --}}
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
+    <x-colaboracao-acoes tipo="processo" :id="$processo->id" class="mb-4" />
     {{-- ═══ Cabeçalho do processo ═══ --}}
     {{-- 🔴 A faixa do cabeçalho é NAVY (#1e4679, a cor da marca) e não o `bg-gray-50` dos demais
          cartões. Não é enfeite: esta tela tinha 14 superfícies brancas e ZERO uso do navy — o
@@ -228,6 +231,14 @@
         @endif
     </div>
 
+    @if(strlen(preg_replace('/\D/', '', $processo->numero_cnj)) === 20 && substr(preg_replace('/\D/', '', $processo->numero_cnj), 13, 3) === '809')
+        @include('autenticado.processos._tjgo-publicacoes')
+    @endif
+
+    @if(strlen(preg_replace('/\D/', '', $processo->numero_cnj)) === 20 && substr(preg_replace('/\D/', '', $processo->numero_cnj), 13, 3) === '809')
+        @include('autenticado.processos._tjgo-publicacoes')
+    @endif
+
     {{-- Linha de base a caminho. Timeline vazia num processo que o usuário ACABOU de assinar é
          indistinguível de defeito — o banner é a diferença entre "está vindo" e "não funciona".
          Gatilho é NUNCA TER VERIFICADO (`ultima_verificacao_em` nulo), não timeline vazia: zero
@@ -345,7 +356,7 @@
                                 @endif
 
                                 @include('autenticado.processos._evento-linha', [
-                                    'ev' => $ev + ['preco_varredura' => $precoVarredura],
+                                    'ev' => $ev + ['preco_varredura' => $precoVarredura, 'unidade_varredura' => $unidadeVarredura],
                                 ])
                             @endforeach
                         </ul>
@@ -441,7 +452,7 @@
                             @endif
                         </p>
                         <p class="text-sm text-gray-500 mt-1">
-                            R$ {{ number_format($precoVarredura, 2, ',', '.') }} por verificação
+                            R$ {{ number_format($precoVarredura, 2, ',', '.') }} por {{ $unidadeVarredura }}
                             @if($processo->cobrado_ate)
                                 · pago até {{ $processo->cobrado_ate->format('d/m/Y') }}
                             @endif

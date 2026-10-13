@@ -14,6 +14,8 @@
     // painel nomeia a mesma parte na fila de movimentações não vistas, e duas cópias do mesmo
     // `instanceof` divergem.
     $nomeParte = $p->nomeDaParte();
+    $cadastroVinculado = $p->cliente ?? $p->participante;
+    $nomeVinculado = $p->cliente ? $p->cliente->nomeExibicao() : ($p->participante?->razao_social ?: $p->participante?->documento);
     $foro = trim(collect([$p->foro, $p->vara])->filter()->implode(' · '));
 
     $temParte = ! $ocultarParte && $nomeParte !== '';
@@ -66,6 +68,15 @@
 
         <div class="min-w-0 flex-1">
 
+            <div class="processo-previa__vinculo">
+                @if($cadastroVinculado)
+                    <span>{{ $p->cliente ? 'Cliente vinculado' : 'Participante vinculado' }}</span>
+                    <strong>{{ $nomeVinculado ?: 'Cadastro #'.$cadastroVinculado->id }}</strong>
+                @else
+                    <span>Sem cliente vinculado</span>
+                    <button type="button" data-vincular-parte="{{ $p->id }}">Vincular</button>
+                @endif
+            </div>
             <div class="processo-previa__cabecalho">
                 <div class="min-w-0 flex-1">
 
@@ -130,16 +141,6 @@
 
                 <div class="shrink-0 flex items-center gap-2">
 
-                    {{-- Órfão (legado): o conserto fica na linha, ao lado da ação de compra, que é
-                         onde o usuário já está olhando quando percorre o grupo "Sem vínculo". --}}
-                    @if($p->participante_id === null && $p->cliente_id === null)
-                        <button type="button" data-vincular-parte="{{ $p->id }}"
-                                class="shrink-0 inline-flex items-center rounded border bg-white px-2 py-0.5 text-sm font-semibold"
-                                style="border-color: var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
-                            Vincular
-                        </button>
-                    @endif
-
                     @if(! $p->monitorado)
                         <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" />
                     @elseif(! $ocultarMonitorado && ! $p->monitoramento_pausado_motivo)
@@ -161,6 +162,7 @@
 
             <div class="processo-previa__numero">
                 <a href="{{ route('app.processos.show', $p->id) }}" data-link class="font-mono">{{ $p->numero_formatado ?: $p->numero_cnj }}</a>
+                <button type="button" data-copiar-cnj="{{ $p->numero_formatado ?: $p->numero_cnj }}" aria-label="Copiar número do processo" aria-live="polite">Copiar</button>
                 @if($p->tribunal)
                     <span>{{ \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) }}</span>
                 @endif
@@ -168,19 +170,6 @@
                     <span>{{ (int) $p->grau }}º grau</span>
                 @endif
             </div>
-            <div class="processo-previa__dados" @if(! $compacto && $metaContexto !== '') title="{{ $metaContexto }}" @endif>
-                <div><span>Foro / vara</span><p>{{ $foro ?: 'Não informado' }}</p></div>
-                @if($p->valor_acao !== null)
-                    <div><span>Valor da causa</span><p class="tabular-nums">{{ \App\Support\Dinheiro::brl((float) $p->valor_acao) }}</p></div>
-                @endif
-                @if($p->distribuicao_em)
-                    <div><span>Distribuição</span><p>{{ $p->distribuicao_em->format('d/m/Y') }}</p></div>
-                @endif
-                @if($mostrarArea && $p->area)
-                    <div><span>Área</span><p>{{ $p->area }}</p></div>
-                @endif
-            </div>
-
             @if($verificadoDiverge && ! $compacto)
                 <p class="text-sm text-gray-500 mt-0.5 font-mono">
                     Verificado em {{ $p->ultima_verificacao_em?->format('d/m/Y H:i') ?? '—' }}
@@ -201,7 +190,7 @@
 
     @if($travadas > 0)
 
-        <div class="mt-2.5 -mx-4 -mb-3 px-4 py-2 border-t"
+        <div class="mt-2.5 px-4 py-2 border-t"
              style="border-color: var(--ui-tint-amber-border); background-color: var(--ui-tint-amber-bg)">
             <p class="text-sm text-gray-700 leading-snug">
                 <span class="font-semibold">Este processo movimentou depois que o encontramos.</span>
@@ -221,4 +210,20 @@
     @else
         <p class="processo-previa__sem-movimento">Nenhuma movimentação disponível no acervo.</p>
     @endif
+    <div class="processo-previa__dados" @if(! $compacto && $metaContexto !== '') title="{{ $metaContexto }}" @endif>
+        <div><span>Foro / vara</span><p>{{ $p->foro ?: 'Foro não informado' }}</p>@if($p->vara)<p>{{ $p->vara }}</p>@endif</div>
+        @if($p->valor_acao !== null)
+            <div><span>Valor da causa</span><p class="tabular-nums">{{ \App\Support\Dinheiro::brl((float) $p->valor_acao) }}</p></div>
+        @endif
+        @if($p->distribuicao_em)
+            <div><span>Distribuição</span><p>{{ $p->distribuicao_em->format('d/m/Y') }}</p></div>
+        @endif
+        @if($mostrarArea && $p->area)
+            <div><span>Área</span><p>{{ $p->area }}</p></div>
+        @endif
+    </div>
+
+    <div class="processo-previa__rodape">
+        <a href="{{ route('app.processos.show', $p->id) }}" data-link>Abrir processo →</a>
+    </div>
 </article>

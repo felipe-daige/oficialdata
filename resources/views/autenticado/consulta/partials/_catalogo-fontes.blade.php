@@ -98,6 +98,8 @@
         'imoveis_rural' => 'M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11V20',
         'processual' => 'M3.5 6.5h5.5l2 2.5h9.5v11h-17V6.5Z',
         'passivo' => 'M12 3.5 2.5 20.5h19L12 3.5Zm0 6.5v4.5m0 3.5h.01',
+        // Cartão de crédito: o grupo do bureau (2026-10-07).
+        'credito' => 'M3 6.5h18v11H3v-11Zm0 3.5h18M6.5 14.5h4',
         'fiscal' => 'M14.5 2.5H7A1.5 1.5 0 0 0 5.5 4v16A1.5 1.5 0 0 0 7 21.5h10a1.5 1.5 0 0 0 1.5-1.5V6.5l-4-4Zm0 0V6.5h4M8.5 14l2.5 2.5 4.5-4.5',
         'societaria_licencas' => 'M3.5 21V4h10v17M13.5 10h7v11M2.5 21h19M6.5 8.5h3.5M6.5 13h3.5M16.5 14.5h2',
     ];
@@ -575,11 +577,12 @@
                     {{-- Título, contagem e ações numa linha só. A contagem ("120 no catálogo" /
                          "12 de 120 encontradas") morava numa linha própria sob os filtros: 26px
                          para um número que o título já estava pedindo. --}}
-                    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+                    <div class="catalogo-grade-cabecalho flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
                         <p class="min-w-0 text-base font-semibold text-gray-900">
-                            {{ ($mostrarRoadmap ?? false)
+                            <span class="catalogo-titulo-longo">{{ ($mostrarRoadmap ?? false)
                                 ? 'Catálogo completo (inclui o que vem por aí)'
-                                : ($tituloCatalogo ?? 'Todas as consultas (avulsas)') }}
+                                : ($tituloCatalogo ?? 'Todas as consultas (avulsas)') }}</span>
+                            @if($fluxoPorAlvo ?? false)<span class="catalogo-titulo-curto">Fontes</span>@endif
                             <span id="consulta-filtro-contagem" class="normal-case tracking-normal text-gray-500" aria-live="polite"></span>
                         </p>
                         <div class="flex min-w-0 items-center gap-3">
@@ -598,8 +601,8 @@
                                 Mostrando também {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} ainda não disponível{{ $totalRoadmap === 1 ? '' : 'eis' }}.
                                 <a href="/app/consultas" data-link class="font-semibold text-gray-600 underline hover:text-gray-900">Ver só as disponíveis</a>
                             @else
-                                Outras {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} estão em desenvolvimento.
-                                <a href="/app/consultas?roadmap=1" data-link class="font-semibold text-gray-600 underline hover:text-gray-900">Ver o que vem por aí</a>
+                                <span class="catalogo-roadmap-longo">Outras {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} estão em desenvolvimento.</span>
+                                <a href="{{ ($fluxoPorAlvo ?? false) ? request()->fullUrlWithQuery(['roadmap' => 1]) : '/app/consultas?roadmap=1' }}" data-link class="font-semibold text-gray-600 underline hover:text-gray-900"><span class="catalogo-roadmap-longo">Ver o que vem por aí</span>@if($fluxoPorAlvo ?? false)<span class="catalogo-roadmap-curto">{{ $totalRoadmap }} em desenvolvimento</span>@endif</a>
                             @endif
                         </p>
                     @endif
@@ -788,9 +791,22 @@
                                                 <span class="flex min-w-0 flex-shrink flex-col items-end gap-1">
                                                     {{-- Hex inline: Tailwind v4 compila cor em oklch e não
                                                          renderiza em todo browser (regra do design system). --}}
-                                                    <span class="flex-shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold"
+                                                    <span class="fonte-opt-estado flex-shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold"
                                                           style="background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:14px;line-height:1.4">{{ $fonte['estado_label'] ?? 'Em manutenção' }}</span>
-                                                    <span class="flex items-center gap-1.5">
+                                                    {{-- Card marcado troca o estado por "Selecionada ✕" no MESMO lugar (sem
+                                                         mexer na altura): o ✓ de 16px dizia que marcou, mas não que clicar de
+                                                         novo desmarca — desmarcar só era achado na lista. No hover vira
+                                                         "Remover". Troca por CSS, lendo `data-selecionada` do `pintarCards`. --}}
+                                                    @if($selecionavel)
+                                                        <span class="fonte-opt-selecionada" aria-hidden="true">
+                                                            <span class="fonte-opt-selecionada-sim">Selecionada</span><span class="fonte-opt-selecionada-remover">Remover</span>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>
+                                                        </span>
+                                                    @endif
+                                                    {{-- `flex-wrap justify-end`: sem quebra, "Receita" + tarja de documentos
+                                                         não cabiam ao lado da marca em card estreito e a linha vazava para a
+                                                         esquerda, POR CIMA do logo do órgão. --}}
+                                                    <span class="flex flex-wrap items-center justify-end gap-1.5">
                                                         {{-- Selo "Receita": esta consulta depende de um dado do cadastro
                                                              do CNPJ (município da sede, endereço, data de abertura) que o
                                                              motor busca de graça antes de rodar. Fica AQUI, na linha que já
@@ -896,6 +912,7 @@
                                                  docs/plataforma/camada-consultas/aplicabilidade-por-alvo.md --}}
                                             <span class="fonte-opt-cobertura mt-1 hidden text-sm font-semibold leading-snug"
                                                   style="color:var(--ui-tint-amber-text);flex-shrink:0"></span>
+
                                             {{-- Rodapé em UMA linha: preço à esquerda, chips à direita.
                                                  Chips = especificidades (entrega assíncrona,
                                                  certificado, LGPD, restrição de UF) + manutenção por
@@ -903,7 +920,15 @@
                                                  CatalogoFontesAvulsas::especificidades — a frase inteira
                                                  fica no tooltip e continua exibida no resultado. --}}
                                             <span class="fonte-opt-rodape mt-auto flex flex-shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-gray-100 pt-1.5">
+                                                <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
                                                 <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">{!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}</span>
+                                            @if($capFonte = $fonte['cap_gratuito'] ?? null)
+                                                <span class="fonte-opt-cota text-sm leading-snug"
+                                                      style="display:inline-flex;align-self:flex-start;align-items:center;padding:3px 9px;border-radius:999px;font-weight:600;flex-shrink:0;background-color:{{ $capFonte['restantes'] > 0 ? '#eff6ff' : '#fffbeb' }};color:{{ $capFonte['restantes'] > 0 ? '#1e40af' : '#92400e' }};border:1px solid {{ $capFonte['restantes'] > 0 ? '#bfdbfe' : '#fde68a' }}"
+                                                      title="{{ $capFonte['restantes'] }} consultas restantes. Cota compartilhada entre as consultas gratuitas até o primeiro depósito confirmado.">
+                                                    {{ $capFonte['usados'] }} de {{ $capFonte['limite'] }} usadas{{ $capFonte['restantes'] > 0 ? '' : ' · limite atingido' }}
+                                                </span>
+                                            @endif                                                </span>
                                                 <span class="flex min-w-0 items-center justify-end gap-1 overflow-hidden">
                                                     @foreach($chipsVisiveis as $chip)
                                                         @php $chipAtencao = $chip['nivel'] === 'atencao'; @endphp
@@ -984,6 +1009,26 @@
      lê esse mesmo sinal — nada de classe de estado nova para o JS manter. Onde `:has()` não
      existir, sobra o `bg-gray-50` que o JS já aplicava: degrada para o que era antes. --}}
 <style>
+    /* Card marcado: "Selecionada ✕" no lugar do estado; hover/foco = "Remover" em vermelho. O ✓
+       pequeno some — o sinal agora é a pílula, que também diz como desfazer. */
+    .fonte-opt .fonte-opt-selecionada { display: none; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;
+        border-radius: 9999px; padding: 2px 8px 2px 10px; font-size: 14px; line-height: 1.4; font-weight: 600;
+        background-color: var(--ui-action-solido); color: #fff; border: 1px solid var(--ui-action); }
+    .fonte-opt .fonte-opt-selecionada svg { width: 12px; height: 12px; }
+    .fonte-opt .fonte-opt-selecionada-remover { display: none; }
+    .fonte-opt[data-selecionada="1"] .fonte-opt-estado,
+    .fonte-opt[data-selecionada="1"] .fonte-opt-marca { display: none !important; }
+    .fonte-opt[data-selecionada="1"] .fonte-opt-selecionada { display: inline-flex; }
+    /* Toque não tem hover (e o `:hover` gruda depois do tap): no celular fica "Selecionada ✕". */
+    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada { background-color: #b91c1c; border-color: #b91c1c; }
+    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada-sim { display: none; }
+    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada-remover { display: inline; }
+    @media (hover: hover) {
+        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada { background-color: #b91c1c; border-color: #b91c1c; }
+        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada-sim { display: none; }
+        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada-remover { display: inline; }
+    }
+
     #etapa-catalogo .kit-card {
         position: relative;
         isolation: isolate;
@@ -1011,7 +1056,7 @@
         left: 0;
         width: 100%;
         height: 3px;
-        background-color: var(--ui-action);
+        background-color: var(--ui-action-solido);
         opacity: 0.45;
         transform: scaleX(0.28);
         transform-origin: left center;

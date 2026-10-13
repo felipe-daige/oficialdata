@@ -47,6 +47,7 @@
              medidor não é ruído — é o argumento de venda se repetindo. O componente não renderiza
              nada em plano sem franquia. --}}
         <x-franquia-consumo variante="painel" />
+        <x-planos.regras-consultas :compacto="true" class="mb-3" />
 
         {{-- Trial retido até a confirmação do e-mail (2026-09-08).
 
@@ -62,11 +63,9 @@
              `@endphp` da trilha lá embaixo e engole a tela inteira num bloco PHP cru. --}}
         @if((! isset($accountContext) || $accountContext->isOwner()) && ! auth()->user()->hasVerifiedEmail() && ! auth()->user()->trial_used)
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: #b45309;">
-                <p class="text-sm font-semibold text-gray-600">Confirme seu e-mail para ganhar saldo</p>
+                <p class="text-sm font-semibold text-gray-600">Confirme seu e-mail para solicitar o trial</p>
                 <p class="mt-2 text-sm text-gray-700">
-                    Com o e-mail confirmado você pode responder algumas perguntas e ganhar até
-                    <strong>@brl(\App\Support\TrialOferta::maximo())</strong> de saldo para testar.
-                    Abra o link que enviamos para <strong>{{ auth()->user()->email }}</strong>.
+                    Com o e-mail confirmado você pode responder o formulário e solicitar um trial Empresarial de {{ config('trial.validade_dias') }} dias. O administrador libera manualmente, sem bônus de saldo.
                 </p>
                 <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
                     @csrf
@@ -84,7 +83,11 @@
                 <p class="text-sm font-semibold text-gray-600">Status do trial</p>
                 @if($trialResumo['is_active'] ?? false)
                     <p class="mt-2 text-sm text-gray-700">
-                        Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
+                        @if(auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin')
+                            Trial Empresarial aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
+                        @else
+                            Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
+                        @endif
                     </p>
                 @else
                     <p class="mt-2 text-sm text-gray-700">
@@ -302,10 +305,10 @@
             </div>
         </div>
 
-        <div class="bg-white rounded border border-gray-300 overflow-hidden">
+        <div id="saldo-historico" data-spa-list class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
                 <span class="text-base font-semibold text-gray-900">Histórico de transações</span>
-                <a href="/app/faixa-comercial" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver extrato completo</a>
+                <a href="/app/faixa-comercial" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver consumo por produto</a>
             </div>
             @if($historicoSaldo->count() > 0)
                 <div class="overflow-x-auto">
@@ -339,16 +342,24 @@
                         </tbody>
                     </table>
                 </div>
+                @if($historicoSaldo->hasPages())
+                    <div class="border-t border-gray-200 px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p class="text-sm text-gray-600">
+                            Exibindo {{ $historicoSaldo->firstItem() }}–{{ $historicoSaldo->lastItem() }} de {{ $historicoSaldo->total() }} transações
+                        </p>
+                        {{ $historicoSaldo->onEachSide(1)->links() }}
+                    </div>
+                @endif
             @else
                 <div class="p-6 text-center text-sm text-gray-500 space-y-2">
                     <p>Nenhuma movimentação ainda.</p>
-                    <p class="text-sm text-gray-500">Crie saldo com o trial, faça uma recarga livre ou use uma das ofertas promocionais.</p>
+                    <p class="text-sm text-gray-500">Adicione saldo para consultas cobradas à parte. O trial aprovado pelo administrador não concede saldo.</p>
                 </div>
             @endif
         </div>
 
         <p class="text-sm text-gray-500 text-center pt-1">
-            Saldo pago não expira; o bônus de saldo grátis expira em {{ config('bonus_qualificacao.validade_dias') }} dias. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
+            Saldo pago não expira; bônus concedidos anteriormente respeitam a validade registrada. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
         </p>
 
     </div>
@@ -429,6 +440,12 @@
             elValor.textContent = brl(valor);
             elTotal.textContent = brl(valor);
 
+            var returnTo = new URL(window.location.href).searchParams.get('return_to');
+            if (href && returnTo) {
+                var checkoutUrl = new URL(href, window.location.origin);
+                checkoutUrl.searchParams.set('return_to', returnTo);
+                href = checkoutUrl.pathname + checkoutUrl.search;
+            }
             btn.setAttribute('href', href || '#');
             btn.setAttribute('aria-disabled', href ? 'false' : 'true');
             btn.style.opacity = href ? '' : '0.45';

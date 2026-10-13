@@ -635,7 +635,7 @@
                         <div class="mt-2 border border-gray-200 rounded px-3 py-2 bg-gray-50">
                             <p class="text-sm text-gray-600 leading-relaxed">
                                 Publicar a agenda no Google Agenda ou Outlook está no plano
-                                <strong>Pro</strong> em diante. Os prazos continuam aqui na tela.
+                                <strong>Profissional</strong> em diante. Os prazos continuam aqui na tela.
                             </p>
                             <a href="{{ route('app.planos') }}"
                                class="inline-flex items-center gap-1 mt-2 px-3 py-1.5 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"

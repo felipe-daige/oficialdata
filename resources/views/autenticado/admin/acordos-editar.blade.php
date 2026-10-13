@@ -70,6 +70,15 @@
                 </div>
             </div>
 
+            <div class="rounded border border-gray-300 p-3">
+                <p class="text-sm font-semibold text-gray-900">Preencher com uma oferta</p>
+                <p class="mt-1 text-sm text-gray-500">O modelo preenche preço, cobrança e cotas. Revise e salve para aplicar.</p>
+                <div class="mt-3 flex flex-wrap gap-3">
+                    @foreach(config('ofertas', []) as $chave => $oferta)
+                        <a href="{{ route('app.admin.acordos.edit', ['id' => $alvo->id, 'oferta' => $chave]) }}" data-link class="text-sm font-semibold underline text-gray-700">{{ $oferta['rotulo'] }} · R$ {{ number_format($oferta['mensalidade'], 0, ',', '.') }}</a>
+                    @endforeach
+                </div>
+            </div>
             @include('autenticado.admin.usuarios._acordo-personalizado', ['acordoPersonalizado' => $acordoPersonalizado])
 
             <div class="bg-white rounded border border-gray-300 p-3 sm:p-4 space-y-3">

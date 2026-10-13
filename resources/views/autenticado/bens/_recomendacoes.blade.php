@@ -60,7 +60,7 @@
             ? $recFaltam.' '.($recFaltam === 1 ? 'base ainda não consultada' : 'bases ainda não consultadas')
             : 'todas as bases do kit já rodaram para este documento',
         $recMenorPreco ? 'a partir de '.$recBrl($recMenorPreco) : null,
-        $recPreviaVendavel ? 'Pesquisa Prévia do ONR por estado' : null,
+        $recPreviaVendavel ? 'Pesquisa Prévia do serviço de registro de imóveis por estado' : null,
     ]));
 @endphp
 

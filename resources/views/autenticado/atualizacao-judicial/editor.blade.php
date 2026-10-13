@@ -25,6 +25,9 @@
      tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8"
      id="calc-judicial"
+     data-revisao="{{ $calculo?->revisao ?? 0 }}"
+     data-rascunho="{{ $calculo?->rascunho ? '1' : '0' }}"
+     data-etapa-salva="{{ $calculo?->rascunho['etapa'] ?? '' }}"
      data-salvo="{{ $calculo?->id ?? '' }}"
      data-usuario="{{ auth()->id() }}"
      data-url-previa="{{ route('app.atualizacao-judicial.previa') }}"
@@ -33,8 +36,9 @@
 
     {{-- Estado inicial em <script type="application/json">: `@json` com array
          aninhado dentro de atributo Blade já gerou PHP inválido neste repo. --}}
-    <script type="application/json" id="calc-estado">{!! json_encode($estado, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-    <script type="application/json" id="calc-memoria">{!! json_encode($memoria, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    @include('autenticado.calculos._autosave')
+    <script type="application/json" id="calc-estado">{!! json_encode($estado, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) !!}</script>
+    <script type="application/json" id="calc-memoria">{!! json_encode($memoria, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG) !!}</script>
 
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
@@ -42,8 +46,7 @@
                 {{ $calculo ? 'Atualização de débito judicial' : 'Nova atualização de débito judicial' }}
             </h1>
             <p class="text-sm text-gray-500">
-                Os valores são recalculados ao vivo. Salvar é opcional — use para reabrir e reexportar depois.
-                <a href="#como-funciona" class="underline" onclick="event.preventDefault(); var d = document.querySelector('#como-funciona details'); if (d) d.open = true; document.getElementById('como-funciona').scrollIntoView({behavior: 'smooth'})">Como funciona</a>
+                Preenchimento e resultado salvos automaticamente na sua conta.
             </p>
             {{-- Caminho inverso do botão "Atualizar este valor" do processo: o cálculo aponta de
                  volta para o feito no acervo. Sem isto o vínculo é de mão única — dá para chegar
@@ -76,7 +79,7 @@
             @endif
             <button type="button" data-acao="salvar"
                     class="auth-control inline-flex items-center px-4 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium">
-                {{ $calculo ? 'Salvar alterações' : 'Salvar cálculo' }}
+                Salvar agora
             </button>
         </div>
     </div>
@@ -102,7 +105,7 @@
                 </div>
                 <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="sm:col-span-2">
-                        <label class="block text-sm font-semibold text-gray-600 mb-1">Título</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Nome do cálculo (opcional)</label>
                         <input type="text" data-campo="titulo" maxlength="255"
                                placeholder="Ex.: Execução de sentença — ação de cobrança"
                                class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
@@ -293,11 +296,11 @@
                     </div>
                 </div>
 
-                <div class="px-4 py-3 border-t border-gray-200 flex items-center gap-2">
-                    <button type="button" data-acao="exportar-pdf"
-                            class="auth-control flex-1 inline-flex items-center justify-center px-3 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm">
-                        PDF
-                    </button>
+                <div class="px-4 py-3 border-t border-gray-200 flex flex-wrap items-center gap-2">
+                    <button type="button" data-acao="exportar-pdf" data-modelo-pdf="simples" title="Identificação, resumo dos valores e total devido"
+                            class="auth-control flex-1 inline-flex items-center justify-center px-3 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm">PDF simples</button>
+                    <button type="button" data-acao="exportar-pdf" data-modelo-pdf="completo" title="Inclui lançamentos, índices e fatores de correção"
+                            class="auth-control flex-1 inline-flex items-center justify-center px-3 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm">PDF completo</button>
                     <button type="button" data-acao="exportar-excel"
                             class="auth-control flex-1 inline-flex items-center justify-center px-3 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm">
                         Excel
@@ -405,4 +408,5 @@
 
 {{-- ?v= pelo mtime: sem ele o navegador segurava o JS velho depois do deploy. Carga dupla no SPA
      é inofensiva aqui — o init tem a trava `calcInit`. --}}
+<script src="/js/calculo-autosave.js?v={{ filemtime(public_path('js/calculo-autosave.js')) }}"></script>
 <script src="/js/atualizacao-judicial.js?v={{ filemtime(public_path('js/atualizacao-judicial.js')) }}"></script>

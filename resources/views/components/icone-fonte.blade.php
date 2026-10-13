@@ -25,6 +25,9 @@
         'logo' => is_string($cfgMarca['logo'] ?? null) ? $cfgMarca['logo'] : null,
         'logo_fundo' => is_string($cfgMarca['logo_fundo'] ?? null) ? $cfgMarca['logo_fundo'] : null,
     ];
+    if (\App\Support\RegistroImoveisApresentacao::fonte($chave)) {
+        $marca = \App\Support\RegistroImoveisApresentacao::marca();
+    }
     $cor = \App\Support\CorCategoria::de($grupoPorFonte[$chave] ?? null);
     $fundo = $marca['logo_fundo'] ?? '#ffffff';
 @endphp

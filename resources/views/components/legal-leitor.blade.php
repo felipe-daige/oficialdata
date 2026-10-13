@@ -45,7 +45,7 @@
                     onclick="window.legalLeitor.fechar()">&times;</button>
         </div>
 
-        <div id="legal-leitor-corpo" class="overflow-y-auto p-4 sm:p-6 grow" style="min-height: 12rem;">
+        <div id="legal-leitor-corpo" data-mp-corpo class="overflow-y-auto p-4 sm:p-6 grow" style="min-height: 12rem;">
             <p class="text-sm text-gray-500">Carregando o texto…</p>
         </div>
 
@@ -289,3 +289,6 @@ if (!window.__legalLeitorPronto) {
     });
 }
 </script>
+
+{{-- Também vive fora do layout autenticado (criar conta): traz o indicador de rolagem junto. --}}
+<x-modal-rolagem />

@@ -530,7 +530,7 @@
                     <p class="text-sm text-gray-500 mt-1">
                         Só entra aqui o que passou por <code class="font-mono">/v1/consultas/…</code> — o que
                         foi feito nas telas aparece em
-                        <a href="/app/faixa-comercial" data-link class="underline" style="color:var(--ui-action)">Consumo e faixa</a>.
+                        <a href="/app/faixa-comercial" data-link class="underline" style="color:var(--ui-action)">Consumo e benefícios</a>.
                     </p>
                 </div>
             @else

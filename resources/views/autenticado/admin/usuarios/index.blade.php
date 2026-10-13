@@ -131,6 +131,17 @@
                         {{-- Plano --}}
                         <td class="admin-user-card__plan px-3 py-2.5" data-label="Plano">
                             <span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color:{{ $planoCor }}">{{ $plano }}</span>
+                            @if($u->plano_expira_em ?? null)
+                                {{-- Trial e acordo "expiram"; assinatura paga "renova". Âmbar na última semana. --}}
+                                @php
+                                    $diasPlano = (int) floor(now()->diffInDays($u->plano_expira_em, false));
+                                    $expiraPerto = $u->plano_expira_rotulo === 'expira' && $diasPlano <= 7;
+                                @endphp
+                                <span class="block text-sm mt-0.5 whitespace-nowrap" style="color:{{ $expiraPerto ? 'var(--ui-tint-amber-text)' : '#6b7280' }}">
+                                    {{ $u->plano_expira_rotulo }} {{ $u->plano_expira_em->copy()->timezone('America/Sao_Paulo')->format('d/m/Y') }}
+                                    · {{ $diasPlano <= 0 ? 'hoje' : $diasPlano.' '.($diasPlano === 1 ? 'dia' : 'dias') }}
+                                </span>
+                            @endif
                             @if($assento->ehAssento())
                                 {{-- O assento não tem assinatura própria: o plano é o da conta, e dizer
                                      só o nome faria parecer que ele contratou sozinho. O chip ASSENTO

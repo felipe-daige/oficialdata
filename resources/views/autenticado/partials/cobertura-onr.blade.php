@@ -64,11 +64,11 @@
      🔴 `:fundo="false"` + `onclick` PRÓPRIO: este painel abre POR CIMA de outro modal (a vitrine e
      o card da fonte), e sem `stopPropagation` no nó raiz um clique aqui dentro fecharia os dois —
      no card da fonte ele ainda MARCARIA a consulta, porque o clique nasce dentro do `<label>`. --}}
-<x-modal-painel id="cobertura-onr-modal" titulo="Cartórios no ONR" largura="42rem" :z="80"
+<x-modal-painel id="cobertura-registro-imoveis-modal" titulo="Cobertura dos cartórios" largura="42rem" :z="80"
                 :fundo="false" fechar="window.fecharCoberturaOnr && window.fecharCoberturaOnr()"
                 onclick="event.stopPropagation(); if (event.target === event.currentTarget) { window.fecharCoberturaOnr && window.fecharCoberturaOnr() }">
-    <x-slot:subtitulo><span id="cobertura-onr-contador" class="font-semibold">{{ number_format($onrResumo['certidao']['municipios'], 0, ',', '.') }}</span>
-        <span id="cobertura-onr-contador-rotulo">municípios</span> · <span id="cobertura-onr-ufs">{{ $onrResumo['certidao']['ufs'] }}</span> UFs</x-slot:subtitulo>
+    <x-slot:subtitulo><span id="cobertura-registro-imoveis-contador" class="font-semibold">{{ number_format($onrResumo['certidao']['municipios'], 0, ',', '.') }}</span>
+        <span id="cobertura-registro-imoveis-contador-rotulo">municípios</span> · <span id="cobertura-registro-imoveis-ufs">{{ $onrResumo['certidao']['ufs'] }}</span> UFs</x-slot:subtitulo>
 
     <x-slot:corpo>
 
@@ -99,13 +99,13 @@
                 <div class="mb-2 flex gap-1.5">
                     <button type="button" data-servico="matricula"
                             onclick="event.stopPropagation();window.trocarCoberturaOnr&&window.trocarCoberturaOnr('matricula')"
-                            class="cobertura-onr-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
+                            class="cobertura-registro-imoveis-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
                         <span class="block font-semibold">Visualização da matrícula</span>
                         <span class="block text-sm opacity-75">{{ number_format($onrResumo['matricula']['municipios'], 0, ',', '.') }} municípios</span>
                     </button>
                     <button type="button" data-servico="certidao"
                             onclick="event.stopPropagation();window.trocarCoberturaOnr&&window.trocarCoberturaOnr('certidao')"
-                            class="cobertura-onr-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
+                            class="cobertura-registro-imoveis-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
                         <span class="block font-semibold">Certidão de inteiro teor</span>
                         <span class="block text-sm opacity-75">{{ number_format($onrResumo['certidao']['municipios'], 0, ',', '.') }} municípios</span>
                     </button>
@@ -114,13 +114,13 @@
                     <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 110-14 7 7 0 010 14z"/>
                     </svg>
-                    <input type="search" id="cobertura-onr-busca" autocomplete="off"
+                    <input type="search" id="cobertura-registro-imoveis-busca" autocomplete="off"
                            placeholder="Buscar município ou UF (ex.: Macapá, Taquaritinga, BA)…"
                            oninput="window.filtrarCoberturaOnr&&window.filtrarCoberturaOnr(this.value)"
                            class="w-full rounded border border-gray-300 py-1.5 pl-8 pr-3 text-sm text-gray-800 placeholder-gray-400"
                            style="outline:none">
                 </div>
-                <p id="cobertura-onr-legenda" class="mt-2 hidden items-center gap-1.5 text-sm text-gray-500">
+                <p id="cobertura-registro-imoveis-legenda" class="mt-2 hidden items-center gap-1.5 text-sm text-gray-500">
                     <span class="inline-block h-2 w-2 flex-shrink-0 rounded-full" style="background-color:#7c3aed"></span>
                     <span>{{ $onrResumo['so_certidao'] }} municípios (em {{ $onrResumo['ufs_divergentes'] }} UFs) emitem certidão mas não oferecem visualização</span>
                 </p>
@@ -128,7 +128,7 @@
 
             {{-- Lista montada pelo JS: UF fechada mostra só a contagem; a busca abre direto no que
                  casou. Rolar 3.347 chips abertos não é navegar, é procurar. --}}
-            <div id="cobertura-onr-lista" class="flex-1 overflow-y-auto px-4 py-3" style="min-height:0"></div>
+            <div id="cobertura-registro-imoveis-lista" class="flex-1 overflow-y-auto px-4 py-3" style="min-height:0"></div>
 
             {{-- Rodapé --}}
     </x-slot:corpo>
@@ -136,18 +136,18 @@
     <x-slot:rodape>
         <p class="text-sm leading-relaxed text-gray-500">
             O município é o do <strong class="font-semibold text-gray-700">cartório</strong> onde a matrícula está registrada, que pode não ser o do imóvel.
-            Medido no portal do ONR em {{ $onrResumo['medido_em'] !== '' ? \Illuminate\Support\Carbon::parse($onrResumo['medido_em'])->format('d/m/Y') : '—' }}.
+            Medido no portal do serviço de registro de imóveis em {{ $onrResumo['medido_em'] !== '' ? \Illuminate\Support\Carbon::parse($onrResumo['medido_em'])->format('d/m/Y') : '—' }}.
         </p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaOnr && window.fecharCoberturaOnr()"
                        rotulo-cancelar="Fechar" class="justify-end mt-2" />
     </x-slot:rodape>
 </x-modal-painel>
-<script type="application/json" id="cobertura-onr-dados">@json($onrPayload)</script>
+<script type="application/json" id="cobertura-registro-imoveis-dados">@json($onrPayload)</script>
 {{-- Separado do payload principal: municípios com mais de um cartório (chave = UF → MUNICÍPIO →
      quantidade). Fica fora de `$onrPayload` porque este mapa é por MUNICÍPIO e aquele é por UF —
      misturar faria a estrutura carregar duas semânticas. --}}
-<script type="application/json" id="cobertura-onr-multiplos">@json($onrMultiplos)</script>
-<script type="application/json" id="cobertura-onr-rota-cartorios">@json(url('/app/bens/cartorios'))</script>
+<script type="application/json" id="cobertura-registro-imoveis-multiplos">@json($onrMultiplos)</script>
+<script type="application/json" id="cobertura-registro-imoveis-rota-cartorios">@json(url('/app/bens/cartorios'))</script>
 <script>
     // Handlers globais (onclick inline no chip): mesmo padrão cache-robusto dos outros painéis —
     // funcionam sem o JS da página e sobrevivem à re-navegação SPA sem religar listener.
@@ -158,7 +158,7 @@
 
         function carregar() {
             if (dados) return dados;
-            var tag = document.getElementById('cobertura-onr-dados');
+            var tag = document.getElementById('cobertura-registro-imoveis-dados');
             try { dados = JSON.parse(tag.textContent); } catch (e) { dados = { ufs: {} }; }
             return dados;
         }
@@ -186,7 +186,7 @@
         var multiplos = null;
         function carregarMultiplos() {
             if (multiplos) return multiplos;
-            var tag = document.getElementById('cobertura-onr-multiplos');
+            var tag = document.getElementById('cobertura-registro-imoveis-multiplos');
             try { multiplos = JSON.parse(tag.textContent); } catch (e) { multiplos = {}; }
             return multiplos;
         }
@@ -203,7 +203,7 @@
         function buscarRol(uf) {
             if (rolPorUf[uf]) return Promise.resolve(rolPorUf[uf]);
             var base = '';
-            try { base = JSON.parse(document.getElementById('cobertura-onr-rota-cartorios').textContent); } catch (e) { base = ''; }
+            try { base = JSON.parse(document.getElementById('cobertura-registro-imoveis-rota-cartorios').textContent); } catch (e) { base = ''; }
             if (!base) return Promise.resolve(null);
             return fetch(base + '/' + uf, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? r.json() : null; })
@@ -268,7 +268,7 @@
                     var lista = mapa && mapa[String(item.nome).toUpperCase()];
                     if (!lista || !lista.length) {
                         caixaRol.textContent = 'Rol desta UF ainda não medido. São ' + quantos
-                            + ' cartórios — confirme o número no portal do ONR antes de pedir.';
+                            + ' cartórios — confirme o número no portal do serviço de registro de imóveis antes de pedir.';
                         return;
                     }
                     caixaRol.textContent = '';
@@ -307,7 +307,7 @@
         }
 
         function desenhar() {
-            var lista = document.getElementById('cobertura-onr-lista');
+            var lista = document.getElementById('cobertura-registro-imoveis-lista');
             if (!lista) return;
             lista.textContent = '';
 
@@ -329,7 +329,7 @@
                 ufsComResultado.push({ uf: uf, nome: (carregar().ufs[uf] || {}).n, itens: filtrados, todos: itens.length });
             });
 
-            // Linha de UF no MESMO padrão do painel da prévia (`cobertura-previa-onr`): chip da
+            // Linha de UF no MESMO padrão do painel da prévia (`cobertura-previa-imoveis`): chip da
             // sigla + nome por extenso + sub-linha de contagem, separadas por divisória, com a
             // linha inteira clicável. Antes eram sigla e número em corpo 10px, sem nome de estado
             // e sem divisória — a lista lia como despejo de dados, não como algo navegável.
@@ -416,7 +416,7 @@
             if (ufsComResultado.length === 0) {
                 var vazio = document.createElement('p');
                 vazio.className = 'py-6 text-center text-sm text-gray-500';
-                vazio.innerHTML = 'Nenhum município com esse nome no ONR.<br>'
+                vazio.innerHTML = 'Nenhum município com esse nome no serviço de registro de imóveis.<br>'
                     + '<span class="text-sm">Lembre que o município é o do CARTÓRIO onde a matrícula está registrada, que pode não ser o do imóvel.'
                     + (servico === 'matricula' ? ' Parte dos municípios só emite a certidão de inteiro teor — experimente a outra aba.' : '')
                     + '</span>';
@@ -425,19 +425,19 @@
 
             // Separador de milhar como no resto da tela ("3.347"): sem ele o cabeçalho dizia "3347"
             // ao lado das abas que já formatam, e os dois números pareciam grandezas diferentes.
-            document.getElementById('cobertura-onr-contador').textContent = totalMunicipios.toLocaleString('pt-BR');
-            document.getElementById('cobertura-onr-contador-rotulo').textContent = totalMunicipios === 1 ? 'município' : 'municípios';
-            document.getElementById('cobertura-onr-ufs').textContent = totalUfs;
+            document.getElementById('cobertura-registro-imoveis-contador').textContent = totalMunicipios.toLocaleString('pt-BR');
+            document.getElementById('cobertura-registro-imoveis-contador-rotulo').textContent = totalMunicipios === 1 ? 'município' : 'municípios';
+            document.getElementById('cobertura-registro-imoveis-ufs').textContent = totalUfs;
         }
 
         function pintarAbas() {
-            document.querySelectorAll('#cobertura-onr-modal .cobertura-onr-aba').forEach(function (aba) {
+            document.querySelectorAll('#cobertura-registro-imoveis-modal .cobertura-registro-imoveis-aba').forEach(function (aba) {
                 var ativa = aba.getAttribute('data-servico') === servico;
                 aba.style.cssText = ativa
                     ? 'background-color:#111827;color:#ffffff;border-color:#111827'
                     : 'background-color:#ffffff;color:#374151;border-color:#d1d5db';
             });
-            var legenda = document.getElementById('cobertura-onr-legenda');
+            var legenda = document.getElementById('cobertura-registro-imoveis-legenda');
             if (legenda) legenda.style.display = servico === 'certidao' ? 'flex' : 'none';
         }
 
@@ -451,28 +451,28 @@
             desenhar();
         };
         window.abrirCoberturaOnr = function (servicoInicial) {
-            var m = document.getElementById('cobertura-onr-modal');
+            var m = document.getElementById('cobertura-registro-imoveis-modal');
             if (! m) return;
             servico = servicoInicial === 'matricula' ? 'matricula' : 'certidao';
             termo = '';
-            var busca = document.getElementById('cobertura-onr-busca');
+            var busca = document.getElementById('cobertura-registro-imoveis-busca');
             if (busca) busca.value = '';
             pintarAbas();
             desenhar();
-            window.modalPainel('cobertura-onr-modal', true);
+            window.modalPainel('cobertura-registro-imoveis-modal', true);
             if (busca) busca.focus();
         };
         window.fecharCoberturaOnr = function () {
-            var m = document.getElementById('cobertura-onr-modal');
+            var m = document.getElementById('cobertura-registro-imoveis-modal');
             if (! m) return;
             // O componente devolve o scroll do corpo só quando nenhum outro painel segue aberto.
-            window.modalPainel('cobertura-onr-modal', false);
+            window.modalPainel('cobertura-registro-imoveis-modal', false);
         };
         if (! window.__coberturaOnrEsc) {
             window.__coberturaOnrEsc = true;
             document.addEventListener('keydown', function (e) {
                 if (e.key !== 'Escape') return;
-                var m = document.getElementById('cobertura-onr-modal');
+                var m = document.getElementById('cobertura-registro-imoveis-modal');
                 if (m && ! m.classList.contains('hidden')) window.fecharCoberturaOnr();
             });
         }

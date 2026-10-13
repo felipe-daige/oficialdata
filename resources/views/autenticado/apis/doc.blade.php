@@ -710,7 +710,7 @@
                                      doc estava errada. --}}
                                 <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mb-3 leading-relaxed max-w-3xl">
                                     Estes são <span class="font-semibold">os preços da sua conta</span>: emolumento do
-                                    cartório mais a margem do seu plano. Planos maiores pagam menos por consulta.
+                                    cartório, execução aplicável e taxa de serviço do canal API. Acordos vigentes prevalecem.
                                 </p>
 
                                 <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9 gap-2">

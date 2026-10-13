@@ -96,7 +96,7 @@
                     </div>
                 </div>
 
-                <div class="px-4 sm:px-5 py-4 space-y-4 overflow-y-auto">
+                <div data-mp-corpo class="px-4 sm:px-5 py-4 space-y-4 overflow-y-auto">
                     <div class="rounded border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>

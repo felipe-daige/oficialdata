@@ -55,7 +55,7 @@
             'arg' => 'matricula',
             'rotulo' => 'Ver municípios cobertos',
             'nota' => 'Sai em '.$onrNumero($onrResumo['matricula']['municipios']).' municípios — só onde o '
-                .'cartório está integrado ao ONR. A certidão de inteiro teor alcança '
+                .'cartório está integrado ao serviço de registro de imóveis. A certidão de inteiro teor alcança '
                 .$onrNumero($onrResumo['so_certidao']).' municípios a mais, em '
                 .$onrResumo['ufs_divergentes'].' UFs.',
         ],
@@ -64,7 +64,7 @@
             'arg' => 'certidao',
             'rotulo' => 'Ver municípios cobertos',
             'nota' => 'Sai em '.$onrNumero($onrResumo['certidao']['municipios']).' municípios — só onde o '
-                .'cartório está integrado ao ONR. O município que vale é o do CARTÓRIO onde a matrícula '
+                .'cartório está integrado ao serviço de registro de imóveis. O município que vale é o do CARTÓRIO onde a matrícula '
                 .'está registrada, que pode não ser o do imóvel.',
         ],
         'ceat_trt' => [

@@ -3,7 +3,7 @@
     $title = trim((string) ($errorUi['title'] ?? 'Falha no processamento'));
     $message = trim((string) ($errorUi['message'] ?? 'Ocorreu uma instabilidade interna ao processar sua solicitação.'));
     $actionLabel = trim((string) ($errorUi['action_label'] ?? config('support.contact_label', 'Falar com o suporte')));
-    $actionUrl = trim((string) ($errorUi['action_url'] ?? config('support.whatsapp_url', 'https://wa.me/5567999844366')));
+    $actionUrl = trim((string) ($errorUi['action_url'] ?? config('support.whatsapp_url', 'https://wa.me/551151042175')));
     $actionTarget = trim((string) ($errorUi['action_target'] ?? '_blank'));
     $actionRel = trim((string) ($errorUi['action_rel'] ?? 'noopener noreferrer'));
 @endphp

@@ -6,6 +6,42 @@
      sumir com o sino no celular é esconder o alerta de quem só usa celular. --}}
 @php($__compacto = $compacto ?? false)
 
+@once
+    {{-- 🔴 Painel do foguete no celular (2026-09-30). No desktop ele é `absolute right-0` do botão,
+         que fica na ponta da barra. Na faixa mobile o foguete tem sino, tema e avatar à direita, e
+         o painel de 320px alinhado ao botão começava em x = -98px no 390px: metade do texto saía
+         da tela. Aqui ele se solta do botão e ocupa a largura da tela com 12px de margem, logo
+         abaixo da faixa (44px de botão + 2×12px de padding + 1px de borda = 69px). Mora no partial
+         (e não no app.css) para não depender de `npm run build`. --}}
+    <style>
+        .topbar__acoes--compacto .topbar__painel {
+            position: fixed; top: 4.5rem; left: .75rem; right: .75rem;
+            width: auto; max-width: none; margin-top: 0;
+        }
+        .topbar__acoes--compacto .topbar__painel-corpo {
+            max-height: calc(100vh - 9rem); max-height: calc(100dvh - 9rem);
+        }
+        .topbar__contexto { display: grid; gap: 4px; flex: 1; min-width: 0; padding: 8px 0; }
+        .topbar__plano-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 14px; color: var(--ui-text-soft); }
+        .topbar__plano-nome { color: var(--ui-text); font-weight: 600; }
+        .topbar__plano-cotas { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+        .topbar__plano-cota-curta { display: none; }
+        @media (max-width: 380px) { .topbar__plano-cota-completa { display: none; } .topbar__plano-cota-curta { display: inline; } }
+        .topbar__plano-cota strong { color: var(--ui-action); font-variant-numeric: tabular-nums; }
+        .topbar__acoes--compacto { width: 100%; justify-content: space-between; gap: 4px; }
+        .topbar__acoes--compacto [data-topbar-tour] { display: inline-flex; color: var(--ui-text-soft); }
+        .topbar__acoes--compacto [data-topbar-tour] svg { width: 22px; height: 22px; }
+        .mobile-auth-topbar__inner { flex-wrap: wrap; }
+        .mobile-auth-topbar__inner .mobile-auth-topbar__brand { flex: 0 0 44px; }
+        .mobile-auth-topbar__inner .mobile-auth-topbar__brand-text { display: none; }
+        .mobile-auth-topbar__inner > .topbar__plano-resumo { flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+        @media (max-width: 767px) {
+            .topbar__plano-cotas { gap: 2px 8px; }
+            .topbar__acoes--compacto .topbar__painel { top: 8rem; max-height: calc(100dvh - var(--topbar-painel-top, 8rem) - 12px); overflow-y: auto; }
+        }
+    </style>
+@endonce
+
 <div class="topbar__acoes {{ $__compacto ? 'topbar__acoes--compacto' : '' }}" data-topbar-acoes>
     {{-- Saldo: leitura para todo mundo (é da conta, compartilhado), recarga só para o dono —
          mesma regra do EnforceAccountAccess, que barra /app/saldo para colaborador. --}}
@@ -20,7 +56,7 @@
             {{-- `data-no-active` em todo link daqui: o `setActiveLink` do layout.js pinta
                  qualquer `[data-link]` genérico de `text-gray-600` (e de `text-blue-500` quando
                  casa a rota). Sem o atributo, o rótulo branco do botão azul nascia cinza —
-                 ilegível sobre #1e4fa0, medido no headless antes de entregar. --}}
+                 ilegível sobre #1e4679, medido no headless antes de entregar. --}}
             <a href="/app/saldo" data-link data-no-active class="topbar__recarregar" title="Adicionar saldo">
                 <svg class="topbar__recarregar-icone" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 5v14M5 12h14"></path>
@@ -29,8 +65,8 @@
             </a>
             @if($topbarBonus ?? false)
                 {{-- Convite do bônus de qualificação: só dono elegível e com saldo zerado. --}}
-                <a href="/app/ganhe-saldo" data-link data-no-active data-topbar-bonus class="topbar__bonus" title="Responda algumas perguntas e ganhe saldo">
-                    Ganhe até @brl(\App\Support\TrialOferta::maximo())
+                <a href="/app/ganhe-saldo" data-link data-no-active data-topbar-bonus class="topbar__bonus" title="Responda o formulário para solicitar o trial">
+                    Solicitar trial
                 </a>
             @endif
         @endif
@@ -60,7 +96,7 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.63 8.41m5.96 5.96a14.93 14.93 0 01-5.84 2.58m-.12-8.54a6 6 0 00-7.38 5.84h4.8m2.58-5.84a14.93 14.93 0 00-2.58 5.84m2.7 2.7c-.1.02-.21.04-.31.06a15.09 15.09 0 01-2.45-2.45c.02-.1.04-.2.06-.31m-2.24 2.39a4.49 4.49 0 00-1.76 4.31 4.49 4.49 0 004.31-1.76M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path>
             </svg>
-            <span class="topbar__badge" data-topbar-novidades-badge style="background-color: #1e4fa0;"
+            <span class="topbar__badge" data-topbar-novidades-badge style="background-color: #1e4679;"
                   @if(($topbarNovidades ?? 0) < 1) hidden @endif>{{ ($topbarNovidades ?? 0) > 99 ? '99+' : ($topbarNovidades ?? 0) }}</span>
         </button>
 
@@ -75,6 +111,12 @@
         </div>
     </div>
 
+    @if($topbarVerColaboracao ?? false)
+        <a href="/app/tarefas?aba=avisos" data-link data-no-active class="topbar__icone" data-colaboracao-avisos title="Avisos da equipe" aria-label="Avisos da equipe">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 12h5" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span class="topbar__badge" data-colaboracao-badge style="background-color:#1e4679" @if(($topbarColaboracao ?? 0) === 0) hidden @endif>{{ ($topbarColaboracao ?? 0) > 99 ? '99+' : ($topbarColaboracao ?? 0) }}</span>
+        </a>
+    @endif
     @if($topbarVerAlertas ?? true)
         <a href="/app/alertas" data-link data-no-active class="topbar__icone" data-topbar-alertas
            title="{{ ($topbarAlertas ?? 0) > 0 ? $topbarAlertas.' alerta(s) ativo(s)' : 'Alertas' }}"
@@ -91,8 +133,7 @@
     {{-- Tema: vivia numa faixa própria acima dos chips de Visão no dashboard, e nessa faixa ele
          brigava por espaço com os TRÊS chips no celular (390px), que já saíam apertados sozinhos.
          A topbar é o lugar que já existe em toda tela — dashboard, prazos, investigação... — sem
-         precisar abrir a sidebar. Some pra quem não tem o tema liberado (`is_admin`): o próprio
-         componente decide, ver components/theme-toggle.blade.php. --}}
+         precisar abrir a sidebar. Disponível para todos os usuários, via components/theme-toggle.blade.php. --}}
     <x-theme-toggle />
 
     {{-- Avatar = iniciais do ATOR, a mesma peça do hero de /app/perfil e do rodapé da sidebar

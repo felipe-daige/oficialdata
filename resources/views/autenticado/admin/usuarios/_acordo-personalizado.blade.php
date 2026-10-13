@@ -42,7 +42,36 @@
             </select>
         </label>
     </div>
+    <label class="flex items-start gap-2 text-sm text-gray-600">
+        <input type="hidden" name="condicoes[custo_com_impostos]" value="0">
+        <input type="checkbox" name="condicoes[custo_com_impostos]" value="1" class="mt-0.5" @checked(old('condicoes.custo_com_impostos', $acordo['custo_com_impostos'] ?? false))>
+        <span>Preço de custo inclui imposto e taxa da venda ({{ number_format((float) config('advocacia.custo_impostos_taxas_pct'), 0, ',', '.') }}% sobre a venda). Interno: o cliente vê só o preço. Não se aplica ao emolumento de cartório.</span>
+    </label>
     <p class="text-sm text-gray-600">Cortesia assume o custo do fornecedor — <strong>menos o emolumento de cartório</strong>: a fonte de repasse (matrícula, inteiro teor, pesquisa prévia de bens, certidão de óbito) sai ao custo com margem zero, porque o valor é do cartório e não nosso. Para zerá-la também, marque Cortesia na exceção daquela fonte. Preço de custo usa o custo conhecido ou a cotação do cartório; quando desconhecido, cobra a tabela. Regras por fonte valem também na API. Serviços fora deste catálogo seguem sua tabela, exceto na cortesia total sem exceções cobradas.</p>
+    <label class="flex items-start gap-2 text-sm text-gray-600">
+        <input type="hidden" name="condicoes[beneficios][escada_ordinarias]" value="0">
+        <input type="checkbox" name="condicoes[beneficios][escada_ordinarias]" value="1" @checked(old('condicoes.beneficios.escada_ordinarias', $acordo['beneficios']['escada_ordinarias'] ?? false))>
+        <span>Pacote de ordinárias: certidões na mesma cota, uma unidade por execução. Cortesias e partes semanais seguem as cotas abaixo.</span>
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block text-sm text-gray-600">Desconto nos relatórios (%)
+            <input type="number" name="condicoes[beneficios][desconto_relatorios_pct]" min="0" max="100" value="{{ old('condicoes.beneficios.desconto_relatorios_pct', $acordo['beneficios']['desconto_relatorios_pct'] ?? '') }}" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+        </label>
+        <label class="block text-sm text-gray-600">Margem fixa nas extraordinárias (centavos), além do custo e imposto
+            <input type="number" name="condicoes[beneficios][extraordinarias_margem_centavos]" min="0" value="{{ old('condicoes.beneficios.extraordinarias_margem_centavos', $acordo['beneficios']['extraordinarias_margem_centavos'] ?? '') }}" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+        </label>
+    </div>
+    <details open class="rounded border border-gray-300 p-3">
+        <summary class="cursor-pointer text-sm font-semibold text-gray-900">Cotas negociadas</summary>
+        <p class="mt-2 text-sm text-gray-500">Vazio herda o Comercial. Zero desabilita a cota; um número define o limite deste acordo.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            @foreach(['consultas_inclusas_mes' => 'Consultas por mês', 'certidoes_inclusas_mes' => 'Certidões por mês', 'protesto_divida_inclusas_mes' => 'Protesto e dívida ativa por mês', 'oabs_monitoradas' => 'OABs monitoradas', 'processos_monitorados_inclusos' => 'Processos de terceiros (legado)', 'partes_inclusas' => 'Combinações de partes semanais', 'relatorios_essencial_inclusos_mes' => 'Relatórios Essencial por mês', 'relatorios_completo_inclusos_mes' => 'Relatórios Completo por mês'] as $chave => $rotulo)
+                <label class="block text-sm text-gray-600">{{ $rotulo }}
+                    <input type="number" min="0" max="1000000" name="condicoes[cotas][{{ $chave }}]" value="{{ old('condicoes.cotas.'.$chave, $acordo['cotas'][$chave] ?? '') }}" placeholder="Herdar Comercial" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+                </label>
+            @endforeach
+        </div>
+    </details>
     <details class="rounded border border-gray-300 p-3">
         <summary class="cursor-pointer text-sm font-semibold text-gray-900">Benefícios e limites da conta</summary>
         <p class="mt-2 text-sm text-gray-500">Campos vazios herdam o plano Personalizado. A liberação manual da API continua necessária.</p>

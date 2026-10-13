@@ -1,15 +1,23 @@
 <x-abas-produto familia="consultas" atual="nova" />
-{{-- Consulta por Fontes (à la carte) — seletor canônico de consulta por CPF/CNPJ.
-     Trilha de 3 etapas: 1 catálogo · 2 alvos e dados · 3 revisão e frequência. A etapa 1 tem
-     DOIS modos alternados na aba — "Todas as fontes" (à la carte) e "Kits prontos" (kits do admin
-     + "meus planos") —, mesma seleção nos dois. Não há mais modal de seleção nem faixa de atalhos.
-
-     🔴 **Pipeline ÚNICA desde 2026-08-17 (F2).** Contratar monitoramento não tem mais tela
-     própria: a etapa 3 pergunta "com que frequência", `Apenas uma vez` é o default, e qualquer
-     outra resposta faz o MESMO POST cobrar a consulta de hoje E criar a assinatura. A vitrine
-     `/app/monitoramento/contratar` (que era este mesmo catálogo reskinado) virou 302 para cá.
-     Detalhes: `docs/produtos/consulta-cnpj/monitoramento-continuo/README.md`. --}}
+{{-- Catálogo compartilhado. Piloto por alvo: Alvos → Fontes, consulta avulsa,
+     dados e preço na mesma página. O fluxo tradicional mantém suas três etapas.
+     /app/monitoramento/contratar reutiliza a view e o motor com frequência própria.
+     docs/produtos/consulta-cnpj/fluxo-por-alvo.md
+     docs/produtos/consulta-cnpj/monitoramento-continuo/README.md --}}
+@php
+    $fluxoPorAlvo = $fluxoPorAlvo ?? false;
+    $modoMonitoramento = $modoMonitoramento ?? false;
+@endphp
 <div class="bg-gray-100 min-h-screen flex flex-col" id="consulta-fontes-container" data-etapa="1"
+     data-fluxo-alvos="{{ $fluxoPorAlvo ? '1' : '0' }}"
+     data-modo-monitoramento="{{ $modoMonitoramento ? '1' : '0' }}"
+     data-precos-previa-uf='@json($precosPreviaPorUf ?? [], JSON_FORCE_OBJECT)'
+     @if($fluxoPorAlvo)
+     data-confirmar-valor="{{ (float) config('consulta_alvo.confirmacao.valor_minimo', 50) }}"
+     data-confirmar-fracao-saldo="{{ (float) config('consulta_alvo.confirmacao.fracao_saldo', 0.5) }}"
+     data-confirmar-execucoes="{{ (int) config('consulta_alvo.confirmacao.execucoes_minimas', 20) }}"
+     @endif
+     data-rascunho-chave="consulta-alvos:{{ auth()->id() }}:{{ app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor()->id : auth()->id() }}"
      data-freq-min="{{ (int) ($freqMinDias ?? 1) }}"
      data-ja-monitorados='@json($jaMonitorados ?? [])'
      data-ja-monitorados-plano='@json($jaMonitoradosPorPlano ?? [])'
@@ -17,12 +25,19 @@
     {{-- Largura TOTAL do shell (sem `max-w-7xl mx-auto`): com a sidebar retrátil, o espaço que ela
          devolve ao recolher tem que virar catálogo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full flex flex-1 flex-col px-3 pt-3 pb-4 sm:px-6 sm:pt-8 lg:px-8">
-        {{-- Header --}}
+        @unless($modoMonitoramento)
+            <x-planos.regras-consultas :compacto="true" class="mb-3" />
+        @endunless
+        {{-- Header. No piloto por alvo, o topo (trilha + Suas consultas) é o
+             partial comum às duas etapas, incluído logo abaixo no lugar da trilha. --}}
+        @if($fluxoPorAlvo)
+            <h1 class="sr-only">Escolher fontes</h1>
+        @else
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
-            <div class="min-w-0">
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Nova Consulta</h1>
-                <p class="text-sm text-gray-500 mt-0.5">Monte a consulta por CPF ou CNPJ escolhendo exatamente as fontes necessárias. Cadastro básico grátis vale apenas para CNPJ.</p>
-            </div>
+                <div class="min-w-0">
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $modoMonitoramento ? 'Novo monitoramento' : 'Nova Consulta' }}</h1>
+                    <p class="text-sm text-gray-500 mt-0.5">{{ $modoMonitoramento ? 'Escolha as fontes, os alvos e a frequência para acompanhar mudanças.' : 'Monte a consulta por CPF ou CNPJ escolhendo exatamente as fontes necessárias. Cadastro básico grátis vale apenas para CNPJ.' }}</p>
+                </div>
             <div class="flex w-full items-center gap-2 sm:w-auto sm:flex-shrink-0">
                 <a href="/app/consulta/historico" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:flex-none sm:px-4 sm:text-sm" data-link>
                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -35,6 +50,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- ================= LAYOUT: coluna única =================
              A trilha já morou numa faixa horizontal do topo e depois numa coluna lateral à direita.
@@ -59,21 +75,60 @@
              O markup é o partial compartilhado com `/app/monitoramento`: a trilha das duas telas é
              a mesma peça, e enquanto era markup local aqui, a de lá foi ficando para trás (perdeu
              "Etapa N de 3", a cor do rótulo e o resumo que some vazio). --}}
+        @if($fluxoPorAlvo)
+            @include('autenticado.consulta.partials._topo-consulta-alvo', ['etapaAtual' => 2])
+        @else
         @include('autenticado.consulta.partials._trilha-etapas', [
             'prefixo' => 'etapa',
-            'etapas' => [1 => 'Consultas', 2 => 'Alvos e dados', 3 => 'Revisão e frequência'],
-            'curtos' => [2 => 'Alvos', 3 => 'Revisão'],
+            'etapas' => $fluxoPorAlvo ? [1 => 'Alvos', 2 => 'Consultas', 3 => 'Revisão'] : [1 => 'Consultas', 2 => 'Alvos e dados', 3 => 'Revisão e frequência'],
+            'curtos' => $fluxoPorAlvo ? [] : [2 => 'Alvos', 3 => 'Revisão'],
             'ajuda' => 'Escolha as consultas que vão rodar.',
             'aria' => 'Etapas da consulta',
             'classe' => 'mb-3',
         ])
+        @endif
 
 
         {{-- ======================= ETAPA 1 — CATÁLOGO ======================= --}}
         {{-- A grade vive num partial porque o monitoramento (`/app/monitoramento`) mostra a MESMA
              lista. Enquanto ela era markup local desta tela, cada fonte nova só entrava aqui e o
              monitoramento ficava para trás. --}}
-        @include('autenticado.consulta.partials._catalogo-fontes')
+        @if($fluxoPorAlvo)
+            <section class="cfa-contexto" data-etapa-painel="1" aria-label="Alvos desta consulta">
+                <div><strong>Alvos desta consulta</strong><p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul></div>
+                <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7"/></svg>
+                    <span>Voltar e escolher alvos</span>
+                </button>
+            </section>
+            <div class="cfa-layout cfa-sem-fontes" data-etapa-painel="1">
+                <div class="cfa-catalogo">
+                    <header class="cfa-intro">
+                        <h2>Escolha as fontes</h2>
+                        <p>Busque pelo que precisa descobrir ou explore as categorias. As fontes escolhidas ficam na barra de baixo, em Ver lista.</p>
+                    </header>
+                    @include('autenticado.consulta.partials._catalogo-fontes')
+                </div>
+                <aside class="cfa-relacao" id="cfa-relacao" aria-label="Fontes selecionadas">
+                    <div id="cfa-vazio" class="cfa-vazio">
+                        <strong>Sua consulta começa aqui</strong>
+                        <p>Selecione uma fonte no catálogo para montar a consulta dos alvos escolhidos.</p>
+                        <span>Você confere o valor antes de consultar.</span>
+                    </div>
+                    <details id="cfa-detalhes" hidden>
+                        <summary class="cfa-cabecalho">
+                            <span><strong id="cfa-contagem">0</strong> <span id="cfa-contagem-label">fontes selecionadas</span></span>
+                            <span class="cfa-ver-lista">Ver lista</span><span class="cfa-ocultar-lista">Ocultar</span>
+                        </summary>
+                        <div id="cfa-lista"></div>
+                        <div id="cfa-salvar-slot"></div>
+                        <p class="cfa-rodape">{{ $modoMonitoramento ? 'O valor por ciclo aparece antes de contratar. A cobrança só ocorre ao clicar em Contratar monitoramento.' : 'O valor total aparece antes de consultar. A cobrança só ocorre ao clicar em Consultar agora.' }}</p>
+                    </details>
+                </aside>
+            </div>
+        @else
+            @include('autenticado.consulta.partials._catalogo-fontes')
+        @endif
 
 
         {{-- ======================= ETAPA 2 — ALVOS E DADOS ======================= --}}
@@ -86,6 +141,23 @@
                  pessoa escreve cabe em uma linha, não em um parágrafo.
                  Conteúdo dinâmico (chips das consultas sensíveis, contador, exemplos) é do
                  `sincronizarBlocoSensivel` em `public/js/consulta-fontes.js`, por id. --}}
+            @if($fluxoPorAlvo)
+            <section id="fontes-sensivel-bloco" class="hidden cfa-finalidade" aria-labelledby="cfa-finalidade-label">
+                <label id="cfa-finalidade-label" for="fontes-sensivel-finalidade">Motivo da consulta <span aria-hidden="true">*</span></label>
+                <p id="cfa-finalidade-ajuda">Descreva para que você precisa destes dados.</p>
+                <textarea id="fontes-sensivel-finalidade" rows="2" maxlength="2000"
+                          data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"
+                          aria-required="true" aria-describedby="cfa-finalidade-ajuda fontes-sensivel-contador"
+                          placeholder="Ex.: análise de sócio antes de assinar um contrato"></textarea>
+                <p id="fontes-sensivel-contador" class="cfa-finalidade-status" aria-live="polite"></p>
+                <details class="cfa-finalidade-detalhes">
+                    <summary>Por que preciso informar?</summary>
+                    <p>As consultas abaixo exigem uma finalidade para o uso de dados pessoais sensíveis:</p>
+                    <p id="fontes-sensivel-fontes"></p>
+                    <p>LGPD art. 11 · {{ config('advocacia.sensivel.base_legal') }}. A declaração fica registrada por {{ (int) config('advocacia.sensivel.retencao_dias', 180) }} dias.</p>
+                </details>
+            </section>
+            @else
             <div id="fontes-sensivel-bloco" class="hidden overflow-hidden rounded border" style="border-color:var(--ui-tint-red-border);background-color:var(--ui-tint-red-bg);">
                 <div class="flex items-start gap-2 px-3 py-2" style="background-color:var(--ui-tint-red-bg);border-bottom:1px solid var(--ui-tint-red-border);">
                     <svg class="mt-0.5 h-4 w-4 flex-shrink-0" fill="none" stroke="#b91c1c" viewBox="0 0 24 24" aria-hidden="true">
@@ -134,6 +206,7 @@
                     </p>
                 </div>
             </div>
+            @endif
 
             {{-- Espelho da etapa 1: o que foi escolhido continua visível enquanto o usuário decide
                  CONTRA QUEM rodar — sem isso ele volta à etapa 1 só para conferir, e volta perdido.
@@ -180,14 +253,14 @@
                             {{-- O número do passo saiu daqui: quem numera as etapas agora é a trilha
                                  no topo, e dois "2" na mesma tela competiam. --}}
                             <div class="min-w-0">
-                                <h2 class="text-base font-semibold text-gray-900">Quem consultar</h2>
-                                <p class="text-sm text-gray-500 leading-tight">Nome, nome fantasia, cidade ou parte do CPF/CNPJ — pode digitar fora de ordem.</p>
+                                <h2 class="text-base font-semibold text-gray-900">{{ $fluxoPorAlvo ? 'Dados da consulta' : 'Quem consultar' }}</h2>
+                                <p class="text-sm text-gray-500 leading-tight">{{ $fluxoPorAlvo ? 'Confira os dados exigidos pelas consultas escolhidas.' : 'Nome, nome fantasia, cidade ou parte do CPF/CNPJ — pode digitar fora de ordem.' }}</p>
                             </div>
                         </div>
-                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded flex-shrink-0">{{ $totalParticipantes }} na base</span>
+                        @unless($fluxoPorAlvo)<span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded flex-shrink-0">{{ $totalParticipantes }} na base</span>@endunless
                     </div>
                     <div class="p-3 sm:p-4">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2" @if($fluxoPorAlvo) style="display:none" @endif>
                             <div class="relative flex-1">
                                 <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                 <input type="search" id="fontes-busca-alvo" placeholder="Nome, cidade ou documento — ex.: silva joao" autocomplete="off"
@@ -333,6 +406,8 @@
 
                          Fica na coluna larga, abaixo do que vai ser executado: é decisão, e o
                          cartão de preço à direita responde a ela com o segundo número. --}}
+                    {{-- Fluxo por alvo: só no modo monitoramento (contratar pelo alvo, fase B1). --}}
+                    @if(! $fluxoPorAlvo || $modoMonitoramento)
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
                             <h2 class="text-base font-semibold text-gray-900">Com que frequência</h2>
@@ -347,16 +422,18 @@
                                  opção inteira vinha em 13px cinza-claro. É a última decisão antes
                                  de cobrar, e boa parte de quem compra não enxerga bem — 20px de
                                  radio (a mesma régua da checkbox de alvo) e 14px de texto. --}}
+                            @unless($modoMonitoramento)
                             <label class="flex items-center gap-2.5 rounded border border-gray-300 p-3 cursor-pointer hover:bg-gray-50">
                                 <input type="radio" name="consulta-frequencia" class="h-5 w-5 flex-shrink-0 cursor-pointer" value="{{ \App\Support\FrequenciaMonitoramento::UMA_VEZ }}" data-dias="0" checked>
                                 <span class="min-w-0 flex-1 text-sm text-gray-900">Apenas uma vez
                                     <span class="text-gray-500">· roda agora e pronto</span>
                                 </span>
                             </label>
+                            @endunless
                             @foreach($freqOpcoes as $chave => $dias)
                                 @php $bloqueada = $dias < $freqMin; @endphp
                                 <label class="flex items-center gap-2.5 rounded border p-3 {{ $bloqueada ? 'cursor-not-allowed border-gray-200 bg-gray-50 opacity-70' : 'cursor-pointer border-gray-300 hover:bg-gray-50' }}">
-                                    <input type="radio" name="consulta-frequencia" class="h-5 w-5 flex-shrink-0 {{ $bloqueada ? 'cursor-not-allowed' : 'cursor-pointer' }}" value="{{ $chave }}" data-dias="{{ $dias }}" @disabled($bloqueada)>
+                                    <input type="radio" name="consulta-frequencia" class="h-5 w-5 flex-shrink-0 {{ $bloqueada ? 'cursor-not-allowed' : 'cursor-pointer' }}" value="{{ $chave }}" data-dias="{{ $dias }}" @disabled($bloqueada) @checked($modoMonitoramento && $chave === 'mensal' && ! $bloqueada)>
                                     <span class="min-w-0 flex-1 text-sm text-gray-900">{{ \App\Support\FrequenciaMonitoramento::ROTULO[$chave] }}
                                         <span class="text-gray-500">· repete a cada {{ $dias }} {{ $dias === 1 ? 'dia' : 'dias' }}</span>
                                     </span>
@@ -386,6 +463,7 @@
                                style="background-color:var(--ui-tint-action-bg);border-color:var(--ui-tint-action-border);color:var(--ui-tint-action-text)"></p>
                         </div>
                     </div>
+                    @endif
                 </div>
 
                 <div>
@@ -492,14 +570,15 @@
                         {{-- Navy da marca inline (não `bg-gray-900`): é a cor de AÇÃO da plataforma,
                              a mesma da faixa da sidebar e do passo ativo da trilha. Hex inline pela
                              regra do design system — Tailwind v4 compila cor em oklch. --}}
+                        @unless($fluxoPorAlvo)
                         <button type="button" id="fontes-executar" disabled
                                 style="background-color:var(--ui-action)"
                                 class="w-full mt-2 inline-flex items-center justify-center gap-2 rounded px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
                             Executar consulta
                         </button>
+                        @endunless
                         <p class="text-sm text-gray-500 mt-2 leading-snug">Consultas que falharem por indisponibilidade da fonte oficial são estornadas automaticamente.</p>
-                        {{-- O link "Monitorar esta seleção" morreu com a vitrine: monitorar é
-                             agora o bloco de frequência ao lado, no mesmo POST deste botão. --}}
+                        {{-- No piloto, Monitorar esta seleção fica no resultado e abre a contratação. --}}
                         </div>
                     </div>
                 </div>
@@ -545,12 +624,64 @@
                     </button>
                 </span>
                 {{-- Mesmo navy do Executar e da faixa da sidebar (cor de ação). --}}
+                @if($fluxoPorAlvo)
+                    <button type="button" id="fontes-executar" disabled class="cfa-consultar">{{ $modoMonitoramento ? 'Contratar monitoramento' : 'Consultar agora' }}</button>
+                @else
                 <button type="button" id="etapa-continuar" disabled style="background-color:var(--ui-action)" class="flex-1 rounded px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-5 sm:py-2">Continuar</button>
+                @endif
             </div>
         </div>
+        @if($fluxoPorAlvo)
+            {{-- "Ver lista" abre a relação de fontes (`#cfa-relacao`) como painel sobre a barra. A
+                 relação era coluna fixa à direita do catálogo e tirava a grade do eixo da tela. --}}
+            <div class="cfa-acoes-pendentes">
+                <button type="button" id="cfa-ver-selecao" hidden aria-controls="cfa-relacao" aria-expanded="false">Ver lista</button>
+                <button type="button" id="cfa-recotar" hidden>Tentar calcular novamente</button>
+                <button type="button" id="cfa-conferir-resumo">Ver detalhes do valor</button>
+            </div>
+        @endif
         {{-- Por que o Continuar está travado (sem seleção, sem alvo, campo faltando). --}}
         <p id="etapa-continuar-motivo" class="hidden border-t border-gray-100 px-4 py-2 text-sm" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
     </div>
+
+    @if($fluxoPorAlvo)
+    {{-- ============ MODAL: confirmar antes de cobrar (piloto por alvo) ============ --}}
+    {{-- Só abre quando o erro custa caro (cartório, total alto, fatia grande do saldo, lote grande
+         — limites em config/consulta_alvo.php). No resto o total do rodapé já é a confirmação.
+         Conteúdo e regra em `public/js/consulta-fontes.js` (`motivosConfirmacao`). --}}
+    <div id="cfa-confirmar-modal" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="cfa-confirmar-titulo">
+        <div class="absolute inset-0 bg-black/50" id="cfa-confirmar-backdrop"></div>
+        <div class="absolute inset-0 overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative w-full max-w-md mc-caixa mc-caixa--centro bg-white shadow-2xl">
+                    <x-modal-cabecalho titulo="Confirmar a consulta" titulo-id="cfa-confirmar-titulo" :alca="false"
+                                       fechar="document.getElementById('cfa-confirmar-backdrop').click()" />
+                    <div class="space-y-3 px-5 py-4">
+                        <ul id="cfa-confirmar-motivos" class="space-y-1.5 text-sm leading-snug text-gray-700"></ul>
+                        <div id="cfa-confirmar-cartorio" class="hidden overflow-hidden rounded border border-gray-200">
+                            <p class="border-b border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600">Confira o imóvel antes do pedido</p>
+                            <ul id="cfa-confirmar-cartorio-lista" class="divide-y divide-gray-100"></ul>
+                        </div>
+                        <div class="rounded border border-gray-200">
+                            <div class="flex items-baseline justify-between gap-3 px-3 py-2">
+                                <span class="text-sm text-gray-600">Total</span>
+                                <strong id="cfa-confirmar-total" class="font-mono text-base font-semibold" style="color:var(--ui-action)">—</strong>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-3 border-t border-gray-100 px-3 py-2">
+                                <span class="text-sm text-gray-600">Saldo depois</span>
+                                <span id="cfa-confirmar-saldo" class="font-mono text-sm text-gray-800">—</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col-reverse gap-2 border-t border-gray-200 px-5 py-3 sm:flex-row sm:justify-end">
+                        <button type="button" id="cfa-confirmar-voltar" class="rounded border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:py-2">Voltar e revisar</button>
+                        <button type="button" id="cfa-confirmar-ok" class="rounded px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 sm:py-2" style="background-color:var(--ui-action)">Confirmar e consultar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
 
     {{-- ============ MODAL: associar alvo digitado na hora (CPF/CNPJ novo) ============ --}}
     {{-- Aberto quando o usuário consulta um documento que ainda não está na base. Escolha de
@@ -620,15 +751,52 @@
          que o campo em branco, que a faixa amarela da lista continua cobrando. --}}
     <x-estilo-modal />
     <style>
+    #consulta-fontes-container[data-fluxo-alvos="1"] #fontes-resultados-alvo,
+    #consulta-fontes-container[data-fluxo-alvos="1"] #fontes-tipo-aviso,
+    #consulta-fontes-container[data-fluxo-alvos="1"] #fontes-filtros { display: none !important; }
+    #consulta-fontes-container[data-fluxo-alvos="1"][data-etapa="2"] #etapas-barra { position: static; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] #etapa-revisao { margin-top: 1rem; }
+
         /* Corpo da janela: o card MOVIDO da lista não tem caixa própria, então a moldura é daqui. */
         /* Texto, não caixa: com borda e fundo próprio a linha lia como campo desabilitado, logo
            acima de um campo de verdade. O peso vai no NOME da consulta, em negrito. */
+        /* Nesta janela de formulário, as ações ficam fora da área rolável. */
+        #modal-alvo-dados { overflow: hidden; }
+        #modal-alvo-dados > div {
+            display: flex; flex-direction: column; overflow: hidden !important;
+            max-height: 92vh !important; max-height: 92dvh !important;
+        }
+        #modal-alvo-dados > div > div:nth-child(2) {
+            min-height: 0; flex: 1 1 auto; overflow-y: auto !important;
+            overscroll-behavior: contain; scrollbar-gutter: stable;
+        }
+        #modal-alvo-dados > div > div:first-child { padding: 12px 16px; }
+        #modal-alvo-dados > div > div:first-child h2 { font-size: 18px; overflow-wrap: anywhere; }
+        #modal-alvo-dados .modal-linha-acoes { display: flex; justify-content: flex-end; }
+        #modal-alvo-dados .modal-linha-botoes { width: 100%; justify-content: flex-end; }
+        #modal-alvo-dados #alvo-dados-motivo { margin-bottom: 8px; padding: 6px 10px; max-height: 64px; overflow-y: auto; }
+        #modal-alvo-dados #cfa-finalidade-modal .cfa-finalidade { padding: 0; border: 0; background: transparent; }
+        #modal-alvo-dados #cfa-finalidade-modal textarea { min-height: 56px; margin-top: 6px; }
+        #modal-alvo-dados #cfa-finalidade-modal .cfa-finalidade-detalhes { margin-top: 0; }
+        #alvo-dados-corpo .grid { gap: 12px; }
+        #alvo-dados-corpo label { min-width: 0; }
+        #alvo-dados-corpo label > span:first-child { font-size: 16px; font-weight: 600; color: var(--ui-text); margin-bottom: 4px; }
+        #alvo-dados-corpo input:not([type="checkbox"]), #alvo-dados-corpo select {
+            min-height: 48px; width: 100%; min-width: 0; padding: 10px 12px;
+            font-size: 16px; line-height: 1.5; color: var(--ui-text); background: var(--ui-surface);
+        }
+        #alvo-dados-corpo select { padding-right: 36px; }
+        #alvo-dados-corpo input:focus, #alvo-dados-corpo select:focus {
+            outline: 2px solid var(--ui-action); outline-offset: 2px;
+        }
+        #alvo-dados-fontes { font-size: 16px; }
         #alvo-dados-fontes strong { font-weight: 600; color: var(--ui-text); }
         #alvo-dados-pular, #alvo-dados-proximo { cursor: pointer; }
+        #alvo-dados-proximo:disabled { opacity: .45; cursor: not-allowed; }
         #alvo-dados-proximo { background-color: var(--ui-action-solido) !important; }
         @media (max-width: 767px) { .modal-linha-botoes > #alvo-dados-proximo { flex: 1; } }
     </style>
-    <x-modal-painel id="modal-alvo-dados" data-modal-linha largura="560px" :z="55"
+    <x-modal-painel id="modal-alvo-dados" data-modal-linha largura="720px" :z="55"
                     fechar-id="alvo-dados-fechar" :fundo="false" :esc-externo="true">
         {{-- O ASSUNTO da janela é a pessoa, não a categoria: o nome era `text-sm font-bold` abaixo de
              um rótulo cinza que pesava igual. O propósito desceu para o subtítulo, junto do progresso
@@ -642,9 +810,11 @@
                 <span id="alvo-dados-tipo" class="text-sm font-semibold" style="color:#5b7fa8">PF</span>
             </span>
         </x-slot:chip>
+        @unless($fluxoPorAlvo)
         <x-slot:subtitulo>
             Dados que estas consultas pedem · <span id="alvo-dados-progresso"></span>
         </x-slot:subtitulo>
+        @endunless
 
         <x-slot:corpo>
             <div class="px-4 py-4 sm:px-5">
@@ -659,6 +829,10 @@
                      emolumento) e o devolve ao fechar. Um formulário clonado duplicaria também o
                      gate do Executar, e as duas listas divergindo é o beco sem saída de sempre. --}}
                 <div id="alvo-dados-corpo"></div>
+                @if($fluxoPorAlvo)
+                    <span id="alvo-dados-progresso" hidden></span>
+                    <div id="cfa-finalidade-modal" class="mt-3"></div>
+                @endif
             </div>
         </x-slot:corpo>
 
@@ -669,11 +843,10 @@
             <div class="modal-linha-acoes">
                 {{-- Pular está SEMPRE disponível: no lote, prender o usuário na janela do alvo 1 de 30
                      é pior que o campo em branco, que a faixa amarela da lista continua cobrando. --}}
-                <p class="text-sm leading-relaxed text-gray-500">Pode preencher depois — a lista continua cobrando o que falta.</p>
                 <div class="modal-linha-botoes">
                     <button type="button" id="alvo-dados-pular"
                             class="shrink-0 inline-flex items-center justify-center rounded border border-gray-300 bg-white px-4 text-sm font-medium text-gray-600 hover:bg-gray-50"
-                            style="min-height:2.75rem">Pular por enquanto</button>
+                            style="min-height:2.75rem">{{ $fluxoPorAlvo ? 'Voltar às fontes' : 'Pular por enquanto' }}</button>
                     <button type="button" id="alvo-dados-proximo"
                             class="inline-flex items-center justify-center rounded px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                             style="min-height:2.75rem">Concluir</button>

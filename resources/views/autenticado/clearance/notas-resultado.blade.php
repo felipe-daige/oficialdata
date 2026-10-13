@@ -206,7 +206,7 @@
                 <p class="mt-2 text-sm text-gray-700">Essa ocorrência não representa, por si só, o status fiscal das notas que já tiveram snapshot persistido.</p>
                 <p class="mt-2 text-sm text-gray-700">Os snapshots persistidos antes da falha continuam válidos e permanecem listados abaixo.</p>
                 <div class="mt-4 flex flex-wrap gap-2">
-                    <a href="{{ $erroCriticoLote['action_url'] ?? config('support.whatsapp_url', 'https://wa.me/5567999844366') }}"
+                    <a href="{{ $erroCriticoLote['action_url'] ?? config('support.whatsapp_url', 'https://wa.me/551151042175') }}"
                        target="{{ $erroCriticoLote['action_target'] ?? '_blank' }}"
                        rel="{{ $erroCriticoLote['action_rel'] ?? 'noopener noreferrer' }}"
                        class="inline-flex items-center gap-2 px-4 py-2 rounded text-white text-sm font-medium"

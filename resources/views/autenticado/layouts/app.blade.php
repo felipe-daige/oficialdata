@@ -2,12 +2,15 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <link rel="stylesheet" href="{{ asset('css/aviso-cadastro.css') }}?v={{ filemtime(public_path('css/aviso-cadastro.css')) }}">
+    <script src="{{ asset('js/mascaras-formulario.js') }}?v={{ filemtime(public_path('js/mascaras-formulario.js')) }}" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.theme-head')
     @include('partials.tracking-base')
     <title>{{ \App\Support\Marca::nome() }} | Plataforma operacional</title>
-    <meta name="description" content="Consultas, monitoramento e gestão operacional para contabilidade, advocacia e imobiliárias.">
+    <meta name="description" content="Consultas, investigação, processos, cálculos, relatórios e organização do escritório.">
+    <meta name="robots" content="noindex,nofollow">
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
@@ -15,7 +18,7 @@
     <!-- Open Graph (WhatsApp, Facebook) -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ \App\Support\Marca::nome() }} | Plataforma operacional">
-    <meta property="og:description" content="Consultas, monitoramento e gestão operacional em uma plataforma.">
+    <meta property="og:description" content="Consultas, investigação, processos, cálculos, relatórios e organização do escritório.">
     <meta property="og:image" content="{{ asset('binary_files/og/oficialdata-consulte-monitore-og.png') }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -23,7 +26,7 @@
     <!-- Twitter Card (X) -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ \App\Support\Marca::nome() }} | Plataforma operacional">
-    <meta name="twitter:description" content="Consultas, monitoramento e gestão operacional em uma plataforma.">
+    <meta name="twitter:description" content="Consultas, investigação, processos, cálculos, relatórios e organização do escritório.">
     <meta name="twitter:image" content="{{ asset('binary_files/og/oficialdata-consulte-monitore-og.png') }}">
 
     {{-- Estado da sidebar ANTES da primeira pintura: sem isso a página nasce com 256px de menu
@@ -61,6 +64,9 @@
          chega também por HTML via AJAX (perfil, clearance, nota EFD), onde script de view não roda.
          Spec: docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md --}}
     <script src="{{ asset('js/monitorar-do-card.js') }}?v={{ filemtime(public_path('js/monitorar-do-card.js')) }}"></script>
+    {{-- Leitura da matrícula por IA: botão e polling do card. No LAYOUT pelo mesmo motivo do
+         `monitorar-do-card.js` — o card chega por HTML via AJAX. docs/produtos/leitura-matricula.md --}}
+    <script src="{{ asset('js/leitura-matricula.js') }}?v={{ filemtime(public_path('js/leitura-matricula.js')) }}"></script>
     {{-- Registro único dos parâmetros que uma fonte pode exigir (rótulo, tipo, máscara, janela
          das datas). Consumido pela etapa 2 de `/app/consultas` e pela fase 2 do drawer do canvas
          de investigação — por isso mora no layout, antes dos dois scripts de view. --}}
@@ -115,8 +121,10 @@
                     {{-- Mesmo bloco de ações da topbar do desktop, em versão compacta. A trilha
                          não vem junto (não cabe), mas saldo, novidades e alertas sim: esconder o
                          sino no celular é esconder o alerta de quem só usa celular. --}}
+                    @include('autenticado.partials.topbar-plano-conteudo', ['planoNome' => $topbarPlano ?? null])
                     @include('autenticado.partials.topbar-acoes', ['compacto' => true])
                 </div>
+                @include('autenticado.partials.aviso-cadastro')
             </div>
 
             @include('autenticado.partials.topbar')
@@ -200,6 +208,18 @@
             window.topbarConsole = @json(\App\Support\AdminNav::telasParaTrilha());
         @endif
     </script>
+    <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" :fundo="false" :z="80">
+        <div id="colaboracao-modal-corpo" aria-live="polite"></div>
+        <x-slot:rodape>
+            <div class="colab colab-modal-footer colab-actions">
+                <button type="button" class="colab-btn" onclick="fecharColaboracao()">Cancelar</button>
+                <button type="button" class="colab-btn colab-btn-primary" id="colaboracao-modal-salvar">Criar tarefa</button>
+            </div>
+        </x-slot:rodape>
+    </x-modal-painel>
+    <link rel="stylesheet" href="{{ asset('css/colaboracao.css') }}?v={{ filemtime(public_path('css/colaboracao.css')) }}">
+    <script src="{{ asset('js/mensagens-equipe.js') }}?v={{ filemtime(public_path('js/mensagens-equipe.js')) }}"></script>
+    <script src="{{ asset('js/colaboracao.js') }}?v={{ filemtime(public_path('js/colaboracao.js')) }}"></script>
     <script src="{{ asset('js/topbar.js') }}?v={{ filemtime(public_path('js/topbar.js')) }}"></script>
     {{-- Tour guiado: no LAYOUT porque o tour atravessa telas pela navegação SPA (Alvos → Fontes)
          e o script de view morreria na troca. Os já vistos são do ATOR (App\Support\ToursGuiados).

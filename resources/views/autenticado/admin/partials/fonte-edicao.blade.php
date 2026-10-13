@@ -77,6 +77,25 @@
                             </label>
                         </div>
                         <p class="af-ajuda">Preço vazio usa o padrão do sistema.</p>
+                        @if(!empty($f['custo_sigef']))
+                            @php($custoSigef = $f['custo_sigef'])
+                            <div class="af-alerta">
+                                <strong>Fonte própria OficialData — INCRA/SIGEF</strong>
+                                <p>Origem gratuita, sem chamada InfoSimples. Provider: {{ $custoSigef['provedor'] }}.</p>
+                                <p><strong>Custo do captcha (2Captcha):</strong>
+                                    USD {{ number_format($custoSigef['captcha']['por_tarefa_usd'], 3, '.', '') }} por tarefa concluída;
+                                    até {{ $custoSigef['captcha']['max_tarefas'] }} tarefas por tentativa
+                                    (referência de até USD {{ number_format($custoSigef['captcha']['por_tarefa_usd'] * $custoSigef['captcha']['max_tarefas'], 3, '.', '') }}).
+                                    Sem classificação paga, USD 0. Falhas também podem consumir tarefas.
+                                </p>
+                                <p><strong>Base comercial para cobrança ao custo:</strong>
+                                    R$ {{ number_format($custoSigef['base_cobranca'], 2, ',', '.') }}.
+                                    O custo operacional completo em reais ainda não foi homologado; essa base não significa operação sem custo.
+                                    O preço de venda é o campo acima, sujeito ao plano e ao acordo da conta.
+                                </p>
+                                <p class="af-ajuda" style="font-size: 14px">Medição: {{ $custoSigef['captcha']['medido_em'] }}. Custos por execução: docs/provedores/incra/sigef-smokes.md.</p>
+                            </div>
+                        @endif
                     </section>
                 @endif
 

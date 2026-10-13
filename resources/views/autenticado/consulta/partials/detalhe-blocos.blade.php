@@ -184,20 +184,41 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
      🔴 A confirmação repete o CPF e o nome. Homônimo é o caso normal da busca por nome, e a
      lista pode ter onze linhas parecidas — confirmar "guardar?" sem dizer QUEM é como se guarda
      a pessoa errada. --}}
+window.desfazerTitular = window.desfazerTitular || function (botao) {
+    botao.disabled = true;
+    fetch(botao.dataset.desfazerUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') || {}).content || '' },
+        body: JSON.stringify({ participante_id: Number(botao.dataset.desfazerParticipante) })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (res) {
+        var linha = document.getElementById(botao.dataset.desfazerLinha);
+        if (res.ok && res.j.removido) { if (linha) linha.textContent = 'Desfeito. A pessoa não está mais no seu cadastro.'; return; }
+        botao.disabled = false;
+        if (linha) {
+            var aviso = document.createElement('span');
+            aviso.className = 'block text-sm';
+            aviso.style.color = 'var(--ui-tint-amber-text)';
+            aviso.textContent = (res.j && res.j.error) || 'Não foi possível desfazer.';
+            linha.appendChild(aviso);
+        }
+    }).catch(function () { botao.disabled = false; });
+};
 window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (botao) {
     var seletor = document.getElementById(botao.dataset.guardarSeletor);
-    var associacao = seletor ? seletor.value : 'novo_cliente';
+    // Modo um clique (sem seletor): o vínculo vem pronto da regra do alvo — titular-automatico.md.
+    var associacao = seletor ? seletor.value : (botao.dataset.guardarAssociacao || 'novo_cliente');
     var nome = botao.dataset.guardarNome || '';
     var rotulo = botao.dataset.guardarRotulo || botao.dataset.guardarDocumento;
     var destino = seletor && seletor.selectedOptions.length
         ? seletor.selectedOptions[0].textContent.trim()
-        : '';
+        : (botao.dataset.guardarDestino || '');
 
     if (!nome) { alert('Este candidato veio sem nome da origem; cadastre-o pela tela de cadastro.'); return; }
 
     var detalhe = botao.dataset.guardarDetalhe || '';
 
-    if (!window.confirm('Guardar ' + nome + ' (CPF ' + rotulo + ') no seu cadastro?\n\n'
+    if (!window.confirm('Guardar ' + nome + ' (' + rotulo + ') no seu cadastro?\n\n'
         + (detalhe ? detalhe + '\n' : '')
         + (destino ? destino + '\n\n' : '\n')
         + 'Guardar cria a ficha e nada mais: não executa consulta, não cobra e não afirma que '
@@ -244,6 +265,57 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
         botao.textContent = 'Tentar novamente';
         alert('Falha de rede ao guardar este documento.');
     });
+};
+
+{{-- Informa o dado que a fonte pediu (ex.: inscrição municipal) e continua a consulta: grava no
+     cadastro e roda só aquela fonte. A página recarrega para mostrar o progresso do lote. --}}
+window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (form, evento) {
+    if (evento) { evento.preventDefault(); }
+    var input = form.querySelector('input[name="valor"]');
+    var erro = form.querySelector('[data-pede-entrada-erro]');
+    var botao = form.querySelector('button[type="submit"]');
+    var token = document.querySelector('meta[name="csrf-token"]');
+    var valor = (input.value || '').trim();
+    if (!valor) { input.focus(); return false; }
+
+    erro.hidden = true;
+    botao.disabled = true;
+    botao.textContent = 'Enviando…';
+
+    fetch(form.dataset.url, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': token ? token.getAttribute('content') : '',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+            alvo_tipo: form.dataset.alvoTipo,
+            alvo_id: parseInt(form.dataset.alvoId, 10),
+            fonte: form.dataset.fonte,
+            campo: form.dataset.campo,
+            valor: valor,
+        }),
+    }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (json) { return { ok: r.ok, json: json }; });
+    }).then(function (res) {
+        if (!res.ok || !res.json.success) {
+            botao.disabled = false;
+            botao.textContent = 'Continuar consulta';
+            erro.textContent = res.json.message || res.json.error || 'Não foi possível continuar a consulta agora.';
+            erro.hidden = false;
+            return;
+        }
+        window.location.reload();
+    }).catch(function () {
+        botao.disabled = false;
+        botao.textContent = 'Continuar consulta';
+        erro.textContent = 'Falha de rede. Tente de novo.';
+        erro.hidden = false;
+    });
+
+    return false;
 };
 </script>
 
@@ -461,7 +533,11 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                             // por um para ler o que já tinha pago. Fecha só o que não concluiu — ali o
                             // motivo já aparece no resumo, e o corpo não tem o que mostrar.
                             $semResposta = in_array(strtoupper($bloco['status_consulta'] ?? ''), ['EM_EMISSAO', 'ERRO', 'FALHA', 'FATAL', 'INDISPONIVEL', 'NAO_CONSULTADA'], true);
-                            $cardAberto = ! $semResposta || ($bloco['chave'] ?? null) === ($fonteDestaque ?? null);
+                            // Documento pago em fila com painel de acompanhamento também abre: o contador
+                            // e a trilha SÃO a resposta que o cliente veio ver (lote 888, 2026-10-08).
+                            $cardAberto = ! $semResposta
+                                || ! empty($bloco['acompanhamento'])
+                                || ($bloco['chave'] ?? null) === ($fonteDestaque ?? null);
                         @endphp
                         {{-- `data-fonte-chave` (e não `id`) porque a partial se repete uma vez por alvo do
                              lote: id duplicado quebraria o âncora. O JS rola até a PRIMEIRA ocorrência. --}}
@@ -478,6 +554,24 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                     <div class="consulta-fonte-leitura__resumo">
                                         @if(!empty($bloco['mensagem']))
                                             <p class="text-sm text-gray-600" style="line-height:1.5;overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($bloco['mensagem'], 160) }}</p>
+                                        @endif
+                                        @if(!empty($bloco['pede_entrada']))
+                                            @php $pe = $bloco['pede_entrada']; $peId = 'pede-entrada-'.$pe['fonte'].'-'.$pe['alvo_id']; @endphp
+                                            {{-- Falta um dado do alvo para a fonte rodar: informa aqui e a consulta continua
+                                                 (CompletarEntradaFonteService). Dado vai para o cadastro. --}}
+                                            <form class="mt-2 rounded border border-gray-300 bg-white p-3" data-pede-entrada
+                                                  onsubmit="return window.consultaCompletarEntrada ? window.consultaCompletarEntrada(this, event) : false"
+                                                  data-url="{{ $pe['url'] }}" data-alvo-tipo="{{ $pe['alvo_tipo'] }}" data-alvo-id="{{ $pe['alvo_id'] }}"
+                                                  data-fonte="{{ $pe['fonte'] }}" data-campo="{{ $pe['campo'] }}">
+                                                <label for="{{ $peId }}" class="block text-sm font-semibold text-gray-800">{{ $pe['rotulo'] }}</label>
+                                                <p class="mt-1 text-sm text-gray-600" style="line-height:1.5">{{ $pe['ajuda'] }}</p>
+                                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                                    <input id="{{ $peId }}" name="valor" type="text" maxlength="30" required autocomplete="off"
+                                                           class="auth-control rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900">
+                                                    <button type="submit" class="rounded px-3 py-1 text-sm font-semibold text-white" style="background-color:#1e4679">Continuar consulta</button>
+                                                </div>
+                                                <p class="mt-1 text-sm" data-pede-entrada-erro style="color:#b91c1c" hidden></p>
+                                            </form>
                                         @endif
                                         @if($datasResumo->isNotEmpty())
                                             <div class="consulta-fonte-leitura__datas">
@@ -928,8 +1022,23 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         @php
                                             $acoesCad = $bloco['acoes_cadastro'];
                                             $cadPrefixo = 'guardar-'.$bloco['chave'].'-'.$acoesCad['resultado_id'];
+                                            // Um clique: empresa própria (ou sem cliente) vai como "propria"; o resto, para o cliente do alvo.
+                                            $umCliqueAssoc = !empty($acoesCad['cliente_propria']) || empty($acoesCad['cliente_id']) ? 'propria' : 'cliente';
                                         @endphp
                                         <div class="rounded border border-gray-200 bg-white px-3 py-2.5">
+                                            @foreach($acoesCad['guardados'] ?? [] as $g)
+                                                {{-- Titular salvo sozinho pelo job (pacote D): diz o que foi feito e deixa desfazer. --}}
+                                                <p class="mb-2 text-sm leading-snug text-gray-700" id="{{ $cadPrefixo }}-g-{{ $g['participante_id'] }}">
+                                                    Guardamos <span class="font-semibold text-gray-800">{{ $g['nome'] }}</span> ({{ $g['documento_rotulo'] }}) como parte relacionada a {{ $g['vinculo_rotulo'] }} ·
+                                                    <a href="{{ $g['ficha_url'] }}" data-link class="underline">Abrir ficha</a> ·
+                                                    <button type="button" class="min-h-10 cursor-pointer underline"
+                                                            data-desfazer-url="{{ route('app.consulta.resultado.desfazer-titular', ['resultado' => $acoesCad['resultado_id']]) }}"
+                                                            data-desfazer-participante="{{ $g['participante_id'] }}"
+                                                            data-desfazer-linha="{{ $cadPrefixo }}-g-{{ $g['participante_id'] }}"
+                                                            onclick="window.desfazerTitular && window.desfazerTitular(this)">Desfazer</button>
+                                                </p>
+                                            @endforeach
+                                            @if(!empty($acoesCad['itens']))
                                             <p class="text-sm font-semibold text-gray-700">{{ $acoesCad['titulo'] }}</p>
                                             <p class="mt-1 text-sm leading-relaxed text-gray-600">{{ $acoesCad['ajuda'] }}</p>
                                             <ul class="mt-2 divide-y divide-gray-200">
@@ -942,9 +1051,10 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                     <li class="py-2.5 min-w-0" id="{{ $cadId }}">
                                                         <p class="break-words text-sm leading-snug text-gray-700">
                                                             <span class="font-semibold text-gray-800">{{ $itemCad['nome'] ?? $itemCad['documento_formatado'] }}</span>
-                                                            <span class="text-gray-600"> · CPF {{ $itemCad['documento_formatado'] }}</span>
+                                                            <span class="text-gray-600"> · {{ $itemCad['documento_rotulo'] ?? 'CPF '.$itemCad['documento_formatado'] }}</span>
                                                         </p>
                                                         <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                                            @if(empty($acoesCad['um_clique']))
                                                             <label for="{{ $cadId }}-sel" class="sr-only">{{ \App\Support\VinculoParticipante::tituloCampo() }}</label>
                                                             <select id="{{ $cadId }}-sel" class="max-w-full rounded border border-gray-300 px-2.5 py-2 text-sm">
                                                                 @if(!empty($acoesCad['cliente_id']))
@@ -953,15 +1063,16 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                                 <option value="propria">Parte relacionada à minha empresa</option>
                                                                 <option value="novo_cliente">Cadastrar como Cliente</option>
                                                             </select>
+                                                            @endif
                                                             <button type="button"
                                                                     class="inline-flex min-h-10 cursor-pointer items-center rounded px-3 py-2 text-sm font-semibold text-white"
                                                                     style="background-color:var(--ui-action)"
                                                                     data-guardar-url="{{ route('app.consulta.resultado.guardar-documento', ['resultado' => $acoesCad['resultado_id']]) }}"
                                                                     data-guardar-documento="{{ $itemCad['documento'] }}"
                                                                     data-guardar-nome="{{ $itemCad['nome'] }}"
-                                                                    data-guardar-rotulo="{{ $itemCad['documento_formatado'] }}"
+                                                                    data-guardar-rotulo="{{ $itemCad['documento_rotulo'] ?? 'CPF '.$itemCad['documento_formatado'] }}"
                                                                     data-guardar-detalhe="{{ $itemCad['detalhe'] }}"
-                                                                    data-guardar-seletor="{{ $cadId }}-sel"
+                                                                    @if(empty($acoesCad['um_clique'])) data-guardar-seletor="{{ $cadId }}-sel" @else data-guardar-associacao="{{ $umCliqueAssoc }}" data-guardar-destino="{{ $umCliqueAssoc === 'propria' ? 'Parte relacionada à sua empresa' : 'Parte relacionada a '.$acoesCad['cliente_rotulo'] }}" @endif
                                                                     data-guardar-linha="{{ $cadId }}"
                                                                     @if(!empty($acoesCad['cliente_id'])) data-guardar-cliente="{{ $acoesCad['cliente_id'] }}" @endif
                                                                     onclick="window.guardarDocumentoConsulta && window.guardarDocumentoConsulta(this)">
@@ -971,6 +1082,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                     </li>
                                                 @endforeach
                                             </ul>
+                                            @endif
                                         </div>
                                     @endif
 
@@ -1063,6 +1175,14 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         <div class="rounded border border-blue-100 px-2.5 py-2" style="background-color: var(--ui-tint-action-bg)">
                                             <p class="text-sm leading-relaxed" style="color: var(--ui-tint-action-text); overflow-wrap: anywhere">{{ $bloco['nota'] }}</p>
                                         </div>
+                                    @endif
+
+                                    @if(!empty($bloco['leitura_matricula']))
+                                        {{-- Leitura da matrícula por IA, logo abaixo do PDF (docs/produtos/leitura-matricula.md). --}}
+                                        @include('autenticado.consulta.partials._leitura-matricula', [
+                                            'leitura' => $bloco['leitura_matricula']['leitura'],
+                                            'resultadoId' => $bloco['leitura_matricula']['resultado_id'],
+                                        ])
                                     @endif
 
                                     @if(!empty($bloco['expansao_paginas']))

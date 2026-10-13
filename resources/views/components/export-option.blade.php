@@ -1,42 +1,22 @@
 @props([
-    'format' => 'pdf',          // pdf | xlsx | csv
-    'descricao' => null,        // linha 1: o que vem DENTRO do arquivo (específico da tela)
-    'diferenca' => null,        // linha 2: o que o FORMATO é (default por formato, abaixo)
-    'modalId' => null,          // id do modal de formato (para fechá-lo ao acionar)
+    'format' => 'pdf',
+    'descricao' => null,
+    'diferenca' => null,
+    'modalId' => null,
     'overlay' => 'download-overlay',
-
-    // Modo A — download GET (iframe + cookie), igual ao componente download-button
     'path' => null,
     'query' => '',
     'clienteSelect' => 'filtro-cliente',
     'extras' => [],
-
-    // Modo B — download POST com ids[] da seleção (Clientes/Participantes)
     'postPath' => null,
-    'idsFn' => null,            // nome de função global que devolve array de ids
+    'idsFn' => null,
     'vazioMsg' => 'Selecione ao menos um item para exportar.',
-
-    // Modo C — encadeia num segundo modal de opções (ex.: escopo do PDF no BI)
     'opensModal' => null,
-
-    // Proteção por senha do PDF (opt-in por tela). Só vale para `format="pdf"`: planilha não tem
-    // cifragem. Renderiza um checkbox IRMÃO da linha — dentro do `<button>` seria HTML inválido
-    // (conteúdo interativo aninhado) e o clique no checkbox dispararia o download.
     'senha' => false,
 ])
 
 @php
-    // Linha de opção do modal "Exportar". Cache-robusto: onclick inline, sem JS-file
-    // (mesmo padrão dos componentes download-button/modal). Três modos mutuamente exclusivos:
-    // path (GET) | postPath+idsFn (POST) | opensModal (encadeia).
-    //
-    // Protocolo do overlay (idêntico nos dois downloads): limpa o cookie `bi_download`,
-    // mostra o overlay, dispara o download num iframe oculto e faz poll da PRESENÇA do
-    // cookie (o valor é criptografado pelo Laravel) — o controller o anexa via
-    // SetsDownloadToken::comTokenDownload quando recebe `download_token`.
-    //
-    // Rótulo/diferença: XLSX e CSV são AMBOS planilhas — o rótulo diz "Planilha" nos dois
-    // e a linha `diferenca` explica quando usar cada um (formatação/abas × texto puro).
+    // Modal compartilhado e bloqueio de repetição gerenciados por window.Downloads.
     $labels = [
         'pdf' => 'PDF',
         'xlsx' => 'Planilha Excel (.xlsx)',
@@ -82,15 +62,6 @@
         ? "var sc=document.getElementById('{$senhaId}');if(sc&&sc.checked)qs.push('senha=1');"
         : '';
 
-    // Trecho comum: cria iframe oculto + poll do cookie até o arquivo chegar.
-    $pollJs = "var n=0;var t=setInterval(function(){n++;"
-        . "if(document.cookie.indexOf('bi_download=')>-1){"
-        .   "clearInterval(t);document.cookie='bi_download=; path=/; max-age=0';"
-        .   "if(ov)ov.classList.add('hidden');setTimeout(function(){f.remove();},60000);"
-        . "}else if(n>1040){"
-        .   "clearInterval(t);if(ov)ov.classList.add('hidden');setTimeout(function(){f.remove();},60000);"
-        . "}},250);";
-
     if ($opensModal) {
         // Modo C: fecha o modal de formato e abre o de opções. Sem overlay aqui —
         // quem baixa é o botão de dentro do segundo modal.
@@ -98,25 +69,18 @@
     } elseif ($postPath) {
         // Modo B: POST com ids[]. form.target = iframe oculto → a página não navega e
         // o browser trata a resposta como download (mesmo cookie/overlay do GET).
-        $js = "(function(){"
+        $js = "(function(btn){"
             . "var ids=(typeof window['".addslashes((string) $idsFn)."']==='function')?window['".addslashes((string) $idsFn)."']():[];"
             . "if(!ids||!ids.length){if(window.showToast)window.showToast('".addslashes($vazioMsg)."','info');return;}"
             . $fecharModal
-            . "var ov=document.getElementById('".addslashes($overlay)."');"
-            . "var tok='d'+Date.now()+Math.floor(Math.random()*1e6);"
-            . "document.cookie='bi_download=; path=/; max-age=0';"
-            . "if(ov)ov.classList.remove('hidden');"
-            . "var nm='exp'+Date.now();"
-            . "var f=document.createElement('iframe');f.name=nm;f.style.display='none';document.body.appendChild(f);"
-            . "var fm=document.createElement('form');fm.method='POST';fm.action='".addslashes($postPath)."';fm.target=nm;fm.style.display='none';"
+            . "var fm=document.createElement('form');fm.method='POST';fm.action='".addslashes($postPath)."';fm.style.display='none';"
             . "var mt=document.querySelector('meta[name=csrf-token]');"
             . "var add=function(k,v){var i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;fm.appendChild(i);};"
-            . "add('_token',mt?mt.content:'');add('download_token',tok);"
+            . "add('_token',mt?mt.content:'');"
             . ($senhaAtiva ? "var sc=document.getElementById('{$senhaId}');if(sc&&sc.checked)add('senha','1');" : '')
             . "ids.forEach(function(id){add('ids[]',id);});"
-            . "document.body.appendChild(fm);fm.submit();fm.remove();"
-            . $pollJs
-            . "})()";
+            . "document.body.appendChild(fm);window.Downloads.form(fm,{button:btn});fm.remove();"
+            . "})(this)";
     } else {
         // Modo A: download GET. Reaproveita a montagem de querystring do componente download-button
         // (cliente_id + meses quando os selects existem; extras por id de elemento).
@@ -128,25 +92,19 @@
             ? ''
             : "var ex=[".implode(',', $extrasPairs)."];ex.forEach(function(a){var el=document.getElementById(a[0]);if(el)qs.push(a[1]+'='+encodeURIComponent(el.value||''));});";
 
-        $js = "(function(){"
+        $js = "(function(btn){"
             . $fecharModal
-            . "var ov=document.getElementById('".addslashes($overlay)."');"
             . "var c=document.getElementById('".addslashes($clienteSelect)."');"
             . "var p=document.getElementById('filtro-periodo');"
-            . "var tok='d'+Date.now()+Math.floor(Math.random()*1e6);"
             . "var qs=[];"
             . ($query !== '' ? "qs.push('".addslashes($query)."');" : '')
             . "if(c)qs.push('cliente_id='+(c.value||''));"
             . "if(p)qs.push('meses='+(p.value||0));"
             . $extrasJs
             . $senhaQsJs
-            . "qs.push('download_token='+tok);"
-            . "var u='".addslashes($path)."?'+qs.join('&');"
-            . "document.cookie='bi_download=; path=/; max-age=0';"
-            . "if(ov)ov.classList.remove('hidden');"
-            . "var f=document.createElement('iframe');f.style.display='none';f.src=u;document.body.appendChild(f);"
-            . $pollJs
-            . "})()";
+                . "var u='".addslashes($path)."?'+qs.join('&');"
+            . "window.Downloads.download(u,{button:btn});"
+            . "})(this)";
     }
 
     $icon = '<svg class="w-5 h-5 shrink-0" fill="none" stroke="'.$tinta.'" viewBox="0 0 24 24" aria-hidden="true">'.$iconePath.'</svg>';

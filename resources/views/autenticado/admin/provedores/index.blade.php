@@ -7,6 +7,7 @@
      */
     $provedores = $provedores ?? [];
     $mensalidades = $mensalidades ?? [];
+    $posPago = $posPago ?? [];
     $margens = $margens ?? [];
     $gastoPorDia = $gastoPorDia ?? [];
     $maioresGastos = $maioresGastos ?? [];
@@ -246,6 +247,94 @@
                 @endforeach
             </div>
         @endif
+
+        {{-- Pós-pago: terceiro eixo de caixa (Sollos, 2026-10-07). Sem saldo e sem assinatura: a
+             conta acumula e fecha no dia 1. O valor a pagar é o que a própria Sollos informa; o
+             nosso registro fica ao lado para conferência. --}}
+        @foreach ($posPago as $pp)
+            @php
+                $ant = $pp['anterior'];
+                $atu = $pp['atual'];
+                $valorAnt = $ant['origem_total'] ?? $ant['ledger_total'];
+                [$selo, $seloFundo, $seloCor, $borda] = match ($ant['estado']) {
+                    'a_pagar' => ['a pagar', 'var(--ui-tint-amber-bg)', 'var(--ui-tint-amber-text)', '#fcd34d'],
+                    'paga' => ['paga', 'var(--ui-tint-green-bg)', 'var(--ui-tint-green-text)', '#d1d5db'],
+                    default => ['sem consumo', 'var(--ui-canvas)', 'var(--ui-text-soft)', '#d1d5db'],
+                };
+            @endphp
+            <div class="bg-white border rounded mb-4 sm:mb-6" style="border-color: {{ $borda }};">
+                <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-gray-900">{{ $pp['rotulo'] }} · pós-pago</h2>
+                        <p class="text-sm text-gray-500 mt-0.5">Fecha todo dia {{ $pp['dia_fechamento'] }}. Próximo fechamento: {{ $pp['proximo_fechamento']->format('d/m/Y') }}.</p>
+                    </div>
+                    <span class="text-sm font-semibold px-1.5 py-0.5 rounded" style="color: {{ $seloCor }}; background-color: {{ $seloFundo }};">{{ ucfirst($ant['rotulo']) }}: {{ $selo }}</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+                    @foreach ([['Mês fechado', $ant, true], ['Mês em andamento', $atu, false]] as [$titulo, $mes, $fechado])
+                        <div class="p-3 sm:p-4 min-w-0" style="overflow-wrap: anywhere;">
+                            <p class="text-sm font-semibold text-gray-600">{{ $titulo }} · {{ $mes['rotulo'] }}</p>
+                            <p class="text-2xl font-bold text-gray-900 mt-1">{{ $brl($mes['origem_total'] ?? $mes['ledger_total']) }}</p>
+                            <p class="text-sm text-gray-500 mt-0.5">
+                                @if ($mes['origem_total'] !== null)
+                                    Valor da {{ $pp['rotulo'] }} · {{ (int) $mes['origem_chamadas'] }} chamada(s) cobrada(s){{ (int) ($mes['origem_nao_cobradas']['com_erro'] ?? 0) > 0 ? ' · '.(int) $mes['origem_nao_cobradas']['com_erro'].' com erro, não cobrada(s)' : '' }}.
+                                    Nosso registro: {{ $brl($mes['ledger_total']) }} ({{ $mes['ledger_chamadas'] }} chamada(s) pelo sistema).
+                                @else
+                                    A {{ $pp['rotulo'] }} não respondeu agora — valor do nosso registro ({{ $mes['ledger_chamadas'] }} chamada(s) pelo sistema).
+                                @endif
+                            </p>
+                            @if ($mes['origem_total'] !== null && abs($mes['origem_total'] - $mes['ledger_total']) >= 0.01)
+                                <p class="text-sm mt-1" style="color: var(--ui-tint-amber-text);">
+                                    Diferença de {{ $brl($mes['origem_total'] - $mes['ledger_total']) }}: chamadas feitas fora do sistema (testes, smokes) ou na virada do dia (a {{ $pp['rotulo'] }} conta o dia em UTC).
+                                </p>
+                            @endif
+                            @if ($mes['por_consulta'] !== [])
+                                <ul class="mt-2 text-sm text-gray-600 space-y-0.5">
+                                    @foreach (array_slice($mes['por_consulta'], 0, 6) as $item)
+                                        <li class="flex justify-between gap-3"><span class="truncate">{{ $item['nome'] }}</span><span class="whitespace-nowrap">{{ $item['quantidade'] }}× · {{ $brl($item['subtotal']) }}</span></li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @if ($fechado && $ant['acerto'])
+                                <p class="text-sm mt-2" style="color: var(--ui-tint-green-text);">
+                                    Pago {{ $brl($ant['acerto']->saldo_reais) }} em {{ $ant['acerto']->referencia_em?->format('d/m/Y') }}{{ $ant['acerto']->observacao ? ' · '.$ant['acerto']->observacao : '' }}.
+                                </p>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="px-3 sm:px-4 py-3 border-t border-gray-200">
+                    <form method="POST" action="{{ route('app.admin.provedores.pos-pago') }}" class="flex flex-wrap items-end gap-2">
+                        @csrf
+                        <input type="hidden" name="provedor" value="{{ $pp['provedor'] }}">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-0.5" for="pp-comp-{{ $pp['provedor'] }}">Mês pago</label>
+                            <input id="pp-comp-{{ $pp['provedor'] }}" type="month" name="competencia" required max="{{ now()->format('Y-m') }}"
+                                   value="{{ $ant['competencia'] }}" class="text-sm border border-gray-300 rounded px-2 py-1.5">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-0.5" for="pp-valor-{{ $pp['provedor'] }}">Valor pago (R$)</label>
+                            <input id="pp-valor-{{ $pp['provedor'] }}" type="number" step="0.01" min="0" name="valor_reais" required
+                                   value="{{ number_format((float) $valorAnt, 2, '.', '') }}" class="w-32 text-sm border border-gray-300 rounded px-2 py-1.5">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-0.5" for="pp-data-{{ $pp['provedor'] }}">Pago em</label>
+                            <input id="pp-data-{{ $pp['provedor'] }}" type="date" name="pago_em" required max="{{ now()->toDateString() }}"
+                                   value="{{ now()->toDateString() }}" class="text-sm border border-gray-300 rounded px-2 py-1.5">
+                        </div>
+                        <div class="flex-1" style="min-width: 12rem;">
+                            <label class="block text-sm font-semibold text-gray-600 mb-0.5" for="pp-obs-{{ $pp['provedor'] }}">Observação</label>
+                            <input id="pp-obs-{{ $pp['provedor'] }}" type="text" name="observacao" maxlength="500" placeholder="Pix, acerto combinado, desconto…"
+                                   class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
+                        </div>
+                        <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
+                                style="background-color: var(--ui-action-solido, #1e4679);">Registrar pagamento</button>
+                    </form>
+                </div>
+            </div>
+        @endforeach
 
         {{-- Resumo do período --}}
         <div class="grid grid-cols-3 divide-x divide-gray-200 border border-gray-300 rounded bg-white mb-4 sm:mb-6">

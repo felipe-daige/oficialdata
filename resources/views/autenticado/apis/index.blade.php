@@ -115,7 +115,7 @@
                     <a href="{{ route('app.planos') }}" data-link
                        class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
                        style="background-color: var(--ui-surface); border-color: var(--ui-action); color: var(--ui-action);">
-                        API no Pro
+                        API no Profissional
                     </a>
                 @endif
             </div>

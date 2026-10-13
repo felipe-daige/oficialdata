@@ -1,30 +1,72 @@
-@props(['variante' => 'painel'])
+@props(['variante' => 'painel', 'contexto' => null])
 
 @php
-    // Fonte única (D13/D16): as quatro superfícies leem daqui e não recalculam — `/app/saldo`, o
-    // cabeçalho do catálogo, o orçamento antes de cobrar e o alerta de 80%. Quatro cálculos
-    // divergiriam, como já aconteceu com vitrine e cobrança neste projeto.
+    // Todas as superfícies leem a mesma contagem usada pela cobrança.
     $franquia = \App\Support\Consultas\FranquiaConsumo::paraUsuario(auth()->id());
 
+    $ordinarias = \App\Support\Planos\EscadaPlanos::ativa(auth()->user());
     $eixos = array_values(array_filter([
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + [
-            'rotulo' => 'consultas', 'sufixo' => 'no ciclo',
+            'rotulo' => \App\Support\Planos\EscadaPlanos::ativa(auth()->user()) ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
         ] : null,
-        $franquia['certidoes']['limite'] !== null ? $franquia['certidoes'] + [
+        ! $ordinarias && $franquia['certidoes']['limite'] !== null ? $franquia['certidoes'] + [
             'rotulo' => 'certidões de tribunais', 'sufixo' => 'no ciclo',
         ] : null,
-        $franquia['processos']['limite'] !== null ? $franquia['processos'] + [
-            'rotulo' => 'processos', 'sufixo' => 'monitorados',
+        ! $ordinarias && $franquia['protesto_divida']['limite'] !== null ? $franquia['protesto_divida'] + [
+            'rotulo' => 'pesquisas de protesto e dívida ativa', 'sufixo' => 'no ciclo',
+        ] : null,
+        ! $ordinarias && $franquia['processos']['limite'] !== null ? $franquia['processos'] + [
+            'rotulo' => 'vagas para processos', 'sufixo' => 'monitorados',
         ] : null,
     ]));
+    $eixosResumo = array_values(array_filter($eixos, fn ($e) => $contexto === null
+        || ($contexto === 'processos' ? $e['rotulo'] === 'vagas para processos' : $e['rotulo'] !== 'vagas para processos')));
 
     // 🔴 Cor de fundo SEMPRE inline: Tailwind v4 compila classe de cor para `oklch()`, que não
     // renderiza em todos os browsers. Regra dura do design system deste projeto.
     $cor = fn (float $pct) => $pct >= 100 ? '#b91c1c' : ($pct >= 80 ? '#b45309' : '#1e4679');
 @endphp
 
-@if ($eixos !== [])
-    @if ($variante === 'chip')
+@if ($eixos !== [] || in_array($variante, ['resumo', 'header']))
+    @if ($variante === 'header')
+        <div class="topbar__plano-cotas">
+            @forelse ($eixosResumo as $e)
+                @php $restante = max(0, $e['limite'] - $e['usado']); @endphp
+                <span class="topbar__plano-cota" title="{{ ucfirst($e['rotulo']) }} disponíveis">
+                    <strong style="color: {{ $e['pct'] >= 100 || $e['limite'] === 0 ? 'var(--ui-tint-red-text)' : ($e['pct'] >= 80 ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)') }}">{{ number_format($restante, 0, ',', '.') }}/{{ number_format($e['limite'], 0, ',', '.') }}</strong>
+                    @if($ordinarias)
+                        <span class="topbar__plano-cota-completa">consultas e certidões livres</span><span class="topbar__plano-cota-curta">consultas livres</span>
+                    @else
+                        {{ $e['rotulo'].' livres' }}
+                    @endif
+                </span>
+            @empty
+                <span>Sem cotas mensais</span>
+            @endforelse
+        </div>
+    @elseif ($variante === 'resumo')
+        <section class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded border border-gray-300 border-l-4 bg-white px-4 py-2.5" style="border-left-color: var(--ui-action)" aria-label="Seu plano">
+            <h2 class="text-sm font-semibold text-gray-900">Seu plano</h2>
+            @if ($eixosResumo !== [])
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-gray-700">
+                    @foreach ($eixosResumo as $e)
+                        @php
+                            $restante = max(0, $e['limite'] - $e['usado']);
+                            $corEixo = $e['pct'] >= 100 || $e['limite'] === 0 ? 'var(--ui-tint-red-text)' : ($e['pct'] >= 80 ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)');
+                        @endphp
+                        <span class="inline-flex items-baseline gap-1.5" aria-label="{{ ucfirst($e['rotulo']) }}: {{ number_format($restante, 0, ',', '.') }} de {{ number_format($e['limite'], 0, ',', '.') }} disponíveis">
+                            <span>{{ $contexto === 'processos' ? 'Vagas' : ucfirst($e['rotulo']) }}</span>
+                            <strong class="tabular-nums" style="color: {{ $corEixo }}">{{ number_format($restante, 0, ',', '.') }}/{{ number_format($e['limite'], 0, ',', '.') }}</strong>
+                            <span class="text-gray-500">livres</span>
+                        </span>
+                    @endforeach
+                </div>
+            @else
+                <span class="text-sm text-gray-600">{{ $contexto === 'processos' ? 'Sem vagas incluídas' : 'Sem cotas mensais' }}</span>
+            @endif
+            <a href="{{ route('app.saldo') }}" data-link class="ml-auto text-sm font-semibold whitespace-nowrap hover:underline" style="color: var(--ui-action)">Ver detalhes <span aria-hidden="true">→</span></a>
+        </section>
+    @elseif ($variante === 'chip')
         @php $c = $eixos[0]; $restante = max(0, $c['limite'] - $c['usado']); @endphp
         <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-white"
               style="background-color: {{ $cor($c['pct']) }}"
@@ -32,36 +74,53 @@
             {{ number_format($restante, 0, ',', '.') }} {{ $c['rotulo'] }} inclusas restantes
         </span>
     @else
-        <div class="rounded-lg border border-gray-200 bg-white p-4">
-            <h3 class="text-sm font-semibold text-gray-900">Incluído no seu plano</h3>
-
-            @foreach ($eixos as $e)
-                <div class="mt-3">
-                    <div class="flex justify-between text-xs text-gray-600">
-                        <span>
-                            <strong>{{ number_format($e['usado'], 0, ',', '.') }}</strong>
-                            de {{ number_format($e['limite'], 0, ',', '.') }} {{ $e['rotulo'] }}
-                        </span>
-                        <span>{{ $e['sufixo'] }}</span>
-                    </div>
-                    <div class="mt-1 h-2 w-full rounded-full" style="background-color: #e5e7eb">
-                        <div class="h-2 rounded-full"
-                             style="width: {{ $e['pct'] }}%; background-color: {{ $cor($e['pct']) }}"></div>
-                    </div>
-                    @if ($e['pct'] >= 100)
-                        <p class="mt-1 text-xs" style="color: #b91c1c">
-                            Franquia encerrada neste ciclo — o excedente volta a ser cobrado pelo preço de custo.
-                        </p>
-                    @endif
-                </div>
-            @endforeach
-
-            <p class="mt-3 text-xs text-gray-500">
+        <section class="rounded-lg border border-gray-200 bg-white p-4" aria-label="Consumo incluído no plano">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <h3 class="text-base font-semibold text-gray-900">Incluído no seu plano</h3>
                 @if ($franquia['renova_em'])
-                    Renova em {{ $franquia['renova_em']->format('d/m/Y') }}.
+                    <span class="text-sm text-gray-600">
+                        Renova em {{ $franquia['renova_em']->format('d/m/Y') }}
+                    </span>
                 @endif
-                Cada fonte consultada conta uma consulta; fontes que custam mais caro na origem aparecem marcadas antes do clique e contam mais. Certidões de tribunais têm cota própria e contam uma cada.
-            </p>
-        </div>
+            </div>
+
+            <div class="mt-3 grid gap-2 {{ count($eixos) >= 3 ? 'lg:grid-cols-3' : (count($eixos) === 2 ? 'md:grid-cols-2' : '') }}">
+                @foreach ($eixos as $e)
+                    @php
+                        $restante = max(0, $e['limite'] - $e['usado']);
+                        $corEixo = $e['pct'] >= 100 ? 'var(--ui-tint-red-text)' : ($e['pct'] >= 80 ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)');
+                    @endphp
+                    <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                            <span class="text-sm font-semibold text-gray-700">{{ ucfirst($e['rotulo']) }}</span>
+                            <span class="text-sm tabular-nums" style="color: {{ $corEixo }}">
+                                <strong>{{ number_format($restante, 0, ',', '.') }}</strong> de {{ number_format($e['limite'], 0, ',', '.') }} restantes
+                            </span>
+                        </div>
+                        <div class="mt-2 h-2 w-full overflow-hidden rounded-full" style="background-color: var(--ui-surface-strong)" role="progressbar" aria-label="{{ ucfirst($e['rotulo']) }} utilizadas" aria-valuemin="0" aria-valuemax="{{ $e['limite'] }}" aria-valuenow="{{ min($e['usado'], $e['limite']) }}">
+                            <div class="h-full rounded-full" style="width: {{ min(100, max(0, $e['pct'])) }}%; background-color: {{ $corEixo }}"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <details class="mt-3 text-sm text-gray-600">
+                <summary class="cursor-pointer">
+                    O excedente é cobrado do saldo pelo preço do seu plano.
+                    <span class="font-semibold" style="color: var(--ui-action)">Entenda as cotas</span>
+                </summary>
+                @if($ordinarias)
+                    <p class="mt-2 leading-relaxed">Consultas e certidões ordinárias usam a mesma cota: uma unidade por fonte e alvo. Extraordinárias e cartórios são cobrados à parte, com preço antes de confirmar.</p>
+                @else
+                <p class="mt-2 leading-relaxed">Fontes mais caras podem consumir mais de uma consulta. Certidões de tribunais elegíveis têm cota própria e contam uma cada, assim como as pesquisas de protesto (resumo) e de dívida ativa (CADIN). Processos são vagas de monitoramento, não varreduras.</p>
+                @endif
+            </details>
+        </section>
     @endif
+@endif
+@if ($eixos === [] && ! in_array($variante, ['chip', 'resumo', 'header']))
+    <div class="rounded border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700">
+        Seu plano não define cotas mensais de consultas e certidões.
+        <a href="{{ route('app.saldo') }}" data-link class="font-semibold underline" style="color: var(--ui-action)">Ver condições e saldo</a>
+    </div>
 @endif

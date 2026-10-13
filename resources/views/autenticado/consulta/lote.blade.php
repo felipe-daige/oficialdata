@@ -29,6 +29,8 @@
 <div
     class="consulta-resultado min-h-screen bg-gray-100"
     id="consulta-lote-detalhe-root"
+    data-rede="{{ json_encode($redeOficial ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+    data-rede-resposta-base="{{ route('app.consulta.lote.status', ['id' => $lote->id]) }}"
     data-status="{{ $statusLote }}"
     data-tab-id="{{ $lote->tab_id ?? '' }}"
     data-stream-url="{{ url('/app/consulta/progresso/stream') }}"
@@ -164,28 +166,13 @@
             // perder os resultados já visíveis.
             $temRetryPossivel = $statusLote === 'finalizado' && ! $aguardaPersistencia && ! empty($retryPendentes['alvos'] ?? []);
         @endphp
-        @if(in_array($statusLote, ['pendente', 'processando'], true) || $temRetryPossivel)
-            {{-- A espera é o cartão único do design system desde 2026-09-07. As `etapas` do seeder
-                 (2 a 5 grupos, conhecidos por completo desde o load da página) viram as UNIDADES do
-                 cartão — respondem "quem está rodando agora" no grão de GRUPO. A checklist por
-                 fonte que existia aqui (nomes revelados um a um pelo stream) NÃO virou unidades:
-                 sem a lista completa de nomes no payload não dá para desenhar "espera" nos itens
-                 ainda não alcançados. O que ela mostrava — fonte atual e posição "X de Y fontes" —
-                 continua chegando via frase/contador, lidos direto do snapshot em
-                 consulta-lote-detalhe.js. Spec: docs/plataforma/design-system/progresso-card.md --}}
-            <x-progresso-card
-                prefixo="consulta-lote"
-                titulo="Iniciando consulta…"
-                detalhe="Consultamos as fontes oficiais em tempo real — alguns órgãos podem levar alguns segundos."
-                :class="$temRetryPossivel ? 'hidden' : ''"
-            />
-
-            @unless($temRetryPossivel)
-                <div class="bg-white rounded border border-gray-300 p-6 text-center">
-                    <p class="text-sm text-gray-500">O resultado consolidado aparecerá aqui assim que o processamento terminar.</p>
-                    <p class="text-sm text-gray-500 mt-1">Você pode fechar esta aba e voltar depois pelo histórico sem perder o lote.</p>
-                </div>
-            @endunless
+        @if(in_array($statusLote, ['pendente', 'processando'], true) || $aguardaPersistencia)
+            @include('autenticado.consulta.partials._rede-oficial')
+        @else
+            <details class="rede-final" id="rede-acompanhamento-concluido">
+                <summary>Ver acompanhamento da consulta</summary>
+                @include('autenticado.consulta.partials._rede-oficial')
+            </details>
         @endif
 
         @if($statusLote === 'erro')
@@ -340,6 +327,8 @@
                             }
                             if (resultadoAnterior) resultadoAnterior.classList.add('hidden');
                             card.classList.remove('hidden');
+                            var acompanhamento = document.getElementById('rede-acompanhamento-concluido');
+                            if (acompanhamento) acompanhamento.open = true;
                             root.dataset.status = 'processando';
                             root.dataset.iniciadoEm = String(Math.floor(Date.now() / 1000));
                             // A reconsulta troca o tab_id do lote (novo batch) — sem atualizar aqui, o

@@ -17,26 +17,15 @@
     `data-mobile-filters` + `data-mobile-filters-native`, `#filtros-clientes-toggle`/`-corpo`,
     `#acoes-lote` (a classe `hidden` é o toggle), `#clientes-list-view`, `#clientes-error-region`.
 --}}
+@php
+    $visaoFiscal = auth()->user()->visaoNavegacao() === 'contador';
+@endphp
+
 <div id="clientes-container" class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
-    <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
-        <div class="max-w-2xl">
-            <p class="text-base font-semibold text-gray-900 mb-1">Cadastros</p>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Clientes</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                Cadastros operacionais, vínculos com participantes e ações da base de clientes.
-            </p>
-        </div>
+    <x-cadastros.cabecalho titulo="Clientes" singular="Cliente" novo-url="/app/cliente/novo" />
 
-        <a href="/app/cliente/novo" data-link class="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded bg-gray-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-700 sm:gap-2 sm:px-4">
-            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-            <span class="truncate sm:hidden">Novo</span>
-            <span class="hidden sm:inline">Novo Cliente</span>
-        </a>
-    </div>
 
             <div id="clientes-error-region" class="hidden"></div>
 
@@ -153,8 +142,8 @@
                         <div>
                             <label class="text-sm font-semibold text-gray-500 mb-1 block">Ordenar por</label>
                             <select name="ordem" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                <option value="movimentacao" {{ ($filtros['ordem'] ?? 'movimentacao') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
-                                <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Mais recentes</option>
+                                <option value="movimentacao" {{ ($filtros['ordem'] ?? 'recentes') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
+                                <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Últimos cadastrados</option>
                                 <option value="nome" {{ ($filtros['ordem'] ?? '') === 'nome' ? 'selected' : '' }}>Nome (A–Z)</option>
                             </select>
                         </div>
@@ -299,80 +288,22 @@
 
             <div id="clientes-list-view">
                 <div class="overflow-x-auto">
-                        {{-- min-w: sem ele o table-fixed espreme a coluna de nome a ~0 no mobile em vez
-                             de acionar o scroll horizontal do overflow-x-auto --}}
-                        <table class="w-full min-w-[960px] table-fixed">
-                            <thead>
-                                <tr class="border-b border-gray-300">
-                                    <th class="w-10 px-3 py-2.5 text-left bg-gray-50">
-                                        <input type="checkbox" id="select-all-clientes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                    </th>
-                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente</th>
-                                    <th class="w-[160px] px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Movimentação</th>
-                                    <th class="hidden lg:table-cell w-[140px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Regime</th>
-                                    <th class="w-[280px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Situação / Certidões</th>
-                                    <th class="w-[140px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Participantes</th>
-                                    <th class="w-20 px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100" id="clientes-tbody">
+                        <x-cadastros.tabela identidade="Cliente" :fiscal="$visaoFiscal" contexto="Participantes" tbody-id="clientes-tbody">
+    <x-slot:selecao><input type="checkbox" id="select-all-clientes" aria-label="Selecionar todos os clientes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></x-slot:selecao>
+
                                 @forelse($clientes as $cliente)
                                     <tr class="hover:bg-gray-50/50 transition-colors cliente-row" data-cliente-id="{{ $cliente->id }}">
                                         <td class="px-3 py-3">
                                             @unless($cliente->is_empresa_propria)
-                                                <input type="checkbox" class="cliente-checkbox w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400" data-id="{{ $cliente->id }}">
+                                                <input type="checkbox" aria-label="Selecionar {{ $cliente->razao_social ?? $cliente->nome }}" class="cliente-checkbox w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400" data-id="{{ $cliente->id }}">
                                             @endunless
                                         </td>
                                         <td class="px-3 py-3">
-                                            <div class="flex items-center gap-2 min-w-0">
-                                                <a
-                                                    href="/app/cliente/{{ $cliente->id }}"
-                                                    data-link
-                                                    class="text-base font-semibold text-gray-900 hover:text-gray-600 hover:underline truncate max-w-full"
-                                                    title="{{ $cliente->razao_social ?? $cliente->nome ?? '-' }}"
-                                                >
-                                                    {{ $cliente->razao_social ?? $cliente->nome ?? '-' }}
-                                                </a>
-                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: {{ $cliente->tipo_pessoa === 'PJ' ? '#374151' : '#9ca3af' }}">
-                                                    {{ $cliente->tipo_pessoa }}
-                                                </span>
-                                                @if($cliente->is_empresa_propria)
-                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #047857">Empresa Própria</span>
-                                                @endif
-                                            </div>
-                                            @if($cliente->nome_fantasia)
-                                                <div class="text-sm text-gray-500 mt-1">
-                                                    <a
-                                                        href="/app/cliente/{{ $cliente->id }}"
-                                                        data-link
-                                                        class="text-gray-600 hover:text-gray-900 hover:underline"
-                                                    >
-                                                        {{ $cliente->nome_fantasia }}
-                                                    </a>
-                                                </div>
-                                            @elseif($cliente->tipo_pessoa === 'PJ' && $cliente->nome)
-                                                <div class="text-sm text-gray-500 mt-1">
-                                                    <a
-                                                        href="/app/cliente/{{ $cliente->id }}"
-                                                        data-link
-                                                        class="text-gray-600 hover:text-gray-900 hover:underline"
-                                                    >
-                                                        {{ $cliente->nome }}
-                                                    </a>
-                                                </div>
-                                            @endif
-                                            <div class="text-base font-mono text-gray-700 mt-1" title="{{ $cliente->documento_formatado }}">
-                                                {{ $cliente->documento_formatado }}
-                                            </div>
-                                            <div class="mt-1 flex items-center gap-2 flex-wrap">
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $cliente->consulta_status_hex }}">
-                                                    {{ $cliente->consulta_status_label }}
-                                                </span>
-                                            </div>
-                                            <div class="text-sm text-gray-500 mt-1">
-                                                {{ $cliente->consulta_status_meta }}
-                                            </div>
+                                            <x-cadastros.identidade :nome="$cliente->razao_social ?? $cliente->nome" :documento="$cliente->documento_formatado" :url="'/app/cliente/'.$cliente->id" :tipo="$cliente->tipo_pessoa" :subtitulo="$cliente->nome_fantasia ?: ($cliente->tipo_pessoa === 'PJ' ? $cliente->nome : null)">
+                                                @if($cliente->is_empresa_propria)<span class="rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #047857">Empresa Própria</span>@endif
+                                            </x-cadastros.identidade>
                                         </td>
+                                        @if($visaoFiscal)
                                         <td class="px-3 py-3 text-right align-middle">
                                             @if(($cliente->mov_qtd ?? 0) > 0)
                                                 <div class="text-sm font-semibold text-gray-900 whitespace-nowrap" title="Valor total movimentado nas notas desta empresa (EFD + XML, sem duplicar a mesma nota; entradas + saídas)">
@@ -393,27 +324,18 @@
                                         <td class="hidden lg:table-cell px-3 py-3 text-center text-sm text-gray-700">
                                             <x-regime-tributario :valor="$cliente->regime_tributario" :nota="$cliente->regime_tributario_nota" />
                                         </td>
-                                        <td class="px-3 py-3 text-center">
-                                            <div class="flex flex-col items-center gap-1" title="{{ $cliente->situacao_cadastral ?? '' }}">
-                                                <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                                                    @if(($cliente->situacao_cadastral ?? '') === 'ATIVA')
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857" title="Situação cadastral (Receita Federal)">Ativa</span>
-                                                    @elseif($cliente->situacao_cadastral)
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #b45309" title="Situação cadastral (Receita Federal)">{{ $cliente->situacao_cadastral }}</span>
-                                                    @else
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #9ca3af" title="Situação cadastral">{{ $cliente->ativo ? 'Ativo' : 'Inativo' }}</span>
-                                                    @endif
-                                                    @forelse($cliente->certidoes_badges ?? [] as $b)
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: {{ $b['hex'] }}" title="{{ $b['titulo'] }}: {{ $b['label'] }}">{{ $b['curto'] }}</span>
-                                                    @empty
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #9ca3af">Sem certidões consultadas</span>
-                                                    @endforelse
-                                                </div>
-                                            </div>
+                                        @else
+                                        <td data-label="Contato" class="px-3 py-3 align-top"><x-cadastros.contato :registro="$cliente" /></td>
+                                        <td data-label="Localização" class="px-3 py-3 text-sm text-gray-600 align-top">
+                                            {{ collect([$cliente->municipio, $cliente->uf])->filter()->implode(' / ') ?: 'Não informada' }}
                                         </td>
-                                        <td class="px-3 py-3 text-center text-sm text-gray-700">
+                                        @endif
+                                        <td data-label="Consultas" class="px-3 py-3 align-top"><x-cadastros.consultas :registro="$cliente" /></td>
+                                        @if($visaoFiscal)
+                                        <td data-label="Participantes" class="px-3 py-3 text-center text-sm text-gray-700">
                                             {{ number_format($cliente->participantes_count ?? 0, 0, ',', '.') }}
                                         </td>
+                                        @endif
                                         <td class="px-3 py-3 text-right align-middle">
                                             <x-acoes-menu trigger="kebab">
                                                 <x-acoes-item href="/app/cliente/{{ $cliente->id }}" data-link>Ver cadastro</x-acoes-item>
@@ -429,7 +351,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="px-6 py-12 text-center">
+                                        <td colspan="{{ $visaoFiscal ? 7 : 6 }}" class="px-6 py-12 text-center">
                                             <div class="flex flex-col items-center">
                                                 <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
@@ -446,8 +368,7 @@
                                         </td>
                                     </tr>
                                 @endforelse
-                            </tbody>
-                        </table>
+                            </x-cadastros.tabela>
                     </div>
                 {{-- Estado vazio agora é renderizado pelo @forelse acima.
                     <div class="text-center py-12 px-6">
@@ -933,7 +854,7 @@
             });
 
             document.body.appendChild(form);
-            form.submit();
+            window.Downloads.form(form);
             document.body.removeChild(form);
             fecharModalDossieLote();
             if (window.showToast) window.showToast('Gerando dossiê... o download começa em instantes.', 'info');

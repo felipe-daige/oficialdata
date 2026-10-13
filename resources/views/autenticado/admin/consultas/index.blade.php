@@ -130,6 +130,7 @@
                             <td class="px-3 py-2 font-mono text-sm" data-label="Pedido">
                                 <a href="{{ route('app.admin.consultas', ['lote' => $voo->id]) }}" class="text-gray-900 hover:underline">#{{ $voo->id }}</a>
                                 <div class="text-sm text-gray-500">{{ $voo->status }}</div>
+                                <div class="text-sm text-gray-500" title="Tela de onde o pedido saiu">via {{ $voo->tela }}</div>
                             </td>
                             <td class="px-3 py-2" data-label="Usuário">
                                 <a href="{{ route('app.admin.consultas', ['user' => $voo->user_id]) }}" class="text-gray-900 hover:underline">{{ $voo->user_nome }}</a>
@@ -230,7 +231,8 @@
                                         class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
                                     <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
                                 </button>
-                                <div class="text-sm text-gray-500 trilha-status">{{ $lote->status }}@if($lote->origem) · {{ $lote->origem }}@endif</div>
+                                <div class="text-sm text-gray-500 trilha-status">{{ $lote->status }}</div>
+                                <div class="text-sm text-gray-500" title="Tela de onde o pedido saiu">via {{ $lote->tela }}</div>
                             </td>
                             {{-- Celular: QUEM consultou vem numa frase só, logo abaixo do número e
                                  acima do alvo. Antes o card dizia "Pedido por <dono>" em 13px cinza
@@ -348,6 +350,7 @@
                                             <th class="px-2 py-1.5 text-left">Resultado</th>
                                             <th class="px-2 py-1.5 text-left">Código</th>
                                             <th class="px-2 py-1.5 text-right">Custo provedor</th>
+                                            <th class="px-2 py-1.5 text-right" title="O que o cliente pagou por esta fonte no pedido, antes de estorno. Registrado desde 30/09/2026, só em consulta avulsa.">Cobrado</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200">
@@ -452,6 +455,10 @@
                                                         {{ $linha->custo_chamadas }} chamadas
                                                     </div>
                                                 @endif
+                                            </td>
+                                            <td class="px-2 py-1.5 text-right text-sm text-gray-900 whitespace-nowrap trilha-fcel--cobrado" data-label="Cobrado"
+                                                @if($linha->cobrado === null) title="Preço por fonte não registrado: pedido anterior a 30/09/2026 ou lote de plano. O total cobrado está no cabeçalho do pedido." @endif>
+                                                {{ $linha->cobrado === null ? '—' : Dinheiro::brl($linha->cobrado) }}
                                             </td>
                                         </tr>
                                     @endforeach
@@ -571,6 +578,7 @@
                 "fonte      fonte"
                 "resultado  resultado"
                 "codigo     custo"
+                "codigo     cobrado"
                 "data       data";
             gap: .125rem .75rem;
         }
@@ -580,7 +588,9 @@
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela td[data-label]::before {
             font-size: .75rem; font-weight: 600; text-transform: none; letter-spacing: 0; margin: 0;
         }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo { justify-content: flex-end; }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo,
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--cobrado { justify-content: flex-end; }
+        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--cobrado { grid-area: cobrado; }
         /* Resultado EMPILHA: selo, motivo e tentativas. Em linha (flex da regra acima) o selo caía
            por cima do motivo, que virava uma coluna de 200px, e "4 tentativa(s)" quebrava letra a
            letra ao lado — foi o card do CENPROT-SP no lote 747. */

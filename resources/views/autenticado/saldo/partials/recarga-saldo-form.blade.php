@@ -19,6 +19,6 @@
                        class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none" />
             </span>
         </div>
-        <button type="button" id="recarga-saldo-ativar" class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: #1d4ed8">Ativar auto top-up por saldo</button>
+        <button type="button" id="recarga-saldo-ativar" class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: {{ $corAcao }}">Ativar auto top-up por saldo</button>
     </div>
 </div>

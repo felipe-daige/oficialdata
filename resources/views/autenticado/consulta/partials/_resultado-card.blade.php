@@ -13,6 +13,9 @@
 @endphp
 
 <article class="consulta-ficha" data-resultado-card>
+    @if(!empty($resultado['colaboracao_resultado_id']))
+        <x-colaboracao-acoes tipo="resultado" :id="$resultado['colaboracao_resultado_id']" class="px-4 pt-4" />
+    @endif
     <div class="consulta-ficha__identidade">
         <div class="consulta-ficha__avatar" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">

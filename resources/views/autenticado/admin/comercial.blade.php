@@ -127,13 +127,13 @@
                     <p class="text-sm text-gray-500 mt-1">
                         Matrícula e certidão de imóvel (e a Pesquisa Prévia do ONR, mesma fórmula). O preço é <strong>cotado no
                         cartório do imóvel</strong> e varia por município — o emolumento é fixado por lei estadual. Estes campos
-                        definem o que somamos por cima; a <strong>margem</strong> não é mais global — é por plano, em
-                        <a href="{{ route('app.admin.planos.index') }}" class="underline">/app/admin/planos</a> (campo "Margem ONR").
+                        definem o custo de execução. A taxa de serviço é fixa por produto e canal, independentemente do plano e do volume de uso.
+                        Condições negociadas da conta permanecem válidas.
                     </p>
                 </div>
 
                 <div class="px-4 sm:px-6 py-4 border-b border-gray-200">
-                    <p class="text-sm font-mono text-gray-600">(emolumento do cartório&nbsp; + &nbsp;custo de API)&nbsp; × &nbsp;(1 + margem% do plano)&nbsp; → &nbsp;arredondado para cima</p>
+                    <p class="text-sm font-mono text-gray-600">Emolumento + execução aplicável + taxa fixa do produto.</p>
                 </div>
 
                 <div class="divide-y divide-gray-200">
@@ -201,10 +201,10 @@
                                     <tr class="text-left text-sm font-semibold text-gray-600">
                                         <th class="pb-2 pr-4">Praça</th>
                                         <th class="pb-2 pr-4">Plano</th>
-                                        <th class="pb-2 pr-4 text-right">Margem</th>
+                                        <th class="pb-2 pr-4 text-right">Taxa de serviço</th>
                                         <th class="pb-2 pr-4 text-right">Emolumento</th>
                                         <th class="pb-2 pr-4 text-right">Cliente paga</th>
-                                        <th class="pb-2 text-right">Sobra p/ nós</th>
+                                        <th class="pb-2 text-right">Taxa de serviço</th>
                                     </tr>
                                 </thead>
                                 <tbody class="font-mono text-gray-700">
@@ -212,7 +212,7 @@
                                         <tr class="border-t border-gray-200">
                                             <td class="py-1.5 pr-4 font-sans">{{ $linha['praca'] }}</td>
                                             <td class="py-1.5 pr-4 font-sans text-gray-500">{{ $linha['plano'] }}</td>
-                                            <td class="py-1.5 pr-4 text-right text-gray-500">{{ rtrim(rtrim(number_format($linha['margem_pct'], 2, ',', '.'), '0'), ',') }}%</td>
+                                            <td class="py-1.5 pr-4 text-right text-gray-500">R$ {{ number_format($linha['taxa_servico'], 2, ',', '.') }}</td>
                                             <td class="py-1.5 pr-4 text-right text-gray-500">{{ $reais($linha['emolumento']) }}</td>
                                             <td class="py-1.5 pr-4 text-right font-bold text-gray-900">{{ $reais($linha['total']) }}</td>
                                             <td class="py-1.5 text-right" style="color: var(--ui-tint-green-text)">{{ $reais($linha['margem_real']) }}</td>
@@ -222,8 +222,8 @@
                             </table>
                         </div>
                         <p class="text-sm text-gray-500 mt-3">
-                            "Sobra p/ nós" já desconta o emolumento repassado ao cartório e o custo de API — é margem líquida.
-                            Nunca fica abaixo do configurado porque o total é arredondado para cima.
+                            Taxa de serviço antes dos demais custos.
+                            Referência de visualização; inteiro teor tem taxa própria.
                         </p>
                     </div>
                 @endif

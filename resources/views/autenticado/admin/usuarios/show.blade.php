@@ -165,7 +165,7 @@
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Status de acesso</dt><dd class="text-gray-900 text-right">{{ $usuario->bloqueado_em ? 'Bloqueado desde '.$fmtDataHora($usuario->bloqueado_em) : 'Ativo' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Permissão</dt><dd class="text-gray-900 text-right">{{ $usuario->is_admin ? 'Administrador' : ($usuario->ehMarketing() ? 'Marketing' : 'Usuário comum') }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Trial</dt><dd class="text-gray-900 text-right">{{ $conta['trial_status'] ?? '—' }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Bônus</dt><dd class="text-gray-900 text-right"><a href="/app/admin/qualificacoes?status=todos" data-link class="underline">{{ $conta['bonus_status'] ?? '—' }}</a></dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Pedido de trial</dt><dd class="text-gray-900 text-right"><a href="/app/admin/qualificacoes?status=todos" data-link class="underline">{{ $conta['bonus_status'] ?? '—' }}</a></dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Expiração do trial</dt><dd class="text-gray-900 text-right">{{ $fmtData($conta['trial_expira_em'] ?? null) }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Última sessão</dt><dd class="text-gray-900 text-right">{{ $sessao ? $quandoSessao($sessao->last_activity) : '—' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">IP / navegador</dt><dd class="text-gray-900 text-right">{{ $sessao ? (($sessao->ip_address ?: '—').' · '.\Illuminate\Support\Str::limit($sessao->user_agent ?: 'sem user-agent', 42)) : '—' }}</dd></div>
@@ -394,8 +394,8 @@
                         </div>
 
                         <div class="border border-gray-200 rounded p-3">
-                            <p class="text-lg font-semibold text-gray-600">Trial Corporativo</p>
-                            <p class="text-sm text-gray-500">Altere a expiração para estender pelo prazo desejado. A extensão mantém os benefícios mesmo com saldo zerado e não concede novo saldo.</p>
+                            <p class="text-lg font-semibold text-gray-600">Trial Empresarial</p>
+                            <p class="text-sm text-gray-500">Aprovação inicial: Pedidos de trial, sete dias do Empresarial após formulário, sem saldo. Aqui você gerencia um trial já aprovado; não é permitido conceder bônus.</p>
                             <form method="POST" action="{{ route('app.admin.usuarios.trial', $usuario->id) }}" class="space-y-2 mt-2" onsubmit="return confirm('Alterar os campos de trial deste usuário?');">
                                 @csrf
                                 <label class="inline-flex items-center gap-2 text-sm text-gray-700">

@@ -225,7 +225,7 @@
                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
         </header>
-        <div class="cobertura-layout">
+        <div class="cobertura-layout" data-mp-corpo>
             <aside class="cobertura-contexto">
                 <div class="cobertura-total"><strong>{{ $cobertos->count() }}</strong><span>{{ $cobertos->count() === 1 ? 'tribunal disponível' : 'tribunais disponíveis' }}<br>neste serviço</span></div>
                 @isset($resumo)
@@ -240,7 +240,7 @@
                 @endisset
                 @isset($nota)<div class="cobertura-explicacao" style="margin-top: 20px">{{ $nota }}</div>@endisset
             </aside>
-            <section class="cobertura-catalogo" aria-label="Tribunais cobertos">
+            <section class="cobertura-catalogo" data-mp-corpo aria-label="Tribunais cobertos">
                 <label class="cobertura-busca">
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
                     <input type="search" placeholder="Buscar tribunal ou estado" aria-label="Buscar tribunal ou estado" oninput="filtrarCobertura(this)">
@@ -323,7 +323,7 @@
             </button>
         </div>
 
-        <div @class(['flex-1 overflow-y-auto', 'px-4 py-4 space-y-3' => ! $denso, 'px-5 py-4 space-y-4' => $denso])>
+        <div data-mp-corpo @class(['flex-1 overflow-y-auto', 'px-4 py-4 space-y-3' => ! $denso, 'px-5 py-4 space-y-4' => $denso])>
 
             {{-- ── 1 e 2. O que fazemos · Como cobramos ─────────────────────────────────────
                  Lado a lado a partir de `sm`: empilhados, os dois blocos de texto empurravam o

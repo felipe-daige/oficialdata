@@ -47,7 +47,7 @@
                         @endif
 
                         @if(($reconsultaTudo['modo'] ?? null) === 'fontes')
-                            <a href="/app/consultas?{{ http_build_query($monQuery) }}" data-link
+                            <a href="/app/monitoramento/contratar?{{ http_build_query($monQuery) }}" data-link
                                class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border font-medium transition-colors hover:opacity-90 xl:w-auto"
                                style="background-color: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border); color: var(--ui-action)">
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -85,4 +85,5 @@
                         @endif
 
 
+                        <x-colaboracao-acoes tipo="lote" :id="$lote->id" />
             </x-proximos-passos>

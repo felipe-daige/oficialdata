@@ -1,4 +1,27 @@
 <x-abas-produto familia="consultas" atual="historico" />
+<style data-historico-compacto>
+    #consultas-historico-container > div { padding-top: 16px; padding-bottom: 16px; }
+    #consultas-historico-container .hc-pagina-topo { margin-bottom: 16px; }
+    #consultas-historico-container .hc-filtros { margin-bottom: 16px; }
+    #consultas-historico-container .hc-filtros-conteudo { padding: 12px 16px; }
+    #consultas-historico-container .hc-filtros-grid { gap: 8px; }
+    #consultas-historico-container .hc-filtros-acoes { margin-top: 12px; padding-top: 8px; gap: 8px; }
+    @media (min-width: 1024px) {
+        #consultas-historico-container .historico-consultas th { padding: 8px 12px; }
+        #consultas-historico-container .historico-consultas > tbody > tr > td:not([colspan]) { padding: 8px 12px; }
+    }
+    @media (max-width: 1023px) {
+        #consultas-historico-container .historico-consultas tr { margin: 6px 8px; }
+        #consultas-historico-container .historico-consultas td.hc-alvo { padding-top: 8px; padding-bottom: 6px; }
+        #consultas-historico-container .historico-consultas td.hc-produto,
+        #consultas-historico-container .historico-consultas td.hc-custo { padding-top: 6px; }
+        #consultas-historico-container .historico-consultas td.hc-resultado,
+        #consultas-historico-container .historico-consultas td.hc-status { padding-bottom: 6px; }
+        #consultas-historico-container .hc-filtros input,
+        #consultas-historico-container .hc-filtros select,
+        #consultas-historico-container .mobile-filter-actions > * { min-height: 44px; }
+    }
+</style>
 @php
     $buscaFiltro = $filtros['busca'] ?? '';
     $statusFiltro = $filtros['status'] ?? '';
@@ -9,14 +32,14 @@
 
 <div class="bg-gray-100 min-h-screen" id="consultas-historico-container">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="flex items-start justify-between gap-4 mb-4 sm:mb-6">
-            <div>
+        <div class="hc-pagina-topo flex items-start justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+            <div class="min-w-0 flex-1">
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Consultas</h1>
-                <p class="text-sm text-gray-500 mt-1">Consolidado dos lotes executados, valores consumidos e relatórios disponíveis para exportação.</p>
+                <p class="hidden sm:block text-sm text-gray-500 mt-1">Consolidado dos lotes executados, valores consumidos e relatórios disponíveis para exportação.</p>
             </div>
             <a
                 href="/app/consultas"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+                class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 sm:px-4 py-2 rounded border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
                 data-link
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -32,7 +55,7 @@
             </div>
         @endif
 
-        <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
+        <div class="hc-filtros bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 hidden sm:block">
                 <div class="flex items-center justify-between">
                     <span class="text-base font-semibold text-gray-900">Filtros</span>
@@ -42,14 +65,14 @@
                 </div>
             </div>
             <form method="GET" action="/app/consulta/historico" data-mobile-filters>
-                <div class="px-4 py-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3">
+                <div class="hc-filtros-conteudo px-4 py-4">
+                    <div class="hc-filtros-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3">
                         <input
                             type="text"
                             name="busca"
                             value="{{ $buscaFiltro }}"
                             placeholder="Buscar lote, produto ou erro..."
-                            class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 xl:col-span-2"
+                            class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 md:col-span-2"
                         >
                         <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="">Todos os status</option>
@@ -68,18 +91,22 @@
                         <input
                             type="date"
                             name="data_inicio"
+                            aria-label="Data inicial"
+                            title="Data inicial"
                             value="{{ $dataInicio }}"
                             class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                         >
                         <input
                             type="date"
                             name="data_fim"
+                            aria-label="Data final"
+                            title="Data final"
                             value="{{ $dataFim }}"
                             class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                         >
                     </div>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-gray-200">
+                    <div class="hc-filtros-acoes flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-gray-200">
                         <div class="text-sm text-gray-500">
                             {{ $lotes->total() }} lote{{ $lotes->total() === 1 ? '' : 's' }} encontrado{{ $lotes->total() === 1 ? '' : 's' }}
                         </div>
@@ -101,12 +128,12 @@
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <div class="flex items-center justify-between gap-3">
                         <span class="text-base font-semibold text-gray-900">Consultas Recentes</span>
-                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $lotes->total() }} no histórico</span>
+                        <span class="shrink-0 whitespace-nowrap text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $lotes->total() }} no histórico</span>
                     </div>
                 </div>
 
                 <div class="w-full min-w-0">
-                    <table class="tabela-cards historico-tabela">
+                    <table class="tabela-cards historico-tabela historico-consultas">
                         {{-- Largura inline: classe arbitrária (w-[34%]) só existe se o Tailwind a
                              tiver visto no build; com `table-layout: fixed`, colgroup sem largura
                              cai em colunas iguais e o conteúdo estoura para a coluna vizinha. --}}
@@ -149,13 +176,18 @@
                                     ]);
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 transition-colors cursor-pointer"
+                                    style="--hc-status: {{ $statusMeta['hex'] }}"
                                     data-history-result-url="/app/consulta/lote/{{ $lote->id }}"
                                     onclick="if(event.target.closest('a,button,[data-acoes-menu]'))return; var u='/app/consulta/lote/{{ $lote->id }}'; window.navigateTo?window.navigateTo(u):window.location.href=u;">
                                     {{-- Filete de status na borda esquerda (inset shadow, não empurra
-                                         layout): dá leitura de varredura sem poluir a linha. --}}
-                                    <td class="px-3 py-3 align-top" style="box-shadow: inset 3px 0 0 {{ $statusMeta['hex'] }}">
+                                         layout): dá leitura de varredura sem poluir a linha. A cor
+                                         vem de `--hc-status` no <tr>, porque no card mobile o
+                                         filete sobe para o card inteiro (`.historico-consultas`). --}}
+                                    <td class="hc-alvo px-3 py-3 align-top">
                                         <div class="flex w-full min-w-0 items-start gap-3">
-                                            <div class="w-12 shrink-0 border-r border-gray-200 pr-3 text-center" title="{{ $lote->created_at->format('d/m/Y H:i') }}">
+                                            {{-- `whitespace-nowrap` + w-14: com w-12 e pr-3 sobravam 36px
+                                                 e "16/09" quebrava em "16/0 · 9", até no desktop. --}}
+                                            <div class="hc-data w-14 shrink-0 whitespace-nowrap border-r border-gray-200 pr-3 text-center" title="{{ $lote->created_at->format('d/m/Y H:i') }}">
                                                 <p class="text-sm font-bold uppercase text-gray-500">{{ $preview['data_label'] }}</p>
                                                 <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $lote->created_at->format('H:i') }}</p>
                                             </div>
@@ -174,16 +206,19 @@
                                                         <span aria-hidden="true">•</span>
                                                         <span class="font-semibold text-gray-700">+ {{ number_format($alvoPreview['outros_total'], 0, ',', '.') }} alvo{{ $alvoPreview['outros_total'] === 1 ? '' : 's' }}</span>
                                                     @endif
-                                                    <span aria-hidden="true">•</span>
-                                                    <span class="text-gray-500">Lote #{{ $lote->id }}</span>
+                                                    <span class="hc-lote" aria-hidden="true">•</span>
+                                                    <span class="hc-lote text-gray-500">Lote #{{ $lote->id }}</span>
                                                 </div>
+                                                {{-- Data + lote em linha no card mobile, no lugar da coluna lateral (o
+                                                     "• Lote #" de cima some ali, senão quebrava sozinho). --}}
+                                                <p class="hc-data-inline mt-0.5 text-sm text-gray-500 whitespace-nowrap">{{ $preview['data_label'] }} · {{ $lote->created_at->format('H:i') }} · Lote #{{ $lote->id }}</p>
                                                 @if($alvoPreview['outros_nomes'] !== '')
                                                     <p class="mt-1 truncate text-sm text-gray-500" title="{{ $alvoPreview['outros_nomes'] }}">Também: {{ $alvoPreview['outros_nomes'] }}</p>
                                                 @endif
                                             </div>
                                         </div>
                                     </td>
-                                    <td data-label="Produto" class="px-3 py-3 align-top text-sm text-gray-700">
+                                    <td data-label="Produto" class="hc-produto px-3 py-3 align-top text-sm text-gray-700">
                                         {{-- Centralizado só no desktop: no modo card (<=1023px) a
                                              regra `td[data-label] > *` alinha à direita e vence
                                              este `text-center` por especificidade. --}}
@@ -201,7 +236,7 @@
                                             <span class="sr-only">Monitoramento</span>
                                         @endif
                                     </td>
-                                    <td data-label="Resultado" class="px-3 py-3 align-top text-sm text-gray-700">
+                                    <td data-label="Resultado" class="hc-resultado px-3 py-3 align-top text-sm text-gray-700">
                                         <div class="min-w-0 text-left">
                                             <p class="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-gray-900">
                                                 <span class="inline-block h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $resultadoPreview['hex'] }}"></span>
@@ -221,13 +256,13 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td data-label="Custo" class="px-3 py-3 align-top text-right text-sm font-semibold text-gray-900 font-mono">
+                                    <td data-label="Custo" class="hc-custo px-3 py-3 align-top text-right text-sm font-semibold text-gray-900 font-mono">
                                         <span class="whitespace-nowrap">{{ \App\Support\Dinheiro::brl(($lote->creditos_cobrados)) }}</span>
                                     </td>
-                                    <td data-label="Status" class="px-3 py-3 align-top text-center">
+                                    <td data-label="Status" class="hc-status px-3 py-3 align-top text-center">
                                         <span class="inline-block max-w-full truncate rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">{{ $statusMeta['label'] }}</span>
                                     </td>
-                                    <td class="px-3 py-3 align-top text-right">
+                                    <td class="hc-acoes px-3 py-3 align-top text-right">
                                         <x-acoes-menu trigger="kebab">
                                             <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}" data-link>Abrir</x-acoes-item>
                                             {{-- SEGUNDO destino, só para lote que trouxe pesquisa processual: os
@@ -243,8 +278,6 @@
                                                  o `isFinalizado()` sozinho lia a coluna `status`, que
                                                  vale CONCLUIDO até no lote que não entregou nada. --}}
                                             @if($resultadoPreview['sucessos'] > 0)
-                                                <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}/baixar?formato=csv">CSV</x-acoes-item>
-                                                <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}/baixar?formato=xlsx">Excel (XLSX)</x-acoes-item>
                                                 <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}/baixar?formato=pdf">PDF</x-acoes-item>
                                             @endif
                                         </x-acoes-menu>
