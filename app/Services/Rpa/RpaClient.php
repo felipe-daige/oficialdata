@@ -36,6 +36,7 @@ class RpaClient
         '/onr/ridigital/espiar',
         '/onr/certidao/listagem',
         '/onr/certidao/documento',
+        '/onr/certidao/medir-pedido',
         '/onr/vm/listagem',
         '/onr/vm/documento',
         '/onr/vm/preparar',
@@ -195,6 +196,20 @@ class RpaClient
     }
 
     /** Leitura gratuita da grade VM da conta PJ. */
+    /**
+     * MEDIÇÃO do assistente de pedido de certidão (F4): o nó anda pelos `$passos` do
+     * `Formulario.aspx` — cada um `['botao' => name]` ou `['evento' => __EVENTTARGET]`, com
+     * `campos` — e grava cada tela redigida em `storage/app/private/rpa/ridigital/medir-pedido/`.
+     * R$ 0 por construção: o nó recusa botão, evento ou campo que possa gastar antes de navegar.
+     *
+     * @param  list<array<string, mixed>>  $passos
+     * @return array<string, mixed>
+     */
+    public function riCertidaoMedirPedido(array $passos): array
+    {
+        return $this->chamar('post', '/onr/certidao/medir-pedido', ['passos' => $passos], 150);
+    }
+
     public function riVmListagem(?string $protocolo = null, ?string $desde = null, ?string $ate = null): array
     {
         return $this->chamar('post', '/onr/vm/listagem', array_filter(['protocolo' => $protocolo, 'desde' => $desde, 'ate' => $ate]),

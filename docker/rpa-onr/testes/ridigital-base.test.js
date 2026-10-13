@@ -5,6 +5,7 @@ import { CODIGO, FalhaRpa } from '../src/erros.js';
 import { alvoDoEspiar, espiar } from '../src/onr/ridigital/espiar.js';
 import { caiuNoLogin, urlDaPagina, urlDoDetalhe, urlDoFormulario } from '../src/onr/ridigital/paginas.js';
 import { redigir } from '../src/onr/ridigital/redigir.js';
+import { validarPassos } from '../src/onr/ridigital/certidao-medir.js';
 
 const formaInesperada = (e) => e instanceof FalhaRpa && e.codigo === CODIGO.FORMA_INESPERADA;
 
@@ -190,4 +191,29 @@ test('redige CPF, CNPJ e e-mail sem tocar protocolo, anexo e matrícula', () => 
   assert.match(t, /P26100250427D/);
   assert.match(t, /52444574/);
   assert.match(t, /19\.097/);
+});
+
+test('medição do assistente de pedido: botão, evento ou campo que pode gastar é recusado antes de navegar', () => {
+  assert.deepEqual(validarPassos([{ botao: 'Estado:btnClick', campos: { 'Estado:txtEstado': '12|Mato Grosso do Sul' } }]), [
+    { botao: 'Estado:btnClick', evento: null, argumento: '', campos: { 'Estado:txtEstado': '12|Mato Grosso do Sul' } },
+  ]);
+  assert.equal(validarPassos([{ evento: 'Cartorio$ddlCidade' }])[0].evento, 'Cartorio$ddlCidade');
+  const recusados = [
+    [],
+    Array.from({ length: 7 }, () => ({ botao: 'btnProximo' })),
+    [{}],
+    [{ botao: 'btnProximo', evento: 'x' }],
+    [{ botao: 'btnConfirmar' }],
+    [{ botao: 'Confirmacao:btnConcluir' }],
+    [{ botao: 'btnPagar' }],
+    [{ botao: 'btnProtocolar' }],
+    [{ evento: 'lnkFinalizar' }],
+    [{ botao: 'btnProximo', argumento: 'confirmar' }],
+    [{ botao: 'btnProximo', campos: { chkConfirmo: 'on' } }],
+    [{ botao: 'btn Proximo' }],
+    [{ botao: 'btnProximo', campos: { a: 'x'.repeat(201) } }],
+  ];
+  for (const passos of recusados) {
+    assert.throws(() => validarPassos(passos), formaInesperada, JSON.stringify(passos).slice(0, 80));
+  }
 });

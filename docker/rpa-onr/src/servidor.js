@@ -49,6 +49,7 @@ import { pedirVm, pedidoVmPermitido } from './onr/ridigital/vm-pedido.js';
 import { prepararFormularioVm } from './onr/ridigital/vm-formulario.js';
 import { prazoVm } from './onr/ridigital/vm-prazo.js';
 import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
+import { medirPedidoCertidao, validarPassos as validarPassosMedicao } from './onr/ridigital/certidao-medir.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
 import { baixarAnexo } from './onr/ridigital/download.js';
 import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
@@ -305,6 +306,18 @@ const rotas = {
         }),
       ),
     );
+  },
+
+  // MEDIÇÃO do assistente de pedido da certidão (F4): anda pelos passos com os campos/botões que
+  // o chamador manda e grava cada tela redigida. R$ 0 por construção: botão, evento ou campo que
+  // possa gastar é recusado ANTES de navegar (ver ridigital/certidao-medir.js). Nunca loga.
+  'POST /onr/certidao/medir-pedido': async (corpo, req) => {
+    const passos = validarPassosMedicao(corpo.passos);
+    return emFila(contaOnr(), 'ri-medir-pedido', () =>
+      seNaoAbandonada(req, 'ri-medir-pedido', () => comPagina(async (page) => {
+        await restaurarSessao(page);
+        return medirPedidoCertidao(page, { passos });
+      })));
   },
 
   'POST /onr/vm/listagem': async (corpo, req) => emFila(contaOnr(), 'vm-listagem', () =>
