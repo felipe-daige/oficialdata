@@ -240,3 +240,14 @@ test('CDP captura cookies da aplicação e do SSO e apenas desconecta do Chrome 
     await browser.close();
   }
 });
+
+test('TJMS importa sessão própria sem aceitar cookies TJSP ou TJSC', async () => {
+  assert.equal(portalDe('tjms'), 'certidoes.tjms.jus.br');
+  await importarSessao({ tribunal: 'tjms', cookies: [cookie('tjms'), cookie('tjsp'), cookie('tjsc')] }, async (url, opcoes) => {
+    assert.equal(url, 'https://certidoes.tjms.jus.br/');
+    assert.equal(opcoes.headers.cookie, 'certidao_session=antigo');
+    return resposta('tjms-novo', { html: '<a href="https://certidoes.tjms.jus.br/logout">Sair</a>' });
+  });
+  const salvo = await carregarSessao('tjms', 'tjsp-eproc');
+  assert.ok(salvo.cookies.every(c => c.domain === 'certidoes.tjms.jus.br'));
+});

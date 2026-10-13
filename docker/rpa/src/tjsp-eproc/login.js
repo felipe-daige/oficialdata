@@ -4,12 +4,12 @@ import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 // Sessão de aplicação: cada tribunal tem seu próprio cookie e jar.
 // Contrato: docs/verticais/advocacia/certidoes-govbr-eproc.md §3.4.
 const FAMILIA = 'tjsp-eproc';
-const PORTAIS = Object.freeze({ tjsp: 'certidoes.tjsp.jus.br', tjsc: 'certidoes.tjsc.jus.br' });
+const PORTAIS = Object.freeze({ tjsp: 'certidoes.tjsp.jus.br', tjsc: 'certidoes.tjsc.jus.br', tjms: 'certidoes.tjms.jus.br' });
 const filas = new Map();
 
 export const portalDe = (tribunal = 'tjsp') => {
   if (!Object.hasOwn(PORTAIS, tribunal)) {
-    throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'tribunal deve ser tjsp ou tjsc');
+    throw new FalhaRpa(CODIGO.CREDENCIAL_INCOMPATIVEL, 'tribunal deve ser tjsp, tjsc ou tjms');
   }
   return PORTAIS[tribunal];
 };
@@ -139,7 +139,7 @@ const conferirERenovar = async (tribunal, recebidos, fetchImpl) => {
   // ("Nível GOV.BR: Ouro", menu "Requisição Certidão"), mas o item de menu usa `href="#"` +
   // JavaScript pra navegar, nunca um `<a href="/pedidoCertidao">` estático. `/logout`, por outro
   // lado, é link real nos DOIS tenants sempre que autenticado — é o marcador portável.
-  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc)\.jus\.br)?\/logout(?:["'])/i.test(html)) {
+  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc|tjms)\.jus\.br)?\/logout(?:["'])/i.test(html)) {
     throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'página sem marcador positivo do serviço; jar preservado');
   }
   const dataServidor = Date.parse(resposta.headers.get('date') ?? '');
@@ -197,7 +197,7 @@ export const protocolar = ({ tribunal = 'tjsp', campos } = {}, fetchImpl = fetch
   } catch {
     throw new FalhaRpa(CODIGO.TIMEOUT, 'portal de certidões não respondeu ao abrir o formulário; nada foi enviado', { recuperavel: true });
   }
-  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc)\.jus\.br)?\/logout(?:["'])/i.test(htmlFormulario)) {
+  if (!/href\s*=\s*["'](?:https:\/\/certidoes\.(?:tjsp|tjsc|tjms)\.jus\.br)?\/logout(?:["'])/i.test(htmlFormulario)) {
     throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão caiu antes de abrir o formulário; refaça o login humano via VNC');
   }
   const token = htmlFormulario.match(/name="_token"\s+type="hidden"\s+value="([^"]+)"/)?.[1];

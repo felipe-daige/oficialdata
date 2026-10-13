@@ -1,9 +1,9 @@
-/** Depois do login humano via VNC: node src/tjsp-eproc/extrair-cookies.mjs PORTA [tjsp|tjsc]. */
+/** Depois do login humano via VNC: node src/tjsp-eproc/extrair-cookies.mjs PORTA [tjsp|tjsc|tjms]. */
 // Passa pela rota para compartilhar a trava de importação/manutenção do servidor.
 const porta = Number(process.argv[2]);
 const tribunal = process.argv[3] ?? 'tjsp';
-if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || !['tjsp', 'tjsc'].includes(tribunal)) {
-  console.error('uso: node src/tjsp-eproc/extrair-cookies.mjs PORTA_CDP [tjsp|tjsc]');
+if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || !['tjsp', 'tjsc', 'tjms'].includes(tribunal)) {
+  console.error('uso: node src/tjsp-eproc/extrair-cookies.mjs PORTA_CDP [tjsp|tjsc|tjms]');
   process.exit(1);
 }
 if (!process.env.RPA_TOKEN) {
