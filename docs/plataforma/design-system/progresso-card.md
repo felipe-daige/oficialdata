@@ -21,6 +21,13 @@ tags: [plataforma, design-system, progresso, espera, componente-compartilhado]
 recolhido ao finalizar. Contrato e validação em [Consulta CNPJ](../../produtos/consulta-cnpj/README.md).
 As tabelas abaixo registram a adoção original de setembro.
 
+## Exceção aprovada — trilha de relatórios
+
+O passo 4 de `/app/relatorios` usa mapa do Brasil + trilha por origem (aprovado em 13/10/2026), com
+este cartão **dentro** dela, no modo denso, para estado, contador e barra (indeterminada: o total de
+origens cresce quando a etapa de processos abre). A trilha lê o mesmo `RedeOficialPresenter` da
+exceção acima. Contrato: [`trilha-processamento.md`](../../produtos/relatorios/trilha-processamento.md).
+
 ## Contexto
 
 Toda operação assíncrona do produto — consulta paga, importação de SPED/XML, clearance de documento,

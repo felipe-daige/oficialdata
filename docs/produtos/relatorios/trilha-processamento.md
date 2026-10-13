@@ -43,18 +43,14 @@ que o sistema não mediu.
 
 ### 3.1 Desktop
 
-- **Topo:** mapa (contornos IBGE de `_mapa-ufs.blade.php`) com as UFs do pedido destacadas. Cor de
-  cada UF pelo agregado das origens dela (§4.3). Rótulo na UF: sigla e `respondidas/total`. Botão
-  **Nacional** filtra as origens sem UF.
-- **Resumo ao lado do mapa:** etapa atual, tempo decorrido e `respondidas de total`. O cronômetro
-  segue o padrão das telas de automação: `ProgressoAutomacao.criar` (`public/js/progresso-automacao.js`)
-  com `iniciadoEm` = `created_at` do pedido. A página de relatórios ainda não carrega esse script.
+- **Topo:** mapa (contornos IBGE de `_mapa-ufs.blade.php`) com as UFs do pedido coloridas pelo agregado (§4.3); tocar numa UF filtra a trilha. Abaixo, um chip por UF com sigla e `respondidas/total` (`SP · 5/8`) e o chip **Nacional**. O número fica no chip, e não no desenho, porque a posição de cada UF no SVG não é medível com a aba escondida e o chip garante a área de toque.
+- **Resumo ao lado do mapa:** o cartão de espera único (`ProgressoCard.montar`, modo denso) com a etapa atual na tarja, `respondidas de total origens` no contador, barra indeterminada e "Iniciado às HH:MM · há N min" no detalhe, recalculado a cada leitura de 4 s. O `progresso-automacao.js` citado antes foi apagado na F5 do cartão único.
 - **Trilha:** as quatro etapas com os rótulos de `RelatorioPedido::rotulosEtapas()` do tipo. Cada
   etapa expande a lista das suas origens com o rótulo de estado do presenter. A etapa atual nasce
   aberta; as outras, fechadas.
-- **Motivo de processos:** a etapa de processos (ou equivalente do tipo) traz a frase do §5, por
-  exemplo "Abriu TJSP porque a certidão cível de SP voltou positiva". Etapa sem lotes:
-  "Certidões negativas; etapa dispensada".
+- **Motivo de processos:** a etapa de processos (ou equivalente do tipo) traz a frase do §6, por
+  exemplo "SP: processos consultados porque TJSP · certidão cível voltou positiva". Etapa avaliada
+  sem nada aberto: "Certidões negativas; etapa dispensada".
 - **Total que cresce:** quando a etapa de processos abre lotes, o total sobe e a trilha diz
   "+N origens" seguido da frase do motivo (§6).
 - **Filtro:** tocar numa UF (no mapa ou no chip) filtra a trilha; tocar de novo limpa.
@@ -63,8 +59,7 @@ que o sistema não mediu.
 ### 3.2 Celular (≤ 560 px de largura do contêiner)
 
 - Barra presa no topo com etapa, tempo, `respondidas de total` e as abas **Trilha | Achados | Agora**.
-- O mapa fica compacto dentro da aba Trilha. UFs pequenas (DF, SE, AL, RN, PB, ES, RJ e afins) e o
-  Nacional também aparecem como chips de 44 px, porque o polígono não tem área de toque suficiente.
+- O mapa fica compacto dentro da aba Trilha; os chips de UF (44 px) são o alvo de toque principal.
 - A trilha nunca fica abaixo do mapa e dos achados ao mesmo tempo: cada um é uma aba.
 
 ### 3.3 Pronto
@@ -217,15 +212,12 @@ oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docke
 ## 7. Front — `public/js/relatorio-trilha.js`
 
 - Chamado por `pintarPedido(p)` quando `p.trilha` existe; senão, as quatro barras atuais.
-- **Mapa:** clona o SVG de `_mapa-ufs.blade.php` (incluído no passo 3 da mesma página) com classe
-  própria; cores por classe CSS ligada a tokens do DS em claro e escuro.
+- **Mapa:** clona o `svg.rel-mapa` do passo 3, troca as classes de seleção por `rel-trilha__uf-g`/`rel-trilha__contorno` e liga `data-filtro`, `role="button"` e `tabindex` só nas UFs do pedido. Preenchimento pelo token `--ui-tint-*-border` e contorno pelo `-text` (o `-bg` some no tema claro).
 - **Repintura por diferença:** assinatura por origem (`chave|estado|situacao|em`). Só o nó que mudou
   é trocado; spinner, etapa expandida, filtro de UF e aba ativa sobrevivem entre ticks.
 - **Estado de tela** (filtro, aba, etapas abertas) fica em memória por pedido; trocar de pedido limpa.
 - **Listeners e timers** registrados em `window._cleanupFunctions` (SPA).
-- **Acessibilidade:** UFs do mapa com `role="button"`, `tabindex="0"`, Enter/Espaço; abas com
-  `role="tablist"`; mudança de estado anunciada numa região `aria-live="polite"` só na troca de
-  etapa (não a cada origem).
+- **Acessibilidade:** UFs do mapa e chips são botões (Enter/Espaço), abas são botões `aria-pressed`, a trilha tem `aria-live="off"` e só a troca de etapa é anunciada (`aria-live="polite"`).
 - Tipografia Inter, piso de 14 px; cores de badge por `style` inline, nunca classe Tailwind de cor.
 
 ## 8. Testes (Pest, `oficialdata-app-test-1`, sem chamada paga)
