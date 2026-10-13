@@ -36,7 +36,7 @@ que o sistema não mediu.
 | Sem estimativa de "quanto falta" | Só existe a hora em que cada origem terminou, não a duração; regra de não inventar prazo |
 | Estados de origem vêm do `RedeOficialPresenter` | É a mesma leitura que a tela do lote de consulta usa; rótulos idênticos nas duas telas |
 | Achados usam `LeitorResultados::situacao()` | É a régua da montagem do PDF; prévia e PDF não podem divergir |
-| Trilha só no acompanhamento de UM pedido | `paraTela()` também alimenta o histórico (até 30 pedidos) e a lista de sócios |
+| Trilha só no acompanhamento de UM pedido (`?trilha=1`) | `paraTela()` também alimenta o histórico (até 30 pedidos) e a lista de sócios, e o polling consulta todo pedido aberto |
 | "Avisar por e-mail/WhatsApp quando pronto" fica fora | Exige envio novo no servidor; candidato a fase 2 |
 
 ## 3. Comportamento da tela
@@ -89,13 +89,10 @@ expansível; o botão de baixar e o semáforo continuam como hoje. O polling já
 
 ### 4.1 Onde entra
 
-`RelatoriosController::show()` (o GET da tela a cada 4 s) e a carga inicial com `?pedido=` em
-`index()` acrescentam `trilha` ao payload de `paraTela()`:
-
-```php
-return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)
-    + ['trilha' => $this->trilha->montar($pedido)]]);
-```
+`RelatoriosController::show()` (o GET da tela a cada 4 s) acrescenta `trilha` ao payload de
+`paraTela()` **só com `?trilha=1`**: a mesma rodada de polling acompanha todos os pedidos abertos do
+histórico, e só o pedido que está na tela precisa da trilha. A carga inicial com `?pedido=` em
+`index()` também leva a trilha.
 
 `paraTela()` não muda. Histórico, sócios e as respostas de criação continuam sem trilha.
 

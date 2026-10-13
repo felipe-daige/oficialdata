@@ -381,3 +381,34 @@ it('expõe certidão posterior no mesmo relatório sem criar pedido nem débito'
     expect(RelatorioPedido::count())->toBe(1)->and(\App\Models\SaldoTransacao::count())->toBe($transacoes);
     $this->actingAs(relTelaUser(true))->getJson('/app/relatorios/'.$pedido->id)->assertNotFound();
 });
+
+it('o acompanhamento traz a trilha só quando a tela pede', function () {
+    $user = relTelaUser(true);
+    $pedido = RelatorioPedido::create([
+        'user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco.', 'status' => RelatorioPedido::STATUS_PROCESSANDO,
+        'etapa' => RelatorioPedido::ETAPA_PRINCIPAL, 'preco_cobrado' => 39,
+    ]);
+
+    $this->actingAs($user)->getJson("/app/relatorios/{$pedido->id}?trilha=1")
+        ->assertOk()
+        ->assertJsonPath('pedido.trilha.etapas.1.estado', 'atual')
+        ->assertJsonPath('pedido.trilha.ufs.SP.estado', 'aguardando');
+    $this->getJson("/app/relatorios/{$pedido->id}")
+        ->assertOk()
+        ->assertJsonMissingPath('pedido.trilha');
+});
+
+it('a tela monta a trilha só do pedido selecionado, nunca do histórico', function () {
+    $user = relTelaUser(true);
+    $pedido = RelatorioPedido::create([
+        'user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco.', 'status' => RelatorioPedido::STATUS_PROCESSANDO,
+        'etapa' => RelatorioPedido::ETAPA_PRINCIPAL, 'preco_cobrado' => 39,
+    ]);
+    $trilha = Mockery::mock(App\Services\Relatorios\TrilhaRelatorio::class);
+    $trilha->shouldReceive('montar')->once()->andReturn(['etapas' => []]);
+    app()->instance(App\Services\Relatorios\TrilhaRelatorio::class, $trilha);
+
+    $this->actingAs($user)->get("/app/relatorios?pedido={$pedido->id}")->assertOk();
+});

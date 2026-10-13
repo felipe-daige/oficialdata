@@ -14,6 +14,7 @@ use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Services\Relatorios\RelatorioPedidoService;
+use App\Services\Relatorios\TrilhaRelatorio;
 use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Consultas\AcordoComercial;
@@ -44,6 +45,7 @@ class RelatoriosController extends Controller
     public function __construct(
         private RelatorioPedidoService $pedidos,
         private ComposicaoEssencial $composicao,
+        private TrilhaRelatorio $trilha,
     ) {}
 
     public function index(Request $request, DescobrirAlvoRelatorio $descoberta)
@@ -52,9 +54,12 @@ class RelatoriosController extends Controller
             'pedido' => 'nullable|integer|min:1',
             'tipo' => ['nullable', 'string', Rule::in(array_keys(RelatorioPedido::TIPOS))],
         ]);
-        $pedidoSelecionado = $request->filled('pedido')
-            ? $this->pedidos->paraTela($this->pedidoDaConta((int) $request->query('pedido')))
-            : null;
+        // Só o pedido aberto na tela leva a trilha; o histórico abaixo usa o payload de sempre.
+        $pedidoSelecionado = null;
+        if ($request->filled('pedido')) {
+            $selecionado = $this->pedidoDaConta((int) $request->query('pedido'));
+            $pedidoSelecionado = $this->pedidos->paraTela($selecionado) + ['trilha' => $this->trilha->montar($selecionado)];
+        }
         $owner = $this->owner();
         $liberado = RelatorioPedidoService::liberadoPara($this->ator());
 
@@ -421,11 +426,17 @@ class RelatoriosController extends Controller
         return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)]);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
         $pedido = $this->pedidoDaConta($id);
+        $dados = $this->pedidos->paraTela($pedido);
+        // O mesmo GET acompanha os outros pedidos abertos do histórico; a trilha só vai para o
+        // pedido que está na tela (spec trilha-processamento §4.1).
+        if ($request->boolean('trilha')) {
+            $dados['trilha'] = $this->trilha->montar($pedido);
+        }
 
-        return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido)]);
+        return response()->json(['success' => true, 'pedido' => $dados]);
     }
 
     /** §5.3: a Receita recusou a data da base privada — o cliente informa a correta, sem nova cobrança. */
