@@ -77,12 +77,15 @@ test('tela de pedido da certidão: Default.aspx e frm*.aspx sem verbo de ação,
     'https://ridigital.org.br/CertidaoDigital/frmPedidosCertidao.aspx?from=menu&digital=1',
   );
   assert.equal(urlDoFormulario('frmSolicitacao.aspx?UF=12'), 'https://ridigital.org.br/CertidaoDigital/frmSolicitacao.aspx?UF=12');
+  assert.equal(urlDoFormulario('Formulario.aspx'), 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx');
   const recusadas = [
     'lstPedidos.aspx', // listagem tem rota própria (urlDaPagina)
     'CancelarPedido.aspx', // tela de ação nunca cabe no padrão
     'frmCancelarPedido.aspx',
     'frmConfirmaPagamento.aspx',
     'frmConcluirPedido.aspx',
+    'FormularioPagamento.aspx',
+    'Formulario-1.aspx',
     'impProtocoloConfirmacao.aspx',
     'frm.aspx',
     'frmX.aspx?Acao=1',

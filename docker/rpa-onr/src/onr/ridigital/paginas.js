@@ -44,7 +44,8 @@ export const urlDoDetalhe = (servico, idPedido) => {
 /**
  * Telas do PEDIDO de certidão, lidas por GET para medir campos e cascatas antes do pedido próprio
  * (F4, 2026-10-13). GET de página WebForms não pede nada: o ato exige POST com o botão da tela. Só
- * `Default.aspx` e formulários `frm*.aspx` sem verbo de ação no nome, com no máximo uma consulta da
+ * `Default.aspx`, o `Formulario*.aspx` que ela carrega num iframe (`#framePage`, medido em 2026-10-13)
+ * e formulários `frm*.aspx`, sem verbo de ação no nome, com no máximo uma consulta da
  * lista medida: `UF=<n>` ou a do link do menu (`from=menu&digital=1` — sem ela o portal volta para
  * `Default.aspx`, medido em 2026-10-13).
  */
@@ -52,7 +53,7 @@ export const BASE_PEDIDO_CERTIDAO = 'https://ridigital.org.br/CertidaoDigital/';
 
 export const urlDoFormulario = (formulario) => {
   const [nome, consulta = null, ...resto] = String(formulario ?? '').split('?');
-  if (resto.length || !/^(?:Default|frm[A-Za-z]{3,40})\.aspx$/.test(nome)
+  if (resto.length || !/^(?:Default|Formulario[A-Za-z0-9]{0,20}|frm[A-Za-z]{3,40})\.aspx$/.test(nome)
     || /cancel|exclu|pag|confirm|conclu|estorn|devol|remov|apag/i.test(nome)) {
     throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tela de pedido fora do mapa: ${JSON.stringify(String(formulario ?? '').slice(0, 64))}`);
   }
