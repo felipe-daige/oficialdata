@@ -153,15 +153,19 @@ class RpaClient
      * F0 dos robôs de matrícula/certidão: o nó abre "Meus pedidos" — ou, com `$idPedido`, o DETALHE
      * daquele pedido de certidão, onde ficam os anexos que a listagem não mostra — e grava HTML +
      * tabelas REDIGIDOS em `storage/app/private/rpa/ridigital/espiar/`. Leitura, R$ 0. O nó só aceita
-     * IDPedido de 6 a 10 dígitos, e só na certidão; vazio ou nulo = a listagem.
+     * IDPedido de 6 a 10 dígitos, e só na certidão; vazio ou nulo = a listagem. Com `$formulario`
+     * (`Default.aspx` ou `frm*.aspx`, opcionalmente com `$uf` numérico), lê por GET uma tela do PEDIDO
+     * de certidão e grava também o mapa dos controles — medição da F4, sem enviar formulário.
      *
      * @return array<string, mixed>
      */
-    public function riEspiar(string $servico, ?string $idPedido = null): array
+    public function riEspiar(string $servico, ?string $idPedido = null, ?string $formulario = null, ?string $uf = null): array
     {
         return $this->chamar('post', '/onr/ridigital/espiar', array_filter([
             'servico' => $servico,
             'id_pedido' => $idPedido,
+            'formulario' => $formulario,
+            'uf' => $uf,
         ]), 90);
     }
 

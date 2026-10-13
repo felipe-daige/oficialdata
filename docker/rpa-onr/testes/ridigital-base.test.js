@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { CODIGO, FalhaRpa } from '../src/erros.js';
 import { alvoDoEspiar, espiar } from '../src/onr/ridigital/espiar.js';
-import { caiuNoLogin, urlDaPagina, urlDoDetalhe } from '../src/onr/ridigital/paginas.js';
+import { caiuNoLogin, urlDaPagina, urlDoDetalhe, urlDoFormulario } from '../src/onr/ridigital/paginas.js';
 import { redigir } from '../src/onr/ridigital/redigir.js';
 
 const formaInesperada = (e) => e instanceof FalhaRpa && e.codigo === CODIGO.FORMA_INESPERADA;
@@ -70,6 +70,46 @@ test('o arquivo do espiar diz se é a listagem ou o detalhe de qual pedido', () 
   assert.throws(() => alvoDoEspiar({ servico: 'constructor' }), formaInesperada);
 });
 
+test('tela de pedido da certidão: só Default.aspx e frm*.aspx, com no máximo ?UF= numérico', () => {
+  assert.equal(urlDoFormulario('Default.aspx'), 'https://ridigital.org.br/CertidaoDigital/Default.aspx');
+  assert.equal(
+    urlDoFormulario('frmSolicitacaoCertidao.aspx', '12'),
+    'https://ridigital.org.br/CertidaoDigital/frmSolicitacaoCertidao.aspx?UF=12',
+  );
+  const recusadas = [
+    ['lstPedidos.aspx', null], // listagem tem rota própria (urlDaPagina)
+    ['CancelarPedido.aspx', null], // tela de ação nunca cabe no padrão
+    ['impProtocoloConfirmacao.aspx', null],
+    ['frm.aspx', null],
+    ['frmX.aspx?Acao=1', null],
+    ['../Default.aspx', null],
+    ['Default.aspx\n', null],
+    ['Default.aspx', 'abc'],
+    ['Default.aspx', '123'],
+    ['Default.aspx', '12&x=1'],
+    ['', null],
+  ];
+  for (const [pagina, uf] of recusadas) {
+    assert.throws(() => urlDoFormulario(pagina, uf), formaInesperada, `${JSON.stringify(pagina)} / ${uf}`);
+  }
+});
+
+test('espiar a tela de pedido: só na certidão, sem IDPedido, e o arquivo diz qual tela e UF', () => {
+  assert.deepEqual(alvoDoEspiar({ servico: 'certidao', formulario: 'Default.aspx' }), {
+    url: 'https://ridigital.org.br/CertidaoDigital/Default.aspx',
+    sufixo: 'certidao-pedido-Default',
+    id_pedido: null,
+    formulario: 'Default.aspx',
+  });
+  assert.equal(
+    alvoDoEspiar({ servico: 'certidao', formulario: 'frmPedido.aspx', uf: '12' }).sufixo,
+    'certidao-pedido-frmPedido-uf12',
+  );
+  assert.throws(() => alvoDoEspiar({ servico: 'vm', formulario: 'Default.aspx' }), formaInesperada);
+  assert.throws(() => alvoDoEspiar({ servico: 'certidao', idPedido: '45468045', formulario: 'Default.aspx' }), formaInesperada);
+  assert.throws(() => alvoDoEspiar({ servico: 'certidao', formulario: 'Pagar.aspx' }), formaInesperada);
+});
+
 /**
  * Página que só aceita o que o espiar pode fazer até o ponto testado e PARA ali: nada é extraído e
  * nada é gravado em `/dados` (os testes rodam no build da imagem, como root).
@@ -101,6 +141,16 @@ test('espiar com IDPedido abre o detalhe do pedido; sem ele, a listagem', async 
   const lista = paginaFalsa();
   await assert.rejects(espiar(lista.page, { servico: 'certidao' }), /parou no goto/);
   assert.deepEqual(lista.visitas, ['https://ridigital.org.br/CertidaoDigital/lstPedidos.aspx']);
+});
+
+test('espiar a tela de pedido navega só por GET para a URL validada', async () => {
+  const tela = paginaFalsa();
+  await assert.rejects(espiar(tela.page, { servico: 'certidao', formulario: 'Default.aspx' }), /parou no goto/);
+  assert.deepEqual(tela.visitas, ['https://ridigital.org.br/CertidaoDigital/Default.aspx']);
+
+  const invalida = paginaFalsa();
+  await assert.rejects(espiar(invalida.page, { servico: 'certidao', formulario: 'Pagar.aspx' }), formaInesperada);
+  assert.deepEqual(invalida.visitas, []);
 });
 
 test('IDPedido inválido nem navega', async () => {

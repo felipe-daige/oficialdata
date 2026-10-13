@@ -41,5 +41,24 @@ export const urlDoDetalhe = (servico, idPedido) => {
   return `${DETALHES[servico]}?IDPedido=${id}`;
 };
 
+/**
+ * Telas do PEDIDO de certidão, lidas por GET para medir campos e cascatas antes do pedido próprio
+ * (F4, 2026-10-13). GET de página WebForms não pede nada: o ato exige POST com o botão da tela. Só
+ * `Default.aspx` e formulários `frm*.aspx`, com no máximo `?UF=` numérico — tela de ação (cancelar,
+ * pagar, imprimir) não cabe no padrão.
+ */
+export const BASE_PEDIDO_CERTIDAO = 'https://ridigital.org.br/CertidaoDigital/';
+
+export const urlDoFormulario = (pagina, uf = null) => {
+  const nome = String(pagina ?? '');
+  if (!/^(?:Default|frm[A-Za-z]{3,40})\.aspx$/.test(nome)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tela de pedido fora do mapa: ${JSON.stringify(nome.slice(0, 48))}`);
+  }
+  if (uf !== null && !/^\d{1,2}$/.test(String(uf))) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `UF da tela de pedido inválida: ${JSON.stringify(String(uf).slice(0, 8))}`);
+  }
+  return `${BASE_PEDIDO_CERTIDAO}${nome}${uf === null ? '' : `?UF=${uf}`}`;
+};
+
 /** O portal manda para o login quando a sessão caiu — e devolve 200, então só a URL denuncia. */
 export const caiuNoLogin = (url) => /\/(Acesso|LoginGeral)\.aspx/i.test(String(url ?? ''));
