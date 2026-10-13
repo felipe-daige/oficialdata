@@ -17,8 +17,8 @@ export const PROIBIDO = /conclu|confirm|finaliz|pagar|pagament|protocol|debit|co
 const NOME = /^[A-Za-z0-9_:$]{1,80}$/;
 
 export function validarPassos(passos) {
-  if (!Array.isArray(passos) || passos.length < 1 || passos.length > 6) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'medição: de 1 a 6 passos');
+  if (!Array.isArray(passos) || passos.length < 1 || passos.length > 10) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'medição: de 1 a 10 passos');
   }
   return passos.map((p, i) => {
     const botao = p?.botao == null ? null : String(p.botao);

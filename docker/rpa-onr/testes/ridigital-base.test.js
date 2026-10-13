@@ -200,7 +200,7 @@ test('medição do assistente de pedido: botão, evento ou campo que pode gastar
   assert.equal(validarPassos([{ evento: 'Cartorio$ddlCidade' }])[0].evento, 'Cartorio$ddlCidade');
   const recusados = [
     [],
-    Array.from({ length: 7 }, () => ({ botao: 'btnProximo' })),
+    Array.from({ length: 11 }, () => ({ botao: 'btnProximo' })),
     [{}],
     [{ botao: 'btnProximo', evento: 'x' }],
     [{ botao: 'btnConfirmar' }],
