@@ -7,11 +7,10 @@ use App\Services\Consultas\Fontes\FonteGovBrInfoSimples;
 
 /**
  * INCRA/SIGEF — parcelas georreferenciadas certificadas em nome do alvo (imóvel rural).
- * Exige login GOV.BR do solicitante (ver FonteGovBrInfoSimples). Alvo por cpf/cnpj; a doc do
- * painel aceita também `codigo_imovel` opcional (busca direta por parcela) — não usado no MVP
- * por CPF/CNPJ. Resposta lenta na origem (~99s) — dentro do timeout padrão (120s).
- *
- * Contrato confirmado só após smoke pago com credencial real — params abaixo vêm da doc do painel.
+ * Provider próprio selecionado usa a sessão Chrome/SSO e a fila SIGEF existentes;
+ * não envia credenciais do solicitante. A revenda exige GOV.BR e só é usada por
+ * seleção explícita. Entrada por CPF/CNPJ do detentor; detalhe da parcela usa outra fonte.
+ * Contrato próprio e evidências: docs/provedores/incra/sigef.md.
  */
 class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
 {
@@ -52,7 +51,7 @@ class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
         return (float) config('consultas.fontes.sigef_parcelas', 1.00);
     }
 
-    /** A página pública oficial confirma `pagina`; acima da página 5 a própria API declara instabilidade. */
+    /** Uma página por pedido; a restrição legada de cinco páginas permanece separada. */
     public function params(array $alvo): array
     {
         $pagina = is_numeric($alvo['pagina'] ?? null) ? max(1, (int) $alvo['pagina']) : 1;
@@ -69,7 +68,9 @@ class SigefParcelasFonte extends FonteGovBrInfoSimples implements FontePaginada
 
     public function paginasPorChamada(): int
     {
-        return $this->provider() === 'rpa_sigef_parcelas' ? 1 : 10;
+        // O contrato de FontePaginada pede registros por página, não páginas por pedido.
+        // A relação própria homologada entrega dez parcelas por página, como a revenda.
+        return 10;
     }
 
     public function itemPaginadoSingular(): string

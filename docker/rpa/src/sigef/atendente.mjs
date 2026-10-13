@@ -3,13 +3,12 @@ import {mkdir,open,readFile,readdir,rename,rm,writeFile,appendFile} from 'node:f
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {consultarNoChrome} from './navegador.mjs';
-const UUID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+import {UUID,validarEntrada} from './pedido.mjs';
 const dormir=ms=>new Promise(r=>setTimeout(r,ms));
 const atomico=async(p,d)=>{await writeFile(p+'.tmp',JSON.stringify(d),{mode:0o640});await rename(p+'.tmp',p);};
 
 export function validarEnvelope(p,id,agora=Date.now()){
-  return UUID.test(id)&&p?.id===id&&typeof p.documento==='string'&&/^\d{11}(?:\d{3})?$/.test(p.documento)
-    &&Number.isInteger(p.pagina)&&p.pagina>=1&&p.pagina<=5&&Number.isFinite(p.prazo)
+  return UUID.test(id)&&p?.id===id&&validarEntrada(p,p.operacao??'parcelas')!==null&&Number.isFinite(p.prazo)
     &&p.prazo>agora&&p.prazo<=agora+180000;
 }
 export async function executarAtendente({pasta='/dados/app/rpa/sigef/fila',consultar=consultarNoChrome,signal}={}){
@@ -33,7 +32,7 @@ export async function executarAtendente({pasta='/dados/app/rpa/sigef/fila',consu
           if(!validarEnvelope(p,id))throw Error('PEDIDO_EXPIRADO_OU_INVALIDO');
           await confirmarAtivo();ocupado=id;await heartbeat();
           const registrar=d=>appendFile(join(pasta,'smokes.jsonl'),JSON.stringify({ts:new Date().toISOString(),id,...d})+'\n',{mode:0o640});
-          await registrar({evento:'consulta-iniciada',max_tarefas:4});
+          await registrar({evento:'consulta-iniciada',operacao:p.operacao??'parcelas',max_tarefas:4});
           resposta=await consultar(p,{confirmarAtivo,registrar});
           await registrar({evento:'consulta-encerrada',estado:resposta.estado,codigo:resposta.codigo??null});
           await confirmarAtivo();

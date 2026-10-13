@@ -1,0 +1,176 @@
+{
+  "caminho": "/geo/parcela/detalhe/dca4a53a-236c-439e-aaa6-d2bb66a5e179/",
+  "texto": "Consultar\nDocumentos\nSobre\nEntrar\nPlataforma de Governança Territorial\n\nFORMATO E ESCALA\n\nFormato (NBR 10068)\nA0\nA1\nA2\nA3\nA4\nEscala (NBR 8196)\n1:1000\n1:2000\n1:5000\n1:10000\n1:25000\nGerar Planta    1: \n\n\nFORMATO E ESCALA\n\nFormato (NBR 10068)\nA0\nA1\nA2\nA3\nA4\nEscala (NBR 8196)\n1:1000\n1:2000\n1:5000\n1:10000\n1:25000\nGerar Planta    1: \n\n \nDocumentos\nParcela\n\nPlanta \nMemorial Descritivo\nÁrea Georreferenciada\n\nPlantas \nMemoriais Descritivos\nInformações da parcela\nCódigo\tdca4a53a-236c-439e-aaa6-d2bb66a5e179\nDenominação\tFazenda Rio Corrente - GLEBA A\nÁrea\t175,6627 ha\nData de Entrada\t11/02/2019\nSituação\tCertificada - Sem Confirmação de Registro em Cartório\nParcela certificada pelo SIGEF de acordo com a Lei 6.015/73 e pendente de confirmação do registro da certificação em cartório\nResponsável Técnico(a)\tRESPONSAVEL TECNICO SANITIZADO (AXZ)\nDocumento de RT\t3107870 - MT\nEnvio\t Envio\t11/02/2019\nHistórico (Qtd. Requerimentos: 0)\nRequerimento\tStatus\tData\nNenhum requerimento\nInformações da Área Georreferenciada\nDenominação\tFazenda Rio Corrente\nSituação\tImóvel Registrado\nNatureza\tParticular\nCódigo do Imóvel (SNCR/INCRA)\t0000357789400\nNúmero parcelas\t12\nParcelas\nGLEBA C\nGLEBA I\nGLEBA K\nGLEBA E\nGLEBA H\nGLEBA D\nGLEBA L\nGLEBA J\nGLEBA B\nGLEBA A \nGLEBA G\nGLEBA F\nMunicípios\nItiquira - MT\nIdentificação do(a) detentor(a)\nNome\tCPF/CNPJ\nXXXXXXRRENTE AGRICOXXXXXX\t**.*72.350/0001**\nInformações de Registro\nCartório\t1º Serviço Registral de Imóveis, Títulos e Documentos\nMunicípio - UF\tItiquira - MT\nCódigo Nacional de Serventia (CNS)\t06.354-5\nMatrícula\t4528\nSituação do Registro \tNão confirmado\nMapa da parcela\n+\n-\nDados do mapa\nTermos\nInformar erro no mapa\nVértices da parcela\nCódigo\tLongitude\tSigma Long. (m)\tLatitude\tSigma Lat. (m)\tAltitude (m)\tSigma Altitude (m)\tMétodo Posicionamento\nAXZ-V-10318\t-54°44'20,034",
+  "secoes": [
+    {
+      "titulo": "Informações da parcela",
+      "tabelas": [
+        {
+          "headers": [],
+          "linhas": [
+            [
+              "Código",
+              "dca4a53a-236c-439e-aaa6-d2bb66a5e179"
+            ],
+            [
+              "Denominação",
+              "Fazenda Rio Corrente - GLEBA A"
+            ],
+            [
+              "Área",
+              "175,6627 ha"
+            ],
+            [
+              "Data de Entrada",
+              "11/02/2019"
+            ],
+            [
+              "Situação",
+              "Certificada - Sem Confirmação de Registro em Cartório\nParcela certificada pelo SIGEF de acordo com a Lei 6.015/73 e pendente de confirmação do registro da certificação em cartório"
+            ]
+          ]
+        },
+        {
+          "headers": [],
+          "linhas": [
+            [
+              "Responsável Técnico(a)",
+              "RESPONSAVEL TECNICO SANITIZADO (AXZ)"
+            ],
+            [
+              "Documento de RT",
+              "3107870 - MT"
+            ],
+            [
+              "Envio",
+              "Envio",
+              "11/02/2019"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Informações da Área Georreferenciada",
+      "tabelas": [
+        {
+          "headers": [],
+          "linhas": [
+            [
+              "Denominação",
+              "Fazenda Rio Corrente"
+            ],
+            [
+              "Situação",
+              "Imóvel Registrado"
+            ],
+            [
+              "Natureza",
+              "Particular"
+            ],
+            [
+              "Código do Imóvel (SNCR/INCRA)",
+              "0000357789400"
+            ],
+            [
+              "Número parcelas",
+              "12"
+            ],
+            [
+              "Parcelas"
+            ],
+            [
+              "GLEBA C"
+            ],
+            [
+              "GLEBA I"
+            ],
+            [
+              "GLEBA K"
+            ],
+            [
+              "GLEBA E"
+            ],
+            [
+              "GLEBA H"
+            ],
+            [
+              "GLEBA D"
+            ],
+            [
+              "GLEBA L"
+            ],
+            [
+              "GLEBA J"
+            ],
+            [
+              "GLEBA B"
+            ],
+            [
+              "GLEBA A"
+            ],
+            [
+              "GLEBA G"
+            ],
+            [
+              "GLEBA F"
+            ],
+            [
+              "Municípios"
+            ],
+            [
+              "Itiquira - MT"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Identificação do(a) detentor(a)",
+      "tabelas": [
+        {
+          "headers": [
+            "Nome",
+            "CPF/CNPJ"
+          ],
+          "linhas": [
+            [
+              "XXXXXXRRENTE AGRICOXXXXXX",
+              "**.*72.350/0001**"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Informações de Registro",
+      "tabelas": [
+        {
+          "headers": [],
+          "linhas": [
+            [
+              "Cartório",
+              "1º Serviço Registral de Imóveis, Títulos e Documentos"
+            ],
+            [
+              "Município - UF",
+              "Itiquira - MT"
+            ],
+            [
+              "Código Nacional de Serventia (CNS)",
+              "06.354-5"
+            ],
+            [
+              "Matrícula",
+              "4528"
+            ],
+            [
+              "Situação do Registro",
+              "Não confirmado"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,18 +8,19 @@ use App\Services\Consultas\Fontes\FonteGovBrInfoSimples;
  * INCRA/SIGEF — detalhe de UMA parcela certificada. É o elo que transforma "tem uma fazenda" em
  * "tem uma fazenda, o registro é este, e o cartório é aquele".
  *
- * Contrato: docs/provedores/infosimples/README.md §4.9 (colado 2026-08-15).
+ * Contratos: docs/provedores/incra/sigef.md (próprio) e
+ * docs/provedores/infosimples/README.md (revenda, selecionada explicitamente).
  *
- * **Por que existe, se a `sigef_parcelas` já traz `matricula` e `cns`:** a descoberta NÃO traz
- * município nem UF — e sem esses dois o `registradores/matric/pedido` não sai. Este endpoint traz
+ * **Por que existe, se a `sigef_parcelas` já traz `matricula` e `cns`:** aprofunda a identificação
+ * registral da descoberta. Este endpoint traz
  * `registro.cartorio` + `registro.municipio_uf`, que fecham a cadeia:
  *
- *   sigef_parcelas (R$ 1) → detalhes-parcela (R$ 0,20) → registradores_matricula (R$ 31+)
+ *   sigef_parcelas → detalhes-parcela → registradores_matricula
  *   "tem fazenda"          "onde está registrada"       "quem é o dono e que ônus tem"
  *
  * 🔴 **O campo que paga a chamada é `registro.situacao`.** "Não confirmado" significa que o INCRA
  * certificou o georreferenciamento mas o vínculo com o cartório NÃO está confirmado. Descobrir
- * isso aqui custa R$ 0,20; descobrir depois custa o emolumento de uma matrícula que pode não
+ * isso aqui evita comprar o emolumento de uma matrícula que pode não
  * corresponder à parcela. O número da matrícula NUNCA viaja sem a situação ao lado.
  *
  * 🔴 **Não promove confiança.** Continua `REGISTRO_OFICIAL`: quem lê a matrícula é a matrícula.
@@ -32,6 +33,23 @@ use App\Services\Consultas\Fontes\FonteGovBrInfoSimples;
  */
 class SigefDetalhesParcelaFonte extends FonteGovBrInfoSimples
 {
+    public function provider(): string
+    {
+        return (string) config('sigef.detalhes.provider', 'infosimples');
+    }
+
+    public function pronta(): bool
+    {
+        if ($this->provider() === 'infosimples') {
+            return parent::pronta();
+        }
+
+        return $this->provider() === 'rpa_sigef_detalhes'
+            && config('sigef.detalhes.habilitado', false)
+            && $this->validadaParaPublico()
+            && app(\App\Services\Rpa\RpaClient::class)->configurado();
+    }
+
     public function chave(): string
     {
         return 'sigef_detalhes_parcela';
@@ -59,7 +77,7 @@ class SigefDetalhesParcelaFonte extends FonteGovBrInfoSimples
      */
     public function aplicavelPara(array $alvo): bool
     {
-        return $this->codigoDe($alvo) !== '';
+        return preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iD', $this->codigoDe($alvo)) === 1;
     }
 
     /**
@@ -68,6 +86,10 @@ class SigefDetalhesParcelaFonte extends FonteGovBrInfoSimples
      */
     public function params(array $alvo): array
     {
+        if ($this->provider() === 'rpa_sigef_detalhes') {
+            return ['codigo_parcela' => strtolower($this->codigoDe($alvo))];
+        }
+
         return $this->credencialGovBr() + [
             'codigo_parcela' => $this->codigoDe($alvo),
         ];
@@ -91,6 +113,7 @@ class SigefDetalhesParcelaFonte extends FonteGovBrInfoSimples
             'situacao_parcela' => $this->texto($parcela['situacao'] ?? null),
             'data_entrada' => $this->texto($parcela['data_entrada'] ?? null),
             'responsavel_tecnico' => $this->texto($parcela['responsavel_tecnico'] ?? null),
+            'documento_rt' => $this->texto($parcela['documento_rt'] ?? null),
 
             // O bloco que fecha a cadeia para o cartório.
             'cartorio' => $this->texto($registro['cartorio'] ?? null),
@@ -118,7 +141,13 @@ class SigefDetalhesParcelaFonte extends FonteGovBrInfoSimples
             // coordenadas por parcela, sem uso jurídico nenhum, e inchariam o `resultado_dados`
             // (jsonb lido em toda leitura do dossiê). Quem precisa da poligonal usa o shapefile.
             'mensagem' => $this->texto($parcela['mensagem'] ?? null),
+            'arquivo_rpa' => $data['arquivo_rpa'] ?? null,
         ];
+    }
+
+    public function arquivoDoRpa(array $bloco): ?string
+    {
+        return $bloco['arquivo_rpa'] ?? null;
     }
 
     private function codigoDe(array $alvo): string
@@ -170,6 +199,6 @@ class SigefDetalhesParcelaFonte extends FonteGovBrInfoSimples
             return false;
         }
 
-        return str_contains($normal, 'confirmado') ? true : null;
+        return $normal === 'confirmado' ? true : null;
     }
 }

@@ -10,9 +10,21 @@ if [[ "${1:-status}" == status ]]; then
   docker exec "$SIGEF_CONTAINER" node -e 'const fs=require("fs");const p="/dados/app/rpa/sigef/fila/status.json";if(!fs.existsSync(p))process.exit(1);const s=JSON.parse(fs.readFileSync(p));console.log(JSON.stringify(s));process.exit(Date.now()-s.ts<45000?0:1);'
   exit
 fi
-if [[ "${1:-}" != iniciar ]]; then
-  echo 'Uso: sigef-atendente.sh status|iniciar' >&2
+if [[ "${1:-}" != iniciar && "${1:-}" != atualizar ]]; then
+  echo 'Uso: sigef-atendente.sh status|iniciar|atualizar' >&2
   exit 2
+fi
+
+if [[ "${1:-}" == atualizar ]]; then
+  docker exec "$SIGEF_CONTAINER" node -e 'const fs=require("fs");const base="/dados/app/rpa/sigef/fila/";try{const s=JSON.parse(fs.readFileSync(base+"status.json"));if(s.ocupado||fs.readdirSync(base+"pedidos").length)throw Error("SIGEF ocupado; aguarde a consulta terminar");const pid=Number(fs.readFileSync(base+"atendente.lock"));if(pid!==s.pid||!fs.readFileSync("/proc/"+pid+"/cmdline","utf8").includes("sigef/atendente.mjs"))throw Error("PID do atendente não conferido");process.kill(pid,"SIGTERM");}catch(e){if(e.code!=="ENOENT"&&e.code!=="ESRCH")throw e;}'
+  for SIGEF_ESPERA in {1..30}; do
+    if docker exec "$SIGEF_CONTAINER" test ! -e /dados/app/rpa/sigef/fila/atendente.lock; then break; fi
+    sleep 0.5
+  done
+  if ! docker exec "$SIGEF_CONTAINER" test ! -e /dados/app/rpa/sigef/fila/atendente.lock; then
+    echo 'Atendente ainda encerrando; nenhum arquivo substituído.' >&2
+    exit 1
+  fi
 fi
 
 if docker exec "$SIGEF_CONTAINER" node -e 'const fs=require("fs");try{const p=Number(fs.readFileSync("/dados/app/rpa/sigef/fila/atendente.lock"));process.kill(p,0);process.exit(0);}catch{process.exit(1);}' ; then

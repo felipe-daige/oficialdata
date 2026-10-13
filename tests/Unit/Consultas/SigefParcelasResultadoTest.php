@@ -53,6 +53,7 @@ it('mesma chave própria não lê nem envia credenciais govbr do solicitante', f
         'consultas.govbr.cpf' => 'segredo', 'consultas.govbr.senha' => 'segredo']);
     $fonte = new App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte;
     expect($fonte->chave())->toBe('sigef_parcelas')->and($fonte->provider())->toBe('rpa_sigef_parcelas')
+        ->and($fonte->paginasPorChamada())->toBe(10)
         ->and($fonte->pronta())->toBeFalse()
         ->and($fonte->params(['tipo_pessoa' => 'PF', 'cpf' => '529.982.247-25', 'pagina' => 2]))
         ->toBe(['cpf' => '52998224725', 'pagina' => 2]);

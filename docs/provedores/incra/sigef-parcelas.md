@@ -1,17 +1,38 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-10-07
 owner: OficialData
 tags: [sigef, incra, imovel-rural, recon, govbr, f5-tspd, caminho-proprio]
 ---
 
 # INCRA/SIGEF — Parcelas por detentor (caminho próprio de `sigef_parcelas`)
 
-## Estado operacional em 2026-10-06
+## Estado operacional em 2026-10-07
+
+- [x] Aviso próprio de duração parametrizado por fonte/provider: parcelas9–16s sem imagens; ficha~2s com pesquisa recente ou30–89s com pesquisa/captcha. Captcha/fila podem aumentar; amostras e condições no [contrato](sigef.md). HTTP180s/broker170s preservados.
+
+- [x] Lote842: resposta nova das duas fontes no alvo positivo e PDFs arquivados,
+  sem tarefa paga de captcha; card completo e admin mostram custo separado do preço.
+  Oferta de expansão informa10 parcelas por página, sem mudar limites/cobrança.
+
+Ambas são fontes próprias OficialData. Preço público padrão R$2,99 por fonte,
+base comercial ao custo R$0; captcha é custo operacional variável (referência
+USD0.006/tarefa concluída, até4 por tentativa). Custo total em reais não homologado;
+ver [catálogo](sigef-catalogo.md) e ledger, não custo legado
+InfoSimples. Admin → Fontes mostra provider, medição e preço separadamente.
 
 `sigef_parcelas` está selecionada para o provider próprio `rpa_sigef_parcelas`,
 com gate habilitado em app e workers. Não há fallback InfoSimples.
-`sigef_detalhes_parcela` continua na revenda e exige `parcela_codigo`.
+`sigef_detalhes_parcela` seleciona `rpa_sigef_detalhes`, com gate independente
+habilitado após job/PDF/patrimônio reais. Exige `parcela_codigo` ou
+`codigo_parcela`, ambos UUID. Próprio instalado: `RpaSigefDetalhesProvider`,
+`SigefDetalhesResultadoV1`, parser `detalhes.mjs` e
+`POST /sigef/parcelas/detalhes {codigo_parcela}`. Mesma sessão/fila/lock, sem
+concorrência com parcelas; DTO, PDF e job real homologados na ficha nova.
+Contrato e evidências em [INCRA/SIGEF](sigef.md).
+
+- [x] 2026-10-07 — Detalhes ativados após e2e; config conferido no app, três workers
+  e scheduler, filas recarregadas. Parcelas e envelope documento/pagina preservados.
 
 - [x] Relação positiva própria: 94 parcelas totais, 10 páginas; páginas 1 e 2
   lidas com 10 parcelas distintas cada, fixtures reais sanitizadas.
@@ -20,11 +41,25 @@ com gate habilitado em app e workers. Não há fallback InfoSimples.
 - [x] Testes: 32 PHP (140 assertions), 14 Node e Pint.
 
 Rota no nó dedicado `oficialdata-rpa-sigef-1`, imagem delta
-`felipedaige/oficialdata:rpa-sigef-20261006-a` sobre CJF-j. O atendente usa CDP do
+`felipedaige/oficialdata:rpa-sigef-20261007-detalhes` sobre CJF-j. O atendente usa CDP do
 Chrome existente no rpa-1, sem recriar container ou fechar Chrome. Reutiliza SSO
 já autorizado; não houve necessidade de VNC ou nova autorização humana.
 
 ### Como testar
+
+Após lote841, jobs Laravel que incluem fonte própria SIGEF compartilham
+`WithoutOverlapping` na sessão, voltam à fila após30s e têm deadline fixo pela
+janela do lote. Espera não conta como execução na origem nem como exceção.
+Broker permanece serial e recusa chamadas diretas concorrentes com409;
+nenhum novo processo Chrome/atendente foi criado. Testes em
+`tests/Feature/Advocacia/SigefDetalhesPropriosTest.php`.
+
+Após lote841, jobs Laravel que incluem fonte própria SIGEF compartilham
+`WithoutOverlapping` na sessão, voltam à fila após30s e têm deadline fixo pela
+janela do lote. Espera não conta como execução na origem nem como exceção.
+Broker permanece serial e recusa chamadas diretas concorrentes com409;
+nenhum novo processo Chrome/atendente foi criado. Testes em
+`tests/Feature/Advocacia/SigefDetalhesPropriosTest.php`.
 
 No catálogo, escolher **Parcelas por titular** (`sigef_parcelas`) e informar
 **CPF ou CNPJ do detentor**. Página inicial padrão 1; expansão sob demanda até 5,
@@ -33,14 +68,23 @@ Negativa conhecida: CNPJ 26.427.482/0001-54. Positiva medida: CNPJ
 14.972.350/0001-24 (94 parcelas em 2026-10-06; a origem pode mudar).
 Conferir resultado, PDF e auditoria com provider `rpa_sigef_parcelas`.
 Falha de captcha/F5/timeout é indisponibilidade sem cobrança, nunca negativa.
+Para testar as duas fontes no mesmo alvo, usar o CNPJ positivo e UUID de parcela
+dele. Testar o CNPJ negativo somente em `sigef_parcelas`; detalhes não faz busca
+por titular nem vincula automaticamente o UUID informado ao CNPJ.
+Para testar as duas fontes no mesmo alvo, usar o CNPJ positivo e UUID de parcela
+dele. Testar o CNPJ negativo somente em `sigef_parcelas`; detalhes não faz busca
+por titular nem vincula automaticamente o UUID informado ao CNPJ.
 
 ### Operação e custo
 
 `bash docker/rpa/ferramentas/sigef-atendente.sh status` verifica heartbeat;
-`... iniciar` instala/inicia apenas o atendente se ausente. Após reinício do nó
+`... iniciar` instala/inicia apenas o atendente se ausente;
+`... atualizar` espera ociosidade e recarrega só esse processo. Após reinício do nó
 Chrome, conferir a sessão e iniciar atendente; não reiniciar o Chrome para isso.
-Grade com imagem de referência usa TwoCaptcha GridTask; clique em canvas usa
-CoordinatesTask; arrastar não é suportado. Máximo quatro tarefas por chamada,
+Grade com imagem de referência usa TwoCaptcha GridTask; clique/seleção em canvas
+(“Clique”, “Selecione”, “Select”, “Toque”, “Encontre”, “Find”) usa CoordinatesTask; arrastar, desenhar
+e girar não são suportados. Uma rejeição F5 ao abrir o formulário admite uma
+única reabertura gratuita antes do captcha, dentro do deadline original. Máximo quatro tarefas por chamada,
 sem retry automático pago. **Estabilidade parcial:** o reteste do lote834 esgotou
 as quatro tarefas; uma negativa pelo provider passou antes. Não anunciar sucesso
 garantido nem considerar todos os formatos de hCaptcha homologados. Ledger operacional em `rpa/sigef/fila/smokes.jsonl`.
@@ -195,6 +239,8 @@ A sonda de GET curto é experimento, não entrega da relação.
 
 ## Log de progresso
 
+- 2026-10-07 — Aviso de tempo medido por provider no progresso; referência da revenda não acompanha migração. Config aplicado e workers recarregados, sem consulta paga.
+
 - 2026-10-05 — Recon gratuito: TSPD passa, mas consulta redireciona para home exigindo gov.br prata/ouro em duas sessões novas e na sessão preservada; contrato do POST de validação hCaptcha medido; implementação/homologação aguardam formulário acessível. R$ 0,00.
 
 - 2026-10-05 — SSO existente recuperou formulário sem humano; hCaptcha resolvido duas vezes (USD 0.042), validação HTTP200 medida, GET ainda rejeitado; provider/DTO e classificador em homologação, sem ativação.
@@ -251,3 +297,11 @@ Preço conferido em runtime: `CustoFonte::de("sigef_parcelas") = 0.0`; a regra
 ao custo do Corporativo assinado usa o custo próprio zero hoje configurado,
 não os R$0,30 históricos da revenda. Captcha continua sendo despesa operacional
 nossa, ainda sem valor em reais homologado para repasse.
+
+- 2026-10-06 — Correção após lote 835: filtro de canvas aceitava somente “clique/click” e recusava “Selecione…”. Detecção centralizada/testada, logs distinguem DOM não carregado e formato recusado; F5 pré-captcha tem uma reabertura gratuita limitada. 17 testes passaram no Node 22; retestes e custos no ledger do provedor.
+
+- 2026-10-06 — Recon mediu deslocamento de 24,34 px do popup causado por `captureBeyondViewport=true`: recorte e cliques usavam posição anterior. Captura agora sem expansão, com verificação de estabilidade e limite de viewport; todo clique relê posição atual. Cobertura total: 19 testes Node 22.
+
+- 2026-10-06 — Referência opcional invisível não é capturada; aba SIGEF volta ao primeiro plano a cada captura/clique porque outras automações compartilham Chrome. Widget que não abriu pode ser reaberto uma única vez antes da primeira classificação paga. 20 testes Node 22 passaram; validações e custos no ledger do provedor.
+
+- 2026-10-06 — Última validação após as correções encerrou em ERROR_CAPTCHA_UNSOLVABLE do solucionador. Entrega completa ainda não revalidada; lote 835 inalterado e sem cobrança. Conhecido nesta rodada: USD 0.066; duas tarefas recusadas sem custo informado. Detalhes no ledger append-only.

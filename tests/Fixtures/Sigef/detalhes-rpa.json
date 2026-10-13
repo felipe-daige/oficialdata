@@ -1,0 +1,41 @@
+{
+  "estado": "SUCESSO",
+  "codigo_parcela_consultado": "dca4a53a-236c-439e-aaa6-d2bb66a5e179",
+  "secoes_lidas": [
+    "Informações da parcela",
+    "Informações da Área Georreferenciada",
+    "Identificação do(a) detentor(a)",
+    "Informações de Registro"
+  ],
+  "informacoes_parcela": {
+    "codigo": "dca4a53a-236c-439e-aaa6-d2bb66a5e179",
+    "denominacao": "Fazenda Rio Corrente - GLEBA A",
+    "area": "175,6627",
+    "data_entrada": "11/02/2019",
+    "situacao": "Certificada - Sem Confirmação de Registro em Cartório",
+    "mensagem": "Parcela certificada pelo SIGEF de acordo com a Lei 6.015/73 e pendente de confirmação do registro da certificação em cartório",
+    "responsavel_tecnico": "RESPONSAVEL TECNICO SANITIZADO (AXZ)",
+    "documento_rt": "3107870 - MT"
+  },
+  "registro": {
+    "cartorio": "1º Serviço Registral de Imóveis, Títulos e Documentos",
+    "municipio_uf": "Itiquira - MT",
+    "cns": "06.354-5",
+    "matricula": "4528",
+    "situacao": "Não confirmado"
+  },
+  "area_georreferenciada": {
+    "denominacao": "Fazenda Rio Corrente",
+    "situacao": "Imóvel Registrado",
+    "natureza": "Particular",
+    "codigo_imovel": "0000357789400",
+    "numero_parcelas": "12"
+  },
+  "identificacao_detentor": [
+    {
+      "nome": "XXXXXXRRENTE AGRICOXXXXXX",
+      "cpf_cnpj": "**.*72.350/0001**"
+    }
+  ],
+  "arquivo": "rpa/sigef/teste-detalhes.pdf"
+}

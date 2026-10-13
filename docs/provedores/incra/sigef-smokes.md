@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-07
 owner: OficialData
 tags: [incra, sigef, smoke, captcha]
 ---
@@ -261,3 +261,196 @@ reprocessamento de evidência própria já obtida, não prova de estabilidade do
 Reparo confirmado às11:49: result1777 sem erro, negativa própria e comprovante
 privado existente. Pendência70 era anterior: criada11:07 e entregue11:13 pela
 revenda; não foi criada pelo reparo próprio. Provider atual não pendura falhas.
+
+### Correção do lote 835 — preparação de validação (2026-10-06)
+
+Recon gratuito reproduziu canvas com instrução “Selecione o veículo que poderia ser rebocado por este”; filtro anterior exigia “clique/click”. Validar pelo provider Laravel após corrigir reconhecimento, mesmo alvo/página do lote 835, sem alterar o histórico. Teto de quatro tarefas na execução, sem fallback InfoSimples e sem cobrança ao cliente. Registrar resultado e custo medido abaixo.
+
+Primeira validação `4308877b-3996-48cd-a1dd-bedd6b61239c`: reconheceu GridTask e o canvas “Selecione…”. Tasks 84051032878 e 84051036329: USD 0.006 cada; 84051038345 recusada com ERROR_CAPTCHA_UNSOLVABLE, custo não informado. Sem resultado nem cobrança ao cliente. Preparada segunda validação independente pelo provider, mesmo alvo/página, teto quatro tarefas; não é retry automático nem uso de evidência antiga.
+
+Segunda validação `deed1734-8451-4f11-9aea-7ac72c599160`: FORMULARIO_NAO_PRONTO, DOM confirmou rejeição F5 no GET inicial; nenhuma tarefa paga. Adicionada uma única reabertura gratuita antes do captcha, coberta por testes. Preparada terceira validação, mesmo alvo/página e teto quatro tarefas; nenhum retry pago automático.
+
+Terceira validação `64faa67f-d186-4091-a847-9221af7c45a7`: CAPTCHA_NAO_RESOLVIDO após quatro tarefas (84051076959, 84051080308, 84051084473, 84051087427), USD 0.006 cada, subtotal USD 0.024. Recon gratuito posterior comprovou que captureBeyondViewport=true deslocava popup de y=15.859375 para -8.484375 durante captura e corrompia recorte/coordenadas. Corrigida captura sem expansão, verificação de estabilidade e posição atual a cada clique; reconhece também “Encontre…”. Preparada validação após essa correção, mesmo alvo/página, teto quatro tarefas, sem fallback ou cobrança ao cliente.
+
+Validação `3b39e74e-3220-4aa9-80a6-a0a493e810cf`: avançou de seleção para novo desafio, mas referência invisível causou erro de screenshot com largura zero. Tasks 84051180163 e 84051170592: USD 0.006 cada, subtotal USD 0.012. Corrigida referência opcional invisível e incluída regressão (20 testes passaram). Preparada nova execução após essa correção, mesmo alvo/página, máximo quatro tarefas, sem cobrança ao cliente/fallback.
+
+Validação `2fba652f-1a34-4626-94b9-82e66d3fe995`: DESAFIO_NAO_CARREGOU antes de gastar; DOM confirmou iframe challenge oculto e checkbox sem desafio. Acrescentada uma reabertura gratuita do widget somente antes da primeira tarefa paga. Preparada validação dessa versão, mesmo alvo/página, máximo quatro tarefas, sem cobrança ao cliente/fallback.
+
+Validação `3b61a4a1-6e04-4c2f-abe2-9d6bc960e473`: três tarefas prontas (84051206758, 84051213667, 84051219647), USD 0.006 cada; na quarta etapa a captura excedeu 15s antes de criar tarefa. Recon gratuito encontrou visibilityState=hidden embora hasFocus=true; screenshot em 4952ms, após bringToFront em 222ms. Driver passa a trazer aba à frente antes de cada captura/clique. Preparada validação após correção, mesmo alvo/página e teto quatro tarefas, sem cobrança/fallback.
+
+Validação final `25c90266-c6e5-45a8-811b-44020afe0abb`: reconheceu “Encontre…” e capturou sem erro; task 84051239204 devolveu ERROR_CAPTCHA_UNSOLVABLE, custo não informado. Nenhuma entrega nem cobrança ao cliente. Total conhecido desta rodada de correção: USD 0.066 (11 tarefas prontas de USD 0.006); duas tarefas recusadas sem custo informado (84051038345 e 84051239204), sem inferir cobrança/reembolso. Lote 835/result1778 preservado; nenhum resultado antigo reaproveitado. Não considerar estabilidade ponta a ponta homologada.
+
+## 2026-10-07 — preparação da homologação própria de detalhes
+
+UUID `dca4a53a-236c-439e-aaa6-d2bb66a5e179`, obtido do link oficial da fixture positiva de parcelas.
+Recon gratuito encontrou formulário sem relação recente; consulta por Código da
+Parcela, via label/htmlFor, preservando validação e submit originais. Mesma aba,
+sessão SSO e lock serial do atendente. Teto **quatro tarefas** GridTask/CoordinatesTask
+nesta execução, deadline 170 s, journal protegido antes de createTask. Origem
+gratuita; zero InfoSimples, matrícula ou outras fontes. Capturar ficha real e PDF
+somente se o link do UUID exato vier da nova pesquisa. Nenhuma evidência antiga
+será usada como consulta nova. Custo medido será acrescentado abaixo.
+
+### Resultado da homologação inicial de detalhes
+
+Tasks 84054700131 (GridTask), 84054703562 e 84054705763 (CoordinatesTask),
+ready, USD 0.006 cada: **USD 0.018** nesta execução. Token nasceu; pesquisa
+retornou **Resultados: 1 / Total: 1** para o UUID exato. O monitor retornou
+VALIDACAO_RECUSADA em uma corrida de leitura do corpo CDP; inspeção gratuita
+imediata confirmou a relação nova. Abrir seu link na mesma aba trouxe a ficha
+`/geo/parcela/detalhe/dca4a53a-236c-439e-aaa6-d2bb66a5e179/` sem captcha adicional.
+Ficha e PDF reais em `assets-privados/referencias/sigef/detalhes-20261007/`.
+Matrícula4528, CNS06.354-5, Itiquira/MT, registroNão confirmado,
+SNCR0000357789400, documento detentor mascarado pela origem. Nenhuma revenda
+ou compra de matrícula. A corrida do monitor será corrigida/testada antes do e2e.
+
+## 2026-10-07 — preparação e2e pelo provider próprio de detalhes
+
+Mesmo UUID homologado, **nova pesquisa** pelo atendente instalado e broker
+`POST /sigef/parcelas/detalhes`, seleção/gate apenas no processo de homologação.
+Teto quatro tarefas, deadline170s. Validar corpo oficial, DTO, normalização,
+PDF compartilhado e legibilidade antes da ativação global. Imagem delta
+`rpa-sigef-20261007-detalhes`; Chrome preservado. Sem fallback InfoSimples,
+sem cache de evidência anterior, compra de matrícula ou outras fontes.
+
+### Primeira e2e do provider próprio
+
+Pedido `d090ed8d-d6a8-4cd5-b26d-db24f4cd4b86`: tasks84054797689 e84054800683
+ready USD0.006 cada (**USD0.012**); task84054803645 recusada
+ERROR_CAPTCHA_UNSOLVABLE sem custo informado. Providerfatal/billablefalse/price0,
+sem resultado/PDF e sem cobrança. Nenhum fallback ou repetição automática.
+Preparada **segunda execução independente**, mesmo UUID, teto quatro tarefas,
+nova pesquisa/validação oficial, sem evidência antiga. Manter ativação global
+desligada até sucesso do provider e PDF.
+
+### Segunda e2e do provider próprio
+
+Pedido6214b7b0-4d47-42a4-ab77-a1ba4a013c40 esgotou quatro tarefas sem token:
+84054809430,84054813158,84054816158,84054817957, CoordinatesTask,
+ready USD0.006 cada (**USD0.024**). Providerfatal/CAPTCHA_NAO_RESOLVIDO,
+sem resultado nem cobrança. Conhecido em detalhes nesta sessão: **USD0.054**,
+mais uma tarefa recusada sem custo informado; sem estimar cobrança/reembolso.
+O parser foi homologado na ficha nova inicial; estabilidade do solver permanece
+a pendência, não evidência de falha de contrato ou negativa da parcela.
+
+### Preparação da terceira execução — job real isolado
+
+Última tentativa desta rodada: mesmo UUID, nova pesquisa, máximo **quatro tarefas**
+e deadline170s. Job real no banco `oficialdata_test`, com transação de teste e
+somente `sigef_detalhes_parcela` a R$0; nenhuma resposta HTTP simulada. Validar
+DTO, PDF novo arquivado e patrimônio. Não alterar dados de clientes de produção,
+não comprar matrícula nem executar outra fonte. Gate global permanece desligado.
+Se o captcha falhar, encerrar esta rodada e registrar a ativação como pendente.
+
+### Terceira execução — consulta nova entregue, runner sem volume
+
+Pedido `2316742e-9e45-4a67-b459-c3da8a701412`: tasks84054857406 e84054859149,
+CoordinatesTask, ready USD0.006 cada (**USD0.012**). Captcha resolvido,
+validação oficial HTTP200/corpo vazio; brokerSUCESSO, DTO e normalização passaram.
+PDF novo405387bytes existe no volume compartilhado e é legível pelo app.
+O runner `app-test` não monta esse volume: job não conseguiu adotar o PDF e o
+teste também esperava `status_consulta` em vez do `status` legado. Não declarar
+e2e completo. Subtotal conhecido da sessão **USD0.066**, uma recusa sem custo.
+
+### Preparação — job real com volume correto
+
+Runner temporário derivado de app-test, banco `oficialdata_test`, mesma transação,
+volume RPA em leitura apenas no subdiretório `app/rpa`, storage privado isolado.
+Nova consulta ao mesmo UUID pelo broker/atendente reais, sem resposta simulada,
+teto quatro tarefas/deadline170s; PDF arquivado exportado antes de remover runner.
+Nenhum cliente de produção alterado; outras fontes e InfoSimples proibidos.
+Gate global desligado até conferir este job e PDF.
+
+Pedido `59887955-1055-4e9a-aa2e-429ca35ac186`: GridTask84054877532 ready
+USD0.006, validação oficial200/vazio, SUCESSO, job adotou PDF405634bytes em
+`comprovantes/{user}/...`, exportado para evidência privada. Subtotal **USD0.072**.
+Seis assertions passaram (identidade, registro e PDF). O teste omitiu fechamento
+do lote, etapa que persiste patrimônio; corrigida a sequência do smoke.
+
+Preparada execução final do teste corrigido: runner temporário/volume só leitura,
+banco de testes, nova pesquisa, teto quatro tarefas/deadline170s, somente detalhes
+a R$0. Incluir fechamento do lote e verificar bem persistido. Sem evidência antiga
+ou novas fontes; manter gate global desligado até todos os asserts e PDF passarem.
+
+### Homologação final e ativação — 2026-10-07
+
+Pedido novo `ac3a8b35-bc0b-409c-a6ed-51ab81802ee2`: CoordinatesTask84054886548
+e84054888146 ready USD0.006 cada (**USD0.012**). Token resolvido, validação oficial
+HTTP200/vazio, UUID exato e ficha completa; **job real passou9 assertions**,
+PDF novo405634bytes arquivado, fechamento do lote persistiu patrimônio como
+DETENTOR/REGISTRO_OFICIAL e registro_confirmado=false. Evidências em
+`assets-privados/referencias/sigef/detalhes-20261007/job-real.json`/`job-real.pdf`.
+PDF quatro páginas/A4, texto extraído e revisão visual de cartório, CNS, matrícula,
+UF e documentos mascarados. Banco/arquivamento privados de teste, transação
+revertida e runner temporário removido; sem dados de cliente em produção.
+
+Total conhecido de detalhes nesta sessão: **USD0.084** (14 tarefas ready);
+task84054803645 recusada sem custo informado, sem inferir reembolso/cobrança.
+Zero InfoSimples, matrícula ou outras fontes; testes a R$0. Duas tentativas
+iniciais falharam no captcha, portanto resolução permanece intermitente.
+
+Após aprovação do smoke, seleção global `rpa_sigef_detalhes`/gate true conferida
+no app, três workers e scheduler (pronta=true/custo de revenda0); config limpo,
+queue:restart e processos novos dos três workers conferidos. Parcelas permanece
+`rpa_sigef_parcelas`/gate true. Chrome/rpa-1 preservados. Validação final sem gasto:
+51 PHP/260 assertions, 28 Node e Pint; smoke real separado9 assertions.
+
+### Execução do usuário — lote841 (2026-10-07, 06:29–06:33 UTC)
+
+Auditoria posterior ao teste iniciado pelo usuário na tela, sem nova chamada paga
+do agente. Dois CNPJs com parcelas e detalhes; mesmo UUID positivo informado para
+os dois alvos. Cobrança do lote R$0, nenhum custo de InfoSimples registrado.
+
+- Parcelas do alvo positivo: pedido `a8521843-3f13-427e-adf3-0ba3cc17ec3f`,
+  CoordinatesTask84055249849/84055256034/84055258103/84055259786, ready USD0.006
+  cada, total **USD0.024**. Sem token após quatro tarefas:
+  `CAPTCHA_NAO_RESOLVIDO`, sem validação oficial ou PDF.
+- Detalhes: pedido `f3353fa1-3a5c-49b9-b8af-42403bfc64fe`, CoordinatesTask84055266146
+  ready USD0.006; task84055267365 `ERROR_CAPTCHA_UNSOLVABLE`, custo não informado.
+  `CLASSIFICADOR_RECUSOU`, sem validação oficial ou PDF.
+- Segundo alvo: duas chamadas em5/4ms na mesma janela, sem pedidos no atendente.
+  Broker ocupado pela consulta anterior; não medir ausência pelo erro de concorrência.
+
+Subtotal conhecido do lote **USD0.030**, mais uma recusa de custo desconhecido.
+Não inferir reembolso, preço público ou custo operacional total em reais.
+Correção de espera na fila validada sem repetir o lote ou comprar outros serviços;
+histórico do lote preservado, Chrome/SSO e gates das duas fontes mantidos.
+
+
+## 2026-10-07 — auditoria somente leitura do lote 842 (execução nova do usuário)
+
+Lote842 criado06:50:04UTC e concluído06:50:46UTC, dois alvos, sem erros,
+cobrançaR$0 conforme regra da conta. Nenhuma chamada paga adicional nesta auditoria.
+
+- Positivo: resultado1786, CNPJ14.972.350/0001-24. Parcelas pedido
+  `8bb4ceac-31b1-40e6-8ad8-5a91ae11e329`:06:50:06→06:50:21UTC,
+  token imediato e validação oficial200/vazio, SUCESSO;94 parcelas/10 páginas,
+  página1 com10 itens. PDF arquivado415201bytes.
+- Detalhes: pedido `16edc82f-54d5-4374-beb4-76fbdfaeb2f8`:
+  06:50:21→06:50:23UTC, evento `ficha-aberta-pesquisa-recente`; UUID exato
+  `dca4a53a-236c-439e-aaa6-d2bb66a5e179`, SUCESSO; PDF arquivado405634bytes.
+- Negativa de parcelas: resultado1787, CNPJ26.427.482/0001-54, pedido
+  `a206366d-f60b-47ee-9a7f-ffd4dd6954ec`:06:50:36→06:50:45UTC,
+  validação oficial200/vazio, VAZIO explícito. O UUID positivo informado também
+  nesse alvo reutilizou os detalhes dentro do lote: não confirma vínculo com esse
+  CNPJ. A melhoria de apresentação usa somente dados salvos, sem nova consulta.
+
+Nenhum dos três pedidos novos criou tarefa2Captcha: **USD0 de custo novo de
+classificação medido neste lote**, nenhuma revenda InfoSimples. Não generalizar
+para todas as consultas: referência anteriorUSD0.006/tarefa concluída, até quatro
+por tentativa; falhas consomem tarefas. Não usar evidência antiga como consulta nova.
+Arquivos seguem privados em `comprovantes/1/2026/10/`; existência e tamanho
+conferidos no armazenamento real, sem reemitir PDFs. Revisão da apresentação em
+`assets-privados/referencias/sigef/apresentacao-20261007/` (acesso privado).
+
+
+## 2026-10-07 — medição retrospectiva de duração (sem chamada nova)
+
+Auditados timestamps `consulta-iniciada`→`consulta-encerrada` no ledger existente
+para ajustar o aviso próprio, sem nova tarefa/custo. Lote842: parcelas positiva
+8bb4ceac…15,151s e negativa a206366d…9,419s; ficha16edc82f…1,786s com pesquisa
+recente. Detalhes com pesquisa/captcha:2316742e…88,513s,59887955…30,320s,
+ac3a8b35…55,372s. IDs completos e PDFs já registrados acima. Não são chamadas novas.
+Duração do atendente inclui captura do PDF, exclui espera na fila e arquivamento
+no job. Duas/uma/três amostras por condição, sem p50/p95; falhas não são estimativa
+de sucesso. Corrigida referência aproximada17s para15,151s do positivo842.
