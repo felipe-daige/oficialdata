@@ -1,0 +1,297 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 119,
+  "name": "Quod Cadastral PJ",
+  "data_execucao": "07/10/2026, 22:21:06",
+  "query_execution": 412967,
+  "resultados": {
+    "analiseIA": "",
+    "protocolo": "043759821",
+    "usuario": "Sollos - Plataforma nova",
+    "documento": " 06007841000107",
+    "opcoesPai": [
+      "5155-Cadastral Quod PJ"
+    ],
+    "opcoes": null,
+    "resposta": {
+      "ReportPJResponseEx": {
+        "Response": {
+          "Header": {
+            "Status": 0,
+            "QueryId": "1.400000",
+            "TransactionId": "289641R59225"
+          },
+          "Records": {
+            "ReportPJOutput": [
+              {
+                "CNPJ": "06007841000107",
+                "CPStatus": "1",
+                "HasOnlyMinimumPII": false,
+                "BestInfo": {
+                  "CompanyStatus": "ATIVO",
+                  "CompanyName": "BRANDAO E TORRES CONSTRUCOES LTDA.",
+                  "TradeName": "BRANDAO E TORRES CONSTRUCOES",
+                  "LegalType": "2062",
+                  "CountBranches": "0",
+                  "Nire": "27200361492",
+                  "MainActivity": "4120400",
+                  "MainActivityDescription": "CONSTRUCAO DE EDIFICIOS",
+                  "SecondaryActivity": "4313400",
+                  "SecondaryActivityDescription": "OBRAS DE TERRAPLENAGEM",
+                  "DateFoundation": {
+                    "Year": "2003",
+                    "Month": "11",
+                    "Day": "28"
+                  },
+                  "Address": {
+                    "Street": "AVENIDA COMENDADOR GUSTAVO PAIVA",
+                    "Number": "2789",
+                    "Complement": "SALA 4",
+                    "Neighborhood": "MANGABEIRAS",
+                    "City": "MACEIO",
+                    "State": "AL",
+                    "PostalCode": "57037-532",
+                    "DateLastSeen": {
+                      "Year": "2026",
+                      "Month": "9",
+                      "Day": "21"
+                    }
+                  },
+                  "Email": {
+                    "DateLastSeen": {
+                      "Year": "2025",
+                      "Month": "3",
+                      "Day": "20"
+                    },
+                    "Email": "contato@exemplo.com.br"
+                  },
+                  "PhoneNumber": "8230000000",
+                  "AddressHistory": {
+                    "Address": [
+                      {
+                        "Street": "AVENIDA COMENDADOR GUSTAVO PAIVA",
+                        "Number": "2789",
+                        "Complement": "SALA 4",
+                        "Neighborhood": "MANGABEIRAS",
+                        "City": "MACEIO",
+                        "State": "AL",
+                        "PostalCode": "57037-532",
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "9",
+                          "Day": "21"
+                        }
+                      },
+                      {
+                        "Street": "AVENIDA MENINO MARCELO",
+                        "Number": "9350",
+                        "Complement": "SALA 714",
+                        "Neighborhood": "SERRARIA",
+                        "City": "MACEIO",
+                        "State": "AL",
+                        "PostalCode": "57046-005",
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "5",
+                          "Day": "21"
+                        }
+                      },
+                      {
+                        "Street": "AVENIDA MENINO MARCELO",
+                        "Number": "9350",
+                        "Complement": "SALA 714",
+                        "Neighborhood": "SERRARIA",
+                        "City": "MACEIO",
+                        "State": "AL",
+                        "PostalCode": "57046-000",
+                        "DateLastSeen": {
+                          "Year": "2024",
+                          "Month": "1",
+                          "Day": "31"
+                        }
+                      },
+                      {
+                        "Street": "AVENIDA MENINO MARCELO",
+                        "Number": "99999",
+                        "Complement": "1513",
+                        "Neighborhood": "SERRARIA",
+                        "City": "MACEIO",
+                        "State": "AL",
+                        "PostalCode": "57046-000",
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "9",
+                          "Day": "23"
+                        }
+                      },
+                      {
+                        "Street": "AVENIDA MENINO MARCELO",
+                        "Number": "1513 SL",
+                        "Complement": "714",
+                        "Neighborhood": "SERRARIA",
+                        "City": "MACEIO",
+                        "State": "AL",
+                        "PostalCode": "57046-000",
+                        "DateLastSeen": {
+                          "Year": "2025",
+                          "Month": "7",
+                          "Day": "23"
+                        }
+                      }
+                    ]
+                  },
+                  "EmailHistory": {
+                    "Email": [
+                      {
+                        "DateLastSeen": {
+                          "Year": "2025",
+                          "Month": "3",
+                          "Day": "20"
+                        },
+                        "Email": "contato@exemplo.com.br"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2020",
+                          "Month": "2",
+                          "Day": "28"
+                        },
+                        "Email": "contato@exemplo.com.br"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2025",
+                          "Month": "5",
+                          "Day": "28"
+                        },
+                        "Email": "contato@exemplo.com.br"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2019",
+                          "Month": "11",
+                          "Day": "5"
+                        },
+                        "Email": "contato@exemplo.com.br"
+                      }
+                    ]
+                  },
+                  "PhoneNumberHistory": {
+                    "PhoneNumber": [
+                      {
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "9",
+                          "Day": "21"
+                        },
+                        "PhoneNumber": "8230000000"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "5",
+                          "Day": "21"
+                        },
+                        "PhoneNumber": "8230000001"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "9",
+                          "Day": "18"
+                        },
+                        "PhoneNumber": "8230000002"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2025",
+                          "Month": "5",
+                          "Day": "28"
+                        },
+                        "PhoneNumber": "8230000003"
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2023",
+                          "Month": "4",
+                          "Day": "20"
+                        },
+                        "PhoneNumber": "8230000004"
+                      }
+                    ]
+                  },
+                  "Conglomerate": {
+                    "Company": [
+                      {
+                        "CNPJ": "06007841000107",
+                        "DateFoundation": {
+                          "Year": "2003",
+                          "Month": "11",
+                          "Day": "28"
+                        }
+                      }
+                    ]
+                  },
+                  "AgeFoundation": 22
+                },
+                "Partner": {
+                  "CapitalStock": "450000",
+                  "TrustLevel": "0",
+                  "Partnerships": {
+                    "Partnership": [
+                      {
+                        "EntityType": "F",
+                        "CpfCnpj": "52998224725",
+                        "Name": "SOCIO DE TESTE",
+                        "Status": "R",
+                        "FlagNegativeData": "0",
+                        "PercentParticipation": "50.0",
+                        "ParticipationValue": "0.0",
+                        "RelationshipDescription": "SOCIO",
+                        "DateStartPartner": {
+                          "Year": "2003",
+                          "Month": "11",
+                          "Day": "28"
+                        },
+                        "FlagMainJob": "1",
+                        "DateReference": {
+                          "Year": "2022",
+                          "Month": "9",
+                          "Day": "6"
+                        },
+                        "TrustLevel": "0"
+                      },
+                      {
+                        "EntityType": "F",
+                        "CpfCnpj": "52998224725",
+                        "Name": "SOCIO DE TESTE",
+                        "Status": "R",
+                        "FlagNegativeData": "0",
+                        "PercentParticipation": "50.0",
+                        "ParticipationValue": "0.0",
+                        "RelationshipDescription": "SOCIO",
+                        "DateStartPartner": {
+                          "Year": "2015",
+                          "Month": "9",
+                          "Day": "3"
+                        },
+                        "FlagMainJob": "1",
+                        "DateReference": {
+                          "Year": "2022",
+                          "Month": "9",
+                          "Day": "6"
+                        },
+                        "TrustLevel": "0"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

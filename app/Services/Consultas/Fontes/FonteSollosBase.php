@@ -101,8 +101,14 @@ abstract class FonteSollosBase implements Fonte
                 'Negativa' => 'NAO_ENCONTRADO',
                 default => 'SUCESSO',
             },
-            'origem_base' => 'Base agregada de protestos (fornecedor privado) — não é certidão de cartório.',
+            'origem_base' => $this->origemBase(),
         ]);
+    }
+
+    /** Aviso de procedência gravado no bloco. A base nasceu com protestos; outra consulta sobrescreve. */
+    protected function origemBase(): string
+    {
+        return 'Base agregada de protestos (fornecedor privado) — não é certidão de cartório.';
     }
 
     protected function tipoPessoa(array $alvo): string
@@ -145,6 +151,12 @@ abstract class FonteSollosBase implements Fonte
     /** "72273,71" / "72.273,71" → "R$ 72.273,71". */
     protected function reais(mixed $valor): ?string
     {
+        // Número de verdade (o CADIN devolve `1108735.45`): o ponto é decimal, não milhar. Tratado
+        // como texto pt-BR, viraria 110 milhões.
+        if (is_int($valor) || is_float($valor)) {
+            return 'R$ '.number_format((float) $valor, 2, ',', '.');
+        }
+
         $texto = $this->texto($valor);
         if ($texto === null) {
             return null;

@@ -63,6 +63,35 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 - **Processos nacional (#103/#104): reprovado por ora.** Zero para o Banco do Brasil. Mesma pergunta.
 - Os quatro vazios foram `success: true` e **cobrados** — fonte que responde vazio custa igual.
 | 2026-10-07 | #139 Localiza Bens Móveis | CPF indicado pelo Felipe | 200 / success | — | R$ 4,90 | `veiculos: []` — 4º vazio seguido | `sollos-fase-a-20261007/139-pf-terceiro-2.json` |
+| 2026-10-07 | `consulta:smoke-fonte cadin_nacional --cnpj=…` (fonte do sistema, #59) | CNPJ do smoke de protestos | 200 / success | — | R$ 0,19 | ponta a ponta pela `CadinNacionalFonte`: Positiva, R$ 1.108.735,45 só em SIDA, 1 inscrição (4342403846605, SISPAR, em juízo NAO), `billable: true`, preço 0,19; bloco sem dado cadastral | `storage/app/smoke-sollos/cadin-59-pj-20261007.json` |
+
+## Smoke de crédito — 2026-10-07 (spec [`credito-avulsas.md`](credito-avulsas.md), Fase A)
+
+Uma vez cada, sem retry; JSON cru em `assets-privados/smokes/sollos-credito-20261007/` antes da análise.
+Alvos: CPF do dono da conta e o CNPJ dos smokes de protesto/CADIN (7 protestos e dívida ativa conhecidos).
+
+| Data | Consulta (#/id) | Alvo | HTTP / status | Tempo | Custo | Fato observado | Dump |
+|---|---|---|---|---|---|---|---|
+| 2026-10-07 | #88 BVS Define Risco Positivo + Score PJ | CNPJ dos smokes de protesto | 200 / success | 3,9 s síncrono | R$ 1,29 | `score.valor = 595` (número, sem faixa); `registroCredito` no layout SCPC `NET-xxx`: `NET-300-TOT-DEBITOS` (1 débito, R$ 55.722,47, prim./últ. 07/09/2026) + `NET-301-RELACAO-DEB` como **objeto** (informante financeira, data do débito, data de disponibilização, praça "SCPC SAO PAULO", UF). **`NET-146-TIT-PROT` vazio apesar dos 7 protestos conhecidos** — não prometer protesto. Vem junto síntese RFB com sócios e contatos (descartada) e `decisaoNegociarCliente: false` (não usado) | `88-pj.json` |
+| 2026-10-07 | #62 CCF PJ | mesmo CNPJ | 500 / `success: false` | 13,0 s | R$ 0,00 | "Não foi possível concluir esta consulta no momento" | `62-pj.json` |
+| 2026-10-07 | #119 Quod Cadastral PJ | mesmo CNPJ | 200 / success | 1,4 s | R$ 0,79 | `ReportPJResponseEx.Response.Records.ReportPJOutput[0].BestInfo`: razão, fantasia, `CompanyStatus`, fundação, endereço + 5 no histórico, telefones e e-mails com `DateLastSeen`; `Partner` com sócios (CPF, %, desde quando) | `119-pj.json` |
+| 2026-10-07 | #57 Define Limite Premium + Restrições dos Sócios PJ | mesmo CNPJ | 500 / `success: false` | 0,9 s | R$ 0,00 | mesmo erro genérico | `57-pj.json` |
+| 2026-10-07 | #49 SCPC Net + Protesto + Score PF | CPF do dono | 200 / success | 2,8 s | R$ 0,89 | `score.valor = "371"` (**string**), `score.mensagem = "REGULAR"`; `credito` sem `NET-300`/`NET-301` (nada consta) e `NET-146-TIT-PROT` vazio; `SINTESE-PF` com nome, CPF, nascimento (descartados) | `49-pf.json` |
+| 2026-10-07 | #55 CCF PF | CPF do dono | 500 / `success: false` | 2,1 s | R$ 0,00 | mesmo erro genérico | `55-pf.json` |
+| 2026-10-07 | #83 Classe Econômica e Renda PF | CPF do dono | 200 / success | 0,7 s | R$ 0,12 | **vazio:** `renda_presumida: null`, `renda_familiar: 0`, `classe_economica: "X"`, só `fonte_renda` preenchido; vem junto síntese (nome, RG, sexo) | `83-pf.json` |
+| 2026-10-07 | #118 Quod Cadastral PF | CPF do dono | 200 / success | 0,7 s | R$ 0,59 | `QuodReportResponseEx...Record[0].BestInfo`: `CPFStatus`, nome + histórico, `DOB`, idade, gênero, endereço/telefone/e-mail com `DateLastSeen`; `EnterpriseData.Partnerships` (empresas do titular) | `118-pf.json` |
+| 2026-10-07 | `consulta:smoke-fonte credito_score_pf` (fonte do sistema, #49) | CPF do dono | 200 / success | — | R$ 0,89 | ponta a ponta pela `CreditoScorePfFonte`: Negativa, score 371 "Regular", `billable: true`, preço 0,89; bloco sem dado cadastral | `smoke-fonte-credito_score_pf.txt` |
+
+### Conclusão do smoke de crédito (2026-10-07, R$ 4,57 conferido no `/faturamento` do dia UTC 2026-10-08: #49 ×2, #88, #118, #119, #83; `nao_cobradas.com_erro` = 4, os três acima + o #186 da manhã)
+
+- **No ar:** `credito_score_pf` (#49), `credito_score_pj` (#88), `cadastro_quod` (#118/#119).
+- **Não construídas:** `cheque_sem_fundo` (#55/#62) e `restricoes_socios_pj` (#57) — erro 500 da
+  origem, formato desconhecido; `renda_presumida` (#83) — resposta vazia num CPF ativo e sócio de
+  empresa. Perguntar à Sollos antes de gastar de novo (a CCF falhou nas duas pontas, PF e PJ).
+- O #88 não trouxe protesto para um CNPJ com 7 protestos: a `NET-146` não é fonte de protesto.
+| 2026-10-07 | #83 Classe Econômica e Renda PF | CPF de terceiro indicado pelo Felipe | 200 / success | 1,1 s | R$ 0,12 | **vazio de novo:** `renda_presumida: null`, `renda_familiar: "0"`, `classe_economica: "X"`, só `fonte_renda` ("AUTÔNOMO"). 2 de 2 vazios — **fonte suspeita, não vender**; perguntar à Sollos | `sollos-credito-20261007/83-pf-terceiro.json` |
+| 2026-10-07 | #83 Classe Econômica e Renda PF | 2º CPF de terceiro indicado pelo Felipe | 200 / success | 1,0 s | R$ 0,12 | **com dado:** `classe_economica: "A"`, `renda_presumida: "28161"`, `renda_familiar: "65908"` (strings, reais sem centavos), `fonte_renda`, `profissao` preenchida. 1 de 3 com dado — a base cobre parte dos CPFs; vazio = classe `X` + renda nula, e é cobrado | `sollos-credito-20261007/83-pf-terceiro-2.json` |
+| 2026-10-07 | `consulta:smoke-fonte renda_presumida` (fonte do sistema, #83) | 2º CPF de terceiro (o com dado) | 200 / success | — | R$ 0,12 | ponta a ponta pela `RendaPresumidaFonte`: Positiva, classe A, rendas em reais, `billable: true`, preço 0,12; sem `sintese` no bloco | `sollos-credito-20261007/smoke-fonte-renda_presumida.txt` |
 
 ### R4 — relatório do inquilino, pedido #4 (2026-10-08)
 
@@ -74,3 +103,17 @@ Objetivo: entender a resposta de protesto antes de escolher qual das quatro vari
 | 2026-10-08 | resumo de protestos (`protestos_resumo`, lote 874) | CPF do dono | 200 / success | idem | R$ 0,28 | Negativa; protesto com datas não pedido | — |
 | 2026-10-08 | CADIN Nacional (`cadin_nacional`, lote 874) | CPF do dono | 200 / success | idem | R$ 0,19 | Negativa | — |
 
+
+## Verificação local para a spec do Completo — 2026-10-08
+
+Leitura do catálogo runtime, sem executar `consultar()`: `credito_score_pf`, `credito_score_pj`,
+`renda_presumida` e `cadastro_quod` com classes registradas e disponíveis; `cheque_sem_fundo` e
+`restricoes_socios_pj` sem classe/disponibilidade. `CustoFonte::de`: R$ 0,89 / R$ 1,29 /
+R$ 0,12 / R$ 0,79 (Quod conserva a tabela pelo maior custo, não o custo real de PF).
+Nenhuma chamada ao provedor, nenhum consumo/custo pago novo e nenhuma nova homologação externa.
+Provas de resposta permanecem nos smokes datados acima. Produto apenas especificado em
+[`R1 §4.4`](../../produtos/relatorios/r1-pessoa-empresa.md).
+
+## Validação local — R1 Completo (2026-10-08, sem consumo)
+
+- Fixtures existentes reutilizadas, score zero preservado no normalizer e distinto de ausente; R1 Completo consome as chaves já publicadas. 173 testes/767 asserções de relatórios + score, PDFs PF/PJ e visual claro/escuro aprovados. **R$ 0,00 de novas chamadas: nenhum smoke externo feito.** As provas pagas anteriores permanecem as mesmas; isto não é homologação adicional da origem.

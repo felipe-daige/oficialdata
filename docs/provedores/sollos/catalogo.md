@@ -29,9 +29,9 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 | # | Consulta | Alvo | Preço |
 |---|---|---|---:|
 | 139 | Localiza Bens Móveis — bens do CPF/CNPJ em nível nacional | PF/PJ | R$ 4,90 |
-| 118 | Quod Cadastral PF | PF | R$ 0,59 |
+| 118 | Quod Cadastral PF — **no ar como `cadastro_quod`** | PF | R$ 0,59 |
 | 127 | Antecedentes Criminais | PF | R$ 0,80 |
-| 119 | Quod Cadastral PJ | PJ | R$ 0,79 |
+| 119 | Quod Cadastral PJ — **no ar como `cadastro_quod`** | PJ | R$ 0,79 |
 
 ## Compliance (6)
 
@@ -39,7 +39,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 |---|---|---|---:|
 | 81 | Consulta de Celular | — | R$ 0,12 |
 | 82 | Busca Nome Avançado | — | R$ 0,15 |
-| 83 | Classe Econômica e Renda PF | PF | R$ 0,12 |
+| 83 | Classe Econômica e Renda PF — **no ar como `renda_presumida`** (cobre parte dos CPFs: 1 de 3 no smoke) | PF | R$ 0,12 |
 | 56 | Classe Econômica + Renda PF | PF | R$ 0,15 |
 | 80 | Localiza + Contatos + Sócios CPF (síntese completa + sócios) | PF | R$ 0,15 |
 | 79 | Localiza + Contatos + Sócios CNPJ (síntese completa + sócios) | PJ | R$ 0,12 |
@@ -48,15 +48,15 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 
 | # | Consulta | Preço |
 |---|---|---:|
-| 52 | Dívida Ativa CADIN Nacional PF | R$ 0,19 |
-| 55 | CCF PF | R$ 0,20 |
+| 52 | Dívida Ativa CADIN Nacional PF — **no ar como `cadin_nacional`** | R$ 0,19 |
+| 55 | CCF PF — smoke 2026-10-07: erro 500 | R$ 0,20 |
 | 41 | SCPC Básico PF (SCPC Net) | R$ 0,20 |
 | 39 | Protesto Nacional Provedor 01 PF | R$ 0,28 |
 | 142 | Protesto Nacional New PF | R$ 0,49 |
 | 32 | Consulta Quod PF | R$ 0,69 |
 | 53 | Protesto Nacional + Informações PF | R$ 0,79 |
 | 35 | Protesto Nacional Provedor 02 PF | R$ 0,79 |
-| 49 | SCPC Net + Protesto + Score PF | R$ 0,89 |
+| 49 | SCPC Net + Protesto + Score PF — **no ar como `credito_score_pf`** | R$ 0,89 |
 | 77 | Boa Vista + Quod + Ações PF | R$ 1,25 |
 | 50 | Acerta Essencial Positivo PF | R$ 1,29 |
 | 54 | Rating Avançado + Restrições PF | R$ 1,75 |
@@ -73,18 +73,18 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 
 | # | Consulta | Preço |
 |---|---|---:|
-| 59 | Dívida Ativa CADIN Nacional PJ | R$ 0,19 |
-| 62 | CCF PJ | R$ 0,20 |
+| 59 | Dívida Ativa CADIN Nacional PJ — **no ar como `cadin_nacional`** | R$ 0,19 |
+| 62 | CCF PJ — smoke 2026-10-07: erro 500 | R$ 0,20 |
 | 40 | Protesto Nacional Provedor 01 PJ | R$ 0,28 |
 | 60 | Protesto Nacional + Informações PJ | R$ 0,79 |
 | 143 | Protesto Nacional New PJ | R$ 0,79 |
 | 36 | Protesto Nacional Provedor 02 PJ | R$ 0,79 |
 | 34 | Quod Restritivo PJ | R$ 0,89 |
 | 58 | SCPC Net + Protesto PJ | R$ 0,89 |
-| 88 | Define Risco Positivo + Score PJ | R$ 1,29 |
+| 88 | Define Risco Positivo + Score PJ — **no ar como `credito_score_pj`** | R$ 1,29 |
 | 78 | Boa Vista + Quod + Ações PJ — **INATIVA** na tabela | R$ 1,75 |
 | 61 | Rating Avançado + Restrições PJ | R$ 1,75 |
-| 57 | Define Limite Premium + Restrições dos Sócios PJ | R$ 2,49 |
+| 57 | Define Limite Premium + Restrições dos Sócios PJ — smoke 2026-10-07: erro 500 | R$ 2,49 |
 | 84 | Motor de Crédito + Restritivo + Classificação Rating + Score PJ | R$ 2,49 |
 | 136 | Serasa Ultra PJ | R$ 4,90 |
 | 86 | Crednet + Protesto PJ Provedor 2 | R$ 5,49 |
@@ -124,10 +124,10 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 |---|---|---|
 | 1 | Protesto Nacional Provedor 01 (#39/#40) | protesto no R1, Inquilino e R2 (IEPTB pausada, Cenprot SP não liberada) |
 | 2 | CADIN Nacional (#52/#59) | dívidas no R1 |
-| 3 | Quod Cadastral PF (#118) | identificação licenciada no lugar da Skynet |
+| 3 | Quod Cadastral PF (#118) | identificação licenciada no lugar da Skynet — ✅ avulsa `cadastro_quod` desde 2026-10-07 |
 | 4 | Localiza Bens Móveis (#139) | veículos no R3 |
 | 5 | Processos Judiciais Básico (#103/#104) | processos nas UFs sem tribunal online (como base agregada, não tribunal) |
-| 6 | CCF, Classe Econômica e Renda, SCPC+Protesto+Score, Define Risco+Score, SCR | Completo do R1 |
+| 6 | CCF, Classe Econômica e Renda, SCPC+Protesto+Score, Define Risco+Score, SCR | Completo do R1. ✅ Score PF/PJ (#49/#88) avulsas desde 2026-10-07 ([`credito-avulsas.md`](credito-avulsas.md)); renda (#83) também, com cobertura parcial; CCF (#55/#62) e restrições dos sócios (#57) deram erro 500 no smoke — pendentes |
 | não agora | Antecedentes Criminais (#127) | dado sensível; exige base legal + DPIA (mesmo motivo de `antecedentes_pf` estar desligada) |
 | não agora | Celular, Busca Nome, Localiza+Contatos+Sócios | mesmo papel e risco de origem da Skynet; só atrás de `fontes_liberacao_por_conta` |
 

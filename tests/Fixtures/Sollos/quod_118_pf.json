@@ -1,0 +1,180 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 118,
+  "name": "Quod Cadastral PF",
+  "data_execucao": "07/10/2026, 22:21:54",
+  "query_execution": 412974,
+  "resultados": {
+    "analiseIA": "",
+    "protocolo": "043709826",
+    "usuario": "Sollos - Plataforma nova",
+    "documento": " 52998224725",
+    "opcoesPai": [
+      "5151-Cadastral Quod PF"
+    ],
+    "opcoes": null,
+    "resposta": {
+      "QuodReportResponseEx": {
+        "Response": {
+          "Header": {
+            "Status": 0,
+            "TransactionId": "TESTE"
+          },
+          "Records": {
+            "Record": [
+              {
+                "CPStatus": "1",
+                "Segment": "X",
+                "HasOnlyMinimumPII": false,
+                "BestInfo": {
+                  "CPF": "52998224725",
+                  "CPFStatus": "R",
+                  "PersonName": {
+                    "DateLastSeen": {
+                      "Year": "2026",
+                      "Month": "07",
+                      "Day": "04"
+                    },
+                    "Name": {
+                      "Full": "TITULAR DE TESTE"
+                    }
+                  },
+                  "DOB": {
+                    "Year": "1990",
+                    "Month": "01",
+                    "Day": "01"
+                  },
+                  "Age": "36",
+                  "Gender": "M",
+                  "Address": {
+                    "Street": "RUA DE TESTE",
+                    "Number": "100",
+                    "Neighborhood": "CENTRO",
+                    "City": "CAMPO GRANDE",
+                    "State": "MS",
+                    "PostalCode": "79800000",
+                    "DateLastSeen": {
+                      "Year": "2025",
+                      "Month": "11",
+                      "Day": "07"
+                    }
+                  },
+                  "Email": {
+                    "DateLastSeen": {
+                      "Year": "2026",
+                      "Month": "09",
+                      "Day": "30"
+                    },
+                    "Email": "titular@exemplo.com.br"
+                  },
+                  "PhoneNumber": {
+                    "DateLastSeen": {
+                      "Year": "2025",
+                      "Month": "10",
+                      "Day": "31"
+                    },
+                    "PhoneNumber": "67999990000"
+                  },
+                  "PersonNameHistory": {
+                    "Name": [
+                      {
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "07",
+                          "Day": "04"
+                        },
+                        "Name": {
+                          "Full": "TITULAR DE TESTE"
+                        }
+                      },
+                      {
+                        "DateLastSeen": {
+                          "Year": "2022",
+                          "Month": "09",
+                          "Day": "06"
+                        },
+                        "Name": {
+                          "Full": "TITULAR TESTE"
+                        }
+                      }
+                    ]
+                  },
+                  "AddressHistory": {
+                    "Address": [
+                      {
+                        "Street": "RUA DE TESTE",
+                        "Number": "100",
+                        "Neighborhood": "CENTRO",
+                        "City": "CAMPO GRANDE",
+                        "State": "MS",
+                        "PostalCode": "79800000",
+                        "DateLastSeen": {
+                          "Year": "2025",
+                          "Month": "11",
+                          "Day": "07"
+                        }
+                      }
+                    ]
+                  },
+                  "EmailHistory": {
+                    "Email": [
+                      {
+                        "DateLastSeen": {
+                          "Year": "2026",
+                          "Month": "09",
+                          "Day": "30"
+                        },
+                        "Email": "titular@exemplo.com.br"
+                      }
+                    ]
+                  },
+                  "PhoneNumberHistory": {
+                    "PhoneNumber": [
+                      {
+                        "DateLastSeen": {
+                          "Year": "2025",
+                          "Month": "10",
+                          "Day": "31"
+                        },
+                        "PhoneNumber": "67999990000"
+                      }
+                    ]
+                  },
+                  "DOBFormat": "01/01/1990"
+                },
+                "EnterpriseData": {
+                  "Partnerships": {
+                    "Partnership": [
+                      {
+                        "EntityType": "J",
+                        "CNPJ": "11222333000181",
+                        "CompanyName": "EMPRESA DE TESTE LTDA",
+                        "CNPJStatus": "ATIVO",
+                        "PercentParticipation": "100",
+                        "ParticipationValue": "1000",
+                        "RelationshipDescription": "SOCIO",
+                        "DateStartPartner": {
+                          "Year": "2025",
+                          "Month": "10",
+                          "Day": "08"
+                        },
+                        "FlagMainJob": "1",
+                        "DateReference": {
+                          "Year": "2026",
+                          "Month": "07",
+                          "Day": "18"
+                        },
+                        "TrustLevel": "0"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

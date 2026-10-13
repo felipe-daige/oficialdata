@@ -1,0 +1,26 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 83,
+  "name": "CADASTRAL CLASSE ECONÔMICA E RENDA PF",
+  "data_execucao": "07/10/2026, 22:50:13",
+  "query_execution": 413019,
+  "resultados": {
+    "sintese": {
+      "cpf": "52998224725",
+      "nome": "TITULAR DE TESTE",
+      "data_nascimento": null,
+      "identidade": "0000000",
+      "orgao_emissor": null,
+      "sexo": "M",
+      "nome_mae": "MAE DE TESTE"
+    },
+    "classe_economica": "A",
+    "profissao": "MEDICO CLINICO",
+    "renda": {
+      "renda_presumida": "28161",
+      "renda_familiar": "65908",
+      "fonte_renda": "SOCIO DE EMPRESA"
+    }
+  }
+}

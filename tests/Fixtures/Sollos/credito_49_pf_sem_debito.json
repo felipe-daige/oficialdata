@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 49,
+  "name": "BVS SCPC NET + PROTESTO + SCORE PF",
+  "data_execucao": "07/10/2026, 22:21:50",
+  "query_execution": 412970,
+  "resultados": {
+    "credito": {
+      "NET-146-TIT-PROT": "",
+      "SINTESE-PF": {
+        "NOME": "TITULAR DE TESTE",
+        "CPF": "52998224725",
+        "NASCIMENTO": "01011990"
+      }
+    },
+    "score": {
+      "valor": "371",
+      "mensagem": "REGULAR"
+    }
+  }
+}

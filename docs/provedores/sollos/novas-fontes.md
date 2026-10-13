@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-10-07
 owner: Felipe
 tags: [provedor, sollos, cadin, relatorios, spec]

@@ -1,0 +1,26 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 83,
+  "name": "CADASTRAL CLASSE ECONÔMICA E RENDA PF",
+  "data_execucao": "07/10/2026, 22:49:31",
+  "query_execution": 413018,
+  "resultados": {
+    "sintese": {
+      "cpf": "52998224725",
+      "nome": "TITULAR DE TESTE",
+      "data_nascimento": null,
+      "identidade": "0000000",
+      "orgao_emissor": null,
+      "sexo": "M",
+      "nome_mae": null
+    },
+    "classe_economica": "X",
+    "profissao": null,
+    "renda": {
+      "renda_presumida": null,
+      "renda_familiar": "0",
+      "fonte_renda": "AUTÔNOMO"
+    }
+  }
+}

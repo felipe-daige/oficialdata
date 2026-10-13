@@ -1,0 +1,81 @@
+{
+  "status": "completed",
+  "success": true,
+  "id": 88,
+  "name": "BVS DEFINE RISCO POSITIVO + SCORE PJ",
+  "data_execucao": "07/10/2026, 22:20:52",
+  "query_execution": 412965,
+  "resultados": {
+    "sinteseCadastral": {
+      "identificacao": {
+        "razaoSocial": "BRANDÃO E TORRES CONSTRUÇÕES LTDA.",
+        "nomeFantasia": "BRANDAO E TORRES CONSTRUCOES",
+        "cnpj": "06007841000107",
+        "abertura": "28/11/2003",
+        "situacao": "ATIVA",
+        "naturezaJuridica": "Sociedade Empresária Limitada ",
+        "capitalSocial": "450000",
+        "porteEmpresa": "PEQUENA"
+      },
+      "endereco": {
+        "logradouro": "COMENDADOR GUSTAVO PAIVA",
+        "numero": "2789",
+        "complemento": "COND  NORCON EMPRESARIAL  SALA  411",
+        "bairro": "MANGABEIRAS",
+        "cidade": "MACEIO",
+        "uf": "AL",
+        "cep": "57037532"
+      },
+      "contatos": {
+        "telefones": [
+          "1100000000"
+        ],
+        "emails": [
+          "contato@exemplo.com.br"
+        ]
+      },
+      "socios": [
+        {
+          "nome": "SOCIO DE TESTE",
+          "documento": "52998224725",
+          "qualificacao": "SOCIO-ADMINISTRADOR"
+        }
+      ],
+      "atividades": {
+        "cnaePrincipal": "4120400",
+        "cnaesSecundarios": "4313400 - Obras de terraplenagem;4399101 - Administração de obras;4399105 - Perfuração e construção de poços de água;6810201 - Compra e venda de imóveis próprios;7112000 - Serviços de engenharia;7732201 - Aluguel de máquinas e equipamentos para construção sem operador, exceto andaimes;8121400 - Limpeza em prédios e em domicílios;"
+      }
+    },
+    "registroCredito": {
+      "NET-146-TIT-PROT": "",
+      "NET-222-SINTESE-PJ": {
+        "NET-222-DOCUMENTO": "06007841000107",
+        "NET-222-RAZAO": "BRANDAO E TORRES CONSTRUCOES LTDA",
+        "NET-222-FANTASIA": "BRANDAO E TORRES CONSTRUCOES",
+        "NET-222-CONDICAO": "A",
+        "NET-222-DT-FUND": "20031128"
+      },
+      "NET-300-TOT-DEBITOS": {
+        "NET-300-QUANT": "00001",
+        "NET-300-VALOR": "00005572247",
+        "NET-300-VALORN": "55722,47",
+        "NET-300-PRIM-DEB": "20260907",
+        "NET-300-ULTI-DEB": "20260907"
+      },
+      "NET-301-RELACAO-DEB": {
+        "NET-301-TIPO": "FI",
+        "NET-301-INFORMANTE": "BANCO BRADESCO FINANCIAMENTOS S/A",
+        "NET-301-DT-DEBITO": "20260907",
+        "NET-301-DT-DISP": "20261002",
+        "NET-301-CIDADE": "SCPC SAO PAULO",
+        "NET-301-UF": "SP",
+        "NET-301-VALOR": "00005572247",
+        "NET-301-VALORN": "55722,47"
+      }
+    },
+    "decisaoNegociarCliente": false,
+    "score": {
+      "valor": 595
+    }
+  }
+}

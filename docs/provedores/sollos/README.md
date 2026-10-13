@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-08
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -13,7 +13,7 @@ tags: [provedor, sollos, contrato, credito, protesto]
 
 Empresa do grupo Sollos IT (`sollosit.com.br`). Credenciais recebidas por WhatsApp em 2026-09-14:
 **login por e-mail e senha da conta** (não há API key separada). Ficam no `.env`
-(`SOLLOS_TOKEN`; `SOLLOS_EMAIL`/`SOLLOS_PASSWORD` só para o login alternativo) — nunca em repo, doc ou log. Conta **pós-paga**.
+(`SOLLOS_TOKEN`; e-mail e senha foram retirados do `.env` em 2026-10-07 — o login alternativo só se usa à mão, se o token for revogado) — nunca em repo, doc ou log. Conta **pós-paga**.
 
 ## 1. Base URL
 
@@ -104,9 +104,10 @@ Erro de provedor volta **HTTP 500 com `status: completed` e `success: false`**, 
 3. Formato de `resultados` por consulta — smoke pago, registrado em [`smokes.md`](smokes.md).
 4. ~~"Nada consta" é cobrado?~~ ✅ sim (smoke de protestos, [`smokes.md`](smokes.md)).
 5. Com a Sollos (suporte@sollosconsultas.com.br / diretoria@sollosit.com.br): origem real de cada
-   item ("Provedor 01/02", "New", "Contingência"), permissão de revenda, finalidade exigida para
-   bureau de crédito, DPA, limites por consulta e por segundo, se alguma consulta devolve
-   comprovante/PDF, e a diferença entre as duas URLs (§1).
+   item ("Provedor 01/02", "New", "Contingência"), ~~permissão de revenda~~ ✅ a Sollos permite
+   (confirmado pelo Felipe em 2026-10-08, para a cesta "Protesto e dívida ativa" dos planos),
+   finalidade exigida para bureau de crédito, DPA, limites por consulta e por segundo, se alguma
+   consulta devolve comprovante/PDF, e a diferença entre as duas URLs (§1).
 
 Sem SLA publicado. Atendimento comercial em horário comercial, seg–sex.
 
@@ -119,8 +120,23 @@ do que a Sollos cobra.
 
 | Chave | Consulta Sollos | Custo | Preço Gratuito | O que entrega |
 |---|---|---:|---:|---|
-| `protestos` | #217 (`cpfCnpj`) | R$ 1,80 | R$ 4,90 | **COM a data de cada protesto**, valor, cartório (nome, endereço, telefone) |
+| `protestos` | #217 (`cpfCnpj`) | R$ 1,80 | R$ 9,90 | **COM a data de cada protesto**, valor, cartório (nome, endereço, telefone) |
 | `protestos_resumo` | #39 (`cpf`) / #40 (`cnpj`) | R$ 0,28 | R$ 2,99 | quantidade, valor total e cartórios — **SEM datas** |
+| `cadin_nacional` | #52 (`cpf`) / #59 (`cnpj`) | R$ 0,19 | R$ 2,99 | dívida ativa da União (SIDA/PGFN), FGTS, Previdência, BB, Bacen e ANM: total, por origem e uma linha por inscrição (nº, situação, estado — ex. parcelada no SISPAR —, em juízo, UF, data, valor). **Só a dívida é gravada**; o cadastro que vem junto é descartado |
+| `credito_score_pf` | #49 (`cpf`) | R$ 0,89 | R$ 9,90 | score (estimativa da origem) + faixa e as negativações SCPC (informante, data do débito, data de inclusão, praça, UF, valor). Só PF |
+| `credito_score_pj` | #88 (`cnpj`) | R$ 1,29 | R$ 9,90 | o mesmo para CNPJ (score sem faixa). **Não traz protesto** — a `NET-146` veio vazia num CNPJ com 7 protestos. Só PJ |
+| `cadastro_quod` | #118 (`cpf`) / #119 (`cnpj`) | R$ 0,59 / 0,79 | R$ 2,99 | cadastro no bureau Quod: nome (e fantasia), nascimento ou abertura, situação do documento, endereços e telefones com a data em que a base os viu. Sem e-mail, gênero, sócios ou empresas ligadas |
+| `renda_presumida` | #83 (`cpf`) | R$ 0,12 | R$ 2,99 | classe econômica, renda presumida e familiar, fonte de renda e profissão — estimativa da origem. **Cobre parte dos CPFs** (1 de 3 no smoke); sem dado volta classe `X`, é cobrado e sai como "sem informação" (Negativa), nunca renda zero. Só PF |
+
+**Crédito (2026-10-07, [`credito-avulsas.md`](credito-avulsas.md)):** grupo próprio na vitrine,
+"Crédito e restrições" (`advocacia.grupos.credito`, etapa `credito`), logo depois do passivo. As três
+são `fontes_sensiveis` (finalidade declarada por consulta) e exigem o 1º depósito; ficam fora de
+`fontes_liberacao_por_conta`. Card e comprovante dizem que é bureau de base privada e que não
+substitui a consulta formal ao SPC/Serasa/Boa Vista. Score zero informado é preservado (correção local em 2026-10-08, fixture, sem nova chamada paga); ausência do campo continua sem score. Score não decide Positiva/Negativa — quem
+decide são as negativações. Como sensível, a categoria de preço seria `investigacao` (R$ 9,90):
+`CatalogoFontesAvulsas::categoriaDePreco()` devolve `simples` para a etapa `credito`, e o preço
+da spec vale. O custo de tabela do Quod é o maior dos dois ids (R$ 0,79); o ledger do provedor
+registra o preço real por id.
 
 A diferença vendida é a data, e está no nome dos cards ("— com a data de cada protesto" ×
 "— resumo, sem datas"). Nenhuma das duas informa o credor. `protestos` trocou de provedor mantendo a
@@ -129,3 +145,33 @@ o 1º depósito (`ExigeDeposito`).
 
 **No relatório R1:** roda `protestos_resumo` sempre e `protestos` (com datas) só quando o resumo dá
 positivo — nada consta é cobrado, então a de datas em todo alvo seria R$ 1,52 desperdiçado.
+`cadin_nacional` roda sempre, ao lado de `pgfn_devedores` (dívidas, grupo `divida`, +R$ 0,19 por
+relatório); quando a PGFN dá Negativa e o CADIN traz SIDA, o PDF avisa a divergência (dados abertos
+não publicam dívida negociada). Spec: [`novas-fontes.md`](novas-fontes.md).
+
+**Completo do R1 — planejamento (08/10):** a spec em
+[`r1-pessoa-empresa.md §4.4`](../../produtos/relatorios/r1-pessoa-empresa.md) usa score PF/PJ,
+renda PF e Quod já comprovados. CCF, restrições dos sócios, SCR, PEP e veículos não fazem parte
+desta versão. Apenas especificado; o Completo ainda não executa. Verificação do catálogo sem
+chamadas externas registrada no ledger, sem nova homologação paga.
+
+## 8. Pagamento — conta pós-paga, fecha todo dia 1 (2026-10-07)
+
+Sem data combinada com a Sollos; regra nossa (Felipe): competência = mês civil em São Paulo, fecha
+no **dia 1**. Painel em `/app/admin/provedores`, card "Sollos Consultas · pós-pago":
+
+- **Mês fechado** (a pagar / paga / sem consumo) e **mês em andamento**, com o valor que a própria
+  Sollos informa (`GET /consultas/faturamento`, cache de 15 min) e o nosso registro
+  (`provedor_custos`) ao lado. A diferença aparece com o motivo provável (chamadas fora do sistema,
+  ou virada do dia — a Sollos conta o dia em UTC).
+- **Registrar pagamento:** mês, valor, data e observação. Vira um marco `acerto_pos_pago` em
+  `provedor_saldos` (`valido_ate` = fim da competência quitada) — não é marco de saldo.
+- **Aviso:** `provedores:fechar-pos-pago`, todo dia às 09:10 (SP). A partir do dia de fechamento,
+  se o mês anterior estiver a pagar, avisa os admins por e-mail e Telegram **uma vez por
+  competência**. Dia configurável em `provedores.pos_pago.sollos.dia_fechamento`
+  (`PROVEDOR_SOLLOS_DIA_FECHAMENTO`).
+
+Código: `App\Services\Provedores\PosPagoProvedorService`, `App\Notifications\FechamentoPosPagoAdmin`,
+`App\Console\Commands\FecharPosPagoProvedoresCommand`. Testes: `tests/Feature/Provedores/PosPagoSollosTest.php`.
+
+- 2026-10-08 — R1 Completo reutiliza score PF/PJ, Quod e renda PF já publicados; recorte do PDF/IA sem contatos nem cadastro de terceiros. Score zero preservado no normalizer e validado por fixture; nenhuma nova homologação/pesquisa paga. Ver [R1 §4.4](../../produtos/relatorios/r1-pessoa-empresa.md).
