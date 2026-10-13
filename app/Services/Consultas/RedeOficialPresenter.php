@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Services\Consultas;
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Support\Documento;
+use App\Support\NomeFonte;
+use App\Support\SiglaFonte;
+
+/** Snapshot somente de leitura. A execução registrada pelo job vence o catálogo. */
+class RedeOficialPresenter
+{
+    public function snapshot(ConsultaLote $lote): array
+    {
+        $aberto = in_array(ConsultaLote::normalizeStatus($lote->status), ['pendente', 'processando'], true);
+        $inicio = $aberto ? $lote->updated_at : $lote->created_at;
+        $alvos = [];
+        $penduradas = \App\Models\ConsultaPendencia::where('user_id', $lote->user_id)
+            ->where('referencia_id', $lote->id)->where('tipo', \App\Models\ConsultaPendencia::TIPO_CONSULTA_CNPJ)
+            ->aguardando()->get();
+        $rows = $lote->resultados()->with([
+            'participante' => fn ($q) => $q->where('user_id', $lote->user_id),
+            'cliente' => fn ($q) => $q->where('user_id', $lote->user_id),
+        ])->orderBy('id')->get();
+        foreach ($rows as $row) {
+            $dados = $row->resultado_dados ?? [];
+            $execucao = $dados['_rede_execucao'] ?? [];
+            $atual = ($execucao['tab_id'] ?? null) === $lote->tab_id;
+            if ($atual && ! empty($execucao['iniciado_em'])) {
+                $inicio = \Carbon\Carbon::parse($execucao['iniciado_em']);
+            }
+            $contexto = $dados['_alvo_contexto'] ?? [];
+            $documento = $row->alvo_documento ?: ($row->participante?->documento ?: ($row->cliente?->documento ?: ($contexto['documento'] ?? '')));
+            $alvos[] = [
+                'id' => 'resultado:'.$row->id,
+                'resultado_id' => $row->id,
+                'nome' => $row->participante?->razao_social ?: ($row->cliente?->razao_social ?: ($row->cliente?->nome ?: ($contexto['nome'] ?? 'Alvo da consulta'))),
+                'documento' => Documento::formatar($documento),
+                'fontes' => $this->fontes($lote, $row, $atual ? $execucao : [], $aberto, $penduradas),
+            ];
+        }
+        // O pivot existe antes de o primeiro job criar a linha de resultado.
+        foreach ($lote->participantes()->where('participantes.user_id', $lote->user_id)->get() as $p) {
+            if ($rows->contains('participante_id', $p->id)) {
+                continue;
+            }
+            $alvos[] = ['id' => 'participante:'.$p->id, 'resultado_id' => null, 'nome' => $p->razao_social ?: 'Alvo da consulta', 'documento' => Documento::formatar($p->documento), 'fontes' => $this->fontes($lote, null, [], $aberto, $penduradas)];
+        }
+
+        return [
+            'tab_id' => $lote->tab_id,
+            'status' => ConsultaLote::normalizeStatus($lote->status),
+            'iniciado_em' => $inicio?->toIso8601String(),
+            'encerrado_em' => $aberto ? null : ($lote->processado_em ?? $lote->updated_at)?->toIso8601String(),
+            'total_alvos' => $lote->total_participantes,
+            'alvos' => $alvos,
+        ];
+    }
+
+    private function fontes(ConsultaLote $lote, ?ConsultaResultado $row, array $execucao, bool $aberto, \Illuminate\Support\Collection $penduradas): array
+    {
+        $registry = app(FonteRegistry::class);
+        $dados = $row?->resultado_dados ?? [];
+        $catalogo = $execucao['fontes'] ?? [];
+        $ordenadas = count($catalogo);
+        if ($catalogo === []) {
+            // Resolve o contrato salvo sem usar gates atuais nem chamar provedores.
+            $atributos = $lote->fontes_selecionadas ?? $lote->plano?->consultas_incluidas ?? [];
+            $porAtributo = [];
+            foreach ($registry->todas() as $f) {
+                foreach ($f->fornece() as $atributo) {
+                    $porAtributo[$atributo] = $f;
+                }
+            }
+            foreach ($atributos as $atributo) {
+                if (! is_string($atributo)) {
+                    continue;
+                }
+                $f = $registry->get($atributo) ?? $porAtributo[$atributo] ?? null;
+                if ($f && $f->provider() !== 'derivado' && ! in_array($f->chave(), array_column($catalogo, 'chave'), true)) {
+                    $catalogo[] = ['chave' => $f->chave(), 'nome' => NomeFonte::de($f->chave()), 'atributos' => $f->fornece()];
+                }
+            }
+        }
+        // Fontes recusadas/excluídas também devem aparecer; não ganharam posição de execução.
+        foreach (array_unique(array_merge(array_keys($dados['_fontes_meta'] ?? []), array_keys($dados['_fontes_erro'] ?? []), array_keys($dados['_fontes_excluidas'] ?? []))) as $chave) {
+            $vendida = array_search($chave, CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+            if (in_array($chave, array_column($catalogo, 'executada'), true) || in_array($chave, array_column($catalogo, 'chave'), true)) {
+                continue;
+            }
+            if ($vendida !== false && in_array($vendida, array_column($catalogo, 'chave'), true)) {
+                foreach ($catalogo as &$item) {
+                    if ($item['chave'] === $vendida) {
+                        $item['executada'] = $chave;
+                        $item['atributos'] = $registry->get($chave)?->fornece() ?? [$chave];
+                    }
+                }
+                unset($item);
+
+                continue;
+            }
+            $catalogo[] = ['chave' => $chave, 'nome' => NomeFonte::de($chave), 'atributos' => $registry->get($chave)?->fornece() ?? [$chave]];
+        }
+        $out = [];
+        foreach ($catalogo as $i => $fonte) {
+            $chave = $fonte['chave'];
+            $real = $fonte['executada'] ?? $chave;
+            $meta = $dados['_fontes_meta'][$real] ?? $dados['_fontes_meta'][$chave] ?? null;
+            $erros = $dados['_fontes_erro'][$real] ?? $dados['_fontes_erro'][$chave] ?? null;
+            $atributos = $fonte['atributos'] ?? [$real];
+            $blocos = array_intersect_key($dados, array_flip($atributos));
+            $emEmissao = collect($blocos)->contains(fn ($b) => is_array($b) && ($b['status_consulta'] ?? '') === 'EM_EMISSAO');
+            $semResposta = collect($blocos)->contains(fn ($b) => is_array($b) && in_array($b['status_consulta'] ?? $b['status'] ?? '', ['NAO_CONSULTADA', 'INDISPONIVEL', 'AUTORIZACAO_PENDENTE'], true));
+            $recebida = ! $semResposta && ($meta ? (new \App\Services\Consultas\Dto\ResultadoFonte($real, $blocos, $meta['status'] ?? 'fatal'))->entregouResposta() : $blocos !== [] && ! $erros);
+            $ativa = $aberto && in_array($chave, array_merge($execucao['ativas'] ?? [], [$execucao['ativa'] ?? '']), true) && (! $meta || ($meta['em'] ?? '') < ($execucao['ativa_em'] ?? ''));
+            $excluida = isset($dados['_fontes_excluidas'][$chave]);
+            $estado = match (true) {
+                $ativa => 'processando',
+                $excluida => 'nao_aplicada',
+                ! $recebida && $row && $penduradas->contains(fn ($p) => in_array($p->fonte, [$chave, $real], true) && (($p->alvo_documento && $p->alvo_documento === $row->alvo_documento) || ($p->alvo_tipo === $row->alvo_tipo && (int) $p->alvo_id === (int) ($row->participante_id ?? $row->cliente_id)))) => 'aguardando_retorno',
+                $emEmissao => 'em_emissao',
+                $recebida => 'recebida',
+                $meta !== null || $erros !== null || ! $aberto => 'falha',
+                default => 'espera',
+            };
+            $indeterminado = ($meta['status'] ?? '') === 'indeterminado'
+                || collect($blocos)->contains(fn ($b) => is_array($b) && strtoupper((string) ($b['status_consulta'] ?? $b['status'] ?? '')) === 'INDETERMINADO');
+            $desfecho = match (true) {
+                $estado === 'recebida' && ($meta['status'] ?? '') === 'erro_participante' => 'erro',
+                $estado === 'recebida' && $indeterminado => 'indeterminado',
+                $estado === 'recebida' => 'sucesso',
+                $estado === 'falha' => 'erro',
+                default => null,
+            };
+            $out[] = [
+                'chave' => $chave, 'executada' => $real, 'nome' => $fonte['nome'],
+                'sigla' => SiglaFonte::de($chave, $fonte['nome']),
+                // Só o plano registrado pelo executor define ordem, nunca o índice do catálogo.
+                'ordem' => $i < $ordenadas ? $i + 1 : null,
+                'estado' => $estado, 'desfecho' => $desfecho,
+                'label' => match ($estado) {
+                    'processando' => in_array($chave, $execucao['ativas'] ?? [], true) ? 'Em consulta paralela' : 'Em consulta', 'recebida' => $desfecho === 'indeterminado' ? 'Resposta indeterminada' : ($desfecho === 'erro' ? 'Resposta com erro' : 'Resposta recebida'),
+                    'aguardando_retorno' => 'Nova tentativa automática',
+                    'em_emissao' => 'Aguardando emissão', 'falha' => 'Não concluída',
+                    'nao_aplicada' => 'Não se aplica', default => 'Aguardando execução',
+                },
+                'em' => $meta['em'] ?? null,
+                'disponivel' => $blocos !== [],
+                'aviso' => (string) config("consultas.fontes_lentas.{$real}", ''),
+                'ressalva' => implode(' · ', \App\Support\RessalvaDeLeitura::de($chave)),
+            ];
+        }
+
+        return $out;
+    }
+}
