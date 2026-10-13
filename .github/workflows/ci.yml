@@ -11,17 +11,19 @@
 #     portão de verdade será o script de deploy (Fase 2).
 name: CI
 
+# Por PUSH em qualquer branch, não por pull_request: o GitHub não dispara `pull_request` em PR com
+# conflito de merge (era o caso do PR #1 em 13/10/2026, com a main divergente), e o resultado de um
+# push aparece no PR do mesmo jeito — o check fica preso ao commit. De quebra cobre branch de agente
+# antes de ela virar PR. Com os dois gatilhos, cada push rodaria duas vezes no único runner.
 on:
-  pull_request:
-    paths-ignore: ['docs/**', '**/*.md']
   push:
-    branches: [main]
+    branches: ['**']
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
-# Push novo no mesmo PR cancela a execução anterior: o runner é um só e roda um job por vez.
+# Push novo na mesma branch cancela a execução anterior: o runner é um só e roda um job por vez.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -59,11 +61,12 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist
       - name: pint --test nos alterados
         env:
-          BASE_PR: ${{ github.event.pull_request.base.sha }}
-          BASE_PUSH: ${{ github.event.before }}
+          ANTES: ${{ github.event.before }}
         run: |
-          base="${BASE_PR:-$BASE_PUSH}"
-          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="HEAD~1"; fi
+          # Branch de trabalho: tudo o que ela tem a mais que a main. Na própria main: o que este
+          # push trouxe.
+          if [ "$GITHUB_REF" = refs/heads/main ]; then base="$ANTES"; else base=origin/main; fi
+          if [ -z "$base" ] || ! git rev-parse -q --verify "$base^{commit}" >/dev/null; then base="HEAD~1"; fi
           mb=$(git merge-base "$base" HEAD)
           # Blade não é PHP para o Pint (ele tenta parsear e acusa "Parse error").
           git diff --name-only --diff-filter=ACMR "$mb" HEAD -- '*.php' ':!*.blade.php' > /tmp/alterados.txt
