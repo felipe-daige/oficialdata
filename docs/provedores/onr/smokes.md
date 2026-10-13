@@ -408,3 +408,21 @@ têm a mesma proteção, o que fecha a ressalva da nota de 12/10. O robô no ar
 `registradores_certidao_direta` está no cache de config de app, workers e scheduler, e os workers
 subiram depois desse cache. `certidao_pedidos` não tem pedido de inteiro teor posterior à ativação
 (último: #87, de 08/10), então a entrega pelo motor pela direta segue sem passagem real.
+
+## 2026-10-13 — F4: medição do assistente de pedido e preparo real, sem gasto
+
+R$ 0: nenhuma confirmação enviada, nenhum emolumento, nenhum solver. Conta PJ, nó `rpa-onr` nas imagens
+`onr-o` a `onr-w`.
+
+- **Medição** (`POST /onr/certidao/medir-pedido`, que recusa por construção botão, evento ou campo que
+  possa gastar): `Default.aspx` → iframe `Formulario.aspx`; 6 passos até a confirmação, descritos no
+  [plano da F4](pedido-proprio-certidao-plano.md). Duas medições seguidas até a confirmação, 1 item cada:
+  o carrinho não acumula.
+- **Preparo real** (`POST /onr/certidao/preparar`): 1º RI de Dourados/MS, matrícula 19097 → R$ 57,57
+  (= o emolumento do #85), CNS `062661`, créditos R$ 38,01, `credito_disponivel: false`; 1º RI de
+  Jaraguá do Sul/SC → R$ 34,65 (tabela de 25/09 dizia R$ 33,82), CNS `107920`, `credito_disponivel: true`.
+- **Listagem do dia** (`POST /onr/certidao/do-dia`): CNS `062661` em 08/10 → `P26100250427D` (#85); hoje → vazio.
+- **Portões:** `/onr/certidao/pedido` responde `PROTOCOLO_DESLIGADO` no nó e no `RpaClient`.
+- Não medido, por exigir gasto: a resposta de `Confirmacao$btnSaldoCreditos` e do "Concluir Pedido", e a
+  tela 6 (Protocolo). O robô grava as respostas cruas, redigidas, em
+  `storage/app/private/rpa/ridigital/pedido-certidao/` no primeiro pedido real.

@@ -145,11 +145,15 @@ têm a mesma proteção.
 - [x] Protocolo próprio ativo no tráfego normal após autorização de rollout; resolver confirmado em produção, sem nova prova paga.
 - [x] Inteiro teor F1: conferência própria (lista → detalhe → anexo por chave opaca, certidão escolhida pela prova) homologada no #85 sem gasto e ativa desde 10/10/2026 (`32d07550`); trava anti-recibo commitada em `186c3de0`.
 - [ ] Inteiro teor: acompanhar o 1º pedido real pela conferência própria (nenhum até 13/10/2026).
-- [ ] Inteiro teor F4: pedido próprio da certidão (`protocolo.certidao` + `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO`), com uma prova paga autorizada no fim; depois F2b (reconciliação e órfãos) e F5 (desligar a InfoSimples).
+- [x] Inteiro teor F4 construída e publicada DESLIGADA (13/10/2026): assistente de pedido medido a R$ 0, robô `onr-w` (`/onr/certidao/preparar`, `/pedido`, `/do-dia`), Laravel (`CertidaoOnrPedidoService`, limite vigiado, aviso à equipe, reconciliação por CNS + dia). Ver [plano da F4](pedido-proprio-certidao-plano.md).
+- [ ] Inteiro teor F4: ligar em modo vigiado e acompanhar o 1º pedido real (pré-requisito: créditos ONR acima do emolumento — R$ 38,01 em 13/10/2026). Runbook no plano da F4.
+- [ ] Depois da F4 provada: F2b (varredura de órfãos) e F5 (desligar a InfoSimples).
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-13 — F4 entregue desligada: assistente de pedido do RI Digital medido até a confirmação (R$ 0; o par pago Saldo de Créditos + Concluir não é medível sem gastar), robô e Laravel com intenção durável, limite vigiado (1 pedido), aviso à equipe e reconciliação pela listagem do dia. Preparo real em Dourados (R$ 57,57, créditos não cobrem) e Jaraguá do Sul (R$ 34,65). Conta ONR com R$ 38,01.
 
 - 2026-10-13 — Inteiro teor em dia nos docs: trava anti-recibo commitada (`186c3de0`); robô no ar igual ao HEAD (imagem `onr-n`); nenhum pedido novo desde a ativação, então a entrega pelo motor segue sem passagem real. Próximos passos (F4, F2b, F5) registrados aqui, no backlog e nos catálogos.
 

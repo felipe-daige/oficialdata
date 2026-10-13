@@ -12,7 +12,9 @@ em produção com pedido, reconciliação e download próprios. Prova VM03126286
 e ativação registradas no [ledger](smokes.md); contrato/runtime no [README](README.md).
 Varredura geral de órfãos permanece pendente. A conferência própria do inteiro teor (F1) foi concluída e ativada em 10/10/2026,
 com emissão preservada na revenda; até 13/10/2026 nenhum pedido de inteiro teor entrou desde a
-ativação, e o próximo corte é a F4 (pedido próprio da certidão). Esta spec descreve também as fases
+ativação. **F4 (pedido próprio da certidão) entregue DESLIGADA em 13/10/2026** — medição do assistente,
+robô, Laravel e modo vigiado no [plano da F4](pedido-proprio-certidao-plano.md), que também traz o
+"ligar / acompanhar / desligar". Esta spec descreve também as fases
 futuras dos dois produtos.
 
 Spec do caminho próprio para os dois produtos de registro de imóveis que hoje saem pela
@@ -453,7 +455,7 @@ registrada); `fatal` não pendura.
 | F1 | **Conferência própria da certidão** (listagem + documento por id) — corrige o defeito #1 já, inclusive nos pedidos feitos pela InfoSimples | `registradores_certidao_direta` liberada (`pronta()`) |
 | F2 | Conferência própria da visualização + reconciliação própria (matrícula troca de fonte; certidão ganha a sua) + varredura de órfãos | `registradores_matricula_direta` liberada |
 | F3 | Pedido próprio da visualização | `protocolo.matricula` + `RPA_ONR_VM_PERMITIR_PEDIDO` |
-| F4 | Pedido próprio da certidão | `protocolo.certidao` + `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO` |
+| F4 | Pedido próprio da certidão — **entregue desligada em 13/10/2026**, liga em modo vigiado ([plano](pedido-proprio-certidao-plano.md)) | `protocolo.certidao` + `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO` (+ `certidao.limite_pedidos`, padrão 1) |
 | F5 | InfoSimples desligada para os dois serviços; catálogo, docs e tempos atualizados | remover das liberadas; código da revenda fica por 30 dias |
 
 ## 9. Expansão — registrada, fora do 1º corte

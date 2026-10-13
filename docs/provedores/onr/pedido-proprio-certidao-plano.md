@@ -178,3 +178,4 @@ confirmação. Telas redigidas em `storage/app/private/rpa/ridigital/{espiar,med
 ## Log
 
 - 2026-10-13 — Plano escrito sobre a medição do assistente (R$ 0, imagens `onr-o`..`onr-s`).
+- 2026-10-13 — Tasks 1–4 entregues DESLIGADAS: robô `onr-w` (preparo real em Dourados e Jaraguá, listagem do dia real; 165 testes no build), Laravel com 15 testes novos (mutação da intenção durável fica vermelha). Correções achadas no preparo real: cidade repetida no topo da lista (conta por valor) e postback do tipo antes do "pedido por". Estado `cert_protocolando` (a coluna tem 20 caracteres).
