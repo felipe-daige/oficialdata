@@ -30,9 +30,8 @@ it('declara o modelo que o portal do TJMS publica para cada um', function () {
         expect($fonte->chave())->toBe($chave);
         expect($espelho->getMethod('modelo')->invoke($fonte))->toBe($modelo);
         expect($espelho->getMethod('tribunal')->invoke($fonte))->toBe('tjms');
-        // Nenhum PDF foi aberto ainda: inventar a frase faria TODA certidão do modelo voltar
-        // INDETERMINADO — mesma trava do TJAL/TJMS-cível antes do primeiro protocolo.
-        expect($espelho->getMethod('natureza')->invoke($fonte))->toBeNull();
+        // Criminal medida em PDF real; demais modelos ainda sem natureza homologada.
+        expect($espelho->getMethod('natureza')->invoke($fonte))->toBe($fonte instanceof TjmsCriminalFonte ? '/^feitos criminais/iu' : null);
     }
 });
 
@@ -44,24 +43,26 @@ it('é produto próprio, não caminho direto de uma revenda', function () {
     }
 });
 
-it('vende a R$ 1,00, mas fica em JANELA DE ADMIN até o primeiro protocolo real', function () {
+it('vende a R$ 4,90, mantém em janela os modelos ainda não homologados', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     foreach (['certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios'] as $chave) {
-        expect($catalogo->precoDe($chave))->toBe(1.00);
+        expect($catalogo->precoDe($chave))->toBe(4.90);
         expect(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PF', 'PJ']);
         expect(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['MS']);
-        expect(config("advocacia.catalogo_fontes.{$chave}.uf_escopo_bloqueia"))->toBeTrue();
+        // Certidão estadual não trava pela UF da sede (2026-09-30) — a UF vira aviso.
+        expect(config("advocacia.catalogo_fontes.{$chave}.uf_escopo_bloqueia"))->toBeFalse();
+        expect(config("advocacia.catalogo_fontes.{$chave}.uf_escopo_aviso"))->toContain('qualquer estado');
         // Ninguém protocolou ainda: fica só pro admin selecionar/executar.
-        expect(JanelaFonte::emJanelaFechada($chave))->toBeTrue();
+        expect(JanelaFonte::emJanelaFechada($chave))->toBe($chave !== 'certidao_tjms_criminal');
     }
 });
 
-it('só PJ por enquanto: PF está declarada na classe mas não liberada', function () {
+it('libera PF somente no modelo criminal homologado', function () {
     $registry = app(FonteRegistry::class);
 
     foreach (['certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios'] as $chave) {
-        expect($registry->get($chave)->aceitaPessoa())->toBe(['PJ']);
+        expect($registry->get($chave)->aceitaPessoa())->toBe($chave === 'certidao_tjms_criminal' ? ['PF', 'PJ'] : ['PJ']);
     }
 });
 
@@ -104,14 +105,13 @@ it('inventários do TJMS aceita PJ, ao contrário do gêmeo PF-only do TJSP', fu
     expect($espelho->getMethod('modeloAceitaPj')->invoke(new TjmsInventariosFonte))->toBeTrue();
 });
 
-it('só MS: UF fora do escopo é recusada antes de cobrar, para os 4', function () {
+it('empresa de fora de MS também consulta, para os 4 (a UF da sede não trava certidão estadual)', function () {
     $pjMs = ['tipo_pessoa' => 'PJ', 'documento' => '63112970000107', 'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA', 'uf' => 'MS'];
     $pjSp = ['tipo_pessoa' => 'PJ', 'documento' => '19131243000197', 'cnpj' => '19131243000197', 'razao_social' => 'ACME LTDA', 'uf' => 'SP'];
 
     foreach ([new TjmsCriminalFonte, new TjmsFalenciaFonte, new TjmsCrimeMilitarFonte, new TjmsInventariosFonte] as $fonte) {
         expect($fonte->aplicavelPara($pjMs))->toBeTrue();
-        expect($fonte->aplicavelPara($pjSp))->toBeFalse();
-        expect($fonte->motivoIndisponivel($pjSp))->toContain('só distribui processo em MS');
+        expect($fonte->aplicavelPara($pjSp))->toBeTrue();
     }
 });
 
@@ -125,4 +125,16 @@ it('está registrada e pronta pelo registry (a janela de admin trava a SELEÇÃO
         expect($fonte->provider())->toBe('saj_certidoes');
         expect($fonte->pronta())->toBeTrue();
     }
+});
+
+it('criminal preserva ressalva SEEU e reconhece somente a natureza medida', function () {
+    $fonte = new TjmsCriminalFonte;
+    $padrao = (new ReflectionClass($fonte))->getMethod('natureza')->invoke($fonte);
+    expect(preg_match($padrao, 'feitos criminais'))->toBe(1)
+        ->and(preg_match($padrao, 'feitos cíveis'))->toBe(0);
+    $ressalvas = config('advocacia.catalogo_fontes.certidao_tjms_criminal.especificidades');
+    $seeu = collect($ressalvas)->firstWhere('rotulo', 'Sem SEEU');
+    expect($seeu['nivel'])->toBe('atencao')
+        ->and($seeu['leitura'])->toContain('certidão complementar')
+        ->and($seeu['texto'])->toContain('não substitui');
 });

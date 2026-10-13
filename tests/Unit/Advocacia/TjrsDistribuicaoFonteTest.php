@@ -333,7 +333,7 @@ it('está à venda, precificada e com marca', function () {
             // Aberta em 2026-09-14, por decisão do dono do produto, com os dois desfechos
             // exercidos e as duas ressalvas da medição escritas no card.
             ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeFalse()
-            ->and($catalogo->precoDe($chave))->toBe(1.00)
+            ->and($catalogo->precoDe($chave))->toBe(4.90)
             ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
             ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['RS'])
             ->and(config("orgaos.por_fonte.{$chave}"))->toBe('tjrs')

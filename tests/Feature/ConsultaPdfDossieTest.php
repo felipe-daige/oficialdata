@@ -253,7 +253,8 @@ it('PDF do dossiê: capa com título, emitente, compra e sem a faixa veredito du
 
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
 
-    expect($html)->toContain('Relatório de<br>pesquisa documental')
+    expect($html)->toContain('RELATÓRIO DE CONSULTA · ')   // capa de parecer (2026-10-07)
+        ->toContain('Alcance da pesquisa')
         ->toContain('EMPRESA PROPRIA')   // emitente = empresa própria do fixture
         ->toContain('uso restrito')      // nota confidencial
         // A abertura não repete os resumos agregados da consulta.
@@ -381,58 +382,6 @@ it('compra_label: lote com plano mostra o nome do plano; lote à la carte mostra
     expect($html)->not->toContain('N/A')->toContain('TJSP');
 });
 
-it('CSV/XLSX: coluna Score/Classificação some no preset sem bloco fiscal, igual ao PDF', function () {
-    $user = User::factory()->create();
-    [$loteContador] = dossieLoteComAcervo($user);
-    $service = app(ConsultaReportService::class);
-
-    $colunasContador = $service->getColunasRelatorio($loteContador, $service->getResultadosFormatados($loteContador), 'contador');
-    expect($colunasContador)->toContain('Score Risco')->toContain('Classificacao');
-
-    $colunasAdvogado = $service->getColunasRelatorio($loteContador, $service->getResultadosFormatados($loteContador), 'advogado');
-    expect($colunasAdvogado)->not->toContain('Score Risco')->not->toContain('Classificacao');
-
-    $csvContador = $service->gerarCsv($loteContador, 'contador');
-    $csvAdvogado = $service->gerarCsv($loteContador, 'advogado');
-    expect($csvContador)->toContain('Score Risco');
-    expect($csvAdvogado)->not->toContain('Score Risco');
-
-    if (! \App\Support\Reports\XlsxReport::disponivel()) {
-        return;
-    }
-
-    // Aba "Resumo": Score médio/CND Federal também são fiscais — não podem sobreviver ao
-    // preset advogado só porque vivem numa aba separada da tabela de resultados.
-    $lerAbaResumo = function (string $path): array {
-        $reader = new \OpenSpout\Reader\XLSX\Reader;
-        $reader->open($path);
-        $linhas = [];
-        foreach ($reader->getSheetIterator() as $sheet) {
-            if ($sheet->getName() !== 'Resumo') {
-                continue;
-            }
-            foreach ($sheet->getRowIterator() as $row) {
-                $linhas[] = (string) ($row->getCells()[0]?->getValue() ?? '');
-            }
-        }
-        $reader->close();
-
-        return $linhas;
-    };
-
-    $tmpContador = tempnam(sys_get_temp_dir(), 'xlsx');
-    app(\App\Services\Consultas\Export\ConsultaXlsxBuilder::class)
-        ->gerarArquivo($service->dadosRelatorio($loteContador, 'contador'), $colunasContador, [], $tmpContador);
-    expect($lerAbaResumo($tmpContador))->toContain('Score médio');
-    unlink($tmpContador);
-
-    $tmpAdvogado = tempnam(sys_get_temp_dir(), 'xlsx');
-    app(\App\Services\Consultas\Export\ConsultaXlsxBuilder::class)
-        ->gerarArquivo($service->dadosRelatorio($loteContador, 'advogado'), $colunasAdvogado, [], $tmpAdvogado);
-    expect($lerAbaResumo($tmpAdvogado))->not->toContain('Score médio');
-    unlink($tmpAdvogado);
-});
-
 it('CPF: situação cadastral usa o fallback de cadastro_pf e "Regime Tributário" nunca aparece como pendência', function () {
     $user = User::factory()->create();
     $part = Participante::create([
@@ -476,8 +425,4 @@ it('CPF: situação cadastral usa o fallback de cadastro_pf e "Regime Tributári
         ->not->toContain('Situação cadastral', 'Regime tributário', 'REGULAR');
     expect($html)->not->toContain('Não consultado');
     expect(app(ConsultaReportService::class)->gerarPdf($lote)->output())->not->toBeEmpty();
-
-    // CSV: coluna "Regime Tributario" vazia (não "Não consultado"/lixo) na linha do CPF.
-    $csv = $service->gerarCsv($lote);
-    expect($csv)->toContain('REGULAR');
 });

@@ -10,6 +10,47 @@ beforeEach(function () {
     config()->set('advocacia.fontes_sensiveis.cnj_seeu_processos', false);
 });
 
+test('SEEU não transforma resposta incompleta em negativa nem grava acervo parcial', function (array $data) {
+    $fonte = new CnjSeeuProcessosFonte;
+    $raw = ['data' => [$data]];
+    $resultado = $fonte->normalizar($raw)['cnj_seeu_processos'];
+
+    expect($resultado['status'])->toBe('INDETERMINADO')
+        ->and($resultado['nada_consta'] ?? false)->toBeFalse()
+        ->and($fonte->registrosDe($raw))->toBe([]);
+})->with([
+    'lista ausente e detalhe vazio' => [['primeiro_processo' => []]],
+    'lista nula e detalhe vazio' => [['processos_encontrados' => null, 'primeiro_processo' => []]],
+    'lista em texto' => [['processos_encontrados' => 'consulta bloqueada', 'primeiro_processo' => []]],
+    'lista de escalares' => [['processos_encontrados' => ['indisponível']]],
+    'registro sem número' => [['processos_encontrados' => [[]]]],
+    'registro com número em estrutura inesperada' => [['processos_encontrados' => [['numero_processo' => []]]]],
+    'lista mista' => [['processos_encontrados' => [['numero_processo' => '1111111-11.1111.8.09.1111'], 'bloqueado']]],
+    'detalhe sem campos de processo' => [['processos_encontrados' => [], 'primeiro_processo' => ['erro' => 'bloqueado']]],
+    'detalhe com campos vazios' => [['processos_encontrados' => [], 'primeiro_processo' => ['partes' => [], 'informacoes_gerais' => []]]],
+    'movimentações em texto' => [['processos_encontrados' => [], 'primeiro_processo' => ['movimentacoes' => 'bloqueadas']]],
+]);
+
+test('SEEU preserva negativa explícita e avisa o corte local sem reduzir total recebido', function () {
+    $fonte = new CnjSeeuProcessosFonte;
+    $vazio = $fonte->normalizar(['data' => [['processos_encontrados' => []]]])['cnj_seeu_processos'];
+    config(['consultas.lista_max_registros_processual' => 1]);
+    $raw = ['data' => [['processos_encontrados' => [
+        ['numero_processo' => '1111111-11.1111.8.09.1111'],
+        ['numero_processo' => '2222222-22.2222.8.09.2222'],
+    ]]]];
+    $resultado = $fonte->normalizar($raw)['cnj_seeu_processos'];
+
+    expect($vazio['nada_consta'])->toBeTrue()
+        ->and($resultado['total_registros'])->toBe(2)
+        ->and($resultado['registros'])->toHaveCount(1)
+        ->and($resultado['registros_truncados'])->toBeTrue()
+        ->and($resultado['mensagem'])->toContain('primeiros 1 registros recebidos')
+        ->and($fonte->registrosDe($raw))->toHaveCount(2)
+        ->and($fonte->tribunaisAtendidos())->toBe([])
+        ->and($fonte->pronta())->toBeFalse();
+});
+
 test('SEEU permanece em manutenção sem liberação LGPD mesmo com allowlist pública', function () {
     $fonte = new CnjSeeuProcessosFonte;
     $item = collect(app(CatalogoFontesAvulsas::class)->grupos())

@@ -243,3 +243,44 @@ it('webhook rejected não credita', function () {
     expect($payment->fresh()->status)->toBe('rejected');
     expect($payment->fresh()->credited_at)->toBeNull();
 });
+
+it('status não emite comprovante até approved ter o saldo creditado', function () {
+    $user = User::factory()->create(['credits' => 35]);
+    $payment = MercadoPagoPayment::create([
+        'user_id' => $user->id, 'pacote' => 'custom', 'mp_payment_id' => 'status-123',
+        'status' => 'pending', 'valor' => 200, 'creditos' => 200,
+        'payment_method' => 'pix', 'idempotency_key' => 'status-teste',
+        'payload' => ['payer' => ['email' => 'privado@example.test']],
+    ]);
+    actingAs($user);
+    $url = route('app.pagamento.mercadopago.status', ['pagamento' => $payment->id]);
+    get($url)->assertOk()->assertJsonPath('saldo_liberado', false)->assertJsonPath('comprovante', null);
+    $payment->update(['status' => 'approved']);
+    get($url)->assertOk()->assertJsonPath('saldo_liberado', false)->assertJsonPath('comprovante', null);
+    $payment->update(['credited_at' => '2026-10-08 15:30:00']);
+    $resposta = get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('saldo_liberado', true)
+        ->assertJsonPath('comprovante.valor_pago', 200)
+        ->assertJsonPath('comprovante.saldo_atual', 35)
+        ->assertJsonPath('comprovante.forma', 'Pix')
+        ->assertJsonPath('comprovante.confirmado_em', '08/10/2026 12:30')
+        ->assertJsonPath('comprovante.referencia', 'status-123');
+    expect($resposta->getContent())->not->toContain('privado@example.test');
+    $payment->update(['status' => 'refunded']);
+    get($url)->assertOk()->assertJsonPath('saldo_liberado', false)->assertJsonPath('comprovante', null);
+    expect($user->fresh()->credits)->toBe(35.0);
+});
+
+it('status de pagamento é privado da conta e exige autenticação', function () {
+    $owner = User::factory()->create();
+    $payment = MercadoPagoPayment::create([
+        'user_id' => $owner->id, 'pacote' => 'custom', 'status' => 'pending',
+        'valor' => 200, 'creditos' => 200, 'idempotency_key' => 'status-privado',
+    ]);
+    $url = route('app.pagamento.mercadopago.status', ['pagamento' => $payment->id]);
+    $this->getJson($url)->assertUnauthorized();
+    actingAs(User::factory()->create());
+    $this->getJson($url)->assertNotFound();
+    actingAs($owner);
+    $this->getJson($url)->assertOk();
+});

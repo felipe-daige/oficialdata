@@ -164,3 +164,27 @@ it('mantém o gancho de scroll para a lista de resultados', function () {
         ->and($html)->toContain('var tinhaScrollSalvo = restorePaginationScroll();')
         ->and($html)->toContain('scrollAteResultados(tinhaScrollSalvo);');
 });
+
+it('exibe cards somente de fontes com resposta ou tentativa registrada para o alvo', function (array $dados, bool $exibir) {
+    $user = User::factory()->create();
+    $lote = loteComResultado($user, ['situacao_cadastral' => 'ATIVA'] + $dados);
+    $lote->update(['plano_id' => null, 'fontes_selecionadas' => ['cadastro', 'cndt']]);
+
+    $resposta = actingAs($user)->get("/app/consulta/lote/{$lote->id}")->assertOk();
+    $resposta->assertViewHas('resultados', function ($resultados) use ($exibir) {
+        $resultado = $resultados->first();
+
+        expect(collect($resultado['detalhe_blocos'])->contains('chave', 'cndt'))->toBe($exibir)
+            ->and(collect($resultado['certidoes'])->contains('chave', 'cndt'))->toBe($exibir);
+
+        return true;
+    });
+
+    expect(str_contains($resposta->getContent(), 'data-fonte-chave="cndt"'))->toBe($exibir);
+})->with([
+    'não consultada' => [[], false],
+    'excluída para o alvo' => [['_fontes_excluidas' => ['cndt' => ['motivo' => 'incompativel_tipo']]], false],
+    'resposta recebida' => [['cndt' => ['status' => 'Regular']], true],
+    'falha real' => [['_fontes_erro' => ['cndt' => 'integracao']], true],
+    'aguardando emissão' => [['cndt' => ['status_consulta' => 'EM_EMISSAO', 'status' => 'Em andamento']], true],
+]);

@@ -32,8 +32,8 @@ it('cada comando tem a grafia exata', function () {
 
 // 🔴 O bot quer DDD + número tudo junto. Mandar formatado gasta consulta para receber "não achei".
 it('normaliza telefone para DDD mais número, sem separador', function () {
-    expect(ComandoSkynet::Telefone->normalizar('(67) 99984-4366'))->toBe('67999844366')
-        ->and(ComandoSkynet::Telefone->normalizar('+55 67 99984 4366'))->toBe('67999844366')
+    expect(ComandoSkynet::Telefone->normalizar('(67) 99123-4567'))->toBe('67991234567')
+        ->and(ComandoSkynet::Telefone->normalizar('+55 67 99123 4567'))->toBe('67991234567')
         // 🔴 Fixo com o 55 do país tem 12 dígitos, não 13: só o 13 era tratado, e este era recusado
         // como "10 ou 11" tendo exatamente isso depois do prefixo.
         ->and(ComandoSkynet::Telefone->normalizar('+55 67 3333-4444'))->toBe('6733334444')
@@ -82,11 +82,11 @@ it('manda o comando com o argumento já normalizado', function () {
     ])]);
 
     $r = (new SkynetService(new App\Services\Telegram\PonteClient))
-        ->consultar(ComandoSkynet::Telefone, '(67) 99984-4366', 'localização de parte em execução');
+        ->consultar(ComandoSkynet::Telefone, '(67) 99123-4567', 'localização de parte em execução');
 
     expect($r['texto'])->toBe('Resultado…');
 
-    Http::assertSent(fn ($req) => $req['texto'] === '/telefone 67999844366');
+    Http::assertSent(fn ($req) => $req['texto'] === '/telefone 67991234567');
 });
 
 it('lê o conteúdo de resposta grande entregue como arquivo txt', function () {

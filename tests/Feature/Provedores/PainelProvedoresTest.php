@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
+// O painel lê o faturamento da Sollos (pós-pago); sem token o teste não sai para a rede.
+beforeEach(fn () => config()->set('consultas.providers.sollos.token', ''));
+
 function admin(): User
 {
     $u = User::factory()->create(['is_admin' => true]);

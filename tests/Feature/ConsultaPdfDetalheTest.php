@@ -101,7 +101,10 @@ it('view PDF renderiza detalhamento completo com links de comprovante clicaveis'
     $service = app(ConsultaReportService::class);
     $html = view('reports.consulta-lote', $service->dadosRelatorio($lote))->render();
 
-    // Links diretos pros PDFs das certidões
+    expect($html)->not->toContain('Abrir certidão / comprovante');
+    expect(strpos($html, 'Certidões e comprovantes'))->toBeGreaterThan(strrpos($html, 'Resultado da fonte'));
+
+    // Links reunidos no final do documento
     expect($html)->toContain('https://ex.com/cnd-federal.pdf')
         ->toContain('https://ex.com/cndt.pdf')
         ->toContain('https://ex.com/sintegra.pdf');
@@ -150,7 +153,8 @@ it('capa identifica cliente e datas reais sem confundir emissão com consulta', 
         ->and($dados['capa']['cliente'])->not->toBeEmpty()
         ->and(collect($dados['capa']['escopo'])->flatten()->implode(' · '))->toContain('CND Federal', 'CNDT');
 
-    $html = view('reports.consulta-lote._capa', $dados)->render();
+    // Capa de parecer (2026-10-07): a identificação mora na capa, o alcance na página 2.
+    $html = view('reports.consulta-lote', $dados)->render();
     expect($html)->toContain('Fornecedor Detalhe', 'Responsável pela emissão', 'Cliente vinculado', 'Alcance da pesquisa', '21/09/2026 12:30')
         ->not->toContain('Modelo do relatório', '>Documentos<', 'Parecer jurídico');
 });
@@ -161,7 +165,7 @@ it('capa sem consulta registrada não usa data de emissão como data da consulta
     $dados = app(ConsultaReportService::class)->dadosRelatorio($lote, 'advogado');
 
     expect($dados['capa']['periodo_consulta'])->toBeNull();
-    expect(view('reports.consulta-lote._capa', $dados)->render())
+    expect(view('reports.consulta-lote', $dados)->render())
         ->toContain('Sem data de consulta registrada')
         ->not->toContain('Cliente vinculado');
 });

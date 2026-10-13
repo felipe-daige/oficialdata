@@ -116,6 +116,23 @@ it('salva o cálculo com os lançamentos e devolve o destino em JSON', function 
         ->and($calculo->lancamentos->first()->valor_cents)->toBe(100000);
 });
 
+it('salvar devolve a listagem de cálculos como destino, com o aviso de salvo', function () {
+    $user = usuarioCalc();
+
+    $this->actingAs($user)
+        ->postJson(route('app.atualizacao-judicial.store'), payloadCalc())
+        ->assertOk()
+        ->assertJsonPath('redirect', route('app.calculos.index'))
+        ->assertSessionHas('success', 'Cálculo salvo.');
+
+    $id = CalculoAtualizacao::firstOrFail()->id;
+
+    $this->actingAs($user)
+        ->putJson(route('app.atualizacao-judicial.update', $id), payloadCalc())
+        ->assertOk()
+        ->assertJsonPath('redirect', route('app.calculos.index'));
+});
+
 it('user_id vem do autenticado, nunca do payload', function () {
     $dono = usuarioCalc();
     $intruso = usuarioCalc();
@@ -424,4 +441,29 @@ it('o "Como funciona" descreve os presets pela leitura das próprias fases', fun
 
     expect($html)->toContain(e(PresetSentenca::descricao('particular')))
         ->and($html)->toContain(e(PresetSentenca::descricao('fazenda')));
+});
+
+it('exporta os dois modelos de PDF e identifica o arquivo', function (string $modelo) {
+    $resp = $this->actingAs(usuarioCalc())->post(route('app.atualizacao-judicial.exportar.pdf'), payloadCalc(['modelo_pdf' => $modelo]));
+    $resp->assertOk();
+    expect($resp->headers->get('content-disposition'))->toContain('atualizacao-judicial-'.$modelo.'.pdf');
+})->with(['simples', 'completo']);
+
+it('rejeita modelo de PDF desconhecido', function () {
+    $this->actingAs(usuarioCalc())->postJson(route('app.atualizacao-judicial.exportar.pdf'), payloadCalc(['modelo_pdf' => 'invalido']))
+        ->assertUnprocessable()->assertJsonValidationErrors('modelo_pdf');
+});
+
+it('PDF simples preserva totais e ressalvas e completo inclui a memória', function () {
+    $dados = [
+        'memoria' => ['linhas' => [], 'total_geral_cents' => 123456, 'avisos' => ['Ressalva indispensável']],
+        'form' => ['titulo' => 'Conferência dos modelos'], 'geradoEm' => now(),
+    ];
+    $simples = view('autenticado.atualizacao-judicial.pdf.memoria', $dados + ['modeloPdf' => 'simples'])->render();
+    $completo = view('autenticado.atualizacao-judicial.pdf.memoria', $dados + ['modeloPdf' => 'completo'])->render();
+    foreach ([$simples, $completo] as $html) {
+        expect($html)->toContain('R$ 1.234,56', 'Ressalva indispensável', 'Conferência dos modelos', 'Apuração');
+    }
+    expect($simples)->not->toContain('Nenhum lançamento informado.');
+    expect($completo)->toContain('Nenhum lançamento informado.');
 });

@@ -248,3 +248,70 @@ it('regime que corta os juros na data-base avisa quando a data dos juros é ante
 
     expect(implode(' ', $r['avisos']))->toContain('Juros de 01/06/2023 a 01/01/2024 não entraram');
 });
+
+it('custas_na_base_523: multa e honorários do 523 incidem sobre principal + custas; sucumbência não', function () {
+    // Principal 100000 → 115500. Custas 20000 → 22000 (só correção). Base do 523 = 137500.
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [
+            ['tipo' => 'debito', 'descricao' => 'Condenação', 'valor_cents' => 100000, 'data' => '2024-01-01'],
+            ['tipo' => 'custas', 'descricao' => 'Custas iniciais', 'valor_cents' => 20000, 'data' => '2024-01-01'],
+        ],
+        Carbon::parse('2024-12-01'),
+        [
+            'multa_pct' => 10, 'multa_sobre_juros' => true, 'pct_cumprimento' => 10,
+            'tipo_sucumbenciais' => 'percentual', 'pct_sucumbenciais' => 10,
+            'custas_na_base_523' => true,
+        ],
+    );
+
+    expect($r['total_custas_cents'])->toBe(22000)
+        ->and($r['multa_cents'])->toBe(13750)
+        ->and($r['cumprimento_cents'])->toBe(13750)
+        ->and($r['sucumbenciais_cents'])->toBe(11550)
+        ->and($r['total_devido_cents'])->toBe(115500 + 22000 + 13750 + 13750 + 11550);
+});
+
+it('sem custas_na_base_523 (modo avançado) as custas ficam fora da base da multa e do 523', function () {
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [
+            ['tipo' => 'debito', 'descricao' => 'Condenação', 'valor_cents' => 100000, 'data' => '2024-01-01'],
+            ['tipo' => 'custas', 'descricao' => 'Custas', 'valor_cents' => 20000, 'data' => '2024-01-01'],
+        ],
+        Carbon::parse('2024-12-01'),
+        ['multa_pct' => 10, 'pct_cumprimento' => 10],
+    );
+
+    expect($r['multa_cents'])->toBe(11550)->and($r['cumprimento_cents'])->toBe(11550);
+});
+
+it('custas com rende_juros: juros entram nas custas e no total, separados dos juros da condenação', function () {
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [
+            ['tipo' => 'debito', 'descricao' => 'Condenação', 'valor_cents' => 100000, 'data' => '2024-01-01'],
+            ['tipo' => 'custas', 'descricao' => 'Custas', 'valor_cents' => 20000, 'data' => '2024-01-01', 'rende_juros' => true],
+        ],
+        Carbon::parse('2024-12-01'),
+        ['multa_pct' => 10, 'custas_na_base_523' => true],
+    );
+
+    // custas: 20000 + 10% = 22000, juros 5% = 1100.
+    expect($r['linhas'][1]['juros_cents'])->toBe(1100)
+        ->and($r['juros_custas_cents'])->toBe(1100)
+        ->and($r['total_custas_cents'])->toBe(23100)
+        ->and($r['juros_total_cents'])->toBe(5500)
+        ->and($r['multa_cents'])->toBe((int) round((115500 + 23100) * 0.10));
+});
+
+it('débito com rende_juros false não rende juros (verba sem juros moratórios)', function () {
+    $r = (new MotorAtualizacaoJudicial)->calcular(
+        regimeStub(),
+        [['tipo' => 'debito', 'descricao' => 'X', 'valor_cents' => 100000, 'data' => '2024-01-01', 'rende_juros' => false]],
+        Carbon::parse('2024-12-01'),
+        [],
+    );
+
+    expect($r['juros_total_cents'])->toBe(0)->and($r['principal_atualizado_cents'])->toBe(110000);
+});

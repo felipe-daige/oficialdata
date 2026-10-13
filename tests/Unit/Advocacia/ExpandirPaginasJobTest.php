@@ -303,3 +303,26 @@ test('a expansão roda na fila `expansao`, abaixo das consultas — inclusive a 
 
     Illuminate\Support\Facades\Bus::assertDispatched(ExpandirPaginasJob::class, fn ($j) => $j->paginas === [3] && $j->queue === 'expansao');
 });
+
+test('orçamento de TEMPO esgotado re-despacha o resto antes de o worker matar o job', function () {
+    // Pedido #3 (2026-10-07): o portal do e-SAJ segurou ~90 s por página, 8 páginas por execução
+    // passaram dos 600 s do worker, o job morreu sem retentativa e o relatório ficou com 2 de 26.
+    // Orçamento zero = depois da 1ª página o tempo já acabou.
+    Illuminate\Support\Facades\Queue::fake();
+    config()->set('advocacia.paginacao.segundos_por_execucao', 0);
+    providerDePaginas();
+
+    $user = User::factory()->create();
+    [$lote, $resultado] = cenarioExpansao($user, [2, 3, 4]);
+
+    (new ExpandirPaginasJob($lote->id, $resultado->id, 'tjsp_primeiro_grau', [2, 3, 4], $user->id, 0.5))
+        ->handle(app(App\Services\Consultas\FonteRegistry::class), app(ProviderResolver::class), app(ThrottleProvider::class), app(SaldoService::class));
+
+    expect($lote->fresh()->status)->toBe('processando')
+        ->and($lote->fresh()->resultado_resumo['paginas_concluidas'])->toBe(1);
+
+    Illuminate\Support\Facades\Queue::assertPushed(
+        ExpandirPaginasJob::class,
+        fn (ExpandirPaginasJob $j) => $j->paginas === [3, 4],
+    );
+});

@@ -172,6 +172,19 @@ dataset('fontes_novas', [
         'protesto' => [['nome' => 'TABELIAO DE PROTESTO', 'cidade' => 'MIRANTE DO PARANAPANEMA', 'uf' => 'SP', 'protestos' => 1,
             'protesto' => [['valor' => '26.524,86', 'valorProtestado' => '26.524,86', 'data' => 'NAO DIVULGADO']]]],
     ]], 'MIRANTE DO PARANAPANEMA'],
+    // CADIN Nacional pela Sollos (#59), fixture REAL da Fase A de 2026-10-07. O card tem de mostrar
+    // a inscrição e o estado dela (parcelada no SISPAR) — `estado` é rótulo "UF" no presenter, por
+    // isso o campo chama `estado_inscricao`.
+    'CADIN Nacional (Sollos #59) — inscrição' => ['cadin_nacional', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/cadin_59_pj_positivo.json')), true), '4342403846605'],
+    'CADIN Nacional (Sollos #59) — estado da inscrição' => ['cadin_nacional', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/cadin_59_pj_positivo.json')), true), 'SISPAR'],
+    // Bureau de crédito pela Sollos, fixtures REAIS da Fase A de 2026-10-07 (sem dado pessoal). O
+    // card tem de mostrar o score E a negativação — `informante` sem rótulo seria descartado.
+    'Score PJ (Sollos #88) — score' => ['credito_score_pj', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/credito_88_pj_com_debito.json')), true), '595'],
+    'Score PJ (Sollos #88) — informante' => ['credito_score_pj', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/credito_88_pj_com_debito.json')), true), 'BANCO BRADESCO FINANCIAMENTOS'],
+    'Score PF (Sollos #49) — faixa' => ['credito_score_pf', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/credito_49_pf_sem_debito.json')), true), 'Regular'],
+    'Cadastro Quod PF (Sollos #118) — endereço' => ['cadastro_quod', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/quod_118_pf.json')), true), 'RUA DE TESTE'],
+    'Cadastro Quod PJ (Sollos #119) — telefone' => ['cadastro_quod', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/quod_119_pj.json')), true), '(82) 3000-0000'],
+    'Renda presumida (Sollos #83) — renda' => ['renda_presumida', fn () => json_decode((string) file_get_contents(base_path('tests/Fixtures/Sollos/renda_83_pf_com_dado.json')), true), 'R$ 28.161,00'],
     'Antecedentes SP' => ['antecedentes_sp', ['data' => [[
         'atestado_codigo' => 'ABC123', 'conseguiu_emitir_certidao_negativa' => true,
         'normalizado_emissao_datahora' => '2026-07-30 10:00:00', 'mensagem' => 'NADA CONSTA',

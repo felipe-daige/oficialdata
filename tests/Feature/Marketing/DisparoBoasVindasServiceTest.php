@@ -32,7 +32,7 @@ beforeEach(function () {
     ]);
 });
 
-function leadValido(string $nome = 'Joana', string $telefone = '(67) 99984-4366'): User
+function leadValido(string $nome = 'Joana', string $telefone = '(67) 99123-4567'): User
 {
     return User::factory()->create([
         'is_admin' => false,
@@ -104,7 +104,7 @@ it('deixa de fora quem já está conversando', function () {
     $lead = leadValido();
     WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
+        'remote_jid' => '5567991234567@s.whatsapp.net',
         'lead_user_id' => $lead->id,
         'canal' => 'comercial', 'status' => 'aberta', 'nao_lidas' => 0,
     ]);
@@ -209,7 +209,7 @@ it('corta o lote no teto configurado', function () {
 it('o texto agendado é o do próprio lead, não um genérico', function () {
     Queue::fake();
 
-    $joana = leadValido('Joana', '(67) 99984-4366');
+    $joana = leadValido('Joana', '(67) 99123-4567');
 
     app(DisparoBoasVindasService::class)->disparar([$joana->id], $this->ator);
 

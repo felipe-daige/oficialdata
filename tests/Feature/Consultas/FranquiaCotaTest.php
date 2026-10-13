@@ -25,6 +25,7 @@ function contaComCotasFranquiaCota(int $consultas, int $certidoes): User
     $user = usuarioNoPlano('essencial');
     $plano = $user->subscription->plan;
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'escada_ordinarias' => false, // Fixtures de compatibilidade das cotas anteriores.
         'consultas_inclusas_mes' => $consultas,
         'certidoes_inclusas_mes' => $certidoes,
     ])]);
@@ -131,6 +132,7 @@ test('fonte de peso 3 não cabe numa cota com 2 unidades sobrando', function () 
 
 test('sem capability não há cota — nunca ilimitado', function () {
     $user = usuarioNoPlano('essencial');
+    $user->subscription->plan->update(['capabilities' => []]);
     Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
 
     expect(app(FranquiaCota::class)->alocar($user->fresh(), [['alvo' => 'PJ:1', 'fonte' => 'ceis']]))

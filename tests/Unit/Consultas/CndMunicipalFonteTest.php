@@ -336,3 +336,68 @@ it('recusa de emissão da CTM não vira "Positiva" (smoke pago 2026-08-22)', fun
     $ok = $f->normalizar(['data' => [['conseguiu_emitir_certidao_negativa' => true, 'mensagem' => 'Certidão emitida.']]], 'sucesso')['cnd_municipal'];
     expect($ok['status'])->toBe('Negativa');
 });
+
+/** Alvo de São Bernardo com o requerente que o `SolicitanteConta` injeta no job. */
+function alvoSaoBernardo(array $extra = []): array
+{
+    return array_merge([
+        'uf' => 'SP', 'municipio' => 'SAO BERNARDO DO CAMPO', 'cnpj' => '58071614000144',
+        'cpf_solicitante' => '11144477735', 'nome_solicitante' => 'Rodrigo Teste',
+        'email_solicitante' => 'rodrigo@exemplo.com', 'telefone_solicitante' => '11999998888',
+    ], $extra);
+}
+
+it('São Bernardo (lote #815): sem IM pede a inscrição na tela e não chama', function () {
+    config()->set('consultas.cnd_municipal.slugs_indisponiveis', []);
+    config()->set('consultas.cnd_municipal.requer_im', ['sp:sao-bernardo-do-campo']);
+    config()->set('consultas.cnd_municipal.requer_requerente', ['pref/sp/sao-bernardo/cnd']);
+    $f = new CndMunicipalFonte;
+
+    expect($f->aplicavelPara(alvoSaoBernardo()))->toBeFalse();
+    expect($f->entradaPendente(alvoSaoBernardo())['campo'])->toBe('inscricao_municipal');
+    expect($f->motivoIndisponivel(alvoSaoBernardo()))->toContain('Informe a inscrição municipal');
+});
+
+it('São Bernardo com IM manda `inscricao` e os quatro dados do requerente', function () {
+    config()->set('consultas.cnd_municipal.slugs_indisponiveis', []);
+    config()->set('consultas.cnd_municipal.requer_im', ['sp:sao-bernardo-do-campo']);
+    config()->set('consultas.cnd_municipal.requer_requerente', ['pref/sp/sao-bernardo/cnd']);
+    config()->set('consultas.cnd_municipal.param_im', ['pref/sp/sao-bernardo/cnd' => 'inscricao']);
+    $f = new CndMunicipalFonte;
+    $alvo = alvoSaoBernardo(['inscricao_municipal' => '123456']);
+
+    expect($f->aplicavelPara($alvo))->toBeTrue();
+    expect($f->entradaPendente($alvo))->toBeNull();
+    expect($f->slugPara($alvo))->toBe('pref/sp/sao-bernardo/cnd');
+
+    $p = $f->params($alvo);
+    expect($p['inscricao'])->toBe('123456');
+    expect($p)->not->toHaveKey('inscricao_municipal');
+    expect($p['requerente_cpf'])->toBe('11144477735');
+    expect($p['requerente_nome'])->toBe('Rodrigo Teste');
+    expect($p['requerente_email'])->toBe('rodrigo@exemplo.com');
+    expect($p['requerente_telefone'])->toBe('11999998888');
+});
+
+it('São Bernardo sem telefone do requerente não chama e diz o que falta no perfil', function () {
+    config()->set('consultas.cnd_municipal.slugs_indisponiveis', []);
+    config()->set('consultas.cnd_municipal.requer_im', ['sp:sao-bernardo-do-campo']);
+    config()->set('consultas.cnd_municipal.requer_requerente', ['pref/sp/sao-bernardo/cnd']);
+    $f = new CndMunicipalFonte;
+    $alvo = alvoSaoBernardo(['inscricao_municipal' => '123456', 'telefone_solicitante' => '']);
+
+    expect($f->aplicavelPara($alvo))->toBeFalse();
+    expect($f->entradaPendente($alvo))->toBeNull(); // falta do perfil da conta, não do alvo
+    expect($f->motivoIndisponivel($alvo))->toContain('telefone');
+});
+
+it('município sem requerente não recebe params requerente_*', function () {
+    config()->set('consultas.cnd_municipal.requer_im', ['sp:ribeirao-preto']);
+    $p = (new CndMunicipalFonte)->params([
+        'uf' => 'SP', 'municipio' => 'RIBEIRAO PRETO', 'cnpj' => '19131243000197', 'inscricao_municipal' => '99',
+        'cpf_solicitante' => '11144477735',
+    ]);
+
+    expect($p['inscricao_municipal'])->toBe('99');
+    expect(array_filter(array_keys($p), fn ($k) => str_starts_with($k, 'requerente_')))->toBe([]);
+});

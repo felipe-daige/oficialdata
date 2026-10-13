@@ -358,7 +358,7 @@ test('signup com e-mail novo nao trava por telefone, CNPJ ou nome ja existentes'
         'name' => 'Felipe',
         'sobrenome' => 'Daige',
         'empresa' => 'Empresa Repetida',
-        'telefone' => '67999844366',
+        'telefone' => '67991234567',
         'cnpj' => '63112970000107',
     ]);
 
@@ -366,7 +366,7 @@ test('signup com e-mail novo nao trava por telefone, CNPJ ou nome ja existentes'
         'nome' => 'Felipe',
         'sobrenome' => 'Daige',
         'email' => 'novo@example.com', // e-mail NOVO
-        'telefone' => '(67) 99984-4366', // mesmo telefone
+        'telefone' => '(67) 99123-4567', // mesmo telefone
         'senha' => 'Xk9382mZqp01',
         'senha_confirmation' => 'Xk9382mZqp01',
         'empresa' => 'Empresa Repetida', // mesma empresa

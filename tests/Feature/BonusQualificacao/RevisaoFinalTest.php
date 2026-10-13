@@ -9,6 +9,11 @@ use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => \Illuminate\Support\Facades\Queue::fake());
+
+// Compatibilidade do saldo já concedido antes de09/10/2026; não é a configuração vigente.
+beforeEach(fn () => config(['trial.aprovacao_manual' => false]));
+
 function loteRevisaoBonus(User $u, string $tab): ConsultaLote
 {
     return ConsultaLote::create([
@@ -46,22 +51,14 @@ it('o FAQ não diz que a conta nasce com saldo', function () {
         ->assertDontSee('nasce com', false);
 });
 
-// Revisão final #5: a validade exibida é a data de São Paulo, não a de UTC.
-it('a validade do bônus sai no fuso de São Paulo', function () {
-    // 23h30 em SP = 02h30 UTC do dia seguinte.
+// A aprovação começa o período em UTC; a interface exibe horário de São Paulo.
+it('a validade do trial aprovado sai no fuso de São Paulo', function () {
     $this->travelTo(Carbon::parse('2026-10-10 02:30:00', 'UTC'));
     $u = User::factory()->create(['credits' => 0, 'email_verified_at' => now()]);
-    app(\App\Services\Accounts\AccountService::class)->ensureForOwner($u);
-    app(\App\Services\Comercial\BonusQualificacaoService::class)->enviar($u, [
-        'ferramenta_atual' => 'jusbrasil', 'gasto_mensal' => 'zero', 'tamanho_operacao' => 'ate_10',
-        'usuarios' => 'so_eu', 'consultas_prioritarias' => ['certidoes'], 'decisor' => 'eu',
-        'prazo_decisao' => 'este_mes', 'como_conheceu' => 'google', 'resolver_agora' => 'x',
-        'disponibilidade' => ['seg_manha'],
-    ]);
-
-    // Válido até 08/11 23h30 de SP — nunca "09/11".
+    $service = app(\App\Services\Comercial\BonusQualificacaoService::class);
+    $pedido = $service->enviar($u, ['resolver_agora' => 'Monitoramento de partes']);
+    $service->concluir($pedido, User::factory()->create(['is_admin' => true]));
     $this->actingAs($u->fresh())->get('/app/ganhe-saldo')->assertOk()
-        ->assertSee('08/11/2026')->assertDontSee('09/11/2026');
-    expect(\App\Models\SaldoTransacao::where('user_id', $u->id)->latest('id')->value('description'))
-        ->toContain('08/11/2026');
+        ->assertSee('16/10/2026 23:30')->assertDontSee('17/10/2026 02:30');
+    expect((float) $u->fresh()->credits)->toBe(0.0);
 });

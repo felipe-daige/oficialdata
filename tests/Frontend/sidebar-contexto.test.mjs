@@ -6,7 +6,7 @@ import vm from 'node:vm';
 // Executa a guarda real de navegar(), anterior ao fetch e à restauração do histórico.
 const fonte = readFileSync(new URL('../../resources/js/spa.js', import.meta.url), 'utf8');
 const inicio = fonte.indexOf('            const chapeuDoCaminho =');
-const fim = fonte.indexOf('            // Dois sinais', inicio);
+const fim = fonte.indexOf('            // Views persistentes', inicio);
 assert.ok(inicio >= 0 && fim > inicio);
 const guarda = fonte.slice(inicio, fim);
 

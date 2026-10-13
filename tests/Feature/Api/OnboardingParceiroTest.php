@@ -174,5 +174,5 @@ it('o orçamento responde ANTES de existir saldo — é como o parceiro decide i
     // E o preço é o do canal API (10% sobre o emolumento), não o do tier de um plano que ele
     // não tem — sem isto o parceiro veria os 25% do "demais" e acharia caro.
     expect((float) $r->json('data.0.preco.total'))
-        ->toEqualWithDelta((float) config('rpa.onr.cobertura_por_uf.MS.valor') * 1.10, 0.01);
+        ->toEqualWithDelta((float) config('rpa.onr.cobertura_por_uf.MS.valor') + 5.0, 0.01);
 });

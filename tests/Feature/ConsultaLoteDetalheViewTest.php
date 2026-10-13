@@ -98,10 +98,9 @@ it('renderiza andamento no detalhe para lote em processamento', function () {
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('Resultado da consulta')
-        // A espera é o <x-progresso-card> do design system desde 2026-09-07 — não tem mais o
-        // header próprio "Andamento da Consulta". Ver docs/plataforma/design-system/progresso-card.md
-        ->assertSee('Iniciando consulta…')
-        ->assertSee('O resultado consolidado aparecerá aqui assim que o processamento terminar.');
+        // Rede Oficial usa o contrato real do lote, sem percentual simulado.
+        ->assertSee('Seu dossiê toma forma.')
+        ->assertSee('Resposta recebida não significa regularidade fiscal.');
 });
 
 it('renderiza resultado consolidado no detalhe para lote finalizado', function () {
@@ -213,7 +212,7 @@ it('mantem uma unica pagina quando o lote tiver menos de 20 participantes', func
     $html = actingAs($user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
-        ->assertSee('Participantes consultados')
+        ->assertSee('12 participantes consultados')
         ->assertDontSee('20 por página')
         ->assertSee('Mostrando 1–12 de 12 participantes')
         ->assertSee('Página 1 de 1')
@@ -244,23 +243,24 @@ it('pagina participantes no detalhe finalizado de 20 em 20', function () {
 
     adicionarResultadosDetalhe($lote, $user, 21);
 
-    actingAs($user)
+    $pagina1 = actingAs($user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('Mostrando 1–20 de 21 participantes')
         ->assertSee('Página 1 de 2')
         ->assertSee('Fornecedor 01')
         ->assertSee('Fornecedor 11')
-        ->assertSee('Fornecedor 20')
-        ->assertDontSee('Fornecedor 21');
+        ->assertSee('Fornecedor 20');
+    // A rede permite explorar TODOS os alvos; a paginação continua limitada aos cards.
+    expect(preg_replace('/\sdata-rede="[^"]*"/', '', $pagina1->getContent()))->not->toContain('Fornecedor 21');
 
-    actingAs($user)
+    $pagina2 = actingAs($user)
         ->get("/app/consulta/lote/{$lote->id}?page_resultados=2")
         ->assertOk()
         ->assertSee('Mostrando 21–21 de 21 participantes')
         ->assertSee('Página 2 de 2')
-        ->assertSee('Fornecedor 21')
-        ->assertDontSee('Fornecedor 20');
+        ->assertSee('Fornecedor 21');
+    expect(preg_replace('/\sdata-rede="[^"]*"/', '', $pagina2->getContent()))->not->toContain('Fornecedor 20');
 });
 
 it('retorna o regime tributario textual no endpoint de resultados do lote', function () {
@@ -481,7 +481,7 @@ it('renderiza erro critico sanitizado com contato de suporte no detalhe do lote'
         ->assertOk()
         ->assertSee('Falha no processamento')
         ->assertSee('Falar com o suporte')
-        ->assertSee('wa.me/5567999844366', false)
+        ->assertSee('wa.me/551151042175', false)
         ->assertDontSee('INFOSIMPLES')
         ->assertDontSee('Parâmetros obrigatórios');
 });
@@ -544,8 +544,8 @@ it('exibe resultado único aberto com todas as fontes consultadas', function () 
         ->assertSee('aria-controls="consulta-detalhe-r-0" aria-expanded="true"', false)
         ->assertSee('Informações completas')
         // resumo escrito por alvo
-        ->assertSee('Leitura rápida')
-        ->assertSee('Situação cadastral ATIVA')
+        ->assertSee('Respostas das fontes')
+        ->assertSee('Situação cadastral')->assertSee('ATIVA')
         ->assertDontSee('Análise da Consulta');
 });
 
@@ -651,7 +651,7 @@ it('exibe razão social e CNPJ do CLIENTE quando o resultado é do escopo client
     actingAs($user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
-        ->assertSee('Clientes consultados')
+        ->assertSee('1 cliente consultado')
         ->assertSee('Mostrando 1–1 de 1 cliente')
         ->assertDontSee('Documentos consultados')
         ->assertDontSee('Participantes consultados')

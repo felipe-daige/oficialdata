@@ -42,7 +42,7 @@ it('mantém o mesmo shell de lista (caixa única) nas listagens de clientes e pa
             ->not->toContain('data-cockpit-acoes')
             ->not->toContain('data-perfil-manchete')
             ->toContain('data-mobile-filters')
-            ->toContain('class="w-full min-w-[960px] table-fixed"');
+            ->toContain('data-cadastro-tabela');
         // A asserção antiga da classe do painel de modal saiu daqui: já estava vermelha em HEAD
         // (`git grep` não acha mais essa string em `resources/views/` — o `x-modal-painel` foi
         // redesenhado), e não é o assunto deste teste.
@@ -99,8 +99,8 @@ it('mantém a mesma grade-base e a mesma ordem das colunas nas duas listagens', 
     $user = User::factory()->trialAtivo()->create();
 
     $casos = [
-        ['/app/clientes', 'clientes-list-view', ['Cliente', 'Movimentação', 'Regime', 'Situação / Certidões', 'Participantes', 'Ações']],
-        ['/app/participantes', 'participantes-list-view', ['Participante', 'Movimentação', 'Regime', 'Situação / Certidões', 'Origem', 'Ações']],
+        ['/app/clientes', 'clientes-list-view', ['Cliente', 'Movimentação', 'Regime', 'Consultas', 'Participantes', 'Ações']],
+        ['/app/participantes', 'participantes-list-view', ['Participante', 'Movimentação', 'Regime', 'Consultas', 'Origem', 'Ações']],
     ];
 
     foreach ($casos as [$url, $listViewId, $esperados]) {
@@ -118,3 +118,14 @@ it('mantém a mesma grade-base e a mesma ordem das colunas nas duas listagens', 
         expect($cabecalhos)->toBe($esperados);
     }
 });
+
+it('usa as mesmas colunas essenciais para advogado e imobiliaria nas duas listas', function (string $visao) {
+    $user = User::factory()->trialAtivo()->create(['persona' => $visao]);
+    foreach (['clientes' => 'Cliente', 'participantes' => 'Participante'] as $rota => $identidade) {
+        $html = actingAs($user)->get('/app/'.$rota, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+        preg_match('/<table[^>]*data-cadastro-tabela.*?<thead>(.*?)<\/thead>/s', $html, $tabela);
+        preg_match_all('/<th\b[^>]*>(.*?)<\/th>/s', $tabela[1], $cabecalhos);
+        $titulos = array_values(array_filter(array_map(fn ($th) => trim(strip_tags($th)), $cabecalhos[1])));
+        expect($titulos)->toBe([$identidade, 'Contato', 'Localização', 'Consultas', 'Ações']);
+    }
+})->with(['advogado', 'imobiliaria']);

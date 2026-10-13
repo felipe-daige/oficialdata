@@ -30,7 +30,7 @@ beforeEach(function () {
         'perfil' => User::PERFIL_CLIENTE,
         'name' => 'Joana',
         'sobrenome' => 'Prado',
-        'telefone' => '(67) 99984-4366',
+        'telefone' => '(67) 99123-4567',
     ]);
 });
 

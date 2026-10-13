@@ -1495,7 +1495,7 @@ it('o dossie oferece a Pesquisa Previa por ESTADO e nunca escolhe a UF pelo usua
 
     $resposta->assertOk()
         ->assertSee('Ampliar a busca', false)
-        ->assertSee('Imóveis do titular — busca por CPF/CNPJ (ONR)', false)
+        ->assertSee('Pesquisa de matrículas por CPF/CNPJ (ONR)', false)
         ->assertSee('Nunca feita para este documento', false)
         ->assertSee('Escolha o estado', false);
 

@@ -1,6 +1,46 @@
 <?php
 
 use App\Services\Consultas\EprocCertidoes\CertidaoEprocDocumento;
+use App\Services\Consultas\Pdf\TextoPdf;
+
+it('preserva texto Unicode em fontes simples e compostas do mesmo PDF', function () {
+    $pdf = <<<'PDF'
+%PDF-1.4
+1 0 obj
+<< /Resources << /Font << /F1 2 0 R /F2 3 0 R >> >> >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /TrueType /ToUnicode 4 0 R >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /ToUnicode 5 0 R >>
+endobj
+4 0 obj
+stream
+2 beginbfchar
+<41> <0041>
+<42> <00C7>
+endbfchar
+endstream
+endobj
+5 0 obj
+stream
+2 beginbfchar
+<0001> <0041>
+<0002> <00C7>
+endbfchar
+endstream
+endobj
+6 0 obj
+stream
+BT /F1 12 Tf <4142> Tj /F2 12 Tf <00010002> Tj ET
+endstream
+endobj
+%%EOF
+PDF;
+
+    expect(TextoPdf::identityH($pdf))->toBe('AÇ AÇ');
+});
 
 /**
  * As TRÊS certidões REAIS do eproc do TJSP, baixadas do portal público em 2026-09-18 com o CNPJ da

@@ -48,8 +48,9 @@ test('orcamento cobra so as paginas que faltam, ao preco configurado', function 
     $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
 
     expect($o['paginas_restantes'])->toBe(39)
-        ->and($o['preco'])->toBe(39.0)
-        ->and($o['preco_pagina'])->toBe(1.00)
+        // Página = preço da fonte no Gratuito: processos, R$ 3,90 (2026-10-06).
+        ->and($o['preco'])->toBe(152.1)
+        ->and($o['preco_pagina'])->toBe(3.90)
         ->and($o['paginas'][0])->toBe(2)
         ->and($o['limitado'])->toBeFalse();
 });
@@ -64,7 +65,7 @@ test('paginas ja coletadas nao sao recobradas', function () {
     $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
 
     expect($o['paginas'])->toBe([5, 6, 7, 8, 9, 10])
-        ->and($o['preco'])->toBe(6.0);
+        ->and($o['preco'])->toBe(23.4);
 });
 
 test('usuario escolhe quantas paginas quer e o preco acompanha', function () {
@@ -73,7 +74,7 @@ test('usuario escolhe quantas paginas quer e o preco acompanha', function () {
 
     $tres = $svc->orcamento($r, 'tjsp_primeiro_grau', 3);
     expect($tres['paginas'])->toBe([2, 3, 4])
-        ->and($tres['preco'])->toBe(3.0)
+        ->and($tres['preco'])->toBe(11.7)
         // Quanto AINDA falta não muda com a escolha — é o que a tela mostra como contexto.
         ->and($tres['paginas_disponiveis'])->toBe(39)
         ->and($tres['limitado'])->toBeTrue();
@@ -81,7 +82,7 @@ test('usuario escolhe quantas paginas quer e o preco acompanha', function () {
     // Pedido maior que o disponível/teto é reduzido; pedido inválido vira 1. Nunca cobra além.
     expect($svc->orcamento($r, 'tjsp_primeiro_grau', 999)['paginas_restantes'])->toBe(39)
         ->and($svc->orcamento($r, 'tjsp_primeiro_grau', 0)['paginas_restantes'])->toBe(1)
-        ->and($svc->orcamento($r, 'tjsp_primeiro_grau', -5)['preco'])->toBe(1.0)
+        ->and($svc->orcamento($r, 'tjsp_primeiro_grau', -5)['preco'])->toBe(3.9)
         // Sem escolha = tudo o que cabe no teto (comportamento anterior preservado).
         ->and($svc->orcamento($r, 'tjsp_primeiro_grau')['paginas_restantes'])->toBe(39);
 });
@@ -95,9 +96,9 @@ test('iniciar cobra so a quantidade escolhida', function () {
 
     $lote = app(ExpansaoPaginasService::class)->iniciar($user, $r, 'tjsp_primeiro_grau', 4);
 
-    expect((float) $lote->creditos_cobrados)->toBe(4.0)
+    expect((float) $lote->creditos_cobrados)->toBe(15.6)
         ->and($lote->resultado_resumo['paginas'])->toBe([2, 3, 4, 5])
-        ->and(app(App\Services\SaldoService::class)->getBalance($user->refresh()))->toBe(46.0);
+        ->and(app(App\Services\SaldoService::class)->getBalance($user->refresh()))->toBe(34.4);
 });
 
 test('teto de paginas limita o gasto de uma expansao', function () {
@@ -107,7 +108,7 @@ test('teto de paginas limita o gasto de uma expansao', function () {
     $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
 
     expect($o['paginas_restantes'])->toBe(5)
-        ->and($o['preco'])->toBe(5.0)
+        ->and($o['preco'])->toBe(19.5)
         ->and($o['limitado'])->toBeTrue();
 });
 
@@ -126,7 +127,7 @@ test('SIGEF cobra somente as paginas 2 a 5 que a API oficial permite', function 
         ->and($orcamento['total_paginas'])->toBe(10)
         ->and($orcamento['total_paginas_consultaveis'])->toBe(5)
         ->and($orcamento['paginas_fora_limite'])->toBe(5)
-        ->and($orcamento['preco'])->toBe(4.0);
+        ->and($orcamento['preco'])->toBe(11.96);
 
     $r->resultado_dados = [
         'sigef_parcelas' => [
@@ -164,11 +165,11 @@ test('iniciar debita o valor exato, cria o lote de expansao e trava a segunda ch
 
     $lote = $svc->iniciar($user, $r, 'tjsp_primeiro_grau');
 
-    expect((float) $lote->creditos_cobrados)->toBe(3.0)
+    expect((float) $lote->creditos_cobrados)->toBe(11.7)
         ->and($lote->resultado_resumo['modo'])->toBe('expansao_paginas')
         ->and($lote->resultado_resumo['paginas'])->toBe([2, 3, 4])
         ->and($lote->resultado_resumo['resultado_origem_id'])->toBe($r->id)
-        ->and(app(App\Services\SaldoService::class)->getBalance($user))->toBe(47.0);
+        ->and(app(App\Services\SaldoService::class)->getBalance($user))->toBe(38.3);
 
     Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\ExpandirPaginasJob::class);
 

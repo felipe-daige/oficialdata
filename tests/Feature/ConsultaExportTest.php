@@ -52,19 +52,6 @@ function exportResultadoParticipante(ConsultaLote $lote, User $user, string $doc
     ]);
 }
 
-it('baixa Excel (csv) de lote com resultados', function () {
-    $user = User::factory()->create();
-    $lote = exportLote($user);
-    exportResultadoParticipante($lote, $user);
-
-    $resp = actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=csv");
-
-    $resp->assertOk();
-    expect($resp->headers->get('content-type'))->toContain('text/csv');
-    expect($resp->headers->get('content-disposition'))->toContain('attachment');
-    expect($resp->streamedContent())->toContain('12.345.678/0001-99');
-});
-
 it('baixa PDF de lote com resultados', function () {
     $user = User::factory()->create();
     $lote = exportLote($user);
@@ -82,7 +69,7 @@ it('nao retorna pagina de erro ao baixar lote finalizado sem resultados', functi
     $lote = exportLote($user); // finalizado, zero resultados
 
     actingAs($user)
-        ->get("/app/consulta/lote/{$lote->id}/baixar?formato=csv")
+        ->get("/app/consulta/lote/{$lote->id}/baixar?formato=pdf")
         ->assertRedirect('/app/consulta/historico');
 });
 
@@ -109,59 +96,13 @@ it('exporta resultado de escopo CLIENTE (participante nulo) sem corromper o arqu
         'consultado_em' => now(),
     ]);
 
-    $resp = actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=csv");
+    $resp = actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=pdf");
 
     $resp->assertOk();
-    $body = $resp->streamedContent();
-    expect($body)->toContain('97.551.165/0001-93');
-    expect($body)->toContain('Cliente Export Ltda');
-    // sem warning "Attempt to read property" vazado pro stream
-    expect($body)->not->toContain('Attempt to read property');
+    expect($resp->headers->get('content-type'))->toContain('application/pdf');
 });
 
-it('CSV preenche SINTEGRA IE e validades das CNDs (chaves normalizadas)', function () {
-    $user = User::factory()->create();
-
-    // Plano que inclui sintegra + CNDs no CSV.
-    $plano = MonitoramentoPlano::porCodigo('due_diligence')
-        ?? MonitoramentoPlano::porCodigo('compliance')
-        ?? exportPlano();
-
-    $lote = exportLote($user, ['plano_id' => $plano->id]);
-
-    $p = Participante::create([
-        'cliente_id' => donoTeste($user->id),
-        'user_id' => $user->id,
-        'documento' => '12345678000199',
-        'razao_social' => 'Fornecedor IE',
-        'uf' => 'SP',
-        'crt' => '3',
-    ]);
-    $lote->participantes()->attach([$p->id]);
-
-    ConsultaResultado::create([
-        'consulta_lote_id' => $lote->id,
-        'participante_id' => $p->id,
-        'status' => ConsultaResultado::STATUS_SUCESSO,
-        'resultado_dados' => [
-            'situacao_cadastral' => 'ATIVA',
-            'sintegra' => ['inscricao_estadual' => '111.222.333.444', 'situacao' => 'Habilitado'],
-            'cnd_federal' => ['status' => 'Negativa', 'data_validade' => '2026-12-31'],
-            'cnd_estadual' => ['status' => 'Negativa', 'data_validade' => '2026-11-30'],
-            'cndt' => ['status' => 'Negativa', 'data_validade' => '2026-10-15'],
-        ],
-        'consultado_em' => now(),
-    ]);
-
-    $body = actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=csv")->streamedContent();
-
-    expect($body)->toContain('111.222.333.444')   // SINTEGRA IE
-        ->toContain('2026-12-31')                  // CND Federal Validade
-        ->toContain('2026-11-30')                  // CND Estadual Validade
-        ->toContain('2026-10-15');                 // CNDT Validade
-});
-
-it('historico mostra botao Excel e PDF para lote com resultados', function () {
+it('historico oferece so PDF para lote com resultados', function () {
     $user = User::factory()->create();
     $lote = exportLote($user);
     exportResultadoParticipante($lote, $user);
@@ -169,10 +110,9 @@ it('historico mostra botao Excel e PDF para lote com resultados', function () {
     actingAs($user)
         ->get('/app/consulta/historico')
         ->assertOk()
-        ->assertSee('CSV', false)
-        ->assertSee('Excel (XLSX)', false)
-        ->assertSee("/app/consulta/lote/{$lote->id}/baixar?formato=csv", false)
-        ->assertSee("/app/consulta/lote/{$lote->id}/baixar?formato=pdf", false);
+        ->assertSee("/app/consulta/lote/{$lote->id}/baixar?formato=pdf", false)
+        ->assertDontSee("/app/consulta/lote/{$lote->id}/baixar?formato=csv", false)
+        ->assertDontSee("/app/consulta/lote/{$lote->id}/baixar?formato=xlsx", false);
 });
 
 it('historico nao mostra link de exportacao para lote finalizado sem resultados', function () {
@@ -182,31 +122,17 @@ it('historico nao mostra link de exportacao para lote finalizado sem resultados'
     actingAs($user)
         ->get('/app/consulta/historico')
         ->assertOk()
-        ->assertDontSee("/app/consulta/lote/{$lote->id}/baixar?formato=csv", false)
         ->assertDontSee("/app/consulta/lote/{$lote->id}/baixar?formato=pdf", false);
 });
 
-it('exporta xlsx quando a lib está disponível', function () {
-    if (! \App\Support\Reports\XlsxReport::disponivel()) {
-        $this->markTestSkipped('OpenSpout não instalado (rebuild pendente).');
-    }
-
-    $user = User::factory()->create();
-    $lote = exportLote($user);
-    exportResultadoParticipante($lote, $user);
-
-    $resp = actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=xlsx");
-
-    $resp->assertOk();
-    $resp->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-});
-
-it('mostra o link de XLSX na tela do lote', function () {
+it('modal de exportacao da tela do lote oferece so PDF', function () {
     $lote = exportLote(User::factory()->create());
     exportResultadoParticipante($lote, $lote->user);
 
     $this->actingAs($lote->user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
-        ->assertSee('formato=xlsx', false);
+        ->assertSee('formato=pdf', false)
+        ->assertDontSee('formato=xlsx', false)
+        ->assertDontSee('formato=csv', false);
 });

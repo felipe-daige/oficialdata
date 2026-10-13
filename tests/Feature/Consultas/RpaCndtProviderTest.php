@@ -110,7 +110,8 @@ it('NEGATIVA: o data[0] do provider alimenta mapearSucesso sem a fonte mudar', f
 
     expect($resp->status)->toBe('sucesso')
         ->and($resp->billable)->toBeTrue()
-        ->and($resp->price)->toBe(0.40);
+        // Custo NOSSO (1 solve de OCR), nunca o preço de venda de `consultas.fontes.cndt`.
+        ->and($resp->price)->toBe(0.005);
 
     $bloco = (new CndtFonte)->normalizar($resp->raw, 'sucesso')['cndt'];
 

@@ -32,6 +32,16 @@ it('soma custo de API à base e aplica a margem%', function () {
     expect(preco()->aplicarMargem(76.54))->toBe(96.28);
 });
 
+it('na API aplica o percentual somente ao emolumento e repassa o custo sem margem', function () {
+    expect(preco()->aplicarMargem(100, 20, true))->toBe(120.48)
+        ->and(preco()->aplicarMargem(100, 15, true))->toBe(115.48)
+        ->and(preco()->aplicarMargem(100, 10, true))->toBe(110.48);
+
+    $this->mock(CotacaoRiDigital::class)->shouldReceive('emolumento')->andReturn(100.0);
+    $detalhe = preco()->detalharPreco('SP', 'Taquaritinga', 1, margemPct: 20, somenteEmolumento: true);
+    expect($detalhe['margem'])->toBe(20.0)->and($detalhe['total'])->toBe(120.48);
+});
+
 /** A margem por tier é o eixo novo — quanto maior o plano, menor a margem cobrada. */
 it('a margem% varia por tier — plano caro paga menos em cima do mesmo repasse', function () {
     // base = 23,08 + 0,48 = 23,56

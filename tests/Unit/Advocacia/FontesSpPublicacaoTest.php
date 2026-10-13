@@ -524,6 +524,14 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // portal do TCU (R$ 0), provadas ao vivo com negativa e positiva.
         'tcu_contas_irregulares',
         'tcu_contas_irregulares_eleitoral',
+        // Sollos (2026-10-07): protestos resumo, CADIN Nacional e as três de crédito aprovadas na
+        // Fase A (docs/provedores/sollos/smokes.md). `protestos` vem do CSV do .env.
+        'protestos_resumo',
+        'cadin_nacional',
+        'credito_score_pf',
+        'credito_score_pj',
+        'cadastro_quod',
+        'renda_presumida',
     ];
 
     expect(config('advocacia.fontes_publicas_liberadas'))->toEqualCanonicalizing($liberadas);

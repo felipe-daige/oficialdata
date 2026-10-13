@@ -643,3 +643,53 @@ it('progresso avança após cada fonte e é monotônico (consulta cheia)', funct
     sort($ordenado);
     expect($valores)->toBe($ordenado); // nunca retrocede (UI não tem clamp)
 });
+
+/**
+ * `nao_encontrado` (o `612` da InfoSimples) é resposta TERMINAL e paga — entra no dedup do lote
+ * como o sucesso. Fora dele, a tentativa 2 do job pagava de novo a mesma chamada: o SIGEF do lote
+ * 807 foi faturado 3× porque o worker morria no comprovante depois de cada `612`.
+ */
+it('dedup intra-lote também reaproveita o 612 (nada consta pago), sem nova chamada', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'tok');
+
+    Http::fake(['api.infosimples.com/*' => Http::response([
+        'code' => 612, 'code_message' => 'Nada encontrado',
+        'header' => ['billable' => true, 'price' => '0.25'],
+        'errors' => ['Não foram encontrados registros.'], 'data' => [],
+    ], 200)]);
+
+    $rodar = fn () => ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId, tabId: 'tab-test',
+        consultasIncluidas: ['cnd_federal'], alvo: ['cnpj' => '19131243000197'],
+        etapas: ['Preparando', 'Federais'],
+    );
+
+    $rodar();
+    // Simula a volta do job depois de o worker morrer antes de gravar a fonte.
+    ConsultaResultado::where('consulta_lote_id', $loteId)->delete();
+    $rodar();
+
+    Http::assertSentCount(1);
+});
+
+it('job que volta depois de o lote EXPIRAR não chama provedor nenhum', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'tok');
+    \App\Models\ConsultaLote::whereKey($loteId)->update([
+        'status' => \App\Models\ConsultaLote::STATUS_ERRO, 'error_code' => 'lote_expirado',
+    ]);
+
+    Http::fake();
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId, tabId: 'tab-test',
+        consultasIncluidas: ['cnd_federal'], alvo: ['cnpj' => '19131243000197'],
+        etapas: ['Preparando', 'Federais'],
+    );
+
+    Http::assertNothingSent();
+    expect(ConsultaResultado::where('consulta_lote_id', $loteId)->exists())->toBeFalse();
+});

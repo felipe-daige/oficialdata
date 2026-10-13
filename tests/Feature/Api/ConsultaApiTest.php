@@ -680,6 +680,28 @@ it('baixar o documento em emissão responde 202, não "concluiu sem documento"',
         ->assertJsonPath('data.0.consultar_em', "/v1/consultas/{$lote->id}");
 });
 
+it('em emissão, o download nunca entrega arquivo — nem com um comprovante no bloco', function () {
+    // 🔴 Pedido #85 (2026-10-08): o recibo do pedido chegou a ser tomado pela certidão. Em
+    // `EM_EMISSAO` o documento vendido ainda não existe, por definição: qualquer arquivo no bloco
+    // é provisório, e `documento_url` é "A ENTREGA" no contrato publicado.
+    [, $owner, $texto] = contaRiDigital();
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $path = "comprovantes/{$owner->id}/2026/10/recibo.pdf";
+    \Illuminate\Support\Facades\Storage::disk('local')->put($path, '%PDF-1.4 recibo do pedido');
+
+    $lote = loteEmEmissao($owner, 'registradores_certidao', [
+        'comprovante' => 'https://origem.test/recibo-do-pedido.pdf',
+        'comprovante_arquivo' => $path,
+    ]);
+
+    Auth::forgetGuards();
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}/documento")
+        ->assertStatus(202)
+        ->assertJsonPath('data.0.estado', 'em_emissao');
+});
+
 it('chave da fonte com nome de envelope não é achatada — o envelope vence', function () {
     [, $owner, $texto] = contaRiDigital();
 
@@ -752,14 +774,14 @@ it('a API cobra a margem do CANAL, não a do tier do plano', function () {
     $semPlano = User::factory()->create();
     $base = ['user_id' => $semPlano->id, 'uf' => 'SP'];
 
-    expect($fonte->precoPara($base))->toEqualWithDelta($emolumento * 1.25, 0.01);
+    expect($fonte->precoPara($base))->toEqualWithDelta($emolumento + 15.0, 0.01);
 
     // 🔴 Pela API, 10% — independente de plano. Quem integra é REVENDEDOR e precisa de margem
     // própria em cima da nossa; sem este eixo ele pagava os 25% do "demais" (chega sem assinatura),
     // mais caro que o cliente Corporativo da tela, que é o inverso de um canal de revenda.
     $porApi = $base + ['canal' => App\Support\Consultas\MargemOnrResolver::CANAL_API];
 
-    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento * 1.10, 0.01);
+    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 5.0, 0.01);
 
     // O canal vence o tier nos dois sentidos: o Corporativo (5%) também paga 10% pela API — o
     // número é do canal, não um teto nem um piso sobre a escada.
@@ -803,5 +825,5 @@ it('o cliente não escolhe a própria margem mandando `canal` no payload', funct
 
     // 🔴 A prova é o PREÇO, não o alvo persistido: continua a margem de API (10%), não uma que o
     // cliente tenha escolhido — nem a de tier, nem uma inventada.
-    expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento * 1.10, 0.01);
+    expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento + 5.0, 0.01);
 });

@@ -34,3 +34,43 @@ test('gate vazio não libera nada', function () {
 
     expect((new TjmsPedidoFonte)->pronta())->toBeFalse();
 });
+
+test('PF só entra com sua liberação e protocolo próprio pronto e sai quando o caminho é pausado', function () {
+    config([
+        'consultas.saude.ativo' => false,
+        'advocacia.fontes_pf_liberadas' => [],
+        'advocacia.fontes_publicas_liberadas' => ['certidao_tjms', 'certidao_tjms_direta'],
+        'consultas.providers.saj_certidoes.protocolo_direto' => true,
+        'consultas.providers.saj_certidoes.portais.tjms' => 'https://esaj.tjms.jus.br',
+        'services.capsolver.key' => 'teste',
+    ]);
+    $fonte = new TjmsPedidoFonte;
+    $alvo = ['tipo_pessoa' => 'PF', 'documento' => '11144477735', 'nome' => 'FULANO TESTE', 'uf' => 'SP', 'rg' => '1234567', 'genero' => 'M'];
+    expect($fonte->aceitaPessoa())->toBe(['PJ'])
+        ->and($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('ainda não está liberada');
+    config(['advocacia.fontes_pf_liberadas' => ['certidao_tjms_direta']]);
+    expect($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and($fonte->aplicavelPara($alvo))->toBeTrue();
+    $efetiva = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva($fonte, $alvo);
+    expect($efetiva->chave())->toBe('certidao_tjms_direta')
+        ->and($efetiva->params($alvo))->toMatchArray(['modelo' => '91', 'tipo_pessoa' => 'PF', 'documento' => '11144477735', 'rg' => '1234567', 'genero' => 'M']);
+    unset($alvo['rg']);
+    expect($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('RG');
+    $alvo['cin_expedicao'] = '2024-01-10';
+    expect($fonte->aplicavelPara($alvo))->toBeTrue();
+    config(['consultas.providers.saj_certidoes.protocolo_direto' => false]);
+    expect($fonte->aceitaPessoa())->toBe(['PJ']);
+    config(['consultas.providers.saj_certidoes.protocolo_direto' => true,
+        'consultas.fontes_pausadas' => ['certidao_tjms_direta']]);
+    expect($fonte->aceitaPessoa())->toBe(['PJ']);
+});
+
+test('CPF não usa fallback de protocolo ou download da revenda mesmo após liberação do caminho próprio', function () {
+    $fonte = new TjmsPedidoFonte;
+    $alvo = ['cpf' => '11144477735', 'nome' => 'FULANO TESTE'];
+    expect(fn () => $fonte->params($alvo))->toThrow(LogicException::class, 'sem fallback')
+        ->and(fn () => $fonte->paramsObter($alvo, ['numero_pedido' => '123', 'data_pedido' => '2026-10-11']))
+        ->toThrow(LogicException::class, 'sem fallback');
+});

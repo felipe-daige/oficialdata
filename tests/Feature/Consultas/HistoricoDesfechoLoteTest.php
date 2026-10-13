@@ -283,3 +283,26 @@ it('reexecutar o fechamento de um lote já expirado não estorna de novo', funct
     expect(app(App\Services\SaldoService::class)->getBalance($user->fresh()))
         ->toBe($saldoDepoisDoEstorno);
 });
+
+it('linha do histórico traz a marcação do card mobile compacto', function () {
+    $user = User::factory()->create();
+    $lote = desfechoLote($user, ['cnd_estadual']);
+    desfechoResultado($lote, null, 'sucesso', ['consultas_realizadas' => ['cnd_estadual']]);
+
+    $html = actingAs($user)->get('/app/consulta/historico')->assertOk()->getContent();
+
+    // Grade do card (<1024px) depende das 6 áreas e da cor do filete no <tr>.
+    expect($html)->toContain('historico-tabela historico-consultas')
+        ->and($html)->toContain('--hc-status: #')
+        ->and($html)->toContain('hc-alvo')
+        ->and($html)->toContain('hc-produto')
+        ->and($html)->toContain('hc-resultado')
+        ->and($html)->toContain('hc-custo')
+        ->and($html)->toContain('hc-status')
+        ->and($html)->toContain('hc-acoes')
+        // Data em coluna no desktop sem quebrar ("16/0 · 9"), e em linha com o lote no card.
+        ->and($html)->toMatch('/hc-data w-14 shrink-0 whitespace-nowrap/')
+        ->and($html)->toMatch('/hc-data-inline[^>]*>[^<]*· Lote #'.$lote->id.'<\/p>/')
+        // Botão do cabeçalho não quebra "Nova / Consulta" no celular.
+        ->and($html)->toMatch('/inline-flex shrink-0 items-center gap-2 whitespace-nowrap[^"]*"\s*data-link\s*>\s*<svg[^>]*>\s*<path[^>]*><\/path>\s*<\/svg>\s*Nova Consulta/');
+});

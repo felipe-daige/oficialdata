@@ -58,3 +58,23 @@ test('tabela() de uma fonte de ciclo com a direta liberada continua apontando pa
 
     expect(CustoFonte::tabela('certidao_tjsp'))->toBe('custo_provedor_ciclo');
 });
+
+/**
+ * Exceção (2026-10-06): no SAJ (TJSP/TJMS) o PEDIDO também saiu da revenda — `protocolo_direto`
+ * ligado desde 2026-09-11. Aí não sobra chamada paga: o custo é o da direta (reCAPTCHA v3 no
+ * CapSolver, ~R$ 0,01). O eproc do TJSP NÃO entra: o pedido dele depende da sessão gov.br viva
+ * e cai na revenda quando ela morre, então o ciclo pago continua sendo o custo honesto.
+ */
+test('fonte de ciclo do SAJ com o pedido direto ligado custa o da direta', function () {
+    config()->set('advocacia.custo_provedor_ciclo.certidao_tjsp_civel', 0.44);
+    config()->set('advocacia.custo_provedor.certidao_tjsp_civel_direta', 0.01);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_civel_direta']);
+    config()->set('advocacia.email_solicitante', 'teste@exemplo.com');
+    config()->set('consultas.providers.saj_certidoes.protocolo_direto', true);
+
+    expect(CustoFonte::de('certidao_tjsp_civel'))->toBe(0.01);
+
+    config()->set('consultas.providers.saj_certidoes.protocolo_direto', false);
+
+    expect(CustoFonte::de('certidao_tjsp_civel'))->toBe(0.44);
+});

@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => \Illuminate\Support\Facades\Queue::fake());
+
 it('guarda uma qualificação por conta', function () {
     $dono = User::factory()->create();
     $conta = app(AccountService::class)->ensureForOwner($dono)->account;
@@ -35,8 +37,8 @@ it('expõe a validade do bônus no usuário', function () {
 });
 
 it('lê valores do config, não do código', function () {
-    expect(config('bonus_qualificacao.valor_formulario'))->toBe(10.0)
-        ->and(config('bonus_qualificacao.teto_atendimento'))->toBe(30.0)
+    expect(config('bonus_qualificacao.valor_formulario'))->toBe(0.0)
+        ->and(config('bonus_qualificacao.teto_atendimento'))->toBe(0.0)
         ->and(config('bonus_qualificacao.validade_dias'))->toBe(30)
         ->and(config('bonus_qualificacao.perguntas.decisor.opcoes'))->toHaveKey('eu');
 });

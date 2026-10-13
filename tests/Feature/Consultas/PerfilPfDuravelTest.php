@@ -42,6 +42,14 @@ it('COALESCE: o valor NOVO vence e o campo vazio preserva o guardado', function 
     expect($c['nome'])->toBe('Fulano');           // não veio no 2º POST → preserva
 });
 
+it('reutiliza sexo da descoberta individualmente e em lote sem perder o valor em atualizações vazias', function () {
+    perfilSvc()->lembrarIdentidade(PF_CPF, ['nome' => 'Pessoa Teste', 'sexo' => ' m ']);
+    perfilSvc()->lembrarIdentidade(PF_CPF, ['nome_mae' => 'Mãe Teste', 'sexo' => null]);
+
+    expect(perfilSvc()->identidadeConhecida(PF_CPF)['sexo'])->toBe('M')
+        ->and(perfilSvc()->identidadesConhecidas([PF_CPF])[PF_CPF]['dados_pf']['sexo'])->toBe('M');
+});
+
 it('nascimento errado no perfil é CORRIGÍVEL pela ficha', function () {
     // 🔴 Regressão do lote #356: com `COALESCE(tabela, EXCLUDED)` o primeiro valor gravado era
     // imutável. Um nascimento parcial do `<input type="date">` ficava para sempre, o usuário

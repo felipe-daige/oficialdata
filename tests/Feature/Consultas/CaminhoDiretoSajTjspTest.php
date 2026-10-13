@@ -150,7 +150,7 @@ it('recado do tribunal na conferência direta vira nova conferência, no ritmo d
     $pedido->refresh();
     expect($pedido->estado)->toBe(CertidaoPedido::PROCESSANDO)
         ->and($pedido->tentativas)->toBe(1)
-        ->and((int) round(now()->diffInMinutes($pedido->proxima_verificacao_em)))->toBe(30);
+        ->and((int) round(now()->diffInMinutes($pedido->proxima_verificacao_em)))->toBe(5); // degrau curto: conferir no SAJ é grátis (2026-09-30)
 });
 
 it('conferência direta de pessoa FÍSICA vai com tpPessoa F e o CPF — o tipo sai do documento do pedido', function () {

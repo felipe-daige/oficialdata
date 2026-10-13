@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Http;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Testa a MECÂNICA (débito, prévia, lote), não a tabela comercial: categorias fixas em R$ 1,00
+    // para os números deste arquivo não dependerem do preço do Gratuito (decidido em 2026-10-06,
+    // coberto por `EscadaPrecoFontePlanoTest`).
+    config()->set('advocacia.preco_gratuito_por_categoria', ['investigacao' => 1.0, 'certidoes' => 1.0, 'processos' => 1.0, 'simples' => 1.0]);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     // As PF nativas ficam atrás do gate de smoke (params ainda não confirmados no painel);
@@ -194,8 +198,8 @@ it('recusa com 402 quando o saldo nao cobre a selecao', function () {
 
 it('calcular-custo-fontes retorna preview com preco por alvo e total', function () {
     [$user] = criarUserComParticipante(5.0);
-    // Preço fixo por plano (2026-08-22) vence override de config para fonte elegível — mesmo um
-    // override ACIMA de R$1,00 some pro piso do plano do comprador (Free = R$1,00 cheio aqui).
+    // Desde 2026-10-06 o Gratuito paga o MAIOR entre a categoria e o preço próprio da tabela:
+    // `sintegra` a R$ 2,00 na tabela vence a categoria fixada em R$ 1,00 neste arquivo.
     config()->set('advocacia.precos.sintegra', 2.00);
 
     $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
@@ -203,8 +207,8 @@ it('calcular-custo-fontes retorna preview com preco por alvo e total', function 
         'quantidade' => 3,
     ])->assertOk()->assertJson([
         'success' => true,
-        'preco_por_alvo_reais' => 2.00,
-        'custo_total_reais' => 6.00,
+        'preco_por_alvo_reais' => 3.00,
+        'custo_total_reais' => 9.00,
         'saldo_suficiente' => false,
     ]);
 });
@@ -1103,9 +1107,8 @@ it('lote à la carte oferece levar a seleção para o monitoramento, com fontes 
         ->toContain('Consultar novamente')
         ->toContain('Exportar')
         ->toContain('alvo=participante%3A'.$pid)
-        // Destino desde a F2 (2026-08-17): a vitrine morreu e contratar é a etapa 3 da consulta,
-        // que abre com a repetição já marcada.
-        ->toContain('/app/consultas?')
+        // Contratação separada desde 2026-09-27, preservando seleção e frequência.
+        ->toContain('/app/monitoramento/contratar?')
         ->toContain('frequencia=mensal');
     // As duas fontes viajam; o corte do que pode virar assinatura é do controller de destino.
     // `fonte` (singular) é o nome do param no prefill de `/app/consultas`.
@@ -1310,4 +1313,52 @@ it('parcela_codigo chega ao alvo — sem isso a fonte SIGEF cobra e nunca roda',
 
     // E o campo tem de CHEGAR ao alvo: é dali que `SigefDetalhesParcelaFonte::aplicavelPara()` lê.
     Bus::assertBatched(fn ($batch) => $batch->jobs->first()->alvo['parcela_codigo'] === 'ref:0123456789abcdef');
+});
+
+it('participação societária gratuita compartilha a cota cadastral e libera após depósito', function () {
+    Bus::fake();
+    Http::preventStrayRequests();
+    config()->set('rfb.disponivel_forcado', true);
+    config()->set('trial.limite_consultas_gratuito', 3);
+    [$user, $pid] = criarUserComParticipante(0.0);
+
+    ConsultaLote::create([
+        'user_id' => $user->id, 'plano_id' => null,
+        'fontes_selecionadas' => ['cadastro'], 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 2, 'creditos_cobrados' => 0, 'tab_id' => 'cota-anterior',
+    ]);
+    $pedido = ['participante_ids' => [$pid], 'fontes' => ['participacao_societaria'], 'tab_id' => 'societaria-gratis'];
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', $pedido)->assertOk();
+    $lote = ConsultaLote::where('tab_id', 'societaria-gratis')->firstOrFail();
+    expect((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and($user->fresh()->credits)->toBe(0.0);
+
+    foreach (['trial_bonus', 'manual_add'] as $tipo) {
+        \App\Models\SaldoTransacao::create(['user_id' => $user->id, 'type' => $tipo, 'amount' => 100, 'balance_after' => 100]);
+    }
+    $pedido['tab_id'] = 'societaria-bloqueada';
+    $this->postJson('/app/consulta/nova/fontes/executar', $pedido)
+        ->assertStatus(402)->assertJsonPath('cap_gratuito.limite', 3);
+    expect(ConsultaLote::where('tab_id', 'societaria-bloqueada')->exists())->toBeFalse();
+
+    \App\Models\SaldoTransacao::create(['user_id' => $user->id, 'type' => 'purchase', 'amount' => 100, 'balance_after' => 100]);
+    $pedido['tab_id'] = 'societaria-apos-deposito';
+    $this->postJson('/app/consulta/nova/fontes/executar', $pedido)->assertOk();
+    expect((float) ConsultaLote::where('tab_id', 'societaria-apos-deposito')->firstOrFail()->creditos_cobrados)->toBe(0.0);
+    Http::assertNothingSent();
+});
+
+it('participação societária conserva gratuidade na margem dos planos pagos', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    foreach (['free', 'essencial', 'profissional', 'escritorio', 'corporativo'] as $codigo) {
+        $user = User::factory()->create();
+        if ($codigo !== 'free') {
+            \App\Models\AccountSubscription::create([
+                'user_id' => $user->id,
+                'subscription_plan_id' => \App\Models\SubscriptionPlan::where('codigo', $codigo)->value('id'),
+                'status' => 'ativa', 'iniciada_em' => now(),
+            ]);
+        }
+        expect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('participacao_societaria', [], $user->id))->toBe(0.0);
+    }
 });

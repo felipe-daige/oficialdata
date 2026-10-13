@@ -20,6 +20,9 @@ use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
+// O painel lê o faturamento da Sollos (pós-pago); sem token o teste não sai para a rede.
+beforeEach(fn () => config()->set('consultas.providers.sollos.token', ''));
+
 /**
  * O bot do Telegram é pago por MÊS, não por chamada — e quando a mensalidade vence ele não
  * devolve erro: responde um texto de chat. Foi o lote 629 (2026-09-13): o aviso caiu como

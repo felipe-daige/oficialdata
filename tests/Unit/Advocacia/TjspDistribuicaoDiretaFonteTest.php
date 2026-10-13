@@ -334,11 +334,13 @@ test('inventários é PF-only: sem a liberação não serve ninguém, com ela se
         ->and($inventarios->aplicavelPara($pj()))->toBeFalse();
 });
 
-/** O recorte do TJMS é o da vendida (MS, PJ): liberar PF lá não inventa um produto que não existe. */
-test('TJMS não ganha PF de carona: o modelo vendido é PJ', function () {
+/** Modelo 91 existe para CPF; a venda exige liberação específica após homologação. */
+test('TJMS cível serve PF somente com liberação específica', function () {
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte;
+    expect($fonte->aceitaPessoa())->toBe(['PJ']);
     liberarPfDireta('certidao_tjms_direta');
 
-    expect((new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte)->aceitaPessoa())->toBe(['PJ']);
+    expect($fonte->aceitaPessoa())->toBe(['PF', 'PJ']);
 });
 
 /** O motivo nomeia o tribunal certo — a mensagem era fixa em "TJSP" e o TJMS a herdava. */

@@ -68,14 +68,14 @@ it('é produto próprio, não caminho direto de uma revenda', function () {
     }
 });
 
-it('vende a R$ 2,00, fora da janela de admin, com o PF só onde há PDF conferido', function () {
+it('vende a R$ 4,90 (certidão, preço do Gratuito), fora da janela de admin, com o PF só onde há PDF conferido', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
     $registry = app(FonteRegistry::class);
 
     foreach (['certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia'] as $chave) {
         // Saíram da janela em 2026-09-12: PJ provado nas três, com os PDFs abertos.
         expect(JanelaFonte::emJanelaFechada($chave))->toBeFalse();
-        expect($catalogo->precoDe($chave))->toBe(1.00);
+        expect($catalogo->precoDe($chave))->toBe(4.90);
         expect(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PF', 'PJ']);
     }
 
@@ -213,4 +213,19 @@ it('traduz nacionalidade estrangeira pela tabela lida do servidor do TJAL', func
     // Nenhum código repetido: dois nomes no mesmo código declarariam a nacionalidade errada.
     $codigos = array_values(\App\Services\Consultas\SajCertidoes\NacionalidadesTjal::CODIGOS);
     expect(count(array_unique($codigos)))->toBe(count($codigos));
+});
+
+it('certidão do TJAL não recusa empresa de fora de AL — lote #815 (SP perguntando por Alagoas)', function () {
+    $pjSp = ['tipo_pessoa' => 'PJ', 'documento' => '58071614000144', 'cnpj' => '58071614000144', 'razao_social' => 'MASIPACK', 'uf' => 'SP'];
+
+    foreach ([
+        \App\Services\Consultas\Fontes\Advocacia\TjalCivelFonte::class,
+        \App\Services\Consultas\Fontes\Advocacia\TjalCriminalFonte::class,
+        \App\Services\Consultas\Fontes\Advocacia\TjalFalenciaFonte::class,
+    ] as $classe) {
+        $fonte = new $classe;
+        expect($fonte->aplicavelPara($pjSp))->toBeTrue()
+            ->and(config("advocacia.catalogo_fontes.{$fonte->chave()}.uf_escopo_bloqueia"))->toBeFalse()
+            ->and(config("advocacia.catalogo_fontes.{$fonte->chave()}.uf_escopo_aviso"))->toContain('qualquer estado');
+    }
 });

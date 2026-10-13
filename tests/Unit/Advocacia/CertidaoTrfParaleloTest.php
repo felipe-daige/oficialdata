@@ -164,3 +164,18 @@ it('fonte: o PDF tardio casa pelo e-mail que FOI ao CJF, não pelo do último pa
 
     expect($fonte->correlacaoEmail($alvo, $bloco)['email_envio'])->toBe('certidoes-antecipado@oficialdata.com.br');
 });
+
+it('rede observa apenas pedidos paralelos reais e limpa a atividade ao terminar', function () {
+    app()->instance(RpaCjfProvider::class, new RpaCjfProvider(rpaCjfLote(explode: true)));
+    $eventos = [];
+    $notificar = function (array $chaves) use (&$eventos) {
+        $eventos[] = $chaves;
+    };
+    app(AnteciparCertidoesCjf::class)->executar(
+        [new CertidaoTrfFonte, new CertidaoTrfCriminalFonte], ['documento' => '08403652178'], [], $notificar,
+    );
+    expect($eventos)->toBe([['certidao_trf_direta', 'certidao_trf_criminal_direta'], []]);
+    $eventos = [];
+    app(AnteciparCertidoesCjf::class)->executar([new CertidaoTrfFonte], ['documento' => '08403652178'], [], $notificar);
+    expect($eventos)->toBe([]);
+});

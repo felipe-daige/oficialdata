@@ -82,14 +82,14 @@ it('não reconhece aviso do bot como ficha de telefone', function () {
 it('parte do telefone, não do documento do alvo', function () {
     $fonte = new TitularTelefoneFonte;
 
-    expect($fonte->aplicavelPara(['telefone' => '(67) 99984-4366']))->toBeTrue()
+    expect($fonte->aplicavelPara(['telefone' => '(67) 99123-4567']))->toBeTrue()
         // O canvas manda o contato projetado na ficha de `/cpf3`, cujo identificador É o número.
-        ->and($fonte->aplicavelPara(['identificador' => '67999844366']))->toBeTrue()
+        ->and($fonte->aplicavelPara(['identificador' => '67991234567']))->toBeTrue()
         ->and($fonte->aplicavelPara(['documento' => '52998224725']))->toBeFalse()
         ->and($fonte->aplicavelPara([]))->toBeFalse()
         ->and($fonte->aplicavelPara(['telefone' => '999']))->toBeFalse()
         // O bot quer DDD + número TUDO JUNTO, sem o `+55`: mandar formatado gasta a consulta.
-        ->and($fonte->params(['telefone' => '+55 67 99984-4366']))->toBe(['argumento' => '67999844366'])
+        ->and($fonte->params(['telefone' => '+55 67 99123-4567']))->toBe(['argumento' => '67991234567'])
         ->and($fonte->aceitaPessoa())->toBe(['PF', 'PJ']);
 });
 
@@ -248,9 +248,9 @@ it('a tela desenha os inputs e o controller leva os campos até o alvo', functio
 
 // A peneira que evita gastar consulta com argumento que o bot recusaria depois de cobrar.
 it('normaliza contato do jeito que o bot recebe', function () {
-    expect(ComandoSkynet::Telefone->normalizar('5567999844366'))->toBe('67999844366')
+    expect(ComandoSkynet::Telefone->normalizar('5567991234567'))->toBe('67991234567')
         ->and(ComandoSkynet::Telefone->normalizar('+55 67 3333-4444'))->toBe('6733334444')
-        ->and(ComandoSkynet::Telefone->normalizar('99844366'))->toBeNull()
+        ->and(ComandoSkynet::Telefone->normalizar('91234567'))->toBeNull()
         ->and(ComandoSkynet::Email->normalizar('  Alguem@Exemplo.com '))->toBe('alguem@exemplo.com')
         ->and(ComandoSkynet::Email->normalizar('alguem@'))->toBeNull()
         ->and(ComandoSkynet::Telefone->comando())->toBe('/telefone')

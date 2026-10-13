@@ -250,7 +250,48 @@ it('o assento exibe o plano da conta, com o nome negociado do acordo', function 
         ->and($linhas[$assento->id]->plano_herdado)->toBeTrue()
         // A coluna crua segue existindo, e segue vazia no assento: ela alimenta o modal que
         // edita a assinatura DELE, não a da conta.
-        ->and($linhas[$assento->id]->plano_nome)->toBeNull();
+        ->and($linhas[$assento->id]->plano_nome)->toBeNull()
+        // A data de morte do acordo vale para a conta inteira: o assento herda a mesma.
+        ->and($linhas[$dono->id]->plano_expira_rotulo)->toBe('expira')
+        ->and($linhas[$dono->id]->plano_expira_em?->toDateString())->toBe(now()->addDays(20)->toDateString())
+        ->and($linhas[$assento->id]->plano_expira_em?->toDateString())->toBe(now()->addDays(20)->toDateString());
+});
+
+it('trial ativo mostra a data em que expira', function () {
+    $this->seed([\Database\Seeders\SubscriptionPlanSeeder::class]);
+    $trial = User::factory()->create([
+        'email' => 'trial@x.com',
+        'trial_used' => true,
+        'trial_started_at' => now()->subDays(5),
+        'trial_expires_at' => now()->addDays(25),
+    ]);
+
+    $linha = collect(app(AdminUsuariosService::class)->lista(['q' => 'trial@x.com'], 20, 1)->items())->first();
+
+    expect($linha->plano_em_trial)->toBeTrue()
+        ->and($linha->plano_expira_rotulo)->toBe('expira')
+        ->and($linha->plano_expira_em?->equalTo($trial->trial_expires_at))->toBeTrue();
+});
+
+it('assinatura paga mostra a renovação, e Gratuito não mostra data', function () {
+    $this->seed([\Database\Seeders\SubscriptionPlanSeeder::class]);
+    $pago = User::factory()->create(['email' => 'pago@x.com']);
+    $renova = now()->addDays(12)->startOfSecond();
+    \App\Models\AccountSubscription::create([
+        'user_id' => $pago->id,
+        'subscription_plan_id' => \App\Models\SubscriptionPlan::where('codigo', 'escritorio')->value('id'),
+        'status' => 'ativa',
+        'ciclo' => 'mensal',
+        'iniciada_em' => now()->subDays(18),
+        'renova_em' => $renova,
+    ]);
+    User::factory()->create(['email' => 'free@x.com']);
+
+    $linhas = collect(app(AdminUsuariosService::class)->lista(['q' => '@x.com'], 20, 1)->items())->keyBy('email');
+
+    expect($linhas['pago@x.com']->plano_expira_rotulo)->toBe('renova')
+        ->and($linhas['pago@x.com']->plano_expira_em?->equalTo($renova))->toBeTrue()
+        ->and($linhas['free@x.com']->plano_expira_em)->toBeNull();
 });
 
 it('quem não tem assinatura nem conta continua caindo no Gratuito', function () {

@@ -120,8 +120,8 @@ test('margemAvulsa() só aceita forma válida', function () {
 });
 
 test('margem malformada no plano não altera o preço', function () {
-    $semMargem = usuarioNoPlano('essencial');
-    $antes = app(CatalogoFontesAvulsas::class)->precoDe('sintegra', [], $semMargem->id);
+    $semMargem = planoComMargemAvulsa([]);
+    $antes = (new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe('sintegra', [], $semMargem->id);
     $user = planoComMargemAvulsa(['tipo' => 'x', 'valor' => 5]);
 
     expect((new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe('sintegra', [], $user->id))->toBe($antes);
@@ -159,4 +159,26 @@ test('margem percentual tem piso de R$ 0,10 acima da cota', function () {
     $user = planoComMargemAvulsa(['tipo' => 'pct', 'valor' => 5]);
 
     expect(app(CatalogoFontesAvulsas::class)->precoDe('sintegra', [], $user->id))->toBe(0.10);
+});
+
+test('desconto percentual sai do preço do Gratuito, com piso no custo', function () {
+    // `sintegra` custa R$ 0,24 e o Gratuito paga o preço da categoria (regra do Felipe, 2026-10-05/06).
+    $catalogo = fn () => new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class));
+    $base = $catalogo()->precoGratuitoDe('sintegra');
+
+    $user = planoComMargemAvulsa(['tipo' => 'desconto', 'valor' => 20]);
+    expect($catalogo()->precoDe('sintegra', [], $user->id))->toBe(round($base * 0.8, 2))
+        ->and($catalogo()->precificar(['sintegra'], $user->id)['total'])->toBe(round($base * 0.8, 2));
+
+    // Desconto total ainda respeita o piso de margem: custo R$ 0,24 + 20% = R$ 0,29.
+    $user = planoComMargemAvulsa(['tipo' => 'desconto', 'valor' => 100]);
+    expect($catalogo()->precoDe('sintegra', [], $user->id))->toBe(0.29);
+});
+
+test('desconto acima de 100% é forma inválida', function () {
+    $svc = app(\App\Services\Entitlements\EntitlementService::class);
+
+    expect($svc->margemAvulsa(planoComMargemAvulsa(['tipo' => 'desconto', 'valor' => 101])))->toBeNull()
+        ->and($svc->margemAvulsa(planoComMargemAvulsa(['tipo' => 'desconto', 'valor' => 35])))
+        ->toBe(['tipo' => 'desconto', 'valor' => 35.0]);
 });

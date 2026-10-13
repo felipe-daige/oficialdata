@@ -19,8 +19,8 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  * O que estes casos travam:
  *   1. a página crua fica arquivada COMO VEIO — converter para PDF quebraria o SHA-256 que o
  *      comprovante imprime, e o hash é o que amarra o arquivo à captura;
- *   2. a procedência (URL, params, HTTP, hash) sai no papel — sem ela o comprovante é a
- *      OficialData afirmando um resultado, e não "este endereço, nesta hora, devolveu isto";
+ *   2. a procedência (URL, params, HTTP, hash) fica no arquivo interno; desde 2026-10-08
+ *      requisições técnicas não saem no PDF, e relatórios não anexam evidências sintéticas;
  *   3. o job da imagem NUNCA sobrescreve comprovante que não seja o nosso sintético, e o arquivo
  *      trocado continua rastreável (senão vira arquivo sem dono na cota do cliente).
  */
@@ -143,7 +143,7 @@ it('arquiva a página crua como html, sem passar pelo dompdf', function () {
     expect(Storage::disk('local')->get($arquivo['path']))->toBe($html);
 });
 
-it('imprime a procedência e a imagem da tela no comprovante', function () {
+it('preserva a imagem da tela e omite requisições técnicas no comprovante', function () {
     $pdf = app(ComprovanteArquivador::class)->arquivarEvidenciaNadaConsta(42, 'siam_processos', 'SIAM', [
         'documento' => '33592510000154',
         'registros' => [['processo' => '10807/2012']],
@@ -168,6 +168,12 @@ it('imprime a procedência e a imagem da tela no comprovante', function () {
     ]);
 
     expect($pdf)->not->toBeNull();
+
+    $textoPdf = new \Symfony\Component\Process\Process(['pdftotext', Storage::disk('local')->path($pdf['path']), '-']);
+    $textoPdf->mustRun();
+    expect($textoPdf->getOutput())->not->toContain('https://siam.test/siam/processo/index.jsp')
+        ->not->toContain('cpf_cnpj=')->not->toContain('HTTP 200')
+        ->not->toContain(str_repeat('a', 64));
 
     $conteudo = Storage::disk('local')->get($pdf['path']);
     // Imagem embutida faz o PDF crescer e nasce uma 2ª página (a tela abre em folha nova).

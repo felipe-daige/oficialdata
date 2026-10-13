@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\DB;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Testa a MECÂNICA (débito, prévia, lote), não a tabela comercial: categorias fixas em R$ 1,00
+    // para os números deste arquivo não dependerem do preço do Gratuito (decidido em 2026-10-06,
+    // coberto por `EscadaPrecoFontePlanoTest`).
+    config()->set('advocacia.preco_gratuito_por_categoria', ['investigacao' => 1.0, 'certidoes' => 1.0, 'processos' => 1.0, 'simples' => 1.0]);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
 });

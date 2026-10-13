@@ -34,15 +34,14 @@ test('preço é do PRODUTO: o mesmo da vendida, e nunca zero', function () {
         ->toBe((new TjmsPedidoFonte)->custoCreditos());
 });
 
-/** A vendida é MS-only e PJ-only; o caminho não muda o produto, então o recorte é o mesmo. */
-test('mantém o recorte da vendida: só MS e só PJ', function () use ($pjMs) {
+/** PJ de qualquer UF (2026-09-30): a sede não trava certidão estadual. PF segue fora. */
+test('PJ de qualquer UF, PF fora', function () use ($pjMs) {
     $fonte = new TjmsCivelDiretaFonte;
     $pjSp = ['tipo_pessoa' => 'PJ', 'documento' => '19131243000197', 'cnpj' => '19131243000197', 'razao_social' => 'ACME LTDA', 'uf' => 'SP'];
     $pfMs = ['tipo_pessoa' => 'PF', 'documento' => '11144477735', 'cpf' => '11144477735', 'nome' => 'FULANO', 'uf' => 'MS'];
 
     expect($fonte->aplicavelPara($pjMs()))->toBeTrue()
-        ->and($fonte->aplicavelPara($pjSp))->toBeFalse()
-        ->and($fonte->motivoIndisponivel($pjSp))->toContain('Mato Grosso do Sul')
+        ->and($fonte->aplicavelPara($pjSp))->toBeTrue()
         ->and($fonte->aplicavelPara($pfMs))->toBeFalse();
 });
 

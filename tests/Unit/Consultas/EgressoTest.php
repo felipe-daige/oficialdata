@@ -183,3 +183,13 @@ it('e-SAJ bloqueado não manda requisição', function () {
     Illuminate\Support\Facades\Http::assertNothingSent();
     expect($r->status)->not->toBe('sucesso');
 });
+
+it('TJGO separa a ficha gratuita das buscas e centraliza a saída de certidões', function () {
+    egtSaidas();
+    expect(Egresso::para('tjgo_ficha_publica_numero')->url())->toBeNull()
+        ->and(Egresso::para('tjgo_certidoes', 'abc')->url())->toBe(ProxyResidencial::url('abc'))
+        ->and(Egresso::para('tjgo_certidoes', 'abc')->campos())->toBe(ProxyResidencial::campos('abc'));
+    config(['egresso.sobrepor' => 'tjgo_ficha_publica_numero=bloqueado;tjgo_certidoes=bloqueado']);
+    expect(Egresso::para('tjgo_ficha_publica_numero')->recusa())->toBeTrue()
+        ->and(Egresso::para('tjgo_certidoes')->recusa())->toBeTrue();
+});

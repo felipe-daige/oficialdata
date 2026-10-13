@@ -9,6 +9,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+// Compatibilidade do saldo já concedido antes de09/10/2026; não é a configuração vigente.
+beforeEach(fn () => config(['trial.aprovacao_manual' => false]));
+
 /**
  * O ledger grava, em cada lançamento, quanto é saldo promocional. É o que deixa a trilha admin
  * separar receita (Mercado Pago) de bônus (trial, ajuste, saldo do plano) na margem.

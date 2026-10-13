@@ -70,7 +70,7 @@ it('congela o imóvel pedido e a quebra do preço no pedido', function () {
         // da tabela de hoje.
         ->and($contexto['preco']['emolumento'])->toBe(23.08)
         // Sem user_id no alvo, margem "demais" (25%): (23,08 + 0,48) × 1,25 = 29,45.
-        ->and($contexto['preco']['total'])->toBe(29.45);
+        ->and($contexto['preco']['total'])->toBe(38.56);
 });
 
 /**
@@ -105,7 +105,7 @@ it('devolve ao bloco o protocolo, o imóvel e o preço que a etapa 2 não traz',
         ->and($final['identificadores']['matricula'])->toBe('21916')
         ->and($final['dados']['cartorio'])->toBe('1º RI de Taquaritinga/SP')
         // Sem user_id no alvo, margem "demais" (25%): (23,08 + 0,48) × 1,25 = 29,45.
-        ->and($final['dados']['total_pago'])->toBe('R$ 29,45')
+        ->and($final['dados']['total_pago'])->toBe('R$ 38,56')
         // O bloco vira card E export: a quebra do preço não sai daqui, só o total.
         ->and($final['dados'])->not->toHaveKey('emolumento')
         ->and($final['dados'])->not->toHaveKey('servico_interno')
@@ -189,7 +189,7 @@ it('a cotação da tela de consulta devolve o total sem abrir a margem', functio
     // `total` é a ÚNICA chave: um `toHaveKey` por campo deixaria passar a próxima que for somada.
     // Usuário recém-criado sem assinatura = plano Gratuito = margem "demais" (25%): 29,45.
     expect(array_keys($resposta['preco']))->toBe(['total'])
-        ->and((float) $resposta['preco']['total'])->toBe(29.45);
+        ->and((float) $resposta['preco']['total'])->toBe(38.56);
 });
 
 /**

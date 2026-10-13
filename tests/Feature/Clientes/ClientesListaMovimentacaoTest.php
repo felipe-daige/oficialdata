@@ -33,7 +33,7 @@ function notaEfdCliente(User $user, Cliente $cliente, float $valor, string $tipo
     ]);
 }
 
-it('ordena clientes por valor movimentado desc por padrao', function () {
+it('permite ordenar clientes por valor movimentado', function () {
     $user = User::factory()->create();
     $menor = Cliente::create(['user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'AAA MENOR LTDA']);
     $maior = Cliente::create(['user_id' => $user->id, 'documento' => '11444777000242', 'razao_social' => 'ZZZ MAIOR LTDA']);
@@ -42,7 +42,7 @@ it('ordena clientes por valor movimentado desc por padrao', function () {
     notaEfdCliente($user, $maior, 9000.0);
 
     // Alfabético colocaria AAA primeiro; por volume, ZZZ vence.
-    actingAs($user)->get('/app/clientes')
+    actingAs($user)->get('/app/clientes?ordem=movimentacao')
         ->assertOk()
         ->assertSeeInOrder(['ZZZ MAIOR LTDA', 'AAA MENOR LTDA']);
 });
@@ -182,3 +182,18 @@ it('nao conta duas vezes a mesma nota presente no XML e no EFD (dedup por chave)
         ->assertSee('R$&nbsp;1.500,00', false)
         ->assertSee('2 notas');
 });
+
+it('lista os últimos cadastrados primeiro', function () {
+    $user = User::factory()->create();
+    $antigo = Cliente::create(['user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'ANTIGO', 'created_at' => now()->subDay()]);
+    $novo = Cliente::create(['user_id' => $user->id, 'documento' => '11444777000242', 'razao_social' => 'NOVO', 'created_at' => now()]);
+    actingAs($user)->get('/app/clientes')->assertOk()->assertSeeInOrder(['NOVO', 'ANTIGO']);
+});
+
+it('mostra contato e localização nas visões jurídicas sem colunas fiscais', function (string $persona) {
+    $user = User::factory()->create(['persona' => $persona]);
+    Cliente::create(['user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'CLIENTE JURIDICO', 'email' => 'cliente@example.test', 'municipio' => 'Campinas', 'uf' => 'SP']);
+    $response = actingAs($user)->get('/app/clientes', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+    $response->assertSee('cliente@example.test')->assertSee('Campinas / SP')
+        ->assertDontSee('>Movimentação</th>', false)->assertDontSee('>Participantes</th>', false);
+})->with(['advogado', 'imobiliaria']);

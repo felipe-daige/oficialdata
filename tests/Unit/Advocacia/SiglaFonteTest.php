@@ -2,6 +2,15 @@
 
 use App\Support\SiglaFonte;
 
+it('apresenta os produtos registrais sem logo ou sigla do fornecedor', function () {
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    foreach (['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'onr_mapa_registro'] as $chave) {
+        expect($catalogo->marcaOrgao($chave)['nome'])->toBe('Registro de Imóveis')
+            ->and($catalogo->marcaOrgao($chave)['logo'])->toBeNull()
+            ->and(SiglaFonte::de($chave, 'ONR'))->not->toContain('ONR');
+    }
+});
+
 it('separa CND Estadual de CND Municipal, que a derivação automática colapsava', function () {
     // As duas começam por "CND": a regra de sigla explícita devolvia o mesmo monograma, e dois
     // cards vizinhos ficavam com a mesma placa.

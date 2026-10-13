@@ -114,7 +114,7 @@ it('a etapa alvos entrega a url da busca ao js', function () {
     config(['consulta_alvo.publico' => false]);
     $admin = User::factory()->create(['is_admin' => true]);
 
-    expect($this->actingAs($admin)->get('/app/consultas/alvos')->assertOk()->getContent())
+    expect($this->actingAs($admin)->get('/consultas')->assertOk()->getContent())
         ->toContain('data-url-ja-consultados="'.route('app.consulta.alvos.ja-consultados').'"');
 });
 

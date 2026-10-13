@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => \Illuminate\Support\Facades\Queue::fake());
+
 beforeEach(function () {
     Notification::fake();
     $this->admin = User::factory()->create(['is_admin' => true]);
@@ -51,18 +53,18 @@ it('não-admin não entra', function () {
     $this->actingAs($this->dono)->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 40])->assertForbidden();
 });
 
-it('tria e conclui com o valor informado', function () {
+it('tria e aprova sete dias sem saldo', function () {
     $this->actingAs($this->admin)
         ->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'reuniao', 'reuniao_em' => '2026-10-06T15:00'])
         ->assertRedirect()->assertSessionHasNoErrors();
     // Admin digita em Brasília; banco guarda UTC.
     expect($this->q->fresh()->reuniao_em->format('Y-m-d H:i'))->toBe('2026-10-06 18:00');
 
-    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '30'])
+    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '0'])
         ->assertRedirect()->assertSessionHasNoErrors();
 
     expect($this->q->fresh()->status)->toBe(TrialQualificacao::CONCLUIDO)
-        ->and($this->dono->fresh()->credits)->toBe(40.0);
+        ->and($this->dono->fresh()->credits)->toBe(0.0);
 });
 
 it('recusa valor não numérico ou acima do teto', function () {
@@ -71,18 +73,17 @@ it('recusa valor não numérico ou acima do teto', function () {
     $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 'quarenta'])->assertSessionHasErrors('valor');
     $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '31'])->assertSessionHasErrors('valor');
 
-    expect($this->dono->fresh()->credits)->toBe(10.0);
+    expect($this->dono->fresh()->credits)->toBe(0.0);
 });
 
-it('recusa transição inválida sem quebrar a tela', function () {
-    $this->actingAs($this->admin)
-        ->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => '30'])
-        ->assertSessionHasErrors('bonus');
+it('recusa segunda aprovação sem quebrar a tela', function () {
+    $this->actingAs($this->admin)->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 0])->assertSessionHasNoErrors();
+    $this->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 0])->assertSessionHasErrors('bonus');
 });
 
 it('ficha do usuário mostra o status do bônus', function () {
     $this->actingAs($this->admin)->get('/app/admin/usuarios/'.$this->dono->id)->assertOk()
-        ->assertSee('Bônus')->assertSee('Em análise');
+        ->assertSee('Pedido de trial')->assertSee('Em análise');
 });
 
 it('marcar reunião sem horário não muda nada', function () {

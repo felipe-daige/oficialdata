@@ -34,6 +34,35 @@ beforeEach(function () {
     config()->set('rpa.token', 'token-de-teste');
 });
 
+it('mantém taxa fixa ONR independente do volume mensal cobrado da conta', function (int $volume) {
+    [, $owner, $texto] = contaOrcamento();
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-05 12:00:00', 'America/Sao_Paulo'));
+
+    for ($i = 0; $i < $volume; $i++) {
+        $id = \Illuminate\Support\Facades\DB::table('consulta_lotes')->insertGetId([
+            'user_id' => $owner->id,
+            'origem' => 'api',
+            'fontes_selecionadas' => json_encode(['registradores_matricula']),
+            'status' => 'processando',
+            'total_participantes' => 1,
+            'creditos_cobrados' => 10,
+            'tab_id' => (string) \Illuminate\Support\Str::uuid(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        \App\Models\SaldoTransacao::create([
+            'user_id' => $owner->id, 'amount' => -10, 'balance_after' => 100,
+            'type' => 'consulta_lote', 'source_type' => (new \App\Models\ConsultaLote)->getMorphClass(),
+            'source_id' => $id,
+        ]);
+    }
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertOk()->assertJsonPath('data.0.preco.total', 21.90);
+
+})->with([0, 249, 250, 499, 500]);
+
 it('orça o alvo real com o preço que a venda cobraria', function () {
     [, , $texto] = contaOrcamento();
 
@@ -59,7 +88,7 @@ it('orça o alvo real com o preço que a venda cobraria', function () {
     // ⚠️ Era R$ 21,13 (margem do tier "demais", 25%) até a margem virar eixo de CANAL: quem compra
     // por API é revendedor e paga 10%, qualquer que seja o plano. Na TELA a escada por tier
     // continua valendo — ver `MargemOnrResolver`.
-    expect($r->json('data.0.preco.total'))->toBe(round(16.90 * 1.10, 2));
+    expect($r->json('data.0.preco.total'))->toBe(21.90);
     // Invariante 7: o que não foi medido é `null`. O p95 da Pesquisa Prévia foi medido na tela
     // (11 pedidos, máximo 126 s, publicado arredondado para 130 s).
     expect($r->json('data.0.limites.latencia_p95_s'))->toBe(130);

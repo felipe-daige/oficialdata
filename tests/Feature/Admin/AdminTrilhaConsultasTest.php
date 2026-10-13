@@ -871,3 +871,35 @@ it('🔴 200 com só parte dos TRFs emitidos é PARCIAL, e a linha diz quais', f
         ->assertSee('5 de 5 emitidas')
         ->assertSee('TRF4 ✗', false);
 });
+
+/**
+ * Ao lado do custo do provedor, o que o CLIENTE pagou por aquela fonte. Vem de
+ * `_fontes_meta.<fonte>.preco`, que a persistência grava a partir do `precosVenda` do job — e a
+ * primeira gravação vence, porque retry não muda o que o pedido original cobrou.
+ */
+it('mostra o preço cobrado do cliente por fonte, e a primeira gravação vence', function () {
+    $p = new PersistenciaCnpj;
+    $p->comPrecosVenda(['cndt' => 1.5]);
+    $resultado = new ResultadoFonte(
+        chave: 'cndt',
+        dados: ['cndt' => ['status' => 'NEGATIVA'], 'consultas_realizadas' => ['cndt']],
+        status: 'sucesso', custoCreditos: 0.40, billable: true, codigo: 200,
+    );
+    $p->gravar($this->loteId, 'participante', $this->participanteId, $resultado);
+
+    // Retry com preço de retry (50% off) não reescreve o preço do pedido.
+    $retry = new PersistenciaCnpj;
+    $retry->comPrecosVenda(['cndt' => 0.75]);
+    $retry->gravar($this->loteId, 'participante', $this->participanteId, $resultado);
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])->keyBy('fonte_chave');
+
+    expect($linhas['cndt']->cobrado)->toBe(1.5)
+        // Gravada sem `precosVenda` (lote de plano / histórico): não inventa preço.
+        ->and($linhas['cnd_federal']->cobrado)->toBeNull();
+
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()
+        ->assertSee('Cobrado')
+        ->assertSee(\App\Support\Dinheiro::brl(1.5));
+});

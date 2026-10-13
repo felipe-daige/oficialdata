@@ -112,7 +112,8 @@ it('nada consta pelo motor → sucesso, certidão oficial emitida e arquivada, s
     expect($resp->status)->toBe('sucesso')
         ->and($resp->billable)->toBeTrue()
         ->and($resp->foiFaturada())->toBeTrue()
-        ->and($resp->price)->toBe(1.0);
+        // Custo NOSSO (1 reCAPTCHA), nunca o preço de venda de `consultas.fontes.improbidade`.
+        ->and($resp->price)->toBe(0.015);
 
     $d = $resp->raw['data'][0];
 

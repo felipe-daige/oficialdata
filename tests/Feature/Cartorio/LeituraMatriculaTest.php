@@ -1,0 +1,378 @@
+<?php
+
+use App\Services\Cartorio\LeituraMatricula;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+
+// O caminho da OpenAI grava o custo no ledger (`provedor_custos`): sem transação, a linha sobrava
+// e quebrava a contagem dos testes do ledger rodados depois.
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/*
+ * Leitura da matrícula por IA — o serviço (docs/produtos/leitura-matricula.md §5 e §9).
+ * Sem chamada real: Gemini por `Http::fake`, PDF por `Storage::fake`.
+ */
+
+if (! function_exists('leituraMatResposta')) {
+    /** Resposta do Gemini com o JSON da leitura dentro, como a API devolve. */
+    function leituraMatResposta(array|string $conteudo): array
+    {
+        return [
+            'candidates' => [['content' => ['parts' => [['text' => is_string($conteudo) ? $conteudo : json_encode($conteudo, JSON_UNESCAPED_UNICODE)]]]]],
+            'usageMetadata' => ['promptTokenCount' => 2000, 'candidatesTokenCount' => 1500, 'thoughtsTokenCount' => 100],
+        ];
+    }
+
+    /** Matrícula plausível: CPF 529.982.247-25 e CNPJ 11.222.333/0001-81 têm DV válido. */
+    function leituraMatValida(array $sobrepor = []): array
+    {
+        return array_replace([
+            'legivel' => true,
+            'imovel' => ['matricula' => '12.345', 'cartorio' => '1º RI de Campo Grande', 'descricao' => 'Lote 14 da quadra M', 'area' => '360,00 m²', 'endereco' => 'Rua A, 10', 'trecho' => 'MATRÍCULA Nº 12.345. Lote 14 da quadra M, com 360,00 m²'],
+            'proprietarios_atuais' => [
+                ['nome' => 'MARIA DA SILVA', 'documento' => '529.982.247-25', 'fracao' => '100%', 'forma_aquisicao' => 'compra_e_venda', 'data_aquisicao' => '10/05/2020', 'ato' => 'R.4', 'trecho' => 'R.4/12.345 em 10/05/2020, MARIA DA SILVA, CPF 529.982.247-25, adquiriu'],
+            ],
+            'cadeia' => [
+                ['ato' => 'R.4', 'data' => '10/05/2020', 'forma' => 'compra_e_venda', 'valor' => 'R$ 250.000,00',
+                    'transmitentes' => [['nome' => 'CONSTRUTORA ALFA LTDA', 'documento' => '11.222.333/0001-81']],
+                    'adquirentes' => [['nome' => 'MARIA DA SILVA', 'documento' => '529.982.247-25']],
+                    'trecho' => 'R.4/12.345 CONSTRUTORA ALFA LTDA, CNPJ 11.222.333/0001-81, vendeu a MARIA DA SILVA, CPF 529.982.247-25, por R$ 250.000,00'],
+            ],
+            'onus_vigentes' => [],
+            'onus_cancelados' => [],
+        ], $sobrepor);
+    }
+
+    function leituraMatArquivo(string $conteudo = "%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Type /Page >> endobj\n%%EOF"): string
+    {
+        Storage::fake('local');
+        $path = 'comprovantes/1/2026/10/Registradores Matricula 12345__TESTE.pdf';
+        Storage::disk('local')->put($path, $conteudo);
+
+        return $path;
+    }
+}
+
+beforeEach(function () {
+    // Os testes de conteúdo usam o envelope do Gemini; o da OpenAI tem teste próprio no fim.
+    config()->set('cartorio.leitura_matricula.modelo', 'gemini-3.6-flash');
+    config()->set('services.gemini.key', 'chave-teste');
+    config()->set('services.gemini.tentativas', 1);
+    config()->set('services.openai.tentativas', 1);
+});
+
+it('esquema válido vira leitura concluída com dono, cadeia e medição', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida()))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['status'])->toBe('concluida')
+        ->and($saida['recusados'])->toBe(0)
+        ->and($saida['leitura']['proprietarios_atuais'][0]['documento'])->toBe('52998224725')
+        ->and($saida['leitura']['cadeia'][0]['valor'])->toBe('R$ 250.000,00')
+        ->and($saida['leitura']['imovel']['matricula'])->toBe('12.345')
+        ->and($saida['medicao']['tokens_entrada'])->toBe(2000)
+        ->and($saida['medicao']['tokens_saida'])->toBe(1600)
+        ->and($saida['medicao']['custo_reais'])->toBeGreaterThan(0);
+
+    // O PDF vai como arquivo: é imagem escaneada, sem camada de texto.
+    Http::assertSent(fn ($req) => data_get($req->data(), 'contents.0.parts.0.inlineData.mimeType') === 'application/pdf'
+        && data_get($req->data(), 'generationConfig.temperature') === 0.1);
+});
+
+it('item de cadeia ou ônus sem ato não entra', function () {
+    $dados = leituraMatValida([
+        'onus_vigentes' => [
+            ['ato' => '', 'tipo' => 'penhora', 'trecho' => 'penhora sem número de ato'],
+            ['ato' => 'Av.6', 'tipo' => 'hipoteca', 'credor' => 'BANCO X', 'trecho' => 'Av.6 hipoteca em favor do BANCO X'],
+        ],
+    ]);
+    $dados['cadeia'][] = ['ato' => 'sem ato', 'forma' => 'doacao', 'adquirentes' => [], 'trecho' => 'doação'];
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['leitura']['onus_vigentes'])->toHaveCount(1)
+        ->and($saida['leitura']['onus_vigentes'][0]['ato'])->toBe('Av.6')
+        ->and($saida['leitura']['cadeia'])->toHaveCount(1)
+        ->and($saida['medicao']['sem_ato'])->toBe(2);
+});
+
+it('número que não está no trecho do item é derrubado e contado', function () {
+    $dados = leituraMatValida();
+    $dados['cadeia'][0]['valor'] = 'R$ 990.000,00';
+    $dados['onus_vigentes'] = [['ato' => 'Av.7', 'tipo' => 'penhora', 'processo' => '0801234-55.2021.8.12.0001', 'credor' => 'JOÃO', 'trecho' => 'Av.7 penhora em favor de JOÃO, processo 0009999-11.2020.8.12.0001']];
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['leitura']['cadeia'][0]['valor'])->toBeNull()
+        ->and($saida['leitura']['onus_vigentes'][0]['processo'])->toBeNull()
+        ->and($saida['leitura']['onus_vigentes'][0]['credor'])->toBe('JOÃO')
+        ->and($saida['recusados'])->toBe(2);
+});
+
+it('CPF com DV inválido não passa e vira ilegível, nunca corrigido', function () {
+    $dados = leituraMatValida();
+    $dados['proprietarios_atuais'][0]['documento'] = '529.982.247-26';
+    $dados['proprietarios_atuais'][0]['trecho'] = 'R.4 MARIA DA SILVA, CPF 529.982.247-26';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+    $dona = $saida['leitura']['proprietarios_atuais'][0];
+
+    expect($dona['documento'])->toBeNull()
+        ->and($dona['documento_ilegivel'])->toBeTrue()
+        ->and($saida['recusados'])->toBe(1);
+});
+
+it('legivel=false vira ilegivel com o motivo do modelo', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(['legivel' => false, 'motivo_ilegivel' => 'Páginas cortadas']))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['status'])->toBe('ilegivel')->and($saida['motivo'])->toBe('Páginas cortadas')->and($saida['leitura'])->toBeNull();
+});
+
+it('zero atos extraídos vira ilegivel', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida(['proprietarios_atuais' => [], 'cadeia' => []])))]);
+
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['status'])->toBe('ilegivel');
+});
+
+it('resposta fora do esquema, erro de rede ou sem chave viram falhou', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta('{"legivel": true}'))]);
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['status'])->toBe('falhou');
+
+    Http::fake(['*' => Http::response(leituraMatResposta('isto não é json'))]);
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['status'])->toBe('falhou');
+
+    Http::fake(['*' => Http::response('erro', 503)]);
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['status'])->toBe('falhou');
+
+    config()->set('services.gemini.key', '');
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['status'])->toBe('falhou');
+});
+
+it('PDF acima de 15 MB ou de 40 páginas não chama o modelo', function () {
+    Http::fake();
+
+    config()->set('cartorio.leitura_matricula.max_bytes', 100);
+    $grande = app(LeituraMatricula::class)->ler(leituraMatArquivo(str_repeat('x', 200)));
+
+    config()->set('cartorio.leitura_matricula.max_bytes', 15 * 1024 * 1024);
+    $longa = app(LeituraMatricula::class)->ler(leituraMatArquivo(str_repeat("<< /Type /Page >>\n", 41)));
+
+    expect($grande['status'])->toBe('ilegivel')->and($longa['status'])->toBe('ilegivel');
+    Http::assertNothingSent();
+});
+
+it('alertas: venda depois de penhora que ainda valia', function () {
+    $alertas = app(LeituraMatricula::class)->alertas([
+        'cadeia' => [['ato' => 'R.5', 'data' => '01/03/2022', 'forma' => 'compra_e_venda']],
+        'onus_vigentes' => [['ato' => 'Av.4', 'tipo' => 'penhora', 'data' => '10/01/2021']],
+        'onus_cancelados' => [], 'proprietarios_atuais' => [],
+    ]);
+
+    expect(array_column($alertas, 'codigo'))->toContain('venda_apos_constricao', 'onus_sem_cancelamento')
+        ->and(collect($alertas)->firstWhere('codigo', 'venda_apos_constricao')['nivel'])->toBe('vermelho');
+});
+
+it('alertas: penhora cancelada ANTES da venda não acusa', function () {
+    $alertas = app(LeituraMatricula::class)->alertas([
+        'cadeia' => [['ato' => 'R.5', 'data' => '01/03/2022', 'forma' => 'compra_e_venda']],
+        'onus_vigentes' => [],
+        'onus_cancelados' => [['ato' => 'Av.4', 'tipo' => 'penhora', 'data' => '10/01/2021', 'ato_cancelamento' => 'Av.5', 'data_cancelamento' => '01/02/2022']],
+        'proprietarios_atuais' => [],
+    ]);
+
+    expect($alertas)->toBe([]);
+});
+
+it('alertas: alienação fiduciária ativa e duas transmissões em 12 meses', function () {
+    $alertas = app(LeituraMatricula::class)->alertas([
+        'cadeia' => [
+            ['ato' => 'R.2', 'data' => '01/01/2023', 'forma' => 'compra_e_venda'],
+            ['ato' => 'R.3', 'data' => '15/10/2023', 'forma' => 'compra_e_venda'],
+        ],
+        'onus_vigentes' => [['ato' => 'R.4', 'tipo' => 'alienacao_fiduciaria', 'data' => '15/10/2023']],
+        'onus_cancelados' => [], 'proprietarios_atuais' => [],
+    ]);
+
+    expect(array_column($alertas, 'codigo'))->toContain('alienacao_fiduciaria', 'transmissoes_proximas');
+});
+
+it('alertas: titular falecido e imóvel em nome de PJ', function () {
+    $alertas = app(LeituraMatricula::class)->alertas([
+        'cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => [],
+        'proprietarios_atuais' => [
+            ['nome' => 'JOSÉ', 'documento' => null, 'ato' => 'R.2', 'falecido' => true],
+            ['nome' => 'CONSTRUTORA ALFA LTDA', 'documento' => '11222333000181', 'ato' => 'R.3'],
+        ],
+    ]);
+
+    expect(array_column($alertas, 'codigo'))->toBe(['titular_falecido', 'titular_pj']);
+});
+
+it('nenhum alerta → lista vazia, e nada da saída diz "livre de ônus"', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida()))]);
+    $servico = app(LeituraMatricula::class);
+    $saida = $servico->ler(leituraMatArquivo());
+    $alertas = $servico->alertas($saida['leitura']);
+
+    expect($alertas)->toBe([])
+        ->and(mb_strtolower(json_encode([$saida, $alertas, LeituraMatricula::SEM_ONUS], JSON_UNESCAPED_UNICODE)))->not->toContain('livre de ônus');
+});
+
+it('registro sem transmitente e sem forma de transmissão sai da cadeia (cédula, hipoteca)', function () {
+    $dados = leituraMatValida();
+    array_unshift($dados['cadeia'], ['ato' => 'R.1', 'data' => '18/12/1985', 'forma' => 'outra', 'transmitentes' => [],
+        'adquirentes' => [['nome' => 'LUIZ', 'documento' => null]], 'trecho' => 'R.1 cédula de crédito comercial com hipoteca']);
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect(array_column($saida['leitura']['cadeia'], 'ato'))->toBe(['R.4'])->and($saida['medicao']['sem_ato'])->toBe(1);
+});
+
+it('alerta de PJ reconhece companhia securitizadora sem CNPJ legível', function () {
+    $alertas = app(LeituraMatricula::class)->alertas(['cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => [],
+        'proprietarios_atuais' => [['nome' => 'VERT COMPANHIA SECURITIZADORA', 'documento' => null, 'ato' => 'AV.13']]]);
+
+    expect(array_column($alertas, 'codigo'))->toBe(['titular_pj']);
+});
+
+it('OpenAI: PDF como input_file, JSON Schema estrito e envelope da Responses API', function () {
+    config()->set('cartorio.leitura_matricula.modelo', 'gpt-6-luna');
+    config()->set('services.openai.key', 'sk-teste');
+    Http::fake(['api.openai.com/*' => Http::response([
+        'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode(leituraMatValida(), JSON_UNESCAPED_UNICODE)]]]],
+        'usage' => ['input_tokens' => 3000, 'output_tokens' => 2000],
+    ])]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['status'])->toBe('concluida')
+        ->and($saida['medicao']['tokens_saida'])->toBe(4000)
+        // Duas leituras independentes em paralelo (padrão): o custo é das duas.
+        ->and($saida['medicao']['leituras'])->toBe(2)
+        ->and($saida['medicao']['custo_reais'])->toBe(round(2 * (3000 * 0.10 + 2000 * 0.50) / 1e6 * 5.4, 4));
+    Http::assertSentCount(2);
+    Http::assertSent(function ($req) {
+        $d = $req->data();
+
+        return str_ends_with($req->url(), '/responses')
+            && data_get($d, 'input.0.content.0.type') === 'input_file'
+            && str_starts_with((string) data_get($d, 'input.0.content.0.file_data'), 'data:application/pdf;base64,')
+            && data_get($d, 'text.format.strict') === true
+            && data_get($d, 'text.format.schema.additionalProperties') === false
+            && in_array('null', (array) data_get($d, 'text.format.schema.properties.motivo_ilegivel.type'), true);
+    });
+});
+
+it('trava de nomes: credor que não está no trecho do ato cai', function () {
+    $dados = leituraMatValida(['onus_cancelados' => [['ato' => 'R.9', 'tipo' => 'alienacao_fiduciaria', 'credor' => 'VERT COMPANHIA SECURITIZADORA',
+        'ato_cancelamento' => 'AV.13', 'trecho' => 'R.9 CREDORA FIDUCIÁRIA: BARI COMPANHIA HIPOTECÁRIA']]]);
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $o = app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['onus_cancelados'][0];
+
+    expect($o['credor'])->toBeNull()->and($o['credor_nao_conferido'])->toBeTrue();
+});
+
+it('número conferido contra outro trecho do MESMO ato passa; de outro ato, não', function () {
+    $dados = leituraMatValida();
+    $dados['proprietarios_atuais'][0]['trecho'] = 'R.4 ... MARIA DA SILVA adquiriu';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['proprietarios_atuais'][0]['documento'])->toBe('52998224725');
+});
+
+it('ato em grafia antiga (R/Nº01) entra, e compromisso registrado é ônus', function () {
+    $dados = leituraMatValida(['onus_vigentes' => [['ato' => 'R/Nº01', 'tipo' => 'compromisso_compra_venda', 'credor' => 'VANIA REGINA', 'trecho' => 'R/Nº01 compromisso de compra e venda a VANIA REGINA']]]);
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $o = app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['onus_vigentes'];
+
+    expect($o)->toHaveCount(1)->and($o[0]['tipo'])->toBe('compromisso_compra_venda')
+        ->and(LeituraMatricula::chaveAto('R/Nº01'))->toBe('R1')->and(LeituraMatricula::chaveAto('R.07/8.990'))->toBe('R7');
+});
+
+it('alerta de consolidação fiduciária quando o dono atual veio do ato que extinguiu a fiduciária', function () {
+    $alertas = app(LeituraMatricula::class)->alertas(['cadeia' => [], 'onus_vigentes' => [],
+        'onus_cancelados' => [['ato' => 'R.9', 'tipo' => 'alienacao_fiduciaria', 'ato_cancelamento' => 'AV.13']],
+        'proprietarios_atuais' => [['nome' => 'MARIA', 'documento' => null, 'ato' => 'AV. 13']]]);
+
+    expect(array_column($alertas, 'codigo'))->toContain('consolidacao_fiduciaria');
+});
+
+it('fusão: cada leitura preenche o que a outra esqueceu, sem criar dado', function () {
+    $a = ['imovel' => ['matricula' => '98.244', 'area' => null], 'proprietarios_atuais' => [['nome' => 'VERT', 'documento' => null, 'ato' => 'AV.13']],
+        'cadeia' => [['ato' => 'R.08', 'data' => '15/09/2015', 'forma' => 'heranca_partilha', 'valor' => null,
+            'transmitentes' => [['nome' => 'ESPOLIO', 'documento' => null]], 'adquirentes' => [['nome' => 'YVELIZE', 'documento' => '96525711134']]]],
+        'onus_vigentes' => [], 'onus_cancelados' => [['ato' => 'R.09', 'tipo' => 'alienacao_fiduciaria', 'credor' => 'BARI', 'ato_cancelamento' => 'AV.13']]];
+    $b = ['imovel' => ['matricula' => '98.244', 'area' => '1.057,50 m²'], 'proprietarios_atuais' => [['nome' => 'VERT', 'documento' => '25005683000109', 'ato' => 'AV.13']],
+        'cadeia' => [['ato' => 'R.8/98.244', 'data' => '15/09/2015', 'forma' => 'heranca_partilha', 'valor' => 'R$ 102.400,00',
+            'transmitentes' => [['nome' => 'ESPOLIO', 'documento' => '15217507934']], 'adquirentes' => [['nome' => 'YVELIZE', 'documento' => null]]],
+            ['ato' => 'R.05', 'data' => '02/10/1989', 'forma' => 'compra_e_venda', 'transmitentes' => [['nome' => 'PETRELLI']], 'adquirentes' => []]],
+        'onus_vigentes' => [], 'onus_cancelados' => [['ato' => 'R.9', 'tipo' => 'alienacao_fiduciaria', 'credor' => null, 'ato_cancelamento' => 'AV.13']]];
+
+    $m = LeituraMatricula::mesclar([$a, $b]);
+
+    expect($m['imovel']['area'])->toBe('1.057,50 m²')
+        ->and($m['proprietarios_atuais'])->toHaveCount(1)
+        ->and($m['proprietarios_atuais'][0]['documento'])->toBe('25005683000109')
+        ->and(array_column($m['cadeia'], 'ato'))->toBe(['R.05', 'R.08'])
+        ->and($m['cadeia'][1]['valor'])->toBe('R$ 102.400,00')
+        ->and($m['cadeia'][1]['transmitentes'][0]['documento'])->toBe('15217507934')
+        ->and($m['cadeia'][1]['adquirentes'][0]['documento'])->toBe('96525711134')
+        ->and($m['onus_cancelados'])->toHaveCount(1)
+        ->and($m['onus_cancelados'][0]['credor'])->toBe('BARI');
+});
+
+it('fusão: ônus vigente numa leitura e cancelado na outra fica vigente com "conferir"', function () {
+    $o = ['ato' => 'Av.4', 'tipo' => 'penhora', 'credor' => 'X'];
+    $m = LeituraMatricula::mesclar([
+        ['imovel' => [], 'proprietarios_atuais' => [], 'cadeia' => [], 'onus_vigentes' => [$o], 'onus_cancelados' => []],
+        ['imovel' => [], 'proprietarios_atuais' => [], 'cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => [$o + ['ato_cancelamento' => 'Av.5']]],
+    ]);
+
+    expect($m['onus_vigentes'])->toHaveCount(1)->and($m['onus_cancelados'])->toBe([])
+        ->and($m['onus_vigentes'][0]['observacao'])->toContain('Conferir');
+});
+
+it('custo da leitura vai para o ledger de provedores (saldo da OpenAI no admin)', function () {
+    config()->set('cartorio.leitura_matricula.modelo', 'gpt-6-luna');
+    config()->set('services.openai.key', 'sk-teste');
+    Http::fake(['api.openai.com/*' => Http::response([
+        'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode(leituraMatValida(), JSON_UNESCAPED_UNICODE)]]]],
+        'usage' => ['input_tokens' => 3000, 'output_tokens' => 2000],
+    ])]);
+
+    app(LeituraMatricula::class)->paraConta(null, 'smoke')->ler(leituraMatArquivo());
+
+    $linha = App\Models\ProvedorCusto::where('provedor', 'openai')->latest('id')->first();
+    expect($linha)->not->toBeNull()
+        ->and($linha->slug)->toBe('responses/gpt-6-luna')
+        ->and($linha->origem)->toBe('smoke')
+        ->and((float) $linha->custo_reais)->toBe(round(2 * (3000 * 0.10 + 2000 * 0.50) / 1e6 * 5.4, 4));
+});
+
+it('valor longe do início do ato passa pela trava quando vem no trecho_valor', function () {
+    $dados = leituraMatValida();
+    $dados['cadeia'][0]['valor'] = 'R$ 102.400,00';
+    $dados['cadeia'][0]['trecho_valor'] = 'VALOR:- R$ 102.400,00 (cento e dois mil e quatrocentos reais)';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['leitura']['cadeia'][0]['valor'])->toBe('R$ 102.400,00');
+});
+
+it('sem a passagem do valor, o mesmo número cai: a trava não aceita número sem prova', function () {
+    $dados = leituraMatValida();
+    $dados['cadeia'][0]['valor'] = 'R$ 102.400,00';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['cadeia'][0]['valor'])->toBeNull();
+});

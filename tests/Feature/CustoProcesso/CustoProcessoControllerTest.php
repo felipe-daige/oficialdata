@@ -90,6 +90,22 @@ it('a prévia dispensa título, mas salvar não', function () {
 
 // ─── Persistência ─────────────────────────────────────────────────────────────
 
+it('salvar devolve a listagem de cálculos como destino, com o aviso de salvo', function () {
+    $usuario = usuarioCusto();
+
+    $id = $this->actingAs($usuario)
+        ->postJson(route('app.custo-processo.store'), payloadCusto())
+        ->assertOk()
+        ->assertJsonPath('redirect', route('app.calculos.index'))
+        ->assertSessionHas('success', 'Cálculo de custo salvo.')
+        ->json('id');
+
+    $this->actingAs($usuario)
+        ->putJson(route('app.custo-processo.update', $id), payloadCusto())
+        ->assertOk()
+        ->assertJsonPath('redirect', route('app.calculos.index'));
+});
+
 it('salva o cálculo com os itens e grava os totais no pai', function () {
     $usuario = usuarioCusto();
 

@@ -40,7 +40,7 @@ function notaComValor(User $user, Participante $p, float $valor, string $tipoOpe
     ]);
 }
 
-it('ordena a listagem por valor movimentado desc por padrao', function () {
+it('permite ordenar a listagem por valor movimentado', function () {
     $user = User::factory()->create();
     // Criado por último (created_at mais recente), mas com menor movimentação.
     $menor = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'MENOR MOVIMENTACAO LTDA']);
@@ -49,7 +49,7 @@ it('ordena a listagem por valor movimentado desc por padrao', function () {
     notaComValor($user, $menor, 100.0);
     notaComValor($user, $maior, 9000.0);
 
-    actingAs($user)->get('/app/participantes')
+    actingAs($user)->get('/app/participantes?ordem=movimentacao')
         ->assertOk()
         ->assertSeeInOrder(['MAIOR MOVIMENTACAO LTDA', 'MENOR MOVIMENTACAO LTDA']);
 });
@@ -67,7 +67,7 @@ it('exibe valor movimentado e quantidade de notas na linha', function () {
         ->assertSee('2 notas');
 });
 
-it('permite ordenar por mais recentes via param ordem', function () {
+it('ordena por ultimos cadastrados por padrao', function () {
     $user = User::factory()->create();
     $antigo = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'ANTIGO LTDA']);
     $antigo->forceFill(['created_at' => now()->subDay()])->save();
@@ -75,7 +75,7 @@ it('permite ordenar por mais recentes via param ordem', function () {
 
     notaComValor($user, $antigo, 9000.0);
 
-    actingAs($user)->get('/app/participantes?ordem=recentes')
+    actingAs($user)->get('/app/participantes')
         ->assertOk()
         ->assertSeeInOrder(['NOVO LTDA', 'ANTIGO LTDA']);
 });
@@ -181,4 +181,17 @@ it('exibe os botoes de dossie na listagem de participantes', function () {
         ->assertSee('btn-dossie-lote', false)
         ->assertSee('modal-dossie-lote', false)
         ->assertSee('/app/participantes/dossie-lote', false);
+});
+
+it('consolida fontes de consultas diferentes na lista sem depender da data legada do cadastro', function () {
+    $user = User::factory()->create(['persona' => 'advogado']);
+    $participante = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'HISTORICO CONSOLIDADO']);
+    foreach (['cndt', 'cnd_federal'] as $indice => $fonte) {
+        $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'resumo-'.$indice]);
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'participante_id' => $participante->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now()->subDays(2 - $indice), 'resultado_dados' => [$fonte => ['status' => 'NEGATIVA']]]);
+    }
+    actingAs($user)->get('/app/participantes', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+        ->assertSee('2 fontes consultadas')->assertSee('CNDT')->assertSee('Federal')
+        ->assertSee('Consultado recentemente')->assertSee('data-cadastro-consultas', false)
+        ->assertDontSee('data-href=', false);
 });

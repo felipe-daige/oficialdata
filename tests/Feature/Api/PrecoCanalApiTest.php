@@ -1,14 +1,10 @@
 <?php
 
-use App\Models\AccountSubscription;
-use App\Models\SubscriptionPlan;
-use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Consultas\MargemOnrResolver;
-use Database\Seeders\SubscriptionPlanSeeder;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -25,6 +21,19 @@ function chavesProprias(): array
         ->values()
         ->all();
 }
+
+test('tarifa pública padrão da API é quarenta centavos por consulta', function () {
+    config()->set('consultas.cndt_provider', 'direto');
+    config()->set('consultas.cndt_provider', 'direto');
+    expect((float) config('api.preco_consulta'))->toBe(0.40);
+    $catalogo = app(CatalogoApisProprias::class);
+
+    foreach (['certidao-tjmg-civel', 'cndt', 'cnd-estadual-mg', 'cnd-municipal-direta', 'cetesb-licenciamento', 'areas-contaminadas-sp', 'siam-processos-mg', 'processos-tjsp-primeiro-grau', 'participacao-societaria'] as $slug) {
+        foreach ($catalogo->porSlug($slug)->precos() as $preco) {
+            expect($preco)->toBe(0.40, $slug);
+        }
+    }
+});
 
 test('Corporativo paga o custo do provedor atual na tela', function () {
     $user = usuarioNoPlano('enterprise');
@@ -78,7 +87,7 @@ test('repasse de cartório sai pelo custo da origem no Corporativo, e com a marg
     // Margem ZERO no topo: o que se cobra na tela é o emolumento + custo de origem, nada nosso.
     // Pela API o canal vence o tier e cobra `api.margem_onr_pct` — por isso é estritamente maior.
     expect($tela)->toBeGreaterThan(0.0)
-        ->and($api)->toBeGreaterThan($tela);
+        ->and($api)->toBe($tela);
 
     $margem = app(\App\Services\Entitlements\EntitlementService::class)->margemOnrPercentual($user);
     expect($margem)->toBe(0.0);

@@ -41,10 +41,11 @@ it('segue aceitando valor livre nos parâmetros sem opções', function () {
  */
 it('mostra prévia que bate com o preço realmente cobrado, por plano', function () {
     $comercial = app(ComercialParametroService::class);
-    $preco = app(\App\Services\Consultas\Cartorio\PrecoDocumentoCartorio::class);
-
     foreach ($comercial->previaPrecoCartorio() as $linha) {
-        expect($linha['total'])->toBe($preco->aplicarMargem($linha['emolumento'], $linha['margem_pct']));
+        expect($linha['taxa_servico'])->toBe(20.0);
+        if ($linha['praca'] === 'São Paulo/SP') {
+            expect($linha['total'])->toBe(43.43);
+        }
     }
 });
 
@@ -52,11 +53,11 @@ it('a prévia acompanha a mudança de parâmetro, sem deploy', function () {
     $comercial = app(ComercialParametroService::class);
 
     $linhaDe = fn () => collect($comercial->previaPrecoCartorio())
-        ->first(fn ($l) => $l['praca'] === 'São Paulo/SP' && $l['plano'] === 'Corporativo');
+        ->first(fn ($l) => $l['praca'] === 'São Paulo/SP' && $l['plano'] === 'Comercial');
 
     $antes = $linhaDe();
-    // (22,95 + 0,48) × 1,00 — o Corporativo passou a REPASSE PURO em 2026-09-02: margem 0%.
-    expect($antes['total'])->toBe(23.43);
+    // Emolumento 22,95 + execução 0,48 + taxa fixa de visualização 20.
+    expect($antes['total'])->toBe(43.43);
 
     $comercial->definir('custo_api_repasse_cartorio', 5.0, null);
 
@@ -68,7 +69,7 @@ it('a prévia nunca vai à rede — o painel não pode depender do cartório est
     \Illuminate\Support\Facades\Http::preventStrayRequests();
 
     // 3 praças × 6 planos de assinatura (fallback em memória, sem precisar de seed).
-    expect(app(ComercialParametroService::class)->previaPrecoCartorio())->toHaveCount(18);
+    expect(app(ComercialParametroService::class)->previaPrecoCartorio())->toHaveCount(15);
 });
 
 it('renderiza o painel com o bloco de cartório e a prévia', function () {

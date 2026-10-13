@@ -102,6 +102,7 @@ it('entrega presets distintos por papel para a tela de equipe', function () {
             'consultas' => true,
             'processos' => true,
             'relatorios' => false,
+            'tarefas' => true,
         ])
         ->and($presets['leitura'])->toBe([
             'painel' => true,
@@ -110,6 +111,7 @@ it('entrega presets distintos por papel para a tela de equipe', function () {
             'consultas' => false,
             'processos' => true,
             'relatorios' => true,
+            'tarefas' => true,
         ]);
 
     $response->assertSee('data-team-permissions-form', false)

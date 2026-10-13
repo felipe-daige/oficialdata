@@ -26,14 +26,14 @@ function topbarHtml(string $html): string
     return substr($html, $ini, $fim - $ini);
 }
 
-it('mostra a trilha Home > Grupo > Tela na topbar', function () {
+it('exibe o plano sem trilha de navegação no header', function () {
     $user = User::factory()->trialAtivo()->create();
 
     $topbar = topbarHtml(actingAs($user)->get('/app/clientes')->assertOk()->getContent());
 
-    expect($topbar)->toContain('Home')
-        ->toContain('Cadastros')
-        ->toContain('Clientes');
+    expect($topbar)->toContain('data-topbar-plano-resumo')
+        ->not->toContain('data-topbar-trilha')
+        ->not->toContain('Home');
 });
 
 it('resolve a trilha pelo destino mais específico e ignora id na URL', function () {
@@ -102,8 +102,8 @@ it('todo crumb do caminho de volta é clicável, só a tela atual não', functio
     // E o negrito é só da tela atual — dois negritos não dizem onde a pessoa parou.
     $topbar = topbarHtml(actingAs($user)->get('/app/clientes')->assertOk()->getContent());
 
-    expect(substr_count($topbar, 'topbar__trilha-atual'))->toBe(1);
-    expect($topbar)->toContain('class="topbar__trilha-link">Cadastros</a>');
+    expect($topbar)->not->toContain('topbar__trilha-atual')
+        ->not->toContain('topbar__trilha-link');
 });
 
 it('traz saldo, tour, novidades, alertas e atalho do perfil', function () {
@@ -118,6 +118,7 @@ it('traz saldo, tour, novidades, alertas e atalho do perfil', function () {
         ->toContain('data-topbar-novidades-btn')
         ->toContain('data-topbar-alertas')
         ->toContain('href="/app/perfil"')
+        ->toContain('data-topbar-plano-resumo')
         ->toContain('>2</span>');
 });
 
@@ -128,6 +129,43 @@ it('não repete o sino de alertas na sidebar', function () {
     $aside = substr($html, strpos($html, '<aside'), strpos($html, '</aside>') - strpos($html, '<aside'));
 
     expect($aside)->not->toContain('/app/alertas');
+});
+
+it('busca as cotas atuais do plano sem cache compartilhado', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    $user = User::factory()->trialAtivo()->create(['trial_source' => 'trial_empresarial_admin']);
+
+    actingAs($user)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee('Plano Trial')
+        ->assertSee('300/300')
+        ->assertSee('consultas e certidões livres')
+        ->assertHeader('Cache-Control', 'max-age=0, no-cache, no-store, private');
+});
+
+it('permite ao leitor ver o plano do dono sem oferecer acesso à cobrança', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    $owner = User::factory()->trialAtivo()->create(['trial_source' => 'trial_empresarial_admin']);
+    $membership = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($owner);
+    $reader = User::factory()->create();
+    \App\Models\AccountMember::create([
+        'account_id' => $membership->account_id,
+        'user_id' => $reader->id,
+        'papel' => \App\Models\AccountMember::PAPEL_LEITURA,
+        'permissoes' => [],
+        'entrou_em' => now(),
+    ]);
+
+    actingAs($reader)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee('Plano Trial')
+        ->assertSee('300/300')
+        ->assertSee('consultas e certidões livres')
+        ->assertDontSee('href="'.route('app.saldo').'"', false);
+});
+
+it('exige login para consultar as cotas no header', function () {
+    $this->getJson('/app/conta/resumo-plano')->assertUnauthorized();
 });
 
 it('badge do foguete conta só o que a pessoa não leu', function () {
@@ -201,20 +239,37 @@ it('o JS da trilha recebe as telas do console, do mais longo ao mais curto', fun
         ->and($tamanhos)->toBe(collect($tamanhos)->sortDesc()->values()->all());
 });
 
-it('a tela que é a rota inicial não repete o grupo no rótulo', function () {
+it('também remove a trilha do header do console de marketing', function () {
     $marketing = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING]);
+    $html = topbarHtml(actingAs($marketing)->get('/app/marketing')->assertOk()->getContent());
+    expect($html)->not->toContain('data-topbar-trilha')->toContain('data-topbar-plano-resumo');
+});
 
-    // Pela REQUISIÇÃO, e não chamando Breadcrumb::trilha() direto: o atalho da rota inicial só
-    // existe quando há AccountContext montado, que é o que diz qual É a rota inicial desta
-    // pessoa. Sem contexto o cálculo cai no caminho comum e devolve três crumbs — verdadeiro
-    // também, mas não é o que a tela renderiza.
-    $html = actingAs($marketing)->get('/app/marketing')->assertOk()->getContent();
+it('a trilha dos cálculos respeita o fluxo e volta para cálculos', function (string $url, string $rotulo) {
+    actingAs(User::factory()->trialAtivo()->create());
+    $trilha = Breadcrumb::trilha($url);
+    expect(array_column($trilha, 'rotulo'))->toBe(['Home', 'Cálculos', $rotulo])
+        ->and($trilha[1]['href'])->toBe('/app/calculos')
+        ->and($trilha[2]['href'])->toBeNull();
+})->with([
+    ['/app/atualizacao-judicial/novo?fluxo=sentenca', 'Cumprimento de sentença'],
+    ['/app/atualizacao-judicial/novo?fluxo=atualizacao&processo=12', 'Atualizar um valor'],
+    ['/app/atualizacao-judicial/novo', 'Atualização judicial'],
+    ['/app/atualizacao-judicial/novo?fluxo=invalido', 'Atualização judicial'],
+    ['/app/atualizacao-judicial/123', 'Atualização judicial'],
+    ['/app/custo-processo/novo', 'Novo cálculo de custo de processo'],
+]);
 
-    // Só DENTRO da trilha: "Marketing — Clientes novos" é o nome legítimo no catálogo do Ctrl+K,
-    // que a mesma página estampa em `window.topbarRegistro`.
-    preg_match('/<nav class="topbar__trilha".*?<\/nav>/s', $html, $m);
-    $trilha = preg_replace('/\s+/', ' ', strip_tags($m[0] ?? ''));
+it('o header dos cálculos mostra o plano sem repetir o título da tela', function () {
+    $html = topbarHtml(actingAs(User::factory()->trialAtivo()->create())
+        ->get('/app/atualizacao-judicial/novo?fluxo=atualizacao')->assertOk()->getContent());
+    expect($html)->toContain('data-topbar-plano-resumo')->not->toContain('data-topbar-trilha');
+});
 
-    expect($trilha)->toContain('Clientes novos')
-        ->and($trilha)->not->toContain('Marketing — Clientes novos');
+it('a lista de cálculos tem somente Home e Cálculos na trilha', function () {
+    actingAs(User::factory()->trialAtivo()->create());
+    $trilha = Breadcrumb::trilha('/app/calculos?tipo=atualizacao');
+
+    expect(array_column($trilha, 'rotulo'))->toBe(['Home', 'Cálculos'])
+        ->and($trilha[1]['href'])->toBeNull();
 });

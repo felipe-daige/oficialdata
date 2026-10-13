@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Cache;
  */
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+// O painel lê o faturamento da Sollos (pós-pago); sem token o teste não sai para a rede.
+beforeEach(fn () => config()->set('consultas.providers.sollos.token', ''));
+
 function gastarResidencial(int $mb): void
 {
     $dia = now('America/Sao_Paulo')->format('Y-m-d');

@@ -19,7 +19,7 @@ function cadastroPayload(array $overrides = []): array
         'nome' => 'Joana',
         'sobrenome' => 'Prado',
         'email' => 'joana@escritorio.com.br',
-        'telefone' => '67999844366',
+        'telefone' => '67991234567',
         'senha' => 'Xk9382mZqp01',
         'senha_confirmation' => 'Xk9382mZqp01',
         'perfil_conta' => 'empresa',
@@ -174,7 +174,7 @@ it('valida uma fase sem criar conta nem vazar dado', function () {
         'nome' => 'Joana',
         'sobrenome' => 'Prado',
         'email' => 'nao-e-email',
-        'telefone' => '67999844366',
+        'telefone' => '67991234567',
     ]);
 
     $response->assertStatus(422)->assertJsonPath('ok', false);
@@ -193,7 +193,7 @@ it('avisa na fase 2 que o e-mail ja tem conta, com a frase generica do POST fina
         'nome' => 'Joana',
         'sobrenome' => 'Prado',
         'email' => 'joana@escritorio.com.br',
-        'telefone' => '67999844366',
+        'telefone' => '67991234567',
     ]);
 
     $response->assertStatus(422);
@@ -223,7 +223,7 @@ it('checa o cpf do responsavel na fase da empresa quando a persona e advogado', 
 });
 
 it('aplica rate limit na validacao de fase (anti-enumeracao)', function () {
-    $payload = ['etapa' => 'dados', 'nome' => 'A', 'sobrenome' => 'B', 'email' => 'a@b.com.br', 'telefone' => '67999844366'];
+    $payload = ['etapa' => 'dados', 'nome' => 'A', 'sobrenome' => 'B', 'email' => 'a@b.com.br', 'telefone' => '67991234567'];
 
     for ($i = 0; $i < 20; $i++) {
         $this->postJson('/cadastro/validar-etapa', $payload);
@@ -248,7 +248,7 @@ it('nao guarda o dado pessoal apagado na trilha da anonimizacao', function () {
     $alvo = App\Models\User::factory()->create([
         'email' => 'titular@example.com',
         'cpf' => '11144477735',
-        'telefone' => '67999844366',
+        'telefone' => '67991234567',
         'oab_numero' => '12345',
         'oab_uf' => 'MS',
         'origem_utm' => ['utm_source' => 'google'],

@@ -401,6 +401,7 @@ it('as abas de Minha conta cobrem as 4 telas, na ordem', function () {
     $user = User::factory()->trialAtivo()->create(['is_admin' => false]);
 
     $html = actingAs($user)->get('/app/perfil')->assertOk()->getContent();
+    $html = substr($html, strpos($html, '</aside>'));
 
     $perfil = strpos($html, 'href="/app/perfil"');
     $equipe = strpos($html, 'href="/app/perfil/equipe"');
@@ -659,9 +660,9 @@ it('Fiscal não tem popover e a ficha leva aos participantes do cliente', functi
 it('mostra exatamente os destinos diários de cada visão na ordem', function () {
     config(['busca_bens.publica' => true]);
     $esperados = [
-        'advogado' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'contador' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'advogado' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'contador' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'],
     ];
     foreach ($esperados as $visao => $destinos) {
         $html = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));

@@ -53,7 +53,7 @@ it('persiste as colunas novas de assinatura', function () {
 
     expect($sub->fresh()->status)->toBe('pendente');
     expect($plan->fresh()->mpPlanId('mensal'))->toBe('PLAN-MES-1');
-    expect($plan->precoCentavos('anual'))->toBe(47000); // Essencial anual (escada 2026-10)
+    expect($plan->precoCentavos('anual'))->toBe(58800); // Essencial anual (escada 2026-10)
 });
 
 it('client cria preapproval_plan, preapproval, consulta e cancela', function () {
@@ -134,9 +134,9 @@ it('assinar cria preapproval com preço do backend e persiste subscription pende
     expect($sub->mp_preapproval_id)->toBe('PRE-NEW');
     expect($sub->ciclo)->toBe('mensal');
 
-    // valor enviado ao MP = catálogo (47.00), não o 1.00 do front.
+    // valor enviado ao MP = catálogo (49.00), não o 1.00 do front.
     Http::assertSent(fn ($req) => $req->url() === 'https://api.mercadopago.com/preapproval'
-        && $req['auto_recurring']['transaction_amount'] === 47.0
+        && $req['auto_recurring']['transaction_amount'] === 49.0
         && $req['card_token_id'] === 'card-token-xyz'
         && $req['preapproval_plan_id'] === 'PLAN-ESS-MES');
 });
@@ -401,7 +401,7 @@ it('a página /app/planos renderiza o gatilho de assinar com o SDK do MP e a pub
     // o layout expõe o suporte técnico para o erro inline, que é defeito nosso.
     expect($html)->toContain('551151042175'); // número do WhatsApp (barras escapadas pelo @json)
     preg_match('/__WHATSAPP_URL = (.+);/', $html, $mWhats);
-    expect($mWhats[1] ?? '')->toContain('551151042175')->not->toContain('5567999844366');
+    expect($mWhats[1] ?? '')->toContain('551151042175');
 });
 
 it('trocar de plano cria a nova preapproval e cancela a antiga no MP (upgrade)', function () {
@@ -505,6 +505,6 @@ it('a página /app/planos mostra CTAs de upgrade/downgrade e "Voltar pro Free" q
     expect($html)->toContain('data-modo="trocar"');
     expect($html)->toContain('Fazer upgrade');    // escritório (ordem > profissional)
     expect($html)->toContain('Fazer downgrade');  // essencial (ordem < profissional)
-    expect($html)->toContain('data-cancelar');    // Free vira "Voltar para o Free"
+    expect($html)->toContain('id="assinatura-cancelar"'); // Cancelamento disponível no resumo da assinatura
     expect($html)->toContain('__TROCAR_URL');
 });

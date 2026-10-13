@@ -41,25 +41,27 @@ test('grupo fiscal lista fontes operacionais e futuras em manutencao', function 
         'receita_situacao_fiscal', 'pref_sp_ccm',
     ]);
 
-    // Cadastro é grátis (agora com o raio-X tributário junto); as certidões, R$ 1,00. Fontes
+    // Cadastro é grátis (agora com o raio-X tributário junto); as certidões, R$ 4,90 (2026-10-06). Fontes
     // futuras aparecem, mas nunca entram em chavesDisponiveis/preço do carrinho.
     $precos = array_column($grupos['fiscal']['fontes'], 'preco', 'chave');
     $fontes = collect($grupos['fiscal']['fontes'])->keyBy('chave');
     expect($precos['cadastro'])->toBe(0.0)
-        ->and($precos['cnd_federal'])->toBe(1.00)
+        ->and($precos['cnd_federal'])->toBe(4.90)
         // `receita_situacao_fiscal` continua no catálogo: TEM classe, só está gated por GOV.BR.
         ->and($fontes['receita_situacao_fiscal']['selecionavel'])->toBeFalse()
         ->and($fontes['receita_situacao_fiscal']['requer_autenticacao'])->toBeTrue()
         ->and($catalogo->chavesDisponiveis())->not->toContain('receita_situacao_fiscal');
 });
 
-test('override de preco por fonte vence o default', function () {
-    config()->set('advocacia.precos.sintegra', 2.50);
+test('preço próprio da tabela vence a categoria só quando é MAIOR', function () {
+    // Desde 2026-10-06 a categoria é o piso do Gratuito; baixar preço é o override do admin.
+    config()->set('advocacia.precos.sintegra', 6.00);
+    config()->set('advocacia.precos.cnd_federal', 2.50);
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect($catalogo->precoDe('sintegra'))->toBe(2.50)
-        ->and($catalogo->precoDe('cnd_federal'))->toBe(1.00)
-        ->and($catalogo->precoSelecao(['sintegra', 'cnd_federal', 'cnd_federal']))->toBe(3.50);
+    expect($catalogo->precoDe('sintegra'))->toBe(6.00)
+        ->and($catalogo->precoDe('cnd_federal'))->toBe(4.90)
+        ->and($catalogo->precoSelecao(['sintegra', 'cnd_federal', 'cnd_federal']))->toBe(10.90);
 });
 
 test('fonte infosimples nao pronta fica em manutencao e nao entra na selecao', function () {
@@ -85,7 +87,7 @@ test('fonte infosimples nao pronta fica em manutencao e nao entra na selecao', f
     expect($catalogo->chavesDisponiveis())->toBe(['cadastro'])
         ->and(array_keys($catalogo->grupos()))->toBe([
             'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
-            'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+            'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'credito', 'fiscal',
             'societaria_licencas',
         ])
         ->and(collect($catalogo->grupos()['judicial']['fontes'])->every(
@@ -141,7 +143,7 @@ test('filtra o catalogo e o pipeline pelo tipo de pessoa do alvo', function () {
     // `societaria_licencas` aparece nas DUAS visões: a busca por sócio e o SIVISA aceitam CPF.
     expect(array_keys($catalogo->grupos('PF')))->toBe([
         'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
-        'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+        'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'credito', 'fiscal',
         'societaria_licencas',
     ])
         ->and($catalogo->chavesDisponiveis('PF'))->toBe(['cadastro_pf', 'quitacao_eleitoral'])
@@ -152,7 +154,7 @@ test('filtra o catalogo e o pipeline pelo tipo de pessoa do alvo', function () {
         // dentro de uma investigação de empresa.
         ->and(array_keys($catalogo->grupos('PJ')))->toBe([
             'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
-            'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+            'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'credito', 'fiscal',
             'societaria_licencas',
         ])
         ->and($catalogo->chavesDisponiveis('PJ'))->not->toContain('cadastro_pf')

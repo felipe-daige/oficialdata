@@ -10,11 +10,13 @@ use Illuminate\Support\Facades\URL;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => \Illuminate\Support\Facades\Queue::fake());
+
 function payloadCadastroBonus(): array
 {
     return [
         'nome' => 'Joana', 'sobrenome' => 'Prado', 'email' => 'joana@escritorio.com.br',
-        'telefone' => '67999844366', 'senha' => 'Xk9382mZqp01', 'senha_confirmation' => 'Xk9382mZqp01',
+        'telefone' => '67991234567', 'senha' => 'Xk9382mZqp01', 'senha_confirmation' => 'Xk9382mZqp01',
         'perfil_conta' => 'empresa', 'empresa' => 'Prado Servicos Ltda', 'documento' => '11222333000181',
         'volume_consultas_mes' => 'ate-10', 'objetivo_inicial' => 'regularidade-propria', 'terms_aceitos' => '1',
     ];
@@ -60,11 +62,11 @@ it('confirmar a troca de e-mail não concede saldo', function () {
         ->and($u->fresh()->trial_used)->toBeFalse();
 });
 
-it('o boas-vindas convida para o formulário e não promete trial', function () {
+it('o boas-vindas convida para solicitar trial sem prometer saldo', function () {
     $u = User::factory()->create(['name' => 'Joana']);
 
     $html = (new BoasVindasNotification(40.0))->toMail($u)->render()->toHtml();
 
-    expect($html)->toContain('40,00')->toContain('/app/ganhe-saldo')
+    expect($html)->toContain('7 dias')->toContain('aprovação')->toContain('/app/ganhe-saldo')
         ->not->toContain('Corporativo');
 });

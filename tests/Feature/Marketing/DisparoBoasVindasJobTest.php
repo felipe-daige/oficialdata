@@ -39,7 +39,7 @@ beforeEach(function () {
         'perfil' => User::PERFIL_CLIENTE,
         'name' => 'Joana',
         'sobrenome' => 'Prado',
-        'telefone' => '(67) 99984-4366',
+        'telefone' => '(67) 99123-4567',
     ]);
 });
 
@@ -176,8 +176,8 @@ it('não manda boas-vindas para quem já está conversando', function () {
 
     WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
-        'telefone_e164' => '67999844366',
+        'remote_jid' => '5567991234567@s.whatsapp.net',
+        'telefone_e164' => '67991234567',
         'lead_user_id' => $this->lead->id,
         'canal' => 'comercial',
         'status' => 'aberta',
@@ -196,7 +196,7 @@ it('falha de um lead não derruba os outros nem repete o envio', function () {
     dentroDaJanela();
     Http::fake([
         '*/message/sendText/*' => Http::response([
-            'response' => ['message' => [['exists' => false, 'number' => '5567999844366']]],
+            'response' => ['message' => [['exists' => false, 'number' => '5567991234567']]],
         ], 400),
     ]);
 

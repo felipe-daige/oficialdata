@@ -164,6 +164,20 @@ function assinarPlanoTeste(\App\Models\User $user, string $codigo = 'profissiona
  * Roda o seeder de planos — é `updateOrCreate`, então chamar várias vezes no mesmo teste é barato
  * e garante que a escada exista mesmo em arquivo que não semeia por conta própria.
  */
+/**
+ * Gratuito POR VERIFICAÇÃO, como era até 2026-10-08. Os testes do motor de cobrança por varredura
+ * (que segue valendo nos planos pagos acima da cota) usam o Gratuito como comprador mais simples;
+ * desde a mensalidade de R$ 4,90 ele deixou de ser por verificação. Grava a linha `free` sem
+ * `preco_mensal_processo` — chamar DEPOIS de qualquer seeder (`usuarioNoPlano` re-semeia). A
+ * mensalidade tem testes próprios em `tests/Feature/Monitoramento/MensalidadeProcessoGratuitoTest.php`.
+ */
+function gratuitoPorVerificacao(): void
+{
+    $def = collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())->firstWhere('codigo', 'free');
+    unset($def['capabilities']['preco_mensal_processo']);
+    \App\Models\SubscriptionPlan::updateOrCreate(['codigo' => 'free'], $def);
+}
+
 function usuarioNoPlano(string $codigo): \App\Models\User
 {
     (new \Database\Seeders\SubscriptionPlanSeeder)->run();

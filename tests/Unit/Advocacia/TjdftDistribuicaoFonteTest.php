@@ -330,7 +330,7 @@ it('está registrada, precificada, com marca — e À VENDA', function () {
             // emitidas e conferidas e as ressalvas escritas no card — e, nas que mudam a leitura
             // do veredito, também na mensagem do resultado.
             ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeFalse()
-            ->and($catalogo->precoDe($chave))->toBe(1.00)
+            ->and($catalogo->precoDe($chave))->toBe(4.90)
             ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
             ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['DF'])
             ->and(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PJ'])

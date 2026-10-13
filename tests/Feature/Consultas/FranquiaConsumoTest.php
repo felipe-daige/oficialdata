@@ -117,6 +117,7 @@ test('o ciclo e o da assinatura, nao o mes do calendario', function () {
 
 test('plano sem franquia devolve limite nulo e nunca "dentro"', function () {
     $user = assinanteComContaFranquia('corporativo');
+    $user->subscription->plan->update(['capabilities' => []]);
 
     $franquia = FranquiaConsumo::paraUsuario($user->id);
 

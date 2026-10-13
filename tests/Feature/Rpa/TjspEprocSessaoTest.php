@@ -73,7 +73,7 @@ it('cookie recusado não aparece em saída e não dispara retry', function () {
     Http::assertSentCount(1);
 });
 
-it('mantém ambos os tribunais e aceita no-op sem jar', function () {
+it('mantém TJSP/TJSC por padrão até homologar TJMS', function () {
     Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'semSessao' => true])]);
     $this->artisan('tjsp-eproc:sessao-manter')->expectsOutputToContain('TJSP: sem sessão')
         ->expectsOutputToContain('TJSC: sem sessão')->assertSuccessful();
@@ -187,4 +187,13 @@ it('RPA fora do ar não apaga o estado conhecido da sessão, e jar ausente é se
     Http::fake(['rpa:3000/*' => Http::response(['estado' => 'SUCESSO', 'semSessao' => true])]);
     $this->artisan('tjsp-eproc:sessao-manter', ['--tribunal' => 'tjsp'])->assertSuccessful();
     expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjsp'))->toBeFalse();
+});
+
+test('TJMS importa sessão própria pelo comando existente', function () {
+    Http::fake(['rpa:3000/tjsp-eproc/sessao/importar' => Http::response([
+        'estado' => 'SUCESSO', 'sessao' => ['expiraEm' => now()->addHour()->toIso8601String()],
+    ])]);
+    $this->artisan('tjsp-eproc:sessao-importar', ['--tribunal' => 'tjms', '--porta' => '9222'])->assertSuccessful();
+    expect(\App\Services\Rpa\SessaoEprocGovbr::viva('tjms'))->toBeTrue();
+    Http::assertSent(fn ($r) => $r->data() === ['tribunal' => 'tjms', 'porta' => 9222]);
 });

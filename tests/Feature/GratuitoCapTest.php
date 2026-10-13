@@ -26,9 +26,9 @@ function criarLoteGratuito(User $user, int $qtd, string $status = ConsultaLote::
     ]);
 }
 
-it('bloqueia 4a gratuita sem compra', function () {
+it('bloqueia 6a gratuita sem compra', function () {
     $user = User::factory()->create();
-    criarLoteGratuito($user, 3);
+    criarLoteGratuito($user, 5);
 
     expect(app(PricingCatalogService::class)->gratuitoCapStatus($user, 1)['bloqueado'])->toBeTrue();
 });
@@ -69,9 +69,9 @@ it('retorna limite correto sem compra', function () {
 
     $status = app(PricingCatalogService::class)->gratuitoCapStatus($user, 0);
 
-    expect($status['limite'])->toBe(3)
+    expect($status['limite'])->toBe(5)
         ->and($status['usados'])->toBe(0)
-        ->and($status['restantes'])->toBe(3)
+        ->and($status['restantes'])->toBe(5)
         ->and($status['bloqueado'])->toBeFalse();
 });
 
@@ -82,7 +82,7 @@ it('contabiliza participantes consumidos corretamente', function () {
     $status = app(PricingCatalogService::class)->gratuitoCapStatus($user, 0);
 
     expect($status['usados'])->toBe(2)
-        ->and($status['restantes'])->toBe(1)
+        ->and($status['restantes'])->toBe(3)
         ->and($status['bloqueado'])->toBeFalse();
 });
 
@@ -94,4 +94,22 @@ it('lotes de erro nao contam no cap gratuito', function () {
 
     expect($status['usados'])->toBe(0)
         ->and($status['bloqueado'])->toBeFalse();
+});
+
+it('mostra o uso compartilhado nos cards gratuitos e remove o contador após depósito', function () {
+    $user = User::factory()->create();
+    criarLoteGratuito($user, 2);
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $fontes = collect($catalogo->grupos(null, $user->id))->pluck('fontes')->flatten(1);
+    foreach (['cadastro', 'participacao_societaria'] as $chave) {
+        $fonte = $fontes->firstWhere('chave', $chave);
+        expect($fonte['cap_gratuito']['usados'])->toBe(2)
+            ->and($fonte['cap_gratuito']['limite'])->toBe(5)
+            ->and($fonte['cap_gratuito']['restantes'])->toBe(3);
+    }
+    expect($fontes->firstWhere('chave', 'cnd_federal')['cap_gratuito'])->toBeNull();
+    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('2 de 5 usadas')->assertSee('3 consultas restantes.');
+
+    SaldoTransacao::create(['user_id' => $user->id, 'type' => 'purchase', 'amount' => 100, 'balance_after' => 100]);
+    $this->get('/app/consultas')->assertOk()->assertDontSee('de 5 usadas');
 });

@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => \Illuminate\Support\Facades\Queue::fake());
+
 function payloadBonusHttp(array $sobrescreve = []): array
 {
     return array_merge([
@@ -43,14 +45,14 @@ it('mostra o formulário para o dono elegível', function () {
         ->assertOk()
         ->assertSee('data-bonus-formulario', false)
         ->assertSee('Eu decido')
-        ->assertSee('O saldo de bônus não cobre emolumento de cartório');
+        ->assertSee('Serviços cobrados à parte');
 });
 
-it('envio válido credita e a página vira acompanhamento', function () {
+it('envio válido não credita e a página vira acompanhamento', function () {
     $this->actingAs($this->dono)->postJson('/app/ganhe-saldo', payloadBonusHttp())
         ->assertOk()->assertJsonPath('success', true);
 
-    expect($this->dono->fresh()->credits)->toBe(10.0);
+    expect($this->dono->fresh()->credits)->toBe(0.0);
 
     $this->get('/app/ganhe-saldo')->assertOk()
         ->assertDontSee('data-bonus-formulario', false)
@@ -62,7 +64,7 @@ it('reenvio devolve 409 sem somar', function () {
     $this->actingAs($this->dono)->postJson('/app/ganhe-saldo', payloadBonusHttp())->assertOk();
     $this->postJson('/app/ganhe-saldo', payloadBonusHttp())->assertStatus(409);
 
-    expect($this->dono->fresh()->credits)->toBe(10.0);
+    expect($this->dono->fresh()->credits)->toBe(0.0);
 });
 
 it('recusa valor fora da whitelist e campo obrigatório ausente', function () {
@@ -98,7 +100,7 @@ it('quem já teve trial vê que não é elegível', function () {
 
     $this->actingAs($this->dono)->get('/app/ganhe-saldo')->assertOk()
         ->assertDontSee('data-bonus-formulario', false)
-        ->assertSee('já recebeu');
+        ->assertSee('já utilizou o trial');
 });
 
 it('a aba aparece para o dono elegível na família de saldo', function () {

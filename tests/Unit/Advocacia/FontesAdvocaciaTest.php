@@ -46,7 +46,7 @@ test('catalogo avulso expoe fontes operacionais e futuras agrupadas', function (
     // RI Digital. Ver o comentário em `advocacia.grupos`.
     expect(array_keys($grupos))->toBe([
         'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
-        'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+        'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'credito', 'fiscal',
         'societaria_licencas',
     ]);
 

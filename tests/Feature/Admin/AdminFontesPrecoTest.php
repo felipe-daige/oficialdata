@@ -12,8 +12,8 @@ beforeEach(function () {
 });
 
 it('override de preco no banco (fonte_precos) vence o default do config', function () {
-    // Sem linha: cai no default R$ 1,00.
-    expect(app(CatalogoFontesAvulsas::class)->precoDe('cnd_federal'))->toBe(1.00);
+    // Sem linha: preço do Gratuito da categoria (certidão, R$ 4,90 desde 2026-10-06).
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('cnd_federal'))->toBe(4.90);
 
     FontePreco::create(['chave' => 'cnd_federal', 'preco' => 2.50, 'ativo' => true]);
 

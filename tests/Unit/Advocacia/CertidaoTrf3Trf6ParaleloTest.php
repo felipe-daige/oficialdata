@@ -268,12 +268,17 @@ it('antecipar: TRF3 fora do ar não tira do TRF6 o pedido conjunto, nem derruba 
     app()->instance(RpaTrf3Provider::class, new RpaTrf3Provider($rpa));
     app()->instance(RpaTrf6Provider::class, new RpaTrf6Provider($rpa, eprocTrfParalelo(array_fill_keys(['civel', 'criminal'], ['situacao' => 'consta', 'codigo' => 'X']))));
 
+    $eventos = [];
+    $notificar = function (array $chaves) use (&$eventos) {
+        $eventos[] = $chaves;
+    };
     $n = app(AnteciparCertidoesTrf::class)->executar([
         new CertidaoTrf3Fonte, new CertidaoTrf3CriminalFonte, new CertidaoTrf6CivelFonte, new CertidaoTrf6CriminalFonte,
-    ], ['documento' => '63112970000107', 'cnpj' => '63112970000107', 'tipo_pessoa' => 'PJ']);
+    ], ['documento' => '63112970000107', 'cnpj' => '63112970000107', 'tipo_pessoa' => 'PJ'], [], $notificar);
 
     expect($n)->toBe(2)
-        ->and(array_column($rpa->lotes, 0))->toBe(['trf6']);
+        ->and(array_column($rpa->lotes, 0))->toBe(['trf6'])
+        ->and($eventos)->toBe([['certidao_trf3_direta', 'certidao_trf3_criminal'], [], ['certidao_trf6_civel_direta', 'certidao_trf6_criminal_direta'], []]);
 });
 
 // ── eproc em lote ───────────────────────────────────────────────────────────────────────────────
